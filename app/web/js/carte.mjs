@@ -5,9 +5,9 @@
 import { etat } from './etat.mjs';
 import { icone } from './ui.mjs';
 
-const TRACE = { color: '#111114', weight: 5, opacity: 0.95, lineJoin: 'round', lineCap: 'round' };
-const CONTOUR = { color: '#ffffff', weight: 9, opacity: 0.9, lineJoin: 'round', lineCap: 'round' };
-const LACUNE = { color: '#5b5d63', weight: 3, opacity: 0.9, dashArray: '4 8' };
+const TRACE = { color: '#2b59ff', weight: 5, opacity: 1, lineJoin: 'round', lineCap: 'round' };
+const CONTOUR = { color: '#ffffff', weight: 9, opacity: 0.95, lineJoin: 'round', lineCap: 'round' };
+const LACUNE = { color: '#7a7f8a', weight: 3, opacity: 0.9, dashArray: '4 8' };
 
 let fondMasqueGlobal = false;
 try { fondMasqueGlobal = localStorage.getItem('runax:fond-masque') === '1'; } catch { /* stockage indisponible */ }
@@ -109,17 +109,17 @@ export function creerCarte(conteneur, { interactive = true, suivreParDefaut = fa
       const p0 = pleins[0][0], der = pleins[pleins.length - 1];
       const pN = der[der.length - 1];
       const ll = (p) => [p.lat ?? p[0], p.lon ?? p[1]];
-      L.circleMarker(ll(p0), { radius: 8, color: '#fff', weight: 3, fillColor: '#5f9b67', fillOpacity: 1 }).bindTooltip('Départ').addTo(marques);
-      if (arrivee) L.circleMarker(ll(pN), { radius: 8, color: '#fff', weight: 3, fillColor: '#111114', fillOpacity: 1 }).bindTooltip('Arrivée').addTo(marques);
+      L.circleMarker(ll(p0), { radius: 8, color: '#fff', weight: 3, fillColor: '#12b37a', fillOpacity: 1 }).bindTooltip('Départ').addTo(marques);
+      if (arrivee) L.circleMarker(ll(pN), { radius: 8, color: '#fff', weight: 3, fillColor: '#ff4d6d', fillOpacity: 1 }).bindTooltip('Arrivée').addTo(marques);
     },
     zones(centres, rayon) {
-      for (const c of centres) L.circle([c.lat, c.lon], { radius: rayon, color: '#e0b768', weight: 2, dashArray: '5 6', fillOpacity: 0.12 }).addTo(marques);
+      for (const c of centres) L.circle([c.lat, c.lon], { radius: rayon, color: '#ff9a1a', weight: 2, dashArray: '5 6', fillOpacity: 0.12 }).addTo(marques);
     },
     position(lat, lon, acc) {
       derniere = [lat, lon];
       if (!pos) {
-        cercle = L.circle(derniere, { radius: acc || 0, color: '#2f7fa8', weight: 1, fillColor: '#2f7fa8', fillOpacity: 0.12 }).addTo(map);
-        pos = L.circleMarker(derniere, { radius: 8, color: '#fff', weight: 3, fillColor: '#2f7fa8', fillOpacity: 1 }).addTo(map);
+        cercle = L.circle(derniere, { radius: acc || 0, color: '#7a5af8', weight: 1, fillColor: '#7a5af8', fillOpacity: 0.12 }).addTo(map);
+        pos = L.circleMarker(derniere, { radius: 9, color: '#fff', weight: 3, fillColor: '#7a5af8', fillOpacity: 1 }).addTo(map);
         map.setView(derniere, 16, { animate: false });
       } else {
         pos.setLatLng(derniere); cercle.setLatLng(derniere); cercle.setRadius(acc || 0);

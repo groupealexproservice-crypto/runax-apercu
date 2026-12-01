@@ -27,7 +27,7 @@ export default async function vue() {
         <a class="stat" href="#/relations/abonnements" style="text-decoration:none"><div class="l">Abonnements</div><div class="v" data-n="abonnements">…</div></a>
         <a class="stat" href="#/relations/demandes" style="text-decoration:none"><div class="l">Demandes</div><div class="v">${m.demandes || 0}</div></a>
       </div>
-      <div class="stats bloc compact">
+      <div class="stats vives bloc compact">
         <div class="stat"><div class="l">Sorties</div><div class="v">${t.nb}</div></div>
         <div class="stat"><div class="l">Distance</div><div class="v">${t.distanceM != null ? F.distanceValeur(t.distanceM, u) : '—'}<small>${t.distanceM != null ? F.uniteDistance(u) : ''}</small></div></div>
         <div class="stat"><div class="l">Temps</div><div class="v">${t.nb ? F.dureeCourte(t.dureeMs) : '—'}</div></div>

@@ -41,7 +41,7 @@ export default async function vue() {
     r.querySelector('[data-periodes]').innerHTML = `
       <div class="segment" role="group" aria-label="Période"><button type="button" data-mode="semaine" aria-pressed="${mode === 'semaine'}">Semaines</button><button type="button" data-mode="mois" aria-pressed="${mode === 'mois'}">Mois</button></div>
       <div class="puces">${[['distance', 'Distance'], ['duree', 'Temps'], ['sorties', 'Sorties']].map(([k, l]) => `<button class="puce ${k === mesure ? 'actif' : ''}" data-mesure="${k}">${l}</button>`).join('')}</div>
-      <div class="stats">
+      <div class="stats vives">
         <div class="stat"><div class="l">${mode === 'mois' ? 'Ce mois-ci' : 'Cette semaine'}</div><div class="v">${cours.distanceM != null ? F.distanceValeur(cours.distanceM, u) : '—'}<small>${cours.distanceM != null ? F.uniteDistance(u) : ''}</small></div></div>
         <div class="stat"><div class="l">Temps</div><div class="v">${cours.nb ? F.dureeCourte(cours.dureeMs) : '—'}</div></div>
         <div class="stat"><div class="l">Sorties</div><div class="v">${cours.nb}</div></div>

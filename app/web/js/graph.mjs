@@ -18,7 +18,7 @@ export function histogramme(valeurs, { hauteur = 150, format = (v) => v, unite =
 }
 
 /** Aperçu léger d'un tracé (sans fond de carte) : segments [[ [lat, lon] ]]. */
-export function apercuTrace(segments, { couleur = '#f5f4f1' } = {}) {
+export function apercuTrace(segments, { couleur = '#2b59ff' } = {}) {
   const pts = segments.flat();
   if (pts.length < 2) return '';
   let s = 90, n = -90, o = 180, e = -180;
@@ -29,7 +29,7 @@ export function apercuTrace(segments, { couleur = '#f5f4f1' } = {}) {
   const f = Math.min((L - 2 * pad) / w, (H - 2 * pad) / h);
   const ox = (L - w * f) / 2, oy = (H - h * f) / 2;
   const chemin = segments.map((seg) => seg.map(([la, lo], i) => `${i ? 'L' : 'M'}${(ox + (lo - o) * k * f).toFixed(1)},${(oy + (n - la) * f).toFixed(1)}`).join('')).join('');
-  return `<svg class="apercu-trace" viewBox="0 0 ${L} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="${chemin}" fill="none" stroke="${couleur}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<svg class="apercu-trace" viewBox="0 0 ${L} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><path d="${chemin}" fill="none" stroke="${couleur}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 /** Courbe simple (tendance) : points [{ libelle, valeur }] sur une échelle 0..max. */
@@ -39,7 +39,7 @@ export function courbe(points, { max = 10, hauteur = 120 } = {}) {
   const pas = points.length > 1 ? (l - 20) / (points.length - 1) : 0;
   const xy = points.map((p, i) => [10 + i * pas, hauteur - marge - (p.valeur / max) * (hauteur - marge - 10)]);
   const d = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
-  const ronds = xy.map(([x, y], i) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="#d9a79c"><title>${esc(points[i].libelle)} : ${points[i].valeur}/10</title></circle>`).join('');
+  const ronds = xy.map(([x, y], i) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="#ff4d6d"><title>${esc(points[i].libelle)} : ${points[i].valeur}/10</title></circle>`).join('');
   const libs = points.map((p, i) => (i === 0 || i === points.length - 1 ? `<text x="${xy[i][0]}" y="${hauteur - 4}" text-anchor="${i ? 'end' : 'start'}">${esc(p.libelle)}</text>` : '')).join('');
-  return `<svg class="graph" viewBox="0 0 ${l} ${hauteur}" role="img" aria-label="Évolution"><line class="grille" x1="0" x2="${l}" y1="${hauteur - marge}" y2="${hauteur - marge}"/><path d="${d}" fill="none" stroke="#d9a79c" stroke-width="2.5"/>${ronds}${libs}</svg>`;
+  return `<svg class="graph" viewBox="0 0 ${l} ${hauteur}" role="img" aria-label="Évolution"><line class="grille" x1="0" x2="${l}" y1="${hauteur - marge}" y2="${hauteur - marge}"/><path d="${d}" fill="none" stroke="#ff4d6d" stroke-width="2.5"/>${ronds}${libs}</svg>`;
 }

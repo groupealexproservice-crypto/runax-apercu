@@ -217,7 +217,7 @@ export default async function vue() {
         const e = gd.etape;
         const reste = e.mesure === 'duree' ? F.duree((gd.reste || 0) * 1000) : gd.reste == null ? 'GPS requis' : F.distance(gd.reste, unites());
         const rep = e.repetition ? ` ${e.repetition.n}/${e.repetition.total}` : '';
-        g.innerHTML = `<div class="guidage"><div class="entete-etape">
+        g.innerHTML = `<div class="guidage nature-${e.nature}"><div class="entete-etape">
             <div class="ligne espace"><span class="etiquette">Étape ${gd.index + 1} sur ${gd.total}</span><button class="lien-btn" data-action="etape-suivante">Étape suivante</button></div>
             <div class="ligne espace"><span class="nom">${esc(e.libelle)}${rep}</span><span class="reste">${reste}</span></div>
             <span class="doux petit">${esc(e.consigne || '')} · ${esc(['effort', 'course'].includes(e.nature) ? libelleCible(E.seance) : 'Récupère')}</span></div>

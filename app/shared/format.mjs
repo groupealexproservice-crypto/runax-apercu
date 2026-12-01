@@ -19,6 +19,7 @@ export function duree(ms) {
 /** Durée lisible : « 1 h 05 », « 42 min ». */
 export function dureeCourte(ms) {
   if (!Number.isFinite(ms) || ms < 0) return TIRET;
+  if (ms > 0 && ms < 60000) return 'moins d’1 min';
   const min = Math.round(ms / 60000);
   if (min < 60) return `${min} min`;
   return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`;

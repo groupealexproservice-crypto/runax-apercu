@@ -301,7 +301,7 @@ try {
 
   await etape('Accueil, Vous, Réglages, Appareils, Aide, Boutique', async () => {
     await page.goto(`${B}/#/accueil`);
-    await page.waitForSelector('.heros');
+    await page.waitForSelector('.vedette, .visuel-entete');
     await capture(page, 'accueil', { plein: true });
     for (const [h, nom] of [['#/vous', 'vous'], ['#/reglages/confidentialite', 'confidentialite'], ['#/appareils', 'appareils'], ['#/aide', 'aide'], ['#/boutique', 'boutique-non-reliee'], ['#/seances', 'bibliotheque-seances']]) {
       await page.goto(`${B}/${h}`);

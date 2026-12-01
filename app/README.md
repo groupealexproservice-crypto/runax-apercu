@@ -36,6 +36,11 @@ les liens de confirmation et de mot de passe oublié s'affichent dans la sortie 
 | `mobile/` | Coquille Capacitor préparée pour iOS et Android (non construite). |
 | `config/offres.json` | Tarifs fournis par RUNAX (coaching 109 $ et 199 $ CA par mois, formations ≤ 129 $ CA). |
 
+Identité visuelle (thème « Lumière ») : fond craie de la marque, cartes blanches, **bleu RUNAX vif**
+(#2B59FF) et dégradé bleu-violet pour les actions principales, une couleur franche par type de séance
+(menthe, sarcelle, soleil, corail, violet, fuchsia, cyan), tracé GPS bleu sur la carte. Couleurs et
+formes propres à RUNAX : aucune n'est reprise d'une autre application.
+
 Navigation : Accueil · Entraînement · **Enregistrer** · Communauté · Vous. Cartes et parcours,
 Progression et historique, Récupération : depuis l'Accueil et Vous. Boutique : icône du sac,
 séparée des fonctions sportives. Messages et recherche de membres : en-tête de Communauté.

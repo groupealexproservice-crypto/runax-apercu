@@ -46,7 +46,7 @@ export default async function vue({ id, uid }) {
   async function charger() { return api(`/api/conversations/${id}`); }
   let c;
   try { c = await charger(); } catch (e) { return { html: `${entete('Conversation', { retour: '#/messages' })}<div class="contenu">${erreurBloc(e)}</div>` }; }
-  const bulles = (msgs) => msgs.map((m) => `<div style="display:flex;justify-content:${m.deMoi ? 'flex-end' : 'flex-start'}"><div style="max-width:80%;padding:10px 12px;border-radius:14px;background:${m.deMoi ? 'var(--craie)' : 'var(--surface-2)'};color:${m.deMoi ? 'var(--fond)' : 'var(--texte)'}">
+  const bulles = (msgs) => msgs.map((m) => `<div style="display:flex;justify-content:${m.deMoi ? 'flex-end' : 'flex-start'}"><div style="max-width:80%;padding:10px 12px;border-radius:14px;background:${m.deMoi ? 'var(--primaire)' : 'var(--surface)'};color:${m.deMoi ? '#fff' : 'var(--texte)'};box-shadow:var(--ombre)">
     <p style="white-space:pre-wrap">${esc(m.texte)}</p><span class="tres-petit" style="opacity:.6">${F.dateCourte(m.creeLe)} ${F.heure(m.creeLe)}</span>
     ${!m.deMoi ? `<button class="lien-btn tres-petit" data-signaler="${m.id}" style="min-height:auto;padding:0 0 0 8px">Signaler</button>` : ''}</div></div>`).join('');
   return {

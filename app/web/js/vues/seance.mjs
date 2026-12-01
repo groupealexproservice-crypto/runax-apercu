@@ -25,8 +25,8 @@ export default async function vue({ id }) {
   return {
     html: `${entete(t.libelle, { retour: '#/entrainement' })}
     <div class="contenu">
-      <section class="heros" style="border-left:4px solid ${COULEURS_SEANCE[s.type]}">
-        <span class="doux petit">${F.jourIso(s.date)}${s.deplaceeDe ? ` · déplacée du ${F.jourIso(s.deplaceeDe)}` : ''}</span>
+      <section class="vedette" style="--couleur:${COULEURS_SEANCE[s.type]}">
+        <span class="petit">${F.jourIso(s.date)}${s.deplaceeDe ? ` · déplacée du ${F.jourIso(s.deplaceeDe)}` : ''}</span>
         <h3 style="font-size:26px">${esc(t.libelle)}</h3>
         <div class="ligne">${intensite(t.intensite, COULEURS_SEANCE[s.type])}<span class="doux petit">Effort ${esc(t.effort)}</span></div>
         <div class="stats deux"><div class="stat"><div class="l">Durée prévue</div><div class="v">${tot.dureeS ? F.dureeCourte(tot.dureeS * 1000) : '—'}</div></div>

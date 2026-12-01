@@ -56,21 +56,24 @@ export function icone(nom, classe = '') {
 }
 
 export const COULEURS_SEANCE = {
-  facile: '#a7b09f', longue: '#7fa08a', trail: '#93a874', recuperation: '#8c8b87', tempo: '#9fc3d4',
-  intervalles: '#d9a79c', cotes: '#d8b26e', piste: '#b7a6d6', competition: '#f5f4f1', renforcement: '#c9a98a', mobilite: '#b8c7c2',
+  facile: '#12b37a', longue: '#0e9f8e', trail: '#4f8a2b', recuperation: '#6f8fae', tempo: '#ff9a1a',
+  intervalles: '#ff4d6d', cotes: '#f0661f', piste: '#7a5af8', competition: '#2b59ff', renforcement: '#d946ef', mobilite: '#06b6d4',
 };
 
 export function entete(titre, { retour, actions = '', logo = false, bordure = false } = {}) {
   return `<header class="entete${bordure ? ' bordure' : ''}">
     ${retour ? `<a class="btn-icone" href="${retour}" aria-label="Retour">${icone('retour')}</a>` : ''}
-    ${logo ? `<h1><img class="logo" src="img/logo-craie.svg" alt="RUNAX"></h1>` : `<h1>${esc(titre)}</h1>`}
+    ${logo ? `<h1><img class="logo" src="img/logo-graphite.svg" alt="RUNAX"></h1>` : `<h1>${esc(titre)}</h1>`}
     <div class="actions">${actions}</div>
   </header>`;
 }
 
 export function avatar(auteur, classe = '', urlPhoto) {
   const photo = auteur?.photo && urlPhoto ? `<img src="${urlPhoto}" alt="" loading="lazy">` : esc(auteur?.initiale || auteur?.nom?.[0] || '?');
-  return `<span class="avatar ${classe}">${photo}</span>`;
+  const cle = String(auteur?.id || auteur?.nom || '');
+  let n = 0;
+  for (const c of cle) n = (n + c.charCodeAt(0)) % 6;
+  return `<span class="avatar c${n} ${classe}">${photo}</span>`;
 }
 
 export function vide(icn, titre, texte, action = '') {

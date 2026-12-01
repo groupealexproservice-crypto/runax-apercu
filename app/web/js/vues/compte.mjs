@@ -28,15 +28,15 @@ export default async function vue(params) {
       sansNav: true,
       html: `<section class="bienvenue photo">
         <img class="fond" src="img/visuels/groupes.jpg" alt="">
-        <img class="logo" src="img/logo-craie.svg" alt="RUNAX">
-        <h1>Cours. Mesure.<br>Progresse ensemble.</h1>
+        <img class="logo" src="img/logo-graphite.svg" alt="RUNAX">
+        <h1>Cours. Mesure.<br><em>Progresse ensemble.</em></h1>
         <p class="doux">Enregistre tes sorties avec le GPS de ton téléphone, suis un plan adapté à ton objectif et retrouve le Club RUNAX.</p>
         <div class="boutons">
           <a class="btn" href="#/compte/inscription">Créer un compte</a>
           <a class="btn secondaire" href="#/compte/connexion">J’ai déjà un compte</a>
         </div>
         <p class="tres-petit doux">Ta position n’est utilisée que pendant une sortie que tu démarres. Tes sorties sont privées tant que tu ne choisis pas de les publier.</p>
-        <p class="tres-petit" style="color:rgba(245,244,241,.5)">Photo : visuel d’ambiance RUNAX, ne représente pas des membres.</p>
+        <p class="tres-petit doux">Photo : visuel d’ambiance RUNAX, ne représente pas des membres.</p>
       </section>`,
     };
   }

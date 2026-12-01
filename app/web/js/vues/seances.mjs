@@ -30,7 +30,7 @@ export default async function vue({ type }) {
   const u = unites();
   return {
     html: `${entete(t.libelle, { retour: '#/seances' })}<div class="contenu">
-      <section class="heros" style="border-left:4px solid ${COULEURS_SEANCE[type]}"><h3 style="font-size:24px">${esc(t.libelle)}</h3>
+      <section class="vedette" style="--couleur:${COULEURS_SEANCE[type]}"><h3 style="font-size:26px">${esc(t.libelle)}</h3>
         <div class="ligne">${intensite(t.intensite, COULEURS_SEANCE[type])}<span class="doux petit">Effort ${esc(t.effort)}</span></div><p>${esc(t.conseil)}</p></section>
       <form class="grille-2" data-params>${Object.keys(params).map((k) => `<div class="champ"><label for="${k}">${REGLAGES[k][0]}${REGLAGES[k][1] ? ` (${REGLAGES[k][1]})` : ''}</label>
         <input id="${k}" name="${k}" type="number" inputmode="numeric" min="${REGLAGES[k][2]}" max="${REGLAGES[k][3]}" value="${params[k]}"></div>`).join('')}</form>

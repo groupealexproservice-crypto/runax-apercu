@@ -54,7 +54,7 @@ export default async function vue({ id }) {
         <div class="boutons cote"><button class="btn" data-action="enregistrer-dessin">Enregistrer</button><button class="btn contour" data-action="annuler-dessin">Annuler</button></div>
         <button class="lien-btn" data-action="retirer-point">Retirer le dernier point</button></div>
       <section class="pile"><h2 class="section">Tes parcours</h2>
-        ${liste.length ? liste.map((p) => `<a class="bloc lien ligne" href="#/cartes/${p.id}"><span style="width:84px;height:56px;flex:none;border-radius:8px;background:#1b1d21;overflow:hidden">${apercuTrace(p.segments.map((s) => s.map((x) => [x.lat, x.lon])))}</span>
+        ${liste.length ? liste.map((p) => `<a class="bloc lien ligne" href="#/cartes/${p.id}"><span style="width:84px;height:56px;flex:none;border-radius:8px;background:#eef2ff;overflow:hidden">${apercuTrace(p.segments.map((s) => s.map((x) => [x.lat, x.lon])))}</span>
           <span class="flex1"><strong>${esc(p.nom)}</strong><br><span class="doux petit">${F.distance(p.distanceM, u)}${p.deniveleM != null ? ` · D+ ${p.deniveleM} m` : ''} · ${ORIGINES[p.origine]}</span></span>${icone('chevron', 'chevron')}</a>`).join('')
           : `<div class="bloc">${vide('route', 'Aucun parcours', 'Importe un fichier GPX, dessine un parcours sur la carte, ou enregistre une de tes sorties comme parcours.')}</div>`}
       </section>

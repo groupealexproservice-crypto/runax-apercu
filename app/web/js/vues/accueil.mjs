@@ -28,7 +28,7 @@ export function carteActivite(a, { auteur, social } = {}) {
       <div class="puces">${a.enAttente ? `<span class="etiquette alerte">${a.erreurEnvoi ? 'Envoi refusé' : 'En attente d’envoi'}</span>` : ''}${a.complet === false ? '<span class="etiquette alerte">Incomplète</span>' : ''}${!auteur && !a.enAttente ? (a.visibilite === 'prive' ? '<span class="etiquette">Privée</span>' : '<span class="etiquette ok">Publiée</span>') : ''}</div>
     </div>
     ${(a.medias?.length) || trace ? `<a class="visuel ${a.medias?.length && trace ? 'double' : ''}" href="#/activite/${a.id}" aria-label="Voir la sortie">
-      ${trace ? `<div style="background:#1b1d21">${trace}</div>` : ''}${a.medias?.length ? `<div style="position:relative"><img src="${urlApi(`/api/medias/${a.medias[0]}`)}" alt="Photo de la sortie" loading="lazy">${a.medias.length > 1 ? `<span class="etiquette" style="position:absolute;right:8px;bottom:8px">${icone('photo')} ${a.medias.length}</span>` : ''}</div>` : ''}</a>` : ''}
+      ${trace ? `<div style="background:#eef2ff">${trace}</div>` : ''}${a.medias?.length ? `<div style="position:relative"><img src="${urlApi(`/api/medias/${a.medias[0]}`)}" alt="Photo de la sortie" loading="lazy">${a.medias.length > 1 ? `<span class="etiquette" style="position:absolute;right:8px;bottom:8px">${icone('photo')} ${a.medias.length}</span>` : ''}</div>` : ''}</a>` : ''}
     ${a.legende ? `<p class="legende">${esc(a.legende)}</p>` : ''}
     ${social ? `<div class="actions">
       ${!a.proprietaire ? `<button data-bravo="${a.id}" aria-pressed="${a.aBravo}">${icone('bravo')} ${a.bravos || ''}</button>` : `<span class="petit doux" style="padding:0 10px">${icone('bravo')} ${a.bravos}</span>`}
@@ -62,11 +62,11 @@ export default async function vue() {
       <p class="doux">${F.dateLongue(Date.now())}</p>
       <h2 class="grand" style="margin-top:-10px">Bonjour ${esc(etat.moi.nom.split(' ')[0])}</h2>
       ${!etat.moi.courrielVerifie ? `<p class="message alerte petit">Confirme ton courriel pour sécuriser ton compte. <a href="#/reglages/compte">Renvoyer le lien</a></p>` : ''}
-      ${plan && prochaine ? `<a class="heros bloc lien" href="#/entrainement/seance/${encodeURIComponent(prochaine.id)}" style="border-left:4px solid ${COULEURS_SEANCE[prochaine.type]}">
-          <span class="tres-petit doux" style="letter-spacing:.08em;text-transform:uppercase;font-weight:700">${prochaine.date === auj ? 'Séance du jour' : `Prochaine séance · ${F.jourIso(prochaine.date)}`}</span>
-          <h3 style="font-size:24px">${esc(t?.libelle)}</h3>
+      ${plan && prochaine ? `<a class="vedette" href="#/entrainement/seance/${encodeURIComponent(prochaine.id)}" style="--couleur:${COULEURS_SEANCE[prochaine.type]}">
+          <span class="tres-petit" style="letter-spacing:.1em;text-transform:uppercase;font-weight:800">${prochaine.date === auj ? 'Séance du jour' : `Prochaine séance · ${F.jourIso(prochaine.date)}`}</span>
+          <h3 style="font-size:28px;letter-spacing:-.02em">${esc(t?.libelle)}</h3>
           <div class="puces"><span class="etiquette">${prochaine.dureeMin ? `${prochaine.dureeMin} min` : 'Course'}</span><span class="etiquette">Effort ${esc(t?.effort)}</span>
-            <span class="etiquette ${plan.validation?.statut === 'validee' ? 'ok' : 'alerte'}">${plan.validation?.statut === 'validee' ? 'Plan validé par le coach' : 'Plan en attente de validation'}</span></div>
+            <span class="etiquette">${plan.validation?.statut === 'validee' ? '✓ Plan validé par le coach' : 'Plan en attente de validation'}</span></div>
           <span class="btn" style="margin-top:4px">${icone('lecture')} Voir et démarrer</span></a>`
         : plan ? `<div class="bloc"><h3>Plan terminé</h3><p class="doux">Aucune séance à venir dans ton plan « ${esc(objectif(plan.objectif)?.libelle)} ».</p><a class="btn secondaire" href="#/objectif">Choisir un nouvel objectif</a></div>`
           : visuel('route', '<h3>Choisis ton objectif</h3><p>Reprise, premier 5 km, 10 km, semi, marathon, piste ou trail : RUNAX te propose un plan semaine par semaine.</p><a class="btn" href="#/objectif">Choisir un objectif</a>', { hauteur: 300 })}
@@ -74,7 +74,7 @@ export default async function vue() {
         <div class="bloc-titre"><h2>Cette semaine</h2><a href="#/progression">Progression</a></div>
         <div class="jours">${joursSemaine.map((j, i) => `<span class="jour ${j.auj ? 'aujourdhui' : ''}"><span>${JOURS_COURTS[i]}</span><span class="n">${Number(j.d.slice(8))}</span>
           <span class="p" style="background:${j.fait ? 'var(--succes)' : j.s ? COULEURS_SEANCE[j.s.type] : 'var(--surface-3)'};opacity:${j.fait || !j.s ? 1 : .55}"></span></span>`).join('')}</div>
-        <div class="stats">
+        <div class="stats vives">
           <div class="stat"><div class="l">Distance</div><div class="v">${semaine.distanceM != null ? F.distanceValeur(semaine.distanceM, u) : '—'}<small>${semaine.distanceM != null ? F.uniteDistance(u) : ''}</small></div></div>
           <div class="stat"><div class="l">Temps</div><div class="v">${semaine.nb ? F.dureeCourte(semaine.dureeMs) : '—'}</div></div>
           <div class="stat"><div class="l">${plan ? 'Séances du plan' : 'Sorties'}</div><div class="v">${plan ? `${faitesSemaine}<small>/ ${prevuesSemaine}</small>` : semaine.nb}</div></div>
