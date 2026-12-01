@@ -56,7 +56,7 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
   signal ; positions imprécises (> 50 m) et sauts rejetés ; perte de signal > 20 s non comptée et
   signalée ; Tour, Pause/Reprendre, Terminer ; sauvegarde toutes les 5 s ; reprise après fermeture ;
   détection de la mise en arrière-plan ; écran maintenu allumé ; enregistrement hors ligne puis envoi.
-- **Séances guidées** : 12 types (facile, longue, trail, tempo, intervalles, côtes, piste,
+- **Séances guidées** : 11 types (facile, longue, trail, tempo, intervalles, côtes, piste,
   compétition, force, mobilité, récupération) ; étape, reste, prochaine étape, temps du tour ;
   annonces vocales réglables et coupables ; allure cible seulement si un coach l'a validée.
 - **Résumé et historique** : carte, distance, temps en mouvement et écoulé, allure, tours, kilomètres,
@@ -85,7 +85,7 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
 
 | Vérification | Résultat |
 |---|---|
-| `npm test` (logique GPS, plans, séances, statistiques, GPX, sécurité, API de bout en bout) | 64 réussis, 0 échec |
+| `npm test` (logique GPS, plans, séances, statistiques, GPX, sécurité, API de bout en bout) | 62 réussis, 0 échec |
 | `npm run parcours` (Chromium, 390 × 844, quatre comptes de test) | 24 étapes sur 24, 56 captures dans `captures/`, 0 erreur JavaScript ou console |
 
 Le parcours couvre : inscription avec erreurs, profil, objectif et plan, déplacement de séance,
