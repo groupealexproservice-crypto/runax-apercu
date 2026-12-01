@@ -23,7 +23,7 @@ export function carteActivite(a, { auteur, social } = {}) {
       <div class="stats">
         ${a.distanceM != null ? `<div class="stat"><div class="l">Distance</div><div class="v">${F.distanceValeur(a.distanceM, u)}<small>${F.uniteDistance(u)}</small></div></div>` : ''}
         <div class="stat"><div class="l">Temps</div><div class="v">${F.duree(a.dureeMs)}</div></div>
-        ${a.allureSecKm ? `<div class="stat"><div class="l">${sp?.mesure === 'vitesse' ? 'Vitesse' : 'Allure'}</div><div class="v">${sp?.mesure === 'vitesse' ? F.vitesse(a.allureSecKm, u) : F.allureValeur(a.allureSecKm, u)}</div></div>` : ''}
+        ${a.allureSecKm ? `<div class="stat"><div class="l">${sp?.mesure === 'vitesse' ? 'Vitesse' : 'Allure'}</div><div class="v">${sp?.mesure === 'vitesse' ? F.vitesse(a.allureSecKm, u) : `${F.allureValeur(a.allureSecKm, u)}<small>/${F.uniteDistance(u)}</small>`}</div></div>` : ''}
       </div>
       <div class="puces">${a.enAttente ? `<span class="etiquette alerte">${a.erreurEnvoi ? 'Envoi refusé' : 'En attente d’envoi'}</span>` : ''}${a.complet === false ? '<span class="etiquette alerte">Incomplète</span>' : ''}${!auteur && !a.enAttente ? (a.visibilite === 'prive' ? '<span class="etiquette">Privée</span>' : '<span class="etiquette ok">Publiée</span>') : ''}</div>
     </div>
@@ -65,7 +65,7 @@ export default async function vue() {
       ${plan && prochaine ? `<a class="heros bloc lien" href="#/entrainement/seance/${encodeURIComponent(prochaine.id)}" style="border-left:4px solid ${COULEURS_SEANCE[prochaine.type]}">
           <span class="tres-petit doux" style="letter-spacing:.08em;text-transform:uppercase;font-weight:700">${prochaine.date === auj ? 'Séance du jour' : `Prochaine séance · ${F.jourIso(prochaine.date)}`}</span>
           <h3 style="font-size:24px">${esc(t?.libelle)}</h3>
-          <div class="ligne"><span class="etiquette">${prochaine.dureeMin ? `${prochaine.dureeMin} min` : 'Course'}</span><span class="etiquette">Effort ${esc(t?.effort)}</span>
+          <div class="puces"><span class="etiquette">${prochaine.dureeMin ? `${prochaine.dureeMin} min` : 'Course'}</span><span class="etiquette">Effort ${esc(t?.effort)}</span>
             <span class="etiquette ${plan.validation?.statut === 'validee' ? 'ok' : 'alerte'}">${plan.validation?.statut === 'validee' ? 'Plan validé par le coach' : 'Plan en attente de validation'}</span></div>
           <span class="btn" style="margin-top:4px">${icone('lecture')} Voir et démarrer</span></a>`
         : plan ? `<div class="bloc"><h3>Plan terminé</h3><p class="doux">Aucune séance à venir dans ton plan « ${esc(objectif(plan.objectif)?.libelle)} ».</p><a class="btn secondaire" href="#/objectif">Choisir un nouvel objectif</a></div>`

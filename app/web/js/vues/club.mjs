@@ -76,6 +76,7 @@ export default async function vue({ onglet = 'fil' }) {
       if (onglet === 'defis') {
         const defis = await api('/api/defis');
         const u = unites();
+        const nombre = (v) => new Intl.NumberFormat('fr-CA', { maximumFractionDigits: 2 }).format(v ?? 0);
         zone.innerHTML = `${admin ? '<a class="btn secondaire" href="#/admin">Créer un défi</a>' : ''}
           ${defis.length ? defis.map((d) => {
             const v = d.mode === 'collectif' ? d.totalCollectif : d.maValeur;
@@ -83,9 +84,9 @@ export default async function vue({ onglet = 'fil' }) {
             const unite = MESURES[d.mesure];
             return `<section class="bloc"><div class="ligne espace"><span class="etiquette ${d.mode === 'collectif' ? 'info' : ''}">${d.mode === 'collectif' ? 'Défi collectif' : 'Défi individuel'}</span><span class="doux petit">${F.jourIso(d.debut)} → ${F.jourIso(d.fin)}</span></div>
               <h3>${esc(d.titre)}</h3>${d.description ? `<p class="petit">${esc(d.description)}</p>` : ''}
-              <p class="petit doux">Objectif : ${d.cible} ${unite} · ${d.sports.map((s) => esc(sportDe(s)?.libelle || s)).join(', ')} · ${d.participants} participant${d.participants > 1 ? 's' : ''}</p>
-              ${d.participe || d.mode === 'collectif' ? `<div class="progres"><i style="width:${pct}%"></i></div><p class="petit">${d.mode === 'collectif' ? 'Total du groupe' : 'Ta progression'} : <strong>${v ?? 0} ${unite}</strong> (${pct} %)</p>` : ''}
-              ${d.classement.length ? `<details><summary class="petit">Classement (participants visibles)</summary><ol style="margin:8px 0 0 20px" class="petit">${d.classement.map((c) => `<li>${esc(c.nom)} — ${c.valeur} ${unite}</li>`).join('')}</ol></details>` : ''}
+              <p class="petit doux">Objectif : ${nombre(d.cible)} ${unite} · ${d.sports.map((s) => esc(sportDe(s)?.libelle || s)).join(', ')} · ${d.participants} participant${d.participants > 1 ? 's' : ''}</p>
+              ${d.participe || d.mode === 'collectif' ? `<div class="progres"><i style="width:${pct}%"></i></div><p class="petit">${d.mode === 'collectif' ? 'Total du groupe' : 'Ta progression'} : <strong>${nombre(v)} ${unite}</strong> (${pct} %)</p>` : ''}
+              ${d.classement.length ? `<details><summary class="petit">Classement (participants visibles)</summary><ol style="margin:8px 0 0 20px" class="petit">${d.classement.map((c) => `<li>${esc(c.nom)} — ${nombre(c.valeur)} ${unite}</li>`).join('')}</ol></details>` : ''}
               ${d.participe ? `<button class="btn contour petit" data-quitter-defi="${d.id}">Quitter le défi</button>` : `<button class="btn petit" data-rejoindre="${d.id}">Participer</button>`}
             </section>`;
           }).join('') : `<div class="bloc">${vide('defi', 'Aucun défi en cours', 'Les défis proposés par RUNAX apparaîtront ici.')}</div>`}

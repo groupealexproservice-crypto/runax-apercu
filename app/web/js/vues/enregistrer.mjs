@@ -150,7 +150,7 @@ export default async function vue() {
         <span class="etiquette" data-etat-sortie></span>
         <button class="btn-icone" data-action="voix-rapide" aria-pressed="${E.voix.active}" aria-label="Annonces vocales">${icone(E.voix.active ? 'voix' : 'muet')}</button></header>
       <div class="ecran-sortie">
-        ${E.avecGps ? '<div data-carte class="carte haute"></div>' : ''}
+        ${E.avecGps ? '<div data-carte class="carte direct"></div>' : ''}
         <div data-guidage></div>
         <div class="chrono"><div class="v" data-m="duree">0:00</div><div class="l">Temps en mouvement</div></div>
         <div class="mesures">
@@ -162,12 +162,13 @@ export default async function vue() {
           <div class="stat"><div class="l">Dernier tour</div><div class="v" data-m="dernierTour">—</div></div>
         </div>
         <p class="tres-petit doux" data-m="note"></p>
-        <div class="commandes">
+        <p class="tres-petit doux">${sourceGps() === 'native' ? 'Application native : le suivi continue écran verrouillé.' : 'Version web : garde RUNAX ouverte et l’écran allumé. Le navigateur peut suspendre le GPS si l’écran se verrouille ; l’interruption sera alors indiquée.'}</p>
+        <div class="commandes fixes">
           <button class="commande" data-action="tour"><span class="rond">${icone('tour')}</span>Tour</button>
           <button class="commande principale" data-action="pause"><span class="rond" data-pause-ico>${icone('pause')}</span><span data-pause-lib>Pause</span></button>
           <button class="commande stop" data-action="terminer"><span class="rond">${icone('stop')}</span>Terminer</button>
         </div>
-        <p class="tres-petit doux" style="padding-bottom:10px">${sourceGps() === 'native' ? 'Application native : le suivi continue écran verrouillé.' : 'Version web : garde RUNAX ouverte et l’écran allumé. Le navigateur peut suspendre le GPS si l’écran se verrouille ; l’interruption sera alors indiquée.'}</p>
+
       </div>`;
     if (E.avecGps) {
       carte = creerCarte(racine.querySelector('[data-carte]'), { suivreParDefaut: true });
@@ -192,8 +193,8 @@ export default async function vue() {
       set('allureMoy', valeurAllure(s.allureMoyenne, E.sport).replace(/ km\/h| mi\/h/, ''));
       set('allureRec', valeurAllure(s.allureRecente, E.sport).replace(/ km\/h| mi\/h/, ''));
     }
-    set('tourLib', `Tour ${s.tourCourant.n}`);
-    set('tour', `${F.duree(s.tourCourant.dureeMs)}${s.tourCourant.distanceM != null ? ` · ${F.distance(s.tourCourant.distanceM, unites())}` : ''}`);
+    set('tourLib', `Tour ${s.tourCourant.n}${s.tourCourant.distanceM != null ? ` · ${F.distance(s.tourCourant.distanceM, unites())}` : ''}`);
+    set('tour', F.duree(s.tourCourant.dureeMs));
     set('dernierTour', s.dernierTour ? F.duree(s.dernierTour.dureeMs) : '—');
     set('note', [
       s.lacunes ? `${s.lacunes} perte${s.lacunes > 1 ? 's' : ''} de signal : la distance de ces passages n’est pas comptée.` : '',

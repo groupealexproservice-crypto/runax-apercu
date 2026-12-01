@@ -76,6 +76,22 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
 - **Boutique** : lien ou catalogue et panier Shopify (API Storefront) quand ils sont configurés ;
   paiement sur Shopify. Testé contre une boutique fictive locale, pas contre la boutique RUNAX.
 
+## Vérifications du 1er décembre 2026
+
+| Vérification | Résultat |
+|---|---|
+| `npm test` (logique GPS, plans, séances, statistiques, GPX, sécurité, API de bout en bout) | 64 réussis, 0 échec |
+| `npm run parcours` (Chromium, 390 × 844, quatre comptes de test) | 24 étapes sur 24, 56 captures dans `captures/`, 0 erreur JavaScript ou console |
+
+Le parcours couvre : inscription avec erreurs, profil, objectif et plan, déplacement de séance,
+séance guidée, autorisation de position, sortie en direct, pause, tour, **perte de signal**,
+**hors ligne** (sortie gardée puis envoyée), **interruption et reprise**, résumé, album, publication
+séparée, historique, progression, cartes, récupération, demande d'abonnement acceptée, fil, Bravo,
+commentaire, profil public, messages, groupe sur demande, Club (adhésion validée, échanges), sortie de
+groupe avec photo, défi, validation d'un plan par un coach, **position refusée**, suppression du compte.
+Position **simulée** et tuiles **d'essai non géographiques** : ce n'est ni un essai GPS réel ni un essai
+du fournisseur de carte.
+
 ## Ce qui reste simulé, limité ou non vérifié
 
 | Sujet | État |

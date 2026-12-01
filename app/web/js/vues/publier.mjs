@@ -42,7 +42,7 @@ export default async function vue({ id }) {
         ${aCarte ? `<label class="interrupteur"><span>Afficher la carte du parcours</span><input type="checkbox" name="carteVisible" ${a.carteVisible !== false ? 'checked' : ''}></label>
           <div class="champ"><label for="m">Masquer le début et la fin</label><select id="m" name="masquage">${RAYONS_MASQUAGE.map((x) => `<option value="${x}" ${x === a.masquage ? 'selected' : ''}>${x ? `Rayon de ${x} m` : 'Ne rien masquer'}</option>`).join('')}</select>
             <p class="aide">Les points proches de ton départ et de ton arrivée ne sont jamais envoyés aux autres.</p></div>
-          <h2 class="section">Ce que les autres verront</h2><div data-carte class="carte"></div>` : ''}
+          <h2 class="section">Ce que les autres verront</h2><div data-carte class="carte"></div><p class="petit doux" data-note-carte></p>` : ''}
         <p class="message petit">Rien n’est publié tant que tu n’appuies pas sur le bouton ci-dessous. Tu pourras modifier ou retirer la publication à tout moment.</p>
         <button class="btn" type="submit">${dejaPubliee ? 'Enregistrer les modifications' : 'Publier dans le fil'}</button>
       </form>
@@ -58,6 +58,9 @@ export default async function vue({ id }) {
         const pleins = a.trace.segments.filter((s) => s.length);
         if (montrer && rayon && pleins.length) carte.zones([pleins[0][0], pleins[pleins.length - 1][pleins[pleins.length - 1].length - 1]], rayon);
         carte.ajuster(a.trace.segments);
+        const note = r.querySelector('[data-note-carte]');
+        note.textContent = !montrer ? 'Carte non affichée : les autres ne verront ni tracé ni lieu.'
+          : !m.length ? 'Avec ce rayon, tout le tracé est masqué : les autres ne verront aucun point.' : 'Seule la partie du tracé hors des cercles orange sera visible.';
       }
       if (aCarte) { carte = creerCarte(r.querySelector('[data-carte]'), { boutons: false }); apercu(); }
       form.addEventListener('change', async (e) => {

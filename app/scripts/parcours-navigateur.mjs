@@ -191,7 +191,7 @@ try {
     await courir(ctx, page, pos, 12);
     await page.click('[data-action=etape-suivante]');
     await courir(ctx, page, pos, 26);
-    await capture(page, 'direct-guidage', { plein: true });
+    await capture(page, 'direct-guidage');
     await page.click('[data-action=tour]');
     await courir(ctx, page, pos, 6);
     await page.click('[data-action=pause]');
