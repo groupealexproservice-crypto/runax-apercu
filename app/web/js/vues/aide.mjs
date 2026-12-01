@@ -1,0 +1,33 @@
+// Aide, limites connues et contact.
+
+import { etat } from '../etat.mjs';
+import { entete, esc, icone } from '../ui.mjs';
+import { sourceGps } from '../gps.mjs';
+
+const Q = [
+  ['Comment RUNAX mesure-t-il ma sortie ?', 'Avec le GPS de ton téléphone. Les positions trop imprécises (plus de 50 m) et les sauts impossibles sont rejetés. Si le signal manque plus de 20 secondes, la distance de ce passage n’est pas comptée et la perte est indiquée dans le résumé.'],
+  ['Pourquoi garder l’écran allumé ?', 'Dans un navigateur, le téléphone peut suspendre le GPS quand l’écran se verrouille ou que tu changes d’application, surtout sur iPhone. RUNAX le détecte et le signale. L’application native lève cette limite.'],
+  ['Que se passe-t-il sans réseau ?', 'La sortie est enregistrée et gardée sur ton téléphone, puis envoyée automatiquement au retour du réseau. Le fond de carte, lui, a besoin du réseau.'],
+  ['Qu’est-ce qu’une sortie incomplète ?', 'Une sortie trop courte, avec une longue perte de signal ou une interruption de l’application. Elle compte dans ton volume, jamais dans tes records.'],
+  ['Qui voit mes sorties ?', 'Par défaut, toi seul. À la fin de chaque sortie tu choisis : privé, Club RUNAX ou membres RUNAX. Le début et la fin du tracé sont masqués pour les autres (200 m par défaut).'],
+  ['Les allures de mon plan sont-elles validées ?', 'Pas tant que le statut du plan indique « en attente de validation ». Le plan est construit par des règles ; seul un coach RUNAX peut valider des allures cibles.'],
+  ['Le journal de ressentis remplace-t-il un avis médical ?', 'Non. C’est une auto-évaluation pour suivre tes sensations. En cas de douleur forte, persistante ou qui s’aggrave, consulte un professionnel de santé.'],
+];
+
+export default async function vue() {
+  const contact = etat.config?.contact;
+  return {
+    html: `${entete('Aide et contact', { retour: '#/vous' })}<div class="contenu">
+      ${Q.map(([q, r]) => `<details class="bloc compact"><summary><strong>${esc(q)}</strong></summary><p class="petit" style="margin-top:8px">${esc(r)}</p></details>`).join('')}
+      <section class="bloc"><h3>Limites de cette version</h3><ul class="petit" style="margin-left:18px">
+        <li>Version ${sourceGps() === 'native' ? 'native' : 'web'} : ${sourceGps() === 'native' ? 'suivi en arrière-plan par l’extension native.' : 'pas de suivi GPS fiable écran verrouillé.'}</li>
+        <li>Montres et applications de santé : non connectées (voir Appareils et santé).</li>
+        <li>Notifications sur l’écran verrouillé : non disponibles.</li>
+        <li>Le dessin de parcours relie les points en ligne droite, sans suivre les rues.</li>
+        <li>Annonces vocales : dépendent de la voix installée sur ton appareil.</li></ul></section>
+      <section class="bloc"><h3>Contacter RUNAX</h3>
+        ${contact ? `<p class="petit">Écris à l’équipe RUNAX. Réponse selon la disponibilité de l’équipe : il n’y a pas de service d’assistance permanent.</p><a class="btn secondaire" href="mailto:${esc(contact)}">${icone('commentaire')} ${esc(contact)}</a>` : '<p class="petit doux">Aucune adresse de contact n’est configurée.</p>'}
+        <p class="petit doux">La messagerie avec un coach dans l’application n’est pas encore en service.</p></section>
+    </div>`,
+  };
+}

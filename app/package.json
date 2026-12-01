@@ -1,0 +1,20 @@
+{
+  "name": "runax-app",
+  "version": "0.5.0",
+  "private": true,
+  "description": "Application RUNAX : GPS, carte, entraînement guidé, progression, communauté et Club.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.mjs",
+    "test": "node scripts/generer-coquille.mjs && node --disable-warning=ExperimentalWarning --test",
+    "parcours": "node scripts/parcours-navigateur.mjs",
+    "vendor": "node scripts/copier-leaflet.mjs",
+    "coquille": "node scripts/generer-coquille.mjs"
+  },
+  "devDependencies": {
+    "leaflet": "1.9.4"
+  }
+}

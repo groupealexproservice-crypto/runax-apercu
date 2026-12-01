@@ -1,0 +1,86 @@
+// Progression : volume par semaine ou par mois, records et meilleurs efforts, avancement du plan.
+// Tout est calculé à partir des sorties enregistrées ; une période sans mesure affiche « — ».
+
+import { etat, unites, chargerActivites, chargerPlan, aujourdhui } from '../etat.mjs';
+import { entete, esc, vide } from '../ui.mjs';
+import { histogramme } from '../graph.mjs';
+import { periodes, evolution, records, totaux } from '../../../shared/stats.mjs';
+import { toutesSeances, statutSeance, objectif } from '../../../shared/plan.mjs';
+import { joursEntre } from '../../../shared/dates.mjs';
+import * as F from '../../../shared/format.mjs';
+
+export default async function vue() {
+  const [acts, plan] = await Promise.all([chargerActivites({ forcer: true }), chargerPlan().catch(() => null)]);
+  const u = unites();
+  const auj = aujourdhui();
+  let mode = 'semaine', mesure = 'distance';
+  try { mode = sessionStorage.getItem('runax:progression') || 'semaine'; } catch { /* ignoré */ }
+  const tot = totaux(acts, auj);
+  const rec = records(acts);
+  const incompletes = acts.filter((a) => !a.complet).length;
+
+  function blocPlan() {
+    if (!plan) return '';
+    const s = toutesSeances(plan).filter((x) => x.date <= auj);
+    const faites = s.filter((x) => statutSeance(x, acts, auj).statut === 'realisee').length;
+    const total = toutesSeances(plan).length;
+    const course = plan.questionnaire?.dateObjectif;
+    return `<section class="bloc"><div class="bloc-titre"><h2>Objectif : ${esc(objectif(plan.objectif)?.libelle)}</h2><a href="#/entrainement">Plan</a></div>
+      <div class="progres" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${faites}"><i style="width:${total ? Math.round((faites / total) * 100) : 0}%"></i></div>
+      <p class="petit">${faites} séance${faites > 1 ? 's' : ''} réalisée${faites > 1 ? 's' : ''} sur ${total} prévues · ${s.length - faites} manquée${s.length - faites > 1 ? 's' : ''} à ce jour</p>
+      ${course ? `<p class="petit doux">Course le ${F.jourIso(course)} : ${Math.max(0, joursEntre(auj, course))} jour(s) restants.</p>` : ''}</section>`;
+  }
+
+  function rendre(r) {
+    const liste = periodes(acts, mode, mode === 'mois' ? 12 : 12, auj);
+    const val = (p) => (mesure === 'distance' ? (p.distanceM == null ? null : p.distanceM / (u === 'mi' ? 1609.344 : 1000)) : mesure === 'duree' ? (p.nb ? p.dureeMs / 3600e3 : null) : p.nb || null);
+    const fmt = (v) => (mesure === 'sorties' ? String(Math.round(v)) : new Intl.NumberFormat('fr-CA', { maximumFractionDigits: 1 }).format(v));
+    const unite = mesure === 'distance' ? F.uniteDistance(u) : mesure === 'duree' ? 'h' : 'sorties';
+    const ev = evolution(liste);
+    const cours = liste[liste.length - 1];
+    r.querySelector('[data-periodes]').innerHTML = `
+      <div class="segment" role="group" aria-label="Période"><button type="button" data-mode="semaine" aria-pressed="${mode === 'semaine'}">Semaines</button><button type="button" data-mode="mois" aria-pressed="${mode === 'mois'}">Mois</button></div>
+      <div class="puces">${[['distance', 'Distance'], ['duree', 'Temps'], ['sorties', 'Sorties']].map(([k, l]) => `<button class="puce ${k === mesure ? 'actif' : ''}" data-mesure="${k}">${l}</button>`).join('')}</div>
+      <div class="stats">
+        <div class="stat"><div class="l">${mode === 'mois' ? 'Ce mois-ci' : 'Cette semaine'}</div><div class="v">${cours.distanceM != null ? F.distanceValeur(cours.distanceM, u) : '—'}<small>${cours.distanceM != null ? F.uniteDistance(u) : ''}</small></div></div>
+        <div class="stat"><div class="l">Temps</div><div class="v">${cours.nb ? F.dureeCourte(cours.dureeMs) : '—'}</div></div>
+        <div class="stat"><div class="l">Sorties</div><div class="v">${cours.nb}</div></div>
+      </div>
+      ${histogramme(liste.map((p) => ({ libelle: p.libelle, valeur: val(p), actif: p.enCours })), { format: fmt, unite })}
+      <p class="petit doux">${ev ? `Dernière ${mode === 'mois' ? 'période' : 'semaine'} complète : ${F.distance(ev.derniere.distanceM, u)}, ${ev.ecartM >= 0 ? '+' : ''}${Math.round(ev.ratio * 100)} % par rapport à la précédente.` : 'Comparaison disponible quand deux périodes complètes ont une distance mesurée.'}</p>
+      <ul class="liste">${liste.slice().reverse().slice(0, 6).map((p) => `<li class="ligne espace" style="padding:8px 0"><span>${p.enCours ? `${esc(p.libelle)} (en cours)` : esc(p.libelle)}</span><span>${p.distanceM != null ? F.distance(p.distanceM, u) : '—'}</span><span class="doux">${p.nb ? F.dureeCourte(p.dureeMs) : '—'}</span><span class="doux">${p.nb} sortie${p.nb > 1 ? 's' : ''}</span></li>`).join('')}</ul>`;
+  }
+
+  return {
+    html: `${entete('Progression', { retour: '#/vous' })}
+    <div class="contenu">
+      ${acts.length ? `
+      <section class="bloc" data-periodes></section>
+      ${incompletes ? `<p class="message alerte petit">${incompletes} sortie${incompletes > 1 ? 's' : ''} incomplète${incompletes > 1 ? 's' : ''} : comptée${incompletes > 1 ? 's' : ''} dans le volume, jamais dans les records.</p>` : ''}
+      ${blocPlan()}
+      <section class="bloc"><div class="bloc-titre"><h2>Records personnels</h2></div>
+        ${rec.efforts.length ? `<div class="grille-2">${rec.efforts.map((e) => `<a class="record" href="#/activite/${e.activiteId}"><span class="d">${esc(e.libelle)}</span><span class="v">${F.duree(e.dureeMs)}</span><span class="tres-petit doux">${F.allure(e.dureeMs / 1000 / (e.distanceM / 1000), u)} · ${esc(F.jourIso(e.jour))}</span></a>`).join('')}</div>`
+          : '<p class="doux petit">Pas encore de record : ils viennent des sorties complètes de course à pied ou de trail, mesurées par GPS, sur une portion continue (sans pause ni perte de signal).</p>'}
+        ${rec.plusLongue ? `<a class="element" href="#/activite/${rec.plusLongue.id}"><span class="flex1">Plus longue sortie</span><strong>${F.distance(rec.plusLongue.distanceM, u)}</strong></a>` : ''}
+        ${rec.plusDuree ? `<a class="element" href="#/activite/${rec.plusDuree.id}"><span class="flex1">Plus longue durée</span><strong>${F.duree(rec.plusDuree.dureeMs)}</strong></a>` : ''}
+      </section>
+      <section class="bloc"><div class="bloc-titre"><h2>Depuis le début</h2></div>
+        <div class="stats"><div class="stat"><div class="l">Distance</div><div class="v">${tot.distanceM != null ? F.distanceValeur(tot.distanceM, u) : '—'}<small>${tot.distanceM != null ? F.uniteDistance(u) : ''}</small></div></div>
+        <div class="stat"><div class="l">Temps</div><div class="v">${F.dureeCourte(tot.dureeMs)}</div></div>
+        <div class="stat"><div class="l">Sorties</div><div class="v">${tot.nb}</div></div></div>
+        <p class="petit doux">Série en cours : ${tot.serieSemaines} semaine${tot.serieSemaines > 1 ? 's' : ''} consécutive${tot.serieSemaines > 1 ? 's' : ''} avec au moins une sortie.</p>
+      </section>`
+      : `${blocPlan()}<div class="bloc">${vide('progression', 'Ta progression commence ici', 'Les graphiques, totaux et records se remplissent avec tes sorties enregistrées. Rien n’est estimé ni inventé.', '<a class="btn" href="#/enregistrer" style="width:auto">Enregistrer une sortie</a>')}</div>`}
+    </div>`,
+    apres(r) {
+      if (!acts.length) return;
+      rendre(r);
+      r.addEventListener('click', (e) => {
+        const m = e.target.closest('[data-mode]');
+        const k = e.target.closest('[data-mesure]');
+        if (m) { mode = m.dataset.mode; try { sessionStorage.setItem('runax:progression', mode); } catch { /* ignoré */ } rendre(r); }
+        if (k) { mesure = k.dataset.mesure; rendre(r); }
+      });
+    },
+  };
+}

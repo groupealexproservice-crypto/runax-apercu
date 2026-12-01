@@ -1,0 +1,8 @@
+{
+  "_note": "Tarifs fournis par RUNAX. Ne pas modifier sans décision de RUNAX. Les noms et contenus détaillés des formules restent à confirmer.",
+  "offres": [
+    { "id": "coaching-109", "type": "coaching", "libelle": "Coaching RUNAX", "prix": 109, "devise": "CAD", "periode": "mois", "contenu": null },
+    { "id": "coaching-199", "type": "coaching", "libelle": "Coaching RUNAX", "prix": 199, "devise": "CAD", "periode": "mois", "contenu": null },
+    { "id": "formations", "type": "formation", "libelle": "Formations RUNAX", "prixMax": 129, "devise": "CAD", "contenu": null }
+  ]
+}
