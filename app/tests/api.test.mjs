@@ -237,7 +237,8 @@ test('événements : création réservée à l’équipe, places, réservé au C
   const id = (await admin.post('/api/evenements', corps)).corps.id;
   assert.equal((await m.post(`/api/evenements/${id}/inscription`, { statut: 'inscrit' })).statut, 200);
   const autre = await compte('Mike Test', 'mike@exemple.test');
-  assert.equal((await autre.post(`/api/evenements/${id}/inscription`, { statut: 'inscrit' })).statut, 409);
+  // Complet : la personne passe en liste d'attente (plus de refus sec).
+  assert.equal((await autre.post(`/api/evenements/${id}/inscription`, { statut: 'inscrit' })).corps.statut, 'attente');
   assert.equal((await autre.post(`/api/evenements/${id}/inscription`, { statut: 'interesse' })).statut, 200);
   const res = (await admin.post('/api/evenements', { ...corps, places: null, reserveClub: true })).corps.id;
   assert.equal((await m.post(`/api/evenements/${res}/inscription`, { statut: 'inscrit' })).statut, 403);
