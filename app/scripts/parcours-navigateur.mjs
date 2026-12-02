@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 import * as T from '../shared/track.mjs';
+import { ecrireFitEssai } from '../shared/fit.mjs';
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CAPTURES = process.env.CAPTURES_DIR || path.join(RACINE, 'captures');
 const PORT = Number(process.env.PORT_ESSAI || 8097);
@@ -412,6 +413,20 @@ try {
     await page.waitForFunction(() => document.querySelector('dialog img')?.naturalWidth === 1080);
     await capture(page, 'partage-image');
     await page.locator('dialog').getByRole('button', { name: 'Fermer' }).click();
+  });
+
+  await etape('Import d’un fichier de montre (FIT)', async () => {
+    // Fichier FIT d'essai fabriqué par le script (pas un fichier de vraie montre) : 20 minutes de course.
+    const depart = Date.now() - 5 * 86400e3;
+    const points = Array.from({ length: 1201 }, (_, i) => ({ t: depart + i * 1000, lat: 45.53 + i * 2.8 / 111320, lon: -73.59 + i * 0.4 / 78000, alt: 40 + (i % 300) / 30 }));
+    await page.goto(`${B}/#/historique`);
+    await page.setInputFiles('[data-gpx]', { name: 'sortie-montre-essai.fit', mimeType: 'application/octet-stream', buffer: Buffer.from(ecrireFitEssai({ points })) });
+    await page.waitForSelector('text=Fichier de montre (FIT)');
+    await capture(page, 'import-fit');
+    await page.locator('dialog').getByRole('button', { name: 'Importer' }).click();
+    await page.waitForURL(/#\/activite\//);
+    await page.waitForSelector('text=Importée d’une montre (fichier FIT)');
+    await capture(page, 'sortie-importee-fit', { plein: true });
   });
 
   await etape('Apparence Nuit et notifications sur le téléphone', async () => {

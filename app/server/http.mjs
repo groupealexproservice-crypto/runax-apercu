@@ -1,5 +1,6 @@
 // Petits outils HTTP : routage, lecture du corps, cookies, fichiers statiques.
 
+import zlib from 'node:zlib';
 import { createReadStream, statSync } from 'node:fs';
 import path from 'node:path';
 
@@ -62,10 +63,21 @@ export function lireCookies(req) {
   return out;
 }
 
-export function envoyerJson(res, statut, corps, entetes = {}) {
+/** Encodage de compression accepté par le client (brotli de préférence, sinon gzip). */
+export function choisirEncodage(accepte = '') {
+  return /\bbr\b/.test(accepte) ? 'br' : /\bgzip\b/.test(accepte) ? 'gzip' : null;
+}
+const COMPRESSIBLES = new Set(['.html', '.js', '.mjs', '.css', '.json', '.webmanifest', '.svg', '.txt']);
+const QUALITE_BR = { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 } };
+
+export function envoyerJson(res, statut, corps, entetes = {}, accepte = '') {
   const txt = JSON.stringify(corps);
-  res.writeHead(statut, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...entetes });
-  res.end(txt);
+  const enc = txt.length > 1024 ? choisirEncodage(accepte) : null;
+  const tete = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...entetes };
+  if (!enc) { res.writeHead(statut, tete); res.end(txt); return; }
+  const z = enc === 'br' ? zlib.brotliCompressSync(txt, QUALITE_BR) : zlib.gzipSync(txt);
+  res.writeHead(statut, { ...tete, 'Content-Encoding': enc, Vary: 'Accept-Encoding', 'Content-Length': z.length });
+  res.end(z);
 }
 
 const TYPES = {
@@ -84,8 +96,19 @@ export function servirFichier(req, res, dossier, relatif, entetes = {}) {
   if (st.isDirectory()) return servirFichier(req, res, dossier, path.posix.join(relatif, 'index.html'), entetes);
   const ext = path.extname(cible).toLowerCase();
   const cache = ext === '.html' || cible.endsWith('sw.js') ? 'no-cache' : 'public, max-age=300';
-  res.writeHead(200, { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': cache, ...entetes });
+  // Validation de cache : un fichier inchangé n'est pas renvoyé (304).
+  const etag = `W/"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`;
+  const base = { 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': cache, ETag: etag, Vary: 'Accept-Encoding', ...entetes };
+  if (req.headers['if-none-match'] === etag) { res.writeHead(304, base); res.end(); return true; }
+  const enc = COMPRESSIBLES.has(ext) && st.size > 1024 ? choisirEncodage(req.headers['accept-encoding']) : null;
+  if (!enc) {
+    res.writeHead(200, { ...base, 'Content-Length': st.size });
+    if (req.method === 'HEAD') return res.end(), true;
+    createReadStream(cible).pipe(res);
+    return true;
+  }
+  res.writeHead(200, { ...base, 'Content-Encoding': enc });
   if (req.method === 'HEAD') return res.end(), true;
-  createReadStream(cible).pipe(res);
+  createReadStream(cible).pipe(enc === 'br' ? zlib.createBrotliCompress(QUALITE_BR) : zlib.createGzip()).pipe(res);
   return true;
 }

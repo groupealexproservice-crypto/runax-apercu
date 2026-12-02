@@ -8,7 +8,7 @@ import { creerTroncon, trouverPassages, empriseCroise } from '../shared/troncons
 import { distanceM, emprise } from '../shared/geo.mjs';
 
 const famille = (sp) => (['course', 'trail', 'piste'].includes(sp) ? 'course' : ['marche', 'randonnee'].includes(sp) ? 'marche' : sp);
-const SOURCES_AVEC_TRACE = ['gps', 'gpx'];
+const SOURCES_AVEC_TRACE = ['gps', 'gpx', 'fit'];
 
 export function routesTroncons(r, h) {
   const { base } = h;
@@ -74,8 +74,8 @@ export function routesTroncons(r, h) {
     const t = base.get('SELECT * FROM troncons WHERE id = ?', id);
     // Passages dans les sorties existantes : les siennes (segment privé) ou celles de tous (segment partagé).
     const candidates = publicDemande
-      ? base.all(`SELECT a.* FROM activites a JOIN utilisateurs x ON x.id = a.utilisateur_id WHERE a.source IN ('gps', 'gpx') ORDER BY a.debut DESC LIMIT 3000`).filter((x) => h.estTest(base.get('SELECT courriel FROM utilisateurs WHERE id = ?', x.utilisateur_id).courriel) === !!u.test)
-      : base.all("SELECT * FROM activites WHERE utilisateur_id = ? AND source IN ('gps', 'gpx') ORDER BY debut DESC LIMIT 3000", u.id);
+      ? base.all(`SELECT a.* FROM activites a JOIN utilisateurs x ON x.id = a.utilisateur_id WHERE a.source IN ('gps', 'gpx', 'fit') ORDER BY a.debut DESC LIMIT 3000`).filter((x) => h.estTest(base.get('SELECT courriel FROM utilisateurs WHERE id = ?', x.utilisateur_id).courriel) === !!u.test)
+      : base.all("SELECT * FROM activites WHERE utilisateur_id = ? AND source IN ('gps', 'gpx', 'fit') ORDER BY debut DESC LIMIT 3000", u.id);
     let passages = 0;
     for (const x of candidates) {
       if (famille(x.sport) !== famille(a.sport)) continue;

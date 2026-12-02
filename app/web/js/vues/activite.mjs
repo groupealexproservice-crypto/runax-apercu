@@ -57,7 +57,7 @@ export default async function vue({ id }) {
           ${a.source === 'strava' ? '<p class="petit doux">Personne d’autre ne voit cette sortie. Une sortie importée de Strava ne se publie pas dans RUNAX.</p>' : `<p class="petit doux">Personne d’autre ne voit cette sortie. La publier la montrera dans le fil, selon la visibilité que tu choisiras.</p>
           <a class="btn" href="#/publier/${a.id}">${icone('partager')} Publier dans le fil</a>`}</section>`;
 
-  const SOURCES_LIB = { gps: 'GPS RUNAX', 'sans-gps': 'Chrono sans GPS', gpx: 'Fichier GPX (montre ou autre application)', strava: 'Importée de Strava', sante: 'Importée d’Apple Santé ou Health Connect' };
+  const SOURCES_LIB = { gps: 'GPS RUNAX', 'sans-gps': 'Chrono sans GPS', gpx: 'Fichier GPX (montre ou autre application)', fit: 'Fichier FIT (montre)', strava: 'Importée de Strava', sante: 'Importée d’Apple Santé ou Health Connect' };
   let planDuJour = [];
   if (a.proprietaire && !a.enAttente) {
     const plan = await chargerPlan().catch(() => null);
@@ -72,6 +72,7 @@ export default async function vue({ id }) {
       ${r.complet ? '' : '<span class="etiquette alerte">Incomplète</span>'}
       ${a.source === 'gps' && a.proprietaire ? '<span class="etiquette">Source : GPS RUNAX</span>' : ''}
       ${a.source === 'gpx' ? '<span class="etiquette info">Importée d’un fichier GPX</span>' : ''}
+      ${a.source === 'fit' ? '<span class="etiquette info">Importée d’une montre (fichier FIT)</span>' : ''}
       ${a.source === 'sans-gps' ? '<span class="etiquette">Sans GPS</span>' : ''}
       ${a.source === 'strava' ? '<span class="etiquette info">Importée de Strava · privée</span>' : ''}
       ${a.source === 'sante' ? `<span class="etiquette info">${esc(a.resume?.importeDe || 'Importée du téléphone')}</span>` : ''}
@@ -112,7 +113,7 @@ export default async function vue({ id }) {
         ${!a.enAttente && (a.medias?.length || 0) < MAX_MEDIAS ? `<li><label class="element"><span class="ico">${icone('photo')}</span><span class="flex1">Ajouter des photos <span class="doux petit">(${a.medias.length}/${MAX_MEDIAS})</span></span><input type="file" accept="image/*" multiple class="sr" data-photo></label></li>` : ''}
         ${!a.enAttente && r.gps ? `<li><a class="element" href="${urlApi(`/api/activites/${a.id}/gpx`)}" download><span class="ico">${icone('telecharger')}</span><span class="flex1">Exporter en GPX (tracé complet)</span></a></li>
         <li><button class="element lien-btn" style="width:100%;color:inherit" data-action="parcours"><span class="ico">${icone('route')}</span><span class="flex1">Enregistrer comme parcours</span></button></li>
-        ${['gps', 'gpx'].includes(a.source) ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="creer-segment"><span class="ico">${icone('drapeau')}</span><span class="flex1">Créer un segment</span></button></li>` : ''}` : ''}
+        ${['gps', 'gpx', 'fit'].includes(a.source) ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="creer-segment"><span class="ico">${icone('drapeau')}</span><span class="flex1">Créer un segment</span></button></li>` : ''}` : ''}
         ${!a.enAttente ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="partager"><span class="ico">${icone('partager')}</span><span class="flex1">Partager une image de la sortie<br><span class="doux petit">Pour Instagram, Messenger… sans carte, début et fin masqués</span></span></button></li>` : ''}
         ${a.enAttente ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="envoyer"><span class="ico">${icone('partager')}</span><span class="flex1">Réessayer l’envoi</span></button></li>` : ''}
         <li><button class="element lien-btn" style="width:100%;color:var(--danger)" data-action="supprimer"><span class="ico">${icone('poubelle')}</span><span class="flex1">Supprimer la sortie</span></button></li>

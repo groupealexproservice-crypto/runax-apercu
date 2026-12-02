@@ -14,8 +14,8 @@ const INTEGRATIONS = [
   ['Apple Watch', 'Guider et enregistrer sur la montre : application watchOS à construire (compte développeur Apple).'],
   ['Health Connect (Android)', 'Importer les séances autorisées (lecture seule). Passerelle préparée dans l’application Android native, pas encore essayée sur un téléphone ni publiée.'],
   ['Wear OS', 'Application montre Android à construire.'],
-  ['Garmin', 'Import des activités et envoi d’entraînements : accès au programme développeur Garmin Connect à obtenir.'],
-  ['COROS, Polar, Suunto, Fitbit', 'Accès développeur à demander auprès de chaque fournisseur. En attendant : export GPX de la montre, puis import dans RUNAX.'],
+  ['Garmin', 'Synchronisation automatique et envoi d’entraînements : accès au programme développeur Garmin Connect à obtenir. Dès maintenant : Garmin Connect › sortie › Exporter le fichier original (.FIT), puis import dans Historique.'],
+  ['COROS, Polar, Suunto, Fitbit', 'Connexion directe : accès développeur à demander auprès de chaque fournisseur. Dès maintenant : exporte le fichier FIT ou GPX de la sortie depuis l’application de la montre, puis importe-le dans Historique.'],
   ['Autre assistant', 'Aucune donnée n’est transmise à un assistant externe. Un connecteur ne sera proposé qu’avec un service identifié et ton accord.'],
 ];
 
@@ -31,7 +31,7 @@ export default async function vue() {
   const retour = new URLSearchParams(location.hash.split('?')[1] || '').get('connexion');
   const MESSAGES_RETOUR = { ok: ['Connexion établie.', ''], refus: ['Connexion annulée : aucune autorisation donnée.', 'erreur'], portee: ['Autorisation incomplète : coche l’accès demandé pour continuer.', 'erreur'], invalide: ['Lien de retour expiré ou invalide : recommence depuis RUNAX.', 'erreur'], erreur: ['Le service n’a pas répondu. Réessaie plus tard.', 'erreur'] };
   const conflits = {};
-  const imports = acts.filter((a) => a.source === 'gpx');
+  const imports = acts.filter((a) => a.source === 'gpx' || a.source === 'fit');
   const dernierImport = imports.reduce((m, a) => Math.max(m, a.debut), 0);
   const permLib = { accordee: ['Accordée', 'ok'], refusee: ['Refusée', 'erreur'], 'a-demander': ['Demandée au départ d’une sortie', 'info'] }[permission] || ['Inconnue', 'info'];
   let urlCal = null;
@@ -69,7 +69,7 @@ export default async function vue() {
           ${sante.disponible ? '<div class="boutons"><button class="btn petit" data-sante-importer>Autoriser et importer</button></div>' : ''}</div>` : ''}</section>
       <section class="bloc"><h3>Actives</h3><ul class="liste">
         <li class="element"><span class="ico">${icone('position')}</span><span class="flex1"><strong>GPS de ce téléphone</strong><br><span class="doux petit">${natif ? 'Application native : suivi possible écran verrouillé.' : 'Version web : suivi tant que RUNAX reste ouverte, écran allumé.'} Position lue seulement pendant une sortie. Révocation : réglages du navigateur ou du téléphone. <a href="#/essai-terrain">Faire un essai terrain</a></span></span><span class="etiquette ${permLib[1]}">${permLib[0]}</span></li>
-        <li class="element"><span class="ico">${icone('telecharger')}</span><span class="flex1"><strong>Fichiers GPX (montre, autre application)</strong><br><span class="doux petit">${imports.length ? `${imports.length} sortie${imports.length > 1 ? 's' : ''} importée${imports.length > 1 ? 's' : ''}, dernière du ${F.dateLongue(dernierImport)}` : 'Aucun import'}. Un même fichier n’est importé qu’une fois ; une sortie proche d’une autre est « à vérifier » et ne compte qu’une fois. <a href="#/historique">Importer</a></span></span><span class="etiquette ok">Disponible</span></li>
+        <li class="element"><span class="ico">${icone('telecharger')}</span><span class="flex1"><strong>Fichiers de montre (FIT) et GPX</strong><br><span class="doux petit">${imports.length ? `${imports.length} sortie${imports.length > 1 ? 's' : ''} importée${imports.length > 1 ? 's' : ''}, dernière du ${F.dateLongue(dernierImport)}` : 'Aucun import'}. Un même fichier n’est importé qu’une fois ; une sortie proche d’une autre est « à vérifier » et ne compte qu’une fois. <a href="#/historique">Importer</a></span></span><span class="etiquette ok">Disponible</span></li>
       </ul></section>
       <div data-zone-agenda>${blocAgenda()}</div>
       <section class="bloc"><h3>Non connectées</h3><p class="petit doux">Pour chacune : ce qu’elle apporterait et ce qu’il manque. Aucune ne te demandera ton mot de passe d’un autre service.</p>

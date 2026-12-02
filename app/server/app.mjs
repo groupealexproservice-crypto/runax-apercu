@@ -23,6 +23,7 @@ import { routesConnexions } from './routes-connexions.mjs';
 import { routesEssais } from './routes-essais.mjs';
 import { routesPush } from './routes-push.mjs';
 import { routesTroncons } from './routes-troncons.mjs';
+import { routesTableau } from './routes-tableau.mjs';
 import { sauvegarder, derniereSauvegarde } from './sauvegarde.mjs';
 
 const COOKIE = 'runax_session';
@@ -181,6 +182,7 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   routesEssais(r, h);
   routesPush(r, h);
   routesTroncons(r, h);
+  routesTableau(r, h);
   // Sauvegarde de la base : au démarrage (si aucune du jour) puis toutes les 24 heures.
   if (conf.sauvegardes.actives) {
     const faire = () => { try { sauvegarder(base, conf.dossierDonnees, { garder: conf.sauvegardes.garder }); } catch (e) { journal.error('[sauvegarde]', e.message); } };
@@ -250,7 +252,7 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
       let resultat;
       for (const g of route.gestionnaires) resultat = await g(ctx);
       if (ctx.fini) return;
-      envoyerJson(res, ctx.statut || 200, resultat ?? { ok: true }, ctx.entetes);
+      envoyerJson(res, ctx.statut || 200, resultat ?? { ok: true }, ctx.entetes, req.headers['accept-encoding']);
     } catch (e) {
       if (e instanceof ErreurHttp) {
         envoyerJson(res, e.statut, { erreur: e.code, message: e.message, details: e.details }, ctx.entetes);

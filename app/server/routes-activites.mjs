@@ -11,7 +11,7 @@ import { titreParDefaut } from '../shared/sports.mjs';
 import { ecrireGpx } from '../shared/gpx.mjs';
 import { isoLocal, isoValide } from '../shared/dates.mjs';
 
-const SOURCES = ['gps', 'sans-gps', 'gpx'];
+const SOURCES = ['gps', 'sans-gps', 'gpx', 'fit'];
 export const VISIBILITES_PUBLICATION = ['abonnes', 'club', 'membres'];
 export const MEDIAS_MAX = 6;
 export const MEDIA_OCTETS_MAX = 6 * 1024 * 1024;

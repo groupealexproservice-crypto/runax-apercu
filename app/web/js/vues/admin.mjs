@@ -13,8 +13,24 @@ export default async function vue() {
   let erreurSig = null;
   try { signalements = await api('/api/admin/signalements'); } catch (e) { erreurSig = e; }
   const dossiers = await api('/api/admin/dossiers').catch(() => []);
+  const voirTest = new URLSearchParams(location.hash.split('?')[1] || '').get('test') === '1';
+  const t = await api(`/api/admin/tableau${voirTest ? '?test=1' : ''}`).catch(() => null);
+  const tuile = (v, l) => `<div class="stat"><div class="l">${l}</div><div class="v">${v}</div></div>`;
+  const tableau = t ? `<section class="bloc pile"><div class="bloc-titre"><h2>Tableau de bord${voirTest ? ' · comptes de test' : ''}</h2><a href="#/admin${voirTest ? '' : '?test=1'}">${voirTest ? 'Comptes réels' : 'Comptes de test'}</a></div>
+      <div class="stats vives">${tuile(t.membres.total, 'Membres')}${tuile(t.membres.nouveaux7j, 'Nouveaux (7 j)')}${tuile(t.membres.actifs7j, 'Actifs (7 j)')}</div>
+      <div class="stats vives">${tuile(t.sorties.semaine, 'Sorties (7 j)')}${tuile(F.distance(t.sorties.distanceSemaineM), 'Distance (7 j)')}${tuile(t.sorties.publiees7j, 'Publiées (7 j)')}</div>
+      <div class="stats vives">${tuile(t.coaching.actifs, 'Suivis actifs')}${tuile(t.coaching.payes, 'Dont payés')}${tuile(t.coaching.demandesEnAttente, 'Demandes au coach')}</div>
+      <ul class="petit" style="margin-left:18px">
+        <li>${t.membres.actifs30j} membre(s) actif(s) sur 30 jours · ${t.sorties.mois} sortie(s), ${F.distance(t.sorties.distanceMoisM)}</li>
+        <li>${t.plans.actifs} plan(s) actif(s) · ${t.membres.courrielConfirme} courriel(s) confirmé(s) · ${t.membres.profilPublic} profil(s) public(s)</li>
+        <li>Club RUNAX : ${t.club.membres} membre(s), <strong>${t.club.demandes} demande(s) à traiter</strong></li>
+        <li>${t.communaute.evenementsAVenir} événement(s) à venir · ${t.communaute.segmentsPartages} segment(s) partagé(s) · ${t.communaute.notificationsTelephone} membre(s) avec notifications</li>
+        ${t.coaching.sansCoach ? `<li><strong>${t.coaching.sansCoach} suivi(s) payé(s) sans coach assigné</strong> : à assigner ci-dessous.</li>` : ''}
+        ${t.communaute.signalementsOuverts ? `<li><strong>${t.communaute.signalementsOuverts} signalement(s) à traiter</strong></li>` : ''}
+      </ul><p class="tres-petit doux">Chiffres agrégés, sans donnée personnelle. Mis à jour à l’ouverture de la page.</p></section>` : '';
   return {
     html: `${entete('Administration', { retour: '#/vous' })}<div class="contenu">
+      ${tableau}
       <p class="message petit">Tout ce qui est publié ici est visible par les membres. N’annonce que des sorties et défis réellement organisés.</p>
       <form class="bloc pile" data-evt novalidate><h3>Nouvelle sortie ou événement</h3>
         <div class="choix deux"><label class="option"><input type="radio" name="type" value="sortie" checked><span class="t">Sortie de groupe</span></label><label class="option"><input type="radio" name="type" value="evenement"><span class="t">Événement</span></label></div>

@@ -52,3 +52,49 @@ test('limites par adresse derrière le proxy de l’hébergeur : inscriptions et
   assert.equal((await fetch(`${base}/api/boutique`)).status, 401);
   app.serveur.close(); rmSync(dossier, { recursive: true, force: true });
 });
+
+test('compression : fichiers et réponses compressés si le navigateur l’accepte, 304 si inchangé', async () => {
+  const dossier = mkdtempSync(path.join(tmpdir(), 'runax-compression-'));
+  const app = creerApp({ env: { RUNAX_DONNEES: dossier, RUNAX_DOMAINE_TEST: 'exemple.test', RUNAX_SAUVEGARDES: '0' }, journal: { log: () => {}, error: () => {} } });
+  await new Promise((ok) => app.serveur.listen(0, '127.0.0.1', ok));
+  const port = app.serveur.address().port;
+  const http = await import('node:http');
+  const brut = (chemin, entetes = {}) => new Promise((ok) => http.get({ host: '127.0.0.1', port, path: chemin, headers: entetes }, (r) => { const m = []; r.on('data', (x) => m.push(x)); r.on('end', () => ok({ statut: r.statusCode, entetes: r.headers, corps: Buffer.concat(m) })); }));
+  const css = await brut('/css/app.css', { 'Accept-Encoding': 'gzip, br' });
+  assert.equal(css.entetes['content-encoding'], 'br');
+  const { brotliDecompressSync } = await import('node:zlib');
+  assert.match(brotliDecompressSync(css.corps).toString(), /thème « Aube »/);
+  const sans = await brut('/css/app.css');
+  assert.equal(sans.entetes['content-encoding'], undefined);
+  assert.ok(sans.corps.length > css.corps.length * 3, 'au moins trois fois plus léger compressé');
+  const revalide = await brut('/css/app.css', { 'If-None-Match': css.entetes.etag });
+  assert.equal(revalide.statut, 304);
+  const config = await brut('/api/config', { 'Accept-Encoding': 'gzip' });
+  assert.equal(config.statut, 200);
+  const { gunzipSync } = await import('node:zlib');
+  const json = config.entetes['content-encoding'] === 'gzip' ? JSON.parse(gunzipSync(config.corps)) : JSON.parse(config.corps);
+  assert.ok(json.version);
+  app.serveur.close(); rmSync(dossier, { recursive: true, force: true });
+});
+
+test('tableau de bord de l’équipe : chiffres agrégés, comptes réels et de test séparés, réservé aux administrateurs', async () => {
+  const dossier = mkdtempSync(path.join(tmpdir(), 'runax-tableau-'));
+  const app = creerApp({ env: { RUNAX_DONNEES: dossier, RUNAX_DOMAINE_TEST: 'exemple.test', RUNAX_SAUVEGARDES: '0', RUNAX_ADMINS: 'equipe@runax-essai.ca' }, journal: { log: () => {}, error: () => {} } });
+  await new Promise((ok) => app.serveur.listen(0, '127.0.0.1', ok));
+  const base = `http://127.0.0.1:${app.serveur.address().port}`;
+  const session = async (courriel) => {
+    const r = await fetch(`${base}/api/inscription`, { method: 'POST', headers: { 'X-Runax': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ nom: 'Membre Tableau', courriel, motDePasse: 'motdepasse1', conditions: true }) });
+    const cookie = r.headers.get('set-cookie').split(';')[0];
+    return (chemin) => fetch(base + chemin, { headers: { Cookie: cookie } }).then(async (x) => ({ statut: x.status, corps: await x.json() }));
+  };
+  const admin = await session('equipe@runax-essai.ca');
+  await session('membre@runax-essai.ca');
+  const testeur = await session('testeur@exemple.test');
+  const reel = (await admin('/api/admin/tableau')).corps;
+  assert.equal(reel.membres.total, 2, 'les comptes de test ne comptent pas');
+  assert.equal(reel.membres.nouveaux7j, 2);
+  assert.equal((await admin('/api/admin/tableau?test=1')).corps.membres.total, 1);
+  assert.equal(JSON.stringify(reel).includes('@'), false, 'aucune donnée personnelle');
+  assert.equal((await testeur('/api/admin/tableau')).statut, 403);
+  app.serveur.close(); rmSync(dossier, { recursive: true, force: true });
+});

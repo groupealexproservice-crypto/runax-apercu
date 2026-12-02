@@ -156,7 +156,7 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Événements** : liste d’attente quand c’est complet, place libérée attribuée dans l’ordre avec
   notification ; « Ajouter à mon plan » ouvre l’aperçu d’ajout de course (sortie de club).
 
-## Après le lot 5 : sécurité, premiers pas, partage en image, Microsoft 365
+## Après le lot 5 : sécurité, premiers pas, partage en image, Microsoft 365, montres, tableau de bord
 
 - **Revue de sécurité** : toutes les routes privées exigent une connexion (vérifié route par route) ; textes
   des membres échappés à l'affichage. Ajouts : boutique et panier réservés aux membres connectés ; limites
@@ -168,6 +168,15 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
   le téléphone, forme du tracé sans carte, début et fin masqués ; partage direct ou enregistrement.
 - **Agenda Microsoft 365 / Outlook** (Connexions) : comme Google, seulement début, fin et disponibilité des
   rendez-vous (`Calendars.ReadBasic`, champs `start,end,showAs`), à la demande, rien n'est enregistré.
+- **Fichiers de montre (.FIT)** : import dans Historique, à côté du GPX (Garmin, COROS, Polar, Suunto,
+  Wahoo exportent ce format) : positions, altitude, sport reconnu (course, trail, vélo, marche, randonnée),
+  horodatages compressés, pauses, fichiers tronqués refusés. Vérifié avec des fichiers FIT fabriqués par les
+  tests ; **à confirmer avec de vrais fichiers de montre**.
+- **Compression** brotli ou gzip des pages, scripts, styles et réponses de l'API, et revalidation (304) des
+  fichiers inchangés : plus léger sur le réseau mobile.
+- **Tableau de bord de l'équipe** (Administration) : membres, nouveaux et actifs, sorties et distance de la
+  semaine, suivis actifs et payés, demandes au coach, Club, événements, segments, notifications ; comptes réels
+  et comptes de test séparés ; aucune donnée personnelle.
 
 ## Lot 5 du 3 décembre 2026 : finalisation avant la mise en ligne
 
@@ -269,8 +278,8 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 
 | Vérification | Résultat |
 |---|---|
-| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, essai terrain, photos du membre, notifications push, segments, sauvegardes, limites anti-abus, sécurité, API de bout en bout) | 128 réussis, 0 échec |
-| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 36 étapes sur 36, 97 captures dans `captures/`, 0 erreur JavaScript ou console |
+| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, segments, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 133 réussis, 0 échec |
+| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 37 étapes sur 37, 99 captures dans `captures/`, 0 erreur JavaScript ou console |
 | `npm run accessibilite` (axe-core, WCAG 2.1 A et AA, clair et sombre) | 44 écrans, 0 défaut détecté |
 
 Services externes du lot 4 vérifiés **uniquement contre de faux services locaux** lancés par les tests
