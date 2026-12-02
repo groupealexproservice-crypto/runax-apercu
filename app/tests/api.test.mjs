@@ -37,8 +37,10 @@ async function compte(nom, courriel) {
 }
 
 /** Enregistre une sortie fictive (toujours privée), puis la publie si une visibilité est demandée. */
+// Chaque sortie fictive a son propre départ : deux traces identiques seraient une seule sortie.
+let jourFictif = 0;
 async function sortie(c, { visibilite = 'prive', secondes = 600, debut } = {}) {
-  const tr = courseFictive({ secondes, debut });
+  const tr = courseFictive({ secondes, debut: debut ?? Date.UTC(2026, 10, 30, 12) - (jourFictif += 1) * 86400000 });
   const { candidats, dernierBonT, dernierFix, ...trace } = tr;
   const r = await c.post('/api/activites', { id: crypto.randomUUID(), trace, titre: 'Sortie fictive de test', masquage: 200 });
   assert.equal(r.corps.activite.visibilite, 'prive');
@@ -137,7 +139,11 @@ test('activités : enregistrement idempotent, conflit, calcul par le serveur', a
   assert.equal(r2.corps.deja, true);
   const r3 = await c.post('/api/activites', { ...corps, trace: { ...trace, fin: trace.fin + 1000 } });
   assert.equal(r3.statut, 409);
-  const autre = await c.post('/api/activites', { ...corps, id: crypto.randomUUID(), visibilite: 'membres' });
+  const memeTrace = await c.post('/api/activites', { ...corps, id: crypto.randomUUID() });
+  assert.equal(memeTrace.corps.deja, true, 'la même trace sous un autre identifiant reste une seule sortie');
+  assert.equal(memeTrace.corps.activite.id, id);
+  const { candidats: _c, ...trace2 } = courseFictive({ secondes: 600, debut: Date.UTC(2026, 10, 20, 12) });
+  const autre = await c.post('/api/activites', { ...corps, trace: trace2, id: crypto.randomUUID(), visibilite: 'membres' });
   assert.equal(autre.corps.activite.visibilite, 'prive', 'enregistrer n’est jamais publier');
   await c.req('DELETE', `/api/activites/${autre.corps.activite.id}`);
   assert.equal((await c.post('/api/activites', { ...corps, id: crypto.randomUUID(), trace: { ...trace, sport: 'nage' } })).statut, 400);

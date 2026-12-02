@@ -91,6 +91,29 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
   ne valide que ses dossiers ; en suivi, les demandes de l'athlète attendent la validation d'Alex sur la
   **version exacte** ; fin de suivi : accès du coach retiré, plan et historique conservés.
 
+## Lot 2 du 2 décembre 2026 : fiabilité des sorties, musculation, agenda, connexions
+
+- **États visibles** sur chaque sortie : « Enregistrée sur cet appareil », « En attente d’envoi »,
+  « Synchronisée », « À vérifier ». Un refus du serveur garde les mesures sur l’appareil ; une photo
+  qui échoue n’empêche pas l’envoi de la sortie (« Photos en attente d’envoi »).
+- **Une sortie comptée une fois** : la même trace (fichier importé deux fois, renvoi avec un autre
+  identifiant) n’est enregistrée qu’une fois ; une même séance venue d’une autre source (téléphone,
+  montre via GPX) qui se chevauche dans le temps est « à vérifier » : elle ne compte ni dans les
+  statistiques, ni dans les défis, ni dans le plan tant que l’athlète n’a pas choisi la sortie conservée.
+- **Rattachement au plan** : choix explicite de la séance du jour dans le résumé et dans le détail d’une
+  sortie (une course n’est « réalisée » qu’après rattachement ou résultat confirmé).
+- **Séance manquée ou fatigue** : version courte (environ un tiers de moins) ou repos, versionnés et
+  annulables ; jamais de séance ajoutée pour compenser. Déplacer une séance dans une semaine déjà pleine
+  est refusé (trois sorties restent trois).
+- **Guidage** : voix, **vibrations** aux changements d’étape, ou **mode silencieux** (texte seul).
+- **Musculation** : carnet de séries pendant la séance (exercice, répétitions, charge facultative),
+  minuteur de repos (45 s à 2 min, vibration à la fin), séries dans le résumé et le détail de la sortie.
+- **Agenda** : lien d’abonnement `.ics` révocable (séances RUNAX seulement, identifiant stable par séance,
+  heure de course convertie depuis le fuseau de l’épreuve), téléchargement `.ics`. L’agenda professionnel
+  (Google, Microsoft) demande une application OAuth : non branché, créneaux manuels en attendant.
+- **Connexions** (Vous → Connexions) : permission GPS, imports (nombre, dernier import), agenda (dernière
+  lecture, révocation), services non connectés avec ce qu’il manque ; données Strava exclues de l’IA.
+
 ## Ce qui fonctionne (vérifié par les tests et le parcours navigateur)
 
 - **Compte** : inscription, confirmation du courriel, connexion (5 essais / 15 min), mot de passe
@@ -127,7 +150,7 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Boutique** : lien ou catalogue et panier Shopify (API Storefront) quand ils sont configurés ;
   paiement sur Shopify. Testé contre une boutique fictive locale, pas contre la boutique RUNAX.
 
-## Vérifications du 2 décembre 2026 (lot 1)
+## Vérifications du 2 décembre 2026 (lots 1 et 2)
 
 | Vérification | Résultat |
 |---|---|
@@ -148,7 +171,9 @@ Tests de régression demandés par la mission :
 | Double clic et renvoi réseau : un seul changement | `tests/plan-api.test.mjs` |
 | Coach hors dossier : ni consultation ni validation | `tests/plan-api.test.mjs`, `tests/api.test.mjs` |
 | Sortie gardée sur l'appareil récupérée après interruption | parcours navigateur (étape « Interruption de l'application et reprise ») |
-| Retrait d'un partage qui coupe l'accès au lien | **pas encore** : le lien de profil révocable est prévu au lot 3 |
+| Retrait d'un partage qui coupe l'accès au lien | `tests/lot2.test.mjs` (lien d’agenda révoqué → 404) ; lien de profil révocable : lot 3 |
+| Même fichier importé deux fois, même séance de deux sources | `tests/lot2.test.mjs` |
+| Ajustement de séance, quota au déplacement, carnet de séries, fuseaux de l’agenda | `tests/lot2.test.mjs` |
 
 Le parcours couvre en plus : formulaire en 4 écrans, plan annuel et première séance sur l'Accueil,
 assistant (clarification puis proposition confirmée), « Ajouter une compétition » depuis le calendrier
@@ -174,7 +199,9 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 | Paiement du coaching | Non branché. Les dossiers s'activent en **mode test** par l'équipe ; prestataire, taxes et règles des stores à choisir. |
 | Courriel à Alex | Écrit (notification de demande) ; mode `console` : rien n'est envoyé. Réponse par courriel rattachée au fil : non construite. |
 | Programme 5 km de référence | Repris du cahier des charges ; **à relire par Alex** avant publication (statut affiché dans l'application). |
-| Fil privé athlète ↔ Alex, découverte, recrutement, agenda, montres, direct de course | Lots suivants (non construits dans ce lot). |
+| Fil privé athlète ↔ Alex, découverte, recrutement, direct de course | Lot 3 (non construits). |
+| Montres, Apple Santé, Health Connect, agenda professionnel | Non connectés : accès développeur ou OAuth à obtenir ; import GPX et `.ics` en repli. |
+| Vibrations, voix, GPS écran verrouillé | Écrits ; **non essayés sur un vrai téléphone**. |
 | Messages | Non chiffrés de bout en bout ; lisibles par l'équipe en cas de signalement. |
 | Visuels | Visuels d'ambiance tirés des paquets du site RUNAX, toujours mentionnés comme tels ; le site les signale en partie comme « rendus IA ». |
 

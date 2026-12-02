@@ -42,13 +42,17 @@ export function nettoyerProfil(p = {}, actuel = {}) {
     for (const k of ['reactions', 'commentaires', 'club', 'evenements']) out.notifications[k] = p.notifications[k] !== false;
   }
   if (p.voix && typeof p.voix === 'object') {
-    out.voix = { active: !!p.voix.active, etapes: p.voix.etapes !== false, km: p.voix.km !== false, duree: !!p.voix.duree };
+    out.voix = { active: !!p.voix.active, etapes: p.voix.etapes !== false, km: p.voix.km !== false, duree: !!p.voix.duree, vibrations: p.voix.vibrations !== false };
   }
   if (p.profilPublic !== undefined) out.profilPublic = p.profilPublic === true;
   if (p.bio !== undefined) out.bio = String(p.bio || '').trim().slice(0, 300);
   if (p.messages !== undefined) out.messages = ['personne', 'abonnements', 'membres'].includes(p.messages) ? p.messages : 'abonnements';
   if (p.consentementSante !== undefined) out.consentementSante = p.consentementSante ? { le: Date.now() } : null;
   if (p.configure !== undefined) out.configure = !!p.configure;
+  // Choix distincts : présence dans Découvrir, invitations de recrutement, objectifs visibles sur le profil public.
+  if (p.decouvrable !== undefined) out.decouvrable = p.decouvrable === true;
+  if (p.ouvertInvitations !== undefined) out.ouvertInvitations = p.ouvertInvitations === true;
+  if (p.objectifsVisibles !== undefined) out.objectifsVisibles = p.objectifsVisibles === true;
   if (p.fuseau !== undefined) out.fuseau = fuseauValide(p.fuseau) ? p.fuseau : 'America/Toronto';
   // Recommandations d'effort suspendues après un signalement de douleur ou de malaise :
   // seul l'athlète peut les reprendre (après avis d'un professionnel si besoin).

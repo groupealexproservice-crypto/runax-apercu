@@ -1,7 +1,9 @@
 // Détail d'une sortie : carte, mesures, tours, album, état de publication, réactions et commentaires.
 
 import { api, urlApi } from '../api.mjs';
-import { etat, unites, chargerActivites, urlPhotoMembre } from '../etat.mjs';
+import { etat, unites, chargerActivites, chargerPlan, urlPhotoMembre } from '../etat.mjs';
+import { toutesSeances } from '../../../shared/plan.mjs';
+import { typeSeance } from '../../../shared/seances.mjs';
 import { entete, icone, toast, confirmer, dialogue, esc, avatar, erreurBloc, chargement } from '../ui.mjs';
 import { creerCarte } from '../carte.mjs';
 import { preparerPhoto } from '../photo.mjs';
@@ -54,18 +56,36 @@ export default async function vue({ id }) {
           <p class="petit doux">Personne d’autre ne voit cette sortie. La publier la montrera dans le fil, selon la visibilité que tu choisiras.</p>
           <a class="btn" href="#/publier/${a.id}">${icone('partager')} Publier dans le fil</a></section>`;
 
+  const SOURCES_LIB = { gps: 'GPS RUNAX', 'sans-gps': 'Chrono sans GPS', gpx: 'Fichier GPX (montre ou autre application)' };
+  let planDuJour = [];
+  if (a.proprietaire && !a.enAttente) {
+    const plan = await chargerPlan().catch(() => null);
+    planDuJour = plan ? toutesSeances(plan).filter((x) => x.date === a.jour) : [];
+  }
   const html = `${entete(a.titre, { retour, bordure: true, actions: a.proprietaire && !a.enAttente ? `<button class="btn-icone" data-action="modifier" aria-label="Modifier">${icone('modifier')}</button>` : '' })}
   <div class="contenu">
     <a class="ligne" href="${a.proprietaire ? '#/vous' : `#/membre/${a.auteur.id}`}" style="text-decoration:none;color:inherit">${avatar(a.auteur, '', urlPhotoMembre(a.auteur))}<div class="flex1"><strong>${esc(a.auteur?.nom)}</strong>${a.auteur?.test ? ' <span class="etiquette test">Compte de test</span>' : ''}
       <div class="doux petit">${esc(sp?.libelle || a.sport)} · ${F.dateHeure(a.debut)}</div></div></a>
     <div class="puces">
-      ${a.enAttente ? `<span class="etiquette alerte">${a.erreurEnvoi ? 'Envoi refusé' : 'En attente d’envoi'}</span>` : ''}
+      ${a.proprietaire ? (a.enAttente ? `<span class="etiquette ${a.erreurEnvoi ? 'erreur' : 'alerte'}">${a.erreurEnvoi ? 'À vérifier' : 'Sur cet appareil · en attente d’envoi'}</span>` : a.aVerifier ? '<span class="etiquette erreur">À vérifier</span>' : '<span class="etiquette ok">Synchronisée</span>') : ''}
       ${r.complet ? '' : '<span class="etiquette alerte">Incomplète</span>'}
+      ${a.source === 'gps' && a.proprietaire ? '<span class="etiquette">Source : GPS RUNAX</span>' : ''}
       ${a.source === 'gpx' ? '<span class="etiquette info">Importée d’un fichier GPX</span>' : ''}
       ${a.source === 'sans-gps' ? '<span class="etiquette">Sans GPS</span>' : ''}
       ${a.masquee ? '<span class="etiquette info">Début et fin masqués</span>' : ''}
     </div>
-    ${a.erreurEnvoi ? `<p class="message erreur">Le serveur a refusé cette sortie : ${esc(a.erreurEnvoi)}</p>` : ''}
+    ${a.erreurEnvoi ? `<p class="message erreur">Le serveur a refusé cette sortie : ${esc(a.erreurEnvoi)}. Les mesures restent sur cet appareil.</p>` : ''}
+    ${a.aVerifier && a.doublon ? `<section class="bloc pile" data-rapprochement><h2 class="section">Doublon possible</h2>
+      <p class="petit">Cette sortie recouvre « ${esc(a.doublon.titre)} » (${esc(SOURCES_LIB[a.doublon.source] || a.doublon.source)}, ${F.dateHeure(a.doublon.debut)}${a.doublon.distanceM != null ? `, ${F.distance(a.doublon.distanceM, u)}` : ''}). Elle ne compte pas dans tes statistiques tant que tu n’as pas choisi.</p>
+      <table class="tableau"><thead><tr><th></th><th>Celle-ci</th><th>L’autre</th></tr></thead><tbody>
+        <tr><td>Source</td><td>${esc(SOURCES_LIB[a.source] || a.source)}</td><td>${esc(SOURCES_LIB[a.doublon.source] || a.doublon.source)}</td></tr>
+        <tr><td>Distance</td><td>${r.distanceM != null ? F.distance(r.distanceM, u) : '—'}</td><td>${a.doublon.distanceM != null ? F.distance(a.doublon.distanceM, u) : '—'}</td></tr>
+        <tr><td>Temps</td><td>${F.duree(r.dureeMs)}</td><td>${F.duree(a.doublon.dureeMs)}</td></tr></tbody></table>
+      <div class="boutons"><button class="btn petit" data-rapprocher="garder_celle_ci">Garder celle-ci</button><button class="btn contour petit" data-rapprocher="garder_autre">Garder l’autre</button><button class="btn contour petit" data-rapprocher="distinctes">Ce sont deux sorties</button></div></section>` : ''}
+    ${a.series?.length ? `<section class="bloc"><h2 class="section">Séries</h2><table class="tableau"><thead><tr><th>Exercice</th><th>Rép.</th><th>Charge</th></tr></thead><tbody>${a.series.map((x) => `<tr><td>${esc(x.exercice)}</td><td>${x.repetitions}</td><td>${x.chargeKg != null ? `${String(x.chargeKg).replace('.', ',')} kg` : '—'}</td></tr>`).join('')}</tbody></table></section>` : ''}
+    ${a.proprietaire && !a.enAttente && planDuJour.length ? `<section class="bloc pile"><h2 class="section">Plan</h2>
+      <label class="champ"><span class="label">Séance rattachée</span><select data-rattacher><option value="">Aucune</option>${planDuJour.map((x) => `<option value="${esc(x.id)}" ${a.seanceId === x.id ? 'selected' : ''}>${esc(x.libelle || typeSeance(x.type)?.libelle || x.type)}${x.type === 'competition' ? ' (course)' : ''}</option>`).join('')}</select></label>
+      <p class="tres-petit doux">Une course n’est « réalisée » qu’une fois rattachée ou son résultat confirmé.</p></section>` : ''}
     ${photos.length ? `<div class="galerie ${photos.length > 1 ? 'grande' : ''}" style="${photos.length === 1 ? 'grid-auto-columns:100%' : ''}">${photos.map((p, i) => `<figure><img src="${p}" alt="Photo ${i + 1} de la sortie" loading="lazy">${a.proprietaire && !a.enAttente ? `<button class="btn-icone" data-retirer-media="${a.medias[i]}" aria-label="Retirer la photo ${i + 1}">${icone('fermer')}</button>` : ''}</figure>`).join('')}</div>` : ''}
     ${a.legende ? `<p>${esc(a.legende)}</p>` : ''}
     ${a.trace.segments?.some((s) => s.length) ? '<div data-carte class="carte haute"></div>' : a.carteMasquee ? '<p class="message petit">L’auteur a choisi de ne pas afficher la carte.</p>' : sp?.gps && a.source !== 'sans-gps' ? '<p class="message">Aucun point GPS visible pour cette sortie.</p>' : ''}
@@ -140,6 +160,14 @@ export default async function vue({ id }) {
       }
       chargerSocial(racine);
       racine.addEventListener('change', async (e) => {
+        if (e.target.matches('[data-rattacher]')) {
+          try {
+            await api(`/api/activites/${a.id}`, { methode: 'PATCH', corps: { seanceId: e.target.value || null } });
+            await Promise.all([chargerActivites({ forcer: true }), chargerPlan({ forcer: true })]).catch(() => {});
+            toast(e.target.value ? 'Sortie rattachée à la séance du plan.' : 'Rattachement retiré.');
+          } catch (err) { toast(err.message, 'erreur'); }
+          return;
+        }
         if (!e.target.matches('[data-photo]') || !e.target.files.length) return;
         const fichiers = [...e.target.files].slice(0, MAX_MEDIAS - a.medias.length);
         let n = 0;
@@ -175,6 +203,14 @@ export default async function vue({ id }) {
           if (rm) {
             if (await confirmer('Retirer cette photo ?', 'Elle sera supprimée définitivement.', { oui: 'Retirer', danger: true })) { await api(`/api/activites/${a.id}/medias/${rm.dataset.retirerMedia}`, { methode: 'DELETE' }); recharger(); }
             return;
+          }
+          const rap = e.target.closest('[data-rapprocher]');
+          if (rap) {
+            const res = await api(`/api/activites/${a.id}/rapprochement`, { methode: 'POST', corps: { choix: rap.dataset.rapprocher } });
+            await chargerActivites({ forcer: true }).catch(() => {});
+            toast(rap.dataset.rapprocher === 'distinctes' ? 'Les deux sorties sont gardées.' : 'Sortie conservée : elle compte une seule fois.');
+            if (!res.garde.includes(a.id)) { location.hash = `#/activite/${res.garde[0]}`; return; }
+            return recharger();
           }
           const sig = e.target.closest('[data-signaler-com]');
           if (sig) return signaler('commentaire', sig.dataset.signalerCom);

@@ -43,7 +43,7 @@ export default async function vue() {
         ${lien('#/recuperation', 'sante', 'Récupération et ressentis', 'Journal personnel, renforcement, mobilité')}
       </ul></section>
       <section class="bloc compact"><ul class="liste">
-        ${lien('#/appareils', 'montre', 'Appareils et santé', 'Montres, Apple Santé, Health Connect')}
+        ${lien('#/appareils', 'montre', 'Connexions', 'GPS, imports, agenda, montres et santé')}
         ${lien('#/reglages', 'reglages', 'Réglages', 'Profil, confidentialité, notifications, données')}
         ${lien('#/aide', 'aide', 'Aide et contact')}
         ${m.role === 'coach' || m.role === 'admin' ? lien('#/coach', 'coach', 'Espace coach', 'Validation des plans') : ''}

@@ -16,6 +16,7 @@ import { routesBoutique } from './routes-boutique.mjs';
 import { routesSocial } from './routes-social.mjs';
 import { routesPlan } from './routes-plan.mjs';
 import { routesAssistant } from './routes-assistant.mjs';
+import { routesReseau } from './routes-reseau.mjs';
 
 const COOKIE = 'runax_session';
 const SESSION_MS = 60 * 24 * 3600e3;
@@ -134,6 +135,7 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   routesCompte(r, h);
   routesPlan(r, h);
   routesAssistant(r, h);
+  routesReseau(r, h);
   routesActivites(r, h);
   routesCommunaute(r, h);
   routesEntrainement(r, h);

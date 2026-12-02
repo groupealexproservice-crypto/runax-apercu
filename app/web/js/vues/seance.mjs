@@ -2,7 +2,7 @@
 
 import { api } from '../api.mjs';
 import { chargerPlan, chargerActivites, aujourdhui, unites, etat } from '../etat.mjs';
-import { entete, icone, esc, toast, dialogue, intensite, COULEURS_SEANCE } from '../ui.mjs';
+import { entete, icone, esc, toast, dialogue, confirmer, intensite, COULEURS_SEANCE } from '../ui.mjs';
 import { toutesSeances, statutSeance, allureReference } from '../../../shared/plan.mjs';
 import { SEANCES_CLES } from '../../../shared/bibliotheque.mjs';
 import { typeSeance, totalEtapes, MENTION_PROPOSITION } from '../../../shared/seances.mjs';
@@ -47,10 +47,26 @@ export default async function vue({ id }) {
       <section class="pile"><h2 class="section">Déroulé</h2>${listeEtapes(s.etapes, u)}<p class="tres-petit doux">${MENTION_PROPOSITION}</p></section>
       ${st.statut === 'realisee' ? `<a class="btn secondaire" href="#/activite/${st.activite.id}">Voir la sortie réalisée</a>` : `
         <button class="btn" data-action="demarrer">${icone('lecture')} Démarrer cette séance</button>
-        ${s.type !== 'competition' ? '<button class="btn secondaire" data-action="deplacer">Déplacer la séance</button>' : ''}`}
+        ${s.type !== 'competition' ? `<button class="btn secondaire" data-action="deplacer">Déplacer la séance</button>
+          ${s.date >= auj ? `<section class="bloc pile"><h2 class="section">Pas en forme ou pas le temps ?</h2>
+            <p class="petit doux">Une séance manquée ne se rattrape pas par une séance de plus : RUNAX propose plutôt une version courte ou du repos.</p>
+            <div class="boutons"><button class="btn contour petit" data-ajuster="raccourcir" data-raison="fatigue">Fatigué·e : version courte</button><button class="btn contour petit" data-ajuster="raccourcir" data-raison="temps">Moins de temps : version courte</button><button class="btn contour petit" data-ajuster="repos" data-raison="indisponible">Repos à la place</button></div></section>` : ''}` : ''}`}
     </div>`,
     apres(r) {
       r.addEventListener('click', async (e) => {
+        const aj = e.target.closest('[data-ajuster]');
+        if (aj) {
+          const repos = aj.dataset.ajuster === 'repos';
+          if (!(await confirmer(repos ? 'Repos à la place ?' : 'Passer à la version courte ?', repos ? 'La séance est retirée de ce jour, sans être reportée ailleurs. Tu peux annuler cet ajustement depuis l’historique des versions.' : 'Même séance, environ un tiers plus courte. Tu peux annuler cet ajustement depuis l’historique des versions.', { oui: repos ? 'Prendre du repos' : 'Version courte' }))) return;
+          aj.disabled = true;
+          try {
+            const res = await api(`/api/plan/seances/${encodeURIComponent(s.id)}/ajuster`, { methode: 'POST', corps: { action: aj.dataset.ajuster, raison: aj.dataset.raison, versionAttendue: plan.version, cle: `ajuster-${s.id}-${plan.version}` } });
+            await chargerPlan({ forcer: true });
+            toast(res.enAttente ? 'Demande envoyée à ton coach.' : repos ? 'Repos noté.' : 'Version courte prévue.');
+            location.hash = '#/entrainement';
+          } catch (err) { toast(err.message, 'erreur'); aj.disabled = false; }
+          return;
+        }
         const b = e.target.closest('[data-action]');
         if (!b) return;
         if (b.dataset.action === 'demarrer') {

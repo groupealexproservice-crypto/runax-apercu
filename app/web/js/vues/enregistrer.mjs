@@ -6,7 +6,8 @@ import { creerCarte } from '../carte.mjs';
 import { etat, unites, chargerPlan, aujourdhui } from '../etat.mjs';
 import { entete, icone, toast, confirmer, esc, COULEURS_SEANCE } from '../ui.mjs';
 import { etatPermission, MESSAGES_ERREUR, contexteSecurise, sourceGps } from '../gps.mjs';
-import { voixDisponible, voixFrancaise } from '../voix.mjs';
+import { voixDisponible, voixFrancaise, dire } from '../voix.mjs';
+import { isoLocal } from '../../../shared/dates.mjs';
 import { preparerPhoto } from '../photo.mjs';
 import { SPORTS, sport as sportDe, titreParDefaut } from '../../../shared/sports.mjs';
 import { LIBELLES_SIGNAL } from '../../../shared/track.mjs';
@@ -99,6 +100,8 @@ export default async function vue() {
         ${!voixDisponible() ? '<p class="doux petit">La synthèse vocale n’est pas disponible sur cet appareil.</p>' : E.voix.active && !voixFrancaise() ? '<p class="doux petit">Aucune voix française trouvée sur l’appareil : les annonces utiliseront la voix par défaut.</p>' : ''}
         ${E.voix.active ? `<div class="puces"><label class="puce"><input type="checkbox" data-voix="etapes" ${E.voix.etapes ? 'checked' : ''}>Étapes et intervalles</label>
           <label class="puce"><input type="checkbox" data-voix="km" ${E.voix.km ? 'checked' : ''}>Chaque kilomètre</label></div>` : ''}
+        <label class="interrupteur"><span>Vibrations aux changements d’étape</span><input type="checkbox" data-voix="vibrations" ${E.voix.vibrations !== false ? 'checked' : ''}></label>
+        <p class="doux petit">${!E.voix.active && E.voix.vibrations === false ? '<strong>Mode silencieux</strong> : ni voix ni vibrations, les consignes restent affichées à l’écran.' : 'Les consignes restent toujours affichées à l’écran.'}</p>
       </section>
       <div class="boutons" style="padding-bottom:12px">
         <button class="btn" data-action="demarrer">${icone('lecture')} Démarrer</button>
@@ -146,6 +149,38 @@ export default async function vue() {
   }
 
   // ---------------- En direct ----------------
+  // Carnet de séries (musculation) et minuteur de repos.
+  let minuteurRepos = null;
+  function exercicesProposes() {
+    const ex = (E.seance?.etapes || []).filter((e) => e.nature === 'exercice').map((e) => e.libelle);
+    return [...new Set([...ex, 'Squat', 'Fente', 'Pont fessier', 'Gainage', 'Montée sur les mollets', 'Pompes', 'Tirage'])];
+  }
+  function listeSeries() {
+    return E.series?.length ? `<table class="tableau"><thead><tr><th>Exercice</th><th>Rép.</th><th>Charge</th><th></th></tr></thead><tbody>${E.series.map((x, i) => `<tr><td>${esc(x.exercice)}</td><td>${x.repetitions}</td><td>${x.chargeKg != null ? `${String(x.chargeKg).replace('.', ',')} kg` : '—'}</td><td><button class="lien-btn" type="button" data-action="retirer-serie" data-i="${i}" aria-label="Retirer la série ${i + 1}">Retirer</button></td></tr>`).join('')}</tbody></table>` : '<p class="petit doux">Aucune série notée.</p>';
+  }
+  function carnetHtml() {
+    return `<h2 class="section">Séries</h2>
+      <form class="pile" data-serie novalidate>
+        <div class="champ"><label for="se-ex">Exercice</label><input id="se-ex" name="exercice" type="text" list="se-liste" maxlength="60" value="${esc(E.series?.at(-1)?.exercice || exercicesProposes()[0])}"><datalist id="se-liste">${exercicesProposes().map((x) => `<option value="${esc(x)}">`).join('')}</datalist></div>
+        <div class="ligne" style="gap:10px"><div class="champ flex1"><label for="se-rep">Répétitions</label><input id="se-rep" name="repetitions" type="number" inputmode="numeric" min="1" max="500" value="${E.series?.at(-1)?.repetitions || 8}"></div>
+          <div class="champ flex1"><label for="se-kg">Charge (kg, facultatif)</label><input id="se-kg" name="chargeKg" type="text" inputmode="decimal" value="${E.series?.at(-1)?.chargeKg ?? ''}"></div></div>
+        <button class="btn secondaire" type="submit">Noter la série</button></form>
+      <div data-series>${listeSeries()}</div>
+      <div class="ligne" style="gap:8px;flex-wrap:wrap"><span class="petit">Repos :</span>${[45, 60, 90, 120].map((s) => `<button class="puce" type="button" data-action="repos" data-s="${s}">${s} s</button>`).join('')}<strong data-repos aria-live="polite"></strong></div>`;
+  }
+  function demarrerRepos(sec) {
+    clearInterval(minuteurRepos);
+    const fin = Date.now() + sec * 1000;
+    const zone = racine.querySelector('[data-repos]');
+    const maj = () => {
+      const reste = Math.max(0, Math.round((fin - Date.now()) / 1000));
+      if (zone) zone.textContent = reste ? `${Math.floor(reste / 60)}:${String(reste % 60).padStart(2, '0')}` : 'Repos terminé';
+      if (!reste) { clearInterval(minuteurRepos); if (E.voix.vibrations !== false) R.vibrer(); if (E.voix.active) dire('Repos terminé.'); }
+    };
+    maj();
+    minuteurRepos = setInterval(maj, 500);
+  }
+
   function rendreDirect() {
     const sp = sportDe(E.sport);
     racine.innerHTML = `<header class="entete"><span data-signal></span><h1 class="sr">Sortie en cours</h1><span class="flex1"></span>
@@ -164,6 +199,7 @@ export default async function vue() {
           <div class="stat"><div class="l">Dernier tour</div><div class="v" data-m="dernierTour">—</div></div>
         </div>
         <p class="tres-petit doux" data-m="note"></p>
+        ${['renforcement', 'mobilite'].includes(E.sport) ? `<section class="bloc pile" data-carnet>${carnetHtml()}</section>` : ''}
         <p class="tres-petit doux">${sourceGps() === 'native' ? 'Application native : le suivi continue écran verrouillé.' : 'Version web : garde RUNAX ouverte et l’écran allumé. Le navigateur peut suspendre le GPS si l’écran se verrouille ; l’interruption sera alors indiquée.'}</p>
         <div class="commandes fixes">
           <button class="commande" data-action="tour"><span class="rond">${icone('tour')}</span>Tour</button>
@@ -244,6 +280,18 @@ export default async function vue() {
   }
 
   // ---------------- Résumé ----------------
+  let seancesDuJour = [], preselection = '';
+  async function preparerRattachement() {
+    try {
+      const plan = await chargerPlan();
+      const jour = isoLocal(E.trace.debut);
+      seancesDuJour = plan ? toutesSeances(plan).filter((x) => x.date === jour) : [];
+      const lancee = E.seance?.source === 'plan' ? E.seance.id : '';
+      const compatible = seancesDuJour.find((x) => x.type !== 'competition' && (typeSeance(x.type)?.sport === E.sport || (['course', 'trail', 'piste'].includes(E.sport) && ['course', 'trail', 'piste'].includes(typeSeance(x.type)?.sport))));
+      preselection = lancee || compatible?.id || '';
+    } catch { seancesDuJour = []; }
+  }
+
   function rendreResume() {
     const r = E.resume;
     const sp = sportDe(E.sport);
@@ -262,7 +310,10 @@ export default async function vue() {
       ${E.avecGps ? `<p class="tres-petit doux">Mesure : ${r.nbPoints} positions GPS gardées ; ${r.rejets.precision} rejetées car trop imprécises, ${r.rejets.saut} rejetées comme sauts. ${r.lacunes.nb ? `${r.lacunes.nb} perte${r.lacunes.nb > 1 ? 's' : ''} de signal (${Math.round(r.lacunes.dureeMs / 1000)} s, environ ${F.distance(r.lacunes.ecartM, unites())} en ligne droite non comptés).` : 'Aucune perte de signal.'} ${r.interruptions.nb ? `Application interrompue ${r.interruptions.nb} fois (${Math.round(r.interruptions.dureeMs / 1000)} s).` : ''}</p>` : ''}
       ${r.tours.length ? `<section class="bloc"><h2 class="section">Tours</h2><ul class="liste">${r.tours.map((t) => `<li class="ligne espace" style="padding:8px 0"><span>${t.fin ? 'Fin' : `Tour ${t.n}`}</span><span>${F.duree(t.dureeMs)}</span><span class="doux">${t.distanceM != null ? F.distance(t.distanceM, unites()) : ''}</span><span class="doux">${t.allureSecKm ? F.allure(t.allureSecKm, unites()) : ''}</span></li>`).join('')}</ul></section>` : ''}
       ${r.kilometres.length ? `<section class="bloc"><h2 class="section">Par kilomètre</h2><ul class="liste">${r.kilometres.map((k) => `<li class="ligne espace" style="padding:8px 0"><span>${k.partiel ? `${F.distance(k.distanceM)} (partiel)` : `Km ${k.n}`}</span><span>${F.duree(k.dureeMs)}</span></li>`).join('')}</ul></section>` : ''}
+      ${E.series?.length ? `<section class="bloc"><h2 class="section">Séries</h2>${listeSeries()}</section>` : ''}
       <form class="pile" novalidate data-form-resume>
+        ${seancesDuJour.length ? `<div class="champ"><label for="rattacher">Rattacher au plan</label><select id="rattacher" name="seanceId"><option value="">Aucune séance</option>${seancesDuJour.map((x) => `<option value="${esc(x.id)}" ${preselection === x.id ? 'selected' : ''}>${esc(x.libelle || typeSeance(x.type)?.libelle || x.type)}${x.type === 'competition' ? ' (course)' : ''}</option>`).join('')}</select>
+          <p class="aide">${seancesDuJour.some((x) => x.type === 'competition') ? 'Une course n’est « réalisée » qu’une fois rattachée ou son résultat confirmé.' : 'La séance du jour passera « réalisée ».'}</p></div>` : ''}
         <p class="message petit">${icone('verrou')} <strong>Ta sortie sera enregistrée en privé.</strong> Elle alimente ton historique, tes statistiques et ton plan. La publier dans le fil est une étape séparée, que tu choisis ensuite.</p>
         <div class="champ"><label for="titre">Titre</label><input id="titre" name="titre" type="text" maxlength="80" value="${esc(titreParDefaut(E.sport, E.trace.debut))}"></div>
         <div class="champ"><label for="legende">Notes (facultatif)</label><textarea id="legende" name="legende" maxlength="2000" placeholder="Sensations, météo, parcours…"></textarea></div>
@@ -304,7 +355,12 @@ export default async function vue() {
     if (E.phase === 'inactif' || E.phase === 'preparation') await rendrePreparation();
     else if (E.phase === 'enregistrement') rendreDirect();
     else if (E.phase === 'interrompue') rendreInterruption();
-    else if (E.phase === 'termine') rendreResume();
+    else if (E.phase === 'termine') { await preparerRattachement(); if (!actif || E.phase !== 'termine') return; rendreResume(); }
+  }
+
+  function majSeries() {
+    racine.querySelectorAll('[data-series]').forEach((z) => { z.innerHTML = listeSeries(); });
+    racine.querySelector('.bloc [data-series]')?.closest('section')?.toggleAttribute('hidden', false);
   }
 
   async function action(nom, el, e) {
@@ -328,6 +384,8 @@ export default async function vue() {
       case 'annuler': await R.abandonner(); break;
       case 'tour': if (R.tour()) toast(`Tour ${E.trace.tours.length} enregistré.`); break;
       case 'pause': if (E.trace.etat === 'pause') R.reprendre(); else R.pause(); break;
+      case 'retirer-serie': R.retirerSerie(Number(el.dataset.i)); majSeries(); break;
+      case 'repos': demarrerRepos(Number(el.dataset.s)); break;
       case 'etape-suivante': R.etapeSuivante(); break;
       case 'terminer':
         if (await confirmer('Terminer la sortie ?', 'Le GPS s’arrête et tu verras le résumé avant d’enregistrer.', { oui: 'Terminer' })) R.terminer();
@@ -385,12 +443,17 @@ export default async function vue() {
       });
       racine.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (e.target.matches('[data-serie]')) {
+          const fs = new FormData(e.target);
+          try { R.ajouterSerie({ exercice: fs.get('exercice'), repetitions: fs.get('repetitions'), chargeKg: fs.get('chargeKg') }); majSeries(); toast(`Série ${E.series.length} notée.`); } catch (err) { toast(err.message, 'erreur'); }
+          return;
+        }
         const f = new FormData(e.target);
         const suite = e.submitter?.dataset.suite || 'detail';
         e.target.querySelectorAll('[type=submit]').forEach((x) => { x.disabled = true; });
         try {
           enregistree = true;
-          const id = await R.enregistrer({ titre: f.get('titre'), legende: f.get('legende'), photos: photosChoisies });
+          const id = await R.enregistrer({ titre: f.get('titre'), legende: f.get('legende'), photos: photosChoisies, ...(f.has('seanceId') ? { seanceId: f.get('seanceId') } : {}) });
           const { envoyerFile } = await import('../sync.mjs');
           const envoyees = await Promise.race([envoyerFile(), new Promise((ok) => setTimeout(() => ok(0), 8000))]);
           toast(envoyees ? 'Sortie enregistrée (privée).' : 'Sortie gardée sur l’appareil : elle sera envoyée dès que le serveur sera joignable.');

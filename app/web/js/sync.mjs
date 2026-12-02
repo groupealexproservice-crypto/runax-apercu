@@ -38,8 +38,13 @@ export function envoyerFile() {
           await stock.effacer('file', f.id);
           envoyees++;
         } catch (e) {
-          if (e.code === 'hors_ligne' || e.statut === 401 || e.statut >= 500) break;
-          await stock.ecrire('file', f.id, { ...f, tentatives: f.tentatives + 1, erreur: e.message });
+          if (e.code === 'hors_ligne' || e.statut === 401 || e.statut >= 500) {
+            // Réseau ou serveur indisponible : la sortie reste sur l'appareil, en attente d'envoi.
+            await stock.ecrire('file', f.id, { ...f, tentatives: f.tentatives + 1, erreur: null }).catch(() => {});
+            break;
+          }
+          // Refus du serveur : les mesures restent sur l'appareil, la sortie est « à vérifier ».
+          await stock.ecrire('file', f.id, { ...f, tentatives: f.tentatives + 1, erreur: e.message, definitive: true });
         }
       }
     } finally { enCours = null; }

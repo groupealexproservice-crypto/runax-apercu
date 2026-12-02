@@ -549,6 +549,13 @@ export function deplacerSeance(plan, seanceId, nouvelleDate, aujourdhui, realise
   if (!s) throw new Error('Séance introuvable.');
   if (s.type === 'competition') throw new Error('La date de course ne se déplace pas : modifie le questionnaire.');
   if (toutes.some((x) => x.id !== seanceId && x.date === nouvelleDate)) throw new Error('Une séance est déjà prévue ce jour-là.');
+  // Trois sorties restent trois : on ne déplace pas une séance dans une semaine déjà pleine.
+  const quota = (plan.questionnaire?.jours || []).length;
+  const semCible = copie.semaines.find((sem) => joursEntre(sem.debut, nouvelleDate) >= 0 && joursEntre(sem.debut, nouvelleDate) < 7);
+  const memeSemaine = semCible?.seances.some((x) => x.id === seanceId);
+  if (quota && semCible && !memeSemaine && semCible.seances.length + 1 > quota) {
+    throw new Error(`Cette semaine compte déjà ${quota} sorties : raccourcis ou remplace plutôt une séance, sans en ajouter une de plus.`);
+  }
   for (const sem of copie.semaines) sem.seances = sem.seances.filter((x) => x.id !== seanceId);
   s.deplaceeDe = s.deplaceeDe || s.date;
   s.date = nouvelleDate;

@@ -46,8 +46,13 @@ export async function chargerActivites({ forcer = false } = {}) {
   }
   const file = (await stock.tout('file').catch(() => [])).filter((f) => f.utilisateurId === etat.moi?.id);
   const ids = new Set(serveur.map((a) => a.id));
-  const attente = file.filter((f) => !ids.has(f.id)).map((f) => ({ ...f.liste, enAttente: true, erreurEnvoi: f.erreur || null }));
-  etat.activites = [...attente, ...serveur].sort((a, b) => b.debut - a.debut);
+  const attente = file.filter((f) => !ids.has(f.id)).map((f) => ({
+    ...f.liste, enAttente: true, erreurEnvoi: f.erreur || null,
+    sync: f.definitive ? 'verifier' : f.tentatives > 0 || (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'attente' : 'appareil',
+  }));
+  const photosRestantes = new Set(file.filter((f) => ids.has(f.id) && ((f.photos || []).length || f.photo)).map((f) => f.id));
+  const synchro = serveur.map((a) => ({ ...a, sync: a.aVerifier ? 'verifier' : 'synchronisee', photosEnAttente: photosRestantes.has(a.id) }));
+  etat.activites = [...attente, ...synchro].sort((a, b) => b.debut - a.debut);
   return etat.activites;
 }
 
@@ -67,3 +72,11 @@ export async function chargerPlan({ forcer = false } = {}) {
 
 export const aujourdhui = () => isoLocal();
 export function urlPhotoMembre(auteur) { return auteur?.photo ? `/api/membres/${auteur.id}/photo` : null; }
+
+/** États de synchronisation d'une sortie, affichés partout où elle apparaît. */
+export const ETATS_SYNC = {
+  appareil: ['Enregistrée sur cet appareil', 'info'],
+  attente: ['En attente d’envoi', 'alerte'],
+  synchronisee: ['Synchronisée', 'ok'],
+  verifier: ['À vérifier', 'erreur'],
+};

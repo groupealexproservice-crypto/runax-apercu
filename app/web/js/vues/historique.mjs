@@ -62,9 +62,10 @@ export default async function vue() {
           const trace = gpxVersTrace(gpx, choix.sport);
           const res = resumer({ ...trace, candidats: [] });
           const id = crypto.randomUUID();
-          await api('/api/activites', { methode: 'POST', corps: { id, trace, titre: choix.titre, visibilite: choix.visibilite, masquage: etat.moi.profil?.masquageDefaut ?? 200, source: 'gpx', jour: isoLocal(trace.debut) } });
-          toast(`Sortie importée : ${F.distance(res.distanceM)}.`);
-          location.hash = `#/activite/${id}`;
+          const rep = await api('/api/activites', { methode: 'POST', corps: { id, trace, titre: choix.titre, visibilite: choix.visibilite, masquage: etat.moi.profil?.masquageDefaut ?? 200, source: 'gpx', jour: isoLocal(trace.debut) } });
+          if (rep.deja) { toast('Ce fichier est déjà importé : aucune sortie en double.'); location.hash = `#/activite/${rep.activite.id}`; return; }
+          toast(rep.activite.aVerifier ? 'Importée. Une sortie proche existe déjà : choisis celle à garder.' : `Sortie importée : ${F.distance(res.distanceM)}.`);
+          location.hash = `#/activite/${rep.activite.id}`;
         } catch (err) { toast(err.message, 'erreur'); }
       });
     },

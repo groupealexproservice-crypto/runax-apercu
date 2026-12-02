@@ -9,11 +9,13 @@
 // - Un coach ne voit et ne valide que les athlètes de ses dossiers.
 
 import { erreur, lireJson } from './http.mjs';
+import { empreinte, nouveauJeton } from './securite.mjs';
+import { calendrierIcs } from '../shared/agenda.mjs';
 import { genererPlan, deplacerSeance, toutesSeances, statutSeance } from '../shared/plan.mjs';
 import { TYPES_SEANCE } from '../shared/seances.mjs';
-import { isoValide, isoLocal, joursEntre } from '../shared/dates.mjs';
+import { isoValide, isoLocal, joursEntre, ajouterJours as ajouterJoursIso } from '../shared/dates.mjs';
 import {
-  preparerAjoutCourse, annulerCourse, enregistrerResultat, proposerReevaluation, reevaluerSeance,
+  preparerAjoutCourse, annulerCourse, enregistrerResultat, proposerReevaluation, reevaluerSeance, ajusterSeance,
   contexteAthlete, dateDansFuseau, diffPlans, restaurer, validerCourse,
 } from '../shared/replanification.mjs';
 
@@ -21,7 +23,7 @@ const TYPES_SOUMIS_AU_COACH = new Set(['ajout_course', 'annulation_course', 'ree
 const LIBELLES_TYPES = {
   creation: 'Création du plan', ajout_course: 'Course ajoutée', annulation_course: 'Course annulée', resultat: 'Résultat de course',
   bilan: 'Bilan de course', reevaluation: 'Séance réévaluée', deplacement: 'Séance déplacée', annulation_changement: 'Ajustement annulé',
-  validation: 'Plan validé par le coach',
+  validation: 'Plan validé par le coach', ajustement: 'Séance ajustée',
 };
 
 export function routesPlan(r, h) {
@@ -33,7 +35,7 @@ export function routesPlan(r, h) {
   };
   const fuseauDe = (u) => u.profil?.fuseau || 'America/Toronto';
   const aujourdhuiPour = (u, fuseau) => dateDansFuseau(h.maintenant(), fuseau || fuseauDe(u));
-  const activitesDe = (uid) => base.all('SELECT id, sport, jour, seance_id seanceId, resume FROM activites WHERE utilisateur_id = ?', uid)
+  const activitesDe = (uid) => base.all('SELECT id, sport, jour, seance_id seanceId, resume FROM activites WHERE utilisateur_id = ? AND doublon_de IS NULL', uid)
     .map((a) => { const r = JSON.parse(a.resume); return { id: a.id, sport: a.sport, jour: a.jour, seanceId: a.seanceId, dureeMouvementMs: r.dureeMs, complete: r.complet }; });
   const dossierDe = (athleteId) => base.get('SELECT * FROM coaching_dossiers WHERE athlete_id = ?', athleteId) || null;
   const dossierActif = (athleteId) => { const d = dossierDe(athleteId); return d && d.statut === 'actif' && d.coach_id ? d : null; };
@@ -315,6 +317,11 @@ export function routesPlan(r, h) {
     return { ...r2, motif: `Séance à réévaluer : ${b.action}` };
   }));
 
+  r.post('/api/plan/seances/:id/ajuster', (ctx) => changer(ctx, 'ajustement', (plan, b, u) => {
+    const res = ajusterSeance(plan, ctx.params.id, b.action, { ...contexte(u, plan, aujourdhuiPour(u)), raison: b.raison });
+    return { ...res, motif: res.changements[0].motif };
+  }));
+
   r.post('/api/plan/changements/:id/annuler', (ctx) => changer(ctx, 'annulation_changement', (plan, b, u) => {
     const l = base.get("SELECT * FROM plan_changements WHERE id = ? AND utilisateur_id = ? AND statut = 'applique'", ctx.params.id, u.id);
     if (!l) throw Object.assign(new Error('Ajustement introuvable.'), { code: 'introuvable' });
@@ -327,6 +334,46 @@ export function routesPlan(r, h) {
       : restaurer(plan, { avant: d.avant, apres: d.apres }, ctxA);
     return { ...res, alertes: res.ignorees.length ? [`${res.ignorees.length} séance(s) modifiée(s) depuis n’ont pas été rétablies.`] : [], motif: `Annulation ciblée sur les séances à venir : ${LIBELLES_TYPES[l.type]}` };
   }));
+
+  // --- Agenda : lien .ics révocable et téléchargement ----------------------------------------
+  const icsDe = (uid) => {
+    const p = planActif(uid);
+    const auj = isoLocal(h.maintenant());
+    return calendrierIcs(p?.plan || null, { maintenant: h.maintenant(), domaine: new URL(h.conf.origine).hostname, depuis: ajouterJoursIso(auj, -14) });
+  };
+  function envoyerIcs(ctx, texte, nom) {
+    ctx.res.writeHead(200, { ...ctx.entetes, 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-store', ...(nom ? { 'Content-Disposition': `attachment; filename="${nom}"` } : {}) });
+    ctx.res.end(texte);
+    ctx.fini = true;
+  }
+  r.get('/api/plan/calendrier', (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const c = base.get('SELECT cree_le, dernier_acces FROM calendriers WHERE utilisateur_id = ?', u.id);
+    return { actif: !!c, creeLe: c?.cree_le || null, dernierAcces: c?.dernier_acces || null };
+  });
+  r.post('/api/plan/calendrier', (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const jeton = nouveauJeton();
+    base.run('INSERT INTO calendriers (utilisateur_id, empreinte, cree_le, dernier_acces) VALUES (?, ?, ?, NULL) ON CONFLICT(utilisateur_id) DO UPDATE SET empreinte = excluded.empreinte, cree_le = excluded.cree_le, dernier_acces = NULL', u.id, empreinte(jeton), h.maintenant());
+    // Le lien n'est montré qu'une fois ; en créer un nouveau désactive l'ancien.
+    return { url: `${h.conf.origine}/api/calendrier/${jeton}.ics` };
+  });
+  r.delete('/api/plan/calendrier', (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    base.run('DELETE FROM calendriers WHERE utilisateur_id = ?', u.id);
+    return { ok: true };
+  });
+  r.get('/api/plan/calendrier.ics', (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    envoyerIcs(ctx, icsDe(u.id), 'runax-plan.ics');
+  });
+  r.get('/api/calendrier/:jeton', (ctx) => {
+    const jeton = String(ctx.params.jeton || '').replace(/\.ics$/, '');
+    const c = jeton ? base.get('SELECT utilisateur_id FROM calendriers WHERE empreinte = ?', empreinte(jeton)) : null;
+    if (!c) throw erreur(404, 'introuvable', 'Lien d’agenda inconnu ou révoqué.');
+    base.run('UPDATE calendriers SET dernier_acces = ? WHERE utilisateur_id = ?', h.maintenant(), c.utilisateur_id);
+    envoyerIcs(ctx, icsDe(c.utilisateur_id));
+  });
 
   // --- Coach : dossiers assignés uniquement ------------------------------------------------
   function exigerDossier(ctx, athleteId) {

@@ -59,6 +59,20 @@ CREATE TABLE IF NOT EXISTS assistant_messages (
   role TEXT NOT NULL, mode TEXT NOT NULL, contenu TEXT NOT NULL, donnees TEXT, cle TEXT, cree_le INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS assistant_messages_cle ON assistant_messages(utilisateur_id, cle);
 CREATE INDEX IF NOT EXISTS assistant_messages_fil ON assistant_messages(utilisateur_id, cree_le);
+CREATE TABLE IF NOT EXISTS calendriers (
+  utilisateur_id TEXT PRIMARY KEY REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  empreinte TEXT NOT NULL UNIQUE, cree_le INTEGER NOT NULL, dernier_acces INTEGER);
+CREATE TABLE IF NOT EXISTS coaching_messages (
+  id TEXT PRIMARY KEY, athlete_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  auteur_id TEXT REFERENCES utilisateurs(id) ON DELETE SET NULL, role TEXT NOT NULL, texte TEXT NOT NULL, cle TEXT, cree_le INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS coaching_messages_cle ON coaching_messages(athlete_id, cle);
+CREATE TABLE IF NOT EXISTS liens_profil (
+  utilisateur_id TEXT PRIMARY KEY REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  empreinte TEXT NOT NULL UNIQUE, cree_le INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS invitations (
+  id TEXT PRIMARY KEY, expediteur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  destinataire_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE, groupe_id TEXT,
+  message TEXT, statut TEXT NOT NULL, cree_le INTEGER NOT NULL, repondu_le INTEGER);
 CREATE TABLE IF NOT EXISTS club (
   utilisateur_id TEXT PRIMARY KEY REFERENCES utilisateurs(id) ON DELETE CASCADE,
   statut TEXT NOT NULL, message TEXT, demande_le INTEGER NOT NULL, decide_le INTEGER, decide_par TEXT);
@@ -134,6 +148,10 @@ function migrer(db) {
     db.prepare('UPDATE activites SET photo = NULL WHERE id = ?').run(a.id);
   }
   db.exec("UPDATE activites SET publie_le = cree_le WHERE visibilite <> 'prive' AND publie_le IS NULL");
+  // Rapprochement des doublons (téléphone, montre, import) et carnet de séries (musculation).
+  if (!colonnes('activites').includes('doublon_de')) db.exec('ALTER TABLE activites ADD COLUMN doublon_de TEXT');
+  if (!colonnes('activites').includes('series')) db.exec('ALTER TABLE activites ADD COLUMN series TEXT');
+  db.exec('CREATE INDEX IF NOT EXISTS activites_empreinte ON activites(utilisateur_id, empreinte)');
   // Plans versionnés : les plans existants deviennent la version 1, sans perte de contenu.
   if (!colonnes('plans').includes('version')) db.exec('ALTER TABLE plans ADD COLUMN version INTEGER NOT NULL DEFAULT 1');
   for (const p of db.prepare('SELECT p.id, p.version, p.contenu, p.modifie_le FROM plans p LEFT JOIN plan_versions v ON v.plan_id = p.id AND v.version = p.version WHERE v.plan_id IS NULL').all()) {

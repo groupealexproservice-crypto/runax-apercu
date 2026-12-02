@@ -367,6 +367,55 @@ try {
     }
   });
 
+  await etape('Musculation : séries, repos, résumé et détail', async () => {
+    await page.goto(`${B}/#/accueil`);
+    await page.goto(`${B}/#/enregistrer`);
+    await page.locator('[data-sport=renforcement]').click();
+    await page.waitForSelector('[data-action=demarrer]');
+    await page.click('[data-action=demarrer]');
+    await page.waitForSelector('[data-carnet]', { timeout: 15000 });
+    await page.fill('#se-ex', 'Squat'); await page.fill('#se-rep', '10'); await page.fill('#se-kg', '20');
+    await page.getByRole('button', { name: 'Noter la série' }).click();
+    await page.fill('#se-ex', 'Pont fessier'); await page.fill('#se-rep', '12'); await page.fill('#se-kg', '');
+    await page.getByRole('button', { name: 'Noter la série' }).click();
+    await page.waitForTimeout(4000);
+    await page.locator('[data-action=repos][data-s="60"]').click();
+    await page.waitForSelector('[data-repos]:not(:empty)');
+    await capture(page, 'musculation-series', { plein: true });
+    await page.click('[data-action=terminer]');
+    await page.locator('dialog').getByRole('button', { name: 'Terminer' }).click();
+    await page.waitForSelector('[data-form-resume]');
+    await capture(page, 'musculation-resume', { plein: true });
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await page.waitForURL(/#\/activite\//);
+    await page.waitForSelector('text=Pont fessier');
+    await capture(page, 'musculation-detail', { plein: true });
+  });
+
+  await etape('Séance : version courte (fatigue) et agenda .ics révocable', async () => {
+    await page.goto(`${B}/#/entrainement`);
+    await page.locator('[data-sem="1"]').click();
+    await page.locator('a.seance').filter({ hasNotText: 'Repos' }).first().click();
+    await page.waitForURL(/seance/);
+    await page.getByRole('button', { name: 'Fatigué·e : version courte' }).click();
+    await page.locator('dialog').getByRole('button', { name: 'Version courte' }).click();
+    await page.waitForURL(/#\/entrainement$/);
+    await page.locator('[data-sem="1"]').click();
+    await page.waitForSelector('text=version courte');
+    await capture(page, 'seance-version-courte', { plein: true });
+    await page.goto(`${B}/#/appareils`);
+    await page.getByRole('button', { name: 'Créer un lien d’abonnement' }).click();
+    await page.waitForSelector('#url-cal');
+    const lien = await page.inputValue('#url-cal');
+    const ics = await (await fetch(lien.replace(/^https?:\/\/[^/]+/, B))).text();
+    if (!ics.includes('BEGIN:VEVENT')) throw new Error('Agenda .ics vide');
+    await capture(page, 'connexions-agenda', { plein: true });
+    await page.getByRole('button', { name: 'Révoquer le lien' }).click();
+    await page.locator('dialog').getByRole('button', { name: 'Révoquer' }).click();
+    await page.waitForSelector('text=Aucun lien d’abonnement');
+    if ((await fetch(lien.replace(/^https?:\/\/[^/]+/, B))).status !== 404) throw new Error('Lien révoqué encore actif');
+  });
+
   // ---------------- Compte B : relations, fil, messages, groupe ----------------
   const b = await contexte();
   await etape('Second membre : recherche et demande d’abonnement', async () => {

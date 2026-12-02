@@ -215,7 +215,8 @@ export function routesCommunaute(r, h) {
     return {
       id: e.id, type: e.type, titre: e.titre, description: e.description, debut: e.debut, lieu: e.lieu,
       distanceKm: e.distance_km, niveau: e.niveau, places: e.places, reserveClub: !!e.reserve_club, annule: !!e.annule,
-      inscrits: nb('inscrit'), interesses: nb('interesse'), monStatut: moi, photo: !!e.photo,
+      inscrits: nb('inscrit'), interesses: nb('interesse'), enAttente: nb('attente'), monStatut: moi, photo: !!e.photo,
+      rangAttente: moi === 'attente' ? base.get("SELECT COUNT(*) n FROM inscriptions WHERE evenement_id = ? AND statut = 'attente' AND cree_le <= (SELECT cree_le FROM inscriptions WHERE evenement_id = ? AND utilisateur_id = ?)", e.id, e.id, u.id).n : null,
     };
   }
   function lireEvenement(b, partiel = false) {
@@ -278,7 +279,12 @@ export function routesCommunaute(r, h) {
       if (e.reserve_club && h.statutClub(u.id) !== 'membre') throw erreur(403, 'reserve_club', 'Réservé aux membres du Club RUNAX.');
       const deja = base.get('SELECT statut FROM inscriptions WHERE evenement_id = ? AND utilisateur_id = ?', e.id, u.id)?.statut === 'inscrit';
       const n = base.get("SELECT COUNT(*) n FROM inscriptions WHERE evenement_id = ? AND statut = 'inscrit'", e.id).n;
-      if (!deja && e.places && n >= e.places) throw erreur(409, 'complet', 'Plus de place disponible.');
+      if (!deja && e.places && n >= e.places) {
+        // Complet : liste d'attente (ordre d'arrivée), avec promotion automatique si une place se libère.
+        const dejaAttente = base.get("SELECT 1 FROM inscriptions WHERE evenement_id = ? AND utilisateur_id = ? AND statut = 'attente'", e.id, u.id);
+        if (!dejaAttente) base.run('INSERT OR REPLACE INTO inscriptions (evenement_id, utilisateur_id, statut, cree_le) VALUES (?, ?, ?, ?)', e.id, u.id, 'attente', Date.now());
+        return { ok: true, statut: 'attente' };
+      }
     }
     base.run('INSERT OR REPLACE INTO inscriptions (evenement_id, utilisateur_id, statut, cree_le) VALUES (?, ?, ?, ?)', e.id, u.id, statut, Date.now());
     return { ok: true, statut };
@@ -305,14 +311,23 @@ export function routesCommunaute(r, h) {
   });
   r.delete('/api/evenements/:id/inscription', (ctx) => {
     const u = h.exigerConnexion(ctx);
+    const avant = base.get('SELECT statut FROM inscriptions WHERE evenement_id = ? AND utilisateur_id = ?', ctx.params.id, u.id)?.statut;
     base.run('DELETE FROM inscriptions WHERE evenement_id = ? AND utilisateur_id = ?', ctx.params.id, u.id);
+    if (avant === 'inscrit') {
+      const e = base.get('SELECT * FROM evenements WHERE id = ?', ctx.params.id);
+      const suivant = base.get("SELECT utilisateur_id FROM inscriptions WHERE evenement_id = ? AND statut = 'attente' ORDER BY cree_le LIMIT 1", ctx.params.id);
+      if (e && !e.annule && suivant) {
+        base.run("UPDATE inscriptions SET statut = 'inscrit' WHERE evenement_id = ? AND utilisateur_id = ?", ctx.params.id, suivant.utilisateur_id);
+        h.notifier(suivant.utilisateur_id, 'evenement', `Une place s’est libérée : tu es inscrit·e à « ${e.titre} ».`, `#/evenement/${e.id}`);
+      }
+    }
     return { ok: true };
   });
 
   // --- Défis -------------------------------------------------------------
   function valeur(defi, uid) {
     const sports = JSON.parse(defi.sports);
-    const acts = base.all('SELECT sport, resume FROM activites WHERE utilisateur_id = ? AND jour >= ? AND jour <= ?', uid, defi.debut, defi.fin)
+    const acts = base.all('SELECT sport, resume FROM activites WHERE utilisateur_id = ? AND jour >= ? AND jour <= ? AND doublon_de IS NULL', uid, defi.debut, defi.fin)
       .filter((a) => sports.includes(a.sport)).map((a) => JSON.parse(a.resume));
     if (defi.mesure === 'distance') return acts.reduce((s, a) => s + (a.distanceM || 0), 0) / 1000;
     if (defi.mesure === 'duree') return acts.reduce((s, a) => s + a.dureeMs, 0) / 3600e3;

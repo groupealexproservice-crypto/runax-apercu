@@ -501,4 +501,31 @@ export function reevaluerSeance(plan, retireeId, decision, aujourdhui) {
   return { plan: copie, changements };
 }
 
+/**
+ * Ajuste une séance à venir : version courte (fatigue, manque de temps) ou repos.
+ * Une séance passée, réalisée ou une course ne s'ajuste pas ici.
+ */
+export function ajusterSeance(plan, seanceId, action, ctx) {
+  const copie = structuredClone(plan);
+  const sem = copie.semaines.find((x) => x.seances.some((y) => y.id === seanceId));
+  const s = sem?.seances.find((y) => y.id === seanceId);
+  if (!s) throw Object.assign(new Error('Séance introuvable.'), { code: 'introuvable' });
+  if (s.type === 'competition') throw Object.assign(new Error('Une course se gère depuis sa fiche (annulation ou résultat).'), { code: 'interdit' });
+  if (s.date < ctx.aujourdhui || ctx.realisees.includes(s.id)) throw Object.assign(new Error('Seule une séance à venir peut être ajustée.'), { code: 'interdit' });
+  const raisons = { fatigue: 'Fatigue signalée', temps: 'Moins de temps disponible', indisponible: 'Indisponible ce jour-là' };
+  const raison = raisons[ctx.raison] || 'Ajustement demandé';
+  if (action === 'repos') {
+    sem.seances = sem.seances.filter((y) => y.id !== seanceId);
+    sem.volumeMin = sem.seances.reduce((t, x) => t + (x.type === 'competition' ? 0 : x.dureeMin || 0), 0);
+    return { plan: copie, changements: [{ seanceId, date: s.date, avant: decrire(s), apres: null, motif: `${raison} : repos à la place` }] };
+  }
+  if (action !== 'raccourcir') throw Object.assign(new Error('Action : raccourcir ou repos.'), { code: 'champs_invalides' });
+  let n = alleger(s, 0.65);
+  if (n.dureeMin >= s.dureeMin) n = refaire(s, { ...s.params, dureeMin: Math.max(15, arrondi5((s.params.dureeMin || 30) * 0.65)) });
+  n = { ...n, libelle: `${etiquette(s)} (version courte)`, ajustement: `${raison} : ${s.dureeMin} → ${n.dureeMin} min.` };
+  sem.seances = sem.seances.map((y) => (y.id === seanceId ? n : y));
+  sem.volumeMin = sem.seances.reduce((t, x) => t + (x.type === 'competition' ? 0 : x.dureeMin || 0), 0);
+  return { plan: copie, changements: [{ seanceId, date: s.date, avant: decrire(s), apres: decrire(n), motif: `${raison} : version courte` }] };
+}
+
 export { lundiDe };

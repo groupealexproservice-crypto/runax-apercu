@@ -1,4 +1,4 @@
-Captures produites par scripts/parcours-navigateur.mjs le 2026-12-02T03:23:14.503Z.
+Captures produites par scripts/parcours-navigateur.mjs le 2026-12-02T11:20:04.412Z.
 Position SIMULÉE par Chromium ; fond de carte remplacé par des tuiles d'essai NON GÉOGRAPHIQUES ;
 comptes, sorties et photo fictifs (domaine exemple.test). Elles ne prouvent pas le fonctionnement du GPS
 d'un téléphone ni du fournisseur de carte réel.
@@ -48,26 +48,31 @@ d'un téléphone ni du fournisseur de carte réel.
 43-aide.jpg
 44-boutique-non-reliee.jpg
 45-bibliotheque-seances.jpg
-46-recherche-demande-envoyee.jpg
-47-demandes-abonnement.jpg
-48-profil-membre.jpg
-49-fil-abonnements.jpg
-50-sortie-autre-membre-masquee.jpg
-51-notifications.jpg
-52-confidentialite.jpg
-53-messages-conversation.jpg
-54-groupe.jpg
-55-groupes.jpg
-56-club-demande-en-attente.jpg
-57-admin.jpg
-58-club-demandes.jpg
-59-club-membre.jpg
-60-evenement-inscrit.jpg
-61-defis.jpg
-62-admin-dossiers.jpg
-63-coaching-alex.jpg
-64-coach-tableau.jpg
-65-coach-validation.jpg
-66-plan-valide.jpg
-67-position-refusee.jpg
-68-compte-supprime.jpg
+46-musculation-series.jpg
+47-musculation-resume.jpg
+48-musculation-detail.jpg
+49-seance-version-courte.jpg
+50-connexions-agenda.jpg
+51-recherche-demande-envoyee.jpg
+52-demandes-abonnement.jpg
+53-profil-membre.jpg
+54-fil-abonnements.jpg
+55-sortie-autre-membre-masquee.jpg
+56-notifications.jpg
+57-confidentialite.jpg
+58-messages-conversation.jpg
+59-groupe.jpg
+60-groupes.jpg
+61-club-demande-en-attente.jpg
+62-admin.jpg
+63-club-demandes.jpg
+64-club-membre.jpg
+65-evenement-inscrit.jpg
+66-defis.jpg
+67-admin-dossiers.jpg
+68-coaching-alex.jpg
+69-coach-tableau.jpg
+70-coach-validation.jpg
+71-plan-valide.jpg
+72-position-refusee.jpg
+73-compte-supprime.jpg

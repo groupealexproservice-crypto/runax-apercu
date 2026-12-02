@@ -1,5 +1,6 @@
 // Accueil : séance du jour, semaine en cours, raccourcis, dernières sorties, fil récent.
 
+import { ETATS_SYNC } from '../etat.mjs';
 import { api, urlApi } from '../api.mjs';
 import { etat, unites, chargerActivites, chargerPlan, aujourdhui, urlPhotoMembre } from '../etat.mjs';
 import { entete, icone, esc, vide, avatar, visuel, COULEURS_SEANCE } from '../ui.mjs';
@@ -25,7 +26,7 @@ export function carteActivite(a, { auteur, social } = {}) {
         <div class="stat"><div class="l">Temps</div><div class="v">${F.duree(a.dureeMs)}</div></div>
         ${a.allureSecKm ? `<div class="stat"><div class="l">${sp?.mesure === 'vitesse' ? 'Vitesse' : 'Allure'}</div><div class="v">${sp?.mesure === 'vitesse' ? F.vitesse(a.allureSecKm, u) : `${F.allureValeur(a.allureSecKm, u)}<small>/${F.uniteDistance(u)}</small>`}</div></div>` : ''}
       </div>
-      <div class="puces">${a.enAttente ? `<span class="etiquette alerte">${a.erreurEnvoi ? 'Envoi refusé' : 'En attente d’envoi'}</span>` : ''}${a.complet === false ? '<span class="etiquette alerte">Incomplète</span>' : ''}${!auteur && !a.enAttente ? (a.visibilite === 'prive' ? '<span class="etiquette">Privée</span>' : '<span class="etiquette ok">Publiée</span>') : ''}</div>
+      <div class="puces">${!auteur && a.sync ? `<span class="etiquette ${ETATS_SYNC[a.sync][1]}" title="${esc(a.erreurEnvoi || (a.aVerifier ? 'Doublon possible : choisis la sortie conservée.' : ''))}">${ETATS_SYNC[a.sync][0]}</span>` : ''}${a.photosEnAttente ? '<span class="etiquette alerte">Photos en attente d’envoi</span>' : ''}${a.complet === false ? '<span class="etiquette alerte">Incomplète</span>' : ''}${!auteur && !a.enAttente ? (a.visibilite === 'prive' ? '<span class="etiquette">Privée</span>' : '<span class="etiquette ok">Publiée</span>') : ''}</div>
     </div>
     ${(a.medias?.length) || trace ? `<a class="visuel ${a.medias?.length && trace ? 'double' : ''}" href="#/activite/${a.id}" aria-label="Voir la sortie">
       ${trace ? `<div style="background:#eef2ff">${trace}</div>` : ''}${a.medias?.length ? `<div style="position:relative"><img src="${urlApi(`/api/medias/${a.medias[0]}`)}" alt="Photo de la sortie" loading="lazy">${a.medias.length > 1 ? `<span class="etiquette" style="position:absolute;right:8px;bottom:8px">${icone('photo')} ${a.medias.length}</span>` : ''}</div>` : ''}</a>` : ''}

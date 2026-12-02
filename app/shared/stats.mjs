@@ -20,7 +20,11 @@ function libelleMois(iso) {
  * Périodes (semaines ou mois) de la plus ancienne à la plus récente, se terminant par la période en cours.
  * Une période sans sortie a nb = 0 et distanceM = null (jamais un zéro inventé pour la distance).
  */
-export function periodes(activites, type, n, aujourdhui) {
+/** Une sortie « à vérifier » (doublon possible) ne compte pas tant que l'athlète n'a pas choisi. */
+export const comptees = (activites) => activites.filter((a) => !a.aVerifier);
+
+export function periodes(toutes, type, n, aujourdhui) {
+  const activites = comptees(toutes);
   const out = [];
   for (let i = n - 1; i >= 0; i--) {
     let debut, fin, libelle;
@@ -59,7 +63,8 @@ export function evolution(liste) {
  * Records personnels : meilleurs efforts (sorties complètes de course ou trail seulement),
  * plus longue sortie et plus longue durée. Chaque record renvoie à la sortie source.
  */
-export function records(activites) {
+export function records(toutes) {
+  const activites = comptees(toutes);
   const eligibles = activites.filter((a) => a.complet && sport(a.sport)?.records);
   const efforts = DISTANCES_EFFORTS.map((d) => {
     let best = null;
@@ -76,7 +81,8 @@ export function records(activites) {
 }
 
 /** Totaux depuis le début, et série de semaines consécutives avec au moins une sortie. */
-export function totaux(activites, aujourdhui) {
+export function totaux(toutes, aujourdhui) {
+  const activites = comptees(toutes);
   const mesurees = activites.filter((a) => Number.isFinite(a.distanceM));
   let serie = 0;
   let lundi = lundiDe(aujourdhui);

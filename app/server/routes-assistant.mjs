@@ -40,7 +40,7 @@ export function routesAssistant(r, h) {
     const l = base.get('SELECT * FROM plans WHERE utilisateur_id = ? AND actif = 1', uid);
     return l ? { ...JSON.parse(l.contenu), version: l.version } : null;
   };
-  const activitesDe = (uid) => base.all('SELECT id, sport, jour, seance_id seanceId, resume FROM activites WHERE utilisateur_id = ?', uid)
+  const activitesDe = (uid) => base.all('SELECT id, sport, jour, seance_id seanceId, resume FROM activites WHERE utilisateur_id = ? AND doublon_de IS NULL', uid)
     .map((a) => { const x = JSON.parse(a.resume); return { id: a.id, sport: a.sport, jour: a.jour, seanceId: a.seanceId, dureeMouvementMs: x.dureeMs, complete: x.complet }; });
   const fuseauDe = (u) => u.profil?.fuseau || 'America/Toronto';
   const messagePublic = (m) => ({ id: m.id, role: m.role, mode: m.mode, texte: m.contenu, donnees: m.donnees ? JSON.parse(m.donnees) : null, creeLe: m.cree_le });

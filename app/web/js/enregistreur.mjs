@@ -17,7 +17,8 @@ export const E = {
   phase: 'inactif', // inactif | preparation | enregistrement | interrompue | termine
   sport: 'course', avecGps: true, seance: null, trace: null, guidage: null,
   position: null, erreurGps: null, gpsActif: false,
-  voix: { active: false, etapes: true, km: true },
+  voix: { active: false, etapes: true, km: true, vibrations: true },
+  series: [],
   kmAnnonce: 0, sauveLe: 0, cacheLe: null, utilisateurId: null, resume: null,
 };
 
@@ -28,6 +29,8 @@ const emettre = () => abonnes.forEach((f) => { try { f(E); } catch (e) { console
 let arretGps = null, minuteur = null, verrou = null;
 
 function annoncer(texte, type) {
+  // Vibrations aux changements d'étape (mode silencieux : ni voix ni vibrations, texte seul à l'écran).
+  if (type === 'etape' && E.voix.vibrations && typeof navigator !== 'undefined' && navigator.vibrate) { try { navigator.vibrate([180, 90, 180]); } catch { /* non pris en charge */ } }
   if (!E.voix.active) return;
   if (type === 'etape' && !E.voix.etapes) return;
   if (type === 'km' && !E.voix.km) return;
@@ -85,8 +88,9 @@ export function preparer({ sport, seance = null, avecGps }) {
   E.sport = sport;
   E.avecGps = avecGps ?? !!sportDe(sport)?.gps;
   E.seance = seance;
-  E.voix = { active: false, etapes: true, km: true, ...(app.moi?.profil?.voix || {}) };
+  E.voix = { active: false, etapes: true, km: true, vibrations: true, ...(app.moi?.profil?.voix || {}) };
   E.resume = null;
+  E.series = [];
   if (!E.avecGps) couperGps();
   emettre();
 }
@@ -104,6 +108,18 @@ export function sansGps(valeur) {
 }
 
 export function regler(voix) { E.voix = { ...E.voix, ...voix }; sauver(); emettre(); }
+
+/** Carnet de séries (musculation) : gardé avec la sortie en cours, sauvegardé sur l'appareil. */
+export function ajouterSerie({ exercice, repetitions, chargeKg }) {
+  const r = Number(repetitions);
+  if (!String(exercice || '').trim() || !Number.isInteger(r) || r < 1 || r > 500) throw new Error('Indique l’exercice et le nombre de répétitions (1 à 500).');
+  const c = chargeKg === '' || chargeKg == null ? null : Number(String(chargeKg).replace(',', '.'));
+  if (c != null && !(c >= 0 && c <= 500)) throw new Error('Charge entre 0 et 500 kg.');
+  E.series = [...(E.series || []), { exercice: String(exercice).trim().slice(0, 60), repetitions: r, chargeKg: c }];
+  sauver(); emettre();
+}
+export function retirerSerie(i) { E.series = (E.series || []).filter((_, k) => k !== i); sauver(); emettre(); }
+export function vibrer(motif = [300, 120, 300]) { try { navigator.vibrate?.(motif); } catch { /* non pris en charge */ } }
 
 export function demarrer() {
   const t = Date.now();
@@ -178,12 +194,14 @@ export function terminer() {
  * Garde la sortie sur l'appareil puis tente l'envoi. Elle est enregistrée en PRIVÉ :
  * la publier est une action séparée, faite ensuite par le membre. Renvoie l'identifiant.
  */
-export async function enregistrer({ titre, legende, photos = [] }) {
+export async function enregistrer({ titre, legende, photos = [], seanceId }) {
   const id = crypto.randomUUID();
   const { candidats, dernierBonT, dernierFix, ...trace } = E.trace;
   const corps = {
     id, trace, titre, legende: legende || null,
-    seanceId: E.seance?.source === 'plan' ? E.seance.id : null,
+    // Rattachement explicite choisi dans le résumé ; sinon la séance du plan lancée.
+    seanceId: seanceId !== undefined ? (seanceId || null) : E.seance?.source === 'plan' ? E.seance.id : null,
+    series: E.series?.length ? E.series : undefined,
     source: E.avecGps ? 'gps' : 'sans-gps', jour: isoLocal(trace.debut),
   };
   const r = E.resume;
@@ -207,7 +225,7 @@ export async function abandonner() {
 }
 
 async function effacerEnCours() {
-  Object.assign(E, { phase: 'inactif', trace: null, guidage: null, seance: null, resume: null, erreurGps: null, cacheLe: null, position: null });
+  Object.assign(E, { phase: 'inactif', trace: null, guidage: null, seance: null, resume: null, erreurGps: null, cacheLe: null, position: null, series: [] });
   await stock.effacer('enCours', 'courante').catch(() => {});
   emettre();
 }

@@ -138,7 +138,7 @@ export default async function vue() {
             <p class="tres-petit doux">${F.dateHeure(c.creeLe)} · ${esc(c.auteur.nom)} (${{ athlete: 'toi', assistant: 'via l’assistant', coach: 'coach', systeme: 'RUNAX' }[c.auteur.role] || c.auteur.role})${c.statut !== 'applique' ? ` · ${{ en_attente_coach: 'en attente', refuse: 'refusé', perime: 'périmé', annule: 'annulé' }[c.statut] || c.statut}` : ''}</p>
             ${c.motif ? `<p class="petit">${esc(c.motif)}</p>` : ''}${c.commentaire ? `<p class="petit">« ${esc(c.commentaire)} »</p>` : ''}
             ${c.changements.length ? `<details><summary class="petit">${c.changements.length} séance(s) concernée(s)</summary><ul class="tres-petit" style="margin-left:16px">${c.changements.map((x) => `<li>${F.jourIso(x.date)} : ${esc(x.avant || 'Repos')} → ${esc(x.apres || 'Repos')} · ${esc(x.motif)}</li>`).join('')}</ul></details>` : ''}
-            ${c.statut === 'applique' && ['ajout_course', 'reevaluation', 'deplacement'].includes(c.type) ? `<button class="btn contour petit" data-annuler-changement="${c.id}">Annuler cet ajustement (séances à venir)</button>` : ''}</div>`).join('') || '<p class="petit doux">Aucun changement.</p>';
+            ${c.statut === 'applique' && ['ajout_course', 'reevaluation', 'deplacement', 'ajustement'].includes(c.type) ? `<button class="btn contour petit" data-annuler-changement="${c.id}">Annuler cet ajustement (séances à venir)</button>` : ''}</div>`).join('') || '<p class="petit doux">Aucun changement.</p>';
         } catch (err) { zone.innerHTML = `<p class="message erreur">${esc(err.message)}</p>`; }
       });
       r.addEventListener('click', async (e) => {
