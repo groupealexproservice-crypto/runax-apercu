@@ -10,7 +10,8 @@ export function histogramme(valeurs, { hauteur = 150, format = (v) => v, unite =
   const barres = valeurs.map((v, i) => {
     const h = max ? ((v.valeur || 0) / max) * (hauteur - marge - 14) : 0;
     const x = 4 + i * larg + larg * 0.18, w = larg * 0.64, y = hauteur - marge - h;
-    const lib = i % Math.ceil(n / 6) === 0 || i === n - 1 ? `<text x="${x + w / 2}" y="${hauteur - 6}" text-anchor="middle">${esc(v.libelle)}</text>` : '';
+    // Libellés espacés à partir de la période la plus récente (toujours nommée), sans chevauchement.
+    const lib = (n - 1 - i) % Math.ceil(n / 6) === 0 ? `<text x="${x + w / 2}" y="${hauteur - 6}" text-anchor="middle">${esc(v.libelle)}</text>` : '';
     return `<rect class="barre${v.actif ? ' active' : ''}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(h, v.valeur ? 2 : 0).toFixed(1)}" rx="3"><title>${esc(v.libelle)} : ${v.valeur == null ? 'aucune mesure' : `${esc(format(v.valeur))} ${unite}`}</title></rect>${lib}`;
   }).join('');
   const titre = max ? `<text x="${l - 2}" y="10" text-anchor="end">max ${esc(format(max))} ${esc(unite)}</text>` : '';

@@ -62,6 +62,9 @@ async function contexte({ geoloc = true } = {}) {
   return { ctx, page };
 }
 
+// Laisse disparaître d'eux-mêmes les messages éphémères laissés par l'étape précédente.
+const sansMessages = (page) => page.waitForFunction(() => !document.querySelector('#toasts .toast'), null, { timeout: 8000 });
+
 async function capture(page, nom, { plein = false } = {}) {
   n++;
   const fichier = `${String(n).padStart(2, '0')}-${nom}.jpg`;
@@ -282,6 +285,8 @@ try {
     await capture(page, 'resume-si-publiee', { plein: true });
     await page.setInputFiles('[name=photo]', [{ name: 'photo-essai-1.jpg', mimeType: 'image/jpeg', buffer: PHOTO }, { name: 'photo-essai-2.jpg', mimeType: 'image/jpeg', buffer: PHOTO2 }]);
     await page.waitForSelector('[data-photo-apercu] img >> nth=1');
+    await page.locator('[data-form-resume] label:has(input[name=effort][value="6"])').click();
+    await page.waitForSelector('text=6/10 · Modéré');
     await page.fill('#titre', 'Intervalles du soir (sortie fictive)');
     await page.fill('#legende', 'Notes de test.');
     await capture(page, 'resume-formulaire', { plein: true });
@@ -349,6 +354,20 @@ try {
     await page.waitForURL(/cartes\//);
   });
 
+  await etape('Bilan de l’année : chiffres, habitudes et image à partager', async () => {
+    await page.goto(`${B}/#/progression`);
+    await page.click('.carte-annee');
+    await page.waitForSelector('.heros-bilan');
+    await page.waitForSelector('text=Tes habitudes');
+    await sansMessages(page);
+    await capture(page, 'bilan-annee', { plein: true });
+    await page.click('[data-action=partager]');
+    await page.waitForSelector('dialog img[alt^="Image du bilan"]');
+    await page.waitForFunction(() => document.querySelector('dialog img')?.complete);
+    await capture(page, 'bilan-annee-partage');
+    await page.locator('dialog [data-valeur=""]').click();
+  });
+
   await etape('Matériel (chaussures) et objectif de volume', async () => {
     await page.goto(`${B}/#/materiel`);
     await page.waitForSelector('[data-form-materiel]');
@@ -381,6 +400,35 @@ try {
     await page.waitForSelector('.jauge-volume');
     await page.locator('.jauge-volume').scrollIntoViewIfNeeded();
     await capture(page, 'accueil-objectif-volume');
+  });
+
+  await etape('Créer ma séance : blocs, saisie rapide, enregistrement, démarrage guidé', async () => {
+    await page.goto(`${B}/#/seances/perso/nouvelle`);
+    await page.waitForSelector('[data-form] [data-bloc]');
+    await page.locator('[data-bloc="1"] [data-retirer]').click();
+    await page.fill('#rapide', "8x400 r1'30");
+    await page.click('[data-action=rapide]');
+    await page.waitForSelector('[data-bloc="1"][data-genre=repetitions]');
+    await page.fill('#nom', '8 × 400 m (essai)');
+    await page.selectOption('#type', 'piste');
+    await page.waitForSelector('text=Déroulé · 17 étapes');
+    await sansMessages(page);
+    await page.evaluate(() => { document.activeElement?.blur(); scrollTo(0, 0); });
+    await capture(page, 'seance-perso-construction', { plein: true });
+    await page.getByRole('button', { name: 'Enregistrer ma séance' }).click();
+    await page.waitForFunction(() => /^#\/seances\/perso\/[0-9a-f-]{36}$/.test(location.hash));
+    await page.waitForSelector('[data-action=dupliquer]');
+    await page.goto(`${B}/#/seances`);
+    await page.waitForSelector('.tuile-seance >> text=8 × 400 m (essai)');
+    await capture(page, 'mes-seances');
+    await page.locator('.tuile-seance', { hasText: '8 × 400 m (essai)' }).click();
+    await page.waitForSelector('[data-vedette] [data-action=demarrer]');
+    await page.click('[data-vedette] [data-action=demarrer]');
+    await page.waitForURL(/#\/enregistrer$/);
+    await page.waitForSelector('text=Séance créée par toi');
+    await capture(page, 'seance-perso-preparation', { plein: true });
+    // Ne pas laisser la préparation ouverte pour les étapes suivantes.
+    await page.evaluate(async () => { const m = await import('/js/enregistreur.mjs'); await m.abandonner(); });
   });
 
   await etape('Récupération et journal des ressentis', async () => {

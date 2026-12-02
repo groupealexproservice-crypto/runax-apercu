@@ -21,6 +21,8 @@
  "light:historique": [],
  "light:decouvrir": [],
  "light:objectif": [],
+ "light:bilan": [],
+ "light:seances/perso/nouvelle": [],
  "dark:bienvenue": [],
  "dark:compte/inscription": [],
  "dark:legal/confidentialite": [],
@@ -42,5 +44,7 @@
  "dark:essai-terrain": [],
  "dark:historique": [],
  "dark:decouvrir": [],
- "dark:objectif": []
+ "dark:objectif": [],
+ "dark:bilan": [],
+ "dark:seances/perso/nouvelle": []
 }

@@ -13,6 +13,8 @@ import { retirerDeFile, envoyerFile } from '../sync.mjs';
 import { resumer, LIBELLES_EFFORTS } from '../../../shared/track.mjs';
 import { sport as sportDe } from '../../../shared/sports.mjs';
 import * as F from '../../../shared/format.mjs';
+import { champEffort, brancherEffort, lireEffort, couleurEffort } from '../effort.mjs';
+import { libelleEffort } from '../../../shared/charge.mjs';
 
 export const VISIB = { prive: 'Privée', abonnes: 'Abonnés', club: 'Club RUNAX', membres: 'Tous les membres RUNAX' };
 export const MAX_MEDIAS = 6;
@@ -110,6 +112,9 @@ export default async function vue({ id }) {
     ${a.proprietaire ? `<section class="bloc">
       <h2 class="section">Gérer</h2>
       <ul class="liste">
+        ${!a.enAttente ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="effort"><span class="ico">${icone('coeur')}</span><span class="flex1">${a.effort
+          ? `Effort ressenti : <span class="effort-note" style="--c:${couleurEffort(a.effort)}">${a.effort}/10</span> <span class="doux petit">${esc(libelleEffort(a.effort))}</span>`
+          : 'Noter l’effort ressenti<br><span class="doux petit">Pour suivre ta charge d’entraînement</span>'}</span>${icone('chevron')}</button></li>` : ''}
         ${!a.enAttente && sportDe(a.sport)?.gps ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="materiel"><span class="ico">${icone('courir')}</span><span class="flex1">${a.materiel ? `Matériel : <strong>${esc(a.materiel.nom)}</strong>` : 'Associer des chaussures'}<br><span class="doux petit">Compte les kilomètres de ta paire</span></span>${icone('chevron', 'chevron')}</button></li>` : ''}
         ${!a.enAttente && (a.medias?.length || 0) < MAX_MEDIAS ? `<li><label class="element"><span class="ico">${icone('photo')}</span><span class="flex1">Ajouter des photos <span class="doux petit">(${a.medias.length}/${MAX_MEDIAS})</span></span><input type="file" accept="image/*" multiple class="sr" data-photo></label></li>` : ''}
         ${!a.enAttente && r.gps ? `<li><a class="element" href="${urlApi(`/api/activites/${a.id}/gpx`)}" download><span class="ico">${icone('telecharger')}</span><span class="flex1">Exporter en GPX (tracé complet)</span></a></li>
@@ -154,6 +159,20 @@ export default async function vue({ id }) {
     toast('Merci, le signalement a été transmis à l’équipe RUNAX.');
   }
   const recharger = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
+  /** Effort ressenti (1 à 10) : auto-évaluation privée, modifiable ou retirée à tout moment. */
+  async function noterEffort() {
+    const v = await dialogue(`<h2>Effort ressenti</h2><p class="petit doux">Comment as-tu ressenti cette sortie dans son ensemble ? Ta note reste privée.</p>
+      <form class="pile" data-effort>${champEffort(a.effort, { legende: 'Ta note' })}
+        <button class="btn" type="button" data-ok>Enregistrer</button>
+        ${a.effort ? '<button class="btn contour" type="button" data-valeur="retirer">Retirer la note</button>' : ''}
+        <button class="btn contour" type="button" data-valeur="">Annuler</button></form>`,
+    { monter: (d, fermer) => { brancherEffort(d); d.querySelector('[data-ok]').addEventListener('click', () => fermer(String(lireEffort(d.querySelector('[data-effort]')) || ''))); } });
+    if (!v) return;
+    await api(`/api/activites/${a.id}`, { methode: 'PATCH', corps: { effort: v === 'retirer' ? null : Number(v) } });
+    toast(v === 'retirer' ? 'Note retirée.' : 'Effort ressenti noté.');
+    await chargerActivites({ forcer: true }).catch(() => {});
+    recharger();
+  }
   /** Chaussures de la sortie : une paire en service, celle déjà associée, ou aucune. */
   async function choisirMateriel() {
     const { materiel } = await api('/api/materiel');
@@ -295,6 +314,7 @@ export default async function vue({ id }) {
           switch (b.dataset.action) {
             case 'signaler': return signaler('activite', a.id);
             case 'materiel': return choisirMateriel();
+            case 'effort': return noterEffort();
             case 'bravo':
               await api(`/api/activites/${a.id}/bravo`, { methode: b.getAttribute('aria-pressed') === 'true' ? 'DELETE' : 'POST' });
               return chargerSocial(racine);

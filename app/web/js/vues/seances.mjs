@@ -1,9 +1,11 @@
 // Bibliothèque de séances guidées : choix visuel, réglages, déroulé, démarrage.
 
+import { api } from '../api.mjs';
 import { unites } from '../etat.mjs';
 import { entete, icone, esc, intensite, visuel, COULEURS_SEANCE } from '../ui.mjs';
 import { TYPES_SEANCE, GROUPES_SEANCE, typeSeance, construireEtapes, PARAMETRES_DEFAUT, totalEtapes, MENTION_PROPOSITION } from '../../../shared/seances.mjs';
 import { listeEtapes } from './seance.mjs';
+import { resumeSeancePerso } from '../../../shared/seance-perso.mjs';
 import * as F from '../../../shared/format.mjs';
 
 const REGLAGES = {
@@ -13,9 +15,19 @@ const REGLAGES = {
 
 export default async function vue({ type }) {
   if (!type) {
+    const u = unites();
+    let mes = null;
+    try { mes = (await api('/api/seances-perso')).seances; } catch { /* hors connexion : la bibliothèque RUNAX reste disponible */ }
+    const tuilePerso = (x) => `<a class="tuile-seance" style="--couleur:${COULEURS_SEANCE[x.type]}" href="#/seances/perso/${encodeURIComponent(x.id)}">
+      ${icone('courir', 'fond')}<span class="n">${esc(x.nom)}</span><span class="d">${esc(resumeSeancePerso(x, u))}</span></a>`;
     return {
       html: `${entete('Séances guidées', { retour: '#/entrainement' })}<div class="contenu">
         ${visuel('seances', '<h3>Séances guidées</h3><p>RUNAX te guide étape par étape sur la carte, avec annonces vocales si tu les actives.</p>', { hauteur: 200 })}
+        <section class="pile"><h2 class="section">Mes séances</h2>
+          ${mes === null ? '<p class="petit doux">Tes séances personnelles s’afficheront de nouveau avec la connexion.</p>' : ''}
+          <div class="tuiles-seances">${(mes || []).map(tuilePerso).join('')}
+            <a class="tuile-seance creer" href="#/seances/perso/nouvelle">${icone('plus', 'fond')}<span class="n">${icone('plus')} Créer ma séance</span><span class="d">Fractionné, piste, seuil… compose la tienne, RUNAX la guide.</span></a></div>
+        </section>
         ${GROUPES_SEANCE.map((g) => `<section class="pile"><h2 class="section">${g.libelle}</h2><div class="tuiles-seances">
           ${TYPES_SEANCE.filter((t) => t.groupe === g.id).map((t) => `<a class="tuile-seance" style="--couleur:${COULEURS_SEANCE[t.id]}" href="#/seances/${t.id}">
             ${icone(t.groupe === 'hors-course' ? 'sante' : 'courir', 'fond')}<span class="n">${esc(t.libelle)}</span><span class="d">Effort ${esc(t.effort)}</span></a>`).join('')}

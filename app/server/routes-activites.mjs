@@ -1,6 +1,7 @@
 // Activités : enregistrement (toujours privé, idempotent), liste, détail, modification,
 // publication séparée (visibilité, description, album, carte), médias, export GPX, suppression.
 
+import { effortValide } from '../shared/charge.mjs';
 import { writeFileSync, readFileSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { erreur, lireJson, lireCorps } from './http.mjs';
@@ -34,6 +35,7 @@ export function versListe(base, a, { proprietaire }) {
     seanceId: proprietaire ? a.seance_id : null, medias, photo: medias.length > 0, legende: a.legende,
     aVerifier: proprietaire ? !!a.doublon_de : undefined, doublonDe: proprietaire ? a.doublon_de || null : undefined,
     nbSeries: a.series ? JSON.parse(a.series).length : 0,
+    effort: proprietaire ? a.effort ?? null : undefined,
     apercu: carte ? apercu(proprietaire ? segs : masquer(segs, a.masquage), 80) : [],
   };
 }
@@ -120,11 +122,14 @@ export function routesActivites(r, h) {
     const series = validerSeries(b.series);
     // Chaussures : celles choisies, sinon celles par défaut pour ce sport (aucune si la personne n'en a pas).
     const materielId = b.materielId !== undefined ? h.verifierMateriel(u.id, b.materielId) : h.materielParDefaut(u.id, trace.sport);
+    // Effort ressenti (1 à 10) : auto-évaluation facultative, visible par la personne seule.
+    const effort = effortValide(b.effort);
+    if (effort === undefined) throw erreur(400, 'effort_invalide', 'Effort ressenti : un nombre entier de 1 à 10.', { effort: 'De 1 à 10.' });
     // Enregistrer n'est pas publier : une nouvelle sortie est toujours privée.
-    base.run(`INSERT INTO activites (id, utilisateur_id, sport, titre, debut, jour, visibilite, masquage, legende, seance_id, source, resume, trace, empreinte, cree_le, carte_visible, doublon_de, series, materiel_id)
-      VALUES (?, ?, ?, ?, ?, ?, 'prive', ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+    base.run(`INSERT INTO activites (id, utilisateur_id, sport, titre, debut, jour, visibilite, masquage, legende, seance_id, source, resume, trace, empreinte, cree_le, carte_visible, doublon_de, series, materiel_id, effort)
+      VALUES (?, ?, ?, ?, ?, ?, 'prive', ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
     id, u.id, trace.sport, titre, trace.debut, jour, masquage, legende,
-    b.seanceId ? String(b.seanceId).slice(0, 80) : null, source, JSON.stringify(resume), texteTrace, emp, Date.now(), proche?.id || null, series ? JSON.stringify(series) : null, materielId);
+    b.seanceId ? String(b.seanceId).slice(0, 80) : null, source, JSON.stringify(resume), texteTrace, emp, Date.now(), proche?.id || null, series ? JSON.stringify(series) : null, materielId, effort);
     if (!proche) try { h.alerterUsure(u.id, materielId); } catch (e) { h.journal.error('[matériel]', e.message); }
     // Passages sur les segments (les siens et ceux partagés) : ne bloque jamais l'enregistrement.
     try { h.analyserTroncons?.(id); } catch (e) { h.journal.error('[segments]', e.message); }
@@ -165,6 +170,7 @@ export function routesActivites(r, h) {
       masquee: !proprio && carte && a.masquage > 0, carteMasquee: !carte,
       series: a.series ? JSON.parse(a.series) : [],
       materiel: proprio && a.materiel_id ? (({ id, nom, type }) => ({ id, nom, type }))(base.get('SELECT id, nom, type FROM materiel WHERE id = ?', a.materiel_id) || {}) : null,
+      effort: proprio ? a.effort ?? null : null,
       aVerifier: proprio ? !!a.doublon_de : false, doublon: proprio && a.doublon_de ? versListeSure(a.doublon_de, ctx) : null,
     };
   });
@@ -216,7 +222,9 @@ export function routesActivites(r, h) {
     const carte = b.carteVisible !== undefined ? (b.carteVisible ? 1 : 0) : a.carte_visible;
     const seance = b.seanceId !== undefined ? (b.seanceId ? String(b.seanceId).slice(0, 80) : null) : a.seance_id;
     const materiel = b.materielId !== undefined ? h.verifierMateriel(a.utilisateur_id, b.materielId) : a.materiel_id;
-    base.run('UPDATE activites SET titre = ?, masquage = ?, legende = ?, carte_visible = ?, seance_id = ?, materiel_id = ? WHERE id = ?', titre, masquage, legende, carte, seance, materiel, a.id);
+    const effort = b.effort !== undefined ? effortValide(b.effort) : a.effort;
+    if (effort === undefined) throw erreur(400, 'effort_invalide', 'Effort ressenti : un nombre entier de 1 à 10.', { effort: 'De 1 à 10.' });
+    base.run('UPDATE activites SET titre = ?, masquage = ?, legende = ?, carte_visible = ?, seance_id = ?, materiel_id = ?, effort = ? WHERE id = ?', titre, masquage, legende, carte, seance, materiel, effort, a.id);
     if (materiel !== a.materiel_id && !a.doublon_de) h.alerterUsure(a.utilisateur_id, materiel);
     return { ok: true };
   });

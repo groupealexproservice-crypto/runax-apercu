@@ -226,11 +226,11 @@ export function terminer() {
  * Garde la sortie sur l'appareil puis tente l'envoi. Elle est enregistrée en PRIVÉ :
  * la publier est une action séparée, faite ensuite par le membre. Renvoie l'identifiant.
  */
-export async function enregistrer({ titre, legende, photos = [], seanceId }) {
+export async function enregistrer({ titre, legende, effort = null, photos = [], seanceId }) {
   const id = crypto.randomUUID();
   const { candidats, dernierBonT, dernierFix, ...trace } = E.trace;
   const corps = {
-    id, trace, titre, legende: legende || null,
+    id, trace, titre, legende: legende || null, effort: effort || null,
     // Rattachement explicite choisi dans le résumé ; sinon la séance du plan lancée.
     seanceId: seanceId !== undefined ? (seanceId || null) : E.seance?.source === 'plan' ? E.seance.id : null,
     series: E.series?.length ? E.series : undefined,
@@ -240,7 +240,7 @@ export async function enregistrer({ titre, legende, photos = [], seanceId }) {
   const liste = {
     id, titre, sport: trace.sport, debut: trace.debut, jour: corps.jour, visibilite: 'prive', source: corps.source,
     distanceM: r.distanceM, dureeMs: r.dureeMs, allureSecKm: r.allureSecKm, complet: r.complet, efforts: r.efforts,
-    seanceId: corps.seanceId, medias: [], photo: photos.length > 0, legende: corps.legende,
+    seanceId: corps.seanceId, medias: [], photo: photos.length > 0, legende: corps.legende, effort: corps.effort,
     apercu: trace.segments.map((s) => s.filter((_, i) => i % Math.max(1, Math.ceil(s.length / 60)) === 0 || i === s.length - 1).map((p) => [p.lat, p.lon])),
   };
   await mettreEnFile({ id, utilisateurId: app.moi?.id, corps, photos, liste });

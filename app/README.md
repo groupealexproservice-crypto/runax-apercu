@@ -211,6 +211,31 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Champs de saisie** : les champs sans type explicite (chrono visé, nom de course, allures du coach…)
   reçoivent maintenant le même style que les autres.
 
+## Lot 6 (décembre 2026) : créer ma séance, effort ressenti, bilan de l'année
+
+- **Créer ma séance** (Entraînement › Séances › Mes séances) : constructeur par blocs (échauffement, course,
+  répétitions avec récupération courue ou marchée, récupération, retour au calme), en durée ou en distance ;
+  saisie rapide des répétitions (« 6x800 r2' », « 10 × 1' r 1' », « 5x1000m r90s », « 8x30s r30s marche ») ;
+  quatre modèles de départ ; déroulé et durée calculés avant l'enregistrement ; modifier, dupliquer,
+  supprimer (100 séances par personne). La séance se lance comme une séance du plan : guidage étape par étape
+  à la voix, aux vibrations et à l'écran. Elle est présentée comme « Séance créée par toi » : RUNAX la guide
+  telle quelle, **sans allure cible** et sans validation du coach. Incluse dans l'export des données.
+- **Effort ressenti** (1 à 10, auto-évaluation) : noté sur le résumé de fin de sortie ou plus tard depuis la
+  sortie (« Gérer »), modifiable et retirable ; visible seulement par la personne (jamais dans le fil ni sur
+  un profil).
+- **Charge d'entraînement** (Progression) : durée × effort ressenti (méthode sRPE) par semaine sur 8 semaines ;
+  7 derniers jours comparés à la moyenne des 4 dernières semaines, à partir de 3 semaines notées. Les sorties
+  sans note sont comptées à part, rien n'est estimé. Présentée comme un repère d'information, **jamais comme un
+  diagnostic ni un avis médical**.
+- **Bilan de l'année** (Progression › « Ton année en chiffres », et carte sur l'Accueil en décembre et en
+  janvier) : distance, temps, sorties, jours actifs, semaines actives et plus longue série, mois par mois,
+  meilleur mois, plus longue sortie, meilleurs temps de l'année, jour et moment préférés (égalités affichées
+  telles quelles, « Réparti » au-delà de deux), effort moyen, répartition par activité, années précédentes.
+  Calculé sur l'appareil à partir des seules sorties enregistrées (doublons possibles exclus). Image à
+  partager créée sur l'appareil (chiffres seulement, sans carte ni tracé) ; rien n'est publié dans RUNAX.
+- **Accessibilité** : 48 écrans audités (24 en clair, 24 en sombre) ; libellés des onglets inactifs de la
+  barre du bas plus contrastés, indicateur d'intensité correctement nommé. 0 défaut restant.
+
 ## Lot 5 du 3 décembre 2026 : finalisation avant la mise en ligne
 
 - **Pages légales** : politique de confidentialité et conditions d'utilisation, rédigées d'après ce que
@@ -307,13 +332,13 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Boutique** : lien ou catalogue et panier Shopify (API Storefront) quand ils sont configurés ;
   paiement sur Shopify. Testé contre une boutique fictive locale, pas contre la boutique RUNAX.
 
-## Vérifications du 3 décembre 2026 (lots 1 à 5)
+## Vérifications de décembre 2026 (lots 1 à 6)
 
 | Vérification | Résultat |
 |---|---|
-| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, réussites et records, matériel et objectif de volume, segments, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 140 réussis, 0 échec |
-| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 38 étapes sur 38, 105 captures dans `captures/`, 0 erreur JavaScript ou console |
-| `npm run accessibilite` (axe-core, WCAG 2.1 A et AA, clair et sombre) | 44 écrans, 0 défaut détecté |
+| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, réussites et records, matériel et objectif de volume, segments, séances personnelles, effort ressenti et charge, bilan de l'année, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 151 réussis, 0 échec |
+| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 40 étapes sur 40, 110 captures dans `captures/`, 0 erreur JavaScript ou console |
+| `npm run accessibilite` (axe-core, WCAG 2.1 A et AA, clair et sombre) | 48 écrans, 0 défaut détecté |
 
 Services externes du lot 4 vérifiés **uniquement contre de faux services locaux** lancés par les tests
 (aucun vrai compte, aucune vraie clé) : webhooks Shopify signés avec un secret de test, Resend,
@@ -345,6 +370,9 @@ Tests de régression demandés par la mission :
 | Découvrir et invitations : consentement, blocage, sans relance ; liste d’attente | `tests/lot3.test.mjs` |
 | Même fichier importé deux fois, même séance de deux sources | `tests/lot2.test.mjs` |
 | Ajustement de séance, quota au déplacement, carnet de séries, fuseaux de l’agenda | `tests/lot2.test.mjs` |
+| Séance personnelle : saisie rapide, limites, déroulé guidé, droits d’accès, export | `tests/seance-perso.test.mjs` |
+| Effort ressenti : 1 à 10 ou rien, privé ; charge sans effort inventé, doublons ignorés | `tests/charge.test.mjs` |
+| Bilan de l’année : doublons et autres années exclus, rien d’estimé, égalités gardées | `tests/bilan-annee.test.mjs` |
 
 Le parcours couvre en plus : formulaire en 4 écrans, plan annuel et première séance sur l'Accueil,
 assistant (clarification puis proposition confirmée), « Ajouter une compétition » depuis le calendrier
@@ -370,6 +398,7 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 | Textes légaux | Projets fidèles au fonctionnement ; **à faire relire par un juriste**, éléments entre crochets à compléter. |
 | Programme 5 km de référence | Repris du cahier des charges ; **à relire par Alex** avant publication. |
 | Messages | Non chiffrés de bout en bout ; lisibles par l'équipe en cas de signalement. |
+| Créer ma séance, charge d'entraînement | Séances personnelles guidées **sans allure cible** ni zones cardiaques. Charge calculée uniquement à partir de l'effort ressenti noté par la personne : repère d'information, non validé par Alex, ni diagnostic ni avis médical. |
 | Visuels | Visuels d'ambiance du site RUNAX et photos Pexels (liste et licences dans `docs/PHOTOS.md`), toujours mentionnés comme tels ; aucune ne représente des membres. |
 
 ## Décisions à prendre

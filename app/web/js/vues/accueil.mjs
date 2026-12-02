@@ -9,6 +9,7 @@ import { toutesSeances, statutSeance, objectif } from '../../../shared/plan.mjs'
 import { typeSeance } from '../../../shared/seances.mjs';
 import { periodes } from '../../../shared/stats.mjs';
 import { bilanSemaine } from '../../../shared/reussites.mjs';
+import { bilanAnnee } from '../../../shared/bilan-annee.mjs';
 import { avancementVolume } from '../../../shared/materiel.mjs';
 import { jaugeVolume } from './progression.mjs';
 import { lundiDe, ajouterJours, JOURS_COURTS } from '../../../shared/dates.mjs';
@@ -76,6 +77,7 @@ export default async function vue() {
         : plan ? `<div class="bloc"><h3>Plan terminé</h3><p class="doux">Aucune séance à venir dans ton plan « ${esc(objectif(plan.objectif)?.libelle)} ».</p><a class="btn secondaire" href="#/objectif">Choisir un nouvel objectif</a></div>`
           : visuel('objectif-accueil', '<h3>Choisis ton objectif</h3><p>Reprise, premier 5 km, 10 km, semi, marathon, piste ou trail : RUNAX te propose un plan semaine par semaine.</p><a class="btn" href="#/objectif">Choisir un objectif</a>', { hauteur: 300 })}
       <div data-premiers-pas></div>
+      ${carteAnnee(acts, auj, u)}
       <div data-bilan></div>
       <section class="bloc">
         <div class="bloc-titre"><h2>Cette semaine</h2><a href="#/progression">Progression</a></div>
@@ -147,6 +149,17 @@ async function premiersPas(zone, { plan, acts }) {
     try { localStorage.setItem(`runax-premiers-pas-${etat.moi.id}`, 'masque'); } catch { /* stockage indisponible */ }
     zone.innerHTML = '';
   });
+}
+
+// « Ton année en chiffres » : proposée en décembre (année en cours) et en janvier (année écoulée).
+function carteAnnee(acts, auj, u) {
+  const mois = Number(auj.slice(5, 7));
+  if (mois !== 12 && mois !== 1) return '';
+  const annee = Number(auj.slice(0, 4)) - (mois === 1 ? 1 : 0);
+  const b = bilanAnnee(acts, annee);
+  if (!b) return '';
+  return `<a class="carte-annee" href="#/bilan/${annee}">${icone('progression')}<span class="flex1"><strong>Ton année ${annee} en chiffres</strong><br>
+    <span class="petit">${b.distanceM != null ? `${F.distance(b.distanceM, u)} · ` : ''}${b.nb} sortie${b.nb > 1 ? 's' : ''} · meilleur mois, records, habitudes</span></span>${icone('chevron')}</a>`;
 }
 
 // « Bilan de la semaine » : la semaine passée comparée à la précédente, avec ses records et réussites.

@@ -84,3 +84,48 @@ export async function creerImageSortie(a, { unites = 'km' } = {}) {
   x.fillText('Enregistré avec RUNAX', 72, H - 72);
   return new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
+
+/** Temps cumulé sur une année : « 152 h » au-delà de 10 h, sinon « 3 h 05 ». */
+export const tempsAnnee = (ms) => (ms >= 36e6 ? `${Math.round(ms / 3.6e6)} h` : F.dureeCourte(ms));
+
+/** Image de partage du bilan de l'année (1080 × 1350) : chiffres seulement, aucune carte ni tracé. */
+export async function creerImageBilan(b, { unites = 'km', enCours = false } = {}) {
+  const c = document.createElement('canvas');
+  c.width = L; c.height = H;
+  const x = c.getContext('2d');
+  await document.fonts?.load?.('900 64px Inter').catch(() => {});
+  const g = x.createLinearGradient(0, 0, L, H);
+  g.addColorStop(0, '#2b59ff'); g.addColorStop(0.55, '#7a5af8'); g.addColorStop(1, '#ff4f86');
+  x.fillStyle = g; x.fillRect(0, 0, L, H);
+  x.strokeStyle = 'rgba(255,255,255,.10)'; x.lineWidth = 2;
+  for (let k = 0; k < 10; k++) {
+    x.beginPath(); x.moveTo(-40, 200 + k * 120);
+    x.bezierCurveTo(320, 80 + k * 120, 640, 340 + k * 120, 1120, 160 + k * 120); x.stroke();
+  }
+  const logo = await chargerImage('img/logo-craie.svg');
+  if (logo) x.drawImage(logo, 72, 64, 260, 65);
+  x.fillStyle = '#fff'; x.textAlign = 'left';
+  x.font = '700 40px Inter, sans-serif'; x.fillText(enCours ? 'MON ANNÉE (EN COURS)' : 'MON ANNÉE', 72, 250);
+  x.font = '900 230px Inter, sans-serif'; x.fillText(String(b.annee), 60, 460);
+  const blocs = [
+    b.distanceM != null ? ['Distance', F.distanceValeur(b.distanceM, unites), F.uniteDistance(unites)] : null,
+    ['Sorties', String(b.nb), ''],
+    ['Temps', tempsAnnee(b.dureeMs), ''],
+    ['Jours actifs', String(b.joursActifs), ''],
+  ].filter(Boolean);
+  blocs.forEach(([lib, val, unite], i) => {
+    const cx = 72 + (i % 2) * 480, cy = 600 + Math.floor(i / 2) * 230;
+    x.fillStyle = 'rgba(255,255,255,.82)'; x.font = '700 32px Inter, sans-serif'; x.fillText(lib.toUpperCase(), cx, cy);
+    x.fillStyle = '#fff'; x.font = '900 96px Inter, sans-serif'; x.fillText(val, cx, cy + 100);
+    if (unite) { const lv = x.measureText(val).width; x.font = '700 40px Inter, sans-serif'; x.fillText(unite, cx + lv + 10, cy + 100); }
+  });
+  x.font = '700 38px Inter, sans-serif'; x.fillStyle = '#fff';
+  const lignesBas = [
+    b.meilleurMois ? `Meilleur mois : ${b.meilleurMois.nom}, ${F.distance(b.meilleurMois.distanceM, unites)}` : null,
+    b.serieSemaines > 1 ? `Plus longue série : ${b.serieSemaines} semaines d’affilée` : null,
+  ].filter(Boolean);
+  lignesBas.forEach((l, i) => x.fillText(l, 72, 1110 + i * 56));
+  x.fillStyle = 'rgba(255,255,255,.8)'; x.font = '600 30px Inter, sans-serif';
+  x.fillText('Calculé avec RUNAX à partir de mes sorties enregistrées', 72, H - 72);
+  return new Promise((ok) => c.toBlob(ok, 'image/png'));
+}

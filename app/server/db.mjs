@@ -187,6 +187,11 @@ CREATE TABLE IF NOT EXISTS materiel (
   distance_initiale_m INTEGER NOT NULL DEFAULT 0, limite_m INTEGER, alerte_niveau INTEGER NOT NULL DEFAULT 0,
   retire_le INTEGER, cree_le INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS materiel_utilisateur ON materiel(utilisateur_id);
+CREATE TABLE IF NOT EXISTS seances_perso (
+  id TEXT PRIMARY KEY, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  nom TEXT NOT NULL, type TEXT NOT NULL, blocs TEXT NOT NULL, utilisations INTEGER NOT NULL DEFAULT 0,
+  utilisee_le INTEGER, cree_le INTEGER NOT NULL, modifie_le INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS seances_perso_utilisateur ON seances_perso(utilisateur_id);
 CREATE TABLE IF NOT EXISTS signalements (
   id TEXT PRIMARY KEY, cible_type TEXT NOT NULL, cible_id TEXT NOT NULL, utilisateur_id TEXT NOT NULL,
   motif TEXT NOT NULL, traite INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL);
@@ -211,6 +216,7 @@ function migrer(db) {
   db.exec('CREATE INDEX IF NOT EXISTS activites_empreinte ON activites(utilisateur_id, empreinte)');
   // Matériel (chaussures) associé à une sortie.
   if (!colonnes('activites').includes('materiel_id')) db.exec('ALTER TABLE activites ADD COLUMN materiel_id TEXT');
+  if (!colonnes('activites').includes('effort')) db.exec('ALTER TABLE activites ADD COLUMN effort INTEGER');
   db.exec('CREATE INDEX IF NOT EXISTS activites_materiel ON activites(materiel_id)');
   // Plans versionnés : les plans existants deviennent la version 1, sans perte de contenu.
   if (!colonnes('plans').includes('version')) db.exec('ALTER TABLE plans ADD COLUMN version INTEGER NOT NULL DEFAULT 1');

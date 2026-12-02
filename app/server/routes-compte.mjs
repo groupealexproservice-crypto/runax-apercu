@@ -298,6 +298,7 @@ export function routesCompte(r, h) {
       parcours: base.all('SELECT id, nom, origine, sport, distance_m, denivele_m, segments, cree_le FROM parcours WHERE utilisateur_id = ?', u.id).map((p) => ({ ...p, segments: json(p.segments) })),
       sessions: base.all('SELECT libelle, cree_le, vu_le FROM sessions WHERE utilisateur_id = ?', u.id),
       materiel: base.all('SELECT id, nom, marque, type, sports, distance_initiale_m, limite_m, retire_le, cree_le FROM materiel WHERE utilisateur_id = ?', u.id).map((m) => ({ ...m, sports: json(m.sports) })),
+      seancesPerso: base.all('SELECT id, nom, type, blocs, utilisations, utilisee_le, cree_le, modifie_le FROM seances_perso WHERE utilisateur_id = ?', u.id).map((x) => ({ ...x, blocs: json(x.blocs) })),
     };
   });
 

@@ -1,5 +1,5 @@
 // Fichier généré par scripts/generer-coquille.mjs : ne pas modifier à la main.
-self.RUNAX_VERSION = 'runax-1bf7db1a67de';
+self.RUNAX_VERSION = 'runax-f7f3f16d0c5c';
 self.RUNAX_FICHIERS = [
  "./",
  "css/app.css",
@@ -75,6 +75,7 @@ self.RUNAX_FICHIERS = [
  "js/apparence-module.mjs",
  "js/apparence.js",
  "js/carte.mjs",
+ "js/effort.mjs",
  "js/enregistreur.mjs",
  "js/essai-terrain.mjs",
  "js/etat.mjs",
@@ -96,6 +97,7 @@ self.RUNAX_FICHIERS = [
  "js/vues/aide.mjs",
  "js/vues/appareils.mjs",
  "js/vues/assistant.mjs",
+ "js/vues/bilan.mjs",
  "js/vues/boutique.mjs",
  "js/vues/cartes.mjs",
  "js/vues/club.mjs",
@@ -130,6 +132,7 @@ self.RUNAX_FICHIERS = [
  "js/vues/recuperation.mjs",
  "js/vues/reglages.mjs",
  "js/vues/relations.mjs",
+ "js/vues/seance-perso.mjs",
  "js/vues/seance.mjs",
  "js/vues/seances.mjs",
  "js/vues/segment.mjs",
@@ -140,6 +143,8 @@ self.RUNAX_FICHIERS = [
  "vendor/leaflet/leaflet.js",
  "shared/agenda.mjs",
  "shared/bibliotheque.mjs",
+ "shared/bilan-annee.mjs",
+ "shared/charge.mjs",
  "shared/comprendre.mjs",
  "shared/confidentialite.mjs",
  "shared/dates.mjs",
@@ -154,6 +159,7 @@ self.RUNAX_FICHIERS = [
  "shared/recalcul.mjs",
  "shared/replanification.mjs",
  "shared/reussites.mjs",
+ "shared/seance-perso.mjs",
  "shared/seances.mjs",
  "shared/sports.mjs",
  "shared/stats.mjs",

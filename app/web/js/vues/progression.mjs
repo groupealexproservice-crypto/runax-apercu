@@ -10,6 +10,7 @@ import { periodes, evolution, records, totaux } from '../../../shared/stats.mjs'
 import { reussites } from '../../../shared/reussites.mjs';
 import { toutesSeances, statutSeance, objectif } from '../../../shared/plan.mjs';
 import { joursEntre } from '../../../shared/dates.mjs';
+import { chargeHebdo, tendanceCharge, texteTendance, MENTION_CHARGE } from '../../../shared/charge.mjs';
 import * as F from '../../../shared/format.mjs';
 
 export default async function vue() {
@@ -91,11 +92,29 @@ export default async function vue() {
       <ul class="liste">${liste.slice().reverse().slice(0, 6).map((p) => `<li class="ligne espace" style="padding:8px 0"><span>${p.enCours ? `${esc(p.libelle)} (en cours)` : esc(p.libelle)}</span><span>${p.distanceM != null ? F.distance(p.distanceM, u) : '—'}</span><span class="doux">${p.nb ? F.dureeCourte(p.dureeMs) : '—'}</span><span class="doux">${p.nb} sortie${p.nb > 1 ? 's' : ''}</span></li>`).join('')}</ul>`;
   }
 
+  /** Charge d'entraînement : durée × effort ressenti, par semaine, et tendance sur 4 semaines. */
+  function blocCharge() {
+    const hebdo = chargeHebdo(acts, auj, { semaines: 8 });
+    const t = tendanceCharge(acts, auj);
+    const notees = hebdo.reduce((n, w) => n + w.notees, 0);
+    const sans = hebdo.reduce((n, w) => n + w.sansEffort, 0);
+    const classe = { 'hausse-forte': 'alerte', hausse: 'info', baisse: 'info', stable: 'ok' }[t.niveau] || 'info';
+    return `<section class="bloc pile" aria-labelledby="titre-charge"><div class="bloc-titre"><h2 id="titre-charge">Charge d’entraînement</h2></div>
+      ${notees ? `<div class="stats deux"><div class="stat"><div class="l">7 derniers jours</div><div class="v">${t.aigue}<small> pts</small></div></div>
+          <div class="stat"><div class="l">Moyenne sur 4 semaines</div><div class="v">${t.chronique || '—'}<small>${t.chronique ? ' pts' : ''}</small></div></div></div>
+        ${histogramme(hebdo.map((w) => ({ libelle: new Date(`${w.lundi}T12:00`).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' }), valeur: w.charge, actif: w.enCours })), { unite: 'pts' })}
+        <p class="message ${classe} petit">${esc(texteTendance(t))}</p>`
+      : '<p class="petit doux">Note l’effort ressenti (1 à 10) à la fin de tes sorties, ou depuis la page d’une sortie : ta charge et sa tendance apparaîtront ici.</p>'}
+      ${sans ? `<p class="tres-petit doux">${sans} sortie${sans > 1 ? 's' : ''} des 8 dernières semaines sans effort noté : non comptée${sans > 1 ? 's' : ''} dans la charge.</p>` : ''}
+      <p class="tres-petit doux">Charge d’une sortie = durée en minutes × effort ressenti. ${MENTION_CHARGE}</p></section>`;
+  }
+
   return {
     html: `${entete('Progression', { retour: '#/vous' })}
     <div class="contenu">
       ${visuel('progression', '<h3>Ta progression</h3><p>Volume, records et réussites calculés depuis tes sorties.</p>', { hauteur: 160 })}
       ${acts.length ? `
+      <a class="carte-annee" href="#/bilan">${icone('progression')}<span class="flex1"><strong>Ton année ${auj.slice(0, 4)} en chiffres</strong><br><span class="petit">Meilleur mois, régularité, meilleurs temps, habitudes</span></span>${icone('chevron')}</a>
       <section class="bloc" data-periodes></section>
       ${incompletes ? `<p class="message alerte petit">${incompletes} sortie${incompletes > 1 ? 's' : ''} incomplète${incompletes > 1 ? 's' : ''} : comptée${incompletes > 1 ? 's' : ''} dans le volume, jamais dans les records.</p>` : ''}
       ${blocPlan()}
@@ -105,6 +124,7 @@ export default async function vue() {
         ${rec.plusLongue ? `<a class="element" href="#/activite/${rec.plusLongue.id}"><span class="flex1">Plus longue sortie</span><strong>${F.distance(rec.plusLongue.distanceM, u)}</strong></a>` : ''}
         ${rec.plusDuree ? `<a class="element" href="#/activite/${rec.plusDuree.id}"><span class="flex1">Plus longue durée</span><strong>${F.duree(rec.plusDuree.dureeMs)}</strong></a>` : ''}
       </section>
+      ${blocCharge()}
       ${blocObjectif()}
       ${blocReussites()}
       <section class="bloc"><div class="bloc-titre"><h2>Depuis le début</h2></div>

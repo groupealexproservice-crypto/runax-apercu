@@ -15,6 +15,8 @@ import { masquer } from '../../../shared/confidentialite.mjs';
 
 const MAX_PHOTOS = 6;
 import { typeSeance, totalEtapes, MENTION_PROPOSITION } from '../../../shared/seances.mjs';
+import { MENTION_PERSO } from '../../../shared/seance-perso.mjs';
+import { champEffort, brancherEffort, lireEffort } from '../effort.mjs';
 import { toutesSeances, allureReference } from '../../../shared/plan.mjs';
 import * as F from '../../../shared/format.mjs';
 import { arme as essaiArme } from '../essai-terrain.mjs';
@@ -83,7 +85,7 @@ export default async function vue() {
           <div class="ligne espace"><h3>${esc(E.seance.libelle || t?.libelle || 'Séance')}</h3><button class="lien-btn" data-action="retirer-seance">Retirer</button></div>
           <p class="doux petit">${E.seance.etapes.length} étape${E.seance.etapes.length > 1 ? 's' : ''}${tot.dureeS ? ` · environ ${Math.round(tot.dureeS / 60)} min` : ''}${tot.distanceM ? ` · ${F.distance(tot.distanceM, unites())}` : ''} · effort ${esc(t?.effort || '')}</p>
           <p class="petit">${esc(libelleCible(E.seance))}</p>
-          <p class="tres-petit doux">${MENTION_PROPOSITION}</p>
+          <p class="tres-petit doux">${E.seance.source === 'perso' ? MENTION_PERSO : MENTION_PROPOSITION}</p>
         </section>`
         : `<section class="bloc compact"><div class="ligne espace"><span><strong>Sortie libre</strong><br><span class="doux petit">Sans consigne, tout est mesuré.</span></span>
           <a class="btn secondaire petit" href="#/seances">Séance guidée</a></div>
@@ -324,7 +326,8 @@ export default async function vue() {
         ${seancesDuJour.length ? `<div class="champ"><label for="rattacher">Rattacher au plan</label><select id="rattacher" name="seanceId"><option value="">Aucune séance</option>${seancesDuJour.map((x) => `<option value="${esc(x.id)}" ${preselection === x.id ? 'selected' : ''}>${esc(x.libelle || typeSeance(x.type)?.libelle || x.type)}${x.type === 'competition' ? ' (course)' : ''}</option>`).join('')}</select>
           <p class="aide">${seancesDuJour.some((x) => x.type === 'competition') ? 'Une course n’est « réalisée » qu’une fois rattachée ou son résultat confirmé.' : 'La séance du jour passera « réalisée ».'}</p></div>` : ''}
         <p class="message petit">${icone('verrou')} <strong>Ta sortie sera enregistrée en privé.</strong> Elle alimente ton historique, tes statistiques et ton plan. La publier dans le fil est une étape séparée, que tu choisis ensuite.</p>
-        <div class="champ"><label for="titre">Titre</label><input id="titre" name="titre" type="text" maxlength="80" value="${esc(titreParDefaut(E.sport, E.trace.debut))}"></div>
+        <div class="champ"><label for="titre">Titre</label><input id="titre" name="titre" type="text" maxlength="80" value="${esc(E.seance?.source === 'perso' && E.seance.libelle ? E.seance.libelle.slice(0, 80) : titreParDefaut(E.sport, E.trace.debut))}"></div>
+        ${champEffort(null)}
         <div class="champ"><label for="legende">Notes (facultatif)</label><textarea id="legende" name="legende" maxlength="2000" placeholder="Sensations, météo, parcours…"></textarea></div>
         <div class="champ"><span class="label">Photos (facultatif, ${MAX_PHOTOS} au plus)</span>
           <div class="galerie" data-photo-apercu></div>
@@ -335,6 +338,7 @@ export default async function vue() {
           <button class="btn danger" type="button" data-action="abandonner">Supprimer cette sortie</button></div>
       </form>
     </div>`;
+    brancherEffort(racine);
     if (E.avecGps) {
       carte = creerCarte(racine.querySelector('[data-carte]'));
       dessinerResume();
@@ -480,7 +484,7 @@ export default async function vue() {
         e.target.querySelectorAll('[type=submit]').forEach((x) => { x.disabled = true; });
         try {
           enregistree = true;
-          const id = await R.enregistrer({ titre: f.get('titre'), legende: f.get('legende'), photos: photosChoisies, ...(f.has('seanceId') ? { seanceId: f.get('seanceId') } : {}) });
+          const id = await R.enregistrer({ titre: f.get('titre'), legende: f.get('legende'), effort: lireEffort(e.target), photos: photosChoisies, ...(f.has('seanceId') ? { seanceId: f.get('seanceId') } : {}) });
           const { envoyerFile } = await import('../sync.mjs');
           const envoyees = await Promise.race([envoyerFile(), new Promise((ok) => setTimeout(() => ok(0), 8000))]);
           toast(envoyees ? 'Sortie enregistrée (privée).' : 'Sortie gardée sur l’appareil : elle sera envoyée dès que le serveur sera joignable.');

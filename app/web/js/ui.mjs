@@ -144,7 +144,7 @@ export function erreursChamps(form, details = {}) {
 }
 
 export function intensite(n, couleur) {
-  return `<span class="intensite" style="--couleur:${couleur}" aria-label="Intensité ${n} sur 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+  return `<span class="intensite" role="img" style="--couleur:${couleur}" aria-label="Intensité ${n} sur 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
 }
 
 // --- Visuels d'ambiance -----------------------------------------------------
