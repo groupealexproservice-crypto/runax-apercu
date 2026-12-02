@@ -111,7 +111,7 @@ test('mode IA : consentement, outils du moteur, proposition ; repli sur les règ
   });
   await new Promise((ok) => faux.listen(0, '127.0.0.1', ok));
   after(() => { faux.closeAllConnections?.(); faux.close(); });
-  const base = await demarrer({ ANTHROPIC_API_KEY: 'cle-fictive-de-test', ANTHROPIC_BASE_URL: `http://127.0.0.1:${faux.address().port}` });
+  const base = await demarrer({ ANTHROPIC_API_KEY: 'cle-fictive-de-test', RUNAX_IA_MODELE: 'modele-fictif-de-test', ANTHROPIC_BASE_URL: `http://127.0.0.1:${faux.address().port}` });
   const { c, plan } = await athlete(base, 'lea@exemple.test');
   maintenant = Date.parse(`${plan.semaines[12].debut}T15:00:00Z`);
   dateCourse = ajouterJours(plan.semaines[20].debut, 6);
@@ -130,7 +130,7 @@ test('mode IA : consentement, outils du moteur, proposition ; repli sur les règ
   assert.equal((await c.get('/api/plan')).corps.plan.version, 1, 'l’IA ne modifie rien');
   // Forme de l'appel : modèle, outils, système, en-tête de version, clé côté serveur uniquement.
   const premier = requetes[0];
-  assert.equal(premier.corps.model, 'claude-opus-5-5');
+  assert.equal(premier.corps.model, 'modele-fictif-de-test');
   assert.deepEqual(premier.corps.tools.map((t) => t.name).sort(), ['lire_contexte', 'preparer_ajout_course', 'signaler_douleur']);
   assert.match(JSON.stringify(premier.corps.system), /Assistant RUNAX · IA/);
   assert.ok(`${premier.entetes['x-api-key'] || ''} ${premier.entetes.authorization || ''}`.includes('cle-fictive-de-test'), 'clé envoyée par le serveur seulement');

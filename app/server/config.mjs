@@ -52,8 +52,8 @@ export function lireConfig(env = process.env) {
     coachNom: String(env.RUNAX_COACH_NOM || 'Alex').trim().slice(0, 40) || 'Alex',
     // Assistant IA : actif seulement si la clé est fournie par variable d'environnement.
     ia: {
-      cle: env.ANTHROPIC_API_KEY || '',
-      modele: env.RUNAX_IA_MODELE || 'claude-opus-5-5',
+      cle: env.ANTHROPIC_API_KEY && env.RUNAX_IA_MODELE ? env.ANTHROPIC_API_KEY : '',
+      modele: String(env.RUNAX_IA_MODELE || '').trim(),
       effort: ['low', 'medium', 'high'].includes(env.RUNAX_IA_EFFORT) ? env.RUNAX_IA_EFFORT : 'medium',
       baseUrl: env.ANTHROPIC_BASE_URL || '',
     },

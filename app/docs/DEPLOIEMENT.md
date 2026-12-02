@@ -24,7 +24,7 @@
 | `RUNAX_COACHS` | `adresse@…` | Comptes coach. Un coach ne voit et ne valide que les athlètes de ses dossiers (assignés par l'équipe) |
 | `RUNAX_COACH_NOM` | `Alex` | Nom affiché du coach humain (« Coaching avec Alex ») |
 | `ANTHROPIC_API_KEY` | (secret) | Facultatif. Active l'« Assistant RUNAX · IA ». Sans clé, l'assistant fonctionne en mode règles |
-| `RUNAX_IA_MODELE` | `claude-opus-5-5` | Modèle utilisé par l'assistant |
+| `RUNAX_IA_MODELE` | (identifiant du modèle Claude) | Modèle utilisé par l'assistant. L'assistant IA ne s'active qu'avec la clé **et** le modèle |
 | `RUNAX_IA_EFFORT` | `medium` | `low`, `medium` ou `high` : profondeur de réflexion et coût par message |
 | `RUNAX_DOMAINE_TEST` | `exemple.test` | Domaine des comptes de test, séparés des vrais comptes |
 | `RUNAX_TUILES_URL` | voir §3 | Fournisseur du fond de carte |
