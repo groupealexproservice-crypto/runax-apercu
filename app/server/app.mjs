@@ -14,11 +14,12 @@ import { routesCommunaute } from './routes-communaute.mjs';
 import { routesEntrainement } from './routes-entrainement.mjs';
 import { routesBoutique } from './routes-boutique.mjs';
 import { routesSocial } from './routes-social.mjs';
+import { routesPlan } from './routes-plan.mjs';
 
 const COOKIE = 'runax_session';
 const SESSION_MS = 60 * 24 * 3600e3;
 
-export function creerApp({ env = process.env, journal = console } = {}) {
+export function creerApp({ env = process.env, journal = console, horloge = null } = {}) {
   const conf = lireConfig(env);
   const base = ouvrirBase(conf.dossierDonnees);
   const envoyerCourriel = creerCourrier(conf, journal);
@@ -40,7 +41,7 @@ export function creerApp({ env = process.env, journal = console } = {}) {
   const h = {
     conf, base, envoyerCourriel, dossierPhotos, journal,
     id: () => randomUUID(),
-    maintenant: () => Date.now(),
+    maintenant: () => (horloge ? horloge() : Date.now()),
     role(courriel) {
       const c = courriel.toLowerCase();
       return conf.admins.includes(c) ? 'admin' : conf.coachs.includes(c) ? 'coach' : 'membre';
@@ -125,9 +126,11 @@ export function creerApp({ env = process.env, journal = console } = {}) {
     stravaClub: conf.stravaClub || null,
     boutique: { domaine: conf.boutique.domaine || null, produits: !!(conf.boutique.domaine && conf.boutique.jeton) },
     offres: conf.offres,
+    coachNom: conf.coachNom,
     domaineTest: conf.domaineTest,
   }));
   routesCompte(r, h);
+  routesPlan(r, h);
   routesActivites(r, h);
   routesCommunaute(r, h);
   routesEntrainement(r, h);

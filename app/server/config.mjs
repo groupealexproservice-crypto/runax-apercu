@@ -48,6 +48,8 @@ export function lireConfig(env = process.env) {
       apiUrl: env.RUNAX_SHOPIFY_API_URL || '',
     },
     offres,
+    // Nom affiché du coach humain de l'offre payante (« Coaching avec Alex »).
+    coachNom: String(env.RUNAX_COACH_NOM || 'Alex').trim().slice(0, 40) || 'Alex',
   };
 }
 

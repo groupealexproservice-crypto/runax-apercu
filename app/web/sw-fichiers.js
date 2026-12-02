@@ -1,5 +1,5 @@
 // Fichier généré par scripts/generer-coquille.mjs : ne pas modifier à la main.
-self.RUNAX_VERSION = 'runax-3bd7a5e15b8e';
+self.RUNAX_VERSION = 'runax-43d42ed4f5ba';
 self.RUNAX_FICHIERS = [
  "./",
  "css/app.css",
@@ -62,12 +62,15 @@ self.RUNAX_FICHIERS = [
  "manifest.webmanifest",
  "vendor/leaflet/leaflet.css",
  "vendor/leaflet/leaflet.js",
+ "shared/bibliotheque.mjs",
  "shared/confidentialite.mjs",
  "shared/dates.mjs",
  "shared/format.mjs",
+ "shared/forme.mjs",
  "shared/geo.mjs",
  "shared/gpx.mjs",
  "shared/plan.mjs",
+ "shared/replanification.mjs",
  "shared/seances.mjs",
  "shared/sports.mjs",
  "shared/stats.mjs",

@@ -66,7 +66,7 @@ before(async () => {
   await new Promise((ok) => shopify.on('listening', ok));
   app = creerApp({
     env: {
-      RUNAX_DONNEES: dossier, RUNAX_ADMINS: 'admin@exemple.test', RUNAX_COACHS: 'coach@exemple.test', RUNAX_DOMAINE_TEST: 'exemple.test',
+      RUNAX_DONNEES: dossier, RUNAX_ADMINS: 'admin@exemple.test,equipe@exemple.test', RUNAX_COACHS: 'coach@exemple.test', RUNAX_DOMAINE_TEST: 'exemple.test',
       RUNAX_SHOPIFY_DOMAINE: 'boutique.exemple.test', RUNAX_SHOPIFY_JETON_STOREFRONT: 'jeton-essai', RUNAX_SHOPIFY_API_URL: `http://127.0.0.1:${shopify.address().port}/graphql`,
     },
     journal: silencieux,
@@ -272,7 +272,13 @@ test('plan : refus si incomplet, création, déplacement, validation par un coac
   const libre = plan.semaines[1].debut.replace(/\d\d$/, (j) => String(Number(j) + 1).padStart(2, '0'));
   const dep = await a.post('/api/plan/deplacer', { seanceId: s.id, date: libre, aujourdhui: debut });
   assert.equal(dep.statut, 200, JSON.stringify(dep.corps));
-  assert.equal((await a.post('/api/coach/plans/x/validation', {})).statut, 403);
+  assert.equal((await a.post('/api/coach/plans/x/validation', {})).statut, 404);
+  // Hors dossier : le coach ne voit pas le plan et ne peut pas le valider.
+  assert.equal((await coach.get('/api/coach/plans')).corps.length, 0);
+  assert.equal((await coach.post(`/api/coach/plans/${plan.id}/validation`, {})).statut, 403);
+  assert.equal((await coach.get(`/api/coach/athletes/${await idDe(a)}/plan`)).statut, 403);
+  const equipe = await compte('Equipe Test', 'equipe@exemple.test');
+  assert.equal((await equipe.post('/api/admin/dossiers', { athlete: 'papa@exemple.test', coach: 'coach@exemple.test', formule: 'formule1' })).statut, 200);
   const liste = (await coach.get('/api/coach/plans')).corps;
   const pid = liste.find((p) => p.athlete.nom === 'Papa Test').id;
   assert.equal((await coach.post(`/api/coach/plans/${pid}/validation`, { cibles: { facile: { minSecKm: 900, maxSecKm: 100 } } })).statut, 400);
@@ -281,6 +287,12 @@ test('plan : refus si incomplet, création, déplacement, validation par un coac
   assert.equal(final.validation.statut, 'validee');
   assert.equal(final.validation.par, 'Coach Test');
   assert.deepEqual(final.cibles.facile, { minSecKm: 330, maxSecKm: 360 });
+  assert.equal(final.validation.version, final.version);
+  // Fin du suivi : le coach perd l'accès, l'athlète garde son plan et son historique.
+  await equipe.post('/api/admin/dossiers', { athlete: 'papa@exemple.test', statut: 'termine' });
+  assert.equal((await coach.get(`/api/coach/athletes/${await idDe(a)}/plan`)).statut, 403);
+  assert.equal((await a.get('/api/plan')).corps.plan.validation.statut, 'validee');
+  assert.ok((await a.get('/api/plan/historique')).corps.changements.length >= 3);
 });
 
 test('ressentis : consentement obligatoire, données privées', async () => {

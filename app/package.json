@@ -16,5 +16,8 @@
   },
   "devDependencies": {
     "leaflet": "1.9.4"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0"
   }
 }

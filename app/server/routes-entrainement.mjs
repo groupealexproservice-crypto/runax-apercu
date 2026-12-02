@@ -1,10 +1,7 @@
-// Entraînement : plan (génération, déplacement, arrêt), validation par un coach,
-// journal des ressentis (auto-évaluation) et parcours (itinéraires).
+// Entraînement : journal des ressentis (auto-évaluation) et parcours (itinéraires).
 
 import { erreur, lireJson } from './http.mjs';
-import { genererPlan, deplacerSeance, toutesSeances, statutSeance } from '../shared/plan.mjs';
-import { TYPES_SEANCE } from '../shared/seances.mjs';
-import { isoValide, isoLocal, joursEntre } from '../shared/dates.mjs';
+import { isoValide } from '../shared/dates.mjs';
 import { distanceM, coordonneeValide } from '../shared/geo.mjs';
 import { sportValide } from '../shared/sports.mjs';
 
@@ -15,92 +12,6 @@ export const ZONES = [
 
 export function routesEntrainement(r, h) {
   const { base } = h;
-
-  const planActif = (uid) => {
-    const p = base.get('SELECT * FROM plans WHERE utilisateur_id = ? AND actif = 1', uid);
-    return p ? { ligne: p, plan: JSON.parse(p.contenu) } : null;
-  };
-
-  r.get('/api/plan', (ctx) => {
-    const u = h.exigerConnexion(ctx);
-    const p = planActif(u.id);
-    return { plan: p?.plan || null, archives: base.get('SELECT COUNT(*) n FROM plans WHERE utilisateur_id = ? AND actif = 0', u.id).n };
-  });
-
-  r.post('/api/plan', async (ctx) => {
-    const u = h.exigerConnexion(ctx);
-    const b = await lireJson(ctx.req);
-    const q = b.questionnaire || {};
-    if (!isoValide(q.debut) || Math.abs(joursEntre(isoLocal(), q.debut)) > 2) {
-      throw erreur(400, 'questionnaire_incomplet', 'Date de début invalide.', { debut: 'La date de début doit être aujourd’hui.' });
-    }
-    const id = h.id();
-    let plan;
-    try { plan = genererPlan(q, id); } catch (e) {
-      if (e.message === 'questionnaire_incomplet') throw erreur(400, 'questionnaire_incomplet', 'Réponds à toutes les questions avant de créer ton plan.', e.erreurs);
-      throw e;
-    }
-    if (b.apercu) return { plan };
-    base.transaction(() => {
-      base.run('UPDATE plans SET actif = 0 WHERE utilisateur_id = ?', u.id);
-      base.run('INSERT INTO plans (id, utilisateur_id, actif, contenu, cree_le, modifie_le) VALUES (?, ?, 1, ?, ?, ?)', id, u.id, JSON.stringify(plan), Date.now(), Date.now());
-    });
-    ctx.statut = 201;
-    return { plan };
-  });
-
-  r.post('/api/plan/deplacer', async (ctx) => {
-    const u = h.exigerConnexion(ctx);
-    const b = await lireJson(ctx.req);
-    const p = planActif(u.id);
-    if (!p) throw erreur(404, 'introuvable', 'Aucun plan actif.');
-    const aujourdhui = isoValide(b.aujourdhui) ? b.aujourdhui : isoLocal();
-    const acts = base.all('SELECT id, sport, jour, seance_id seanceId FROM activites WHERE utilisateur_id = ?', u.id);
-    const s = toutesSeances(p.plan).find((x) => x.id === b.seanceId);
-    if (!s) throw erreur(404, 'introuvable', 'Séance introuvable.');
-    const realisee = statutSeance(s, acts, aujourdhui).statut === 'realisee';
-    let plan;
-    try { plan = deplacerSeance(p.plan, b.seanceId, b.date, aujourdhui, realisee); } catch (e) { throw erreur(400, 'deplacement_refuse', e.message); }
-    if (b.apercu) return { plan };
-    base.run('UPDATE plans SET contenu = ?, modifie_le = ? WHERE id = ?', JSON.stringify(plan), Date.now(), p.ligne.id);
-    return { plan };
-  });
-
-  r.delete('/api/plan', (ctx) => {
-    const u = h.exigerConnexion(ctx);
-    base.run('UPDATE plans SET actif = 0 WHERE utilisateur_id = ?', u.id);
-    return { ok: true };
-  });
-
-  // --- Coach : validation des plans ---------------------------------------
-  r.get('/api/coach/plans', (ctx) => {
-    h.exigerRole(ctx, 'coach', 'admin');
-    return base.all('SELECT * FROM plans WHERE actif = 1 ORDER BY cree_le DESC LIMIT 200').map((l) => {
-      const p = JSON.parse(l.contenu);
-      return { id: l.id, athlete: h.auteur(l.utilisateur_id), objectif: p.objectif, debut: p.debut, fin: p.fin, validation: p.validation, questionnaire: p.questionnaire };
-    });
-  });
-
-  r.post('/api/coach/plans/:id/validation', async (ctx) => {
-    const coach = h.exigerRole(ctx, 'coach', 'admin');
-    const b = await lireJson(ctx.req);
-    const l = base.get('SELECT * FROM plans WHERE id = ? AND actif = 1', ctx.params.id);
-    if (!l) throw erreur(404, 'introuvable', 'Plan introuvable.');
-    if (l.utilisateur_id === coach.id) throw erreur(403, 'interdit', 'Un coach ne valide pas son propre plan.');
-    const cibles = {};
-    for (const [type, c] of Object.entries(b.cibles || {})) {
-      if (!TYPES_SEANCE.some((t) => t.id === type)) continue;
-      const min = Number(c?.minSecKm), max = Number(c?.maxSecKm);
-      if (!(min >= 120 && max <= 900 && min <= max)) throw erreur(400, 'cible_invalide', `Allure invalide pour « ${type} » (entre 2:00 et 15:00 /km, min ≤ max).`);
-      cibles[type] = { minSecKm: Math.round(min), maxSecKm: Math.round(max) };
-    }
-    const plan = JSON.parse(l.contenu);
-    plan.validation = { statut: 'validee', par: coach.nom, le: Date.now(), commentaire: String(b.commentaire || '').trim().slice(0, 600) || null };
-    plan.cibles = Object.keys(cibles).length ? cibles : null;
-    base.run('UPDATE plans SET contenu = ?, modifie_le = ? WHERE id = ?', JSON.stringify(plan), Date.now(), l.id);
-    h.notifier(l.utilisateur_id, 'plan', `${coach.nom} (coach RUNAX) a validé ton plan.`, '#/entrainement');
-    return { ok: true };
-  });
 
   // --- Journal des ressentis (zones sensibles) -----------------------------
   function exigerConsentement(u) {

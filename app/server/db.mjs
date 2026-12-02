@@ -36,6 +36,24 @@ CREATE TABLE IF NOT EXISTS commentaires (
 CREATE TABLE IF NOT EXISTS plans (
   id TEXT PRIMARY KEY, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
   actif INTEGER NOT NULL, contenu TEXT NOT NULL, cree_le INTEGER NOT NULL, modifie_le INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS plan_versions (
+  plan_id TEXT NOT NULL REFERENCES plans(id) ON DELETE CASCADE, version INTEGER NOT NULL,
+  contenu TEXT NOT NULL, cree_le INTEGER NOT NULL, PRIMARY KEY (plan_id, version));
+CREATE TABLE IF NOT EXISTS plan_changements (
+  id TEXT PRIMARY KEY, plan_id TEXT NOT NULL REFERENCES plans(id) ON DELETE CASCADE,
+  utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  type TEXT NOT NULL, statut TEXT NOT NULL, version_avant INTEGER NOT NULL, version_apres INTEGER,
+  auteur_id TEXT, auteur_role TEXT NOT NULL, motif TEXT, details TEXT NOT NULL, cle TEXT,
+  cree_le INTEGER NOT NULL, traite_par TEXT, traite_le INTEGER, commentaire TEXT);
+CREATE UNIQUE INDEX IF NOT EXISTS plan_changements_cle ON plan_changements(utilisateur_id, cle);
+CREATE INDEX IF NOT EXISTS plan_changements_plan ON plan_changements(plan_id, cree_le DESC);
+CREATE TABLE IF NOT EXISTS coaching_dossiers (
+  athlete_id TEXT PRIMARY KEY REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  coach_id TEXT REFERENCES utilisateurs(id) ON DELETE SET NULL,
+  statut TEXT NOT NULL, formule TEXT, source TEXT NOT NULL, debut INTEGER, fin INTEGER, maj_par TEXT, maj_le INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS coaching_historique (
+  id TEXT PRIMARY KEY, athlete_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  evenement TEXT NOT NULL, details TEXT, par TEXT, le INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS club (
   utilisateur_id TEXT PRIMARY KEY REFERENCES utilisateurs(id) ON DELETE CASCADE,
   statut TEXT NOT NULL, message TEXT, demande_le INTEGER NOT NULL, decide_le INTEGER, decide_par TEXT);
@@ -111,6 +129,11 @@ function migrer(db) {
     db.prepare('UPDATE activites SET photo = NULL WHERE id = ?').run(a.id);
   }
   db.exec("UPDATE activites SET publie_le = cree_le WHERE visibilite <> 'prive' AND publie_le IS NULL");
+  // Plans versionnés : les plans existants deviennent la version 1, sans perte de contenu.
+  if (!colonnes('plans').includes('version')) db.exec('ALTER TABLE plans ADD COLUMN version INTEGER NOT NULL DEFAULT 1');
+  for (const p of db.prepare('SELECT p.id, p.version, p.contenu, p.modifie_le FROM plans p LEFT JOIN plan_versions v ON v.plan_id = p.id AND v.version = p.version WHERE v.plan_id IS NULL').all()) {
+    db.prepare('INSERT INTO plan_versions (plan_id, version, contenu, cree_le) VALUES (?, ?, ?, ?)').run(p.id, p.version, p.contenu, p.modifie_le);
+  }
 }
 
 export function ouvrirBase(dossier) {

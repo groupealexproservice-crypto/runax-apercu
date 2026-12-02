@@ -7,6 +7,7 @@ import { hacherMotDePasse, verifierMotDePasse, empreinte, nettoyerJpeg } from '.
 import { SPORTS } from '../shared/sports.mjs';
 import { OBJECTIFS, NIVEAUX } from '../shared/plan.mjs';
 import { rayonValide } from '../shared/confidentialite.mjs';
+import { fuseauValide } from '../shared/replanification.mjs';
 
 const COURRIEL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 export const VISIBILITES = ['prive', 'abonnes', 'club', 'membres'];
@@ -48,6 +49,10 @@ export function nettoyerProfil(p = {}, actuel = {}) {
   if (p.messages !== undefined) out.messages = ['personne', 'abonnements', 'membres'].includes(p.messages) ? p.messages : 'abonnements';
   if (p.consentementSante !== undefined) out.consentementSante = p.consentementSante ? { le: Date.now() } : null;
   if (p.configure !== undefined) out.configure = !!p.configure;
+  if (p.fuseau !== undefined) out.fuseau = fuseauValide(p.fuseau) ? p.fuseau : 'America/Toronto';
+  // Recommandations d'effort suspendues après un signalement de douleur ou de malaise :
+  // seul l'athlète peut les reprendre (après avis d'un professionnel si besoin).
+  if (p.effortSuspendu === false) out.effortSuspendu = null;
   return out;
 }
 

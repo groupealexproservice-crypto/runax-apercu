@@ -67,33 +67,104 @@ export const PARAMETRES_DEFAUT = {
   renforcement: { tours: 2 }, mobilite: {},
 };
 
+// Renforcement en option dans le créneau d'un footing facile : 2 séries de 8 mouvements contrôlés
+// par exercice, 45 s de repos entre les séries (environ 8 min).
+export const RENFO_OPTION = () => {
+  const out = [];
+  for (const nom of ['Squat vers une chaise', 'Pont fessier', 'Montée sur les mollets']) {
+    for (let serie = 1; serie <= 2; serie++) {
+      out.push(et('exercice', nom, 'duree', 40, `Série ${serie} sur 2 : 8 répétitions contrôlées.`, { optionnel: true, series: 2, repetitionsCible: 8 }));
+      out.push(et('recuperation', 'Repos', 'duree', 45, 'Respire.', { optionnel: true }));
+    }
+  }
+  out.pop();
+  return out;
+};
+
+const RENFO_PYRAMIDE = [['Squats', 'jambes'], ['Pont fessier', 'chaîne arrière'], ['Fentes alternées', 'jambes'], ['Gainage ventral', 'tronc']];
+const RENFO_ENTRETIEN = [['Squats', 40], ['Pont fessier', 40], ['Gainage ventral', 30], ['Montées sur la pointe des pieds', 40]];
+
 /** Étapes d'une séance. Chaque étape se mesure en durée (s) ou en distance (m). */
 export function construireEtapes(typeId, params = {}) {
   const p = { ...PARAMETRES_DEFAUT[typeId], ...params };
-  const ech = (m = 10) => et('echauffement', 'Échauffement', 'duree', min(m), 'Trottine très facilement.');
-  const ret = (m = 10) => et('retour', 'Retour au calme', 'duree', min(m), 'Ralentis progressivement.');
+  // Échauffement et retour au calme : durées propres au type, ou imposées par la bibliothèque (echMin, retMin).
+  const ech = (m = 10) => et('echauffement', 'Échauffement', 'duree', min(p.echMin ?? m), 'Footing très facile.');
+  const ret = (m = 10) => et('retour', 'Retour au calme', 'duree', min(p.retMin ?? m), 'Footing facile, puis marche.');
+  const recupDe = (s) => et('recuperation', 'Récupération', 'duree', s, 'Trottine ou marche.');
   switch (typeId) {
-    case 'facile': return [et('course', 'Course facile', 'duree', min(p.dureeMin), 'Allure de conversation.')];
-    case 'longue': return [et('course', 'Sortie longue', 'duree', min(p.dureeMin), 'Régulière, sans accélérer.')];
+    case 'facile': {
+      const out = [et('course', 'Course facile', 'duree', min(p.dureeMin), 'Allure de conversation.')];
+      if (p.renfo) out.push(...RENFO_OPTION());
+      if (p.accelerations) out.push(...repetitions(p.accelerations,
+        et('effort', 'Accélération', 'duree', 20, 'Rapide et relâché, sans sprinter.'),
+        et('recuperation', 'Récupération', 'duree', 60, 'Marche ou trottine.')));
+      return out;
+    }
+    case 'longue': {
+      if (!p.finMin || p.finMin >= p.dureeMin) return [et('course', 'Sortie longue', 'duree', min(p.dureeMin), 'Régulière, sans accélérer.')];
+      return [et('course', 'Sortie longue', 'duree', min(p.dureeMin - p.finMin), 'Régulière et facile.'),
+        et('effort', p.finLibelle || 'Fin soutenue', 'duree', min(p.finMin), 'Accélère un peu, en restant en contrôle.')];
+    }
     case 'trail': return [et('course', 'Trail', 'duree', min(p.dureeMin), 'Effort régulier, marche en montée raide.')];
     case 'recuperation': return [et('course', 'Footing de récupération', 'duree', min(p.dureeMin), 'Très lent, sans effort.')];
-    case 'tempo': return [ech(), et('effort', 'Tempo', 'duree', min(p.dureeMin), 'Soutenu et régulier.'), ret()];
-    case 'intervalles': return [ech(15), ...repetitions(p.repetitions,
-      et('effort', 'Effort', 'duree', p.effortS, 'Rapide mais contrôlé.'),
-      et('recuperation', 'Récupération', 'duree', p.recupS, 'Trottine ou marche.')), ret()];
+    case 'tempo': {
+      if (p.blocs > 1) return [ech(), ...repetitions(p.blocs,
+        et('effort', p.libelleEffort || 'Bloc soutenu', 'duree', min(p.dureeMin), p.consigne || 'Soutenu et régulier.'), recupDe(p.recupS || 120)), ret()];
+      return [ech(), et('effort', 'Tempo', 'duree', min(p.dureeMin), 'Soutenu et régulier.'), ret()];
+    }
+    case 'intervalles': {
+      if (Array.isArray(p.pyramide) && p.pyramide.length) {
+        const n = p.pyramide.length;
+        const out = [ech(15)];
+        p.pyramide.forEach((s, i) => {
+          out.push(et('effort', 'Effort', 'duree', s, i < n / 2 ? 'Monte en durée, garde le même effort.' : 'Redescends, sans accélérer davantage.', { repetition: { n: i + 1, total: n } }));
+          if (i < n - 1) out.push({ ...recupDe(p.recupS || Math.max(45, Math.round(s / 2))), repetition: { n: i + 1, total: n } });
+        });
+        return [...out, ret()];
+      }
+      const nom = p.libelleEffort || 'Effort';
+      const effort = p.effortM
+        ? et('effort', nom, 'distance', p.effortM, p.consigne || 'Rapide mais contrôlé.')
+        : et('effort', nom, 'duree', p.effortS, p.consigne || 'Rapide mais contrôlé.');
+      return [ech(15), ...repetitions(p.repetitions, effort, recupDe(p.recupS)), ret()];
+    }
     case 'cotes': return [ech(15), ...repetitions(p.repetitions,
-      et('effort', 'Montée', 'duree', p.effortS, 'Pas courts, bras actifs.'),
-      et('recuperation', 'Descente et récupération', 'duree', p.recupS, 'Redescends en trottinant.')), ret()];
-    case 'piste': return [ech(15), ...repetitions(p.repetitions,
-      et('effort', 'Répétition', 'distance', p.effortM, 'Appuie sur « Tour » à l’arrivée.'),
-      et('recuperation', 'Récupération', 'duree', p.recupS, 'Marche ou trottine.')), ret()];
+      et('effort', 'Montée', 'duree', p.effortS, p.consigne || 'Pas courts, bras actifs.'),
+      et('recuperation', 'Descente et récupération', 'duree', p.recupS, 'Redescends en trottinant, retour souple.')), ret()];
+    case 'piste': {
+      if (Array.isArray(p.pyramideM) && p.pyramideM.length) {
+        const n = p.pyramideM.length;
+        const out = [ech(15)];
+        p.pyramideM.forEach((m, i) => {
+          out.push(et('effort', 'Répétition', 'distance', m, 'Appuie sur « Tour » à l’arrivée.', { repetition: { n: i + 1, total: n } }));
+          if (i < n - 1) out.push({ ...et('recuperation', 'Récupération', 'duree', Math.max(60, Math.round(m / 4)), 'Marche ou trottine.'), repetition: { n: i + 1, total: n } });
+        });
+        return [...out, ret()];
+      }
+      return [ech(15), ...repetitions(p.repetitions,
+        et('effort', 'Répétition', 'distance', p.effortM, 'Appuie sur « Tour » à l’arrivée.'),
+        et('recuperation', 'Récupération', 'duree', p.recupS, 'Marche ou trottine.')), ret()];
+    }
     case 'competition': return [et('course', 'Course', 'distance', p.distanceM, 'Pars prudemment.')];
     case 'renforcement': {
       const out = [];
+      if (p.programme === 'pyramide') {
+        // Pyramide : 20 s, 30 s, 40 s, 30 s, 20 s par exercice, 20 s de repos entre chaque palier.
+        const paliers = [20, 30, 40, 30, 20];
+        RENFO_PYRAMIDE.forEach(([nom, zone], i) => {
+          paliers.forEach((s, j) => {
+            out.push(et('exercice', nom, 'duree', s, `Palier ${j + 1} sur ${paliers.length} (${zone}).`));
+            if (j < paliers.length - 1) out.push(et('recuperation', 'Repos', 'duree', 20, 'Respire.'));
+          });
+          if (i < RENFO_PYRAMIDE.length - 1) out.push(et('recuperation', 'Repos entre les exercices', 'duree', 60, 'Bois un peu d’eau.'));
+        });
+        return out;
+      }
+      const liste = p.programme === 'entretien' ? RENFO_ENTRETIEN : RENFO;
       for (let t = 1; t <= p.tours; t++) {
-        RENFO.forEach(([nom, s], i) => {
+        liste.forEach(([nom, s], i) => {
           out.push(et('exercice', nom, 'duree', s, `Tour ${t} sur ${p.tours}`));
-          if (i < RENFO.length - 1) out.push(et('recuperation', 'Repos', 'duree', 20, 'Respire.'));
+          if (i < liste.length - 1) out.push(et('recuperation', 'Repos', 'duree', 20, 'Respire.'));
         });
         if (t < p.tours) out.push(et('recuperation', 'Repos entre les tours', 'duree', 60, 'Bois un peu d’eau.'));
       }
