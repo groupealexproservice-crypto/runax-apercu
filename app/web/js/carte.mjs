@@ -27,7 +27,7 @@ export function creerCarte(conteneur, { interactive = true, suivreParDefaut = fa
   if (!L) {
     etatEl.hidden = false;
     etatEl.textContent = 'La bibliothèque de carte ne s’est pas chargée. Recharge la page.';
-    return { tracer() {}, position() {}, ajuster() {}, detruire() {}, marqueurs() {}, invalider() {} };
+    return { tracer() {}, position() {}, ajuster() {}, detruire() {}, marqueurs() {}, invalider() {}, surligner() {}, zones() {} };
   }
 
   const map = L.map(zone, {
@@ -87,6 +87,7 @@ export function creerCarte(conteneur, { interactive = true, suivreParDefaut = fa
 
   const groupe = L.layerGroup().addTo(map);
   const marques = L.layerGroup().addTo(map);
+  const surlignage = L.layerGroup().addTo(map);
   let pos = null, cercle = null, derniere = null;
 
   return {
@@ -131,6 +132,16 @@ export function creerCarte(conteneur, { interactive = true, suivreParDefaut = fa
       map.invalidateSize();
       if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [24, 24], maxZoom: 17, animate: false });
       else if (pts.length === 1) map.setView(pts[0], 16, { animate: false });
+    },
+    /** Met en évidence une portion (segment) par-dessus le tracé. */
+    surligner(points) {
+      surlignage.clearLayers();
+      const l = (points || []).map((p) => [p.lat ?? p[0], p.lon ?? p[1]]);
+      if (l.length < 2) return;
+      L.polyline(l, { color: '#ffffff', weight: 10, opacity: 0.95 }).addTo(surlignage);
+      L.polyline(l, { color: '#ff4f86', weight: 6, opacity: 1 }).addTo(surlignage);
+      L.circleMarker(l[0], { radius: 7, color: '#fff', weight: 3, fillColor: '#ff8a4c', fillOpacity: 1 }).bindTooltip('Début du segment').addTo(surlignage);
+      L.circleMarker(l[l.length - 1], { radius: 7, color: '#fff', weight: 3, fillColor: '#8b5cf6', fillOpacity: 1 }).bindTooltip('Fin du segment').addTo(surlignage);
     },
     invalider() { map.invalidateSize(); },
     detruire() {

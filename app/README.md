@@ -1,4 +1,4 @@
-# RUNAX — application (version 0.9.0)
+# RUNAX — application (version 1.0.0-rc.1, candidate à la mise en ligne)
 
 Application de course à pied et d'entraînement : GPS et vraie carte, séances guidées, plan annuel
 adaptatif, ajout de course avec aperçu, assistant, suivi par un coach, progression, publications,
@@ -156,6 +156,28 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Événements** : liste d’attente quand c’est complet, place libérée attribuée dans l’ordre avec
   notification ; « Ajouter à mon plan » ouvre l’aperçu d’ajout de course (sortie de club).
 
+## Lot 5 du 3 décembre 2026 : finalisation avant la mise en ligne
+
+- **Pages légales** : politique de confidentialité et conditions d'utilisation, rédigées d'après ce que
+  l'application fait réellement des données (Loi 25 du Québec, LPRPDE), lisibles sans compte, depuis
+  l'inscription (dans une fenêtre, sans perdre la saisie), Aide et Réglages. **Projets à faire relire par un
+  juriste** ; les éléments entre crochets (raison sociale, responsable de la protection des renseignements,
+  âge minimal, durée des sauvegardes, hébergeur) sont à compléter par RUNAX. La version acceptée est
+  enregistrée à l'inscription.
+- **Segments** : portion de parcours choisie dans une de ses sorties (curseurs et aperçu sur la carte),
+  retrouvée automatiquement dans chaque sortie qui l'emprunte en entier et dans le même sens ; record
+  personnel, historique des passages, classement. Segment privé par défaut ; un segment partagé ne peut pas
+  commencer ni finir dans la zone masquée autour du départ ou de l'arrivée de la sortie (protection du
+  domicile). Le classement ne montre que les passages de sorties visibles par la personne qui regarde ;
+  blocages respectés. Vous › Segments.
+- **Mise en production** : sauvegarde quotidienne cohérente de la base (14 copies), `GET /api/sante` pour la
+  surveillance, dossier de données obligatoire en ligne (hors du code déployé), guide `docs/HOSTINGER.md`.
+- **Accessibilité** : audit automatique axe-core (règles WCAG 2.1 A et AA) sur 44 écrans (22 en clair, 22 en
+  sombre) : 2 défauts corrigés (contraste des phases, nom d’une barre de progression), 0 restant.
+  `npm run accessibilite`. Un audit automatique ne remplace pas un essai avec VoiceOver ou TalkBack.
+- **Aide** à jour (limites périmées retirées, questions sur les notifications, les photos, le mode sombre
+  et les imports).
+
 ## Lot 4 du 2 décembre 2026 : recalcul, direct, paiement, courriels, compétition, connexions, essais
 
 - **Recalcul automatique des semaines à venir** (une fois par semaine, à l'ouverture du plan) selon les
@@ -230,12 +252,13 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Boutique** : lien ou catalogue et panier Shopify (API Storefront) quand ils sont configurés ;
   paiement sur Shopify. Testé contre une boutique fictive locale, pas contre la boutique RUNAX.
 
-## Vérifications du 2 décembre 2026 (lots 1 à 4)
+## Vérifications du 3 décembre 2026 (lots 1 à 5)
 
 | Vérification | Résultat |
 |---|---|
-| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth, essai terrain, photos du membre, sécurité, API de bout en bout) | 118 réussis, 0 échec |
-| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 34 étapes sur 34, 90 captures dans `captures/`, 0 erreur JavaScript ou console |
+| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth, essai terrain, photos du membre, notifications push, segments, sauvegardes, sécurité, API de bout en bout) | 126 réussis, 0 échec |
+| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 36 étapes sur 36, 95 captures dans `captures/`, 0 erreur JavaScript ou console |
+| `npm run accessibilite` (axe-core, WCAG 2.1 A et AA, clair et sombre) | 44 écrans, 0 défaut détecté |
 
 Services externes du lot 4 vérifiés **uniquement contre de faux services locaux** lancés par les tests
 (aucun vrai compte, aucune vraie clé) : webhooks Shopify signés avec un secret de test, Resend,
@@ -288,7 +311,8 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 | Compétition en direct | Vérifiée avec un chronométreur simulé. **Aucun partenaire réel** : format des passages à valider avec lui. |
 | Assistant IA (Claude) | Vérifié contre un **faux service local** : aucun appel réel, aucune clé configurée. Sans clé, mode règles. |
 | Notifications sur le téléphone | Web Push écrit et vérifié contre un **faux service d'envoi local** (chiffrement déchiffré dans le test, signature VAPID vérifiée). **Aucune clé VAPID configurée, jamais reçu sur un vrai téléphone.** Notifications natives de l'application mobile : non construites. |
-| Segments et classements de segments | Non construits (seuls les défis et les compétitions ont un classement). |
+| Segments | Construits et vérifiés avec des traces fictives ; détection à confirmer sur de vraies sorties (précision GPS des téléphones). |
+| Textes légaux | Projets fidèles au fonctionnement ; **à faire relire par un juriste**, éléments entre crochets à compléter. |
 | Programme 5 km de référence | Repris du cahier des charges ; **à relire par Alex** avant publication. |
 | Messages | Non chiffrés de bout en bout ; lisibles par l'équipe en cas de signalement. |
 | Visuels | Visuels d'ambiance tirés des paquets du site RUNAX, toujours mentionnés comme tels. |
@@ -308,6 +332,10 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 10. Applications Strava et Google à enregistrer (identifiants, adresse de retour), clé de chiffrement.
 11. Organisateur et chronométreur partenaires pour une première compétition en direct.
 12. Premiers essais sur téléphone (`docs/ESSAIS-TELEPHONE.md`) et choix de publier ou non l'extension santé.
+13. Relecture juridique des textes légaux ; raison sociale, adresse et responsable de la protection des
+    renseignements personnels ; âge minimal.
+14. Forfait Hostinger capable de faire tourner Node.js (Business ou Cloud) et connexion GitHub dans hPanel
+    (`docs/HOSTINGER.md`).
 9. Relecture par Alex du programme 5 km sur 52 semaines et des variantes (règles d'allure indicative).
 10. Clé `ANTHROPIC_API_KEY` (côté serveur) et texte de consentement à l'envoi des messages au fournisseur d'IA.
 11. Noms, prestations, délais de réponse, capacité et conditions des deux formules de coaching ; prestataire de paiement.

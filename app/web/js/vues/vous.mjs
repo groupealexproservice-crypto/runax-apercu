@@ -46,6 +46,7 @@ export default async function vue() {
         ${lien('#/progression', 'progression', 'Progression et records', 'Semaines, mois, meilleurs efforts')}
         ${lien('#/historique', 'entrainement', 'Historique des sorties', 'Recherche, import GPX')}
         ${lien('#/cartes', 'carte', 'Cartes et parcours', 'Tes itinéraires et tracés')}
+        ${lien('#/segments', 'drapeau', 'Segments', 'Tes portions de parcours chronométrées')}
         ${lien('#/recuperation', 'sante', 'Récupération et ressentis', 'Journal personnel, renforcement, mobilité')}
       </ul></section>
       <section class="bloc compact"><ul class="liste">

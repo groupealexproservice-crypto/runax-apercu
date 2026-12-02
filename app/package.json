@@ -1,6 +1,6 @@
 {
   "name": "runax-app",
-  "version": "0.9.0",
+  "version": "1.0.0-rc.1",
   "private": true,
   "description": "Application RUNAX : GPS, carte, entraînement guidé, progression, communauté et Club.",
   "type": "module",

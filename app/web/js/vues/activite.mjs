@@ -6,6 +6,7 @@ import { toutesSeances } from '../../../shared/plan.mjs';
 import { typeSeance } from '../../../shared/seances.mjs';
 import { entete, icone, toast, confirmer, dialogue, esc, avatar, erreurBloc, chargement } from '../ui.mjs';
 import { creerCarte } from '../carte.mjs';
+import { distanceM } from '../../../shared/geo.mjs';
 import { preparerPhoto } from '../photo.mjs';
 import * as stock from '../stockage.mjs';
 import { retirerDeFile, envoyerFile } from '../sync.mjs';
@@ -100,6 +101,7 @@ export default async function vue({ id }) {
     ${!r.complet ? `<div class="message alerte"><strong>Sortie incomplète</strong> : comptée dans le volume, pas dans les records.<ul style="margin:6px 0 0 18px">${r.raisons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
     ${a.proprietaire && r.gps ? `<p class="tres-petit doux">Sources : distance et tracé mesurés par le GPS de l’appareil (${r.nbPoints} positions) ; temps mesuré par l’application. ${r.lacunes.nb ? `${r.lacunes.nb} perte(s) de signal non comptées (${Math.round(r.lacunes.dureeMs / 1000)} s).` : ''} Aucune fréquence cardiaque ni cadence : RUNAX ne les enregistre pas.</p>` : ''}
     ${blocPublication}
+    ${!a.enAttente && r.gps ? '<section class="bloc pile" data-troncons hidden></section>' : ''}
     ${r.tours.length ? `<section class="bloc"><h2 class="section">Tours</h2><ul class="liste">${r.tours.map((t) => `<li class="ligne espace" style="padding:8px 0"><span>${t.fin ? 'Fin' : `Tour ${t.n}`}</span><span>${F.duree(t.dureeMs)}</span><span class="doux">${t.distanceM != null ? F.distance(t.distanceM, u) : ''}</span><span class="doux">${t.allureSecKm ? valeurAllure(t.allureSecKm) : ''}</span></li>`).join('')}</ul></section>` : ''}
     ${r.kilometres?.length ? `<section class="bloc"><h2 class="section">Par kilomètre</h2><ul class="liste">${r.kilometres.map((k) => `<li class="ligne espace" style="padding:8px 0"><span>${k.partiel ? `${F.distance(k.distanceM)} (partiel)` : `Km ${k.n}`}</span><span>${F.duree(k.dureeMs)}</span><span class="doux">${F.allure(k.dureeMs / 1000 / (k.distanceM / 1000))}</span></li>`).join('')}</ul></section>` : ''}
     ${efforts.length ? `<section class="bloc"><h2 class="section">Meilleurs efforts de la sortie</h2><div class="grille-2">${efforts.map(([d, ms]) => `<div class="record"><span class="d">${LIBELLES_EFFORTS[d]}</span><span class="v">${F.duree(ms)}</span></div>`).join('')}</div>
@@ -109,7 +111,8 @@ export default async function vue({ id }) {
       <ul class="liste">
         ${!a.enAttente && (a.medias?.length || 0) < MAX_MEDIAS ? `<li><label class="element"><span class="ico">${icone('photo')}</span><span class="flex1">Ajouter des photos <span class="doux petit">(${a.medias.length}/${MAX_MEDIAS})</span></span><input type="file" accept="image/*" multiple class="sr" data-photo></label></li>` : ''}
         ${!a.enAttente && r.gps ? `<li><a class="element" href="${urlApi(`/api/activites/${a.id}/gpx`)}" download><span class="ico">${icone('telecharger')}</span><span class="flex1">Exporter en GPX (tracé complet)</span></a></li>
-        <li><button class="element lien-btn" style="width:100%;color:inherit" data-action="parcours"><span class="ico">${icone('route')}</span><span class="flex1">Enregistrer comme parcours</span></button></li>` : ''}
+        <li><button class="element lien-btn" style="width:100%;color:inherit" data-action="parcours"><span class="ico">${icone('route')}</span><span class="flex1">Enregistrer comme parcours</span></button></li>
+        ${['gps', 'gpx'].includes(a.source) ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="creer-segment"><span class="ico">${icone('drapeau')}</span><span class="flex1">Créer un segment</span></button></li>` : ''}` : ''}
         ${navigator.share && !a.enAttente ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="partager"><span class="ico">${icone('partager')}</span><span class="flex1">Partager le résumé hors de RUNAX (sans carte)</span></button></li>` : ''}
         ${a.enAttente ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="envoyer"><span class="ico">${icone('partager')}</span><span class="flex1">Réessayer l’envoi</span></button></li>` : ''}
         <li><button class="element lien-btn" style="width:100%;color:var(--danger)" data-action="supprimer"><span class="ico">${icone('poubelle')}</span><span class="flex1">Supprimer la sortie</span></button></li>
@@ -150,6 +153,59 @@ export default async function vue({ id }) {
   }
   const recharger = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 
+  // Segments parcourus pendant cette sortie (les siens et ceux partagés).
+  async function chargerTroncons(racine) {
+    const zone = racine.querySelector('[data-troncons]');
+    if (!zone) return;
+    const liste = await api(`/api/activites/${a.id}/troncons`).catch(() => []);
+    if (!liste.length) return;
+    zone.hidden = false;
+    zone.innerHTML = `<h2 class="section">Segments</h2><ul class="liste">${liste.map((x) => `<li><a class="element" href="#/segment/${x.tronconId}"><span class="ico">${icone('drapeau')}</span>
+      <span class="flex1"><strong>${esc(x.nom)}</strong><br><span class="doux petit">${F.distance(x.distanceM, u)} · ${F.duree(x.dureeMs)}</span></span>${x.recordPersonnel && a.proprietaire ? '<span class="etiquette ok">Record perso</span>' : ''}${icone('chevron', 'chevron')}</a></li>`).join('')}</ul>`;
+  }
+
+  // Création d'un segment : choix du début et de la fin le long de la sortie, aperçu sur la carte.
+  async function creerSegment() {
+    const pts = []; let cumul = 0;
+    for (const seg of a.trace.segments || []) seg.forEach((p, i) => { const prec = pts[pts.length - 1]; if (prec && i > 0) cumul += distanceM(prec, p); pts.push({ lat: p.lat, lon: p.lon, d: cumul }); });
+    const total = pts.length ? pts[pts.length - 1].d : 0;
+    if (total < 300) { toast('Sortie trop courte pour un segment.', 'erreur'); return; }
+    const pas = Math.max(10, Math.round(total / 200));
+    const res = await dialogue(`<h2>Créer un segment</h2><form class="pile" data-segment>
+      <div class="carte" data-carte-segment style="height:200px"></div>
+      <div class="champ"><label for="sd">Début : <strong data-lib-d></strong></label><input id="sd" type="range" min="0" max="${Math.round(total)}" step="${pas}" value="${Math.round(total * 0.25)}" data-d></div>
+      <div class="champ"><label for="sf">Fin : <strong data-lib-f></strong></label><input id="sf" type="range" min="0" max="${Math.round(total)}" step="${pas}" value="${Math.round(total * 0.75)}" data-f></div>
+      <p class="petit" data-longueur></p>
+      <div class="champ"><label for="sn">Nom du segment</label><input id="sn" name="nom" type="text" maxlength="60" placeholder="Montée du parc" required></div>
+      <label class="option"><input type="checkbox" name="public"><span><span class="t">Partager avec les membres RUNAX</span><br><span class="d">Les autres pourront le voir et s’y comparer. Il ne peut pas commencer ni finir près du départ ou de l’arrivée de ta sortie (zone masquée).</span></span></label>
+      <p class="message erreur petit" data-err hidden></p>
+      <button class="btn" type="button" data-ok>Créer le segment</button><button class="btn contour" type="button" data-valeur="">Annuler</button></form>`, {
+      monter: (d, fermer) => {
+        const c = creerCarte(d.querySelector('[data-carte-segment]'), { boutons: false });
+        c.tracer(a.trace.segments); c.ajuster(a.trace.segments);
+        const maj = () => {
+          const x = Number(d.querySelector('[data-d]').value), y = Number(d.querySelector('[data-f]').value);
+          const [de, fi] = [Math.min(x, y), Math.max(x, y)];
+          d.querySelector('[data-lib-d]').textContent = F.distance(de, u);
+          d.querySelector('[data-lib-f]').textContent = F.distance(fi, u);
+          d.querySelector('[data-longueur]').textContent = `Longueur : ${F.distance(fi - de, u)} (entre 200 m et 50 km)`;
+          c.surligner(pts.filter((p) => p.d >= de && p.d <= fi));
+        };
+        d.addEventListener('input', maj); maj();
+        setTimeout(() => { c.invalider(); c.ajuster(a.trace.segments); }, 150);
+        d.querySelector('[data-ok]').addEventListener('click', async () => {
+          const f = new FormData(d.querySelector('[data-segment]'));
+          const x = Number(d.querySelector('[data-d]').value), y = Number(d.querySelector('[data-f]').value);
+          try {
+            const r2 = await api('/api/troncons', { methode: 'POST', corps: { activiteId: a.id, debutM: Math.min(x, y), finM: Math.max(x, y), nom: f.get('nom'), public: f.get('public') === 'on' } });
+            c.detruire(); fermer(r2.troncon.id);
+          } catch (err) { const e = d.querySelector('[data-err]'); e.textContent = err.message; e.hidden = false; }
+        });
+      },
+    });
+    if (res) { toast('Segment créé.'); location.hash = `#/segment/${res}`; }
+  }
+
   return {
     html,
     async apres(racine) {
@@ -161,6 +217,7 @@ export default async function vue({ id }) {
         carte.ajuster(a.trace.segments);
       }
       chargerSocial(racine);
+      chargerTroncons(racine);
       racine.addEventListener('change', async (e) => {
         if (e.target.matches('[data-rattacher]')) {
           try {
@@ -217,6 +274,7 @@ export default async function vue({ id }) {
           const sig = e.target.closest('[data-signaler-com]');
           if (sig) return signaler('commentaire', sig.dataset.signalerCom);
           const b = e.target.closest('[data-action]');
+        if (b?.dataset.action === 'creer-segment') { creerSegment(); return; }
           if (!b) return;
           switch (b.dataset.action) {
             case 'signaler': return signaler('activite', a.id);

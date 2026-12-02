@@ -22,6 +22,7 @@ import { routesCompetition } from './routes-competition.mjs';
 import { routesConnexions } from './routes-connexions.mjs';
 import { routesEssais } from './routes-essais.mjs';
 import { routesPush } from './routes-push.mjs';
+import { routesTroncons } from './routes-troncons.mjs';
 import { sauvegarder, derniereSauvegarde } from './sauvegarde.mjs';
 
 const COOKIE = 'runax_session';
@@ -162,6 +163,7 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   routesConnexions(r, h);
   routesEssais(r, h);
   routesPush(r, h);
+  routesTroncons(r, h);
   // Sauvegarde de la base : au démarrage (si aucune du jour) puis toutes les 24 heures.
   if (conf.sauvegardes.actives) {
     const faire = () => { try { sauvegarder(base, conf.dossierDonnees, { garder: conf.sauvegardes.garder }); } catch (e) { journal.error('[sauvegarde]', e.message); } };

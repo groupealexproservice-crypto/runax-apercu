@@ -43,7 +43,7 @@ for (const schema of ['light', 'dark']) {
     await p.evaluate(async () => { await fetch('/api/connexion', { method: 'POST', headers: { 'X-Runax': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ courriel: 'audit@exemple.test', motDePasse: 'motdepasse1' }) }); });
   }
   await p.reload(); await p.waitForTimeout(800);
-  for (const v of ['accueil', 'entrainement', 'club', 'vous', 'reglages', 'reglages/notifications', 'reglages/apparence', 'progression', 'seances', 'appareils', 'coaching', 'assistant', 'enregistrer', 'aide', 'essai-terrain', 'historique', 'decouvrir', 'objectif']) await auditer(v);
+  for (const v of ['accueil', 'entrainement', 'club', 'vous', 'segments', 'reglages', 'reglages/notifications', 'reglages/apparence', 'progression', 'seances', 'appareils', 'coaching', 'assistant', 'enregistrer', 'aide', 'essai-terrain', 'historique', 'decouvrir', 'objectif']) await auditer(v);
   await ctx.close();
 }
 writeFileSync(SORTIE, JSON.stringify(rapport, null, 1));

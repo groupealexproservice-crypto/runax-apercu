@@ -112,6 +112,14 @@ CREATE TABLE IF NOT EXISTS push_abonnements (
   p256dh TEXT NOT NULL, auth TEXT NOT NULL, appareil TEXT, cree_le INTEGER NOT NULL, dernier_envoi INTEGER, echecs INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS push_rappels (
   utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE, jour TEXT NOT NULL, PRIMARY KEY (utilisateur_id, jour));
+CREATE TABLE IF NOT EXISTS troncons (
+  id TEXT PRIMARY KEY, createur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE, nom TEXT NOT NULL, sport TEXT NOT NULL,
+  distance_m INTEGER NOT NULL, points TEXT NOT NULL, emprise TEXT NOT NULL, public INTEGER NOT NULL DEFAULT 0, test INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS efforts_troncon (
+  troncon_id TEXT NOT NULL REFERENCES troncons(id) ON DELETE CASCADE, activite_id TEXT NOT NULL REFERENCES activites(id) ON DELETE CASCADE,
+  utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE, debut INTEGER NOT NULL, duree_ms INTEGER NOT NULL,
+  PRIMARY KEY (troncon_id, activite_id, debut));
+CREATE INDEX IF NOT EXISTS efforts_troncon_classement ON efforts_troncon(troncon_id, duree_ms);
 CREATE TABLE IF NOT EXISTS paiements (
   cle TEXT PRIMARY KEY, sujet TEXT NOT NULL, commande TEXT, courriel TEXT, formule TEXT, paye_le INTEGER,
   resultat TEXT NOT NULL, en_attente INTEGER NOT NULL DEFAULT 0, recu_le INTEGER NOT NULL);

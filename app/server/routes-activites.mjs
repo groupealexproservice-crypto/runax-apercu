@@ -115,6 +115,8 @@ export function routesActivites(r, h) {
       VALUES (?, ?, ?, ?, ?, ?, 'prive', ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
     id, u.id, trace.sport, titre, trace.debut, jour, masquage, legende,
     b.seanceId ? String(b.seanceId).slice(0, 80) : null, source, JSON.stringify(resume), texteTrace, emp, Date.now(), proche?.id || null, series ? JSON.stringify(series) : null);
+    // Passages sur les segments (les siens et ceux partagés) : ne bloque jamais l'enregistrement.
+    try { h.analyserTroncons?.(id); } catch (e) { h.journal.error('[segments]', e.message); }
     ctx.statut = 201;
     return { ok: true, activite: versListe(base, base.get('SELECT * FROM activites WHERE id = ?', id), { proprietaire: true }) };
   });

@@ -13,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
+import * as T from '../shared/track.mjs';
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CAPTURES = process.env.CAPTURES_DIR || path.join(RACINE, 'captures');
 const PORT = Number(process.env.PORT_ESSAI || 8097);
@@ -380,6 +381,30 @@ try {
     await page.goto(`${B}/#/accueil`);
     await page.waitForSelector('.banniere.perso');
     await capture(page, 'accueil-couverture-perso');
+  });
+
+  await etape('Segment : création depuis une sortie, page et liste', async () => {
+    // Sortie fictive de 2,7 km (étiquetée « test ») envoyée par l'API, puis segment créé dans l'interface.
+    const t0 = Date.now() - 3 * 86400e3;
+    const tr = T.creerTrace('course', t0);
+    let lat = 45.52;
+    for (let i = 1; i <= 900; i++) { lat += 3 / 111320; T.ajouterPosition(tr, { t: t0 + i * 1000, lat, lon: -73.58, acc: 5 }); }
+    T.terminer(tr, t0 + 900 * 1000);
+    const { candidats, dernierBonT, dernierFix, ...trace } = tr;
+    const idAct = await page.evaluate(async (corps) => (await (await fetch('/api/activites', { method: 'POST', headers: { 'X-Runax': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(corps) })).json()).activite.id,
+      { id: crypto.randomUUID(), trace, titre: 'Sortie fictive pour segment (test)' });
+    await page.goto(`${B}/#/activite/${idAct}`);
+    await page.getByRole('button', { name: 'Créer un segment' }).click();
+    await page.fill('dialog #sn', 'Ligne droite du parc (test)');
+    await page.waitForTimeout(400);
+    await capture(page, 'segment-creation');
+    await page.locator('dialog').getByRole('button', { name: 'Créer le segment' }).click();
+    await page.waitForURL(/#\/segment\//);
+    await page.waitForSelector('text=Mes passages');
+    await capture(page, 'segment-page', { plein: true });
+    await page.goto(`${B}/#/segments`);
+    await page.waitForSelector('text=Ligne droite du parc (test)');
+    await capture(page, 'segments-liste');
   });
 
   await etape('Apparence Nuit et notifications sur le téléphone', async () => {
