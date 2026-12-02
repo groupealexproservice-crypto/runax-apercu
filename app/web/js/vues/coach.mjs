@@ -1,5 +1,6 @@
-// Espace coach : relire les plans et les valider, avec des allures cibles facultatives.
-// Réservé aux comptes déclarés coach (RUNAX_COACHS) ou administrateurs sur le serveur.
+// Tableau de bord du coach (Alex) : uniquement les athlètes de ses dossiers.
+// Demandes de changement à valider (version exacte), courses et bilans à revoir, validation du plan
+// avec allures cibles facultatives. Les avis du coach sont signés de son nom.
 
 import { api } from '../api.mjs';
 import { etat } from '../etat.mjs';
@@ -13,31 +14,56 @@ const versSec = (t) => { const m = /^(\d{1,2}):([0-5]\d)$/.exec(String(t).trim()
 
 export default async function vue() {
   if (!['coach', 'admin'].includes(etat.moi.role)) return { redirection: '#/vous' };
-  let plans;
-  try { plans = await api('/api/coach/plans'); } catch (e) { return { html: `${entete('Espace coach', { retour: '#/vous' })}<div class="contenu">${erreurBloc(e)}</div>` }; }
-  const attente = plans.filter((p) => p.validation?.statut !== 'validee');
-  const ligne = (p) => `<div class="bloc compact"><div class="ligne espace"><strong>${esc(p.athlete.nom)}</strong>${p.athlete.test ? '<span class="etiquette test">Test</span>' : ''}
-      <span class="etiquette ${p.validation?.statut === 'validee' ? 'ok' : 'alerte'}">${p.validation?.statut === 'validee' ? `Validé par ${esc(p.validation.par)}` : 'En attente'}</span></div>
-    <p class="petit">${esc(objectif(p.objectif)?.libelle)} · ${F.jourIso(p.debut)} → ${F.jourIso(p.fin)}</p>
-    <p class="doux petit">${esc(NIVEAUX.find((n) => n.id === p.questionnaire.niveau)?.libelle)} · sorties récentes ${esc(p.questionnaire.frequence)}/sem. · plus longue ${p.questionnaire.plusLongueMin} min · jours : ${p.questionnaire.jours.map((j) => JOURS[j].slice(0, 3)).join(', ')}${p.questionnaire.dateObjectif ? ` · course le ${F.jourIso(p.questionnaire.dateObjectif)}` : ''}</p>
-    ${p.athlete.id !== etat.moi.id ? `<button class="btn petit" data-valider="${p.id}">${p.validation?.statut === 'validee' ? 'Revoir la validation' : 'Valider ce plan'}</button>` : '<p class="tres-petit doux">Ton propre plan : un autre coach doit le valider.</p>'}</div>`;
+  let dossiers;
+  try { dossiers = await api('/api/coach/dossiers'); } catch (e) { return { html: `${entete('Tableau de bord coach', { retour: '#/vous' })}<div class="contenu">${erreurBloc(e)}</div>` }; }
+  const demandes = dossiers.flatMap((d) => d.demandes.map((c) => ({ ...c, athlete: d.athlete, plan: d.plan })));
+  const courses = dossiers.flatMap((d) => d.courses.map((c) => ({ ...c, athlete: d.athlete })));
+
+  const carteDemande = (c) => `<div class="bloc pile"><div class="ligne espace"><strong>${esc(c.athlete.nom)}</strong>${c.athlete.test ? '<span class="etiquette test">Test</span>' : ''}<span class="etiquette alerte">${esc(c.libelle)}</span></div>
+    <p class="petit">${esc(c.motif || '')}</p><p class="tres-petit doux">Demandé le ${F.dateHeure(c.creeLe)} · version ${c.versionAvant} (actuelle : ${c.plan?.version ?? '?'})${c.plan && c.plan.version !== c.versionAvant ? ' · <strong>périmée</strong> : l’athlète doit refaire l’aperçu' : ''}</p>
+    ${c.alertes.length ? c.alertes.map((a) => `<p class="message alerte petit">${esc(a)}</p>`).join('') : ''}
+    <details><summary class="petit">${c.changements.length} séance(s) concernée(s)</summary><ul class="tres-petit" style="margin-left:16px">${c.changements.map((x) => `<li>${F.jourIso(x.date)} : ${esc(x.avant || 'Repos')} → ${esc(x.apres || 'Repos')} · ${esc(x.motif)}</li>`).join('')}</ul></details>
+    <div class="champ"><label for="com-${c.id}">Ton avis (signé ${esc(etat.moi.nom)})</label><textarea id="com-${c.id}" data-commentaire="${c.id}" maxlength="600" rows="2"></textarea></div>
+    <div class="boutons"><button class="btn petit" data-decision="valider" data-id="${c.id}">Valider cette version</button><button class="btn contour petit" data-decision="refuser" data-id="${c.id}">Refuser</button></div></div>`;
+
+  const carteDossier = (d) => {
+    const q = d.plan?.questionnaire;
+    return `<div class="bloc compact pile"><div class="ligne espace"><strong>${esc(d.athlete.nom)}</strong>${d.athlete.test ? '<span class="etiquette test">Test</span>' : ''}
+      <span class="etiquette ${d.plan?.validation?.statut === 'validee' ? 'ok' : 'alerte'}">${d.plan?.validation?.statut === 'validee' ? `Validé (v${d.plan.validation.version})` : 'À valider'}</span></div>
+      ${d.plan ? `<p class="petit">${esc(objectif(d.plan.objectif)?.libelle)} · ${F.jourIso(d.plan.debut)} → ${F.jourIso(d.plan.fin)} · version ${d.plan.version}</p>
+      <p class="doux petit">${esc(NIVEAUX.find((n) => n.id === q.niveau)?.libelle)} · plus longue ${q.plusLongueMin} min · jours : ${q.jours.map((j) => JOURS[j].slice(0, 3)).join(', ')}${d.plan.reperes?.observee ? ` · observée ${F.allure(d.plan.reperes.observee.allureSecKm)}` : ''}${d.plan.reperes?.objectif ? ` · objectif ${F.allure(d.plan.reperes.objectif.allureSecKm)}` : ''}</p>
+      <button class="btn petit" data-valider="${d.plan.id}" data-version="${d.plan.version}">${d.plan.validation?.statut === 'validee' ? 'Revoir la validation' : 'Valider ce plan'}</button>` : '<p class="petit doux">Pas encore de plan.</p>'}</div>`;
+  };
+
   return {
-    html: `${entete('Espace coach', { retour: '#/vous' })}<div class="contenu">
-      <p class="doux petit">Valider un plan affiche « Validé par » chez l’athlète. Les allures cibles sont facultatives : n’en saisis que si tu les as fixées toi-même.</p>
-      <h2 class="section">En attente (${attente.length})</h2>${attente.length ? attente.map(ligne).join('') : vide('coach', 'Aucun plan en attente', '')}
-      <h2 class="section">Validés</h2>${plans.filter((p) => p.validation?.statut === 'validee').map(ligne).join('') || '<p class="doux petit">Aucun.</p>'}
+    html: `${entete('Tableau de bord coach', { retour: '#/vous' })}<div class="contenu pile">
+      <p class="doux petit">Seuls les athlètes de tes dossiers apparaissent ici. Une validation porte sur une version précise du plan : si l’athlète a changé quelque chose depuis, la demande est périmée.</p>
+      <h2 class="section">Demandes à valider (${demandes.length})</h2>${demandes.length ? demandes.map(carteDemande).join('') : vide('coach', 'Aucune demande', '')}
+      <h2 class="section">Courses à revoir (${courses.length})</h2>${courses.length ? `<ul class="pile petit">${courses.map((c) => `<li class="bloc compact"><strong>${esc(c.athlete.nom)}</strong> · ${esc(c.nom)} · ${F.jourIso(c.date)} · ${F.distance(c.distanceM)} · ${c.dans >= 0 ? `dans ${c.dans} j` : esc(c.statut)}${c.bilan ? ` · bilan : ressenti ${c.bilan.ressenti}/10, récupération ${esc(c.bilan.recuperation)}${c.bilan.douleur ? ', <strong>douleur signalée</strong>' : ''}` : ''}</li>`).join('')}</ul>` : '<p class="doux petit">Aucune.</p>'}
+      <h2 class="section">Dossiers (${dossiers.length})</h2>${dossiers.length ? dossiers.map(carteDossier).join('') : vide('coach', 'Aucun dossier assigné', 'L’équipe RUNAX t’assigne les athlètes suivis.')}
     </div>`,
     apres(r) {
       r.addEventListener('click', async (e) => {
+        const dec = e.target.closest('[data-decision]');
+        if (dec) {
+          dec.disabled = true;
+          const commentaire = r.querySelector(`[data-commentaire="${dec.dataset.id}"]`)?.value || '';
+          try {
+            await api(`/api/coach/changements/${dec.dataset.id}/decision`, { methode: 'POST', corps: { decision: dec.dataset.decision, commentaire } });
+            toast(dec.dataset.decision === 'valider' ? 'Version validée et appliquée.' : 'Demande refusée.');
+            window.dispatchEvent(new HashChangeEvent('hashchange'));
+          } catch (err) { toast(err.message, 'erreur'); dec.disabled = false; if (err.code === 'version_perimee') window.dispatchEvent(new HashChangeEvent('hashchange')); }
+          return;
+        }
         const b = e.target.closest('[data-valider]');
         if (!b) return;
         const types = TYPES_SEANCE.filter((t) => !['renforcement', 'mobilite'].includes(t.id));
-        const res = await dialogue(`<h2>Valider le plan</h2><form class="pile" data-v>
-          <p class="petit doux">Allures cibles en min:s par km (facultatif). Laisse vide pour ne pas fixer de cible.</p>
+        const res = await dialogue(`<h2>Valider le plan (version ${b.dataset.version})</h2><form class="pile" data-v>
+          <p class="petit doux">Allures cibles en min:s par km (facultatif). N’en saisis que si tu les as fixées toi-même : elles s’afficheront « Validé par ${esc(etat.moi.nom)} ».</p>
           ${types.map((t) => `<div class="grille-2"><div class="champ"><label for="${t.id}-min">${esc(t.libelle)} : de</label><input id="${t.id}-min" name="${t.id}-min" placeholder="5:30" inputmode="numeric"></div><div class="champ"><label for="${t.id}-max">à</label><input id="${t.id}-max" name="${t.id}-max" placeholder="6:00" inputmode="numeric"></div></div>`).join('')}
-          <div class="champ"><label for="c">Commentaire pour l’athlète</label><textarea id="c" name="commentaire" maxlength="600"></textarea></div>
+          <div class="champ"><label for="c">Ton avis pour l’athlète</label><textarea id="c" name="commentaire" maxlength="600"></textarea></div>
           <p class="message erreur" data-err hidden></p>
-          <button class="btn" type="button" data-ok>Valider</button><button class="btn contour" type="button" data-valeur="">Annuler</button></form>`,
+          <button class="btn" type="button" data-ok>Valider cette version</button><button class="btn contour" type="button" data-valeur="">Annuler</button></form>`,
         {
           monter: (d, fermer) => d.querySelector('[data-ok]').addEventListener('click', async () => {
             const f = new FormData(d.querySelector('[data-v]'));
@@ -49,7 +75,7 @@ export default async function vue() {
               if (min == null || max == null) { const er = d.querySelector('[data-err]'); er.textContent = `Format min:s attendu pour ${t.libelle}.`; er.hidden = false; return; }
               cibles[t.id] = { minSecKm: min, maxSecKm: max };
             }
-            try { await api(`/api/coach/plans/${b.dataset.valider}/validation`, { methode: 'POST', corps: { cibles, commentaire: f.get('commentaire') } }); fermer('ok'); }
+            try { await api(`/api/coach/plans/${b.dataset.valider}/validation`, { methode: 'POST', corps: { cibles, commentaire: f.get('commentaire'), versionAttendue: Number(b.dataset.version) } }); fermer('ok'); }
             catch (x) { const er = d.querySelector('[data-err]'); er.textContent = x.message; er.hidden = false; }
           }),
         });

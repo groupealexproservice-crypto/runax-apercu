@@ -1,7 +1,8 @@
-# RUNAX — application (version 0.5.0)
+# RUNAX — application (version 0.6.0)
 
-Application de course à pied et d'entraînement : GPS et vraie carte, séances guidées, plans,
-progression, publications, abonnements, messages, Club RUNAX, groupes, événements et défis.
+Application de course à pied et d'entraînement : GPS et vraie carte, séances guidées, plan annuel
+adaptatif, ajout de course avec aperçu, assistant, suivi par un coach, progression, publications,
+abonnements, messages, Club RUNAX, groupes, événements et défis.
 Construite dans ce dépôt le 1er décembre 2026 (l'archive « RUNAX 0.3.0 » décrite dans le PDF de
 référence n'était pas dans le dépôt ; voir `../docs/AUDIT.md`).
 
@@ -28,10 +29,10 @@ les liens de confirmation et de mot de passe oublié s'affichent dans la sortie 
 
 | Dossier | Contenu |
 |---|---|
-| `shared/` | Logique pure partagée serveur et navigateur : moteur d'enregistrement GPS (`track.mjs`), masquage du tracé, séances et guidage, plans, statistiques, GPX, mise en forme. |
+| `shared/` | Logique pure partagée serveur et navigateur : moteur d'enregistrement GPS (`track.mjs`), masquage du tracé, séances et guidage, plans (`plan.mjs`), bibliothèque et programme 5 km (`bibliotheque.mjs`), repères d'allure (`forme.mjs`), ajout de course et règle des 14 jours (`replanification.mjs`), compréhension des messages (`comprendre.mjs`), statistiques, GPX. |
 | `server/` | API HTTP Node.js sans cadriciel ; SQLite ; comptes (scrypt, sessions à empreinte), activités, publications, médias, relations, messages, groupes, Club, événements, défis, plans, coach, ressentis, parcours, boutique Shopify. |
 | `web/` | Application mobile installable (PWA), sans étape de compilation : routeur, vues, carte Leaflet, enregistreur, file d'envoi hors ligne (IndexedDB), service worker. |
-| `tests/` | `node --test` : logique, sécurité, API de bout en bout sur une base temporaire. |
+| `tests/` | `node --test` : logique, moteur de plan et règle des 14 jours, sécurité, API de bout en bout sur une base temporaire, assistant contre un faux service d'IA local. |
 | `scripts/` | Parcours navigateur et captures, liste hors ligne, icônes, copie de Leaflet. |
 | `mobile/` | Coquille Capacitor préparée pour iOS et Android (non construite). |
 | `config/offres.json` | Tarifs fournis par RUNAX (coaching 109 $ et 199 $ CA par mois, formations ≤ 129 $ CA). |
@@ -44,6 +45,51 @@ formes propres à RUNAX : aucune n'est reprise d'une autre application.
 Navigation : Accueil · Entraînement · **Enregistrer** · Communauté · Vous. Cartes et parcours,
 Progression et historique, Récupération : depuis l'Accueil et Vous. Boutique : icône du sac,
 séparée des fonctions sportives. Messages et recherche de membres : en-tête de Communauté.
+
+## Lot 1 du 2 décembre 2026 : plan annuel, « Ajouter une course », assistant, dossiers d'Alex
+
+Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5, 12 à 17, 20).
+
+| Écart constaté sur la 0.5.0 | Reproduit | Corrigé et vérifié par |
+|---|---|---|
+| Échéance limitée à 24 semaines | oui | `tests/replanification.test.mjs` (52 semaines acceptées) |
+| Trois jours choisis, course le dimanche : quatre sorties dans 10 combinaisons sur 35 | oui (10/35) | test des 35 combinaisons (5 km et 10 km) : trois sorties au plus, course comprise |
+| Un footing non rattaché le jour de la course la marquait « réalisée » | oui | la course reste « à confirmer » ; elle n'est réalisée qu'après rattachement explicite ou résultat confirmé |
+
+- **Formulaire** (4 écrans) : objectif, intention (finir ou chrono), date ou « sans date » (un an), pratique
+  (niveau, sorties et volume récents, plus longue sortie et contexte, chrono de référence facultatif),
+  semaine (jours, **durée maximale par jour**, distance maximale facultative, renforcement en option),
+  récapitulatif. Brouillon gardé sur l'appareil. Le plan est généré aussitôt ; la première séance est sur l'Accueil.
+- **Plan annuel** : 52 semaines datées, phases (Fondation, Développement, Spécifique, Affûtage) et semaines
+  allégées ; les 4 semaines proches sont détaillées, les suivantes marquées « prévisionnelles ».
+  Avec un objectif 5 km et trois créneaux, le **programme 5 km du cahier** (p. 12 à 16) est appliqué tel quel
+  (statut : « à relire par Alex ») ; les autres cas passent par les règles RUNAX.
+- **Durée complète vérifiée** contre le créneau : échauffement, fractions, récupérations, retour au calme.
+  Exemple du cahier : 5 × 400 m au repère 28:00 = 37:12 ; créneau de 35 min → 4 fractions, 33:28.
+  Sans repère d'allure, les fractions en distance deviennent des fractions en temps (400 m → 2 min).
+- **Repères d'allure séparés** : allure observée (10 km en 1 h = 6:00 /km, 10 km/h), allure d'objectif
+  (5 km en 32:00 = 6:24 /km), repère indicatif par zone. Seule une validation réelle d'un coach affiche
+  « Validé par … ».
+- **Ajouter une compétition** (calendrier et chat) : date exacte, heure, fuseau de l'épreuve, distance,
+  priorité (objectif principal, course test, sortie de club), intention. Aperçu : séances, jours, volumes
+  avant/après, durée de course à part, motifs, conflits avec options réalistes (endurance insuffisante,
+  deux objectifs principaux, course trop proche de l'objectif). **Règle des 14 jours** en date locale de
+  l'épreuve (J−14 à J−8 : allègement progressif et séances exigeantes simplifiées ; J−7 à J−1 : footings
+  courts, repos, bref rappel si l'athlète y est habitué) ; préavis court : seuls les jours restants changent.
+  Séances d'intensité retirées : « À réévaluer ». Après la course : résultat (officiel, chrono GPS rattaché,
+  déclaré, abandon, non-partant), bilan, propositions (remplacer, raccourcir, ne pas refaire).
+- **Plans versionnés** côté serveur : version attendue (aperçu périmé refusé), journal (auteur, rôle, motif,
+  séances avant/après), clé d'envoi (un double clic ou un renvoi réseau n'applique qu'une fois),
+  annulation ciblée sur les séances à venir, annulation de course recalculée depuis le réalisé.
+- **Assistant RUNAX** (`#/assistant`) : clarifications (« une heure ou 10 km », « je vise 32 minutes »,
+  « dans deux mois »), propositions calculées par le même moteur et confirmées par l'athlète ;
+  douleur ou malaise : recommandations d'effort suspendues, orientation (Info-Santé 811, 911).
+  Mode IA (Claude) si `ANTHROPIC_API_KEY` est fourni, avec consentement préalable ; sinon mode règles,
+  affiché comme tel. Le formulaire et le calendrier restent utilisables sans IA.
+- **Coaching avec Alex** : page des offres (109 $ et 199 $ CA / mois, formations ≤ 129 $ CA ; contenus à
+  confirmer), dossiers activés par l'équipe **en mode test** (pas de paiement branché). Un coach ne voit et
+  ne valide que ses dossiers ; en suivi, les demandes de l'athlète attendent la validation d'Alex sur la
+  **version exacte** ; fin de suivi : accès du coach retiré, plan et historique conservés.
 
 ## Ce qui fonctionne (vérifié par les tests et le parcours navigateur)
 
@@ -81,21 +127,34 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
 - **Boutique** : lien ou catalogue et panier Shopify (API Storefront) quand ils sont configurés ;
   paiement sur Shopify. Testé contre une boutique fictive locale, pas contre la boutique RUNAX.
 
-## Vérifications du 1er décembre 2026
+## Vérifications du 2 décembre 2026 (lot 1)
 
 | Vérification | Résultat |
 |---|---|
-| `npm test` (logique GPS, plans, séances, statistiques, GPX, sécurité, API de bout en bout) | 62 réussis, 0 échec |
-| `npm run parcours` (Chromium, 390 × 844, quatre comptes de test) | 24 étapes sur 24, 56 captures dans `captures/`, 0 erreur JavaScript ou console |
+| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, sécurité, API de bout en bout) | 87 réussis, 0 échec |
+| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 26 étapes sur 26, 68 captures dans `captures/`, 0 erreur JavaScript ou console |
 
-Le parcours couvre : inscription avec erreurs, profil, objectif et plan, déplacement de séance,
-séance guidée, autorisation de position, sortie en direct, pause, tour, **perte de signal**,
-**hors ligne** (sortie gardée puis envoyée), **interruption et reprise**, résumé, album, publication
-séparée, historique, progression, cartes, récupération, demande d'abonnement acceptée, fil, Bravo,
-commentaire, profil public, messages, groupe sur demande, Club (adhésion validée, échanges), sortie de
-groupe avec photo, défi, validation d'un plan par un coach, **position refusée**, suppression du compte.
-Position **simulée** et tuiles **d'essai non géographiques** : ce n'est ni un essai GPS réel ni un essai
-du fournisseur de carte.
+Tests de régression demandés par la mission :
+
+| Cas | Fichier |
+|---|---|
+| Plan de 52 semaines ; questionnaire incomplet qui nomme les données manquantes | `tests/replanification.test.mjs` |
+| Trois créneaux : trois sorties au plus, compétition comprise (35 combinaisons × 2 objectifs) | `tests/replanification.test.mjs` |
+| Demande ambiguë → clarification (« une heure ou 10 km », « je vise 32 minutes », « dans deux mois ») | `tests/assistant.test.mjs`, `tests/plan-api.test.mjs` |
+| J−14 (fenêtre complète), J−13 (préavis court), annulation à J−2, fuseau de l'épreuve | `tests/replanification.test.mjs` |
+| Footing non rattaché → course « à confirmer » ; résultats distincts | `tests/replanification.test.mjs`, `tests/plan-api.test.mjs` |
+| Séances réalisées conservées | `tests/replanification.test.mjs` |
+| Aperçu périmé refusé, y compris après une validation plus récente d'Alex | `tests/plan-api.test.mjs` |
+| Double clic et renvoi réseau : un seul changement | `tests/plan-api.test.mjs` |
+| Coach hors dossier : ni consultation ni validation | `tests/plan-api.test.mjs`, `tests/api.test.mjs` |
+| Sortie gardée sur l'appareil récupérée après interruption | parcours navigateur (étape « Interruption de l'application et reprise ») |
+| Retrait d'un partage qui coupe l'accès au lien | **pas encore** : le lien de profil révocable est prévu au lot 3 |
+
+Le parcours couvre en plus : formulaire en 4 écrans, plan annuel et première séance sur l'Accueil,
+assistant (clarification puis proposition confirmée), « Ajouter une compétition » depuis le calendrier
+(aperçu, confirmation, historique des versions), dossier de coaching activé en mode test, tableau de bord
+du coach et validation d'une version. Position **simulée** et tuiles **d'essai non géographiques** :
+ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai sur téléphone réel.
 
 ## Ce qui reste simulé, limité ou non vérifié
 
@@ -111,6 +170,11 @@ du fournisseur de carte.
 | Notifications écran verrouillé | Non construites. |
 | Position en direct partagée avec des proches | Non construite ; aucune position en direct n'est jamais partagée. |
 | Segments et classements de segments | Non construits (seul le classement des défis existe). |
+| Assistant IA (Claude) | Écrit et vérifié contre un **faux service local** (forme des appels, outils, consentement, repli) : aucun appel réel n'a été fait, aucune clé n'est configurée. Sans clé, mode règles. |
+| Paiement du coaching | Non branché. Les dossiers s'activent en **mode test** par l'équipe ; prestataire, taxes et règles des stores à choisir. |
+| Courriel à Alex | Écrit (notification de demande) ; mode `console` : rien n'est envoyé. Réponse par courriel rattachée au fil : non construite. |
+| Programme 5 km de référence | Repris du cahier des charges ; **à relire par Alex** avant publication (statut affiché dans l'application). |
+| Fil privé athlète ↔ Alex, découverte, recrutement, agenda, montres, direct de course | Lots suivants (non construits dans ce lot). |
 | Messages | Non chiffrés de bout en bout ; lisibles par l'équipe en cas de signalement. |
 | Visuels | Visuels d'ambiance tirés des paquets du site RUNAX, toujours mentionnés comme tels ; le site les signale en partie comme « rendus IA ». |
 
@@ -124,3 +188,6 @@ du fournisseur de carte.
 6. Identifiant de l'application mobile (proposé `ca.runax.app`) et comptes développeur Apple et Google.
 7. Textes légaux : confidentialité, conditions, conservation des données.
 8. Photos réelles fournies par RUNAX (avec droits) pour remplacer les visuels d'ambiance.
+9. Relecture par Alex du programme 5 km sur 52 semaines et des variantes (règles d'allure indicative).
+10. Clé `ANTHROPIC_API_KEY` (côté serveur) et texte de consentement à l'envoi des messages au fournisseur d'IA.
+11. Noms, prestations, délais de réponse, capacité et conditions des deux formules de coaching ; prestataire de paiement.

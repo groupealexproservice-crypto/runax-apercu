@@ -15,6 +15,7 @@ import { routesEntrainement } from './routes-entrainement.mjs';
 import { routesBoutique } from './routes-boutique.mjs';
 import { routesSocial } from './routes-social.mjs';
 import { routesPlan } from './routes-plan.mjs';
+import { routesAssistant } from './routes-assistant.mjs';
 
 const COOKIE = 'runax_session';
 const SESSION_MS = 60 * 24 * 3600e3;
@@ -127,10 +128,12 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
     boutique: { domaine: conf.boutique.domaine || null, produits: !!(conf.boutique.domaine && conf.boutique.jeton) },
     offres: conf.offres,
     coachNom: conf.coachNom,
+    assistant: conf.ia.cle ? 'ia' : 'regles',
     domaineTest: conf.domaineTest,
   }));
   routesCompte(r, h);
   routesPlan(r, h);
+  routesAssistant(r, h);
   routesActivites(r, h);
   routesCommunaute(r, h);
   routesEntrainement(r, h);

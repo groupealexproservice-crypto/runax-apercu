@@ -364,3 +364,37 @@ dialog h2 { font-size: 21px; font-weight: 800; color: var(--titre); margin-botto
 
 @media (min-width: 600px) { .tuiles-seances { grid-template-columns: repeat(3, 1fr); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* --- Saison, phases et aperçu de replanification ------------------------------------------- */
+.phases { display: flex; gap: 4px; margin: 10px 0 6px; }
+.phase { min-width: 0; border-radius: 10px; padding: 6px 6px; font-size: 11px; font-weight: 800; color: #fff; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: flex; flex-direction: column; }
+.phase small { font-weight: 600; opacity: .85; font-size: 10px; }
+.phase.fondation, .frise i.fondation { background: var(--menthe); }
+.phase.base, .frise i.base { background: var(--cyan); }
+.phase.developpement, .frise i.developpement { background: var(--primaire); }
+.phase.specifique, .frise i.specifique { background: var(--violet); }
+.phase.affutage, .frise i.affutage { background: var(--soleil); }
+.phase.recuperation, .frise i.recuperation { background: #9fb3c8; }
+.frise { display: grid; grid-template-columns: repeat(52, 1fr); gap: 2px; margin-top: 6px; }
+.frise i { height: 14px; border-radius: 3px; opacity: .55; }
+.frise i.courante { opacity: 1; outline: 2px solid var(--titre); outline-offset: 1px; }
+.frise i.course { opacity: 1; background: var(--corail) !important; }
+.tableau { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tableau th, .tableau td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--filet); vertical-align: top; }
+.tableau th { font-size: 12px; color: var(--doux); text-transform: uppercase; letter-spacing: .04em; }
+.seance.a_confirmer { border-left-color: var(--soleil); }
+.seance.abandon, .seance.non_partant, .seance.annulee { opacity: .7; }
+.commandes-bas { margin-top: 8px; }
+
+/* --- Discussion : assistant et coach -------------------------------------------------------- */
+.fil-discussion { display: flex; flex-direction: column; gap: 10px; }
+.bulle { max-width: 88%; border-radius: 18px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--filet); box-shadow: var(--ombre); }
+.bulle .auteur { display: block; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 4px; }
+.bulle.athlete { align-self: flex-end; background: var(--primaire); color: #fff; border-color: transparent; }
+.bulle.athlete .auteur { color: rgba(255, 255, 255, .85); }
+.bulle.assistant .auteur { color: var(--primaire); }
+.bulle.coach { background: #eafaf3; border-color: #bfeedb; }
+.bulle.coach .auteur { color: var(--menthe); }
+.bulle .carte-proposition { margin-top: 8px; background: var(--fond); border-radius: 12px; padding: 10px; color: var(--texte); }
+.saisie-discussion { position: sticky; bottom: calc(var(--hauteur-nav, 72px) + 8px); display: flex; gap: 8px; background: var(--fond); padding: 8px 0; }
+.saisie-discussion textarea { flex: 1; min-height: 44px; }

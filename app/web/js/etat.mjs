@@ -4,7 +4,7 @@ import { api } from './api.mjs';
 import * as stock from './stockage.mjs';
 import { isoLocal } from '../../shared/dates.mjs';
 
-export const etat = { config: null, moi: null, activites: null, plan: undefined };
+export const etat = { config: null, moi: null, activites: null, plan: undefined, planMeta: null };
 const abonnes = new Set();
 export const surChangement = (fn) => (abonnes.add(fn), () => abonnes.delete(fn));
 export const signaler = (quoi) => abonnes.forEach((f) => f(quoi));
@@ -56,6 +56,7 @@ export async function chargerPlan({ forcer = false } = {}) {
   try {
     const r = await api('/api/plan');
     etat.plan = r.plan;
+    etat.planMeta = { enAttente: r.enAttente || [], coaching: r.coaching || { statut: 'gratuit' }, coachNom: r.coachNom || 'Alex', aujourdhui: r.aujourdhui };
     await stock.ecrire('cache', `plan:${etat.moi?.id}`, r.plan).catch(() => {});
   } catch (e) {
     if (e.code !== 'hors_ligne') throw e;

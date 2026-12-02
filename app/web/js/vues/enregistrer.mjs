@@ -14,7 +14,7 @@ import { masquer } from '../../../shared/confidentialite.mjs';
 
 const MAX_PHOTOS = 6;
 import { typeSeance, totalEtapes, MENTION_PROPOSITION } from '../../../shared/seances.mjs';
-import { toutesSeances, cibleValidee } from '../../../shared/plan.mjs';
+import { toutesSeances, allureReference } from '../../../shared/plan.mjs';
 import * as F from '../../../shared/format.mjs';
 
 
@@ -32,8 +32,10 @@ const uniteAllure = (sp) => (sportDe(sp)?.mesure === 'vitesse' ? '' : `/${F.unit
 
 function libelleCible(seance) {
   if (!seance?.type) return '';
-  const c = seance.source === 'plan' ? cibleValidee(etat.plan, seance.type) : null;
-  return c ? `Cible validée par le coach : ${F.allureValeur(c.minSecKm, unites())} à ${F.allure(c.maxSecKm, unites())}` : 'Allure cible : en attente de validation par le coach RUNAX';
+  if (etat.moi?.profil?.effortSuspendu) return 'Recommandations d’effort suspendues : reste très facile';
+  const c = seance.source === 'plan' ? allureReference(etat.plan, seance) : null;
+  if (!c) return 'Pas de repère d’allure : suis la durée et l’effort perçu';
+  return c.statut === 'validee' ? `${c.libelle} : ${F.allureValeur(c.minSecKm, unites())} à ${F.allure(c.maxSecKm, unites())}` : `Repère indicatif (non validé) : ${F.allureValeur(c.minSecKm, unites())} à ${F.allure(c.maxSecKm, unites())}`;
 }
 
 export default async function vue() {

@@ -3,7 +3,8 @@
 import { api } from '../api.mjs';
 import { chargerPlan, chargerActivites, aujourdhui, unites, etat } from '../etat.mjs';
 import { entete, icone, esc, toast, dialogue, intensite, COULEURS_SEANCE } from '../ui.mjs';
-import { toutesSeances, statutSeance, cibleValidee } from '../../../shared/plan.mjs';
+import { toutesSeances, statutSeance, allureReference } from '../../../shared/plan.mjs';
+import { SEANCES_CLES } from '../../../shared/bibliotheque.mjs';
 import { typeSeance, totalEtapes, MENTION_PROPOSITION } from '../../../shared/seances.mjs';
 import * as F from '../../../shared/format.mjs';
 
@@ -20,21 +21,29 @@ export default async function vue({ id }) {
   const auj = aujourdhui();
   const st = statutSeance(s, acts, auj);
   const tot = totalEtapes(s.etapes);
-  const cible = cibleValidee(plan, s.type);
+  const ref = allureReference(plan, s);
   const u = unites();
+  const sem = plan.semaines.find((w) => w.seances.some((x) => x.id === s.id));
+  const but = (s.cle && SEANCES_CLES[s.cle]?.but) || { tonique: 'Développer une foulée vive et relâchée, sans sprint maximal.', 'cote-douce': 'Développer la force et la foulée en pente douce.', soutenu: 'Tenir un rythme soutenu, régulier et maîtrisé.', 'specifique-5k': 'Apprendre à répéter un effort régulier à l’allure du 5 km.', 'controle-3km': 'Mettre à jour ton repère sur un effort contrôlé.', 'rappel-leger': 'Garder de la vivacité avant la course, sans fatigue.' }[s.cle] || t.conseil;
+  const suspendu = !!etat.moi.profil?.effortSuspendu;
+  const ligneAllure = suspendu ? '<p class="message alerte petit"><strong>Recommandations d’effort suspendues</strong> après ton signalement : reste très facile ou au repos, et demande l’avis d’un professionnel si besoin.</p>'
+    : ref ? `<p class="message ${ref.statut === 'validee' ? 'ok' : 'info'} petit"><strong>${esc(ref.libelle)}</strong> : ${F.allureValeur(ref.minSecKm, u)} à ${F.allure(ref.maxSecKm, u)}.${ref.statut === 'validee' ? '' : ' Repère indicatif calculé par RUNAX, non validé par un coach : l’effort perçu reste ta référence.'}</p>`
+      : '<p class="message info petit">Pas de repère d’allure : suis la durée et l’effort perçu indiqués.</p>';
   return {
-    html: `${entete(t.libelle, { retour: '#/entrainement' })}
+    html: `${entete(s.libelle || t.libelle, { retour: '#/entrainement' })}
     <div class="contenu">
       <section class="vedette" style="--couleur:${COULEURS_SEANCE[s.type]}">
         <span class="petit">${F.jourIso(s.date)}${s.deplaceeDe ? ` · déplacée du ${F.jourIso(s.deplaceeDe)}` : ''}</span>
-        <h3 style="font-size:26px">${esc(t.libelle)}</h3>
+        <h3 style="font-size:26px">${esc(s.libelle || t.libelle)}</h3>
         <div class="ligne">${intensite(t.intensite, COULEURS_SEANCE[s.type])}<span class="doux petit">Effort ${esc(t.effort)}</span></div>
-        <div class="stats deux"><div class="stat"><div class="l">Durée prévue</div><div class="v">${tot.dureeS ? F.dureeCourte(tot.dureeS * 1000) : '—'}</div></div>
+        <div class="stats deux"><div class="stat"><div class="l">Durée totale</div><div class="v">${s.dureeEstimeeS ? F.dureeCourte(s.dureeEstimeeS * 1000) : tot.dureeS ? F.dureeCourte(tot.dureeS * 1000) : '—'}</div></div>
           <div class="stat"><div class="l">Distance prévue</div><div class="v">${tot.distanceM ? F.distance(tot.distanceM, u) : '—'}</div></div></div>
         <div class="puces"><span class="etiquette ${st.statut === 'realisee' ? 'ok' : st.statut === 'manquee' ? 'erreur' : ''}">${{ realisee: 'Réalisée', manquee: 'Manquée', prevue: 'Prévue' }[st.statut]}</span></div>
       </section>
-      <p>${esc(t.conseil)}</p>
-      <p class="message ${cible ? 'ok' : 'alerte'} petit">${cible ? `Allure cible validée par ${esc(plan.validation.par)} : ${F.allureValeur(cible.minSecKm, u)} à ${F.allure(cible.maxSecKm, u)}.` : 'Allure cible : en attente de validation par le coach RUNAX. Guide-toi à l’effort ressenti.'}</p>
+      <section class="bloc pile"><h2 class="section">Pourquoi cette séance ?</h2><p>${esc(but)}</p>${sem?.but ? `<p class="petit doux">But de la semaine ${sem.numero} : ${esc(sem.but)}.</p>` : ''}
+        ${s.ajustement ? `<p class="petit"><strong>Ajustée :</strong> ${esc(s.ajustement)}</p>` : ''}${s.variante === 'temps' ? '<p class="petit doux">Variante en temps : sans repère d’allure exploitable, les fractions se font en durée.</p>' : ''}
+        ${s.etapes.some((e) => e.optionnel) ? '<p class="petit doux">Le renforcement en fin de séance est facultatif.</p>' : ''}</section>
+      ${ligneAllure}
       <section class="pile"><h2 class="section">Déroulé</h2>${listeEtapes(s.etapes, u)}<p class="tres-petit doux">${MENTION_PROPOSITION}</p></section>
       ${st.statut === 'realisee' ? `<a class="btn secondaire" href="#/activite/${st.activite.id}">Voir la sortie réalisée</a>` : `
         <button class="btn" data-action="demarrer">${icone('lecture')} Démarrer cette séance</button>
@@ -45,7 +54,7 @@ export default async function vue({ id }) {
         const b = e.target.closest('[data-action]');
         if (!b) return;
         if (b.dataset.action === 'demarrer') {
-          sessionStorage.setItem('runax:seance-choisie', JSON.stringify({ ...s, source: 'plan', libelle: t.libelle }));
+          sessionStorage.setItem('runax:seance-choisie', JSON.stringify({ ...s, source: 'plan', libelle: s.libelle || t.libelle }));
           const { E, abandonner } = await import('../enregistreur.mjs');
           if (E.phase === 'preparation') await abandonner();
           location.hash = '#/enregistrer';
@@ -66,7 +75,7 @@ export default async function vue({ id }) {
                     d.querySelector('[data-ap]').innerHTML = `<p class="message">${esc(t.libelle)} : ${F.jourIso(s.date)} → <strong>${F.jourIso(date)}</strong>. Rien n’est modifié tant que tu ne confirmes pas.</p>`;
                     ev.target.textContent = 'Confirmer le déplacement'; pret = true;
                   } else {
-                    await api('/api/plan/deplacer', { methode: 'POST', corps: { seanceId: s.id, date, aujourdhui: auj } });
+                    await api('/api/plan/deplacer', { methode: 'POST', corps: { seanceId: s.id, date, versionAttendue: plan.version, cle: `depl-${s.id}-${date}-${plan.version}` } });
                     fermer(date);
                   }
                 } catch (x) { err.textContent = x.message; err.hidden = false; pret = false; ev.target.textContent = 'Voir le changement'; }

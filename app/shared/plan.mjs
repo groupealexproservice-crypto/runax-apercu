@@ -366,7 +366,9 @@ function planReference5k(q, id, nb, debut, ctx, cap, distMax) {
     const ref = semaineReference5k(w + decalage);
     const lundi = ajouterJours(debut, (w - 1) * 7);
     const seances = [];
-    for (const [j, def] of [[jourA, ref.a], [jourQ, ref.b], [q.jourLong, ref.c]]) {
+    // Renforcement en option : une fois par semaine, dans le footing du créneau A.
+    const sansRenfo = (d) => (d.type === 'facile' ? { ...d, params: { ...d.params, renfo: false } } : d);
+    for (const [j, def] of [[jourA, ref.a], [jourQ, sansRenfo(ref.b)], [q.jourLong, sansRenfo(ref.c)]]) {
       const date = ajouterJours(lundi, j);
       if (date < q.debut) continue; // une date passée reste écartée des nouvelles séances
       if (q.dateObjectif && date > q.dateObjectif) continue;

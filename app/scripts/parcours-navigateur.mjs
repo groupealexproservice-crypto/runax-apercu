@@ -136,26 +136,80 @@ try {
     await page.waitForURL(/objectif/);
   });
 
-  await etape('Objectif, questionnaire et plan', async () => {
+  await etape('Formulaire : objectif, pratique, semaine et plan annuel', async () => {
     await capture(page, 'objectif');
-    await page.check('[name=objectif][value="10k"]');
+    // Scénario du cahier : 5 km sur un an, 28:00 visé, trois créneaux (mardi 45, jeudi 50, dimanche 60).
+    await page.check('[name=objectif][value="5k"]');
+    await page.locator('[name=intention][value=chrono]').check({ force: true });
+    await page.fill('[name=objectifTemps]', '28:00');
+    await page.locator('[name=duree][value=annee]').check({ force: true });
+    await capture(page, 'objectif-chrono', { plein: true });
     await page.getByRole('button', { name: 'Continuer' }).click();
     await page.check('[name=niveau][value=intermediaire]');
     await page.locator('[name=frequence][value="3-4"]').check({ force: true });
-    await page.fill('[name=plusLongueMin]', '60');
+    await page.fill('[name=volumeMin]', '95');
+    await page.fill('[name=plusLongueMin]', '50');
+    await page.locator('details', { hasText: 'Chrono de référence' }).locator('summary').click();
+    await page.selectOption('[name=perfDistance]', '10000');
+    await page.fill('[name=perfTemps]', '1:00:00');
+    await capture(page, 'pratique', { plein: true });
     await page.getByRole('button', { name: 'Continuer' }).click();
+    for (const j of ['1', '3', '5', '6']) { const c = page.locator(`[name=jours][value="${j}"]`); if (await c.isChecked()) await c.uncheck({ force: true }); }
+    for (const j of ['1', '3', '6']) await page.locator(`[name=jours][value="${j}"]`).check({ force: true });
+    await page.fill('[name="creneau-1"]', '45'); await page.fill('[name="creneau-3"]', '50'); await page.fill('[name="creneau-6"]', '60');
     await page.selectOption('[name=jourLong]', '6');
-    await capture(page, 'disponibilites');
-    await page.getByRole('button', { name: 'Continuer' }).click();
-    const d = new Date(Date.now() + 15 * 7 * 864e5);
-    await page.fill('[name=dateObjectif]', d.toISOString().slice(0, 10));
-    await page.getByRole('button', { name: 'Voir mon plan' }).click();
-    await page.waitForSelector('text=En attente de validation par le coach RUNAX');
+    await page.locator('label.option', { hasText: 'Ajouter du renforcement' }).click();
+    await capture(page, 'disponibilites', { plein: true });
+    await page.getByRole('button', { name: 'Voir le récapitulatif' }).click();
+    await page.waitForSelector('text=Plan IA actif dès la validation');
+    await page.waitForSelector('text=Allure observée');
     await capture(page, 'plan-apercu', { plein: true });
-    await page.getByRole('button', { name: 'Activer ce plan' }).click();
-    await page.waitForURL(/#\/entrainement$/);
+    await page.getByRole('button', { name: 'Générer mon plan' }).click();
+    await page.waitForURL(/#\/accueil$/);
+    await page.waitForSelector('a.vedette');
+    await capture(page, 'accueil-premiere-seance', { plein: true });
+    await page.goto(`${B}/#/entrainement`);
     await page.waitForSelector('.semaine');
+    await page.waitForSelector('text=Semaine 1 sur 52');
     await capture(page, 'entrainement-calendrier', { plein: true });
+  });
+
+  await etape('Assistant : un 10 km dans deux mois, clarifié puis confirmé', async () => {
+    await page.goto(`${B}/#/assistant`);
+    await page.waitForSelector('text=mode règles');
+    await page.fill('[name=texte]', 'Je fais un 10 km dans deux mois. Peux-tu adapter mon plan ?');
+    await page.getByRole('button', { name: 'Envoyer' }).click();
+    await page.waitForSelector('text=Quelle est la date exacte');
+    await capture(page, 'assistant-clarification', { plein: true });
+    await page.fill('[name=texte]', 'Oui c’est la date, une course test, juste finir');
+    await page.getByRole('button', { name: 'Envoyer' }).click();
+    await page.waitForSelector('.carte-proposition');
+    await page.locator('.carte-proposition details summary').click();
+    await capture(page, 'assistant-proposition', { plein: true });
+    await page.locator('[data-confirmer-prop]').click();
+    await page.waitForSelector('text=Confirmé');
+    await page.goto(`${B}/#/entrainement`);
+    await page.waitForSelector('text=Ta saison');
+    await capture(page, 'saison-avec-course', { plein: true });
+  });
+
+  await etape('Calendrier : ajouter une sortie de club avec aperçu', async () => {
+    await page.goto(`${B}/#/entrainement/course`);
+    await page.fill('[name=nom]', 'Sortie du club (essai)');
+    const d = new Date(Date.now() + 26 * 864e5);
+    while (d.getDay() !== 6) d.setDate(d.getDate() + 1);
+    await page.fill('[name=date]', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+    await page.locator('label.puce', { hasText: /^5 km$/ }).click();
+    await page.locator('label.option', { hasText: 'Sortie de club' }).click();
+    await capture(page, 'ajouter-competition', { plein: true });
+    await page.getByRole('button', { name: 'Voir l’aperçu' }).click();
+    await page.waitForSelector('text=Séances qui changent');
+    await capture(page, 'apercu-competition', { plein: true });
+    await page.getByRole('button', { name: 'Confirmer ce changement' }).click();
+    await page.waitForURL(/#\/entrainement$/);
+    await page.locator('[data-historique] summary').click();
+    await page.waitForSelector('text=Course ajoutée');
+    await capture(page, 'historique-versions', { plein: true });
   });
 
   await etape('Séance du plan et déplacement', async () => {
@@ -178,7 +232,10 @@ try {
     await page.click('[data-action=demarrer]');
     await page.waitForSelector('text=Ta position, pendant la sortie seulement');
     await capture(page, 'preparation-avant-autorisation', { plein: true });
+    // Position simulée rafraîchie : les étapes précédentes ont pris du temps.
+    await ctx.setGeolocation({ latitude: pos.lat, longitude: -73.5673, accuracy: 6 });
     await page.click('[data-action=autoriser]');
+    await ctx.setGeolocation({ latitude: pos.lat, longitude: -73.5673, accuracy: 6 });
     await page.waitForSelector('.signal.excellent', { timeout: 10000 });
     await capture(page, 'preparation-signal', { plein: true });
   });
@@ -478,12 +535,26 @@ try {
     await inscrire(coach.page, 'Coach Essai', 'coach@exemple.test');
     await profilRapide(coach.page);
     await coach.page.goto(`${B}/#/coach`);
+    await coach.page.waitForSelector('text=Aucun dossier assigné');
+    // L'équipe active le suivi (mode test, sans paiement) : le coach ne voit que ce dossier.
+    await eq.page.goto(`${B}/#/admin`);
+    await eq.page.fill('#dos-athlete', 'camille@exemple.test'); await eq.page.fill('#dos-coach', 'coach@exemple.test');
+    await eq.page.getByRole('button', { name: 'Activer (mode test)' }).click();
+    await eq.page.waitForSelector('text=Camille Essai');
+    await capture(eq.page, 'admin-dossiers', { plein: true });
+    await page.goto(`${B}/#/coaching`);
+    await page.waitForSelector('text=Ton suivi est actif');
+    await capture(page, 'coaching-alex', { plein: true });
+    await coach.page.goto(`${B}/#/accueil`);
+    await coach.page.goto(`${B}/#/coach`);
+    await coach.page.waitForSelector('text=Camille Essai');
+    await capture(coach.page, 'coach-tableau', { plein: true });
     await coach.page.locator('[data-valider]').first().click();
     await coach.page.fill('#facile-min', '5:45'); await coach.page.fill('#facile-max', '6:15');
     await coach.page.fill('#c', 'Validation de test.');
     await capture(coach.page, 'coach-validation');
-    await coach.page.getByRole('button', { name: 'Valider', exact: true }).click();
-    await coach.page.waitForSelector('text=Validé par Coach Essai');
+    await coach.page.getByRole('button', { name: 'Valider cette version' }).click();
+    await coach.page.waitForSelector('text=Validé (v');
     await page.goto(`${B}/#/entrainement`);
     await page.waitForSelector('text=Validé par Coach Essai');
     await capture(page, 'plan-valide', { plein: true });

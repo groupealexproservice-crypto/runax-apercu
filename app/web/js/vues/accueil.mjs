@@ -64,9 +64,9 @@ export default async function vue() {
       ${!etat.moi.courrielVerifie ? `<p class="message alerte petit">Confirme ton courriel pour sécuriser ton compte. <a href="#/reglages/compte">Renvoyer le lien</a></p>` : ''}
       ${plan && prochaine ? `<a class="vedette" href="#/entrainement/seance/${encodeURIComponent(prochaine.id)}" style="--couleur:${COULEURS_SEANCE[prochaine.type]}">
           <span class="tres-petit" style="letter-spacing:.1em;text-transform:uppercase;font-weight:800">${prochaine.date === auj ? 'Séance du jour' : `Prochaine séance · ${F.jourIso(prochaine.date)}`}</span>
-          <h3 style="font-size:28px;letter-spacing:-.02em">${esc(t?.libelle)}</h3>
+          <h3 style="font-size:28px;letter-spacing:-.02em">${esc(prochaine.libelle || t?.libelle)}</h3>
           <div class="puces"><span class="etiquette">${prochaine.dureeMin ? `${prochaine.dureeMin} min` : 'Course'}</span><span class="etiquette">Effort ${esc(t?.effort)}</span>
-            <span class="etiquette">${plan.validation?.statut === 'validee' ? '✓ Plan validé par le coach' : 'Plan en attente de validation'}</span></div>
+            <span class="etiquette">${plan.validation?.statut === 'validee' ? `✓ Validé par ${esc(plan.validation.par)}` : 'Plan IA actif'}</span></div>
           <span class="btn" style="margin-top:4px">${icone('lecture')} Voir et démarrer</span></a>`
         : plan ? `<div class="bloc"><h3>Plan terminé</h3><p class="doux">Aucune séance à venir dans ton plan « ${esc(objectif(plan.objectif)?.libelle)} ».</p><a class="btn secondaire" href="#/objectif">Choisir un nouvel objectif</a></div>`
           : visuel('route', '<h3>Choisis ton objectif</h3><p>Reprise, premier 5 km, 10 km, semi, marathon, piste ou trail : RUNAX te propose un plan semaine par semaine.</p><a class="btn" href="#/objectif">Choisir un objectif</a>', { hauteur: 300 })}

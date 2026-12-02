@@ -136,3 +136,13 @@ séances guidées, statistiques et records, fil, groupes, défis, récupération
 photo ni écran de ces applications n'a été repris. Les visuels utilisés viennent des paquets du site
 RUNAX ; le site V8 en signale lui-même plusieurs comme « rendus IA », et l'application les présente
 toujours comme visuels d'ambiance, jamais comme des membres.
+
+## 9. Audit du 2 décembre 2026 (mission « Construire RUNAX », lot 1)
+
+- Branche de travail : `claude/runax-audit-dev-8k40nr` (aucun commit plus récent sur le dépôt distant ; `main` et `gh-pages` portent le site).
+- Tests de départ : 62 réussis sur la 0.5.0.
+- Trois écarts du moteur reproduits sur la 0.5.0 avec un script indépendant :
+  1. échéance refusée au-delà de 24 semaines ;
+  2. trois jours choisis et course le dimanche : quatre sorties dans **10 combinaisons sur 35** ;
+  3. un footing non rattaché de 2 km le jour du 5 km faisait passer la course à « réalisée ».
+- Corrigés dans le lot 1, avec des tests de régression (voir `app/README.md`, « Vérifications du 2 décembre 2026 »).

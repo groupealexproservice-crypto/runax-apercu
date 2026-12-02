@@ -89,3 +89,8 @@ export function jourIso(iso) {
 export function html(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
+
+/** « lundi 30 novembre 2026 » : date AAAA-MM-JJ avec l'année. */
+export function jourAnnee(iso) {
+  return `${jourIso(iso)} ${iso.slice(0, 4)}`;
+}

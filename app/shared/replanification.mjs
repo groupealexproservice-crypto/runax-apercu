@@ -218,9 +218,11 @@ export function preparerAjoutCourse(plan, course, ctx) {
   }
   const capJour = creneau(plan, date);
   if (capJour && dureeCourseMin + 15 > capJour) alertes.push(`La course (environ ${dureeCourseMin} min, plus échauffement et retour au calme) dépasse ton créneau habituel du ${JOURS[jourSemaine(date)]} (${capJour} min) : prévois plus de temps ce jour-là.`);
-  const preavis = joursAvant >= 14
-    ? { jours: joursAvant, complet: true, message: `Préavis de ${joursAvant} jours : fenêtre complète de 14 jours calculée.` }
-    : { jours: joursAvant, complet: false, message: `Préavis inférieur à 14 jours (${joursAvant} j) : seuls les jours restants sont ajustés.` };
+  const preavis = course.type === 'club'
+    ? { jours: joursAvant, complet: true, message: `Sortie de club dans ${joursAvant} jours : pas d’affûtage, elle compte parmi tes ${ctx.quota} sorties de la semaine.` }
+    : joursAvant >= 14
+      ? { jours: joursAvant, complet: true, message: `Préavis de ${joursAvant} jours : fenêtre complète de 14 jours calculée.` }
+      : { jours: joursAvant, complet: false, message: `Préavis inférieur à 14 jours (${joursAvant} j) : seuls les jours restants sont ajustés.` };
   if (!preavis.complet) alertes.push(preavis.message);
 
   // --- Construction du nouveau plan -------------------------------------------------------

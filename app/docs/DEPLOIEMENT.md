@@ -21,7 +21,11 @@
 | `RUNAX_ORIGINE` | `https://app.runax.ca` | Adresse utilisée dans les liens des courriels |
 | `RUNAX_COOKIE_SECURE` | `1` | Obligatoire derrière HTTPS |
 | `RUNAX_ADMINS` | `adresse@…` | Comptes de l'équipe RUNAX (Club, événements, défis, modération) |
-| `RUNAX_COACHS` | `adresse@…` | Comptes autorisés à valider les plans et les allures |
+| `RUNAX_COACHS` | `adresse@…` | Comptes coach. Un coach ne voit et ne valide que les athlètes de ses dossiers (assignés par l'équipe) |
+| `RUNAX_COACH_NOM` | `Alex` | Nom affiché du coach humain (« Coaching avec Alex ») |
+| `ANTHROPIC_API_KEY` | (secret) | Facultatif. Active l'« Assistant RUNAX · IA ». Sans clé, l'assistant fonctionne en mode règles |
+| `RUNAX_IA_MODELE` | `claude-opus-5-5` | Modèle utilisé par l'assistant |
+| `RUNAX_IA_EFFORT` | `medium` | `low`, `medium` ou `high` : profondeur de réflexion et coût par message |
 | `RUNAX_DOMAINE_TEST` | `exemple.test` | Domaine des comptes de test, séparés des vrais comptes |
 | `RUNAX_TUILES_URL` | voir §3 | Fournisseur du fond de carte |
 | `RUNAX_TUILES_ATTRIBUTION` | voir §3 | Mention exigée par le fournisseur |

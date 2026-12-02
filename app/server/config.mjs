@@ -50,6 +50,13 @@ export function lireConfig(env = process.env) {
     offres,
     // Nom affiché du coach humain de l'offre payante (« Coaching avec Alex »).
     coachNom: String(env.RUNAX_COACH_NOM || 'Alex').trim().slice(0, 40) || 'Alex',
+    // Assistant IA : actif seulement si la clé est fournie par variable d'environnement.
+    ia: {
+      cle: env.ANTHROPIC_API_KEY || '',
+      modele: env.RUNAX_IA_MODELE || 'claude-opus-5-5',
+      effort: ['low', 'medium', 'high'].includes(env.RUNAX_IA_EFFORT) ? env.RUNAX_IA_EFFORT : 'medium',
+      baseUrl: env.ANTHROPIC_BASE_URL || '',
+    },
   };
 }
 

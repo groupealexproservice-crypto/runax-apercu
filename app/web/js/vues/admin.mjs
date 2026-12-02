@@ -12,6 +12,7 @@ export default async function vue() {
   let signalements = [];
   let erreurSig = null;
   try { signalements = await api('/api/admin/signalements'); } catch (e) { erreurSig = e; }
+  const dossiers = await api('/api/admin/dossiers').catch(() => []);
   return {
     html: `${entete('Administration', { retour: '#/vous' })}<div class="contenu">
       <p class="message petit">Tout ce qui est publié ici est visible par les membres. N’annonce que des sorties et défis réellement organisés.</p>
@@ -41,8 +42,23 @@ export default async function vue() {
           <span class="petit">« ${esc(s.contenu)} »</span><span class="doux petit">Motif : ${esc(s.motif)}</span>
           <div class="ligne"><button class="btn petit danger" data-sig="${s.id}" data-act="retirer">${s.type === 'activite' ? 'Rendre privée' : 'Supprimer'}</button><button class="btn petit contour" data-sig="${s.id}" data-act="ignorer">Ignorer</button></div></div>`).join('') : '<p class="doux petit">Aucun signalement en attente.</p>'}</section>
       <a class="btn secondaire" href="#/club/club">Demandes d’adhésion au Club</a>
+      <section class="bloc pile"><h3>Dossiers de coaching</h3>
+        <p class="petit doux">Mode test : le paiement n’est pas branché. Activer un dossier ouvre le suivi d’un athlète par un coach déclaré (RUNAX_COACHS) ; terminer le suivi retire l’accès du coach, sans toucher au plan ni à l’historique de l’athlète.</p>
+        ${dossiers.length ? `<ul class="pile petit">${dossiers.map((d) => `<li class="ligne espace"><span><strong>${esc(d.athlete.nom)}</strong>${d.athlete.test ? ' <span class="etiquette test">Test</span>' : ''} · ${d.coach ? esc(d.coach.nom) : 'sans coach'} · ${esc(d.formule || 'formule à confirmer')}</span><span class="etiquette ${d.statut === 'actif' ? 'ok' : 'info'}">${d.statut === 'actif' ? 'Actif' : 'Terminé'} · ${esc(d.source)}</span></li>`).join('')}</ul>` : '<p class="petit doux">Aucun dossier.</p>'}
+        <form class="pile" data-dossier novalidate><div class="champ"><label for="dos-athlete">Courriel de l’athlète</label><input id="dos-athlete" name="athlete" type="email" required></div>
+          <div class="champ"><label for="dos-coach">Courriel du coach</label><input id="dos-coach" name="coach" type="email"></div>
+          <div class="champ"><label for="dos-formule">Formule</label><select id="dos-formule" name="formule"><option value="formule1">Coaching · formule 1 (109 $ CA / mois)</option><option value="formule2">Coaching · formule 2 (199 $ CA / mois)</option></select></div>
+          <div class="boutons"><button class="btn" type="submit" name="statut" value="actif">Activer (mode test)</button><button class="btn contour" type="submit" name="statut" value="termine">Terminer le suivi</button></div></form></section>
     </div>`,
     apres(r) {
+      r.querySelector('[data-dossier]').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = new FormData(e.target);
+        try {
+          await api('/api/admin/dossiers', { methode: 'POST', corps: { athlete: f.get('athlete'), coach: f.get('coach'), formule: f.get('formule'), statut: e.submitter?.value || 'actif' } });
+          toast('Dossier mis à jour.'); window.dispatchEvent(new HashChangeEvent('hashchange'));
+        } catch (err) { toast(err.message, 'erreur'); }
+      });
       r.querySelector('[data-evt]').addEventListener('submit', async (e) => {
         e.preventDefault();
         const f = new FormData(e.target);

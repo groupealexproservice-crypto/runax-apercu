@@ -54,6 +54,11 @@ CREATE TABLE IF NOT EXISTS coaching_dossiers (
 CREATE TABLE IF NOT EXISTS coaching_historique (
   id TEXT PRIMARY KEY, athlete_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
   evenement TEXT NOT NULL, details TEXT, par TEXT, le INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS assistant_messages (
+  id TEXT PRIMARY KEY, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  role TEXT NOT NULL, mode TEXT NOT NULL, contenu TEXT NOT NULL, donnees TEXT, cle TEXT, cree_le INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS assistant_messages_cle ON assistant_messages(utilisateur_id, cle);
+CREATE INDEX IF NOT EXISTS assistant_messages_fil ON assistant_messages(utilisateur_id, cree_le);
 CREATE TABLE IF NOT EXISTS club (
   utilisateur_id TEXT PRIMARY KEY REFERENCES utilisateurs(id) ON DELETE CASCADE,
   statut TEXT NOT NULL, message TEXT, demande_le INTEGER NOT NULL, decide_le INTEGER, decide_par TEXT);
