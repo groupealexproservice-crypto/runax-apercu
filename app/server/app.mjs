@@ -16,7 +16,11 @@ import { routesBoutique } from './routes-boutique.mjs';
 import { routesSocial } from './routes-social.mjs';
 import { routesPlan } from './routes-plan.mjs';
 import { routesAssistant } from './routes-assistant.mjs';
-import { routesReseau } from './routes-reseau.mjs';
+import { routesReseau, routesDirect } from './routes-reseau.mjs';
+import { routesPaiement } from './routes-paiement.mjs';
+import { routesCompetition } from './routes-competition.mjs';
+import { routesConnexions } from './routes-connexions.mjs';
+import { routesEssais } from './routes-essais.mjs';
 
 const COOKIE = 'runax_session';
 const SESSION_MS = 60 * 24 * 3600e3;
@@ -128,6 +132,11 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
     stravaClub: conf.stravaClub || null,
     boutique: { domaine: conf.boutique.domaine || null, produits: !!(conf.boutique.domaine && conf.boutique.jeton) },
     offres: conf.offres,
+    paiement: {
+      actif: !!(conf.paiement.secretShopify && conf.paiement.skus.formule1 && conf.paiement.skus.formule2),
+      liens: conf.paiement.liens,
+    },
+    connexions: Object.fromEntries(Object.entries(conf.connexions.fournisseurs).map(([id, f]) => [id, !!(conf.connexions.cle && f.clientId && f.secret)])),
     coachNom: conf.coachNom,
     assistant: conf.ia.cle ? 'ia' : 'regles',
     domaineTest: conf.domaineTest,
@@ -136,6 +145,11 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   routesPlan(r, h);
   routesAssistant(r, h);
   routesReseau(r, h);
+  routesDirect(r, h);
+  routesPaiement(r, h);
+  routesCompetition(r, h);
+  routesConnexions(r, h);
+  routesEssais(r, h);
   routesActivites(r, h);
   routesCommunaute(r, h);
   routesEntrainement(r, h);
@@ -183,7 +197,8 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
     const ctx = { req, res, url, entetes: { ...entetesCors, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' }, params: {}, nouveauJeton: undefined };
     try {
       // Protection contre les requêtes intersites : toute écriture exige l'en-tête X-Runax.
-      if (req.method !== 'GET' && req.headers['x-runax'] !== '1') throw erreur(403, 'entete_manquant', 'Requête refusée.');
+      // Webhooks signés et API partenaires (jeton) n'envoient pas l'en-tête de l'application.
+      if (req.method !== 'GET' && req.headers['x-runax'] !== '1' && !/^\/api\/(webhooks|partenaires)\//.test(url.pathname)) throw erreur(403, 'entete_manquant', 'Requête refusée.');
       const route = r.trouver(req.method, url.pathname);
       if (!route) throw erreur(404, 'introuvable', 'Adresse inconnue.');
       if (route === 'methode') throw erreur(405, 'methode', 'Méthode non permise.');

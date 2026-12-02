@@ -140,7 +140,8 @@ async function vueCourse(plan, id) {
 
   const blocResultat = resultat ? `<section class="bloc pile"><h2 class="section">Résultat</h2>
       <p><strong>${esc(STATUTS_COURSE[resultat.statut] || resultat.statut)}</strong>${resultat.tempsS ? ` · ${tempsTexte(resultat.tempsS)}` : ''}${resultat.source ? ` · ${esc(SOURCES_RESULTAT[resultat.source])}` : ''}</p>
-      ${resultat.source === 'gps' ? '<p class="tres-petit doux">Chrono GPS : estimation personnelle, distincte d’un résultat officiel.</p>' : ''}</section>` : '';
+      ${resultat.source === 'gps' ? '<p class="tres-petit doux">Chrono GPS : estimation personnelle, distincte d’un résultat officiel.</p>' : ''}
+      ${resultat.chrono ? `<p class="tres-petit doux">Temps du chronométreur ${esc(resultat.chrono.chronometreur)} · dossard ${esc(resultat.chrono.dossard)}${resultat.chrono.rang ? ` · rang ${resultat.chrono.rang}` : ''}. <a href="#/competition/${esc(resultat.chrono.competitionId)}">Voir le classement</a></p>` : resultat.source === 'officiel' ? '<p class="tres-petit doux">Temps officiel saisi par toi d’après le résultat publié.</p>' : ''}</section>` : '';
 
   const formResultat = passee && !resultat ? `<form class="bloc pile" data-resultat novalidate><h2 class="section">Confirmer le résultat</h2>
       <p class="petit doux">La course n’est « réalisée » qu’après rattachement de ta sortie ou confirmation du résultat.${st.candidate ? ' Une sortie du même jour existe : rattache-la si c’est bien la course.' : ''}</p>

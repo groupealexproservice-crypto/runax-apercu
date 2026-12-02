@@ -17,7 +17,7 @@ export function routesCommunaute(r, h) {
   // --- Fil d'activité ----------------------------------------------------
   r.get('/api/fil', (ctx) => {
     const u = h.exigerConnexion(ctx);
-    const avant = Number(ctx.url.searchParams.get('avant')) || Date.now() + 864e5;
+    const avant = Number(ctx.url.searchParams.get('avant')) || h.maintenant() + 864e5;
     const abonnements = ctx.url.searchParams.get('portee') === 'abonnements';
     const suivis = new Set(base.all("SELECT suivi_id FROM abonnements WHERE suiveur_id = ? AND statut = 'accepte'", u.id).map((x) => x.suivi_id));
     const lignes = base.all("SELECT * FROM activites WHERE visibilite <> 'prive' AND publie_le IS NOT NULL AND publie_le < ? ORDER BY publie_le DESC LIMIT 200", avant);
@@ -56,7 +56,7 @@ export function routesCommunaute(r, h) {
     const u = h.exigerConnexion(ctx);
     const a = activiteVisible(ctx, ctx.params.id);
     if (a.utilisateur_id === u.id) throw erreur(400, 'propre_sortie', 'Tu ne peux pas réagir à ta propre sortie.');
-    const res = base.run('INSERT OR IGNORE INTO reactions (activite_id, utilisateur_id, cree_le) VALUES (?, ?, ?)', a.id, u.id, Date.now());
+    const res = base.run('INSERT OR IGNORE INTO reactions (activite_id, utilisateur_id, cree_le) VALUES (?, ?, ?)', a.id, u.id, h.maintenant());
     if (res.changes && veutNotif(a.utilisateur_id, 'reactions')) h.notifier(a.utilisateur_id, 'bravo', `${u.nom} a réagi à « ${a.titre} »`, `#/activite/${a.id}`, u.id);
     return { ok: true };
   });
@@ -90,7 +90,7 @@ export function routesCommunaute(r, h) {
       if (parent.parent_id) parent = base.get('SELECT * FROM commentaires WHERE id = ?', parent.parent_id);
     }
     const id = h.id();
-    base.run('INSERT INTO commentaires (id, activite_id, utilisateur_id, parent_id, texte, cree_le) VALUES (?, ?, ?, ?, ?, ?)', id, a.id, u.id, parent?.id || null, texte, Date.now());
+    base.run('INSERT INTO commentaires (id, activite_id, utilisateur_id, parent_id, texte, cree_le) VALUES (?, ?, ?, ?, ?, ?)', id, a.id, u.id, parent?.id || null, texte, h.maintenant());
     if (a.utilisateur_id !== u.id && veutNotif(a.utilisateur_id, 'commentaires')) h.notifier(a.utilisateur_id, 'commentaire', `${u.nom} a commenté « ${a.titre} »`, `#/activite/${a.id}`, u.id);
     // Une réponse n'est notifiée que si son destinataire peut encore voir la sortie.
     if (parent && parent.utilisateur_id !== u.id && parent.utilisateur_id !== a.utilisateur_id && veutNotif(parent.utilisateur_id, 'commentaires')
@@ -129,7 +129,7 @@ export function routesCommunaute(r, h) {
     if (!['activite', 'commentaire', 'membre', 'message', 'discussion'].includes(b.type)) throw erreur(400, 'type_invalide', 'Type de contenu invalide.');
     const motif = texteCourt(b.motif, 300);
     if (!motif) throw erreur(400, 'motif_requis', 'Indique la raison du signalement.');
-    base.run('INSERT INTO signalements (id, cible_type, cible_id, utilisateur_id, motif, cree_le) VALUES (?, ?, ?, ?, ?, ?)', h.id(), b.type, String(b.id).slice(0, 40), u.id, motif, Date.now());
+    base.run('INSERT INTO signalements (id, cible_type, cible_id, utilisateur_id, motif, cree_le) VALUES (?, ?, ?, ?, ?, ?)', h.id(), b.type, String(b.id).slice(0, 40), u.id, motif, h.maintenant());
     return { ok: true };
   });
   r.get('/api/admin/signalements', (ctx) => {
@@ -183,7 +183,7 @@ export function routesCommunaute(r, h) {
     const actuel = h.statutClub(u.id);
     if (actuel === 'membre') return { ok: true, statut: 'membre' };
     if (actuel === 'en_attente') return { ok: true, statut: 'en_attente' };
-    base.run('INSERT OR REPLACE INTO club (utilisateur_id, statut, message, demande_le) VALUES (?, ?, ?, ?)', u.id, 'en_attente', texteCourt(b.message, 300) || null, Date.now());
+    base.run('INSERT OR REPLACE INTO club (utilisateur_id, statut, message, demande_le) VALUES (?, ?, ?, ?)', u.id, 'en_attente', texteCourt(b.message, 300) || null, h.maintenant());
     for (const a of base.all('SELECT id, courriel FROM utilisateurs')) {
       if (h.role(a.courriel) === 'admin') h.notifier(a.id, 'club', `${u.nom} demande à rejoindre le Club RUNAX`, '#/club/club', u.id);
     }
@@ -203,7 +203,7 @@ export function routesCommunaute(r, h) {
     const d = base.get("SELECT * FROM club WHERE utilisateur_id = ? AND statut = 'en_attente'", ctx.params.uid);
     if (!d) throw erreur(404, 'introuvable', 'Demande introuvable.');
     const statut = b.decision === 'accepter' ? 'membre' : 'refuse';
-    base.run('UPDATE club SET statut = ?, decide_le = ?, decide_par = ? WHERE utilisateur_id = ?', statut, Date.now(), admin.id, d.utilisateur_id);
+    base.run('UPDATE club SET statut = ?, decide_le = ?, decide_par = ? WHERE utilisateur_id = ?', statut, h.maintenant(), admin.id, d.utilisateur_id);
     h.notifier(d.utilisateur_id, 'club', statut === 'membre' ? 'Bienvenue au Club RUNAX : ta demande est acceptée.' : 'Ta demande d’adhésion au Club RUNAX n’a pas été acceptée.', '#/club');
     return { ok: true, statut };
   });
@@ -236,7 +236,7 @@ export function routesCommunaute(r, h) {
 
   r.get('/api/evenements', (ctx) => {
     const u = h.exigerConnexion(ctx);
-    return base.all('SELECT * FROM evenements WHERE debut > ? ORDER BY debut', Date.now() - 6 * 3600e3).map((e) => versEvenement(e, u));
+    return base.all('SELECT * FROM evenements WHERE debut > ? ORDER BY debut', h.maintenant() - 6 * 3600e3).map((e) => versEvenement(e, u));
   });
   r.get('/api/evenements/:id', (ctx) => {
     const u = h.exigerConnexion(ctx);
@@ -244,6 +244,8 @@ export function routesCommunaute(r, h) {
     if (!e) throw erreur(404, 'introuvable', 'Événement introuvable.');
     const out = versEvenement(e, u);
     if (u.role === 'admin') out.participants = base.all('SELECT utilisateur_id, statut FROM inscriptions WHERE evenement_id = ?', e.id).map((x) => ({ ...h.auteur(x.utilisateur_id), statut: x.statut }));
+    const c = base.get('SELECT id, statut FROM competitions WHERE evenement_id = ?', e.id);
+    out.competition = c && (c.statut !== 'preparation' || u.role === 'admin') ? { id: c.id, statut: c.statut } : null;
     return out;
   });
   r.post('/api/evenements', async (ctx) => {
@@ -251,7 +253,7 @@ export function routesCommunaute(r, h) {
     const v = lireEvenement(await lireJson(ctx.req));
     const id = h.id();
     base.run('INSERT INTO evenements (id, type, titre, description, debut, lieu, distance_km, niveau, places, reserve_club, cree_par, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      id, v.type, v.titre, v.description ?? null, v.debut, v.lieu, v.distance_km ?? null, v.niveau ?? null, v.places ?? null, v.reserve_club ?? 0, u.id, Date.now());
+      id, v.type, v.titre, v.description ?? null, v.debut, v.lieu, v.distance_km ?? null, v.niveau ?? null, v.places ?? null, v.reserve_club ?? 0, u.id, h.maintenant());
     ctx.statut = 201;
     return { ok: true, id };
   });
@@ -273,7 +275,7 @@ export function routesCommunaute(r, h) {
     const e = base.get('SELECT * FROM evenements WHERE id = ?', ctx.params.id);
     if (!e) throw erreur(404, 'introuvable', 'Événement introuvable.');
     if (e.annule) throw erreur(400, 'annule', 'Cet événement est annulé.');
-    if (e.debut < Date.now()) throw erreur(400, 'passe', 'Cet événement a déjà commencé.');
+    if (e.debut < h.maintenant()) throw erreur(400, 'passe', 'Cet événement a déjà commencé.');
     const statut = b.statut === 'interesse' ? 'interesse' : 'inscrit';
     if (statut === 'inscrit') {
       if (e.reserve_club && h.statutClub(u.id) !== 'membre') throw erreur(403, 'reserve_club', 'Réservé aux membres du Club RUNAX.');
@@ -282,11 +284,11 @@ export function routesCommunaute(r, h) {
       if (!deja && e.places && n >= e.places) {
         // Complet : liste d'attente (ordre d'arrivée), avec promotion automatique si une place se libère.
         const dejaAttente = base.get("SELECT 1 FROM inscriptions WHERE evenement_id = ? AND utilisateur_id = ? AND statut = 'attente'", e.id, u.id);
-        if (!dejaAttente) base.run('INSERT OR REPLACE INTO inscriptions (evenement_id, utilisateur_id, statut, cree_le) VALUES (?, ?, ?, ?)', e.id, u.id, 'attente', Date.now());
+        if (!dejaAttente) base.run('INSERT OR REPLACE INTO inscriptions (evenement_id, utilisateur_id, statut, cree_le) VALUES (?, ?, ?, ?)', e.id, u.id, 'attente', h.maintenant());
         return { ok: true, statut: 'attente' };
       }
     }
-    base.run('INSERT OR REPLACE INTO inscriptions (evenement_id, utilisateur_id, statut, cree_le) VALUES (?, ?, ?, ?)', e.id, u.id, statut, Date.now());
+    base.run('INSERT OR REPLACE INTO inscriptions (evenement_id, utilisateur_id, statut, cree_le) VALUES (?, ?, ?, ?)', e.id, u.id, statut, h.maintenant());
     return { ok: true, statut };
   });
   r.put('/api/evenements/:id/photo', async (ctx) => {
@@ -327,7 +329,8 @@ export function routesCommunaute(r, h) {
   // --- Défis -------------------------------------------------------------
   function valeur(defi, uid) {
     const sports = JSON.parse(defi.sports);
-    const acts = base.all('SELECT sport, resume FROM activites WHERE utilisateur_id = ? AND jour >= ? AND jour <= ? AND doublon_de IS NULL', uid, defi.debut, defi.fin)
+    // Classement visible par les autres : sans les sorties importées de Strava (règles de son API).
+    const acts = base.all("SELECT sport, resume FROM activites WHERE utilisateur_id = ? AND jour >= ? AND jour <= ? AND doublon_de IS NULL AND source <> 'strava'", uid, defi.debut, defi.fin)
       .filter((a) => sports.includes(a.sport)).map((a) => JSON.parse(a.resume));
     if (defi.mesure === 'distance') return acts.reduce((s, a) => s + (a.distanceM || 0), 0) / 1000;
     if (defi.mesure === 'duree') return acts.reduce((s, a) => s + a.dureeMs, 0) / 3600e3;
@@ -350,7 +353,7 @@ export function routesCommunaute(r, h) {
   }
   r.get('/api/defis', (ctx) => {
     const u = h.exigerConnexion(ctx);
-    const depuis = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+    const depuis = new Date(h.maintenant() - 30 * 864e5).toISOString().slice(0, 10);
     return base.all('SELECT * FROM defis WHERE fin >= ? AND annule = 0 ORDER BY debut', depuis).map((d) => versDefi(d, u));
   });
   r.post('/api/defis', async (ctx) => {
@@ -367,7 +370,7 @@ export function routesCommunaute(r, h) {
     if (!isoValide(b.debut) || !isoValide(b.fin) || b.fin < b.debut) throw erreur(400, 'champs_invalides', 'Dates invalides.');
     const id = h.id();
     base.run('INSERT INTO defis (id, titre, description, mode, mesure, cible, sports, debut, fin, cree_par, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      id, titre, texteCourt(b.description, 600) || null, b.mode, b.mesure, cible, JSON.stringify(sports), b.debut, b.fin, u.id, Date.now());
+      id, titre, texteCourt(b.description, 600) || null, b.mode, b.mesure, cible, JSON.stringify(sports), b.debut, b.fin, u.id, h.maintenant());
     ctx.statut = 201;
     return { ok: true, id };
   });
@@ -381,7 +384,7 @@ export function routesCommunaute(r, h) {
     const b = await lireJson(ctx.req);
     const d = base.get('SELECT * FROM defis WHERE id = ? AND annule = 0', ctx.params.id);
     if (!d) throw erreur(404, 'introuvable', 'Défi introuvable.');
-    base.run('INSERT OR REPLACE INTO participations (defi_id, utilisateur_id, visible, cree_le) VALUES (?, ?, ?, ?)', d.id, u.id, b.visible === false ? 0 : 1, Date.now());
+    base.run('INSERT OR REPLACE INTO participations (defi_id, utilisateur_id, visible, cree_le) VALUES (?, ?, ?, ?)', d.id, u.id, b.visible === false ? 0 : 1, h.maintenant());
     return { ok: true };
   });
   r.delete('/api/defis/:id/participation', (ctx) => {

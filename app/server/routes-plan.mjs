@@ -11,6 +11,8 @@
 import { erreur, lireJson } from './http.mjs';
 import { empreinte, nouveauJeton } from './securite.mjs';
 import { calendrierIcs } from '../shared/agenda.mjs';
+import { recalculerFutur, indiceSemaine } from '../shared/recalcul.mjs';
+import { lireDossier, expirerDossiers } from './routes-paiement.mjs';
 import { genererPlan, deplacerSeance, toutesSeances, statutSeance } from '../shared/plan.mjs';
 import { TYPES_SEANCE } from '../shared/seances.mjs';
 import { isoValide, isoLocal, joursEntre, ajouterJours as ajouterJoursIso } from '../shared/dates.mjs';
@@ -23,7 +25,7 @@ const TYPES_SOUMIS_AU_COACH = new Set(['ajout_course', 'annulation_course', 'ree
 const LIBELLES_TYPES = {
   creation: 'Création du plan', ajout_course: 'Course ajoutée', annulation_course: 'Course annulée', resultat: 'Résultat de course',
   bilan: 'Bilan de course', reevaluation: 'Séance réévaluée', deplacement: 'Séance déplacée', annulation_changement: 'Ajustement annulé',
-  validation: 'Plan validé par le coach', ajustement: 'Séance ajustée',
+  validation: 'Plan validé par le coach', ajustement: 'Séance ajustée', recalcul: 'Recalcul automatique',
 };
 
 export function routesPlan(r, h) {
@@ -35,9 +37,9 @@ export function routesPlan(r, h) {
   };
   const fuseauDe = (u) => u.profil?.fuseau || 'America/Toronto';
   const aujourdhuiPour = (u, fuseau) => dateDansFuseau(h.maintenant(), fuseau || fuseauDe(u));
-  const activitesDe = (uid) => base.all('SELECT id, sport, jour, seance_id seanceId, resume FROM activites WHERE utilisateur_id = ? AND doublon_de IS NULL', uid)
+  const activitesDe = (uid) => base.all('SELECT id, sport, jour, seance_id seanceId, resume FROM activites WHERE utilisateur_id = ? AND doublon_de IS NULL AND source <> \'strava\'', uid)
     .map((a) => { const r = JSON.parse(a.resume); return { id: a.id, sport: a.sport, jour: a.jour, seanceId: a.seanceId, dureeMouvementMs: r.dureeMs, complete: r.complet }; });
-  const dossierDe = (athleteId) => base.get('SELECT * FROM coaching_dossiers WHERE athlete_id = ?', athleteId) || null;
+  const dossierDe = (athleteId) => lireDossier(base, athleteId, h.maintenant());
   const dossierActif = (athleteId) => { const d = dossierDe(athleteId); return d && d.statut === 'actif' && d.coach_id ? d : null; };
   const nomCoach = () => h.conf.coachNom;
 
@@ -138,7 +140,7 @@ export function routesPlan(r, h) {
       h.notifier(dossier.coach_id, 'coaching', `${u.nom} demande ta validation : ${LIBELLES_TYPES[type].toLowerCase()}.`, '#/coach', u.id);
       const coach = base.get('SELECT courriel FROM utilisateurs WHERE id = ?', dossier.coach_id);
       if (coach) {
-        await h.envoyerCourriel({ a: coach.courriel, objet: `RUNAX · demande de ${u.nom}`,
+        await h.envoyerCourriel({ a: coach.courriel, cle: `changement-${ecrit.id}`, objet: `RUNAX · demande de ${u.nom}`,
           texte: `${u.nom} demande ta validation : ${LIBELLES_TYPES[type].toLowerCase()}.\n\nOuvre ton tableau de bord : ${h.conf.origine}/#/coach\n\nRéponds dans RUNAX : la validation porte sur la version exacte proposée.` }).catch(() => {});
       }
       ctx.statut = 202;
@@ -152,8 +154,34 @@ export function routesPlan(r, h) {
   }
 
   // --- Lecture -----------------------------------------------------------------------------
+  /**
+   * Recalcul hebdomadaire automatique (auteur : RUNAX). Une seule fois par semaine du plan ;
+   * une semaine sans changement est seulement notée, sans nouvelle version.
+   */
+  function recalculSiBesoin(u) {
+    const p = planActif(u.id);
+    if (!p) return;
+    const auj = aujourdhuiPour(u);
+    const c = indiceSemaine(p.plan, auj);
+    if (c < 1 || (p.ligne.recalcule_semaine != null && p.ligne.recalcule_semaine >= c)) return;
+    const res = recalculerFutur(p.plan, { aujourdhui: auj, activites: activitesDe(u.id), effortSuspendu: !!u.profil?.effortSuspendu });
+    if (!res || !res.changements.length) {
+      base.run('UPDATE plans SET recalcule_semaine = ? WHERE id = ?', c, p.ligne.id);
+      return;
+    }
+    // Athlète suivi par un coach : le recalcul est proposé au coach (version exacte), jamais imposé.
+    const d = dossierActif(u.id);
+    const soumettre = !!d?.coach_id;
+    try {
+      ecrire({ uid: u.id, ligne: p.ligne, versionAttendue: p.ligne.version, cle: `recalcul-${p.ligne.id}-${c}`, type: 'recalcul', auteur: { id: null, role: 'systeme' }, motif: res.motif, resultat: { plan: res.plan, changements: res.changements }, ancien: p.plan, soumettre });
+    } catch (e) { if (!/UNIQUE/.test(e.message) && e.code !== 'version_perimee') throw e; }
+    base.run('UPDATE plans SET recalcule_semaine = ? WHERE id = ?', c, p.ligne.id);
+    if (soumettre) h.notifier(d.coach_id, 'coaching', `Recalcul proposé pour ${u.nom} : ${res.decision}. À valider.`, '#/coach');
+  }
+
   r.get('/api/plan', (ctx) => {
     const u = h.exigerConnexion(ctx);
+    recalculSiBesoin(u);
     const p = planActif(u.id);
     const dossier = dossierDe(u.id);
     const attente = p ? base.all("SELECT * FROM plan_changements WHERE plan_id = ? AND statut = 'en_attente_coach' ORDER BY cree_le DESC", p.ligne.id).map(changementPublic) : [];
@@ -161,7 +189,7 @@ export function routesPlan(r, h) {
       plan: p?.plan || null,
       archives: base.get('SELECT COUNT(*) n FROM plans WHERE utilisateur_id = ? AND actif = 0', u.id).n,
       enAttente: attente,
-      coaching: dossier ? { statut: dossier.statut, formule: dossier.formule, coach: dossier.coach_id ? h.auteur(dossier.coach_id).nom : null } : { statut: 'gratuit' },
+      coaching: dossier ? { statut: dossier.statut, formule: dossier.formule, source: dossier.source, fin: dossier.source === 'paiement' ? dossier.fin : null, coach: dossier.coach_id ? h.auteur(dossier.coach_id).nom : null } : { statut: 'gratuit' },
       coachNom: nomCoach(),
       aujourdhui: aujourdhuiPour(u),
     };
@@ -273,6 +301,14 @@ export function routesPlan(r, h) {
   r.post('/api/plan/courses/:id/resultat', async (ctx) => {
     const res = await changer(ctx, 'resultat', (plan, b, u) => {
       const s = toutesSeances(plan).find((x) => x.id === ctx.params.id);
+      delete b.chrono; // la mention « chronométreur » ne vient que du serveur
+      if (b.competitionId) {
+        // Résultat officiel publié par le chronométreur partenaire : statut et temps viennent de lui.
+        const off = h.resultatOfficiel(String(b.competitionId), u.id);
+        if (!off) throw Object.assign(new Error('Pas de résultat officiel publié à ton nom.'), { code: 'introuvable' });
+        if (s && dateDansFuseau(off.departLe, s.course?.fuseau || fuseauDe(u)) !== s.date) throw Object.assign(new Error('Cette compétition n’a pas eu lieu le jour de cette course.'), { code: 'champs_invalides' });
+        b = { statut: off.statut, source: off.source, tempsS: off.tempsS, chrono: off.chrono };
+      }
       if (b.statut === 'terminee' && b.source === 'gps') {
         const a = base.get('SELECT id, jour, sport FROM activites WHERE id = ? AND utilisateur_id = ?', String(b.activiteId || ''), u.id);
         if (!a) throw Object.assign(new Error('Sortie introuvable.'), { code: 'introuvable' });
@@ -385,6 +421,7 @@ export function routesPlan(r, h) {
 
   r.get('/api/coach/dossiers', (ctx) => {
     const coach = h.exigerRole(ctx, 'coach', 'admin');
+    expirerDossiers(base, h.maintenant());
     return base.all("SELECT * FROM coaching_dossiers WHERE coach_id = ? AND statut = 'actif' ORDER BY maj_le DESC", coach.id).map((d) => {
       const p = planActif(d.athlete_id);
       const attente = p ? base.all("SELECT * FROM plan_changements WHERE plan_id = ? AND statut = 'en_attente_coach' ORDER BY cree_le", p.ligne.id).map(changementPublic) : [];
@@ -409,6 +446,7 @@ export function routesPlan(r, h) {
   // Liste de compatibilité : seuls les plans des dossiers assignés.
   r.get('/api/coach/plans', (ctx) => {
     const coach = h.exigerRole(ctx, 'coach', 'admin');
+    expirerDossiers(base, h.maintenant());
     return base.all("SELECT p.* FROM plans p JOIN coaching_dossiers d ON d.athlete_id = p.utilisateur_id AND d.coach_id = ? AND d.statut = 'actif' WHERE p.actif = 1 ORDER BY p.cree_le DESC", coach.id).map((l) => {
       const p = JSON.parse(l.contenu);
       return { id: l.id, version: l.version, athlete: h.auteur(l.utilisateur_id), objectif: p.objectif, debut: p.debut, fin: p.fin, validation: p.validation, questionnaire: p.questionnaire, reperes: p.reperes || null };
@@ -472,9 +510,10 @@ export function routesPlan(r, h) {
     return { ok: true, statut: 'applique', version: l.version_avant + 1 };
   });
 
-  // --- Équipe : dossiers de coaching (mode test tant que le paiement n'est pas branché) ------
+  // --- Équipe : dossiers de coaching (paiement Shopify ou activation manuelle en mode test) ---
   r.get('/api/admin/dossiers', (ctx) => {
     h.exigerRole(ctx, 'admin');
+    expirerDossiers(base, h.maintenant());
     return base.all('SELECT * FROM coaching_dossiers ORDER BY maj_le DESC').map((d) => ({ ...d, athlete: h.auteur(d.athlete_id), coach: d.coach_id ? h.auteur(d.coach_id) : null }));
   });
   r.post('/api/admin/dossiers', async (ctx) => {
@@ -491,12 +530,14 @@ export function routesPlan(r, h) {
       if (h.estTest(coach.courriel) !== h.estTest(athlete.courriel)) throw erreur(400, 'champs_invalides', 'Comptes de test et comptes réels ne se mélangent pas.');
       coachId = coach.id;
     }
-    // Sans prestataire de paiement configuré, l'activation se fait en mode test (source « test »).
-    const source = 'test';
+    // Activation manuelle = mode test (source « test »). Si le suivi est déjà payé, l'équipe ne fait
+    // qu'assigner le coach : la source « paiement » et l'échéance sont conservées.
     const ex = base.get('SELECT * FROM coaching_dossiers WHERE athlete_id = ?', athlete.id);
+    const paye = statut === 'actif' && ex?.statut === 'actif' && ex.source === 'paiement';
+    const source = paye ? 'paiement' : 'test';
     const formule = ['formule1', 'formule2'].includes(b.formule) ? b.formule : ex?.formule || null;
     if (ex) base.run('UPDATE coaching_dossiers SET coach_id = COALESCE(?, coach_id), statut = ?, formule = ?, source = ?, fin = ?, maj_par = ?, maj_le = ? WHERE athlete_id = ?',
-      coachId, statut, formule, source, statut === 'termine' ? h.maintenant() : null, admin.id, h.maintenant(), athlete.id);
+      coachId, statut, formule, source, statut === 'termine' ? h.maintenant() : paye ? ex.fin : null, admin.id, h.maintenant(), athlete.id);
     else base.run('INSERT INTO coaching_dossiers (athlete_id, coach_id, statut, formule, source, debut, fin, maj_par, maj_le) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)',
       athlete.id, coachId, statut, formule, source, h.maintenant(), admin.id, h.maintenant());
     base.run('INSERT INTO coaching_historique (id, athlete_id, evenement, details, par, le) VALUES (?, ?, ?, ?, ?, ?)', h.id(), athlete.id, statut === 'actif' ? 'activation' : 'fin', JSON.stringify({ coachId, formule, source }), admin.id, h.maintenant());

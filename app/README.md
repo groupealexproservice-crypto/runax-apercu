@@ -1,4 +1,4 @@
-# RUNAX — application (version 0.7.0)
+# RUNAX — application (version 0.8.0)
 
 Application de course à pied et d'entraînement : GPS et vraie carte, séances guidées, plan annuel
 adaptatif, ajout de course avec aperçu, assistant, suivi par un coach, progression, publications,
@@ -134,6 +134,44 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Événements** : liste d’attente quand c’est complet, place libérée attribuée dans l’ordre avec
   notification ; « Ajouter à mon plan » ouvre l’aperçu d’ajout de course (sortie de club).
 
+## Lot 4 du 2 décembre 2026 : recalcul, direct, paiement, courriels, compétition, connexions, essais
+
+- **Recalcul automatique des semaines à venir** (une fois par semaine, à l'ouverture du plan) selon les
+  séances réellement faites les deux semaines précédentes : progression inchangée, maintien, consolidation
+  (deux semaines allégées) ou suspension de l'intensité si une douleur est signalée. Jamais de séance
+  ajoutée pour « rattraper » ; passé, semaine en cours et 14 jours avant une course intacts. Version signée
+  « RUNAX », annulable. **Athlète suivi par Alex : le recalcul est proposé à Alex, jamais imposé.**
+- **Suivi en direct d'une sortie** : lien temporaire et révocable pour des proches ; position approximative
+  (≈ 1 km) par défaut, précise seulement sur un choix distinct ; arrêt et expiration coupent l'accès.
+- **Paiement du coaching par la boutique Shopify existante** : `POST /api/webhooks/shopify` vérifie la
+  signature HMAC (secret en variable d'environnement), reconnaît les deux formules par leur SKU, active le
+  suivi pour 31 jours (renouvelé à chaque paiement), le termine au remboursement ou à l'annulation, et à
+  l'échéance sans renouvellement. Idempotent. Activation seulement sur un compte à l'adresse confirmée
+  (sinon en attente jusqu'à la confirmation). Le plan et l'historique restent à l'athlète. Aucun prix
+  modifié, aucune boutique créée ; le bouton « Souscrire » n'apparaît que si la boutique est reliée, et
+  jamais dans l'application mobile (règles des magasins à confirmer).
+- **Courriels réels** par Resend quand `RUNAX_COURRIEL_MODE=resend` : délai d'attente, clé
+  d'idempotence par message, échec journalisé sans bloquer l'action. Courriel de confirmation de paiement.
+- **Compétition en direct** (organisée par l'équipe) : parcours et points de contrôle, chronométreur
+  partenaire nommé, dossards reliés aux seuls comptes inscrits, étapes préparation → en cours →
+  provisoire → officiel. Le chronométreur envoie ses passages par `POST /api/partenaires/chrono/:id/passages`
+  (jeton en variable d'environnement), avec identifiants de passage (rejeu sans effet, conflit signalé,
+  correction explicite après l'officiel). Classement public avec la source des temps toujours affichée ;
+  nom affiché seulement si l'athlète l'a choisi ; non-partant, abandon, disqualifié ; demandes de
+  correction ; résultat officiel confirmé dans le plan avec la mention du chronométreur. Aucune position GPS.
+- **Connexions OAuth** (Vous › Connexions) : **Strava** (import des sorties, privées, dédoublonnées,
+  exclues de l'assistant IA, du calcul du plan, des défis et de toute publication ; déconnexion = révocation
+  et suppression des sorties importées) et **agenda Google** (portée « libre/occupé » seulement : ni titre,
+  ni invité ; repère les séances des 14 prochains jours qui ne rentrent pas dans la journée). Jetons
+  chiffrés en base (AES-256-GCM, clé en variable d'environnement), rafraîchis, état « à reconnecter ».
+- **Essai terrain** (Connexions › « Faire un essai terrain ») : mesure pendant une vraie sortie la précision
+  et la régularité du GPS, les coupures, les positions écran verrouillé, la batterie, les annonces vocales et
+  les vibrations, sans aucune coordonnée ; rapport avec verdicts, téléchargeable ou envoyé à l'équipe.
+  Protocole : `docs/ESSAIS-TELEPHONE.md`.
+- **Apple Santé et Health Connect** : passerelle préparée dans l'application native (`web/js/sante-native.mjs`,
+  extension `@capgo/capacitor-health` 8.13.0) et import serveur des séances (résumés, dédoublonnés,
+  comptés pour le plan, non transmis à l'IA). **Jamais essayée sur un téléphone.**
+
 ## Ce qui fonctionne (vérifié par les tests et le parcours navigateur)
 
 - **Compte** : inscription, confirmation du courriel, connexion (5 essais / 15 min), mot de passe
@@ -170,12 +208,17 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Boutique** : lien ou catalogue et panier Shopify (API Storefront) quand ils sont configurés ;
   paiement sur Shopify. Testé contre une boutique fictive locale, pas contre la boutique RUNAX.
 
-## Vérifications du 2 décembre 2026 (lots 1, 2 et 3)
+## Vérifications du 2 décembre 2026 (lots 1 à 4)
 
 | Vérification | Résultat |
 |---|---|
-| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, sécurité, API de bout en bout) | 87 réussis, 0 échec |
-| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 26 étapes sur 26, 68 captures dans `captures/`, 0 erreur JavaScript ou console |
+| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth, essai terrain, sécurité, API de bout en bout) | 117 réussis, 0 échec |
+| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 33 étapes sur 33, 88 captures dans `captures/`, 0 erreur JavaScript ou console |
+
+Services externes du lot 4 vérifiés **uniquement contre de faux services locaux** lancés par les tests
+(aucun vrai compte, aucune vraie clé) : webhooks Shopify signés avec un secret de test, Resend,
+Strava (autorisation, jetons, rafraîchissement, import, révocation), Google (autorisation, libre/occupé,
+révocation), chronométreur partenaire (jeton de test).
 
 Tests de régression demandés par la mission :
 
@@ -193,6 +236,12 @@ Tests de régression demandés par la mission :
 | Sortie gardée sur l'appareil récupérée après interruption | parcours navigateur (étape « Interruption de l'application et reprise ») |
 | Retrait d'un partage qui coupe l'accès au lien | `tests/lot2.test.mjs` (agenda), `tests/lot3.test.mjs` (profil : retrait, remplacement, profil redevenu privé) |
 | Fil avec le coach : suivi requis, coach hors dossier refusé, historique gardé | `tests/lot3.test.mjs` |
+| Recalcul : consolidation sans séance ajoutée, suspension si douleur, une fois par semaine, annulable | `tests/lot4.test.mjs`, `tests/plan-api.test.mjs` (proposé à Alex pour un athlète suivi) |
+| Suivi en direct : approximatif par défaut, arrêt et expiration coupent l'accès | `tests/lot4.test.mjs` |
+| Paiement : signature, rejeu, renouvellement, échéance, remboursement, adresse à confirmer | `tests/paiement.test.mjs` |
+| Compétition : jeton partenaire, rejeu et conflit, noms sur accord, corrections, officiel dans le plan | `tests/competition.test.mjs` |
+| Strava et Google : état anti-falsification, jetons chiffrés, exclusion IA, révocation | `tests/connexions.test.mjs` |
+| Essai terrain : verdicts (natif, web suspendu, non testé jamais « réussi ») | `tests/essai.test.mjs` |
 | Découvrir et invitations : consentement, blocage, sans relance ; liste d’attente | `tests/lot3.test.mjs` |
 | Même fichier importé deux fois, même séance de deux sources | `tests/lot2.test.mjs` |
 | Ajustement de séance, quota au déplacement, carnet de séries, fuseaux de l’agenda | `tests/lot2.test.mjs` |
@@ -207,26 +256,20 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 
 | Sujet | État |
 |---|---|
-| GPS d'un vrai téléphone | **Non testé.** Les essais utilisent une position simulée par Chromium. |
+| GPS d'un vrai téléphone | **Non testé.** Les essais utilisent une position simulée par Chromium. Le mode « Essai terrain » et `docs/ESSAIS-TELEPHONE.md` servent aux premiers vrais essais. |
 | Fond de carte réel | **Non vérifié ici** : le réseau de l'environnement de travail bloque les tuiles. Les captures montrent des tuiles d'essai non géographiques, étiquetées. |
-| GPS écran verrouillé | Impossible de façon fiable dans un navigateur. Prévu par l'application native (`mobile/`), non construite. |
-| Courriels | Mode `console` par défaut : rien n'est envoyé. Mode `resend` écrit, non testé. |
-| Annonces vocales | Écrites ; dépendent de la voix de l'appareil ; non écoutées sur un téléphone. |
-| Boutique RUNAX | Non reliée : domaine et jeton Storefront à fournir. |
-| Montres, Apple Santé, Health Connect, Strava | Non connectés ; affichés « Non connecté » avec ce qu'il manque. |
+| GPS écran verrouillé, vibrations, voix | Écrits ; **jamais essayés sur un vrai téléphone**. Application native (`mobile/`) préparée, non construite. |
+| Courriels | Mode `console` par défaut : rien n'est envoyé. Mode `resend` vérifié contre un faux service local seulement ; aucun vrai envoi fait. |
+| Paiement | Webhooks Shopify vérifiés contre des appels signés de test. **Rien n'est relié à la vraie boutique** : secret, SKU et pages produit à configurer, produits « coaching » à créer par RUNAX dans sa boutique. Paiement dans l'App Store ou Google Play : non construit. Sans boutique reliée, activation manuelle en mode test. |
+| Strava, agenda Google | Écrits et vérifiés contre de faux services ; **aucune application enregistrée** chez Strava ni Google. Agenda Microsoft 365 : non construit. |
+| Apple Santé, Health Connect | Passerelle préparée d'après la documentation de l'extension ; **jamais essayée**. Montres (Apple Watch, Wear OS, Garmin, COROS, Polar, Suunto) : non connectées. |
+| Compétition en direct | Vérifiée avec un chronométreur simulé. **Aucun partenaire réel** : format des passages à valider avec lui. |
+| Assistant IA (Claude) | Vérifié contre un **faux service local** : aucun appel réel, aucune clé configurée. Sans clé, mode règles. |
 | Notifications écran verrouillé | Non construites. |
-| Position en direct partagée avec des proches | Non construite ; aucune position en direct n'est jamais partagée. |
-| Segments et classements de segments | Non construits (seul le classement des défis existe). |
-| Assistant IA (Claude) | Écrit et vérifié contre un **faux service local** (forme des appels, outils, consentement, repli) : aucun appel réel n'a été fait, aucune clé n'est configurée. Sans clé, mode règles. |
-| Paiement du coaching | Non branché. Les dossiers s'activent en **mode test** par l'équipe ; prestataire, taxes et règles des stores à choisir. |
-| Courriel à Alex | Écrit (notification de demande) ; mode `console` : rien n'est envoyé. Réponse par courriel rattachée au fil : non construite. |
-| Programme 5 km de référence | Repris du cahier des charges ; **à relire par Alex** avant publication (statut affiché dans l'application). |
-| Suivi privé en direct d’une sortie, compétition en direct (passages, classement) | Non construits : à faire avec un organisateur et un chronométreur partenaires. |
-| Paiement natif (App Store, Google Play) | Non construit ; règles de facturation par store et par marché à revoir avant. |
-| Montres, Apple Santé, Health Connect, agenda professionnel | Non connectés : accès développeur ou OAuth à obtenir ; import GPX et `.ics` en repli. |
-| Vibrations, voix, GPS écran verrouillé | Écrits ; **non essayés sur un vrai téléphone**. |
+| Segments et classements de segments | Non construits (seuls les défis et les compétitions ont un classement). |
+| Programme 5 km de référence | Repris du cahier des charges ; **à relire par Alex** avant publication. |
 | Messages | Non chiffrés de bout en bout ; lisibles par l'équipe en cas de signalement. |
-| Visuels | Visuels d'ambiance tirés des paquets du site RUNAX, toujours mentionnés comme tels ; le site les signale en partie comme « rendus IA ». |
+| Visuels | Visuels d'ambiance tirés des paquets du site RUNAX, toujours mentionnés comme tels. |
 
 ## Décisions à prendre
 
@@ -238,6 +281,11 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 6. Identifiant de l'application mobile (proposé `ca.runax.app`) et comptes développeur Apple et Google.
 7. Textes légaux : confidentialité, conditions, conservation des données.
 8. Photos réelles fournies par RUNAX (avec droits) pour remplacer les visuels d'ambiance.
+9. Produits « coaching » dans la boutique Shopify (SKU, pages), application Shopify pour les webhooks,
+   et éventuel abonnement récurrent. Règles de l'App Store et de Google Play pour un service de coaching.
+10. Applications Strava et Google à enregistrer (identifiants, adresse de retour), clé de chiffrement.
+11. Organisateur et chronométreur partenaires pour une première compétition en direct.
+12. Premiers essais sur téléphone (`docs/ESSAIS-TELEPHONE.md`) et choix de publier ou non l'extension santé.
 9. Relecture par Alex du programme 5 km sur 52 semaines et des variantes (règles d'allure indicative).
 10. Clé `ANTHROPIC_API_KEY` (côté serveur) et texte de consentement à l'envoi des messages au fournisseur d'IA.
 11. Noms, prestations, délais de réponse, capacité et conditions des deux formules de coaching ; prestataire de paiement.

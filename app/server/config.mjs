@@ -4,6 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { lireCle } from './chiffrement.mjs';
+import { fournisseurs } from './routes-connexions.mjs';
 
 const ici = path.dirname(fileURLToPath(import.meta.url));
 export const RACINE = path.resolve(ici, '..');
@@ -25,6 +27,7 @@ export function lireConfig(env = process.env) {
   if (modeCourriel === 'resend' && (!env.RESEND_API_KEY || !env.RUNAX_COURRIEL_EXPEDITEUR)) {
     throw new Error('Le mode « resend » demande RESEND_API_KEY et RUNAX_COURRIEL_EXPEDITEUR.');
   }
+  const lienHttps = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : null);
   let offres = [];
   try { offres = JSON.parse(readFileSync(path.join(RACINE, 'config', 'offres.json'), 'utf8')).offres || []; } catch { offres = []; }
   return {
@@ -38,7 +41,7 @@ export function lireConfig(env = process.env) {
     coachs: liste(env.RUNAX_COACHS),
     domaineTest: (env.RUNAX_DOMAINE_TEST || 'exemple.test').toLowerCase(),
     carte: { tuiles, attribution, zoomMax: Number(env.RUNAX_TUILES_ZOOM_MAX || 19) },
-    courriel: { mode: modeCourriel, cle: env.RESEND_API_KEY || '', expediteur: env.RUNAX_COURRIEL_EXPEDITEUR || '' },
+    courriel: { mode: modeCourriel, cle: env.RESEND_API_KEY || '', expediteur: env.RUNAX_COURRIEL_EXPEDITEUR || '', url: env.RUNAX_RESEND_URL || 'https://api.resend.com/emails' },
     contact: env.RUNAX_CONTACT || 'info@runax.ca',
     stravaClub: /^https:\/\/www\.strava\.com\/clubs\//.test(env.RUNAX_STRAVA_CLUB || '') ? env.RUNAX_STRAVA_CLUB : '',
     boutique: {
@@ -50,6 +53,18 @@ export function lireConfig(env = process.env) {
     offres,
     // Nom affiché du coach humain de l'offre payante (« Coaching avec Alex »).
     coachNom: String(env.RUNAX_COACH_NOM || 'Alex').trim().slice(0, 40) || 'Alex',
+    // Paiement du coaching par la boutique Shopify : secret des webhooks et SKU des deux formules.
+    paiement: {
+      secretShopify: env.RUNAX_SHOPIFY_WEBHOOK_SECRET || '',
+      skus: { formule1: env.RUNAX_SKU_COACHING_1 || '', formule2: env.RUNAX_SKU_COACHING_2 || '' },
+      coachCourriel: (env.RUNAX_COACH_COURRIEL || '').trim().toLowerCase(),
+      // Pages produit de la boutique existante (aucune boutique créée par l'application).
+      liens: { formule1: lienHttps(env.RUNAX_URL_COACHING_1), formule2: lienHttps(env.RUNAX_URL_COACHING_2) },
+    },
+    // Connexions OAuth (Strava, agenda Google) : identifiants d'application et clé de chiffrement des jetons.
+    connexions: { cle: lireCle(env.RUNAX_CLE_CHIFFREMENT || ''), fournisseurs: fournisseurs(env) },
+    // Chronométreur partenaire : jeton d'import des passages (compétition en direct).
+    chrono: { jeton: env.RUNAX_CHRONO_JETON || '' },
     // Assistant IA : actif seulement si la clé est fournie par variable d'environnement.
     ia: {
       cle: env.ANTHROPIC_API_KEY && env.RUNAX_IA_MODELE ? env.ANTHROPIC_API_KEY : '',

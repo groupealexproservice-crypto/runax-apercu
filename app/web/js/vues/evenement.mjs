@@ -25,12 +25,14 @@ export default async function vue({ id }) {
         <div class="puces">${e.distanceKm ? `<span class="etiquette">${F.distance(e.distanceKm * 1000)}</span>` : ''}${e.niveau ? `<span class="etiquette">${esc(e.niveau)}</span>` : ''}${e.reserveClub ? '<span class="etiquette info">Membres du Club</span>' : ''}</div>
         <p class="doux petit">${e.inscrits} inscrit${e.inscrits > 1 ? 's' : ''}${e.places ? ` sur ${e.places} places` : ''} · ${e.interesses} intéressé${e.interesses > 1 ? 's' : ''}</p></section>
       ${e.description ? `<p>${esc(e.description)}</p>` : ''}
+      ${e.competition && e.competition.statut !== 'preparation' ? `<a class="btn" href="#/competition/${e.competition.id}">${icone('drapeau')} ${e.competition.statut === 'officiel' ? 'Résultats officiels' : 'Direct et classement'}</a>` : ''}
       ${!e.annule && !passe ? `<a class="btn contour" href="${ajoutPlan}">${icone('drapeau')} Ajouter à mon plan</a>` : ''}
       ${e.annule || passe ? '' : e.monStatut === 'inscrit' ? '<p class="message ok">Tu es inscrit·e.</p><button class="btn contour" data-action="desinscrire">Me désinscrire</button>'
         : e.monStatut === 'attente' ? `<p class="message alerte">Liste d’attente : position ${e.rangAttente}. Si une place se libère, tu es inscrit·e automatiquement et prévenu·e.</p><button class="btn contour" data-action="desinscrire">Quitter la liste d’attente</button>`
         : `${reserve ? '<p class="message alerte petit">Inscription réservée aux membres du Club RUNAX. <a href="#/club/club">Demander à rejoindre</a></p>' : plein ? `<p class="message alerte petit">Complet${e.enAttente ? ` · ${e.enAttente} en liste d’attente` : ''}.</p><button class="btn secondaire" data-action="inscrire">Rejoindre la liste d’attente</button>` : '<button class="btn" data-action="inscrire">M’inscrire</button>'}
            ${e.monStatut === 'interesse' ? '<button class="btn contour" data-action="desinscrire">Je ne suis plus intéressé</button>' : '<button class="btn secondaire" data-action="interesse">Ça m’intéresse</button>'}`}
       ${e.participants ? `<section class="bloc"><h2 class="section">Participants (visible par l’équipe)</h2><ul class="liste">${e.participants.map((p) => `<li class="ligne espace" style="padding:8px 0"><span>${esc(p.nom)}</span><span class="doux petit">${{ inscrit: 'Inscrit', attente: 'Liste d’attente', interesse: 'Intéressé' }[p.statut] || p.statut}</span></li>`).join('') || '<li class="doux petit">Personne pour l’instant.</li>'}</ul>
+        ${!e.annule && e.type === 'evenement' ? `<a class="btn contour" href="#/evenement/${e.id}/competition">${e.competition ? 'Organiser la compétition' : 'Préparer une compétition chronométrée'}</a>` : ''}
         ${!e.annule ? '<button class="btn danger" data-action="annuler">Annuler cet événement</button>' : ''}</section>` : ''}
     </div>`,
     apres(r) {

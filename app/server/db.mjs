@@ -73,6 +73,43 @@ CREATE TABLE IF NOT EXISTS invitations (
   id TEXT PRIMARY KEY, expediteur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
   destinataire_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE, groupe_id TEXT,
   message TEXT, statut TEXT NOT NULL, cree_le INTEGER NOT NULL, repondu_le INTEGER);
+CREATE TABLE IF NOT EXISTS suivis_direct (
+  id TEXT PRIMARY KEY, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  empreinte TEXT NOT NULL UNIQUE, sport TEXT, precis INTEGER NOT NULL DEFAULT 0, position TEXT, maj_le INTEGER,
+  cree_le INTEGER NOT NULL, expire_le INTEGER NOT NULL, arrete_le INTEGER);
+CREATE TABLE IF NOT EXISTS competitions (
+  id TEXT PRIMARY KEY, evenement_id TEXT NOT NULL UNIQUE REFERENCES evenements(id) ON DELETE CASCADE,
+  distance_m INTEGER NOT NULL, depart_le INTEGER NOT NULL, chronometreur TEXT NOT NULL, statut TEXT NOT NULL,
+  officiel_le INTEGER, corrige_le INTEGER, maj_le INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS points_controle (
+  competition_id TEXT NOT NULL REFERENCES competitions(id) ON DELETE CASCADE, id TEXT NOT NULL,
+  nom TEXT NOT NULL, distance_m INTEGER, ordre INTEGER NOT NULL, PRIMARY KEY (competition_id, id));
+CREATE TABLE IF NOT EXISTS dossards (
+  competition_id TEXT NOT NULL REFERENCES competitions(id) ON DELETE CASCADE, numero TEXT NOT NULL,
+  utilisateur_id TEXT REFERENCES utilisateurs(id) ON DELETE SET NULL, statut TEXT NOT NULL, public INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (competition_id, numero));
+CREATE UNIQUE INDEX IF NOT EXISTS dossards_utilisateur ON dossards (competition_id, utilisateur_id) WHERE utilisateur_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS passages (
+  competition_id TEXT NOT NULL REFERENCES competitions(id) ON DELETE CASCADE, id TEXT NOT NULL, numero TEXT NOT NULL,
+  point_id TEXT NOT NULL, temps_ms INTEGER NOT NULL, corrige INTEGER NOT NULL DEFAULT 0, recu_le INTEGER NOT NULL,
+  PRIMARY KEY (competition_id, id));
+CREATE TABLE IF NOT EXISTS corrections (
+  id TEXT PRIMARY KEY, competition_id TEXT NOT NULL REFERENCES competitions(id) ON DELETE CASCADE, numero TEXT NOT NULL,
+  utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE, motif TEXT NOT NULL, statut TEXT NOT NULL,
+  reponse TEXT, traite_par TEXT, traite_le INTEGER, cree_le INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS connexions (
+  utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE, fournisseur TEXT NOT NULL,
+  jetons TEXT NOT NULL, compte TEXT, etat TEXT NOT NULL, cree_le INTEGER NOT NULL, synchro_le INTEGER,
+  PRIMARY KEY (utilisateur_id, fournisseur));
+CREATE TABLE IF NOT EXISTS oauth_etats (
+  empreinte TEXT PRIMARY KEY, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  fournisseur TEXT NOT NULL, expire_le INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS essais_terrain (
+  id TEXT PRIMARY KEY, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  rapport TEXT NOT NULL, cree_le INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS paiements (
+  cle TEXT PRIMARY KEY, sujet TEXT NOT NULL, commande TEXT, courriel TEXT, formule TEXT, paye_le INTEGER,
+  resultat TEXT NOT NULL, en_attente INTEGER NOT NULL DEFAULT 0, recu_le INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS club (
   utilisateur_id TEXT PRIMARY KEY REFERENCES utilisateurs(id) ON DELETE CASCADE,
   statut TEXT NOT NULL, message TEXT, demande_le INTEGER NOT NULL, decide_le INTEGER, decide_par TEXT);
@@ -154,6 +191,7 @@ function migrer(db) {
   db.exec('CREATE INDEX IF NOT EXISTS activites_empreinte ON activites(utilisateur_id, empreinte)');
   // Plans versionnés : les plans existants deviennent la version 1, sans perte de contenu.
   if (!colonnes('plans').includes('version')) db.exec('ALTER TABLE plans ADD COLUMN version INTEGER NOT NULL DEFAULT 1');
+  if (!colonnes('plans').includes('recalcule_semaine')) db.exec('ALTER TABLE plans ADD COLUMN recalcule_semaine INTEGER');
   for (const p of db.prepare('SELECT p.id, p.version, p.contenu, p.modifie_le FROM plans p LEFT JOIN plan_versions v ON v.plan_id = p.id AND v.version = p.version WHERE v.plan_id IS NULL').all()) {
     db.prepare('INSERT INTO plan_versions (plan_id, version, contenu, cree_le) VALUES (?, ?, ?, ?)').run(p.id, p.version, p.contenu, p.modifie_le);
   }

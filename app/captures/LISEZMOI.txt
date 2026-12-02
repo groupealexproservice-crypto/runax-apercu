@@ -1,4 +1,4 @@
-Captures produites par scripts/parcours-navigateur.mjs le 2026-12-02T11:26:26.136Z.
+Captures produites par scripts/parcours-navigateur.mjs le 2026-12-02T14:17:45.796Z.
 Position SIMULÉE par Chromium ; fond de carte remplacé par des tuiles d'essai NON GÉOGRAPHIQUES ;
 comptes, sorties et photo fictifs (domaine exemple.test). Elles ne prouvent pas le fonctionnement du GPS
 d'un téléphone ni du fournisseur de carte réel.
@@ -82,5 +82,12 @@ d'un téléphone ni du fournisseur de carte réel.
 77-profil-partage-retire.jpg
 78-decouvrir.jpg
 79-invitation-recue.jpg
-80-position-refusee.jpg
-81-compte-supprime.jpg
+80-competition-organisation.jpg
+81-competition-direct-public.jpg
+82-competition-athlete.jpg
+83-competition-resultat-officiel.jpg
+84-connexions-services.jpg
+85-essai-terrain.jpg
+86-coaching-offres-boutique.jpg
+87-position-refusee.jpg
+88-compte-supprime.jpg

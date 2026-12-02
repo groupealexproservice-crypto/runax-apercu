@@ -4,7 +4,7 @@ import * as R from '../enregistreur.mjs';
 import { E } from '../enregistreur.mjs';
 import { creerCarte } from '../carte.mjs';
 import { etat, unites, chargerPlan, aujourdhui } from '../etat.mjs';
-import { entete, icone, toast, confirmer, esc, COULEURS_SEANCE } from '../ui.mjs';
+import { entete, icone, toast, confirmer, dialogue, esc, COULEURS_SEANCE } from '../ui.mjs';
 import { etatPermission, MESSAGES_ERREUR, contexteSecurise, sourceGps } from '../gps.mjs';
 import { voixDisponible, voixFrancaise, dire } from '../voix.mjs';
 import { isoLocal } from '../../../shared/dates.mjs';
@@ -17,6 +17,7 @@ const MAX_PHOTOS = 6;
 import { typeSeance, totalEtapes, MENTION_PROPOSITION } from '../../../shared/seances.mjs';
 import { toutesSeances, allureReference } from '../../../shared/plan.mjs';
 import * as F from '../../../shared/format.mjs';
+import { arme as essaiArme } from '../essai-terrain.mjs';
 
 
 function signalHtml(s, precision) {
@@ -181,6 +182,12 @@ export default async function vue() {
     minuteurRepos = setInterval(maj, 500);
   }
 
+  function blocDirect() {
+    if (!E.direct) return `<div class="ligne espace"><span class="petit"><strong>Suivi en direct</strong><br><span class="doux">Partage un lien temporaire avec tes proches. Position approximative par défaut.</span></span><button class="btn petit secondaire" data-action="direct" style="width:auto">Partager</button></div>`;
+    return `<div class="ligne espace"><span class="petit"><strong>Suivi en direct actif</strong>${E.direct.precis ? ' · position précise' : ' · position approximative (≈ 1 km)'}<br><span class="doux">Jusqu’à ${F.heure(E.direct.expireLe)}${E.direct.erreur ? ` · dernier envoi en échec : ${esc(E.direct.erreur)}` : ''}</span></span><span class="etiquette ok">En direct</span></div>
+      <div class="boutons"><button class="btn petit secondaire" data-action="direct-copier">Copier le lien</button><button class="btn petit danger" data-action="direct-arreter">Arrêter le partage</button></div>`;
+  }
+
   function rendreDirect() {
     const sp = sportDe(E.sport);
     racine.innerHTML = `<header class="entete"><span data-signal></span><h1 class="sr">Sortie en cours</h1><span class="flex1"></span>
@@ -199,6 +206,7 @@ export default async function vue() {
           <div class="stat"><div class="l">Dernier tour</div><div class="v" data-m="dernierTour">—</div></div>
         </div>
         <p class="tres-petit doux" data-m="note"></p>
+        ${E.avecGps ? `<div class="bloc pile" data-direct>${blocDirect()}</div>` : ''}
         ${['renforcement', 'mobilite'].includes(E.sport) ? `<section class="bloc pile" data-carnet>${carnetHtml()}</section>` : ''}
         <p class="tres-petit doux">${sourceGps() === 'native' ? 'Application native : le suivi continue écran verrouillé.' : 'Version web : garde RUNAX ouverte et l’écran allumé. Le navigateur peut suspendre le GPS si l’écran se verrouille ; l’interruption sera alors indiquée.'}</p>
         <div class="commandes fixes">
@@ -299,6 +307,7 @@ export default async function vue() {
     <div class="ecran-sortie">
       ${E.avecGps ? `<div data-carte class="carte haute"></div>
         <div class="segment" role="group" aria-label="Affichage du tracé"><button type="button" data-action="vue-moi" aria-pressed="true">Ton tracé</button><button type="button" data-action="vue-autres" aria-pressed="false">Si tu la publies</button></div>` : ''}
+      ${essaiArme() ? '<p class="message info petit">Essai terrain : le rapport de cette sortie (GPS, écran verrouillé, batterie, voix, vibrations) est dans <a href="#/essai-terrain">Essai terrain</a>.</p>' : ''}
       ${r.complet ? '' : `<div class="message alerte"><strong>Sortie incomplète</strong> : elle sera enregistrée et comptée dans ton volume, mais pas dans tes records.<ul style="margin:6px 0 0 18px">${r.raisons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`}
       <div class="mesures">
         ${E.avecGps ? `<div class="stat"><div class="l">Distance</div><div class="v">${F.distanceValeur(r.distanceM, unites())}<small>${F.uniteDistance(unites())}</small></div></div>
@@ -384,6 +393,24 @@ export default async function vue() {
       case 'annuler': await R.abandonner(); break;
       case 'tour': if (R.tour()) toast(`Tour ${E.trace.tours.length} enregistré.`); break;
       case 'pause': if (E.trace.etat === 'pause') R.reprendre(); else R.pause(); break;
+      case 'direct': {
+        const choix = await dialogue(`<h2>Suivi en direct</h2><p class="petit doux">Un lien temporaire montre ta progression à qui tu l’envoies : état, durée, distance et position <strong>approximative (≈ 1 km)</strong>. Tu peux l’arrêter à tout moment ; il s’arrête aussi à la fin de la sortie.</p>
+          <form class="pile" data-d><div class="champ"><label for="dh">Durée d’accès</label><select id="dh" name="dureeH"><option value="1">1 h</option><option value="2" selected>2 h</option><option value="4">4 h</option><option value="6">6 h</option></select></div>
+          <label class="option"><input type="checkbox" name="precis"><span><span class="t">Partager ma position précise</span><br><span class="d">Choix distinct : sans cette case, seule une zone d’environ 1 km est montrée.</span></span></label>
+          <button class="btn" type="button" data-ok>Créer le lien</button><button class="btn contour" type="button" data-valeur="">Annuler</button></form>`,
+        { monter: (d, fermer) => d.querySelector('[data-ok]').addEventListener('click', () => { const f = new FormData(d.querySelector('[data-d]')); fermer({ dureeH: Number(f.get('dureeH')), precis: f.get('precis') === 'on' }); }) });
+        if (!choix) return;
+        try {
+          const d = await R.partagerEnDirect(choix);
+          if (navigator.share) await navigator.share({ title: 'Suis ma sortie RUNAX', url: d.url }).catch(() => {});
+          else await navigator.clipboard?.writeText(d.url).catch(() => {});
+          toast('Lien de suivi créé.');
+        } catch (err) { toast(err.message, 'erreur'); }
+        racine.querySelector('[data-direct]').innerHTML = blocDirect();
+        return;
+      }
+      case 'direct-copier': await navigator.clipboard?.writeText(E.direct.url).catch(() => {}); toast('Lien copié.'); return;
+      case 'direct-arreter': await R.arreterDirect(); toast('Partage arrêté : le lien ne montre plus rien.'); racine.querySelector('[data-direct]').innerHTML = blocDirect(); return;
       case 'retirer-serie': R.retirerSerie(Number(el.dataset.i)); majSeries(); break;
       case 'repos': demarrerRepos(Number(el.dataset.s)); break;
       case 'etape-suivante': R.etapeSuivante(); break;

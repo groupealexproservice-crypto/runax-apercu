@@ -9,3 +9,7 @@
 <string>Pour choisir une photo à ajouter à ta sortie.</string>
 <key>UIBackgroundModes</key>
 <array><string>location</string></array>
+<!-- Apple Santé (passerelle préparée, non essayée) : activer aussi la capacité « HealthKit » dans Xcode.
+     Lecture seule : pas de NSHealthUpdateUsageDescription tant que RUNAX n'écrit rien dans Santé. -->
+<key>NSHealthShareUsageDescription</key>
+<string>Avec ton accord, RUNAX lit tes séances (type, durée, distance) pour les ajouter à ton historique et à ton plan. Rien n’est écrit dans Santé ni transmis à l’assistant IA.</string>

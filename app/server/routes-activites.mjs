@@ -66,6 +66,7 @@ export function routesActivites(r, h) {
     }
     return null;
   }
+  h.trouverDoublon = trouverDoublon;
   /** Carnet de séries (musculation) : exercice, répétitions, charge facultative en kg. */
   function validerSeries(series) {
     if (series == null) return null;
@@ -199,6 +200,7 @@ export function routesActivites(r, h) {
     const u = h.exigerConnexion(ctx);
     const a = charger(ctx, ctx.params.id, { proprietaire: true });
     const b = await lireJson(ctx.req);
+    if (a.source === 'strava') throw erreur(403, 'strava_prive', 'Une sortie importée de Strava reste privée dans RUNAX.');
     if (!VISIBILITES_PUBLICATION.includes(b.visibilite)) throw erreur(400, 'visibilite_requise', 'Choisis qui peut voir cette publication.');
     if (b.visibilite === 'membres' && u.profil.profilPublic !== true) {
       throw erreur(400, 'profil_prive', 'Ton profil est privé : publie pour tes abonnés ou le Club, ou rends ton profil public.');

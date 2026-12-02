@@ -4,13 +4,14 @@
 
 import { erreur, lireJson } from './http.mjs';
 import { empreinte, nouveauJeton } from './securite.mjs';
+import { lireDossier } from './routes-paiement.mjs';
 
 const texteCourt = (t, n) => String(t || '').trim().slice(0, n);
 const LIMITE_INVITATIONS_JOUR = 20;
 
 export function routesReseau(r, h) {
   const { base, conf } = h;
-  const dossierDe = (athleteId) => base.get('SELECT * FROM coaching_dossiers WHERE athlete_id = ?', athleteId) || null;
+  const dossierDe = (athleteId) => lireDossier(base, athleteId, h.maintenant());
 
   // --- Fil privé avec le coach --------------------------------------------------------------
   const messagePublic = (m) => ({
@@ -36,7 +37,7 @@ export function routesReseau(r, h) {
     const dest = base.get('SELECT courriel FROM utilisateurs WHERE id = ?', destinataireId);
     // Courriel de notification avec lien vers le fil ; la réponse se fait dans RUNAX
     // (pas de retour par courriel tant qu'un prestataire n'est pas configuré et testé).
-    if (dest) await h.envoyerCourriel({ a: dest.courriel, objet: role === 'coach' ? `RUNAX · réponse de ${auteur.nom}` : `RUNAX · message de ${auteur.nom}`, texte: `${texte.slice(0, 300)}${texte.length > 300 ? '…' : ''}\n\nRéponds dans RUNAX : ${conf.origine}/${lien}` }).catch(() => {});
+    if (dest) await h.envoyerCourriel({ a: dest.courriel, cle: `fil-${id}`, objet: role === 'coach' ? `RUNAX · réponse de ${auteur.nom}` : `RUNAX · message de ${auteur.nom}`, texte: `${texte.slice(0, 300)}${texte.length > 300 ? '…' : ''}\n\nRéponds dans RUNAX : ${conf.origine}/${lien}` }).catch(() => {});
     ctx.statut = 201;
     return { message: messagePublic(base.get('SELECT * FROM coaching_messages WHERE id = ?', id)) };
   }
@@ -170,5 +171,68 @@ export function routesReseau(r, h) {
     });
     if (action === 'accepter') h.notifier(i.expediteur_id, 'invitation', `${u.nom} a accepté ton invitation.`, null, u.id);
     return { ok: true, statut };
+  });
+}
+
+// --- Suivi en direct d'une sortie (privé, temporaire, révocable) ----------------------------
+// Position approximative (≈ 1 km) par défaut ; position précise seulement sur choix distinct.
+export function routesDirect(r, h) {
+  const { base, conf } = h;
+  const actifDe = (uid) => base.get('SELECT * FROM suivis_direct WHERE utilisateur_id = ? AND arrete_le IS NULL AND expire_le > ? ORDER BY cree_le DESC LIMIT 1', uid, h.maintenant());
+  const proprio = (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const s = base.get('SELECT * FROM suivis_direct WHERE id = ? AND utilisateur_id = ?', ctx.params.id, u.id);
+    if (!s) throw erreur(404, 'introuvable', 'Suivi introuvable.');
+    return s;
+  };
+  r.get('/api/direct', (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const s = actifDe(u.id);
+    return s ? { id: s.id, expireLe: s.expire_le, precis: !!s.precis, majLe: s.maj_le } : { id: null };
+  });
+  r.post('/api/direct', async (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const b = await lireJson(ctx.req);
+    const heures = [1, 2, 4, 6].includes(Number(b.dureeH)) ? Number(b.dureeH) : 2;
+    base.run('UPDATE suivis_direct SET arrete_le = ? WHERE utilisateur_id = ? AND arrete_le IS NULL', h.maintenant(), u.id);
+    const jeton = nouveauJeton();
+    const id = h.id();
+    base.run('INSERT INTO suivis_direct (id, utilisateur_id, empreinte, sport, precis, cree_le, expire_le) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      id, u.id, empreinte(jeton), texteCourt(b.sport, 20) || 'course', b.precis === true ? 1 : 0, h.maintenant(), h.maintenant() + heures * 3600e3);
+    ctx.statut = 201;
+    return { id, url: `${conf.origine}/#/direct/${jeton}`, expireLe: h.maintenant() + heures * 3600e3, precis: b.precis === true };
+  });
+  r.put('/api/direct/:id/position', async (ctx) => {
+    const s = proprio(ctx);
+    if (s.arrete_le || s.expire_le <= h.maintenant()) throw erreur(410, 'termine', 'Ce suivi est terminé.');
+    const b = await lireJson(ctx.req);
+    const lat = Number(b.lat), lon = Number(b.lon);
+    if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) throw erreur(400, 'champs_invalides', 'Position invalide.');
+    const pos = { lat, lon, acc: Number(b.acc) || null, t: Number(b.t) || h.maintenant(), distanceM: Number.isFinite(Number(b.distanceM)) ? Math.round(Number(b.distanceM)) : null, dureeMs: Number(b.dureeMs) || null, etat: b.etat === 'pause' ? 'pause' : 'en_cours' };
+    base.run('UPDATE suivis_direct SET position = ?, maj_le = ? WHERE id = ?', JSON.stringify(pos), h.maintenant(), s.id);
+    return { ok: true };
+  });
+  r.patch('/api/direct/:id', async (ctx) => {
+    const s = proprio(ctx);
+    const b = await lireJson(ctx.req);
+    if (b.precis !== undefined) base.run('UPDATE suivis_direct SET precis = ? WHERE id = ?', b.precis === true ? 1 : 0, s.id);
+    return { ok: true, precis: b.precis === true };
+  });
+  r.delete('/api/direct/:id', (ctx) => {
+    const s = proprio(ctx);
+    base.run('UPDATE suivis_direct SET arrete_le = COALESCE(arrete_le, ?) WHERE id = ?', h.maintenant(), s.id);
+    return { ok: true };
+  });
+  /** Page des proches : aucune connexion requise ; rien après l'arrêt ou l'expiration. */
+  r.get('/api/direct/public/:jeton', (ctx) => {
+    const s = base.get('SELECT * FROM suivis_direct WHERE empreinte = ?', empreinte(String(ctx.params.jeton || '')));
+    if (!s) throw erreur(404, 'introuvable', 'Lien de suivi inconnu.');
+    const u = base.get('SELECT nom FROM utilisateurs WHERE id = ?', s.utilisateur_id);
+    const statut = s.arrete_le ? 'termine' : s.expire_le <= h.maintenant() ? 'expire' : 'en_cours';
+    const base_ = { nom: u?.nom || 'Membre RUNAX', sport: s.sport, statut, depuis: s.cree_le, expireLe: s.expire_le, majLe: s.maj_le };
+    if (statut !== 'en_cours' || !s.position) return { ...base_, position: null };
+    const p = JSON.parse(s.position);
+    const arrondi = (x) => Math.round(x * 100) / 100;
+    return { ...base_, precis: !!s.precis, position: s.precis ? { lat: p.lat, lon: p.lon, acc: p.acc } : { lat: arrondi(p.lat), lon: arrondi(p.lon), approximative: true, rayonM: 1000 }, distanceM: p.distanceM, dureeMs: p.dureeMs, etat: p.etat };
   });
 }

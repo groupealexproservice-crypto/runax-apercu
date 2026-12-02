@@ -53,10 +53,10 @@ export default async function vue({ id }) {
           <p class="petit doux">Dans le fil depuis le ${F.dateHeure(a.publieLe)}. ${a.carteVisible ? `Carte visible, début et fin masqués (${a.masquage ? `${a.masquage} m` : 'aucun masquage'}).` : 'Carte non affichée.'}</p>
           <div class="boutons cote"><a class="btn secondaire" href="#/publier/${a.id}">Modifier</a><button class="btn danger" data-action="depublier">Retirer du fil</button></div></section>`
       : `<section class="bloc"><div class="ligne espace"><h3>${icone('verrou')} Privée</h3><span class="etiquette">Toi seul</span></div>
-          <p class="petit doux">Personne d’autre ne voit cette sortie. La publier la montrera dans le fil, selon la visibilité que tu choisiras.</p>
-          <a class="btn" href="#/publier/${a.id}">${icone('partager')} Publier dans le fil</a></section>`;
+          ${a.source === 'strava' ? '<p class="petit doux">Personne d’autre ne voit cette sortie. Une sortie importée de Strava ne se publie pas dans RUNAX.</p>' : `<p class="petit doux">Personne d’autre ne voit cette sortie. La publier la montrera dans le fil, selon la visibilité que tu choisiras.</p>
+          <a class="btn" href="#/publier/${a.id}">${icone('partager')} Publier dans le fil</a>`}</section>`;
 
-  const SOURCES_LIB = { gps: 'GPS RUNAX', 'sans-gps': 'Chrono sans GPS', gpx: 'Fichier GPX (montre ou autre application)' };
+  const SOURCES_LIB = { gps: 'GPS RUNAX', 'sans-gps': 'Chrono sans GPS', gpx: 'Fichier GPX (montre ou autre application)', strava: 'Importée de Strava', sante: 'Importée d’Apple Santé ou Health Connect' };
   let planDuJour = [];
   if (a.proprietaire && !a.enAttente) {
     const plan = await chargerPlan().catch(() => null);
@@ -72,6 +72,8 @@ export default async function vue({ id }) {
       ${a.source === 'gps' && a.proprietaire ? '<span class="etiquette">Source : GPS RUNAX</span>' : ''}
       ${a.source === 'gpx' ? '<span class="etiquette info">Importée d’un fichier GPX</span>' : ''}
       ${a.source === 'sans-gps' ? '<span class="etiquette">Sans GPS</span>' : ''}
+      ${a.source === 'strava' ? '<span class="etiquette info">Importée de Strava · privée</span>' : ''}
+      ${a.source === 'sante' ? `<span class="etiquette info">${esc(a.resume?.importeDe || 'Importée du téléphone')}</span>` : ''}
       ${a.masquee ? '<span class="etiquette info">Début et fin masqués</span>' : ''}
     </div>
     ${a.erreurEnvoi ? `<p class="message erreur">Le serveur a refusé cette sortie : ${esc(a.erreurEnvoi)}. Les mesures restent sur cet appareil.</p>` : ''}
@@ -88,7 +90,7 @@ export default async function vue({ id }) {
       <p class="tres-petit doux">Une course n’est « réalisée » qu’une fois rattachée ou son résultat confirmé.</p></section>` : ''}
     ${photos.length ? `<div class="galerie ${photos.length > 1 ? 'grande' : ''}" style="${photos.length === 1 ? 'grid-auto-columns:100%' : ''}">${photos.map((p, i) => `<figure><img src="${p}" alt="Photo ${i + 1} de la sortie" loading="lazy">${a.proprietaire && !a.enAttente ? `<button class="btn-icone" data-retirer-media="${a.medias[i]}" aria-label="Retirer la photo ${i + 1}">${icone('fermer')}</button>` : ''}</figure>`).join('')}</div>` : ''}
     ${a.legende ? `<p>${esc(a.legende)}</p>` : ''}
-    ${a.trace.segments?.some((s) => s.length) ? '<div data-carte class="carte haute"></div>' : a.carteMasquee ? '<p class="message petit">L’auteur a choisi de ne pas afficher la carte.</p>' : sp?.gps && a.source !== 'sans-gps' ? '<p class="message">Aucun point GPS visible pour cette sortie.</p>' : ''}
+    ${a.trace.segments?.some((s) => s.length) ? '<div data-carte class="carte haute"></div>' : a.carteMasquee ? '<p class="message petit">L’auteur a choisi de ne pas afficher la carte.</p>' : a.source === 'strava' ? '<p class="petit doux">Résumé importé de Strava (sans tracé). Cette sortie reste privée et ne compte ni pour ton plan, ni pour l’assistant IA, ni pour les défis.</p>' : sp?.gps && a.source !== 'sans-gps' ? '<p class="message">Aucun point GPS visible pour cette sortie.</p>' : ''}
     <div class="mesures">
       ${r.distanceM != null ? `<div class="stat"><div class="l">Distance</div><div class="v">${F.distanceValeur(r.distanceM, u)}<small>${F.uniteDistance(u)}</small></div></div>
       <div class="stat"><div class="l">${sp?.mesure === 'vitesse' ? 'Vitesse moyenne' : 'Allure moyenne'}</div><div class="v">${valeurAllure(r.allureSecKm)}</div></div>` : ''}

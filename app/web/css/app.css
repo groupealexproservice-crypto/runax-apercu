@@ -398,3 +398,6 @@ dialog h2 { font-size: 21px; font-weight: 800; color: var(--titre); margin-botto
 .bulle .carte-proposition { margin-top: 8px; background: var(--fond); border-radius: 12px; padding: 10px; color: var(--texte); }
 .saisie-discussion { position: sticky; bottom: calc(var(--hauteur-nav, 72px) + 8px); display: flex; gap: 8px; background: var(--fond); padding: 8px 0; }
 .saisie-discussion textarea { flex: 1; min-height: 44px; }
+.tableau tr.moi td { background: var(--surface-2); font-weight: 600; }
+.service { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--filet); }
+.service:last-child { border-bottom: 0; }

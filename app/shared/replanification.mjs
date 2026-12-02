@@ -437,6 +437,7 @@ export function enregistrerResultat(plan, courseId, r, aujourdhui) {
       res.tempsS = t;
     }
   }
+  if (r.chrono) res.chrono = r.chrono; // posé par le serveur seulement (résultat du chronométreur)
   s.resultat = res;
   const c = (copie.courses || []).find((x) => x.id === courseId);
   if (c) c.statut = r.statut;

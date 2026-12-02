@@ -146,3 +146,12 @@ toujours comme visuels d'ambiance, jamais comme des membres.
   2. trois jours choisis et course le dimanche : quatre sorties dans **10 combinaisons sur 35** ;
   3. un footing non rattaché de 2 km le jour du 5 km faisait passer la course à « réalisée ».
 - Corrigés dans le lot 1, avec des tests de régression (voir `app/README.md`, « Vérifications du 2 décembre 2026 »).
+
+## 10. Lot 4 (2 décembre 2026)
+
+Construit et vérifié par des tests contre de faux services locaux : recalcul hebdomadaire des semaines à
+venir (proposé à Alex pour un athlète suivi), suivi en direct privé d'une sortie, paiement du coaching par
+webhooks Shopify signés, envoi réel des courriels par Resend, compétition en direct avec un chronométreur
+partenaire, connexions OAuth Strava et agenda Google (jetons chiffrés), mode « Essai terrain » et protocole
+d'essais sur téléphone, passerelle Apple Santé / Health Connect préparée. Rien n'est relié à de vrais
+comptes ; aucun essai n'a été fait sur un téléphone. Détail : `app/README.md`, « Lot 4 ».

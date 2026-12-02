@@ -65,14 +65,18 @@ test('gratuit : aperçu puis confirmation, une seule application malgré le doub
   const { a, plan } = await athleteAvecPlan('Lina Test', 'lina@exemple.test');
   // Fin du 3e mois : lundi de S13. Course test 10 km le dimanche de S21.
   maintenant = Date.parse(`${plan.semaines[12].debut}T15:00:00Z`);
+  // À l'ouverture, aucune séance faite depuis deux semaines : le recalcul hebdomadaire consolide (v2).
+  const v0 = (await a.get('/api/plan')).corps.plan.version;
+  assert.equal(v0, 2);
+  assert.equal((await a.get('/api/plan/historique')).corps.changements[0].type, 'recalcul');
   const date = ajouterJours(plan.semaines[20].debut, 6);
   const course = { nom: '10 km du printemps (test)', date, fuseau: 'America/Toronto', distanceM: 10000, type: 'test', intention: 'finir' };
   const ap = await a.post('/api/plan/courses/apercu', { course });
   assert.equal(ap.statut, 200, JSON.stringify(ap.corps));
-  assert.equal(ap.corps.version, 1);
+  assert.equal(ap.corps.version, v0);
   assert.ok(ap.corps.apercu.preavis.complet);
   assert.ok(ap.corps.apercu.changements.length > 3);
-  assert.equal((await a.get('/api/plan')).corps.plan.version, 1, 'l’aperçu n’écrit rien');
+  assert.equal((await a.get('/api/plan')).corps.plan.version, v0, 'l’aperçu n’écrit rien');
   // Ambigu : sans intention ni date exacte, le serveur demande les données.
   const inc = await a.post('/api/plan/courses/apercu', { course: { nom: '10 km', distanceM: 10000, fuseau: 'America/Toronto' } });
   assert.equal(inc.statut, 400);
@@ -80,19 +84,19 @@ test('gratuit : aperçu puis confirmation, une seule application malgré le doub
 
   // Double clic : deux envois identiques en même temps → un seul changement.
   const k = cle();
-  const [r1, r2] = await Promise.all([1, 2].map(() => a.post('/api/plan/courses', { course, versionAttendue: 1, cle: k })));
+  const [r1, r2] = await Promise.all([1, 2].map(() => a.post('/api/plan/courses', { course, versionAttendue: v0, cle: k })));
   assert.deepEqual([r1.statut, r2.statut].sort(), [200, 200]);
   assert.equal(r1.corps.changement.id, r2.corps.changement.id);
   // Reprise réseau : même clé plus tard → même réponse, aucune nouvelle version.
-  const r3 = await a.post('/api/plan/courses', { course, versionAttendue: 1, cle: k });
+  const r3 = await a.post('/api/plan/courses', { course, versionAttendue: v0, cle: k });
   assert.equal(r3.corps.rejoue, true);
   const apres = (await a.get('/api/plan')).corps.plan;
-  assert.equal(apres.version, 2);
+  assert.equal(apres.version, v0 + 1);
   assert.equal(toutesSeances(apres).filter((s) => s.type === 'competition' && s.date === date).length, 1);
   const s21 = apres.semaines[20].seances;
   assert.equal(s21.length, 3, 'trois sorties, course comprise');
-  // Aperçu périmé : confirmer sur la version 1 est refusé.
-  const vieux = await a.post('/api/plan/courses', { course: { ...course, date: ajouterJours(date, 21) }, versionAttendue: 1, cle: cle() });
+  // Aperçu périmé : confirmer sur la version précédente est refusé.
+  const vieux = await a.post('/api/plan/courses', { course: { ...course, date: ajouterJours(date, 21) }, versionAttendue: v0, cle: cle() });
   assert.equal(vieux.statut, 409);
   assert.equal(vieux.corps.erreur, 'version_perimee');
   const hist = (await a.get('/api/plan/historique')).corps.changements;
@@ -107,12 +111,12 @@ test('gratuit : aperçu puis confirmation, une seule application malgré le doub
   assert.equal(act.statut, 201, JSON.stringify(act.corps));
   const idCourse = toutesSeances(apres).find((s) => s.type === 'competition' && s.date === date).id;
   maintenant = Date.parse(`${ajouterJours(date, 1)}T15:00:00Z`);
-  const res = await a.post(`/api/plan/courses/${encodeURIComponent(idCourse)}/resultat`, { statut: 'terminee', source: 'gps', activiteId: act.corps.activite.id, versionAttendue: 2, cle: cle() });
+  const res = await a.post(`/api/plan/courses/${encodeURIComponent(idCourse)}/resultat`, { statut: 'terminee', source: 'gps', activiteId: act.corps.activite.id, versionAttendue: v0 + 1, cle: cle() });
   assert.equal(res.statut, 200, JSON.stringify(res.corps));
   const lie = (await a.get(`/api/activites/${act.corps.activite.id}`)).corps;
   assert.equal((lie.activite || lie).seanceId, idCourse, 'sortie rattachée explicitement');
   // Bilan avec douleur : propositions prudentes, recommandations d'effort suspendues.
-  const bilan = await a.post(`/api/plan/courses/${encodeURIComponent(idCourse)}/bilan`, { ressenti: 7, recuperation: 'bonne', douleur: true, versionAttendue: 3, cle: cle() });
+  const bilan = await a.post(`/api/plan/courses/${encodeURIComponent(idCourse)}/bilan`, { ressenti: 7, recuperation: 'bonne', douleur: true, versionAttendue: v0 + 2, cle: cle() });
   assert.equal(bilan.statut, 200, JSON.stringify(bilan.corps));
   assert.ok(bilan.corps.propositions.every((p) => p.action === 'supprimer'));
   assert.ok((await a.get('/api/moi')).corps.profil.effortSuspendu);
@@ -141,8 +145,10 @@ test('coaching : Alex valide la version exacte ; aperçu périmé et coach hors 
   assert.equal((await a.get('/api/plan')).corps.plan.version, 1, 'rien n’est appliqué avant Alex');
   const dossiers = (await alex.get('/api/coach/dossiers')).corps;
   const d = dossiers.find((x) => x.athlete.id === idA);
-  assert.equal(d.demandes.length, 1);
-  const idDemande = d.demandes[0].id;
+  // Deux demandes : le recalcul hebdomadaire (proposé par RUNAX, jamais imposé à un athlète suivi) et la course.
+  assert.deepEqual(d.demandes.map((x) => x.type).sort(), ['ajout_course', 'recalcul']);
+  assert.equal(d.demandes.find((x) => x.type === 'recalcul').auteur.role, 'systeme');
+  const idDemande = d.demandes.find((x) => x.type === 'ajout_course').id;
   assert.equal((await autre.post(`/api/coach/changements/${idDemande}/decision`, { decision: 'valider' })).statut, 403);
   const ok = await alex.post(`/api/coach/changements/${idDemande}/decision`, { decision: 'valider', commentaire: 'Bon choix, reste prudent au départ.' });
   assert.equal(ok.statut, 200, JSON.stringify(ok.corps));

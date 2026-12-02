@@ -94,7 +94,8 @@ export default async function vue() {
     return `<div class="ligne espace"><button class="btn-icone" data-sem="-1" aria-label="Semaine précédente" ${semaineIdx === 0 ? 'disabled' : ''}>${icone('retour')}</button>
       <div style="text-align:center"><strong>Semaine ${sem.numero} sur ${plan.semaines.length}</strong><br><span class="doux petit">${esc(libellePhase(sem.phase))} · ${sem.seances.length} sortie${sem.seances.length > 1 ? 's' : ''} · ${sem.volumeMin} min d’entraînement${course?.dureeCourseEstimeeS ? ` + course (~${Math.round(course.dureeCourseEstimeeS / 60)} min)` : ''}</span>${sem.but ? `<br><span class="petit">${esc(sem.but)}</span>` : ''}</div>
       <button class="btn-icone" data-sem="1" aria-label="Semaine suivante" ${semaineIdx >= plan.semaines.length - 1 ? 'disabled' : ''}>${icone('chevron')}</button></div>
-      ${previsionnel ? '<p class="message info petit">Semaine prévisionnelle : elle sera recalculée à l’approche, selon les séances réellement faites.</p>' : ''}
+      ${sem.recalcul ? `<p class="message alerte petit"><strong>Recalculée par RUNAX le ${F.jourIso(sem.recalcul.le)}.</strong> ${esc(sem.recalcul.motif)}</p>` : ''}
+      ${previsionnel ? '<p class="message info petit">Semaine prévisionnelle : chaque semaine, RUNAX la recalcule selon les séances réellement faites (jamais de séance ajoutée pour compenser).</p>' : ''}
       <div class="semaine">${jours}</div>`;
   }
 
@@ -111,6 +112,7 @@ export default async function vue() {
         <div class="puces" style="margin:6px 0">${etiquettePlan(plan, meta)}${plan.forme || plan.reperes?.objectif ? '<span class="etiquette">Repère indicatif</span>' : '<span class="etiquette">Durée et effort perçu</span>'}</div>
         <div class="progres"><i style="width:${total ? Math.round((faites / Math.max(1, total)) * 100) : 0}%"></i></div>
         <p class="petit">${faites} séance${faites > 1 ? 's' : ''} réalisée${faites > 1 ? 's' : ''} sur ${total} prévue${total > 1 ? 's' : ''} jusqu’ici</p>
+        ${plan.recalcul ? `<p class="petit doux">Dernier bilan automatique (${F.jourIso(plan.recalcul.le)}) : ${esc(plan.recalcul.motif)}</p>` : ''}
         ${plan.validation?.statut === 'validee' && plan.validation.commentaire ? `<p class="message ok petit"><strong>${esc(plan.validation.par)} · coach</strong> « ${esc(plan.validation.commentaire)} »</p>` : ''}
         ${etat.moi.profil?.effortSuspendu ? `<p class="message alerte petit"><strong>Recommandations d’effort suspendues.</strong> Tu as signalé une douleur ou un malaise. Demande l’avis d’un professionnel de santé (Info-Santé 811 au Québec ; 911 en cas d’urgence). <button class="btn contour petit" data-action="reprendre-effort" style="margin-top:6px">Tout va bien : reprendre</button></p>` : ''}
         <div class="boutons" style="margin-top:10px"><a class="btn" href="#/entrainement/course">${icone('drapeau')}Ajouter une compétition</a><a class="btn contour" href="#/assistant">Parler à l’assistant</a><a class="btn contour" href="#/coaching">Coaching avec ${esc(coachNom)}</a></div>
@@ -135,10 +137,10 @@ export default async function vue() {
         try {
           const { changements } = await api('/api/plan/historique');
           zone.innerHTML = changements.map((c) => `<div class="bloc pile"><div class="ligne espace"><strong>${esc(c.libelle)}</strong><span class="tres-petit doux">${c.versionApres ? `v${c.versionAvant} → v${c.versionApres}` : `sur v${c.versionAvant}`}</span></div>
-            <p class="tres-petit doux">${F.dateHeure(c.creeLe)} · ${esc(c.auteur.nom)} (${{ athlete: 'toi', assistant: 'via l’assistant', coach: 'coach', systeme: 'RUNAX' }[c.auteur.role] || c.auteur.role})${c.statut !== 'applique' ? ` · ${{ en_attente_coach: 'en attente', refuse: 'refusé', perime: 'périmé', annule: 'annulé' }[c.statut] || c.statut}` : ''}</p>
+            <p class="tres-petit doux">${F.dateHeure(c.creeLe)} · ${esc(c.auteur.nom)} (${{ athlete: 'toi', assistant: 'via l’assistant', coach: 'coach', systeme: 'recalcul automatique' }[c.auteur.role] || c.auteur.role})${c.statut !== 'applique' ? ` · ${{ en_attente_coach: 'en attente', refuse: 'refusé', perime: 'périmé', annule: 'annulé' }[c.statut] || c.statut}` : ''}</p>
             ${c.motif ? `<p class="petit">${esc(c.motif)}</p>` : ''}${c.commentaire ? `<p class="petit">« ${esc(c.commentaire)} »</p>` : ''}
             ${c.changements.length ? `<details><summary class="petit">${c.changements.length} séance(s) concernée(s)</summary><ul class="tres-petit" style="margin-left:16px">${c.changements.map((x) => `<li>${F.jourIso(x.date)} : ${esc(x.avant || 'Repos')} → ${esc(x.apres || 'Repos')} · ${esc(x.motif)}</li>`).join('')}</ul></details>` : ''}
-            ${c.statut === 'applique' && ['ajout_course', 'reevaluation', 'deplacement', 'ajustement'].includes(c.type) ? `<button class="btn contour petit" data-annuler-changement="${c.id}">Annuler cet ajustement (séances à venir)</button>` : ''}</div>`).join('') || '<p class="petit doux">Aucun changement.</p>';
+            ${c.statut === 'applique' && ['ajout_course', 'reevaluation', 'deplacement', 'ajustement', 'recalcul'].includes(c.type) ? `<button class="btn contour petit" data-annuler-changement="${c.id}">Annuler cet ajustement (séances à venir)</button>` : ''}</div>`).join('') || '<p class="petit doux">Aucun changement.</p>';
         } catch (err) { zone.innerHTML = `<p class="message erreur">${esc(err.message)}</p>`; }
       });
       r.addEventListener('click', async (e) => {

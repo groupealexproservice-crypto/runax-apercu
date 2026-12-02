@@ -60,6 +60,8 @@ test('mode règles : un 10 km dans deux mois, clarifié puis proposé par le mot
   const base = await demarrer();
   const { c, plan } = await athlete(base, 'sam@exemple.test');
   maintenant = Date.parse(`${plan.semaines[12].debut}T15:00:00Z`);
+  // L'ouverture du plan déclenche le recalcul hebdomadaire (aucune séance faite) : version de départ v0.
+  const v0 = (await c.get('/api/plan')).corps.plan.version;
   const etat = (await c.get('/api/assistant')).corps;
   assert.equal(etat.mode, 'regles');
   const r1 = await dire(c, 'Je fais un 10 km dans deux mois. Peux-tu adapter mon plan ?');
@@ -68,7 +70,7 @@ test('mode règles : un 10 km dans deux mois, clarifié puis proposé par le mot
   assert.equal(rep1.role, 'assistant');
   assert.ok(rep1.donnees.clarification);
   assert.match(rep1.texte, /date exacte/);
-  assert.equal((await c.get('/api/plan')).corps.plan.version, 1);
+  assert.equal((await c.get('/api/plan')).corps.plan.version, v0);
   const r2 = await dire(c, 'Oui c’est la date, une course test, juste finir');
   const prop = r2.corps.messages[1].donnees.proposition;
   assert.ok(prop, r2.corps.messages[1].texte);
@@ -78,7 +80,7 @@ test('mode règles : un 10 km dans deux mois, clarifié puis proposé par le mot
   // Même mécanisme que le calendrier : l'athlète confirme la proposition.
   const conf = await c.post('/api/plan/courses', { course: prop.course, versionAttendue: prop.version, cle: `chat-${crypto.randomUUID()}`, depuis: 'assistant' });
   assert.equal(conf.statut, 200, JSON.stringify(conf.corps));
-  assert.equal(conf.corps.plan.version, 2);
+  assert.equal(conf.corps.plan.version, v0 + 1);
   const hist = (await c.get('/api/plan/historique')).corps.changements;
   assert.equal(hist[0].auteur.role, 'assistant');
 });
@@ -114,6 +116,7 @@ test('mode IA : consentement, outils du moteur, proposition ; repli sur les règ
   const base = await demarrer({ ANTHROPIC_API_KEY: 'cle-fictive-de-test', RUNAX_IA_MODELE: 'modele-fictif-de-test', ANTHROPIC_BASE_URL: `http://127.0.0.1:${faux.address().port}` });
   const { c, plan } = await athlete(base, 'lea@exemple.test');
   maintenant = Date.parse(`${plan.semaines[12].debut}T15:00:00Z`);
+  const v0 = (await c.get('/api/plan')).corps.plan.version;
   dateCourse = ajouterJours(plan.semaines[20].debut, 6);
   const e = (await c.get('/api/assistant')).corps;
   assert.equal(e.mode, 'ia');
@@ -127,7 +130,7 @@ test('mode IA : consentement, outils du moteur, proposition ; repli sur les règ
   assert.equal(rep.mode, 'ia');
   assert.match(rep.texte, /aperçu/);
   assert.equal(rep.donnees.proposition.course.date, dateCourse);
-  assert.equal((await c.get('/api/plan')).corps.plan.version, 1, 'l’IA ne modifie rien');
+  assert.equal((await c.get('/api/plan')).corps.plan.version, v0, 'l’IA ne modifie rien');
   // Forme de l'appel : modèle, outils, système, en-tête de version, clé côté serveur uniquement.
   const premier = requetes[0];
   assert.equal(premier.corps.model, 'modele-fictif-de-test');

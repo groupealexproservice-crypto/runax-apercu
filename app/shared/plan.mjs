@@ -517,7 +517,10 @@ export const SOURCES_RESULTAT = { officiel: 'Résultat officiel', gps: 'Chrono G
  * confirmation du résultat ; une sortie non rattachée le même jour la laisse « a_confirmer ».
  * Statuts propres aux courses : 'a_confirmer', 'abandon', 'non_partant', 'annulee'.
  */
-export function statutSeance(seance, activites, aujourdhui) {
+export function statutSeance(seance, toutes, aujourdhui) {
+  // Ni les sorties « à vérifier » (doublon possible) ni les sorties importées de Strava ne comptent
+  // pour le plan (règles de l'API Strava : pas d'usage dans le calcul du plan ni par l'IA).
+  const activites = toutes.filter((a) => !a.aVerifier && a.source !== 'strava');
   const liee = activites.find((a) => a.seanceId === seance.id);
   if (seance.type === 'competition') {
     const r = seance.resultat;

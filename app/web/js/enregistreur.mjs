@@ -12,6 +12,8 @@ import * as stock from './stockage.mjs';
 import { dire } from './voix.mjs';
 import { etat as app } from './etat.mjs';
 import { mettreEnFile, envoyerFile } from './sync.mjs';
+import { api } from './api.mjs';
+import * as essai from './essai-terrain.mjs';
 
 export const E = {
   phase: 'inactif', // inactif | preparation | enregistrement | interrompue | termine
@@ -30,11 +32,11 @@ let arretGps = null, minuteur = null, verrou = null;
 
 function annoncer(texte, type) {
   // Vibrations aux changements d'étape (mode silencieux : ni voix ni vibrations, texte seul à l'écran).
-  if (type === 'etape' && E.voix.vibrations && typeof navigator !== 'undefined' && navigator.vibrate) { try { navigator.vibrate([180, 90, 180]); } catch { /* non pris en charge */ } }
+  if (type === 'etape' && E.voix.vibrations && typeof navigator !== 'undefined' && navigator.vibrate) { try { navigator.vibrate([180, 90, 180]); essai.annonce({ vibration: true }); } catch { /* non pris en charge */ } }
   if (!E.voix.active) return;
   if (type === 'etape' && !E.voix.etapes) return;
   if (type === 'km' && !E.voix.km) return;
-  dire(texte);
+  if (dire(texte)) essai.annonce({ voix: true });
 }
 
 // --- GPS -------------------------------------------------------------------
@@ -44,6 +46,7 @@ export function activerGps() {
   arretGps = gps.suivre((p) => {
     E.position = p;
     E.erreurGps = null;
+    if (E.phase === 'enregistrement') essai.position(p);
     if (E.phase === 'enregistrement' && E.trace) {
       const r = T.ajouterPosition(E.trace, p);
       if (r === 'lacune' || r === 'nouveau-segment') annoncer('Signal GPS retrouvé.', 'etape');
@@ -64,12 +67,13 @@ function couperGps() {
 
 // --- Écran allumé ------------------------------------------------------------
 async function garderEcran() {
-  try { if ('wakeLock' in navigator && !verrou) { verrou = await navigator.wakeLock.request('screen'); verrou.addEventListener('release', () => { verrou = null; }); } } catch { /* refusé par le système */ }
+  try { if ('wakeLock' in navigator && !verrou) { verrou = await navigator.wakeLock.request('screen'); essai.ecranGarde(true); verrou.addEventListener('release', () => { verrou = null; }); } } catch { /* refusé par le système */ }
 }
 function libererEcran() { verrou?.release?.(); verrou = null; }
 
 document.addEventListener('visibilitychange', () => {
   if (E.phase !== 'enregistrement') return;
+  essai.visibilite(document.visibilityState);
   if (document.visibilityState === 'hidden') { E.cacheLe = Date.now(); sauver(); return; }
   garderEcran();
   if (E.cacheLe) {
@@ -128,6 +132,7 @@ export function demarrer() {
   E.kmAnnonce = 0;
   E.phase = 'enregistrement';
   E.utilisateurId = app.moi?.id || null;
+  essai.debutSortie({ sport: E.sport, avecGps: E.avecGps });
   if (E.avecGps) activerGps();
   if (E.position && E.avecGps && t - E.position.t < 5000) T.ajouterPosition(E.trace, { ...E.position, t });
   garderEcran();
@@ -160,7 +165,32 @@ function tic() {
     }
   }
   if (Date.now() - E.sauveLe > 5000) sauver();
+  envoyerDirect(m);
   emettre();
+}
+
+// --- Suivi en direct (partagé par l'athlète, révocable) -----------------------------------
+/** Active le partage : lien temporaire à envoyer à des proches. Position approximative par défaut. */
+export async function partagerEnDirect({ dureeH = 2, precis = false } = {}) {
+  const r = await api('/api/direct', { methode: 'POST', corps: { dureeH, precis, sport: E.sport } });
+  E.direct = { id: r.id, url: r.url, expireLe: r.expireLe, precis: r.precis, envoyeLe: 0, erreur: null };
+  sauver(); emettre();
+  envoyerDirect(T.mesures(E.trace, Date.now()), true);
+  return E.direct;
+}
+export async function arreterDirect() {
+  const d = E.direct;
+  E.direct = null;
+  sauver(); emettre();
+  if (d?.id) await api(`/api/direct/${d.id}`, { methode: 'DELETE' }).catch(() => {});
+}
+function envoyerDirect(m, forcer = false) {
+  const d = E.direct;
+  if (!d || !E.position || (!forcer && Date.now() - d.envoyeLe < 30000)) return;
+  if (d.expireLe && Date.now() > d.expireLe) { E.direct = null; return; }
+  d.envoyeLe = Date.now();
+  api(`/api/direct/${d.id}/position`, { methode: 'PUT', corps: { lat: E.position.lat, lon: E.position.lon, acc: E.position.acc, t: E.position.t, distanceM: m.distanceM, dureeMs: m.dureeMs, etat: E.trace?.etat === 'pause' ? 'pause' : 'en_cours' } })
+    .then(() => { d.erreur = null; }).catch((e) => { d.erreur = e.message; if (e.statut === 410) E.direct = null; });
 }
 
 const parle = (s) => s.replace(' /km', ' par kilomètre').replace(/(\d+):(\d+)/g, (_, a, b) => `${a} minutes ${b}`);
@@ -180,12 +210,14 @@ export function etapeSuivante() {
 }
 
 export function terminer() {
+  if (E.direct) arreterDirect();
   T.terminer(E.trace, Date.now());
   clearInterval(minuteur);
   couperGps();
   libererEcran();
   E.phase = 'termine';
   E.resume = T.resumer(E.trace);
+  essai.finSortie().then((r) => { E.essai = r ? r.id : null; emettre(); }).catch(() => {});
   sauver();
   emettre();
 }
@@ -218,6 +250,8 @@ export async function enregistrer({ titre, legende, photos = [], seanceId }) {
 }
 
 export async function abandonner() {
+  essai.annuler();
+  if (E.direct) await arreterDirect();
   clearInterval(minuteur);
   couperGps();
   libererEcran();

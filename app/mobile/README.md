@@ -16,7 +16,21 @@ automatiquement quand elle est présente (`web/js/gps.mjs`) : service au premier
 mode « location » en arrière-plan sur iOS.
 
 Versions fixées (au moins deux semaines d'ancienneté au 1er décembre 2026) : Capacitor 8.6.2,
-background-geolocation 1.3.1.
+background-geolocation 1.3.1, @capgo/capacitor-health 8.13.0 (publiée le 14 novembre 2026).
+
+## Apple Santé et Health Connect (préparé, jamais essayé sur un téléphone)
+
+`web/js/sante-native.mjs` lit, avec l'accord de l'athlète, les séances enregistrées dans Apple Santé
+(iPhone) ou Health Connect (Android) par l'extension `@capgo/capacitor-health` : type, début, fin,
+durée, distance. Rien n'est écrit dans Santé. Les séances sont envoyées à
+`POST /api/activites/import-sante` (résumés seulement, privées, dédoublonnées) ; elles comptent
+pour le plan mais ne sont pas transmises à l'assistant IA. L'API de l'extension a été lue dans sa
+documentation et ses définitions TypeScript ; **aucun appel n'a été fait sur un vrai téléphone**.
+
+À faire pour l'essayer : capacité HealthKit dans Xcode et la clé `NSHealthShareUsageDescription`
+(`permissions-ios.plist.txt`) ; sur Android, les permissions et l'adresse de la politique de
+confidentialité (`permissions-android.xml.txt`). Apple examine l'usage des données de santé :
+la politique de confidentialité RUNAX doit le décrire avant toute soumission.
 
 ## Mode de chargement
 
@@ -57,6 +71,9 @@ demanderait encore un ajustement.
 | Fermeture forcée de l'application pendant la sortie | À la réouverture : reprendre ou terminer |
 | Annonces vocales activées | Annonces en français aux changements d'étape et à chaque km |
 | Photo prise avec l'appareil photo | Envoyée sans métadonnées de position |
+
+Protocole détaillé, avec le mode « Essai terrain » qui mesure ces points et produit un rapport :
+`../docs/ESSAIS-TELEPHONE.md`.
 
 ## Publication
 

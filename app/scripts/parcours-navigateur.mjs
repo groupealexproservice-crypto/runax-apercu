@@ -22,7 +22,7 @@ mkdirSync(CAPTURES, { recursive: true });
 
 const serveur = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server/index.mjs'], {
   cwd: RACINE,
-  env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', RUNAX_DONNEES: DONNEES, RUNAX_ORIGINE: B, RUNAX_ADMINS: 'equipe@exemple.test', RUNAX_COACHS: 'coach@exemple.test' },
+  env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', RUNAX_DONNEES: DONNEES, RUNAX_ORIGINE: B, RUNAX_ADMINS: 'equipe@exemple.test', RUNAX_COACHS: 'coach@exemple.test', RUNAX_CHRONO_JETON: 'jeton-chrono-essai' },
 });
 let journalServeur = '';
 serveur.stdout.on('data', (d) => { journalServeur += d; });
@@ -674,6 +674,68 @@ try {
     await capture(b.page, 'invitation-recue', { plein: true });
     await b.page.getByRole('button', { name: 'Accepter' }).click();
     await b.page.waitForSelector('text=Invitation acceptée');
+  });
+
+  await etape('Compétition en direct : organisation, passages du chronométreur, classement', async () => {
+    // Événement chronométré qui commence dans quelques minutes (essai) : inscription encore ouverte.
+    const debut = Date.now() + 5 * 60e3;
+    const id = await eq.page.evaluate(async (d) => (await (await fetch('/api/evenements', { method: 'POST', headers: { 'X-Runax': '1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'evenement', titre: '5 km chronométré (essai)', debut: d, lieu: 'Parc (essai)', distanceKm: 5 }) })).json()).id, debut);
+    await page.goto(`${B}/#/evenement/${id}`);
+    await page.getByRole('button', { name: 'M’inscrire' }).click();
+    await page.waitForSelector('text=Tu es inscrit');
+    await eq.page.goto(`${B}/#/evenement/${id}`);
+    await eq.page.getByRole('link', { name: 'Préparer une compétition chronométrée' }).click();
+    await eq.page.waitForSelector('[data-parcours]');
+    await eq.page.fill('#cd', '5000');
+    await eq.page.fill('#cc', 'Chrono partenaire (essai)');
+    await eq.page.fill('#cp', 'km2;2,5 km;2500\narrivee;Arrivée;5000');
+    await eq.page.getByRole('button', { name: 'Créer la compétition' }).click();
+    await eq.page.waitForSelector('[data-dossards]');
+    await eq.page.fill('[data-dossards] textarea', '101;camille@exemple.test');
+    await eq.page.getByRole('button', { name: 'Attribuer' }).click();
+    await eq.page.waitForSelector('text=1 dossard(s) attribué(s)');
+    await capture(eq.page, 'competition-organisation', { plein: true });
+    await eq.page.getByRole('button', { name: /En cours/ }).click();
+    await eq.page.locator('dialog').getByRole('button', { name: 'Confirmer' }).click();
+    await eq.page.waitForSelector('text=voir le direct');
+    const idc = (await eq.page.getAttribute('a[href^="#/competition/"]', 'href')).split('/').pop();
+    // Le chronométreur partenaire envoie ses passages (jeton d'essai) : un dossard RUNAX, un autre inconnu.
+    const r = await fetch(`${B}/api/partenaires/chrono/${idc}/passages`, { method: 'POST', headers: { Authorization: 'Bearer jeton-chrono-essai', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passages: [{ id: 'e1', dossard: '101', point: 'km2', tempsMs: 760e3 }, { id: 'e2', dossard: '202', point: 'km2', tempsMs: 700e3 }, { id: 'e3', dossard: '101', point: 'arrivee', tempsMs: 1530e3 }] }) });
+    if (r.status !== 200) throw new Error(`Import chronométreur : ${r.status}`);
+    const anonyme = await contexte();
+    await anonyme.page.goto(`${B}/#/competition/${idc}`);
+    await anonyme.page.waitForSelector('text=Dossard 101');
+    await capture(anonyme.page, 'competition-direct-public', { plein: true });
+    await page.goto(`${B}/#/competition/${idc}`);
+    await page.waitForSelector('text=Mon dossard n° 101');
+    await page.locator('[data-public]').check({ force: true });
+    await page.waitForSelector('text=Ton nom apparaît dans le classement');
+    await capture(page, 'competition-athlete', { plein: true });
+    for (const etapeOrga of [/Provisoire/, /Officiel/]) {
+      await eq.page.getByRole('button', { name: etapeOrga }).click();
+      await eq.page.locator('dialog').getByRole('button', { name: 'Confirmer' }).click();
+      await eq.page.waitForTimeout(400);
+    }
+    await page.goto(`${B}/#/accueil`);
+    await page.goto(`${B}/#/competition/${idc}`);
+    await page.waitForSelector('text=Résultat officiel');
+    await capture(page, 'competition-resultat-officiel', { plein: true });
+  });
+
+  await etape('Connexions (Strava, agenda Google à configurer) et essai terrain', async () => {
+    await page.goto(`${B}/#/appareils`);
+    await page.waitForSelector('text=Services en ligne');
+    await capture(page, 'connexions-services', { plein: true });
+    await page.goto(`${B}/#/essai-terrain`);
+    await page.locator('[data-armer]').check({ force: true });
+    await page.waitForSelector('text=Tes prochaines sorties seront mesurées');
+    await capture(page, 'essai-terrain', { plein: true });
+    await page.locator('[data-armer]').uncheck({ force: true });
+    await page.goto(`${B}/#/coaching`);
+    await page.waitForSelector('text=Offres');
+    await capture(page, 'coaching-offres-boutique', { plein: true });
   });
 
   // ---------------- Position refusée ----------------

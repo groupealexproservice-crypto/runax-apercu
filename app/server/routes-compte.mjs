@@ -107,6 +107,7 @@ export function routesCompte(r, h) {
     if (ok) {
       base.run('UPDATE utilisateurs SET courriel_verifie = 1 WHERE id = ?', j.utilisateur_id);
       base.run('UPDATE jetons SET utilise = 1 WHERE empreinte = ?', j.empreinte);
+      h.appliquerPaiementsEnAttente?.(j.utilisateur_id);
     }
     ctx.fini = true;
     ctx.res.writeHead(302, { Location: ok ? '/#/compte/verifie' : '/#/compte/lien-invalide', 'Cache-Control': 'no-store' });
@@ -166,6 +167,7 @@ export function routesCompte(r, h) {
     if (!j || j.utilise || j.expire_le < Date.now()) throw erreur(400, 'lien_invalide', 'Ce lien est expiré ou a déjà servi. Demande un nouveau lien.');
     base.transaction(() => {
       base.run('UPDATE utilisateurs SET mdp = ?, courriel_verifie = 1 WHERE id = ?', hacherMotDePasse(b.motDePasse), j.utilisateur_id);
+      h.appliquerPaiementsEnAttente?.(j.utilisateur_id);
       base.run('UPDATE jetons SET utilise = 1 WHERE empreinte = ?', j.empreinte);
       base.run('DELETE FROM sessions WHERE utilisateur_id = ?', j.utilisateur_id);
     });

@@ -37,6 +37,16 @@
 | `RUNAX_SHOPIFY_JETON_STOREFRONT` | (jeton public Storefront) | Lecture des produits et création du panier |
 | `RUNAX_STRAVA_CLUB` | `https://www.strava.com/clubs/…` | Lien vers le groupe Strava RUNAX, s'il existe |
 | `RUNAX_ORIGINES_APP` | `capacitor://localhost` | Origines autorisées pour une application native embarquée |
+| `RUNAX_SHOPIFY_WEBHOOK_SECRET` | (secret) | Secret de signature des webhooks de l'application Shopify (paiement du coaching). Sans lui, `/api/webhooks/shopify` refuse tout |
+| `RUNAX_SKU_COACHING_1`, `RUNAX_SKU_COACHING_2` | SKU des produits | Formule 1 (109 $ CA/mois) et formule 2 (199 $ CA/mois) dans la boutique existante |
+| `RUNAX_URL_COACHING_1`, `RUNAX_URL_COACHING_2` | `https://…/products/…` | Pages produit ouvertes par « Souscrire dans la boutique RUNAX » (navigateur seulement) |
+| `RUNAX_COACH_COURRIEL` | `adresse@…` | Coach assigné par défaut après un paiement (doit être dans `RUNAX_COACHS`) |
+| `RUNAX_RESEND_URL` | (vide) | Essais seulement : autre adresse du service d'envoi (faux service local) |
+| `RUNAX_CHRONO_JETON` | (secret) | Jeton du chronométreur partenaire pour `POST /api/partenaires/chrono/:id/passages` |
+| `RUNAX_CLE_CHIFFREMENT` | (secret, 32 octets base64) | Chiffre les jetons Strava et Google en base. Sans elle, aucune connexion n'est proposée |
+| `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | (application Strava) | Adresse de retour : `RUNAX_ORIGINE/api/connexions/strava/retour` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | (application Google) | Portée `calendar.freebusy` ; retour : `RUNAX_ORIGINE/api/connexions/google/retour` |
+| `RUNAX_STRAVA_BASE`, `RUNAX_GOOGLE_BASE` | (vide) | Essais seulement : faux services locaux |
 
 Le mode `console` des courriels n'envoie rien et affiche les liens (jetons compris) dans la sortie
 du serveur : **il ne doit jamais rester actif en ligne.**
@@ -97,3 +107,19 @@ L'import et l'export GPX fonctionnent déjà.
   délai de conservation après suppression (aujourd'hui : suppression immédiate).
 - Comptes de l'équipe (`RUNAX_ADMINS`) et coachs (`RUNAX_COACHS`) déclarés.
 - Essais sur téléphones réels (voir `../mobile/README.md`).
+
+## Paiement du coaching par la boutique Shopify (lot 4)
+
+1. Créer dans la boutique RUNAX existante deux produits « coaching » aux prix déjà fixés (109 $ et
+   199 $ CA par mois) avec un SKU chacun ; renseigner `RUNAX_SKU_COACHING_1` et `RUNAX_SKU_COACHING_2`.
+2. Dans l'application Shopify de RUNAX, abonner l'adresse `RUNAX_ORIGINE/api/webhooks/shopify` aux
+   sujets `orders/paid`, `orders/cancelled` et `refunds/create` ; copier le secret de signature dans
+   `RUNAX_SHOPIFY_WEBHOOK_SECRET`.
+3. Chaque paiement active le suivi 31 jours (ou le prolonge) ; sans renouvellement, il s'arrête à
+   l'échéance. Le client doit utiliser l'adresse de son compte RUNAX, confirmée.
+4. Faire un premier achat réel de test (puis le rembourser) et vérifier dans Équipe › Dossiers que le
+   suivi s'active puis se termine.
+
+## Essais sur téléphone
+
+Voir `ESSAIS-TELEPHONE.md` : protocole, mode « Essai terrain » et seuils des verdicts.
