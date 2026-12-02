@@ -11,9 +11,10 @@ import { dateDansFuseau } from '../shared/replanification.mjs';
 export const CATEGORIES_PUSH = {
   coaching: 'coaching', plan: 'coaching', message: 'messages',
   evenement: 'evenements', club: 'club', groupe: 'club', invitation: 'club', admin: 'club',
+  reussite: 'records',
   reactions: 'communaute', commentaires: 'communaute', reponse: 'communaute', abonnement: 'communaute', accepte: 'communaute', accepter: 'communaute',
 };
-export const PREFERENCES_PUSH = { coaching: true, messages: true, evenements: true, club: true, communaute: false, rappels: true, heure: '07:30' };
+export const PREFERENCES_PUSH = { coaching: true, messages: true, evenements: true, club: true, communaute: false, records: true, rappels: true, heure: '07:30' };
 
 const heureLocale = (ms, fuseau) => new Intl.DateTimeFormat('en-GB', { timeZone: fuseau, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
 

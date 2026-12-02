@@ -8,6 +8,7 @@ import { apercuTrace } from '../graph.mjs';
 import { toutesSeances, statutSeance, objectif } from '../../../shared/plan.mjs';
 import { typeSeance } from '../../../shared/seances.mjs';
 import { periodes } from '../../../shared/stats.mjs';
+import { bilanSemaine } from '../../../shared/reussites.mjs';
 import { lundiDe, ajouterJours, JOURS_COURTS } from '../../../shared/dates.mjs';
 import { sport as sportDe } from '../../../shared/sports.mjs';
 import * as F from '../../../shared/format.mjs';
@@ -72,6 +73,7 @@ export default async function vue() {
         : plan ? `<div class="bloc"><h3>Plan terminé</h3><p class="doux">Aucune séance à venir dans ton plan « ${esc(objectif(plan.objectif)?.libelle)} ».</p><a class="btn secondaire" href="#/objectif">Choisir un nouvel objectif</a></div>`
           : visuel('route', '<h3>Choisis ton objectif</h3><p>Reprise, premier 5 km, 10 km, semi, marathon, piste ou trail : RUNAX te propose un plan semaine par semaine.</p><a class="btn" href="#/objectif">Choisir un objectif</a>', { hauteur: 300 })}
       <div data-premiers-pas></div>
+      <div data-bilan></div>
       <section class="bloc">
         <div class="bloc-titre"><h2>Cette semaine</h2><a href="#/progression">Progression</a></div>
         <div class="jours">${joursSemaine.map((j, i) => `<span class="jour ${j.auj ? 'aujourdhui' : ''}"><span>${JOURS_COURTS[i]}</span><span class="n">${Number(j.d.slice(8))}</span>
@@ -98,6 +100,7 @@ export default async function vue() {
     </div>`,
     async apres(r) {
       premiersPas(r.querySelector('[data-premiers-pas]'), { plan, acts }).catch(() => {});
+      bilan(r.querySelector('[data-bilan]'), { acts, auj, u });
       const zone = r.querySelector('[data-fil-recent]');
       try {
         const fil = await api('/api/fil');
@@ -138,6 +141,33 @@ async function premiersPas(zone, { plan, acts }) {
     <ul class="liste">${etapes.map(([lib, ok, lien]) => `<li><a class="element${ok ? ' fait' : ''}" href="${lien}"><span class="coche" aria-hidden="true">${ok ? '✓' : ''}</span><span class="flex1">${lib}</span>${ok ? '<span class="etiquette ok">Fait</span>' : icone('chevron', 'chevron')}</a></li>`).join('')}</ul></section>`;
   zone.querySelector('[data-masquer]').addEventListener('click', () => {
     try { localStorage.setItem(`runax-premiers-pas-${etat.moi.id}`, 'masque'); } catch { /* stockage indisponible */ }
+    zone.innerHTML = '';
+  });
+}
+
+// « Bilan de la semaine » : la semaine passée comparée à la précédente, avec ses records et réussites.
+// Affiché seulement s'il y a eu au moins une sortie ; masquable jusqu'à la semaine suivante.
+function bilan(zone, { acts, auj, u }) {
+  if (!zone) return;
+  const lundi = ajouterJours(lundiDe(auj), -7);
+  const cle = `runax-bilan-${etat.moi.id}-${lundi}`;
+  try { if (localStorage.getItem(cle) === 'masque') return; } catch { /* stockage indisponible */ }
+  const b = bilanSemaine(acts, lundi);
+  if (!b.nb) return;
+  const ecart = b.precedente.nb ? b.ecartDistanceM : null;
+  const faits = [...b.records.map((e) => `Record ${e.libelle} : ${F.duree(e.dureeMs)}`), ...b.reussites.map((x) => `Réussite : ${x.titre}`)];
+  zone.innerHTML = `<section class="bloc bilan" aria-labelledby="titre-bilan"><div class="bloc-titre"><h2 id="titre-bilan">Ta semaine du ${esc(F.jourIso(lundi))}</h2><button class="lien-btn" data-masquer>Masquer</button></div>
+    <div class="stats vives">
+      <div class="stat"><div class="l">Sorties</div><div class="v">${b.nb}</div></div>
+      <div class="stat"><div class="l">Distance</div><div class="v">${F.distanceValeur(b.distanceM, u)}<small>${F.uniteDistance(u)}</small></div></div>
+      <div class="stat"><div class="l">Temps</div><div class="v">${F.dureeCourte(b.dureeMs)}</div></div>
+    </div>
+    <p class="petit">${ecart == null ? 'Aucune sortie la semaine d’avant : pas de comparaison.' : `${ecart >= 0 ? '+' : '−'}${F.distance(Math.abs(ecart), u)} par rapport à la semaine d’avant (${F.distance(b.precedente.distanceM, u)}).`}
+      Série : ${b.serie} semaine${b.serie > 1 ? 's' : ''} d’affilée avec au moins une sortie.</p>
+    ${faits.length ? `<ul class="puces" aria-label="Records et réussites de la semaine">${faits.map((f) => `<li class="etiquette ok">${icone('defi')} ${esc(f)}</li>`).join('')}</ul>` : ''}
+    <a class="petit" href="#/progression">Voir ma progression</a></section>`;
+  zone.querySelector('[data-masquer]').addEventListener('click', () => {
+    try { localStorage.setItem(cle, 'masque'); } catch { /* stockage indisponible */ }
     zone.innerHTML = '';
   });
 }

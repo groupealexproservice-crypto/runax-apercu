@@ -2,9 +2,10 @@
 // Tout est calculé à partir des sorties enregistrées ; une période sans mesure affiche « — ».
 
 import { etat, unites, chargerActivites, chargerPlan, aujourdhui } from '../etat.mjs';
-import { entete, esc, vide } from '../ui.mjs';
+import { entete, esc, vide, icone } from '../ui.mjs';
 import { histogramme } from '../graph.mjs';
 import { periodes, evolution, records, totaux } from '../../../shared/stats.mjs';
+import { reussites } from '../../../shared/reussites.mjs';
 import { toutesSeances, statutSeance, objectif } from '../../../shared/plan.mjs';
 import { joursEntre } from '../../../shared/dates.mjs';
 import * as F from '../../../shared/format.mjs';
@@ -18,6 +19,7 @@ export default async function vue() {
   const tot = totaux(acts, auj);
   const rec = records(acts);
   const incompletes = acts.filter((a) => !a.complet).length;
+  const badges = reussites(acts);
 
   function blocPlan() {
     if (!plan) return '';
@@ -29,6 +31,24 @@ export default async function vue() {
       <div class="progres" role="progressbar" aria-label="Séances du plan réalisées" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${faites}"><i style="width:${total ? Math.round((faites / total) * 100) : 0}%"></i></div>
       <p class="petit">${faites} séance${faites > 1 ? 's' : ''} réalisée${faites > 1 ? 's' : ''} sur ${total} prévues · ${s.length - faites} manquée${s.length - faites > 1 ? 's' : ''} à ce jour</p>
       ${course ? `<p class="petit doux">Course le ${F.jourIso(course)} : ${Math.max(0, joursEntre(auj, course))} jour(s) restants.</p>` : ''}</section>`;
+  }
+
+  // Réussites : obtenues en couleur, les autres avec leur progression réelle (jamais estimée).
+  function valeurBadge(b, v) {
+    if (b.unite === 'm') return F.distance(v, u);
+    if (b.unite === 'semaine') return `${v} sem.`;
+    return `${v} sortie${v > 1 ? 's' : ''}`;
+  }
+  function blocReussites() {
+    const obtenues = badges.filter((b) => b.obtenue);
+    const prochaine = badges.filter((b) => !b.obtenue).sort((a, b) => b.progression - a.progression)[0];
+    return `<section class="bloc" aria-labelledby="titre-reussites"><div class="bloc-titre"><h2 id="titre-reussites">Réussites · ${obtenues.length}/${badges.length}</h2></div>
+      ${prochaine ? `<div class="prochaine-reussite"><span class="tres-petit">Prochaine réussite</span><strong>${esc(prochaine.titre)}</strong>
+        <div class="progres" role="progressbar" aria-label="Progression vers ${esc(prochaine.titre)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(prochaine.progression * 100)}"><i style="width:${Math.round(prochaine.progression * 100)}%"></i></div>
+        <span class="petit">${valeurBadge(prochaine, prochaine.valeur)} sur ${valeurBadge(prochaine, prochaine.cible)}${prochaine.description ? ` · ${esc(prochaine.description)}` : ''}</span></div>` : ''}
+      <ul class="badges">${badges.map((b) => `<li class="badge ${b.obtenue ? 'obtenu' : ''} f-${b.famille}"><span class="medaille" aria-hidden="true">${icone(b.obtenue ? 'defi' : 'cible')}</span>
+        <span class="t">${esc(b.titre)}</span><span class="tres-petit doux">${b.obtenue ? 'Obtenue' : `${Math.round(b.progression * 100)} %`}</span><span class="sr">${b.obtenue ? '' : esc(b.description || '')}</span></li>`).join('')}</ul>
+      <p class="tres-petit doux">Calculées uniquement à partir de tes sorties enregistrées : distances « d’une traite » sur des sorties complètes de course, trail ou piste ; une sortie à vérifier (doublon possible) ne compte pas. Visibles par toi seul.</p></section>`;
   }
 
   function rendre(r) {
@@ -64,6 +84,7 @@ export default async function vue() {
         ${rec.plusLongue ? `<a class="element" href="#/activite/${rec.plusLongue.id}"><span class="flex1">Plus longue sortie</span><strong>${F.distance(rec.plusLongue.distanceM, u)}</strong></a>` : ''}
         ${rec.plusDuree ? `<a class="element" href="#/activite/${rec.plusDuree.id}"><span class="flex1">Plus longue durée</span><strong>${F.duree(rec.plusDuree.dureeMs)}</strong></a>` : ''}
       </section>
+      ${blocReussites()}
       <section class="bloc"><div class="bloc-titre"><h2>Depuis le début</h2></div>
         <div class="stats"><div class="stat"><div class="l">Distance</div><div class="v">${tot.distanceM != null ? F.distanceValeur(tot.distanceM, u) : '—'}<small>${tot.distanceM != null ? F.uniteDistance(u) : ''}</small></div></div>
         <div class="stat"><div class="l">Temps</div><div class="v">${F.dureeCourte(tot.dureeMs)}</div></div>

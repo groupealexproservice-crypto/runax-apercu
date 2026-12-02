@@ -40,7 +40,7 @@ export function nettoyerProfil(p = {}, actuel = {}) {
   if (p.push && typeof p.push === 'object') {
     // Notifications sur le téléphone : catégories choisies et heure du rappel de séance (HH:MM).
     out.push = { ...(actuel.push || {}) };
-    for (const k of ['coaching', 'messages', 'evenements', 'club', 'communaute', 'rappels']) if (typeof p.push[k] === 'boolean') out.push[k] = p.push[k];
+    for (const k of ['coaching', 'messages', 'evenements', 'club', 'communaute', 'records', 'rappels']) if (typeof p.push[k] === 'boolean') out.push[k] = p.push[k];
     if (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(p.push.heure || ''))) out.push.heure = p.push.heure;
   }
   if (p.notifications && typeof p.notifications === 'object') {

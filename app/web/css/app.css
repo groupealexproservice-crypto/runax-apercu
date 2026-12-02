@@ -645,3 +645,24 @@ html.sombre .interrupteur input:checked { background: var(--degrade-menthe); }
 .premiers-pas .coche { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; border: 2px solid var(--surface-3); font-weight: 900; font-size: 14px; color: #fff; }
 .premiers-pas .fait .coche { background: var(--degrade-menthe); border-color: transparent; }
 .premiers-pas .fait .flex1 { color: var(--doux); text-decoration: line-through; }
+/* Réussites : médailles en couleur une fois obtenues, grisées avec leur progression sinon. */
+.prochaine-reussite { display: grid; gap: 6px; padding: 14px; border-radius: 16px; background: linear-gradient(135deg, #fff4ec 0%, #ffe9f1 55%, #f1ecff 100%); border: 1px solid var(--filet); }
+.prochaine-reussite .tres-petit { font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #b4235a; }
+.prochaine-reussite strong { font-size: 20px; color: var(--titre); }
+.badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.badge { display: grid; justify-items: center; text-align: center; gap: 4px; padding: 12px 6px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--filet); }
+.badge .medaille { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-3); color: var(--doux); }
+.badge .medaille svg { width: 22px; height: 22px; }
+.badge .t { font-size: 13px; font-weight: 800; line-height: 1.2; color: var(--doux); }
+.badge.obtenu { background: #fff; box-shadow: 0 6px 18px rgba(122, 90, 248, .14); }
+.badge.obtenu .t { color: var(--titre); }
+.badge.obtenu .medaille { color: #fff; background: var(--degrade-aube); box-shadow: 0 4px 12px rgba(255, 79, 134, .35); }
+.badge.obtenu.f-distance .medaille { background: linear-gradient(135deg, #ff8a4c 0%, #ff4f86 100%); }
+.badge.obtenu.f-cumul .medaille { background: linear-gradient(135deg, #7a5af8 0%, #06b6d4 100%); }
+.badge.obtenu.f-regularite .medaille { background: var(--degrade-menthe); }
+.bilan { background: linear-gradient(160deg, #ffffff 0%, #fff6ee 60%, #fdeefb 100%); }
+.bilan .puces { list-style: none; margin: 0; padding: 0; }
+html.sombre .prochaine-reussite { background: linear-gradient(135deg, rgba(255,138,76,.16) 0%, rgba(255,79,134,.14) 55%, rgba(139,92,246,.18) 100%); }
+html.sombre .prochaine-reussite .tres-petit { color: #ffb3c9; }
+html.sombre .badge.obtenu { background: rgba(255,255,255,.08); box-shadow: none; }
+html.sombre .bilan { background: linear-gradient(160deg, rgba(255,255,255,.05) 0%, rgba(255,138,76,.10) 60%, rgba(139,92,246,.12) 100%); }

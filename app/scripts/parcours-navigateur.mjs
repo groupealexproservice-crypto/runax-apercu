@@ -335,6 +335,9 @@ try {
     await page.goto(`${B}/#/progression`);
     await page.waitForSelector('.graph');
     await capture(page, 'progression', { plein: true });
+    await page.locator('#titre-reussites').scrollIntoViewIfNeeded();
+    await page.waitForSelector('.badge.obtenu');
+    await capture(page, 'reussites');
     await page.goto(`${B}/#/cartes`);
     await page.waitForSelector('[data-carte] .leaflet-container');
     await page.click('[data-action=dessiner]');

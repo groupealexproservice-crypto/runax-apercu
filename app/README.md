@@ -178,6 +178,20 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
   semaine, suivis actifs et payés, demandes au coach, Club, événements, segments, notifications ; comptes réels
   et comptes de test séparés ; aucune donnée personnelle.
 
+- **Réussites** (Progression) : 14 médailles calculées uniquement à partir des sorties enregistrées
+  (première sortie ; premiers 5 km, 10 km, semi et marathon courus d'une traite sur une sortie complète ;
+  50, 100, 500 et 1 000 km courus au total ; 4, 12 et 26 semaines d'affilée ; 25 et 100 sorties), avec la
+  prochaine à atteindre et sa progression réelle. Une sortie à vérifier (doublon possible) ne compte pas.
+  Visibles par la personne seule.
+- **Bilan de la semaine** (Accueil) : la semaine passée (sorties, distance, temps) comparée à la précédente,
+  série de semaines, records battus et réussites obtenues cette semaine-là. N'apparaît que s'il y a eu au
+  moins une sortie ; masquable jusqu'à la semaine suivante.
+- **Notification « Nouveau record »** : quand une sortie de moins de 7 jours bat un record personnel existant
+  (400 m, 1 km, 1 mille, 5 km, 10 km, semi, marathon) ou débloque une réussite, une seule notification, aussi
+  sur le téléphone si activé (catégorie « Nouveaux records et réussites », Réglages › Notifications). Jamais
+  pour un doublon possible ni pour un import d'archives ; un premier temps n'est pas présenté comme un record
+  battu.
+
 ## Lot 5 du 3 décembre 2026 : finalisation avant la mise en ligne
 
 - **Pages légales** : politique de confidentialité et conditions d'utilisation, rédigées d'après ce que
@@ -278,8 +292,8 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 
 | Vérification | Résultat |
 |---|---|
-| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, segments, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 133 réussis, 0 échec |
-| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 37 étapes sur 37, 99 captures dans `captures/`, 0 erreur JavaScript ou console |
+| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, réussites et records, segments, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 137 réussis, 0 échec |
+| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 37 étapes sur 37, 100 captures dans `captures/`, 0 erreur JavaScript ou console |
 | `npm run accessibilite` (axe-core, WCAG 2.1 A et AA, clair et sombre) | 44 écrans, 0 défaut détecté |
 
 Services externes du lot 4 vérifiés **uniquement contre de faux services locaux** lancés par les tests

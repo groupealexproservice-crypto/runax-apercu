@@ -10,6 +10,7 @@ import { masquer, apercu, rayonValide } from '../shared/confidentialite.mjs';
 import { titreParDefaut } from '../shared/sports.mjs';
 import { ecrireGpx } from '../shared/gpx.mjs';
 import { isoLocal, isoValide } from '../shared/dates.mjs';
+import { recordsBattus, nouvellesReussites, texteCelebration } from '../shared/reussites.mjs';
 
 const SOURCES = ['gps', 'sans-gps', 'gpx', 'fit'];
 export const VISIBILITES_PUBLICATION = ['abonnes', 'club', 'membres'];
@@ -67,6 +68,13 @@ export function routesActivites(r, h) {
     return null;
   }
   h.trouverDoublon = trouverDoublon;
+  /** Résumés sans la trace (records, réussites) : évite de relire chaque tracé GPS. */
+  function resumesLegers(uid) {
+    return base.all('SELECT id, sport, jour, titre, resume, doublon_de FROM activites WHERE utilisateur_id = ?', uid).map((a) => {
+      const r = JSON.parse(a.resume);
+      return { id: a.id, sport: a.sport, jour: a.jour, titre: a.titre, distanceM: r.distanceM, dureeMs: r.dureeMs, complet: r.complet, efforts: r.efforts, aVerifier: !!a.doublon_de };
+    });
+  }
   /** Carnet de séries (musculation) : exercice, répétitions, charge facultative en kg. */
   function validerSeries(series) {
     if (series == null) return null;
@@ -117,6 +125,16 @@ export function routesActivites(r, h) {
     b.seanceId ? String(b.seanceId).slice(0, 80) : null, source, JSON.stringify(resume), texteTrace, emp, Date.now(), proche?.id || null, series ? JSON.stringify(series) : null);
     // Passages sur les segments (les siens et ceux partagés) : ne bloque jamais l'enregistrement.
     try { h.analyserTroncons?.(id); } catch (e) { h.journal.error('[segments]', e.message); }
+    // Record personnel battu ou réussite obtenue : une seule notification, pour une sortie récente
+    // (un import d'archives ne déclenche pas une avalanche) et jamais pour un doublon possible.
+    if (!proche && trace.debut > h.maintenant() - 7 * 86400e3) {
+      try {
+        const apres = resumesLegers(u.id);
+        const avant = apres.filter((a) => a.id !== id);
+        const texte = texteCelebration(recordsBattus(avant, apres, id), nouvellesReussites(avant, apres));
+        if (texte) h.notifier(u.id, 'reussite', texte, `#/activite/${id}`);
+      } catch (e) { h.journal.error('[réussites]', e.message); }
+    }
     ctx.statut = 201;
     return { ok: true, activite: versListe(base, base.get('SELECT * FROM activites WHERE id = ?', id), { proprietaire: true }) };
   });

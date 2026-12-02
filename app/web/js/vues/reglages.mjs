@@ -163,7 +163,7 @@ export default async function vue({ page }) {
           <p class="petit doux">Utilisent la voix de ton appareil. Tu peux aussi les couper pendant une sortie.</p></section></div>`,
       async apres(r) {
         const zone = r.querySelector('[data-push]');
-        const LIB = { coaching: 'Coaching : réponses et validations', messages: 'Messages privés', evenements: 'Sorties, événements, compétitions', club: 'Club RUNAX et groupes', communaute: 'Réactions, commentaires, abonnés', rappels: 'Rappel de la séance du jour' };
+        const LIB = { coaching: 'Coaching : réponses et validations', messages: 'Messages privés', evenements: 'Sorties, événements, compétitions', club: 'Club RUNAX et groupes', communaute: 'Réactions, commentaires, abonnés', records: 'Nouveaux records et réussites', rappels: 'Rappel de la séance du jour' };
         async function dessinerPush() {
           const [e, info] = await Promise.all([etatPush(), api('/api/push/abonnements').catch(() => ({ preferences: {}, appareils: [] }))]);
           const pr = info.preferences || {};
