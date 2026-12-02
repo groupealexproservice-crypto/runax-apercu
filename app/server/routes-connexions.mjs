@@ -162,9 +162,9 @@ export function routesConnexions(r, h) {
     const trace = JSON.stringify({ sport: x.sport, debut: x.debut, fin: x.debut + ecouleMs, gps: false, source: x.source, idExterne: x.idExterne, segments: [], lacunes: [], pauses: [], interruptions: [], tours: [] });
     const proche = h.trouverDoublon?.(u.id, x.sport, x.debut, resume) || null;
     const jour = dateDansFuseau(x.debut, u.profil?.fuseau || 'America/Toronto');
-    base.run(`INSERT INTO activites (id, utilisateur_id, sport, titre, debut, jour, visibilite, masquage, legende, seance_id, source, resume, trace, empreinte, cree_le, carte_visible, doublon_de)
-      VALUES (?, ?, ?, ?, ?, ?, 'prive', 200, NULL, NULL, ?, ?, ?, ?, ?, 0, ?)`,
-    x.id, u.id, x.sport, x.titre.slice(0, 80), x.debut, jour, x.source, JSON.stringify(resume), trace, empreinte(`${x.source}:${x.idExterne}`), h.maintenant(), proche?.id || null);
+    base.run(`INSERT INTO activites (id, utilisateur_id, sport, titre, debut, jour, visibilite, masquage, legende, seance_id, source, resume, trace, empreinte, cree_le, carte_visible, doublon_de, materiel_id)
+      VALUES (?, ?, ?, ?, ?, ?, 'prive', 200, NULL, NULL, ?, ?, ?, ?, ?, 0, ?, ?)`,
+    x.id, u.id, x.sport, x.titre.slice(0, 80), x.debut, jour, x.source, JSON.stringify(resume), trace, empreinte(`${x.source}:${x.idExterne}`), h.maintenant(), proche?.id || null, h.materielParDefaut?.(u.id, x.sport) || null);
     return proche ? 'a_verifier' : 'importee';
   }
 

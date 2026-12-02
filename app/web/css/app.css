@@ -139,7 +139,7 @@ p.doux, .doux { color: var(--doux); }
 .champ label, .champ .label { font-size: 14px; font-weight: 700; color: var(--titre); }
 .champ .aide { font-size: 13px; color: var(--doux); }
 .champ .erreur { font-size: 13px; color: var(--danger); font-weight: 700; }
-input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=datetime-local], input[type=search], select, textarea {
+input:not([type]), input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=datetime-local], input[type=search], input[type=time], input[type=url], input[type=tel], select, textarea {
   width: 100%; min-height: 52px; padding: 12px 16px; border-radius: 14px; background: var(--surface); border: 1.5px solid var(--surface-3); color: var(--titre); font-size: 16px; }
 textarea { min-height: 96px; resize: vertical; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primaire); box-shadow: 0 0 0 4px rgba(43,89,255,.12); }
@@ -592,7 +592,7 @@ html.sombre .option:has(input:checked) { background: linear-gradient(135deg, rgb
 html.sombre .segment { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.08); }
 html.sombre .segment [aria-current=page], html.sombre .segment [aria-pressed=true] { background: rgba(255,255,255,.12); color: #fff; }
 html.sombre .puce { border-color: var(--surface-3); }
-html.sombre input[type=text], html.sombre input[type=email], html.sombre input[type=password], html.sombre input[type=number], html.sombre input[type=date],
+html.sombre input:not([type]), html.sombre input[type=text], html.sombre input[type=url], html.sombre input[type=tel], html.sombre input[type=email], html.sombre input[type=password], html.sombre input[type=number], html.sombre input[type=date],
 html.sombre input[type=datetime-local], html.sombre input[type=search], html.sombre input[type=time], html.sombre select, html.sombre textarea { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.14); }
 html.sombre .liste > li:nth-child(4n+1) .element .ico { background: rgba(125,149,255,.16); }
 html.sombre .liste > li:nth-child(4n+2) .element .ico { background: rgba(150,100,255,.18); }
@@ -666,3 +666,11 @@ html.sombre .prochaine-reussite { background: linear-gradient(135deg, rgba(255,1
 html.sombre .prochaine-reussite .tres-petit { color: #ffb3c9; }
 html.sombre .badge.obtenu { background: rgba(255,255,255,.08); box-shadow: none; }
 html.sombre .bilan { background: linear-gradient(160deg, rgba(255,255,255,.05) 0%, rgba(255,138,76,.10) 60%, rgba(139,92,246,.12) 100%); }
+/* Matériel : usure par rapport à la limite fixée ; objectif de volume. */
+.progres.usure i { background: var(--degrade-menthe); }
+.progres.usure.bientot i { background: linear-gradient(90deg, #ffa41b 0%, #ff8a4c 100%); }
+.progres.usure.atteinte i { background: linear-gradient(90deg, #ff4f86 0%, #ff4d6d 100%); }
+.materiel-ligne .progres { margin-top: 8px; }
+.option[aria-pressed=true] { border-color: var(--primaire); background: var(--primaire-clair); }
+.choix .option { text-align: left; font: inherit; color: inherit; }
+.jauge-volume { display: grid; gap: 6px; margin-top: 4px; }

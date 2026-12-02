@@ -59,6 +59,8 @@ const ROUTES = [
   ['essai-terrain', () => import('./vues/essai-terrain.mjs')],
   ['segments', () => import('./vues/segments.mjs')],
   ['segment/:id', () => import('./vues/segment.mjs')],
+  ['materiel', () => import('./vues/materiel.mjs')],
+  ['materiel/:id', () => import('./vues/materiel.mjs')],
   ['legal/:doc', () => import('./vues/legal.mjs'), { public: true }],
   ['evenement/:id/competition', () => import('./vues/competition-organiser.mjs')],
   ['admin', () => import('./vues/admin.mjs')],
@@ -137,7 +139,7 @@ function majNav(chemin, visible) {
   nav.hidden = !visible;
   if (!visible) { majBandeau(chemin); return; }
   const racine = chemin.split('/')[0];
-  const actif = { segments: 'vous', segment: 'vous', progression: 'vous', historique: 'vous', cartes: 'vous', reglages: 'vous', appareils: 'vous', aide: 'vous', boutique: 'vous', activite: 'vous',
+  const actif = { segments: 'vous', segment: 'vous', materiel: 'vous', progression: 'vous', historique: 'vous', cartes: 'vous', reglages: 'vous', appareils: 'vous', aide: 'vous', boutique: 'vous', activite: 'vous',
     seances: 'entrainement', objectif: 'entrainement', recuperation: 'entrainement', evenement: 'club', notifications: 'accueil',
     publier: 'vous', membre: 'club', relations: 'club', messages: 'club', groupe: 'club', coach: 'vous', admin: 'vous' }[racine] || racine;
   const badge = (id) => {

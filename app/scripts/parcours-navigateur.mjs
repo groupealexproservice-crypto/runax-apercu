@@ -349,6 +349,40 @@ try {
     await page.waitForURL(/cartes\//);
   });
 
+  await etape('Matériel (chaussures) et objectif de volume', async () => {
+    await page.goto(`${B}/#/materiel`);
+    await page.waitForSelector('[data-form-materiel]');
+    await page.fill('#m-nom', 'Chaussures de route (essai)');
+    await page.fill('#m-marque', 'Modèle fictif');
+    await page.fill('#m-init', '120');
+    await capture(page, 'materiel-ajout', { plein: true });
+    await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+    await page.waitForURL(/#\/materiel\/[0-9a-f-]{36}$/);
+    await page.waitForSelector('.stats');
+    await capture(page, 'materiel-fiche', { plein: true });
+    // Associer la paire à une sortie déjà enregistrée, depuis la page de la sortie.
+    await page.goto(`${B}/#/historique`);
+    await page.locator('.carte-activite .titre').first().click();
+    await page.waitForSelector('[data-action=materiel]');
+    await page.click('[data-action=materiel]');
+    await page.waitForSelector('dialog .option');
+    await capture(page, 'materiel-choix-sortie');
+    await page.locator('dialog .option', { hasText: 'Chaussures de route (essai)' }).click();
+    await page.waitForSelector('text=Matériel : Chaussures de route (essai)');
+    // Objectif de volume : fixé dans Progression, suivi sur l'Accueil.
+    await page.goto(`${B}/#/progression`);
+    await page.waitForSelector('[data-form-objectif]');
+    await page.fill('#ov-distance', '20');
+    await page.locator('[data-form-objectif] button[type=submit]').click();
+    await page.waitForSelector('.jauge-volume');
+    await page.locator('#titre-objectif-volume').scrollIntoViewIfNeeded();
+    await capture(page, 'objectif-volume');
+    await page.goto(`${B}/#/accueil`);
+    await page.waitForSelector('.jauge-volume');
+    await page.locator('.jauge-volume').scrollIntoViewIfNeeded();
+    await capture(page, 'accueil-objectif-volume');
+  });
+
   await etape('Récupération et journal des ressentis', async () => {
     await page.goto(`${B}/#/recuperation`);
     await page.check('[data-consentement]');

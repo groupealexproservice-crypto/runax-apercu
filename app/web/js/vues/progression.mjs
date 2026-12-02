@@ -1,8 +1,10 @@
 // Progression : volume par semaine ou par mois, records et meilleurs efforts, avancement du plan.
 // Tout est calculé à partir des sorties enregistrées ; une période sans mesure affiche « — ».
 
-import { etat, unites, chargerActivites, chargerPlan, aujourdhui } from '../etat.mjs';
-import { entete, esc, vide, icone } from '../ui.mjs';
+import { etat, unites, chargerActivites, chargerPlan, aujourdhui, chargerMoi } from '../etat.mjs';
+import { api } from '../api.mjs';
+import { PERIODES_VOLUME, avancementVolume } from '../../../shared/materiel.mjs';
+import { entete, esc, vide, icone, toast, erreursChamps } from '../ui.mjs';
 import { histogramme } from '../graph.mjs';
 import { periodes, evolution, records, totaux } from '../../../shared/stats.mjs';
 import { reussites } from '../../../shared/reussites.mjs';
@@ -31,6 +33,24 @@ export default async function vue() {
       <div class="progres" role="progressbar" aria-label="Séances du plan réalisées" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${faites}"><i style="width:${total ? Math.round((faites / total) * 100) : 0}%"></i></div>
       <p class="petit">${faites} séance${faites > 1 ? 's' : ''} réalisée${faites > 1 ? 's' : ''} sur ${total} prévues · ${s.length - faites} manquée${s.length - faites > 1 ? 's' : ''} à ce jour</p>
       ${course ? `<p class="petit doux">Course le ${F.jourIso(course)} : ${Math.max(0, joursEntre(auj, course))} jour(s) restants.</p>` : ''}</section>`;
+  }
+
+  // Objectif de volume personnel : avancement réel, jamais estimé.
+  function blocObjectif() {
+    const o = etat.moi.profil?.objectifVolume || null;
+    const av = avancementVolume(acts, o, auj);
+    const facteur = u === 'mi' ? 1609.344 : 1000;
+    return `<section class="bloc pile" aria-labelledby="titre-objectif-volume"><div class="bloc-titre"><h2 id="titre-objectif-volume">Mon objectif de volume</h2></div>
+      ${av ? jaugeVolume(av, u) : '<p class="petit doux">Fixe-toi une distance par semaine, par mois ou par année : RUNAX suit ton avancement avec tes sorties enregistrées.</p>'}
+      <details ${av ? '' : 'open'}><summary>${av ? 'Modifier l’objectif' : 'Fixer un objectif'}</summary>
+        <form class="pile" data-form-objectif novalidate style="margin-top:10px">
+          <div class="grille-2">
+            <div class="champ"><label for="ov-distance">Distance (${F.uniteDistance(u)})</label><input id="ov-distance" name="distance" type="number" min="1" step="1" inputmode="numeric" required value="${o ? Math.round(o.distanceM / facteur) : ''}"></div>
+            <div class="champ"><label for="ov-periode">Période</label><select id="ov-periode" name="periode">${PERIODES_VOLUME.map((p) => `<option value="${p.id}" ${(o?.periode || 'semaine') === p.id ? 'selected' : ''}>${p.libelle}</option>`).join('')}</select></div>
+          </div>
+          <div class="champ"><label for="ov-portee">Sorties comptées</label><select id="ov-portee" name="portee"><option value="course" ${o?.portee !== 'tous' ? 'selected' : ''}>Course, trail et piste</option><option value="tous" ${o?.portee === 'tous' ? 'selected' : ''}>Tous les sports avec distance</option></select></div>
+          <div class="boutons cote"><button class="btn" type="submit">Enregistrer</button>${o ? '<button class="btn contour" type="button" data-retirer-objectif>Retirer</button>' : ''}</div>
+        </form></details></section>`;
   }
 
   // Réussites : obtenues en couleur, les autres avec leur progression réelle (jamais estimée).
@@ -84,6 +104,7 @@ export default async function vue() {
         ${rec.plusLongue ? `<a class="element" href="#/activite/${rec.plusLongue.id}"><span class="flex1">Plus longue sortie</span><strong>${F.distance(rec.plusLongue.distanceM, u)}</strong></a>` : ''}
         ${rec.plusDuree ? `<a class="element" href="#/activite/${rec.plusDuree.id}"><span class="flex1">Plus longue durée</span><strong>${F.duree(rec.plusDuree.dureeMs)}</strong></a>` : ''}
       </section>
+      ${blocObjectif()}
       ${blocReussites()}
       <section class="bloc"><div class="bloc-titre"><h2>Depuis le début</h2></div>
         <div class="stats"><div class="stat"><div class="l">Distance</div><div class="v">${tot.distanceM != null ? F.distanceValeur(tot.distanceM, u) : '—'}<small>${tot.distanceM != null ? F.uniteDistance(u) : ''}</small></div></div>
@@ -91,9 +112,26 @@ export default async function vue() {
         <div class="stat"><div class="l">Sorties</div><div class="v">${tot.nb}</div></div></div>
         <p class="petit doux">Série en cours : ${tot.serieSemaines} semaine${tot.serieSemaines > 1 ? 's' : ''} consécutive${tot.serieSemaines > 1 ? 's' : ''} avec au moins une sortie.</p>
       </section>`
-      : `${blocPlan()}<div class="bloc">${vide('progression', 'Ta progression commence ici', 'Les graphiques, totaux et records se remplissent avec tes sorties enregistrées. Rien n’est estimé ni inventé.', '<a class="btn" href="#/enregistrer" style="width:auto">Enregistrer une sortie</a>')}</div>`}
+      : `${blocPlan()}${blocObjectif()}<div class="bloc">${vide('progression', 'Ta progression commence ici', 'Les graphiques, totaux et records se remplissent avec tes sorties enregistrées. Rien n’est estimé ni inventé.', '<a class="btn" href="#/enregistrer" style="width:auto">Enregistrer une sortie</a>')}</div>`}
     </div>`,
     apres(r) {
+      const formObj = r.querySelector('[data-form-objectif]');
+      const enregistrerObjectif = async (objectifVolume) => {
+        try {
+          await api('/api/profil', { methode: 'PUT', corps: { profil: { objectifVolume } } });
+          await chargerMoi();
+          toast(objectifVolume ? 'Objectif enregistré.' : 'Objectif retiré.');
+          window.dispatchEvent(new HashChangeEvent('hashchange'));
+        } catch (err) { erreursChamps(formObj, err.details || {}); toast(err.message, 'erreur'); }
+      };
+      formObj?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const f = new FormData(formObj);
+        const v = Number(f.get('distance'));
+        if (!(v > 0)) { erreursChamps(formObj, { distance: 'Indique une distance.' }); return; }
+        enregistrerObjectif({ periode: f.get('periode'), distanceM: Math.round(v * (u === 'mi' ? 1609.344 : 1000)), portee: f.get('portee') });
+      });
+      r.querySelector('[data-retirer-objectif]')?.addEventListener('click', () => enregistrerObjectif(null));
       if (!acts.length) return;
       rendre(r);
       r.addEventListener('click', (e) => {
@@ -104,4 +142,16 @@ export default async function vue() {
       });
     },
   };
+}
+
+/** Jauge d'avancement vers l'objectif de volume (partagée avec l'Accueil). */
+export function jaugeVolume(av, u, { pause = false } = {}) {
+  const pct = Math.min(100, Math.round(av.ratio * 100));
+  const lib = { semaine: 'cette semaine', mois: 'ce mois-ci', annee: 'cette année' }[av.periode];
+  const enAvance = av.distanceM >= av.attenduM;
+  return `<div class="jauge-volume">
+    <div class="ligne espace"><span class="petit"><strong>${F.distance(av.distanceM, u)}</strong> sur ${F.distance(av.cibleM, u)} ${lib}</span><span class="etiquette ${av.atteint ? 'ok' : ''}">${pct} %</span></div>
+    <div class="progres" role="progressbar" aria-label="Objectif de volume ${lib}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
+    <p class="tres-petit doux">${av.atteint ? 'Objectif atteint.' : pause ? 'Objectif en pause : tu as signalé une douleur ou un malaise.' : `Reste ${F.distance(av.resteM, u)} en ${av.joursRestants + 1} jour${av.joursRestants + 1 > 1 ? 's' : ''} · ${enAvance ? 'en avance sur le rythme' : 'un peu en dessous du rythme'}`}${av.portee === 'tous' ? ' · tous sports' : ' · course, trail, piste'}</p>
+  </div>`;
 }

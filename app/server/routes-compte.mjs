@@ -8,6 +8,7 @@ import { SPORTS } from '../shared/sports.mjs';
 import { OBJECTIFS, NIVEAUX } from '../shared/plan.mjs';
 import { rayonValide } from '../shared/confidentialite.mjs';
 import { fuseauValide } from '../shared/replanification.mjs';
+import { validerObjectifVolume } from '../shared/materiel.mjs';
 
 const COURRIEL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 export const VISIBILITES = ['prive', 'abonnes', 'club', 'membres'];
@@ -40,7 +41,7 @@ export function nettoyerProfil(p = {}, actuel = {}) {
   if (p.push && typeof p.push === 'object') {
     // Notifications sur le téléphone : catégories choisies et heure du rappel de séance (HH:MM).
     out.push = { ...(actuel.push || {}) };
-    for (const k of ['coaching', 'messages', 'evenements', 'club', 'communaute', 'records', 'rappels']) if (typeof p.push[k] === 'boolean') out.push[k] = p.push[k];
+    for (const k of ['coaching', 'messages', 'evenements', 'club', 'communaute', 'records', 'materiel', 'rappels']) if (typeof p.push[k] === 'boolean') out.push[k] = p.push[k];
     if (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(p.push.heure || ''))) out.push.heure = p.push.heure;
   }
   if (p.notifications && typeof p.notifications === 'object') {
@@ -59,6 +60,11 @@ export function nettoyerProfil(p = {}, actuel = {}) {
   if (p.decouvrable !== undefined) out.decouvrable = p.decouvrable === true;
   if (p.ouvertInvitations !== undefined) out.ouvertInvitations = p.ouvertInvitations === true;
   if (p.objectifsVisibles !== undefined) out.objectifsVisibles = p.objectifsVisibles === true;
+  // Objectif de volume personnel (km par semaine, mois ou année) : null le retire.
+  if (p.objectifVolume !== undefined) {
+    out.objectifVolume = p.objectifVolume === null ? null : validerObjectifVolume(p.objectifVolume);
+    if (p.objectifVolume !== null && !out.objectifVolume) throw erreur(400, 'objectif_invalide', 'Objectif de volume invalide : 1 km au moins, 500 km par semaine, 2 000 par mois ou 20 000 par année au plus.', { distance: 'Valeur hors des limites.' });
+  }
   if (p.fuseau !== undefined) out.fuseau = fuseauValide(p.fuseau) ? p.fuseau : 'America/Toronto';
   // Recommandations d'effort suspendues après un signalement de douleur ou de malaise :
   // seul l'athlète peut les reprendre (après avis d'un professionnel si besoin).
@@ -291,6 +297,7 @@ export function routesCompte(r, h) {
       ressentis: base.all('SELECT jour, zone, cote, intensite, note, cree_le FROM ressentis WHERE utilisateur_id = ?', u.id),
       parcours: base.all('SELECT id, nom, origine, sport, distance_m, denivele_m, segments, cree_le FROM parcours WHERE utilisateur_id = ?', u.id).map((p) => ({ ...p, segments: json(p.segments) })),
       sessions: base.all('SELECT libelle, cree_le, vu_le FROM sessions WHERE utilisateur_id = ?', u.id),
+      materiel: base.all('SELECT id, nom, marque, type, sports, distance_initiale_m, limite_m, retire_le, cree_le FROM materiel WHERE utilisateur_id = ?', u.id).map((m) => ({ ...m, sports: json(m.sports) })),
     };
   });
 

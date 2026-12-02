@@ -110,6 +110,7 @@ export default async function vue({ id }) {
     ${a.proprietaire ? `<section class="bloc">
       <h2 class="section">Gérer</h2>
       <ul class="liste">
+        ${!a.enAttente && sportDe(a.sport)?.gps ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="materiel"><span class="ico">${icone('courir')}</span><span class="flex1">${a.materiel ? `Matériel : <strong>${esc(a.materiel.nom)}</strong>` : 'Associer des chaussures'}<br><span class="doux petit">Compte les kilomètres de ta paire</span></span>${icone('chevron', 'chevron')}</button></li>` : ''}
         ${!a.enAttente && (a.medias?.length || 0) < MAX_MEDIAS ? `<li><label class="element"><span class="ico">${icone('photo')}</span><span class="flex1">Ajouter des photos <span class="doux petit">(${a.medias.length}/${MAX_MEDIAS})</span></span><input type="file" accept="image/*" multiple class="sr" data-photo></label></li>` : ''}
         ${!a.enAttente && r.gps ? `<li><a class="element" href="${urlApi(`/api/activites/${a.id}/gpx`)}" download><span class="ico">${icone('telecharger')}</span><span class="flex1">Exporter en GPX (tracé complet)</span></a></li>
         <li><button class="element lien-btn" style="width:100%;color:inherit" data-action="parcours"><span class="ico">${icone('route')}</span><span class="flex1">Enregistrer comme parcours</span></button></li>
@@ -153,6 +154,20 @@ export default async function vue({ id }) {
     toast('Merci, le signalement a été transmis à l’équipe RUNAX.');
   }
   const recharger = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
+  /** Chaussures de la sortie : une paire en service, celle déjà associée, ou aucune. */
+  async function choisirMateriel() {
+    const { materiel } = await api('/api/materiel');
+    const choix = materiel.filter((m) => !m.retire || m.id === a.materiel?.id);
+    const v = await dialogue(`<h2>Matériel de la sortie</h2>
+      ${choix.length ? '' : '<p class="petit doux">Tu n’as pas encore de matériel. Ajoute ta paire dans Vous › Matériel.</p>'}
+      <div class="choix" role="group" aria-label="Matériel">${choix.map((m) => `<button class="option" data-valeur="${m.id}" aria-pressed="${m.id === a.materiel?.id}"><span><span class="t">${esc(m.nom)}</span><br><span class="d">${F.distance(m.distanceM, unites())}${m.retire ? ' · retiré' : ''}</span></span></button>`).join('')}
+        <button class="option" data-valeur="aucun" aria-pressed="${!a.materiel}"><span class="t">Aucun</span></button></div>
+      <div class="boutons" style="margin-top:12px"><a class="btn contour" href="#/materiel" data-valeur="gerer">Gérer mon matériel</a></div>`);
+    if (!v || v === 'gerer') return;
+    await api(`/api/activites/${a.id}`, { methode: 'PATCH', corps: { materielId: v === 'aucun' ? null : v } });
+    toast('Matériel de la sortie mis à jour.');
+    recharger();
+  }
 
   // Segments parcourus pendant cette sortie (les siens et ceux partagés).
   async function chargerTroncons(racine) {
@@ -279,6 +294,7 @@ export default async function vue({ id }) {
           if (!b) return;
           switch (b.dataset.action) {
             case 'signaler': return signaler('activite', a.id);
+            case 'materiel': return choisirMateriel();
             case 'bravo':
               await api(`/api/activites/${a.id}/bravo`, { methode: b.getAttribute('aria-pressed') === 'true' ? 'DELETE' : 'POST' });
               return chargerSocial(racine);

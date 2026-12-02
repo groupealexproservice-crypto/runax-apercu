@@ -192,6 +192,20 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
   pour un doublon possible ni pour un import d'archives ; un premier temps n'est pas présenté comme un record
   battu.
 
+- **Matériel** (Vous › Matériel) : chaussures (ou vélo, autre équipement) avec leur kilométrage réel :
+  distance déclarée avant RUNAX + sorties enregistrées avec cette paire. Une paire peut être choisie
+  automatiquement pour un ou plusieurs sports (une seule par sport) ; on peut changer sortie par sortie
+  (page de la sortie › Gérer). Alerte, une fois à 80 % puis à 100 % de la limite **fixée par la personne**
+  (700 km proposés pour des chaussures, avec le repère courant de 500 à 800 km) ; RUNAX ne juge pas l'état
+  d'une chaussure. Doublons possibles non comptés ; retirer garde l'historique ; supprimer laisse les sorties
+  sans matériel. Inclus dans l'export des données. Notification sur le téléphone : catégorie « Usure de tes
+  chaussures ».
+- **Objectif de volume** (Progression) : distance par semaine, mois ou année, pour la course (course, trail,
+  piste) ou tous les sports ; avancement réel sur l'Accueil et dans Progression, reste à faire et rythme à
+  date. En pause, sans incitation, après un signalement de douleur.
+- **Champs de saisie** : les champs sans type explicite (chrono visé, nom de course, allures du coach…)
+  reçoivent maintenant le même style que les autres.
+
 ## Lot 5 du 3 décembre 2026 : finalisation avant la mise en ligne
 
 - **Pages légales** : politique de confidentialité et conditions d'utilisation, rédigées d'après ce que
@@ -292,8 +306,8 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 
 | Vérification | Résultat |
 |---|---|
-| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, réussites et records, segments, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 137 réussis, 0 échec |
-| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 37 étapes sur 37, 100 captures dans `captures/`, 0 erreur JavaScript ou console |
+| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, réussites et records, matériel et objectif de volume, segments, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 140 réussis, 0 échec |
+| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 38 étapes sur 38, 105 captures dans `captures/`, 0 erreur JavaScript ou console |
 | `npm run accessibilite` (axe-core, WCAG 2.1 A et AA, clair et sombre) | 44 écrans, 0 défaut détecté |
 
 Services externes du lot 4 vérifiés **uniquement contre de faux services locaux** lancés par les tests

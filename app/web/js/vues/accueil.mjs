@@ -9,6 +9,8 @@ import { toutesSeances, statutSeance, objectif } from '../../../shared/plan.mjs'
 import { typeSeance } from '../../../shared/seances.mjs';
 import { periodes } from '../../../shared/stats.mjs';
 import { bilanSemaine } from '../../../shared/reussites.mjs';
+import { avancementVolume } from '../../../shared/materiel.mjs';
+import { jaugeVolume } from './progression.mjs';
 import { lundiDe, ajouterJours, JOURS_COURTS } from '../../../shared/dates.mjs';
 import { sport as sportDe } from '../../../shared/sports.mjs';
 import * as F from '../../../shared/format.mjs';
@@ -56,6 +58,7 @@ export default async function vue() {
   const faitesSemaine = joursSemaine.filter((j) => j.s && statutSeance(j.s, acts, auj).statut === 'realisee').length;
   const nonLues = etat.moi.notificationsNonLues || 0;
   const t = prochaine ? typeSeance(prochaine.type) : null;
+  const volume = avancementVolume(acts, etat.moi.profil?.objectifVolume || null, auj);
 
   return {
     html: `${banniere({ photo: 'groupe', image: etat.moi.couverture ? urlApi(urlCouverture(etat.moi.id, etat.moi.couverture)) : null, alt: 'Ta photo de couverture', teinte: 'aube', surtitre: F.dateLongue(Date.now()), titre: `Bonjour ${esc(etat.moi.nom.split(' ')[0])}`,
@@ -83,6 +86,7 @@ export default async function vue() {
           <div class="stat"><div class="l">Temps</div><div class="v">${semaine.nb ? F.dureeCourte(semaine.dureeMs) : '—'}</div></div>
           <div class="stat"><div class="l">${plan ? 'Séances du plan' : 'Sorties'}</div><div class="v">${plan ? `${faitesSemaine}<small>/ ${prevuesSemaine}</small>` : semaine.nb}</div></div>
         </div>
+        ${volume ? jaugeVolume(volume, u, { pause: !!etat.moi.profil?.effortSuspendu }) : ''}
       </section>
       <nav class="raccourcis" aria-label="Raccourcis">
         <a class="raccourci" href="#/cartes">${icone('carte')}Cartes et parcours</a>

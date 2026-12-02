@@ -181,6 +181,12 @@ CREATE TABLE IF NOT EXISTS discussions (
   id TEXT PRIMARY KEY, espace TEXT NOT NULL, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
   texte TEXT NOT NULL, cree_le INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS discussions_espace ON discussions(espace, cree_le DESC);
+CREATE TABLE IF NOT EXISTS materiel (
+  id TEXT PRIMARY KEY, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  nom TEXT NOT NULL, marque TEXT, type TEXT NOT NULL DEFAULT 'chaussures', sports TEXT NOT NULL DEFAULT '[]',
+  distance_initiale_m INTEGER NOT NULL DEFAULT 0, limite_m INTEGER, alerte_niveau INTEGER NOT NULL DEFAULT 0,
+  retire_le INTEGER, cree_le INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS materiel_utilisateur ON materiel(utilisateur_id);
 CREATE TABLE IF NOT EXISTS signalements (
   id TEXT PRIMARY KEY, cible_type TEXT NOT NULL, cible_id TEXT NOT NULL, utilisateur_id TEXT NOT NULL,
   motif TEXT NOT NULL, traite INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL);
@@ -203,6 +209,9 @@ function migrer(db) {
   if (!colonnes('activites').includes('doublon_de')) db.exec('ALTER TABLE activites ADD COLUMN doublon_de TEXT');
   if (!colonnes('activites').includes('series')) db.exec('ALTER TABLE activites ADD COLUMN series TEXT');
   db.exec('CREATE INDEX IF NOT EXISTS activites_empreinte ON activites(utilisateur_id, empreinte)');
+  // Matériel (chaussures) associé à une sortie.
+  if (!colonnes('activites').includes('materiel_id')) db.exec('ALTER TABLE activites ADD COLUMN materiel_id TEXT');
+  db.exec('CREATE INDEX IF NOT EXISTS activites_materiel ON activites(materiel_id)');
   // Plans versionnés : les plans existants deviennent la version 1, sans perte de contenu.
   if (!colonnes('plans').includes('version')) db.exec('ALTER TABLE plans ADD COLUMN version INTEGER NOT NULL DEFAULT 1');
   if (!colonnes('plans').includes('recalcule_semaine')) db.exec('ALTER TABLE plans ADD COLUMN recalcule_semaine INTEGER');
