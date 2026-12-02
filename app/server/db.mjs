@@ -107,6 +107,11 @@ CREATE TABLE IF NOT EXISTS oauth_etats (
 CREATE TABLE IF NOT EXISTS essais_terrain (
   id TEXT PRIMARY KEY, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
   rapport TEXT NOT NULL, cree_le INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS push_abonnements (
+  id TEXT PRIMARY KEY, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE, endpoint TEXT NOT NULL,
+  p256dh TEXT NOT NULL, auth TEXT NOT NULL, appareil TEXT, cree_le INTEGER NOT NULL, dernier_envoi INTEGER, echecs INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS push_rappels (
+  utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE, jour TEXT NOT NULL, PRIMARY KEY (utilisateur_id, jour));
 CREATE TABLE IF NOT EXISTS paiements (
   cle TEXT PRIMARY KEY, sujet TEXT NOT NULL, commande TEXT, courriel TEXT, formule TEXT, paye_le INTEGER,
   resultat TEXT NOT NULL, en_attente INTEGER NOT NULL DEFAULT 0, recu_le INTEGER NOT NULL);

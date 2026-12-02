@@ -23,3 +23,21 @@ self.addEventListener('fetch', (e) => {
     return new Response('', { status: 504, statusText: 'Hors ligne' });
   }));
 });
+
+// --- Notifications push (contenu déchiffré par le navigateur) ----------------------------------
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { texte: e.data?.text() }; }
+  e.waitUntil(self.registration.showNotification(d.titre || 'RUNAX', {
+    body: d.texte || '', icon: 'img/icone-192.png', badge: 'img/icone-192.png', tag: d.tag || undefined, data: { lien: d.lien || '#/notifications' },
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const cible = new URL(`./${e.notification.data?.lien || '#/accueil'}`, self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((fenetres) => {
+    const f = fenetres.find((w) => w.url.startsWith(self.registration.scope));
+    if (f) { f.navigate(cible).catch(() => {}); return f.focus(); }
+    return self.clients.openWindow(cible);
+  }));
+});

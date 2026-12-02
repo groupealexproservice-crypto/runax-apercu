@@ -5,6 +5,7 @@ import { icone, toast, erreurBloc, chargement } from './ui.mjs';
 import { E, abonner, restaurer } from './enregistreur.mjs';
 import { envoyerFile } from './sync.mjs';
 import { duree } from '../../shared/format.mjs';
+import './apparence-module.mjs';
 import { mesures } from '../../shared/track.mjs';
 
 const ROUTES = [

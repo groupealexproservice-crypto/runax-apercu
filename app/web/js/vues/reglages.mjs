@@ -2,8 +2,10 @@
 
 import { api, urlApi } from '../api.mjs';
 import { etat, chargerMoi } from '../etat.mjs';
-import { entete, icone, esc, toast, confirmer, avatar, erreursChamps, urlCouverture } from '../ui.mjs';
+import { entete, icone, esc, toast, confirmer, avatar, erreursChamps, urlCouverture, chargement } from '../ui.mjs';
 import { preparerPhoto } from '../photo.mjs';
+import { etatPush, activerPush, desactiverPush, iPhoneNonInstalle } from '../push.mjs';
+import { appliquerApparence } from '../apparence-module.mjs';
 import { RAYONS_MASQUAGE } from '../../../shared/confidentialite.mjs';
 import * as stock from '../stockage.mjs';
 import * as F from '../../../shared/format.mjs';
@@ -28,6 +30,7 @@ export default async function vue({ page }) {
           ${lien('#/reglages/photo', 'photo', 'Nom, photos et présentation')}
           ${lien('#/reglages/confidentialite', 'verrou', 'Confidentialité', 'Profil public ou privé, messages, masquage, blocages')}
           ${lien('#/reglages/notifications', 'cloche', 'Notifications et annonces vocales')}
+          ${lien('#/reglages/apparence', 'lune', 'Apparence', 'Clair, sombre ou automatique')}
         </ul></section>
         <section class="bloc compact"><ul class="liste">
           ${lien('#/reglages/compte', 'bouclier', 'Compte et sécurité', 'Courriel, mot de passe')}
@@ -123,6 +126,25 @@ export default async function vue({ page }) {
     };
   }
 
+  if (page === 'apparence') {
+    let choix = 'auto';
+    try { choix = localStorage.getItem('runax-apparence') || 'auto'; } catch { /* stockage indisponible */ }
+    const opt = (v, t, d) => `<label class="option"><input type="radio" name="apparence" value="${v}" ${choix === v ? 'checked' : ''}><span><span class="t">${t}</span><br><span class="d">${d}</span></span></label>`;
+    return {
+      html: `${entete('Apparence', { retour: '#/reglages' })}<div class="contenu"><div class="choix">
+        ${opt('auto', 'Automatique', 'Suit le réglage clair ou sombre de ton téléphone.')}${opt('clair', 'Aube (clair)', 'Fond lumineux, couleurs de l’aube.')}${opt('sombre', 'Nuit (sombre)', 'Fond bleu nuit, plus doux le soir et pour la batterie des écrans OLED.')}
+        </div><p class="petit doux">Choix gardé sur cet appareil.</p></div>`,
+      apres(r) {
+        r.addEventListener('change', (e) => {
+          if (e.target.name !== 'apparence') return;
+          try { localStorage.setItem('runax-apparence', e.target.value); } catch { /* stockage indisponible */ }
+          appliquerApparence();
+          toast('Apparence enregistrée.');
+        });
+      },
+    };
+  }
+
   if (page === 'notifications') {
     const n = p.notifications || {};
     const v = p.voix || {};
@@ -132,12 +154,48 @@ export default async function vue({ page }) {
         <section class="bloc"><h3>Dans l’application</h3>
           ${inter('reactions', 'Réactions à mes sorties', n.reactions !== false, 'n')}${inter('commentaires', 'Commentaires et réponses', n.commentaires !== false, 'n')}
           ${inter('club', 'Club RUNAX', n.club !== false, 'n')}${inter('evenements', 'Sorties et événements', n.evenements !== false, 'n')}
-          <p class="petit doux">Notifications sur l’écran verrouillé : non disponibles dans cette version web. Elles demandent l’application native ou un service d’envoi (clés VAPID) configuré sur le serveur.</p></section>
+        </section>
+        <section class="bloc pile" data-push><h3>Sur ce téléphone</h3>${chargement()}</section>
         <section class="bloc"><h3>Annonces vocales pendant les sorties</h3>
           ${inter('active', 'Activer par défaut', !!v.active, 'v')}${inter('etapes', 'Étapes et intervalles', v.etapes !== false, 'v')}${inter('km', 'Chaque kilomètre (temps et allure)', v.km !== false, 'v')}
           <p class="petit doux">Utilisent la voix de ton appareil. Tu peux aussi les couper pendant une sortie.</p></section></div>`,
-      apres(r) {
+      async apres(r) {
+        const zone = r.querySelector('[data-push]');
+        const LIB = { coaching: 'Coaching : réponses et validations', messages: 'Messages privés', evenements: 'Sorties, événements, compétitions', club: 'Club RUNAX et groupes', communaute: 'Réactions, commentaires, abonnés', rappels: 'Rappel de la séance du jour' };
+        async function dessinerPush() {
+          const [e, info] = await Promise.all([etatPush(), api('/api/push/abonnements').catch(() => ({ preferences: {}, appareils: [] }))]);
+          const pr = info.preferences || {};
+          const statut = !e.serveur ? '<p class="message info petit">Le serveur RUNAX n’a pas encore ses clés d’envoi : les notifications sur le téléphone ne sont pas disponibles pour l’instant.</p>'
+            : !e.pris ? `<p class="message info petit">${window.Capacitor ? 'Application mobile : les notifications natives arriveront avec sa publication.' : 'Ce navigateur ne gère pas les notifications.'}</p>`
+              : iPhoneNonInstalle() ? '<p class="message info petit">Sur iPhone, installe d’abord RUNAX sur l’écran d’accueil (Partager › Sur l’écran d’accueil, iOS 16.4 ou plus), puis ouvre-la depuis son icône.</p>' : '';
+          zone.innerHTML = `<h3>Sur ce téléphone</h3>${statut}
+            ${e.serveur && e.pris ? `<div class="ligne espace"><span class="petit">${e.abonne ? 'Notifications activées sur cet appareil.' : e.permission === 'denied' ? 'Notifications bloquées dans les réglages du téléphone ou du navigateur.' : 'Notifications désactivées sur cet appareil.'}</span><span class="etiquette ${e.abonne ? 'ok' : ''}">${e.abonne ? 'Activées' : 'Désactivées'}</span></div>
+              <div class="boutons cote">${e.abonne ? '<button class="btn contour petit" data-push-action="off">Désactiver</button><button class="btn secondaire petit" data-push-action="essai">Envoyer un essai</button>' : '<button class="btn petit" data-push-action="on">Activer sur ce téléphone</button>'}</div>` : ''}
+            ${Object.entries(LIB).map(([k, l]) => `<label class="interrupteur"><span>${l}</span><input type="checkbox" data-p="${k}" ${pr[k] ? 'checked' : ''}></label>`).join('')}
+            <div class="champ"><label for="heure-rappel">Heure du rappel</label><input id="heure-rappel" type="time" data-p-heure value="${esc(pr.heure || '07:30')}"></div>
+            <p class="petit doux">Le texte d’une notification reste court (« Alex t’a répondu »), sans le contenu des messages. Pas de rappel d’effort quand tu as signalé une douleur.${info.appareils?.length ? ` Appareils abonnés : ${info.appareils.length}.` : ''}</p>`;
+        }
+        dessinerPush().catch(() => { zone.innerHTML = '<h3>Sur ce téléphone</h3><p class="petit doux">État indisponible.</p>'; });
+        zone.addEventListener('click', async (e) => {
+          const b = e.target.closest('[data-push-action]');
+          if (!b) return;
+          b.disabled = true;
+          try {
+            if (b.dataset.pushAction === 'on') { await activerPush(); toast('Notifications activées sur ce téléphone.'); }
+            if (b.dataset.pushAction === 'off') { await desactiverPush(); toast('Notifications désactivées sur ce téléphone.'); }
+            if (b.dataset.pushAction === 'essai') { await api('/api/push/essai', { methode: 'POST' }); toast('Notification d’essai envoyée.'); }
+            await dessinerPush();
+          } catch (err) { toast(err.message, 'erreur'); b.disabled = false; }
+        });
+        zone.addEventListener('change', async (e) => {
+          if (!e.target.matches('[data-p], [data-p-heure]')) return;
+          e.stopPropagation();
+          const push = {}; zone.querySelectorAll('[data-p]').forEach((x) => { push[x.dataset.p] = x.checked; });
+          push.heure = zone.querySelector('[data-p-heure]').value || '07:30';
+          try { await enregistrerProfil({ push }, 'Préférences enregistrées.'); } catch (err) { toast(err.message, 'erreur'); }
+        });
         r.addEventListener('change', async (e) => {
+          if (e.target.closest('[data-push]')) return;
           const notifications = {}; r.querySelectorAll('[data-n]').forEach((x) => { notifications[x.dataset.n] = x.checked; });
           const voix = {}; r.querySelectorAll('[data-v]').forEach((x) => { voix[x.dataset.v] = x.checked; });
           try { await enregistrerProfil({ notifications, voix }); } catch (err) { toast(err.message, 'erreur'); }

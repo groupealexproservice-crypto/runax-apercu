@@ -21,6 +21,7 @@ import { routesPaiement } from './routes-paiement.mjs';
 import { routesCompetition } from './routes-competition.mjs';
 import { routesConnexions } from './routes-connexions.mjs';
 import { routesEssais } from './routes-essais.mjs';
+import { routesPush } from './routes-push.mjs';
 
 const COOKIE = 'runax_session';
 const SESSION_MS = 60 * 24 * 3600e3;
@@ -150,6 +151,9 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   routesCompetition(r, h);
   routesConnexions(r, h);
   routesEssais(r, h);
+  routesPush(r, h);
+  // Rappels de séance : vérification toutes les 5 minutes (heure locale de chaque membre).
+  if (conf.push.cles) setInterval(() => h.envoyerRappels().catch((e) => journal.error('[rappels]', e.message)), 5 * 60e3).unref();
   routesActivites(r, h);
   routesCommunaute(r, h);
   routesEntrainement(r, h);
@@ -223,5 +227,5 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   }
 
   const serveur = createServer((req, res) => { traiter(req, res); });
-  return { serveur, conf, base, fermer: () => new Promise((ok) => { serveur.close(() => { base.fermer(); ok(); }); }) };
+  return { serveur, conf, base, h, fermer: () => new Promise((ok) => { serveur.close(() => { base.fermer(); ok(); }); }) };
 }

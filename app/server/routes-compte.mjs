@@ -37,6 +37,12 @@ export function nettoyerProfil(p = {}, actuel = {}) {
   if (p.quartier !== undefined) out.quartier = String(p.quartier || '').trim().slice(0, 60);
   if (p.visibiliteDefaut !== undefined) out.visibiliteDefaut = VISIBILITES.includes(p.visibiliteDefaut) ? p.visibiliteDefaut : 'prive';
   if (p.masquageDefaut !== undefined) out.masquageDefaut = rayonValide(p.masquageDefaut) ? Number(p.masquageDefaut) : 200;
+  if (p.push && typeof p.push === 'object') {
+    // Notifications sur le téléphone : catégories choisies et heure du rappel de séance (HH:MM).
+    out.push = { ...(actuel.push || {}) };
+    for (const k of ['coaching', 'messages', 'evenements', 'club', 'communaute', 'rappels']) if (typeof p.push[k] === 'boolean') out.push[k] = p.push[k];
+    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(String(p.push.heure || ''))) out.push.heure = p.push.heure;
+  }
   if (p.notifications && typeof p.notifications === 'object') {
     out.notifications = {};
     for (const k of ['reactions', 'commentaires', 'club', 'evenements']) out.notifications[k] = p.notifications[k] !== false;

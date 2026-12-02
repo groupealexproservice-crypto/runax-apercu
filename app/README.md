@@ -1,4 +1,4 @@
-# RUNAX — application (version 0.8.0)
+# RUNAX — application (version 0.9.0)
 
 Application de course à pied et d'entraînement : GPS et vraie carte, séances guidées, plan annuel
 adaptatif, ajout de course avec aperçu, assistant, suivi par un coach, progression, publications,
@@ -49,7 +49,19 @@ l'onglet Vous (appareil photo sur la bannière et sur l'avatar, encadré « Pers
 Réglages › Nom, photos et présentation. La couverture remplace le visuel RUNAX en haut de Vous et de
 l'Accueil, et s'affiche sur son profil pour les personnes qui peuvent le voir (profil public ou abonné
 accepté ; jamais pour un compte bloqué). Métadonnées retirées (position comprise), retrait à tout moment,
-incluses dans l'export et supprimées avec le compte. Couleurs, motifs et
+incluses dans l'export et supprimées avec le compte.
+
+**Mode sombre « Nuit »** (Réglages › Apparence : automatique selon le téléphone, clair ou sombre ; choix
+gardé sur l'appareil) : fond bleu nuit, mêmes couleurs RUNAX, carte légèrement assombrie.
+
+**Notifications sur le téléphone** (Web Push standard, Réglages › Notifications › Sur ce téléphone) :
+messages et réponses du coach, validations, messages privés, événements et compétitions, Club et groupes,
+réactions (désactivées par défaut), et **rappel de la séance du jour** à l'heure choisie (jamais après
+une douleur signalée). Contenu chiffré pour l'appareil seulement (RFC 8291), serveur identifié par ses
+clés VAPID (`npm run cles-vapid`, variables d'environnement), seuls les services d'envoi des navigateurs
+sont acceptés comme destinataires. Le texte reste court, sans le contenu des messages. Sur iPhone :
+RUNAX installée sur l'écran d'accueil (iOS 16.4 ou plus). L'application native utilisera les
+notifications natives (non construites). Couleurs, motifs et
 formes propres à RUNAX : aucun n'est repris d'une autre application.
 
 Navigation : Accueil · Entraînement · **Enregistrer** · Communauté · Vous. Cartes et parcours,
@@ -275,7 +287,7 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 | Apple Santé, Health Connect | Passerelle préparée d'après la documentation de l'extension ; **jamais essayée**. Montres (Apple Watch, Wear OS, Garmin, COROS, Polar, Suunto) : non connectées. |
 | Compétition en direct | Vérifiée avec un chronométreur simulé. **Aucun partenaire réel** : format des passages à valider avec lui. |
 | Assistant IA (Claude) | Vérifié contre un **faux service local** : aucun appel réel, aucune clé configurée. Sans clé, mode règles. |
-| Notifications écran verrouillé | Non construites. |
+| Notifications sur le téléphone | Web Push écrit et vérifié contre un **faux service d'envoi local** (chiffrement déchiffré dans le test, signature VAPID vérifiée). **Aucune clé VAPID configurée, jamais reçu sur un vrai téléphone.** Notifications natives de l'application mobile : non construites. |
 | Segments et classements de segments | Non construits (seuls les défis et les compétitions ont un classement). |
 | Programme 5 km de référence | Repris du cahier des charges ; **à relire par Alex** avant publication. |
 | Messages | Non chiffrés de bout en bout ; lisibles par l'équipe en cas de signalement. |

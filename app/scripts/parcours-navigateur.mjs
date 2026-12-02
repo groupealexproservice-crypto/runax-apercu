@@ -382,6 +382,21 @@ try {
     await capture(page, 'accueil-couverture-perso');
   });
 
+  await etape('Apparence Nuit et notifications sur le téléphone', async () => {
+    await page.goto(`${B}/#/reglages/apparence`);
+    await page.locator('label.option', { hasText: 'Nuit (sombre)' }).click();
+    await page.waitForFunction(() => document.documentElement.classList.contains('sombre'));
+    await page.goto(`${B}/#/accueil`);
+    await page.waitForSelector('.banniere');
+    await capture(page, 'accueil-nuit');
+    await page.goto(`${B}/#/reglages/notifications`);
+    await page.waitForSelector('text=clés d’envoi');
+    await capture(page, 'notifications-telephone', { plein: true });
+    await page.goto(`${B}/#/reglages/apparence`);
+    await page.locator('label.option', { hasText: 'Automatique' }).click();
+    await page.waitForFunction(() => !document.documentElement.classList.contains('sombre'));
+  });
+
   await etape('Musculation : séries, repos, résumé et détail', async () => {
     await page.goto(`${B}/#/accueil`);
     await page.goto(`${B}/#/enregistrer`);

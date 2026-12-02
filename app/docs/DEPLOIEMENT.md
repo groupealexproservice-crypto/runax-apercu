@@ -47,6 +47,9 @@
 | `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | (application Strava) | Adresse de retour : `RUNAX_ORIGINE/api/connexions/strava/retour` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | (application Google) | Portée `calendar.freebusy` ; retour : `RUNAX_ORIGINE/api/connexions/google/retour` |
 | `RUNAX_STRAVA_BASE`, `RUNAX_GOOGLE_BASE` | (vide) | Essais seulement : faux services locaux |
+| `RUNAX_VAPID_PUBLIQUE`, `RUNAX_VAPID_PRIVEE` | (créées par `npm run cles-vapid`) | Notifications sur le téléphone (Web Push). La clé privée est un secret ; la changer oblige chaque appareil à se réabonner |
+| `RUNAX_VAPID_CONTACT` | `mailto:equipe@runax.ca` | Contact transmis aux services d'envoi (Google, Apple, Mozilla, Microsoft) |
+| `RUNAX_PUSH_ORIGINES_ESSAI` | (vide) | Essais seulement : faux service d'envoi local |
 
 Le mode `console` des courriels n'envoie rien et affiche les liens (jetons compris) dans la sortie
 du serveur : **il ne doit jamais rester actif en ligne.**

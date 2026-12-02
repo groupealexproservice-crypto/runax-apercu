@@ -551,3 +551,86 @@ dialog .poignee { background: var(--degrade-aube); opacity: .55; }
 .heros .couverture-membre { justify-self: stretch; width: auto; max-width: none; margin: 0 -18px -46px; height: 150px; object-fit: cover; border-radius: 22px 22px 0 0; }
 .apercu-couverture { height: 140px; border-radius: var(--rayon); overflow: hidden; display: grid; place-items: center; background: linear-gradient(135deg, #eef1ff 0%, #f6efff 100%); }
 .apercu-couverture img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ======================================================================================
+   Mode sombre « Nuit » : mêmes couleurs RUNAX sur fond bleu nuit (classe .sombre sur <html>)
+   ====================================================================================== */
+html.sombre {
+  --fond: #0d0e1f; --surface: #181a33; --surface-2: #21233f; --surface-3: #33355a; --filet: rgba(255,255,255,.08);
+  --verre: rgba(26,28,56,.84);
+  --titre: #f5f3ff; --texte: #dedcf2; --doux: #a6a3c6; --discret: #7a779e;
+  --primaire: #7d95ff; --primaire-fonce: #5d78ff; --primaire-clair: rgba(125,149,255,.16);
+  --ombre: 0 1px 2px rgba(0,0,0,.3), 0 10px 28px rgba(0,0,0,.35);
+  color-scheme: dark;
+}
+html.sombre, html.sombre body { background-color: #0d0e1f; }
+html.sombre body { background:
+    radial-gradient(900px 520px at -12% -6%, rgba(255,110,90,.18), transparent 60%),
+    radial-gradient(780px 480px at 112% 6%, rgba(130,100,255,.22), transparent 62%),
+    radial-gradient(720px 560px at 50% 110%, rgba(40,180,150,.12), transparent 64%),
+    linear-gradient(180deg, #0f1024 0%, #0b0c1b 100%);
+  background-attachment: fixed; }
+html.sombre .bloc, html.sombre .carte-activite, html.sombre .seance, html.sombre .etapes li, html.sombre .produit, html.sombre .guidage,
+html.sombre .raccourci, html.sombre .option { border-color: rgba(255,255,255,.07); }
+html.sombre .seance.repos { background: rgba(255,255,255,.03); border-color: rgba(255,255,255,.12); }
+html.sombre .entete { background: rgba(13,14,31,.72); }
+html.sombre .entete h1 { background: linear-gradient(90deg, #ffffff 0%, #d9d2ff 70%, #ffb3c9 100%); -webkit-background-clip: text; background-clip: text; }
+html.sombre .entete > a.btn-icone:first-child { background: rgba(255,255,255,.08); }
+html.sombre .btn-icone { color: var(--titre); }
+html.sombre .bloc-titre h2, html.sombre h2.section { color: #c9c5ea; }
+html.sombre .nav { background: rgba(22,24,48,.86); border-color: rgba(255,255,255,.08); box-shadow: 0 14px 36px rgba(0,0,0,.5); }
+html.sombre .nav .enregistrer { border-color: #1a1c38; }
+html.sombre .nav a.rec { color: var(--titre); }
+html.sombre .jour { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.06); }
+html.sombre .stats.vives .stat { background: linear-gradient(160deg, rgba(91,108,255,.22) 0%, rgba(91,108,255,.08) 100%); }
+html.sombre .stats.vives .stat:nth-child(3n+2) { background: linear-gradient(160deg, rgba(150,100,255,.22) 0%, rgba(150,100,255,.08) 100%); }
+html.sombre .stats.vives .stat:nth-child(3n+3) { background: linear-gradient(160deg, rgba(30,190,140,.22) 0%, rgba(30,190,140,.08) 100%); }
+html.sombre .btn.secondaire { background: rgba(125,149,255,.16); color: #b9c6ff; }
+html.sombre .btn.contour, html.sombre .btn.danger { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.16); }
+html.sombre .vedette .btn, html.sombre .visuel-entete .btn, html.sombre .banniere .btn, html.sombre .heros .btn:not(.contour) { color: #14122b; }
+html.sombre .option:has(input:checked) { background: linear-gradient(135deg, rgba(125,149,255,.2) 0%, rgba(160,110,255,.16) 100%); border-color: #8f80ff; }
+html.sombre .segment { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.08); }
+html.sombre .segment [aria-current=page], html.sombre .segment [aria-pressed=true] { background: rgba(255,255,255,.12); color: #fff; }
+html.sombre .puce { border-color: var(--surface-3); }
+html.sombre input[type=text], html.sombre input[type=email], html.sombre input[type=password], html.sombre input[type=number], html.sombre input[type=date],
+html.sombre input[type=datetime-local], html.sombre input[type=search], html.sombre input[type=time], html.sombre select, html.sombre textarea { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.14); }
+html.sombre .liste > li:nth-child(4n+1) .element .ico { background: rgba(125,149,255,.16); }
+html.sombre .liste > li:nth-child(4n+2) .element .ico { background: rgba(150,100,255,.18); }
+html.sombre .liste > li:nth-child(4n+3) .element .ico { background: rgba(30,190,140,.16); }
+html.sombre .liste > li:nth-child(4n+4) .element .ico { background: rgba(255,150,40,.16); }
+html.sombre .element .ico { box-shadow: none; }
+html.sombre .etiquette { background: rgba(255,255,255,.08); color: #e6e3ff; }
+html.sombre .etiquette.ok { background: rgba(30,190,120,.18); color: #7ee2b0; }
+html.sombre .etiquette.alerte { background: rgba(255,170,40,.18); color: #ffc874; }
+html.sombre .etiquette.erreur { background: rgba(255,80,100,.18); color: #ff9aa8; }
+html.sombre .etiquette.info { background: rgba(125,149,255,.18); color: #b9c6ff; }
+html.sombre .etiquette.test { background: rgba(160,110,255,.2); color: #cdb5ff; }
+html.sombre .message { background: rgba(125,149,255,.12); color: #d6deff; }
+html.sombre .message.alerte { background: rgba(255,170,40,.12); color: #ffd99a; }
+html.sombre .message.erreur { background: rgba(255,80,100,.12); color: #ffc0c8; }
+html.sombre .message.ok { background: rgba(30,190,120,.12); color: #a8f0cc; }
+html.sombre .message a { color: #c3cdff; }
+html.sombre .heros .message { background: rgba(13,14,31,.6); }
+html.sombre .record { background: linear-gradient(150deg, rgba(255,255,255,.06) 0%, rgba(150,100,255,.14) 100%); }
+html.sombre .bulle.coach { background: rgba(30,190,120,.12); border-color: rgba(30,190,120,.3); }
+html.sombre .bulle .carte-proposition { background: rgba(255,255,255,.06); }
+html.sombre .carte-activite .visuel { background: #1d2040; }
+html.sombre .carte-activite .actions [aria-pressed=true] { background: rgba(255,150,40,.16); color: #ffb35c; }
+html.sombre .carte-etat, html.sombre .carte-boutons button { background: rgba(24,26,51,.94); color: var(--titre); }
+html.sombre .carte .leaflet-tile { filter: brightness(.82) contrast(1.08) saturate(.9); }
+html.sombre .personnaliser { background: linear-gradient(135deg, rgba(26,28,56,.92) 0%, rgba(60,40,110,.6) 100%); }
+html.sombre .apercu-couverture { background: rgba(255,255,255,.05); }
+html.sombre dialog { background: #15172e; }
+html.sombre dialog::backdrop { background: rgba(0,0,0,.6); }
+html.sombre .toast { border-left-color: #ff6a8e; }
+html.sombre .interrupteur input { background: rgba(255,255,255,.14); }
+html.sombre .contenu > table.tableau thead th { background: rgba(125,149,255,.14); color: #d6deff; }
+html.sombre .graph .barre { fill: rgba(125,149,255,.35); }
+html.sombre .bienvenue.photo::before { background: linear-gradient(180deg, rgba(13,14,31,0) 0%, rgba(13,14,31,0) 28%, #0d0e1f 50%); }
+html.sombre .bienvenue h1 { color: #fff; }
+html.sombre .tableau tr.moi td { background: rgba(125,149,255,.14); }
+html.sombre .ecran-sortie .commandes.fixes { background: linear-gradient(180deg, rgba(13,14,31,0) 0%, #0d0e1f 35%); }
+html.sombre .chrono .v { background: linear-gradient(135deg, #8aa0ff 0%, #c4a6ff 100%); -webkit-background-clip: text; background-clip: text; }
+html.sombre .jour.aujourdhui { background: var(--degrade-elan); border-color: transparent; }
+html.sombre .heros .etiquette, html.sombre .vedette .etiquette, html.sombre .banniere .etiquette, html.sombre .guidage .entete-etape .etiquette { background: rgba(255,255,255,.2); color: #fff; }
+html.sombre .interrupteur input:checked { background: var(--degrade-menthe); }

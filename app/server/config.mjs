@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { lireCle } from './chiffrement.mjs';
 import { fournisseurs } from './routes-connexions.mjs';
+import { lireClesVapid } from './push.mjs';
 
 const ici = path.dirname(fileURLToPath(import.meta.url));
 export const RACINE = path.resolve(ici, '..');
@@ -63,6 +64,8 @@ export function lireConfig(env = process.env) {
     },
     // Connexions OAuth (Strava, agenda Google) : identifiants d'application et clé de chiffrement des jetons.
     connexions: { cle: lireCle(env.RUNAX_CLE_CHIFFREMENT || ''), fournisseurs: fournisseurs(env) },
+    // Notifications sur le téléphone (Web Push) : clés VAPID ; origines d'essai pour les tests seulement.
+    push: { cles: lireClesVapid(env), originesEssai: liste(env.RUNAX_PUSH_ORIGINES_ESSAI) },
     // Chronométreur partenaire : jeton d'import des passages (compétition en direct).
     chrono: { jeton: env.RUNAX_CHRONO_JETON || '' },
     // Assistant IA : actif seulement si la clé est fournie par variable d'environnement.
