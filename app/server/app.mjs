@@ -22,11 +22,13 @@ import { routesCompetition } from './routes-competition.mjs';
 import { routesConnexions } from './routes-connexions.mjs';
 import { routesEssais } from './routes-essais.mjs';
 import { routesPush } from './routes-push.mjs';
+import { sauvegarder, derniereSauvegarde } from './sauvegarde.mjs';
 
 const COOKIE = 'runax_session';
 const SESSION_MS = 60 * 24 * 3600e3;
 
 export function creerApp({ env = process.env, journal = console, horloge = null } = {}) {
+  const DEMARRE_LE = Date.now();
   const conf = lireConfig(env);
   const base = ouvrirBase(conf.dossierDonnees);
   const envoyerCourriel = creerCourrier(conf, journal);
@@ -125,6 +127,14 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   }
 
   const r = creerRouteur();
+  // Santé du serveur (surveillance de l'hébergeur) : aucune donnée personnelle.
+  r.get('/api/sante', (ctx) => {
+    let baseOk = false;
+    try { baseOk = base.get('SELECT 1 ok').ok === 1; } catch { baseOk = false; }
+    ctx.entetes['Cache-Control'] = 'no-store';
+    if (!baseOk) ctx.statut = 503;
+    return { ok: baseOk, version: VERSION, base: baseOk ? 'ok' : 'indisponible', derniereSauvegarde: conf.sauvegardes.actives ? derniereSauvegarde(conf.dossierDonnees) : null, demarreLe: DEMARRE_LE };
+  });
   r.get('/api/config', (ctx) => ({
     version: VERSION,
     carte: conf.carte,
@@ -152,6 +162,12 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   routesConnexions(r, h);
   routesEssais(r, h);
   routesPush(r, h);
+  // Sauvegarde de la base : au démarrage (si aucune du jour) puis toutes les 24 heures.
+  if (conf.sauvegardes.actives) {
+    const faire = () => { try { sauvegarder(base, conf.dossierDonnees, { garder: conf.sauvegardes.garder }); } catch (e) { journal.error('[sauvegarde]', e.message); } };
+    if (derniereSauvegarde(conf.dossierDonnees)?.jour !== new Date().toISOString().slice(0, 10)) setTimeout(faire, 5000).unref();
+    setInterval(faire, 24 * 3600e3).unref();
+  }
   // Rappels de séance : vérification toutes les 5 minutes (heure locale de chaque membre).
   if (conf.push.cles) setInterval(() => h.envoyerRappels().catch((e) => journal.error('[rappels]', e.message)), 5 * 60e3).unref();
   routesActivites(r, h);

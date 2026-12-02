@@ -87,6 +87,8 @@ export function routesCompte(r, h) {
     const id = h.id();
     // Confidentialité par défaut : profil privé, sorties privées, messages des seules personnes suivies.
     const profil = nettoyerProfil({ unites: 'km', visibiliteDefaut: 'abonnes', masquageDefaut: 200, notifications: {}, voix: { active: false }, configure: false, profilPublic: false, messages: 'abonnements' });
+    // Trace de l'acceptation : version des textes acceptés et date (servira si les textes changent).
+    profil.conditionsAcceptees = { version: String(b.versionConditions || '').slice(0, 20) || null, le: Date.now() };
     base.run('INSERT INTO utilisateurs (id, courriel, nom, mdp, profil, cree_le) VALUES (?, ?, ?, ?, ?, ?)',
       id, courriel, nom, hacherMotDePasse(b.motDePasse), JSON.stringify(profil), Date.now());
     await envoyerVerification(ctx, id, courriel);

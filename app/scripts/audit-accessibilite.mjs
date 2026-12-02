@@ -1,0 +1,53 @@
+// Audit d'accessibilité automatique (axe-core, règles WCAG 2.1 A et AA) sur les écrans principaux,
+// en apparence claire et sombre, avec un compte de test. Un audit automatique ne remplace pas un essai
+// avec un lecteur d'écran (VoiceOver, TalkBack).
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+const SORTIE = process.argv[2] || path.join(RACINE, 'captures', 'accessibilite.json');
+const PORT = 8125, B = `http://127.0.0.1:${PORT}`;
+const D = mkdtempSync(path.join(tmpdir(), 'runax-a11y-'));
+const sv = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'server/index.mjs'], { cwd: RACINE, env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', RUNAX_DONNEES: D, RUNAX_ORIGINE: B, RUNAX_SAUVEGARDES: '0' } });
+await new Promise((ok) => setTimeout(ok, 1200));
+const br = await chromium.launch();
+const rapport = {};
+for (const schema of ['light', 'dark']) {
+  const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-CA', colorScheme: schema, bypassCSP: true });
+  await ctx.route(/tile\.openstreetmap\.org/, (r) => r.abort());
+  const p = await ctx.newPage();
+  await p.goto(`${B}/#/bienvenue`); await p.waitForTimeout(600);
+  const vues = ['bienvenue', 'compte/inscription', 'legal/confidentialite'];
+  const auditer = async (v) => {
+    await p.goto(`${B}/#/${v}`); await p.waitForTimeout(900);
+    await p.addScriptTag({ path: AXE });
+    const r = await p.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })).violations
+      .map((x) => ({ id: x.id, impact: x.impact, aide: x.help, n: x.nodes.length, exemples: x.nodes.slice(0, 3).map((n) => n.target.join(' ') + ' :: ' + (n.failureSummary || '').split('\n').slice(1, 2).join(' ')) })));
+    rapport[`${schema}:${v}`] = r;
+  };
+  for (const v of vues) await auditer(v);
+  if (schema === 'light') {
+    await p.evaluate(async () => {
+      const f = (m, u, b) => fetch(u, { method: m, headers: { 'X-Runax': '1', 'Content-Type': 'application/json' }, body: b ? JSON.stringify(b) : undefined });
+      await f('POST', '/api/inscription', { nom: 'Audit Essai', courriel: 'audit@exemple.test', motDePasse: 'motdepasse1', conditions: true });
+      await f('PUT', '/api/profil', { profil: { fuseau: 'America/Toronto', niveau: 'intermediaire', sports: ['course'], jours: [1, 3, 6], configure: true } });
+      const d = new Date(); const auj = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      await f('POST', '/api/plan', { cle: 'a1', questionnaire: { objectif: '5k', niveau: 'intermediaire', frequence: '3-4', plusLongueMin: 45, jours: [1, 3, 6], jourLong: 6, debut: auj, duree: 'annee', objectifTemps: 1680, performance: { distanceM: 10000, tempsS: 3600 } } });
+    });
+  } else {
+    await p.evaluate(async () => { await fetch('/api/connexion', { method: 'POST', headers: { 'X-Runax': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ courriel: 'audit@exemple.test', motDePasse: 'motdepasse1' }) }); });
+  }
+  await p.reload(); await p.waitForTimeout(800);
+  for (const v of ['accueil', 'entrainement', 'club', 'vous', 'reglages', 'reglages/notifications', 'reglages/apparence', 'progression', 'seances', 'appareils', 'coaching', 'assistant', 'enregistrer', 'aide', 'essai-terrain', 'historique', 'decouvrir', 'objectif']) await auditer(v);
+  await ctx.close();
+}
+writeFileSync(SORTIE, JSON.stringify(rapport, null, 1));
+const total = Object.values(rapport).reduce((s, v) => s + v.length, 0);
+console.log(`écrans audités : ${Object.keys(rapport).length}, règles en échec (cumul) : ${total}`);
+await br.close(); sv.kill(); rmSync(D, { recursive: true, force: true });
+process.exitCode = total ? 1 : 0;

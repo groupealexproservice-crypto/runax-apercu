@@ -28,6 +28,9 @@ export function lireConfig(env = process.env) {
   if (modeCourriel === 'resend' && (!env.RESEND_API_KEY || !env.RUNAX_COURRIEL_EXPEDITEUR)) {
     throw new Error('Le mode « resend » demande RESEND_API_KEY et RUNAX_COURRIEL_EXPEDITEUR.');
   }
+  // En ligne (cookie sécurisé), le dossier de données doit être choisi explicitement, hors du code
+  // déployé : un nouveau déploiement remplace le dossier de l'application.
+  if (env.RUNAX_COOKIE_SECURE === '1' && !env.RUNAX_DONNEES) throw new Error('RUNAX_DONNEES est obligatoire en ligne : un dossier persistant hors du code déployé.');
   const lienHttps = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : null);
   let offres = [];
   try { offres = JSON.parse(readFileSync(path.join(RACINE, 'config', 'offres.json'), 'utf8')).offres || []; } catch { offres = []; }
@@ -35,6 +38,7 @@ export function lireConfig(env = process.env) {
     port,
     hote: env.HOST || '127.0.0.1',
     dossierDonnees: path.resolve(env.RUNAX_DONNEES || path.join(RACINE, 'donnees')),
+    sauvegardes: { actives: env.RUNAX_SAUVEGARDES !== '0', garder: Math.max(1, Math.min(90, Number(env.RUNAX_SAUVEGARDES_JOURS) || 14)) },
     origine: (env.RUNAX_ORIGINE || `http://localhost:${port}`).replace(/\/$/, ''),
     cookieSecurise: env.RUNAX_COOKIE_SECURE === '1',
     originesApp: liste(env.RUNAX_ORIGINES_APP),

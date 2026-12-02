@@ -57,6 +57,7 @@ const ROUTES = [
   ['direct/:jeton', () => import('./vues/direct.mjs'), { public: true }],
   ['competition/:id', () => import('./vues/competition.mjs'), { public: true }],
   ['essai-terrain', () => import('./vues/essai-terrain.mjs')],
+  ['legal/:doc', () => import('./vues/legal.mjs'), { public: true }],
   ['evenement/:id/competition', () => import('./vues/competition-organiser.mjs')],
   ['admin', () => import('./vues/admin.mjs')],
 ];

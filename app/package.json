@@ -13,9 +13,11 @@
     "parcours": "node scripts/parcours-navigateur.mjs",
     "vendor": "node scripts/copier-leaflet.mjs",
     "coquille": "node scripts/generer-coquille.mjs",
-    "cles-vapid": "node scripts/cles-vapid.mjs"
+    "cles-vapid": "node scripts/cles-vapid.mjs",
+    "accessibilite": "node scripts/audit-accessibilite.mjs"
   },
   "devDependencies": {
+    "axe-core": "4.11.4",
     "leaflet": "1.9.4"
   },
   "dependencies": {

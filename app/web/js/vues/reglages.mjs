@@ -36,6 +36,8 @@ export default async function vue({ page }) {
           ${lien('#/reglages/compte', 'bouclier', 'Compte et sécurité', 'Courriel, mot de passe')}
           ${lien('#/reglages/sessions', 'montre', 'Appareils connectés au compte')}
           ${lien('#/reglages/donnees', 'telecharger', 'Mes données', 'Télécharger ou supprimer')}
+          ${lien('#/legal/confidentialite', 'verrou', 'Politique de confidentialité')}
+          ${lien('#/legal/conditions', 'info', 'Conditions d’utilisation')}
           ${lien('#/appareils', 'sante', 'Montres et applications de santé')}
           ${lien('#/aide', 'aide', 'Aide, limites et contact')}
         </ul></section></div>`,

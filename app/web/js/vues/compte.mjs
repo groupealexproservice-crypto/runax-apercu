@@ -2,7 +2,8 @@
 
 import { api } from '../api.mjs';
 import { etat, chargerMoi, signaler } from '../etat.mjs';
-import { entete, erreursChamps, toast, esc } from '../ui.mjs';
+import { entete, erreursChamps, toast, esc, dialogue } from '../ui.mjs';
+import { DOCUMENTS, VERSION_LEGALE, STATUT_LEGAL } from '../legal.mjs';
 
 const formulaire = (corps, bouton) => `<form class="pile" novalidate>${corps}<p class="message erreur" data-general hidden></p><button class="btn" type="submit">${bouton}</button></form>`;
 
@@ -37,6 +38,7 @@ export default async function vue(params) {
         </div>
         <p class="tres-petit doux">Ta position n’est utilisée que pendant une sortie que tu démarres. Tes sorties sont privées tant que tu ne choisis pas de les publier.</p>
         <p class="tres-petit doux">Photo : visuel d’ambiance RUNAX, ne représente pas des membres.</p>
+        <p class="tres-petit"><a href="#/legal/confidentialite">Confidentialité</a> · <a href="#/legal/conditions">Conditions d’utilisation</a></p>
       </section>`,
     };
   }
@@ -53,12 +55,20 @@ export default async function vue(params) {
           <div class="champ"><label for="mdp">Mot de passe</label><input id="mdp" name="motDePasse" type="password" autocomplete="new-password" minlength="8" required>
             <p class="aide">Au moins 8 caractères.</p></div>
           <div class="champ" data-champ="conditions"><label class="option"><input type="checkbox" name="conditions" value="1">
-            <span>J’accepte les conditions d’utilisation et la politique de confidentialité de RUNAX.</span></label></div>`, 'Créer mon compte')}
+            <span>J’accepte les <a href="#/legal/conditions" data-legal="conditions">conditions d’utilisation</a> et la <a href="#/legal/confidentialite" data-legal="confidentialite">politique de confidentialité</a> de RUNAX.</span></label></div>`, 'Créer mon compte')}
         <a class="btn contour" href="#/compte/connexion">J’ai déjà un compte</a>
       </div>`,
       apres(r) {
+        // Lire les textes sans quitter le formulaire (rien de ce qui est saisi n'est perdu).
+        r.addEventListener('click', (e) => {
+          const l = e.target.closest('[data-legal]');
+          if (!l) return;
+          e.preventDefault();
+          const d = DOCUMENTS[l.dataset.legal];
+          dialogue(`<h2>${d.titre}</h2><p class="message alerte petit">${STATUT_LEGAL}</p><div class="texte-legal pile" style="max-height:60dvh;overflow:auto;margin:10px 0">${d.texte(etat.config?.contact)}</div><button class="btn" data-valeur="ok">Fermer</button>`);
+        });
         brancher(r, async (d) => {
-          await api('/api/inscription', { methode: 'POST', corps: { nom: d.nom, courriel: d.courriel, motDePasse: d.motDePasse, conditions: d.conditions === '1' } });
+          await api('/api/inscription', { methode: 'POST', corps: { nom: d.nom, courriel: d.courriel, motDePasse: d.motDePasse, conditions: d.conditions === '1', versionConditions: VERSION_LEGALE } });
           await chargerMoi();
           location.hash = '#/configuration';
         });

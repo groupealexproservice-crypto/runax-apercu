@@ -10,6 +10,8 @@
 - Un domaine en HTTPS, par exemple `app.runax.ca` (le domaine `runax.ca` apparaît dans le site
   actuel ; ne rien modifier sans décision de RUNAX). Le GPS d'un téléphone n'est accordé qu'en HTTPS.
 - Commande de démarrage : `cd app && npm start`. Le serveur écoute sur `HOST:PORT`.
+- Chez Hostinger : voir `HOSTINGER.md` (réglages exacts de l'application Node.js).
+- Santé du serveur : `GET /api/sante` → `{"ok":true}` (pour la surveillance).
 - Sauvegardes : copier régulièrement `RUNAX_DONNEES` (fichier `runax.sqlite` et dossier `photos/`).
 
 ## 2. Variables d'environnement
@@ -50,6 +52,8 @@
 | `RUNAX_VAPID_PUBLIQUE`, `RUNAX_VAPID_PRIVEE` | (créées par `npm run cles-vapid`) | Notifications sur le téléphone (Web Push). La clé privée est un secret ; la changer oblige chaque appareil à se réabonner |
 | `RUNAX_VAPID_CONTACT` | `mailto:equipe@runax.ca` | Contact transmis aux services d'envoi (Google, Apple, Mozilla, Microsoft) |
 | `RUNAX_PUSH_ORIGINES_ESSAI` | (vide) | Essais seulement : faux service d'envoi local |
+| `RUNAX_SAUVEGARDES` | (vide) | `0` désactive la sauvegarde quotidienne de la base (activée par défaut) |
+| `RUNAX_SAUVEGARDES_JOURS` | `14` | Nombre de copies quotidiennes gardées dans `RUNAX_DONNEES/sauvegardes` |
 
 Le mode `console` des courriels n'envoie rien et affiche les liens (jetons compris) dans la sortie
 du serveur : **il ne doit jamais rester actif en ligne.**

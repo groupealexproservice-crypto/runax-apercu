@@ -472,3 +472,15 @@ test('photo de couverture : choisie par le membre, sans métadonnées, visible s
   assert.equal((await a.get(`/api/membres/${ia}/couverture`)).statut, 404);
   assert.equal((await a.get('/api/moi')).corps.couverture, null);
 });
+
+test('inscription : la version des conditions acceptées est enregistrée et exportée', async () => {
+  const c = new Client();
+  const r = await c.post('/api/inscription', { nom: 'Conditions Test', courriel: 'conditions@exemple.test', motDePasse: 'motdepasse1', conditions: true, versionConditions: '2026-12-03' });
+  assert.equal(r.statut, 201);
+  const moi = (await c.get('/api/moi')).corps;
+  assert.equal(moi.profil.conditionsAcceptees.version, '2026-12-03');
+  assert.ok(moi.profil.conditionsAcceptees.le > 0);
+  const refus = await new Client().post('/api/inscription', { nom: 'Sans Accord', courriel: 'sans-accord@exemple.test', motDePasse: 'motdepasse1', conditions: false });
+  assert.equal(refus.statut, 400);
+  assert.ok(refus.corps.details.conditions);
+});

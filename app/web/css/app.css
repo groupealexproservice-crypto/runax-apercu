@@ -634,3 +634,11 @@ html.sombre .chrono .v { background: linear-gradient(135deg, #8aa0ff 0%, #c4a6ff
 html.sombre .jour.aujourdhui { background: var(--degrade-elan); border-color: transparent; }
 html.sombre .heros .etiquette, html.sombre .vedette .etiquette, html.sombre .banniere .etiquette, html.sombre .guidage .entete-etape .etiquette { background: rgba(255,255,255,.2); color: #fff; }
 html.sombre .interrupteur input:checked { background: var(--degrade-menthe); }
+.texte-legal { gap: 8px; }
+.texte-legal h3 { margin-top: 8px; }
+.texte-legal ul { margin-left: 18px; display: grid; gap: 6px; }
+.texte-legal p, .texte-legal li { font-size: 15px; }
+/* Phases de la saison : teintes assez foncées pour un texte blanc lisible (contraste ≥ 4,5:1). */
+.phase.fondation { background: #0b7a52; } .phase.base { background: #0e6a85; } .phase.developpement { background: #2346d6; }
+.phase.specifique { background: #6a45dc; } .phase.affutage { background: #a3530a; } .phase.recuperation { background: #52677d; }
+.phase small { opacity: 1; color: #fff; }

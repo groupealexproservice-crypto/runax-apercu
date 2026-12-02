@@ -12,7 +12,10 @@ const Q = [
   ['Qui voit mes sorties ?', 'Par défaut, toi seul. À la fin de chaque sortie tu choisis : privé, Club RUNAX ou membres RUNAX. Le début et la fin du tracé sont masqués pour les autres (200 m par défaut).'],
   ['Les allures de mon plan sont-elles validées ?', 'Non, sauf mention « Validé par Alex ». Le plan gratuit est calculé par les règles RUNAX (« Plan IA actif ») ; les allures affichées sont des repères indicatifs. Seul un coach peut valider des allures cibles.'],
   ['Comment ajouter une course à mon plan ?', 'Entraînement → « Ajouter une compétition », ou demande-le à l’assistant. RUNAX montre un aperçu des séances et volumes qui changent ; rien ne change avant ta confirmation (ou la validation d’Alex si tu es suivi). Signale la course au moins 14 jours avant pour un affûtage complet.'],
-  ['Comment ajouter une course à mon plan ?', 'Entraînement → « Ajouter une compétition », ou demande-le à l’assistant. RUNAX montre un aperçu des séances et volumes qui changent ; rien ne change avant ta confirmation (ou la validation d’Alex si tu es suivi). Signale la course au moins 14 jours avant pour un affûtage complet.'],
+  ['Comment recevoir les notifications sur mon téléphone ?', 'Réglages › Notifications › « Sur ce téléphone » : active-les et choisis ce que tu veux recevoir (coach, messages, événements, rappel de la séance du jour). Sur iPhone, installe d’abord RUNAX sur l’écran d’accueil (Partager › Sur l’écran d’accueil).'],
+  ['Comment mettre ma photo et ma couverture ?', 'Onglet Vous : touche l’appareil photo sur ta photo de profil ou en haut de la bannière. Les informations de position contenues dans l’image sont retirées.'],
+  ['Comment passer en mode sombre ?', 'Réglages › Apparence : automatique (suit ton téléphone), clair ou sombre.'],
+  ['Comment importer mes sorties d’une autre application ?', 'Vous › Connexions : Strava (sorties privées, hors plan et hors assistant IA), Apple Santé ou Health Connect dans l’application mobile, ou un fichier GPX exporté de ta montre (Historique).'],
   ['Le journal de ressentis remplace-t-il un avis médical ?', 'Non. C’est une auto-évaluation pour suivre tes sensations. En cas de douleur forte, persistante ou qui s’aggrave, consulte un professionnel de santé.'],
 ];
 
@@ -23,13 +26,17 @@ export default async function vue() {
       ${Q.map(([q, r]) => `<details class="bloc compact"><summary><strong>${esc(q)}</strong></summary><p class="petit" style="margin-top:8px">${esc(r)}</p></details>`).join('')}
       <section class="bloc"><h3>Limites de cette version</h3><ul class="petit" style="margin-left:18px">
         <li>Version ${sourceGps() === 'native' ? 'native' : 'web'} : ${sourceGps() === 'native' ? 'suivi en arrière-plan par l’extension native.' : 'pas de suivi GPS fiable écran verrouillé.'}</li>
-        <li>Montres et applications de santé : non connectées (voir Appareils et santé).</li>
-        <li>Notifications sur l’écran verrouillé : non disponibles.</li>
+        <li>Montres : pas de connexion directe pour l’instant ; importe le fichier GPX de ta montre, ou passe par Strava, Apple Santé ou Health Connect.</li>
+        <li>Notifications : sur iPhone, seulement avec RUNAX installée sur l’écran d’accueil.</li>
         <li>Le dessin de parcours relie les points en ligne droite, sans suivre les rues.</li>
         <li>Annonces vocales : dépendent de la voix installée sur ton appareil.</li></ul></section>
       <section class="bloc"><h3>Contacter RUNAX</h3>
         ${contact ? `<p class="petit">Écris à l’équipe RUNAX. Réponse selon la disponibilité de l’équipe : il n’y a pas de service d’assistance permanent.</p><a class="btn secondaire" href="mailto:${esc(contact)}">${icone('commentaire')} ${esc(contact)}</a>` : '<p class="petit doux">Aucune adresse de contact n’est configurée.</p>'}
-        <p class="petit doux">La messagerie avec un coach dans l’application n’est pas encore en service.</p></section>
+        <p class="petit doux">Suivi payant : écris directement à ton coach dans Entraînement › Coaching avec Alex.</p></section>
+      <section class="bloc compact"><ul class="liste">
+        <li><a class="element" href="#/legal/confidentialite"><span class="ico">${icone('verrou')}</span><span class="flex1">Politique de confidentialité</span>${icone('chevron', 'chevron')}</a></li>
+        <li><a class="element" href="#/legal/conditions"><span class="ico">${icone('info')}</span><span class="flex1">Conditions d’utilisation</span>${icone('chevron', 'chevron')}</a></li>
+        <li><a class="element" href="#/essai-terrain"><span class="ico">${icone('position')}</span><span class="flex1">Essai terrain du GPS</span>${icone('chevron', 'chevron')}</a></li></ul></section>
     </div>`,
   };
 }
