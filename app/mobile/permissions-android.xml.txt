@@ -1,0 +1,14 @@
+<!-- À ajouter dans android/app/src/main/AndroidManifest.xml après « npm run android ». -->
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+<!-- Le service au premier plan (notification « RUNAX enregistre ta sortie ») est fourni par
+     @capacitor-community/background-geolocation : il permet le suivi écran éteint. -->
+<!-- Health Connect (passerelle préparée, non essayée) : lecture des séances et des distances.
+     @capgo/capacitor-health déclare déjà ces permissions dans son manifeste ; les garder ici rend le choix visible.
+     Health Connect exige aussi une politique de confidentialité : ajouter dans res/values/strings.xml
+     <string name="health_connect_privacy_policy_url">https://REMPLACER-PAR-LE-DOMAINE-RUNAX/confidentialite</string> -->
+<uses-permission android:name="android.permission.health.READ_EXERCISE" />
+<uses-permission android:name="android.permission.health.READ_DISTANCE" />

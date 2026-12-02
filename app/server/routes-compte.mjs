@@ -1,0 +1,300 @@
+// Compte : inscription, connexion, récupération, profil, sessions, export et suppression.
+
+import { unlinkSync, writeFileSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { erreur, lireJson, lireCorps } from './http.mjs';
+import { hacherMotDePasse, verifierMotDePasse, empreinte, nettoyerJpeg } from './securite.mjs';
+import { SPORTS } from '../shared/sports.mjs';
+import { OBJECTIFS, NIVEAUX } from '../shared/plan.mjs';
+import { rayonValide } from '../shared/confidentialite.mjs';
+import { fuseauValide } from '../shared/replanification.mjs';
+
+const COURRIEL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+export const VISIBILITES = ['prive', 'abonnes', 'club', 'membres'];
+const MAX_ECHECS = 5;
+const FENETRE_ECHECS = 15 * 60e3;
+
+function libelleAppareil(ua = '') {
+  const os = /iPhone|iPad/.test(ua) ? 'iPhone ou iPad' : /Android/.test(ua) ? 'Android' : /Mac OS/.test(ua) ? 'Mac'
+    : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Appareil';
+  const nav = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'navigateur';
+  return /Capacitor|RUNAX-App/.test(ua) ? `Application RUNAX · ${os}` : `${nav} · ${os}`;
+}
+
+function verifierMotDePasseNeuf(mdp) {
+  if (typeof mdp !== 'string' || mdp.length < 8) throw erreur(400, 'mot_de_passe_court', 'Au moins 8 caractères.');
+  if (mdp.length > 200) throw erreur(400, 'mot_de_passe_long', '200 caractères au plus.');
+}
+
+/** Ne garde que les réglages connus du profil, avec des valeurs valides. */
+export function nettoyerProfil(p = {}, actuel = {}) {
+  const out = { ...actuel };
+  if (p.niveau !== undefined) out.niveau = NIVEAUX.some((n) => n.id === p.niveau) ? p.niveau : null;
+  if (Array.isArray(p.sports)) out.sports = p.sports.filter((s) => SPORTS.some((x) => x.id === s));
+  if (Array.isArray(p.objectifs)) out.objectifs = p.objectifs.filter((o) => OBJECTIFS.some((x) => x.id === o)).slice(0, 3);
+  if (Array.isArray(p.jours)) out.jours = [...new Set(p.jours.map(Number))].filter((j) => Number.isInteger(j) && j >= 0 && j <= 6).sort();
+  if (p.unites !== undefined) out.unites = p.unites === 'mi' ? 'mi' : 'km';
+  if (p.quartier !== undefined) out.quartier = String(p.quartier || '').trim().slice(0, 60);
+  if (p.visibiliteDefaut !== undefined) out.visibiliteDefaut = VISIBILITES.includes(p.visibiliteDefaut) ? p.visibiliteDefaut : 'prive';
+  if (p.masquageDefaut !== undefined) out.masquageDefaut = rayonValide(p.masquageDefaut) ? Number(p.masquageDefaut) : 200;
+  if (p.notifications && typeof p.notifications === 'object') {
+    out.notifications = {};
+    for (const k of ['reactions', 'commentaires', 'club', 'evenements']) out.notifications[k] = p.notifications[k] !== false;
+  }
+  if (p.voix && typeof p.voix === 'object') {
+    out.voix = { active: !!p.voix.active, etapes: p.voix.etapes !== false, km: p.voix.km !== false, duree: !!p.voix.duree, vibrations: p.voix.vibrations !== false };
+  }
+  if (p.profilPublic !== undefined) out.profilPublic = p.profilPublic === true;
+  if (p.bio !== undefined) out.bio = String(p.bio || '').trim().slice(0, 300);
+  if (p.messages !== undefined) out.messages = ['personne', 'abonnements', 'membres'].includes(p.messages) ? p.messages : 'abonnements';
+  if (p.consentementSante !== undefined) out.consentementSante = p.consentementSante ? { le: Date.now() } : null;
+  if (p.configure !== undefined) out.configure = !!p.configure;
+  // Choix distincts : présence dans Découvrir, invitations de recrutement, objectifs visibles sur le profil public.
+  if (p.decouvrable !== undefined) out.decouvrable = p.decouvrable === true;
+  if (p.ouvertInvitations !== undefined) out.ouvertInvitations = p.ouvertInvitations === true;
+  if (p.objectifsVisibles !== undefined) out.objectifsVisibles = p.objectifsVisibles === true;
+  if (p.fuseau !== undefined) out.fuseau = fuseauValide(p.fuseau) ? p.fuseau : 'America/Toronto';
+  // Recommandations d'effort suspendues après un signalement de douleur ou de malaise :
+  // seul l'athlète peut les reprendre (après avis d'un professionnel si besoin).
+  if (p.effortSuspendu === false) out.effortSuspendu = null;
+  return out;
+}
+
+export function routesCompte(r, h) {
+  const { base, conf } = h;
+  const echecs = new Map();
+
+  r.post('/api/inscription', async (ctx) => {
+    const b = await lireJson(ctx.req);
+    const nom = String(b.nom || '').trim();
+    const courriel = String(b.courriel || '').trim().toLowerCase();
+    const erreurs = {};
+    if (nom.length < 2 || nom.length > 40) erreurs.nom = 'Entre 2 et 40 caractères.';
+    if (!COURRIEL_RE.test(courriel)) erreurs.courriel = 'Adresse courriel invalide.';
+    if (typeof b.motDePasse !== 'string' || b.motDePasse.length < 8) erreurs.motDePasse = 'Au moins 8 caractères.';
+    if (b.conditions !== true) erreurs.conditions = 'Accepte les conditions pour créer ton compte.';
+    if (Object.keys(erreurs).length) throw erreur(400, 'champs_invalides', 'Vérifie les champs indiqués.', erreurs);
+    verifierMotDePasseNeuf(b.motDePasse);
+    if (base.get('SELECT 1 FROM utilisateurs WHERE courriel = ?', courriel)) {
+      throw erreur(409, 'courriel_utilise', 'Un compte existe déjà avec ce courriel. Connecte-toi ou récupère ton compte.');
+    }
+    const id = h.id();
+    // Confidentialité par défaut : profil privé, sorties privées, messages des seules personnes suivies.
+    const profil = nettoyerProfil({ unites: 'km', visibiliteDefaut: 'abonnes', masquageDefaut: 200, notifications: {}, voix: { active: false }, configure: false, profilPublic: false, messages: 'abonnements' });
+    base.run('INSERT INTO utilisateurs (id, courriel, nom, mdp, profil, cree_le) VALUES (?, ?, ?, ?, ?, ?)',
+      id, courriel, nom, hacherMotDePasse(b.motDePasse), JSON.stringify(profil), Date.now());
+    await envoyerVerification(ctx, id, courriel);
+    const jeton = h.ouvrirSession(ctx, id, libelleAppareil(ctx.req.headers['user-agent']));
+    ctx.statut = 201;
+    return { ok: true, ...(b.jeton ? { jeton } : {}) };
+  });
+
+  async function envoyerVerification(ctx, uid, courriel) {
+    const jeton = ctx.nouveauJeton();
+    base.run('INSERT INTO jetons (empreinte, utilisateur_id, type, expire_le) VALUES (?, ?, ?, ?)', empreinte(jeton), uid, 'verification', Date.now() + 7 * 864e5);
+    try {
+      await h.envoyerCourriel({
+        a: courriel, objet: 'Confirme ton courriel RUNAX',
+        texte: `Bonjour,\n\nConfirme ton adresse pour sécuriser ton compte RUNAX :\n${conf.origine}/api/compte/verifier?jeton=${jeton}\n\nCe lien est valable 7 jours. Si tu n’as pas créé de compte, ignore ce message.`,
+      });
+    } catch (e) { h.journal.error('[courriel]', e.message); }
+  }
+
+  r.get('/api/compte/verifier', (ctx) => {
+    const jeton = ctx.url.searchParams.get('jeton') || '';
+    const j = base.get("SELECT * FROM jetons WHERE empreinte = ? AND type = 'verification'", empreinte(jeton));
+    const ok = j && !j.utilise && j.expire_le > Date.now();
+    if (ok) {
+      base.run('UPDATE utilisateurs SET courriel_verifie = 1 WHERE id = ?', j.utilisateur_id);
+      base.run('UPDATE jetons SET utilise = 1 WHERE empreinte = ?', j.empreinte);
+      h.appliquerPaiementsEnAttente?.(j.utilisateur_id);
+    }
+    ctx.fini = true;
+    ctx.res.writeHead(302, { Location: ok ? '/#/compte/verifie' : '/#/compte/lien-invalide', 'Cache-Control': 'no-store' });
+    ctx.res.end();
+  });
+
+  r.post('/api/compte/renvoyer-verification', async (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    if (u.courrielVerifie) return { ok: true, dejaVerifie: true };
+    const recents = base.get("SELECT COUNT(*) n FROM jetons WHERE utilisateur_id = ? AND type = 'verification' AND expire_le > ?", u.id, Date.now() + 7 * 864e5 - 3600e3).n;
+    if (recents >= 3) throw erreur(429, 'trop_de_demandes', 'Trois envois dans l’heure : réessaie plus tard.');
+    await envoyerVerification(ctx, u.id, u.courriel);
+    return { ok: true };
+  });
+
+  r.post('/api/connexion', async (ctx) => {
+    const b = await lireJson(ctx.req);
+    const courriel = String(b.courriel || '').trim().toLowerCase();
+    const liste = (echecs.get(courriel) || []).filter((t) => Date.now() - t < FENETRE_ECHECS);
+    if (liste.length >= MAX_ECHECS) throw erreur(429, 'trop_d_essais', 'Trop d’essais. Réessaie dans 15 minutes ou récupère ton compte.');
+    const u = base.get('SELECT * FROM utilisateurs WHERE courriel = ?', courriel);
+    if (!u || !verifierMotDePasse(String(b.motDePasse || ''), u.mdp)) {
+      liste.push(Date.now()); echecs.set(courriel, liste);
+      throw erreur(401, 'identifiants', 'Courriel ou mot de passe incorrect.');
+    }
+    echecs.delete(courriel);
+    const jeton = h.ouvrirSession(ctx, u.id, libelleAppareil(ctx.req.headers['user-agent']));
+    return { ok: true, ...(b.jeton ? { jeton } : {}) };
+  });
+
+  r.post('/api/deconnexion', (ctx) => { h.fermerSession(ctx); return { ok: true }; });
+
+  r.post('/api/mot-de-passe-oublie', async (ctx) => {
+    const b = await lireJson(ctx.req);
+    const courriel = String(b.courriel || '').trim().toLowerCase();
+    const u = base.get('SELECT id FROM utilisateurs WHERE courriel = ?', courriel);
+    if (u) {
+      const recents = base.get("SELECT COUNT(*) n FROM jetons WHERE utilisateur_id = ? AND type = 'reinitialisation' AND expire_le > ?", u.id, Date.now()).n;
+      if (recents < 3) {
+        const jeton = ctx.nouveauJeton();
+        base.run('INSERT INTO jetons (empreinte, utilisateur_id, type, expire_le) VALUES (?, ?, ?, ?)', empreinte(jeton), u.id, 'reinitialisation', Date.now() + 3600e3);
+        try {
+          await h.envoyerCourriel({
+            a: courriel, objet: 'Réinitialise ton mot de passe RUNAX',
+            texte: `Bonjour,\n\nPour choisir un nouveau mot de passe, ouvre ce lien (valable 1 heure, une seule fois) :\n${conf.origine}/#/compte/reinitialiser/${jeton}\n\nSi tu n’as rien demandé, ignore ce message : ton mot de passe ne change pas.`,
+          });
+        } catch (e) { h.journal.error('[courriel]', e.message); }
+      }
+    }
+    return { ok: true, message: 'Si un compte correspond à cette adresse, un lien valable 1 heure vient d’être envoyé.' };
+  });
+
+  r.post('/api/reinitialiser', async (ctx) => {
+    const b = await lireJson(ctx.req);
+    verifierMotDePasseNeuf(b.motDePasse);
+    const j = base.get("SELECT * FROM jetons WHERE empreinte = ? AND type = 'reinitialisation'", empreinte(String(b.jeton || '')));
+    if (!j || j.utilise || j.expire_le < Date.now()) throw erreur(400, 'lien_invalide', 'Ce lien est expiré ou a déjà servi. Demande un nouveau lien.');
+    base.transaction(() => {
+      base.run('UPDATE utilisateurs SET mdp = ?, courriel_verifie = 1 WHERE id = ?', hacherMotDePasse(b.motDePasse), j.utilisateur_id);
+      h.appliquerPaiementsEnAttente?.(j.utilisateur_id);
+      base.run('UPDATE jetons SET utilise = 1 WHERE empreinte = ?', j.empreinte);
+      base.run('DELETE FROM sessions WHERE utilisateur_id = ?', j.utilisateur_id);
+    });
+    return { ok: true };
+  });
+
+  r.get('/api/moi', (ctx) => {
+    if (!ctx.utilisateur && ctx.url.searchParams.has('optionnel')) return { connecte: false };
+    const u = h.exigerConnexion(ctx);
+    const nonLues = base.get('SELECT COUNT(*) n FROM notifications WHERE utilisateur_id = ? AND lu = 0', u.id).n;
+    const messagesNonLus = base.get('SELECT COUNT(*) n FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE (c.a_id = ? OR c.b_id = ?) AND m.auteur_id <> ? AND m.lu = 0', u.id, u.id, u.id).n;
+    const demandes = base.get("SELECT COUNT(*) n FROM abonnements WHERE suivi_id = ? AND statut = 'en_attente'", u.id).n;
+    return {
+      connecte: true, id: u.id, nom: u.nom, courriel: u.courriel, courrielVerifie: u.courrielVerifie, role: u.role, test: u.test,
+      photo: u.photo, profil: u.profil, club: h.statutClub(u.id), notificationsNonLues: nonLues, messagesNonLus, demandes,
+    };
+  });
+
+  r.put('/api/profil', async (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const b = await lireJson(ctx.req);
+    const profil = nettoyerProfil(b.profil || {}, u.profil);
+    let nom = u.nom;
+    if (b.nom !== undefined) {
+      nom = String(b.nom).trim();
+      if (nom.length < 2 || nom.length > 40) throw erreur(400, 'champs_invalides', 'Nom : entre 2 et 40 caractères.', { nom: 'Entre 2 et 40 caractères.' });
+    }
+    base.run('UPDATE utilisateurs SET profil = ?, nom = ? WHERE id = ?', JSON.stringify(profil), nom, u.id);
+    return { ok: true, profil, nom };
+  });
+
+  r.put('/api/profil/photo', async (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const brut = await lireCorps(ctx.req, 4 * 1024 * 1024);
+    let propre;
+    try { propre = nettoyerJpeg(brut); } catch (e) { throw erreur(400, 'image_invalide', e.message); }
+    const ancien = base.get('SELECT photo FROM utilisateurs WHERE id = ?', u.id).photo;
+    const id = h.id();
+    writeFileSync(path.join(h.dossierPhotos, `${id}.jpg`), propre);
+    base.run('UPDATE utilisateurs SET photo = ? WHERE id = ?', id, u.id);
+    if (ancien) try { unlinkSync(path.join(h.dossierPhotos, `${ancien}.jpg`)); } catch { /* déjà absent */ }
+    return { ok: true };
+  });
+
+  r.delete('/api/profil/photo', (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const ancien = base.get('SELECT photo FROM utilisateurs WHERE id = ?', u.id).photo;
+    base.run('UPDATE utilisateurs SET photo = NULL WHERE id = ?', u.id);
+    if (ancien) try { unlinkSync(path.join(h.dossierPhotos, `${ancien}.jpg`)); } catch { /* déjà absent */ }
+    return { ok: true };
+  });
+
+  r.get('/api/membres/:id/photo', (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    if (ctx.params.id !== u.id && !h.compatibles(ctx, ctx.params.id)) throw erreur(404, 'introuvable', 'Pas de photo.');
+    const m = base.get('SELECT photo FROM utilisateurs WHERE id = ?', ctx.params.id);
+    if (!m?.photo) throw erreur(404, 'introuvable', 'Pas de photo.');
+    ctx.fini = true;
+    ctx.res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=300' });
+    ctx.res.end(readFileSync(path.join(h.dossierPhotos, `${m.photo}.jpg`)));
+  });
+
+  r.post('/api/mot-de-passe', async (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const b = await lireJson(ctx.req);
+    if (!verifierMotDePasse(String(b.actuel || ''), u.mdp)) throw erreur(401, 'identifiants', 'Mot de passe actuel incorrect.');
+    verifierMotDePasseNeuf(b.nouveau);
+    base.run('UPDATE utilisateurs SET mdp = ? WHERE id = ?', hacherMotDePasse(b.nouveau), u.id);
+    base.run('DELETE FROM sessions WHERE utilisateur_id = ? AND empreinte <> ?', u.id, ctx.session);
+    return { ok: true };
+  });
+
+  r.get('/api/sessions', (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    return base.all('SELECT empreinte, libelle, cree_le, vu_le FROM sessions WHERE utilisateur_id = ? ORDER BY vu_le DESC', u.id)
+      .map((s) => ({ id: s.empreinte.slice(0, 16), libelle: s.libelle, creeLe: s.cree_le, vuLe: s.vu_le, courante: s.empreinte === ctx.session }));
+  });
+
+  r.delete('/api/sessions/:id', (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    if (ctx.session.startsWith(ctx.params.id)) throw erreur(400, 'session_courante', 'Pour fermer cette session, déconnecte-toi.');
+    base.run("DELETE FROM sessions WHERE utilisateur_id = ? AND substr(empreinte, 1, 16) = ?", u.id, ctx.params.id);
+    return { ok: true };
+  });
+
+  r.get('/api/mes-donnees', (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const brut = base.get('SELECT id, courriel, nom, courriel_verifie, profil, photo, cree_le FROM utilisateurs WHERE id = ?', u.id);
+    const json = (s) => JSON.parse(s);
+    ctx.entetes['Content-Disposition'] = 'attachment; filename="runax-mes-donnees.json"';
+    return {
+      format: 'runax-export-1', exporteLe: new Date().toISOString(),
+      compte: { ...brut, profil: json(brut.profil), photo: brut.photo ? 'photo de profil (téléchargeable dans l’application)' : null },
+      activites: base.all('SELECT * FROM activites WHERE utilisateur_id = ?', u.id).map((a) => ({ ...a, resume: json(a.resume), trace: json(a.trace) })),
+      plans: base.all('SELECT id, actif, contenu, cree_le FROM plans WHERE utilisateur_id = ?', u.id).map((p) => ({ ...p, contenu: json(p.contenu) })),
+      commentaires: base.all('SELECT id, activite_id, parent_id, texte, cree_le FROM commentaires WHERE utilisateur_id = ?', u.id),
+      reactions: base.all('SELECT activite_id, cree_le FROM reactions WHERE utilisateur_id = ?', u.id),
+      club: base.get('SELECT statut, demande_le, decide_le FROM club WHERE utilisateur_id = ?', u.id) || null,
+      inscriptions: base.all('SELECT evenement_id, statut, cree_le FROM inscriptions WHERE utilisateur_id = ?', u.id),
+      defis: base.all('SELECT defi_id, visible, cree_le FROM participations WHERE utilisateur_id = ?', u.id),
+      abonnements: base.all('SELECT suivi_id, statut, cree_le FROM abonnements WHERE suiveur_id = ?', u.id),
+      abonnes: base.all('SELECT suiveur_id, statut, cree_le FROM abonnements WHERE suivi_id = ?', u.id),
+      blocages: base.all('SELECT bloque_id, cree_le FROM blocages WHERE bloqueur_id = ?', u.id),
+      messagesEnvoyes: base.all('SELECT conversation_id, texte, cree_le FROM messages WHERE auteur_id = ?', u.id),
+      groupes: base.all('SELECT groupe_id, role, statut, cree_le FROM groupe_membres WHERE utilisateur_id = ?', u.id),
+      discussions: base.all('SELECT espace, texte, cree_le FROM discussions WHERE utilisateur_id = ?', u.id),
+      medias: base.all('SELECT id, activite_id, cree_le FROM medias WHERE utilisateur_id = ?', u.id),
+      ressentis: base.all('SELECT jour, zone, cote, intensite, note, cree_le FROM ressentis WHERE utilisateur_id = ?', u.id),
+      parcours: base.all('SELECT id, nom, origine, sport, distance_m, denivele_m, segments, cree_le FROM parcours WHERE utilisateur_id = ?', u.id).map((p) => ({ ...p, segments: json(p.segments) })),
+      sessions: base.all('SELECT libelle, cree_le, vu_le FROM sessions WHERE utilisateur_id = ?', u.id),
+    };
+  });
+
+  r.delete('/api/compte', async (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const b = await lireJson(ctx.req);
+    if (!verifierMotDePasse(String(b.motDePasse || ''), u.mdp)) throw erreur(401, 'identifiants', 'Mot de passe incorrect. Rien n’a été supprimé.');
+    const photos = [
+      base.get('SELECT photo FROM utilisateurs WHERE id = ?', u.id).photo,
+      ...base.all('SELECT id FROM medias WHERE utilisateur_id = ?', u.id).map((x) => x.id),
+    ].filter(Boolean);
+    base.transaction(() => {
+      base.run("DELETE FROM signalements WHERE utilisateur_id = ?", u.id);
+      base.run('DELETE FROM utilisateurs WHERE id = ?', u.id);
+    });
+    for (const p of photos) try { unlinkSync(path.join(h.dossierPhotos, `${p}.jpg`)); } catch { /* déjà absent */ }
+    h.fermerSession(ctx);
+    return { ok: true };
+  });
+}

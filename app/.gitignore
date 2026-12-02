@@ -1,0 +1,4 @@
+node_modules/
+donnees/
+captures/erreur-*.png
+.env

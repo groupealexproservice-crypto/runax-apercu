@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f6f2">
+  <meta name="robots" content="noindex">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="RUNAX : enregistre tes sorties avec le GPS, suis ton plan, progresse avec le Club RUNAX.">
+  <title>RUNAX</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="img/icone.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icone-180.png">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="vendor/leaflet/leaflet.js" defer></script>
+  <script src="js/main.mjs" type="module"></script>
+</head>
+<body>
+  <div id="app" aria-live="polite"><div class="chargement"><div class="roue" role="status" aria-label="Chargement"></div></div></div>
+  <nav class="nav" id="nav" hidden aria-label="Navigation principale"></nav>
+  <div id="bandeau"></div>
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <noscript><p style="padding:24px">RUNAX a besoin de JavaScript pour fonctionner.</p></noscript>
+</body>
+</html>

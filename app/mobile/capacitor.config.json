@@ -1,0 +1,11 @@
+{
+  "appId": "ca.runax.app",
+  "appName": "RUNAX",
+  "webDir": "www",
+  "server": {
+    "url": "https://REMPLACER-PAR-LE-DOMAINE-RUNAX",
+    "cleartext": false
+  },
+  "ios": { "contentInset": "always" },
+  "android": { "allowMixedContent": false }
+}
