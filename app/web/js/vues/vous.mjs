@@ -34,6 +34,7 @@ export default async function vue() {
       </div>
       <section class="bloc compact"><ul class="liste">
         ${lien('#/membre/moi', 'vous', 'Mon profil', m.profil?.profilPublic ? 'Profil public' : 'Profil privé : visible par tes abonnés')}
+        ${lien('#/partage-profil', 'partager', 'Profil public et partage', 'Découvrir, invitations, lien de profil')}
         ${lien('#/messages', 'commentaire', `Messages${m.messagesNonLus ? ` (${m.messagesNonLus} non lu${m.messagesNonLus > 1 ? 's' : ''})` : ''}`)}
       </ul></section>
       <section class="bloc compact"><ul class="liste">

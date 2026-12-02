@@ -1,4 +1,4 @@
-# RUNAX — application (version 0.6.0)
+# RUNAX — application (version 0.7.0)
 
 Application de course à pied et d'entraînement : GPS et vraie carte, séances guidées, plan annuel
 adaptatif, ajout de course avec aperçu, assistant, suivi par un coach, progression, publications,
@@ -114,6 +114,26 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Connexions** (Vous → Connexions) : permission GPS, imports (nombre, dernier import), agenda (dernière
   lecture, révocation), services non connectés avec ce qu’il manque ; données Strava exclues de l’IA.
 
+## Lot 3 du 2 décembre 2026 : coaching avec Alex, profil partageable, découverte, événements
+
+- **Fil privé avec Alex** (Coaching avec Alex → « Écrire à Alex ») pour un suivi actif : messages de
+  l’athlète, réponses signées « Alex · coach », synthèses IA identifiées comme telles. Chaque message
+  déclenche une notification et un courriel avec un lien vers le fil (mode `console` : rien n’est envoyé ;
+  pas de réponse par courriel tant qu’un prestataire n’est pas configuré et testé). Un coach hors dossier
+  est refusé côté serveur. À la fin du suivi, l’historique reste consultable, sans nouveaux messages.
+- **Tableau de bord d’Alex** : fiche par athlète (fil et plan), demandes à valider, courses et bilans.
+- **Profil public et partage** (Vous) : quatre choix distincts, désactivés par défaut : profil public,
+  apparaître dans Découvrir, ouvert aux invitations, afficher mes objectifs. **Lien de profil révocable** :
+  il ne montre que le nom, la photo, la bio, les sports, la ville et les objectifs choisis ; jamais les
+  sorties, la position ni le courriel. Retiré, remplacé, ou profil redevenu privé : il ne montre plus rien.
+- **Découvrir** (Communauté et Accueil) : athlètes qui l’ont choisi, filtres sport et ville indiquée,
+  groupes ; blocages respectés ; aucune position en direct.
+- **Recrutement** : invitation nominative par l’équipe (Club RUNAX) ou un administrateur de groupe,
+  seulement aux personnes ouvertes aux invitations, sans relance, 20 par jour au plus ; accepter, refuser,
+  ignorer ou bloquer.
+- **Événements** : liste d’attente quand c’est complet, place libérée attribuée dans l’ordre avec
+  notification ; « Ajouter à mon plan » ouvre l’aperçu d’ajout de course (sortie de club).
+
 ## Ce qui fonctionne (vérifié par les tests et le parcours navigateur)
 
 - **Compte** : inscription, confirmation du courriel, connexion (5 essais / 15 min), mot de passe
@@ -150,7 +170,7 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Boutique** : lien ou catalogue et panier Shopify (API Storefront) quand ils sont configurés ;
   paiement sur Shopify. Testé contre une boutique fictive locale, pas contre la boutique RUNAX.
 
-## Vérifications du 2 décembre 2026 (lots 1 et 2)
+## Vérifications du 2 décembre 2026 (lots 1, 2 et 3)
 
 | Vérification | Résultat |
 |---|---|
@@ -171,7 +191,9 @@ Tests de régression demandés par la mission :
 | Double clic et renvoi réseau : un seul changement | `tests/plan-api.test.mjs` |
 | Coach hors dossier : ni consultation ni validation | `tests/plan-api.test.mjs`, `tests/api.test.mjs` |
 | Sortie gardée sur l'appareil récupérée après interruption | parcours navigateur (étape « Interruption de l'application et reprise ») |
-| Retrait d'un partage qui coupe l'accès au lien | `tests/lot2.test.mjs` (lien d’agenda révoqué → 404) ; lien de profil révocable : lot 3 |
+| Retrait d'un partage qui coupe l'accès au lien | `tests/lot2.test.mjs` (agenda), `tests/lot3.test.mjs` (profil : retrait, remplacement, profil redevenu privé) |
+| Fil avec le coach : suivi requis, coach hors dossier refusé, historique gardé | `tests/lot3.test.mjs` |
+| Découvrir et invitations : consentement, blocage, sans relance ; liste d’attente | `tests/lot3.test.mjs` |
 | Même fichier importé deux fois, même séance de deux sources | `tests/lot2.test.mjs` |
 | Ajustement de séance, quota au déplacement, carnet de séries, fuseaux de l’agenda | `tests/lot2.test.mjs` |
 
@@ -199,7 +221,8 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 | Paiement du coaching | Non branché. Les dossiers s'activent en **mode test** par l'équipe ; prestataire, taxes et règles des stores à choisir. |
 | Courriel à Alex | Écrit (notification de demande) ; mode `console` : rien n'est envoyé. Réponse par courriel rattachée au fil : non construite. |
 | Programme 5 km de référence | Repris du cahier des charges ; **à relire par Alex** avant publication (statut affiché dans l'application). |
-| Fil privé athlète ↔ Alex, découverte, recrutement, direct de course | Lot 3 (non construits). |
+| Suivi privé en direct d’une sortie, compétition en direct (passages, classement) | Non construits : à faire avec un organisateur et un chronométreur partenaires. |
+| Paiement natif (App Store, Google Play) | Non construit ; règles de facturation par store et par marché à revoir avant. |
 | Montres, Apple Santé, Health Connect, agenda professionnel | Non connectés : accès développeur ou OAuth à obtenir ; import GPX et `.ics` en repli. |
 | Vibrations, voix, GPS écran verrouillé | Écrits ; **non essayés sur un vrai téléphone**. |
 | Messages | Non chiffrés de bout en bout ; lisibles par l'équipe en cas de signalement. |

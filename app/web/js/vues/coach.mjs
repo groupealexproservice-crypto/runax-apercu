@@ -32,6 +32,7 @@ export default async function vue() {
       <span class="etiquette ${d.plan?.validation?.statut === 'validee' ? 'ok' : 'alerte'}">${d.plan?.validation?.statut === 'validee' ? `Validé (v${d.plan.validation.version})` : 'À valider'}</span></div>
       ${d.plan ? `<p class="petit">${esc(objectif(d.plan.objectif)?.libelle)} · ${F.jourIso(d.plan.debut)} → ${F.jourIso(d.plan.fin)} · version ${d.plan.version}</p>
       <p class="doux petit">${esc(NIVEAUX.find((n) => n.id === q.niveau)?.libelle)} · plus longue ${q.plusLongueMin} min · jours : ${q.jours.map((j) => JOURS[j].slice(0, 3)).join(', ')}${d.plan.reperes?.observee ? ` · observée ${F.allure(d.plan.reperes.observee.allureSecKm)}` : ''}${d.plan.reperes?.objectif ? ` · objectif ${F.allure(d.plan.reperes.objectif.allureSecKm)}` : ''}</p>
+      <a class="btn contour petit" href="#/coach/athlete/${d.athlete.id}">Ouvrir le fil et le plan</a>
       <button class="btn petit" data-valider="${d.plan.id}" data-version="${d.plan.version}">${d.plan.validation?.statut === 'validee' ? 'Revoir la validation' : 'Valider ce plan'}</button>` : '<p class="petit doux">Pas encore de plan.</p>'}</div>`;
   };
 

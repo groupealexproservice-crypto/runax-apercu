@@ -40,7 +40,12 @@ export default async function vue({ id } = {}) {
 function vueAjout(plan) {
   const fuseau = etat.moi.profil?.fuseau || Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Toronto';
   const coachNom = etat.planMeta?.coachNom || 'Alex';
-  let course = { nom: '', date: '', heure: '', fuseau, distanceM: 10000, type: 'test', intention: 'finir', tempsVise: null };
+  // Préremplissage depuis un événement (« Ajouter à mon plan ») ou un lien.
+  const q = new URLSearchParams(location.hash.split('?')[1] || '');
+  let course = {
+    nom: q.get('nom') || '', date: q.get('date') || '', heure: q.get('heure') || '', fuseau,
+    distanceM: Number(q.get('distance')) || 10000, type: ['principal', 'test', 'club'].includes(q.get('type')) ? q.get('type') : 'test', intention: 'finir', tempsVise: null,
+  };
   let apercu = null, version = null, cle = null, validationCoach = false;
 
   const formulaire = () => `<form class="pile" novalidate data-form>

@@ -97,7 +97,7 @@ export default async function vue({ onglet = 'fil' }) {
   }
 
   return {
-    html: `${entete('Communauté', { actions: `<a class="btn-icone" href="#/relations/recherche" aria-label="Rechercher des membres">${icone('vous')}${etat.moi.demandes ? `<span class="pastille">${etat.moi.demandes}</span>` : ''}</a>
+    html: `${entete('Communauté', { actions: `<a class="btn-icone" href="#/decouvrir" aria-label="Découvrir des athlètes">${icone('globe')}</a><a class="btn-icone" href="#/invitations" aria-label="Invitations">${icone('drapeau')}</a><a class="btn-icone" href="#/relations/recherche" aria-label="Rechercher des membres">${icone('vous')}${etat.moi.demandes ? `<span class="pastille">${etat.moi.demandes}</span>` : ''}</a>
       <a class="btn-icone" href="#/messages" aria-label="Messages">${icone('commentaire')}${etat.moi.messagesNonLus ? `<span class="pastille">${etat.moi.messagesNonLus}</span>` : ''}</a>
       <a class="btn-icone" href="#/notifications" aria-label="Notifications">${icone('cloche')}${etat.moi.notificationsNonLues ? `<span class="pastille">${etat.moi.notificationsNonLues}</span>` : ''}</a>` })}
       <div class="contenu">${tabs}<div class="pile" data-zone>${chargement()}</div></div>`,

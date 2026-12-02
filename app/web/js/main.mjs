@@ -48,6 +48,11 @@ const ROUTES = [
   ['appareils', () => import('./vues/appareils.mjs')],
   ['aide', () => import('./vues/aide.mjs')],
   ['coach', () => import('./vues/coach.mjs')],
+  ['coach/athlete/:id', () => import('./vues/coach-athlete.mjs')],
+  ['decouvrir', () => import('./vues/decouvrir.mjs')],
+  ['invitations', () => import('./vues/invitations.mjs')],
+  ['partage-profil', () => import('./vues/partage-profil.mjs')],
+  ['p/:jeton', () => import('./vues/profil-partage.mjs'), { public: true }],
   ['admin', () => import('./vues/admin.mjs')],
 ];
 

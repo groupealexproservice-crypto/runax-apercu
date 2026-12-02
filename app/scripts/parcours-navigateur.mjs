@@ -579,6 +579,21 @@ try {
     await capture(page, 'defis', { plein: true });
   });
 
+  await etape('Événement : « Ajouter à mon plan » avec aperçu', async () => {
+    await page.goto(`${B}/#/club/evenements`);
+    await page.locator('a.bloc.lien').first().click();
+    await page.waitForURL(/evenement\//);
+    await page.getByRole('link', { name: /Ajouter à mon plan/ }).click();
+    await page.waitForURL(/entrainement\/course/);
+    await page.waitForSelector('[name=nom]');
+    if (!(await page.inputValue('[name=nom]'))) throw new Error('Formulaire non prérempli');
+    await page.getByRole('button', { name: 'Voir l’aperçu' }).click();
+    await page.waitForSelector('text=Séances qui changent');
+    await capture(page, 'evenement-ajout-plan', { plein: true });
+    await page.getByRole('button', { name: 'Confirmer ce changement' }).click();
+    await page.waitForURL(/#\/entrainement$/);
+  });
+
   const coach = await contexte();
   await etape('Coach : validation du plan et allure cible', async () => {
     await inscrire(coach.page, 'Coach Essai', 'coach@exemple.test');
@@ -607,6 +622,58 @@ try {
     await page.goto(`${B}/#/entrainement`);
     await page.waitForSelector('text=Validé par Coach Essai');
     await capture(page, 'plan-valide', { plein: true });
+  });
+
+  await etape('Fil privé avec le coach : message, réponse signée', async () => {
+    await page.goto(`${B}/#/accueil`);
+    await page.goto(`${B}/#/coaching`);
+    await page.fill('[data-ecrire] [name=texte]', 'Bonjour, je vise toujours 28 min au 5 km. Le 10 km du printemps te semble raisonnable ?');
+    await page.getByRole('button', { name: 'Envoyer' }).click();
+    await page.waitForSelector('text=Le 10 km du printemps');
+    await coach.page.goto(`${B}/#/accueil`);
+    await coach.page.goto(`${B}/#/coach`);
+    await coach.page.getByRole('link', { name: 'Ouvrir le fil et le plan' }).first().click();
+    await coach.page.waitForSelector('[data-repondre]');
+    await coach.page.fill('[data-repondre] [name=texte]', 'Oui : on garde le 5 km comme objectif principal, le 10 km reste une course test.');
+    await coach.page.getByRole('button', { name: 'Répondre' }).click();
+    await coach.page.waitForSelector('text=course test.');
+    await capture(coach.page, 'coach-fil', { plein: true });
+    await page.goto(`${B}/#/accueil`);
+    await page.goto(`${B}/#/coaching`);
+    await page.waitForSelector('text=Coach Essai · coach');
+    await capture(page, 'coaching-fil-athlete', { plein: true });
+  });
+
+  await etape('Profil partagé par lien révocable, Découvrir et invitation au Club', async () => {
+    await b.page.goto(`${B}/#/partage-profil`);
+    await b.page.locator('label.interrupteur', { hasText: 'Apparaître dans Découvrir' }).click();
+    await b.page.waitForSelector('text=Choix enregistré');
+    await b.page.locator('label.interrupteur', { hasText: 'Ouvert aux invitations' }).click();
+    await b.page.getByRole('button', { name: 'Créer un lien' }).click();
+    await b.page.waitForSelector('[aria-label="Lien de profil"]');
+    const url = await b.page.inputValue('[aria-label="Lien de profil"]');
+    await capture(b.page, 'partage-profil', { plein: true });
+    const anonyme = await contexte();
+    await anonyme.page.goto(url.replace(/^https?:\/\/[^/]+/, B));
+    await anonyme.page.waitForSelector('text=Rejoindre RUNAX');
+    await capture(anonyme.page, 'profil-partage-public', { plein: true });
+    await b.page.getByRole('button', { name: 'Retirer le lien' }).click();
+    await b.page.locator('dialog').getByRole('button', { name: 'Retirer' }).click();
+    await b.page.waitForSelector('text=Aucun lien actif');
+    await anonyme.page.goto(`${B}/#/bienvenue`);
+    await anonyme.page.goto(url.replace(/^https?:\/\/[^/]+/, B));
+    await anonyme.page.waitForSelector('text=a été retiré');
+    await capture(anonyme.page, 'profil-partage-retire');
+    await eq.page.goto(`${B}/#/decouvrir`);
+    await eq.page.waitForSelector('text=Alex Essai');
+    await eq.page.getByRole('button', { name: 'Inviter au Club' }).first().click();
+    await eq.page.waitForSelector('text=Invitation envoyée');
+    await capture(eq.page, 'decouvrir', { plein: true });
+    await b.page.goto(`${B}/#/invitations`);
+    await b.page.waitForSelector('text=Club RUNAX');
+    await capture(b.page, 'invitation-recue', { plein: true });
+    await b.page.getByRole('button', { name: 'Accepter' }).click();
+    await b.page.waitForSelector('text=Invitation acceptée');
   });
 
   // ---------------- Position refusée ----------------

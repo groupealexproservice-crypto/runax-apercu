@@ -87,6 +87,7 @@ export default async function vue() {
         <a class="raccourci" href="#/seances">${icone('courir')}Séances guidées</a>
         <a class="raccourci" href="#/recuperation">${icone('sante')}Récupération</a>
       </nav>
+      <a class="bloc compact ligne espace" href="#/decouvrir" style="text-decoration:none;color:inherit"><span><strong>Découvrir des athlètes</strong><br><span class="petit doux">Coureurs et groupes qui ont choisi d’être visibles</span></span>${icone('chevron')}</a>
       <section class="pile">
         <div class="bloc-titre"><h2>Dernières sorties</h2><a href="#/historique">Historique</a></div>
         ${acts.length ? acts.slice(0, 3).map((a) => carteActivite(a)).join('')
