@@ -182,13 +182,18 @@ export const TRACE_DECO = `<svg class="trace-deco" viewBox="0 0 390 140" preserv
   <path d="M-12 118 C 52 70, 104 138, 168 96 S 268 26, 318 58 S 382 92, 404 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 10"/>
   <circle cx="318" cy="58" r="5" fill="currentColor"/><circle cx="318" cy="58" r="12" fill="currentColor" opacity=".25"/></svg>`;
 
+/** Adresse de la photo de couverture d'un membre (version pour forcer le rechargement après un changement). */
+export const urlCouverture = (id, version) => `/api/membres/${encodeURIComponent(id)}/couverture${version ? `?v=${version}` : ''}`;
+
 /**
  * Bannière plein écran en haut d'un onglet : photo, voile coloré, logo, actions, titre et contenu.
  * teinte : 'elan' (bleu-violet), 'aube' (orange-rose), 'menthe' (vert-bleu), 'nuit' (bleu profond).
  */
-export function banniere({ photo, teinte = 'elan', surtitre = '', titre = '', texte = '', contenu = '', actions = '', logo = true }) {
-  const v = BANDEAUX[photo];
-  return `<header class="banniere teinte-${teinte}">
+export function banniere({ photo, image, alt = '', teinte = 'elan', surtitre = '', titre = '', texte = '', contenu = '', actions = '', logo = true }) {
+  // image : photo choisie par le membre (sa couverture) ; sinon, visuel d'ambiance RUNAX avec sa mention.
+  const v = image ? null : BANDEAUX[photo];
+  return `<header class="banniere teinte-${teinte}${image ? ' perso' : ''}">
+    ${image ? `<img class="fond" src="${esc(image)}" alt="${esc(alt)}" fetchpriority="high">` : ''}
     ${v ? `<img class="fond" src="img/visuels/${v.f}" alt="${esc(v.alt)}" style="object-position:${v.position}" fetchpriority="high">` : ''}
     <div class="voile"></div>${TRACE_DECO}
     <div class="barre-haut">${logo ? '<img class="logo" src="img/logo-craie.svg" alt="RUNAX">' : '<span></span>'}<div class="actions">${actions}</div></div>

@@ -535,3 +535,19 @@ dialog .poignee { background: var(--degrade-aube); opacity: .55; }
 .contenu > table.tableau thead th { background: linear-gradient(135deg, #eef1ff 0%, #f6efff 100%); color: #3d3a73; }
 .heros .stat .v, .heros .stat .v small { color: #fff; }
 .heros .stat .l { color: rgba(255,255,255,.82); }
+
+/* --- Photos choisies par le membre : couverture et photo de profil ----------------------------- */
+.banniere.perso .voile { background: linear-gradient(180deg, rgba(12,14,40,.5) 0%, rgba(12,14,40,.04) 36%, rgba(12,14,40,.25) 68%, rgba(20,22,70,.86) 100%); }
+.avatar-modifiable { position: relative; display: inline-grid; cursor: pointer; flex: none; }
+.avatar-modifiable .badge-photo { position: absolute; right: -2px; bottom: -2px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--degrade-aube); color: #fff; box-shadow: 0 0 0 3px #fff, 0 4px 10px rgba(0,0,0,.2); }
+.avatar-modifiable .badge-photo svg { width: 16px; height: 16px; }
+.personnaliser { background: linear-gradient(135deg, rgba(255,255,255,.92) 0%, rgba(246,240,255,.92) 100%); }
+.ico-rond { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--degrade-aube); color: #fff; }
+.ico-rond svg { width: 20px; height: 20px; }
+.personnaliser .boutons.cote { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.personnaliser label.btn { position: relative; }
+.heros.avec-couverture { padding-top: 0; }
+.heros .couverture-membre { justify-self: stretch; width: auto; max-width: none; margin: 0 -18px -46px; height: 150px; object-fit: cover; border-radius: 22px 22px 0 0; }
+.apercu-couverture { height: 140px; border-radius: var(--rayon); overflow: hidden; display: grid; place-items: center; background: linear-gradient(135deg, #eef1ff 0%, #f6efff 100%); }
+.apercu-couverture img { width: 100%; height: 100%; object-fit: cover; }

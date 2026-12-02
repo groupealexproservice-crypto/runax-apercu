@@ -3,7 +3,7 @@
 import { ETATS_SYNC } from '../etat.mjs';
 import { api, urlApi } from '../api.mjs';
 import { etat, unites, chargerActivites, chargerPlan, aujourdhui, urlPhotoMembre } from '../etat.mjs';
-import { entete, icone, esc, vide, avatar, visuel, COULEURS_SEANCE, banniere } from '../ui.mjs';
+import { entete, icone, esc, vide, avatar, visuel, COULEURS_SEANCE, banniere, urlCouverture } from '../ui.mjs';
 import { apercuTrace } from '../graph.mjs';
 import { toutesSeances, statutSeance, objectif } from '../../../shared/plan.mjs';
 import { typeSeance } from '../../../shared/seances.mjs';
@@ -57,7 +57,7 @@ export default async function vue() {
   const t = prochaine ? typeSeance(prochaine.type) : null;
 
   return {
-    html: `${banniere({ photo: 'groupe', teinte: 'aube', surtitre: F.dateLongue(Date.now()), titre: `Bonjour ${esc(etat.moi.nom.split(' ')[0])}`,
+    html: `${banniere({ photo: 'groupe', image: etat.moi.couverture ? urlApi(urlCouverture(etat.moi.id, etat.moi.couverture)) : null, alt: 'Ta photo de couverture', teinte: 'aube', surtitre: F.dateLongue(Date.now()), titre: `Bonjour ${esc(etat.moi.nom.split(' ')[0])}`,
       texte: plan && prochaine ? (prochaine.date === auj ? 'Ta séance du jour t’attend.' : 'Ta prochaine séance est prête.') : plan ? 'Ton plan est terminé : choisis la suite.' : 'Ta prochaine sortie commence ici.',
       actions: `<a class="btn-icone" href="#/boutique" aria-label="Boutique RUNAX">${icone('boutique')}</a>
       <a class="btn-icone" href="#/notifications" aria-label="Notifications">${icone('cloche')}${nonLues ? `<span class="pastille">${nonLues}</span>` : ''}</a>` })}

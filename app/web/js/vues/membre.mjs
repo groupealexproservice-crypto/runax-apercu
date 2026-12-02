@@ -1,8 +1,8 @@
 // Profil d'un membre : présentation, relation (suivre, demande, blocage), sorties visibles, message.
 
-import { api } from '../api.mjs';
+import { api, urlApi } from '../api.mjs';
 import { etat, unites, urlPhotoMembre } from '../etat.mjs';
-import { entete, icone, esc, avatar, toast, confirmer, dialogue, erreurBloc, vide } from '../ui.mjs';
+import { entete, icone, esc, avatar, toast, confirmer, dialogue, erreurBloc, vide, urlCouverture } from '../ui.mjs';
 import { carteActivite } from './accueil.mjs';
 import { sport as sportDe } from '../../../shared/sports.mjs';
 import * as F from '../../../shared/format.mjs';
@@ -43,7 +43,8 @@ export default async function vue({ id }) {
   return {
     html: `${entete(m.soi ? 'Mon profil' : m.nom, { retour: m.soi ? '#/vous' : '#/club', actions: !m.soi ? `<button class="btn-icone" data-action="menu" aria-label="Plus d’options">${icone('reglages')}</button>` : `<a class="btn-icone" href="#/reglages/photo" aria-label="Modifier">${icone('modifier')}</a>` })}
     <div class="contenu">
-      <section class="heros" style="text-align:center;justify-items:center">
+      <section class="heros${m.couverture ? ' avec-couverture' : ''}" style="text-align:center;justify-items:center">
+        ${m.couverture ? `<img class="couverture-membre" src="${urlApi(urlCouverture(m.id, m.couverture))}" alt="Photo de couverture de ${esc(m.nom)}">` : ''}
         ${avatar(m, 'grand', urlPhotoMembre(m))}
         <h2 class="grand">${esc(m.nom)}</h2>
         <div class="puces" style="justify-content:center">${m.test ? '<span class="etiquette test">Compte de test</span>' : ''}${m.club ? '<span class="etiquette info">Club RUNAX</span>' : ''}<span class="etiquette">${m.public ? `${icone('globe')} Profil public` : `${icone('verrou')} Profil privé`}</span>

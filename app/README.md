@@ -43,7 +43,13 @@ voile coloré et une ligne de parcours pointillée dessinée, cartes blanches tr
 RUNAX** (#2B59FF → #7A5AF8) pour les actions, **dégradé d'aube** (orange, rose, violet) pour les accents
 et le bouton Enregistrer, cartes vedettes à motif de courbes de niveau, barre de navigation flottante,
 une couleur franche par type de séance. Les photos sont les visuels d'ambiance du site RUNAX, toujours
-accompagnés de la mention « Visuel d'ambiance RUNAX, ne représente pas des membres ». Couleurs, motifs et
+accompagnés de la mention « Visuel d'ambiance RUNAX, ne représente pas des membres ».
+**Chaque membre peut mettre ses propres photos** : photo de profil et photo de couverture, depuis
+l'onglet Vous (appareil photo sur la bannière et sur l'avatar, encadré « Personnalise ton profil ») ou
+Réglages › Nom, photos et présentation. La couverture remplace le visuel RUNAX en haut de Vous et de
+l'Accueil, et s'affiche sur son profil pour les personnes qui peuvent le voir (profil public ou abonné
+accepté ; jamais pour un compte bloqué). Métadonnées retirées (position comprise), retrait à tout moment,
+incluses dans l'export et supprimées avec le compte. Couleurs, motifs et
 formes propres à RUNAX : aucun n'est repris d'une autre application.
 
 Navigation : Accueil · Entraînement · **Enregistrer** · Communauté · Vous. Cartes et parcours,
@@ -216,8 +222,8 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 
 | Vérification | Résultat |
 |---|---|
-| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth, essai terrain, sécurité, API de bout en bout) | 117 réussis, 0 échec |
-| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 33 étapes sur 33, 88 captures dans `captures/`, 0 erreur JavaScript ou console |
+| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth, essai terrain, photos du membre, sécurité, API de bout en bout) | 118 réussis, 0 échec |
+| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 34 étapes sur 34, 90 captures dans `captures/`, 0 erreur JavaScript ou console |
 
 Services externes du lot 4 vérifiés **uniquement contre de faux services locaux** lancés par les tests
 (aucun vrai compte, aucune vraie clé) : webhooks Shopify signés avec un secret de test, Resend,

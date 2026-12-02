@@ -2,7 +2,7 @@
 
 import { api, urlApi } from '../api.mjs';
 import { etat, chargerMoi } from '../etat.mjs';
-import { entete, icone, esc, toast, confirmer, avatar, erreursChamps } from '../ui.mjs';
+import { entete, icone, esc, toast, confirmer, avatar, erreursChamps, urlCouverture } from '../ui.mjs';
 import { preparerPhoto } from '../photo.mjs';
 import { RAYONS_MASQUAGE } from '../../../shared/confidentialite.mjs';
 import * as stock from '../stockage.mjs';
@@ -25,7 +25,7 @@ export default async function vue({ page }) {
       html: `${entete('Réglages', { retour: '#/vous' })}<div class="contenu">
         <section class="bloc compact"><ul class="liste">
           ${lien('#/configuration', 'courir', 'Profil sportif', 'Niveau, sports, jours, unités')}
-          ${lien('#/reglages/photo', 'photo', 'Nom, photo et présentation')}
+          ${lien('#/reglages/photo', 'photo', 'Nom, photos et présentation')}
           ${lien('#/reglages/confidentialite', 'verrou', 'Confidentialité', 'Profil public ou privé, messages, masquage, blocages')}
           ${lien('#/reglages/notifications', 'cloche', 'Notifications et annonces vocales')}
         </ul></section>
@@ -41,7 +41,13 @@ export default async function vue({ page }) {
 
   if (page === 'photo') {
     return {
-      html: `${entete('Nom et photo', { retour: '#/reglages' })}<div class="contenu">
+      html: `${entete('Nom et photos', { retour: '#/reglages' })}<div class="contenu">
+        <section class="pile"><h2 class="section">Photo de couverture</h2>
+          <div class="apercu-couverture">${m.couverture ? `<img src="${urlApi(urlCouverture(m.id, m.couverture))}" alt="Ta photo de couverture">` : '<span class="petit doux">Aucune : l’en-tête affiche un visuel RUNAX.</span>'}</div>
+          <div class="ligne"><label class="btn secondaire petit">${icone('photo')} ${m.couverture ? 'Changer' : 'Ajouter une couverture'}<input type="file" accept="image/*" class="sr" data-couverture></label>
+          ${m.couverture ? '<button class="lien-btn" data-action="retirer-couverture">Retirer la couverture</button>' : ''}</div>
+          <p class="petit doux">En haut de ton Accueil et de ton profil. Visible par les personnes qui peuvent voir ton profil (selon ta confidentialité). Les métadonnées de l’image, dont la position, sont retirées.</p></section>
+        <h2 class="section">Photo de profil</h2>
         <div class="ligne">${avatar({ ...m, initiale: m.nom[0] }, 'grand', m.photo ? `${urlApi(`/api/membres/${m.id}/photo`)}?v=${Date.now()}` : null)}
           <div class="pile flex1"><label class="btn secondaire petit">${icone('photo')} ${m.photo ? 'Changer' : 'Ajouter une photo'}<input type="file" accept="image/*" class="sr" data-photo></label>
           ${m.photo ? '<button class="lien-btn" data-action="retirer">Retirer la photo</button>' : ''}</div></div>
@@ -54,6 +60,10 @@ export default async function vue({ page }) {
           try { const blob = await preparerPhoto(e.target.files[0]); await api('/api/profil/photo', { methode: 'PUT', brut: blob, type: 'image/jpeg' }); await chargerMoi(); toast('Photo enregistrée.'); window.dispatchEvent(new HashChangeEvent('hashchange')); } catch (err) { toast(err.message, 'erreur'); }
         });
         r.querySelector('[data-action=retirer]')?.addEventListener('click', async () => { await api('/api/profil/photo', { methode: 'DELETE' }); await chargerMoi(); window.dispatchEvent(new HashChangeEvent('hashchange')); });
+        r.querySelector('[data-couverture]').addEventListener('change', async (e) => {
+          try { const blob = await preparerPhoto(e.target.files[0]); await api('/api/profil/couverture', { methode: 'PUT', brut: blob, type: 'image/jpeg' }); await chargerMoi(); toast('Photo de couverture enregistrée.'); window.dispatchEvent(new HashChangeEvent('hashchange')); } catch (err) { toast(err.message, 'erreur'); }
+        });
+        r.querySelector('[data-action=retirer-couverture]')?.addEventListener('click', async () => { await api('/api/profil/couverture', { methode: 'DELETE' }); await chargerMoi(); toast('Couverture retirée.'); window.dispatchEvent(new HashChangeEvent('hashchange')); });
         r.querySelector('[data-nom]').addEventListener('submit', async (e) => {
           e.preventDefault();
           const f = new FormData(e.target);

@@ -168,6 +168,7 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
       session: e,
       utilisateur: {
         id: s.id, nom: s.nom, courriel: s.courriel, courrielVerifie: !!s.courriel_verifie, profil: JSON.parse(s.profil),
+        couverture: s.couverture || null,
         photo: !!s.photo, role: h.role(s.courriel), test: h.estTest(s.courriel), mdp: s.mdp,
       },
     };

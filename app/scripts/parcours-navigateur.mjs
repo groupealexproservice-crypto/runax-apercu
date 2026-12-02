@@ -367,6 +367,21 @@ try {
     }
   });
 
+  await etape('Photos du membre : couverture et photo de profil depuis Vous', async () => {
+    await page.goto(`${B}/#/vous`);
+    await page.waitForSelector('text=Personnalise ton profil');
+    await page.locator('input[data-envoi=couverture]').first().setInputFiles({ name: 'couverture-essai.jpg', mimeType: 'image/jpeg', buffer: PHOTO2 });
+    await page.waitForSelector('text=Photo de couverture enregistrée');
+    await page.waitForSelector('.banniere.perso');
+    await page.locator('input[data-envoi=photo]').first().setInputFiles({ name: 'profil-essai.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
+    await page.waitForSelector('text=Photo de profil enregistrée');
+    await page.waitForFunction(() => !document.querySelector('.personnaliser'));
+    await capture(page, 'vous-couverture-perso');
+    await page.goto(`${B}/#/accueil`);
+    await page.waitForSelector('.banniere.perso');
+    await capture(page, 'accueil-couverture-perso');
+  });
+
   await etape('Musculation : séries, repos, résumé et détail', async () => {
     await page.goto(`${B}/#/accueil`);
     await page.goto(`${B}/#/enregistrer`);

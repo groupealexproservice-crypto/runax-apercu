@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 // Relations entre membres : profils, abonnements (avec demandes pour les profils privés),
 // blocage, messages privés, groupes de membres et discussions (Club RUNAX et groupes).
 // Règles communes : un compte bloqué (dans un sens ou l'autre) n'existe plus pour l'autre ;
@@ -47,6 +49,7 @@ export function routesSocial(r, h) {
     const rel = m.id === u.id ? null : relation(u.id, m.id);
     const out = { ...h.auteur(m.id), soi: m.id === u.id, relation: rel, acces: acces && !rel?.bloque, compteurs: compteurs(m.id), club: h.statutClub(m.id) === 'membre' };
     if (out.acces) {
+      out.couverture = m.couverture ? m.couverture.slice(0, 8) : null;
       out.bio = p.bio || '';
       out.sports = p.sports || [];
       const acts = base.all("SELECT * FROM activites WHERE utilisateur_id = ? AND (visibilite <> 'prive' OR utilisateur_id = ?) ORDER BY debut DESC LIMIT 200", m.id, u.id)
@@ -55,6 +58,17 @@ export function routesSocial(r, h) {
       out.totaux = { nb: acts.length, distanceM: acts.reduce((s, a) => s + (JSON.parse(a.resume).distanceM || 0), 0) };
     }
     return out;
+  });
+
+  // Photo de couverture : visible comme le reste du profil (soi, profil public ou abonné accepté).
+  r.get('/api/membres/:id/couverture', (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const m = membre(ctx, ctx.params.id);
+    const rel = m.id === u.id ? null : relation(u.id, m.id);
+    if (!m.couverture || !accesProfil(ctx, m) || rel?.bloque) throw erreur(404, 'introuvable', 'Pas de couverture.');
+    ctx.fini = true;
+    ctx.res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=300' });
+    ctx.res.end(readFileSync(path.join(h.dossierPhotos, `${m.couverture}.jpg`)));
   });
 
   function listeRelation(ctx, sql) {

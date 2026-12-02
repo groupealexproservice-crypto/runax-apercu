@@ -1,8 +1,9 @@
 // Vous : profil, accès à la progression, à l'historique, aux cartes, aux réglages et à la boutique.
 
-import { api } from '../api.mjs';
-import { etat, unites, chargerActivites, urlPhotoMembre } from '../etat.mjs';
-import { entete, icone, esc, avatar, confirmer, banniere } from '../ui.mjs';
+import { api, urlApi } from '../api.mjs';
+import { etat, unites, chargerActivites, chargerMoi, urlPhotoMembre } from '../etat.mjs';
+import { entete, icone, esc, avatar, confirmer, banniere, toast, urlCouverture } from '../ui.mjs';
+import { preparerPhoto } from '../photo.mjs';
 import { totaux } from '../../../shared/stats.mjs';
 import { aujourdhui } from '../etat.mjs';
 import { NIVEAUX } from '../../../shared/plan.mjs';
@@ -17,11 +18,15 @@ export default async function vue() {
   const u = unites();
   const club = { membre: 'Membre du Club RUNAX', en_attente: 'Adhésion au Club en attente', refuse: 'Adhésion au Club refusée' }[m.club] || 'Pas encore membre du Club';
   return {
-    html: `${banniere({ photo: 'trail', teinte: 'nuit', actions: `<a class="btn-icone" href="#/reglages" aria-label="Réglages">${icone('reglages')}</a>`,
-      contenu: `<div class="profil-banniere">${avatar({ ...m, initiale: m.nom[0] }, 'grand', m.photo ? urlPhotoMembre(m) + `?v=${Date.now()}` : null)}
+    html: `${banniere({ photo: 'trail', image: m.couverture ? urlApi(urlCouverture(m.id, m.couverture)) : null, alt: 'Ta photo de couverture', teinte: 'nuit',
+      actions: `<label class="btn-icone" aria-label="${m.couverture ? 'Changer' : 'Ajouter'} ma photo de couverture" title="Photo de couverture">${icone('photo')}<input type="file" accept="image/*" class="sr" data-envoi="couverture"></label>
+        <a class="btn-icone" href="#/reglages" aria-label="Réglages">${icone('reglages')}</a>`,
+      contenu: `<div class="profil-banniere"><label class="avatar-modifiable" aria-label="${m.photo ? 'Changer' : 'Ajouter'} ma photo de profil">${avatar({ ...m, initiale: m.nom[0] }, 'grand', m.photo ? urlPhotoMembre(m) + `?v=${Date.now()}` : null)}<span class="badge-photo">${icone('photo')}</span><input type="file" accept="image/*" class="sr" data-envoi="photo"></label>
         <div class="flex1"><h1>${esc(m.nom)}</h1><p class="petit">${esc(NIVEAUX.find((n) => n.id === m.profil?.niveau)?.libelle || 'Niveau non indiqué')} · ${esc(club)}</p>
         ${m.test || m.role !== 'membre' ? `<div class="puces" style="margin-top:6px">${m.test ? '<span class="etiquette">Compte de test</span>' : ''}${m.role !== 'membre' ? `<span class="etiquette">${m.role === 'admin' ? 'Équipe RUNAX' : 'Coach RUNAX'}</span>` : ''}</div>` : ''}</div></div>` })}
     <div class="contenu">
+      ${!m.photo || !m.couverture ? `<section class="bloc compact pile personnaliser"><div class="ligne"><span class="ico-rond">${icone('photo')}</span><span class="flex1"><strong>Personnalise ton profil</strong><br><span class="petit doux">${!m.photo && !m.couverture ? 'Ajoute ta photo de profil et une photo de couverture.' : !m.photo ? 'Ajoute ta photo de profil.' : 'Ajoute une photo de couverture.'} Visibles selon la confidentialité de ton profil.</span></span></div>
+        <div class="boutons cote">${!m.photo ? `<label class="btn secondaire petit">${icone('vous')} Photo de profil<input type="file" accept="image/*" class="sr" data-envoi="photo"></label>` : ''}${!m.couverture ? `<label class="btn secondaire petit">${icone('photo')} Couverture<input type="file" accept="image/*" class="sr" data-envoi="couverture"></label>` : ''}</div></section>` : ''}
       <div class="stats bloc compact">
         <a class="stat" href="#/relations/abonnes" style="text-decoration:none"><div class="l">Abonnés</div><div class="v" data-n="abonnes">…</div></a>
         <a class="stat" href="#/relations/abonnements" style="text-decoration:none"><div class="l">Abonnements</div><div class="v" data-n="abonnements">…</div></a>
@@ -55,6 +60,18 @@ export default async function vue() {
       <p class="tres-petit doux" style="text-align:center">RUNAX ${esc(etat.config?.version || '')}</p>
     </div>`,
     apres(r) {
+      // Envoi direct de la photo de profil ou de couverture (redimensionnée, sans métadonnées).
+      r.addEventListener('change', async (e) => {
+        const cible = e.target.dataset?.envoi;
+        if (!cible || !e.target.files?.length) return;
+        try {
+          const blob = await preparerPhoto(e.target.files[0]);
+          await api(`/api/profil/${cible}`, { methode: 'PUT', brut: blob, type: 'image/jpeg' });
+          await chargerMoi();
+          toast(cible === 'couverture' ? 'Photo de couverture enregistrée.' : 'Photo de profil enregistrée.');
+          window.dispatchEvent(new HashChangeEvent('hashchange'));
+        } catch (err) { toast(err.message, 'erreur'); }
+      });
       api(`/api/membres/${m.id}`).then((p) => {
         r.querySelector('[data-n=abonnes]').textContent = p.compteurs.abonnes;
         r.querySelector('[data-n=abonnements]').textContent = p.compteurs.abonnements;

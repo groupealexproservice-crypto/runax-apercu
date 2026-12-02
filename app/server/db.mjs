@@ -179,6 +179,7 @@ function migrer(db) {
   if (!colonnes('activites').includes('publie_le')) db.exec('ALTER TABLE activites ADD COLUMN publie_le INTEGER');
   if (!colonnes('activites').includes('carte_visible')) db.exec('ALTER TABLE activites ADD COLUMN carte_visible INTEGER NOT NULL DEFAULT 1');
   if (!colonnes('evenements').includes('photo')) db.exec('ALTER TABLE evenements ADD COLUMN photo TEXT');
+  if (!colonnes('utilisateurs').includes('couverture')) db.exec('ALTER TABLE utilisateurs ADD COLUMN couverture TEXT');
   // Ancienne photo unique d'une sortie → premier média de l'album.
   for (const a of db.prepare("SELECT id, utilisateur_id, photo, cree_le FROM activites WHERE photo IS NOT NULL").all()) {
     db.prepare('INSERT OR IGNORE INTO medias (id, activite_id, utilisateur_id, ordre, cree_le) VALUES (?, ?, ?, 0, ?)').run(a.photo, a.id, a.utilisateur_id, a.cree_le);

@@ -182,7 +182,7 @@ export function routesCompte(r, h) {
     const demandes = base.get("SELECT COUNT(*) n FROM abonnements WHERE suivi_id = ? AND statut = 'en_attente'", u.id).n;
     return {
       connecte: true, id: u.id, nom: u.nom, courriel: u.courriel, courrielVerifie: u.courrielVerifie, role: u.role, test: u.test,
-      photo: u.photo, profil: u.profil, club: h.statutClub(u.id), notificationsNonLues: nonLues, messagesNonLus, demandes,
+      photo: u.photo, couverture: u.couverture ? u.couverture.slice(0, 8) : null, profil: u.profil, club: h.statutClub(u.id), notificationsNonLues: nonLues, messagesNonLus, demandes,
     };
   });
 
@@ -199,26 +199,28 @@ export function routesCompte(r, h) {
     return { ok: true, profil, nom };
   });
 
-  r.put('/api/profil/photo', async (ctx) => {
-    const u = h.exigerConnexion(ctx);
-    const brut = await lireCorps(ctx.req, 4 * 1024 * 1024);
-    let propre;
-    try { propre = nettoyerJpeg(brut); } catch (e) { throw erreur(400, 'image_invalide', e.message); }
-    const ancien = base.get('SELECT photo FROM utilisateurs WHERE id = ?', u.id).photo;
-    const id = h.id();
-    writeFileSync(path.join(h.dossierPhotos, `${id}.jpg`), propre);
-    base.run('UPDATE utilisateurs SET photo = ? WHERE id = ?', id, u.id);
-    if (ancien) try { unlinkSync(path.join(h.dossierPhotos, `${ancien}.jpg`)); } catch { /* déjà absent */ }
-    return { ok: true };
-  });
-
-  r.delete('/api/profil/photo', (ctx) => {
-    const u = h.exigerConnexion(ctx);
-    const ancien = base.get('SELECT photo FROM utilisateurs WHERE id = ?', u.id).photo;
-    base.run('UPDATE utilisateurs SET photo = NULL WHERE id = ?', u.id);
-    if (ancien) try { unlinkSync(path.join(h.dossierPhotos, `${ancien}.jpg`)); } catch { /* déjà absent */ }
-    return { ok: true };
-  });
+  // Photo de profil et photo de couverture : choisies par le membre, métadonnées retirées (position comprise).
+  for (const [route, colonne] of [['photo', 'photo'], ['couverture', 'couverture']]) {
+    r.put(`/api/profil/${route}`, async (ctx) => {
+      const u = h.exigerConnexion(ctx);
+      const brut = await lireCorps(ctx.req, 4 * 1024 * 1024);
+      let propre;
+      try { propre = nettoyerJpeg(brut); } catch (e) { throw erreur(400, 'image_invalide', e.message); }
+      const ancien = base.get(`SELECT ${colonne} v FROM utilisateurs WHERE id = ?`, u.id).v;
+      const id = h.id();
+      writeFileSync(path.join(h.dossierPhotos, `${id}.jpg`), propre);
+      base.run(`UPDATE utilisateurs SET ${colonne} = ? WHERE id = ?`, id, u.id);
+      if (ancien) try { unlinkSync(path.join(h.dossierPhotos, `${ancien}.jpg`)); } catch { /* déjà absent */ }
+      return { ok: true, version: id.slice(0, 8) };
+    });
+    r.delete(`/api/profil/${route}`, (ctx) => {
+      const u = h.exigerConnexion(ctx);
+      const ancien = base.get(`SELECT ${colonne} v FROM utilisateurs WHERE id = ?`, u.id).v;
+      base.run(`UPDATE utilisateurs SET ${colonne} = NULL WHERE id = ?`, u.id);
+      if (ancien) try { unlinkSync(path.join(h.dossierPhotos, `${ancien}.jpg`)); } catch { /* déjà absent */ }
+      return { ok: true };
+    });
+  }
 
   r.get('/api/membres/:id/photo', (ctx) => {
     const u = h.exigerConnexion(ctx);
@@ -255,12 +257,12 @@ export function routesCompte(r, h) {
 
   r.get('/api/mes-donnees', (ctx) => {
     const u = h.exigerConnexion(ctx);
-    const brut = base.get('SELECT id, courriel, nom, courriel_verifie, profil, photo, cree_le FROM utilisateurs WHERE id = ?', u.id);
+    const brut = base.get('SELECT id, courriel, nom, courriel_verifie, profil, photo, couverture, cree_le FROM utilisateurs WHERE id = ?', u.id);
     const json = (s) => JSON.parse(s);
     ctx.entetes['Content-Disposition'] = 'attachment; filename="runax-mes-donnees.json"';
     return {
       format: 'runax-export-1', exporteLe: new Date().toISOString(),
-      compte: { ...brut, profil: json(brut.profil), photo: brut.photo ? 'photo de profil (téléchargeable dans l’application)' : null },
+      compte: { ...brut, profil: json(brut.profil), photo: brut.photo ? 'photo de profil (téléchargeable dans l’application)' : null, couverture: brut.couverture ? 'photo de couverture (téléchargeable dans l’application)' : null },
       activites: base.all('SELECT * FROM activites WHERE utilisateur_id = ?', u.id).map((a) => ({ ...a, resume: json(a.resume), trace: json(a.trace) })),
       plans: base.all('SELECT id, actif, contenu, cree_le FROM plans WHERE utilisateur_id = ?', u.id).map((p) => ({ ...p, contenu: json(p.contenu) })),
       commentaires: base.all('SELECT id, activite_id, parent_id, texte, cree_le FROM commentaires WHERE utilisateur_id = ?', u.id),
@@ -287,6 +289,7 @@ export function routesCompte(r, h) {
     if (!verifierMotDePasse(String(b.motDePasse || ''), u.mdp)) throw erreur(401, 'identifiants', 'Mot de passe incorrect. Rien n’a été supprimé.');
     const photos = [
       base.get('SELECT photo FROM utilisateurs WHERE id = ?', u.id).photo,
+      base.get('SELECT couverture FROM utilisateurs WHERE id = ?', u.id).couverture,
       ...base.all('SELECT id FROM medias WHERE utilisateur_id = ?', u.id).map((x) => x.id),
     ].filter(Boolean);
     base.transaction(() => {

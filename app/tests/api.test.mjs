@@ -447,3 +447,28 @@ test('groupes : ouverts, sur demande, discussions réservées aux membres', asyn
   assert.equal((await b.req('DELETE', `/api/groupes/${ferme}`)).statut, 403);
   assert.equal((await a.req('DELETE', `/api/groupes/${ferme}`)).statut, 200);
 });
+
+test('photo de couverture : choisie par le membre, sans métadonnées, visible selon la confidentialité', async () => {
+  const a = await compte('Couverture Test', 'couverture@exemple.test');
+  const b = await compte('Voisin Test', 'voisin-couverture@exemple.test');
+  const ia = await idDe(a);
+  assert.equal((await a.req('PUT', '/api/profil/couverture', undefined, { brut: Buffer.from('pas une image'), type: 'image/jpeg' })).statut, 400);
+  assert.equal((await a.req('PUT', '/api/profil/couverture', undefined, { brut: jpegAvecExif(), type: 'image/jpeg' })).statut, 200);
+  const moi = (await a.get('/api/moi')).corps;
+  assert.ok(moi.couverture, 'le compte sait qu’il a une couverture');
+  const img = Buffer.from((await a.get(`/api/membres/${ia}/couverture`)).corps);
+  assert.equal(img.includes('GPSLatitude'), false, 'position retirée');
+  // Profil privé : ni la couverture ni son indication ne sont visibles d'un non-abonné.
+  assert.equal((await b.get(`/api/membres/${ia}/couverture`)).statut, 404);
+  assert.equal((await b.get(`/api/membres/${ia}`)).corps.couverture, undefined);
+  await rendrePublic(a);
+  assert.equal((await b.get(`/api/membres/${ia}/couverture`)).statut, 200);
+  assert.ok((await b.get(`/api/membres/${ia}`)).corps.couverture);
+  // Blocage : plus rien.
+  await a.post(`/api/membres/${await idDe(b)}/blocage`);
+  assert.equal((await b.get(`/api/membres/${ia}/couverture`)).statut, 404);
+  // Retrait.
+  assert.equal((await a.req('DELETE', '/api/profil/couverture')).statut, 200);
+  assert.equal((await a.get(`/api/membres/${ia}/couverture`)).statut, 404);
+  assert.equal((await a.get('/api/moi')).corps.couverture, null);
+});
