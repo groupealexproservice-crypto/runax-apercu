@@ -23,6 +23,7 @@
  "light:objectif": [],
  "light:bilan": [],
  "light:seances/perso/nouvelle": [],
+ "light:plan/suivi": [],
  "dark:bienvenue": [],
  "dark:compte/inscription": [],
  "dark:legal/confidentialite": [],
@@ -46,5 +47,6 @@
  "dark:decouvrir": [],
  "dark:objectif": [],
  "dark:bilan": [],
- "dark:seances/perso/nouvelle": []
+ "dark:seances/perso/nouvelle": [],
+ "dark:plan/suivi": []
 }

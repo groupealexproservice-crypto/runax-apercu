@@ -6,6 +6,7 @@
 import { joursEntre, ajouterJours } from './dates.mjs';
 import { construireEtapes, typeSeance } from './seances.mjs';
 import { statutSeance, dureeEstimeeS } from './plan.mjs';
+import { signauxRessenti } from './sur-mesure.mjs';
 
 const QUALITE = new Set(['tempo', 'intervalles', 'cotes', 'piste']);
 const arrondi5 = (m) => Math.max(5, Math.round(m / 5) * 5);
@@ -62,16 +63,26 @@ export function recalculerFutur(plan, ctx) {
   if (c < 1 || c >= plan.semaines.length - 1) return null;
   const bilan = bilanSemaines(plan, ctx.activites, ctx.aujourdhui);
   if (bilan.prevues === 0) return null;
-  let decision, facteur = 1, sansIntensite = false, nbSemaines = 0;
+  let decision = null, facteur = 1, sansIntensite = false, nbSemaines = 0;
   if (ctx.effortSuspendu) { decision = 'suspension'; facteur = 0.5; sansIntensite = true; nbSemaines = 1; }
   else if (bilan.assiduite < 0.5) { decision = 'consolidation'; facteur = 0.85; nbSemaines = 2; }
   else if (bilan.assiduite < 0.8 || (bilan.longuePrevue && bilan.longueFaite === 0)) { decision = 'maintien'; facteur = 0.92; nbSemaines = 1; }
-  else decision = 'progression';
+  // Effort ressenti (auto-évaluation) : des séances nettement plus dures que visé, ou une charge
+  // en forte hausse, mettent la progression en pause une semaine. Jamais de hausse automatique.
+  const signaux = signauxRessenti(plan, ctx.activites, ctx.aujourdhui);
+  if (!decision && (signaux.tropDur || signaux.chargeForte)) { decision = 'maintien'; facteur = 0.92; nbSemaines = 1; }
+  if (!decision) decision = 'progression';
   const pct = Math.round(bilan.assiduite * 100);
+  const ressenti = signaux.tropDur
+    ? `${signaux.plusDur} séance(s) sur ${signaux.notees} notée(s) ressentie(s) nettement plus dure(s) que visé ces deux dernières semaines`
+    : signaux.chargeForte ? `charge des 7 derniers jours nettement au-dessus de ta moyenne de 4 semaines (+${Math.round((signaux.ratio - 1) * 100)} %)` : null;
+  const assidu = !(bilan.assiduite < 0.8 || (bilan.longuePrevue && bilan.longueFaite === 0));
   const motif = {
     suspension: 'Douleur ou malaise signalé : semaine suivante sans intensité et allégée de moitié.',
     consolidation: `${bilan.faites} séance(s) faite(s) sur ${bilan.prevues} ces deux dernières semaines (${pct} %) : on consolide, sans progresser, pendant deux semaines.`,
-    maintien: `${bilan.faites} séance(s) faite(s) sur ${bilan.prevues} (${pct} %)${bilan.longuePrevue && !bilan.longueFaite ? ', sortie longue manquée' : ''} : volume maintenu la semaine prochaine.`,
+    maintien: assidu && ressenti
+      ? `${bilan.faites} séance(s) faite(s) sur ${bilan.prevues} (${pct} %), mais ${ressenti} : volume maintenu la semaine prochaine, sans progression.`
+      : `${bilan.faites} séance(s) faite(s) sur ${bilan.prevues} (${pct} %)${bilan.longuePrevue && !bilan.longueFaite ? ', sortie longue manquée' : ''}${ressenti ? ` ; ${ressenti}` : ''} : volume maintenu la semaine prochaine.`,
     progression: `${bilan.faites} séance(s) faite(s) sur ${bilan.prevues} (${pct} %) : le plan continue comme prévu.`,
   }[decision];
   const copie = structuredClone(plan);
@@ -93,6 +104,6 @@ export function recalculerFutur(plan, ctx) {
     sem.volumeMin = sem.seances.reduce((t, x) => t + (x.type === 'competition' ? 0 : x.dureeMin || 0), 0);
     if (changements.some((x) => joursEntre(sem.debut, x.date) >= 0 && joursEntre(sem.debut, x.date) < 7)) sem.recalcul = { decision, le: ctx.aujourdhui, motif };
   }
-  copie.recalcul = { semaine: c, le: ctx.aujourdhui, decision, motif, assiduite: bilan.assiduite };
-  return { plan: copie, decision, motif, bilan, changements };
+  copie.recalcul = { semaine: c, le: ctx.aujourdhui, decision, motif, assiduite: bilan.assiduite, ressenti: signaux.notees ? { notees: signaux.notees, plusDur: signaux.plusDur } : null };
+  return { plan: copie, decision, motif, bilan, signaux, changements };
 }

@@ -11,19 +11,19 @@ export const GROUPES_SEANCE = [
 ];
 
 export const TYPES_SEANCE = [
-  { id: 'facile', libelle: 'Course facile', groupe: 'endurance', intensite: 2, sport: 'course', effort: '3 à 4 sur 10',
+  { id: 'facile', libelle: 'Course facile', groupe: 'endurance', intensite: 2, sport: 'course', effort: '3 à 4 sur 10', effortVise: [3, 4],
     conseil: 'Tu peux parler en phrases complètes. Si tu n’y arrives plus, ralentis.' },
-  { id: 'longue', libelle: 'Sortie longue', groupe: 'endurance', intensite: 3, sport: 'course', effort: '3 à 5 sur 10',
+  { id: 'longue', libelle: 'Sortie longue', groupe: 'endurance', intensite: 3, sport: 'course', effort: '3 à 5 sur 10', effortVise: [3, 5],
     conseil: 'Régulière et facile : l’objectif est la durée, pas la vitesse.' },
-  { id: 'tempo', libelle: 'Tempo', groupe: 'qualite', intensite: 4, sport: 'course', effort: '6 à 7 sur 10',
+  { id: 'tempo', libelle: 'Tempo', groupe: 'qualite', intensite: 4, sport: 'course', effort: '6 à 7 sur 10', effortVise: [6, 7],
     conseil: 'Soutenu mais contrôlé : tu peux dire quelques mots, pas tenir une conversation.' },
-  { id: 'intervalles', libelle: 'Intervalles', groupe: 'qualite', intensite: 5, sport: 'course', effort: '8 sur 10 pendant les efforts',
+  { id: 'intervalles', libelle: 'Intervalles', groupe: 'qualite', intensite: 5, sport: 'course', effort: '8 sur 10 pendant les efforts', effortVise: [7, 8],
     conseil: 'Des efforts courts et rapides, entrecoupés de récupérations en trottinant ou en marchant.' },
-  { id: 'cotes', libelle: 'Côtes', groupe: 'qualite', intensite: 4, sport: 'course', effort: '7 à 8 sur 10 en montée',
+  { id: 'cotes', libelle: 'Côtes', groupe: 'qualite', intensite: 4, sport: 'course', effort: '7 à 8 sur 10 en montée', effortVise: [7, 8],
     conseil: 'Monte buste droit, pas courts ; redescends en trottinant.' },
-  { id: 'piste', libelle: 'Piste', groupe: 'qualite', intensite: 5, sport: 'piste', effort: '8 à 9 sur 10 pendant les efforts',
+  { id: 'piste', libelle: 'Piste', groupe: 'qualite', intensite: 5, sport: 'piste', effort: '8 à 9 sur 10 pendant les efforts', effortVise: [7, 8],
     conseil: 'Sur un anneau de 400 m, le GPS est souvent imprécis : appuie sur « Tour » à chaque passage.' },
-  { id: 'trail', libelle: 'Trail', groupe: 'endurance', intensite: 3, sport: 'trail', effort: '3 à 6 sur 10 selon le terrain',
+  { id: 'trail', libelle: 'Trail', groupe: 'endurance', intensite: 3, sport: 'trail', effort: '3 à 6 sur 10 selon le terrain', effortVise: [3, 6],
     conseil: 'En montée raide, marcher est normal. Fie-toi à la durée plutôt qu’à l’allure.' },
   { id: 'competition', libelle: 'Compétition', groupe: 'qualite', intensite: 5, sport: 'course', effort: 'Course',
     conseil: 'Pars prudemment et garde de l’énergie pour la fin.' },
@@ -31,7 +31,7 @@ export const TYPES_SEANCE = [
     conseil: 'Mouvements lents et maîtrisés. Arrête si une douleur apparaît.' },
   { id: 'mobilite', libelle: 'Mobilité', groupe: 'hors-course', intensite: 1, sport: 'mobilite', effort: 'Doux',
     conseil: 'Amplitude confortable, sans forcer, respiration calme.' },
-  { id: 'recuperation', libelle: 'Récupération', groupe: 'hors-course', intensite: 1, sport: 'course', effort: '2 sur 10',
+  { id: 'recuperation', libelle: 'Récupération', groupe: 'hors-course', intensite: 1, sport: 'course', effort: '2 sur 10', effortVise: [1, 2],
     conseil: 'Très lent, sans aucun effort. Marcher est permis à tout moment.' },
 ];
 

@@ -299,6 +299,29 @@ dialog h2 { font-size: 21px; font-weight: 800; color: var(--titre); margin-botto
 .tuile-seance.creer .n svg { width: 20px; height: 20px; }
 .tuile-seance.creer .d { color: var(--texte); opacity: 1; font-weight: 600; }
 .tuile-seance.creer svg.fond { color: var(--primaire); opacity: .1; }
+.proposition { border-left: 4px solid var(--primaire); }
+.proposition .ligne > svg { width: 22px; height: 22px; color: var(--primaire); flex: none; }
+.proposition .btn { width: auto; align-self: flex-start; }
+.semaine-suivi { gap: 10px; }
+.jauge-suivi { width: 72px; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; flex: none; }
+.jauge-suivi i { display: block; height: 100%; background: var(--degrade-menthe); border-radius: 4px; }
+.ressenti-type + .ressenti-type { border-top: 1px solid var(--filet); }
+.ressenti-type .element { gap: 8px; }
+.ressenti-type p { margin: -4px 0 10px; }
+.defile-x { overflow-x: auto; }
+.tableau-suivi { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tableau-suivi th, .tableau-suivi td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--filet); vertical-align: middle; }
+.tableau-suivi thead th { font-size: 12px; font-weight: 800; color: var(--doux); }
+.tableau-suivi td { text-align: center; font-weight: 700; }
+.tableau-suivi tbody th { font-weight: 700; white-space: nowrap; }
+.tableau-suivi.zones td { white-space: nowrap; }
+.tableau-suivi thead .doux { font-weight: 600; }
+.tableau-suivi .etiquette { font-size: 11px; padding: 2px 7px; margin-left: 4px; }
+.ligne-champs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+.ligne-champs .btn { grid-column: 1 / -1; }
+.carte-suivi { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 20px; text-decoration: none; color: var(--titre); background: var(--surface); border: 1px solid var(--filet); box-shadow: var(--ombre); }
+.carte-suivi > svg { width: 24px; height: 24px; color: var(--primaire); flex: none; }
+.carte-suivi .petit { color: var(--doux); }
 .heros-bilan { position: relative; overflow: hidden; border-radius: 26px; padding: 22px 20px; display: grid; gap: 14px; color: #fff;
   background: var(--topo) right -60px top -30px / 460px auto no-repeat, linear-gradient(150deg, #2b59ff 0%, #7a5af8 55%, #ff4f86 100%); box-shadow: var(--ombre-forte); }
 .heros-bilan .annee { font-size: 76px; line-height: .9; font-weight: 900; letter-spacing: -.045em; color: #fff; margin: 0; }

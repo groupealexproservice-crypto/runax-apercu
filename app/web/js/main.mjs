@@ -53,6 +53,7 @@ const ROUTES = [
   ['aide', () => import('./vues/aide.mjs')],
   ['coach', () => import('./vues/coach.mjs')],
   ['coach/athlete/:id', () => import('./vues/coach-athlete.mjs')],
+  ['plan/suivi', () => import('./vues/suivi.mjs')],
   ['decouvrir', () => import('./vues/decouvrir.mjs')],
   ['invitations', () => import('./vues/invitations.mjs')],
   ['partage-profil', () => import('./vues/partage-profil.mjs')],
@@ -144,7 +145,7 @@ function majNav(chemin, visible) {
   const racine = chemin.split('/')[0];
   const actif = { segments: 'vous', segment: 'vous', materiel: 'vous', progression: 'vous', bilan: 'vous', historique: 'vous', cartes: 'vous', reglages: 'vous', appareils: 'vous', aide: 'vous', boutique: 'vous', activite: 'vous',
     seances: 'entrainement', objectif: 'entrainement', recuperation: 'entrainement', evenement: 'club', notifications: 'accueil',
-    publier: 'vous', membre: 'club', relations: 'club', messages: 'club', groupe: 'club', coach: 'vous', admin: 'vous' }[racine] || racine;
+    publier: 'vous', membre: 'club', relations: 'club', messages: 'club', groupe: 'club', coach: 'vous', admin: 'vous', plan: 'entrainement' }[racine] || racine;
   const badge = (id) => {
     const n = id === 'club' ? (etat.moi?.messagesNonLus || 0) + (etat.moi?.demandes || 0) : 0;
     return n ? `<span class="pastille" style="top:2px;right:calc(50% - 22px)">${n}</span>` : '';

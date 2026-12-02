@@ -211,6 +211,33 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Champs de saisie** : les champs sans type explicite (chrono visé, nom de course, allures du coach…)
   reçoivent maintenant le même style que les autres.
 
+## Lot 7 (décembre 2026) : plan sur mesure
+
+Le plan s'ajuste à ce que chaque personne fait vraiment, à partir de ses sorties enregistrées
+(doublons possibles et sorties Strava exclus) :
+
+- **Effort visé par type de séance** (facile 3 à 4/10, sortie longue 3 à 5, tempo 6 à 7, intervalles, côtes
+  et piste 7 à 8, trail 3 à 6, récupération 1 à 2 ; ressenti de la séance entière). L'effort ressenti noté
+  est comparé à cette cible : dans la cible, plus dur ou plus facile que visé, avec un message d'information.
+- **Bilan hebdomadaire enrichi** : en plus de l'assiduité, des séances nettement plus dures que visé (au
+  moins deux, et la moitié des séances notées sur deux semaines) ou une charge en forte hausse mettent la
+  progression en pause une semaine (volume maintenu). Jamais de hausse ni de séance ajoutée d'office ; pour
+  un athlète suivi, le recalcul reste proposé au coach.
+- **Mon suivi** (Entraînement › Mon suivi sur mesure) : assiduité sur 6 semaines, ressenti par type de
+  séance, jours réellement utilisés (faites le jour prévu, manquées ou déplacées, autres sorties).
+- **Changer un jour d'entraînement** : proposé quand un jour prévu est souvent manqué et qu'un jour libre
+  est souvent couru, ou choisi librement. Les séances à venir passent au nouveau jour de la même semaine,
+  sans séance ajoutée ni retirée ; passé et semaines de course inchangés ; alerte si deux séances exigeantes
+  se suivent. Aperçu, confirmation, version du plan et historique, comme les autres changements.
+- **Repères d'allure depuis une performance récente** : meilleur effort mesuré par GPS (1 mille et plus,
+  sortie complète de course ou de piste, moins de 8 semaines) qui dépasse les repères du plan d'au moins un
+  point d'indice. Aperçu des zones avant/après et de l'objectif réévalué ; estimation **non validée** ; un
+  bond inhabituel (plus de 8 points) est signalé à vérifier. Pour un athlète suivi, la mise à jour est
+  **soumise à Alex** et rien ne change avant sa validation. La sortie est relue côté serveur.
+- **Partage consenti avec le coach** : désactivé par défaut ; activé dans Mon suivi, Alex voit l'assiduité,
+  l'effort ressenti, les dix dernières séances et une éventuelle performance récente (ni tracés ni photos).
+  Arrêt immédiat à tout moment. Politique de confidentialité et Aide mises à jour.
+
 ## Lot 6 (décembre 2026) : créer ma séance, effort ressenti, bilan de l'année
 
 - **Créer ma séance** (Entraînement › Séances › Mes séances) : constructeur par blocs (échauffement, course,
@@ -332,13 +359,13 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Boutique** : lien ou catalogue et panier Shopify (API Storefront) quand ils sont configurés ;
   paiement sur Shopify. Testé contre une boutique fictive locale, pas contre la boutique RUNAX.
 
-## Vérifications de décembre 2026 (lots 1 à 6)
+## Vérifications de décembre 2026 (lots 1 à 7)
 
 | Vérification | Résultat |
 |---|---|
-| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, réussites et records, matériel et objectif de volume, segments, séances personnelles, effort ressenti et charge, bilan de l'année, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 151 réussis, 0 échec |
-| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 40 étapes sur 40, 110 captures dans `captures/`, 0 erreur JavaScript ou console |
-| `npm run accessibilite` (axe-core, WCAG 2.1 A et AA, clair et sombre) | 48 écrans, 0 défaut détecté |
+| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, réussites et records, matériel et objectif de volume, segments, séances personnelles, effort ressenti et charge, bilan de l'année, plan sur mesure, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 161 réussis, 0 échec |
+| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 41 étapes sur 41, 113 captures dans `captures/`, 0 erreur JavaScript ou console |
+| `npm run accessibilite` (axe-core, WCAG 2.1 A et AA, clair et sombre) | 50 écrans, 0 défaut détecté |
 
 Services externes du lot 4 vérifiés **uniquement contre de faux services locaux** lancés par les tests
 (aucun vrai compte, aucune vraie clé) : webhooks Shopify signés avec un secret de test, Resend,
@@ -373,6 +400,8 @@ Tests de régression demandés par la mission :
 | Séance personnelle : saisie rapide, limites, déroulé guidé, droits d’accès, export | `tests/seance-perso.test.mjs` |
 | Effort ressenti : 1 à 10 ou rien, privé ; charge sans effort inventé, doublons ignorés | `tests/charge.test.mjs` |
 | Bilan de l’année : doublons et autres années exclus, rien d’estimé, égalités gardées | `tests/bilan-annee.test.mjs` |
+| Plan sur mesure : écart au ressenti visé, jours réels, changement de jour sans ajout, performance récente (Strava exclue), recalcul en pause si trop dur | `tests/sur-mesure.test.mjs` |
+| Changement de jour (aperçu, double envoi, version périmée), repères soumis au coach, suivi visible seulement si partagé et coupé au retrait | `tests/sur-mesure-api.test.mjs` |
 
 Le parcours couvre en plus : formulaire en 4 écrans, plan annuel et première séance sur l'Accueil,
 assistant (clarification puis proposition confirmée), « Ajouter une compétition » depuis le calendrier
@@ -398,6 +427,7 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 | Textes légaux | Projets fidèles au fonctionnement ; **à faire relire par un juriste**, éléments entre crochets à compléter. |
 | Programme 5 km de référence | Repris du cahier des charges ; **à relire par Alex** avant publication. |
 | Messages | Non chiffrés de bout en bout ; lisibles par l'équipe en cas de signalement. |
+| Plan sur mesure | Règles prudentes (pause de la progression, jamais de hausse automatique) ; seuils d'effort visé et de bond inhabituel **à relire par Alex**. Vérifié avec des sorties fictives seulement. |
 | Créer ma séance, charge d'entraînement | Séances personnelles guidées **sans allure cible** ni zones cardiaques. Charge calculée uniquement à partir de l'effort ressenti noté par la personne : repère d'information, non validé par Alex, ni diagnostic ni avis médical. |
 | Visuels | Visuels d'ambiance du site RUNAX et photos Pexels (liste et licences dans `docs/PHOTOS.md`), toujours mentionnés comme tels ; aucune ne représente des membres. |
 

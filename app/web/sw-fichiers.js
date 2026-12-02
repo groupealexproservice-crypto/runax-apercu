@@ -1,5 +1,5 @@
 // Fichier généré par scripts/generer-coquille.mjs : ne pas modifier à la main.
-self.RUNAX_VERSION = 'runax-f7f3f16d0c5c';
+self.RUNAX_VERSION = 'runax-b15167aaadfa';
 self.RUNAX_FICHIERS = [
  "./",
  "css/app.css",
@@ -88,6 +88,7 @@ self.RUNAX_FICHIERS = [
  "js/push.mjs",
  "js/sante-native.mjs",
  "js/stockage.mjs",
+ "js/suivi-blocs.mjs",
  "js/sync.mjs",
  "js/ui.mjs",
  "js/voix.mjs",
@@ -137,6 +138,7 @@ self.RUNAX_FICHIERS = [
  "js/vues/seances.mjs",
  "js/vues/segment.mjs",
  "js/vues/segments.mjs",
+ "js/vues/suivi.mjs",
  "js/vues/vous.mjs",
  "manifest.webmanifest",
  "vendor/leaflet/leaflet.css",
@@ -163,6 +165,7 @@ self.RUNAX_FICHIERS = [
  "shared/seances.mjs",
  "shared/sports.mjs",
  "shared/stats.mjs",
+ "shared/sur-mesure.mjs",
  "shared/track.mjs",
  "shared/troncons.mjs"
 ];

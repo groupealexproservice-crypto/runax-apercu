@@ -9,6 +9,7 @@ import { libellePhase } from '../../../shared/bibliotheque.mjs';
 import { typeSeance } from '../../../shared/seances.mjs';
 import { ajouterJours, joursEntre, JOURS } from '../../../shared/dates.mjs';
 import * as F from '../../../shared/format.mjs';
+import { suiviPlan } from '../../../shared/sur-mesure.mjs';
 
 const ETATS = {
   realisee: ['Réalisée', 'ok'], manquee: ['Manquée', 'erreur'], prevue: ['Prévue', ''], retiree: ['Retirée', 'info'],
@@ -80,6 +81,12 @@ export default async function vue() {
   const aConfirmer = toutes.filter((s) => s.type === 'competition' && statutSeance(s, acts, auj).statut === 'a_confirmer');
   const aReevaluer = (plan.retirees || []).filter((r) => r.statut === 'a_reevaluer');
   const bilans = (plan.courses || []).filter((c) => c.statut === 'terminee' && !c.bilan);
+  // Propositions « sur mesure » : performance récente, jour souvent manqué, séances plus dures que visé.
+  const sm = suiviPlan(plan, acts, auj);
+  const nbProp = (sm.performance ? 1 : 0) + (sm.jours.suggestion ? 1 : 0) + (sm.ressenti.some((g) => g.constat === 'plus-dur' && g.notees >= 2) ? 1 : 0);
+  const pct = sm.assiduite.assiduite == null ? null : Math.round(sm.assiduite.assiduite * 100);
+  const carteSuivi = `<a class="carte-suivi" href="#/plan/suivi">${icone('progression')}<span class="flex1"><strong>Mon suivi sur mesure</strong><br>
+    <span class="petit">${pct != null ? `Assiduité ${pct} % sur 6 semaines · ` : ''}${nbProp ? `${nbProp} proposition${nbProp > 1 ? 's' : ''} pour toi` : 'ressenti, jours, repères d’allure'}</span></span>${nbProp ? `<span class="etiquette alerte">${nbProp}</span>` : ''}${icone('chevron')}</a>`;
 
   function semaine() {
     const sem = plan.semaines[semaineIdx];
@@ -118,6 +125,7 @@ export default async function vue() {
         ${etat.moi.profil?.effortSuspendu ? `<p class="message alerte petit"><strong>Recommandations d’effort suspendues.</strong> Tu as signalé une douleur ou un malaise. Demande l’avis d’un professionnel de santé (Info-Santé 811 au Québec ; 911 en cas d’urgence). <button class="btn contour petit" data-action="reprendre-effort" style="margin-top:6px">Tout va bien : reprendre</button></p>` : ''}
         <div class="boutons" style="margin-top:10px"><a class="btn" href="#/entrainement/course">${icone('drapeau')}Ajouter une compétition</a><a class="btn contour" href="#/assistant">Parler à l’assistant</a><a class="btn contour" href="#/coaching">Coaching avec ${esc(coachNom)}</a></div>
       </section>
+      ${carteSuivi}
       ${aConfirmer.length ? `<section class="bloc pile"><h2 class="section">Course à confirmer</h2>${aConfirmer.map((s) => `<p class="petit">${esc(s.libelle || 'Course')} du ${F.jourIso(s.date)} : rattache ta sortie ou indique ton résultat (terminée, abandon, non-partant).</p><a class="btn petit" href="#/entrainement/course/${encodeURIComponent(s.id)}">Confirmer le résultat</a>`).join('')}</section>` : ''}
       ${bilans.length ? `<section class="bloc pile"><h2 class="section">Bilan après la course</h2>${bilans.map((c) => `<p class="petit">${esc(c.nom)} : comment te sens-tu ? Le bilan sert à replacer les séances retirées.</p><a class="btn petit" href="#/entrainement/course/${encodeURIComponent(c.id)}">Faire le bilan</a>`).join('')}</section>` : ''}
       ${enAttente ? `<section class="pile"><h2 class="section">Demandes envoyées à ${esc(coachNom)}</h2><ul class="pile">${enAttente}</ul></section>` : ''}

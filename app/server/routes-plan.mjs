@@ -12,6 +12,7 @@ import { erreur, lireJson } from './http.mjs';
 import { empreinte, nouveauJeton } from './securite.mjs';
 import { calendrierIcs } from '../shared/agenda.mjs';
 import { recalculerFutur, indiceSemaine } from '../shared/recalcul.mjs';
+import { suiviPlan, changerJours, performanceRecente, appliquerPerformance, ecartRessenti } from '../shared/sur-mesure.mjs';
 import { lireDossier, expirerDossiers } from './routes-paiement.mjs';
 import { genererPlan, deplacerSeance, toutesSeances, statutSeance } from '../shared/plan.mjs';
 import { TYPES_SEANCE } from '../shared/seances.mjs';
@@ -21,11 +22,13 @@ import {
   contexteAthlete, dateDansFuseau, diffPlans, restaurer, validerCourse,
 } from '../shared/replanification.mjs';
 
-const TYPES_SOUMIS_AU_COACH = new Set(['ajout_course', 'annulation_course', 'reevaluation', 'annulation_changement']);
+// Les repères d'allure relèvent d'Alex : pour un athlète suivi, leur mise à jour lui est soumise.
+const TYPES_SOUMIS_AU_COACH = new Set(['ajout_course', 'annulation_course', 'reevaluation', 'annulation_changement', 'allures']);
 const LIBELLES_TYPES = {
   creation: 'Création du plan', ajout_course: 'Course ajoutée', annulation_course: 'Course annulée', resultat: 'Résultat de course',
   bilan: 'Bilan de course', reevaluation: 'Séance réévaluée', deplacement: 'Séance déplacée', annulation_changement: 'Ajustement annulé',
   validation: 'Plan validé par le coach', ajustement: 'Séance ajustée', recalcul: 'Recalcul automatique',
+  jours: 'Jours d’entraînement changés', allures: 'Repères d’allure mis à jour',
 };
 
 export function routesPlan(r, h) {
@@ -37,8 +40,12 @@ export function routesPlan(r, h) {
   };
   const fuseauDe = (u) => u.profil?.fuseau || 'America/Toronto';
   const aujourdhuiPour = (u, fuseau) => dateDansFuseau(h.maintenant(), fuseau || fuseauDe(u));
-  const activitesDe = (uid) => base.all('SELECT id, sport, jour, seance_id seanceId, resume FROM activites WHERE utilisateur_id = ? AND doublon_de IS NULL AND source <> \'strava\'', uid)
-    .map((a) => { const r = JSON.parse(a.resume); return { id: a.id, sport: a.sport, jour: a.jour, seanceId: a.seanceId, dureeMouvementMs: r.dureeMs, complete: r.complet }; });
+  const activitesDe = (uid) => base.all('SELECT id, titre, sport, jour, source, seance_id seanceId, resume, effort FROM activites WHERE utilisateur_id = ? AND doublon_de IS NULL AND source <> \'strava\'', uid)
+    .map((a) => {
+      const r = JSON.parse(a.resume);
+      return { id: a.id, titre: a.titre, sport: a.sport, jour: a.jour, source: a.source, seanceId: a.seanceId, dureeMouvementMs: r.dureeMs, complete: r.complet,
+        dureeMs: r.dureeMs, distanceM: r.distanceM, complet: r.complet, efforts: r.efforts || null, effort: a.effort ?? null };
+    });
   const dossierDe = (athleteId) => lireDossier(base, athleteId, h.maintenant());
   const dossierActif = (athleteId) => { const d = dossierDe(athleteId); return d && d.statut === 'actif' && d.coach_id ? d : null; };
   const nomCoach = () => h.conf.coachNom;
@@ -382,6 +389,57 @@ export function routesPlan(r, h) {
     ctx.res.end(texte);
     ctx.fini = true;
   }
+  // --- Plan sur mesure : changement de jour et repères d'allure -----------------------------
+  r.post('/api/plan/jours/apercu', async (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const b = await lireJson(ctx.req);
+    const p = planActif(u.id);
+    if (!p) throw erreur(404, 'introuvable', 'Aucun plan actif.');
+    try {
+      const res = changerJours(p.plan, b.de, b.vers, aujourdhuiPour(u));
+      return { version: p.ligne.version, changements: res.changements, alertes: res.alertes, motif: res.motif };
+    } catch (e) { throw erreur(400, e.code || 'jours_invalides', e.message); }
+  });
+  r.post('/api/plan/jours', (ctx) => changer(ctx, 'jours', (plan, b, u) => changerJours(plan, b.de, b.vers, aujourdhuiPour(u))));
+
+  /** Performance retenue : relue en base, jamais prise telle quelle du client. */
+  function performanceDe(u, plan, activiteId) {
+    const a = activitesDe(u.id).find((x) => x.id === activiteId);
+    const perf = a ? performanceRecente(plan, [a], aujourdhuiPour(u)) : null;
+    if (!perf) throw erreur(400, 'performance_non_retenue', 'Cette sortie ne permet pas de mettre à jour tes repères (mesure GPS complète de moins de 8 semaines, plus rapide que tes repères actuels).');
+    return perf;
+  }
+  r.post('/api/plan/allures/apercu', async (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const b = await lireJson(ctx.req);
+    const p = planActif(u.id);
+    if (!p) throw erreur(404, 'introuvable', 'Aucun plan actif.');
+    const perf = performanceDe(u, p.plan, String(b.activiteId || ''));
+    const res = appliquerPerformance(p.plan, perf, aujourdhuiPour(u));
+    return { version: p.ligne.version, performance: perf, motif: res.motif, forme: res.extra.forme, ancienne: res.extra.ancienne, evaluation: res.plan.evaluation || null, soumis: !!dossierActif(u.id) };
+  });
+  r.post('/api/plan/allures', (ctx) => changer(ctx, 'allures', (plan, b, u) => appliquerPerformance(plan, performanceDe(u, plan, String(b.activiteId || '')), aujourdhuiPour(u))));
+
+  // Suivi partagé avec le coach : uniquement si l'athlète l'a choisi (révocable dans « Mon suivi »).
+  r.get('/api/coach/athletes/:id/suivi', (ctx) => {
+    exigerDossier(ctx, ctx.params.id);
+    const ath = base.get('SELECT profil FROM utilisateurs WHERE id = ?', ctx.params.id);
+    const profil = ath ? JSON.parse(ath.profil || '{}') : {};
+    if (!profil.suiviCoach) throw erreur(403, 'suivi_non_partage', 'Cet athlète ne partage pas son suivi. Il peut l’activer dans « Mon suivi ».');
+    const p = planActif(ctx.params.id);
+    if (!p) throw erreur(404, 'introuvable', 'Aucun plan actif.');
+    const fuseau = profil.fuseau || 'America/Toronto';
+    const auj = aujourdhuiPour({ profil }, fuseau);
+    const acts = activitesDe(ctx.params.id);
+    const recentes = toutesSeances(p.plan).filter((s) => s.date < auj && s.type !== 'competition' && !s.retiree).slice(-10).reverse().map((s) => {
+      const st = statutSeance(s, acts, auj);
+      const a = st.activite;
+      return { id: s.id, date: s.date, type: s.type, libelle: s.libelle, dureeMin: s.dureeMin, statut: st.statut,
+        realise: a ? { jour: a.jour, dureeMs: a.dureeMs, distanceM: a.distanceM, effort: a.effort, ecart: ecartRessenti(s.type, a.effort)?.ecart || null } : null };
+    });
+    return { athlete: h.auteur(ctx.params.id), partageDepuis: profil.suiviCoach.le, aujourdhui: auj, suivi: suiviPlan(p.plan, acts, auj), recentes };
+  });
+
   r.get('/api/plan/calendrier', (ctx) => {
     const u = h.exigerConnexion(ctx);
     const c = base.get('SELECT cree_le, dernier_acces FROM calendriers WHERE utilisateur_id = ?', u.id);
@@ -429,6 +487,7 @@ export function routesPlan(r, h) {
       const courses = p ? (p.plan.courses || []).filter((c) => c.statut === 'prevue' || c.statut === 'a_confirmer' || (c.bilan && !c.bilanVu)) : [];
       return {
         athlete: h.auteur(d.athlete_id), formule: d.formule, depuis: d.debut,
+        suiviPartage: !!JSON.parse(base.get('SELECT profil FROM utilisateurs WHERE id = ?', d.athlete_id)?.profil || '{}').suiviCoach,
         plan: p ? { id: p.ligne.id, version: p.ligne.version, objectif: p.plan.objectif, debut: p.plan.debut, fin: p.plan.fin, validation: p.plan.validation, questionnaire: p.plan.questionnaire, reperes: p.plan.reperes } : null,
         demandes: attente,
         courses: courses.map((c) => ({ ...c, dans: joursEntre(auj, c.date) })),

@@ -171,6 +171,16 @@ export function reperesAllure(q, forme) {
   return { observee, objectif: objectifAllure, indicative: forme ? { zones: forme.zones, indice: forme.indice } : null };
 }
 
+/** Évaluation de l'objectif de temps avec la forme du plan et les semaines qui restent, ou null. */
+export function evaluerObjectifPlan(plan, aujourdhui) {
+  const d = distanceObjectif(plan.questionnaire?.objectif || plan.objectif);
+  const t = Number(plan.questionnaire?.objectifTemps);
+  if (!plan.forme || !d || !t) return null;
+  const fin = plan.questionnaire?.dateObjectif || plan.fin;
+  const semaines = Math.max(1, Math.ceil(joursEntre(aujourdhui, fin) / 7));
+  try { return evaluerObjectif(plan.forme, { distanceM: d, tempsS: t }, semaines); } catch { return null; }
+}
+
 /** Allure (s/km) d'une zone pour estimer la durée d'une fraction en distance, ou null. */
 export function allureDeZone(ctx, zone) {
   if (!zone) return null;

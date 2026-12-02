@@ -786,6 +786,30 @@ try {
     await capture(page, 'plan-valide', { plein: true });
   });
 
+  await etape('Mon suivi : assiduité, changement de jour, partage consenti avec le coach', async () => {
+    await page.goto(`${B}/#/entrainement`);
+    await page.click('.carte-suivi');
+    await page.waitForSelector('#t-assiduite');
+    await page.waitForSelector('#t-partage');
+    // Aperçu d'un changement de jour, annulé : rien n'est appliqué sans confirmation.
+    await page.locator('[data-form-jours] [type=submit]').click();
+    await page.waitForSelector('dialog >> text=Aucune séance ajoutée ni retirée');
+    await capture(page, 'suivi-apercu-jours');
+    await page.locator('dialog [data-valeur=""]').click();
+    // Partage refusé par défaut : le coach ne voit rien tant que l'athlète ne l'a pas choisi.
+    await coach.page.goto(`${B}/#/coach`);
+    await coach.page.click('a[href^="#/coach/athlete/"]');
+    await coach.page.waitForSelector('text=ne partage pas son suivi');
+    await page.locator('[data-action=partage]').check();
+    await page.waitForSelector('text=Suivi partagé avec');
+    await sansMessages(page);
+    await page.evaluate(() => { document.activeElement?.blur(); scrollTo(0, 0); });
+    await capture(page, 'mon-suivi', { plein: true });
+    await coach.page.reload();
+    await coach.page.waitForSelector('text=Suivi partagé par Camille Essai');
+    await capture(coach.page, 'coach-suivi-athlete', { plein: true });
+  });
+
   await etape('Fil privé avec le coach : message, réponse signée', async () => {
     await page.goto(`${B}/#/accueil`);
     await page.goto(`${B}/#/coaching`);
