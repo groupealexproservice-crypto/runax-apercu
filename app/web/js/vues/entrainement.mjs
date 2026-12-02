@@ -3,7 +3,7 @@
 
 import { api } from '../api.mjs';
 import { etat, chargerPlan, chargerActivites, aujourdhui } from '../etat.mjs';
-import { entete, icone, esc, confirmer, toast, visuel, COULEURS_SEANCE } from '../ui.mjs';
+import { entete, icone, esc, confirmer, toast, visuel, COULEURS_SEANCE, banniere } from '../ui.mjs';
 import { objectif, statutSeance, toutesSeances, STATUTS_COURSE } from '../../../shared/plan.mjs';
 import { libellePhase } from '../../../shared/bibliotheque.mjs';
 import { typeSeance } from '../../../shared/seances.mjs';
@@ -66,7 +66,7 @@ export default async function vue() {
 
   if (!plan) {
     return {
-      html: `${entete('Entraînement')}<div class="contenu">
+      html: `${banniere({ photo: 'piste', teinte: 'aube', surtitre: 'Entraînement', titre: 'Ton plan sur mesure', texte: 'Un objectif, ta semaine, ton niveau : RUNAX construit chaque séance.' })}<div class="contenu">
         ${visuel('coureuse', '<h3>Pas encore de plan</h3><p>Quelques questions sur ton objectif, ta pratique et ta semaine : ton plan est prêt aussitôt, avec la première séance sur l’Accueil.</p><a class="btn" href="#/objectif">Créer mon plan</a>', { hauteur: 340, position: 'center 20%' })}
         ${tuiles}</div>`,
     };
@@ -103,12 +103,13 @@ export default async function vue() {
     <p class="petit doux">${esc(c.motif || '')}</p><p class="tres-petit doux">Demandé le ${F.dateLongue(c.creeLe)} sur la version ${c.versionAvant}. ${esc(coachNom)} valide cette version exacte.</p></li>`).join('');
 
   return {
-    html: `${entete('Entraînement', { actions: `<a class="btn-icone" href="#/assistant" aria-label="Parler à l’assistant">${icone('commentaire')}</a>` })}
+    html: `${banniere({ photo: 'piste', teinte: 'aube', surtitre: `Objectif · semaine ${idxCourant + 1} sur ${plan.semaines.length}`,
+      titre: `${esc(objectif(plan.objectif)?.libelle)}${plan.objectifPrincipal?.tempsVise ? ` · ${F.dureeCourte(plan.objectifPrincipal.tempsVise * 1000)}` : ''}`,
+      texte: `Du ${F.jourAnnee(plan.debut)} au ${F.jourAnnee(plan.fin)} · ${esc(libellePhase(plan.semaines[idxCourant]?.phase))}`,
+      actions: `<a class="btn-icone" href="#/assistant" aria-label="Parler à l’assistant">${icone('commentaire')}</a>` })}
     <div class="contenu">
       <section class="heros">
-        <span class="tres-petit doux" style="letter-spacing:.08em;text-transform:uppercase;font-weight:700">Objectif</span>
-        <h3 style="font-size:24px">${esc(objectif(plan.objectif)?.libelle)}${plan.objectifPrincipal?.tempsVise ? ` · ${F.dureeCourte(plan.objectifPrincipal.tempsVise * 1000)}` : ''}</h3>
-        <p class="doux petit">Du ${F.jourAnnee(plan.debut)} au ${F.jourAnnee(plan.fin)} · version ${plan.version}</p>
+        <p class="tres-petit">Version ${plan.version} du plan</p>
         <div class="puces" style="margin:6px 0">${etiquettePlan(plan, meta)}${plan.forme || plan.reperes?.objectif ? '<span class="etiquette">Repère indicatif</span>' : '<span class="etiquette">Durée et effort perçu</span>'}</div>
         <div class="progres"><i style="width:${total ? Math.round((faites / Math.max(1, total)) * 100) : 0}%"></i></div>
         <p class="petit">${faites} séance${faites > 1 ? 's' : ''} réalisée${faites > 1 ? 's' : ''} sur ${total} prévue${total > 1 ? 's' : ''} jusqu’ici</p>

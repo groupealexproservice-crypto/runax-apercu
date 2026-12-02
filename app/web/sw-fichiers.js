@@ -1,5 +1,5 @@
 // Fichier généré par scripts/generer-coquille.mjs : ne pas modifier à la main.
-self.RUNAX_VERSION = 'runax-2706cd3bedc3';
+self.RUNAX_VERSION = 'runax-6e922329a66d';
 self.RUNAX_FICHIERS = [
  "./",
  "css/app.css",
@@ -10,6 +10,10 @@ self.RUNAX_FICHIERS = [
  "img/icone.svg",
  "img/logo-craie.svg",
  "img/logo-graphite.svg",
+ "img/visuels/bandeau-groupe.webp",
+ "img/visuels/bandeau-piste.webp",
+ "img/visuels/bandeau-route.webp",
+ "img/visuels/bandeau-trail.webp",
  "img/visuels/coureurs-sur-piste.webp",
  "img/visuels/groupe-piste.webp",
  "img/visuels/groupes.jpg",

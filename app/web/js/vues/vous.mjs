@@ -2,7 +2,7 @@
 
 import { api } from '../api.mjs';
 import { etat, unites, chargerActivites, urlPhotoMembre } from '../etat.mjs';
-import { entete, icone, esc, avatar, confirmer } from '../ui.mjs';
+import { entete, icone, esc, avatar, confirmer, banniere } from '../ui.mjs';
 import { totaux } from '../../../shared/stats.mjs';
 import { aujourdhui } from '../etat.mjs';
 import { NIVEAUX } from '../../../shared/plan.mjs';
@@ -17,11 +17,11 @@ export default async function vue() {
   const u = unites();
   const club = { membre: 'Membre du Club RUNAX', en_attente: 'Adhésion au Club en attente', refuse: 'Adhésion au Club refusée' }[m.club] || 'Pas encore membre du Club';
   return {
-    html: `${entete('Vous', { actions: `<a class="btn-icone" href="#/reglages" aria-label="Réglages">${icone('reglages')}</a>` })}
+    html: `${banniere({ photo: 'trail', teinte: 'nuit', actions: `<a class="btn-icone" href="#/reglages" aria-label="Réglages">${icone('reglages')}</a>`,
+      contenu: `<div class="profil-banniere">${avatar({ ...m, initiale: m.nom[0] }, 'grand', m.photo ? urlPhotoMembre(m) + `?v=${Date.now()}` : null)}
+        <div class="flex1"><h1>${esc(m.nom)}</h1><p class="petit">${esc(NIVEAUX.find((n) => n.id === m.profil?.niveau)?.libelle || 'Niveau non indiqué')} · ${esc(club)}</p>
+        ${m.test || m.role !== 'membre' ? `<div class="puces" style="margin-top:6px">${m.test ? '<span class="etiquette">Compte de test</span>' : ''}${m.role !== 'membre' ? `<span class="etiquette">${m.role === 'admin' ? 'Équipe RUNAX' : 'Coach RUNAX'}</span>` : ''}</div>` : ''}</div></div>` })}
     <div class="contenu">
-      <section class="ligne">${avatar({ ...m, initiale: m.nom[0] }, 'grand', m.photo ? urlPhotoMembre(m) + `?v=${Date.now()}` : null)}
-        <div class="flex1"><h2 class="grand">${esc(m.nom)}</h2><p class="doux petit">${esc(NIVEAUX.find((n) => n.id === m.profil?.niveau)?.libelle || 'Niveau non indiqué')} · ${esc(club)}</p>
-        <div class="puces" style="margin-top:6px">${m.test ? '<span class="etiquette test">Compte de test</span>' : ''}${m.role !== 'membre' ? `<span class="etiquette info">${m.role === 'admin' ? 'Équipe RUNAX' : 'Coach RUNAX'}</span>` : ''}</div></div></section>
       <div class="stats bloc compact">
         <a class="stat" href="#/relations/abonnes" style="text-decoration:none"><div class="l">Abonnés</div><div class="v" data-n="abonnes">…</div></a>
         <a class="stat" href="#/relations/abonnements" style="text-decoration:none"><div class="l">Abonnements</div><div class="v" data-n="abonnements">…</div></a>
