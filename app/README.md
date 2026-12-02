@@ -12,7 +12,7 @@ référence n'était pas dans le dépôt ; voir `../docs/AUDIT.md`).
 
 ```bash
 cd app
-npm install          # installe Leaflet (carte), seule dépendance
+npm install          # installe Leaflet (carte) et le SDK Anthropic (assistant IA, facultatif)
 npm start            # http://localhost:8080
 npm test             # tests automatiques
 npm run parcours     # parcours complet dans Chromium avec captures (Playwright requis)
