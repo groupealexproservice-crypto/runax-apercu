@@ -42,8 +42,13 @@ menthe), **bannière photo** en haut des quatre onglets (Accueil, Entraînement,
 voile coloré et une ligne de parcours pointillée dessinée, cartes blanches translucides, **bleu-violet
 RUNAX** (#2B59FF → #7A5AF8) pour les actions, **dégradé d'aube** (orange, rose, violet) pour les accents
 et le bouton Enregistrer, cartes vedettes à motif de courbes de niveau, barre de navigation flottante,
-une couleur franche par type de séance. Les photos sont les visuels d'ambiance du site RUNAX, toujours
-accompagnés de la mention « Visuel d'ambiance RUNAX, ne représente pas des membres ».
+une couleur franche par type de séance. **Une photo spécialisée par domaine**, jamais réutilisée ailleurs :
+accueil, objectif, séances guidées, coaching, Club, communauté, boutique, récupération, matériel,
+progression, cartes, segments, connexions, plus une vignette par objectif (11) et par niveau (3). Ce sont
+des visuels d'ambiance du site RUNAX ou des photos Pexels (licence gratuite, usage commercial permis),
+toujours accompagnés de leur mention : « Visuel d'ambiance RUNAX, ne représente pas des membres » (avec
+« rendu IA » quand le site RUNAX l'indique) ou « Photo Pexels, ne représente pas des membres ».
+Sources et adresses de chaque photo : `docs/PHOTOS.md`.
 **Chaque membre peut mettre ses propres photos** : photo de profil et photo de couverture, depuis
 l'onglet Vous (appareil photo sur la bannière et sur l'avatar, encadré « Personnalise ton profil ») ou
 Réglages › Nom, photos et présentation. La couverture remplace le visuel RUNAX en haut de Vous et de
@@ -365,7 +370,7 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 | Textes légaux | Projets fidèles au fonctionnement ; **à faire relire par un juriste**, éléments entre crochets à compléter. |
 | Programme 5 km de référence | Repris du cahier des charges ; **à relire par Alex** avant publication. |
 | Messages | Non chiffrés de bout en bout ; lisibles par l'équipe en cas de signalement. |
-| Visuels | Visuels d'ambiance tirés des paquets du site RUNAX, toujours mentionnés comme tels. |
+| Visuels | Visuels d'ambiance du site RUNAX et photos Pexels (liste et licences dans `docs/PHOTOS.md`), toujours mentionnés comme tels ; aucune ne représente des membres. |
 
 ## Décisions à prendre
 
@@ -376,7 +381,8 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 5. Nom et contenu des deux formules de coaching (109 $ et 199 $ CA par mois).
 6. Identifiant de l'application mobile (proposé `ca.runax.app`) et comptes développeur Apple et Google.
 7. Textes légaux : confidentialité, conditions, conservation des données.
-8. Photos réelles fournies par RUNAX (avec droits) pour remplacer les visuels d'ambiance.
+8. Photos réelles fournies par RUNAX (avec droits et consentement des personnes) pour remplacer, une à une,
+   les visuels d'ambiance et les photos Pexels (procédure dans `docs/PHOTOS.md`).
 9. Produits « coaching » dans la boutique Shopify (SKU, pages), application Shopify pour les webhooks,
    et éventuel abonnement récurrent. Règles de l'App Store et de Google Play pour un service de coaching.
 10. Applications Strava et Google à enregistrer (identifiants, adresse de retour), clé de chiffrement.

@@ -27,7 +27,7 @@ export default async function vue() {
   if (b.configure !== 'complet' || !b.produits) {
     return {
       html: `${entete('Boutique RUNAX', { retour: '#/vous' })}<div class="contenu">
-        ${visuel('foret', '<h3>Vêtements techniques RUNAX</h3>', { hauteur: 220, position: 'right center' })}
+        ${visuel('boutique', '<h3>Vêtements techniques RUNAX</h3>')}
         <section class="heros">
           ${b.configure === 'lien' || (b.configure === 'complet' && !b.produits) ? `<p class="doux">${b.erreur ? esc(b.erreur) : 'Le catalogue s’ouvre sur la boutique en ligne RUNAX.'} Le paiement se fait sur la boutique, sécurisé par Shopify.</p>
             <a class="btn" href="${esc(b.url)}" target="_blank" rel="noopener">${icone('boutique')} Ouvrir la boutique RUNAX</a>`

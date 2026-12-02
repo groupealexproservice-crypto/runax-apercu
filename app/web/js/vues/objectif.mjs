@@ -3,7 +3,7 @@
 
 import { api } from '../api.mjs';
 import { etat, chargerPlan, aujourdhui } from '../etat.mjs';
-import { entete, esc, toast, erreursChamps, vignette, MENTION_VISUEL, COULEURS_SEANCE } from '../ui.mjs';
+import { entete, esc, toast, erreursChamps, vignette, MENTION_PHOTOS, COULEURS_SEANCE } from '../ui.mjs';
 import { OBJECTIFS, NIVEAUX, FREQUENCES, objectif, distanceObjectif } from '../../../shared/plan.mjs';
 import { libellePhase } from '../../../shared/bibliotheque.mjs';
 import { typeSeance } from '../../../shared/seances.mjs';
@@ -11,7 +11,6 @@ import { DISTANCES_REFERENCE, lireTemps } from '../../../shared/forme.mjs';
 import { JOURS } from '../../../shared/dates.mjs';
 import * as F from '../../../shared/format.mjs';
 
-const IMAGES_OBJECTIF = { reprise: 'groupe', premier5k: 'route', '5k': 'route', '10k': 'route', semi: 'route', marathon: 'route', piste: 'piste', trail: 'trail', general: 'groupe', recuperation: 'groupe' };
 const CLE_BROUILLON = 'runax:brouillon-objectif';
 const lireBrouillon = () => { try { return JSON.parse(localStorage.getItem(CLE_BROUILLON) || 'null'); } catch { return null; } };
 const ecrireBrouillon = (r) => { try { localStorage.setItem(CLE_BROUILLON, JSON.stringify(r)); } catch { /* stockage indisponible */ } };
@@ -55,8 +54,8 @@ export default async function vue() {
     const obj = objectif(rep.objectif);
     const distObj = rep.objectif ? distanceObjectif(rep.objectif) : null;
     if (etape === 1) return `<p class="doux">Choisis ce que tu prépares. Tout reste modifiable.</p>
-      <div class="choix" data-champ="objectif">${OBJECTIFS.map((o) => `<label class="option"><input type="radio" name="objectif" value="${o.id}" ${rep.objectif === o.id ? 'checked' : ''}><span><span class="t">${o.libelle}</span><br><span class="d">${o.resume}</span></span>${vignette(IMAGES_OBJECTIF[o.id])}</label>`).join('')}</div>
-      <p class="tres-petit doux">${MENTION_VISUEL}.</p>
+      <div class="choix" data-champ="objectif">${OBJECTIFS.map((o) => `<label class="option"><input type="radio" name="objectif" value="${o.id}" ${rep.objectif === o.id ? 'checked' : ''}><span><span class="t">${o.libelle}</span><br><span class="d">${o.resume}</span></span>${vignette(`obj-${o.id}`)}</label>`).join('')}</div>
+      <p class="tres-petit doux">${MENTION_PHOTOS}.</p>
       <fieldset class="champ" style="border:0" data-champ="intention"><legend class="label">Ton intention</legend><div class="puces">
         <label class="puce"><input type="radio" name="intention" value="finir" ${rep.intention !== 'chrono' ? 'checked' : ''}>Finir</label>
         <label class="puce"><input type="radio" name="intention" value="chrono" ${rep.intention === 'chrono' ? 'checked' : ''}>Viser un chrono</label></div></fieldset>
@@ -66,7 +65,7 @@ export default async function vue() {
       <fieldset class="champ" style="border:0" data-champ="duree"><legend class="label">Sans date : durée du plan</legend><div class="puces">
         <label class="puce"><input type="radio" name="duree" value="annee" ${rep.duree !== 'auto' ? 'checked' : ''}>Un an (52 semaines)</label>
         <label class="puce"><input type="radio" name="duree" value="auto" ${rep.duree === 'auto' ? 'checked' : ''}>Durée conseillée${obj ? ` (${obj.semaines} sem.)` : ''}</label></div></fieldset>`;
-    if (etape === 2) return `<fieldset class="champ" style="border:0" data-champ="niveau"><legend class="label">Ton niveau</legend><div class="choix">${NIVEAUX.map((n) => `<label class="option"><input type="radio" name="niveau" value="${n.id}" ${rep.niveau === n.id ? 'checked' : ''}><span><span class="t">${n.libelle}</span><br><span class="d">${n.resume}</span></span></label>`).join('')}</div></fieldset>
+    if (etape === 2) return `<fieldset class="champ" style="border:0" data-champ="niveau"><legend class="label">Ton niveau</legend><div class="choix">${NIVEAUX.map((n) => `<label class="option"><input type="radio" name="niveau" value="${n.id}" ${rep.niveau === n.id ? 'checked' : ''}><span><span class="t">${n.libelle}</span><br><span class="d">${n.resume}</span></span>${vignette(`niveau-${n.id}`)}</label>`).join('')}</div></fieldset>
       <fieldset class="champ" style="border:0" data-champ="frequence"><legend class="label">Sorties par semaine, ces quatre dernières semaines</legend><div class="puces">${FREQUENCES.map((f) => `<label class="puce"><input type="radio" name="frequence" value="${f.id}" ${rep.frequence === f.id ? 'checked' : ''}>${f.libelle}</label>`).join('')}</div></fieldset>
       <div class="champ"><label for="vm">Temps de course par semaine, en minutes (facultatif)</label><input id="vm" name="volumeMin" type="number" inputmode="numeric" min="0" max="1500" value="${esc(rep.volumeMin)}"></div>
       <div class="champ"><label for="pl">Ta plus longue sortie récente, en minutes</label><input id="pl" name="plusLongueMin" type="number" inputmode="numeric" min="0" max="600" value="${esc(rep.plusLongueMin)}"><p class="aide">0 si tu n’as pas couru récemment.</p></div>

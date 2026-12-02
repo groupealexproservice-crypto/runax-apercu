@@ -67,7 +67,7 @@ export default async function vue() {
   if (!plan) {
     return {
       html: `${banniere({ photo: 'piste', teinte: 'aube', surtitre: 'Entraînement', titre: 'Ton plan sur mesure', texte: 'Un objectif, ta semaine, ton niveau : RUNAX construit chaque séance.' })}<div class="contenu">
-        ${visuel('coureuse', '<h3>Pas encore de plan</h3><p>Quelques questions sur ton objectif, ta pratique et ta semaine : ton plan est prêt aussitôt, avec la première séance sur l’Accueil.</p><a class="btn" href="#/objectif">Créer mon plan</a>', { hauteur: 340, position: 'center 20%' })}
+        ${visuel('sans-plan', '<h3>Pas encore de plan</h3><p>Quelques questions sur ton objectif, ta pratique et ta semaine : ton plan est prêt aussitôt, avec la première séance sur l’Accueil.</p><a class="btn" href="#/objectif">Créer mon plan</a>', { hauteur: 340, position: 'center 20%' })}
         ${tuiles}</div>`,
     };
   }

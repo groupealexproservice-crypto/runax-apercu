@@ -28,7 +28,7 @@ export default async function vue(params) {
     return {
       sansNav: true,
       html: `<section class="bienvenue photo">
-        <img class="fond" src="img/visuels/groupes.jpg" alt="">
+        <img class="fond" src="img/visuels/bienvenue.webp" alt="">
         <img class="logo" src="img/logo-graphite.svg" alt="RUNAX">
         <h1>Cours. Mesure.<br><em>Progresse ensemble.</em></h1>
         <p class="doux">Enregistre tes sorties avec le GPS de ton téléphone, suis un plan adapté à ton objectif et retrouve le Club RUNAX.</p>

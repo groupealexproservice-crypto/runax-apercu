@@ -1,4 +1,4 @@
-Captures produites par scripts/parcours-navigateur.mjs le 2026-12-02T21:40:27.219Z.
+Captures produites par scripts/parcours-navigateur.mjs le 2026-12-02T22:01:39.343Z.
 Position SIMULÉE par Chromium ; fond de carte remplacé par des tuiles d'essai NON GÉOGRAPHIQUES ;
 comptes, sorties et photo fictifs (domaine exemple.test). Elles ne prouvent pas le fonctionnement du GPS
 d'un téléphone ni du fournisseur de carte réel.

@@ -147,28 +147,54 @@ export function intensite(n, couleur) {
   return `<span class="intensite" style="--couleur:${couleur}" aria-label="Intensité ${n} sur 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
 }
 
-// --- Visuels d'ambiance RUNAX ---------------------------------------------
-// Images fournies dans les paquets du site RUNAX. Elles illustrent l'ambiance : elles ne représentent
-// jamais des membres ni des sorties réelles, et la mention l'indique toujours.
-// Le site V8 de RUNAX signale lui-même « rendu IA » pour celles marquées ia: true.
+// --- Visuels d'ambiance -----------------------------------------------------
+// Une photo par domaine, jamais réutilisée ailleurs (sauf les quatre bannières des onglets).
+// source « runax » : visuels du site RUNAX (paquets fournis) ; « pexels » : photos sous licence Pexels
+// (usage commercial gratuit), adresses dans docs/PHOTOS.md. Aucune ne représente des membres ni des
+// sorties réelles, et la mention l'indique toujours. Le site RUNAX signale « rendu IA » pour celles marquées ia.
 const VISUELS = {
-  groupe: { f: 'groupes.jpg', alt: 'Coureurs en groupe au lever du soleil' },
-  piste: { f: 'piste.jpg', alt: 'Coureuse sur une piste d’athlétisme' },
-  route: { f: 'route.jpg', alt: 'Coureurs sur route en ville' },
-  trail: { f: 'trail.jpg', alt: 'Coureur de trail sur une crête' },
-  coureuse: { f: 'coureurs-sur-piste.webp', alt: 'Coureuse sur piste', ia: true },
-  coach: { f: 'groupe-piste.webp', alt: 'Groupe de coureuses avec un entraîneur', ia: true },
-  foret: { f: 'runax-foret-large.webp', alt: 'Coureur en forêt portant un t-shirt RUNAX', ia: true },
+  bienvenue: { alt: 'Deux coureurs en tenue RUNAX', source: 'runax' },
+  'objectif-accueil': { alt: 'Coureuse concentrée, en pleine course sous un ciel clair', source: 'pexels', position: 'center 35%' },
+  seances: { alt: 'Téléphone qui affiche une coureuse sur une piste', source: 'runax' },
+  'sans-plan': { alt: 'Groupe de coureuses au bord de l’eau en ville', source: 'runax', position: 'center 40%' },
+  coaching: { alt: 'Entraîneur qui prend des notes avec une athlète', source: 'runax', ia: true, position: 'center 30%' },
+  club: { alt: 'Groupe de coureuses avec un entraîneur sur une piste', source: 'runax', ia: true },
+  communaute: { alt: 'Deux coureurs sur une piste au lever du soleil', source: 'runax', ia: true },
+  boutique: { alt: 'Collection de vêtements techniques RUNAX', source: 'runax' },
+  'obj-reprise': { alt: 'Coureuse en footing tranquille dans un parc', source: 'pexels' },
+  'obj-premier5k': { alt: 'Coureuse sur une allée de parc', source: 'runax' },
+  'obj-5k': { alt: 'Coureurs au départ d’une course sur route', source: 'pexels' },
+  'obj-10k': { alt: 'Deux coureurs au bord du fleuve', source: 'runax' },
+  'obj-semi': { alt: 'Coureurs sur un grand pont pendant une course', source: 'pexels' },
+  'obj-marathon': { alt: 'Marathoniens encouragés par le public en ville', source: 'pexels' },
+  'obj-piste': { alt: 'Départ d’une course sur une piste d’athlétisme', source: 'pexels' },
+  'obj-trail': { alt: 'Coureur en forêt portant un t-shirt RUNAX', source: 'runax', ia: true },
+  'obj-general': { alt: 'Coureuse dans un parc au lever du soleil', source: 'pexels' },
+  'obj-renfo': { alt: 'Deux sportives en fente avant', source: 'pexels' },
+  'obj-recuperation': { alt: 'Athlète qui se masse la jambe avec un rouleau', source: 'pexels' },
+  'niveau-debutant': { alt: 'Deux coureurs souriants pendant une course', source: 'pexels' },
+  'niveau-intermediaire': { alt: 'Coureur en pleine foulée sur une allée de parc', source: 'pexels' },
+  'niveau-avance': { alt: 'Coureuse en position de départ sur une piste', source: 'pexels' },
+  recuperation: { alt: 'Coureuse qui étire sa jambe sur une rambarde', source: 'pexels', position: 'center 55%' },
+  materiel: { alt: 'Jambes d’un coureur et chaussures de course sur la route', source: 'pexels', position: 'center 70%' },
+  progression: { alt: 'Sportive qui consulte sa montre', source: 'pexels' },
+  cartes: { alt: 'Coureuse sur un sentier bordé d’arbres', source: 'pexels', position: 'center 60%' },
+  segments: { alt: 'Coureur de trail dans une montée en montagne', source: 'pexels', position: 'center 55%' },
+  connexions: { alt: 'Sportive qui règle le téléphone attaché à son bras', source: 'pexels', position: 'center 40%' },
 };
 export const MENTION_VISUEL = 'Visuel d’ambiance RUNAX, ne représente pas des membres';
+export const MENTION_PHOTOS = 'Visuels d’ambiance RUNAX et photos Pexels : ils ne représentent pas des membres';
+const mention = (v) => (v.source === 'pexels' ? 'Photo Pexels, ne représente pas des membres' : `${MENTION_VISUEL}${v.ia ? ' · rendu IA' : ''}`);
+/** Adresse d'un visuel (grand format ou vignette). */
+export const urlVisuel = (nom, { vignette = false } = {}) => `img/visuels/${vignette ? 'vignettes/' : ''}${nom}.webp`;
 
-export function visuel(nom, contenu = '', { hauteur = 220, position = 'center' } = {}) {
+export function visuel(nom, contenu = '', { hauteur = 220, position } = {}) {
   const v = VISUELS[nom];
   if (!v) return contenu;
   return `<div class="visuel-entete" style="min-height:${hauteur}px">
-    <img src="img/visuels/${v.f}" alt="${esc(v.alt)}" loading="lazy" style="object-position:${position}">
+    <img src="${urlVisuel(nom)}" alt="${esc(v.alt)}" loading="lazy" style="object-position:${position || v.position || 'center'}">
     <div class="voile"></div><div class="dessus">${contenu}</div>
-    <span class="mention">${MENTION_VISUEL}${v.ia ? ' · rendu IA' : ''}</span></div>`;
+    <span class="mention">${mention(v)}</span></div>`;
 }
 
 // Bannières photo des quatre onglets principaux (visuels d'ambiance du site RUNAX, mention toujours visible).
@@ -204,6 +230,5 @@ export function banniere({ photo, image, alt = '', teinte = 'elan', surtitre = '
 }
 
 export function vignette(nom) {
-  const v = VISUELS[nom];
-  return v ? `<img class="vignette" src="img/visuels/${v.f}" alt="" loading="lazy">` : '';
+  return VISUELS[nom] ? `<img class="vignette" src="${urlVisuel(nom, { vignette: true })}" alt="" loading="lazy">` : '';
 }

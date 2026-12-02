@@ -4,7 +4,7 @@
 import { etat, unites, chargerActivites, chargerPlan, aujourdhui, chargerMoi } from '../etat.mjs';
 import { api } from '../api.mjs';
 import { PERIODES_VOLUME, avancementVolume } from '../../../shared/materiel.mjs';
-import { entete, esc, vide, icone, toast, erreursChamps } from '../ui.mjs';
+import { entete, visuel, esc, vide, icone, toast, erreursChamps } from '../ui.mjs';
 import { histogramme } from '../graph.mjs';
 import { periodes, evolution, records, totaux } from '../../../shared/stats.mjs';
 import { reussites } from '../../../shared/reussites.mjs';
@@ -94,6 +94,7 @@ export default async function vue() {
   return {
     html: `${entete('Progression', { retour: '#/vous' })}
     <div class="contenu">
+      ${visuel('progression', '<h3>Ta progression</h3><p>Volume, records et réussites calculés depuis tes sorties.</p>', { hauteur: 160 })}
       ${acts.length ? `
       <section class="bloc" data-periodes></section>
       ${incompletes ? `<p class="message alerte petit">${incompletes} sortie${incompletes > 1 ? 's' : ''} incomplète${incompletes > 1 ? 's' : ''} : comptée${incompletes > 1 ? 's' : ''} dans le volume, jamais dans les records.</p>` : ''}

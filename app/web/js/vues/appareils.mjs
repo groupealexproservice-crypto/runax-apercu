@@ -4,7 +4,7 @@
 
 import { api, urlApi } from '../api.mjs';
 import { chargerActivites } from '../etat.mjs';
-import { entete, icone, esc, toast, confirmer } from '../ui.mjs';
+import { entete, visuel, icone, esc, toast, confirmer } from '../ui.mjs';
 import { sourceGps, etatPermission } from '../gps.mjs';
 import { etatSante, autoriserSante, importerSante } from '../sante-native.mjs';
 import * as F from '../../../shared/format.mjs';
@@ -63,6 +63,7 @@ export default async function vue() {
 
   return {
     html: `${entete('Connexions', { retour: '#/vous' })}<div class="contenu pile">
+      ${visuel('connexions', '<h3>Services et appareils</h3><p>Tu choisis ce que tu autorises, et tu peux tout retirer.</p>', { hauteur: 160 })}
       <section class="bloc"><h3>Services en ligne</h3><p class="petit doux">Connexion par l’écran officiel du service : tu choisis ce que tu autorises, et tu peux tout retirer ici ou chez le service.</p><ul class="liste" data-services>${services.map(carteService).join('')}</ul>
         ${sante ? `<div class="bloc compact pile" data-sante><div class="ligne espace"><strong>${sante.plateforme === 'android' ? 'Health Connect' : 'Apple Santé'}</strong><span class="etiquette ${sante.disponible ? 'info' : ''}">${sante.disponible ? 'Disponible · non essayé' : 'Indisponible'}</span></div>
           <span class="doux petit">${sante.disponible ? 'Lecture seule des séances (type, durée, distance) des 30 derniers jours, après ton accord dans l’écran du système. Elles comptent pour ton plan, mais ne sont pas transmises à l’assistant IA.' : esc(sante.raison || '')}</span>

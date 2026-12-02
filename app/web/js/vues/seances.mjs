@@ -15,7 +15,7 @@ export default async function vue({ type }) {
   if (!type) {
     return {
       html: `${entete('Séances guidées', { retour: '#/entrainement' })}<div class="contenu">
-        ${visuel('piste', '<h3>Séances guidées</h3><p>RUNAX te guide étape par étape sur la carte, avec annonces vocales si tu les actives.</p>', { hauteur: 200 })}
+        ${visuel('seances', '<h3>Séances guidées</h3><p>RUNAX te guide étape par étape sur la carte, avec annonces vocales si tu les actives.</p>', { hauteur: 200 })}
         ${GROUPES_SEANCE.map((g) => `<section class="pile"><h2 class="section">${g.libelle}</h2><div class="tuiles-seances">
           ${TYPES_SEANCE.filter((t) => t.groupe === g.id).map((t) => `<a class="tuile-seance" style="--couleur:${COULEURS_SEANCE[t.id]}" href="#/seances/${t.id}">
             ${icone(t.groupe === 'hors-course' ? 'sante' : 'courir', 'fond')}<span class="n">${esc(t.libelle)}</span><span class="d">Effort ${esc(t.effort)}</span></a>`).join('')}

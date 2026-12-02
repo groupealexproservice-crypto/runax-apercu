@@ -3,7 +3,7 @@
 
 import { api } from '../api.mjs';
 import { unites } from '../etat.mjs';
-import { entete, icone, esc, toast, confirmer, vide, erreurBloc } from '../ui.mjs';
+import { entete, visuel, icone, esc, toast, confirmer, vide, erreurBloc } from '../ui.mjs';
 import { creerCarte } from '../carte.mjs';
 import { apercuTrace } from '../graph.mjs';
 import { suivre } from '../gps.mjs';
@@ -46,6 +46,7 @@ export default async function vue({ id }) {
   return {
     html: `${entete('Cartes et parcours', { retour: '#/vous', actions: `<label class="btn-icone" aria-label="Importer un parcours GPX">${icone('telecharger')}<input type="file" accept=".gpx,application/gpx+xml" class="sr" data-gpx></label>` })}
     <div class="contenu">
+      ${visuel('cartes', '<h3>Prépare tes parcours</h3><p>Dessine un tracé ou importe un fichier GPX.</p>', { hauteur: 140 })}
       <div data-carte class="carte haute"></div>
       <p class="tres-petit doux" data-info>Ta position n’est affichée que si tu appuies sur « Me localiser ». Elle n’est ni enregistrée ni envoyée.</p>
       <div class="boutons cote"><button class="btn secondaire" data-action="localiser">${icone('cible')} Me localiser</button><button class="btn secondaire" data-action="dessiner">${icone('route')} Dessiner</button></div>

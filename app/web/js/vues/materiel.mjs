@@ -2,7 +2,7 @@
 // Le seuil d'alerte est fixé par la personne ; RUNAX ne juge pas l'état d'une chaussure.
 import { api } from '../api.mjs';
 import { unites } from '../etat.mjs';
-import { entete, esc, erreurBloc, vide, icone, toast, confirmer, erreursChamps } from '../ui.mjs';
+import { entete, visuel, esc, erreurBloc, vide, icone, toast, confirmer, erreursChamps } from '../ui.mjs';
 import { TYPES_MATERIEL, REPERE_CHAUSSURES } from '../../../shared/materiel.mjs';
 import { SPORTS, sport as sportDe } from '../../../shared/sports.mjs';
 import * as F from '../../../shared/format.mjs';
@@ -55,6 +55,7 @@ async function liste() {
       ${m.sports.length ? `<br><span class="tres-petit doux">Par défaut : ${m.sports.map((s) => esc(sportDe(s)?.libelle || s)).join(', ')}</span>` : ''}${barre(m, u)}</span>${icone('chevron', 'chevron')}</a></li>`;
   return {
     html: `${entete('Matériel', { retour: '#/vous' })}<div class="contenu">
+      ${visuel('materiel', '<h3>Tes chaussures</h3><p>Chaque sortie ajoute ses kilomètres à la paire choisie.</p>', { hauteur: 160 })}
       <p class="petit doux">Suis les kilomètres de tes chaussures : chaque sortie enregistrée s’ajoute à la paire choisie. Une sortie à vérifier (doublon possible) n’est pas comptée deux fois.</p>
       ${actifs.length ? `<section class="bloc compact"><ul class="liste">${actifs.map(carte).join('')}</ul></section>`
         : `<div class="bloc">${vide('courir', 'Aucun matériel', 'Ajoute ta paire de chaussures actuelle : RUNAX comptera ses kilomètres et t’avertira à la limite que tu choisis.')}</div>`}

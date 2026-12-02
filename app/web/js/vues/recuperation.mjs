@@ -3,7 +3,7 @@
 
 import { api } from '../api.mjs';
 import { etat, chargerMoi, aujourdhui } from '../etat.mjs';
-import { entete, icone, esc, toast, confirmer, COULEURS_SEANCE, erreurBloc } from '../ui.mjs';
+import { entete, visuel, icone, esc, toast, confirmer, COULEURS_SEANCE, erreurBloc } from '../ui.mjs';
 import { courbe } from '../graph.mjs';
 import { typeSeance } from '../../../shared/seances.mjs';
 import * as F from '../../../shared/format.mjs';
@@ -56,6 +56,7 @@ export default async function vue() {
 
   return {
     html: `${entete('Récupération', { retour: '#/entrainement' })}<div class="contenu">
+      ${visuel('recuperation', '<h3>Récupérer pour mieux courir</h3><p>Mobilité, étirements et journal de ressenti.</p>', { hauteur: 160 })}
       <section class="pile"><h2 class="section">Séances</h2><div class="tuiles-seances">${tuiles}</div></section>
       ${journal()}
     </div>`,
