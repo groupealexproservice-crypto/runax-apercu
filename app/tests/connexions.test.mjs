@@ -36,6 +36,11 @@ before(async () => {
       }
       if (u.pathname === '/google/revoke') return json(200, {});
       if (u.pathname === '/google/calendar/v3/freeBusy') return json(200, { calendars: { primary: { busy: etatFaux.occupe } } });
+      if (u.pathname === '/microsoft/oauth2/v2.0/token') return json(200, { access_token: 'm-acces-1', refresh_token: 'm-rafraichir', expires_in: 3600, scope: 'Calendars.ReadBasic offline_access' });
+      if (u.pathname === '/microsoft/v1.0/me/calendarView') return json(200, { value: [
+        { start: { dateTime: '2026-12-03T11:15:00.0000000', timeZone: 'UTC' }, end: { dateTime: '2026-12-04T02:45:00.0000000', timeZone: 'UTC' }, showAs: 'busy', subject: 'NE DOIT PAS ÊTRE LU' },
+        { start: { dateTime: '2026-12-02T12:00:00.0000000', timeZone: 'UTC' }, end: { dateTime: '2026-12-02T23:00:00.0000000', timeZone: 'UTC' }, showAs: 'free' },
+      ] });
       json(404, {});
     });
   });
@@ -46,7 +51,8 @@ before(async () => {
   app = creerApp({
     env: { RUNAX_DONNEES: dossier, RUNAX_DOMAINE_TEST: 'exemple.test', RUNAX_CLE_CHIFFREMENT: CLE,
       STRAVA_CLIENT_ID: '1234', STRAVA_CLIENT_SECRET: 'secret-test', RUNAX_STRAVA_BASE: `${fauxUrl}/strava`,
-      GOOGLE_CLIENT_ID: 'g-id', GOOGLE_CLIENT_SECRET: 'g-secret', RUNAX_GOOGLE_BASE: `${fauxUrl}/google` },
+      GOOGLE_CLIENT_ID: 'g-id', GOOGLE_CLIENT_SECRET: 'g-secret', RUNAX_GOOGLE_BASE: `${fauxUrl}/google`,
+      MICROSOFT_CLIENT_ID: 'm-id', MICROSOFT_CLIENT_SECRET: 'm-secret', RUNAX_MICROSOFT_BASE: `${fauxUrl}/microsoft` },
     journal: { log: () => {}, error: () => {} }, horloge: () => maintenant,
   });
   await new Promise((ok) => app.serveur.listen(0, '127.0.0.1', ok));
@@ -101,7 +107,7 @@ test('Strava : état anti-falsification, jetons chiffrés, import privé, exclu 
   const autre = await compte('Autre Test', 'autre-strava@exemple.test');
   // Configuration exposée, sans aucun secret.
   const conf = (await lea.get('/api/config')).corps;
-  assert.deepEqual(conf.connexions, { strava: true, google: true });
+  assert.deepEqual(conf.connexions, { strava: true, google: true, microsoft: true });
   assert.equal(JSON.stringify(conf).includes('secret-test'), false);
   // Lien d'autorisation : portée lecture des activités, retour vers RUNAX, état aléatoire.
   const d = await lea.post('/api/connexions/strava/debut');
@@ -196,7 +202,7 @@ test('sans identifiants d’application, les connexions sont proposées comme «
   await new Promise((ok) => a2.serveur.listen(0, '127.0.0.1', ok));
   const b2 = `http://127.0.0.1:${a2.serveur.address().port}`;
   const conf = await (await fetch(`${b2}/api/config`)).json();
-  assert.deepEqual(conf.connexions, { strava: false, google: false });
+  assert.deepEqual(conf.connexions, { strava: false, google: false, microsoft: false });
   a2.serveur.close(); rmSync(d2, { recursive: true, force: true });
 });
 
@@ -219,4 +225,27 @@ test('Apple Santé / Health Connect : import des séances envoyées par l’appl
   // Elles comptent pour le plan (séances de l'athlète), contrairement à Strava.
   const course = acts.find((a) => a.sport === 'course');
   assert.equal(statutSeance({ id: 's', type: 'facile', date: course.jour }, acts, '2026-12-01').statut, 'realisee');
+});
+
+test('agenda Microsoft 365 : portée lecture de base, seuls les rendez-vous occupés comptent, aucun titre renvoyé', async () => {
+  maintenant = Date.parse('2026-12-01T15:00:00Z');
+  const c = await compte('Outlook Test', 'outlook@exemple.test');
+  const q = { objectif: '5k', niveau: 'intermediaire', frequence: '3-4', plusLongueMin: 45, jours: [1, 3, 6], jourLong: 6, debut: '2026-11-30', duree: 'annee', objectifTemps: 1680, performance: { distanceM: 10000, tempsS: 3600 } };
+  await c.post('/api/plan', { questionnaire: q, cle: `p-${crypto.randomUUID()}` });
+  const { url, retour } = await connecter(c, 'microsoft');
+  assert.equal(url.searchParams.get('scope'), 'offline_access Calendars.ReadBasic');
+  assert.equal(retour.location, '/#/appareils?connexion=microsoft-ok');
+  appels = [];
+  const o = await c.get('/api/connexions/microsoft/occupe');
+  assert.equal(o.statut, 200, JSON.stringify(o.corps));
+  const appel = appels.find((a) => a.chemin === '/microsoft/v1.0/me/calendarView');
+  assert.equal(appel.q.$select, 'start,end,showAs', 'seuls début, fin et disponibilité sont demandés');
+  assert.deepEqual(o.corps.occupe, [{ debut: Date.parse('2026-12-03T11:15:00Z'), fin: Date.parse('2026-12-04T02:45:00Z') }], 'les rendez-vous « libres » ne comptent pas');
+  assert.equal(JSON.stringify(o.corps).includes('NE DOIT PAS'), false);
+  assert.deepEqual(o.corps.conflits.map((x) => x.date), ['2026-12-03']);
+  // Déconnexion : pas de révocation possible chez Microsoft, l'accès est oublié ici.
+  appels = [];
+  assert.equal((await c.req('DELETE', '/api/connexions/microsoft')).statut, 200);
+  assert.equal(appels.length, 0);
+  assert.equal((await c.get('/api/connexions/microsoft/occupe')).statut, 404);
 });

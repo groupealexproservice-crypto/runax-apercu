@@ -38,6 +38,8 @@ export function lireConfig(env = process.env) {
     port,
     hote: env.HOST || '127.0.0.1',
     dossierDonnees: path.resolve(env.RUNAX_DONNEES || path.join(RACINE, 'donnees')),
+    // Derrière le proxy de l'hébergeur, l'adresse du visiteur est dans X-Forwarded-For (à n'activer que là).
+    proxyConfiance: env.RUNAX_PROXY_CONFIANCE === '1',
     sauvegardes: { actives: env.RUNAX_SAUVEGARDES !== '0', garder: Math.max(1, Math.min(90, Number(env.RUNAX_SAUVEGARDES_JOURS) || 14)) },
     origine: (env.RUNAX_ORIGINE || `http://localhost:${port}`).replace(/\/$/, ''),
     cookieSecurise: env.RUNAX_COOKIE_SECURE === '1',

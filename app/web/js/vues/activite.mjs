@@ -113,7 +113,7 @@ export default async function vue({ id }) {
         ${!a.enAttente && r.gps ? `<li><a class="element" href="${urlApi(`/api/activites/${a.id}/gpx`)}" download><span class="ico">${icone('telecharger')}</span><span class="flex1">Exporter en GPX (tracé complet)</span></a></li>
         <li><button class="element lien-btn" style="width:100%;color:inherit" data-action="parcours"><span class="ico">${icone('route')}</span><span class="flex1">Enregistrer comme parcours</span></button></li>
         ${['gps', 'gpx'].includes(a.source) ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="creer-segment"><span class="ico">${icone('drapeau')}</span><span class="flex1">Créer un segment</span></button></li>` : ''}` : ''}
-        ${navigator.share && !a.enAttente ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="partager"><span class="ico">${icone('partager')}</span><span class="flex1">Partager le résumé hors de RUNAX (sans carte)</span></button></li>` : ''}
+        ${!a.enAttente ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="partager"><span class="ico">${icone('partager')}</span><span class="flex1">Partager une image de la sortie<br><span class="doux petit">Pour Instagram, Messenger… sans carte, début et fin masqués</span></span></button></li>` : ''}
         ${a.enAttente ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="envoyer"><span class="ico">${icone('partager')}</span><span class="flex1">Réessayer l’envoi</span></button></li>` : ''}
         <li><button class="element lien-btn" style="width:100%;color:var(--danger)" data-action="supprimer"><span class="ico">${icone('poubelle')}</span><span class="flex1">Supprimer la sortie</span></button></li>
       </ul></section>` : ''}
@@ -299,9 +299,20 @@ export default async function vue({ id }) {
               const res = await api('/api/parcours', { methode: 'POST', corps: { nom: a.titre, origine: 'activite', sport: a.sport, segments: a.trace.segments } });
               toast('Parcours enregistré dans Cartes et parcours.'); location.hash = `#/cartes/${res.id}`; return;
             }
-            case 'partager':
-              await navigator.share({ title: a.titre, text: `${a.titre} — ${r.distanceM != null ? `${F.distance(r.distanceM, u)} · ` : ''}${F.duree(r.dureeMs)} avec RUNAX` }).catch(() => {});
+            case 'partager': {
+              const { creerImageSortie } = await import('../image-partage.mjs');
+              const blob = await creerImageSortie(a, { unites: u });
+              const url = URL.createObjectURL(blob);
+              const fichier = new File([blob], `runax-${a.jour || 'sortie'}.png`, { type: 'image/png' });
+              const peutPartager = !!navigator.canShare?.({ files: [fichier] });
+              await dialogue(`<h2>Partager la sortie</h2><img src="${url}" alt="Image de partage de la sortie" style="width:100%;border-radius:16px;margin:8px 0">
+                <p class="tres-petit doux">Image créée sur ton téléphone : forme du tracé sans carte, début et fin masqués. Rien n’est publié dans RUNAX.</p>
+                <div class="boutons">${peutPartager ? '<button class="btn" data-partager-image>Partager</button>' : ''}<a class="btn ${peutPartager ? 'contour' : ''}" href="${url}" download="${fichier.name}">Enregistrer l’image</a><button class="btn contour" data-valeur="">Fermer</button></div>`, {
+                monter: (d) => d.querySelector('[data-partager-image]')?.addEventListener('click', () => navigator.share({ files: [fichier], title: a.titre }).catch(() => {})),
+              });
+              setTimeout(() => URL.revokeObjectURL(url), 60000);
               return;
+            }
             case 'modifier': {
               const v = await dialogue(`<h2>Modifier la sortie</h2><form class="pile" data-modif>
                 <div class="champ"><label for="t">Titre</label><input id="t" name="titre" type="text" maxlength="80" value="${esc(a.titre)}"></div>

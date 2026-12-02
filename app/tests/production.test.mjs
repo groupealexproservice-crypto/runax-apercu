@@ -35,3 +35,20 @@ test('en ligne (cookie sécurisé), le dossier de données doit être explicite'
   assert.throws(() => lireConfig({ RUNAX_COOKIE_SECURE: '1' }), /RUNAX_DONNEES est obligatoire/);
   assert.doesNotThrow(() => lireConfig({ RUNAX_COOKIE_SECURE: '1', RUNAX_DONNEES: '/srv/runax-donnees' }));
 });
+
+test('limites par adresse derrière le proxy de l’hébergeur : inscriptions et connexions', async () => {
+  const dossier = mkdtempSync(path.join(tmpdir(), 'runax-limites-'));
+  const app = creerApp({ env: { RUNAX_DONNEES: dossier, RUNAX_DOMAINE_TEST: 'exemple.test', RUNAX_SAUVEGARDES: '0', RUNAX_PROXY_CONFIANCE: '1' }, journal: { log: () => {}, error: () => {} } });
+  await new Promise((ok) => app.serveur.listen(0, '127.0.0.1', ok));
+  const base = `http://127.0.0.1:${app.serveur.address().port}`;
+  const inscrire = (i, ip) => fetch(`${base}/api/inscription`, { method: 'POST', headers: { 'X-Runax': '1', 'Content-Type': 'application/json', 'X-Forwarded-For': `${ip}, 10.0.0.1` },
+    body: JSON.stringify({ nom: `Limite ${i}`, courriel: `limite-${ip}-${i}@exemple.test`, motDePasse: 'motdepasse1', conditions: true }) }).then((r) => r.status);
+  const statuts = [];
+  for (let i = 0; i < 11; i++) statuts.push(await inscrire(i, '203.0.113.7'));
+  assert.deepEqual(statuts.slice(0, 10), Array(10).fill(201));
+  assert.equal(statuts[10], 429, 'onzième compte de la même adresse dans l’heure : refusé');
+  assert.equal(await inscrire(99, '198.51.100.4'), 201, 'une autre adresse n’est pas touchée');
+  // Boutique : réservée aux membres connectés.
+  assert.equal((await fetch(`${base}/api/boutique`)).status, 401);
+  app.serveur.close(); rmSync(dossier, { recursive: true, force: true });
+});

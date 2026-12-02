@@ -405,6 +405,13 @@ try {
     await page.goto(`${B}/#/segments`);
     await page.waitForSelector('text=Ligne droite du parc (test)');
     await capture(page, 'segments-liste');
+    // Image de partage de la même sortie (dessinée dans le navigateur, début et fin masqués).
+    await page.goto(`${B}/#/activite/${idAct}`);
+    await page.getByRole('button', { name: /Partager une image de la sortie/ }).click();
+    await page.waitForSelector('dialog img[alt="Image de partage de la sortie"]');
+    await page.waitForFunction(() => document.querySelector('dialog img')?.naturalWidth === 1080);
+    await capture(page, 'partage-image');
+    await page.locator('dialog').getByRole('button', { name: 'Fermer' }).click();
   });
 
   await etape('Apparence Nuit et notifications sur le téléphone', async () => {
@@ -799,6 +806,9 @@ try {
     await refus.ctx.clearPermissions();
     await inscrire(refus.page, 'Refus Essai', 'refus@exemple.test');
     await profilRapide(refus.page);
+    await refus.page.goto(`${B}/#/accueil`);
+    await refus.page.waitForSelector('.premiers-pas');
+    await capture(refus.page, 'premiers-pas');
     await refus.page.goto(`${B}/#/enregistrer`);
     await refus.page.click('[data-action=autoriser]');
     await refus.page.waitForSelector('text=Tu as refusé l’accès à ta position', { timeout: 10000 });

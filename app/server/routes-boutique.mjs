@@ -37,7 +37,8 @@ export function routesBoutique(r, h) {
     return json.data;
   }
 
-  r.get('/api/boutique', async () => {
+  r.get('/api/boutique', async (ctx) => {
+    h.exigerConnexion(ctx);
     if (!b.domaine) return { configure: 'non' };
     const base = { domaine: b.domaine, url: `https://${b.domaine}` };
     if (!b.jeton) return { configure: 'lien', ...base };
@@ -60,6 +61,8 @@ export function routesBoutique(r, h) {
   });
 
   r.post('/api/boutique/panier', async (ctx) => {
+    h.exigerConnexion(ctx);
+    h.limiter(`panier:${ctx.utilisateur.id}`, 20, 3600e3);
     if (!b.domaine || !b.jeton) throw erreur(400, 'boutique_non_configuree', 'La boutique n’est pas reliée à l’application.');
     const corps = await lireJson(ctx.req);
     const lignes = (Array.isArray(corps.lignes) ? corps.lignes : []).slice(0, 30).map((l) => ({

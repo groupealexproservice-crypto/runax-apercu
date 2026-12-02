@@ -71,6 +71,7 @@ export function routesCompte(r, h) {
   const echecs = new Map();
 
   r.post('/api/inscription', async (ctx) => {
+    h.limiter(`inscription:${h.adresse(ctx)}`, 10, 3600e3, 'Trop de comptes créés depuis cette connexion : réessaie dans une heure.');
     const b = await lireJson(ctx.req);
     const nom = String(b.nom || '').trim();
     const courriel = String(b.courriel || '').trim().toLowerCase();
@@ -132,6 +133,7 @@ export function routesCompte(r, h) {
   });
 
   r.post('/api/connexion', async (ctx) => {
+    h.limiter(`connexion:${h.adresse(ctx)}`, 30, 15 * 60e3, 'Trop d’essais depuis cette connexion : réessaie dans 15 minutes.');
     const b = await lireJson(ctx.req);
     const courriel = String(b.courriel || '').trim().toLowerCase();
     const liste = (echecs.get(courriel) || []).filter((t) => Date.now() - t < FENETRE_ECHECS);
@@ -149,6 +151,7 @@ export function routesCompte(r, h) {
   r.post('/api/deconnexion', (ctx) => { h.fermerSession(ctx); return { ok: true }; });
 
   r.post('/api/mot-de-passe-oublie', async (ctx) => {
+    h.limiter(`oubli:${h.adresse(ctx)}`, 10, 3600e3);
     const b = await lireJson(ctx.req);
     const courriel = String(b.courriel || '').trim().toLowerCase();
     const u = base.get('SELECT id FROM utilisateurs WHERE courriel = ?', courriel);

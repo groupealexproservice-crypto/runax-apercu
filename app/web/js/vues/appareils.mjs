@@ -16,7 +16,6 @@ const INTEGRATIONS = [
   ['Wear OS', 'Application montre Android à construire.'],
   ['Garmin', 'Import des activités et envoi d’entraînements : accès au programme développeur Garmin Connect à obtenir.'],
   ['COROS, Polar, Suunto, Fitbit', 'Accès développeur à demander auprès de chaque fournisseur. En attendant : export GPX de la montre, puis import dans RUNAX.'],
-  ['Agenda Microsoft 365', 'Lecture des seules plages libres ou occupées, comme pour Google : application à enregistrer chez Microsoft. En attendant : créneaux manuels dans ton plan, et export .ics ci-dessous.'],
   ['Autre assistant', 'Aucune donnée n’est transmise à un assistant externe. Un connecteur ne sera proposé qu’avec un service identifié et ton accord.'],
 ];
 
@@ -31,7 +30,7 @@ export default async function vue() {
   const sante = natif ? await etatSante() : null;
   const retour = new URLSearchParams(location.hash.split('?')[1] || '').get('connexion');
   const MESSAGES_RETOUR = { ok: ['Connexion établie.', ''], refus: ['Connexion annulée : aucune autorisation donnée.', 'erreur'], portee: ['Autorisation incomplète : coche l’accès demandé pour continuer.', 'erreur'], invalide: ['Lien de retour expiré ou invalide : recommence depuis RUNAX.', 'erreur'], erreur: ['Le service n’a pas répondu. Réessaie plus tard.', 'erreur'] };
-  let conflits = null;
+  const conflits = {};
   const imports = acts.filter((a) => a.source === 'gpx');
   const dernierImport = imports.reduce((m, a) => Math.max(m, a.debut), 0);
   const permLib = { accordee: ['Accordée', 'ok'], refusee: ['Refusée', 'erreur'], 'a-demander': ['Demandée au départ d’une sortie', 'info'] }[permission] || ['Inconnue', 'info'];
@@ -48,6 +47,7 @@ export default async function vue() {
   const DESCRIPTIONS = {
     strava: 'Importer tes sorties Strava (90 derniers jours, puis les nouvelles). Elles restent privées, dans ton historique et tes statistiques ; elles ne servent ni à l’assistant IA, ni au calcul de ton plan, ni aux défis (règles de l’API Strava). Pour qu’une séance compte, enregistre-la avec RUNAX ou importe le fichier GPX.',
     google: 'Lire uniquement tes plages occupées (ni titres, ni invités, ni lieux), à la demande, pour repérer les séances qui ne rentrent pas dans ta journée. Rien n’est enregistré.',
+    microsoft: 'Agenda Outlook (travail ou personnel) : seulement le début, la fin et la disponibilité de tes rendez-vous, à la demande, pour repérer les séances qui ne rentrent pas dans ta journée. Rien n’est enregistré.',
   };
   const carteService = (s) => {
     const etiquette = !s.configure ? ['Non relié', ''] : s.etat === 'a_reconnecter' ? ['À reconnecter', 'alerte'] : s.connecte ? ['Connecté', 'ok'] : ['Non connecté', ''];
@@ -55,10 +55,10 @@ export default async function vue() {
       <span class="doux petit">${esc(DESCRIPTIONS[s.id] || '')}</span>
       ${!s.configure ? '<span class="tres-petit doux">L’équipe RUNAX doit d’abord enregistrer l’application auprès du service (identifiants dans les variables d’environnement du serveur).</span>'
     : s.connecte ? `<span class="tres-petit doux">Autorisé le ${F.dateLongue(s.depuis)}${s.synchroLe ? ` · dernière lecture ${F.dateHeure(s.synchroLe)}` : ''}${s.id === 'strava' ? ` · ${s.importees} sortie${s.importees > 1 ? 's' : ''} importée${s.importees > 1 ? 's' : ''}` : ''}</span>
-        <div class="boutons">${s.etat === 'a_reconnecter' ? `<button class="btn petit" data-connecter="${s.id}">Reconnecter</button>` : s.id === 'strava' ? '<button class="btn petit" data-importer>Importer mes sorties</button>' : '<button class="btn petit" data-agenda-google>Vérifier mes 14 prochains jours</button>'}
+        <div class="boutons">${s.etat === 'a_reconnecter' ? `<button class="btn petit" data-connecter="${s.id}">Reconnecter</button>` : s.id === 'strava' ? '<button class="btn petit" data-importer>Importer mes sorties</button>' : `<button class="btn petit" data-agenda="${s.id}">Vérifier mes 14 prochains jours</button>`}
         <button class="btn contour petit" data-deconnecter="${s.id}">Déconnecter</button></div>`
     : `<div class="boutons"><button class="btn petit" data-connecter="${s.id}">Connecter ${esc(s.nom)}</button></div>`}
-      ${s.id === 'google' && conflits ? `<div class="pile">${conflits.conflits.length ? conflits.conflits.map((c) => `<p class="message alerte petit">${F.jourIso(c.date)} : ${esc(c.libelle)} (${c.dureeMin} min), mais au plus ${c.plusLongLibreMin} min libres d’affilée entre 6 h et 22 h. <a href="#/entrainement/seance/${encodeURIComponent(c.seanceId)}">Ouvrir la séance</a> (version courte ou déplacement).</p>`).join('') : '<p class="message ok petit">Toutes tes séances des 14 prochains jours trouvent un créneau libre.</p>'}</div>` : ''}</li>`;
+      ${conflits[s.id] ? `<div class="pile">${conflits[s.id].conflits.length ? conflits[s.id].conflits.map((c) => `<p class="message alerte petit">${F.jourIso(c.date)} : ${esc(c.libelle)} (${c.dureeMin} min), mais au plus ${c.plusLongLibreMin} min libres d’affilée entre 6 h et 22 h. <a href="#/entrainement/seance/${encodeURIComponent(c.seanceId)}">Ouvrir la séance</a> (version courte ou déplacement).</p>`).join('') : '<p class="message ok petit">Toutes tes séances des 14 prochains jours trouvent un créneau libre.</p>'}</div>` : ''}</li>`;
   };
 
   return {
@@ -91,14 +91,15 @@ export default async function vue() {
             await chargerActivites({ forcer: true }).catch(() => {});
             toast(`${res.importees} sortie(s) importée(s)${res.deja ? `, ${res.deja} déjà là` : ''}${res.aVerifier ? `, ${res.aVerifier} à vérifier (doublon possible)` : ''}.`);
           }
-          if (b.matches('[data-agenda-google]')) conflits = await api('/api/connexions/google/occupe?jours=14');
+          if (b.dataset.agenda) conflits[b.dataset.agenda] = await api(`/api/connexions/${b.dataset.agenda}/occupe?jours=14`);
           if (b.dataset.deconnecter) {
             const s = services.find((x) => x.id === b.dataset.deconnecter);
-            const texte = s.id === 'strava' ? `L’accès est révoqué chez Strava et les ${s.importees} sortie(s) importée(s) de Strava sont supprimées de RUNAX. Tes sorties enregistrées avec RUNAX ne changent pas.` : 'L’accès à ton agenda est révoqué chez Google.';
+            const texte = s.id === 'strava' ? `L’accès est révoqué chez Strava et les ${s.importees} sortie(s) importée(s) de Strava sont supprimées de RUNAX. Tes sorties enregistrées avec RUNAX ne changent pas.`
+              : s.id === 'microsoft' ? 'RUNAX oublie l’accès à ton agenda. Pour le retirer aussi chez Microsoft : compte Microsoft › Mes applications › RUNAX › Retirer.' : 'L’accès à ton agenda est révoqué chez Google.';
             if (!(await confirmer(`Déconnecter ${s.nom} ?`, texte, { oui: 'Déconnecter', danger: true }))) { b.disabled = false; return; }
             await api(`/api/connexions/${s.id}`, { methode: 'DELETE' });
             if (s.id === 'strava') await chargerActivites({ forcer: true }).catch(() => {});
-            if (s.id === 'google') conflits = null;
+            delete conflits[s.id];
             toast(`${s.nom} déconnecté.`);
           }
           await redessiner();

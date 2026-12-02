@@ -30,6 +30,7 @@ const SESSION_MS = 60 * 24 * 3600e3;
 
 export function creerApp({ env = process.env, journal = console, horloge = null } = {}) {
   const DEMARRE_LE = Date.now();
+  const compteurs = new Map(); // limites par adresse IP (mémoire du processus)
   const conf = lireConfig(env);
   const base = ouvrirBase(conf.dossierDonnees);
   const envoyerCourriel = creerCourrier(conf, journal);
@@ -104,6 +105,22 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
       if (vis === 'abonnes') return h.suit(u.id, act.utilisateur_id);
       if (vis === 'club') return h.statutClub(u.id) === 'membre' && h.statutClub(act.utilisateur_id) === 'membre';
       return false;
+    },
+    /** Adresse du visiteur (premier X-Forwarded-For seulement derrière un proxy de confiance). */
+    adresse(ctx) {
+      const f = conf.proxyConfiance ? String(ctx.req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '';
+      return f || ctx.req.socket.remoteAddress || 'inconnue';
+    },
+    /** Limite simple en mémoire : au plus `max` actions par clé sur la fenêtre (ms). */
+    limiter(cle, max, fenetreMs, message = 'Trop de demandes : réessaie un peu plus tard.') {
+      // Sans proxy de confiance, l'adresse locale peut regrouper tout le monde (proxy non déclaré) : pas de limite.
+      if (!conf.proxyConfiance && /:(127\.0\.0\.1|::1)$|^(127\.0\.0\.1|::1|::ffff:127\.0\.0\.1)$/.test(cle.split(':').slice(1).join(':'))) return;
+      const maintenant = Date.now();
+      const l = (compteurs.get(cle) || []).filter((t) => t > maintenant - fenetreMs);
+      if (l.length >= max) throw erreur(429, 'trop_de_demandes', message);
+      l.push(maintenant);
+      compteurs.set(cle, l);
+      if (compteurs.size > 20000) for (const [k, v] of compteurs) if (!v.some((t) => t > maintenant - 3600e3)) compteurs.delete(k);
     },
     notifier(uid, type, texte, lien, acteurId) {
       if (acteurId && (acteurId === uid || h.bloque(uid, acteurId))) return;

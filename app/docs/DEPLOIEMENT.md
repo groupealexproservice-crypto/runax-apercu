@@ -48,10 +48,12 @@
 | `RUNAX_CLE_CHIFFREMENT` | (secret, 32 octets base64) | Chiffre les jetons Strava et Google en base. Sans elle, aucune connexion n'est proposée |
 | `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | (application Strava) | Adresse de retour : `RUNAX_ORIGINE/api/connexions/strava/retour` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | (application Google) | Portée `calendar.freebusy` ; retour : `RUNAX_ORIGINE/api/connexions/google/retour` |
-| `RUNAX_STRAVA_BASE`, `RUNAX_GOOGLE_BASE` | (vide) | Essais seulement : faux services locaux |
+| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | (application Microsoft Entra) | Agenda Microsoft 365 : permission déléguée `Calendars.ReadBasic` ; retour : `RUNAX_ORIGINE/api/connexions/microsoft/retour` |
+| `RUNAX_STRAVA_BASE`, `RUNAX_GOOGLE_BASE`, `RUNAX_MICROSOFT_BASE` | (vide) | Essais seulement : faux services locaux |
 | `RUNAX_VAPID_PUBLIQUE`, `RUNAX_VAPID_PRIVEE` | (créées par `npm run cles-vapid`) | Notifications sur le téléphone (Web Push). La clé privée est un secret ; la changer oblige chaque appareil à se réabonner |
 | `RUNAX_VAPID_CONTACT` | `mailto:equipe@runax.ca` | Contact transmis aux services d'envoi (Google, Apple, Mozilla, Microsoft) |
 | `RUNAX_PUSH_ORIGINES_ESSAI` | (vide) | Essais seulement : faux service d'envoi local |
+| `RUNAX_PROXY_CONFIANCE` | `1` | Derrière un proxy (Hostinger, Nginx) : lire l'adresse du visiteur dans `X-Forwarded-For` pour les limites anti-abus. Sans proxy, laisser vide |
 | `RUNAX_SAUVEGARDES` | (vide) | `0` désactive la sauvegarde quotidienne de la base (activée par défaut) |
 | `RUNAX_SAUVEGARDES_JOURS` | `14` | Nombre de copies quotidiennes gardées dans `RUNAX_DONNEES/sauvegardes` |
 

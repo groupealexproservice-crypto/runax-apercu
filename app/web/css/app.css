@@ -642,3 +642,6 @@ html.sombre .interrupteur input:checked { background: var(--degrade-menthe); }
 .phase.fondation { background: #0b7a52; } .phase.base { background: #0e6a85; } .phase.developpement { background: #2346d6; }
 .phase.specifique { background: #6a45dc; } .phase.affutage { background: #a3530a; } .phase.recuperation { background: #52677d; }
 .phase small { opacity: 1; color: #fff; }
+.premiers-pas .coche { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex: none; border: 2px solid var(--surface-3); font-weight: 900; font-size: 14px; color: #fff; }
+.premiers-pas .fait .coche { background: var(--degrade-menthe); border-color: transparent; }
+.premiers-pas .fait .flex1 { color: var(--doux); text-decoration: line-through; }

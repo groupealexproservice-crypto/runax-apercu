@@ -71,6 +71,7 @@ export default async function vue() {
           <span class="btn" style="margin-top:4px">${icone('lecture')} Voir et démarrer</span></a>`
         : plan ? `<div class="bloc"><h3>Plan terminé</h3><p class="doux">Aucune séance à venir dans ton plan « ${esc(objectif(plan.objectif)?.libelle)} ».</p><a class="btn secondaire" href="#/objectif">Choisir un nouvel objectif</a></div>`
           : visuel('route', '<h3>Choisis ton objectif</h3><p>Reprise, premier 5 km, 10 km, semi, marathon, piste ou trail : RUNAX te propose un plan semaine par semaine.</p><a class="btn" href="#/objectif">Choisir un objectif</a>', { hauteur: 300 })}
+      <div data-premiers-pas></div>
       <section class="bloc">
         <div class="bloc-titre"><h2>Cette semaine</h2><a href="#/progression">Progression</a></div>
         <div class="jours">${joursSemaine.map((j, i) => `<span class="jour ${j.auj ? 'aujourdhui' : ''}"><span>${JOURS_COURTS[i]}</span><span class="n">${Number(j.d.slice(8))}</span>
@@ -96,6 +97,7 @@ export default async function vue() {
       <section class="pile" data-fil-recent></section>
     </div>`,
     async apres(r) {
+      premiersPas(r.querySelector('[data-premiers-pas]'), { plan, acts }).catch(() => {});
       const zone = r.querySelector('[data-fil-recent]');
       try {
         const fil = await api('/api/fil');
@@ -114,4 +116,28 @@ export default async function vue() {
       });
     },
   };
+}
+
+// « Premiers pas » : une liste courte pour bien démarrer, qui disparaît une fois faite ou masquée.
+async function premiersPas(zone, { plan, acts }) {
+  if (!zone) return;
+  try { if (localStorage.getItem(`runax-premiers-pas-${etat.moi.id}`) === 'masque') return; } catch { /* stockage indisponible */ }
+  const { etatPush } = await import('../push.mjs');
+  const push = await etatPush().catch(() => ({ serveur: false }));
+  const etapes = [
+    ['Ajouter ta photo de profil', !!etat.moi.photo, '#/vous'],
+    ['Choisir ton objectif', !!plan, '#/objectif'],
+    ['Enregistrer ta première sortie', acts.length > 0, '#/enregistrer'],
+    ...(push.serveur && push.pris ? [['Activer les notifications', !!push.abonne, '#/reglages/notifications']] : []),
+    ['Rejoindre le Club RUNAX', ['membre', 'en_attente'].includes(etat.moi.club), '#/club/club'],
+  ];
+  const faites = etapes.filter((x) => x[1]).length;
+  if (faites === etapes.length) return;
+  zone.innerHTML = `<section class="bloc pile premiers-pas"><div class="bloc-titre"><h2>Premiers pas · ${faites}/${etapes.length}</h2><button class="lien-btn" data-masquer>Masquer</button></div>
+    <div class="progres" role="progressbar" aria-label="Premiers pas terminés" aria-valuemin="0" aria-valuemax="${etapes.length}" aria-valuenow="${faites}"><i style="width:${Math.round((faites / etapes.length) * 100)}%"></i></div>
+    <ul class="liste">${etapes.map(([lib, ok, lien]) => `<li><a class="element${ok ? ' fait' : ''}" href="${lien}"><span class="coche" aria-hidden="true">${ok ? '✓' : ''}</span><span class="flex1">${lib}</span>${ok ? '<span class="etiquette ok">Fait</span>' : icone('chevron', 'chevron')}</a></li>`).join('')}</ul></section>`;
+  zone.querySelector('[data-masquer]').addEventListener('click', () => {
+    try { localStorage.setItem(`runax-premiers-pas-${etat.moi.id}`, 'masque'); } catch { /* stockage indisponible */ }
+    zone.innerHTML = '';
+  });
 }

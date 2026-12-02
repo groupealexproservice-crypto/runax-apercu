@@ -156,6 +156,19 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Événements** : liste d’attente quand c’est complet, place libérée attribuée dans l’ordre avec
   notification ; « Ajouter à mon plan » ouvre l’aperçu d’ajout de course (sortie de club).
 
+## Après le lot 5 : sécurité, premiers pas, partage en image, Microsoft 365
+
+- **Revue de sécurité** : toutes les routes privées exigent une connexion (vérifié route par route) ; textes
+  des membres échappés à l'affichage. Ajouts : boutique et panier réservés aux membres connectés ; limites
+  par adresse derrière le proxy de l'hébergeur (`RUNAX_PROXY_CONFIANCE=1`) : 10 comptes par heure,
+  10 demandes de mot de passe par heure, 30 connexions par 15 minutes.
+- **Premiers pas** sur l'Accueil : photo de profil, objectif, première sortie, notifications (si disponibles),
+  Club RUNAX ; progression, disparaît une fois terminé ou masqué.
+- **Partager une image de la sortie** (page de la sortie) : image 1080 × 1350 aux couleurs RUNAX, dessinée sur
+  le téléphone, forme du tracé sans carte, début et fin masqués ; partage direct ou enregistrement.
+- **Agenda Microsoft 365 / Outlook** (Connexions) : comme Google, seulement début, fin et disponibilité des
+  rendez-vous (`Calendars.ReadBasic`, champs `start,end,showAs`), à la demande, rien n'est enregistré.
+
 ## Lot 5 du 3 décembre 2026 : finalisation avant la mise en ligne
 
 - **Pages légales** : politique de confidentialité et conditions d'utilisation, rédigées d'après ce que
@@ -256,8 +269,8 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 
 | Vérification | Résultat |
 |---|---|
-| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth, essai terrain, photos du membre, notifications push, segments, sauvegardes, sécurité, API de bout en bout) | 126 réussis, 0 échec |
-| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 36 étapes sur 36, 95 captures dans `captures/`, 0 erreur JavaScript ou console |
+| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, essai terrain, photos du membre, notifications push, segments, sauvegardes, limites anti-abus, sécurité, API de bout en bout) | 128 réussis, 0 échec |
+| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 36 étapes sur 36, 97 captures dans `captures/`, 0 erreur JavaScript ou console |
 | `npm run accessibilite` (axe-core, WCAG 2.1 A et AA, clair et sombre) | 44 écrans, 0 défaut détecté |
 
 Services externes du lot 4 vérifiés **uniquement contre de faux services locaux** lancés par les tests
@@ -306,7 +319,7 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 | GPS écran verrouillé, vibrations, voix | Écrits ; **jamais essayés sur un vrai téléphone**. Application native (`mobile/`) préparée, non construite. |
 | Courriels | Mode `console` par défaut : rien n'est envoyé. Mode `resend` vérifié contre un faux service local seulement ; aucun vrai envoi fait. |
 | Paiement | Webhooks Shopify vérifiés contre des appels signés de test. **Rien n'est relié à la vraie boutique** : secret, SKU et pages produit à configurer, produits « coaching » à créer par RUNAX dans sa boutique. Paiement dans l'App Store ou Google Play : non construit. Sans boutique reliée, activation manuelle en mode test. |
-| Strava, agenda Google | Écrits et vérifiés contre de faux services ; **aucune application enregistrée** chez Strava ni Google. Agenda Microsoft 365 : non construit. |
+| Strava, agendas Google et Microsoft 365 | Écrits et vérifiés contre de faux services ; **aucune application enregistrée** chez Strava, Google ni Microsoft. |
 | Apple Santé, Health Connect | Passerelle préparée d'après la documentation de l'extension ; **jamais essayée**. Montres (Apple Watch, Wear OS, Garmin, COROS, Polar, Suunto) : non connectées. |
 | Compétition en direct | Vérifiée avec un chronométreur simulé. **Aucun partenaire réel** : format des passages à valider avec lui. |
 | Assistant IA (Claude) | Vérifié contre un **faux service local** : aucun appel réel, aucune clé configurée. Sans clé, mode règles. |

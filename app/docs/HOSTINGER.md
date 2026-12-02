@@ -32,6 +32,7 @@ l'installation y est manuelle.
 | `RUNAX_ORIGINE` | l'adresse publique, par exemple l'adresse temporaire Hostinger, puis `https://app.runax.ca` |
 | `RUNAX_COOKIE_SECURE` | `1` |
 | `HOST` | `0.0.0.0` (ou `127.0.0.1` si l'hébergeur le demande) ; `PORT` est fourni par Hostinger |
+| `RUNAX_PROXY_CONFIANCE` | `1` : l'adresse des visiteurs vient du proxy Hostinger (limites anti-abus par adresse : 10 comptes par heure, 30 connexions par 15 min) |
 | `RUNAX_ADMINS`, `RUNAX_COACHS`, `RUNAX_COACH_COURRIEL` | courriels de l'équipe et d'Alex |
 | `RUNAX_CONTACT` | adresse de contact affichée dans Aide |
 | `RUNAX_COURRIEL_MODE`, `RESEND_API_KEY`, `RUNAX_COURRIEL_EXPEDITEUR` | envoi réel des courriels (sinon rien n'est envoyé) |

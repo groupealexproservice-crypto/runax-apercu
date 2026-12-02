@@ -22,6 +22,7 @@ const SPORTS_STRAVA = { Run: 'course', VirtualRun: 'course', TrailRun: 'trail', 
 
 export function fournisseurs(env) {
   const strava = (env.RUNAX_STRAVA_BASE || 'https://www.strava.com').replace(/\/$/, '');
+  const ms = (cle, defaut) => (env.RUNAX_MICROSOFT_BASE ? `${env.RUNAX_MICROSOFT_BASE.replace(/\/$/, '')}${cle}` : defaut);
   const g = (cle, defaut) => (env.RUNAX_GOOGLE_BASE ? `${env.RUNAX_GOOGLE_BASE.replace(/\/$/, '')}${cle}` : defaut);
   return {
     strava: {
@@ -34,6 +35,14 @@ export function fournisseurs(env) {
       auth: g('/auth', 'https://accounts.google.com/o/oauth2/v2/auth'), jeton: g('/token', 'https://oauth2.googleapis.com/token'),
       revoquer: g('/revoke', 'https://oauth2.googleapis.com/revoke'), api: g('/calendar/v3', 'https://www.googleapis.com/calendar/v3'),
       portee: 'https://www.googleapis.com/auth/calendar.freebusy', separateur: ' ',
+    },
+    microsoft: {
+      nom: 'Agenda Microsoft 365', clientId: env.MICROSOFT_CLIENT_ID || '', secret: env.MICROSOFT_CLIENT_SECRET || '',
+      auth: ms('/oauth2/v2.0/authorize', 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize'),
+      jeton: ms('/oauth2/v2.0/token', 'https://login.microsoftonline.com/common/oauth2/v2.0/token'),
+      revoquer: null, // Microsoft n'offre pas de révocation d'un seul jeton : l'accès se retire dans « Mes applications ».
+      api: ms('/v1.0', 'https://graph.microsoft.com/v1.0'),
+      portee: 'offline_access Calendars.ReadBasic', separateur: ' ',
     },
   };
 }
@@ -97,6 +106,7 @@ export function routesConnexions(r, h) {
     const p = { client_id: f.clientId, redirect_uri: urlRetour(ctx.params.id), response_type: 'code', scope: f.portee, state: etatOauth };
     if (ctx.params.id === 'strava') p.approval_prompt = 'auto';
     if (ctx.params.id === 'google') Object.assign(p, { access_type: 'offline', prompt: 'consent', include_granted_scopes: 'false' });
+    if (ctx.params.id === 'microsoft') Object.assign(p, { response_mode: 'query' });
     return { url: `${f.auth}?${new URLSearchParams(p)}` };
   });
 
@@ -115,6 +125,7 @@ export function routesConnexions(r, h) {
     let t;
     try { t = await poster(F[id].jeton, { client_id: F[id].clientId, client_secret: F[id].secret, code: q.get('code'), grant_type: 'authorization_code', redirect_uri: urlRetour(id) }); } catch { return aller('erreur'); }
     if (id === 'google' && t.scope && !String(t.scope).includes('calendar.freebusy')) return aller('portee');
+    if (id === 'microsoft' && t.scope && !/Calendars\.Read/i.test(String(t.scope))) return aller('portee');
     const jetons = { access: t.access_token, refresh: t.refresh_token, expireLe: t.expires_at ? t.expires_at * 1000 : h.maintenant() + (t.expires_in || 3600) * 1000 };
     const compte = id === 'strava' && t.athlete ? [t.athlete.firstname, t.athlete.lastname?.[0] ? `${t.athlete.lastname[0]}.` : ''].filter(Boolean).join(' ').slice(0, 60) : null;
     base.run(`INSERT INTO connexions (utilisateur_id, fournisseur, jetons, compte, etat, cree_le) VALUES (?, ?, ?, ?, 'actif', ?)
@@ -131,7 +142,7 @@ export function routesConnexions(r, h) {
     if (c) {
       try {
         if (id === 'strava') await poster(F[id].revoquer, { access_token: c.jetons.access });
-        else await poster(F[id].revoquer, { token: c.jetons.refresh || c.jetons.access });
+        else if (F[id].revoquer) await poster(F[id].revoquer, { token: c.jetons.refresh || c.jetons.access });
       } catch { /* jeton déjà révoqué ou service muet : l'accès est quand même oublié ici */ }
     }
     base.run('DELETE FROM connexions WHERE utilisateur_id = ? AND fournisseur = ?', u.id, id);
@@ -212,21 +223,43 @@ export function routesConnexions(r, h) {
     return bilan;
   });
 
-  // --- Agenda Google : créneaux occupés, confrontés aux séances à venir -------------------------
-  r.get('/api/connexions/google/occupe', async (ctx) => {
+  // --- Agendas (Google, Microsoft 365) : créneaux occupés, confrontés aux séances à venir ---------
+  /** Plages occupées [{ debut, fin }] ; seuls début et fin sont lus, rien n'est enregistré. */
+  async function plagesOccupees(id, f, jeton, debut, fin) {
+    const reponse = (rep, nom) => {
+      if (rep.status === 401) { const e = erreur(409, 'a_reconnecter', `${nom} a retiré l’accès : reconnecte-toi.`); e.reconnecter = true; throw e; }
+      if (!rep.ok) throw erreur(502, 'service_indisponible', `${nom} ne répond pas. Réessaie plus tard.`);
+    };
+    if (id === 'google') {
+      const rep = await fetch(`${f.api}/freeBusy`, { method: 'POST', headers: { Authorization: `Bearer ${jeton}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ timeMin: new Date(debut).toISOString(), timeMax: new Date(fin).toISOString(), items: [{ id: 'primary' }] }), signal: AbortSignal.timeout(15000) });
+      reponse(rep, 'Google Agenda');
+      const corps = await rep.json();
+      return (corps.calendars?.primary?.busy || []).map((b) => ({ debut: Date.parse(b.start), fin: Date.parse(b.end) }));
+    }
+    // Microsoft Graph : vue du calendrier limitée aux champs début, fin et disponibilité.
+    const q = new URLSearchParams({ startDateTime: new Date(debut).toISOString(), endDateTime: new Date(fin).toISOString(), $select: 'start,end,showAs', $top: '200' });
+    const rep = await fetch(`${f.api}/me/calendarView?${q}`, { headers: { Authorization: `Bearer ${jeton}`, Prefer: 'outlook.timezone="UTC"' }, signal: AbortSignal.timeout(15000) });
+    reponse(rep, 'Microsoft 365');
+    const corps = await rep.json();
+    return (corps.value || []).filter((ev) => ['busy', 'oof', 'tentative', 'workingElsewhere'].includes(ev.showAs))
+      .map((ev) => ({ debut: Date.parse(`${ev.start.dateTime.replace(/Z?$/, '')}Z`), fin: Date.parse(`${ev.end.dateTime.replace(/Z?$/, '')}Z`) }));
+  }
+
+  r.get('/api/connexions/:id/occupe', async (ctx) => {
     const u = h.exigerConnexion(ctx);
-    const f = fournisseur('google');
-    const jeton = await acces(u.id, 'google');
+    const id = ctx.params.id;
+    if (!['google', 'microsoft'].includes(id)) throw erreur(404, 'introuvable', 'Service inconnu.');
+    const f = fournisseur(id);
+    const jeton = await acces(u.id, id);
     const jours = Math.min(28, Math.max(1, Number(ctx.url.searchParams.get('jours')) || 14));
     const debut = h.maintenant(), fin = debut + jours * 86400e3;
-    const rep = await fetch(`${f.api}/freeBusy`, { method: 'POST', headers: { Authorization: `Bearer ${jeton}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ timeMin: new Date(debut).toISOString(), timeMax: new Date(fin).toISOString(), items: [{ id: 'primary' }] }), signal: AbortSignal.timeout(15000) });
-    if (rep.status === 401) { base.run("UPDATE connexions SET etat = 'a_reconnecter' WHERE utilisateur_id = ? AND fournisseur = 'google'", u.id); throw erreur(409, 'a_reconnecter', 'Google a retiré l’accès : reconnecte-toi.'); }
-    if (!rep.ok) throw erreur(502, 'service_indisponible', 'Google Agenda ne répond pas. Réessaie plus tard.');
-    const corps = await rep.json();
-    // Seuls début et fin sont gardés ; rien n'est enregistré.
-    const occupe = (corps.calendars?.primary?.busy || []).map((b) => ({ debut: Date.parse(b.start), fin: Date.parse(b.end) })).filter((b) => b.fin > b.debut);
-    base.run("UPDATE connexions SET synchro_le = ? WHERE utilisateur_id = ? AND fournisseur = 'google'", h.maintenant(), u.id);
+    let occupe;
+    try { occupe = (await plagesOccupees(id, f, jeton, debut, fin)).filter((b) => b.fin > b.debut); } catch (e) {
+      if (e.reconnecter) base.run("UPDATE connexions SET etat = 'a_reconnecter' WHERE utilisateur_id = ? AND fournisseur = ?", u.id, id);
+      throw e;
+    }
+    base.run('UPDATE connexions SET synchro_le = ? WHERE utilisateur_id = ? AND fournisseur = ?', h.maintenant(), u.id, id);
     const fuseau = u.profil?.fuseau || 'America/Toronto';
     const l = base.get('SELECT contenu FROM plans WHERE utilisateur_id = ? AND actif = 1', u.id);
     const plan = l ? JSON.parse(l.contenu) : null;
