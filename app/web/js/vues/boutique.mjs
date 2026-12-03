@@ -13,10 +13,10 @@ const prix = (p) => new Intl.NumberFormat('fr-CA', { style: 'currency', currency
 function offres() {
   const o = etat.config?.offres || [];
   if (!o.length) return '';
-  return `<section class="pile"><h2 class="section">Coaching et formations</h2>${o.map((x) => `<div class="bloc compact"><div class="ligne espace"><strong>${esc(x.libelle)}</strong>
-    <span>${x.prix ? `${x.prix} $ CA${x.periode === 'mois' ? ' / mois' : ''}` : x.prixMax ? `jusqu’à ${x.prixMax} $ CA` : ''}</span></div>
+  return `<section class="pile"><h2 class="section">Coaching et formations</h2>${o.map((x) => `<div class="bloc compact"><div class="ligne espace"><strong>${x.type === 'coaching' ? 'Coaching · ' : ''}${esc(x.libelle)}</strong>
+    <span>${x.prix ? `${x.prix} $ CA${x.periode === 'mois' ? ' / mois' : ''}` : x.prixListe?.length ? `${x.prixListe.join(' $, ')} $ CA` : x.prixMax ? `jusqu’à ${x.prixMax} $ CA` : ''}</span></div>
     ${x.contenu ? `<p class="petit doux">${esc(x.contenu)}</p>` : '<p class="petit doux">Contenu de la formule : renseigne-toi auprès de RUNAX (page Aide et contact).</p>'}</div>`).join('')}
-    <p class="tres-petit doux">Tarifs fixés par RUNAX. La souscription et le paiement se font sur la boutique RUNAX, jamais dans l’application.</p></section>`;
+    <p class="tres-petit doux">Tarifs fixés par RUNAX, ${esc(etat.config?.mentionTaxes || 'taxes applicables en sus')}. Le Club RUNAX est gratuit. La souscription et le paiement se font sur la boutique RUNAX, jamais dans l’application.</p></section>`;
 }
 
 export default async function vue() {
