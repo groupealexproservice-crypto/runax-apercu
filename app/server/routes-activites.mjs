@@ -9,9 +9,11 @@ import { validerTrace, resumer } from '../shared/track.mjs';
 import { masquer, apercu, rayonValide } from '../shared/confidentialite.mjs';
 import { titreParDefaut } from '../shared/sports.mjs';
 import { ecrireGpx } from '../shared/gpx.mjs';
+import { ecrireFit } from '../shared/fit.mjs';
 import { isoLocal, isoValide } from '../shared/dates.mjs';
 
-const SOURCES = ['gps', 'sans-gps', 'gpx'];
+// gpx, fit, tcx : fichier de montre ou d'application déposé par l'athlète.
+const SOURCES = ['gps', 'sans-gps', 'gpx', 'fit', 'tcx'];
 export const VISIBILITES_PUBLICATION = ['abonnes', 'club', 'membres'];
 export const MEDIAS_MAX = 6;
 export const MEDIA_OCTETS_MAX = 6 * 1024 * 1024;
@@ -282,6 +284,21 @@ export function routesActivites(r, h) {
       ...ctx.entetes, 'Content-Type': 'application/gpx+xml; charset=utf-8', 'Cache-Control': 'no-store',
       'Content-Disposition': `attachment; filename="runax-${a.jour}.gpx"`,
     });
-    ctx.res.end(ecrireGpx({ titre: a.titre, sport: a.sport, segments: t.segments }));
+    ctx.res.end(ecrireGpx({ titre: a.titre, sport: a.sport, segments: t.segments, fc: t.fc }));
+  });
+
+  /** Export FIT (propriétaire seulement) : lisible par Garmin Connect, Strava, TrainingPeaks, etc. */
+  r.get('/api/activites/:id/fit', (ctx) => {
+    h.exigerConnexion(ctx);
+    const a = charger(ctx, ctx.params.id, { proprietaire: true });
+    const t = JSON.parse(a.trace);
+    if (!Number.isFinite(t.debut) || !Number.isFinite(t.fin)) throw erreur(400, 'export_impossible', 'Cette sortie n’a pas d’horaires exploitables pour un export FIT.');
+    const fichier = ecrireFit({ ...t, pauses: t.pauses || [], segments: t.segments || [] }, JSON.parse(a.resume));
+    ctx.fini = true;
+    ctx.res.writeHead(200, {
+      'Content-Type': 'application/vnd.ant.fit', 'Cache-Control': 'no-store',
+      'Content-Disposition': `attachment; filename="runax-${a.jour}.fit"`,
+    });
+    ctx.res.end(Buffer.from(fichier));
   });
 }

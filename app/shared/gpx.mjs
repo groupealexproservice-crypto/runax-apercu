@@ -28,6 +28,9 @@ export function lireGpx(texte) {
       if (t && !Number.isNaN(Date.parse(t))) p.t = Date.parse(t);
       const e = Number((corps.match(/<ele>([^<]+)<\/ele>/) || [])[1]);
       if (Number.isFinite(e)) p.alt = e;
+      // Fréquence cardiaque des montres (extension Garmin TrackPointExtension : <gpxtpx:hr>, <ns3:hr>…).
+      const fc = Number((corps.match(/<(?:[\w-]+:)?hr>\s*(\d+)\s*<\/(?:[\w-]+:)?hr>/) || [])[1]);
+      if (fc >= 25 && fc <= 250) p.fc = fc;
       pts.push(p);
     }
     if (pts.length) segments.push(pts);
@@ -40,11 +43,21 @@ export function lireGpx(texte) {
 
 const echapper = (s) => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]);
 
-/** Écrit un GPX 1.1 à partir des segments d'une sortie. */
-export function ecrireGpx({ titre, sport, segments }) {
-  const segs = segments.map((seg) => `    <trkseg>\n${seg.map((p) => `      <trkpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}">${Number.isFinite(p.alt) ? `<ele>${p.alt}</ele>` : ''}${Number.isFinite(p.t) ? `<time>${new Date(p.t).toISOString()}</time>` : ''}</trkpt>`).join('\n')}\n    </trkseg>`).join('\n');
+/** FC la plus proche dans le temps (à 5 s au plus) d'une série [[t, bpm]] triée. */
+function fcProche(fc, t) {
+  if (!fc?.length || !Number.isFinite(t)) return null;
+  let a = 0, b = fc.length - 1;
+  while (a < b) { const m = (a + b) >> 1; if (fc[m][0] < t) a = m + 1; else b = m; }
+  const c = [fc[a], fc[a - 1]].filter(Boolean).sort((x, y) => Math.abs(x[0] - t) - Math.abs(y[0] - t))[0];
+  return c && Math.abs(c[0] - t) <= 5000 ? c[1] : null;
+}
+
+/** Écrit un GPX 1.1 à partir des segments d'une sortie (avec la FC en extension Garmin si elle existe). */
+export function ecrireGpx({ titre, sport, segments, fc = null }) {
+  const ext = (t) => { const b = fcProche(fc, t); return b ? `<extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>${b}</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions>` : ''; };
+  const segs = segments.map((seg) => `    <trkseg>\n${seg.map((p) => `      <trkpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}">${Number.isFinite(p.alt) ? `<ele>${p.alt}</ele>` : ''}${Number.isFinite(p.t) ? `<time>${new Date(p.t).toISOString()}</time>` : ''}${ext(p.t)}</trkpt>`).join('\n')}\n    </trkseg>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="RUNAX" xmlns="http://www.topografix.com/GPX/1/1">
+<gpx version="1.1" creator="RUNAX" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">
   <trk>
     <name>${echapper(titre || 'Sortie RUNAX')}</name>
     <type>${echapper(sport || '')}</type>
