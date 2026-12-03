@@ -176,6 +176,11 @@ CREATE TABLE IF NOT EXISTS discussions (
   id TEXT PRIMARY KEY, espace TEXT NOT NULL, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
   texte TEXT NOT NULL, cree_le INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS discussions_espace ON discussions(espace, cree_le DESC);
+CREATE TABLE IF NOT EXISTS liens_activite (
+  id TEXT PRIMARY KEY, activite_id TEXT NOT NULL REFERENCES activites(id) ON DELETE CASCADE,
+  utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  empreinte TEXT NOT NULL UNIQUE, cree_le INTEGER NOT NULL, expire_le INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS liens_activite_act ON liens_activite(activite_id);
 CREATE TABLE IF NOT EXISTS signalements (
   id TEXT PRIMARY KEY, cible_type TEXT NOT NULL, cible_id TEXT NOT NULL, utilisateur_id TEXT NOT NULL,
   motif TEXT NOT NULL, traite INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL);

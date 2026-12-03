@@ -14,6 +14,7 @@ import { routesCommunaute } from './routes-communaute.mjs';
 import { routesEntrainement } from './routes-entrainement.mjs';
 import { routesBoutique } from './routes-boutique.mjs';
 import { routesSocial } from './routes-social.mjs';
+import { routesPartage } from './routes-partage.mjs';
 import { routesPlan } from './routes-plan.mjs';
 import { routesAssistant } from './routes-assistant.mjs';
 import { routesReseau, routesDirect } from './routes-reseau.mjs';
@@ -163,6 +164,7 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   routesEntrainement(r, h);
   routesBoutique(r, h);
   routesSocial(r, h);
+  routesPartage(r, h);
 
   function lireSession(req) {
     const auth = req.headers.authorization || '';

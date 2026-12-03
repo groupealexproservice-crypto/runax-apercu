@@ -142,7 +142,8 @@ export function routesActivites(r, h) {
       // Pauses, pertes de signal et interruptions situent des moments (donc des lieux) de la sortie : propriétaire seulement.
       trace: { segments, lacunes: proprio ? trace.lacunes : [], pauses: proprio ? trace.pauses : [], interruptions: proprio ? trace.interruptions : [] },
       masquee: !proprio && carte && a.masquage > 0, carteMasquee: !carte,
-      series: proprio && a.series ? JSON.parse(a.series) : [],
+      // Carnet de séries : propriétaire, ou tiers seulement si l'auteur a consenti (réglage « partageSeries », révocable).
+      series: a.series && (proprio || h.profilDe(a.utilisateur_id)?.partageSeries) ? JSON.parse(a.series) : [],
       aVerifier: proprio ? !!a.doublon_de : false, doublon: proprio && a.doublon_de ? versListeSure(a.doublon_de, ctx) : null,
     };
   });
