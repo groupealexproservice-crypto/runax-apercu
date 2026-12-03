@@ -399,7 +399,7 @@ try {
     await capture(page, 'preparation-plan-parcours', { plein: true });
     await page.click('[data-action=demarrer]');
     await page.waitForSelector('[data-m=duree]', { timeout: 8000 });
-    await courir(ctx, page, pos, 16);
+    await courir(ctx, page, pos, 24); // l'écart au plan s'affiche après 50 m mesurés
     await page.waitForSelector('[data-p=etat]:has-text("Sur le parcours")');
     await page.waitForSelector('[data-a=ecart]:not(:has-text("Après 50 m"))');
     await enHaut(page);
