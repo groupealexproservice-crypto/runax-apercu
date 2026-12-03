@@ -63,6 +63,10 @@ export function nettoyerProfil(p = {}, actuel = {}) {
   if (p.decouvrable !== undefined) out.decouvrable = p.decouvrable === true;
   if (p.ouvertInvitations !== undefined) out.ouvertInvitations = p.ouvertInvitations === true;
   if (p.objectifsVisibles !== undefined) out.objectifsVisibles = p.objectifsVisibles === true;
+  // Partage : consentements distincts, horodatés, révocables (désactivés par défaut). Le carnet de séries d'un tiers
+  // n'est visible que si son auteur y a consenti ; les accusés de lecture ne s'affichent que si les deux le veulent.
+  if (p.partageSeries !== undefined) out.partageSeries = p.partageSeries === true ? (actuel.partageSeries || { le: Date.now() }) : null;
+  if (p.accusesLecture !== undefined) out.accusesLecture = p.accusesLecture === true;
   if (p.fuseau !== undefined) out.fuseau = fuseauValide(p.fuseau) ? p.fuseau : 'America/Toronto';
   // Recommandations d'effort suspendues après un signalement de douleur ou de malaise :
   // seul l'athlète peut les reprendre (après avis d'un professionnel si besoin).

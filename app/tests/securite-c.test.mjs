@@ -46,7 +46,7 @@ const PUBLIQUES = {
   'GET /api/config': 'configuration publique de l’application (sans secret)',
   'POST /api/inscription': 'création de compte', 'POST /api/connexion': 'connexion',
   'POST /api/mot-de-passe-oublie': 'demande de lien (réponse identique)', 'POST /api/reinitialiser': 'réinitialisation par lien à usage unique', 'POST /api/deconnexion': 'idempotent, sans effet sans session',
-  'GET /api/calendrier/:jeton': 'agenda .ics par jeton secret révocable', 'GET /api/p/:jeton': 'profil partagé par lien révocable',
+  'GET /api/calendrier/:jeton': 'agenda .ics par jeton secret révocable', 'GET /api/p/:jeton': 'profil partagé par lien révocable', 'GET /api/a/:jeton': 'sortie partagée par lien secret, expirant, révocable, vue réduite et masquée',
   'GET /api/direct/public/:jeton': 'suivi en direct par jeton secret', 'GET /api/competitions/:id/direct': 'direct public d’une compétition ouverte (404 en préparation)',
   'GET /api/boutique': 'catalogue public de la boutique', 'POST /api/boutique/panier': 'création de panier Shopify (aucun compte requis)',
   'GET /api/compte/verifier': 'lien de vérification du courriel (jeton à usage unique)',
