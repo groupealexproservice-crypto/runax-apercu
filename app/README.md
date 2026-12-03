@@ -83,6 +83,9 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
   reproductible (le traitement est synchrone après la lecture) ; le verrou protège plusieurs exemplaires du serveur.
   **Non fait** : chiffrement du volume (hébergeur), réponse d'inscription non énumérante (demande un parcours par
   courriel), contrôle de fraîcheur des webhooks (les rejeux légitimes de Shopify durent jusqu'à 48 h).
+- **Test de chiffrement instable, corrigé** : cause prouvée (1,5 % des essais, soit 1 sur 64) : la « falsification »
+  remplaçait le premier caractère par « A » et ne changeait rien quand il valait déjà « A ». Le test inverse maintenant
+  un bit réel (données, étiquette) et vérifie l'autre clé ; 500 essais en boucle.
 
 ## Lots 11 à 14 du 3 décembre 2026 : comptes, photos, messagerie, accessibilité
 
