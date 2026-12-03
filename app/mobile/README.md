@@ -32,6 +32,15 @@ documentation et ses définitions TypeScript ; **aucun appel n'a été fait sur 
 confidentialité (`permissions-android.xml.txt`). Apple examine l'usage des données de santé :
 la politique de confidentialité RUNAX doit le décrire avant toute soumission.
 
+## Capteurs de fréquence cardiaque Bluetooth (préparé, jamais essayé sur un téléphone)
+
+`web/js/capteurs-fc.mjs` lit le profil standard Bluetooth « Heart Rate » (service 0x180D) : par Web
+Bluetooth dans Chrome Android/ordinateur, et par l'extension `@capacitor-community/bluetooth-le`
+dans l'application native (seule voie possible sur iPhone : Safari n'a pas Web Bluetooth). Le
+décodage (`shared/fc-ble.mjs`) est testé sur des trames synthétiques ; **aucune ceinture ni montre
+réelle n'a été connectée**. À faire : clés de `permissions-ios.plist.txt` (NSBluetoothAlwaysUsageDescription)
+et permissions Bluetooth de `permissions-android.xml.txt`, puis le protocole `gps/PROTOCOLE-ESSAI-TERRAIN.md`.
+
 ## Mode de chargement
 
 `capacitor.config.json` charge l'application depuis le serveur HTTPS de RUNAX (`server.url`) : les

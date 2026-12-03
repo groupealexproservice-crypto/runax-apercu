@@ -13,3 +13,6 @@
      Lecture seule : pas de NSHealthUpdateUsageDescription tant que RUNAX n'écrit rien dans Santé. -->
 <key>NSHealthShareUsageDescription</key>
 <string>Avec ton accord, RUNAX lit tes séances (type, durée, distance) pour les ajouter à ton historique et à ton plan. Rien n’est écrit dans Santé ni transmis à l’assistant IA.</string>
+<!-- Capteurs de fréquence cardiaque Bluetooth (@capacitor-community/bluetooth-le, CoreBluetooth). -->
+<key>NSBluetoothAlwaysUsageDescription</key>
+<string>Pour lire ta fréquence cardiaque depuis ta ceinture ou ta montre pendant une sortie, si tu choisis d’en connecter une.</string>

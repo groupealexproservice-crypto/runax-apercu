@@ -12,3 +12,12 @@
      <string name="health_connect_privacy_policy_url">https://REMPLACER-PAR-LE-DOMAINE-RUNAX/confidentialite</string> -->
 <uses-permission android:name="android.permission.health.READ_EXERCISE" />
 <uses-permission android:name="android.permission.health.READ_DISTANCE" />
+<!-- Capteurs de fréquence cardiaque Bluetooth (ceinture, montre en « diffusion FC ») :
+     @capacitor-community/bluetooth-le, initialisé avec androidNeverForLocation: true.
+     Android 12 et plus : BLUETOOTH_SCAN « neverForLocation » (le balayage ne sert pas à localiser)
+     et BLUETOOTH_CONNECT. Android 11 et moins : anciennes permissions, limitées à ces versions. -->
+<uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s" />
+<uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+<uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+<uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+<!-- tools:targetApi exige xmlns:tools="http://schemas.android.com/tools" sur la balise <manifest>. -->
