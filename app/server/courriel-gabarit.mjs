@@ -10,7 +10,7 @@ const para = (t) => `<p style="${P}">${esc(t).replace(URL_RE, (u) => `<a href="$
 const bouton = (url, lib) => `<div style="margin:6px 0 22px"><a href="${esc(url)}" style="display:inline-block;background:#c8f03c;color:#0b0f06;font-weight:800;font-size:16px;line-height:1.3;text-decoration:none;padding:15px 26px;border-radius:999px">${esc(lib)}</a>
   <p style="margin:12px 0 0;font-size:12px;line-height:1.5;color:#a0aa9d">Si le bouton ne fonctionne pas, copie ce lien : <span style="color:#d4dbd1;word-break:break-all">${esc(url)}</span></p></div>`;
 
-const libelleAction = (url) => (/verifier/.test(url) ? 'Confirmer mon courriel' : /reinitialiser/.test(url) ? 'Choisir un nouveau mot de passe'
+const libelleAction = (url) => (/verifier/.test(url) ? 'Confirmer mon courriel' : /reinitialiser/.test(url) ? 'Choisir un nouveau mot de passe' : /oubli/.test(url) ? 'Récupérer mon mot de passe'
   : /#\/coach$/.test(url) ? 'Ouvrir mon tableau de bord' : /coaching/.test(url) ? 'Ouvrir mon coaching' : 'Ouvrir RUNAX');
 
 /** Met en forme le texte du courriel : paragraphes, liens cliquables ; le premier lien placé seul en fin de bloc devient un bouton. */
@@ -24,8 +24,11 @@ export function htmlCourriel({ objet, texte, contact = 'contact@runax.ca' }) {
     const avant = lignes.slice(0, -1);
     // Libellé : la consigne qui précède le lien sur la même ligne (« Réponds dans RUNAX : … »),
     // sinon un libellé d'action selon la destination ; le texte d'annonce reste un paragraphe.
-    const lib = m[1].trim() || libelleAction(m[2]);
-    return (avant.length ? para(avant.join('\n')) : '') + bouton(m[2], lib);
+    // Consigne longue (une phrase entière) : elle reste un paragraphe et le bouton prend un libellé court.
+    const consigne = m[1].trim();
+    const court = consigne && consigne.length <= 45;
+    const texteAvant = [...avant, ...(consigne && !court ? [`${consigne}.`.replace(/[.:]+\.$/, '.')] : [])];
+    return (texteAvant.length ? para(texteAvant.join('\n')) : '') + bouton(m[2], court ? consigne : libelleAction(m[2]));
   }).join('');
   return `<!doctype html><html lang="fr-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="dark light"><title>${esc(objet)}</title></head>
 <body style="margin:0;padding:0;background:#070908">
