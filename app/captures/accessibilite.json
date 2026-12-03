@@ -26,6 +26,7 @@
  "light:plan/suivi": [],
  "light:plan-course": [],
  "light:cartes": [],
+ "light:plan-course (dénivelé)": [],
  "dark:bienvenue": [],
  "dark:compte/inscription": [],
  "dark:legal/confidentialite": [],
@@ -52,5 +53,6 @@
  "dark:seances/perso/nouvelle": [],
  "dark:plan/suivi": [],
  "dark:plan-course": [],
- "dark:cartes": []
+ "dark:cartes": [],
+ "dark:plan-course (dénivelé)": []
 }
