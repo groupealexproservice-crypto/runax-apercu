@@ -21,6 +21,8 @@ export default async function vue({ onglet = 'recherche', id }) {
       <ul class="liste bloc compact" data-liste>${onglet === 'recherche' ? `<li>${vide('vous', 'Trouver des membres', 'Recherche les membres RUNAX par leur nom. Les comptes que tu as bloqués, ou qui t’ont bloqué, n’apparaissent pas.')}</li>` : chargement()}</ul>
     </div>`,
     async apres(r) {
+      const actif = r.querySelector('.segment [aria-current]');
+      if (actif) { const seg = actif.parentElement; seg.scrollLeft += actif.getBoundingClientRect().left - seg.getBoundingClientRect().left - (seg.clientWidth - actif.offsetWidth) / 2; }
       const liste = r.querySelector('[data-liste]');
       async function charger() {
         try {

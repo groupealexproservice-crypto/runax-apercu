@@ -60,7 +60,7 @@ export default async function vue() {
     html: `${banniere({ photo: 'groupe', teinte: 'aube', surtitre: F.dateLongue(Date.now()), titre: `Bonjour ${esc(etat.moi.nom.split(' ')[0])}`,
       texte: plan && prochaine ? (prochaine.date === auj ? 'Ta séance du jour t’attend.' : 'Ta prochaine séance est prête.') : plan ? 'Ton plan est terminé : choisis la suite.' : 'Ta prochaine sortie commence ici.',
       actions: `<a class="btn-icone" href="#/boutique" aria-label="Boutique RUNAX">${icone('boutique')}</a>
-      <a class="btn-icone" href="#/notifications" aria-label="Notifications${nonLues ? ` (${nonLues} non lue${nonLues > 1 ? 's' : ''})` : ''}">${icone('cloche')}${nonLues ? `<span class="pastille" aria-hidden="true">${nonLues}</span>` : ''}</a>` })}
+      <a class="btn-icone" href="#/notifications" aria-label="Notifications${nonLues ? ` (${nonLues} non lue${nonLues > 1 ? 's' : ''})` : ''}">${icone('cloche')}${nonLues ? `<span class="pastille" aria-hidden="true" data-n="${nonLues}"></span>` : ''}</a>` })}
     <div class="contenu">
       ${!etat.moi.courrielVerifie ? `<p class="message alerte petit">Confirme ton courriel pour sécuriser ton compte. <a href="#/reglages/compte">Renvoyer le lien</a></p>` : ''}
       ${plan && prochaine ? `<a class="vedette" href="#/entrainement/seance/${encodeURIComponent(prochaine.id)}" style="--couleur:${COULEURS_SEANCE[prochaine.type]}">

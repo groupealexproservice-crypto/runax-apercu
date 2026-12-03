@@ -748,3 +748,5 @@ input, select, textarea { max-width: 100%; min-width: 0; }
 .etapes-courriel { text-align: left; display: grid; gap: 8px; margin: 4px 0 0 20px; color: var(--texte); }
 .fin-fil { padding: 14px 0; }
 .sortie-partagee .mesures > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.pastille[data-n]::after { content: attr(data-n); }
+.lien-cree[hidden] { display: none; }
