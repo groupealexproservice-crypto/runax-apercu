@@ -3,7 +3,7 @@
 import { ETATS_SYNC } from '../etat.mjs';
 import { api, urlApi } from '../api.mjs';
 import { etat, unites, chargerActivites, chargerPlan, aujourdhui, urlPhotoMembre } from '../etat.mjs';
-import { entete, icone, esc, vide, avatar, visuel, COULEURS_SEANCE, banniere } from '../ui.mjs';
+import { entete, icone, esc, vide, avatar, visuel, COULEURS_SEANCE, banniere, anneau } from '../ui.mjs';
 import { apercuTrace } from '../graph.mjs';
 import { toutesSeances, statutSeance, objectif } from '../../../shared/plan.mjs';
 import { typeSeance } from '../../../shared/seances.mjs';
@@ -29,7 +29,7 @@ export function carteActivite(a, { auteur, social } = {}) {
       <div class="puces">${!auteur && a.sync ? `<span class="etiquette ${ETATS_SYNC[a.sync][1]}" title="${esc(a.erreurEnvoi || (a.aVerifier ? 'Doublon possible : choisis la sortie conservée.' : ''))}">${ETATS_SYNC[a.sync][0]}</span>` : ''}${a.photosEnAttente ? '<span class="etiquette alerte">Photos en attente d’envoi</span>' : ''}${a.complet === false ? '<span class="etiquette alerte">Incomplète</span>' : ''}${!auteur && !a.enAttente ? (a.visibilite === 'prive' ? '<span class="etiquette">Privée</span>' : '<span class="etiquette ok">Publiée</span>') : ''}</div>
     </div>
     ${(a.medias?.length) || trace ? `<a class="visuel ${a.medias?.length && trace ? 'double' : ''}" href="#/activite/${a.id}" aria-label="Voir la sortie">
-      ${trace ? `<div style="background:#eef2ff">${trace}</div>` : ''}${a.medias?.length ? `<div style="position:relative"><img src="${urlApi(`/api/medias/${a.medias[0]}`)}" alt="Photo de la sortie" loading="lazy">${a.medias.length > 1 ? `<span class="etiquette" style="position:absolute;right:8px;bottom:8px">${icone('photo')} ${a.medias.length}</span>` : ''}</div>` : ''}</a>` : ''}
+      ${trace ? `<div class="fond-trace">${trace}</div>` : ''}${a.medias?.length ? `<div style="position:relative"><img src="${urlApi(`/api/medias/${a.medias[0]}`)}" alt="Photo de la sortie" loading="lazy">${a.medias.length > 1 ? `<span class="etiquette" style="position:absolute;right:8px;bottom:8px">${icone('photo')} ${a.medias.length}</span>` : ''}</div>` : ''}</a>` : ''}
     ${a.legende ? `<p class="legende">${esc(a.legende)}</p>` : ''}
     ${social ? `<div class="actions">
       ${!a.proprietaire ? `<button data-bravo="${a.id}" aria-pressed="${a.aBravo}">${icone('bravo')} ${a.bravos || ''}</button>` : `<span class="petit doux" style="padding:0 10px">${icone('bravo')} ${a.bravos}</span>`}
@@ -75,10 +75,14 @@ export default async function vue() {
         <div class="bloc-titre"><h2>Cette semaine</h2><a href="#/progression">Progression</a></div>
         <div class="jours">${joursSemaine.map((j, i) => `<span class="jour ${j.auj ? 'aujourdhui' : ''}"><span>${JOURS_COURTS[i]}</span><span class="n">${Number(j.d.slice(8))}</span>
           <span class="p" style="background:${j.fait ? 'var(--succes)' : j.s ? COULEURS_SEANCE[j.s.type] : 'var(--surface-3)'};opacity:${j.fait || !j.s ? 1 : .55}"></span></span>`).join('')}</div>
-        <div class="stats vives">
-          <div class="stat"><div class="l">Distance</div><div class="v">${semaine.distanceM != null ? F.distanceValeur(semaine.distanceM, u) : '—'}<small>${semaine.distanceM != null ? F.uniteDistance(u) : ''}</small></div></div>
-          <div class="stat"><div class="l">Temps</div><div class="v">${semaine.nb ? F.dureeCourte(semaine.dureeMs) : '—'}</div></div>
-          <div class="stat"><div class="l">${plan ? 'Séances du plan' : 'Sorties'}</div><div class="v">${plan ? `${faitesSemaine}<small>/ ${prevuesSemaine}</small>` : semaine.nb}</div></div>
+        <div class="resume-semaine">
+          ${plan ? anneau(faitesSemaine, prevuesSemaine, { centre: `${faitesSemaine}<small style="font-size:14px;color:var(--doux)">/${prevuesSemaine}</small>`, sous: 'séances', libelle: `${faitesSemaine} séance${faitesSemaine > 1 ? 's' : ''} du plan réalisée${faitesSemaine > 1 ? 's' : ''} sur ${prevuesSemaine} cette semaine` })
+            : anneau(semaine.nb, Math.max(semaine.nb, 3), { centre: String(semaine.nb), sous: semaine.nb > 1 ? 'sorties' : 'sortie', libelle: `${semaine.nb} sortie${semaine.nb > 1 ? 's' : ''} cette semaine` })}
+          <div class="stats">
+            <div class="stat"><div class="l">Distance</div><div class="v">${semaine.distanceM != null ? F.distanceValeur(semaine.distanceM, u) : '—'}<small>${semaine.distanceM != null ? F.uniteDistance(u) : ''}</small></div></div>
+            <div class="stat"><div class="l">Temps</div><div class="v">${semaine.nb ? F.dureeCourte(semaine.dureeMs) : '—'}</div></div>
+            <div class="stat"><div class="l">${plan ? 'Séances du plan' : 'Sorties'}</div><div class="v">${plan ? `${faitesSemaine}<small>/ ${prevuesSemaine}</small>` : semaine.nb}</div></div>
+          </div>
         </div>
       </section>
       <nav class="raccourcis" aria-label="Raccourcis">
