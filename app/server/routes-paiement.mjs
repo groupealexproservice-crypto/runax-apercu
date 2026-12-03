@@ -88,6 +88,8 @@ export function routesPaiement(r, h) {
     const attendue = signatureShopify(secret, brut);
     const a = Buffer.from(recue), b = Buffer.from(attendue);
     if (a.length !== b.length || !timingSafeEqual(a, b)) throw erreur(401, 'signature', 'Signature invalide.');
+    const attendu = conf.paiement.domaineBoutiqueInterne;
+    if (attendu && String(ctx.req.headers['x-shopify-shop-domain'] || '').toLowerCase() !== attendu) throw erreur(401, 'boutique', 'Boutique inconnue.');
     const sujet = String(ctx.req.headers['x-shopify-topic'] || '');
     const idWebhook = String(ctx.req.headers['x-shopify-webhook-id'] || '');
     let corps;
@@ -100,16 +102,28 @@ export function routesPaiement(r, h) {
     const skus = (corps.line_items || []).map((l) => String(l.sku || ''));
     const formule = FORMULES.find((f) => conf.paiement.skus[f] && skus.includes(conf.paiement.skus[f])) || null;
     const payeLe = Date.parse(corps.processed_at || corps.created_at || '') || h.maintenant();
+    // Verrou d'idempotence AVANT l'effet : la clé est réservée d'abord (INSERT OR IGNORE). Une seconde livraison
+    // de la même clé, même simultanée ou traitée par un autre exemplaire du serveur, n'applique rien.
+    const reserve = base.run('INSERT OR IGNORE INTO paiements (cle, sujet, commande, courriel, formule, paye_le, resultat, en_attente, recu_le) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)',
+      cle, sujet, commande, courriel.toLowerCase(), formule, payeLe, '{"statut":"en_cours"}', h.maintenant());
+    if (!reserve.changes) {
+      const autre = base.get('SELECT resultat FROM paiements WHERE cle = ?', cle);
+      return { ok: true, rejoue: true, resultat: JSON.parse(autre?.resultat || '{"statut":"en_cours"}') };
+    }
     let resultat = { statut: 'ignore' };
-    if (sujet === 'orders/paid' && formule && courriel) resultat = activer({ courriel, formule, commande, payeLe });
-    else if ((sujet === 'orders/cancelled' || sujet === 'refunds/create') && courriel) {
-      // Une annulation retire aussi un paiement encore en attente pour la même commande.
-      base.run("UPDATE paiements SET en_attente = 0, resultat = '{\"statut\":\"annule\"}' WHERE en_attente = 1 AND commande = ?", commande);
-      resultat = terminer({ courriel, commande, raison: sujet });
+    try {
+      if (sujet === 'orders/paid' && formule && courriel) resultat = activer({ courriel, formule, commande, payeLe });
+      else if ((sujet === 'orders/cancelled' || sujet === 'refunds/create') && courriel) {
+        // Une annulation retire aussi un paiement encore en attente pour la même commande.
+        base.run("UPDATE paiements SET en_attente = 0, resultat = '{\"statut\":\"annule\"}' WHERE en_attente = 1 AND commande = ? AND cle <> ?", commande, cle);
+        resultat = terminer({ courriel, commande, raison: sujet });
+      }
+    } catch (e) {
+      base.run('DELETE FROM paiements WHERE cle = ?', cle); // l'effet a échoué : la livraison pourra être rejouée
+      throw e;
     }
     const { enAttente, ...public_ } = resultat;
-    base.run('INSERT INTO paiements (cle, sujet, commande, courriel, formule, paye_le, resultat, en_attente, recu_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      cle, sujet, commande, courriel.toLowerCase(), formule, payeLe, JSON.stringify(public_), enAttente ? 1 : 0, h.maintenant());
+    base.run('UPDATE paiements SET resultat = ?, en_attente = ? WHERE cle = ?', JSON.stringify(public_), enAttente ? 1 : 0, cle);
     if (resultat.statut?.startsWith('active')) {
       await h.envoyerCourriel({ a: courriel, cle: `paiement-${cle}`, objet: 'RUNAX · ton suivi de coaching est actif',
         texte: `Bonjour,\n\nTon paiement est confirmé : ton suivi de coaching RUNAX est actif.\nÉcris à ton coach dans l’application : ${conf.origine}/#/coaching\n\nTon plan et ton historique restent à toi, même si le suivi s’arrête.` }).catch((e) => h.journal.error('[courriel]', e.message));

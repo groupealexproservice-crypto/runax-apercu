@@ -84,6 +84,8 @@ export function lireConfig(env = process.env) {
     // (Plan, Suivi avancé, Complet). RUNAX_SKU_COACHING_1 et _2 restent lus pour Suivi avancé et Complet.
     paiement: {
       secretShopify: env.RUNAX_SHOPIFY_WEBHOOK_SECRET || '',
+      // Domaine interne de la boutique (xxx.myshopify.com). S'il est fourni, tout webhook d'une autre boutique est refusé.
+      domaineBoutiqueInterne: (env.RUNAX_SHOPIFY_DOMAINE_INTERNE || '').trim().toLowerCase(),
       skus: {
         plan: env.RUNAX_SKU_COACHING_PLAN || '',
         suivi: env.RUNAX_SKU_COACHING_SUIVI || env.RUNAX_SKU_COACHING_1 || '',
