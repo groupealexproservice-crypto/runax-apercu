@@ -455,6 +455,7 @@ export function routesPlan(r, h) {
   });
 
   r.post('/api/coach/plans/:id/validation', async (ctx) => {
+    h.exigerRole(ctx, 'coach', 'admin'); // avant toute lecture : pas de différence 401/404 pour un visiteur anonyme
     const b = await lireJson(ctx.req);
     const l = base.get('SELECT * FROM plans WHERE id = ? AND actif = 1', ctx.params.id);
     if (!l) throw erreur(404, 'introuvable', 'Plan introuvable.');
@@ -479,6 +480,7 @@ export function routesPlan(r, h) {
   });
 
   r.post('/api/coach/changements/:id/decision', async (ctx) => {
+    h.exigerRole(ctx, 'coach', 'admin');
     const b = await lireJson(ctx.req);
     const l = base.get("SELECT * FROM plan_changements WHERE id = ? AND statut = 'en_attente_coach'", ctx.params.id);
     if (!l) throw erreur(404, 'introuvable', 'Demande introuvable ou déjà traitée.');

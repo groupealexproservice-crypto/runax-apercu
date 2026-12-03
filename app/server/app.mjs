@@ -22,7 +22,7 @@ import { routesCompetition } from './routes-competition.mjs';
 import { routesConnexions } from './routes-connexions.mjs';
 import { routesEssais } from './routes-essais.mjs';
 
-const COOKIE = 'runax_session';
+const COOKIE_ANCIEN = 'runax_session';
 // Sessions : expiration absolue de 30 jours depuis l'ouverture, et 14 jours sans utilisation.
 export const SESSION_ABSOLUE_MS = 30 * 24 * 3600e3;
 export const SESSION_INACTIVITE_MS = 14 * 24 * 3600e3;
@@ -36,6 +36,8 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   const dossierShared = path.join(RACINE, 'shared');
   const dossierPhotos = path.join(conf.dossierDonnees, 'photos');
 
+  // Cookie à préfixe __Host- (Secure, Path=/, sans Domain : non écrasable par un sous-domaine) dès que HTTPS est exigé.
+  const COOKIE = conf.cookieSecurise ? '__Host-runax_session' : COOKIE_ANCIEN;
   const csp = [
     "default-src 'self'", `img-src 'self' data: blob: ${origineTuiles(conf.carte.tuiles)} https://cdn.shopify.com`,
     "style-src 'self' 'unsafe-inline'", "script-src 'self'", "connect-src 'self'", "font-src 'self'",
@@ -120,7 +122,7 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
     },
     fermerSession(ctx) {
       if (ctx.session) base.run('DELETE FROM sessions WHERE empreinte = ?', ctx.session);
-      ctx.entetes['Set-Cookie'] = cookieSession('', 0);
+      ctx.entetes['Set-Cookie'] = [cookieSession('', 0), ...(COOKIE !== COOKIE_ANCIEN ? [`${COOKIE_ANCIEN}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`] : [])];
     },
   };
 
@@ -164,7 +166,7 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
 
   function lireSession(req) {
     const auth = req.headers.authorization || '';
-    const jeton = auth.startsWith('Bearer ') ? auth.slice(7) : lireCookies(req)[COOKIE];
+    const jeton = auth.startsWith('Bearer ') ? auth.slice(7) : (lireCookies(req)[COOKIE] || lireCookies(req)[COOKIE_ANCIEN]);
     if (!jeton) return null;
     const e = empreinte(jeton);
     const s = base.get('SELECT s.empreinte, s.vu_le, s.cree_le AS session_cree_le, u.* FROM sessions s JOIN utilisateurs u ON u.id = s.utilisateur_id WHERE s.empreinte = ?', e);
@@ -232,5 +234,5 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   }
 
   const serveur = createServer((req, res) => { traiter(req, res); });
-  return { serveur, conf, base, fermer: () => new Promise((ok) => { serveur.close(() => { base.fermer(); ok(); }); }) };
+  return { serveur, conf, base, routes: () => r.lister(), fermer: () => new Promise((ok) => { serveur.close(() => { base.fermer(); ok(); }); }) };
 }
