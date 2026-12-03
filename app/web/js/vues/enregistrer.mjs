@@ -420,6 +420,8 @@ export default async function vue() {
   function rendreResume() {
     const r = E.resume;
     const sp = sportDe(E.sport);
+    const kms = E.allure ? comparerKilometres(E.allure, r.kilometres) : r.kilometres;
+    const avecEcart = kms.some((k) => k.ecartS != null);
     racine.innerHTML = `${entete('Sortie terminée')}
     <div class="ecran-sortie">
       ${E.avecGps ? `<div data-carte class="carte haute"></div>
@@ -437,8 +439,8 @@ export default async function vue() {
       ${r.tours.length ? `<section class="bloc"><h2 class="section">Tours</h2><ul class="liste">${r.tours.map((t) => `<li class="ligne espace" style="padding:8px 0"><span>${t.fin ? 'Fin' : `Tour ${t.n}`}</span><span>${F.duree(t.dureeMs)}</span><span class="doux">${t.distanceM != null ? F.distance(t.distanceM, unites()) : ''}</span><span class="doux">${t.allureSecKm ? F.allure(t.allureSecKm, unites()) : ''}</span></li>`).join('')}</ul></section>` : ''}
       ${blocAllureResume(r)}
       ${E.suivi && E.parcours ? `<p class="petit">Parcours suivi : <strong>${esc(E.parcours.nom)}</strong> · ${F.distance(E.suivi.rejoint ? E.suivi.progresM : 0, unites())} sur ${F.distance(E.parcours.longueurM, unites())}${E.suivi.arrive ? ' · arrivée atteinte' : ''}</p>` : ''}
-      ${r.kilometres.length ? `<section class="bloc"><h2 class="section">Par kilomètre</h2><ul class="liste">${(E.allure ? comparerKilometres(E.allure, r.kilometres) : r.kilometres).map((k) => `<li class="ligne espace" style="padding:8px 0"><span>${k.partiel ? `${F.distance(k.distanceM)} (partiel)` : `Km ${k.n}`}</span><span>${F.duree(k.dureeMs)}</span>${k.ecartS != null ? `<span class="tres-petit ${Math.abs(k.ecartS) <= 3 ? 'doux' : ''}" aria-label="${k.ecartS > 0 ? `${k.ecartS} s plus lent que le plan` : k.ecartS < 0 ? `${-k.ecartS} s plus rapide que le plan` : 'comme le plan'}">${k.ecartS > 0 ? `+${k.ecartS} s` : k.ecartS < 0 ? `−${-k.ecartS} s` : '0 s'}</span>` : E.allure ? '<span></span>' : ''}</li>`).join('')}</ul>
-        ${E.allure ? '<p class="tres-petit doux">À droite : écart avec le temps prévu par ton plan pour ce kilomètre (+ plus lent, − plus rapide).</p>' : ''}</section>` : ''}
+      ${r.kilometres.length ? `<section class="bloc"><h2 class="section">Par kilomètre</h2><ul class="liste">${kms.map((k) => `<li class="ligne espace" style="padding:8px 0"><span>${k.partiel ? `${F.distance(k.distanceM)} (partiel)` : `Km ${k.n}`}</span><span>${F.duree(k.dureeMs)}</span>${k.ecartS != null ? `<span class="tres-petit ${Math.abs(k.ecartS) <= 3 ? 'doux' : ''}" aria-label="${k.ecartS > 0 ? `${k.ecartS} s plus lent que le plan` : k.ecartS < 0 ? `${-k.ecartS} s plus rapide que le plan` : 'comme le plan'}">${k.ecartS > 0 ? `+${k.ecartS} s` : k.ecartS < 0 ? `−${-k.ecartS} s` : '0 s'}</span>` : avecEcart ? '<span></span>' : ''}</li>`).join('')}</ul>
+        ${avecEcart ? '<p class="tres-petit doux">À droite : écart avec le temps prévu par ton plan pour ce kilomètre (+ plus lent, − plus rapide).</p>' : ''}</section>` : ''}
       ${E.series?.length ? `<section class="bloc"><h2 class="section">Séries</h2>${listeSeries()}</section>` : ''}
       <form class="pile" novalidate data-form-resume>
         ${seancesDuJour.length ? `<div class="champ"><label for="rattacher">Rattacher au plan</label><select id="rattacher" name="seanceId"><option value="">Aucune séance</option>${seancesDuJour.map((x) => `<option value="${esc(x.id)}" ${preselection === x.id ? 'selected' : ''}>${esc(x.libelle || typeSeance(x.type)?.libelle || x.type)}${x.type === 'competition' ? ' (course)' : ''}</option>`).join('')}</select>

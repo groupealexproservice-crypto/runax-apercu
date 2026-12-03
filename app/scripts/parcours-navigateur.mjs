@@ -336,7 +336,10 @@ try {
   await etape('Interruption de l’application et reprise', async () => {
     await page.goto(`${B}/#/enregistrer`);
     await page.waitForSelector('[data-action=autoriser], .signal');
+    // Position simulée rafraîchie : sans nouvelle position, le signal reste « perdu » (étapes longues avant).
+    await ctx.setGeolocation({ latitude: pos.lat, longitude: -73.5673, accuracy: 6 });
     if (await page.locator('[data-action=autoriser]').count()) await page.click('[data-action=autoriser]');
+    await ctx.setGeolocation({ latitude: pos.lat, longitude: -73.5673, accuracy: 6 });
     await page.waitForSelector('.signal.excellent', { timeout: 10000 });
     await page.click('[data-action=demarrer]');
     await page.waitForSelector('[data-m=duree]', { timeout: 8000 });
