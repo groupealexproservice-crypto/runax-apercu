@@ -307,3 +307,17 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
   douleur prioritaire) et par la suite complète (123 réussis).
 - **Non fait** : relecture de ces repères par un professionnel (à faire avant publication), couverture de
   la nutrition et de la santé au-delà de ces repères, mode IA non essayé contre un vrai service.
+
+## Lot 6 : présentation de la sortie
+
+- **Suggestions de présentation** (Publier) : un titre (type de séance ou « Sortie », puis « du matin »,
+  « de midi », « du soir » selon l'heure locale de l'épreuve) et une description tirée du résumé mesuré.
+  Les suggestions n'apparaissent que si le champ est vide ou porte encore le titre par défaut : un texte
+  écrit n'est jamais remplacé. Rien n'est publié tant que l'athlète ne valide pas.
+- **Règle d'honnêteté** : une distance non mesurée s'écrit « non mesurée » ; une sortie incomplète ou sans
+  GPS est annoncée dans la description suggérée. Aucune valeur n'est estimée.
+- Vérifié par `tests/presentation.test.mjs` (5 cas) et la suite complète (128 réussis), puis le parcours
+  navigateur (33 étapes, 0 erreur JavaScript). Les captures régénérées par le parcours ne sont pas
+  commitées : elles changent à chaque passage.
+- **Non fait** : chiffres de dénivelé (non calculés par le moteur), photo de couverture choisie par
+  suggestion, suggestions côté serveur pour les sorties importées.
