@@ -22,7 +22,7 @@
 | `RUNAX_COOKIE_SECURE` | `1` | Obligatoire derrière HTTPS |
 | `RUNAX_ADMINS` | `adresse@…` | Comptes de l'équipe RUNAX (Club, événements, défis, modération) |
 | `RUNAX_COACHS` | `adresse@…` | Comptes coach. Un coach ne voit et ne valide que les athlètes de ses dossiers (assignés par l'équipe) |
-| `RUNAX_COACH_NOM` | `Alex` | Nom affiché du coach humain (« Coaching avec Alex ») |
+| `RUNAX_COACH_NOM` | `Coach RUNAX` | Nom affiché du coach humain de l'offre payante. Alex est l'assistant IA : un nom contenant « Alex » est refusé (repli « Coach RUNAX ») |
 | `ANTHROPIC_API_KEY` | (secret) | Facultatif. Active l'« Assistant RUNAX · IA ». Sans clé, l'assistant fonctionne en mode règles |
 | `RUNAX_IA_MODELE` | (identifiant du modèle Claude) | Modèle utilisé par l'assistant. L'assistant IA ne s'active qu'avec la clé **et** le modèle |
 | `RUNAX_IA_EFFORT` | `medium` | `low`, `medium` ou `high` : profondeur de réflexion et coût par message |
@@ -32,14 +32,14 @@
 | `RUNAX_COURRIEL_MODE` | `resend` | `console` (essais seulement) ou `resend` |
 | `RESEND_API_KEY` | (secret) | Clé du service d'envoi de courriels |
 | `RUNAX_COURRIEL_EXPEDITEUR` | `RUNAX <no-reply@runax.ca>` | Adresse d'envoi vérifiée |
-| `RUNAX_CONTACT` | `info@runax.ca` | Adresse affichée dans Aide et contact |
+| `RUNAX_CONTACT` | `contact@runax.ca` | Adresse affichée dans Aide et contact |
 | `RUNAX_SHOPIFY_DOMAINE` | `xxxx.myshopify.com` | Boutique RUNAX (voir §5) |
 | `RUNAX_SHOPIFY_JETON_STOREFRONT` | (jeton public Storefront) | Lecture des produits et création du panier |
 | `RUNAX_STRAVA_CLUB` | `https://www.strava.com/clubs/…` | Lien vers le groupe Strava RUNAX, s'il existe |
 | `RUNAX_ORIGINES_APP` | `capacitor://localhost` | Origines autorisées pour une application native embarquée |
 | `RUNAX_SHOPIFY_WEBHOOK_SECRET` | (secret) | Secret de signature des webhooks de l'application Shopify (paiement du coaching). Sans lui, `/api/webhooks/shopify` refuse tout |
-| `RUNAX_SKU_COACHING_1`, `RUNAX_SKU_COACHING_2` | SKU des produits | Formule 1 (109 $ CA/mois) et formule 2 (199 $ CA/mois) dans la boutique existante |
-| `RUNAX_URL_COACHING_1`, `RUNAX_URL_COACHING_2` | `https://…/products/…` | Pages produit ouvertes par « Souscrire dans la boutique RUNAX » (navigateur seulement) |
+| `RUNAX_SKU_COACHING_PLAN`, `RUNAX_SKU_COACHING_SUIVI`, `RUNAX_SKU_COACHING_COMPLET` | SKU des produits | Plan (49 $ CA/mois), Suivi avancé (109 $ CA/mois), Complet (199 $ CA/mois), taxes applicables en sus. Anciens noms encore lus : `RUNAX_SKU_COACHING_1` = Suivi avancé, `_2` = Complet |
+| `RUNAX_URL_COACHING_PLAN`, `_SUIVI`, `_COMPLET` (anciens : `_1`, `_2`) | `https://…/products/…` | Pages produit ouvertes par « Souscrire dans la boutique RUNAX » (navigateur seulement) |
 | `RUNAX_COACH_COURRIEL` | `adresse@…` | Coach assigné par défaut après un paiement (doit être dans `RUNAX_COACHS`) |
 | `RUNAX_RESEND_URL` | (vide) | Essais seulement : autre adresse du service d'envoi (faux service local) |
 | `RUNAX_CHRONO_JETON` | (secret) | Jeton du chronométreur partenaire pour `POST /api/partenaires/chrono/:id/passages` |
@@ -110,15 +110,19 @@ L'import et l'export GPX fonctionnent déjà.
 
 ## Paiement du coaching par la boutique Shopify (lot 4)
 
-1. Créer dans la boutique RUNAX existante deux produits « coaching » aux prix déjà fixés (109 $ et
-   199 $ CA par mois) avec un SKU chacun ; renseigner `RUNAX_SKU_COACHING_1` et `RUNAX_SKU_COACHING_2`.
+1. Créer dans la boutique RUNAX existante trois produits « coaching » aux prix du site runax.ca
+   (Plan 49 $, Suivi avancé 109 $, Complet 199 $ CA par mois, taxes applicables en sus) avec un SKU chacun ;
+   renseigner `RUNAX_SKU_COACHING_PLAN`, `RUNAX_SKU_COACHING_SUIVI` et `RUNAX_SKU_COACHING_COMPLET`.
+   **Décision du propriétaire requise** : aucun produit n'est créé par l'application.
 2. Dans l'application Shopify de RUNAX, abonner l'adresse `RUNAX_ORIGINE/api/webhooks/shopify` aux
    sujets `orders/paid`, `orders/cancelled` et `refunds/create` ; copier le secret de signature dans
-   `RUNAX_SHOPIFY_WEBHOOK_SECRET`.
+   `RUNAX_SHOPIFY_WEBHOOK_SECRET` (variable d'environnement du serveur, jamais dans un fichier du dépôt).
 3. Chaque paiement active le suivi 31 jours (ou le prolonge) ; sans renouvellement, il s'arrête à
-   l'échéance. Le client doit utiliser l'adresse de son compte RUNAX, confirmée.
-4. Faire un premier achat réel de test (puis le rembourser) et vérifier dans Équipe › Dossiers que le
-   suivi s'active puis se termine.
+   l'échéance. Le client doit utiliser l'adresse de son compte RUNAX, confirmée. Un panier qui contient
+   plusieurs formules active la plus complète (Complet, puis Suivi avancé, puis Plan).
+4. Vérification : **aucun achat réel**. Utiliser uniquement une commande de test (passerelle de test de
+   Shopify, sans carte réelle) ou les appels signés de `tests/paiement.test.mjs`, puis vérifier dans
+   Équipe › Dossiers que le suivi s'active puis se termine.
 
 ## Essais sur téléphone
 

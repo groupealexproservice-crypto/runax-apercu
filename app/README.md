@@ -35,7 +35,7 @@ les liens de confirmation et de mot de passe oublié s'affichent dans la sortie 
 | `tests/` | `node --test` : logique, moteur de plan et règle des 14 jours, sécurité, API de bout en bout sur une base temporaire, assistant contre un faux service d'IA local. |
 | `scripts/` | Parcours navigateur et captures, liste hors ligne, icônes, copie de Leaflet. |
 | `mobile/` | Coquille Capacitor préparée pour iOS et Android (non construite). |
-| `config/offres.json` | Tarifs fournis par RUNAX (coaching 109 $ et 199 $ CA par mois, formations ≤ 129 $ CA). |
+| `config/offres.json` | Tarifs alignés sur runax.ca : coaching Plan 49 $, Suivi avancé 109 $, Complet 199 $ CA par mois ; formations 79 $, 99 $, 119 $, 129 $ CA ; taxes applicables en sus. Club gratuit. |
 
 Identité visuelle (thème « Aube », 2 décembre 2026) : fond lumineux en dégradés doux (pêche, lilas,
 menthe), **bannière photo** en haut des quatre onglets (Accueil, Entraînement, Communauté, Vous) avec un
@@ -50,7 +50,18 @@ Navigation : Accueil · Entraînement · **Enregistrer** · Communauté · Vous.
 Progression et historique, Récupération : depuis l'Accueil et Vous. Boutique : icône du sac,
 séparée des fonctions sportives. Messages et recherche de membres : en-tête de Communauté.
 
-## Lot 1 du 2 décembre 2026 : plan annuel, « Ajouter une course », assistant, dossiers d'Alex
+## Lot 10 du 3 décembre 2026 : cohérence de marque (décisions du fondateur)
+
+- **Alex est l'assistant IA de RUNAX** (« Alex · assistant IA RUNAX »), jamais un coach humain ni le fondateur.
+  Le coaching payant est assuré par un coach humain RUNAX dont le nom vient de `RUNAX_COACH_NOM`
+  (défaut « Coach RUNAX » ; un nom contenant « Alex » est refusé).
+- **Tarifs du site runax.ca** : Plan 49 $, Suivi avancé 109 $, Complet 199 $ CA par mois, taxes applicables
+  en sus ; trois SKU reconnus par le webhook (la formule la plus complète l'emporte) ; Club gratuit.
+- **Contact** : `contact@runax.ca`. **Aucun achat réel de test** : commandes de test seulement.
+- Vérifié par `tests/coherence.test.mjs` (tarifs, contact, nom du coach, mots interdits dont « olympique »
+  et « Rio ») et `tests/paiement.test.mjs` (trois formules).
+
+## Lot 1 du 2 décembre 2026 : plan annuel, « Ajouter une course », assistant, dossiers de coaching
 
 Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5, 12 à 17, 20).
 
@@ -67,7 +78,7 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Plan annuel** : 52 semaines datées, phases (Fondation, Développement, Spécifique, Affûtage) et semaines
   allégées ; les 4 semaines proches sont détaillées, les suivantes marquées « prévisionnelles ».
   Avec un objectif 5 km et trois créneaux, le **programme 5 km du cahier** (p. 12 à 16) est appliqué tel quel
-  (statut : « à relire par Alex ») ; les autres cas passent par les règles RUNAX.
+  (statut : « à relire par un entraîneur qualifié ») ; les autres cas passent par les règles RUNAX.
 - **Durée complète vérifiée** contre le créneau : échauffement, fractions, récupérations, retour au calme.
   Exemple du cahier : 5 × 400 m au repère 28:00 = 37:12 ; créneau de 35 min → 4 fractions, 33:28.
   Sans repère d'allure, les fractions en distance deviennent des fractions en temps (400 m → 2 min).
@@ -90,9 +101,9 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
   douleur ou malaise : recommandations d'effort suspendues, orientation (Info-Santé 811, 911).
   Mode IA (Claude) si `ANTHROPIC_API_KEY` est fourni, avec consentement préalable ; sinon mode règles,
   affiché comme tel. Le formulaire et le calendrier restent utilisables sans IA.
-- **Coaching avec Alex** : page des offres (109 $ et 199 $ CA / mois, formations ≤ 129 $ CA ; contenus à
+- **Coaching RUNAX** (coach humain) : page des offres (prix du site runax.ca, taxes en sus ; contenus à
   confirmer), dossiers activés par l'équipe **en mode test** (pas de paiement branché). Un coach ne voit et
-  ne valide que ses dossiers ; en suivi, les demandes de l'athlète attendent la validation d'Alex sur la
+  ne valide que ses dossiers ; en suivi, les demandes de l'athlète attendent la validation du coach sur la
   **version exacte** ; fin de suivi : accès du coach retiré, plan et historique conservés.
 
 ## Lot 2 du 2 décembre 2026 : fiabilité des sorties, musculation, agenda, connexions
@@ -118,14 +129,14 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Connexions** (Vous → Connexions) : permission GPS, imports (nombre, dernier import), agenda (dernière
   lecture, révocation), services non connectés avec ce qu’il manque ; données Strava exclues de l’IA.
 
-## Lot 3 du 2 décembre 2026 : coaching avec Alex, profil partageable, découverte, événements
+## Lot 3 du 2 décembre 2026 : coaching RUNAX, profil partageable, découverte, événements
 
-- **Fil privé avec Alex** (Coaching avec Alex → « Écrire à Alex ») pour un suivi actif : messages de
-  l’athlète, réponses signées « Alex · coach », synthèses IA identifiées comme telles. Chaque message
+- **Fil privé avec le coach** (Coaching RUNAX → « Écrire à » son coach) pour un suivi actif : messages de
+  l’athlète, réponses signées « <nom du coach> · coach », synthèses IA identifiées comme telles. Chaque message
   déclenche une notification et un courriel avec un lien vers le fil (mode `console` : rien n’est envoyé ;
   pas de réponse par courriel tant qu’un prestataire n’est pas configuré et testé). Un coach hors dossier
   est refusé côté serveur. À la fin du suivi, l’historique reste consultable, sans nouveaux messages.
-- **Tableau de bord d’Alex** : fiche par athlète (fil et plan), demandes à valider, courses et bilans.
+- **Tableau de bord du coach** : fiche par athlète (fil et plan), demandes à valider, courses et bilans.
 - **Profil public et partage** (Vous) : quatre choix distincts, désactivés par défaut : profil public,
   apparaître dans Découvrir, ouvert aux invitations, afficher mes objectifs. **Lien de profil révocable** :
   il ne montre que le nom, la photo, la bio, les sports, la ville et les objectifs choisis ; jamais les
@@ -144,7 +155,7 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
   séances réellement faites les deux semaines précédentes : progression inchangée, maintien, consolidation
   (deux semaines allégées) ou suspension de l'intensité si une douleur est signalée. Jamais de séance
   ajoutée pour « rattraper » ; passé, semaine en cours et 14 jours avant une course intacts. Version signée
-  « RUNAX », annulable. **Athlète suivi par Alex : le recalcul est proposé à Alex, jamais imposé.**
+  « RUNAX », annulable. **Athlète suivi par un coach : le recalcul est proposé au coach, jamais imposé.**
 - **Suivi en direct d'une sortie** : lien temporaire et révocable pour des proches ; position approximative
   (≈ 1 km) par défaut, précise seulement sur un choix distinct ; arrêt et expiration coupent l'accès.
 - **Paiement du coaching par la boutique Shopify existante** : `POST /api/webhooks/shopify` vérifie la
@@ -234,13 +245,13 @@ Tests de régression demandés par la mission :
 | J−14 (fenêtre complète), J−13 (préavis court), annulation à J−2, fuseau de l'épreuve | `tests/replanification.test.mjs` |
 | Footing non rattaché → course « à confirmer » ; résultats distincts | `tests/replanification.test.mjs`, `tests/plan-api.test.mjs` |
 | Séances réalisées conservées | `tests/replanification.test.mjs` |
-| Aperçu périmé refusé, y compris après une validation plus récente d'Alex | `tests/plan-api.test.mjs` |
+| Aperçu périmé refusé, y compris après une validation plus récente du coach | `tests/plan-api.test.mjs` |
 | Double clic et renvoi réseau : un seul changement | `tests/plan-api.test.mjs` |
 | Coach hors dossier : ni consultation ni validation | `tests/plan-api.test.mjs`, `tests/api.test.mjs` |
 | Sortie gardée sur l'appareil récupérée après interruption | parcours navigateur (étape « Interruption de l'application et reprise ») |
 | Retrait d'un partage qui coupe l'accès au lien | `tests/lot2.test.mjs` (agenda), `tests/lot3.test.mjs` (profil : retrait, remplacement, profil redevenu privé) |
 | Fil avec le coach : suivi requis, coach hors dossier refusé, historique gardé | `tests/lot3.test.mjs` |
-| Recalcul : consolidation sans séance ajoutée, suspension si douleur, une fois par semaine, annulable | `tests/lot4.test.mjs`, `tests/plan-api.test.mjs` (proposé à Alex pour un athlète suivi) |
+| Recalcul : consolidation sans séance ajoutée, suspension si douleur, une fois par semaine, annulable | `tests/lot4.test.mjs`, `tests/plan-api.test.mjs` (proposé au coach pour un athlète suivi) |
 | Suivi en direct : approximatif par défaut, arrêt et expiration coupent l'accès | `tests/lot4.test.mjs` |
 | Paiement : signature, rejeu, renouvellement, échéance, remboursement, adresse à confirmer | `tests/paiement.test.mjs` |
 | Compétition : jeton partenaire, rejeu et conflit, noms sur accord, corrections, officiel dans le plan | `tests/competition.test.mjs` |
@@ -271,7 +282,7 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 | Assistant IA (Claude) | Vérifié contre un **faux service local** : aucun appel réel, aucune clé configurée. Sans clé, mode règles. |
 | Notifications écran verrouillé | Non construites. |
 | Segments et classements de segments | Non construits (seuls les défis et les compétitions ont un classement). |
-| Programme 5 km de référence | Repris du cahier des charges ; **à relire par Alex** avant publication. |
+| Programme 5 km de référence | Repris du cahier des charges ; **à relire par un entraîneur qualifié** avant publication. |
 | Messages | Non chiffrés de bout en bout ; lisibles par l'équipe en cas de signalement. |
 | Visuels | Visuels d'ambiance tirés des paquets du site RUNAX, toujours mentionnés comme tels. |
 
@@ -281,7 +292,7 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 2. Fournisseur de carte (Stadia Maps recommandé) et service de courriel.
 3. Domaine et jeton Storefront de la **vraie** boutique RUNAX.
 4. Comptes de l'équipe (`RUNAX_ADMINS`) et coachs (`RUNAX_COACHS`).
-5. Nom et contenu des deux formules de coaching (109 $ et 199 $ CA par mois).
+5. Contenu des trois formules de coaching (Plan 49 $, Suivi avancé 109 $, Complet 199 $ CA par mois, taxes en sus).
 6. Identifiant de l'application mobile (proposé `ca.runax.app`) et comptes développeur Apple et Google.
 7. Textes légaux : confidentialité, conditions, conservation des données.
 8. Photos réelles fournies par RUNAX (avec droits) pour remplacer les visuels d'ambiance.
@@ -290,7 +301,7 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 10. Applications Strava et Google à enregistrer (identifiants, adresse de retour), clé de chiffrement.
 11. Organisateur et chronométreur partenaires pour une première compétition en direct.
 12. Premiers essais sur téléphone (`docs/ESSAIS-TELEPHONE.md`) et choix de publier ou non l'extension santé.
-9. Relecture par Alex du programme 5 km sur 52 semaines et des variantes (règles d'allure indicative).
+9. Relecture par un entraîneur qualifié du programme 5 km sur 52 semaines et des variantes (règles d'allure indicative).
 10. Clé `ANTHROPIC_API_KEY` (côté serveur) et texte de consentement à l'envoi des messages au fournisseur d'IA.
 11. Noms, prestations, délais de réponse, capacité et conditions des deux formules de coaching ; prestataire de paiement.
 
