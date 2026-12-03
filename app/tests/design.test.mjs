@@ -1,4 +1,4 @@
-// Thème « Aube » et accessibilité (WCAG 2.1 AA) vérifiables sans navigateur : contraste des couleurs de
+// Thème « Zénith » (sombre) et « Menthe » (clair) : accessibilité (WCAG 2.1 AA) vérifiables sans navigateur : contraste des couleurs de
 // texte, tailles des cibles tactiles, repère <main>, tableaux qui ne débordent pas à 390 px.
 // L'audit navigateur (axe-core, 390 × 844) complète ces tests ; il ne remplace pas un essai au lecteur d'écran.
 import { test } from 'node:test';
@@ -9,20 +9,38 @@ import { fileURLToPath } from 'node:url';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const css = readFileSync(path.join(RACINE, 'web', 'css', 'app.css'), 'utf8');
-const jeton = (nom) => css.match(new RegExp(`--${nom}:\\s*(#[0-9a-fA-F]{6})`))?.[1];
+// Deux jeux de jetons : :root (Zénith, sombre, par défaut) et :root[data-theme="clair"] (Menthe).
+const bloc = (sel) => { const i = css.indexOf(`${sel} {`); assert.ok(i >= 0, `bloc ${sel} trouvé`); return css.slice(i, css.indexOf('}', i)); };
+const THEMES = { zenith: () => bloc(':root'), menthe: () => bloc(':root[data-theme="clair"]') };
+const jetonDe = (texte, nom) => texte.match(new RegExp(`--${nom}:\\s*(#[0-9a-fA-F]{6})`))?.[1];
 function luminance(h) {
   const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }
 const contraste = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
-test('contraste : chaque couleur de texte atteint 4,5:1 sur les fonds du thème', () => {
-  const fonds = ['surface', 'fond', 'surface-2'].map(jeton);
-  for (const t of ['titre', 'texte', 'doux', 'discret', 'primaire', 'danger', 'succes', 'ambre']) {
-    for (const f of fonds) assert.ok(contraste(jeton(t), f) >= 4.5, `--${t} (${jeton(t)}) sur ${f} : ${contraste(jeton(t), f).toFixed(2)}:1`);
-  }
-  // Texte blanc sur les boutons pleins.
-  for (const t of ['primaire', 'danger', 'succes']) assert.ok(contraste('#ffffff', jeton(t)) >= 4.5, `blanc sur --${t}`);
+for (const [nomTheme, lireBloc] of Object.entries(THEMES)) {
+  test(`contraste (${nomTheme}) : chaque couleur de texte atteint 4,5:1 sur les fonds du thème`, () => {
+    const b = lireBloc();
+    const jeton = (nom) => { const v = jetonDe(b, nom); assert.ok(v, `--${nom} défini dans ${nomTheme}`); return v; };
+    const fonds = ['surface', 'fond', 'surface-2'].map(jeton);
+    for (const t of ['titre', 'texte', 'doux', 'discret', 'primaire', 'danger', 'succes', 'ambre', 'jade', 'violet', 'corail']) {
+      for (const f of fonds) assert.ok(contraste(jeton(t), f) >= 4.5, `${nomTheme} --${t} (${jeton(t)}) sur ${f} : ${contraste(jeton(t), f).toFixed(2)}:1`);
+    }
+    // Texte des boutons pleins : --sur-primaire sur l'accent, blanc sur le rouge d'alerte.
+    assert.ok(contraste(jeton('sur-primaire'), jeton('primaire')) >= 4.5, `${nomTheme} --sur-primaire sur --primaire`);
+    assert.ok(contraste('#ffffff', jeton('danger-plein')) >= 4.5, `${nomTheme} blanc sur --danger-plein`);
+    // Texte sur les pastilles de couleur (phases, guidage) : --sur-accent.
+    for (const t of ['primaire', 'jade', 'violet', 'corail', 'menthe', 'cyan', 'soleil']) assert.ok(contraste(jeton('sur-accent'), jeton(t)) >= 4.5, `${nomTheme} --sur-accent sur --${t}`);
+  });
+}
+
+test('mouvement réduit : toutes les animations et transitions sont coupées', () => {
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \*, \*::before, \*::after \{ animation: none !important; transition: none !important; \} \}/);
+});
+
+test('aucune ressource externe dans le thème (polices et images locales)', () => {
+  assert.doesNotMatch(css, /@import|url\(\s*["']?https?:/);
 });
 
 test('cibles tactiles : boutons, puces, onglets et icônes d’au moins 44 px', () => {
