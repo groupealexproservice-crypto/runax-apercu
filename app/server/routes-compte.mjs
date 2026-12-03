@@ -59,6 +59,8 @@ export function nettoyerProfil(p = {}, actuel = {}) {
   if (p.messages !== undefined) out.messages = ['personne', 'abonnements', 'membres'].includes(p.messages) ? p.messages : 'abonnements';
   if (p.consentementSante !== undefined) out.consentementSante = p.consentementSante ? { le: Date.now() } : null;
   if (p.configure !== undefined) out.configure = !!p.configure;
+  // Pause automatique à l'arrêt (feu rouge) : désactivée tant que l'athlète ne l'active pas.
+  if (p.autoPause !== undefined) out.autoPause = p.autoPause === true;
   // Choix distincts : présence dans Découvrir, invitations de recrutement, objectifs visibles sur le profil public.
   if (p.decouvrable !== undefined) out.decouvrable = p.decouvrable === true;
   if (p.ouvertInvitations !== undefined) out.ouvertInvitations = p.ouvertInvitations === true;
