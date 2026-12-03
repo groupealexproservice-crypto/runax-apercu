@@ -69,6 +69,8 @@ export function routesSocial(r, h) {
   r.get('/api/membres/:id/abonnements', (ctx) => listeRelation(ctx, "SELECT suivi_id id FROM abonnements WHERE suiveur_id = ? AND statut = 'accepte' ORDER BY cree_le DESC"));
 
   // --- Abonnements ----------------------------------------------------------
+  // Au plus 60 nouvelles demandes d'abonnement par heure et par membre (harcèlement par demandes répétées).
+  const demandesMembre = creerLimiteur({ fenetreMs: 3600e3, max: 60, base, nom: 'abonnements-membre' });
   r.post('/api/membres/:id/suivre', (ctx) => {
     const u = h.exigerConnexion(ctx);
     if (ctx.params.id === u.id) throw erreur(400, 'soi', 'Tu ne peux pas te suivre toi-même.');
@@ -76,6 +78,8 @@ export function routesSocial(r, h) {
     if (h.bloque(u.id, m.id)) throw erreur(403, 'bloque', 'Débloque ce compte pour le suivre.');
     const deja = base.get('SELECT statut FROM abonnements WHERE suiveur_id = ? AND suivi_id = ?', u.id, m.id);
     if (deja) return { statut: deja.statut };
+    if (demandesMembre.depasse(u.id)) throw erreur(429, 'trop_de_demandes', 'Tu fais beaucoup de demandes d’abonnement : réessaie plus tard.');
+    demandesMembre.noter(u.id);
     const statut = JSON.parse(m.profil).profilPublic === true ? 'accepte' : 'en_attente';
     base.run('INSERT INTO abonnements (suiveur_id, suivi_id, statut, cree_le) VALUES (?, ?, ?, ?)', u.id, m.id, statut, Date.now());
     h.notifier(m.id, statut === 'accepte' ? 'abonne' : 'demande', statut === 'accepte' ? `${u.nom} te suit` : `${u.nom} demande à te suivre`, statut === 'accepte' ? `#/membre/${u.id}` : '#/relations/demandes', u.id);
