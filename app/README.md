@@ -61,6 +61,14 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
 - Vérifié par `tests/coherence.test.mjs` (tarifs, contact, nom du coach, mots interdits dont « olympique »
   et « Rio ») et `tests/paiement.test.mjs` (trois formules).
 
+## Lots du 3 décembre 2026 (suite) : S6a, sécurité A à C, plafond IA, limiteur persistant
+
+- **S6a, zone masquée** : l'audit a **confirmé une fuite existante** : un tiers recevait `trace.pauses` et
+  `trace.lacunes` (moments d'arrêt et de perte de signal, donc indices du lieu) et le **carnet de séries**
+  (contenu et `nbSeries`). Désormais ces champs, comme `interruptions`, sont réservés au propriétaire.
+  Vérifié par `tests/zone-masquee.test.mjs` (rayons 0, 200, 500, 1000 m, liste, fil, profil, sortie sans carte,
+  export GPX). Limite : le carnet de séries n'est plus partageable tant qu'aucun réglage dédié n'existe.
+
 ## Lots 11 à 14 du 3 décembre 2026 : comptes, photos, messagerie, accessibilité
 
 - **Lot 11, comptes** : limites anti-abus par adresse IP (échecs de connexion, inscriptions, « mot de passe

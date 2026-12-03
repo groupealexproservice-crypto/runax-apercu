@@ -32,7 +32,8 @@ export function versListe(base, a, { proprietaire }) {
     distanceM: r.distanceM, dureeMs: r.dureeMs, allureSecKm: r.allureSecKm, complet: r.complet, efforts: r.efforts,
     seanceId: proprietaire ? a.seance_id : null, medias, photo: medias.length > 0, legende: a.legende,
     aVerifier: proprietaire ? !!a.doublon_de : undefined, doublonDe: proprietaire ? a.doublon_de || null : undefined,
-    nbSeries: a.series ? JSON.parse(a.series).length : 0,
+    // Le carnet de séries est personnel : un tiers n'en voit ni le contenu ni le nombre.
+    nbSeries: proprietaire && a.series ? JSON.parse(a.series).length : 0,
     apercu: carte ? apercu(proprietaire ? segs : masquer(segs, a.masquage), 80) : [],
   };
 }
@@ -138,9 +139,10 @@ export function routesActivites(r, h) {
       publieLe: a.publie_le, carteVisible: !!a.carte_visible, legende: a.legende, medias: idsMedias(base, a.id),
       source: a.source, seanceId: proprio ? a.seance_id : null, proprietaire: proprio, auteur: h.auteur(a.utilisateur_id),
       resume: proprio ? resume : { ...resume, rejets: undefined },
-      trace: { segments, lacunes: carte ? trace.lacunes : [], pauses: trace.pauses, interruptions: proprio ? trace.interruptions : [] },
+      // Pauses, pertes de signal et interruptions situent des moments (donc des lieux) de la sortie : propriétaire seulement.
+      trace: { segments, lacunes: proprio ? trace.lacunes : [], pauses: proprio ? trace.pauses : [], interruptions: proprio ? trace.interruptions : [] },
       masquee: !proprio && carte && a.masquage > 0, carteMasquee: !carte,
-      series: a.series ? JSON.parse(a.series) : [],
+      series: proprio && a.series ? JSON.parse(a.series) : [],
       aVerifier: proprio ? !!a.doublon_de : false, doublon: proprio && a.doublon_de ? versListeSure(a.doublon_de, ctx) : null,
     };
   });
