@@ -7,6 +7,7 @@
 
 import { erreur, lireJson } from './http.mjs';
 import { analyserMessage, normaliser, dateEnClair } from '../shared/comprendre.mjs';
+import { caviarder } from '../shared/minimisation.mjs';
 import { preparerAjoutCourse, contexteAthlete, dateDansFuseau, validerCourse, TYPES_COURSE } from '../shared/replanification.mjs';
 import { toutesSeances, objectif, distanceObjectif, allureReference } from '../shared/plan.mjs';
 import { SEANCES_CLES } from '../shared/bibliotheque.mjs';
@@ -233,11 +234,12 @@ export function routesAssistant(r, h) {
         run: (x) => { suspendreEffort(u, x.urgence ? 'Malaise signalé à l’assistant' : 'Douleur signalée à l’assistant'); donnees = { sante: x.urgence ? 'urgence' : 'douleur', lien: '#/recuperation' }; return 'Recommandations d’effort suspendues. Oriente vers un professionnel (Info-Santé 811, 911 en urgence), sans diagnostic.'; },
       }),
     ];
-    const historique = base.all('SELECT role, contenu FROM assistant_messages WHERE utilisateur_id = ? ORDER BY cree_le DESC, rowid DESC LIMIT 20', u.id).reverse()
-      .map((m) => ({ role: m.role === 'athlete' ? 'user' : 'assistant', content: m.contenu }));
+    // Minimisation : 12 derniers messages au plus, coordonnées retirées (le texte d'origine reste chez RUNAX), aucun identifiant.
+    const historique = base.all('SELECT role, contenu FROM assistant_messages WHERE utilisateur_id = ? ORDER BY cree_le DESC, rowid DESC LIMIT 12', u.id).reverse()
+      .map((m) => ({ role: m.role === 'athlete' ? 'user' : 'assistant', content: caviarder(m.contenu).texte }));
     while (historique.length && historique[0].role !== 'user') historique.shift();
     // Plafond de coût : réservation du coût maximal AVANT l'appel (lève ErreurBudgetIA : le mode règles répond).
-    const messages = [...historique, { role: 'user', content: texte }];
+    const messages = [...historique, { role: 'user', content: caviarder(texte).texte }];
     const caracteres = SYSTEME.length + JSON.stringify(outils.map((o) => ({ n: o.name, d: o.description, s: o.input_schema || o.inputSchema }))).length + JSON.stringify(messages).length;
     const ticket = budget.reserver(u.id, coutMaximal(conf.ia, caracteres));
     const cumul = { entree: 0, sortie: 0 };
