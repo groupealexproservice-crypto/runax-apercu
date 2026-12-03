@@ -311,6 +311,9 @@ try {
     await page.goto(`${B}/#/enregistrer`);
     await page.waitForSelector('[data-action=autoriser], .signal');
     if (await page.locator('[data-action=autoriser]').count()) await page.click('[data-action=autoriser]');
+    // Position fraîche : sans elle, l'étape dépendait du temps écoulé depuis la dernière position simulée
+    // (signal « perdu » au-delà de 10 s si les étapes précédentes sont plus lentes).
+    await courir(ctx, page, pos, 1);
     await page.waitForSelector('.signal.excellent', { timeout: 10000 });
     await page.click('[data-action=demarrer]');
     await page.waitForSelector('[data-m=duree]', { timeout: 8000 });

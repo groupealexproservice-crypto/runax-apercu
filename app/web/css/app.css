@@ -65,7 +65,9 @@
 /* --- Base -------------------------------------------------------------------------------- */
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { background: var(--fond); color: var(--texte); font: 400 16px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; font-feature-settings: "cv11", "ss03"; -webkit-font-smoothing: antialiased; }
-body { min-height: 100dvh; overscroll-behavior-y: none; background: var(--grille-page), var(--fond-page); background-attachment: fixed; }
+body { min-height: 100dvh; overscroll-behavior-y: none; background: var(--fond); }
+/* Halo et grille du fond sur un calque fixe : pas de repeinture de tout le fond au défilement (téléphones). */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--grille-page), var(--fond-page); }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--primaire); text-underline-offset: 3px; }
 img { max-width: 100%; display: block; }
@@ -281,7 +283,7 @@ dialog h2 { font-size: 21px; font-weight: 800; color: var(--titre); margin-botto
 .carte .leaflet-container { background: var(--surface-2); font: inherit; }
 .carte .leaflet-tile-pane { filter: var(--tuiles-carte); }
 /* Couleurs des tracés Leaflet (définies dans carte.mjs) remplacées par celles du thème. */
-.carte path[stroke="#2b59ff"] { stroke: var(--primaire); filter: drop-shadow(0 0 6px var(--halo)); }
+.carte path[stroke="#2b59ff"] { stroke: var(--primaire); }
 .carte path[stroke="#ffffff"] { stroke: #0b0f06; stroke-opacity: .75; }
 :root[data-theme="clair"] .carte path[stroke="#ffffff"] { stroke: #ffffff; stroke-opacity: .95; }
 .carte path[fill="#7a5af8"] { fill: var(--primaire); }
