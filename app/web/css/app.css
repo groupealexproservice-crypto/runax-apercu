@@ -7,10 +7,10 @@
 :root {
   --fond: #fbf8f4; --surface: #ffffff; --surface-2: #f3f1f8; --surface-3: #e4e1ec; --filet: rgba(38,30,92,.09);
   --verre: rgba(255,255,255,.84);
-  --titre: #14122b; --texte: #26243a; --doux: #67647a; --discret: #9a97ab;
+  --titre: #14122b; --texte: #26243a; --doux: #67647a; --discret: #6e6b82;
   --primaire: #2b59ff; --primaire-fonce: #1d3fd6; --primaire-clair: #e9eeff; --sur-primaire: #ffffff;
   --violet: #7a5af8; --corail: #ff4d6d; --soleil: #ffa41b; --menthe: #12b37a; --cyan: #06b6d4;
-  --succes: #0f9d58; --ambre: #b86e00; --danger: #e5484d;
+  --succes: #087a42; --ambre: #965800; --danger: #c9363c;
   --degrade-elan: linear-gradient(135deg, #2b59ff 0%, #7a5af8 100%);
   --degrade-soleil: linear-gradient(135deg, #ff6a3d 0%, #ffb21a 100%);
   --degrade-menthe: linear-gradient(135deg, #12b37a 0%, #06b6d4 100%);
@@ -60,6 +60,12 @@ svg.i { width: 20px; height: 20px; flex: none; }
 .avatar.grand { width: 84px; height: 84px; font-size: 32px; box-shadow: 0 0 0 4px #fff, var(--ombre); }
 .contenu { padding: 8px 16px 0; display: grid; gap: 16px; }
 .contenu.plein { padding: 0; }
+/* Accessibilité (lot 14) : aucun enfant de grille ne force la largeur au-delà de l'écran (390 px),
+   cases à cocher assez grandes, titre d'écran focalisable sans contour au clic. */
+.contenu > * { min-width: 0; }
+input[type=checkbox], input[type=radio] { width: 22px; height: 22px; accent-color: var(--primaire); flex: none; }
+h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+:focus-visible { outline: 3px solid var(--primaire); outline-offset: 2px; }
 
 /* --- Navigation basse -------------------------------------------------- */
 .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: rgba(255,255,255,.96); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -91,7 +97,7 @@ p.doux, .doux { color: var(--doux); }
 .petit { font-size: 13px; }
 .tres-petit { font-size: 12px; }
 .ligne { display: flex; align-items: center; gap: 10px; }
-.ligne.espace { justify-content: space-between; }
+.ligne.espace { justify-content: space-between; flex-wrap: wrap; row-gap: 6px; }
 .ligne.haut { align-items: flex-start; }
 .flex1 { flex: 1; min-width: 0; }
 .pile { display: grid; gap: 10px; }
@@ -130,7 +136,7 @@ p.doux, .doux { color: var(--doux); }
 .btn.contour { background: var(--surface); color: var(--titre); border-color: var(--surface-3); box-shadow: none; }
 .btn.danger { background: var(--surface); color: var(--danger); border-color: rgba(229,72,77,.35); box-shadow: none; }
 .btn.danger-plein { background: var(--danger); color: #fff; box-shadow: none; }
-.btn.petit { white-space: nowrap; min-height: 40px; font-size: 14px; padding: 0 16px; width: auto; box-shadow: none; }
+.btn.petit { white-space: nowrap; min-height: 44px; font-size: 14px; padding: 0 16px; width: auto; box-shadow: none; }
 .btn svg { width: 20px; height: 20px; }
 .boutons { display: grid; gap: 10px; }
 .boutons.cote { grid-template-columns: 1fr 1fr; }
@@ -153,11 +159,11 @@ input[type=range] { accent-color: var(--primaire); }
 .option .t { font-weight: 800; color: var(--titre); }
 .option .d { font-size: 13px; color: var(--doux); }
 .puces { display: flex; flex-wrap: wrap; gap: 8px; }
-.puce { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--surface-3); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 14px; color: var(--texte); }
+.puce { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--surface-3); background: var(--surface); cursor: pointer; font-weight: 700; font-size: 14px; color: var(--texte); }
 .puce input { position: absolute; opacity: 0; pointer-events: none; }
 .puce:has(input:checked), .puce[aria-pressed=true], .puce.actif { background: var(--primaire); color: #fff; border-color: var(--primaire); }
 .segment { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface-2); border-radius: 999px; padding: 4px; gap: 4px; }
-.segment a, .segment button { display: grid; place-items: center; min-height: 40px; border-radius: 999px; text-decoration: none; color: var(--doux); font-weight: 800; font-size: 14px; border: 0; background: none; cursor: pointer; padding: 0 6px; }
+.segment a, .segment button { display: grid; place-items: center; min-height: 44px; border-radius: 999px; text-decoration: none; color: var(--doux); font-weight: 800; font-size: 14px; border: 0; background: none; cursor: pointer; padding: 0 6px; }
 .segment [aria-current=page], .segment [aria-pressed=true] { background: var(--surface); color: var(--primaire); box-shadow: var(--ombre); }
 .interrupteur { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; cursor: pointer; }
 .interrupteur input { appearance: none; width: 52px; height: 32px; border-radius: 16px; background: var(--surface-3); position: relative; flex: none; cursor: pointer; transition: background .15s; }
@@ -166,7 +172,7 @@ input[type=range] { accent-color: var(--primaire); }
 .interrupteur input:checked::after { transform: translateX(20px); }
 
 /* --- Étiquettes et messages ------------------------------------------- */
-.etiquette { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: #3a3a3e; white-space: nowrap; }
+.etiquette { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: #3a3a3e; white-space: nowrap; max-width: 100%; }
 .etiquette.ok { background: #e2f7ec; color: #0b7a43; }
 .etiquette.alerte { background: #fff1d6; color: #9a5b00; }
 .etiquette.erreur { background: #ffe4e7; color: #c4183a; }
@@ -359,7 +365,7 @@ dialog h2 { font-size: 21px; font-weight: 800; color: var(--titre); margin-botto
 .galerie:empty { display: none; }
 .galerie figure { position: relative; scroll-snap-align: start; margin: 0; }
 .galerie img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; background: var(--surface-2); }
-.galerie figure .btn-icone { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; background: rgba(255,255,255,.92); box-shadow: var(--ombre); }
+.galerie figure .btn-icone { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; background: rgba(255,255,255,.92); box-shadow: var(--ombre); }
 .galerie.grande { grid-auto-columns: 88%; }
 
 /* --- Visuels d'ambiance ------------------------------------------------ */
@@ -390,7 +396,7 @@ dialog h2 { font-size: 21px; font-weight: 800; color: var(--titre); margin-botto
 .frise i { height: 14px; border-radius: 3px; opacity: .55; }
 .frise i.courante { opacity: 1; outline: 2px solid var(--titre); outline-offset: 1px; }
 .frise i.course { opacity: 1; background: var(--corail) !important; }
-.tableau { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tableau { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; overflow-wrap: anywhere; }
 .tableau th, .tableau td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--filet); vertical-align: top; }
 .tableau th { font-size: 12px; color: var(--doux); text-transform: uppercase; letter-spacing: .04em; }
 .seance.a_confirmer { border-left-color: var(--soleil); }
@@ -431,7 +437,7 @@ dialog h2 { font-size: 21px; font-weight: 800; color: var(--titre); margin-botto
 .banniere .barre-haut { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; }
 .banniere .logo { height: 24px; width: auto; filter: drop-shadow(0 2px 8px rgba(0,0,0,.3)); }
 .banniere .actions { display: flex; gap: 6px; }
-.banniere .btn-icone { width: 40px; height: 40px; color: #fff; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3);
+.banniere .btn-icone { width: 44px; height: 44px; color: #fff; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .banniere .btn-icone svg { width: 21px; height: 21px; }
 .banniere .btn-icone:active { background: rgba(255,255,255,.3); }

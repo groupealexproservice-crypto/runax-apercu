@@ -61,6 +61,23 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
 - Vérifié par `tests/coherence.test.mjs` (tarifs, contact, nom du coach, mots interdits dont « olympique »
   et « Rio ») et `tests/paiement.test.mjs` (trois formules).
 
+## Lots 11 à 14 du 3 décembre 2026 : comptes, photos, messagerie, accessibilité
+
+- **Lot 11, comptes** : limites anti-abus par adresse IP (échecs de connexion, inscriptions, « mot de passe
+  oublié ») en plus de la limite par courriel ; `X-Forwarded-For` lu seulement si `RUNAX_PROXY_DE_CONFIANCE=1` ;
+  en-tête HSTS quand `RUNAX_COOKIE_SECURE=1`. Vérifié par `tests/limites.test.mjs`.
+- **Lot 12, photos** : le nettoyage JPEG supprime aussi ce qui suit la fin d'image et les blocs MPF, lit
+  correctement les données compressées (JPEG progressif) et refuse un fichier tronqué. `tests/securite.test.mjs`.
+- **Lot 13, messagerie entre amis** : partager une sortie dans une conversation (refusé si l'ami ne peut pas
+  la voir), clé d'envoi (pas de doublon au double clic), « Envoyé / Vu », une notification par série de messages
+  non lus, 30 messages par minute au plus, pagination (200 derniers, puis « Messages plus anciens »).
+  Les messages ne sont **pas chiffrés de bout en bout**. `tests/messagerie.test.mjs` et parcours navigateur.
+- **Lot 14, design et accessibilité (390 px)** : couleurs de texte et d'état à 4,5:1 au moins, cibles
+  tactiles de 44 px (puces, onglets, petits boutons, icônes), repère `<main>`, titre focalisé à chaque écran
+  au lieu d'annoncer tout l'écran, contour de focus visible, tableaux et lignes « titre + prix » sans
+  débordement à 390 px. `tests/design.test.mjs` ; audit axe-core (WCAG 2.2 AA) sur 16 écrans : 0 violation,
+  0 débordement. Non vérifié : lecteur d'écran réel (VoiceOver, TalkBack) et appareils physiques.
+
 ## Lot 1 du 2 décembre 2026 : plan annuel, « Ajouter une course », assistant, dossiers de coaching
 
 Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5, 12 à 17, 20).
