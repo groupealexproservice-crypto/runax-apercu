@@ -15,6 +15,7 @@ import { ajouterJours } from '../shared/dates.mjs';
 import { reponseConnaissance, indexConnaissance, trouverConnaissance, AVERTISSEMENT } from '../shared/connaissance.mjs';
 import { demandeExplication, expliquerPlan, expliquerSeance } from '../shared/explication.mjs';
 import { bilanSemaine, texteBilan } from '../shared/bilan.mjs';
+import { conseilPersonnalise, phaseEnCours, texteConseil } from '../shared/conseil.mjs';
 
 const AVERTISSEMENT_PLAN = 'Ces explications décrivent ton plan ; Alex, si tu es suivi, peut l’ajuster.';
 
@@ -110,6 +111,12 @@ export function routesAssistant(r, h) {
     if (plan && !['urgence', 'douleur'].includes(a.intention) && /semaine/.test(n) && /comment|bilan|avance|ou j en|ca se passe/.test(n)) {
       const b = bilanSemaine(plan, activitesDe(u.id), auj);
       return { texte: `${texteBilan(b)}${u.profil?.effortSuspendu ? ' Tes recommandations d’effort sont suspendues : reste sur du très facile ou du repos.' : ''}`, donnees: { lien: '#/entrainement', bilan: b } };
+    }
+    // Conseil personnalisé : « que me conseilles-tu ? », selon le niveau, la phase et le bilan réels.
+    if (plan && !['urgence', 'douleur'].includes(a.intention) && /conseil|que (dois|devrais)-je faire|quoi faire|pour moi/.test(n) && !/course|seance|aujourd|demain|prochain/.test(n)) {
+      const bilan = bilanSemaine(plan, activitesDe(u.id), auj);
+      const c = conseilPersonnalise({ niveau: plan.questionnaire?.niveau || null, phase: phaseEnCours(plan, auj), bilan, effortSuspendu: !!u.profil?.effortSuspendu });
+      return { texte: `${texteConseil(c)} ${AVERTISSEMENT}`, donnees: { conseil: c.id, lien: '#/entrainement' } };
     }
     switch (a.intention) {
       case 'urgence': suspendreEffort(u, 'Malaise signalé à l’assistant'); return { texte: MESSAGE_SANTE_URGENCE, donnees: { sante: 'urgence' } };

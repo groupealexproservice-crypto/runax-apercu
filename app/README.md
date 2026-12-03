@@ -349,3 +349,17 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
   complète (139 réussis).
 - **Non fait** : bilan des semaines passées, bilan envoyé par notification, et tendances sur plusieurs
   semaines.
+
+## Lot 9 : conseil personnalisé dans l'assistant
+
+- **« Que me conseilles-tu ? »** : un conseil choisi par règles explicites, dans cet ordre : recommandations
+  d'effort suspendues (récupération), séance manquée (régularité : on ne compense pas), affûtage, niveau
+  débutant, phase d'intensité (échauffement), puis fondations. Le niveau vient du questionnaire du plan et la
+  phase de la semaine en cours.
+- Chaque conseil renvoie à un repère de la base de connaissance quand il en existe un. Les demandes qui
+  parlent de la séance du jour, de demain ou d'une course restent dans leur réponse habituelle.
+- Vérifié par `tests/conseil.test.mjs` (5 cas, dont deux parcours d'assistant) et la suite complète (144
+  réussis).
+- **Non fait** : conseils fondés sur les disponibilités, l'historique sur plusieurs semaines, et le ton
+  adapté à chaque personnalité : ces points demandent des données ou des choix qui ne sont pas encore
+  dans l'application.
