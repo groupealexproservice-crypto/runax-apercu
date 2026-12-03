@@ -16,6 +16,29 @@ export function verifierMotDePasse(mdp, stocke) {
   return timingSafeEqual(attendu, calcule);
 }
 
+/**
+ * Limiteur à fenêtre glissante, en mémoire (un seul processus serveur). Chaque clé (adresse IP,
+ * courriel…) garde au plus `max` horodatages dans la fenêtre. Les clés expirées sont purgées pour que
+ * la mémoire reste bornée (au plus `cles` clés : les plus anciennes sont retirées au-delà).
+ */
+export function creerLimiteur({ fenetreMs, max, horloge = Date.now, cles = 10000 }) {
+  const table = new Map();
+  const recents = (cle) => (table.get(cle) || []).filter((t) => horloge() - t < fenetreMs);
+  function purger() {
+    for (const [cle, liste] of table) if (!liste.some((t) => horloge() - t < fenetreMs)) table.delete(cle);
+    while (table.size > cles) table.delete(table.keys().next().value);
+  }
+  return {
+    depasse: (cle) => recents(cle).length >= max,
+    noter(cle) {
+      const l = recents(cle); l.push(horloge()); table.delete(cle); table.set(cle, l);
+      if (table.size > cles || table.size % 500 === 0) purger();
+    },
+    effacer: (cle) => { table.delete(cle); },
+    taille: () => { purger(); return table.size; },
+  };
+}
+
 export const nouveauJeton = () => randomBytes(32).toString('base64url');
 export const empreinte = (s) => createHash('sha256').update(String(s)).digest('hex');
 

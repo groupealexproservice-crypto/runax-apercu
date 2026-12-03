@@ -3,7 +3,7 @@
 import { unlinkSync, writeFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { erreur, lireJson, lireCorps } from './http.mjs';
-import { hacherMotDePasse, verifierMotDePasse, empreinte, nettoyerJpeg } from './securite.mjs';
+import { hacherMotDePasse, verifierMotDePasse, empreinte, nettoyerJpeg, creerLimiteur } from './securite.mjs';
 import { SPORTS } from '../shared/sports.mjs';
 import { OBJECTIFS, NIVEAUX } from '../shared/plan.mjs';
 import { rayonValide } from '../shared/confidentialite.mjs';
@@ -62,9 +62,16 @@ export function nettoyerProfil(p = {}, actuel = {}) {
 
 export function routesCompte(r, h) {
   const { base, conf } = h;
-  const echecs = new Map();
+  // Par courriel : 5 échecs sur 15 min. Par adresse IP : limites réglables (config.limites).
+  const echecsCourriel = creerLimiteur({ fenetreMs: FENETRE_ECHECS, max: MAX_ECHECS });
+  const echecsIp = creerLimiteur({ fenetreMs: FENETRE_ECHECS, max: conf.limites.echecsConnexionIp });
+  const inscriptionsIp = creerLimiteur({ fenetreMs: 3600e3, max: conf.limites.inscriptionsHeure });
+  const oublisIp = creerLimiteur({ fenetreMs: 3600e3, max: conf.limites.oublisHeure });
+  const ip = (ctx) => (conf.proxyDeConfiance && ctx.req.headers['x-forwarded-for']
+    ? String(ctx.req.headers['x-forwarded-for']).split(',')[0].trim() : ctx.req.socket?.remoteAddress || 'inconnue');
 
   r.post('/api/inscription', async (ctx) => {
+    if (inscriptionsIp.depasse(ip(ctx))) throw erreur(429, 'trop_de_demandes', 'Trop de comptes créés depuis cette connexion. Réessaie dans une heure.');
     const b = await lireJson(ctx.req);
     const nom = String(b.nom || '').trim();
     const courriel = String(b.courriel || '').trim().toLowerCase();
@@ -81,6 +88,7 @@ export function routesCompte(r, h) {
     const id = h.id();
     // Confidentialité par défaut : profil privé, sorties privées, messages des seules personnes suivies.
     const profil = nettoyerProfil({ unites: 'km', visibiliteDefaut: 'abonnes', masquageDefaut: 200, notifications: {}, voix: { active: false }, configure: false, profilPublic: false, messages: 'abonnements' });
+    inscriptionsIp.noter(ip(ctx));
     base.run('INSERT INTO utilisateurs (id, courriel, nom, mdp, profil, cree_le) VALUES (?, ?, ?, ?, ?, ?)',
       id, courriel, nom, hacherMotDePasse(b.motDePasse), JSON.stringify(profil), Date.now());
     await envoyerVerification(ctx, id, courriel);
@@ -126,14 +134,14 @@ export function routesCompte(r, h) {
   r.post('/api/connexion', async (ctx) => {
     const b = await lireJson(ctx.req);
     const courriel = String(b.courriel || '').trim().toLowerCase();
-    const liste = (echecs.get(courriel) || []).filter((t) => Date.now() - t < FENETRE_ECHECS);
-    if (liste.length >= MAX_ECHECS) throw erreur(429, 'trop_d_essais', 'Trop d’essais. Réessaie dans 15 minutes ou récupère ton compte.');
+    const adresse = ip(ctx);
+    if (echecsCourriel.depasse(courriel) || echecsIp.depasse(adresse)) throw erreur(429, 'trop_d_essais', 'Trop d’essais. Réessaie dans 15 minutes ou récupère ton compte.');
     const u = base.get('SELECT * FROM utilisateurs WHERE courriel = ?', courriel);
     if (!u || !verifierMotDePasse(String(b.motDePasse || ''), u.mdp)) {
-      liste.push(Date.now()); echecs.set(courriel, liste);
+      echecsCourriel.noter(courriel); echecsIp.noter(adresse);
       throw erreur(401, 'identifiants', 'Courriel ou mot de passe incorrect.');
     }
-    echecs.delete(courriel);
+    echecsCourriel.effacer(courriel);
     const jeton = h.ouvrirSession(ctx, u.id, libelleAppareil(ctx.req.headers['user-agent']));
     return { ok: true, ...(b.jeton ? { jeton } : {}) };
   });
@@ -141,6 +149,8 @@ export function routesCompte(r, h) {
   r.post('/api/deconnexion', (ctx) => { h.fermerSession(ctx); return { ok: true }; });
 
   r.post('/api/mot-de-passe-oublie', async (ctx) => {
+    if (oublisIp.depasse(ip(ctx))) throw erreur(429, 'trop_de_demandes', 'Trop de demandes depuis cette connexion. Réessaie dans une heure.');
+    oublisIp.noter(ip(ctx));
     const b = await lireJson(ctx.req);
     const courriel = String(b.courriel || '').trim().toLowerCase();
     const u = base.get('SELECT id FROM utilisateurs WHERE courriel = ?', courriel);

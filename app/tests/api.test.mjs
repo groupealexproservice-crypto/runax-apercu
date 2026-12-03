@@ -68,7 +68,7 @@ before(async () => {
   await new Promise((ok) => shopify.on('listening', ok));
   app = creerApp({
     env: {
-      RUNAX_DONNEES: dossier, RUNAX_ADMINS: 'admin@exemple.test,equipe@exemple.test', RUNAX_COACHS: 'coach@exemple.test', RUNAX_DOMAINE_TEST: 'exemple.test',
+      RUNAX_DONNEES: dossier, RUNAX_ADMINS: 'admin@exemple.test,equipe@exemple.test', RUNAX_COACHS: 'coach@exemple.test', RUNAX_DOMAINE_TEST: 'exemple.test', RUNAX_LIMITE_INSCRIPTIONS_HEURE: '1000',
       RUNAX_SHOPIFY_DOMAINE: 'boutique.exemple.test', RUNAX_SHOPIFY_JETON_STOREFRONT: 'jeton-essai', RUNAX_SHOPIFY_API_URL: `http://127.0.0.1:${shopify.address().port}/graphql`,
     },
     journal: silencieux,
