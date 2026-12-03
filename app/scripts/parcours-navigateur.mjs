@@ -440,7 +440,8 @@ try {
   // ---------------- Compte B : relations, fil, messages, groupe ----------------
   const b = await contexte();
   await etape('Second membre : recherche et demande d’abonnement', async () => {
-    await inscrire(b.page, 'Alex Essai', 'alex@exemple.test');
+    // Nom distinct de l’assistant IA « Alex » : compte fictif de parcours seulement.
+    await inscrire(b.page, 'Pat Essai', 'pat@exemple.test');
     await profilRapide(b.page);
     await b.page.goto(`${B}/#/relations/recherche`);
     await b.page.fill('[data-q]', 'Cami');
@@ -510,7 +511,7 @@ try {
     await b.page.getByRole('button', { name: 'Envoyer' }).click();
     await b.page.waitForURL(/messages\//);
     await page.goto(`${B}/#/messages`);
-    await page.waitForSelector('text=Alex Essai');
+    await page.waitForSelector('text=Pat Essai');
     await page.locator('a.element').first().click();
     await page.fill('#m', 'Réponse de test.');
     await page.getByRole('button', { name: 'Envoyer' }).click();
@@ -585,7 +586,7 @@ try {
     await capture(b.page, 'lien-sortie-cree', { plein: true });
     const visiteur = await contexte();
     await visiteur.page.goto(url.replace(/^https?:\/\/[^/]+/, B));
-    await visiteur.page.waitForSelector('text=par Alex Essai');
+    await visiteur.page.waitForSelector('text=par Pat Essai');
     if (await visiteur.page.locator('text=@exemple.test').count()) throw new Error('courriel visible sur la page publique');
     await capture(visiteur.page, 'lien-sortie-public', { plein: true });
     await b.page.goto(`${B}/#/accueil`);
@@ -767,7 +768,7 @@ try {
     await anonyme.page.waitForSelector('text=a été retiré');
     await capture(anonyme.page, 'profil-partage-retire');
     await eq.page.goto(`${B}/#/decouvrir`);
-    await eq.page.waitForSelector('text=Alex Essai');
+    await eq.page.waitForSelector('text=Pat Essai');
     await eq.page.getByRole('button', { name: 'Inviter au Club' }).first().click();
     await eq.page.waitForSelector('text=Invitation envoyée');
     await capture(eq.page, 'decouvrir', { plein: true });

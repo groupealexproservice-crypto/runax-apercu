@@ -2,6 +2,7 @@
 
 **État : préparé, non construit, non testé sur un téléphone, non publié.** Aucune version n'a été
 soumise à l'App Store ni à Google Play. Cet environnement de travail n'a ni Xcode ni le SDK Android.
+Version du paquet alignée sur l’app web : **0.8.0** (étiquette seulement ; projets `ios/` et `android/` absents).
 
 ## Pourquoi une coquille native
 

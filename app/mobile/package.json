@@ -1,6 +1,6 @@
 {
   "name": "runax-mobile",
-  "version": "0.5.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Coquille native RUNAX (Capacitor) pour iOS et Android. Voir README.md.",
   "scripts": {
