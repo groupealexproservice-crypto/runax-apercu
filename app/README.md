@@ -91,6 +91,12 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
   Réponses plus courtes (800 jetons, 3 itérations au lieu de 16 000 et 6). Vérifié par `tests/ia-plafond.test.mjs` contre un
   **faux service d'IA** : aucun appel réel n'a été fait. **À renseigner** : les tarifs réels du modèle (sinon tarifs majorants
   par hypothèse). **Non vérifié** : coût réel facturé par le fournisseur ; effet du repli `fallbacks: 'default'`.
+- **Limiteur anti-abus persistant** : les essais (connexion, inscription, « mot de passe oublié », messages) sont gardés
+  dans la base SQLite (table `limites_evenements`) : un redémarrage ne remet plus les quotas à zéro et plusieurs
+  exemplaires qui partagent la base partagent leurs quotas. Les clés (adresses IP, courriels) sont hachées, au plus
+  `max` lignes par clé. `tests/limites-persistantes.test.mjs` (dont redémarrage complet du serveur). Limites : une base
+  par serveur (pas de base partagée entre machines sans changer de moteur) ; `X-Forwarded-For` reste à configurer
+  (`RUNAX_PROXY_DE_CONFIANCE`) derrière un proxy ; non éprouvé sous charge.
 
 ## Lots 11 à 14 du 3 décembre 2026 : comptes, photos, messagerie, accessibilité
 

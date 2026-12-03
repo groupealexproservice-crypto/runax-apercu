@@ -124,6 +124,12 @@ L'import et l'export GPX fonctionnent déjà.
   que la copie et sa lecture sur la machine de développement. Les clés (`RUNAX_CLE_CHIFFREMENT`, secrets)
   ne sont pas dans la sauvegarde : les conserver séparément.
 
+## Limites anti-abus
+
+Les quotas (connexion, inscription, mot de passe oublié, messages) sont **persistants** : ils sont dans la base
+(`limites_evenements`, clés hachées) et survivent à un redémarrage. Ils sont donc aussi dans les sauvegardes. Derrière
+un proxy d'hébergeur, régler `RUNAX_PROXY_DE_CONFIANCE=1` seulement si le proxy **remplace** `X-Forwarded-For`.
+
 ## Plafond de coût de l'assistant IA
 
 - **1 $ US par mois pour toute l'application** (`RUNAX_IA_PLAFOND_USD`, mois en heure de Toronto) et 4 réponses IA
