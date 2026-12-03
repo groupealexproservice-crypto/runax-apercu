@@ -20,6 +20,10 @@ import { champEffort, brancherEffort, lireEffort } from '../effort.mjs';
 import { toutesSeances, allureReference } from '../../../shared/plan.mjs';
 import * as F from '../../../shared/format.mjs';
 import { arme as essaiArme } from '../essai-terrain.mjs';
+import { api } from '../api.mjs';
+import { strategie, texteEcart, comparerKilometres, tempsAuPassage } from '../../../shared/strategie.mjs';
+import { preparerParcours } from '../../../shared/suivi-parcours.mjs';
+import { distanceM as distanceEntre } from '../../../shared/geo.mjs';
 
 
 function signalHtml(s, precision) {
@@ -27,6 +31,9 @@ function signalHtml(s, precision) {
   const lib = LIBELLES_SIGNAL[s] || s;
   return `<span class="signal ${s}" role="status"><span class="barres"><i></i><i></i><i></i></span>${lib}${precision != null && ['excellent', 'bon', 'faible', 'insuffisant'].includes(s) ? ` · ±${Math.round(precision)} m` : ''}</span>`;
 }
+
+/** Distance courte lisible : « 350 m » sous 1 km (unités métriques), sinon km ou milles. */
+const distanceProche = (m, u) => (u !== 'mi' && m < 1000 ? `${Math.round(m / 10) * 10} m` : F.distance(m, u));
 
 function valeurAllure(secKm, sp) {
   if (sportDe(sp)?.mesure === 'vitesse') return F.vitesse(secKm, unites());
@@ -52,6 +59,42 @@ export default async function vue() {
     racine.querySelector('[data-photo-lib]').textContent = photosChoisies.length ? `Ajouter des photos (${photosChoisies.length}/${MAX_PHOTOS})` : 'Ajouter des photos';
   }
   let actif = true, enregistree = false;
+  let mesParcours = null; // liste des parcours (Cartes), false si indisponible
+  let parcoursDessine = null;
+
+  async function chargerParcours() {
+    if (mesParcours !== null) return;
+    try { mesParcours = await api('/api/parcours'); } catch { mesParcours = false; }
+  }
+
+  function blocAllurePrep() {
+    const sp = sportDe(E.sport);
+    if (!E.avecGps || sp?.mesure === 'vitesse') return '';
+    const lienPlan = `#/plan-course${E.seance?.type === 'competition' ? `/${encodeURIComponent(E.seance.id)}` : ''}`;
+    if (!E.allure) {
+      return `<section class="bloc compact"><div class="ligne espace"><span><strong>Viser un temps</strong><br><span class="doux petit">Temps de passage et, à chaque kilomètre, ton avance ou ton retard.</span></span>
+        <a class="btn secondaire petit" href="${lienPlan}">Plan d’allure</a></div></section>`;
+    }
+    const a = E.allure;
+    return `<section class="bloc compact pile" data-bloc-allure><div class="ligne espace"><span><strong>Plan d’allure</strong><br>
+        <span class="petit">Viser ${F.duree(a.tempsS * 1000)} sur ${F.distance(a.distanceM, unites())} · ${esc(strategie(a.strategie).libelle)}</span></span>
+        <button class="lien-btn" type="button" data-action="retirer-allure">Retirer</button></div>
+      <p class="tres-petit doux">${esc(a.mention || '')} L’annonce de chaque kilomètre dit ton avance ou ton retard${E.voix.active ? '' : ' (active les annonces vocales pour l’entendre)'}. <a href="${lienPlan}">Modifier</a></p></section>`;
+  }
+
+  function blocParcoursPrep() {
+    if (!E.avecGps) return '';
+    const u = unites();
+    let corps;
+    if (mesParcours === false) corps = '<p class="petit doux">Tes parcours ne sont pas disponibles pour l’instant (hors ligne ?).</p>';
+    else if (!mesParcours?.length) corps = '<p class="petit doux">Aucun parcours enregistré : <a href="#/cartes">prépare un parcours</a> (dessiné, importé en GPX ou issu d’une sortie) pour le suivre.</p>';
+    else {
+      corps = `<div class="champ"><label for="parcours-suivi">Parcours à suivre (facultatif)</label>
+        <select id="parcours-suivi" data-parcours-choix><option value="">Aucun</option>${mesParcours.map((p) => `<option value="${esc(p.id)}" ${E.parcours?.id === p.id ? 'selected' : ''}>${esc(p.nom)} · ${F.distance(p.distanceM, u)}</option>`).join('')}</select></div>
+        ${E.parcours ? '<p class="petit doux" data-depart-parcours>Le parcours est dessiné en orange sur la carte. Alerte si tu t’en écartes de plus de 40 m environ pendant 15 s.</p>' : ''}`;
+    }
+    return `<section class="bloc compact pile">${corps}</section>`;
+  }
 
   async function seanceDuJour() {
     try {
@@ -67,9 +110,22 @@ export default async function vue() {
       const choix = sessionStorage.getItem('runax:seance-choisie');
       let seance = null;
       if (choix) { try { seance = JSON.parse(choix); } catch { /* ignoré */ } sessionStorage.removeItem('runax:seance-choisie'); }
+      let allure = null, parcoursChoisi = null;
+      try {
+        const a = sessionStorage.getItem('runax:allure-choisie');
+        if (a) { allure = JSON.parse(a); sessionStorage.removeItem('runax:allure-choisie'); }
+        parcoursChoisi = sessionStorage.getItem('runax:parcours-choisi');
+        sessionStorage.removeItem('runax:parcours-choisi');
+      } catch { /* stockage indisponible */ }
       const sportPrefere = etat.moi.profil?.sports?.find((s) => sportDe(s)?.gps) || 'course';
-      R.preparer({ sport: seance ? (typeSeance(seance.type)?.sport || 'course') : sportPrefere, seance });
+      R.preparer({ sport: seance ? (typeSeance(seance.type)?.sport || 'course') : sportPrefere, seance, allure });
+      if (parcoursChoisi) {
+        await chargerParcours();
+        const p = mesParcours && mesParcours.find((x) => x.id === parcoursChoisi);
+        if (p) { try { R.choisirParcours(preparerParcours(p, { maxPoints: 2500 })); } catch (e) { toast(e.message, 'erreur'); } }
+      }
     }
+    if (sportDe(E.sport)?.gps && E.avecGps) await chargerParcours();
     const permission = await etatPermission();
     const suggestion = !E.seance ? await seanceDuJour() : null;
     if (!actif) return;
@@ -96,8 +152,11 @@ export default async function vue() {
         <p class="doux petit">RUNAX utilise le GPS de ton téléphone pour mesurer la distance, l’allure et dessiner ton parcours. La position n’est lue qu’entre « Démarrer » et « Terminer », gardée sur l’appareil puis envoyée à ton compte. Elle n’est partagée que si tu le choisis à la fin ; le début et la fin du tracé sont alors masqués.</p>
         <label class="interrupteur"><span>Continuer sans GPS <span class="doux petit">(seule la durée sera mesurée)</span></span><input type="checkbox" data-action="sans-gps" ${E.avecGps ? '' : 'checked'}></label>
         ${E.avecGps ? `<div data-gps-etat></div><div data-carte-prep class="carte" style="height:200px" ${E.position ? '' : 'hidden'}></div>
-          ${!E.gpsActif ? `<button class="btn secondaire" data-action="autoriser">${icone('position')} ${permission === 'accordee' ? 'Activer le GPS' : 'Autoriser la position'}</button>` : ''}` : ''}
+          ${!E.gpsActif ? `<button class="btn secondaire" data-action="autoriser">${icone('position')} ${permission === 'accordee' ? 'Activer le GPS' : 'Autoriser la position'}</button>` : ''}
+          <label class="interrupteur"><span>Pause automatique à l’arrêt <span class="doux petit">(feu rouge, ravitaillement)</span></span><input type="checkbox" data-action="auto-pause" ${E.autoPause ? 'checked' : ''}></label>
+          <p class="tres-petit doux">Décidée avec le GPS de ce téléphone : elle peut arriver avec quelques secondes de retard, ou pas du tout si le signal est faible. Le bouton Pause reste disponible. Réglage gardé sur cet appareil.</p>` : ''}
       </section>` : `<p class="message">${esc(sp.libelle)} : séance mesurée en durée, sans GPS.</p>`}
+      ${sp?.gps ? blocAllurePrep() + blocParcoursPrep() : ''}
       <section class="bloc compact">
         <label class="interrupteur"><span>${icone('voix')} Annonces vocales</span><input type="checkbox" data-action="voix" ${E.voix.active ? 'checked' : ''} ${voixDisponible() ? '' : 'disabled'}></label>
         ${!voixDisponible() ? '<p class="doux petit">La synthèse vocale n’est pas disponible sur cet appareil.</p>' : E.voix.active && !voixFrancaise() ? '<p class="doux petit">Aucune voix française trouvée sur l’appareil : les annonces utiliseront la voix par défaut.</p>' : ''}
@@ -130,6 +189,13 @@ export default async function vue() {
         c.hidden = false;
         if (!carte) carte = creerCarte(c, { suivreParDefaut: true });
         carte.position(E.position.lat, E.position.lon, E.position.acc);
+        if (parcoursDessine !== (E.parcours?.id || null)) { carte.parcours(E.parcours?.points); parcoursDessine = E.parcours?.id || null; }
+      }
+      const dep = racine.querySelector('[data-depart-parcours]');
+      if (dep && E.parcours) {
+        const d = distanceEntre(E.position, E.parcours.points[0]);
+        const t = `Départ du parcours à ${distanceProche(d, unites())} de toi. Le parcours est dessiné en orange sur la carte ; alerte si tu t’en écartes de plus de 40 m environ pendant 15 s.`;
+        if (dep.textContent !== t) dep.textContent = t;
       }
     }
     if (zone.innerHTML !== h) zone.innerHTML = h;
@@ -197,7 +263,9 @@ export default async function vue() {
         <button class="btn-icone" data-action="voix-rapide" aria-pressed="${E.voix.active}" aria-label="Annonces vocales">${icone(E.voix.active ? 'voix' : 'muet')}</button></header>
       <div class="ecran-sortie">
         ${E.avecGps ? '<div data-carte class="carte direct"></div>' : ''}
+        <div data-parcours></div>
         <div data-guidage></div>
+        <div data-allure></div>
         <div class="chrono"><div class="v" data-m="duree">0:00</div><div class="l">Temps en mouvement</div></div>
         <div class="mesures">
           ${E.avecGps ? `<div class="stat"><div class="l">Distance</div><div class="v"><span data-m="distance">—</span><small>${F.uniteDistance(unites())}</small></div></div>
@@ -220,6 +288,7 @@ export default async function vue() {
       </div>`;
     if (E.avecGps) {
       carte = creerCarte(racine.querySelector('[data-carte]'), { suivreParDefaut: true });
+      if (E.parcours) carte.parcours(E.parcours.points);
       carte.tracer(E.trace.segments);
     }
     majDirect();
@@ -232,7 +301,7 @@ export default async function vue() {
     const set = (k, v) => { const el = racine.querySelector(`[data-m="${k}"]`); if (el && el.textContent !== v) el.textContent = v; };
     racine.querySelector('[data-signal]').innerHTML = signalHtml(s.signal, s.precision);
     const et = racine.querySelector('[data-etat-sortie]');
-    et.textContent = s.enPause ? 'En pause' : 'En cours';
+    et.textContent = s.pauseAuto ? 'Pause auto' : s.enPause ? 'En pause' : 'En cours';
     et.className = `etiquette ${s.enPause ? 'alerte' : 'ok'}`;
     set('duree', F.duree(s.dureeMs));
     set('ecoule', F.duree(s.ecouleMs));
@@ -247,6 +316,7 @@ export default async function vue() {
     set('note', [
       s.lacunes ? `${s.lacunes} perte${s.lacunes > 1 ? 's' : ''} de signal : la distance de ces passages n’est pas comptée.` : '',
       E.trace.interruptions.length ? `Application interrompue ${E.trace.interruptions.length} fois.` : '',
+      s.pauseAuto ? 'Pause automatique : la sortie reprend dès que tu repars.' : '',
       s.signal === 'perdu' ? 'Signal GPS perdu : la distance reprendra au prochain point valable.' : '',
       E.erreurGps ? (MESSAGES_ERREUR[E.erreurGps.code] || E.erreurGps.message) : '',
     ].filter(Boolean).join(' '));
@@ -257,6 +327,8 @@ export default async function vue() {
       if (n !== nbPointsDessines) { carte.tracer(E.trace.segments); nbPointsDessines = n; }
       if (E.position) carte.position(E.position.lat, E.position.lon, E.position.acc);
     }
+    majAllure(s);
+    majParcours(s);
     const g = racine.querySelector('[data-guidage]');
     if (s.guidage) {
       const gd = s.guidage;
@@ -273,6 +345,49 @@ export default async function vue() {
           <div class="pied"><span>Temps d’étape ${F.duree(gd.tempsEtapeMs)}</span><span>${gd.suivante ? `Ensuite : ${esc(gd.suivante.libelle)}` : 'Dernière étape'}</span></div></div>`;
       }
     } else if (g.innerHTML) g.innerHTML = '';
+  }
+
+  function poser(zone, sel, texte, classe) {
+    const el = zone.querySelector(sel);
+    if (!el) return;
+    if (el.textContent !== texte) el.textContent = texte;
+    if (classe != null && el.className !== classe) el.className = classe;
+  }
+  const CLASSES_ECART = { avance: 'etiquette info', retard: 'etiquette alerte', 'dans-les-temps': 'etiquette ok' };
+  function majAllure(s) {
+    const z = racine.querySelector('[data-allure]');
+    if (!z) return;
+    if (!E.allure) { if (z.innerHTML) z.innerHTML = ''; return; }
+    const u = unites();
+    if (!z.firstElementChild) {
+      z.innerHTML = `<section class="bloc compact pile plan-direct" aria-label="Plan d’allure"><div class="ligne espace"><strong>Plan d’allure · ${esc(strategie(E.allure.strategie).libelle)}</strong><span data-a="ecart"></span></div>
+        <div class="ligne espace petit"><span>Allure visée <strong data-a="visee">—</strong></span><span>Arrivée prévue <strong data-a="arrivee">—</strong></span></div>
+        <p class="tres-petit doux">Plan : ${F.distance(E.allure.distanceM, u)} en ${F.duree(E.allure.tempsS * 1000)} · ${E.allure.statut === 'validee' ? 'allure validée par ton coach' : 'non validé par un coach'}</p></section>`;
+    }
+    const a = s.allure;
+    poser(z, '[data-a=ecart]', a ? (a.termine ? 'Distance atteinte' : texteEcart(a)) : 'Après 50 m mesurés', a ? CLASSES_ECART[a.statut] : 'etiquette');
+    poser(z, '[data-a=visee]', a && !a.termine ? F.allure(a.allureViseeSecKm, u) : '—');
+    poser(z, '[data-a=arrivee]', a ? F.duree(a.arriveePrevueS * 1000) : '—');
+  }
+  function majParcours(s) {
+    const z = racine.querySelector('[data-parcours]');
+    if (!z) return;
+    const p = s.parcours;
+    if (!p) { if (z.innerHTML) z.innerHTML = ''; return; }
+    const u = unites();
+    if (!z.firstElementChild) {
+      z.innerHTML = `<section class="bloc compact pile" aria-label="Parcours suivi"><div class="ligne espace"><strong>${esc(p.nom)}</strong><span data-p="etat" aria-live="polite"></span></div>
+        <span class="jauge-suivi" aria-hidden="true"><i data-p="jauge"></i></span>
+        <p class="petit" data-p="progres"></p><p class="petit" data-p="conseil"></p></section>`;
+    }
+    const [lib, cls] = p.arrive ? ['Arrivée du parcours', 'ok'] : p.hors ? ['Hors parcours', 'alerte'] : p.rejoint ? ['Sur le parcours', 'ok'] : ['Vers le départ', 'info'];
+    poser(z, '[data-p=etat]', lib, `etiquette ${cls}`);
+    const j = z.querySelector('[data-p=jauge]');
+    const w = `${Math.round((p.progresM / Math.max(1, p.longueurM)) * 100)}%`;
+    if (j.style.width !== w) j.style.width = w;
+    poser(z, '[data-p=progres]', `${F.distance(p.progresM, u)} sur ${F.distance(p.longueurM, u)} · reste ${F.distance(p.resteM, u)}`);
+    poser(z, '[data-p=conseil]', p.hors ? `À environ ${p.ecartM} m du tracé : reviens vers la ligne orange de la carte.`
+      : !p.rejoint ? (p.departM != null ? `Départ du parcours à ${distanceProche(p.departM, u)}.` : 'Recherche de ta position…') : '');
   }
 
   // ---------------- Interruption ----------------
@@ -316,11 +431,14 @@ export default async function vue() {
         <div class="stat"><div class="l">${sp.mesure === 'vitesse' ? 'Vitesse moyenne' : 'Allure moyenne'}</div><div class="v">${valeurAllure(r.allureSecKm, E.sport)}<small>${sp.mesure === 'vitesse' ? '' : uniteAllure(E.sport)}</small></div></div>` : ''}
         <div class="stat"><div class="l">Temps en mouvement</div><div class="v">${F.duree(r.dureeMs)}</div></div>
         <div class="stat"><div class="l">Temps écoulé</div><div class="v">${F.duree(r.ecouleMs)}</div></div>
-        ${r.pausesMs > 0 ? `<div class="stat large"><div class="l">Pauses</div><div class="v">${F.duree(r.pausesMs)}</div></div>` : ''}
+        ${r.pausesMs > 0 ? `<div class="stat large"><div class="l">Pauses${r.pausesAuto ? ` (dont ${r.pausesAuto} automatique${r.pausesAuto > 1 ? 's' : ''})` : ''}</div><div class="v">${F.duree(r.pausesMs)}</div></div>` : ''}
       </div>
       ${E.avecGps ? `<p class="tres-petit doux">Mesure : ${r.nbPoints} positions GPS gardées ; ${r.rejets.precision} rejetées car trop imprécises, ${r.rejets.saut} rejetées comme sauts. ${r.lacunes.nb ? `${r.lacunes.nb} perte${r.lacunes.nb > 1 ? 's' : ''} de signal (${Math.round(r.lacunes.dureeMs / 1000)} s, environ ${F.distance(r.lacunes.ecartM, unites())} en ligne droite non comptés).` : 'Aucune perte de signal.'} ${r.interruptions.nb ? `Application interrompue ${r.interruptions.nb} fois (${Math.round(r.interruptions.dureeMs / 1000)} s).` : ''}</p>` : ''}
       ${r.tours.length ? `<section class="bloc"><h2 class="section">Tours</h2><ul class="liste">${r.tours.map((t) => `<li class="ligne espace" style="padding:8px 0"><span>${t.fin ? 'Fin' : `Tour ${t.n}`}</span><span>${F.duree(t.dureeMs)}</span><span class="doux">${t.distanceM != null ? F.distance(t.distanceM, unites()) : ''}</span><span class="doux">${t.allureSecKm ? F.allure(t.allureSecKm, unites()) : ''}</span></li>`).join('')}</ul></section>` : ''}
-      ${r.kilometres.length ? `<section class="bloc"><h2 class="section">Par kilomètre</h2><ul class="liste">${r.kilometres.map((k) => `<li class="ligne espace" style="padding:8px 0"><span>${k.partiel ? `${F.distance(k.distanceM)} (partiel)` : `Km ${k.n}`}</span><span>${F.duree(k.dureeMs)}</span></li>`).join('')}</ul></section>` : ''}
+      ${blocAllureResume(r)}
+      ${E.suivi && E.parcours ? `<p class="petit">Parcours suivi : <strong>${esc(E.parcours.nom)}</strong> · ${F.distance(E.suivi.rejoint ? E.suivi.progresM : 0, unites())} sur ${F.distance(E.parcours.longueurM, unites())}${E.suivi.arrive ? ' · arrivée atteinte' : ''}</p>` : ''}
+      ${r.kilometres.length ? `<section class="bloc"><h2 class="section">Par kilomètre</h2><ul class="liste">${(E.allure ? comparerKilometres(E.allure, r.kilometres) : r.kilometres).map((k) => `<li class="ligne espace" style="padding:8px 0"><span>${k.partiel ? `${F.distance(k.distanceM)} (partiel)` : `Km ${k.n}`}</span><span>${F.duree(k.dureeMs)}</span>${k.ecartS != null ? `<span class="tres-petit ${Math.abs(k.ecartS) <= 3 ? 'doux' : ''}" aria-label="${k.ecartS > 0 ? `${k.ecartS} s plus lent que le plan` : k.ecartS < 0 ? `${-k.ecartS} s plus rapide que le plan` : 'comme le plan'}">${k.ecartS > 0 ? `+${k.ecartS} s` : k.ecartS < 0 ? `−${-k.ecartS} s` : '0 s'}</span>` : E.allure ? '<span></span>' : ''}</li>`).join('')}</ul>
+        ${E.allure ? '<p class="tres-petit doux">À droite : écart avec le temps prévu par ton plan pour ce kilomètre (+ plus lent, − plus rapide).</p>' : ''}</section>` : ''}
       ${E.series?.length ? `<section class="bloc"><h2 class="section">Séries</h2>${listeSeries()}</section>` : ''}
       <form class="pile" novalidate data-form-resume>
         ${seancesDuJour.length ? `<div class="champ"><label for="rattacher">Rattacher au plan</label><select id="rattacher" name="seanceId"><option value="">Aucune séance</option>${seancesDuJour.map((x) => `<option value="${esc(x.id)}" ${preselection === x.id ? 'selected' : ''}>${esc(x.libelle || typeSeance(x.type)?.libelle || x.type)}${x.type === 'competition' ? ' (course)' : ''}</option>`).join('')}</select>
@@ -345,6 +463,23 @@ export default async function vue() {
     }
   }
 
+  function blocAllureResume(r) {
+    const a = E.allure;
+    if (!a || !E.avecGps) return '';
+    const u = unites();
+    let t = tempsAuPassage(r.kilometres, a.distanceM), note = '';
+    if (t == null && r.distanceM >= a.distanceM * 0.97) {
+      t = Math.round(r.dureeMs / 1000);
+      note = ` Distance GPS un peu plus courte que le plan (${F.distance(r.distanceM, u)}) : comparaison sur le temps total.`;
+    }
+    const ecart = t != null ? { ecartS: t - a.tempsS, statut: Math.abs(t - a.tempsS) <= 5 ? 'dans-les-temps' : t < a.tempsS ? 'avance' : 'retard' } : null;
+    return `<section class="bloc pile"><h2 class="section">Plan d’allure</h2>
+      <p class="petit">Visé : <strong>${F.duree(a.tempsS * 1000)}</strong> sur ${F.distance(a.distanceM, u)} · ${esc(strategie(a.strategie).libelle)}</p>
+      ${ecart ? `<p class="petit">Temps GPS au passage : <strong>${F.duree(t * 1000)}</strong> <span class="${CLASSES_ECART[ecart.statut]}">${texteEcart(ecart)}</span></p>`
+        : `<p class="petit doux">Distance du plan non atteinte (${F.distance(r.distanceM, u)} mesurés).</p>`}
+      <p class="tres-petit doux">${esc(a.mention || '')} Temps GPS : une estimation personnelle, distincte d’un chrono officiel.${note}</p></section>`;
+  }
+
   function dessinerResume() {
     if (!carte) return;
     const rayon = Number(etat.moi.profil?.masquageDefaut ?? 200);
@@ -363,7 +498,7 @@ export default async function vue() {
   // ---------------- Rendu et événements ----------------
   async function rendre() {
     if (!actif || enregistree) return;
-    carte?.detruire(); carte = null; nbPointsDessines = -1;
+    carte?.detruire(); carte = null; nbPointsDessines = -1; parcoursDessine = null;
     phaseAffichee = E.phase;
     if (E.phase === 'inactif' || E.phase === 'preparation') await rendrePreparation();
     else if (E.phase === 'enregistrement') rendreDirect();
@@ -383,6 +518,8 @@ export default async function vue() {
       case 'voix': R.regler({ active: el.checked }); return rendre();
       case 'voix-rapide': R.regler({ active: !E.voix.active }); el.setAttribute('aria-pressed', E.voix.active); el.innerHTML = icone(E.voix.active ? 'voix' : 'muet'); toast(E.voix.active ? 'Annonces vocales activées.' : 'Annonces vocales coupées.'); break;
       case 'retirer-seance': E.seance = null; return rendre();
+      case 'retirer-allure': R.choisirAllure(null); return rendre();
+      case 'auto-pause': R.reglerAutoPause(el.checked); toast(el.checked ? 'Pause automatique activée sur cet appareil.' : 'Pause automatique désactivée.'); return;
       case 'seance-jour': {
         const s = await seanceDuJour();
         if (s) { E.seance = { ...s, libelle: typeSeance(s.type)?.libelle }; R.choisirSport(typeSeance(s.type)?.sport || 'course'); }
@@ -459,6 +596,11 @@ export default async function vue() {
         const el = e.target;
         if (el.dataset.action) return action(el.dataset.action, el, e);
         if (el.dataset.voix) R.regler({ [el.dataset.voix]: el.checked });
+        if (el.matches('[data-parcours-choix]')) {
+          const p = (mesParcours || []).find((x) => x.id === el.value);
+          try { R.choisirParcours(p ? preparerParcours(p, { maxPoints: 2500 }) : null); } catch (err) { toast(err.message, 'erreur'); }
+          return rendre();
+        }
         if (el.name === 'photo' && el.files.length) {
           for (const f of [...el.files]) {
             if (photosChoisies.length >= MAX_PHOTOS) { toast(`${MAX_PHOTOS} photos au plus.`, 'erreur'); break; }

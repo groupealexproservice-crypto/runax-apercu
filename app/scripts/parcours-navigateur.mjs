@@ -112,6 +112,25 @@ async function courir(ctx, page, etat, secondes, { pas = 500, precision = 6 } = 
   }
 }
 
+/** Avance vers le nord à 3 m/s en s'écartant (ou en revenant) progressivement vers l'est : ~1,5 m par pas. */
+async function deriver(ctx, page, etat, secondes, cibleDLon, { pas = 500 } = {}) {
+  etat.dLon ??= 0;
+  for (let t = 0; t < secondes * 1000; t += pas) {
+    etat.lat += (3 * pas) / 1000 / 111320;
+    etat.dLon += Math.max(-0.00002, Math.min(0.00002, cibleDLon - etat.dLon));
+    await ctx.setGeolocation({ latitude: etat.lat, longitude: -73.5673 + etat.dLon, accuracy: 6 });
+    await page.waitForTimeout(pas);
+  }
+}
+/** Arrêt sur place : positions à ±1 m (bruit du GPS) pendant `secondes`. */
+async function immobile(ctx, page, etat, secondes, { pas = 500 } = {}) {
+  for (let t = 0, i = 0; t < secondes * 1000; t += pas, i++) {
+    await ctx.setGeolocation({ latitude: etat.lat + ((i % 3) - 1) / 111320, longitude: -73.5673, accuracy: 6 });
+    await page.waitForTimeout(pas);
+  }
+}
+const enHaut = (page) => page.evaluate(() => { document.activeElement?.blur(); scrollTo(0, 0); });
+
 try {
   // ---------------- Compte A : parcours principal ----------------
   const { ctx, page } = await contexte();
@@ -352,6 +371,64 @@ try {
     await capture(page, 'cartes-dessin', { plein: true });
     await page.click('[data-action=enregistrer-dessin]');
     await page.waitForURL(/cartes\//);
+  });
+
+  await etape('Plan de course, parcours suivi et pause automatique (GPS simulé)', async () => {
+    await page.waitForSelector('[data-action=suivre]');
+    await capture(page, 'parcours-suivre');
+    // Plan de course depuis l'objectif du plan (5 km en 28:00) et l'estimation de forme.
+    await page.goto(`${B}/#/plan-course`);
+    await page.waitForSelector('[data-resultat] table');
+    await page.locator('label.puce', { hasText: 'Seconde moitié' }).click();
+    await page.waitForSelector('text=Première moitié environ 1,5 %');
+    await sansMessages(page); await enHaut(page);
+    await capture(page, 'plan-course', { plein: true });
+    // Parcours d'essai en ligne droite depuis la position simulée (créé par le script, identifiable).
+    const rp = await page.evaluate(async (lat) => (await fetch('/api/parcours', { method: 'POST', headers: { 'X-Runax': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ nom: 'Ligne droite (essai)', origine: 'dessin', segments: [[{ lat, lon: -73.5673 }, { lat: lat + 0.009, lon: -73.5673 }]] }) })).status, pos.lat);
+    if (rp !== 201) throw new Error(`parcours ${rp}`);
+    await page.click('[data-courir]');
+    await page.waitForSelector('[data-bloc-allure]');
+    await page.locator('#parcours-suivi').selectOption({ label: 'Ligne droite (essai) · 1,00 km' });
+    await page.check('[data-action=auto-pause]');
+    await ctx.setGeolocation({ latitude: pos.lat, longitude: -73.5673, accuracy: 6 });
+    if (await page.locator('[data-action=autoriser]').count()) await page.click('[data-action=autoriser]');
+    await ctx.setGeolocation({ latitude: pos.lat, longitude: -73.5673, accuracy: 6 });
+    await page.waitForSelector('.signal.excellent', { timeout: 10000 });
+    await page.waitForSelector('[data-depart-parcours]:has-text("Départ du parcours à 0 m")');
+    await sansMessages(page); await enHaut(page);
+    await capture(page, 'preparation-plan-parcours', { plein: true });
+    await page.click('[data-action=demarrer]');
+    await page.waitForSelector('[data-m=duree]', { timeout: 8000 });
+    await courir(ctx, page, pos, 16);
+    await page.waitForSelector('[data-p=etat]:has-text("Sur le parcours")');
+    await page.waitForSelector('[data-a=ecart]:not(:has-text("Après 50 m"))');
+    await enHaut(page);
+    await capture(page, 'direct-plan-parcours');
+    // Écart progressif d'environ 80 m vers l'est : alerte après 15 s loin du tracé.
+    await deriver(ctx, page, pos, 40, 0.00105);
+    await page.waitForSelector('[data-p=etat]:has-text("Hors parcours")', { timeout: 8000 });
+    await enHaut(page);
+    await capture(page, 'direct-hors-parcours');
+    await deriver(ctx, page, pos, 30, 0);
+    await page.waitForSelector('[data-p=etat]:has-text("Sur le parcours")', { timeout: 8000 });
+    // Arrêt sur place : pause automatique, puis reprise en repartant.
+    await immobile(ctx, page, pos, 15);
+    await page.waitForSelector('[data-etat-sortie]:has-text("Pause auto")', { timeout: 8000 });
+    await enHaut(page);
+    await capture(page, 'direct-pause-auto');
+    await courir(ctx, page, pos, 8);
+    await page.waitForSelector('[data-etat-sortie]:has-text("En cours")', { timeout: 8000 });
+    await page.click('[data-action=terminer]');
+    await page.getByRole('button', { name: 'Terminer' }).last().click();
+    await page.waitForSelector('text=Pauses (dont 1 automatique)');
+    await page.waitForSelector('text=Parcours suivi');
+    await enHaut(page);
+    await capture(page, 'resume-plan-allure', { plein: true });
+    // Sortie d'essai supprimée ; la pause automatique (réglage de l'appareil) est remise à l'arrêt.
+    await page.click('[data-action=abandonner]');
+    await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
+    await page.waitForURL(/#\/accueil$/);
+    await page.evaluate(() => localStorage.setItem('runax:auto-pause', '0'));
   });
 
   await etape('Bilan de l’année : chiffres, habitudes et image à partager', async () => {

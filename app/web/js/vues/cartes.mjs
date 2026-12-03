@@ -29,10 +29,15 @@ export default async function vue({ id }) {
           <div class="stat"><div class="l">Dénivelé positif</div><div class="v">${p.deniveleM != null ? `${p.deniveleM} m` : '—'}</div></div>
           <div class="stat"><div class="l">Origine</div><div class="v" style="font-size:15px">${ORIGINES[p.origine]}</div></div></div>
         ${p.deniveleM == null ? '<p class="tres-petit doux">Dénivelé non calculé : le tracé ne contient pas d’altitudes.</p>' : ''}
+        <a class="btn" href="#/enregistrer" data-action="suivre">${icone('route')} Suivre ce parcours</a>
+        <p class="tres-petit doux">Pendant la sortie : distance faite et restante sur ce tracé, et une alerte (voix ou vibration) si tu t’en écartes de plus de 40 m environ.${p.origine === 'dessin' ? ' Ce parcours dessiné relie les points en ligne droite : l’écart est mesuré par rapport à ce tracé, pas aux rues.' : ''}</p>
         <button class="btn danger" data-action="supprimer">Supprimer ce parcours</button></div>`,
       apres(r) {
         carte = creerCarte(r.querySelector('[data-carte]'));
         carte.tracer(p.segments, { lacunes: false }); carte.marqueurs(p.segments); carte.ajuster(p.segments);
+        r.querySelector('[data-action=suivre]').addEventListener('click', () => {
+          try { sessionStorage.setItem('runax:parcours-choisi', p.id); } catch { /* stockage indisponible */ }
+        });
         r.querySelector('[data-action=supprimer]').addEventListener('click', async () => {
           if (!(await confirmer('Supprimer ce parcours ?', 'Action définitive.', { oui: 'Supprimer', danger: true }))) return;
           await api(`/api/parcours/${p.id}`, { methode: 'DELETE' }); toast('Parcours supprimé.'); location.hash = '#/cartes';

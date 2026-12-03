@@ -60,9 +60,10 @@ export default async function vue() {
   const meta = etat.planMeta || {};
   const auj = aujourdhui();
   const coachNom = meta.coachNom || etat.config?.coachNom || 'Alex';
-  const tuiles = `<nav class="raccourcis" aria-label="Accès rapides" style="grid-template-columns:repeat(3,1fr)">
+  const tuiles = `<nav class="raccourcis" aria-label="Accès rapides">
     <a class="raccourci" href="#/seances">${icone('courir')}Séances guidées</a>
     <a class="raccourci" href="#/recuperation">${icone('sante')}Force, mobilité, récupération</a>
+    <a class="raccourci" href="#/plan-course">${icone('montre')}Plan de course</a>
     <a class="raccourci" href="#/objectif">${icone('drapeau')}${plan ? 'Changer d’objectif' : 'Objectif'}</a></nav>`;
 
   if (!plan) {

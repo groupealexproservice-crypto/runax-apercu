@@ -5,7 +5,7 @@
 
 import { api } from '../api.mjs';
 import { etat, chargerPlan, chargerActivites, aujourdhui } from '../etat.mjs';
-import { entete, esc, toast, erreursChamps, confirmer } from '../ui.mjs';
+import { entete, esc, toast, erreursChamps, confirmer, icone } from '../ui.mjs';
 import { toutesSeances, statutSeance, SOURCES_RESULTAT, STATUTS_COURSE } from '../../../shared/plan.mjs';
 import { TYPES_COURSE, DISTANCES_COURSE, ACTIONS_REEVALUATION } from '../../../shared/replanification.mjs';
 import { typeSeance } from '../../../shared/seances.mjs';
@@ -181,6 +181,8 @@ async function vueCourse(plan, id) {
         <p class="petit">${F.jourIso(s.date)}${s.course?.heure ? ` à ${esc(s.course.heure)}` : ''}${s.course?.fuseau ? ` · ${esc(s.course.fuseau)}` : ''} · ${F.distance(s.params.distanceM)}${s.objectifPrincipal ? ' · objectif principal' : ''}</p>
         <p class="petit doux">Statut : ${esc(STATUTS_COURSE[st.statut === 'realisee' ? 'terminee' : st.statut] || st.statut)}${s.dureeCourseEstimeeS ? ` · durée estimée ~${Math.round(s.dureeCourseEstimeeS / 60)} min` : ''}</p>
         ${s.dateAConfirmer ? '<p class="message info petit">Date à confirmer : déclare la course choisie avec « Ajouter une compétition » (priorité : objectif principal).</p>' : ''}</section>
+      ${!passee ? `<a class="carte-suivi" href="#/plan-course/${encodeURIComponent(id)}">${icone('montre')}<span class="flex1"><strong>Plan de course</strong><br>
+        <span class="petit doux">Temps de passage au km selon ton objectif ou ton estimation, et annonces d’avance ou de retard pendant la course.</span></span>${icone('chevron')}</a>` : ''}
       ${blocResultat}${formResultat}${formBilan}${blocReevaluer}
       ${annulable ? '<button class="btn danger" data-annuler-course>Annuler cette course</button><p class="tres-petit doux">Les séances à venir reviennent à leur version d’avant ; ce qui est déjà fait reste.</p>' : ''}
     </div>`,

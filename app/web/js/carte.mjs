@@ -8,6 +8,8 @@ import { icone } from './ui.mjs';
 const TRACE = { color: '#2b59ff', weight: 5, opacity: 1, lineJoin: 'round', lineCap: 'round' };
 const CONTOUR = { color: '#ffffff', weight: 9, opacity: 0.95, lineJoin: 'round', lineCap: 'round' };
 const LACUNE = { color: '#7a7f8a', weight: 3, opacity: 0.9, dashArray: '4 8' };
+// Parcours à suivre : dessiné sous le tracé, plus large et translucide, en pointillé.
+const PARCOURS = { color: '#ff8a1f', weight: 7, opacity: 0.55, dashArray: '2 10', lineCap: 'round', lineJoin: 'round' };
 
 let fondMasqueGlobal = false;
 try { fondMasqueGlobal = localStorage.getItem('runax:fond-masque') === '1'; } catch { /* stockage indisponible */ }
@@ -27,7 +29,7 @@ export function creerCarte(conteneur, { interactive = true, suivreParDefaut = fa
   if (!L) {
     etatEl.hidden = false;
     etatEl.textContent = 'La bibliothèque de carte ne s’est pas chargée. Recharge la page.';
-    return { tracer() {}, position() {}, ajuster() {}, detruire() {}, marqueurs() {}, invalider() {}, surligner() {}, zones() {} };
+    return { tracer() {}, position() {}, ajuster() {}, detruire() {}, marqueurs() {}, invalider() {}, surligner() {}, zones() {}, parcours() {} };
   }
 
   const map = L.map(zone, {
@@ -85,6 +87,7 @@ export function creerCarte(conteneur, { interactive = true, suivreParDefaut = fa
     map.on('dragstart', () => { if (suivi) { suivi = false; btnSuivi.setAttribute('aria-pressed', 'false'); } });
   }
 
+  const couchesParcours = L.layerGroup().addTo(map);
   const groupe = L.layerGroup().addTo(map);
   const marques = L.layerGroup().addTo(map);
   const surlignage = L.layerGroup().addTo(map);
@@ -132,6 +135,15 @@ export function creerCarte(conteneur, { interactive = true, suivreParDefaut = fa
       map.invalidateSize();
       if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [24, 24], maxZoom: 17, animate: false });
       else if (pts.length === 1) map.setView(pts[0], 16, { animate: false });
+    },
+    /** Parcours à suivre (points {lat, lon}), sous le tracé de la sortie ; null l'efface. */
+    parcours(points) {
+      couchesParcours.clearLayers();
+      const l = (points || []).map((p) => [p.lat ?? p[0], p.lon ?? p[1]]);
+      if (l.length < 2) return;
+      L.polyline(l, PARCOURS).addTo(couchesParcours);
+      L.circleMarker(l[0], { radius: 6, color: '#fff', weight: 2, fillColor: '#ff8a1f', fillOpacity: 1 }).bindTooltip('Départ du parcours').addTo(couchesParcours);
+      L.circleMarker(l[l.length - 1], { radius: 6, color: '#fff', weight: 2, fillColor: '#8b5cf6', fillOpacity: 1 }).bindTooltip('Arrivée du parcours').addTo(couchesParcours);
     },
     /** Met en évidence une portion (segment) par-dessus le tracé. */
     surligner(points) {

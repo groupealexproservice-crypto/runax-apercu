@@ -95,17 +95,32 @@ export function ajouterPosition(tr, pos) {
   return 'ok';
 }
 
-export function pause(tr, t) {
+export function pause(tr, t, raison) {
   if (tr.etat !== 'enregistrement') return false;
   tr.etat = 'pause';
-  tr.pauses.push({ debut: t, fin: null });
+  tr.pauses.push(raison ? { debut: t, fin: null, raison } : { debut: t, fin: null });
   tr.candidats = [];
   return true;
 }
 
+/**
+ * Pause automatique, datée du début de l'arrêt détecté (jamais avant la dernière pause, le dernier
+ * tour ou le début) : les positions reçues pendant l'arrêt (bruit du GPS sur place) sont retirées.
+ */
+export function pauseAuto(tr, debutArret, maintenant) {
+  if (tr.etat !== 'enregistrement') return false;
+  const bornes = [tr.debut, tr.pauses[tr.pauses.length - 1]?.fin ?? -Infinity, tr.tours[tr.tours.length - 1]?.t ?? -Infinity];
+  const t = Math.min(maintenant, Math.max(debutArret, ...bornes));
+  const seg = segmentCourant(tr);
+  while (seg.length > 1 && seg[seg.length - 1].t > t) seg.pop();
+  return pause(tr, t, 'auto');
+}
+
+/** Reprise ; `t` peut dater le début du mouvement détecté (jamais avant le début de la pause). */
 export function reprendre(tr, t) {
   if (tr.etat !== 'pause') return false;
-  tr.pauses[tr.pauses.length - 1].fin = t;
+  const p = tr.pauses[tr.pauses.length - 1];
+  p.fin = Math.max(p.debut, t);
   tr.etat = 'enregistrement';
   if (segmentCourant(tr).length) tr.segments.push([]);
   tr.dernierBonT = null;
@@ -310,6 +325,7 @@ export function resumer(tr) {
     dureeMs,
     ecouleMs,
     pausesMs: ecouleMs - dureeMs,
+    pausesAuto: tr.pauses.filter((p) => p.raison === 'auto').length,
     allureSecKm: dist == null ? null : allureDe(dureeMs, dist),
     tours,
     kilometres: tr.gps ? kilometres(segMes, tr) : [],

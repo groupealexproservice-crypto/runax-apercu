@@ -14,6 +14,9 @@ import { etat as app } from './etat.mjs';
 import { mettreEnFile, envoyerFile } from './sync.mjs';
 import { api } from './api.mjs';
 import * as essai from './essai-terrain.mjs';
+import { detecterArret, detecterReprise, glisser } from '../../shared/auto-pause.mjs';
+import { planAllure, ecartPlan, phraseEcart } from '../../shared/strategie.mjs';
+import { creerSuivi, avancerSuivi, etatSuivi } from '../../shared/suivi-parcours.mjs';
 
 export const E = {
   phase: 'inactif', // inactif | preparation | enregistrement | interrompue | termine
@@ -22,7 +25,26 @@ export const E = {
   voix: { active: false, etapes: true, km: true, vibrations: true },
   series: [],
   kmAnnonce: 0, sauveLe: 0, cacheLe: null, utilisateurId: null, resume: null,
+  // Plan d'allure (temps visé + stratégie), pause automatique, parcours suivi.
+  allure: null, allureFinie: false,
+  autoPause: false, pauseAuto: false, autoPauseGrace: 0,
+  parcours: null, suivi: null,
 };
+
+const CLE_AUTO_PAUSE = 'runax:auto-pause';
+function autoPauseMemorisee() { try { return localStorage.getItem(CLE_AUTO_PAUSE) === '1'; } catch { return false; } }
+
+let fenetre = []; // positions des 30 dernières secondes (pause automatique), jamais sauvegardées
+let planCache = { cle: null, plan: null };
+/** Plan d'allure calculé (gardé tant que le temps, la distance et la stratégie ne changent pas). */
+export function planCourant() {
+  if (!E.allure) return null;
+  const cle = JSON.stringify(E.allure);
+  if (planCache.cle !== cle) {
+    try { planCache = { cle, plan: planAllure(E.allure) }; } catch { planCache = { cle, plan: null }; }
+  }
+  return planCache.plan;
+}
 
 const abonnes = new Set();
 export const abonner = (fn) => (abonnes.add(fn), () => abonnes.delete(fn));
@@ -48,8 +70,11 @@ export function activerGps() {
     E.erreurGps = null;
     if (E.phase === 'enregistrement') essai.position(p);
     if (E.phase === 'enregistrement' && E.trace) {
+      fenetre = glisser(fenetre, p);
       const r = T.ajouterPosition(E.trace, p);
       if (r === 'lacune' || r === 'nouveau-segment') annoncer('Signal GPS retrouvé.', 'etape');
+      pauseAutomatique(p);
+      suivreParcours(p);
     }
     emettre();
   }, (err) => {
@@ -59,6 +84,31 @@ export function activerGps() {
   });
   E.gpsActif = true;
   emettre();
+}
+
+/** Pause et reprise automatiques (réglage de l'appareil, désactivé par défaut). */
+function pauseAutomatique(p) {
+  if (!E.autoPause || !E.avecGps) return;
+  if (E.trace.etat === 'enregistrement' && p.t > E.autoPauseGrace) {
+    const debut = detecterArret(fenetre, p.t, { sport: E.sport });
+    if (debut != null && T.pauseAuto(E.trace, debut, p.t)) { E.pauseAuto = true; annoncer('Pause automatique.', 'etape'); sauver(); }
+  } else if (E.trace.etat === 'pause' && E.pauseAuto) {
+    const debut = detecterReprise(fenetre, p.t);
+    if (debut != null && T.reprendre(E.trace, debut)) {
+      // Les positions du mouvement qui a déclenché la reprise sont gardées.
+      for (const q of fenetre) if (q.t >= debut) T.ajouterPosition(E.trace, q);
+      E.pauseAuto = false;
+      annoncer('Reprise.', 'etape'); sauver();
+    }
+  }
+}
+
+const ANNONCES_PARCOURS = { hors: 'Attention : tu t’écartes du parcours.', retour: 'De retour sur le parcours.', arrivee: 'Fin du parcours.' };
+function suivreParcours(p) {
+  if (!E.parcours || !E.suivi) return;
+  for (const ev of avancerSuivi(E.suivi, E.parcours, p)) {
+    if (ANNONCES_PARCOURS[ev]) annoncer(ANNONCES_PARCOURS[ev], 'etape');
+  }
 }
 
 function couperGps() {
@@ -86,12 +136,15 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // --- Cycle de vie ---------------------------------------------------------------
-export function preparer({ sport, seance = null, avecGps }) {
+export function preparer({ sport, seance = null, avecGps, allure = null, parcours = null }) {
   if (E.phase === 'enregistrement') return;
   E.phase = 'preparation';
   E.sport = sport;
   E.avecGps = avecGps ?? !!sportDe(sport)?.gps;
   E.seance = seance;
+  E.allure = allure;
+  E.parcours = parcours;
+  E.autoPause = autoPauseMemorisee();
   E.voix = { active: false, etapes: true, km: true, vibrations: true, ...(app.moi?.profil?.voix || {}) };
   E.resume = null;
   E.series = [];
@@ -113,6 +166,17 @@ export function sansGps(valeur) {
 
 export function regler(voix) { E.voix = { ...E.voix, ...voix }; sauver(); emettre(); }
 
+/** Plan d'allure : { distanceM, tempsS, strategie, pasM, statut, libelle, mention } ou null. */
+export function choisirAllure(a) { E.allure = a || null; emettre(); }
+/** Parcours préparé (shared/suivi-parcours.mjs) ou null. */
+export function choisirParcours(p) { E.parcours = p || null; emettre(); }
+/** Pause automatique : réglage gardé sur cet appareil. */
+export function reglerAutoPause(actif) {
+  E.autoPause = !!actif;
+  try { localStorage.setItem(CLE_AUTO_PAUSE, actif ? '1' : '0'); } catch { /* stockage indisponible */ }
+  sauver(); emettre();
+}
+
 /** Carnet de séries (musculation) : gardé avec la sortie en cours, sauvegardé sur l'appareil. */
 export function ajouterSerie({ exercice, repetitions, chargeKg }) {
   const r = Number(repetitions);
@@ -130,11 +194,15 @@ export function demarrer() {
   E.trace = T.creerTrace(E.sport, t, { gps: E.avecGps });
   E.guidage = E.seance?.etapes?.length ? creerGuidage(E.seance.etapes) : null;
   E.kmAnnonce = 0;
+  E.allureFinie = false;
+  E.pauseAuto = false; E.autoPauseGrace = 0;
+  E.suivi = E.parcours ? creerSuivi() : null;
+  fenetre = [];
   E.phase = 'enregistrement';
   E.utilisateurId = app.moi?.id || null;
   essai.debutSortie({ sport: E.sport, avecGps: E.avecGps });
   if (E.avecGps) activerGps();
-  if (E.position && E.avecGps && t - E.position.t < 5000) T.ajouterPosition(E.trace, { ...E.position, t });
+  if (E.position && E.avecGps && t - E.position.t < 5000) { T.ajouterPosition(E.trace, { ...E.position, t }); suivreParcours({ ...E.position, t }); }
   garderEcran();
   if (E.guidage) annoncer(`C’est parti. ${phraseEtape(E.guidage.etapes[0])}`, 'etape');
   else annoncer('C’est parti.', 'etape');
@@ -158,10 +226,17 @@ function tic() {
         if (ev.type === 'fin') annoncer('Séance terminée. Tu peux arrêter l’enregistrement quand tu veux.', 'etape');
       }
     }
+    const plan = planCourant();
     if (m.distanceM != null && Math.floor(m.distanceM / 1000) > E.kmAnnonce) {
       E.kmAnnonce = Math.floor(m.distanceM / 1000);
       const al = m.distanceM ? m.dureeMs / 1000 / (m.distanceM / 1000) : null;
-      annoncer(`${E.kmAnnonce} kilomètre${E.kmAnnonce > 1 ? 's' : ''}. Temps ${parle(fDuree(m.dureeMs))}. Allure moyenne ${parle(fAllure(al))}.`, 'km');
+      const ecart = plan && m.distanceM < plan.distanceM ? ` ${phraseEcart(ecartPlan(plan, m.distanceM, m.dureeMs / 1000))}` : '';
+      annoncer(`${E.kmAnnonce} kilomètre${E.kmAnnonce > 1 ? 's' : ''}. Temps ${parle(fDuree(m.dureeMs))}. Allure moyenne ${parle(fAllure(al))}.${ecart}`, 'km');
+    }
+    if (plan && !E.allureFinie && m.distanceM >= plan.distanceM) {
+      E.allureFinie = true;
+      const e = ecartPlan(plan, plan.distanceM, m.dureeMs / 1000);
+      annoncer(`Distance de ton plan atteinte en ${parle(fDuree(m.dureeMs))}. ${phraseEcart(e)}`, 'etape');
     }
   }
   if (Date.now() - E.sauveLe > 5000) sauver();
@@ -195,8 +270,16 @@ function envoyerDirect(m, forcer = false) {
 
 const parle = (s) => s.replace(' /km', ' par kilomètre').replace(/(\d+):(\d+)/g, (_, a, b) => `${a} minutes ${b}`);
 
-export function pause() { if (T.pause(E.trace, Date.now())) { annoncer('Pause.', 'etape'); sauver(); emettre(); } }
-export function reprendre() { if (T.reprendre(E.trace, Date.now())) { annoncer('Reprise.', 'etape'); sauver(); emettre(); } }
+export function pause() { if (T.pause(E.trace, Date.now())) { E.pauseAuto = false; annoncer('Pause.', 'etape'); sauver(); emettre(); } }
+export function reprendre() {
+  const etaitAuto = E.pauseAuto;
+  if (T.reprendre(E.trace, Date.now())) {
+    // Reprise à la main d'une pause automatique : pas de nouvelle pause automatique pendant 1 min.
+    if (etaitAuto) E.autoPauseGrace = Date.now() + 60000;
+    E.pauseAuto = false;
+    annoncer('Reprise.', 'etape'); sauver(); emettre();
+  }
+}
 export function tour() {
   const t = T.tour(E.trace, Date.now());
   if (t) { annoncer(`Tour ${E.trace.tours.length}.`, 'etape'); sauver(); emettre(); }
@@ -259,7 +342,8 @@ export async function abandonner() {
 }
 
 async function effacerEnCours() {
-  Object.assign(E, { phase: 'inactif', trace: null, guidage: null, seance: null, resume: null, erreurGps: null, cacheLe: null, position: null, series: [] });
+  Object.assign(E, { phase: 'inactif', trace: null, guidage: null, seance: null, resume: null, erreurGps: null, cacheLe: null, position: null, series: [], allure: null, allureFinie: false, parcours: null, suivi: null, pauseAuto: false });
+  fenetre = [];
   await stock.effacer('enCours', 'courante').catch(() => {});
   emettre();
 }
@@ -322,6 +406,9 @@ export function instantane() {
     dernierTour: tours.length >= 1 ? { dureeMs: dernierTour.dureeMs - (tours[tours.length - 2]?.dureeMs || 0) } : null,
     guidage: E.guidage ? etatGuidage(E.guidage, m.dureeMs, m.distanceM) : null,
     enPause: E.trace.etat === 'pause',
+    pauseAuto: E.trace.etat === 'pause' && E.pauseAuto,
     lacunes: E.trace.lacunes.length,
+    allure: planCourant() ? ecartPlan(planCourant(), m.distanceM, m.dureeMs / 1000) : null,
+    parcours: etatSuivi(E.suivi, E.parcours),
   };
 }

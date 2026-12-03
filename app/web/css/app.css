@@ -25,6 +25,7 @@
   color-scheme: light;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
 html, body { background: var(--fond); color: var(--texte); font: 400 16px/1.45 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
 body { min-height: 100dvh; overscroll-behavior-y: none;
   background:
@@ -735,3 +736,15 @@ html.sombre .bilan { background: linear-gradient(160deg, rgba(255,255,255,.05) 0
 .option[aria-pressed=true] { border-color: var(--primaire); background: var(--primaire-clair); }
 .choix .option { text-align: left; font: inherit; color: inherit; }
 .jauge-volume { display: grid; gap: 6px; margin-top: 4px; }
+
+/* Lot 8 : plan de course, parcours suivi, pause automatique */
+.tableau-suivi.passages td:nth-child(n+2), .tableau-suivi.passages th[scope=col]:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
+.tableau-suivi.passages tr.arrivee th, .tableau-suivi.passages tr.arrivee td { border-top: 2px solid var(--primaire); border-bottom: 0; }
+.plan-direct strong[data-a] { font-variant-numeric: tabular-nums; }
+section[aria-label="Parcours suivi"] .jauge-suivi { display: block; width: 100%; }
+@media print {
+  body * { visibility: hidden !important; }
+  [data-imprimer], [data-imprimer] * { visibility: visible !important; }
+  [data-imprimer] { position: absolute; left: 0; top: 0; width: 100%; border: 0; box-shadow: none; background: #fff; color: #000; }
+  [data-imprimer] .doux { color: #333; }
+}
