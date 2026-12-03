@@ -51,6 +51,9 @@ test('en-têtes de sécurité complets sur l’API (succès et erreur), les fich
   for (const r of reponses) for (const e of ENTETES_REQUIS) assert.ok(r.headers.get(e), `${e} absent (${r.url}, ${r.status})`);
   assert.equal(reponses[4].status, 302);
   assert.equal(reponses[4].headers.get('referrer-policy'), 'no-referrer');
+  const csp = reponses[0].headers.get('content-security-policy');
+  assert.match(csp, /style-src-elem 'self'/);
+  assert.match(csp, /style-src-attr 'unsafe-inline'/);
 });
 
 async function inscrire(courriel) {

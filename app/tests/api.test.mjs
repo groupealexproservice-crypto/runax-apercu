@@ -87,8 +87,13 @@ test('configuration publique sans secret', async () => {
   assert.equal(r.entetes.get('x-content-type-options'), 'nosniff');
   const page = await fetch(`${base}/`);
   assert.equal(page.status, 200);
-  assert.match(page.headers.get('content-security-policy'), /img-src [^;]*tile\.openstreetmap\.org/);
-  assert.match(page.headers.get('content-security-policy'), /script-src 'self'/);
+  const csp = page.headers.get('content-security-policy');
+  assert.match(csp, /img-src [^;]*tile\.openstreetmap\.org/);
+  assert.match(csp, /script-src 'self'/);
+  // CSP3 : pas de <style> inline ; attributs encore autorisés (Leaflet / thème dynamique).
+  assert.match(csp, /style-src-elem 'self'/);
+  assert.match(csp, /style-src-attr 'unsafe-inline'/);
+  assert.equal(/style-src-elem[^;]*unsafe-inline/.test(csp), false);
 });
 
 test('écriture refusée sans en-tête X-Runax', async () => {

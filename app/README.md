@@ -109,7 +109,9 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
   (`.github/workflows/tests-app.yml` : lecture seule, aucun secret, `npm test`, `npm audit`, `scripts/scan-secrets.mjs`).
   **Limites** : le workflow n'a été vérifié que par une simulation locale d'un clone propre (pas d'exécution réelle chez
   GitHub) ; le scanner de secrets ne voit que des formes reconnaissables ; le caviardage ne détecte ni noms propres ni
-  adresses rédigées en toutes lettres ; CSP sans `unsafe-inline` **non fait** (touche aux styles du thème).
+  adresses rédigées en toutes lettres ; CSP : `style-src-elem 'self'` (plus de `<style>` inline) avec
+  `style-src-attr 'unsafe-inline'` encore requis (Leaflet + styles dynamiques du thème). Retrait total de
+  `unsafe-inline` **non fait**.
 - **Communauté, côté serveur (S4 à S7)** : réglage de **partage dédié** (`GET/PUT /api/partage` : carnet de séries visible
   des tiers seulement avec consentement horodaté et révocable ; accusés de lecture réciproques, désactivés par défaut) ;
   **liens de sortie** secrets, expirants (7 j par défaut, 30 j au plus), révocables, 5 actifs au plus par sortie, vue réduite

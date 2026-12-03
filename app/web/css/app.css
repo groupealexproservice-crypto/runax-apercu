@@ -750,3 +750,5 @@ input, select, textarea { max-width: 100%; min-width: 0; }
 .sortie-partagee .mesures > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .pastille[data-n]::after { content: attr(data-n); }
 .lien-cree[hidden] { display: none; }
+/* Message si JavaScript est désactivé (hors CSP inline : classe dans la feuille) */
+.sans-js { padding: 24px; color: var(--titre); }

@@ -41,9 +41,15 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
 
   // Cookie à préfixe __Host- (Secure, Path=/, sans Domain : non écrasable par un sous-domaine) dès que HTTPS est exigé.
   const COOKIE = conf.cookieSecurise ? '__Host-runax_session' : COOKIE_ANCIEN;
+  // Styles : les navigateurs récents suivent style-src-elem / style-src-attr (CSP3).
+  // - éléments <style> : 'self' seulement (pas d'injection de feuille inline) ;
+  // - attributs style= et element.style : encore 'unsafe-inline' (Leaflet et styles dynamiques du thème) ;
+  // - style-src garde 'unsafe-inline' en repli pour les navigateurs qui ignorent les directives CSP3.
+  // Retirer complètement unsafe-inline exigera de classer les styles dynamiques et un Leaflet compatible.
   const csp = [
     "default-src 'self'", `img-src 'self' data: blob: ${origineTuiles(conf.carte.tuiles)} https://cdn.shopify.com`,
-    "style-src 'self' 'unsafe-inline'", "script-src 'self'", "connect-src 'self'", "font-src 'self'",
+    "style-src 'self' 'unsafe-inline'", "style-src-elem 'self'", "style-src-attr 'unsafe-inline'",
+    "script-src 'self'", "connect-src 'self'", "font-src 'self'",
     "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
   ].join('; ');
   const entetesSecurite = {
