@@ -23,7 +23,7 @@ export default async function vue() {
   const natif = !!window.Capacitor?.isNativePlatform?.();
   const lienAchat = (o) => (paiement.actif && !natif ? paiement.liens?.[o.formule] : null);
   function blocFil() {
-    const bulles = (fil.messages || []).map((m) => `<div class="bulle ${m.role === 'coach' ? 'coach' : m.role === 'assistant' ? 'assistant' : 'athlete'}"><span class="auteur">${esc(m.signature || 'Toi')}</span>${esc(m.texte).replace(/\n/g, '<br>')}<br><span class="tres-petit" style="opacity:.7">${F.dateHeure(m.creeLe)}</span></div>`).join('');
+    const bulles = (fil.messages || []).map((m) => `<div class="bulle ${m.role === 'coach' ? 'coach' : m.role === 'assistant' ? 'assistant' : 'athlete'}"><span class="auteur">${esc(m.signature || 'Toi')}</span>${esc(m.texte).replace(/\n/g, '<br>')}<br><span class="tres-petit">${F.dateHeure(m.creeLe)}</span></div>`).join('');
     return `<div class="fil-discussion" data-bulles>${bulles || '<p class="petit doux">Aucun message pour l’instant. Ton coach reçoit une notification et un courriel ; il te répond ici.</p>'}</div>
       ${fil.peutEcrire ? '<form class="pile" data-ecrire><textarea name="texte" rows="3" maxlength="2000" required placeholder="Ta question, ton ressenti, ta prochaine course…" aria-label="Message au coach"></textarea><button class="btn" type="submit">Envoyer</button></form>' : ''}`;
   }
