@@ -47,6 +47,7 @@ const ROUTES = [
   ['reglages', () => import('./vues/reglages.mjs')],
   ['reglages/:page', () => import('./vues/reglages.mjs')],
   ['appareils', () => import('./vues/appareils.mjs')],
+  ['capteurs', () => import('./vues/capteurs.mjs')],
   ['aide', () => import('./vues/aide.mjs')],
   ['coach', () => import('./vues/coach.mjs')],
   ['coach/athlete/:id', () => import('./vues/coach-athlete.mjs')],
@@ -137,7 +138,7 @@ function majNav(chemin, visible) {
   nav.hidden = !visible;
   if (!visible) { majBandeau(chemin); return; }
   const racine = chemin.split('/')[0];
-  const actif = { progression: 'vous', historique: 'vous', cartes: 'vous', reglages: 'vous', appareils: 'vous', aide: 'vous', boutique: 'vous', activite: 'vous',
+  const actif = { progression: 'vous', historique: 'vous', cartes: 'vous', reglages: 'vous', appareils: 'vous', capteurs: 'vous', aide: 'vous', boutique: 'vous', activite: 'vous',
     seances: 'entrainement', objectif: 'entrainement', recuperation: 'entrainement', evenement: 'club', notifications: 'accueil',
     publier: 'vous', membre: 'club', relations: 'club', messages: 'club', groupe: 'club', coach: 'vous', admin: 'vous' }[racine] || racine;
   const badge = (id) => {

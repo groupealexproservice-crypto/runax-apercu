@@ -1,5 +1,5 @@
 // Fichier généré par scripts/generer-coquille.mjs : ne pas modifier à la main.
-self.RUNAX_VERSION = 'runax-91bb612615c8';
+self.RUNAX_VERSION = 'runax-c6eb6fe34644';
 self.RUNAX_FICHIERS = [
  "./",
  "css/app.css",
@@ -23,6 +23,7 @@ self.RUNAX_FICHIERS = [
  "img/visuels/trail.jpg",
  "index.html",
  "js/api.mjs",
+ "js/capteurs-fc.mjs",
  "js/carte.mjs",
  "js/consentements.mjs",
  "js/enregistreur.mjs",
@@ -45,6 +46,7 @@ self.RUNAX_FICHIERS = [
  "js/vues/appareils.mjs",
  "js/vues/assistant.mjs",
  "js/vues/boutique.mjs",
+ "js/vues/capteurs.mjs",
  "js/vues/cartes.mjs",
  "js/vues/club.mjs",
  "js/vues/coach-athlete.mjs",
@@ -93,6 +95,7 @@ self.RUNAX_FICHIERS = [
  "shared/dates.mjs",
  "shared/essai.mjs",
  "shared/explication.mjs",
+ "shared/fc-ble.mjs",
  "shared/filtre-gps.mjs",
  "shared/fit.mjs",
  "shared/format.mjs",
