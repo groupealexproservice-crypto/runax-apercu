@@ -49,6 +49,9 @@ const P = {
   modifier: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".7" fill="currentColor"/>',
   apparence: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor" stroke="none"/>',
+  bluetooth: '<path d="m7 7.5 10 9-5 4.5V3l5 4.5-10 9"/>',
+  fichier: '<path d="M6 3.5h8l4 4V20.5H6z"/><path d="M14 3.5V8h4M9 13h6M9 16.5h6"/>',
+  localisation: '<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
   drapeau: '<path d="M5.5 21V3.5"/><path d="M5.5 4h12v8h-12"/><path d="M9.5 4v8M13.5 4v8M5.5 8h12"/>',
 };
 

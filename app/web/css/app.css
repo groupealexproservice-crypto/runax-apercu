@@ -350,6 +350,48 @@ dialog h2 { font-size: 21px; font-weight: 800; color: var(--titre); margin-botto
 .guidage .barre i { display: block; height: 100%; background: var(--degrade-signal); transition: width .5s; }
 .guidage .pied { display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px; font-size: 13px; font-weight: 600; color: var(--doux); }
 
+/* Mesures clés de la sortie (lots G1 et G4) : distance et allure instantanée en très grand. */
+.mesures-cles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mesures-cles .stat { padding: 14px 16px; border-radius: var(--rayon); background: var(--surface); border: 1px solid var(--filet-fort); }
+.mesures-cles .stat .v { font-size: 46px; line-height: 1; letter-spacing: -.05em; margin-top: 6px; }
+.mesures-cles .stat .v small { font-size: 15px; letter-spacing: 0; }
+.mesures-cles .stat:first-child .v { color: var(--primaire); }
+.mesures-cles + .mesures .stat:first-child .v { color: var(--titre); }
+.mesures .stat.fc .l { display: flex; align-items: center; gap: 5px; }
+.mesures .stat.fc .l svg { width: 14px; height: 14px; color: var(--corail); }
+.mesures .stat.fc .v { color: var(--corail); }
+.mesures .stat.fc.vivant .l svg { animation: battement-coeur 1s ease-in-out infinite; fill: currentColor; }
+@keyframes battement-coeur { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.25); } 30% { transform: scale(1); } }
+.pause-auto { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--ambre) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--ambre) 45%, transparent); color: var(--titre); font-weight: 700; font-size: 14px; }
+.pause-auto svg { width: 22px; height: 22px; color: var(--ambre); flex: none; animation: pulse 1.6s infinite; }
+.pause-auto[hidden] { display: none; }
+
+/* --- Capteurs et montres (#/capteurs) ------------------------------------------------------- */
+.etat-capteurs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tuile-etat { display: grid; gap: 6px; align-content: start; padding: 12px; border-radius: 18px; background: var(--verre); border: 1px solid var(--filet); min-width: 0; }
+.tuile-etat svg { width: 22px; height: 22px; color: var(--discret); }
+.tuile-etat .t { font-size: 12px; font-weight: 700; color: var(--titre); line-height: 1.25; overflow-wrap: anywhere; }
+.tuile-etat .e { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--doux); }
+.tuile-etat.on { border-color: color-mix(in srgb, var(--primaire) 45%, var(--filet)); background: radial-gradient(120% 100% at 100% 0%, var(--primaire-clair), transparent 70%), var(--verre); }
+.tuile-etat.on svg, .tuile-etat.on .e { color: var(--primaire); }
+.pastille-ico { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; flex: none; background: var(--surface-2); border: 1px solid var(--filet-fort); color: var(--primaire); }
+.pastille-ico svg { width: 20px; height: 20px; }
+.pastille-ico.grande { width: 48px; height: 48px; border-radius: 16px; }
+.pastille-ico.grande svg { width: 24px; height: 24px; }
+.consentement { gap: 10px; }
+.consentement.accorde .pastille-ico { background: var(--primaire-clair); border-color: color-mix(in srgb, var(--primaire) 45%, transparent); }
+.consentement .boutons { justify-items: start; padding-left: 52px; }
+.capteur-fc .bpm { display: flex; align-items: baseline; gap: 8px; color: var(--titre); }
+.capteur-fc .bpm svg { width: 26px; height: 26px; color: var(--corail); align-self: center; }
+.capteur-fc .bpm b { font-size: 56px; font-weight: 800; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.capteur-fc .bpm span { font-size: 15px; font-weight: 700; color: var(--doux); }
+.capteur-fc.etat-connecte { border-color: color-mix(in srgb, var(--primaire) 40%, var(--filet)); }
+.capteur-fc.etat-connecte .bpm svg { fill: currentColor; animation: battement-coeur 1s ease-in-out infinite; }
+.capteur-fc.etat-recherche .pastille-ico, .capteur-fc.etat-reconnexion .pastille-ico { animation: pulse 1.4s infinite; }
+.capteur-fc .boutons, .import-montre .boutons { justify-items: start; }
+.depot-fichier { width: 100%; border-style: dashed; }
+.depot-fichier:focus-within { outline: 3px solid var(--primaire); outline-offset: 3px; }
+
 /* --- Activités et fil -------------------------------------------------------------------------- */
 .carte-activite { background: var(--verre); border: 1px solid var(--filet); border-radius: var(--rayon); overflow: hidden; display: grid; box-shadow: var(--ombre); background-image: linear-gradient(160deg, var(--reflet) 0%, transparent 38%); }
 .carte-activite .haut { padding: 14px 16px 10px; display: grid; gap: 10px; }
@@ -610,3 +652,4 @@ a:hover > .visuel-entete > img { transform: scale(1.03); }
 
 /* --- Mouvement réduit ----------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+

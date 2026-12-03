@@ -1,11 +1,11 @@
 // Capteurs et montres : autorisations séparées (position précise, écran verrouillé, fréquence cardiaque),
 // pause automatique, ceinture ou montre en diffusion Bluetooth, import d'un fichier de montre (FIT, GPX, TCX).
 // Rien n'est coché d'avance ; chaque choix est journalisé et peut être retiré ici.
-// Écran fonctionnel : il réutilise les classes existantes, sans CSS propre (le thème visuel est refait à part).
+// Présentation au thème Zénith : état en un coup d'œil, cartes d'autorisation, capteur cardio, import de fichier.
 
 import { api } from '../api.mjs';
 import { etat, chargerMoi, chargerActivites } from '../etat.mjs';
-import { entete, esc, toast, confirmer, dialogue } from '../ui.mjs';
+import { entete, esc, toast, confirmer, dialogue, icone } from '../ui.mjs';
 import { E, abonner, brancherCapteurFc, debrancherCapteurFc } from '../enregistreur.mjs';
 import { voieFc } from '../capteurs-fc.mjs';
 import { choisir, estAccorde } from '../consentements.mjs';
@@ -22,14 +22,19 @@ export default async function vue() {
   await chargerMoi().catch(() => {});
   let desabonner = null;
 
+  const ICONES = { gps_precis: 'localisation', gps_arriere_plan: 'verrou', frequence_cardiaque: 'coeur' };
+  const accordeType = (type) => etat.moi?.consentements?.[type]?.accorde === true;
+
   const carteConsentement = (type) => {
     const c = CONSENTEMENTS[type];
     const e = etat.moi?.consentements?.[type];
     const accorde = e?.accorde === true;
     const etiquette = accorde ? `<span class="etiquette ok">Accordé${e.le ? ` le ${F.dateLongue(e.le)}` : ''}</span>` : `<span class="etiquette">${e ? 'Retiré' : 'Non accordé'}</span>`;
     const horsWeb = type === 'gps_arriere_plan' && !NATIF() ? '<p class="tres-petit doux">Sans effet dans le navigateur : il ne sert que dans l’application installée.</p>' : '';
-    return `<li class="service" data-consentement="${type}"><div class="ligne espace"><strong class="flex1">${esc(c.titre)}</strong>${etiquette}</div>
-      <span class="doux petit">${esc(c.texte)}</span>${horsWeb}
+    return `<li class="service consentement${accorde ? ' accorde' : ''}" data-consentement="${type}">
+      <div class="ligne haut"><span class="pastille-ico">${icone(ICONES[type] || 'bouclier')}</span>
+        <div class="flex1 pile" style="gap:6px"><div class="ligne espace tete-souple"><strong>${esc(c.titre)}</strong>${etiquette}</div>
+        <span class="doux petit">${esc(c.texte)}</span>${horsWeb}</div></div>
       <div class="boutons">${accorde
     ? `<button class="btn contour petit" data-retirer="${type}">Retirer mon accord</button>`
     : `<button class="btn petit" data-accorder="${type}">J’accepte</button>`}</div></li>`;
@@ -39,29 +44,42 @@ export default async function vue() {
     const v = voieFc();
     const f = E.fc;
     const ok = estAccorde('frequence_cardiaque');
+    const etatCle = !f ? 'aucun' : f.etat;
     const etatTxt = !f ? 'Aucun capteur connecté.' : f.etat === 'recherche' ? 'Recherche…' : f.etat === 'reconnexion' ? 'Connexion perdue, nouvel essai…' : f.etat === 'connecte'
       ? `${esc(f.nom || 'Capteur')} : ${f.bpm ? `<strong>${f.bpm}</strong> bpm` : 'en attente de mesure'}${f.batterie != null ? ` · batterie ${f.batterie} %` : ''}` : esc(f.message || 'Déconnecté.');
-    return `<section class="bloc pile" data-bloc-fc><h3>Fréquence cardiaque (Bluetooth)</h3>
+    const libVoie = v.voie === 'aucune' ? 'Bluetooth indisponible ici' : v.voie === 'native' ? 'Bluetooth de l’application' : 'Bluetooth du navigateur';
+    return `<section class="bloc pile capteur-fc etat-${etatCle}" data-bloc-fc>
+      <div class="ligne tete-souple"><span class="pastille-ico grande">${icone('bluetooth')}</span><div class="flex1"><h3>Fréquence cardiaque</h3><span class="petit doux">${libVoie}</span></div>
+        <span class="etiquette ${etatCle === 'connecte' ? 'ok' : etatCle === 'reconnexion' ? 'alerte' : ''}">${etatCle === 'connecte' ? 'Connecté' : etatCle === 'recherche' ? 'Recherche' : etatCle === 'reconnexion' ? 'Reconnexion' : 'Déconnecté'}</span></div>
+      <div class="bpm" aria-hidden="true">${icone('coeur')}<b>${f?.bpm || '—'}</b><span>bpm</span></div>
+      <p class="petit" role="status" data-etat-fc>${etatTxt}</p>
       <p class="petit doux">Ceintures cardio (Polar, Garmin HRM, Wahoo, Coros…) et montres en mode « diffusion de la fréquence cardiaque » (profil Bluetooth standard). Sur une montre Garmin : menu des capteurs ou des contrôles, « Diffuser la fréquence cardiaque ». Les mesures restent privées.</p>
       ${v.voie === 'aucune' ? `<p class="message alerte petit">${esc(v.raison)}</p>` : ''}
-      ${!ok ? '<p class="petit">Accepte d’abord « Fréquence cardiaque » ci-dessus.</p>' : ''}
-      <p class="petit" role="status" data-etat-fc>${etatTxt}</p>
+      ${!ok ? '<p class="message petit">Accepte d’abord « Fréquence cardiaque » dans tes autorisations.</p>' : ''}
       <div class="boutons">${f && f.etat !== 'deconnecte'
     ? '<button class="btn contour petit" data-action="fc-off">Déconnecter</button>'
-    : `<button class="btn petit" data-action="fc-on" ${!ok || v.voie === 'aucune' ? 'disabled' : ''}>Connecter un capteur</button>`}</div>
+    : `<button class="btn petit" data-action="fc-on" ${!ok || v.voie === 'aucune' ? 'disabled' : ''}>${icone('bluetooth')} Connecter un capteur</button>`}</div>
       <p class="tres-petit doux">Vérifié en simulation seulement : aucune ceinture ni montre réelle n’a encore été essayée avec RUNAX.</p></section>`;
   };
 
+  const resume = () => {
+    const types = Object.keys(CONSENTEMENTS);
+    return `<div class="etat-capteurs" aria-label="État des autorisations">${types.map((t) => `<div class="tuile-etat${accordeType(t) ? ' on' : ''}">${icone(ICONES[t] || 'bouclier')}
+      <span class="t">${esc(CONSENTEMENTS[t].titre)}</span><span class="e">${accordeType(t) ? 'Accordé' : 'Non accordé'}</span></div>`).join('')}</div>`;
+  };
+
   const html = () => `${entete('Capteurs et montres', { retour: '#/appareils' })}<div class="contenu pile">
+    ${resume()}
     <section class="bloc"><h3>Tes autorisations</h3><p class="petit doux">Trois choix séparés. Aucun n’est accordé d’avance ; tu peux les retirer à tout moment.</p>
       <ul class="liste">${Object.keys(CONSENTEMENTS).map(carteConsentement).join('')}</ul></section>
-    <section class="bloc pile"><h3>Pause automatique</h3>
-      <label class="option"><input type="checkbox" data-auto-pause ${etat.moi?.profil?.autoPause === true ? 'checked' : ''}><span>Mettre la sortie en pause quand je m’arrête (feu rouge, discussion) et reprendre quand je repars.</span></label>
-      <p class="tres-petit doux">Désactivée par défaut. Sans elle, le chrono continue à l’arrêt, mais la distance ne dérive plus.</p></section>
     <div data-zone-fc>${blocFc()}</div>
-    <section class="bloc pile"><h3>Importer un fichier de montre</h3>
+    <section class="bloc pile"><h3>Pause automatique</h3>
+      <label class="interrupteur"><span>Mettre la sortie en pause quand je m’arrête (feu rouge, discussion) et reprendre quand je repars.</span><input type="checkbox" data-auto-pause ${etat.moi?.profil?.autoPause === true ? 'checked' : ''}></label>
+      <p class="tres-petit doux">Désactivée par défaut. Sans elle, le chrono continue à l’arrêt, mais la distance ne dérive plus.</p></section>
+    <section class="bloc pile import-montre"><div class="ligne"><span class="pastille-ico grande">${icone('fichier')}</span><div class="flex1"><h3>Importer un fichier de montre</h3>
+      <span class="puces" style="margin-top:6px"><span class="etiquette">FIT</span><span class="etiquette">GPX</span><span class="etiquette">TCX</span></span></div></div>
       <p class="petit doux">Fichiers FIT (Garmin, Coros, Polar, Suunto, Wahoo…), GPX ou TCX exportés depuis ta montre ou son application. La distance est recalculée par RUNAX ; la sortie reste privée.</p>
-      <label class="btn contour petit">Choisir un fichier<input type="file" accept="${FORMATS_ACCEPTES}" data-fichier hidden></label></section>
+      <label class="btn secondaire depot-fichier">${icone('telecharger')} Choisir un fichier<input type="file" class="sr" accept="${FORMATS_ACCEPTES}" data-fichier></label></section>
     <p class="petit doux">Comptes Garmin Connect, Strava, Apple Santé, Health Connect : voir <a href="#/appareils">Connexions</a>.</p>
   </div>`;
 
