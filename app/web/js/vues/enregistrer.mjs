@@ -24,6 +24,7 @@ import { api } from '../api.mjs';
 import { strategie, texteEcart, comparerKilometres, tempsAuPassage } from '../../../shared/strategie.mjs';
 import { preparerParcours } from '../../../shared/suivi-parcours.mjs';
 import { distanceM as distanceEntre } from '../../../shared/geo.mjs';
+import { blocFractions } from '../fractions-bloc.mjs';
 
 
 function signalHtml(s, precision) {
@@ -77,7 +78,7 @@ export default async function vue() {
     }
     const a = E.allure;
     return `<section class="bloc compact pile" data-bloc-allure><div class="ligne espace"><span><strong>Plan d’allure</strong><br>
-        <span class="petit">Viser ${F.duree(a.tempsS * 1000)} sur ${F.distance(a.distanceM, unites())} · ${esc(strategie(a.strategie).libelle)}</span></span>
+        <span class="petit">Viser ${F.duree(a.tempsS * 1000)} sur ${F.distance(a.distanceM, unites())} · ${esc(strategie(a.strategie).libelle)}${a.pente ? ` · ajusté au dénivelé${a.parcoursNom ? ` de « ${esc(a.parcoursNom)} »` : ''}` : ''}</span></span>
         <button class="lien-btn" type="button" data-action="retirer-allure">Retirer</button></div>
       <p class="tres-petit doux">${esc(a.mention || '')} L’annonce de chaque kilomètre dit ton avance ou ton retard${E.voix.active ? '' : ' (active les annonces vocales pour l’entendre)'}. <a href="${lienPlan}">Modifier</a></p></section>`;
   }
@@ -342,7 +343,7 @@ export default async function vue() {
             <div class="ligne espace"><span class="nom">${esc(e.libelle)}${rep}</span><span class="reste">${reste}</span></div>
             <span class="doux petit">${esc(e.consigne || '')} · ${esc(['effort', 'course'].includes(e.nature) ? libelleCible(E.seance) : 'Récupère')}</span></div>
           <div class="barre"><i style="width:${Math.round(gd.fait * 100)}%"></i></div>
-          <div class="pied"><span>Temps d’étape ${F.duree(gd.tempsEtapeMs)}</span><span>${gd.suivante ? `Ensuite : ${esc(gd.suivante.libelle)}` : 'Dernière étape'}</span></div></div>`;
+          <div class="pied"><span>Temps d’étape ${F.duree(gd.tempsEtapeMs)}${['effort', 'course'].includes(e.nature) && gd.distanceEtapeM >= 50 ? ` · allure ${F.allure(gd.tempsEtapeMs / 1000 / (gd.distanceEtapeM / 1000), unites())}` : ''}</span><span>${gd.suivante ? `Ensuite : ${esc(gd.suivante.libelle)}` : 'Dernière étape'}</span></div></div>`;
       }
     } else if (g.innerHTML) g.innerHTML = '';
   }
@@ -360,7 +361,7 @@ export default async function vue() {
     if (!E.allure) { if (z.innerHTML) z.innerHTML = ''; return; }
     const u = unites();
     if (!z.firstElementChild) {
-      z.innerHTML = `<section class="bloc compact pile plan-direct" aria-label="Plan d’allure"><div class="ligne espace"><strong>Plan d’allure · ${esc(strategie(E.allure.strategie).libelle)}</strong><span data-a="ecart"></span></div>
+      z.innerHTML = `<section class="bloc compact pile plan-direct" aria-label="Plan d’allure"><div class="ligne espace"><strong>Plan d’allure · ${esc(strategie(E.allure.strategie).libelle)}${E.allure.pente ? ' · dénivelé' : ''}</strong><span data-a="ecart"></span></div>
         <div class="ligne espace petit"><span>Allure visée <strong data-a="visee">—</strong></span><span>Arrivée prévue <strong data-a="arrivee">—</strong></span></div>
         <p class="tres-petit doux">Plan : ${F.distance(E.allure.distanceM, u)} en ${F.duree(E.allure.tempsS * 1000)} · ${E.allure.statut === 'validee' ? 'allure validée par ton coach' : 'non validé par un coach'}</p></section>`;
     }
@@ -405,10 +406,11 @@ export default async function vue() {
   }
 
   // ---------------- Résumé ----------------
-  let seancesDuJour = [], preselection = '';
+  let seancesDuJour = [], preselection = '', planEntrainement = null;
   async function preparerRattachement() {
     try {
       const plan = await chargerPlan();
+      planEntrainement = plan;
       const jour = isoLocal(E.trace.debut);
       seancesDuJour = plan ? toutesSeances(plan).filter((x) => x.date === jour) : [];
       const lancee = E.seance?.source === 'plan' ? E.seance.id : '';
@@ -438,6 +440,7 @@ export default async function vue() {
       ${E.avecGps ? `<p class="tres-petit doux">Mesure : ${r.nbPoints} positions GPS gardées ; ${r.rejets.precision} rejetées car trop imprécises, ${r.rejets.saut} rejetées comme sauts. ${r.lacunes.nb ? `${r.lacunes.nb} perte${r.lacunes.nb > 1 ? 's' : ''} de signal (${Math.round(r.lacunes.dureeMs / 1000)} s, environ ${F.distance(r.lacunes.ecartM, unites())} en ligne droite non comptés).` : 'Aucune perte de signal.'} ${r.interruptions.nb ? `Application interrompue ${r.interruptions.nb} fois (${Math.round(r.interruptions.dureeMs / 1000)} s).` : ''}</p>` : ''}
       ${r.tours.length ? `<section class="bloc"><h2 class="section">Tours</h2><ul class="liste">${r.tours.map((t) => `<li class="ligne espace" style="padding:8px 0"><span>${t.fin ? 'Fin' : `Tour ${t.n}`}</span><span>${F.duree(t.dureeMs)}</span><span class="doux">${t.distanceM != null ? F.distance(t.distanceM, unites()) : ''}</span><span class="doux">${t.allureSecKm ? F.allure(t.allureSecKm, unites()) : ''}</span></li>`).join('')}</ul></section>` : ''}
       ${blocAllureResume(r)}
+      ${blocFractions(r, { plan: planEntrainement, seance: E.seance, u: unites(), suspendu: !!etat.moi?.profil?.effortSuspendu })}
       ${E.suivi && E.parcours ? `<p class="petit">Parcours suivi : <strong>${esc(E.parcours.nom)}</strong> · ${F.distance(E.suivi.rejoint ? E.suivi.progresM : 0, unites())} sur ${F.distance(E.parcours.longueurM, unites())}${E.suivi.arrive ? ' · arrivée atteinte' : ''}</p>` : ''}
       ${r.kilometres.length ? `<section class="bloc"><h2 class="section">Par kilomètre</h2><ul class="liste">${kms.map((k) => `<li class="ligne espace" style="padding:8px 0"><span>${k.partiel ? `${F.distance(k.distanceM)} (partiel)` : `Km ${k.n}`}</span><span>${F.duree(k.dureeMs)}</span>${k.ecartS != null ? `<span class="tres-petit ${Math.abs(k.ecartS) <= 3 ? 'doux' : ''}" aria-label="${k.ecartS > 0 ? `${k.ecartS} s plus lent que le plan` : k.ecartS < 0 ? `${-k.ecartS} s plus rapide que le plan` : 'comme le plan'}">${k.ecartS > 0 ? `+${k.ecartS} s` : k.ecartS < 0 ? `−${-k.ecartS} s` : '0 s'}</span>` : avecEcart ? '<span></span>' : ''}</li>`).join('')}</ul>
         ${avecEcart ? '<p class="tres-petit doux">À droite : écart avec le temps prévu par ton plan pour ce kilomètre (+ plus lent, − plus rapide).</p>' : ''}</section>` : ''}

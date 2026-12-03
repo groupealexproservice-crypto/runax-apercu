@@ -12,6 +12,7 @@ import { lundiDe, ajouterJours, joursEntre, JOURS } from './dates.mjs';
 import { indiceForme, profilForme, verifierPerformance } from './forme.mjs';
 import { LIBELLES_EFFORTS } from './track.mjs';
 import { tendanceCharge } from './charge.mjs';
+import { alluresParType } from './fractions.mjs';
 
 export const MENTION_SUIVI = 'Repères calculés à partir de tes sorties enregistrées et de ton effort ressenti : de l’information, pas un diagnostic.';
 const ENDURANCE = new Set(['facile', 'longue', 'recuperation', 'trail']);
@@ -254,6 +255,7 @@ export function suiviPlan(plan, toutes, auj) {
     jours: joursReels(plan, toutes, auj),
     performance: performanceRecente(plan, toutes, auj),
     signaux: signauxRessenti(plan, toutes, auj),
+    allures: alluresParType(plan, utiles(toutes), auj),
     effortsNotes: utiles(toutes).filter((a) => a.jour >= ajouterJours(auj, -42) && Number.isInteger(a.effort)).length,
   };
 }

@@ -13,6 +13,7 @@ import { empreinte, nouveauJeton } from './securite.mjs';
 import { calendrierIcs } from '../shared/agenda.mjs';
 import { recalculerFutur, indiceSemaine } from '../shared/recalcul.mjs';
 import { suiviPlan, changerJours, performanceRecente, appliquerPerformance, ecartRessenti } from '../shared/sur-mesure.mjs';
+import { syntheseFractions } from '../shared/fractions.mjs';
 import { lireDossier, expirerDossiers } from './routes-paiement.mjs';
 import { genererPlan, deplacerSeance, toutesSeances, statutSeance } from '../shared/plan.mjs';
 import { TYPES_SEANCE } from '../shared/seances.mjs';
@@ -44,7 +45,7 @@ export function routesPlan(r, h) {
     .map((a) => {
       const r = JSON.parse(a.resume);
       return { id: a.id, titre: a.titre, sport: a.sport, jour: a.jour, source: a.source, seanceId: a.seanceId, dureeMouvementMs: r.dureeMs, complete: r.complet,
-        dureeMs: r.dureeMs, distanceM: r.distanceM, complet: r.complet, efforts: r.efforts || null, effort: a.effort ?? null };
+        dureeMs: r.dureeMs, distanceM: r.distanceM, complet: r.complet, efforts: r.efforts || null, effort: a.effort ?? null, fractions: syntheseFractions(r.fractions) };
     });
   const dossierDe = (athleteId) => lireDossier(base, athleteId, h.maintenant());
   const dossierActif = (athleteId) => { const d = dossierDe(athleteId); return d && d.statut === 'actif' && d.coach_id ? d : null; };

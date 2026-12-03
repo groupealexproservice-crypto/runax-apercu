@@ -211,6 +211,38 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Champs de saisie** : les champs sans type explicite (chrono visé, nom de course, allures du coach…)
   reçoivent maintenant le même style que les autres.
 
+## Lot 9 (décembre 2026) : fractions mesurées, allures par type de séance, dénivelé
+
+Ce que la personne court réellement est comparé, séance par séance, à ses propres repères :
+
+- **Fractions mesurées** : pendant une séance guidée (séance du plan, intervalles, séance personnelle),
+  chaque changement d'étape est daté dans la trace, avec la distance et la durée au moment exact du passage
+  (interpolées entre deux positions GPS). Au résumé et dans le détail de la sortie (visible du seul
+  propriétaire), un tableau donne la durée, la distance et l'allure de chaque fraction d'effort, l'allure
+  moyenne, l'écart entre la plus rapide et la plus lente, et la dérive des dernières fractions. Pour une
+  séance du plan, chaque fraction est comparée au repère de la séance : « validé par le coach » seulement
+  si le coach RUNAX l'a saisi, sinon « indicatif, non validé ». Fractions de moins de 200 m marquées
+  « allure indicative » (GPS d'un téléphone imprécis sur de si courtes distances) ; côtes, trail et piste
+  affichés sans comparaison. Une étape passée à la main est mesurée telle qu'elle a été courue
+  (« écourtée »). Pendant la sortie, l'allure de l'étape en cours s'affiche après 50 m.
+- **Mon suivi › Allures et repères** : sur les 6 dernières semaines, pour chaque type de séance du plan
+  (facile, longue, récupération, tempo, seuil, intervalles…), nombre de séances dans le repère, plus
+  rapides ou plus lentes, et écart moyen. Séances continues : allure de la partie courue ; séances de
+  qualité : moyenne des fractions d'effort d'au moins 400 m. Moins de 3 séances : « à confirmer ». Un
+  message d'**information** accompagne un écart net (par exemple des sorties faciles courues trop vite) ;
+  aucune modification automatique du plan ni des repères. Sorties Strava exclues ; aucune comparaison si
+  la personne a signalé une douleur. Le coach la voit seulement si le suivi est partagé.
+- **Plan de course sur un parcours** : un parcours de Cartes et parcours **avec altitudes** (GPX importé
+  avec altitudes, ou sortie enregistrée si le téléphone a fourni l'altitude) ajuste chaque temps de passage à la pente, avec le profil d'altitude, la montée
+  et la descente cumulées. **Estimation RUNAX par une règle simple**, présentée comme telle : environ
+  +3,5 % de temps par point de pente en montée, −1,8 % en descente, gain plafonné à 10 %, réduit au-delà
+  de 10 % de descente et nul à partir de 20 %. Le temps final reste celui que la personne a choisi ; seule
+  sa répartition change, et les annonces pendant la sortie suivent les passages ajustés. Un parcours d'une
+  longueur différente de la course est ramené à la distance de course (signalé). Parcours sans altitudes
+  (dessinés, par exemple) : listés mais non sélectionnables.
+- **Montée cumulée des parcours** : calculée désormais sur le profil lissé, comme le plan de course ; le
+  bruit des altitudes GPS ne s'additionne plus (parcours créés à partir de ce lot).
+
 ## Lot 8 (décembre 2026) : plan de course, pause automatique, parcours suivi
 
 La sortie elle-même s'adapte à chaque personne :
@@ -385,13 +417,13 @@ Le plan s'ajuste à ce que chaque personne fait vraiment, à partir de ses sorti
 - **Boutique** : lien ou catalogue et panier Shopify (API Storefront) quand ils sont configurés ;
   paiement sur Shopify. Testé contre une boutique fictive locale, pas contre la boutique RUNAX.
 
-## Vérifications de décembre 2026 (lots 1 à 8)
+## Vérifications de décembre 2026 (lots 1 à 9)
 
 | Vérification | Résultat |
 |---|---|
-| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, réussites et records, matériel et objectif de volume, segments, séances personnelles, effort ressenti et charge, bilan de l'année, plan sur mesure, plan de course, pause automatique, parcours suivi, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 169 réussis, 0 échec |
+| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, réussites et records, matériel et objectif de volume, segments, séances personnelles, effort ressenti et charge, bilan de l'année, plan sur mesure, plan de course, pause automatique, parcours suivi, fractions mesurées, allures par type de séance, dénivelé, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 182 réussis, 0 échec |
 | `npm run parcours` (Chromium, 390 × 844, comptes de test) | 42 étapes sur 42, 120 captures dans `captures/`, 0 erreur JavaScript ou console |
-| `npm run accessibilite` (axe-core, WCAG 2.1 A et AA, clair et sombre) | 54 écrans, 0 défaut détecté |
+| `npm run accessibilite` (axe-core, WCAG 2.1 A et AA, clair et sombre) | 56 écrans (dont le plan de course avec dénivelé), 0 défaut détecté |
 
 Services externes du lot 4 vérifiés **uniquement contre de faux services locaux** lancés par les tests
 (aucun vrai compte, aucune vraie clé) : webhooks Shopify signés avec un secret de test, Resend,
@@ -430,6 +462,9 @@ Tests de régression demandés par la mission :
 | Changement de jour (aperçu, double envoi, version périmée), repères soumis au coach, suivi visible seulement si partagé et coupé au retrait | `tests/sur-mesure-api.test.mjs` |
 | Plan de course : temps final gardé par chaque stratégie, avance et retard, références et mentions (seule l'allure saisie par le coach est « validée »), écart par kilomètre | `tests/sortie-guidee.test.mjs` |
 | Pause automatique (arrêt et reprise datés, bruit sur place et signal imprécis ignorés, marche non coupée, nature de la pause gardée à l'envoi) ; parcours suivi (alerte après écart soutenu, retour, arrivée, aller-retour) | `tests/sortie-guidee.test.mjs` |
+| Fractions : passage d'étape interpolé, étape passée à la main, fractions courtes signalées, marque d'étape invalide ignorée sans refuser la sortie, comparaison seulement au repère d'une séance du plan, rien si douleur signalée | `tests/fractions.test.mjs` |
+| Allures par type : 6 semaines, Strava exclue, moins de 3 séances « à confirmer », messages d'information seulement | `tests/fractions.test.mjs` |
+| Dénivelé : bruit des altitudes lissé, altitudes manquantes, temps final inchangé, stratégie et pente combinées, pente invalide ignorée, parcours ramené à la distance | `tests/denivele.test.mjs` |
 
 Le parcours couvre en plus : formulaire en 4 écrans, plan annuel et première séance sur l'Accueil,
 assistant (clarification puis proposition confirmée), « Ajouter une compétition » depuis le calendrier
@@ -456,8 +491,9 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 | Programme 5 km de référence | Repris du cahier des charges ; **à relire par Alex** avant publication. |
 | Messages | Non chiffrés de bout en bout ; lisibles par l'équipe en cas de signalement. |
 | Plan sur mesure | Règles prudentes (pause de la progression, jamais de hausse automatique) ; seuils d'effort visé et de bond inhabituel **à relire par Alex**. Vérifié avec des sorties fictives seulement. |
-| Plan de course, pause automatique, parcours suivi | Vérifiés avec des positions calculées et une position **simulée** par Chromium ; **jamais essayés sur un vrai téléphone** (voix, vibrations, GPS réel). Temps de passage à répartition simple, sans dénivelé ni météo. Seuils (arrêt 10 s, écart 40 m pendant 15 s) **à confirmer sur le terrain**. |
+| Plan de course, pause automatique, parcours suivi | Vérifiés avec des positions calculées et une position **simulée** par Chromium ; **jamais essayés sur un vrai téléphone** (voix, vibrations, GPS réel). Temps de passage sans météo ; dénivelé pris en compte par une **règle simple d'estimation**, non calibrée sur la foulée de la personne. Seuils (arrêt 10 s, écart 40 m pendant 15 s) **à confirmer sur le terrain**. |
 | Créer ma séance, charge d'entraînement | Séances personnelles guidées **sans allure cible** ni zones cardiaques. Charge calculée uniquement à partir de l'effort ressenti noté par la personne : repère d'information, non validé par Alex, ni diagnostic ni avis médical. |
+| Fractions et allures par type de séance | Calculées à partir du GPS du téléphone : allure **indicative** sous 200 m, imprécise sur piste. Vérifiées avec des traces fictives et une position simulée par Chromium ; **jamais essayées sur un vrai téléphone**. Seuils (200 m, 400 m, 3 s/km de tolérance, 3 séances) **à relire par Alex**. |
 | Visuels | Visuels d'ambiance du site RUNAX et photos Pexels (liste et licences dans `docs/PHOTOS.md`), toujours mentionnés comme tels ; aucune ne représente des membres. |
 
 ## Décisions à prendre

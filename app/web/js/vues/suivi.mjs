@@ -8,7 +8,7 @@ import { etat, chargerPlan, chargerActivites, aujourdhui, unites } from '../etat
 import { entete, esc, icone, toast, dialogue, vide } from '../ui.mjs';
 import { suiviPlan, MENTION_SUIVI } from '../../../shared/sur-mesure.mjs';
 import { JOURS } from '../../../shared/dates.mjs';
-import { blocAssiduite, blocRessenti, blocJours, tableauZones, maj } from '../suivi-blocs.mjs';
+import { blocAssiduite, blocRessenti, blocJours, blocAllures, tableauZones, maj } from '../suivi-blocs.mjs';
 import * as F from '../../../shared/format.mjs';
 
 const nouvelleCle = (p) => `${p}-${crypto.randomUUID()}`;
@@ -52,6 +52,7 @@ export default async function vue() {
 
       ${blocAssiduite(s.assiduite)}
       ${blocRessenti(s.ressenti, s.effortsNotes)}
+      ${blocAllures(s.allures, { u, coachNom, suspendu: !!etat.moi.profil?.effortSuspendu })}
       ${blocJours(s.jours)}
 
       <section class="bloc pile" aria-labelledby="t-changer"><div class="bloc-titre"><h2 id="t-changer">Changer un jour d’entraînement</h2></div>
@@ -63,7 +64,7 @@ export default async function vue() {
       </section>
 
       ${coaching ? `<section class="bloc pile" aria-labelledby="t-partage"><div class="bloc-titre"><h2 id="t-partage">Partager mon suivi avec ${esc(coachNom)}</h2></div>
-        <label class="interrupteur"><span>${esc(coachNom)} voit mon assiduité, mon effort ressenti et mes dix dernières séances</span><input type="checkbox" data-action="partage" ${etat.moi.profil?.suiviCoach ? 'checked' : ''}></label>
+        <label class="interrupteur"><span>${esc(coachNom)} voit mon assiduité, mon effort ressenti, mes allures par type de séance et mes dix dernières séances</span><input type="checkbox" data-action="partage" ${etat.moi.profil?.suiviCoach ? 'checked' : ''}></label>
         <p class="tres-petit doux">Désactivé par défaut. Tu peux l’arrêter à tout moment : l’accès est coupé aussitôt. ${esc(coachNom)} ne voit ni tes tracés ni tes photos par ce partage.</p></section>` : ''}
 
       <p class="tres-petit doux">${esc(MENTION_SUIVI)} Les sorties importées de Strava et les doublons possibles ne comptent pas.</p>

@@ -25,7 +25,7 @@ const MAX_POINTS = 60000;
 export function creerTrace(sportId, t, { gps = true } = {}) {
   return {
     v: 1, sport: sportId, gps: gps && !!sportDe(sportId)?.gps, debut: t, fin: null, etat: 'enregistrement',
-    segments: [[]], pauses: [], tours: [], lacunes: [], interruptions: [],
+    segments: [[]], pauses: [], tours: [], lacunes: [], interruptions: [], etapes: [],
     rejets: { precision: 0, saut: 0 }, candidats: [], dernierBonT: null, dernierFix: null,
   };
 }
@@ -109,7 +109,8 @@ export function pause(tr, t, raison) {
  */
 export function pauseAuto(tr, debutArret, maintenant) {
   if (tr.etat !== 'enregistrement') return false;
-  const bornes = [tr.debut, tr.pauses[tr.pauses.length - 1]?.fin ?? -Infinity, tr.tours[tr.tours.length - 1]?.t ?? -Infinity];
+  // Jamais avant la dernière pause, le dernier tour ni le dernier début d'étape guidée (mesures déjà notées).
+  const bornes = [tr.debut, tr.pauses[tr.pauses.length - 1]?.fin ?? -Infinity, tr.tours[tr.tours.length - 1]?.t ?? -Infinity, tr.etapes?.[tr.etapes.length - 1]?.t ?? -Infinity];
   const t = Math.min(maintenant, Math.max(debutArret, ...bornes));
   const seg = segmentCourant(tr);
   while (seg.length > 1 && seg[seg.length - 1].t > t) seg.pop();
@@ -141,6 +142,71 @@ export function tour(tr, t) {
   const tr2 = { t, distanceM: r.distanceM, dureeMs: r.dureeMs };
   tr.tours.push(tr2);
   return tr2;
+}
+
+// --- Fractions d'une séance guidée ------------------------------------------------------------
+// Chaque début d'étape du guidage est noté (temps en mouvement et distance à cet instant) :
+// le résumé en tire la durée, la distance et l'allure réelles de chaque fraction.
+
+const MAX_ETAPES = 400;
+export const NATURES_ETAPE = ['echauffement', 'course', 'effort', 'recuperation', 'retour', 'exercice', 'repos', 'mobilite'];
+const bornerEntre = (x, a, b) => Math.max(a, Math.min(b, x));
+
+/**
+ * Borne exacte d'une étape entre deux mesures successives {dureeMs, distanceM} :
+ * cible {dureeMs} (étape en temps) ou {distanceM} (étape en distance), interpolée linéairement.
+ */
+export function interpolerBorne(prec, cur, cible) {
+  if (!prec) return { dureeMs: cur.dureeMs, distanceM: cur.distanceM };
+  if (cible.dureeMs != null) {
+    const ms = bornerEntre(cible.dureeMs, prec.dureeMs, cur.dureeMs);
+    const f = cur.dureeMs > prec.dureeMs ? (ms - prec.dureeMs) / (cur.dureeMs - prec.dureeMs) : 1;
+    const d = prec.distanceM == null || cur.distanceM == null ? cur.distanceM : prec.distanceM + f * (cur.distanceM - prec.distanceM);
+    return { dureeMs: ms, distanceM: d };
+  }
+  if (prec.distanceM == null || cur.distanceM == null) return { dureeMs: cur.dureeMs, distanceM: cur.distanceM };
+  const d = bornerEntre(cible.distanceM, prec.distanceM, cur.distanceM);
+  const f = cur.distanceM > prec.distanceM ? (d - prec.distanceM) / (cur.distanceM - prec.distanceM) : 1;
+  return { dureeMs: prec.dureeMs + f * (cur.dureeMs - prec.dureeMs), distanceM: d };
+}
+
+/**
+ * Note le début de l'étape `i` du guidage (`etape` : sa définition), ou la fin du guidage si `etape` est null.
+ * `borne` {dureeMs, distanceM} : instant exact (interpolé) ; sinon la mesure à `t`.
+ */
+export function marquerEtape(tr, t, i, etape, borne = null) {
+  if (tr.etat === 'termine') return null;
+  if (!Array.isArray(tr.etapes)) tr.etapes = [];
+  if (tr.etapes.length >= MAX_ETAPES) return null;
+  const m = borne || mesures(tr, t);
+  const marque = { i, t, dureeMs: Math.round(m.dureeMs), distanceM: m.distanceM == null ? null : Math.round(m.distanceM * 10) / 10 };
+  if (etape) {
+    Object.assign(marque, { nature: etape.nature, libelle: etape.libelle, mesure: etape.mesure, valeur: etape.valeur });
+    if (etape.repetition) marque.rep = { n: etape.repetition.n, total: etape.repetition.total };
+  } else marque.fin = true;
+  tr.etapes.push(marque);
+  return marque;
+}
+
+/** Fractions réelles d'une séance guidée, dans l'ordre (étapes passées en moins d'une seconde ignorées). */
+function fractionsDe(tr, dist, dureeMs) {
+  const marques = Array.isArray(tr.etapes) ? tr.etapes : [];
+  const out = [];
+  for (let k = 0; k < marques.length; k++) {
+    const m = marques[k];
+    if (m.fin) break;
+    const suiv = marques[k + 1] || { dureeMs, distanceM: dist, finSortie: true };
+    const dt = Math.max(0, suiv.dureeMs - m.dureeMs);
+    if (dt < 1000) continue;
+    const dd = m.distanceM == null || suiv.distanceM == null ? null : Math.max(0, suiv.distanceM - m.distanceM);
+    const complete = m.mesure === 'duree' ? dt >= m.valeur * 1000 - 1500 : dd != null && dd >= m.valeur - 10;
+    out.push({
+      i: m.i, nature: m.nature, libelle: m.libelle, rep: m.rep || null, mesure: m.mesure, valeur: m.valeur,
+      dureeMs: dt, distanceM: dd == null ? null : Math.round(dd), allureSecKm: dd == null ? null : allureDe(dt, dd),
+      complete, arretee: !!suiv.finSortie && !complete,
+    });
+  }
+  return out;
 }
 
 export function terminer(tr, t) {
@@ -328,6 +394,7 @@ export function resumer(tr) {
     pausesAuto: tr.pauses.filter((p) => p.raison === 'auto').length,
     allureSecKm: dist == null ? null : allureDe(dureeMs, dist),
     tours,
+    fractions: fractionsDe(tr, dist, dureeMs),
     kilometres: tr.gps ? kilometres(segMes, tr) : [],
     lacunes: { nb: tr.lacunes.length, dureeMs: lacMs, ecartM: tr.lacunes.reduce((s, l) => s + (l.ecartM || 0), 0) },
     interruptions: { nb: tr.interruptions.length, dureeMs: intMs },
@@ -373,11 +440,32 @@ export function validerTrace(o) {
   const tours = (Array.isArray(o.tours) ? o.tours : []).slice(0, 500).map((x) => ({
     t: Number(x.t), distanceM: x.distanceM == null ? null : Number(x.distanceM), dureeMs: Number(x.dureeMs),
   })).filter((x) => Number.isFinite(x.t) && Number.isFinite(x.dureeMs));
+  const texte = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
+  const nombre = (x) => (x == null ? null : Number.isFinite(Number(x)) ? Number(x) : NaN);
+  // Repères d'étapes : une marque invalide ou hors de la sortie est ignorée ; la sortie n'est jamais refusée
+  // pour une annotation du guidage (seules ses fractions deviennent moins détaillées).
+  const etapes = (Array.isArray(o.etapes) ? o.etapes : []).slice(0, MAX_ETAPES).map((x) => {
+    if (!x || typeof x !== 'object') return null;
+    const q = { i: Number(x.i), t: Number(x.t), dureeMs: Number(x.dureeMs), distanceM: nombre(x.distanceM) };
+    if (![q.i, q.t, q.dureeMs].every(Number.isFinite) || Number.isNaN(q.distanceM) || q.i < 0 || q.dureeMs < 0) return null;
+    if (q.t < debut - 1000 || q.t > fin + 1000) return null;
+    if (x.fin) return { ...q, fin: true };
+    const valeur = Number(x.valeur);
+    if (!NATURES_ETAPE.includes(x.nature) || !['duree', 'distance', 'repetitions'].includes(x.mesure) || !(valeur >= 0)) return null;
+    Object.assign(q, { nature: x.nature, libelle: texte(x.libelle, 60), mesure: x.mesure, valeur });
+    if (x.rep && Number.isInteger(Number(x.rep.n)) && Number.isInteger(Number(x.rep.total))) q.rep = { n: Number(x.rep.n), total: Number(x.rep.total) };
+    return q;
+  }).filter(Boolean);
+  // Bornes toujours croissantes (une sortie n'est jamais refusée pour cela : la fraction fautive est ramenée à zéro).
+  for (let k = 1; k < etapes.length; k++) {
+    etapes[k].dureeMs = Math.max(etapes[k].dureeMs, etapes[k - 1].dureeMs);
+    if (etapes[k].distanceM != null && etapes[k - 1].distanceM != null) etapes[k].distanceM = Math.max(etapes[k].distanceM, etapes[k - 1].distanceM);
+  }
   const gps = o.gps !== false && !!sportDe(o.sport).gps;
   const rejets = { precision: Math.max(0, Number(o.rejets?.precision) || 0), saut: Math.max(0, Number(o.rejets?.saut) || 0) };
   return {
     v: 1, sport: o.sport, gps, debut, fin, etat: 'termine', segments: gps ? segments : [],
-    pauses: plages(o.pauses), tours, lacunes: plages(o.lacunes), interruptions: plages(o.interruptions),
+    pauses: plages(o.pauses), tours, lacunes: plages(o.lacunes), interruptions: plages(o.interruptions), etapes,
     rejets, candidats: [], dernierBonT: null, dernierFix: null,
   };
 }

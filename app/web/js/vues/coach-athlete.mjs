@@ -6,7 +6,7 @@ import { etat } from '../etat.mjs';
 import { entete, esc, toast, erreurBloc } from '../ui.mjs';
 import { objectif, toutesSeances } from '../../../shared/plan.mjs';
 import * as F from '../../../shared/format.mjs';
-import { blocAssiduite, blocRessenti, blocJours } from '../suivi-blocs.mjs';
+import { blocAssiduite, blocRessenti, blocJours, blocAllures } from '../suivi-blocs.mjs';
 
 export default async function vue({ id }) {
   if (!['coach', 'admin'].includes(etat.moi.role)) return { redirection: '#/vous' };
@@ -30,6 +30,7 @@ export default async function vue({ id }) {
           <span class="tres-petit doux">${x.realise ? `${F.duree(x.realise.dureeMs)}${x.realise.distanceM ? ` · ${F.distance(x.realise.distanceM)}` : ''}${x.realise.jour !== x.date ? ` · faite le ${F.jourIso(x.realise.jour)}` : ''}` : x.statut === 'manquee' ? 'Manquée' : esc(x.statut)}</span></span>
           ${x.realise?.effort ? `<span class="etiquette ${x.realise.ecart === 'plus-dur' ? 'alerte' : x.realise.ecart === 'plus-facile' ? 'info' : 'ok'}">${x.realise.effort}/10</span>` : x.realise ? '<span class="tres-petit doux">non notée</span>' : ''}</li>`).join('') || '<li class="petit doux">Aucune séance passée.</li>'}</ul></section>
         ${blocRessenti(suivi.suivi.ressenti, suivi.suivi.effortsNotes, { vous: false })}
+        ${blocAllures(suivi.suivi.allures, { vous: false })}
         ${blocJours(suivi.suivi.jours, { vous: false })}
         ${suivi.suivi.performance ? `<p class="message petit">Performance récente mesurée : ${esc(suivi.suivi.performance.libelle)} en ${F.duree(suivi.suivi.performance.tempsS * 1000)} le ${F.jourIso(suivi.suivi.performance.jour)} (indice ${String(suivi.suivi.performance.indice).replace('.', ',')}). L’athlète peut proposer la mise à jour de ses repères : elle t’est alors soumise.</p>` : ''}
         <p class="tres-petit doux">Partagé par l’athlète depuis le ${F.dateLongue(suivi.partageDepuis)} ; il peut l’arrêter à tout moment. Effort ressenti : auto-évaluation, pas une mesure.</p>`

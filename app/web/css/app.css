@@ -742,6 +742,13 @@ html.sombre .bilan { background: linear-gradient(160deg, rgba(255,255,255,.05) 0
 .tableau-suivi.passages tr.arrivee th, .tableau-suivi.passages tr.arrivee td { border-top: 2px solid var(--primaire); border-bottom: 0; }
 .plan-direct strong[data-a] { font-variant-numeric: tabular-nums; }
 section[aria-label="Parcours suivi"] .jauge-suivi { display: block; width: 100%; }
+/* Lot 9 : fractions mesurées, profil d'altitude du plan de course */
+.tableau-suivi.fractions td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tableau-suivi.fractions tbody th { white-space: normal; min-width: 92px; }
+.tableau-suivi.fractions tr.doux th, .tableau-suivi.fractions tr.doux td { font-weight: 500; color: var(--doux); }
+.profil-altitude { display: block; width: 100%; height: 80px; border-radius: var(--rayon-s); background: var(--surface-2); }
+.profil-altitude .aire { fill: var(--primaire-clair); }
+.profil-altitude .ligne { fill: none; stroke: var(--primaire); stroke-width: 2; vector-effect: non-scaling-stroke; }
 @media print {
   body * { visibility: hidden !important; }
   [data-imprimer], [data-imprimer] * { visibility: visible !important; }

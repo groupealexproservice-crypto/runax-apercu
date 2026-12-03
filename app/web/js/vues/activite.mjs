@@ -15,6 +15,7 @@ import { sport as sportDe } from '../../../shared/sports.mjs';
 import * as F from '../../../shared/format.mjs';
 import { champEffort, brancherEffort, lireEffort, couleurEffort } from '../effort.mjs';
 import { libelleEffort } from '../../../shared/charge.mjs';
+import { blocFractions } from '../fractions-bloc.mjs';
 
 export const VISIB = { prive: 'Privée', abonnes: 'Abonnés', club: 'Club RUNAX', membres: 'Tous les membres RUNAX' };
 export const MAX_MEDIAS = 6;
@@ -60,11 +61,14 @@ export default async function vue({ id }) {
           <a class="btn" href="#/publier/${a.id}">${icone('partager')} Publier dans le fil</a>`}</section>`;
 
   const SOURCES_LIB = { gps: 'GPS RUNAX', 'sans-gps': 'Chrono sans GPS', gpx: 'Fichier GPX (montre ou autre application)', fit: 'Fichier FIT (montre)', strava: 'Importée de Strava', sante: 'Importée d’Apple Santé ou Health Connect' };
-  let planDuJour = [];
+  let planDuJour = [], planEntrainement = null;
   if (a.proprietaire && !a.enAttente) {
-    const plan = await chargerPlan().catch(() => null);
-    planDuJour = plan ? toutesSeances(plan).filter((x) => x.date === a.jour) : [];
+    planEntrainement = await chargerPlan().catch(() => null);
+    planDuJour = planEntrainement ? toutesSeances(planEntrainement).filter((x) => x.date === a.jour) : [];
   }
+  // Fractions d'une séance guidée : comparées au repère seulement pour l'auteur et une séance de son plan.
+  const seanceLiee = a.proprietaire && a.seanceId && planEntrainement ? toutesSeances(planEntrainement).find((x) => x.id === a.seanceId) : null;
+  const fractions = a.proprietaire ? blocFractions(r, { plan: planEntrainement, seance: seanceLiee ? { ...seanceLiee, duPlan: true } : null, u, suspendu: !!etat.moi?.profil?.effortSuspendu }) : '';
   const html = `${entete(a.titre, { retour, bordure: true, actions: a.proprietaire && !a.enAttente ? `<button class="btn-icone" data-action="modifier" aria-label="Modifier">${icone('modifier')}</button>` : '' })}
   <div class="contenu">
     <a class="ligne" href="${a.proprietaire ? '#/vous' : `#/membre/${a.auteur.id}`}" style="text-decoration:none;color:inherit">${avatar(a.auteur, '', urlPhotoMembre(a.auteur))}<div class="flex1"><strong>${esc(a.auteur?.nom)}</strong>${a.auteur?.test ? ' <span class="etiquette test">Compte de test</span>' : ''}
@@ -105,6 +109,7 @@ export default async function vue({ id }) {
     ${a.proprietaire && r.gps ? `<p class="tres-petit doux">Sources : distance et tracé mesurés par le GPS de l’appareil (${r.nbPoints} positions) ; temps mesuré par l’application. ${r.lacunes.nb ? `${r.lacunes.nb} perte(s) de signal non comptées (${Math.round(r.lacunes.dureeMs / 1000)} s).` : ''} Aucune fréquence cardiaque ni cadence : RUNAX ne les enregistre pas.</p>` : ''}
     ${blocPublication}
     ${!a.enAttente && r.gps ? '<section class="bloc pile" data-troncons hidden></section>' : ''}
+    ${fractions}
     ${r.tours.length ? `<section class="bloc"><h2 class="section">Tours</h2><ul class="liste">${r.tours.map((t) => `<li class="ligne espace" style="padding:8px 0"><span>${t.fin ? 'Fin' : `Tour ${t.n}`}</span><span>${F.duree(t.dureeMs)}</span><span class="doux">${t.distanceM != null ? F.distance(t.distanceM, u) : ''}</span><span class="doux">${t.allureSecKm ? valeurAllure(t.allureSecKm) : ''}</span></li>`).join('')}</ul></section>` : ''}
     ${r.kilometres?.length ? `<section class="bloc"><h2 class="section">Par kilomètre</h2><ul class="liste">${r.kilometres.map((k) => `<li class="ligne espace" style="padding:8px 0"><span>${k.partiel ? `${F.distance(k.distanceM)} (partiel)` : `Km ${k.n}`}</span><span>${F.duree(k.dureeMs)}</span><span class="doux">${F.allure(k.dureeMs / 1000 / (k.distanceM / 1000))}</span></li>`).join('')}</ul></section>` : ''}
     ${efforts.length ? `<section class="bloc"><h2 class="section">Meilleurs efforts de la sortie</h2><div class="grille-2">${efforts.map(([d, ms]) => `<div class="record"><span class="d">${LIBELLES_EFFORTS[d]}</span><span class="v">${F.duree(ms)}</span></div>`).join('')}</div>

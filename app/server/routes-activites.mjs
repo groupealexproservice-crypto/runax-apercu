@@ -12,6 +12,7 @@ import { titreParDefaut } from '../shared/sports.mjs';
 import { ecrireGpx } from '../shared/gpx.mjs';
 import { isoLocal, isoValide } from '../shared/dates.mjs';
 import { recordsBattus, nouvellesReussites, texteCelebration } from '../shared/reussites.mjs';
+import { syntheseFractions } from '../shared/fractions.mjs';
 
 const SOURCES = ['gps', 'sans-gps', 'gpx', 'fit'];
 export const VISIBILITES_PUBLICATION = ['abonnes', 'club', 'membres'];
@@ -36,6 +37,7 @@ export function versListe(base, a, { proprietaire }) {
     aVerifier: proprietaire ? !!a.doublon_de : undefined, doublonDe: proprietaire ? a.doublon_de || null : undefined,
     nbSeries: a.series ? JSON.parse(a.series).length : 0,
     effort: proprietaire ? a.effort ?? null : undefined,
+    fractions: proprietaire ? syntheseFractions(r.fractions) : undefined,
     apercu: carte ? apercu(proprietaire ? segs : masquer(segs, a.masquage), 80) : [],
   };
 }

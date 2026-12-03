@@ -35,6 +35,7 @@ const CLE_AUTO_PAUSE = 'runax:auto-pause';
 function autoPauseMemorisee() { try { return localStorage.getItem(CLE_AUTO_PAUSE) === '1'; } catch { return false; } }
 
 let fenetre = []; // positions des 30 dernières secondes (pause automatique), jamais sauvegardées
+let dernierTic = null; // dernière mesure {dureeMs, distanceM} du minuteur : bornes exactes des étapes
 let planCache = { cle: null, plan: null };
 /** Plan d'allure calculé (gardé tant que le temps, la distance et la stratégie ne changent pas). */
 export function planCourant() {
@@ -193,6 +194,8 @@ export function demarrer() {
   const t = Date.now();
   E.trace = T.creerTrace(E.sport, t, { gps: E.avecGps });
   E.guidage = E.seance?.etapes?.length ? creerGuidage(E.seance.etapes) : null;
+  dernierTic = null;
+  if (E.guidage) T.marquerEtape(E.trace, t, 0, E.guidage.etapes[0], { dureeMs: 0, distanceM: E.avecGps ? 0 : null });
   E.kmAnnonce = 0;
   E.allureFinie = false;
   E.pauseAuto = false; E.autoPauseGrace = 0;
@@ -216,12 +219,30 @@ function lancerMinuteur() {
   minuteur = setInterval(tic, 1000);
 }
 
+/**
+ * Note le début d'une étape (ou la fin du guidage) dans la trace. Passage automatique : instant exact
+ * de la fin de l'étape précédente, interpolé entre deux secondes ; passage à la main : instant présent.
+ */
+function noterEtape(ev, m, manuel = false) {
+  const marques = E.trace.etapes || [];
+  const finie = marques.length && !marques[marques.length - 1].fin ? marques[marques.length - 1] : null;
+  let borne = null;
+  if (!manuel && finie) {
+    const cible = finie.mesure === 'duree' ? { dureeMs: finie.dureeMs + finie.valeur * 1000 }
+      : finie.distanceM != null ? { distanceM: finie.distanceM + finie.valeur } : null;
+    if (cible) borne = T.interpolerBorne(dernierTic, m, cible);
+  }
+  if (ev.type === 'etape') T.marquerEtape(E.trace, Date.now(), ev.index, ev.etape, borne);
+  else if (ev.type === 'fin') T.marquerEtape(E.trace, Date.now(), E.guidage.etapes.length, null, borne);
+}
+
 function tic() {
   if (E.phase !== 'enregistrement') return;
   const m = T.mesures(E.trace, Date.now());
   if (E.trace.etat === 'enregistrement') {
     if (E.guidage) {
       for (const ev of avancerGuidage(E.guidage, m.dureeMs, m.distanceM)) {
+        noterEtape(ev, m);
         if (ev.type === 'etape') annoncer(phraseEtape(ev.etape), 'etape');
         if (ev.type === 'fin') annoncer('Séance terminée. Tu peux arrêter l’enregistrement quand tu veux.', 'etape');
       }
@@ -238,6 +259,7 @@ function tic() {
       const e = ecartPlan(plan, plan.distanceM, m.dureeMs / 1000);
       annoncer(`Distance de ton plan atteinte en ${parle(fDuree(m.dureeMs))}. ${phraseEcart(e)}`, 'etape');
     }
+    dernierTic = { dureeMs: m.dureeMs, distanceM: m.distanceM };
   }
   if (Date.now() - E.sauveLe > 5000) sauver();
   envoyerDirect(m);
@@ -288,7 +310,10 @@ export function tour() {
 export function etapeSuivante() {
   if (!E.guidage) return;
   const m = T.mesures(E.trace, Date.now());
-  for (const ev of passerEtape(E.guidage, m.dureeMs, m.distanceM)) if (ev.type === 'etape') annoncer(phraseEtape(ev.etape), 'etape');
+  for (const ev of passerEtape(E.guidage, m.dureeMs, m.distanceM)) {
+    noterEtape(ev, m, true);
+    if (ev.type === 'etape') annoncer(phraseEtape(ev.etape), 'etape');
+  }
   sauver(); emettre();
 }
 

@@ -300,6 +300,10 @@ try {
     await page.click('[data-action=terminer]');
     await page.getByRole('button', { name: 'Terminer' }).last().click();
     await page.waitForSelector('[data-form-resume]');
+    // Fractions de la séance guidée mesurées une à une (GPS simulé) : allure de chaque effort.
+    await page.waitForSelector('[data-fractions] >> text=Effort');
+    await page.locator('[data-fractions]').scrollIntoViewIfNeeded();
+    await capture(page, 'resume-fractions');
     await page.click('[data-action=vue-autres]');
     await capture(page, 'resume-si-publiee', { plein: true });
     await page.setInputFiles('[name=photo]', [{ name: 'photo-essai-1.jpg', mimeType: 'image/jpeg', buffer: PHOTO }, { name: 'photo-essai-2.jpg', mimeType: 'image/jpeg', buffer: PHOTO2 }]);
@@ -386,6 +390,30 @@ try {
     await page.waitForSelector('text=Première moitié environ 1,5 %');
     await sansMessages(page); await enHaut(page);
     await capture(page, 'plan-course', { plein: true });
+    // Parcours vallonné d'essai avec altitudes (créé par le script, identifiable) : passages ajustés à la pente.
+    const rv = await page.evaluate(async (lat) => {
+      const seg = [];
+      for (let d = 0; d <= 5000; d += 20) {
+        const alt = d <= 1000 ? 40 : d <= 2000 ? 40 + (d - 1000) * 0.04 : d <= 3000 ? 80 : d <= 4000 ? 80 - (d - 3000) * 0.04 : 40;
+        seg.push({ lat: lat + d / 111195, lon: -73.58, alt });
+      }
+      return (await fetch('/api/parcours', { method: 'POST', headers: { 'X-Runax': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ nom: 'Boucle vallonnée (essai)', origine: 'gpx', segments: [seg] }) })).status;
+    }, pos.lat);
+    if (rv !== 201) throw new Error(`parcours vallonné ${rv}`);
+    await page.reload();
+    await page.waitForSelector('[data-resultat] table');
+    const option = page.locator('#pc-parcours option', { hasText: 'Boucle vallonnée (essai)' });
+    await page.locator('#pc-parcours').selectOption(await option.getAttribute('value'));
+    await page.waitForSelector('[data-profil] svg.profil-altitude');
+    await page.waitForSelector('text=Passages ajustés à la pente');
+    const pentes = await page.locator('[data-resultat] tbody tr td:nth-child(2)').allTextContents();
+    if (!pentes.some((t) => t.includes('+4'))) throw new Error(`pentes : ${pentes.join(' | ')}`);
+    await sansMessages(page);
+    await page.locator('[data-profil]').scrollIntoViewIfNeeded();
+    await capture(page, 'plan-course-denivele', { plein: true });
+    // Retour au terrain plat pour la suite (parcours suivi en ligne droite).
+    await page.locator('#pc-parcours').selectOption('');
+    await page.waitForSelector('[data-profil]', { state: 'detached' });
     // Parcours d'essai en ligne droite depuis la position simulée (créé par le script, identifiable).
     const rp = await page.evaluate(async (lat) => (await fetch('/api/parcours', { method: 'POST', headers: { 'X-Runax': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ nom: 'Ligne droite (essai)', origine: 'dessin', segments: [[{ lat, lon: -73.5673 }, { lat: lat + 0.009, lon: -73.5673 }]] }) })).status, pos.lat);
     if (rp !== 201) throw new Error(`parcours ${rp}`);
@@ -870,6 +898,7 @@ try {
     await page.goto(`${B}/#/entrainement`);
     await page.click('.carte-suivi');
     await page.waitForSelector('#t-assiduite');
+    await page.waitForSelector('#t-allures');
     await page.waitForSelector('#t-partage');
     // Aperçu d'un changement de jour, annulé : rien n'est appliqué sans confirmation.
     await page.locator('[data-form-jours] [type=submit]').click();

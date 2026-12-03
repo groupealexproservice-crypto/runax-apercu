@@ -4,6 +4,7 @@ import { erreur, lireJson } from './http.mjs';
 import { isoValide } from '../shared/dates.mjs';
 import { distanceM, coordonneeValide } from '../shared/geo.mjs';
 import { sportValide } from '../shared/sports.mjs';
+import { profilAltitude } from '../shared/denivele.mjs';
 
 export const ZONES = [
   'Pied', 'Orteils', 'Talon', 'Voûte plantaire', 'Cheville', 'Tendon d’Achille', 'Mollet', 'Tibia', 'Genou',
@@ -45,14 +46,12 @@ export function routesEntrainement(r, h) {
 
   // --- Parcours (itinéraires) ----------------------------------------------
   function mesurerParcours(segments) {
-    let d = 0, plus = 0, alt = true;
-    for (const s of segments) {
-      for (let i = 1; i < s.length; i++) {
-        d += distanceM(s[i - 1], s[i]);
-        if (Number.isFinite(s[i].alt) && Number.isFinite(s[i - 1].alt)) { const e = s[i].alt - s[i - 1].alt; if (e > 0) plus += e; } else alt = false;
-      }
-    }
-    return { distance: Math.round(d), denivele: alt ? Math.round(plus) : null };
+    let d = 0;
+    for (const s of segments) for (let i = 1; i < s.length; i++) d += distanceM(s[i - 1], s[i]);
+    // Montée cumulée sur le profil lissé (même calcul que le plan de course) : le bruit des altitudes GPS
+    // ne s'additionne pas. Sans altitudes (parcours dessiné) : null.
+    const profil = profilAltitude({ segments });
+    return { distance: Math.round(d), denivele: profil ? profil.monteeM : null };
   }
   r.get('/api/parcours', (ctx) => {
     const u = h.exigerConnexion(ctx);

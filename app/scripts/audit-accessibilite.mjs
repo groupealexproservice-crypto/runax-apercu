@@ -23,8 +23,9 @@ for (const schema of ['light', 'dark']) {
   const p = await ctx.newPage();
   await p.goto(`${B}/#/bienvenue`); await p.waitForTimeout(600);
   const vues = ['bienvenue', 'compte/inscription', 'legal/confidentialite'];
-  const auditer = async (v) => {
+  const auditer = async (v, preparer = null) => {
     await p.goto(`${B}/#/${v}`); await p.waitForTimeout(900);
+    if (preparer) { await preparer(); v += ' (' + preparer.nom + ')'; }
     await p.addScriptTag({ path: AXE });
     const r = await p.evaluate(async () => (await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })).violations
       .map((x) => ({ id: x.id, impact: x.impact, aide: x.help, n: x.nodes.length, exemples: x.nodes.slice(0, 3).map((n) => n.target.join(' ') + ' :: ' + (n.failureSummary || '').split('\n').slice(1, 2).join(' ')) })));
@@ -38,12 +39,23 @@ for (const schema of ['light', 'dark']) {
       await f('PUT', '/api/profil', { profil: { fuseau: 'America/Toronto', niveau: 'intermediaire', sports: ['course'], jours: [1, 3, 6], configure: true } });
       const d = new Date(); const auj = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
       await f('POST', '/api/plan', { cle: 'a1', questionnaire: { objectif: '5k', niveau: 'intermediaire', frequence: '3-4', plusLongueMin: 45, jours: [1, 3, 6], jourLong: 6, debut: auj, duree: 'annee', objectifTemps: 1680, performance: { distanceM: 10000, tempsS: 3600 } } });
+      // Parcours d'essai avec altitudes : profil et colonne « Pente » du plan de course.
+      const seg = [];
+      for (let d = 0; d <= 5000; d += 20) seg.push({ lat: 45.5 + d / 111195, lon: -73.58, alt: d <= 1000 ? 40 : d <= 2000 ? 40 + (d - 1000) * 0.04 : 80 });
+      await f('POST', '/api/parcours', { nom: 'Parcours vallonné (audit)', origine: 'gpx', segments: [seg] });
     });
   } else {
     await p.evaluate(async () => { await fetch('/api/connexion', { method: 'POST', headers: { 'X-Runax': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ courriel: 'audit@exemple.test', motDePasse: 'motdepasse1' }) }); });
   }
   await p.reload(); await p.waitForTimeout(800);
   for (const v of ['accueil', 'entrainement', 'club', 'vous', 'segments', 'reglages', 'reglages/notifications', 'reglages/apparence', 'progression', 'seances', 'appareils', 'coaching', 'assistant', 'enregistrer', 'aide', 'essai-terrain', 'historique', 'decouvrir', 'objectif', 'bilan', 'seances/perso/nouvelle', 'plan/suivi', 'plan-course', 'cartes']) await auditer(v);
+  const denivele = async () => {
+    const val = await p.locator('#pc-parcours option', { hasText: 'Parcours vallonné (audit)' }).getAttribute('value');
+    await p.locator('#pc-parcours').selectOption(val);
+    await p.waitForSelector('[data-profil]');
+  };
+  denivele.nom = 'dénivelé';
+  await auditer('plan-course', denivele);
   await ctx.close();
 }
 writeFileSync(SORTIE, JSON.stringify(rapport, null, 1));

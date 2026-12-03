@@ -6,6 +6,7 @@
 
 import { tempsPredit, MENTION_ESTIMATION } from './forme.mjs';
 import { cibleValidee, distanceObjectif } from './plan.mjs';
+import { validerPente } from './denivele.mjs';
 
 export const M_PAR_MILLE = 1609.344;
 
@@ -52,6 +53,28 @@ function coefficient(morceaux, x) {
   return morceaux[morceaux.length - 1][1];
 }
 
+/**
+ * Morceaux d'un plan : ceux de la stratégie, multipliés par ceux de la pente d'un parcours s'il y en a,
+ * puis ramenés à une moyenne pondérée de 1 (le temps final ne change pas).
+ */
+export function morceauxPlan(p) {
+  const st = strategie(p?.strategie).morceaux;
+  const pente = validerPente(p?.pente);
+  if (!pente) return st;
+  const bornes = [...new Set([...st.map((m) => m[0]), ...pente.map((m) => m[0])])].sort((a, b) => a - b);
+  const out = [];
+  let debut = 0, somme = 0;
+  for (const fin of bornes) {
+    if (fin <= debut) continue;
+    const milieu = (debut + fin) / 2;
+    const c = coefficient(st, milieu) * coefficient(pente, milieu);
+    out.push([fin, c]);
+    somme += (fin - debut) * c;
+    debut = fin;
+  }
+  return out.map(([f, c]) => [f, c / somme]);
+}
+
 function invalide(message) {
   return Object.assign(new Error(message), { code: 'plan_allure_invalide' });
 }
@@ -60,16 +83,18 @@ function invalide(message) {
  * Temps de passage {distanceM, tempsS, strategie, pasM} → passages au km (ou au mille),
  * mi-parcours et arrivée. Le dernier passage peut être partiel (ex. 195 m d'un marathon).
  */
-export function planAllure({ distanceM, tempsS, strategie: sid = 'reguliere', pasM = 1000 }) {
+export function planAllure({ distanceM, tempsS, strategie: sid = 'reguliere', pasM = 1000, pente = null }) {
   const D = Number(distanceM), T = Number(tempsS);
   if (!(D >= 1000 && D <= 100000)) throw invalide('Distance entre 1 et 100 km.');
   if (!(T > 0)) throw invalide('Indique un temps.');
   const moy = T / (D / 1000);
   if (moy < 150 || moy > 900) throw invalide('Allure hors de portée : entre 2:30 et 15:00 par km.');
   const st = strategie(sid);
+  const pentes = validerPente(pente);
+  const morceaux = morceauxPlan({ strategie: st.id, pente: pentes });
   const pas = pasM === M_PAR_MILLE ? M_PAR_MILLE : 1000;
   // Arrondi à la seconde sans les écarts dus aux décimales binaires (304,4999… → 305 comme 304,5).
-  const a = (d) => Math.round(T * cumul(st.morceaux, Math.min(1, d / D)) * 1000) / 1000;
+  const a = (d) => Math.round(T * cumul(morceaux, Math.min(1, d / D)) * 1000) / 1000;
   const arr = (x) => Math.round(Math.round(x * 100) / 100);
   const passages = [];
   let prec = 0, tPrec = 0;
@@ -80,7 +105,7 @@ export function planAllure({ distanceM, tempsS, strategie: sid = 'reguliere', pa
   }
   passages.push({ n: passages.length + 1, distanceM: D, tempsS: Math.round(T), allureSecKm: arr((T - tPrec) / ((D - prec) / 1000)), partiel: D - prec < pas - 1, arrivee: true });
   return {
-    distanceM: D, tempsS: Math.round(T), strategie: st.id, pasM: pas,
+    distanceM: D, tempsS: Math.round(T), strategie: st.id, pasM: pas, pente: pentes,
     allureMoyenneSecKm: Math.round(moy),
     moitie: { distanceM: D / 2, tempsS: arr(a(D / 2)) },
     passages,
@@ -93,16 +118,16 @@ export function planAllure({ distanceM, tempsS, strategie: sid = 'reguliere', pa
  */
 export function ecartPlan(p, distanceM, dureeS) {
   if (!p || !Number.isFinite(distanceM) || !Number.isFinite(dureeS) || distanceM < 50) return null;
-  const st = strategie(p.strategie);
+  const morceaux = morceauxPlan(p);
   const x = Math.min(1, distanceM / p.distanceM);
-  const attenduS = p.tempsS * cumul(st.morceaux, x);
+  const attenduS = p.tempsS * cumul(morceaux, x);
   const ecartS = Math.round(dureeS - attenduS);
   return {
     ecartS,
     statut: Math.abs(ecartS) <= 5 ? 'dans-les-temps' : ecartS < 0 ? 'avance' : 'retard',
     attenduS: Math.round(attenduS),
-    arriveePrevueS: Math.round(dureeS + p.tempsS * (1 - cumul(st.morceaux, x))),
-    allureViseeSecKm: Math.round((p.tempsS / (p.distanceM / 1000)) * coefficient(st.morceaux, x)),
+    arriveePrevueS: Math.round(dureeS + p.tempsS * (1 - cumul(morceaux, x))),
+    allureViseeSecKm: Math.round((p.tempsS / (p.distanceM / 1000)) * coefficient(morceaux, x)),
     fait: x,
     termine: distanceM >= p.distanceM,
   };

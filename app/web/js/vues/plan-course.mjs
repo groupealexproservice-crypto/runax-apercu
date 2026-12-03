@@ -3,12 +3,14 @@
 // qu'elle choisit) et d'une stratégie. Utilisable ensuite pendant la sortie : annonces d'avance ou de retard.
 
 import { chargerPlan, unites } from '../etat.mjs';
+import { api } from '../api.mjs';
 import { entete, esc, icone, toast } from '../ui.mjs';
 import { toutesSeances, distanceObjectif } from '../../../shared/plan.mjs';
 import {
   STRATEGIES, strategie, planAllure, referencesCourse, plusRapideQueEstimation, CONSEIL, MENTIONS, M_PAR_MILLE,
 } from '../../../shared/strategie.mjs';
 import { lireTemps } from '../../../shared/forme.mjs';
+import { profilAltitude, morceauxPente, pentesPassages, ecartLongueur, MENTION_PENTE } from '../../../shared/denivele.mjs';
 import * as F from '../../../shared/format.mjs';
 import { E, choisirAllure } from '../enregistreur.mjs';
 
@@ -17,12 +19,32 @@ const cleMemo = (id) => `runax:plan-course:${id || 'libre'}`;
 const temps = (s) => F.duree(s * 1000);
 const STATUTS = { validee: ['Validé par le coach', 'ok'], objectif: ['Objectif non validé', 'info'], estimation: ['Estimation', 'info'], libre: ['Ton choix', 'info'] };
 
+const virgule = (n) => String(n).replace('.', ',');
+const signe = (n) => (n > 0 ? `+${virgule(n)}` : n < 0 ? `−${virgule(-n)}` : '0');
+
+/** Profil d'altitude en SVG (petit graphique), avec une description textuelle. */
+function svgProfil(pr) {
+  const L = pr.longueurM, min = pr.altMinM, haut = Math.max(10, pr.altMaxM - min);
+  const pas = Math.max(1, Math.floor(pr.points.length / 160));
+  const pts = pr.points.filter((_, i) => i % pas === 0 || i === pr.points.length - 1)
+    .map((p) => `${((p.d / L) * 300).toFixed(1)},${(76 - ((p.alt - min) / haut) * 64).toFixed(1)}`);
+  return `<svg class="profil-altitude" viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="Profil d’altitude : de ${pr.altMinM} à ${pr.altMaxM} m, montée cumulée ${pr.monteeM} m, descente cumulée ${pr.descenteM} m">
+    <polygon points="0,80 ${pts.join(' ')} 300,80" class="aire"></polygon><polyline points="${pts.join(' ')}" class="ligne"></polyline></svg>`;
+}
+
 function lireMemo(id) { try { return JSON.parse(localStorage.getItem(cleMemo(id)) || '{}') || {}; } catch { return {}; } }
 function ecrireMemo(id, v) { try { localStorage.setItem(cleMemo(id), JSON.stringify(v)); } catch { /* stockage indisponible */ } }
 
 export default async function vue({ id } = {}) {
-  let plan = null;
+  let plan = null, parcoursListe = [];
   try { plan = await chargerPlan(); } catch { /* sans plan : le calculateur reste utilisable */ }
+  try { parcoursListe = await api('/api/parcours'); } catch { /* hors ligne : sans parcours */ }
+  const profils = new Map();
+  const profilDe = (pid) => {
+    if (!pid) return null;
+    if (!profils.has(pid)) { const pc = parcoursListe.find((x) => x.id === pid); profils.set(pid, pc ? profilAltitude(pc) : null); }
+    return profils.get(pid);
+  };
   const seance = id && plan ? toutesSeances(plan).find((x) => x.id === id && x.type === 'competition') : null;
   if (id && !seance) return { redirection: '#/plan-course' };
   const u = unites();
@@ -33,6 +55,7 @@ export default async function vue({ id } = {}) {
     ref: memo.ref || null,
     libre: Number(memo.libre) || null,
     strategie: memo.strategie || (seance ? 'prudente' : 'reguliere'),
+    parcoursId: parcoursListe.some((x) => x.id === memo.parcoursId) ? memo.parcoursId : '',
   };
   const enCours = E.phase === 'enregistrement';
   const retour = seance ? `#/entrainement/course/${encodeURIComponent(id)}` : '#/entrainement';
@@ -54,6 +77,10 @@ export default async function vue({ id } = {}) {
         <fieldset class="champ" style="border:0;padding:0"><legend class="label">Stratégie</legend>
           <div class="puces">${STRATEGIES.map((s) => `<label class="puce"><input type="radio" name="strategie" value="${s.id}" ${s.id === st.strategie ? 'checked' : ''}>${esc(s.libelle)}</label>`).join('')}</div>
           <p class="petit doux" data-desc></p></fieldset>
+        <div class="champ"><label for="pc-parcours">Parcours de la course (facultatif)</label>
+          <select id="pc-parcours" name="parcours"><option value="">Aucun : terrain plat</option>
+            ${parcoursListe.map((x) => { const ok = !!profilDe(x.id); return `<option value="${esc(x.id)}" ${x.id === st.parcoursId && ok ? 'selected' : ''} ${ok ? '' : 'disabled'}>${esc(x.nom)} · ${F.distance(x.distanceM, u)}${ok ? ` · montée ${profilDe(x.id).monteeM} m` : ' (sans altitudes)'}</option>`; }).join('')}</select>
+          <p class="tres-petit doux">${parcoursListe.length ? 'Un parcours avec altitudes (GPX importé) adapte chaque passage au dénivelé.' : 'Importe le GPX de ta course dans <a href="#/cartes">Cartes et parcours</a> pour adapter les passages au dénivelé.'}</p></div>
       </form>
       <div data-resultat aria-live="polite"></div>
     </div>`,
@@ -79,10 +106,22 @@ export default async function vue({ id } = {}) {
         const t = ref ? ref.tempsS : st.libre;
         courant = null;
         if (!t) { zone.innerHTML = '<p class="petit doux">Indique ton temps pour voir les passages.</p>'; return; }
+        const pc = st.parcoursId ? parcoursListe.find((x) => x.id === st.parcoursId) : null;
+        const pr = pc ? profilDe(pc.id) : null;
+        const pente = pr ? morceauxPente(pr) : null;
         let p;
-        try { p = planAllure({ distanceM: st.distanceM, tempsS: t, strategie: st.strategie, pasM }); } catch (e) { zone.innerHTML = `<p class="message erreur petit">${esc(e.message)}</p>`; return; }
+        try { p = planAllure({ distanceM: st.distanceM, tempsS: t, strategie: st.strategie, pasM, pente }); } catch (e) { zone.innerHTML = `<p class="message erreur petit">${esc(e.message)}</p>`; return; }
         const statut = ref ? ref.statut : 'libre';
-        courant = { distanceM: p.distanceM, tempsS: p.tempsS, strategie: p.strategie, statut, libelle: ref ? ref.libelle : 'Temps choisi', mention: ref ? ref.mention : MENTIONS.libre };
+        courant = {
+          distanceM: p.distanceM, tempsS: p.tempsS, strategie: p.strategie, statut, libelle: ref ? ref.libelle : 'Temps choisi', mention: ref ? ref.mention : MENTIONS.libre,
+          ...(pr ? { pente: p.pente, parcoursId: pc.id, parcoursNom: pc.nom } : {}),
+        };
+        const pentes = pr ? pentesPassages(pr, p.distanceM, p.passages) : null;
+        const blocParcours = pr ? `<div class="pile" data-profil>
+            <p class="petit"><strong>${esc(pc.nom)}</strong> · montée ${pr.monteeM} m · descente ${pr.descenteM} m · altitude ${pr.altMinM} à ${pr.altMaxM} m</p>
+            ${svgProfil(pr)}
+            ${ecartLongueur(pr, p.distanceM) > 0.03 ? `<p class="tres-petit doux">Le parcours mesure ${F.distance(pr.longueurM, u)} pour une course de ${F.distance(p.distanceM, u)} : son profil est ramené à la distance de course.</p>` : ''}
+          </div>` : '';
         const rapide = ref?.id !== 'estimation' ? plusRapideQueEstimation(refs, t) : null;
         const [lib, cls] = STATUTS[statut];
         zone.innerHTML = `${rapide ? `<p class="message alerte petit">Ce temps est environ ${rapide.ecartPct} % plus rapide que ton estimation actuelle (${temps(rapide.estimationS)}). Le choix t’appartient ; un départ trop rapide se paie souvent en fin de course.</p>` : ''}
@@ -90,16 +129,17 @@ export default async function vue({ id } = {}) {
             <div class="ligne espace"><h2 class="section" id="t-passages">Temps de passage</h2><span class="etiquette ${cls}">${lib}</span></div>
             <p class="petit"><strong>${F.distance(p.distanceM, u)} en ${temps(p.tempsS)}</strong> · allure moyenne ${F.allure(p.allureMoyenneSecKm, u)} · ${esc(strategie(p.strategie).libelle)}<br>
               <span class="doux">Mi-parcours : ${temps(p.moitie.tempsS)}</span></p>
-            <div class="defile-x"><table class="tableau-suivi passages"><thead><tr><th scope="col">${u === 'mi' ? 'Mille' : 'Km'}</th><th scope="col">Allure <span class="doux">(min/${F.uniteDistance(u)})</span></th><th scope="col">Passage</th></tr></thead><tbody>
-              ${p.passages.map((x) => `<tr${x.arrivee ? ' class="arrivee"' : ''}><th scope="row">${x.arrivee ? `Arrivée${x.partiel ? ` <span class="doux">(${F.distance(p.distanceM, u)})</span>` : ''}` : x.n}</th><td>${F.allureValeur(x.allureSecKm, u)}</td><td><strong>${temps(x.tempsS)}</strong></td></tr>`).join('')}
+            ${blocParcours}
+            <div class="defile-x"><table class="tableau-suivi passages"><thead><tr><th scope="col">${u === 'mi' ? 'Mille' : 'Km'}</th>${pentes ? '<th scope="col">Pente</th>' : ''}<th scope="col">Allure <span class="doux">(min/${F.uniteDistance(u)})</span></th><th scope="col">Passage</th></tr></thead><tbody>
+              ${p.passages.map((x, i) => `<tr${x.arrivee ? ' class="arrivee"' : ''}><th scope="row">${x.arrivee ? `Arrivée${x.partiel ? ` <span class="doux">(${F.distance(p.distanceM, u)})</span>` : ''}` : x.n}</th>${pentes ? `<td class="doux">${signe(pentes[i].penteMoyPct)} %</td>` : ''}<td>${F.allureValeur(x.allureSecKm, u)}</td><td><strong>${temps(x.tempsS)}</strong></td></tr>`).join('')}
             </tbody></table></div>
-            <p class="tres-petit doux">${esc(courant.mention)} ${esc(CONSEIL)}</p>
+            <p class="tres-petit doux">${esc(courant.mention)} ${pr ? `${esc(MENTION_PENTE)} ` : ''}${esc(CONSEIL)}</p>
           </section>
           <div class="boutons"><button class="btn" type="button" data-courir>${icone('lecture')} ${enCours ? 'Utiliser pour la sortie en cours' : 'Courir avec ce plan'}</button>
             <button class="btn contour" type="button" data-imprimer-btn>Imprimer les temps de passage</button></div>`;
       }
 
-      function memoriser() { ecrireMemo(id, { distanceM: st.distanceM, ref: st.ref, libre: st.libre, strategie: st.strategie }); }
+      function memoriser() { ecrireMemo(id, { distanceM: st.distanceM, ref: st.ref, libre: st.libre, strategie: st.strategie, parcoursId: st.parcoursId }); }
 
       form.addEventListener('change', (e) => {
         const el = e.target;
@@ -118,6 +158,7 @@ export default async function vue({ id } = {}) {
           st.libre = Number.isFinite(s) && s > 0 ? s : null;
           if (!st.libre && el.value.trim()) toast('Temps illisible : écris par exemple 52:30 ou 1:45:00.', 'erreur');
         } else if (el.name === 'strategie') st.strategie = el.value;
+        else if (el.name === 'parcours') st.parcoursId = el.value;
         memoriser();
         rendreResultat();
       });
@@ -128,6 +169,7 @@ export default async function vue({ id } = {}) {
         if (enCours) { choisirAllure(courant); toast('Plan d’allure appliqué à la sortie en cours.'); location.hash = '#/enregistrer'; return; }
         try {
           sessionStorage.setItem('runax:allure-choisie', JSON.stringify(courant));
+          if (courant.parcoursId) sessionStorage.setItem('runax:parcours-choisi', courant.parcoursId);
           if (seance) sessionStorage.setItem('runax:seance-choisie', JSON.stringify({ ...seance, source: 'plan' }));
         } catch { /* stockage indisponible */ }
         location.hash = '#/enregistrer';

@@ -3,6 +3,7 @@
 
 import { esc } from './ui.mjs';
 import * as F from '../../shared/format.mjs';
+import { messageAllures, MENTION_ALLURES } from '../../shared/fractions.mjs';
 
 const CONSTATS = {
   conforme: ['Dans la cible', 'ok'],
@@ -51,6 +52,41 @@ export function blocJours(jours, { vous = true } = {}) {
     <div class="defile-x"><table class="tableau-suivi" aria-describedby="d-jours"><thead><tr><th scope="col">Jour</th><th scope="col">Faites ce jour</th><th scope="col">Manquées ou déplacées</th><th scope="col">Autres sorties</th></tr></thead>
     <tbody>${lignes}</tbody></table></div>
     <p class="tres-petit doux" id="d-jours">6 dernières semaines. Autres sorties : sorties hors plan, et séances faites ce jour-là au lieu du jour prévu.</p></section>`;
+}
+
+const CONSTATS_ALLURE = {
+  dans: ['Dans le repère', 'ok'], 'plus-rapide': ['Plus rapide', 'info'], 'plus-lent': ['Plus lent', 'alerte'],
+  variable: ['Variable', 'info'], peu: ['À confirmer', 'info'],
+};
+const M_PAR_MILLE = 1609.344;
+const ecartUnite = (secKm, u) => `${Math.round(Math.abs(u === 'mi' ? secKm * (M_PAR_MILLE / 1000) : secKm))} s/${F.uniteDistance(u)}`;
+
+/**
+ * Allures réellement courues, par type de séance, comparées aux repères du plan.
+ * vous : écran de l'athlète (messages d'information) ; sinon vue du coach (constats seuls).
+ */
+export function blocAllures(liste, { u = 'km', vous = true, coachNom = 'ton coach', suspendu = false } = {}) {
+  const fAllure = (x) => F.allure(x, u);
+  const corps = liste?.length
+    ? `<ul class="liste">${liste.map((g) => {
+      const [l, c] = CONSTATS_ALLURE[g.constat];
+      const moy = g.ecartMoyenSecKm === 0 ? 'en moyenne dans le repère' : `en moyenne ${ecartUnite(g.ecartMoyenSecKm, u)} ${g.ecartMoyenSecKm < 0 ? 'plus rapide' : 'plus lent'}`;
+      const msg = vous && !suspendu ? messageAllures(g, {
+        fAllure,
+        fPlage: (a, b) => `${F.allureValeur(a, u)} à ${fAllure(b)}`,
+        fEcart: (x) => ecartUnite(x, u),
+        coach: coachNom,
+      }) : null;
+      return `<li class="ressenti-type"><div class="element"><span class="flex1"><strong>${esc(g.libelle)}</strong><br>
+        <span class="tres-petit doux">${pluriel(g.n, 'séance mesurée', 'séances mesurées')} · repère ${g.ref.statut === 'validee' ? 'validé par le coach' : 'indicatif'} ${F.allureValeur(g.ref.minSecKm, u)} à ${fAllure(g.ref.maxSecKm)}</span></span>
+        <span class="etiquette ${c}">${l}</span></div>
+        <p class="tres-petit doux">${g.dans} dans le repère · ${g.rapide} plus rapide${g.rapide > 1 ? 's' : ''} · ${g.lent} plus lente${g.lent > 1 ? 's' : ''} · ${moy}.</p>
+        ${g.constat === 'peu' ? '<p class="petit doux">Moins de 3 séances mesurées : à confirmer avec les prochaines.</p>' : msg ? `<p class="petit">${esc(msg)}</p>` : ''}</li>`;
+    }).join('')}</ul>`
+    : `<p class="petit doux">${vous ? 'Pas encore de séance du plan mesurée par GPS ces 6 dernières semaines. Les séances de qualité comptent quand elles sont suivies en séance guidée : chaque fraction est alors mesurée.' : 'Aucune séance du plan mesurée par GPS ces 6 dernières semaines.'}</p>`;
+  return `<section class="bloc pile" aria-labelledby="t-allures"><div class="bloc-titre"><h2 id="t-allures">Allures et repères</h2></div>
+    ${corps}
+    <p class="tres-petit doux">6 dernières semaines, comparées aux repères actuels du plan. Séances faciles, longues et de récupération : allure de la partie courue ; tempo et intervalles : moyenne des fractions d’effort. Côtes, trail et piste ne sont pas comptés (pente, GPS imprécis sur piste). ${esc(MENTION_ALLURES)}</p></section>`;
 }
 
 /** Comparaison des zones d'allure (avant → après) pour l'aperçu d'une mise à jour des repères. */
