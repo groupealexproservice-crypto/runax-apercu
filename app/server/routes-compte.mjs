@@ -21,9 +21,19 @@ function libelleAppareil(ua = '') {
   return /Capacitor|RUNAX-App/.test(ua) ? `Application RUNAX · ${os}` : `${nav} · ${os}`;
 }
 
-function verifierMotDePasseNeuf(mdp) {
+// Mots de passe trop courants refusés (liste courte, comparaison sans casse) ; refus aussi d'un mot de passe
+// identique à l'adresse courriel ou fait d'un seul caractère répété.
+const MOTS_DE_PASSE_COURANTS = new Set(['password', 'password1', 'password123', '12345678', '123456789', '1234567890', '11111111', 'qwertyuiop', 'azertyuiop',
+  'azerty123', 'qwerty123', 'motdepasse', 'iloveyou', 'abcd1234', 'abc12345', 'admin123', 'welcome1', 'letmein123', 'runax123', 'runaxrunax', 'coureur123', 'azertyazerty']);
+export function motDePasseTropCommun(mdp, courriel = '') {
+  const m = String(mdp).toLowerCase();
+  const c = String(courriel || '').toLowerCase();
+  return MOTS_DE_PASSE_COURANTS.has(m) || /^(.)\1+$/.test(m) || (c !== '' && (m === c || m === c.split('@')[0]));
+}
+function verifierMotDePasseNeuf(mdp, courriel = '') {
   if (typeof mdp !== 'string' || mdp.length < 8) throw erreur(400, 'mot_de_passe_court', 'Au moins 8 caractères.');
   if (mdp.length > 200) throw erreur(400, 'mot_de_passe_long', '200 caractères au plus.');
+  if (motDePasseTropCommun(mdp, courriel)) throw erreur(400, 'mot_de_passe_courant', 'Ce mot de passe est trop courant ou trop proche de ton adresse. Choisis-en un autre.');
 }
 
 /** Ne garde que les réglages connus du profil, avec des valeurs valides. */
@@ -81,8 +91,9 @@ export function routesCompte(r, h) {
     if (typeof b.motDePasse !== 'string' || b.motDePasse.length < 8) erreurs.motDePasse = 'Au moins 8 caractères.';
     if (b.conditions !== true) erreurs.conditions = 'Accepte les conditions pour créer ton compte.';
     if (Object.keys(erreurs).length) throw erreur(400, 'champs_invalides', 'Vérifie les champs indiqués.', erreurs);
-    verifierMotDePasseNeuf(b.motDePasse);
+    verifierMotDePasseNeuf(b.motDePasse, courriel);
     if (base.get('SELECT 1 FROM utilisateurs WHERE courriel = ?', courriel)) {
+      inscriptionsIp.noter(ip(ctx)); // une adresse déjà prise compte dans le quota : l'énumération n'est plus gratuite
       throw erreur(409, 'courriel_utilise', 'Un compte existe déjà avec ce courriel. Connecte-toi ou récupère ton compte.');
     }
     const id = h.id();

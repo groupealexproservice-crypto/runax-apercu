@@ -23,7 +23,10 @@ import { routesConnexions } from './routes-connexions.mjs';
 import { routesEssais } from './routes-essais.mjs';
 
 const COOKIE = 'runax_session';
-const SESSION_MS = 60 * 24 * 3600e3;
+// Sessions : expiration absolue de 30 jours depuis l'ouverture, et 14 jours sans utilisation.
+export const SESSION_ABSOLUE_MS = 30 * 24 * 3600e3;
+export const SESSION_INACTIVITE_MS = 14 * 24 * 3600e3;
+const SESSION_MS = SESSION_ABSOLUE_MS;
 
 export function creerApp({ env = process.env, journal = console, horloge = null } = {}) {
   const conf = lireConfig(env);
@@ -164,8 +167,12 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
     const jeton = auth.startsWith('Bearer ') ? auth.slice(7) : lireCookies(req)[COOKIE];
     if (!jeton) return null;
     const e = empreinte(jeton);
-    const s = base.get('SELECT s.empreinte, s.vu_le, u.* FROM sessions s JOIN utilisateurs u ON u.id = s.utilisateur_id WHERE s.empreinte = ?', e);
-    if (!s || Date.now() - s.vu_le > SESSION_MS) return null;
+    const s = base.get('SELECT s.empreinte, s.vu_le, s.cree_le AS session_cree_le, u.* FROM sessions s JOIN utilisateurs u ON u.id = s.utilisateur_id WHERE s.empreinte = ?', e);
+    if (!s) return null;
+    if (Date.now() - s.vu_le > SESSION_INACTIVITE_MS || Date.now() - s.session_cree_le > SESSION_ABSOLUE_MS) {
+      base.run('DELETE FROM sessions WHERE empreinte = ?', e); // session périmée : supprimée, le jeton ne revient jamais
+      return null;
+    }
     if (Date.now() - s.vu_le > 3600e3) base.run('UPDATE sessions SET vu_le = ? WHERE empreinte = ?', Date.now(), e);
     return {
       session: e,

@@ -74,6 +74,15 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
   `Referrer-Policy: no-referrer` ; `.gitignore` élargi ; `scripts/sauvegarde.mjs` (copie cohérente et vérification).
   Tests : `tests/securite-a.test.mjs`. **Non fait** : jeton de vérification toujours dans l'adresse (le passer en
   fragment demande une vue du thème) ; exercice de restauration sur un environnement réel.
+- **Sécurité, lot B** : sessions à expiration absolue (30 jours) et à inactivité de 14 jours (avant : 60 jours
+  glissants sans plafond), session périmée supprimée ; attributs du cookie testés ; mots de passe trop courants
+  refusés ; une adresse déjà prise compte dans le quota d'inscriptions par IP ; webhooks Shopify avec verrou
+  d'idempotence réservé **avant** l'effet (`INSERT OR IGNORE`), reprise possible si l'effet échoue, boutique
+  attendue (`RUNAX_SHOPIFY_DOMAINE_INTERNE`, facultatif). Tests : `securite-b.test.mjs`, `paiement-securite.test.mjs`
+  (six livraisons simultanées). Précision : dans un seul processus Node, la course décrite par la revue n'était pas
+  reproductible (le traitement est synchrone après la lecture) ; le verrou protège plusieurs exemplaires du serveur.
+  **Non fait** : chiffrement du volume (hébergeur), réponse d'inscription non énumérante (demande un parcours par
+  courriel), contrôle de fraîcheur des webhooks (les rejeux légitimes de Shopify durent jusqu'à 48 h).
 
 ## Lots 11 à 14 du 3 décembre 2026 : comptes, photos, messagerie, accessibilité
 
