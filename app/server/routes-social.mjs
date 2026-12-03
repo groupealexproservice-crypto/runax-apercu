@@ -149,7 +149,7 @@ export function routesSocial(r, h) {
     return { ...c, autre: c.a_id === ctx.utilisateur.id ? c.b_id : c.a_id };
   }
   // Au plus 30 messages par minute et par membre (anti-spam), quel que soit le destinataire.
-  const envoisMembre = creerLimiteur({ fenetreMs: 60e3, max: 30 });
+  const envoisMembre = creerLimiteur({ fenetreMs: 60e3, max: 30, base, nom: 'messages-membre' });
   const LIMITE_FIL = 200;
   /** Le destinataire `uid` peut-il voir la sortie `a` ? (mêmes règles que le fil : visibilité, blocage, comptes de test) */
   const destinataireVoit = (uid, a) => h.peutVoir({ utilisateur: { id: uid, test: h.profilDe(uid)?.test } }, a);

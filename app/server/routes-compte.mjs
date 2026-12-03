@@ -73,10 +73,10 @@ export function nettoyerProfil(p = {}, actuel = {}) {
 export function routesCompte(r, h) {
   const { base, conf } = h;
   // Par courriel : 5 échecs sur 15 min. Par adresse IP : limites réglables (config.limites).
-  const echecsCourriel = creerLimiteur({ fenetreMs: FENETRE_ECHECS, max: MAX_ECHECS });
-  const echecsIp = creerLimiteur({ fenetreMs: FENETRE_ECHECS, max: conf.limites.echecsConnexionIp });
-  const inscriptionsIp = creerLimiteur({ fenetreMs: 3600e3, max: conf.limites.inscriptionsHeure });
-  const oublisIp = creerLimiteur({ fenetreMs: 3600e3, max: conf.limites.oublisHeure });
+  const echecsCourriel = creerLimiteur({ fenetreMs: FENETRE_ECHECS, max: MAX_ECHECS, base, nom: 'echecs-courriel' });
+  const echecsIp = creerLimiteur({ fenetreMs: FENETRE_ECHECS, max: conf.limites.echecsConnexionIp, base, nom: 'echecs-ip' });
+  const inscriptionsIp = creerLimiteur({ fenetreMs: 3600e3, max: conf.limites.inscriptionsHeure, base, nom: 'inscriptions-ip' });
+  const oublisIp = creerLimiteur({ fenetreMs: 3600e3, max: conf.limites.oublisHeure, base, nom: 'oublis-ip' });
   const ip = (ctx) => (conf.proxyDeConfiance && ctx.req.headers['x-forwarded-for']
     ? String(ctx.req.headers['x-forwarded-for']).split(',')[0].trim() : ctx.req.socket?.remoteAddress || 'inconnue');
 

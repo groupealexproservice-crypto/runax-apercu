@@ -112,6 +112,9 @@ CREATE TABLE IF NOT EXISTS ia_usage (
   appels INTEGER NOT NULL DEFAULT 0, entree INTEGER NOT NULL DEFAULT 0, sortie INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS ia_usage_membre (
   mois TEXT NOT NULL, utilisateur_id TEXT NOT NULL, appels INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (mois, utilisateur_id));
+CREATE TABLE IF NOT EXISTS limites_evenements (
+  limiteur TEXT NOT NULL, cle TEXT NOT NULL, t INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS limites_evenements_cle ON limites_evenements (limiteur, cle, t);
 CREATE TABLE IF NOT EXISTS paiements (
   cle TEXT PRIMARY KEY, sujet TEXT NOT NULL, commande TEXT, courriel TEXT, formule TEXT, paye_le INTEGER,
   resultat TEXT NOT NULL, en_attente INTEGER NOT NULL DEFAULT 0, recu_le INTEGER NOT NULL);

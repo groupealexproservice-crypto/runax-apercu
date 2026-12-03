@@ -21,7 +21,8 @@ export function verifierMotDePasse(mdp, stocke) {
  * courriel…) garde au plus `max` horodatages dans la fenêtre. Les clés expirées sont purgées pour que
  * la mémoire reste bornée (au plus `cles` clés : les plus anciennes sont retirées au-delà).
  */
-export function creerLimiteur({ fenetreMs, max, horloge = Date.now, cles = 10000 }) {
+export function creerLimiteur({ fenetreMs, max, horloge = Date.now, cles = 10000, base = null, nom = '' }) {
+  if (base) return creerLimiteurPersistant({ fenetreMs, max, horloge, base, nom });
   const table = new Map();
   const recents = (cle) => (table.get(cle) || []).filter((t) => horloge() - t < fenetreMs);
   function purger() {
@@ -36,6 +37,32 @@ export function creerLimiteur({ fenetreMs, max, horloge = Date.now, cles = 10000
     },
     effacer: (cle) => { table.delete(cle); },
     taille: () => { purger(); return table.size; },
+  };
+}
+
+/**
+ * Limiteur persistant : mêmes règles (fenêtre glissante, au plus `max` essais par clé), mais les essais sont gardés dans la
+ * base SQLite. Un redémarrage ne remet donc pas les quotas à zéro, et plusieurs exemplaires du serveur qui partagent la même
+ * base partagent aussi leurs quotas. La clé (adresse IP, courriel) n'est jamais écrite en clair : seule son empreinte l'est.
+ * Mémoire bornée : au plus `max` lignes par clé, lignes expirées purgées régulièrement.
+ */
+function creerLimiteurPersistant({ fenetreMs, max, horloge, base, nom }) {
+  const k = (cle) => createHash('sha256').update(String(cle)).digest('hex').slice(0, 32);
+  let compteur = 0;
+  const depuis = () => horloge() - fenetreMs;
+  const nbRecents = (c) => base.get('SELECT COUNT(*) AS n FROM limites_evenements WHERE limiteur = ? AND cle = ? AND t > ?', nom, c, depuis()).n;
+  return {
+    depasse: (cle) => nbRecents(k(cle)) >= max,
+    noter(cle) {
+      const c = k(cle);
+      base.transaction(() => {
+        if (nbRecents(c) >= max) base.run('DELETE FROM limites_evenements WHERE rowid = (SELECT rowid FROM limites_evenements WHERE limiteur = ? AND cle = ? ORDER BY t LIMIT 1)', nom, c);
+        base.run('INSERT INTO limites_evenements (limiteur, cle, t) VALUES (?, ?, ?)', nom, c, horloge());
+      });
+      if (++compteur % 200 === 0) base.run('DELETE FROM limites_evenements WHERE limiteur = ? AND t <= ?', nom, depuis());
+    },
+    effacer: (cle) => { base.run('DELETE FROM limites_evenements WHERE limiteur = ? AND cle = ?', nom, k(cle)); },
+    taille: () => { base.run('DELETE FROM limites_evenements WHERE limiteur = ? AND t <= ?', nom, depuis()); return base.get('SELECT COUNT(DISTINCT cle) AS n FROM limites_evenements WHERE limiteur = ?', nom).n; },
   };
 }
 
