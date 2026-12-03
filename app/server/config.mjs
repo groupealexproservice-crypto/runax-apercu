@@ -104,7 +104,7 @@ export function lireConfig(env = process.env) {
       },
     },
     // Connexions OAuth (Strava, agenda Google) : identifiants d'application et clé de chiffrement des jetons.
-    connexions: { cle: lireCle(env.RUNAX_CLE_CHIFFREMENT || ''), fournisseurs: fournisseurs(env) },
+    connexions: { cle: lireCle(env.RUNAX_CLE_CHIFFREMENT || ''), cles: [lireCle(env.RUNAX_CLE_CHIFFREMENT || ''), lireCle(env.RUNAX_CLE_CHIFFREMENT_ANCIENNE || '')].filter(Boolean), fournisseurs: fournisseurs(env) },
     // Chronométreur partenaire : jeton d'import des passages (compétition en direct).
     chrono: { jeton: env.RUNAX_CHRONO_JETON || '' },
     // Assistant IA : actif seulement si la clé est fournie par variable d'environnement.
