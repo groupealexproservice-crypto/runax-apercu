@@ -27,7 +27,7 @@ function client() {
     const sc = r.headers.get('set-cookie'); if (sc) cookie = sc.split(';')[0];
     return { statut: r.status, corps: await r.json() };
   };
-  return { get: (c) => req('GET', c), post: (c, b) => req('POST', c, b ?? {}) };
+  return { get: (c) => req('GET', c), post: (c, b) => req('POST', c, b ?? {}), put: (c, b) => req('PUT', c, b ?? {}) };
 }
 async function compte(nom, courriel) {
   const c = client();
@@ -80,6 +80,13 @@ test('clé d’envoi : un renvoi réseau n’ajoute pas de doublon', async () =>
 test('« Vu » et une notification par série de messages non lus', async () => {
   // Max a lu le premier message ; Léa en a envoyé un second : une seule notification de plus.
   let vue = (await lea.get(`/api/conversations/${conv}`)).corps;
+  assert.ok(vue.messages.every((m) => m.vu === undefined), 'accusés de lecture désactivés par défaut : aucun « Vu »');
+  // Accusés réciproques : il faut que les deux membres les aient activés.
+  await lea.put('/api/partage', { accusesLecture: true });
+  vue = (await lea.get(`/api/conversations/${conv}`)).corps;
+  assert.ok(vue.messages.every((m) => m.vu === undefined), 'un seul des deux a activé : toujours aucun « Vu »');
+  await max.put('/api/partage', { accusesLecture: true });
+  vue = (await lea.get(`/api/conversations/${conv}`)).corps;
   assert.equal(vue.messages.at(-1).vu, false, 'pas encore lu par Max');
   assert.equal(vue.messages[0].vu, true, 'le premier a été lu');
   await lea.post(`/api/conversations/${conv}/messages`, { texte: 'Vers 9 h ?' });
