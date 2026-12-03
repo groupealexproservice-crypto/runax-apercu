@@ -1,5 +1,6 @@
 // Détail d'une sortie : carte, mesures, tours, album, état de publication, réactions et commentaires.
 
+import { signaler } from '../signaler.mjs';
 import { api, urlApi } from '../api.mjs';
 import { etat, unites, chargerActivites, chargerPlan, urlPhotoMembre } from '../etat.mjs';
 import { toutesSeances } from '../../../shared/plan.mjs';
@@ -111,6 +112,7 @@ export default async function vue({ id }) {
         ${!a.enAttente && r.gps ? `<li><a class="element" href="${urlApi(`/api/activites/${a.id}/gpx`)}" download><span class="ico">${icone('telecharger')}</span><span class="flex1">Exporter en GPX (tracé complet)</span></a></li>
         <li><button class="element lien-btn" style="width:100%;color:inherit" data-action="parcours"><span class="ico">${icone('route')}</span><span class="flex1">Enregistrer comme parcours</span></button></li>` : ''}
         ${!a.enAttente ? `<li><a class="element" href="#/messages/partager/${a.id}"><span class="ico">${icone('commentaire')}</span><span class="flex1">Envoyer à un ami dans RUNAX${a.visibilite === 'prive' ? ' <span class="doux petit">(publie-la d’abord : une sortie privée n’est jamais envoyée)</span>' : ''}</span></a></li>` : ''}
+        ${!a.enAttente ? `<li><a class="element" href="#/activite/${a.id}/liens"><span class="ico">${icone('lien')}</span><span class="flex1">Partager par lien${a.visibilite === 'prive' ? ' <span class="doux petit">(sortie privée : publie-la d’abord)</span>' : ' <span class="doux petit">(résumé et tracé masqué, expire)</span>'}</span>${icone('chevron', 'chevron')}</a></li>` : ''}
         ${navigator.share && !a.enAttente ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="partager"><span class="ico">${icone('partager')}</span><span class="flex1">Partager le résumé hors de RUNAX (sans carte)</span></button></li>` : ''}
         ${a.enAttente ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="envoyer"><span class="ico">${icone('partager')}</span><span class="flex1">Réessayer l’envoi</span></button></li>` : ''}
         <li><button class="element lien-btn" style="width:100%;color:var(--danger)" data-action="supprimer"><span class="ico">${icone('poubelle')}</span><span class="flex1">Supprimer la sortie</span></button></li>
@@ -141,14 +143,6 @@ export default async function vue({ id }) {
     } catch (e) { zone.innerHTML = erreurBloc(e, false); }
   }
 
-  async function signaler(type, cible) {
-    const motif = await dialogue(`<h2>Signaler</h2><form class="pile"><div class="champ"><label for="motif">Raison</label><textarea id="motif" maxlength="300" required></textarea></div>
-      <button class="btn" type="button" data-envoyer>Envoyer à l’équipe RUNAX</button><button class="btn contour" type="button" data-valeur="">Annuler</button></form>`,
-    { monter: (d, fermer) => d.querySelector('[data-envoyer]').addEventListener('click', () => fermer(d.querySelector('#motif').value.trim())) });
-    if (!motif) return;
-    await api('/api/signalements', { methode: 'POST', corps: { type, id: cible, motif } });
-    toast('Merci, le signalement a été transmis à l’équipe RUNAX.');
-  }
   const recharger = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 
   return {

@@ -52,6 +52,11 @@ const P = {
   bluetooth: '<path d="m7 7.5 10 9-5 4.5V3l5 4.5-10 9"/>',
   fichier: '<path d="M6 3.5h8l4 4V20.5H6z"/><path d="M14 3.5V8h4M9 13h6M9 16.5h6"/>',
   localisation: '<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+  lien: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>',
+  copier: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  masquer: '<path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 9 4.5 10 7a12.4 12.4 0 0 1-3.2 4.2M6.6 6.6C4.4 8 2.8 10.1 2 12c1 2.5 5 7 10 7 1.6 0 3.1-.4 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  courriel: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
+  lu: '<path d="m2 13 4 4L16 7"/><path d="m12 15 2 2L22 7"/>',
   drapeau: '<path d="M5.5 21V3.5"/><path d="M5.5 4h12v8h-12"/><path d="M9.5 4v8M13.5 4v8M5.5 8h12"/>',
 };
 
@@ -172,7 +177,7 @@ export function erreursChamps(form, details = {}) {
 }
 
 export function intensite(n, couleur) {
-  return `<span class="intensite" style="--couleur:${couleur}" aria-label="Intensité ${n} sur 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+  return `<span class="intensite" role="img" style="--couleur:${couleur}" aria-label="Intensité ${n} sur 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
 }
 
 // --- Visuels d'ambiance RUNAX ---------------------------------------------
