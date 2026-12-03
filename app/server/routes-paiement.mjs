@@ -9,6 +9,7 @@
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { erreur, lireCorps } from './http.mjs';
+import { FORMULES } from './formules.mjs';
 
 export const DUREE_PERIODE_MS = 31 * 86400e3;
 
@@ -97,7 +98,7 @@ export function routesPaiement(r, h) {
     if (deja) return { ok: true, rejoue: true, resultat: JSON.parse(deja.resultat) };
     const courriel = String(corps.email || corps.customer?.email || corps.contact_email || '').trim();
     const skus = (corps.line_items || []).map((l) => String(l.sku || ''));
-    const formule = skus.includes(conf.paiement.skus.formule2) && conf.paiement.skus.formule2 ? 'formule2' : skus.includes(conf.paiement.skus.formule1) && conf.paiement.skus.formule1 ? 'formule1' : null;
+    const formule = FORMULES.find((f) => conf.paiement.skus[f] && skus.includes(conf.paiement.skus[f])) || null;
     const payeLe = Date.parse(corps.processed_at || corps.created_at || '') || h.maintenant();
     let resultat = { statut: 'ignore' };
     if (sujet === 'orders/paid' && formule && courriel) resultat = activer({ courriel, formule, commande, payeLe });

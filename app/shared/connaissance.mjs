@@ -1,7 +1,7 @@
 // Connaissance de course à pied de RUNAX : repères généraux, prudents, en français.
 // Utilisée par l'assistant en mode règles (sans IA, sans coût) et comme source
 // que le mode IA doit citer plutôt que d'inventer. Rien ici ne remplace un avis
-// médical ni le coaching personnalisé d'Alex.
+// médical ni le coaching humain personnalisé RUNAX.
 
 import { normaliser } from './comprendre.mjs';
 
