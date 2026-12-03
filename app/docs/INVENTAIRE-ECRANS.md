@@ -49,7 +49,7 @@ position simulée).
 | `#/club` (+ onglets, fil) | Club RUNAX | oui | oui | Modération humaine (D25) absente |
 | `#/messages` (+ conversation) | Messagerie 1-1 | oui | oui | Pas de chiffrement de bout en bout |
 | `#/relations/*` | Amis / demandes | oui | oui | S3 mineurs non fait (D26) |
-| `#/notifications` | Notifications in-app | oui | oui | S8 pagination/regroupement reporté |
+| `#/notifications` | Notifications in-app | oui | oui | S8 : pagination + regroupement (simulation) |
 | `#/reglages/partage` | Vie privée et partage | oui | oui | |
 | `#/a/:jeton` | Sortie ouverte par lien (public) | oui | oui | Vue réduite et masquée |
 | `#/membre/:id` / `#/groupe/:id` | Profils et groupes | oui | oui | |

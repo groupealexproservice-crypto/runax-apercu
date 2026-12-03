@@ -752,3 +752,9 @@ input, select, textarea { max-width: 100%; min-width: 0; }
 .lien-cree[hidden] { display: none; }
 /* Message si JavaScript est désactivé (hors CSP inline : classe dans la feuille) */
 .sans-js { padding: 24px; color: var(--titre); }
+/* Notifications (S8) */
+.notif-liste .notif-item .element { align-items: flex-start; gap: 10px; }
+.notif-liste .notif-item.non-lue .element { background: color-mix(in srgb, var(--primaire) 6%, transparent); }
+.notif-liste .point-non-lu { color: var(--primaire); }
+.lien-auteur { color: inherit; text-decoration: none; }
+.zone-commentaire { min-height: 64px; }

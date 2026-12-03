@@ -97,13 +97,31 @@ export function routesCommunaute(r, h) {
     return { ok: true };
   });
 
+  // Commentaires : page keyset (cree_le, id) pour les fils longs ; racines et réponses dans le même flux.
+  const TAILLE_COM = 50;
   r.get('/api/activites/:id/commentaires', (ctx) => {
     const u = h.exigerConnexion(ctx);
     const a = activiteVisible(ctx, ctx.params.id);
-    return base.all('SELECT * FROM commentaires WHERE activite_id = ? ORDER BY cree_le', a.id).filter((c) => !h.bloque(u.id, c.utilisateur_id)).map((c) => ({
+    const limite = Math.min(Math.max(Number(ctx.url.searchParams.get('limite')) || TAILLE_COM, 1), 100);
+    let [t, id] = String(ctx.url.searchParams.get('curseur') || '').split(':');
+    const borneT = Number(t) || 0;
+    const borneId = id || '';
+    const lignes = base.all(
+      `SELECT * FROM commentaires WHERE activite_id = ? AND (cree_le > ? OR (cree_le = ? AND id > ?))
+       ORDER BY cree_le ASC, id ASC LIMIT ?`,
+      a.id, borneT, borneT, borneId, limite + 1,
+    );
+    const plus = lignes.length > limite;
+    const page = plus ? lignes.slice(0, limite) : lignes;
+    const elements = page.filter((c) => !h.bloque(u.id, c.utilisateur_id)).map((c) => ({
       id: c.id, parentId: c.parent_id, texte: c.texte, creeLe: c.cree_le, auteur: h.auteur(c.utilisateur_id),
       peutSupprimer: c.utilisateur_id === u.id || a.utilisateur_id === u.id || u.role === 'admin',
     }));
+    const dernier = page.at(-1);
+    return {
+      elements,
+      curseur: plus && dernier ? `${dernier.cree_le}:${dernier.id}` : null,
+    };
   });
 
   r.post('/api/activites/:id/commentaires', async (ctx) => {
@@ -139,16 +157,69 @@ export function routesCommunaute(r, h) {
     return { ok: true };
   });
 
-  // --- Notifications -----------------------------------------------------
+  // --- Notifications (S8) : pagination keyset + regroupement type+lien ----
+  const TAILLE_NOTIF = 30;
+  const TYPES_REGROUPEMENT = new Set(['bravo', 'commentaire', 'reponse']);
+
+  /** Regroupe les notifications consécutives de même type et même lien (dans la page). */
+  function regrouperNotifications(brutes) {
+    const groupes = [];
+    for (const n of brutes) {
+      const dernier = groupes.at(-1);
+      if (dernier && TYPES_REGROUPEMENT.has(n.type) && dernier.type === n.type && dernier.lien === n.lien) {
+        dernier.compte += 1;
+        dernier.ids.push(n.id);
+        if (!n.lu) dernier.lu = false;
+        continue;
+      }
+      groupes.push({
+        id: n.id, type: n.type, texte: n.texte, lien: n.lien, lu: n.lu, creeLe: n.creeLe,
+        compte: 1, ids: [n.id],
+      });
+    }
+    for (const g of groupes) {
+      if (g.compte <= 1) continue;
+      if (g.type === 'bravo') g.texte = `${g.compte} personnes ont réagi à une de tes sorties`;
+      else if (g.type === 'commentaire') g.texte = `${g.compte} nouveaux commentaires sur une de tes sorties`;
+      else if (g.type === 'reponse') g.texte = `${g.compte} réponses à tes commentaires`;
+    }
+    return groupes;
+  }
+
   r.get('/api/notifications', (ctx) => {
     const u = h.exigerConnexion(ctx);
-    return base.all('SELECT id, type, texte, lien, lu, cree_le FROM notifications WHERE utilisateur_id = ? ORDER BY cree_le DESC LIMIT 50', u.id)
-      .map((n) => ({ id: n.id, type: n.type, texte: n.texte, lien: n.lien, lu: !!n.lu, creeLe: n.cree_le }));
+    const limite = Math.min(Math.max(Number(ctx.url.searchParams.get('limite')) || TAILLE_NOTIF, 1), 50);
+    let [t, id] = String(ctx.url.searchParams.get('curseur') || '').split(':');
+    const borneT = Number(t) || (h.maintenant() + 864e5);
+    const borneId = id || '\uffff';
+    const lignes = base.all(
+      `SELECT id, type, texte, lien, lu, cree_le FROM notifications
+       WHERE utilisateur_id = ? AND (cree_le < ? OR (cree_le = ? AND id < ?))
+       ORDER BY cree_le DESC, id DESC LIMIT ?`,
+      u.id, borneT, borneT, borneId, limite + 1,
+    );
+    const plus = lignes.length > limite;
+    const page = plus ? lignes.slice(0, limite) : lignes;
+    const brutes = page.map((n) => ({ id: n.id, type: n.type, texte: n.texte, lien: n.lien, lu: !!n.lu, creeLe: n.cree_le }));
+    const dernier = page.at(-1);
+    const nonLues = base.get('SELECT COUNT(*) n FROM notifications WHERE utilisateur_id = ? AND lu = 0', u.id).n;
+    return {
+      elements: regrouperNotifications(brutes),
+      curseur: plus && dernier ? `${dernier.cree_le}:${dernier.id}` : null,
+      nonLues,
+    };
   });
-  r.post('/api/notifications/lues', (ctx) => {
+  r.post('/api/notifications/lues', async (ctx) => {
     const u = h.exigerConnexion(ctx);
-    base.run('UPDATE notifications SET lu = 1 WHERE utilisateur_id = ?', u.id);
-    return { ok: true };
+    const b = await lireJson(ctx.req);
+    const ids = Array.isArray(b.ids) ? b.ids.map((x) => String(x)).filter(Boolean).slice(0, 200) : null;
+    if (ids?.length) {
+      const marques = ids.map(() => '?').join(',');
+      base.run(`UPDATE notifications SET lu = 1 WHERE utilisateur_id = ? AND id IN (${marques})`, u.id, ...ids);
+    } else {
+      base.run('UPDATE notifications SET lu = 1 WHERE utilisateur_id = ?', u.id);
+    }
+    return { ok: true, nonLues: base.get('SELECT COUNT(*) n FROM notifications WHERE utilisateur_id = ? AND lu = 0', u.id).n };
   });
 
   // --- Signalements et modération ----------------------------------------

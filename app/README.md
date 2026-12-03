@@ -120,6 +120,10 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
   **signalements** autorisés seulement sur ce que le membre peut voir, avec instantané du contenu, sans doublon, limités ;
   **amis** : limite de demandes d'abonnement ; **fil** à curseur keyset (sans doublon ni saut), filtrage SQL, compteurs par lot.
   Tests : `partage`, `messagerie-s4`, `fil`, `social-autorisation`. **Simulation seulement** : aucun courriel réel, aucun appareil réel.
+- **Communauté S8** : notifications paginées (curseur keyset `cree_le:id`), regroupement des bravos /
+  commentaires / réponses sur la même sortie, marquage lu par liste d’ids ; commentaires d’une sortie
+  paginés de la même façon. Vue `#/notifications` : « Charger plus anciennes ». Tests :
+  `notifications-s8.test.mjs`. **Simulation seulement**.
 - **Inscription discrète (option)** : `RUNAX_INSCRIPTION_DISCRETE=1` donne la même réponse (201, même corps, aucun cookie)
   que l'adresse soit libre ou déjà prise ; une adresse existante reçoit un avis. Désactivée par défaut : l'interface doit
   d'abord afficher « Vérifie ta boîte courriel » (à faire par l'agent du thème).

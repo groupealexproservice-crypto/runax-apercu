@@ -226,6 +226,9 @@ function migrer(db) {
   db.exec('CREATE INDEX IF NOT EXISTS signalements_cible ON signalements(cible_type, cible_id, utilisateur_id)');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS messages_cle ON messages(auteur_id, cle) WHERE cle IS NOT NULL');
   db.exec('CREATE INDEX IF NOT EXISTS messages_conversation ON messages(conversation_id, cree_le)');
+  // S8 : pagination keyset des notifications et des commentaires.
+  db.exec('CREATE INDEX IF NOT EXISTS notifications_utilisateur ON notifications(utilisateur_id, cree_le, id)');
+  db.exec('CREATE INDEX IF NOT EXISTS commentaires_activite ON commentaires(activite_id, cree_le, id)');
   if (!colonnes('plans').includes('version')) db.exec('ALTER TABLE plans ADD COLUMN version INTEGER NOT NULL DEFAULT 1');
   if (!colonnes('plans').includes('recalcule_semaine')) db.exec('ALTER TABLE plans ADD COLUMN recalcule_semaine INTEGER');
   for (const p of db.prepare('SELECT p.id, p.version, p.contenu, p.modifie_le FROM plans p LEFT JOIN plan_versions v ON v.plan_id = p.id AND v.version = p.version WHERE v.plan_id IS NULL').all()) {

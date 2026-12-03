@@ -203,14 +203,14 @@ test('réactions, commentaires, réponses, suppression, notifications, signaleme
   assert.equal((await b.get(`/api/activites/${act.id}/bravos`)).corps.length, 1);
   const com = (await b.post(`/api/activites/${act.id}/commentaires`, { texte: 'Commentaire de test' })).corps.id;
   const rep = (await c.post(`/api/activites/${act.id}/commentaires`, { texte: 'Réponse de test', parentId: com })).corps.id;
-  const liste = (await a.get(`/api/activites/${act.id}/commentaires`)).corps;
+  const liste = (await a.get(`/api/activites/${act.id}/commentaires`)).corps.elements;
   assert.equal(liste.find((x) => x.id === rep).parentId, com);
   assert.equal((await c.req('DELETE', `/api/commentaires/${com}`)).statut, 403);
-  const notifsA = (await a.get('/api/notifications')).corps;
+  const notifsA = (await a.get('/api/notifications')).corps.elements;
   assert.ok(notifsA.some((n) => n.type === 'bravo') && notifsA.some((n) => n.type === 'commentaire'));
-  assert.ok((await b.get('/api/notifications')).corps.some((n) => n.type === 'reponse'));
+  assert.ok((await b.get('/api/notifications')).corps.elements.some((n) => n.type === 'reponse'));
   assert.equal((await a.req('DELETE', `/api/commentaires/${com}`)).statut, 200, 'l’auteur de la sortie modère ses commentaires');
-  assert.equal((await a.get(`/api/activites/${act.id}/commentaires`)).corps.length, 0, 'les réponses partent avec le commentaire');
+  assert.equal((await a.get(`/api/activites/${act.id}/commentaires`)).corps.elements.length, 0, 'les réponses partent avec le commentaire');
   assert.equal((await c.post('/api/signalements', { type: 'activite', id: act.id, motif: 'Essai de signalement' })).statut, 200);
 });
 
@@ -232,7 +232,7 @@ test('Club : demande, validation par l’équipe, accès aux sorties du Club', a
   assert.equal((await new Client().get('/api/espaces/club/discussions')).statut, 401);
   assert.equal((await b.get(`/api/activites/${act.id}`)).statut, 200);
   assert.equal((await admin.get(`/api/activites/${act.id}`)).statut, 404, 'non-membre du Club');
-  assert.ok((await a.get('/api/notifications')).corps.some((n) => n.type === 'club'));
+  assert.ok((await a.get('/api/notifications')).corps.elements.some((n) => n.type === 'club'));
 });
 
 test('événements : création réservée à l’équipe, places, réservé au Club', async () => {
@@ -250,7 +250,7 @@ test('événements : création réservée à l’équipe, places, réservé au C
   const res = (await admin.post('/api/evenements', { ...corps, places: null, reserveClub: true })).corps.id;
   assert.equal((await m.post(`/api/evenements/${res}/inscription`, { statut: 'inscrit' })).statut, 403);
   await admin.req('PATCH', `/api/evenements/${id}`, { annule: true });
-  assert.ok((await m.get('/api/notifications')).corps.some((n) => n.type === 'evenement'));
+  assert.ok((await m.get('/api/notifications')).corps.elements.some((n) => n.type === 'evenement'));
 });
 
 test('défis : progression réelle, classement sans les participants cachés', async () => {
@@ -406,7 +406,7 @@ test('blocage : profil, sorties, commentaires, abonnements et messages coupés',
   assert.equal((await b.get(`/api/membres/${ia}/photo`)).statut, 404, 'photo de profil invisible après blocage');
   assert.equal((await b.get(`/api/membres/${ia}`)).statut, 404);
   assert.equal((await b.get(`/api/activites/${act.id}`)).statut, 404);
-  assert.equal((await a.get(`/api/activites/${act.id}/commentaires`)).corps.length, 0, 'commentaires du compte bloqué masqués');
+  assert.equal((await a.get(`/api/activites/${act.id}/commentaires`)).corps.elements.length, 0, 'commentaires du compte bloqué masqués');
   assert.equal((await b.post(`/api/membres/${ia}/suivre`)).statut, 404);
   assert.equal((await b.post('/api/conversations', { destinataire: ia, texte: 'Bonjour' })).statut, 403);
   assert.ok(!(await b.get('/api/membres?q=zulu')).corps.length);

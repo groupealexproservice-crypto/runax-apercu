@@ -36,7 +36,7 @@ async function compte(nom, courriel) {
   return c;
 }
 const trace = () => { const { candidats, dernierBonT, dernierFix, ...t } = courseFictive({ secondes: 900 }); return t; };
-const notifsMessage = async (c) => (await c.get('/api/notifications')).corps.filter((n) => n.type === 'message');
+const notifsMessage = async (c) => (await c.get('/api/notifications')).corps.elements.filter((n) => n.type === 'message');
 
 let lea, max, conv, sortie;
 test('mise en place : Max suit Léa (demande acceptée), Léa enregistre une sortie privée', async () => {

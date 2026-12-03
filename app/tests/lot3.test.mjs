@@ -140,5 +140,5 @@ test('événement complet : liste d’attente, place libérée attribuée dans l
   await p1.del(`/api/evenements/${id}/inscription`);
   const e2 = (await p2.get(`/api/evenements/${id}`)).corps;
   assert.equal(e2.evenement?.monStatut ?? e2.monStatut, 'inscrit');
-  assert.ok((await p2.get('/api/notifications')).corps.some((n) => /place s’est libérée/.test(n.texte)));
+  assert.ok((await p2.get('/api/notifications')).corps.elements.some((n) => /place s’est libérée/.test(n.texte)));
 });

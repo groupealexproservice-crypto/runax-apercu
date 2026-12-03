@@ -125,21 +125,45 @@ export default async function vue({ id }) {
     const zone = racine.querySelector('[data-social]');
     if (!zone) return;
     try {
-      const [com, bravos] = await Promise.all([api(`/api/activites/${a.id}/commentaires`), api(`/api/activites/${a.id}/bravos`)]);
+      const [pageCom, bravos] = await Promise.all([api(`/api/activites/${a.id}/commentaires?limite=100`), api(`/api/activites/${a.id}/bravos`)]);
+      let com = pageCom.elements || [];
+      let curseurCom = pageCom.curseur;
       const aBravo = bravos.some((b) => b.id === etat.moi.id);
-      const racines = com.filter((c) => !c.parentId);
       const rendreCom = (c) => `<div class="commentaire"><a href="#/membre/${c.auteur.id}">${avatar(c.auteur, '', urlPhotoMembre(c.auteur))}</a><div class="corps">
-          <div class="ligne espace"><a class="petit" href="#/membre/${c.auteur.id}" style="color:inherit;text-decoration:none"><strong>${esc(c.auteur.nom)}</strong>${c.auteur.test ? ' <span class="etiquette test">Test</span>' : ''}</a><span class="tres-petit doux">${F.dateCourte(c.creeLe)} ${F.heure(c.creeLe)}</span></div>
+          <div class="ligne espace"><a class="petit lien-auteur" href="#/membre/${c.auteur.id}"><strong>${esc(c.auteur.nom)}</strong>${c.auteur.test ? ' <span class="etiquette test">Test</span>' : ''}</a><span class="tres-petit doux">${F.dateCourte(c.creeLe)} ${F.heure(c.creeLe)}</span></div>
           <p>${esc(c.texte)}</p>
           <div class="ligne">${!c.parentId ? `<button class="lien-btn petit" data-repondre="${c.id}">Répondre</button>` : ''}${c.peutSupprimer ? `<button class="lien-btn petit" data-suppr-com="${c.id}">Supprimer</button>` : ''}${c.auteur.id !== etat.moi.id ? `<button class="lien-btn petit" data-signaler-com="${c.id}">Signaler</button>` : ''}</div></div></div>`;
+      const dessinerListe = () => {
+        const racines = com.filter((c) => !c.parentId);
+        return racines.length
+          ? racines.map((c) => `${rendreCom(c)}<div class="reponses">${com.filter((x) => x.parentId === c.id).map(rendreCom).join('')}</div>`).join('')
+          : '<p class="doux petit">Aucun commentaire.</p>';
+      };
       zone.innerHTML = `<div class="ligne espace"><h2 class="section">Réactions et commentaires</h2>
           ${!a.proprietaire ? `<button class="btn petit ${aBravo ? '' : 'secondaire'}" data-action="bravo" aria-pressed="${aBravo}">${icone('bravo')} Bravo</button>` : ''}</div>
         <p class="petit doux">${bravos.length ? `${bravos.length} bravo${bravos.length > 1 ? 's' : ''} : ${bravos.slice(0, 5).map((b) => esc(b.nom)).join(', ')}${bravos.length > 5 ? '…' : ''}` : 'Aucune réaction pour l’instant.'}</p>
-        <div>${racines.length ? racines.map((c) => `${rendreCom(c)}<div class="reponses">${com.filter((x) => x.parentId === c.id).map(rendreCom).join('')}</div>`).join('') : '<p class="doux petit">Aucun commentaire.</p>'}</div>
+        <div data-liste-com>${dessinerListe()}</div>
+        <div data-suite-com class="fin-fil">${curseurCom ? '<button class="btn contour petit" type="button" data-plus-com>Voir la suite des commentaires</button>' : ''}</div>
         <form class="pile" data-commenter><input type="hidden" name="parentId"><p class="petit doux" data-reponse-a hidden></p>
-          <div class="champ"><label class="sr" for="com">Commentaire</label><textarea id="com" name="texte" maxlength="1000" placeholder="Écrire un commentaire" style="min-height:64px"></textarea></div>
+          <div class="champ"><label class="sr" for="com">Commentaire</label><textarea id="com" name="texte" maxlength="1000" placeholder="Écrire un commentaire" class="zone-commentaire"></textarea></div>
           <button class="btn secondaire" type="submit">Publier le commentaire</button></form>
         <p class="tres-petit doux">Les commentaires sont visibles par les personnes qui voient cette sortie.</p>`;
+      const brancherSuite = () => {
+        zone.querySelector('[data-plus-com]')?.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          try {
+            const suite = await api(`/api/activites/${a.id}/commentaires?limite=100&curseur=${encodeURIComponent(curseurCom)}`);
+            com = [...com, ...(suite.elements || [])];
+            curseurCom = suite.curseur;
+            zone.querySelector('[data-liste-com]').innerHTML = dessinerListe();
+            const z = zone.querySelector('[data-suite-com]');
+            z.innerHTML = curseurCom ? '<button class="btn contour petit" type="button" data-plus-com>Voir la suite des commentaires</button>' : '';
+            brancherSuite();
+          } catch (err) { btn.disabled = false; toast(err.message, 'erreur'); }
+        });
+      };
+      brancherSuite();
     } catch (e) { zone.innerHTML = erreurBloc(e, false); }
   }
 
