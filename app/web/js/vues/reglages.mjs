@@ -2,7 +2,7 @@
 
 import { api, urlApi } from '../api.mjs';
 import { etat, chargerMoi } from '../etat.mjs';
-import { entete, icone, esc, toast, confirmer, avatar, erreursChamps } from '../ui.mjs';
+import { entete, icone, esc, toast, confirmer, avatar, erreursChamps, vide } from '../ui.mjs';
 import { preparerPhoto } from '../photo.mjs';
 import { RAYONS_MASQUAGE } from '../../../shared/confidentialite.mjs';
 import * as stock from '../stockage.mjs';
@@ -124,7 +124,7 @@ export default async function vue({ page }) {
     return {
       html: `${entete('Comptes bloqués', { retour: '#/reglages/confidentialite' })}<div class="contenu">
         <p class="doux petit">Un compte bloqué ne voit plus ton profil, tes sorties, tes commentaires et ne peut ni te suivre ni t’écrire. Il n’est pas prévenu.</p>
-        ${liste.length ? `<ul class="liste bloc compact">${liste.map((m) => `<li class="ligne espace" style="padding:10px 0"><span>${esc(m.nom)}</span><button class="btn petit contour" data-debloquer="${m.id}">Débloquer</button></li>`).join('')}</ul>` : '<p class="doux">Aucun compte bloqué.</p>'}</div>`,
+        ${liste.length ? `<ul class="liste bloc compact">${liste.map((m) => `<li class="ligne espace" style="padding:10px 0"><span>${esc(m.nom)}</span><button class="btn petit contour" data-debloquer="${m.id}">Débloquer</button></li>`).join('')}</ul>` : `<div class="bloc">${vide('bouclier', 'Aucun compte bloqué', 'Tu peux bloquer un membre depuis son profil.')}</div>`}</div>`,
       apres(r) {
         r.addEventListener('click', async (e) => {
           const b = e.target.closest('[data-debloquer]');

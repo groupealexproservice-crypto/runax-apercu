@@ -1,5 +1,5 @@
 // Fichier généré par scripts/generer-coquille.mjs : ne pas modifier à la main.
-self.RUNAX_VERSION = 'runax-3013026306a5';
+self.RUNAX_VERSION = 'runax-318542d14ba2';
 self.RUNAX_FICHIERS = [
  "./",
  "css/app.css",
@@ -67,6 +67,7 @@ self.RUNAX_FICHIERS = [
  "js/vues/groupe.mjs",
  "js/vues/historique.mjs",
  "js/vues/invitations.mjs",
+ "js/vues/legal.mjs",
  "js/vues/membre.mjs",
  "js/vues/messages.mjs",
  "js/vues/notifications.mjs",
