@@ -31,6 +31,14 @@ export function lireConfig(env = process.env) {
   if (modeCourriel === 'resend' && (!env.RESEND_API_KEY || !env.RUNAX_COURRIEL_EXPEDITEUR)) {
     throw new Error('Le mode « resend » demande RESEND_API_KEY et RUNAX_COURRIEL_EXPEDITEUR.');
   }
+  // Garde de démarrage : en production (origine https, ou RUNAX_ENV=production), refuser les réglages d'exemple
+  // qui laisseraient fuiter des jetons (courriels écrits dans la sortie du serveur) ou des cookies sans Secure.
+  const enLigne = /^https:\/\//i.test(env.RUNAX_ORIGINE || '') || env.RUNAX_ENV === 'production';
+  // RUNAX_SANS_GARDE_DEMARRAGE=1 : réservé aux tests automatisés (origine https simulée) ; jamais en ligne.
+  if (enLigne && env.RUNAX_SANS_GARDE_DEMARRAGE !== '1') {
+    if (env.RUNAX_COOKIE_SECURE !== '1') throw new Error('En ligne (origine https ou RUNAX_ENV=production), RUNAX_COOKIE_SECURE=1 est obligatoire.');
+    if (modeCourriel !== 'resend') throw new Error('En ligne, RUNAX_COURRIEL_MODE=resend est obligatoire : le mode console écrirait les liens de compte dans les journaux.');
+  }
   const lienHttps = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : null);
   let offres = [];
   let mentionTaxes = 'taxes applicables en sus';

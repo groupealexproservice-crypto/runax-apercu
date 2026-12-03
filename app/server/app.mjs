@@ -197,7 +197,7 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
       return;
     }
 
-    const ctx = { req, res, url, entetes: { ...entetesCors, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' }, params: {}, nouveauJeton: undefined };
+    const ctx = { req, res, url, entetes: { ...entetesSecurite, ...entetesCors }, params: {}, nouveauJeton: undefined };
     try {
       // Protection contre les requêtes intersites : toute écriture exige l'en-tête X-Runax.
       // Webhooks signés et API partenaires (jeton) n'envoient pas l'en-tête de l'application.
