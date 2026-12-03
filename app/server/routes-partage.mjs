@@ -5,6 +5,7 @@
 import { erreur, lireJson } from './http.mjs';
 import { empreinte, nouveauJeton, creerLimiteur } from './securite.mjs';
 import { masquer, apercu } from '../shared/confidentialite.mjs';
+import { graineMasque } from './routes-activites.mjs';
 
 const JOUR = 864e5;
 const LIENS_MAX = 5;
@@ -91,7 +92,7 @@ export function routesPartage(r, h) {
       titre: a.titre, sport: a.sport, jour: a.jour, auteur: base.get('SELECT nom FROM utilisateurs WHERE id = ?', a.utilisateur_id)?.nom || '',
       distanceM: resume.distanceM, dureeMs: resume.dureeMs, allureSecKm: resume.allureSecKm,
       masquee: !!a.carte_visible && a.masquage > 0, carteVisible: !!a.carte_visible,
-      apercu: a.carte_visible ? apercu(masquer(segs, a.masquage), 80) : [],
+      apercu: a.carte_visible ? apercu(masquer(segs, a.masquage, graineMasque(base, a)), 80) : [],
     };
   });
 }
