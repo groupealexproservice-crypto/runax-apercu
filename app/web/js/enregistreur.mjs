@@ -15,6 +15,7 @@ import { mettreEnFile, envoyerFile } from './sync.mjs';
 import { api } from './api.mjs';
 import * as essai from './essai-terrain.mjs';
 import { estAccorde, choisir } from './consentements.mjs';
+import { connecterFc } from './capteurs-fc.mjs';
 
 export const E = {
   phase: 'inactif', // inactif | preparation | enregistrement | interrompue | termine
@@ -72,6 +73,34 @@ export function activerGps() {
 function couperGps() {
   arretGps?.(); arretGps = null; E.gpsActif = false;
 }
+
+// --- Fréquence cardiaque (capteur Bluetooth) ----------------------------------------
+// Les mesures ne sont gardées dans la sortie qu'avec le consentement « frequence_cardiaque ».
+let capteur = null;
+export async function brancherCapteurFc() {
+  if (!estAccorde('frequence_cardiaque')) throw new Error('Accepte d’abord l’enregistrement de ta fréquence cardiaque (donnée de santé).');
+  if (capteur) return capteur;
+  E.fc = { etat: 'recherche', bpm: null, t: 0, nom: null };
+  emettre();
+  try {
+    capteur = await connecterFc({
+      surMesure: (m) => {
+        if (!m.bpm) return;
+        E.fc = { ...E.fc, bpm: m.bpm, t: m.t };
+        if (E.phase === 'enregistrement' && E.trace && estAccorde('frequence_cardiaque')) T.ajouterFc(E.trace, m.t, m.bpm);
+        emettre();
+      },
+      surEtat: (s) => { E.fc = { ...(E.fc || {}), etat: s.etat, message: s.message || null, batterie: s.batterie ?? E.fc?.batterie ?? null }; if (s.etat === 'deconnecte') capteur = null; emettre(); },
+    });
+    E.fc.nom = capteur.nom;
+    emettre();
+    return capteur;
+  } catch (e) {
+    E.fc = null; capteur = null; emettre();
+    throw e;
+  }
+}
+export async function debrancherCapteurFc() { await capteur?.deconnecter(); capteur = null; E.fc = null; emettre(); }
 
 // --- Écran allumé ------------------------------------------------------------
 async function garderEcran() {
@@ -293,7 +322,7 @@ function sauver() {
 export async function restaurer() {
   const s = await stock.lire('enCours', 'courante').catch(() => null);
   if (!s || !s.trace || s.utilisateurId !== app.moi?.id) return false;
-  Object.assign(E, s, { position: null, erreurGps: null, gpsActif: false });
+  Object.assign(E, s, { position: null, erreurGps: null, gpsActif: false, fc: null });
   if (s.phase === 'enregistrement') E.phase = 'interrompue';
   emettre();
   return true;
