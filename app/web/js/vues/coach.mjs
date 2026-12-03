@@ -10,13 +10,15 @@ import { TYPES_SEANCE } from '../../../shared/seances.mjs';
 import { JOURS } from '../../../shared/dates.mjs';
 import * as F from '../../../shared/format.mjs';
 import { blocAttention, resumeAttention } from '../attention-coach.mjs';
+import { LONGUEUR_NOTE } from '../../../shared/notes-coach.mjs';
+import { LONGUEUR_TITRE_MODELE } from '../../../shared/modeles-coach.mjs';
 
 const versSec = (t) => { const m = /^(\d{1,2}):([0-5]\d)$/.exec(String(t).trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 
 export default async function vue() {
   if (!['coach', 'admin'].includes(etat.moi.role)) return { redirection: '#/vous' };
-  let dossiers;
-  try { dossiers = await api('/api/coach/dossiers'); } catch (e) { return { html: `${entete('Tableau de bord coach', { retour: '#/vous' })}<div class="contenu">${erreurBloc(e)}</div>` }; }
+  let dossiers, modeles = [];
+  try { [dossiers, modeles] = await Promise.all([api('/api/coach/dossiers'), api('/api/coach/modeles').then((x) => x.modeles).catch(() => [])]); } catch (e) { return { html: `${entete('Tableau de bord coach', { retour: '#/vous' })}<div class="contenu">${erreurBloc(e)}</div>` }; }
   const demandes = dossiers.flatMap((d) => d.demandes.map((c) => ({ ...c, athlete: d.athlete, plan: d.plan })));
   const courses = dossiers.flatMap((d) => d.courses.map((c) => ({ ...c, athlete: d.athlete })));
 
@@ -26,6 +28,12 @@ export default async function vue() {
     <details><summary class="petit">${c.changements.length} séance(s) concernée(s)</summary><ul class="tres-petit" style="margin-left:16px">${c.changements.map((x) => `<li>${F.jourIso(x.date)} : ${esc(x.avant || 'Repos')} → ${esc(x.apres || 'Repos')} · ${esc(x.motif)}</li>`).join('')}</ul></details>
     <div class="champ"><label for="com-${c.id}">Ton avis (signé ${esc(etat.moi.nom)})</label><textarea id="com-${c.id}" data-commentaire="${c.id}" maxlength="600" rows="2"></textarea></div>
     <div class="boutons"><button class="btn petit" data-decision="valider" data-id="${c.id}">Valider cette version</button><button class="btn contour petit" data-decision="refuser" data-id="${c.id}">Refuser</button></div></div>`;
+
+  const GENRES = { consigne: 'Consigne', retour: 'Retour', tous: 'Consigne et retour' };
+  const listeModeles = () => (modeles.length ? `<ul class="liste">${modeles.map((m) => `<li class="element"><span class="flex1"><strong>${esc(m.titre)}</strong><br>
+      <span class="tres-petit doux">${esc(GENRES[m.genre])} · ${m.utilisations ? `utilisé ${m.utilisations} fois` : 'pas encore utilisé'}</span></span>
+      <button class="btn contour petit" data-modele="${esc(m.id)}" aria-label="Modifier le modèle ${esc(m.titre)}">Modifier</button></li>`).join('')}</ul>`
+    : '<p class="petit doux">Aucun modèle. Garde tes formulations habituelles (échauffement, allure, récupération…) pour les reprendre d’un athlète à l’autre.</p>');
 
   const carteDossier = (d) => {
     const q = d.plan?.questionnaire;
@@ -44,9 +52,33 @@ export default async function vue() {
       <h2 class="section">Demandes à valider (${demandes.length})</h2>${demandes.length ? demandes.map(carteDemande).join('') : vide('coach', 'Aucune demande', '')}
       <h2 class="section">Courses à revoir (${courses.length})</h2>${courses.length ? `<ul class="pile petit">${courses.map((c) => `<li class="bloc compact"><strong>${esc(c.athlete.nom)}</strong> · ${esc(c.nom)} · ${F.jourIso(c.date)} · ${F.distance(c.distanceM)} · ${c.dans >= 0 ? `dans ${c.dans} j` : esc(c.statut)}${c.bilan ? ` · bilan : ressenti ${c.bilan.ressenti}/10, récupération ${esc(c.bilan.recuperation)}${c.bilan.douleur ? ', <strong>douleur signalée</strong>' : ''}` : ''}</li>`).join('')}</ul>` : '<p class="doux petit">Aucune.</p>'}
       <h2 class="section">Dossiers (${dossiers.length})</h2>${resumeAttention(dossiers)}${dossiers.length ? dossiers.map(carteDossier).join('') : vide('coach', 'Aucun dossier assigné', 'L’équipe RUNAX t’assigne les athlètes suivis.')}
+      <section class="bloc pile" aria-labelledby="t-modeles"><div class="bloc-titre"><h2 id="t-modeles">Mes modèles de notes (${modeles.length})</h2></div>
+        <div data-modeles>${listeModeles()}</div>
+        <button class="btn contour" data-modele="nouveau">Nouveau modèle</button>
+        <p class="tres-petit doux">Privés : visibles par toi seul. Un modèle préremplit une consigne ou un retour sur la fiche d’un athlète ; tu le relis et l’adaptes avant d’enregistrer. Rien n’est envoyé automatiquement.</p></section>
     </div>`,
     apres(r) {
       r.addEventListener('click', async (e) => {
+        const bm = e.target.closest('[data-modele]');
+        if (bm) {
+          const m = modeles.find((x) => x.id === bm.dataset.modele);
+          const v = await dialogue(`<h2>${m ? 'Modifier le modèle' : 'Nouveau modèle'}</h2>
+            <form class="pile" data-form-modele>
+              <div class="champ"><label for="mod-genre">Pour</label><select id="mod-genre" name="genre">${Object.entries(GENRES).map(([g, l]) => `<option value="${g}" ${(m?.genre || 'consigne') === g ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+              <div class="champ"><label for="mod-titre">Titre (facultatif)</label><input id="mod-titre" name="titre" maxlength="${LONGUEUR_TITRE_MODELE}" value="${esc(m?.titre || '')}"></div>
+              <div class="champ"><label for="mod-texte">Texte</label><textarea id="mod-texte" name="texte" rows="4" maxlength="${LONGUEUR_NOTE}" required>${esc(m?.texte || '')}</textarea></div>
+              <div class="boutons"><button class="btn" type="submit">Enregistrer</button>${m ? '<button class="btn contour" type="button" data-valeur="retirer">Retirer</button>' : ''}<button class="btn contour" type="button" data-valeur="">Annuler</button></div></form>`,
+          { monter: (d, fermer) => d.querySelector('[data-form-modele]').addEventListener('submit', (ev) => { ev.preventDefault(); fermer(Object.fromEntries(new FormData(ev.target))); }) });
+          if (!v) return;
+          try {
+            if (v === 'retirer') { await api(`/api/coach/modeles/${m.id}`, { methode: 'DELETE' }); toast('Modèle retiré.'); }
+            else { await api(m ? `/api/coach/modeles/${m.id}` : '/api/coach/modeles', { methode: m ? 'PUT' : 'POST', corps: v }); toast('Modèle enregistré.'); }
+            modeles = (await api('/api/coach/modeles')).modeles;
+            r.querySelector('[data-modeles]').innerHTML = listeModeles();
+            r.querySelector('#t-modeles').textContent = `Mes modèles de notes (${modeles.length})`;
+          } catch (err) { toast(err.message, 'erreur'); }
+          return;
+        }
         const dec = e.target.closest('[data-decision]');
         if (dec) {
           dec.disabled = true;

@@ -202,6 +202,11 @@ CREATE TABLE IF NOT EXISTS points_forme (
   seance_id TEXT NOT NULL, jour TEXT NOT NULL, type TEXT, libelle TEXT, sommeil TEXT NOT NULL, energie TEXT NOT NULL,
   jambes TEXT NOT NULL, douleur TEXT NOT NULL, action TEXT NOT NULL, choix TEXT, cree_le INTEGER NOT NULL, maj_le INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS points_forme_seance ON points_forme(utilisateur_id, seance_id);
+CREATE TABLE IF NOT EXISTS modeles_coach (
+  id TEXT PRIMARY KEY, coach_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  genre TEXT NOT NULL, titre TEXT NOT NULL, texte TEXT NOT NULL, utilisations INTEGER NOT NULL DEFAULT 0,
+  cree_le INTEGER NOT NULL, maj_le INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS modeles_coach_coach ON modeles_coach(coach_id);
 CREATE TABLE IF NOT EXISTS signalements (
   id TEXT PRIMARY KEY, cible_type TEXT NOT NULL, cible_id TEXT NOT NULL, utilisateur_id TEXT NOT NULL,
   motif TEXT NOT NULL, traite INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL);

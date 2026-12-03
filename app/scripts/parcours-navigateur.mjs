@@ -1014,6 +1014,30 @@ try {
     await capture(coach.page, 'coach-points-attention');
   });
 
+  await etape('Modèles de notes du coach : créer, reprendre pour un athlète, usage compté', async () => {
+    await coach.page.goto(`${B}/#/accueil`);
+    await coach.page.goto(`${B}/#/coach`);
+    await coach.page.getByRole('button', { name: 'Nouveau modèle' }).click();
+    await coach.page.fill('#mod-titre', 'Footing du lendemain');
+    await coach.page.fill('#mod-texte', 'Footing très facile, en aisance respiratoire : tu dois pouvoir parler. Coupe à 30 min si les jambes sont lourdes. (modèle de test)');
+    await coach.page.getByRole('button', { name: 'Enregistrer' }).click();
+    await coach.page.waitForSelector('[data-modeles] >> text=Footing du lendemain');
+    await sansMessages(coach.page);
+    await coach.page.locator('#t-modeles').scrollIntoViewIfNeeded();
+    await capture(coach.page, 'coach-modeles');
+    // Sur la fiche de Léo : consigne préremplie par le modèle, relue avant d'enregistrer.
+    await coach.page.locator('.bloc.compact:has-text("Léo Forme (test)")').getByRole('link', { name: 'Ouvrir le fil et le plan' }).click();
+    await coach.page.locator('[data-prochaines] [data-note=consigne]').first().click();
+    await coach.page.locator('#note-modele').selectOption({ label: 'Footing du lendemain' });
+    await coach.page.waitForFunction(() => /modèle de test/.test(document.querySelector('#note-texte')?.value || ''));
+    await capture(coach.page, 'coach-consigne-modele');
+    await coach.page.getByRole('button', { name: 'Enregistrer' }).click();
+    await coach.page.waitForSelector('[data-prochaines] .note-coach >> text=modèle de test');
+    await coach.page.goto(`${B}/#/accueil`);
+    await coach.page.goto(`${B}/#/coach`);
+    await coach.page.waitForSelector('[data-modeles] >> text=utilisé 1 fois');
+  });
+
   await etape('Fil privé avec le coach : message, réponse signée', async () => {
     await page.goto(`${B}/#/accueil`);
     await page.goto(`${B}/#/coaching`);

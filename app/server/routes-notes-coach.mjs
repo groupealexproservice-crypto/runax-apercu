@@ -14,6 +14,7 @@ import { toutesSeances } from '../shared/plan.mjs';
 import { dateDansFuseau } from '../shared/replanification.mjs';
 import { GENRES_NOTE, genrePermis, texteNote, LONGUEUR_NOTE } from '../shared/notes-coach.mjs';
 import * as F from '../shared/format.mjs';
+import { compterUtilisation } from './routes-modeles-coach.mjs';
 
 export function routesNotesCoach(r, h) {
   const { base } = h;
@@ -65,10 +66,12 @@ export function routesNotesCoach(r, h) {
     const quand = F.jourIso(s.date);
     if (deja) {
       if (deja.texte === texte && deja.coach_id === coach.id) return { note: noteJson(deja), inchange: true };
+      compterUtilisation(base, coach.id, b.modeleId);
       base.run('UPDATE notes_coach SET texte = ?, coach_id = ?, date = ?, libelle = ?, maj_le = ?, lu_le = NULL WHERE id = ?', texte, coach.id, s.date, s.libelle || s.type, maintenant, deja.id);
       h.notifier(athleteId, 'coaching', `${coach.nom} (coach RUNAX) a modifié ${genre === 'consigne' ? 'sa consigne' : 'son retour'} pour ta séance du ${quand}.`, `#/entrainement/seance/${seanceId}`, coach.id);
       return { note: noteJson(base.get('SELECT * FROM notes_coach WHERE id = ?', deja.id)) };
     }
+    compterUtilisation(base, coach.id, b.modeleId);
     const id = h.id();
     base.run('INSERT INTO notes_coach (id, athlete_id, coach_id, seance_id, genre, date, libelle, texte, cree_le, maj_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       id, athleteId, coach.id, seanceId, genre, s.date, s.libelle || s.type, texte, maintenant, maintenant);

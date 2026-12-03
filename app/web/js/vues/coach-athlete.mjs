@@ -5,6 +5,7 @@ import { api } from '../api.mjs';
 import { etat, aujourdhui } from '../etat.mjs';
 import { entete, esc, toast, erreurBloc, dialogue } from '../ui.mjs';
 import { notesParSeance, LONGUEUR_NOTE } from '../../../shared/notes-coach.mjs';
+import { modelesPour } from '../../../shared/modeles-coach.mjs';
 import { objectif, toutesSeances } from '../../../shared/plan.mjs';
 import * as F from '../../../shared/format.mjs';
 import { blocAssiduite, blocRessenti, blocJours, blocAllures } from '../suivi-blocs.mjs';
@@ -13,12 +14,13 @@ import { blocAttention } from '../attention-coach.mjs';
 
 export default async function vue({ id }) {
   if (!['coach', 'admin'].includes(etat.moi.role)) return { redirection: '#/vous' };
-  let fil, plan, notes = [];
+  let fil, plan, notes = [], modeles = [];
   let suivi = null, suiviErreur = null;
   const chargerNotes = async () => (await api(`/api/coach/athletes/${id}/notes`).catch(() => ({ notes: [] }))).notes;
+  const chargerModeles = async () => (await api('/api/coach/modeles').catch(() => ({ modeles: [] }))).modeles;
   try {
-    [fil, plan, suivi, notes] = await Promise.all([api(`/api/coach/athletes/${id}/fil`), api(`/api/coach/athletes/${id}/plan`).catch(() => null),
-      api(`/api/coach/athletes/${id}/suivi`).catch((e) => { suiviErreur = e; return null; }), chargerNotes()]);
+    [fil, plan, suivi, notes, modeles] = await Promise.all([api(`/api/coach/athletes/${id}/fil`), api(`/api/coach/athletes/${id}/plan`).catch(() => null),
+      api(`/api/coach/athletes/${id}/suivi`).catch((e) => { suiviErreur = e; return null; }), chargerNotes(), chargerModeles()]);
   }
   catch (e) { return { html: `${entete('Athlète', { retour: '#/coach' })}<div class="contenu">${erreurBloc(e, false)}</div>` }; }
   const bulles = () => fil.messages.map((m) => `<div class="bulle ${m.role === 'coach' ? 'coach' : 'athlete'}"><span class="auteur">${esc(m.signature || fil.athlete.nom)}</span>${esc(m.texte).replace(/\n/g, '<br>')}<br><span class="tres-petit" style="opacity:.7">${F.dateHeure(m.creeLe)}</span></div>`).join('') || '<p class="petit doux">Aucun message.</p>';
@@ -68,17 +70,42 @@ export default async function vue({ id }) {
         const genre = b.dataset.note, s = seanceDe(b.dataset.seance);
         if (!s) return;
         const ex = idx[s.id]?.[genre];
+        const utiles = modelesPour(modeles, genre);
         const v = await dialogue(`<h2>${genre === 'consigne' ? 'Consigne' : 'Retour'} · ${esc(s.libelle || s.type)}</h2>
           <p class="petit doux">Séance du ${esc(F.jourIso(s.date))}. Signée ${esc(etat.moi.nom)} · coach RUNAX. ${genre === 'consigne' ? 'L’athlète la lit avant de partir ; le plan ne change pas.' : 'L’athlète le lit avec sa séance et sa sortie.'}</p>
-          <form class="pile" data-form-note><div class="champ"><label for="note-texte">${genre === 'consigne' ? 'Ta consigne' : 'Ton retour'}</label>
+          <form class="pile" data-form-note>
+            ${utiles.length ? `<div class="champ"><label for="note-modele">Partir d’un de tes modèles</label><select id="note-modele"><option value="">Aucun</option>${utiles.map((m) => `<option value="${esc(m.id)}">${esc(m.titre)}</option>`).join('')}</select>
+              <p class="aide">Le texte du modèle remplace celui de la note : relis-le et adapte-le à ${esc(fil.athlete.nom)} avant d’enregistrer.</p></div>` : ''}
+            <div class="champ"><label for="note-texte">${genre === 'consigne' ? 'Ta consigne' : 'Ton retour'}</label>
             <textarea id="note-texte" name="texte" rows="4" maxlength="${LONGUEUR_NOTE}" required>${esc(ex?.texte || '')}</textarea></div>
+            <label class="option"><input type="checkbox" name="garder"><span class="t">Garder ce texte comme modèle</span></label>
             <div class="boutons"><button class="btn" type="submit">Enregistrer</button>${ex ? '<button class="btn contour" type="button" data-valeur="retirer">Retirer</button>' : ''}<button class="btn contour" type="button" data-valeur="">Annuler</button></div></form>`,
-        { monter: (d, fermer) => d.querySelector('[data-form-note]').addEventListener('submit', (ev) => { ev.preventDefault(); fermer(`texte:${d.querySelector('textarea').value}`); }) });
+        {
+          monter: (d, fermer) => {
+            let modeleId = null;
+            d.querySelector('#note-modele')?.addEventListener('change', (ev) => {
+              const m = utiles.find((x) => x.id === ev.target.value);
+              modeleId = m?.id || null;
+              if (m) { const t = d.querySelector('#note-texte'); t.value = m.texte; t.focus(); }
+            });
+            d.querySelector('[data-form-note]').addEventListener('submit', (ev) => {
+              ev.preventDefault();
+              const texte = d.querySelector('#note-texte').value;
+              // Modèle compté seulement si le texte enregistré en part encore (même début).
+              const m = utiles.find((x) => x.id === modeleId);
+              fermer({ texte, modeleId: m && texte.trim().startsWith(m.texte.slice(0, 20)) ? m.id : null, garder: d.querySelector('[name=garder]').checked });
+            });
+          },
+        });
         if (!v) return;
         const url = `/api/coach/athletes/${id}/notes/${encodeURIComponent(s.id)}/${genre}`;
         try {
           if (v === 'retirer') { await api(url, { methode: 'DELETE' }); toast('Note retirée.'); }
-          else { await api(url, { methode: 'PUT', corps: { texte: v.slice(6) } }); toast(genre === 'consigne' ? 'Consigne enregistrée : l’athlète est prévenu.' : 'Retour enregistré : l’athlète est prévenu.'); }
+          else {
+            await api(url, { methode: 'PUT', corps: { texte: v.texte, modeleId: v.modeleId } });
+            if (v.garder) { await api('/api/coach/modeles', { methode: 'POST', corps: { genre, texte: v.texte } }); modeles = await chargerModeles(); }
+            toast(`${genre === 'consigne' ? 'Consigne enregistrée' : 'Retour enregistré'} : l’athlète est prévenu.${v.garder ? ' Texte gardé dans tes modèles.' : ''}`);
+          }
           notes = await chargerNotes();
           idx = notesParSeance(notes);
           const lp = r.querySelector('[data-prochaines]'); if (lp) lp.innerHTML = listeProchaines();

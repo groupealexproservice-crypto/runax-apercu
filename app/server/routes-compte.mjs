@@ -304,6 +304,7 @@ export function routesCompte(r, h) {
       materiel: base.all('SELECT id, nom, marque, type, sports, distance_initiale_m, limite_m, retire_le, cree_le FROM materiel WHERE utilisateur_id = ?', u.id).map((m) => ({ ...m, sports: json(m.sports) })),
       notesCoach: base.all('SELECT seance_id seanceId, genre, date, libelle, texte, coach_id coachId, cree_le creeLe, maj_le majLe FROM notes_coach WHERE athlete_id = ? ORDER BY date', u.id)
         .map((n) => ({ ...n, coach: n.coachId ? h.auteur(n.coachId).nom : 'Ancien coach', coachId: undefined })),
+      modelesCoach: base.all('SELECT genre, titre, texte, utilisations, cree_le creeLe, maj_le majLe FROM modeles_coach WHERE coach_id = ? ORDER BY titre', u.id),
       pointsForme: base.all('SELECT seance_id seanceId, jour, type, libelle, sommeil, energie, jambes, douleur, action, choix, cree_le creeLe, maj_le majLe FROM points_forme WHERE utilisateur_id = ? ORDER BY jour', u.id),
       seancesPerso: base.all('SELECT id, nom, type, blocs, utilisations, utilisee_le, cree_le, modifie_le FROM seances_perso WHERE utilisateur_id = ?', u.id).map((x) => ({ ...x, blocs: json(x.blocs) })),
     };

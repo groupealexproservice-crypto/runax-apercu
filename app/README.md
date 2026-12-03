@@ -211,6 +211,19 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Champs de saisie** : les champs sans type explicite (chrono visé, nom de course, allures du coach…)
   reçoivent maintenant le même style que les autres.
 
+## Lot 13 (décembre 2026) : modèles de notes du coach
+
+Pour appliquer sa méthode à chaque athlète sans tout réécrire, le coach garde ses formulations
+habituelles comme **modèles** (Tableau de bord › Mes modèles de notes, ou « Garder ce texte comme modèle »
+en écrivant une note) : consigne, retour, ou les deux, avec un titre facultatif.
+
+- Sur la fiche d'un athlète, « Partir d'un de tes modèles » préremplit la consigne ou le retour ; le coach
+  **relit et adapte** le texte avant d'enregistrer. **Aucune note n'est envoyée automatiquement** à partir
+  d'un modèle ; l'athlète ne reçoit que la note enregistrée, signée et datée comme au lot 10.
+- Modèles **privés** au coach qui les écrit (un autre coach ne les voit ni ne les modifie), triés par
+  usage (compté quand une note enregistrée part d'un modèle), 100 au plus, dans l'export des données du
+  coach et supprimés avec son compte.
+
 ## Lot 12 (décembre 2026) : points d'attention du coach
 
 Sur le tableau de bord du coach, chaque athlète suivi affiche ses **points d'attention**, et les athlètes
@@ -528,6 +541,7 @@ Tests de régression demandés par la mission :
 | Dénivelé : bruit des altitudes lissé, altitudes manquantes, temps final inchangé, stratégie et pente combinées, pente invalide ignorée, parcours ramené à la distance | `tests/denivele.test.mjs` |
 | Notes du coach : consigne seulement à venir, retour seulement passé et avec le suivi partagé, coach hors dossier refusé, lecture marquée par l'athlète seul, export, fin du suivi | `tests/notes-coach.test.mjs` |
 | Point de forme : suggestion par règles (séance douce gardée, douleur → pas de course et effort suspendu), rien gardé sans le journal des ressentis, une réponse par séance, le jour même seulement, coach seulement avec le choix séparé, export et suppression | `tests/point-forme.test.mjs` |
+| Modèles de notes du coach : privés, sans doublon, usage compté seulement pour les modèles du coach, jamais transmis à l'athlète, export, limite de 100 | `tests/modeles-coach.test.mjs` |
 | Points d'attention du coach : rien sans suivi partagé, séances manquées, plus dur que visé, charge, sans sortie, points de forme seulement avec le choix séparé, athlètes à regarder en tête, partage arrêté | `tests/attention-coach.test.mjs` |
 
 Le parcours couvre en plus : formulaire en 4 écrans, plan annuel et première séance sur l'Accueil,
