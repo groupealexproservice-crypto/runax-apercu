@@ -30,6 +30,9 @@ export default async function vue() {
       <section class="bloc"><h3>Contacter RUNAX</h3>
         ${contact ? `<p class="petit">Écris à l’équipe RUNAX. Réponse selon la disponibilité de l’équipe : il n’y a pas de service d’assistance permanent.</p><a class="btn secondaire" href="mailto:${esc(contact)}">${icone('commentaire')} ${esc(contact)}</a>` : '<p class="petit doux">Aucune adresse de contact n’est configurée.</p>'}
         <p class="petit doux">La messagerie avec un coach dans l’application n’est pas encore en service.</p></section>
+      <section class="bloc compact"><h3>Documents légaux</h3><ul class="liste">
+        ${[['conditions', 'Conditions d’utilisation'], ['confidentialite', 'Politique de confidentialité'], ['remboursement', 'Annulation et remboursement']].map(([k, l]) => `<li><a class="element" href="#/legal/${k}"><span class="ico">${icone('info')}</span><span class="flex1">${l}</span>${icone('chevron', 'chevron')}</a></li>`).join('')}
+      </ul></section>
     </div>`,
   };
 }

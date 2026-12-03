@@ -49,6 +49,7 @@ const ROUTES = [
   ['appareils', () => import('./vues/appareils.mjs')],
   ['capteurs', () => import('./vues/capteurs.mjs')],
   ['aide', () => import('./vues/aide.mjs')],
+  ['legal/:doc', () => import('./vues/legal.mjs'), { public: true }],
   ['coach', () => import('./vues/coach.mjs')],
   ['coach/athlete/:id', () => import('./vues/coach-athlete.mjs')],
   ['decouvrir', () => import('./vues/decouvrir.mjs')],

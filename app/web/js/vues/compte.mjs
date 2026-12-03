@@ -54,7 +54,8 @@ export default async function vue(params) {
           <div class="champ"><label for="mdp">Mot de passe</label><input id="mdp" name="motDePasse" type="password" autocomplete="new-password" minlength="8" required>
             <p class="aide">Au moins 8 caractères.</p></div>
           <div class="champ" data-champ="conditions"><label class="option"><input type="checkbox" name="conditions" value="1">
-            <span>J’accepte les conditions d’utilisation et la politique de confidentialité de RUNAX.</span></label></div>`, 'Créer mon compte')}
+            <span>J’accepte les conditions d’utilisation et la politique de confidentialité de RUNAX.</span></label>
+            <p class="aide liens-legaux"><a href="#/legal/conditions">Conditions d’utilisation</a> · <a href="#/legal/confidentialite">Politique de confidentialité</a></p></div>`, 'Créer mon compte')}
         <a class="btn contour" href="#/compte/connexion">J’ai déjà un compte</a>
       </div>`,
       apres(r) {
