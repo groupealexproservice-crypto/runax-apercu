@@ -103,7 +103,7 @@ export function routesConnexions(r, h) {
   // Retour du service : navigation de premier niveau, avec le cookie de session (SameSite=Lax).
   r.get('/api/connexions/:id/retour', async (ctx) => {
     const id = ctx.params.id;
-    const aller = (resultat) => { ctx.fini = true; ctx.res.writeHead(302, { Location: `/#/appareils?connexion=${id}-${resultat}`, 'Cache-Control': 'no-store' }); ctx.res.end(); };
+    const aller = (resultat) => { ctx.fini = true; ctx.res.writeHead(302, { ...ctx.entetes, Location: `/#/appareils?connexion=${id}-${resultat}`, 'Cache-Control': 'no-store' }); ctx.res.end(); };
     const q = ctx.url.searchParams;
     const e = base.get('SELECT * FROM oauth_etats WHERE empreinte = ?', empreinte(q.get('state') || ''));
     if (e) base.run('DELETE FROM oauth_etats WHERE empreinte = ?', e.empreinte);

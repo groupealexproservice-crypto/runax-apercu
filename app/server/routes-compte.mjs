@@ -99,6 +99,8 @@ export function routesCompte(r, h) {
 
   async function envoyerVerification(ctx, uid, courriel) {
     const jeton = ctx.nouveauJeton();
+    // Un seul lien de vérification valable à la fois : les précédents sont invalidés.
+    base.run("UPDATE jetons SET utilise = 1 WHERE utilisateur_id = ? AND type = 'verification' AND utilise = 0", uid);
     base.run('INSERT INTO jetons (empreinte, utilisateur_id, type, expire_le) VALUES (?, ?, ?, ?)', empreinte(jeton), uid, 'verification', Date.now() + 7 * 864e5);
     try {
       await h.envoyerCourriel({
@@ -114,11 +116,12 @@ export function routesCompte(r, h) {
     const ok = j && !j.utilise && j.expire_le > Date.now();
     if (ok) {
       base.run('UPDATE utilisateurs SET courriel_verifie = 1 WHERE id = ?', j.utilisateur_id);
-      base.run('UPDATE jetons SET utilise = 1 WHERE empreinte = ?', j.empreinte);
+      base.run("UPDATE jetons SET utilise = 1 WHERE utilisateur_id = ? AND type = 'verification'", j.utilisateur_id);
       h.appliquerPaiementsEnAttente?.(j.utilisateur_id);
     }
     ctx.fini = true;
-    ctx.res.writeHead(302, { Location: ok ? '/#/compte/verifie' : '/#/compte/lien-invalide', 'Cache-Control': 'no-store' });
+    // Le jeton était dans l'adresse : aucun Referer ne doit le transmettre plus loin.
+    ctx.res.writeHead(302, { ...ctx.entetes, 'Referrer-Policy': 'no-referrer', Location: ok ? '/#/compte/verifie' : '/#/compte/lien-invalide', 'Cache-Control': 'no-store' });
     ctx.res.end();
   });
 
@@ -236,7 +239,7 @@ export function routesCompte(r, h) {
     const m = base.get('SELECT photo FROM utilisateurs WHERE id = ?', ctx.params.id);
     if (!m?.photo) throw erreur(404, 'introuvable', 'Pas de photo.');
     ctx.fini = true;
-    ctx.res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=300' });
+    ctx.res.writeHead(200, { ...ctx.entetes, 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=300' });
     ctx.res.end(readFileSync(path.join(h.dossierPhotos, `${m.photo}.jpg`)));
   });
 

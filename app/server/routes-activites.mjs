@@ -268,7 +268,7 @@ export function routesActivites(r, h) {
     if (!m) throw erreur(404, 'introuvable', 'Photo introuvable.');
     charger(ctx, m.activite_id);
     ctx.fini = true;
-    ctx.res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff' });
+    ctx.res.writeHead(200, { ...ctx.entetes, 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=300' });
     ctx.res.end(readFileSync(path.join(h.dossierPhotos, `${m.id}.jpg`)));
   });
 
@@ -278,7 +278,7 @@ export function routesActivites(r, h) {
     const t = JSON.parse(a.trace);
     ctx.fini = true;
     ctx.res.writeHead(200, {
-      'Content-Type': 'application/gpx+xml; charset=utf-8', 'Cache-Control': 'no-store',
+      ...ctx.entetes, 'Content-Type': 'application/gpx+xml; charset=utf-8', 'Cache-Control': 'no-store',
       'Content-Disposition': `attachment; filename="runax-${a.jour}.gpx"`,
     });
     ctx.res.end(ecrireGpx({ titre: a.titre, sport: a.sport, segments: t.segments }));

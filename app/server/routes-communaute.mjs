@@ -308,7 +308,7 @@ export function routesCommunaute(r, h) {
     const e = base.get('SELECT photo FROM evenements WHERE id = ?', ctx.params.id);
     if (!e?.photo) throw erreur(404, 'introuvable', 'Pas de photo.');
     ctx.fini = true;
-    ctx.res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=300' });
+    ctx.res.writeHead(200, { ...ctx.entetes, 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=300' });
     ctx.res.end(readFileSync(path.join(h.dossierPhotos, `${e.photo}.jpg`)));
   });
   r.delete('/api/evenements/:id/inscription', (ctx) => {
