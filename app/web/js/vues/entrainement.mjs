@@ -1,5 +1,5 @@
 // Entraînement : saison (52 semaines, phases, dates clés), semaine détaillée, courses, séances à
-// réévaluer, demandes en attente d'Alex, historique des versions et annulation ciblée.
+// réévaluer, demandes en attente du coach, historique des versions et annulation ciblée.
 
 import { api } from '../api.mjs';
 import { etat, chargerPlan, chargerActivites, aujourdhui } from '../etat.mjs';
@@ -16,12 +16,12 @@ const ETATS = {
 };
 const SEMAINES_DETAILLEES = 4;
 
-/** Statut du plan : « Plan IA actif », « Validé par Alex » ou modifié depuis la validation. */
+/** Statut du plan : « Plan IA actif », « Validé par le coach » ou modifié depuis la validation. */
 export function etiquettePlan(plan, meta) {
   const v = plan.validation || {};
   if (v.statut === 'validee') return `<span class="etiquette ok">✓ Validé par ${esc(v.par)}</span>`;
   if (meta?.coaching?.statut === 'actif') return `<span class="etiquette alerte">En attente de validation par ${esc(meta.coachNom)}</span>`;
-  if (v.statut === 'modifie_depuis') return `<span class="etiquette info">Plan IA actif · modifié depuis la validation de ${esc(v.precedente?.par || 'Alex')}</span>`;
+  if (v.statut === 'modifie_depuis') return `<span class="etiquette info">Plan IA actif · modifié depuis la validation de ${esc(v.precedente?.par || 'ton coach')}</span>`;
   return '<span class="etiquette info">Plan IA actif</span>';
 }
 
@@ -58,7 +58,7 @@ export default async function vue() {
   const [plan, acts] = await Promise.all([chargerPlan({ forcer: true }), chargerActivites().catch(() => [])]);
   const meta = etat.planMeta || {};
   const auj = aujourdhui();
-  const coachNom = meta.coachNom || etat.config?.coachNom || 'Alex';
+  const coachNom = meta.coachNom || etat.config?.coachNom || 'Coach RUNAX';
   const tuiles = `<nav class="raccourcis" aria-label="Accès rapides" style="grid-template-columns:repeat(3,1fr)">
     <a class="raccourci" href="#/seances">${icone('courir')}Séances guidées</a>
     <a class="raccourci" href="#/recuperation">${icone('sante')}Force, mobilité, récupération</a>

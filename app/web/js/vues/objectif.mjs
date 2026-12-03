@@ -31,7 +31,7 @@ export function blocReperes(reperes, u = 'km') {
     lignes.push(`<li><strong>Allure d’objectif</strong> · ${F.distance(o.distanceM, u)} en ${tempsTexte(o.tempsS)} = ${F.allure(o.allureSecKm, u)}</li>`);
   }
   lignes.push(reperes.indicative
-    ? '<li><strong>Allures d’entraînement</strong> · repères indicatifs calculés par RUNAX, affichés sur chaque séance. Seul Alex peut les valider.</li>'
+    ? '<li><strong>Allures d’entraînement</strong> · repères indicatifs calculés par RUNAX, affichés sur chaque séance. Seul un coach RUNAX peut les valider.</li>'
     : '<li><strong>Allures d’entraînement</strong> · sans chrono de référence, les séances se suivent en durée et en effort perçu.</li>');
   return `<ul class="pile petit" style="margin-left:18px">${lignes.join('')}</ul>`;
 }
@@ -87,7 +87,7 @@ export default async function vue() {
       const sem1 = apercu.semaines.find((s) => s.seances.length) || apercu.semaines[0];
       const phases = [];
       for (const s of apercu.semaines) { const ph = s.phase === 'recuperation' ? phases.at(-1)?.phase : s.phase; if (!phases.length || phases.at(-1).phase !== ph) phases.push({ phase: ph, de: s.numero, a: s.numero }); else phases.at(-1).a = s.numero; }
-      return `<div class="message info"><strong>Plan IA actif dès la validation.</strong> Construit par les règles RUNAX à partir de tes réponses. Les allures sont des repères indicatifs : seule une validation réelle d’Alex les confirme.</div>
+      return `<div class="message info"><strong>Plan IA actif dès la validation.</strong> Construit par les règles RUNAX à partir de tes réponses. Les allures sont des repères indicatifs : seule une validation réelle d’un coach RUNAX les confirme.</div>
       <div class="bloc"><h3>${esc(objectif(apercu.objectif).libelle)} · ${apercu.semaines.length} semaines</h3><p class="doux petit">Du ${F.jourAnnee(apercu.debut)} au ${F.jourAnnee(apercu.fin)}${apercu.modele === '5k-52-3' ? ' · programme RUNAX « 5 km sur un an, trois créneaux »' : ''}</p>
         <div class="phases">${phases.map((x) => `<span class="phase ${x.phase}" style="flex:${x.a - x.de + 1}">${esc(libellePhase(x.phase))}<small>S${x.de}–${x.a}</small></span>`).join('')}</div></div>
       <section class="bloc"><h2 class="section">Repères</h2>${blocReperes(apercu.reperes, u)}</section>
