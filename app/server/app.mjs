@@ -22,6 +22,7 @@ import { routesPaiement } from './routes-paiement.mjs';
 import { routesCompetition } from './routes-competition.mjs';
 import { routesConnexions } from './routes-connexions.mjs';
 import { routesConsentements } from './routes-consentements.mjs';
+import { routesGarmin } from './routes-garmin.mjs';
 import { routesEssais } from './routes-essais.mjs';
 
 const COOKIE_ANCIEN = 'runax_session';
@@ -160,6 +161,8 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   routesCompetition(r, h);
   routesConnexions(r, h);
   routesConsentements(r, h);
+  // Garmin Connect : ne s'enregistre que si RUNAX_GARMIN_ACTIF=1 et les identifiants existent (après approbation).
+  routesGarmin(r, h, env);
   routesEssais(r, h);
   routesActivites(r, h);
   routesCommunaute(r, h);

@@ -370,6 +370,24 @@ try {
     }
   });
 
+  await etape('Capteurs et autorisations : FC accordée puis retirée, rien de pré-coché', async () => {
+    await page.goto(`${B}/#/capteurs`);
+    await page.waitForSelector('[data-consentement=frequence_cardiaque]');
+    // La position précise a été accordée plus haut en touchant « Autoriser » ; les deux autres jamais.
+    if (await page.locator('[data-retirer=frequence_cardiaque], [data-retirer=gps_arriere_plan]').count()) throw new Error('une autorisation est déjà accordée sans choix');
+    await capture(page, 'capteurs', { plein: true });
+    await page.click('[data-accorder=frequence_cardiaque]');
+    await page.waitForSelector('[data-retirer=frequence_cardiaque]');
+    const etat = await page.evaluate(async () => (await (await fetch('/api/consentements')).json()));
+    if (!etat.etat?.frequence_cardiaque?.accorde) throw new Error('consentement FC non journalisé : ' + JSON.stringify(etat));
+    await page.click('[data-retirer=frequence_cardiaque]');
+    await page.getByRole('button', { name: 'Non, les garder' }).click();
+    await page.getByRole('button', { name: 'Retirer seulement' }).click();
+    await page.waitForSelector('[data-accorder=frequence_cardiaque]');
+    const j = await page.evaluate(async () => (await (await fetch('/api/consentements')).json()).journal);
+    if (j[0]?.type !== 'frequence_cardiaque' || j[0].accorde !== false || j[1]?.accorde !== true) throw new Error('retrait non journalisé : ' + JSON.stringify(j.slice(0, 3)));
+  });
+
   await etape('Musculation : séries, repos, résumé et détail', async () => {
     await page.goto(`${B}/#/accueil`);
     await page.goto(`${B}/#/enregistrer`);

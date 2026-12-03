@@ -209,6 +209,8 @@ function migrer(db) {
   // Rapprochement des doublons (téléphone, montre, import) et carnet de séries (musculation).
   if (!colonnes('activites').includes('doublon_de')) db.exec('ALTER TABLE activites ADD COLUMN doublon_de TEXT');
   if (!colonnes('activites').includes('series')) db.exec('ALTER TABLE activites ADD COLUMN series TEXT');
+  // Vérificateur PKCE (OAuth 2.0) des connexions qui l'exigent (Garmin), chiffré.
+  if (!colonnes('oauth_etats').includes('verificateur')) db.exec('ALTER TABLE oauth_etats ADD COLUMN verificateur TEXT');
   // Graine aléatoire propre à chaque sortie : décale le centre des zones masquées (départ, arrivée).
   if (!colonnes('activites').includes('graine_masque')) db.exec('ALTER TABLE activites ADD COLUMN graine_masque TEXT');
   db.exec('CREATE INDEX IF NOT EXISTS activites_empreinte ON activites(utilisateur_id, empreinte)');
