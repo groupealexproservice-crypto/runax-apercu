@@ -97,6 +97,14 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
   `max` lignes par clé. `tests/limites-persistantes.test.mjs` (dont redémarrage complet du serveur). Limites : une base
   par serveur (pas de base partagée entre machines sans changer de moteur) ; `X-Forwarded-For` reste à configurer
   (`RUNAX_PROXY_DE_CONFIANCE`) derrière un proxy ; non éprouvé sous charge.
+- **Sécurité, lot C (partiel)** : cookie de session à préfixe `__Host-` dès que HTTPS est exigé (l'ancien nom reste lu
+  pendant la transition, effacé à la déconnexion) ; **matrice d'autorisation automatisée** (`tests/securite-c.test.mjs`) :
+  chaque route de l'API hors liste publique justifiée refuse une requête sans session. Elle a révélé deux routes coach
+  qui répondaient 404 au lieu de 401 à un anonyme (fuite d'existence) : corrigées. Plafond IA : voir plus haut.
+  **Non fait** : PKCE sur les flux OAuth (dépend de la prise en charge par chaque fournisseur, à vérifier), CSP sans
+  `unsafe-inline` pour les styles (demande de toucher les vues et feuilles de style du thème, travaillées par d'autres),
+  rotation de la clé de chiffrement, intégration continue (`npm audit` et scan de secrets), minimisation des données
+  envoyées au fournisseur d'IA.
 
 ## Lots 11 à 14 du 3 décembre 2026 : comptes, photos, messagerie, accessibilité
 

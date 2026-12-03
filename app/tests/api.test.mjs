@@ -279,7 +279,7 @@ test('plan : refus si incomplet, création, déplacement, validation par un coac
   const libre = plan.semaines[1].debut.replace(/\d\d$/, (j) => String(Number(j) + 1).padStart(2, '0'));
   const dep = await a.post('/api/plan/deplacer', { seanceId: s.id, date: libre, aujourdhui: debut });
   assert.equal(dep.statut, 200, JSON.stringify(dep.corps));
-  assert.equal((await a.post('/api/coach/plans/x/validation', {})).statut, 404);
+  assert.equal((await a.post('/api/coach/plans/x/validation', {})).statut, 403, 'un athlète n’est pas coach : refusé avant toute lecture');
   // Hors dossier : le coach ne voit pas le plan et ne peut pas le valider.
   assert.equal((await coach.get('/api/coach/plans')).corps.length, 0);
   assert.equal((await coach.post(`/api/coach/plans/${plan.id}/validation`, {})).statut, 403);
