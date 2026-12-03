@@ -21,6 +21,7 @@ import { routesReseau, routesDirect } from './routes-reseau.mjs';
 import { routesPaiement } from './routes-paiement.mjs';
 import { routesCompetition } from './routes-competition.mjs';
 import { routesConnexions } from './routes-connexions.mjs';
+import { routesConsentements } from './routes-consentements.mjs';
 import { routesEssais } from './routes-essais.mjs';
 
 const COOKIE_ANCIEN = 'runax_session';
@@ -158,6 +159,7 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   routesPaiement(r, h);
   routesCompetition(r, h);
   routesConnexions(r, h);
+  routesConsentements(r, h);
   routesEssais(r, h);
   routesActivites(r, h);
   routesCommunaute(r, h);

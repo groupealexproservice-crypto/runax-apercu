@@ -1,5 +1,6 @@
 // Compte : inscription, connexion, récupération, profil, sessions, export et suppression.
 
+import { etatConsentements } from './routes-consentements.mjs';
 import { unlinkSync, writeFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { erreur, lireJson, lireCorps } from './http.mjs';
@@ -228,6 +229,7 @@ export function routesCompte(r, h) {
     return {
       connecte: true, id: u.id, nom: u.nom, courriel: u.courriel, courrielVerifie: u.courrielVerifie, role: u.role, test: u.test,
       photo: u.photo, profil: u.profil, club: h.statutClub(u.id), notificationsNonLues: nonLues, messagesNonLus, demandes,
+      consentements: etatConsentements(base, u.id),
     };
   });
 
@@ -323,6 +325,7 @@ export function routesCompte(r, h) {
       ressentis: base.all('SELECT jour, zone, cote, intensite, note, cree_le FROM ressentis WHERE utilisateur_id = ?', u.id),
       parcours: base.all('SELECT id, nom, origine, sport, distance_m, denivele_m, segments, cree_le FROM parcours WHERE utilisateur_id = ?', u.id).map((p) => ({ ...p, segments: json(p.segments) })),
       sessions: base.all('SELECT libelle, cree_le, vu_le FROM sessions WHERE utilisateur_id = ?', u.id),
+      consentements: base.all('SELECT type, accorde, version, source, le FROM consentements WHERE utilisateur_id = ? ORDER BY id', u.id),
     };
   });
 

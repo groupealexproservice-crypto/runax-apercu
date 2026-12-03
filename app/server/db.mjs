@@ -185,6 +185,10 @@ CREATE TABLE IF NOT EXISTS conversation_etats (
   conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
   utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
   masque_le INTEGER, PRIMARY KEY (conversation_id, utilisateur_id));
+CREATE TABLE IF NOT EXISTS consentements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  type TEXT NOT NULL, accorde INTEGER NOT NULL, version TEXT NOT NULL, source TEXT, le INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS consentements_utilisateur ON consentements(utilisateur_id, type, id);
 CREATE TABLE IF NOT EXISTS signalements (
   id TEXT PRIMARY KEY, cible_type TEXT NOT NULL, cible_id TEXT NOT NULL, utilisateur_id TEXT NOT NULL,
   motif TEXT NOT NULL, traite INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL);
@@ -205,6 +209,8 @@ function migrer(db) {
   // Rapprochement des doublons (téléphone, montre, import) et carnet de séries (musculation).
   if (!colonnes('activites').includes('doublon_de')) db.exec('ALTER TABLE activites ADD COLUMN doublon_de TEXT');
   if (!colonnes('activites').includes('series')) db.exec('ALTER TABLE activites ADD COLUMN series TEXT');
+  // Graine aléatoire propre à chaque sortie : décale le centre des zones masquées (départ, arrivée).
+  if (!colonnes('activites').includes('graine_masque')) db.exec('ALTER TABLE activites ADD COLUMN graine_masque TEXT');
   db.exec('CREATE INDEX IF NOT EXISTS activites_empreinte ON activites(utilisateur_id, empreinte)');
   // Plans versionnés : les plans existants deviennent la version 1, sans perte de contenu.
   // Messagerie entre membres : clé d'envoi (un renvoi réseau n'ajoute pas de doublon) et sortie partagée.
