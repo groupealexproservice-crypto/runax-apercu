@@ -15,6 +15,7 @@ import { ajouterJours } from '../shared/dates.mjs';
 import { reponseConnaissance, indexConnaissance, trouverConnaissance, AVERTISSEMENT } from '../shared/connaissance.mjs';
 import { demandeExplication, expliquerPlan, expliquerSeance } from '../shared/explication.mjs';
 import { bilanSemaine, texteBilan } from '../shared/bilan.mjs';
+import { creerBudgetIA, coutMaximal, ErreurBudgetIA } from './ia-budget.mjs';
 import { conseilPersonnalise, phaseEnCours, texteConseil } from '../shared/conseil.mjs';
 
 const AVERTISSEMENT_PLAN = 'Ces explications décrivent ton plan ; ton coach RUNAX, si tu es suivi, peut l’ajuster.';
@@ -42,6 +43,7 @@ Règles :
 export function routesAssistant(r, h) {
   const { base, conf } = h;
   const modeIA = () => !!conf.ia.cle;
+  const budget = creerBudgetIA({ base, conf, maintenant: () => h.maintenant() });
 
   const planActif = (uid) => {
     const l = base.get('SELECT * FROM plans WHERE utilisateur_id = ? AND actif = 1', uid);
@@ -234,12 +236,31 @@ export function routesAssistant(r, h) {
     const historique = base.all('SELECT role, contenu FROM assistant_messages WHERE utilisateur_id = ? ORDER BY cree_le DESC, rowid DESC LIMIT 20', u.id).reverse()
       .map((m) => ({ role: m.role === 'athlete' ? 'user' : 'assistant', content: m.contenu }));
     while (historique.length && historique[0].role !== 'user') historique.shift();
-    const final = await client.beta.messages.toolRunner({
-      model: conf.ia.modele, max_tokens: 16000, system: SYSTEME, tools: outils, max_iterations: 6,
-      messages: [...historique, { role: 'user', content: texte }],
-      output_config: { effort: conf.ia.effort },
-      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
-    });
+    // Plafond de coût : réservation du coût maximal AVANT l'appel (lève ErreurBudgetIA : le mode règles répond).
+    const messages = [...historique, { role: 'user', content: texte }];
+    const caracteres = SYSTEME.length + JSON.stringify(outils.map((o) => ({ n: o.name, d: o.description, s: o.input_schema || o.inputSchema }))).length + JSON.stringify(messages).length;
+    const ticket = budget.reserver(u.id, coutMaximal(conf.ia, caracteres));
+    const cumul = { entree: 0, sortie: 0 };
+    let final = null;
+    try {
+      const runner = client.beta.messages.toolRunner({
+        model: conf.ia.modele, max_tokens: conf.ia.maxJetonsSortie, system: SYSTEME, tools: outils, max_iterations: conf.ia.maxIterations,
+        messages,
+        output_config: { effort: conf.ia.effort },
+        betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      });
+      for await (const m of runner) {
+        const us = m.usage || {};
+        cumul.entree += (us.input_tokens || 0) + (us.cache_creation_input_tokens || 0) + (us.cache_read_input_tokens || 0);
+        cumul.sortie += us.output_tokens || 0;
+        final = m;
+      }
+    } catch (e) {
+      budget.regler(ticket, null); // usage inconnu : le maximum réservé est compté
+      throw e;
+    }
+    budget.regler(ticket, cumul);
+    if (!final) throw new Error('Réponse IA vide.');
     if (final.stop_reason === 'refusal') return { texte: 'Je ne peux pas répondre à cette demande. Je peux t’aider sur ton plan, tes séances ou une course à ajouter.', donnees: null };
     const t = final.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
     return { texte: t || 'Je n’ai pas de réponse à proposer.', donnees };
@@ -250,10 +271,14 @@ export function routesAssistant(r, h) {
     const u = h.exigerConnexion(ctx);
     return {
       mode: modeIA() ? 'ia' : 'regles',
+      plafondAtteint: modeIA() ? budget.etat().epuise : false,
       consentementRequis: modeIA() && !u.profil?.consentementIA,
       messages: base.all('SELECT * FROM assistant_messages WHERE utilisateur_id = ? ORDER BY cree_le, rowid LIMIT 200', u.id).map(messagePublic),
     };
   });
+
+  /** Suivi du coût IA du mois (administrateurs). Aucun secret. */
+  r.get('/api/admin/ia', (ctx) => { h.exigerRole(ctx, 'admin'); return budget.etat(); });
 
   r.post('/api/assistant/consentement', async (ctx) => {
     const u = h.exigerConnexion(ctx);
@@ -286,9 +311,15 @@ export function routesAssistant(r, h) {
     const sante = analyserMessage(n, { aujourdhui: dateDansFuseau(h.maintenant(), fuseauDe(u)) }).intention;
     if (mode === 'ia' && !['urgence', 'douleur'].includes(sante)) {
       try { rep = await repondreIA(u, texte); } catch (e) {
-        h.journal.error?.('[assistant IA indisponible]', e.message);
         rep = repondreRegles(u, texte);
-        rep.texte = `L’IA est indisponible pour le moment : réponse du mode règles. ${rep.texte}`;
+        if (e instanceof ErreurBudgetIA) {
+          rep.texte = e.code === 'membre'
+            ? `Tu as atteint ta limite de réponses IA pour ce mois (${conf.ia.maxAppelsMembreMois}) : réponse du mode règles. ${rep.texte}`
+            : `Le plafond mensuel de l’assistant IA est atteint : réponse du mode règles, l’IA revient le mois prochain. ${rep.texte}`;
+        } else {
+          h.journal.error?.('[assistant IA indisponible]', e.message);
+          rep.texte = `L’IA est indisponible pour le moment : réponse du mode règles. ${rep.texte}`;
+        }
         mode = 'regles';
       }
     } else { rep = repondreRegles(u, texte); mode = 'regles'; }

@@ -15,6 +15,7 @@ export const RACINE = path.resolve(ici, '..');
 export const VERSION = JSON.parse(readFileSync(path.join(RACINE, 'package.json'), 'utf8')).version;
 
 const entierPositif = (v, defaut) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : defaut);
+const nombrePositif = (v, defaut) => (Number.isFinite(Number(v)) && Number(v) > 0 && v !== '' && v != null ? Number(v) : defaut);
 const liste = (v) => (v || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
 
 export function lireConfig(env = process.env) {
@@ -109,6 +110,16 @@ export function lireConfig(env = process.env) {
       modele: String(env.RUNAX_IA_MODELE || '').trim(),
       effort: ['low', 'medium', 'high'].includes(env.RUNAX_IA_EFFORT) ? env.RUNAX_IA_EFFORT : 'medium',
       baseUrl: env.ANTHROPIC_BASE_URL || '',
+      // Plafond de coût (dollars US par mois, toute l'application) : décision du fondateur, 1 $ US.
+      plafondUsd: nombrePositif(env.RUNAX_IA_PLAFOND_USD, 1),
+      // Tarifs en dollars US par million de jetons. À DÉFAUT, tarifs majorants par hypothèse (pas des tarifs publiés) :
+      // à remplacer par le tarif réel du modèle choisi.
+      prixEntreeUsdMtok: nombrePositif(env.RUNAX_IA_PRIX_ENTREE_USD_MTOK, 15),
+      prixSortieUsdMtok: nombrePositif(env.RUNAX_IA_PRIX_SORTIE_USD_MTOK, 75),
+      prixParDefaut: !(env.RUNAX_IA_PRIX_ENTREE_USD_MTOK && env.RUNAX_IA_PRIX_SORTIE_USD_MTOK),
+      maxAppelsMembreMois: entierPositif(env.RUNAX_IA_MAX_APPELS_MEMBRE_MOIS, 4),
+      maxJetonsSortie: entierPositif(env.RUNAX_IA_MAX_JETONS_SORTIE, 800),
+      maxIterations: entierPositif(env.RUNAX_IA_MAX_ITERATIONS, 3),
     },
   };
 }

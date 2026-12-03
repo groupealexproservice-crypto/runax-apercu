@@ -107,6 +107,11 @@ CREATE TABLE IF NOT EXISTS oauth_etats (
 CREATE TABLE IF NOT EXISTS essais_terrain (
   id TEXT PRIMARY KEY, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
   rapport TEXT NOT NULL, cree_le INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS ia_usage (
+  mois TEXT PRIMARY KEY, cout_usd REAL NOT NULL DEFAULT 0, reserve_usd REAL NOT NULL DEFAULT 0,
+  appels INTEGER NOT NULL DEFAULT 0, entree INTEGER NOT NULL DEFAULT 0, sortie INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS ia_usage_membre (
+  mois TEXT NOT NULL, utilisateur_id TEXT NOT NULL, appels INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (mois, utilisateur_id));
 CREATE TABLE IF NOT EXISTS paiements (
   cle TEXT PRIMARY KEY, sujet TEXT NOT NULL, commande TEXT, courriel TEXT, formule TEXT, paye_le INTEGER,
   resultat TEXT NOT NULL, en_attente INTEGER NOT NULL DEFAULT 0, recu_le INTEGER NOT NULL);
