@@ -53,10 +53,12 @@ async function inscrire(nom, courriel, verifier = true) {
   const r = await c.post('/api/inscription', { nom, courriel, motDePasse: 'motdepasse1', conditions: true });
   assert.equal(r.statut, 201);
   if (verifier) {
-    const lien = recus.find((m) => m.corps.to[0] === courriel)?.corps.text.match(/\/api\/compte\/verifier\?jeton=\S+/)?.[0];
-    assert.ok(lien, 'courriel de confirmation reçu par le faux service');
-    const v = await fetch(base + lien, { redirect: 'manual' });
-    assert.equal(v.headers.get('location'), '/#/compte/verifie');
+    const jeton = recus.find((m) => m.corps.to[0] === courriel)?.corps.text.match(/#\/compte\/verifier\/([\w-]+)/)?.[1];
+    assert.ok(jeton, 'courriel de confirmation reçu par le faux service (lien en fragment)');
+    const v = await fetch(`${base}/api/compte/verifier`, {
+      method: 'POST', headers: { 'X-Runax': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton }),
+    });
+    assert.equal(v.status, 200);
   }
   return c;
 }
@@ -141,8 +143,10 @@ test('paiement : échéance sans renouvellement, remboursement, produit hors coa
   assert.equal((await webhook('orders/paid', commande('8001', 'futur@exemple.test', 'RUNAX-COACH-109'))).corps.resultat.statut, 'compte_inconnu');
   const futur = await inscrire('Futur Test', 'futur@exemple.test', false);
   assert.equal((await coach.get('/api/coach/dossiers')).corps.length, 0, 'pas d’activation sans adresse confirmée');
-  const lien = recus.find((m) => m.corps.to[0] === 'futur@exemple.test').corps.text.match(/\/api\/compte\/verifier\?jeton=\S+/)[0];
-  await fetch(base + lien, { redirect: 'manual' });
+  const jetonFutur = recus.find((m) => m.corps.to[0] === 'futur@exemple.test').corps.text.match(/#\/compte\/verifier\/([\w-]+)/)[1];
+  await fetch(`${base}/api/compte/verifier`, {
+    method: 'POST', headers: { 'X-Runax': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ jeton: jetonFutur }),
+  });
   assert.deepEqual((await coach.get('/api/coach/dossiers')).corps.map((d) => d.athlete.nom), ['Futur Test']);
   void futur;
 });

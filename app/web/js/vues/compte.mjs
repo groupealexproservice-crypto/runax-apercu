@@ -153,6 +153,28 @@ export default async function vue(params) {
     };
   }
 
+  // Lien reçu par courriel : le jeton est dans le fragment (#/compte/verifier/…) ; envoi au serveur en POST.
+  if (action === 'verifier') {
+    return {
+      sansNav: true,
+      html: `${entete('Confirmation du courriel')}<div class="contenu">
+        <section class="bloc etape-courriel" aria-labelledby="verif-t" aria-busy="true">
+          <span class="pastille-ico grande">${icone('courriel')}</span>
+          <h2 id="verif-t">Confirmation en cours</h2>
+          <p class="doux">Un instant : RUNAX confirme ton adresse…</p>
+        </section></div>`,
+      async apres() {
+        try {
+          await api('/api/compte/verifier', { methode: 'POST', corps: { jeton: params.jeton } });
+          if (etat.moi) { await chargerMoi(); signaler('moi'); }
+          location.replace('#/compte/verifie');
+        } catch {
+          location.replace('#/compte/lien-invalide');
+        }
+      },
+    };
+  }
+
   if (action === 'verifie' || action === 'lien-invalide') {
     const ok = action === 'verifie';
     if (ok && etat.moi) { await chargerMoi(); signaler('moi'); }

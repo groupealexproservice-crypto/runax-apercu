@@ -1,5 +1,5 @@
 // Fichier généré par scripts/generer-coquille.mjs : ne pas modifier à la main.
-self.RUNAX_VERSION = 'runax-eaeaa02e1c1a';
+self.RUNAX_VERSION = 'runax-a044d4d77966';
 self.RUNAX_FICHIERS = [
  "./",
  "css/app.css",

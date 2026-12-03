@@ -72,8 +72,9 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
   (CSP, HSTS, `X-Frame-Options`, nosniff, referrer, permissions) sur l'API, les erreurs, les photos, le GPX et
   les redirections ; lien de vérification à usage unique (un nouveau lien invalide l'ancien) avec
   `Referrer-Policy: no-referrer` ; `.gitignore` élargi ; `scripts/sauvegarde.mjs` (copie cohérente et vérification).
-  Tests : `tests/securite-a.test.mjs`. **Non fait** : jeton de vérification toujours dans l'adresse (le passer en
-  fragment demande une vue du thème) ; exercice de restauration sur un environnement réel.
+  Tests : `tests/securite-a.test.mjs`. **Fait ensuite** : jeton de vérification en fragment
+  (`#/compte/verifier/:jeton` → `POST /api/compte/verifier`) ; l’ancien `GET ?jeton=` redirige vers lien invalide
+  sans consommer. **Non fait** : exercice de restauration sur un environnement réel.
 - **Sécurité, lot B** : sessions à expiration absolue (30 jours) et à inactivité de 14 jours (avant : 60 jours
   glissants sans plafond), session périmée supprimée ; attributs du cookie testés ; mots de passe trop courants
   refusés ; une adresse déjà prise compte dans le quota d'inscriptions par IP ; webhooks Shopify avec verrou

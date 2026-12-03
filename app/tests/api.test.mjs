@@ -103,9 +103,11 @@ test('inscription, vérification, connexion, limitation des essais', async () =>
   assert.equal(moi.test, true);
   assert.equal((await new Client().post('/api/inscription', { nom: 'Alpha', courriel: 'alpha@exemple.test', motDePasse: 'motdepasse1', conditions: true })).statut, 409);
   assert.equal((await new Client().post('/api/inscription', { nom: 'A', courriel: 'x', motDePasse: '1', conditions: false })).corps.erreur, 'champs_invalides');
-  const lien = journalCourriels.join('\n').match(/jeton=([\w-]+)/)[1];
-  const v = await new Client().get(`/api/compte/verifier?jeton=${lien}`);
-  assert.equal(v.statut, 302);
+  const lien = journalCourriels.join('\n').match(/#\/compte\/verifier\/([\w-]+)/)[1];
+  assert.ok(lien);
+  assert.equal(journalCourriels.join('\n').includes('/api/compte/verifier?jeton='), false);
+  const v = await new Client().post('/api/compte/verifier', { jeton: lien });
+  assert.equal(v.statut, 200);
   assert.equal((await c.get('/api/moi')).corps.courrielVerifie, true);
   const d = new Client();
   for (let i = 0; i < 5; i++) assert.equal((await d.post('/api/connexion', { courriel: 'alpha@exemple.test', motDePasse: 'faux' })).statut, 401);

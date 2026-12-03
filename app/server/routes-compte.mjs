@@ -138,24 +138,34 @@ export function routesCompte(r, h) {
     try {
       await h.envoyerCourriel({
         a: courriel, objet: 'Confirme ton courriel RUNAX',
-        texte: `Bonjour,\n\nConfirme ton adresse pour sécuriser ton compte RUNAX :\n${conf.origine}/api/compte/verifier?jeton=${jeton}\n\nCe lien est valable 7 jours. Si tu n’as pas créé de compte, ignore ce message.`,
+        // Fragment (#/…) : le jeton n’apparaît ni dans les journaux d’accès HTTP ni dans Referer.
+        texte: `Bonjour,\n\nConfirme ton adresse pour sécuriser ton compte RUNAX :\n${conf.origine}/#/compte/verifier/${jeton}\n\nCe lien est valable 7 jours. Si tu n’as pas créé de compte, ignore ce message.`,
       });
     } catch (e) { h.journal.error('[courriel]', e.message); }
   }
 
-  r.get('/api/compte/verifier', (ctx) => {
-    const jeton = ctx.url.searchParams.get('jeton') || '';
-    const j = base.get("SELECT * FROM jetons WHERE empreinte = ? AND type = 'verification'", empreinte(jeton));
-    const ok = j && !j.utilise && j.expire_le > Date.now();
+  function consommerVerification(jetonBrut) {
+    const j = base.get("SELECT * FROM jetons WHERE empreinte = ? AND type = 'verification'", empreinte(String(jetonBrut || '')));
+    const ok = !!(j && !j.utilise && j.expire_le > Date.now());
     if (ok) {
       base.run('UPDATE utilisateurs SET courriel_verifie = 1 WHERE id = ?', j.utilisateur_id);
       base.run("UPDATE jetons SET utilise = 1 WHERE utilisateur_id = ? AND type = 'verification'", j.utilisateur_id);
       h.appliquerPaiementsEnAttente?.(j.utilisateur_id);
     }
+    return ok;
+  }
+
+  // Ancien lien ?jeton= : refus sans consommer (évite les jetons dans les journaux / Referer).
+  r.get('/api/compte/verifier', (ctx) => {
     ctx.fini = true;
-    // Le jeton était dans l'adresse : aucun Referer ne doit le transmettre plus loin.
-    ctx.res.writeHead(302, { ...ctx.entetes, 'Referrer-Policy': 'no-referrer', Location: ok ? '/#/compte/verifie' : '/#/compte/lien-invalide', 'Cache-Control': 'no-store' });
+    ctx.res.writeHead(302, { ...ctx.entetes, 'Referrer-Policy': 'no-referrer', Location: '/#/compte/lien-invalide', 'Cache-Control': 'no-store' });
     ctx.res.end();
+  });
+
+  r.post('/api/compte/verifier', async (ctx) => {
+    const b = await lireJson(ctx.req);
+    if (!consommerVerification(b.jeton)) throw erreur(400, 'lien_invalide', 'Ce lien est expiré ou a déjà servi. Depuis Réglages, tu peux demander un nouveau lien.');
+    return { ok: true };
   });
 
   r.post('/api/compte/renvoyer-verification', async (ctx) => {

@@ -49,7 +49,8 @@ const PUBLIQUES = {
   'GET /api/calendrier/:jeton': 'agenda .ics par jeton secret révocable', 'GET /api/p/:jeton': 'profil partagé par lien révocable', 'GET /api/a/:jeton': 'sortie partagée par lien secret, expirant, révocable, vue réduite et masquée',
   'GET /api/direct/public/:jeton': 'suivi en direct par jeton secret', 'GET /api/competitions/:id/direct': 'direct public d’une compétition ouverte (404 en préparation)',
   'GET /api/boutique': 'catalogue public de la boutique', 'POST /api/boutique/panier': 'création de panier Shopify (aucun compte requis)',
-  'GET /api/compte/verifier': 'lien de vérification du courriel (jeton à usage unique)',
+  'GET /api/compte/verifier': 'ancien lien ?jeton= : redirection vers lien invalide (jeton hors query)',
+  'POST /api/compte/verifier': 'confirmation du courriel par jeton (corps JSON, lien en fragment)',
   'GET /api/moi': 'répond « non connecté » avec ?optionnel (401 sinon)',
   'POST /api/webhooks/shopify': 'signature HMAC obligatoire', 'GET /api/connexions/:id/retour': 'retour OAuth : état à usage unique',
 };
