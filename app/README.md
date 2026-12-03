@@ -211,6 +211,32 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Champs de saisie** : les champs sans type explicite (chrono visé, nom de course, allures du coach…)
   reçoivent maintenant le même style que les autres.
 
+## Lot 8 (décembre 2026) : plan de course, pause automatique, parcours suivi
+
+La sortie elle-même s'adapte à chaque personne :
+
+- **Plan de course** (Entraînement › Plan de course, ou depuis une course du calendrier) : temps de
+  passage au kilomètre (ou au mille) calculés à partir du temps de référence de la personne, du plus sûr au
+  moins sûr : allure de course **validée par son coach** (seule présentée comme confirmée), chrono visé pour
+  cette course, objectif du plan, **estimation RUNAX** depuis sa forme, ou un temps qu'elle choisit.
+  Trois stratégies au même temps final : régulière, seconde moitié plus rapide (±1,5 %), départ prudent
+  (premiers 15 % environ 4 % plus lents). Un temps nettement plus rapide que l'estimation actuelle est
+  signalé, sans être refusé. Temps de passage imprimables.
+- **Pendant la sortie** : « Courir avec ce plan » lance l'enregistrement avec ce plan d'allure ; à chaque
+  kilomètre, l'annonce vocale dit l'avance ou le retard ; l'écran montre l'écart, l'allure visée du moment
+  et l'arrivée prévue. Au résumé : temps GPS au passage de la distance (estimation personnelle, distincte
+  d'un chrono officiel) et écart de chaque kilomètre avec le plan.
+- **Pause automatique** (réglage de la préparation, **désactivée par défaut**, gardée sur l'appareil) :
+  après environ 10 s sur place (15 s en marche ou randonnée), la pause est datée du début de l'arrêt et les
+  positions de l'arrêt sont retirées ; reprise dès que la personne repart. Une reprise à la main bloque une
+  nouvelle pause automatique pendant 1 min. Les pauses automatiques sont comptées à part dans le résumé.
+  Décision prise avec le GPS : elle peut arriver en retard, ou pas du tout sous un signal faible.
+- **Suivre un parcours** de Cartes et parcours (« Suivre ce parcours », ou choix dans la préparation) : tracé
+  en orange sur la carte, distance faite et restante, distance au départ, alerte (voix, vibration, écran)
+  après un écart d'environ 40 m pendant 15 s, retour sur le parcours, arrivée. Un aller-retour par la même
+  rue ne fait pas sauter la progression. Un parcours dessiné relie les points en ligne droite : l'écart est
+  mesuré par rapport à ce tracé, pas aux rues.
+
 ## Lot 7 (décembre 2026) : plan sur mesure
 
 Le plan s'ajuste à ce que chaque personne fait vraiment, à partir de ses sorties enregistrées
@@ -359,13 +385,13 @@ Le plan s'ajuste à ce que chaque personne fait vraiment, à partir de ses sorti
 - **Boutique** : lien ou catalogue et panier Shopify (API Storefront) quand ils sont configurés ;
   paiement sur Shopify. Testé contre une boutique fictive locale, pas contre la boutique RUNAX.
 
-## Vérifications de décembre 2026 (lots 1 à 7)
+## Vérifications de décembre 2026 (lots 1 à 8)
 
 | Vérification | Résultat |
 |---|---|
-| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, réussites et records, matériel et objectif de volume, segments, séances personnelles, effort ressenti et charge, bilan de l'année, plan sur mesure, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 161 réussis, 0 échec |
+| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, réussites et records, matériel et objectif de volume, segments, séances personnelles, effort ressenti et charge, bilan de l'année, plan sur mesure, plan de course, pause automatique, parcours suivi, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 169 réussis, 0 échec |
 | `npm run parcours` (Chromium, 390 × 844, comptes de test) | 41 étapes sur 41, 113 captures dans `captures/`, 0 erreur JavaScript ou console |
-| `npm run accessibilite` (axe-core, WCAG 2.1 A et AA, clair et sombre) | 50 écrans, 0 défaut détecté |
+| `npm run accessibilite` (axe-core, WCAG 2.1 A et AA, clair et sombre) | 54 écrans, 0 défaut détecté |
 
 Services externes du lot 4 vérifiés **uniquement contre de faux services locaux** lancés par les tests
 (aucun vrai compte, aucune vraie clé) : webhooks Shopify signés avec un secret de test, Resend,
@@ -402,6 +428,8 @@ Tests de régression demandés par la mission :
 | Bilan de l’année : doublons et autres années exclus, rien d’estimé, égalités gardées | `tests/bilan-annee.test.mjs` |
 | Plan sur mesure : écart au ressenti visé, jours réels, changement de jour sans ajout, performance récente (Strava exclue), recalcul en pause si trop dur | `tests/sur-mesure.test.mjs` |
 | Changement de jour (aperçu, double envoi, version périmée), repères soumis au coach, suivi visible seulement si partagé et coupé au retrait | `tests/sur-mesure-api.test.mjs` |
+| Plan de course : temps final gardé par chaque stratégie, avance et retard, références et mentions (seule l'allure saisie par le coach est « validée »), écart par kilomètre | `tests/sortie-guidee.test.mjs` |
+| Pause automatique (arrêt et reprise datés, bruit sur place et signal imprécis ignorés, marche non coupée, nature de la pause gardée à l'envoi) ; parcours suivi (alerte après écart soutenu, retour, arrivée, aller-retour) | `tests/sortie-guidee.test.mjs` |
 
 Le parcours couvre en plus : formulaire en 4 écrans, plan annuel et première séance sur l'Accueil,
 assistant (clarification puis proposition confirmée), « Ajouter une compétition » depuis le calendrier
@@ -428,6 +456,7 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 | Programme 5 km de référence | Repris du cahier des charges ; **à relire par Alex** avant publication. |
 | Messages | Non chiffrés de bout en bout ; lisibles par l'équipe en cas de signalement. |
 | Plan sur mesure | Règles prudentes (pause de la progression, jamais de hausse automatique) ; seuils d'effort visé et de bond inhabituel **à relire par Alex**. Vérifié avec des sorties fictives seulement. |
+| Plan de course, pause automatique, parcours suivi | Vérifiés avec des positions calculées et une position **simulée** par Chromium ; **jamais essayés sur un vrai téléphone** (voix, vibrations, GPS réel). Temps de passage à répartition simple, sans dénivelé ni météo. Seuils (arrêt 10 s, écart 40 m pendant 15 s) **à confirmer sur le terrain**. |
 | Créer ma séance, charge d'entraînement | Séances personnelles guidées **sans allure cible** ni zones cardiaques. Charge calculée uniquement à partir de l'effort ressenti noté par la personne : repère d'information, non validé par Alex, ni diagnostic ni avis médical. |
 | Visuels | Visuels d'ambiance du site RUNAX et photos Pexels (liste et licences dans `docs/PHOTOS.md`), toujours mentionnés comme tels ; aucune ne représente des membres. |
 
