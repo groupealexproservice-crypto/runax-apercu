@@ -206,7 +206,7 @@ export function routesCompte(r, h) {
     if (!ctx.utilisateur && ctx.url.searchParams.has('optionnel')) return { connecte: false };
     const u = h.exigerConnexion(ctx);
     const nonLues = base.get('SELECT COUNT(*) n FROM notifications WHERE utilisateur_id = ? AND lu = 0', u.id).n;
-    const messagesNonLus = base.get('SELECT COUNT(*) n FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE (c.a_id = ? OR c.b_id = ?) AND m.auteur_id <> ? AND m.lu = 0', u.id, u.id, u.id).n;
+    const messagesNonLus = base.get('SELECT COUNT(*) n FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE (c.a_id = ? OR c.b_id = ?) AND m.auteur_id <> ? AND m.lu = 0 AND m.supprime_le IS NULL', u.id, u.id, u.id).n;
     const demandes = base.get("SELECT COUNT(*) n FROM abonnements WHERE suivi_id = ? AND statut = 'en_attente'", u.id).n;
     return {
       connecte: true, id: u.id, nom: u.nom, courriel: u.courriel, courrielVerifie: u.courrielVerifie, role: u.role, test: u.test,

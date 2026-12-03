@@ -150,6 +150,8 @@ export function routesSocial(r, h) {
   }
   // Au plus 30 messages par minute et par membre (anti-spam), quel que soit le destinataire.
   const envoisMembre = creerLimiteur({ fenetreMs: 60e3, max: 30, base, nom: 'messages-membre' });
+  // Au plus 10 nouvelles conversations par heure et par membre (démarchage de inconnus).
+  const nouvellesConversations = creerLimiteur({ fenetreMs: 3600e3, max: 10, base, nom: 'conversations-nouvelles' });
   const LIMITE_FIL = 200;
   /** Le destinataire `uid` peut-il voir la sortie `a` ? (mêmes règles que le fil : visibilité, blocage, comptes de test) */
   const destinataireVoit = (uid, a) => h.peutVoir({ utilisateur: { id: uid, test: h.profilDe(uid)?.test } }, a);
@@ -195,10 +197,13 @@ export function routesSocial(r, h) {
     const u = h.exigerConnexion(ctx);
     return base.all('SELECT * FROM conversations WHERE a_id = ? OR b_id = ? ORDER BY maj_le DESC', u.id, u.id).map((c) => {
       const autre = c.a_id === u.id ? c.b_id : c.a_id;
-      const dernier = base.get('SELECT texte, auteur_id, cree_le, activite_id FROM messages WHERE conversation_id = ? ORDER BY cree_le DESC LIMIT 1', c.id);
+      const dernier = base.get('SELECT texte, auteur_id, cree_le, activite_id FROM messages WHERE conversation_id = ? AND supprime_le IS NULL ORDER BY cree_le DESC LIMIT 1', c.id);
+      // Conversation masquée : elle ne revient qu'avec un message plus récent que le masquage.
+      const masque = base.get('SELECT masque_le FROM conversation_etats WHERE conversation_id = ? AND utilisateur_id = ?', c.id, u.id)?.masque_le;
+      if (masque && (!dernier || dernier.cree_le <= masque)) return { id: c.id, dernier: null };
       return {
         id: c.id, autre: h.auteur(autre), bloque: h.bloque(u.id, autre), dernier: dernier ? { texte: (dernier.texte || (dernier.activite_id ? 'Sortie partagée' : '')).slice(0, 120), deMoi: dernier.auteur_id === u.id, creeLe: dernier.cree_le } : null,
-        nonLus: base.get('SELECT COUNT(*) n FROM messages WHERE conversation_id = ? AND auteur_id <> ? AND lu = 0', c.id, u.id).n,
+        nonLus: base.get('SELECT COUNT(*) n FROM messages WHERE conversation_id = ? AND auteur_id <> ? AND lu = 0 AND supprime_le IS NULL', c.id, u.id).n,
       };
     }).filter((c) => c.dernier);
   });
@@ -212,6 +217,8 @@ export function routesSocial(r, h) {
     const refus = peutEcrire(ctx, dest, c);
     if (refus) throw erreur(403, 'messages_refuses', refus);
     if (!c) {
+      if (nouvellesConversations.depasse(u.id)) throw erreur(429, 'trop_de_conversations', 'Tu as ouvert beaucoup de conversations : réessaie plus tard.');
+      nouvellesConversations.noter(u.id);
       const id = h.id();
       base.run('INSERT INTO conversations (id, a_id, b_id, cree_le, maj_le) VALUES (?, ?, ?, ?, ?)', id, a, z, Date.now(), Date.now());
       c = base.get('SELECT * FROM conversations WHERE id = ?', id);
@@ -220,19 +227,64 @@ export function routesSocial(r, h) {
     ctx.statut = 201;
     return { id: c.id };
   });
+  /** « Vu » : seulement si les deux membres ont activé les accusés de lecture (désactivés par défaut, réciproques). */
+  const accuses = (ctx, c) => ctx.utilisateur.profil?.accusesLecture === true && h.profilDe(c.autre)?.accusesLecture === true;
+  function versMessage(ctx, c, m) {
+    const deMoi = m.auteur_id === ctx.utilisateur.id;
+    if (m.supprime_le) return { id: m.id, deMoi, supprime: true, creeLe: m.cree_le };
+    return { id: m.id, deMoi, texte: m.texte, creeLe: m.cree_le, ...(deMoi && accuses(ctx, c) ? { vu: !!m.lu } : {}), activite: sortieJointe(ctx, m.activite_id) };
+  }
+  // Interrogation légère (sondage) : messages plus récents que le curseur « cree_le:id ». Ne marque rien comme lu.
+  r.get('/api/conversations/:id/nouveaux', (ctx) => {
+    h.exigerConnexion(ctx);
+    const c = conversation(ctx, ctx.params.id);
+    const [t, id] = String(ctx.url.searchParams.get('apres') || '0:').split(':');
+    const lignes = base.all('SELECT id, auteur_id, texte, cree_le, lu, activite_id, supprime_le FROM messages WHERE conversation_id = ? AND (cree_le > ? OR (cree_le = ? AND id > ?)) ORDER BY cree_le, id LIMIT 100', c.id, Number(t) || 0, Number(t) || 0, id || '');
+    const dernier = lignes.at(-1);
+    return { messages: lignes.map((m) => versMessage(ctx, c, m)), curseur: dernier ? `${dernier.cree_le}:${dernier.id}` : (ctx.url.searchParams.get('apres') || null), bloque: h.bloque(ctx.utilisateur.id, c.autre) };
+  });
+  // Lecture explicite (sans ouvrir la conversation).
+  r.post('/api/conversations/:id/lu', (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const c = conversation(ctx, ctx.params.id);
+    base.run('UPDATE messages SET lu = 1 WHERE conversation_id = ? AND auteur_id <> ?', c.id, u.id);
+    return { ok: true };
+  });
+  r.post('/api/conversations/:id/masquer', (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const c = conversation(ctx, ctx.params.id);
+    base.run('INSERT INTO conversation_etats (conversation_id, utilisateur_id, masque_le) VALUES (?, ?, ?) ON CONFLICT(conversation_id, utilisateur_id) DO UPDATE SET masque_le = excluded.masque_le', c.id, u.id, Date.now());
+    return { ok: true };
+  });
+  r.delete('/api/conversations/:id/masquer', (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const c = conversation(ctx, ctx.params.id);
+    base.run('DELETE FROM conversation_etats WHERE conversation_id = ? AND utilisateur_id = ?', c.id, u.id);
+    return { ok: true };
+  });
+  // Suppression d'un de ses messages : le contenu est effacé pour les deux membres (une trace « supprimé » demeure).
+  r.delete('/api/conversations/:id/messages/:mid', (ctx) => {
+    const u = h.exigerConnexion(ctx);
+    const c = conversation(ctx, ctx.params.id);
+    const m = base.get('SELECT id, auteur_id FROM messages WHERE id = ? AND conversation_id = ?', ctx.params.mid, c.id);
+    if (!m) throw erreur(404, 'introuvable', 'Message introuvable.');
+    if (m.auteur_id !== u.id) throw erreur(403, 'interdit', 'Tu ne peux supprimer que tes propres messages.');
+    base.run("UPDATE messages SET texte = '', activite_id = NULL, supprime_le = ? WHERE id = ?", Date.now(), m.id);
+    return { ok: true };
+  });
   r.get('/api/conversations/:id', (ctx) => {
     const u = h.exigerConnexion(ctx);
     const c = conversation(ctx, ctx.params.id);
     base.run('UPDATE messages SET lu = 1 WHERE conversation_id = ? AND auteur_id <> ?', c.id, u.id);
     // Les messages les plus récents (et non les plus anciens) ; « avant » charge la page précédente.
     const avant = Number(ctx.url.searchParams.get('avant')) || Number.MAX_SAFE_INTEGER;
-    const lignes = base.all('SELECT id, auteur_id, texte, cree_le, lu, activite_id FROM messages WHERE conversation_id = ? AND cree_le < ? ORDER BY cree_le DESC, rowid DESC LIMIT ?', c.id, avant, LIMITE_FIL + 1);
+    const lignes = base.all('SELECT id, auteur_id, texte, cree_le, lu, activite_id, supprime_le FROM messages WHERE conversation_id = ? AND cree_le < ? ORDER BY cree_le DESC, rowid DESC LIMIT ?', c.id, avant, LIMITE_FIL + 1);
     const plusAnciens = lignes.length > LIMITE_FIL;
     return {
       id: c.id, autre: h.auteur(c.autre), bloque: h.bloque(u.id, c.autre), peutEcrire: !peutEcrire(ctx, c.autre, c), raison: peutEcrire(ctx, c.autre, c),
       plusAnciens,
       messages: lignes.slice(0, LIMITE_FIL).reverse()
-        .map((m) => ({ id: m.id, deMoi: m.auteur_id === u.id, texte: m.texte, creeLe: m.cree_le, ...(m.auteur_id === u.id ? { vu: !!m.lu } : {}), activite: sortieJointe(ctx, m.activite_id) })),
+        .map((m) => versMessage(ctx, c, m)),
     };
   });
   r.post('/api/conversations/:id/messages', async (ctx) => {

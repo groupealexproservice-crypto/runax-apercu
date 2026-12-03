@@ -181,6 +181,10 @@ CREATE TABLE IF NOT EXISTS liens_activite (
   utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
   empreinte TEXT NOT NULL UNIQUE, cree_le INTEGER NOT NULL, expire_le INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS liens_activite_act ON liens_activite(activite_id);
+CREATE TABLE IF NOT EXISTS conversation_etats (
+  conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  masque_le INTEGER, PRIMARY KEY (conversation_id, utilisateur_id));
 CREATE TABLE IF NOT EXISTS signalements (
   id TEXT PRIMARY KEY, cible_type TEXT NOT NULL, cible_id TEXT NOT NULL, utilisateur_id TEXT NOT NULL,
   motif TEXT NOT NULL, traite INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL);
@@ -206,6 +210,11 @@ function migrer(db) {
   // Messagerie entre membres : clé d'envoi (un renvoi réseau n'ajoute pas de doublon) et sortie partagée.
   if (!colonnes('messages').includes('cle')) db.exec('ALTER TABLE messages ADD COLUMN cle TEXT');
   if (!colonnes('messages').includes('activite_id')) db.exec('ALTER TABLE messages ADD COLUMN activite_id TEXT');
+  if (!colonnes('messages').includes('supprime_le')) db.exec('ALTER TABLE messages ADD COLUMN supprime_le INTEGER');
+  // Signalements : instantané du contenu au moment du signalement (le contenu peut être supprimé ensuite) et auteur visé.
+  if (!colonnes('signalements').includes('instantane')) db.exec('ALTER TABLE signalements ADD COLUMN instantane TEXT');
+  if (!colonnes('signalements').includes('cible_auteur_id')) db.exec('ALTER TABLE signalements ADD COLUMN cible_auteur_id TEXT');
+  db.exec('CREATE INDEX IF NOT EXISTS signalements_cible ON signalements(cible_type, cible_id, utilisateur_id)');
   db.exec('CREATE UNIQUE INDEX IF NOT EXISTS messages_cle ON messages(auteur_id, cle) WHERE cle IS NOT NULL');
   db.exec('CREATE INDEX IF NOT EXISTS messages_conversation ON messages(conversation_id, cree_le)');
   if (!colonnes('plans').includes('version')) db.exec('ALTER TABLE plans ADD COLUMN version INTEGER NOT NULL DEFAULT 1');
