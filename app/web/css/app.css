@@ -701,3 +701,50 @@ input, select, textarea { max-width: 100%; min-width: 0; }
   .bienvenue .mention-visuel { right: auto; left: 18px; top: auto; bottom: 16px; }
   .bienvenue h1 { font-size: 64px; }
 }
+
+/* --- Communauté : partage, liens de sortie, messagerie, amis (vues du serveur S4–S7) ------------- */
+.centre { text-align: center; }
+.surtitre { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--primaire); }
+.surtitre::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px var(--halo); }
+.titre-bloc { font-size: 18px; color: var(--titre); }
+.liste-coches { list-style: none; display: grid; gap: 8px; }
+.liste-coches li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; color: var(--texte); }
+.liste-coches li::before { content: ""; width: 14px; height: 14px; margin-top: 3px; border-radius: 5px; background: var(--primaire-clair); border: 1px solid color-mix(in srgb, var(--primaire) 45%, transparent); }
+.consent-partage { align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--filet); }
+.consent-partage input { margin-top: 4px; }
+/* Messagerie */
+.message-prive > div { display: grid; gap: 4px; }
+.message-prive .meta-message { opacity: 1; }
+.message-prive .actions-message { display: flex; justify-content: flex-end; }
+.message-prive .lien-btn { color: var(--doux); font-weight: 700; min-height: 32px; padding: 0 2px; }
+.message-prive.moi .lien-btn { color: var(--sur-primaire); text-decoration: underline; text-underline-offset: 3px; }
+.message-prive.supprime > div { background: transparent; color: var(--doux); border: 1px dashed var(--filet-fort); font-style: italic; }
+.message-prive.supprime.moi > div { background: transparent; color: var(--doux); }
+.zone-envoi { position: sticky; bottom: calc(var(--nav) + var(--bas) + 8px); padding-top: 8px; background: linear-gradient(180deg, transparent, var(--fond) 30%); }
+.conversations .conversation { display: flex; align-items: center; gap: 4px; }
+.conversations .conversation > .element { flex: 1; min-width: 0; }
+.conversations .conversation.non-lue strong { color: var(--titre); }
+.conversations .conversation.non-lue .apercu-message { color: var(--texte); font-weight: 600; }
+.apercu-message { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.actions-conversation { display: flex; gap: 2px; flex: none; }
+.actions-conversation .btn-icone { width: 44px; height: 44px; }
+/* Amis et demandes */
+.ligne-membre { display: flex; align-items: center; gap: 10px; padding: 10px 0; flex-wrap: wrap; }
+.ligne-membre > a { text-decoration: none; color: inherit; min-width: 0; flex: 1 1 200px; }
+.actions-membre { display: flex; gap: 8px; flex-wrap: wrap; }
+/* Liens de sortie */
+.lien-sortie { display: flex; align-items: center; gap: 12px; padding: 12px 0; flex-wrap: wrap; }
+.lien-cree { display: grid; gap: 10px; padding: 14px; border-radius: var(--rayon-s); background: var(--primaire-clair); border: 1px solid color-mix(in srgb, var(--primaire) 35%, transparent); }
+.lien-cree input { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 13px; flex: 1; }
+.segment-choix { border: 0; padding: 0; display: grid; gap: 8px; }
+/* Sortie ouverte par un lien (page publique) */
+.sortie-partagee { padding-top: calc(var(--haut) + 18px); }
+.tete-partage { display: flex; align-items: center; justify-content: space-between; color: var(--titre); }
+.tete-partage .logo-runax { height: 26px; }
+.titre-partage { font-size: 30px; line-height: 1.1; letter-spacing: -.03em; color: var(--titre); }
+.apercu-partage { height: 210px; border-radius: var(--rayon-s); overflow: hidden; border: 1px solid var(--filet); }
+/* Vérifie ta boîte courriel */
+.etape-courriel { text-align: center; display: grid; gap: 12px; justify-items: center; padding: 28px 22px; }
+.etapes-courriel { text-align: left; display: grid; gap: 8px; margin: 4px 0 0 20px; color: var(--texte); }
+.fin-fil { padding: 14px 0; }
+.sortie-partagee .mesures > :last-child:nth-child(odd) { grid-column: 1 / -1; }
