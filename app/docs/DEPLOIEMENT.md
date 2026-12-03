@@ -110,6 +110,20 @@ L'import et l'export GPX fonctionnent déjà.
 - Comptes de l'équipe (`RUNAX_ADMINS`) et coachs (`RUNAX_COACHS`) déclarés.
 - Essais sur téléphones réels (voir `../mobile/README.md`).
 
+## Garde de démarrage et sauvegarde (revue de sécurité, lot A)
+
+- **Refus de démarrer** : si `RUNAX_ORIGINE` commence par `https://` (ou si `RUNAX_ENV=production`), le serveur
+  exige `RUNAX_COOKIE_SECURE=1` **et** `RUNAX_COURRIEL_MODE=resend`. Le mode console écrit les liens de compte
+  (donc des jetons) dans les journaux : il reste réservé au développement local.
+- **Sauvegarde cohérente** (base en mode WAL et photos, sans arrêter le serveur) :
+  `node --disable-warning=ExperimentalWarning scripts/sauvegarde.mjs <dossier vide> [dossier de données]`.
+  Le script affiche le résultat du contrôle d'intégrité et les décomptes (comptes, sorties, photos).
+- **Restauration** : arrêter le serveur, remettre `runax.sqlite` et `photos/` dans le dossier de données,
+  redémarrer, puis `scripts/sauvegarde.mjs --verifier <dossier>`. **Un exercice de restauration sur un
+  environnement isolé, daté et consigné, reste à faire par une personne** : le test automatique ne couvre
+  que la copie et sa lecture sur la machine de développement. Les clés (`RUNAX_CLE_CHIFFREMENT`, secrets)
+  ne sont pas dans la sauvegarde : les conserver séparément.
+
 ## Paiement du coaching par la boutique Shopify (lot 4)
 
 1. Créer dans la boutique RUNAX existante trois produits « coaching » aux prix du site runax.ca
