@@ -192,6 +192,11 @@ CREATE TABLE IF NOT EXISTS seances_perso (
   nom TEXT NOT NULL, type TEXT NOT NULL, blocs TEXT NOT NULL, utilisations INTEGER NOT NULL DEFAULT 0,
   utilisee_le INTEGER, cree_le INTEGER NOT NULL, modifie_le INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS seances_perso_utilisateur ON seances_perso(utilisateur_id);
+CREATE TABLE IF NOT EXISTS notes_coach (
+  id TEXT PRIMARY KEY, athlete_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  coach_id TEXT REFERENCES utilisateurs(id) ON DELETE SET NULL, seance_id TEXT NOT NULL, genre TEXT NOT NULL,
+  date TEXT NOT NULL, libelle TEXT, texte TEXT NOT NULL, lu_le INTEGER, cree_le INTEGER NOT NULL, maj_le INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS notes_coach_seance ON notes_coach(athlete_id, seance_id, genre);
 CREATE TABLE IF NOT EXISTS signalements (
   id TEXT PRIMARY KEY, cible_type TEXT NOT NULL, cible_id TEXT NOT NULL, utilisateur_id TEXT NOT NULL,
   motif TEXT NOT NULL, traite INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL);

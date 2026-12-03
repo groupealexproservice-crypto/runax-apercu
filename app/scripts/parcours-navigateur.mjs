@@ -919,6 +919,24 @@ try {
     await capture(coach.page, 'coach-suivi-athlete', { plein: true });
   });
 
+  await etape('Consigne du coach sur une séance à venir, lue par l’athlète', async () => {
+    await coach.page.locator('[data-prochaines] [data-note=consigne]').first().click();
+    await coach.page.fill('#note-texte', 'Reste en aisance respiratoire. Si les jambes sont lourdes, coupe à 30 min. (consigne de test)');
+    await capture(coach.page, 'coach-consigne');
+    await coach.page.getByRole('button', { name: 'Enregistrer' }).click();
+    await coach.page.waitForSelector('[data-prochaines] .note-coach');
+    // L'athlète est prévenu ; la consigne est sur la fiche de la séance, signée et datée.
+    await page.goto(`${B}/#/accueil`);
+    await page.reload();
+    await page.waitForSelector('.vedette >> text=Consigne de Coach Essai');
+    await page.click('.vedette');
+    await page.waitForSelector('[data-notes-coach] >> text=Consigne de ton coach');
+    await sansMessages(page); await enHaut(page);
+    await capture(page, 'seance-consigne-coach', { plein: true });
+    await page.goto(`${B}/#/plan/suivi`);
+    await page.waitForSelector('#t-notes');
+  });
+
   await etape('Fil privé avec le coach : message, réponse signée', async () => {
     await page.goto(`${B}/#/accueil`);
     await page.goto(`${B}/#/coaching`);

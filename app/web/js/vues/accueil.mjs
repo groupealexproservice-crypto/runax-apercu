@@ -15,6 +15,7 @@ import { jaugeVolume } from './progression.mjs';
 import { lundiDe, ajouterJours, JOURS_COURTS } from '../../../shared/dates.mjs';
 import { sport as sportDe } from '../../../shared/sports.mjs';
 import * as F from '../../../shared/format.mjs';
+import { chargerNotesCoach, notesDeSeance } from '../notes-coach.mjs';
 
 export function carteActivite(a, { auteur, social } = {}) {
   const u = unites();
@@ -43,7 +44,7 @@ export function carteActivite(a, { auteur, social } = {}) {
 
 export default async function vue() {
   const u = unites();
-  const [acts, plan] = await Promise.all([chargerActivites().catch(() => []), chargerPlan().catch(() => null)]);
+  const [acts, plan, notesCoach] = await Promise.all([chargerActivites().catch(() => []), chargerPlan().catch(() => null), chargerNotesCoach()]);
   const auj = aujourdhui();
   const semaine = periodes(acts, 'semaine', 1, auj)[0];
   const seances = toutesSeances(plan);
@@ -59,6 +60,7 @@ export default async function vue() {
   const faitesSemaine = joursSemaine.filter((j) => j.s && statutSeance(j.s, acts, auj).statut === 'realisee').length;
   const nonLues = etat.moi.notificationsNonLues || 0;
   const t = prochaine ? typeSeance(prochaine.type) : null;
+  const consigne = prochaine ? notesDeSeance(notesCoach, prochaine.id).consigne : null;
   const volume = avancementVolume(acts, etat.moi.profil?.objectifVolume || null, auj);
 
   return {
@@ -72,7 +74,8 @@ export default async function vue() {
           <span class="tres-petit" style="letter-spacing:.1em;text-transform:uppercase;font-weight:800">${prochaine.date === auj ? 'Séance du jour' : `Prochaine séance · ${F.jourIso(prochaine.date)}`}</span>
           <h3 style="font-size:28px;letter-spacing:-.02em">${esc(prochaine.libelle || t?.libelle)}</h3>
           <div class="puces"><span class="etiquette">${prochaine.dureeMin ? `${prochaine.dureeMin} min` : 'Course'}</span><span class="etiquette">Effort ${esc(t?.effort)}</span>
-            <span class="etiquette">${plan.validation?.statut === 'validee' ? `✓ Validé par ${esc(plan.validation.par)}` : 'Plan IA actif'}</span></div>
+            <span class="etiquette">${plan.validation?.statut === 'validee' ? `✓ Validé par ${esc(plan.validation.par)}` : 'Plan IA actif'}</span>
+            ${consigne ? `<span class="etiquette info">Consigne ${esc(F.deNom(consigne.coach.nom))}${consigne.lu ? '' : ' · nouvelle'}</span>` : ''}</div>
           <span class="btn" style="margin-top:4px">${icone('lecture')} Voir et démarrer</span></a>`
         : plan ? `<div class="bloc"><h3>Plan terminé</h3><p class="doux">Aucune séance à venir dans ton plan « ${esc(objectif(plan.objectif)?.libelle)} ».</p><a class="btn secondaire" href="#/objectif">Choisir un nouvel objectif</a></div>`
           : visuel('objectif-accueil', '<h3>Choisis ton objectif</h3><p>Reprise, premier 5 km, 10 km, semi, marathon, piste ou trail : RUNAX te propose un plan semaine par semaine.</p><a class="btn" href="#/objectif">Choisir un objectif</a>', { hauteur: 300 })}

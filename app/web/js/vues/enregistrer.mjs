@@ -24,6 +24,7 @@ import { api } from '../api.mjs';
 import { strategie, texteEcart, comparerKilometres, tempsAuPassage } from '../../../shared/strategie.mjs';
 import { preparerParcours } from '../../../shared/suivi-parcours.mjs';
 import { distanceM as distanceEntre } from '../../../shared/geo.mjs';
+import { chargerNotesCoach, notesDeSeance, noteHtml } from '../notes-coach.mjs';
 import { blocFractions } from '../fractions-bloc.mjs';
 
 
@@ -129,6 +130,7 @@ export default async function vue() {
     if (sportDe(E.sport)?.gps && E.avecGps) await chargerParcours();
     const permission = await etatPermission();
     const suggestion = !E.seance ? await seanceDuJour() : null;
+    const consigne = E.seance?.source === 'plan' ? notesDeSeance(await chargerNotesCoach(), E.seance.id).consigne : null;
     if (!actif) return;
     const sp = sportDe(E.sport);
     const t = E.seance ? typeSeance(E.seance.type) : null;
@@ -142,6 +144,7 @@ export default async function vue() {
           <div class="ligne espace"><h3>${esc(E.seance.libelle || t?.libelle || 'Séance')}</h3><button class="lien-btn" data-action="retirer-seance">Retirer</button></div>
           <p class="doux petit">${E.seance.etapes.length} étape${E.seance.etapes.length > 1 ? 's' : ''}${tot.dureeS ? ` · environ ${Math.round(tot.dureeS / 60)} min` : ''}${tot.distanceM ? ` · ${F.distance(tot.distanceM, unites())}` : ''} · effort ${esc(t?.effort || '')}</p>
           <p class="petit">${esc(libelleCible(E.seance))}</p>
+          ${consigne ? `<div data-consigne-coach>${noteHtml(consigne)}</div>` : ''}
           <p class="tres-petit doux">${E.seance.source === 'perso' ? MENTION_PERSO : MENTION_PROPOSITION}</p>
         </section>`
         : `<section class="bloc compact"><div class="ligne espace"><span><strong>Sortie libre</strong><br><span class="doux petit">Sans consigne, tout est mesuré.</span></span>

@@ -94,3 +94,9 @@ export function html(s) {
 export function jourAnnee(iso) {
   return `${jourIso(iso)} ${iso.slice(0, 4)}`;
 }
+
+/** « de » devant un nom, élidé devant une voyelle ou un h muet : « d’Alex », « de Camille ». */
+export function deNom(nom) {
+  const n = String(nom ?? '');
+  return /^[aeiouyàâäéèêëîïôöùûüh]/i.test(n) ? `d’${n}` : `de ${n}`;
+}

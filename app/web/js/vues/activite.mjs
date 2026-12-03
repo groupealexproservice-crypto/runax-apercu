@@ -16,6 +16,7 @@ import * as F from '../../../shared/format.mjs';
 import { champEffort, brancherEffort, lireEffort, couleurEffort } from '../effort.mjs';
 import { libelleEffort } from '../../../shared/charge.mjs';
 import { blocFractions } from '../fractions-bloc.mjs';
+import { chargerNotesCoach, blocNotesSeance, notesDeSeance, marquerLues } from '../notes-coach.mjs';
 
 export const VISIB = { prive: 'Privée', abonnes: 'Abonnés', club: 'Club RUNAX', membres: 'Tous les membres RUNAX' };
 export const MAX_MEDIAS = 6;
@@ -68,6 +69,8 @@ export default async function vue({ id }) {
   }
   // Fractions d'une séance guidée : comparées au repère seulement pour l'auteur et une séance de son plan.
   const seanceLiee = a.proprietaire && a.seanceId && planEntrainement ? toutesSeances(planEntrainement).find((x) => x.id === a.seanceId) : null;
+  const notesCoach = seanceLiee ? await chargerNotesCoach() : [];
+  const blocCoach = seanceLiee ? blocNotesSeance(notesCoach, seanceLiee.id) : '';
   const fractions = a.proprietaire ? blocFractions(r, { plan: planEntrainement, seance: seanceLiee ? { ...seanceLiee, duPlan: true } : null, u, suspendu: !!etat.moi?.profil?.effortSuspendu }) : '';
   const html = `${entete(a.titre, { retour, bordure: true, actions: a.proprietaire && !a.enAttente ? `<button class="btn-icone" data-action="modifier" aria-label="Modifier">${icone('modifier')}</button>` : '' })}
   <div class="contenu">
@@ -109,6 +112,7 @@ export default async function vue({ id }) {
     ${a.proprietaire && r.gps ? `<p class="tres-petit doux">Sources : distance et tracé mesurés par le GPS de l’appareil (${r.nbPoints} positions) ; temps mesuré par l’application. ${r.lacunes.nb ? `${r.lacunes.nb} perte(s) de signal non comptées (${Math.round(r.lacunes.dureeMs / 1000)} s).` : ''} Aucune fréquence cardiaque ni cadence : RUNAX ne les enregistre pas.</p>` : ''}
     ${blocPublication}
     ${!a.enAttente && r.gps ? '<section class="bloc pile" data-troncons hidden></section>' : ''}
+    ${blocCoach}
     ${fractions}
     ${r.tours.length ? `<section class="bloc"><h2 class="section">Tours</h2><ul class="liste">${r.tours.map((t) => `<li class="ligne espace" style="padding:8px 0"><span>${t.fin ? 'Fin' : `Tour ${t.n}`}</span><span>${F.duree(t.dureeMs)}</span><span class="doux">${t.distanceM != null ? F.distance(t.distanceM, u) : ''}</span><span class="doux">${t.allureSecKm ? valeurAllure(t.allureSecKm) : ''}</span></li>`).join('')}</ul></section>` : ''}
     ${r.kilometres?.length ? `<section class="bloc"><h2 class="section">Par kilomètre</h2><ul class="liste">${r.kilometres.map((k) => `<li class="ligne espace" style="padding:8px 0"><span>${k.partiel ? `${F.distance(k.distanceM)} (partiel)` : `Km ${k.n}`}</span><span>${F.duree(k.dureeMs)}</span><span class="doux">${F.allure(k.dureeMs / 1000 / (k.distanceM / 1000))}</span></li>`).join('')}</ul></section>` : ''}
@@ -249,6 +253,7 @@ export default async function vue({ id }) {
   return {
     html,
     async apres(racine) {
+      if (seanceLiee) { const ns = notesDeSeance(notesCoach, seanceLiee.id); marquerLues([ns.consigne, ns.retour]); }
       const c = racine.querySelector('[data-carte]');
       if (c) {
         carte = creerCarte(c);

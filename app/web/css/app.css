@@ -755,3 +755,8 @@ section[aria-label="Parcours suivi"] .jauge-suivi { display: block; width: 100%;
   [data-imprimer] { position: absolute; left: 0; top: 0; width: 100%; border: 0; box-shadow: none; background: #fff; color: #000; }
   [data-imprimer] .doux { color: #333; }
 }
+/* Lot 10 : notes du coach par séance. */
+.note-coach { border-left: 4px solid var(--primaire); background: var(--surface-2); border-radius: var(--rayon-s); padding: 10px 12px; display: grid; gap: 4px; }
+.note-coach.retour { border-left-color: var(--succes); }
+.note-coach p { margin: 0; }
+.notes-seances .element { align-items: flex-start; }

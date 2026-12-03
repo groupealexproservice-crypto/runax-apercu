@@ -211,6 +211,25 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Champs de saisie** : les champs sans type explicite (chrono visé, nom de course, allures du coach…)
   reçoivent maintenant le même style que les autres.
 
+## Lot 10 (décembre 2026) : le coach dans la boucle, séance par séance
+
+La méthode du coach s'applique à chaque athlète, séance par séance :
+
+- **Consigne avant la séance** : depuis la fiche d'un athlète suivi (Coach › athlète › Prochaines séances),
+  le coach écrit une consigne courte (600 caractères au plus) sur une séance d'aujourd'hui ou à venir.
+  L'athlète la lit sur la fiche de la séance, sur la carte « Séance du jour » de l'Accueil et dans la
+  préparation de la sortie, au moment de partir. Elle ne modifie pas le plan.
+- **Retour après la séance** : sur une séance d'aujourd'hui ou passée (réalisée ou manquée), le coach
+  écrit un retour, **seulement si l'athlète partage son suivi** (c'est là qu'il voit ce qui a été fait).
+  L'athlète le lit avec la séance et avec la sortie liée.
+- Chaque note est **signée du nom du coach et datée** (« modifiée le … » si elle a changé). L'athlète
+  est prévenu à chaque nouvelle note ou modification, et une note modifiée redevient « nouvelle ». Les
+  six dernières notes sont regroupées dans Mon suivi, avec un lien vers le fil privé pour répondre.
+- **Droits** : seul le coach du dossier actif écrit, modifie ou retire ses notes. Un autre coach, un
+  membre ou l'athlète lui-même ne le peuvent pas. Après la fin du suivi, le coach n'écrit plus ;
+  l'athlète garde ses notes, comme le fil privé. Notes incluses dans l'export des données et supprimées
+  avec le compte de l'athlète. Le coach ne voit pas si une note a été lue.
+
 ## Lot 9 (décembre 2026) : fractions mesurées, allures par type de séance, dénivelé
 
 Ce que la personne court réellement est comparé, séance par séance, à ses propres repères :
@@ -418,11 +437,11 @@ Le plan s'ajuste à ce que chaque personne fait vraiment, à partir de ses sorti
 - **Boutique** : lien ou catalogue et panier Shopify (API Storefront) quand ils sont configurés ;
   paiement sur Shopify. Testé contre une boutique fictive locale, pas contre la boutique RUNAX.
 
-## Vérifications de décembre 2026 (lots 1 à 9)
+## Vérifications de décembre 2026 (lots 1 à 10)
 
 | Vérification | Résultat |
 |---|---|
-| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, réussites et records, matériel et objectif de volume, segments, séances personnelles, effort ressenti et charge, bilan de l'année, plan sur mesure, plan de course, pause automatique, parcours suivi, fractions mesurées, allures par type de séance, dénivelé, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 183 réussis, 0 échec |
+| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, réussites et records, matériel et objectif de volume, segments, séances personnelles, effort ressenti et charge, bilan de l'année, plan sur mesure, plan de course, pause automatique, parcours suivi, fractions mesurées, allures par type de séance, dénivelé, notes du coach par séance, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 185 réussis, 0 échec |
 | `npm run parcours` (Chromium, 390 × 844, comptes de test) | 42 étapes sur 42 (fractions au résumé, plan de course vallonné, allures dans Mon suivi compris), 122 captures dans `captures/`, 0 erreur JavaScript ou console |
 | `npm run accessibilite` (axe-core, WCAG 2.1 A et AA, clair et sombre) | 56 écrans (dont le plan de course avec dénivelé), 0 défaut détecté |
 
@@ -466,6 +485,7 @@ Tests de régression demandés par la mission :
 | Fractions : passage d'étape interpolé, étape passée à la main, fractions courtes signalées, fraction sans signal GPS exclue, marque d'étape invalide ignorée sans refuser la sortie, comparaison seulement au repère d'une séance du plan, rien si douleur signalée | `tests/fractions.test.mjs` |
 | Allures par type : 6 semaines, Strava exclue, moins de 3 séances « à confirmer », messages d'information seulement | `tests/fractions.test.mjs` |
 | Dénivelé : bruit des altitudes lissé, altitudes manquantes, temps final inchangé, stratégie et pente combinées, pente invalide ignorée, parcours ramené à la distance | `tests/denivele.test.mjs` |
+| Notes du coach : consigne seulement à venir, retour seulement passé et avec le suivi partagé, coach hors dossier refusé, lecture marquée par l'athlète seul, export, fin du suivi | `tests/notes-coach.test.mjs` |
 
 Le parcours couvre en plus : formulaire en 4 écrans, plan annuel et première séance sur l'Accueil,
 assistant (clarification puis proposition confirmée), « Ajouter une compétition » depuis le calendrier

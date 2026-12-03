@@ -7,6 +7,7 @@ import { toutesSeances, statutSeance, allureReference } from '../../../shared/pl
 import { SEANCES_CLES } from '../../../shared/bibliotheque.mjs';
 import { typeSeance, totalEtapes, MENTION_PROPOSITION } from '../../../shared/seances.mjs';
 import * as F from '../../../shared/format.mjs';
+import { chargerNotesCoach, blocNotesSeance, notesDeSeance, marquerLues } from '../notes-coach.mjs';
 
 export function listeEtapes(etapes, u = 'km') {
   return `<ol class="etapes">${etapes.map((e) => `<li class="${e.nature}"><span class="b"></span><span class="flex1"><strong>${esc(e.libelle)}${e.repetition && e.nature === 'effort' ? ` ${e.repetition.n}/${e.repetition.total}` : ''}</strong><br><span class="doux">${esc(e.consigne || '')}</span></span>
@@ -14,7 +15,7 @@ export function listeEtapes(etapes, u = 'km') {
 }
 
 export default async function vue({ id }) {
-  const [plan, acts] = await Promise.all([chargerPlan(), chargerActivites().catch(() => [])]);
+  const [plan, acts, notes] = await Promise.all([chargerPlan(), chargerActivites().catch(() => []), chargerNotesCoach()]);
   const s = toutesSeances(plan).find((x) => x.id === id);
   if (!s) return { html: `${entete('Séance', { retour: '#/entrainement' })}<div class="contenu"><p class="message erreur">Séance introuvable dans ton plan actuel.</p></div>` };
   const t = typeSeance(s.type);
@@ -40,6 +41,7 @@ export default async function vue({ id }) {
           <div class="stat"><div class="l">Distance prévue</div><div class="v">${tot.distanceM ? F.distance(tot.distanceM, u) : '—'}</div></div></div>
         <div class="puces"><span class="etiquette ${st.statut === 'realisee' ? 'ok' : st.statut === 'manquee' ? 'erreur' : ''}">${{ realisee: 'Réalisée', manquee: 'Manquée', prevue: 'Prévue' }[st.statut]}</span></div>
       </section>
+      ${blocNotesSeance(notes, s.id)}
       <section class="bloc pile"><h2 class="section">Pourquoi cette séance ?</h2><p>${esc(but)}</p>${sem?.but ? `<p class="petit doux">But de la semaine ${sem.numero} : ${esc(sem.but)}.</p>` : ''}
         ${s.ajustement ? `<p class="petit"><strong>Ajustée :</strong> ${esc(s.ajustement)}</p>` : ''}${s.variante === 'temps' ? '<p class="petit doux">Variante en temps : sans repère d’allure exploitable, les fractions se font en durée.</p>' : ''}
         ${s.etapes.some((e) => e.optionnel) ? '<p class="petit doux">Le renforcement en fin de séance est facultatif.</p>' : ''}</section>
@@ -53,6 +55,8 @@ export default async function vue({ id }) {
             <div class="boutons"><button class="btn contour petit" data-ajuster="raccourcir" data-raison="fatigue">Fatigué·e : version courte</button><button class="btn contour petit" data-ajuster="raccourcir" data-raison="temps">Moins de temps : version courte</button><button class="btn contour petit" data-ajuster="repos" data-raison="indisponible">Repos à la place</button></div></section>` : ''}` : ''}`}
     </div>`,
     apres(r) {
+      const ns = notesDeSeance(notes, s.id);
+      marquerLues([ns.consigne, ns.retour]);
       r.addEventListener('click', async (e) => {
         const aj = e.target.closest('[data-ajuster]');
         if (aj) {

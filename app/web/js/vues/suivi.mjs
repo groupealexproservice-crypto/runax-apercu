@@ -10,12 +10,14 @@ import { suiviPlan, MENTION_SUIVI } from '../../../shared/sur-mesure.mjs';
 import { JOURS } from '../../../shared/dates.mjs';
 import { blocAssiduite, blocRessenti, blocJours, blocAllures, tableauZones, maj } from '../suivi-blocs.mjs';
 import * as F from '../../../shared/format.mjs';
+import { chargerNotesCoach, noteHtml, marquerLues } from '../notes-coach.mjs';
 
 const nouvelleCle = (p) => `${p}-${crypto.randomUUID()}`;
 const jourMois = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 export default async function vue() {
-  const [plan, acts] = await Promise.all([chargerPlan({ forcer: true }).catch(() => null), chargerActivites().catch(() => [])]);
+  const [plan, acts, notesCoach] = await Promise.all([chargerPlan({ forcer: true }).catch(() => null), chargerActivites().catch(() => []), chargerNotesCoach({ forcer: true })]);
+  const dernieresNotes = notesCoach.slice(0, 6);
   if (!plan) {
     return { html: `${entete('Mon suivi', { retour: '#/entrainement' })}<div class="contenu"><div class="bloc">${vide('progression', 'Pas encore de plan', 'Ton suivi compare ton plan à ce que tu fais vraiment : crée d’abord ton plan.', '<a class="btn" href="#/objectif" style="width:auto">Créer mon plan</a>')}</div></div>` };
   }
@@ -50,6 +52,9 @@ export default async function vue() {
       ${nbPropositions ? `<section class="pile" aria-labelledby="t-propositions"><h2 class="section" id="t-propositions">Propositions pour toi</h2><ul class="pile">${carteperf}${carteJours}</ul></section>` : ''}
       ${plusDur.length ? `<p class="message alerte petit">${esc(plusDur[0].message)}</p>` : ''}
 
+      ${dernieresNotes.length ? `<section class="bloc pile" aria-labelledby="t-notes"><div class="bloc-titre"><h2 id="t-notes">Notes de ton coach</h2></div>
+        ${dernieresNotes.map((n) => noteHtml(n, { seance: true })).join('')}
+        <p class="tres-petit doux">Consignes avant tes séances et retours après, écrits par ton coach. <a href="#/coaching">Lui répondre dans ton fil privé</a>.</p></section>` : ''}
       ${blocAssiduite(s.assiduite)}
       ${blocRessenti(s.ressenti, s.effortsNotes)}
       ${blocAllures(s.allures, { u, coachNom, suspendu: !!etat.moi.profil?.effortSuspendu })}
@@ -70,6 +75,7 @@ export default async function vue() {
       <p class="tres-petit doux">${esc(MENTION_SUIVI)} Les sorties importées de Strava et les doublons possibles ne comptent pas.</p>
     </div>`,
     apres(r) {
+      marquerLues(dernieresNotes);
       r.addEventListener('click', async (e) => {
         const b = e.target.closest('[data-action]');
         if (!b || b.tagName === 'INPUT') return;

@@ -34,7 +34,7 @@ export function texteConfidentialite(contact) {
     h('Avec qui les données sont partagées'),
     ul([
       'Les autres membres voient seulement ce que tu publies, selon la visibilité choisie, et ton profil selon ton réglage (privé par défaut).',
-      'Ton coach voit ton dossier seulement pendant un suivi actif. Ton suivi (assiduité, effort ressenti, allures par type de séance, dix dernières séances) ne lui est montré que si tu actives le partage dans « Mon suivi » ; tu peux l’arrêter à tout moment.',
+      'Ton coach voit ton dossier seulement pendant un suivi actif. Ton suivi (assiduité, effort ressenti, allures par type de séance, dix dernières séances) ne lui est montré que si tu actives le partage dans « Mon suivi » ; tu peux l’arrêter à tout moment. Les consignes et retours que ton coach écrit sur tes séances te sont adressés à toi seul ; ils restent lisibles après la fin du suivi et sont supprimés avec ton compte.',
       'Prestataires qui agissent pour RUNAX : hébergement du serveur [Hostinger, emplacement à confirmer], envoi des courriels (Resend, États-Unis), boutique et paiement (Shopify), fond de carte [fournisseur à confirmer], services de notification des navigateurs (Apple, Google, Mozilla, Microsoft, qui ne peuvent pas lire le contenu, chiffré pour ton appareil), service d’IA (Anthropic, si activé).',
       'RUNAX ne vend pas tes renseignements et n’affiche aucune publicité ciblée.',
     ]),

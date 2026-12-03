@@ -26,6 +26,7 @@ import { routesTroncons } from './routes-troncons.mjs';
 import { routesTableau } from './routes-tableau.mjs';
 import { routesMateriel } from './routes-materiel.mjs';
 import { routesSeancesPerso } from './routes-seances-perso.mjs';
+import { routesNotesCoach } from './routes-notes-coach.mjs';
 import { sauvegarder, derniereSauvegarde } from './sauvegarde.mjs';
 
 const COOKIE = 'runax_session';
@@ -187,6 +188,7 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   routesTableau(r, h);
   routesMateriel(r, h);
   routesSeancesPerso(r, h);
+  routesNotesCoach(r, h);
   // Sauvegarde de la base : au démarrage (si aucune du jour) puis toutes les 24 heures.
   if (conf.sauvegardes.actives) {
     const faire = () => { try { sauvegarder(base, conf.dossierDonnees, { garder: conf.sauvegardes.garder }); } catch (e) { journal.error('[sauvegarde]', e.message); } };
