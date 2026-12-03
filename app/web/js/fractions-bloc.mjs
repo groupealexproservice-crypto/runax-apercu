@@ -48,10 +48,11 @@ export function blocFractions(resume, { plan = null, seance = null, u = 'km', su
     }
   }
   if (a.courtes) notes.push(`Fractions de moins de ${DISTANCE_FIABLE_M} m : allure indicative, le GPS d’un téléphone est imprécis sur d’aussi courtes distances.`);
+  if (a.perdues) notes.push(`Signal GPS perdu pendant ${a.perdues > 1 ? `${a.perdues} fractions` : 'une fraction'} : distance et allure non mesurées, exclues de la moyenne.`);
   if (a.gpsPiste) notes.push('Sur piste, le GPS est souvent imprécis : les tours notés avec le bouton « Tour » sont plus fiables.');
   const tableau = lignes.length < 2 ? '' : `<div class="defile-x"><table class="tableau-suivi fractions"><thead><tr><th scope="col">Fraction</th><th scope="col">Durée</th><th scope="col">Distance</th><th scope="col">Allure <span class="doux">(min/${F.uniteDistance(u)})</span></th><th scope="col">Repère</th></tr></thead><tbody>
-    ${lignes.map((f) => `<tr${f.nature === 'effort' ? '' : ' class="doux"'}><th scope="row">${esc(f.libelle || 'Étape')}${f.rep ? ` ${f.rep.n}/${f.rep.total}` : ''}${f.arretee ? ' <span class="tres-petit doux">(arrêtée)</span>' : !f.complete ? ' <span class="tres-petit doux">(écourtée)</span>' : ''}</th>
-      <td>${F.duree(f.dureeMs)}</td><td>${f.distanceM == null ? '—' : esc(distanceCourteM(f.distanceM, u))}</td><td>${f.allureSecKm ? `${F.allureValeur(f.allureSecKm, u)}${f.fiable ? '' : '*'}` : '—'}</td>${celluleSituation(f, u)}</tr>`).join('')}
+    ${lignes.map((f) => `<tr${f.nature === 'effort' ? '' : ' class="doux"'}><th scope="row">${esc(f.libelle || 'Étape')}${f.rep ? ` ${f.rep.n}/${f.rep.total}` : ''}${f.arretee ? ' <span class="tres-petit doux">(arrêtée)</span>' : !f.complete ? ' <span class="tres-petit doux">(écourtée)</span>' : ''}${f.signalPerdu ? ' <span class="tres-petit doux">(signal GPS perdu)</span>' : ''}</th>
+      <td>${F.duree(f.dureeMs)}</td><td>${f.distanceM == null || f.signalPerdu ? '—' : esc(distanceCourteM(f.distanceM, u))}</td><td>${f.allureSecKm ? `${F.allureValeur(f.allureSecKm, u)}${f.fiable ? '' : '*'}` : '—'}</td>${celluleSituation(f, u)}</tr>`).join('')}
   </tbody></table></div>`;
   return `<section class="bloc pile" aria-labelledby="t-fractions" data-fractions>
     <h2 class="section" id="t-fractions">${a.nature === 'course' && lignes.length < 2 ? 'Allure de la séance' : 'Fractions'}</h2>

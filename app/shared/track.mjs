@@ -195,15 +195,18 @@ function fractionsDe(tr, dist, dureeMs) {
   for (let k = 0; k < marques.length; k++) {
     const m = marques[k];
     if (m.fin) break;
-    const suiv = marques[k + 1] || { dureeMs, distanceM: dist, finSortie: true };
+    const suiv = marques[k + 1] || { t: tr.fin ?? Infinity, dureeMs, distanceM: dist, finSortie: true };
     const dt = Math.max(0, suiv.dureeMs - m.dureeMs);
     if (dt < 1000) continue;
     const dd = m.distanceM == null || suiv.distanceM == null ? null : Math.max(0, suiv.distanceM - m.distanceM);
     const complete = m.mesure === 'duree' ? dt >= m.valeur * 1000 - 1500 : dd != null && dd >= m.valeur - 10;
+    // Signal GPS perdu (ou saut rejeté) pendant la fraction : la distance du trou n'est pas comptée,
+    // l'allure serait fausse ; elle n'est donc pas calculée.
+    const signalPerdu = dd != null && (tr.lacunes || []).some((l) => l.debut < suiv.t && (l.fin ?? Infinity) > m.t);
     out.push({
       i: m.i, nature: m.nature, libelle: m.libelle, rep: m.rep || null, mesure: m.mesure, valeur: m.valeur,
-      dureeMs: dt, distanceM: dd == null ? null : Math.round(dd), allureSecKm: dd == null ? null : allureDe(dt, dd),
-      complete, arretee: !!suiv.finSortie && !complete,
+      dureeMs: dt, distanceM: dd == null ? null : Math.round(dd), allureSecKm: dd == null || signalPerdu ? null : allureDe(dt, dd),
+      complete, arretee: !!suiv.finSortie && !complete, ...(signalPerdu ? { signalPerdu: true } : {}),
     });
   }
   return out;

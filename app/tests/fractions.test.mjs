@@ -237,3 +237,21 @@ test('construireEtapes : chaque étape porte nature, mesure et valeur notées da
   assert.ok(tr.etapes.every((m) => T.NATURES_ETAPE.includes(m.nature) && ['duree', 'distance'].includes(m.mesure)));
   assert.doesNotThrow(() => T.validerTrace({ ...JSON.parse(JSON.stringify(tr)), fin: T0 + 60000 }));
 });
+
+test('signal GPS perdu pendant une fraction : allure non calculée, exclue de la moyenne et du cumul', () => {
+  const tr = simuler(SEANCE_400, { echauffement: 3, effort: 4, recuperation: 2, retour: 2.5 });
+  const m2 = tr.etapes.find((m) => m.nature === 'effort' && m.rep?.n === 2);
+  tr.lacunes.push({ debut: m2.t + 10000, fin: m2.t + 30000, raison: 'signal', ecartM: 80 });
+  const r = T.resumer(tr);
+  const efforts = r.fractions.filter((f) => f.nature === 'effort');
+  assert.deepEqual(efforts.map((f) => !!f.signalPerdu), [false, true, false]);
+  assert.equal(efforts[1].allureSecKm, null);
+  // Une perte de signal hors des fractions d'effort ne les touche pas.
+  assert.ok(r.fractions.filter((f) => f.signalPerdu).length === 1);
+  const a = analyserFractions(r, {});
+  assert.equal(a.perdues, 1);
+  assert.equal(a.courtes, 0);
+  assert.ok(Math.abs(a.moyenne.allureSecKm - 250) <= 5, `moyenne sur les fractions mesurées : ${a.moyenne.allureSecKm}`);
+  assert.match(phraseFractions(a, fAllure), /1 fraction sans signal GPS exclue/);
+  assert.equal(syntheseFractions(r.fractions).effort.nb, 2);
+});

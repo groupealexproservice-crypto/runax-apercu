@@ -302,6 +302,8 @@ try {
     await page.waitForSelector('[data-form-resume]');
     // Fractions de la séance guidée mesurées une à une (GPS simulé) : allure de chaque effort.
     await page.waitForSelector('[data-fractions] >> text=Effort');
+    // Coupure de signal de l'étape « Perte du signal GPS » : la fraction touchée est signalée, sans allure.
+    await page.waitForSelector('[data-fractions] >> text=signal GPS perdu');
     await page.locator('[data-fractions]').scrollIntoViewIfNeeded();
     await capture(page, 'resume-fractions');
     await page.click('[data-action=vue-autres]');
@@ -409,8 +411,7 @@ try {
     const pentes = await page.locator('[data-resultat] tbody tr td:nth-child(2)').allTextContents();
     // Km 2 en montée à 4 % (environ +3,9 % après lissage du profil), km 4 en descente.
     if (!pentes.some((t) => /^\+(3,[5-9]|4)/.test(t.trim())) || !pentes.some((t) => /^−(3,[5-9]|4)/.test(t.trim()))) throw new Error(`pentes : ${pentes.join(' | ')}`);
-    await sansMessages(page);
-    await page.locator('[data-profil]').scrollIntoViewIfNeeded();
+    await sansMessages(page); await enHaut(page);
     await capture(page, 'plan-course-denivele', { plein: true });
     // Retour au terrain plat pour la suite (parcours suivi en ligne droite).
     await page.locator('#pc-parcours').selectOption('');

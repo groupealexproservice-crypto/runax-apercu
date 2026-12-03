@@ -224,7 +224,8 @@ Ce que la personne court réellement est comparé, séance par séance, à ses p
   si le coach RUNAX l'a saisi, sinon « indicatif, non validé ». Fractions de moins de 200 m marquées
   « allure indicative » (GPS d'un téléphone imprécis sur de si courtes distances) ; côtes, trail et piste
   affichés sans comparaison. Une étape passée à la main est mesurée telle qu'elle a été courue
-  (« écourtée »). Pendant la sortie, l'allure de l'étape en cours s'affiche après 50 m.
+  (« écourtée »). Une fraction pendant laquelle le signal GPS a été perdu est marquée « signal GPS
+  perdu », sans distance ni allure, et exclue de la moyenne et des allures par type de séance. Pendant la sortie, l'allure de l'étape en cours s'affiche après 50 m.
 - **Mon suivi › Allures et repères** : sur les 6 dernières semaines, pour chaque type de séance du plan
   (facile, longue, récupération, tempo, seuil, intervalles…), nombre de séances dans le repère, plus
   rapides ou plus lentes, et écart moyen. Séances continues : allure de la partie courue ; séances de
@@ -421,8 +422,8 @@ Le plan s'ajuste à ce que chaque personne fait vraiment, à partir de ses sorti
 
 | Vérification | Résultat |
 |---|---|
-| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, réussites et records, matériel et objectif de volume, segments, séances personnelles, effort ressenti et charge, bilan de l'année, plan sur mesure, plan de course, pause automatique, parcours suivi, fractions mesurées, allures par type de séance, dénivelé, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 182 réussis, 0 échec |
-| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 42 étapes sur 42, 120 captures dans `captures/`, 0 erreur JavaScript ou console |
+| `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, réussites et records, matériel et objectif de volume, segments, séances personnelles, effort ressenti et charge, bilan de l'année, plan sur mesure, plan de course, pause automatique, parcours suivi, fractions mesurées, allures par type de séance, dénivelé, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 183 réussis, 0 échec |
+| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 42 étapes sur 42 (fractions au résumé, plan de course vallonné, allures dans Mon suivi compris), 122 captures dans `captures/`, 0 erreur JavaScript ou console |
 | `npm run accessibilite` (axe-core, WCAG 2.1 A et AA, clair et sombre) | 56 écrans (dont le plan de course avec dénivelé), 0 défaut détecté |
 
 Services externes du lot 4 vérifiés **uniquement contre de faux services locaux** lancés par les tests
@@ -462,7 +463,7 @@ Tests de régression demandés par la mission :
 | Changement de jour (aperçu, double envoi, version périmée), repères soumis au coach, suivi visible seulement si partagé et coupé au retrait | `tests/sur-mesure-api.test.mjs` |
 | Plan de course : temps final gardé par chaque stratégie, avance et retard, références et mentions (seule l'allure saisie par le coach est « validée »), écart par kilomètre | `tests/sortie-guidee.test.mjs` |
 | Pause automatique (arrêt et reprise datés, bruit sur place et signal imprécis ignorés, marche non coupée, nature de la pause gardée à l'envoi) ; parcours suivi (alerte après écart soutenu, retour, arrivée, aller-retour) | `tests/sortie-guidee.test.mjs` |
-| Fractions : passage d'étape interpolé, étape passée à la main, fractions courtes signalées, marque d'étape invalide ignorée sans refuser la sortie, comparaison seulement au repère d'une séance du plan, rien si douleur signalée | `tests/fractions.test.mjs` |
+| Fractions : passage d'étape interpolé, étape passée à la main, fractions courtes signalées, fraction sans signal GPS exclue, marque d'étape invalide ignorée sans refuser la sortie, comparaison seulement au repère d'une séance du plan, rien si douleur signalée | `tests/fractions.test.mjs` |
 | Allures par type : 6 semaines, Strava exclue, moins de 3 séances « à confirmer », messages d'information seulement | `tests/fractions.test.mjs` |
 | Dénivelé : bruit des altitudes lissé, altitudes manquantes, temps final inchangé, stratégie et pente combinées, pente invalide ignorée, parcours ramené à la distance | `tests/denivele.test.mjs` |
 

@@ -44,7 +44,7 @@ export function syntheseFractions(fractions) {
   if (!Array.isArray(fractions) || !fractions.length) return null;
   const out = {};
   for (const n of ['effort', 'course']) {
-    const l = fractions.filter((f) => f.nature === n && f.distanceM != null);
+    const l = fractions.filter((f) => f.nature === n && f.distanceM != null && !f.signalPerdu);
     if (l.length) out[n] = { ...cumul(l), nb: l.length, completes: l.filter((f) => f.complete).length };
   }
   return Object.keys(out).length ? out : null;
@@ -64,11 +64,12 @@ export function analyserFractions(resume, { plan = null, seance = null } = {}) {
   const ref = plan && seance && nature ? allureReference(plan, seance) : null;
   const visees = nature ? fr.filter((f) => f.nature === nature) : [];
   const fractions = fr.map((f) => {
-    const fiable = f.distanceM != null && f.distanceM >= DISTANCE_FIABLE_M;
+    const fiable = f.distanceM != null && f.distanceM >= DISTANCE_FIABLE_M && !f.signalPerdu;
     const comparee = f.nature === nature && fiable && f.allureSecKm > 0;
     return { ...f, fiable, situation: comparee ? situerAllure(f.allureSecKm, ref) : null };
   });
-  const c = cumul(visees.filter((f) => f.distanceM != null));
+  // Moyenne sur les seules fractions mesurées sans perte de signal.
+  const c = cumul(visees.filter((f) => f.distanceM != null && !f.signalPerdu));
   const moyenneAllure = allureDe(c);
   const moyenne = visees.length ? {
     distanceM: Math.round(c.distanceM), dureeMs: c.dureeMs, allureSecKm: moyenneAllure,
@@ -90,7 +91,8 @@ export function analyserFractions(resume, { plan = null, seance = null } = {}) {
   return {
     nature, ref, fractions, moyenne, regularite,
     nb: visees.length, completes: visees.filter((f) => f.complete).length,
-    courtes: visees.filter((f) => f.distanceM != null && f.distanceM < DISTANCE_FIABLE_M).length,
+    courtes: visees.filter((f) => f.distanceM != null && f.distanceM < DISTANCE_FIABLE_M && !f.signalPerdu).length,
+    perdues: visees.filter((f) => f.signalPerdu).length,
     gpsPiste: type === 'piste' || resume?.sport === 'piste',
   };
 }
@@ -101,10 +103,11 @@ export function phraseFractions(a, fAllure) {
   if (!a || !a.moyenne) return '';
   const nom = a.nature === 'effort' ? (a.nb > 1 ? `${a.nb} fractions` : '1 fraction') : 'Partie courue';
   const fini = a.nature === 'effort' && a.completes < a.nb ? ` (${a.completes} complète${a.completes > 1 ? 's' : ''})` : '';
-  if (!a.moyenne.allureSecKm) return `${nom}${fini} : distance insuffisante pour une allure.`;
+  const perdues = a.perdues ? ` ; ${a.perdues > 1 ? `${a.perdues} fractions` : '1 fraction'} sans signal GPS exclue${a.perdues > 1 ? 's' : ''}` : '';
+  if (!a.moyenne.allureSecKm) return `${nom}${fini} : distance insuffisante pour une allure${perdues}.`;
   const s = a.moyenne.situation;
   const pos = !s ? '' : s.position === 'dans' ? `, ${POSITION_TEXTE.dans}` : `, ${s.ecartSecKm} s/km ${s.position === 'rapide' ? 'plus rapide' : 'plus lente'} que ton repère`;
-  return `${nom}${fini} : allure moyenne ${fAllure(a.moyenne.allureSecKm)}${pos}.`;
+  return `${nom}${fini} : allure moyenne ${fAllure(a.moyenne.allureSecKm)}${pos}${perdues}.`;
 }
 
 /**
