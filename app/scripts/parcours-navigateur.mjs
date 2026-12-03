@@ -407,7 +407,8 @@ try {
     await page.waitForSelector('[data-profil] svg.profil-altitude');
     await page.waitForSelector('text=Passages ajustés à la pente');
     const pentes = await page.locator('[data-resultat] tbody tr td:nth-child(2)').allTextContents();
-    if (!pentes.some((t) => t.includes('+4'))) throw new Error(`pentes : ${pentes.join(' | ')}`);
+    // Km 2 en montée à 4 % (environ +3,9 % après lissage du profil), km 4 en descente.
+    if (!pentes.some((t) => /^\+(3,[5-9]|4)/.test(t.trim())) || !pentes.some((t) => /^−(3,[5-9]|4)/.test(t.trim()))) throw new Error(`pentes : ${pentes.join(' | ')}`);
     await sansMessages(page);
     await page.locator('[data-profil]').scrollIntoViewIfNeeded();
     await capture(page, 'plan-course-denivele', { plein: true });
