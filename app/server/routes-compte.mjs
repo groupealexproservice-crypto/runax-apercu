@@ -96,7 +96,21 @@ export function routesCompte(r, h) {
     if (b.conditions !== true) erreurs.conditions = 'Accepte les conditions pour créer ton compte.';
     if (Object.keys(erreurs).length) throw erreur(400, 'champs_invalides', 'Vérifie les champs indiqués.', erreurs);
     verifierMotDePasseNeuf(b.motDePasse, courriel);
-    if (base.get('SELECT 1 FROM utilisateurs WHERE courriel = ?', courriel)) {
+    const existant = base.get('SELECT id FROM utilisateurs WHERE courriel = ?', courriel);
+    if (existant && conf.inscriptionDiscrete) {
+      // Réponse identique à une création réussie : l'existence de l'adresse ne se déduit ni du code, ni du corps, ni d'un cookie.
+      inscriptionsIp.noter(ip(ctx));
+      hacherMotDePasse(b.motDePasse); // même coût de calcul que pour une création (le délai ne trahit pas non plus)
+      try {
+        await h.envoyerCourriel({
+          a: courriel, objet: 'Tentative d’inscription à RUNAX',
+          texte: `Bonjour,\n\nQuelqu’un a tenté de créer un compte RUNAX avec cette adresse, qui en a déjà un. Si c’était toi, connecte-toi ou récupère ton mot de passe : ${conf.origine}/#/compte/oubli\n\nSi ce n’était pas toi, ignore ce message : rien n’a changé.`,
+        });
+      } catch (e) { h.journal.error('[courriel]', e.message); }
+      ctx.statut = 201;
+      return { ok: true, verificationRequise: true };
+    }
+    if (existant) {
       inscriptionsIp.noter(ip(ctx)); // une adresse déjà prise compte dans le quota : l'énumération n'est plus gratuite
       throw erreur(409, 'courriel_utilise', 'Un compte existe déjà avec ce courriel. Connecte-toi ou récupère ton compte.');
     }
@@ -107,6 +121,7 @@ export function routesCompte(r, h) {
     base.run('INSERT INTO utilisateurs (id, courriel, nom, mdp, profil, cree_le) VALUES (?, ?, ?, ?, ?, ?)',
       id, courriel, nom, hacherMotDePasse(b.motDePasse), JSON.stringify(profil), Date.now());
     await envoyerVerification(ctx, id, courriel);
+    if (conf.inscriptionDiscrete) { ctx.statut = 201; return { ok: true, verificationRequise: true }; }
     const jeton = h.ouvrirSession(ctx, id, libelleAppareil(ctx.req.headers['user-agent']));
     ctx.statut = 201;
     return { ok: true, ...(b.jeton ? { jeton } : {}) };

@@ -54,6 +54,9 @@ export function lireConfig(env = process.env) {
     dossierDonnees: path.resolve(env.RUNAX_DONNEES || path.join(RACINE, 'donnees')),
     origine: (env.RUNAX_ORIGINE || `http://localhost:${port}`).replace(/\/$/, ''),
     cookieSecurise: env.RUNAX_COOKIE_SECURE === '1',
+    // Inscription « discrète » : même réponse que l'adresse soit libre ou déjà prise, aucune session ouverte à l'inscription
+    // (le membre se connecte après avoir confirmé). Désactivée par défaut tant que l'interface ne gère pas cet écran.
+    inscriptionDiscrete: env.RUNAX_INSCRIPTION_DISCRETE === '1',
     originesApp: liste(env.RUNAX_ORIGINES_APP),
     admins: liste(env.RUNAX_ADMINS),
     coachs: liste(env.RUNAX_COACHS),
