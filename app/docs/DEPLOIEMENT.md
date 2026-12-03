@@ -124,6 +124,20 @@ L'import et l'export GPX fonctionnent déjà.
   que la copie et sa lecture sur la machine de développement. Les clés (`RUNAX_CLE_CHIFFREMENT`, secrets)
   ne sont pas dans la sauvegarde : les conserver séparément.
 
+## Plafond de coût de l'assistant IA
+
+- **1 $ US par mois pour toute l'application** (`RUNAX_IA_PLAFOND_USD`, mois en heure de Toronto) et 4 réponses IA
+  par membre et par mois (`RUNAX_IA_MAX_APPELS_MEMBRE_MOIS`). Avant chaque appel, le serveur **réserve le coût maximal
+  possible** (entrée estimée prudemment, sortie à 800 jetons, 3 itérations au plus) ; si le plafond serait dépassé,
+  l'appel n'a pas lieu et le mode règles répond. Après l'appel, le coût réel (jetons rapportés par le fournisseur)
+  remplace la réservation ; en cas d'échec sans rapport d'usage, le maximum réservé est compté.
+- **À faire avant l'ouverture** : renseigner `RUNAX_IA_PRIX_ENTREE_USD_MTOK` et `RUNAX_IA_PRIX_SORTIE_USD_MTOK` avec le
+  tarif réel du modèle choisi. Sans eux, des tarifs **majorants par hypothèse** (15 et 75 $ par million de jetons ; ce ne
+  sont pas des tarifs publiés) sont utilisés : le plafond est alors atteint trop tôt, jamais trop tard.
+- Le suivi du mois est lisible par un administrateur : `GET /api/admin/ia`. Limite connue : `fallbacks: 'default'` laisse
+  le fournisseur répondre avec un autre modèle en cas de panne ; si ce modèle coûte plus cher que les tarifs configurés,
+  le plafond n'est plus garanti : à vérifier avec le fournisseur ou à retirer.
+
 ## Paiement du coaching par la boutique Shopify (lot 4)
 
 1. Créer dans la boutique RUNAX existante trois produits « coaching » aux prix du site runax.ca

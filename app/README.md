@@ -86,6 +86,11 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
 - **Test de chiffrement instable, corrigé** : cause prouvée (1,5 % des essais, soit 1 sur 64) : la « falsification »
   remplaçait le premier caractère par « A » et ne changeait rien quand il valait déjà « A ». Le test inverse maintenant
   un bit réel (données, étiquette) et vérifie l'autre clé ; 500 essais en boucle.
+- **Plafond IA de 1 $ US par mois** (`server/ia-budget.mjs`) : réservation du coût maximal avant l'appel, coût réel
+  ensuite, 4 réponses IA par membre et par mois, mode règles au-delà, `GET /api/admin/ia` pour les administrateurs.
+  Réponses plus courtes (800 jetons, 3 itérations au lieu de 16 000 et 6). Vérifié par `tests/ia-plafond.test.mjs` contre un
+  **faux service d'IA** : aucun appel réel n'a été fait. **À renseigner** : les tarifs réels du modèle (sinon tarifs majorants
+  par hypothèse). **Non vérifié** : coût réel facturé par le fournisseur ; effet du repli `fallbacks: 'default'`.
 
 ## Lots 11 à 14 du 3 décembre 2026 : comptes, photos, messagerie, accessibilité
 
