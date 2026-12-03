@@ -190,6 +190,11 @@ function migrer(db) {
   if (!colonnes('activites').includes('series')) db.exec('ALTER TABLE activites ADD COLUMN series TEXT');
   db.exec('CREATE INDEX IF NOT EXISTS activites_empreinte ON activites(utilisateur_id, empreinte)');
   // Plans versionnés : les plans existants deviennent la version 1, sans perte de contenu.
+  // Messagerie entre membres : clé d'envoi (un renvoi réseau n'ajoute pas de doublon) et sortie partagée.
+  if (!colonnes('messages').includes('cle')) db.exec('ALTER TABLE messages ADD COLUMN cle TEXT');
+  if (!colonnes('messages').includes('activite_id')) db.exec('ALTER TABLE messages ADD COLUMN activite_id TEXT');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS messages_cle ON messages(auteur_id, cle) WHERE cle IS NOT NULL');
+  db.exec('CREATE INDEX IF NOT EXISTS messages_conversation ON messages(conversation_id, cree_le)');
   if (!colonnes('plans').includes('version')) db.exec('ALTER TABLE plans ADD COLUMN version INTEGER NOT NULL DEFAULT 1');
   if (!colonnes('plans').includes('recalcule_semaine')) db.exec('ALTER TABLE plans ADD COLUMN recalcule_semaine INTEGER');
   for (const p of db.prepare('SELECT p.id, p.version, p.contenu, p.modifie_le FROM plans p LEFT JOIN plan_versions v ON v.plan_id = p.id AND v.version = p.version WHERE v.plan_id IS NULL').all()) {

@@ -494,7 +494,17 @@ try {
     await page.fill('#m', 'Réponse de test.');
     await page.getByRole('button', { name: 'Envoyer' }).click();
     await page.waitForSelector('text=Réponse de test.');
+    await page.waitForSelector('text=· Envoyé');
     await capture(page, 'messages-conversation');
+    // Envoyer une sortie à un ami : écran de choix de la conversation (la règle de visibilité est vérifiée côté serveur).
+    const sorties = await page.evaluate(async () => (await (await fetch('/api/activites')).json()));
+    const idSortie = (Array.isArray(sorties) ? sorties : sorties.activites || [])[0]?.id;
+    if (idSortie) {
+      await page.goto(`${B}/#/messages/partager/${idSortie}`);
+      await page.waitForSelector('text=Envoyer à un ami');
+      await page.waitForSelector('[data-conv]');
+      await capture(page, 'messages-partager-sortie');
+    }
   });
 
   await etape('Groupe sur demande et échanges', async () => {

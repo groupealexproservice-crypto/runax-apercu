@@ -5,6 +5,7 @@
 
 import { erreur, lireJson } from './http.mjs';
 import { versListe } from './routes-activites.mjs';
+import { creerLimiteur } from './securite.mjs';
 
 const texte = (s, max) => String(s || '').trim().slice(0, max);
 
@@ -147,23 +148,56 @@ export function routesSocial(r, h) {
     if (!c || (c.a_id !== ctx.utilisateur.id && c.b_id !== ctx.utilisateur.id)) throw erreur(404, 'introuvable', 'Conversation introuvable.');
     return { ...c, autre: c.a_id === ctx.utilisateur.id ? c.b_id : c.a_id };
   }
-  function ecrire(ctx, c, contenu) {
-    const t = texte(contenu, 2000);
-    if (!t) throw erreur(400, 'texte_vide', 'Écris un message.');
+  // Au plus 30 messages par minute et par membre (anti-spam), quel que soit le destinataire.
+  const envoisMembre = creerLimiteur({ fenetreMs: 60e3, max: 30 });
+  const LIMITE_FIL = 200;
+  /** Le destinataire `uid` peut-il voir la sortie `a` ? (mêmes règles que le fil : visibilité, blocage, comptes de test) */
+  const destinataireVoit = (uid, a) => h.peutVoir({ utilisateur: { id: uid, test: h.profilDe(uid)?.test } }, a);
+  function ecrire(ctx, c, b = {}) {
+    const u = ctx.utilisateur;
+    const cle = typeof b.cle === 'string' && b.cle.length >= 8 && b.cle.length <= 80 ? b.cle : null;
+    if (cle) {
+      const deja = base.get('SELECT id, conversation_id FROM messages WHERE auteur_id = ? AND cle = ?', u.id, cle);
+      if (deja) return deja.id; // renvoi réseau ou double appui : rien n'est ajouté
+    }
+    const t = texte(b.texte, 2000) || '';
+    let activite = null;
+    if (b.activite) {
+      activite = base.get('SELECT * FROM activites WHERE id = ?', String(b.activite));
+      if (!activite || !h.peutVoir(ctx, activite)) throw erreur(404, 'introuvable', 'Sortie introuvable.');
+      if (activite.utilisateur_id !== u.id && activite.visibilite === 'prive') throw erreur(404, 'introuvable', 'Sortie introuvable.');
+      if (!destinataireVoit(c.autre, activite)) {
+        throw erreur(403, 'partage_impossible', 'Ce membre ne peut pas voir cette sortie. Publie-la d’abord (abonnés, Club ou membres) : RUNAX ne rend jamais une sortie privée visible par un message.');
+      }
+    }
+    if (!t && !activite) throw erreur(400, 'texte_vide', 'Écris un message.');
     const refus = peutEcrire(ctx, c.autre, c);
     if (refus) throw erreur(403, 'messages_refuses', refus);
+    if (envoisMembre.depasse(u.id)) throw erreur(429, 'trop_de_messages', 'Tu envoies beaucoup de messages : patiente une minute.');
+    envoisMembre.noter(u.id);
+    // Une notification par série : seulement si le destinataire n'a pas déjà un message non lu ici.
+    const enAttente = base.get('SELECT COUNT(*) n FROM messages WHERE conversation_id = ? AND auteur_id = ? AND lu = 0', c.id, u.id).n;
     const id = h.id();
-    base.run('INSERT INTO messages (id, conversation_id, auteur_id, texte, cree_le) VALUES (?, ?, ?, ?, ?)', id, c.id, ctx.utilisateur.id, t, Date.now());
+    base.run('INSERT INTO messages (id, conversation_id, auteur_id, texte, cree_le, cle, activite_id) VALUES (?, ?, ?, ?, ?, ?, ?)', id, c.id, u.id, t, Date.now(), cle, activite?.id || null);
     base.run('UPDATE conversations SET maj_le = ? WHERE id = ?', Date.now(), c.id);
+    if (!enAttente) h.notifier(c.autre, 'message', activite ? `${u.nom} t’a envoyé une sortie` : `Nouveau message de ${u.nom}`, `#/messages/${c.id}`, u.id);
     return id;
+  }
+  /** Sortie jointe à un message, vue par `ctx` : résumé seulement si elle lui est (encore) visible. */
+  function sortieJointe(ctx, aid) {
+    if (!aid) return null;
+    const a = base.get('SELECT * FROM activites WHERE id = ?', aid);
+    if (!a || !h.peutVoir(ctx, a)) return { id: aid, indisponible: true };
+    const l = versListe(base, a, { proprietaire: a.utilisateur_id === ctx.utilisateur.id });
+    return { id: a.id, titre: l.titre, sport: l.sport, jour: l.jour, distanceM: l.distanceM, dureeMs: l.dureeMs, auteur: h.auteur(a.utilisateur_id) };
   }
   r.get('/api/conversations', (ctx) => {
     const u = h.exigerConnexion(ctx);
     return base.all('SELECT * FROM conversations WHERE a_id = ? OR b_id = ? ORDER BY maj_le DESC', u.id, u.id).map((c) => {
       const autre = c.a_id === u.id ? c.b_id : c.a_id;
-      const dernier = base.get('SELECT texte, auteur_id, cree_le FROM messages WHERE conversation_id = ? ORDER BY cree_le DESC LIMIT 1', c.id);
+      const dernier = base.get('SELECT texte, auteur_id, cree_le, activite_id FROM messages WHERE conversation_id = ? ORDER BY cree_le DESC LIMIT 1', c.id);
       return {
-        id: c.id, autre: h.auteur(autre), bloque: h.bloque(u.id, autre), dernier: dernier ? { texte: dernier.texte.slice(0, 120), deMoi: dernier.auteur_id === u.id, creeLe: dernier.cree_le } : null,
+        id: c.id, autre: h.auteur(autre), bloque: h.bloque(u.id, autre), dernier: dernier ? { texte: (dernier.texte || (dernier.activite_id ? 'Sortie partagée' : '')).slice(0, 120), deMoi: dernier.auteur_id === u.id, creeLe: dernier.cree_le } : null,
         nonLus: base.get('SELECT COUNT(*) n FROM messages WHERE conversation_id = ? AND auteur_id <> ? AND lu = 0', c.id, u.id).n,
       };
     }).filter((c) => c.dernier);
@@ -181,9 +215,8 @@ export function routesSocial(r, h) {
       const id = h.id();
       base.run('INSERT INTO conversations (id, a_id, b_id, cree_le, maj_le) VALUES (?, ?, ?, ?, ?)', id, a, z, Date.now(), Date.now());
       c = base.get('SELECT * FROM conversations WHERE id = ?', id);
-      h.notifier(dest, 'message', `Nouveau message de ${u.nom}`, `#/messages/${id}`, u.id);
     }
-    ecrire(ctx, { ...c, autre: dest }, b.texte);
+    ecrire(ctx, { ...c, autre: dest }, b);
     ctx.statut = 201;
     return { id: c.id };
   });
@@ -191,10 +224,15 @@ export function routesSocial(r, h) {
     const u = h.exigerConnexion(ctx);
     const c = conversation(ctx, ctx.params.id);
     base.run('UPDATE messages SET lu = 1 WHERE conversation_id = ? AND auteur_id <> ?', c.id, u.id);
+    // Les messages les plus récents (et non les plus anciens) ; « avant » charge la page précédente.
+    const avant = Number(ctx.url.searchParams.get('avant')) || Number.MAX_SAFE_INTEGER;
+    const lignes = base.all('SELECT id, auteur_id, texte, cree_le, lu, activite_id FROM messages WHERE conversation_id = ? AND cree_le < ? ORDER BY cree_le DESC, rowid DESC LIMIT ?', c.id, avant, LIMITE_FIL + 1);
+    const plusAnciens = lignes.length > LIMITE_FIL;
     return {
       id: c.id, autre: h.auteur(c.autre), bloque: h.bloque(u.id, c.autre), peutEcrire: !peutEcrire(ctx, c.autre, c), raison: peutEcrire(ctx, c.autre, c),
-      messages: base.all('SELECT id, auteur_id, texte, cree_le FROM messages WHERE conversation_id = ? ORDER BY cree_le LIMIT 500', c.id)
-        .map((m) => ({ id: m.id, deMoi: m.auteur_id === u.id, texte: m.texte, creeLe: m.cree_le })),
+      plusAnciens,
+      messages: lignes.slice(0, LIMITE_FIL).reverse()
+        .map((m) => ({ id: m.id, deMoi: m.auteur_id === u.id, texte: m.texte, creeLe: m.cree_le, ...(m.auteur_id === u.id ? { vu: !!m.lu } : {}), activite: sortieJointe(ctx, m.activite_id) })),
     };
   });
   r.post('/api/conversations/:id/messages', async (ctx) => {
@@ -202,7 +240,7 @@ export function routesSocial(r, h) {
     const c = conversation(ctx, ctx.params.id);
     const b = await lireJson(ctx.req);
     ctx.statut = 201;
-    return { id: ecrire(ctx, c, b.texte) };
+    return { id: ecrire(ctx, c, b) };
   });
 
   // --- Groupes de membres -------------------------------------------------------
