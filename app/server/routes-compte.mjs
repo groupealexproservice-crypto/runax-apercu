@@ -57,6 +57,8 @@ export function nettoyerProfil(p = {}, actuel = {}) {
   if (p.consentementSante !== undefined) out.consentementSante = p.consentementSante ? { le: Date.now() } : null;
   // Partage du suivi du plan (assiduité, effort ressenti) avec le coach assigné : choix explicite, révocable.
   if (p.suiviCoach !== undefined) out.suiviCoach = p.suiviCoach ? { le: Date.now() } : null;
+  // Points de forme montrés au coach : choix séparé du suivi, révocable (données auto-déclarées de santé).
+  if (p.formeCoach !== undefined) out.formeCoach = p.formeCoach ? { le: Date.now() } : null;
   if (p.configure !== undefined) out.configure = !!p.configure;
   // Choix distincts : présence dans Découvrir, invitations de recrutement, objectifs visibles sur le profil public.
   if (p.decouvrable !== undefined) out.decouvrable = p.decouvrable === true;
@@ -302,6 +304,7 @@ export function routesCompte(r, h) {
       materiel: base.all('SELECT id, nom, marque, type, sports, distance_initiale_m, limite_m, retire_le, cree_le FROM materiel WHERE utilisateur_id = ?', u.id).map((m) => ({ ...m, sports: json(m.sports) })),
       notesCoach: base.all('SELECT seance_id seanceId, genre, date, libelle, texte, coach_id coachId, cree_le creeLe, maj_le majLe FROM notes_coach WHERE athlete_id = ? ORDER BY date', u.id)
         .map((n) => ({ ...n, coach: n.coachId ? h.auteur(n.coachId).nom : 'Ancien coach', coachId: undefined })),
+      pointsForme: base.all('SELECT seance_id seanceId, jour, type, libelle, sommeil, energie, jambes, douleur, action, choix, cree_le creeLe, maj_le majLe FROM points_forme WHERE utilisateur_id = ? ORDER BY jour', u.id),
       seancesPerso: base.all('SELECT id, nom, type, blocs, utilisations, utilisee_le, cree_le, modifie_le FROM seances_perso WHERE utilisateur_id = ?', u.id).map((x) => ({ ...x, blocs: json(x.blocs) })),
     };
   });

@@ -513,7 +513,7 @@ export function ajusterSeance(plan, seanceId, action, ctx) {
   if (!s) throw Object.assign(new Error('Séance introuvable.'), { code: 'introuvable' });
   if (s.type === 'competition') throw Object.assign(new Error('Une course se gère depuis sa fiche (annulation ou résultat).'), { code: 'interdit' });
   if (s.date < ctx.aujourdhui || ctx.realisees.includes(s.id)) throw Object.assign(new Error('Seule une séance à venir peut être ajustée.'), { code: 'interdit' });
-  const raisons = { fatigue: 'Fatigue signalée', temps: 'Moins de temps disponible', indisponible: 'Indisponible ce jour-là' };
+  const raisons = { fatigue: 'Fatigue signalée', temps: 'Moins de temps disponible', indisponible: 'Indisponible ce jour-là', douleur: 'Douleur signalée' };
   const raison = raisons[ctx.raison] || 'Ajustement demandé';
   if (action === 'repos') {
     sem.seances = sem.seances.filter((y) => y.id !== seanceId);

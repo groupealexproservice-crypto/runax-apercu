@@ -17,8 +17,9 @@ const sv = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', 'se
 await new Promise((ok) => setTimeout(ok, 1200));
 const br = await chromium.launch();
 const rapport = {};
+let seanceDuJour = null; // séance du plan d'audit prévue aujourd'hui (point de forme)
 for (const schema of ['light', 'dark']) {
-  const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-CA', colorScheme: schema, bypassCSP: true });
+  const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-CA', timezoneId: 'America/Toronto', colorScheme: schema, bypassCSP: true });
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.abort());
   const p = await ctx.newPage();
   await p.goto(`${B}/#/bienvenue`); await p.waitForTimeout(600);
@@ -33,16 +34,22 @@ for (const schema of ['light', 'dark']) {
   };
   for (const v of vues) await auditer(v);
   if (schema === 'light') {
-    await p.evaluate(async () => {
+    seanceDuJour = await p.evaluate(async () => {
       const f = (m, u, b) => fetch(u, { method: m, headers: { 'X-Runax': '1', 'Content-Type': 'application/json' }, body: b ? JSON.stringify(b) : undefined });
       await f('POST', '/api/inscription', { nom: 'Audit Essai', courriel: 'audit@exemple.test', motDePasse: 'motdepasse1', conditions: true });
       await f('PUT', '/api/profil', { profil: { fuseau: 'America/Toronto', niveau: 'intermediaire', sports: ['course'], jours: [1, 3, 6], configure: true } });
-      const d = new Date(); const auj = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-      await f('POST', '/api/plan', { cle: 'a1', questionnaire: { objectif: '5k', niveau: 'intermediaire', frequence: '3-4', plusLongueMin: 45, jours: [1, 3, 6], jourLong: 6, debut: auj, duree: 'annee', objectifTemps: 1680, performance: { distanceM: 10000, tempsS: 3600 } } });
+      // Jours d'entraînement choisis pour qu'une séance tombe aujourd'hui (date du serveur, fuseau du profil).
+      const auj = (await (await f('GET', '/api/plan')).json()).aujourdhui;
+      const js = (new Date(`${auj}T12:00:00Z`).getUTCDay() + 6) % 7;
+      const jours = [...new Set([js, (js + 2) % 7, (js + 4) % 7])].sort();
+      const rp = await (await f('POST', '/api/plan', { cle: 'a1', questionnaire: { objectif: '5k', niveau: 'intermediaire', frequence: '3-4', plusLongueMin: 45, jours, jourLong: (js + 4) % 7, debut: auj, duree: 'annee', objectifTemps: 1680, performance: { distanceM: 10000, tempsS: 3600 } } })).json();
+      if (!rp.plan) throw new Error('plan d’audit : ' + JSON.stringify(rp) + ' ' + auj);
+      const plan = rp.plan;
       // Parcours d'essai avec altitudes : profil et colonne « Pente » du plan de course.
       const seg = [];
       for (let d = 0; d <= 5000; d += 20) seg.push({ lat: 45.5 + d / 111195, lon: -73.58, alt: d <= 1000 ? 40 : d <= 2000 ? 40 + (d - 1000) * 0.04 : 80 });
       await f('POST', '/api/parcours', { nom: 'Parcours vallonné (audit)', origine: 'gpx', segments: [seg] });
+      return plan.semaines.flatMap((w) => w.seances).find((x) => x.date === auj && x.type !== 'competition')?.id || null;
     });
   } else {
     await p.evaluate(async () => { await fetch('/api/connexion', { method: 'POST', headers: { 'X-Runax': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ courriel: 'audit@exemple.test', motDePasse: 'motdepasse1' }) }); });
@@ -56,6 +63,16 @@ for (const schema of ['light', 'dark']) {
   };
   denivele.nom = 'dénivelé';
   await auditer('plan-course', denivele);
+  // Point de forme avant la séance du jour : formulaire, puis suggestion affichée.
+  if (!seanceDuJour) throw new Error('Plan d’audit sans séance aujourd’hui : point de forme non audité.');
+  await auditer(`entrainement/seance/${seanceDuJour}`);
+  const forme = async () => {
+    for (const [q, v] of [['sommeil', 'mal'], ['energie', 'moyenne'], ['jambes', 'raides'], ['douleur', 'aucune']]) await p.locator(`[data-point-forme] input[name=${q}][value=${v}]`).check({ force: true });
+    await p.getByRole('button', { name: 'Voir la suggestion' }).click();
+    await p.waitForSelector('[data-suggestion]');
+  };
+  forme.nom = 'point de forme';
+  await auditer(`entrainement/seance/${seanceDuJour}`, forme);
   await ctx.close();
 }
 writeFileSync(SORTIE, JSON.stringify(rapport, null, 1));

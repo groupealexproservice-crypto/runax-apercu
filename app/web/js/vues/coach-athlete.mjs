@@ -8,6 +8,7 @@ import { notesParSeance, LONGUEUR_NOTE } from '../../../shared/notes-coach.mjs';
 import { objectif, toutesSeances } from '../../../shared/plan.mjs';
 import * as F from '../../../shared/format.mjs';
 import { blocAssiduite, blocRessenti, blocJours, blocAllures } from '../suivi-blocs.mjs';
+import { blocFormes } from '../point-forme.mjs';
 
 export default async function vue({ id }) {
   if (!['coach', 'admin'].includes(etat.moi.role)) return { redirection: '#/vous' };
@@ -48,6 +49,7 @@ export default async function vue({ id }) {
         <section class="bloc pile"><div class="bloc-titre"><h2>Dix dernières séances</h2></div><ul class="liste notes-seances" data-recentes>${listeRecentes()}</ul>
           <p class="tres-petit doux">Ton retour apparaît avec la séance et la sortie de l’athlète, signé de ton nom.</p></section>
         ${blocRessenti(suivi.suivi.ressenti, suivi.suivi.effortsNotes, { vous: false })}
+        ${suivi.formes ? blocFormes(suivi.formes, { vous: false }) : ''}
         ${blocAllures(suivi.suivi.allures, { vous: false })}
         ${blocJours(suivi.suivi.jours, { vous: false })}
         ${suivi.suivi.performance ? `<p class="message petit">Performance récente mesurée : ${esc(suivi.suivi.performance.libelle)} en ${F.duree(suivi.suivi.performance.tempsS * 1000)} le ${F.jourIso(suivi.suivi.performance.jour)} (indice ${String(suivi.suivi.performance.indice).replace('.', ',')}). L’athlète peut proposer la mise à jour de ses repères : elle t’est alors soumise.</p>` : ''}

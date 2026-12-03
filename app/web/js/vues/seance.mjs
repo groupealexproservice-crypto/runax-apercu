@@ -8,6 +8,7 @@ import { SEANCES_CLES } from '../../../shared/bibliotheque.mjs';
 import { typeSeance, totalEtapes, MENTION_PROPOSITION } from '../../../shared/seances.mjs';
 import * as F from '../../../shared/format.mjs';
 import { chargerNotesCoach, blocNotesSeance, notesDeSeance, marquerLues } from '../notes-coach.mjs';
+import { chargerPointsForme, blocPointForme, brancherPointForme } from '../point-forme.mjs';
 
 export function listeEtapes(etapes, u = 'km') {
   return `<ol class="etapes">${etapes.map((e) => `<li class="${e.nature}"><span class="b"></span><span class="flex1"><strong>${esc(e.libelle)}${e.repetition && e.nature === 'effort' ? ` ${e.repetition.n}/${e.repetition.total}` : ''}</strong><br><span class="doux">${esc(e.consigne || '')}</span></span>
@@ -21,6 +22,9 @@ export default async function vue({ id }) {
   const t = typeSeance(s.type);
   const auj = aujourdhui();
   const st = statutSeance(s, acts, auj);
+  // Point de forme : séance du jour encore à faire (pas une course).
+  const formeOuverte = s.date === auj && st.statut === 'prevue' && s.type !== 'competition';
+  const formes = formeOuverte ? await chargerPointsForme() : null;
   const tot = totalEtapes(s.etapes);
   const ref = allureReference(plan, s);
   const u = unites();
@@ -42,6 +46,7 @@ export default async function vue({ id }) {
         <div class="puces"><span class="etiquette ${st.statut === 'realisee' ? 'ok' : st.statut === 'manquee' ? 'erreur' : ''}">${{ realisee: 'Réalisée', manquee: 'Manquée', prevue: 'Prévue' }[st.statut]}</span></div>
       </section>
       ${blocNotesSeance(notes, s.id)}
+      ${formeOuverte ? blocPointForme(s, formes) : ''}
       <section class="bloc pile"><h2 class="section">Pourquoi cette séance ?</h2><p>${esc(but)}</p>${sem?.but ? `<p class="petit doux">But de la semaine ${sem.numero} : ${esc(sem.but)}.</p>` : ''}
         ${s.ajustement ? `<p class="petit"><strong>Ajustée :</strong> ${esc(s.ajustement)}</p>` : ''}${s.variante === 'temps' ? '<p class="petit doux">Variante en temps : sans repère d’allure exploitable, les fractions se font en durée.</p>' : ''}
         ${s.etapes.some((e) => e.optionnel) ? '<p class="petit doux">Le renforcement en fin de séance est facultatif.</p>' : ''}</section>
@@ -57,6 +62,13 @@ export default async function vue({ id }) {
     apres(r) {
       const ns = notesDeSeance(notes, s.id);
       marquerLues([ns.consigne, ns.retour]);
+      const demarrer = async () => {
+        sessionStorage.setItem('runax:seance-choisie', JSON.stringify({ ...s, source: 'plan', libelle: s.libelle || t.libelle }));
+        const { E, abandonner } = await import('../enregistreur.mjs');
+        if (E.phase === 'preparation') await abandonner();
+        location.hash = '#/enregistrer';
+      };
+      if (formeOuverte) brancherPointForme(r, s, plan, { demarrer });
       r.addEventListener('click', async (e) => {
         const aj = e.target.closest('[data-ajuster]');
         if (aj) {
@@ -73,12 +85,7 @@ export default async function vue({ id }) {
         }
         const b = e.target.closest('[data-action]');
         if (!b) return;
-        if (b.dataset.action === 'demarrer') {
-          sessionStorage.setItem('runax:seance-choisie', JSON.stringify({ ...s, source: 'plan', libelle: s.libelle || t.libelle }));
-          const { E, abandonner } = await import('../enregistreur.mjs');
-          if (E.phase === 'preparation') await abandonner();
-          location.hash = '#/enregistrer';
-        }
+        if (b.dataset.action === 'demarrer') await demarrer();
         if (b.dataset.action === 'deplacer') {
           const nouvelle = await dialogue(`<h2>Déplacer la séance</h2><p class="doux petit">Choisis un jour entre aujourd’hui et le ${F.jourIso(plan.fin)}. Seule cette séance change de jour ; le reste du plan ne bouge pas.</p>
             <form class="pile"><div class="champ"><label for="nd">Nouveau jour</label><input id="nd" type="date" min="${auj > plan.debut ? auj : plan.debut}" max="${plan.fin}" value="${s.date}"></div><p class="message erreur" data-err hidden></p><div data-ap></div>

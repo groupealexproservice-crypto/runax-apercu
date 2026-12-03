@@ -937,6 +937,61 @@ try {
     await page.waitForSelector('#t-notes');
   });
 
+  await etape('Point de forme avant la séance du jour, partagé au coach sur choix séparé', async () => {
+    // Compte de test dédié dont le plan a une séance aujourd'hui, quel que soit le jour où le parcours tourne.
+    const leo = await contexte();
+    await inscrire(leo.page, 'Léo Forme (test)', 'leo.forme@exemple.test');
+    await profilRapide(leo.page);
+    const sid = await leo.page.evaluate(async () => {
+      const h = { 'X-Runax': '1', 'Content-Type': 'application/json' };
+      const auj = (await (await fetch('/api/plan', { headers: h })).json()).aujourdhui;
+      const js = (new Date(`${auj}T12:00:00Z`).getUTCDay() + 6) % 7;
+      const jours = [...new Set([js, (js + 2) % 7, (js + 4) % 7])].sort();
+      const q = { objectif: '10k', niveau: 'intermediaire', frequence: '3-4', plusLongueMin: 60, jours, jourLong: (js + 4) % 7, debut: auj, duree: 'annee', performance: { distanceM: 10000, tempsS: 3000 }, objectifTemps: 2900 };
+      const r = await (await fetch('/api/plan', { method: 'POST', headers: h, body: JSON.stringify({ questionnaire: q, cle: 'parcours-plan-forme' }) })).json();
+      // Journal des ressentis activé : les réponses sont gardées dans son suivi.
+      await fetch('/api/profil', { method: 'PUT', headers: h, body: JSON.stringify({ profil: { consentementSante: true } }) });
+      return r.plan.semaines.flatMap((w) => w.seances).find((x) => x.date === auj && x.type !== 'competition').id;
+    });
+    await leo.page.reload();
+    await leo.page.goto(`${B}/#/entrainement/seance/${sid}`);
+    await leo.page.waitForSelector('[data-point-forme] [data-form-forme]');
+    for (const [q, v] of [['sommeil', 'mal'], ['energie', 'moyenne'], ['jambes', 'raides'], ['douleur', 'aucune']]) await leo.page.locator(`[data-point-forme] input[name=${q}][value=${v}]`).check({ force: true });
+    await leo.page.getByRole('button', { name: 'Voir la suggestion' }).click();
+    await leo.page.waitForSelector('[data-suggestion] >> text=Version courte conseillée');
+    await leo.page.locator('[data-point-forme]').scrollIntoViewIfNeeded();
+    await capture(leo.page, 'point-forme-suggestion');
+    await leo.page.getByRole('button', { name: 'Passer à la version courte' }).click();
+    await leo.page.getByRole('button', { name: 'Version courte', exact: true }).click();
+    await leo.page.waitForSelector('.vedette >> text=version courte');
+    await leo.page.waitForSelector('[data-point-forme] >> text=Ton choix : version courte');
+    // Suivi partagé avec le coach, puis points de forme montrés par un choix séparé.
+    await eq.page.goto(`${B}/#/admin`);
+    await eq.page.fill('#dos-athlete', 'leo.forme@exemple.test'); await eq.page.fill('#dos-coach', 'coach@exemple.test');
+    await eq.page.getByRole('button', { name: 'Activer (mode test)' }).click();
+    await eq.page.waitForSelector('text=Léo Forme (test)');
+    await leo.page.goto(`${B}/#/accueil`);
+    await leo.page.reload();
+    await leo.page.goto(`${B}/#/plan/suivi`);
+    await leo.page.waitForSelector('#t-forme-suivi');
+    await leo.page.locator('[data-action=partage]').check();
+    await leo.page.waitForSelector('text=Suivi partagé avec');
+    await leo.page.goto(`${B}/#/accueil`);
+    await leo.page.goto(`${B}/#/plan/suivi`);
+    await leo.page.locator('[data-action=partage-forme]').check();
+    await leo.page.waitForSelector('text=voit tes points de forme');
+    await sansMessages(leo.page);
+    await leo.page.locator('section:has(#t-forme-suivi)').scrollIntoViewIfNeeded();
+    await capture(leo.page, 'suivi-points-forme');
+    await coach.page.goto(`${B}/#/accueil`);
+    await coach.page.goto(`${B}/#/coach`);
+    // Deux dossiers chez ce coach désormais : on ouvre celui de Léo par sa carte.
+    await coach.page.locator('.bloc.compact:has-text("Léo Forme (test)")').getByRole('link', { name: 'Ouvrir le fil et le plan' }).click();
+    await coach.page.waitForSelector('#t-forme-suivi >> text=Points de forme partagés');
+    await coach.page.locator('section:has(#t-forme-suivi)').scrollIntoViewIfNeeded();
+    await capture(coach.page, 'coach-points-forme');
+  });
+
   await etape('Fil privé avec le coach : message, réponse signée', async () => {
     await page.goto(`${B}/#/accueil`);
     await page.goto(`${B}/#/coaching`);
@@ -945,7 +1000,7 @@ try {
     await page.waitForSelector('text=Le 10 km du printemps');
     await coach.page.goto(`${B}/#/accueil`);
     await coach.page.goto(`${B}/#/coach`);
-    await coach.page.getByRole('link', { name: 'Ouvrir le fil et le plan' }).first().click();
+    await coach.page.locator('.bloc.compact:has-text("Camille Essai")').getByRole('link', { name: 'Ouvrir le fil et le plan' }).click();
     await coach.page.waitForSelector('[data-repondre]');
     await coach.page.fill('[data-repondre] [name=texte]', 'Oui : on garde le 5 km comme objectif principal, le 10 km reste une course test.');
     await coach.page.getByRole('button', { name: 'Répondre' }).click();

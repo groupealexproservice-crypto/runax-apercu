@@ -759,4 +759,11 @@ section[aria-label="Parcours suivi"] .jauge-suivi { display: block; width: 100%;
 .note-coach { border-left: 4px solid var(--primaire); background: var(--surface-2); border-radius: var(--rayon-s); padding: 10px 12px; display: grid; gap: 4px; }
 .note-coach.retour { border-left-color: var(--succes); }
 .note-coach p { margin: 0; }
+.question-forme { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 8px; }
+.question-forme legend { padding: 0; margin-bottom: 8px; }
+.question-forme .puces { flex-wrap: wrap; }
+.forme-details > summary { cursor: pointer; font-weight: 700; color: var(--primaire); min-height: 44px; display: flex; align-items: center; }
+.forme-details[open] > summary { margin-bottom: 8px; }
+.suggestion-forme .message p { margin: 0; }
+.suggestion-forme .message p + p { margin-top: 4px; }
 .notes-seances .element { align-items: flex-start; }

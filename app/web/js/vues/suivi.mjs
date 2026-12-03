@@ -11,12 +11,14 @@ import { JOURS } from '../../../shared/dates.mjs';
 import { blocAssiduite, blocRessenti, blocJours, blocAllures, tableauZones, maj } from '../suivi-blocs.mjs';
 import * as F from '../../../shared/format.mjs';
 import { chargerNotesCoach, noteHtml, marquerLues } from '../notes-coach.mjs';
+import { chargerPointsForme, blocFormes } from '../point-forme.mjs';
+import { ajouterJours } from '../../../shared/dates.mjs';
 
 const nouvelleCle = (p) => `${p}-${crypto.randomUUID()}`;
 const jourMois = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-CA', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 export default async function vue() {
-  const [plan, acts, notesCoach] = await Promise.all([chargerPlan({ forcer: true }).catch(() => null), chargerActivites().catch(() => []), chargerNotesCoach({ forcer: true })]);
+  const [plan, acts, notesCoach, formes] = await Promise.all([chargerPlan({ forcer: true }).catch(() => null), chargerActivites().catch(() => []), chargerNotesCoach({ forcer: true }), chargerPointsForme()]);
   const dernieresNotes = notesCoach.slice(0, 6);
   if (!plan) {
     return { html: `${entete('Mon suivi', { retour: '#/entrainement' })}<div class="contenu"><div class="bloc">${vide('progression', 'Pas encore de plan', 'Ton suivi compare ton plan à ce que tu fais vraiment : crée d’abord ton plan.', '<a class="btn" href="#/objectif" style="width:auto">Créer mon plan</a>')}</div></div>` };
@@ -33,6 +35,12 @@ export default async function vue() {
   const sug = s.jours.suggestion;
   const plusDur = s.ressenti.filter((g) => g.constat === 'plus-dur' && g.notees >= 2);
   const nbPropositions = (p ? 1 : 0) + (sug ? 1 : 0);
+  // Points de forme (lot 11) : montrés si le journal des ressentis est actif ou s'il en reste d'avant.
+  const profil = etat.moi.profil || {};
+  const partageForme = coaching && profil.suiviCoach && formes?.consentement
+    ? `<label class="interrupteur"><span>Montrer aussi mes points de forme à ${esc(coachNom)}</span><input type="checkbox" data-action="partage-forme" ${profil.formeCoach ? 'checked' : ''}></label>
+      <p class="tres-petit doux">Choix séparé du partage du suivi, désactivé par défaut et révocable à tout moment.</p>` : '';
+  const blocForme = formes && (formes.consentement || formes.points.length) ? blocFormes(formes.points, { depuis: ajouterJours(auj, -13), partage: partageForme }) : '';
 
   const carteperf = p ? `<li class="bloc pile proposition"><div class="ligne">${icone('progression')}<strong class="flex1">Nouvelle performance mesurée</strong></div>
     <p class="petit"><strong>${esc(p.libelle)} en ${F.duree(p.tempsS * 1000)}</strong> le ${F.jourIso(p.jour)}${p.titre ? ` (${esc(p.titre)})` : ''} : meilleur effort mesuré par GPS pendant une sortie.
@@ -57,6 +65,7 @@ export default async function vue() {
         <p class="tres-petit doux">Consignes avant tes séances et retours après, écrits par ton coach. <a href="#/coaching">Lui répondre dans ton fil privé</a>.</p></section>` : ''}
       ${blocAssiduite(s.assiduite)}
       ${blocRessenti(s.ressenti, s.effortsNotes)}
+      ${blocForme}
       ${blocAllures(s.allures, { u, coachNom, suspendu: !!etat.moi.profil?.effortSuspendu })}
       ${blocJours(s.jours)}
 
@@ -86,6 +95,15 @@ export default async function vue() {
         e.preventDefault();
         const f = new FormData(e.target);
         apercuJours(Number(f.get('de')), Number(f.get('vers')), e.target.querySelector('[type=submit]'));
+      });
+      r.querySelector('[data-action=partage-forme]')?.addEventListener('change', async (e) => {
+        const actif = e.target.checked;
+        e.target.disabled = true;
+        try {
+          const res = await api('/api/profil', { methode: 'PUT', corps: { profil: { formeCoach: actif } } });
+          etat.moi.profil = res.profil;
+          toast(actif ? `${coachNom} voit tes points de forme.` : `${coachNom} ne voit plus tes points de forme.`);
+        } catch (err) { e.target.checked = !actif; toast(err.message, 'erreur'); } finally { e.target.disabled = false; }
       });
       r.querySelector('[data-action=partage]')?.addEventListener('change', async (e) => {
         const actif = e.target.checked;

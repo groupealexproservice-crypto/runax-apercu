@@ -27,6 +27,8 @@
  "light:plan-course": [],
  "light:cartes": [],
  "light:plan-course (dénivelé)": [],
+ "light:entrainement/seance/e850c7fa-dd65-4fb7-98f1-4f2e205ff6f8-s1-2": [],
+ "light:entrainement/seance/e850c7fa-dd65-4fb7-98f1-4f2e205ff6f8-s1-2 (point de forme)": [],
  "dark:bienvenue": [],
  "dark:compte/inscription": [],
  "dark:legal/confidentialite": [],
@@ -54,5 +56,7 @@
  "dark:plan/suivi": [],
  "dark:plan-course": [],
  "dark:cartes": [],
- "dark:plan-course (dénivelé)": []
+ "dark:plan-course (dénivelé)": [],
+ "dark:entrainement/seance/e850c7fa-dd65-4fb7-98f1-4f2e205ff6f8-s1-2": [],
+ "dark:entrainement/seance/e850c7fa-dd65-4fb7-98f1-4f2e205ff6f8-s1-2 (point de forme)": []
 }

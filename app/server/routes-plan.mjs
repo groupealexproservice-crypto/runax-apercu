@@ -15,6 +15,7 @@ import { recalculerFutur, indiceSemaine } from '../shared/recalcul.mjs';
 import { suiviPlan, changerJours, performanceRecente, appliquerPerformance, ecartRessenti } from '../shared/sur-mesure.mjs';
 import { syntheseFractions } from '../shared/fractions.mjs';
 import { lireDossier, expirerDossiers } from './routes-paiement.mjs';
+import { formesPourCoach } from './routes-point-forme.mjs';
 import { genererPlan, deplacerSeance, toutesSeances, statutSeance } from '../shared/plan.mjs';
 import { TYPES_SEANCE } from '../shared/seances.mjs';
 import { isoValide, isoLocal, joursEntre, ajouterJours as ajouterJoursIso } from '../shared/dates.mjs';
@@ -438,7 +439,9 @@ export function routesPlan(r, h) {
       return { id: s.id, date: s.date, type: s.type, libelle: s.libelle, dureeMin: s.dureeMin, statut: st.statut,
         realise: a ? { jour: a.jour, dureeMs: a.dureeMs, distanceM: a.distanceM, effort: a.effort, ecart: ecartRessenti(s.type, a.effort)?.ecart || null } : null };
     });
-    return { athlete: h.auteur(ctx.params.id), partageDepuis: profil.suiviCoach.le, aujourdhui: auj, suivi: suiviPlan(p.plan, acts, auj), recentes };
+    // Points de forme : seulement si l'athlète a choisi, en plus du suivi, de les montrer à son coach.
+    const formes = formesPourCoach(base, ctx.params.id, profil, ajouterJoursIso(auj, -13));
+    return { athlete: h.auteur(ctx.params.id), partageDepuis: profil.suiviCoach.le, aujourdhui: auj, suivi: suiviPlan(p.plan, acts, auj), recentes, formes };
   });
 
   r.get('/api/plan/calendrier', (ctx) => {
