@@ -13,6 +13,9 @@ import { SEANCES_CLES } from '../shared/bibliotheque.mjs';
 import { typeSeance } from '../shared/seances.mjs';
 import { ajouterJours } from '../shared/dates.mjs';
 import { reponseConnaissance, indexConnaissance, trouverConnaissance, AVERTISSEMENT } from '../shared/connaissance.mjs';
+import { demandeExplication, expliquerPlan, expliquerSeance } from '../shared/explication.mjs';
+
+const AVERTISSEMENT_PLAN = 'Ces explications décrivent ton plan ; Alex, si tu es suivi, peut l’ajuster.';
 
 const fmtAllure = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')} /km`;
 const fmtTemps = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : `${Math.floor(s / 60)} min${s % 60 ? ` ${String(s % 60).padStart(2, '0')} s` : ''}`);
@@ -139,6 +142,13 @@ export function routesAssistant(r, h) {
         if (!plan) return { texte: 'Crée d’abord ton plan pour que je t’explique tes séances.', donnees: { lien: '#/objectif' } };
         const s = toutesSeances(plan).find((x) => x.date >= auj);
         if (!s) return { texte: 'Plus aucune séance prévue dans ce plan.', donnees: null };
+        if (/change|modifi|recalc|ajuste/.test(n) && demandeExplication(n)) {
+          return { texte: 'Chaque modification de ton plan est gardée dans l’historique des versions : la date, qui l’a faite, le motif, et les séances avant et après. Les changements automatiques (recalcul des semaines à venir, déplacement, course ajoutée) y apparaissent avec leur raison, et chacun peut être annulé.', donnees: { lien: '#/entrainement' } };
+        }
+        if (demandeExplication(n)) {
+          const explique = /\bplan\b/.test(n) && !/seance/.test(n) ? expliquerPlan(plan, auj) : expliquerSeance(plan, s);
+          return { texte: `${explique}${u.profil?.effortSuspendu ? ' Tes recommandations d’effort sont suspendues : reste sur du très facile ou du repos.' : ''} ${AVERTISSEMENT_PLAN}`, donnees: { lien: `#/entrainement/seance/${s.id}` } };
+        }
         const but = s.cle && SEANCES_CLES[s.cle]?.but;
         const sem = plan.semaines.find((w) => w.seances.includes(s));
         const t = typeSeance(s.type);

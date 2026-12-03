@@ -321,3 +321,19 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
   commitées : elles changent à chaque passage.
 - **Non fait** : chiffres de dénivelé (non calculés par le moteur), photo de couverture choisie par
   suggestion, suggestions côté serveur pour les sorties importées.
+
+## Lot 7 : l'assistant explique le plan
+
+- **Pourquoi une séance** (« pourquoi cette séance ? ») : la prochaine séance, son but, sa phase
+  (Fondation, Base, Développement, Spécifique, Affûtage, semaine allégée, récupération après course) et le
+  but de la semaine, tirés du plan calculé par le moteur.
+- **Où j'en suis** (« explique-moi mon plan », « c'est quoi la phase… ») : objectif, phase en cours,
+  but de la semaine, prochaine séance.
+- **Pourquoi le plan a changé** : l'assistant ne devine pas de motif. Il renvoie à l'historique des
+  versions, où chaque changement porte sa date, son auteur, son motif et les séances avant et après.
+- Une douleur ou un malaise reste traité en premier (garde-fou santé inchangé).
+- Vérifié par `tests/explication.test.mjs` (6 cas, dont deux parcours d'assistant sur un athlète réel) et la
+  suite complète (134 réussis).
+- **Non fait** : explications en mode IA (l'outil existant `lire_contexte` transmet déjà le but des séances,
+  mais l'explication par IA n'a pas été testée contre un vrai service), dénivelé et allures par zone dans
+  les explications.
