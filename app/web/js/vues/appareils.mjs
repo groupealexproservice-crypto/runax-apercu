@@ -11,11 +11,11 @@ import * as F from '../../../shared/format.mjs';
 
 const INTEGRATIONS = [
   ['Apple Santé (HealthKit)', 'Importer les séances autorisées (lecture seule). Passerelle préparée dans l’application iPhone native, pas encore essayée sur un téléphone ni publiée : capacité HealthKit et ton accord dans iOS nécessaires.'],
-  ['Apple Watch', 'Guider et enregistrer sur la montre : application watchOS à construire (compte développeur Apple).'],
+  ['Apple Watch', 'Les sorties enregistrées sur la montre arrivent par Apple Santé (passerelle ci-dessus). La montre ne diffuse pas sa fréquence cardiaque en Bluetooth vers d’autres applications. Guider et enregistrer sur la montre : application watchOS à construire (compte développeur Apple).'],
   ['Health Connect (Android)', 'Importer les séances autorisées (lecture seule). Passerelle préparée dans l’application Android native, pas encore essayée sur un téléphone ni publiée.'],
-  ['Wear OS', 'Application montre Android à construire.'],
+  ['Wear OS (Samsung, Pixel…)', 'Les séances synchronisées dans Health Connect arrivent par la passerelle Android ci-dessus. Application montre Android à construire.'],
   ['Garmin', 'Déjà possible : fréquence cardiaque en direct (diffusion Bluetooth de la montre) et import des fichiers FIT, GPX ou TCX dans « Capteurs et montres ». Synchronisation automatique du compte Garmin Connect : préparée mais désactivée, accord du programme développeur Garmin à obtenir.'],
-  ['COROS, Polar, Suunto, Fitbit', 'Accès développeur à demander auprès de chaque fournisseur. En attendant : fichier FIT, GPX ou TCX de la montre, puis import dans « Capteurs et montres » ; fréquence cardiaque en Bluetooth pour les modèles qui la diffusent.'],
+  ['COROS, Polar, Suunto, Fitbit', 'Synchronisation automatique : accès développeur à demander à chaque fournisseur (Fitbit passe désormais par Google Health). En attendant : fichier FIT, GPX ou TCX de la montre, puis import dans « Capteurs et montres » ; fréquence cardiaque en Bluetooth pour les modèles qui la diffusent.'],
   ['Agenda Microsoft 365', 'Lecture des seules plages libres ou occupées, comme pour Google : application à enregistrer chez Microsoft. En attendant : créneaux manuels dans ton plan, et export .ics ci-dessous.'],
   ['Autre assistant', 'Aucune donnée n’est transmise à un assistant externe. Un connecteur ne sera proposé qu’avec un service identifié et ton accord.'],
 ];
