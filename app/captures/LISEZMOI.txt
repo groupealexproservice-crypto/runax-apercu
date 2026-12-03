@@ -1,4 +1,4 @@
-Captures produites par scripts/parcours-navigateur.mjs le 2026-12-03T03:13:48.316Z.
+Captures produites par scripts/parcours-navigateur.mjs le 2026-12-03T04:04:42.917Z.
 Position SIMULÉE par Chromium ; fond de carte remplacé par des tuiles d'essai NON GÉOGRAPHIQUES ;
 comptes, sorties et photo fictifs (domaine exemple.test). Elles ne prouvent pas le fonctionnement du GPS
 d'un téléphone ni du fournisseur de carte réel.
@@ -108,20 +108,22 @@ d'un téléphone ni du fournisseur de carte réel.
 103-suivi-apercu-jours.jpg
 104-mon-suivi.jpg
 105-coach-suivi-athlete.jpg
-106-coach-fil.jpg
-107-coaching-fil-athlete.jpg
-108-partage-profil.jpg
-109-profil-partage-public.jpg
-110-profil-partage-retire.jpg
-111-decouvrir.jpg
-112-invitation-recue.jpg
-113-competition-organisation.jpg
-114-competition-direct-public.jpg
-115-competition-athlete.jpg
-116-competition-resultat-officiel.jpg
-117-connexions-services.jpg
-118-essai-terrain.jpg
-119-coaching-offres-boutique.jpg
-120-premiers-pas.jpg
-121-position-refusee.jpg
-122-compte-supprime.jpg
+106-coach-consigne.jpg
+107-seance-consigne-coach.jpg
+108-coach-fil.jpg
+109-coaching-fil-athlete.jpg
+110-partage-profil.jpg
+111-profil-partage-public.jpg
+112-profil-partage-retire.jpg
+113-decouvrir.jpg
+114-invitation-recue.jpg
+115-competition-organisation.jpg
+116-competition-direct-public.jpg
+117-competition-athlete.jpg
+118-competition-resultat-officiel.jpg
+119-connexions-services.jpg
+120-essai-terrain.jpg
+121-coaching-offres-boutique.jpg
+122-premiers-pas.jpg
+123-position-refusee.jpg
+124-compte-supprime.jpg

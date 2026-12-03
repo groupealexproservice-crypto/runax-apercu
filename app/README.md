@@ -442,7 +442,7 @@ Le plan s'ajuste à ce que chaque personne fait vraiment, à partir de ses sorti
 | Vérification | Résultat |
 |---|---|
 | `npm test` (moteur, règle des 14 jours, versions, coaching, assistant, recalcul, direct, paiement, courriels, compétition, OAuth Strava, Google et Microsoft, fichiers FIT, essai terrain, photos du membre, notifications push, réussites et records, matériel et objectif de volume, segments, séances personnelles, effort ressenti et charge, bilan de l'année, plan sur mesure, plan de course, pause automatique, parcours suivi, fractions mesurées, allures par type de séance, dénivelé, notes du coach par séance, sauvegardes, compression, tableau de bord, limites anti-abus, sécurité, API de bout en bout) | 185 réussis, 0 échec |
-| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 42 étapes sur 42 (fractions au résumé, plan de course vallonné, allures dans Mon suivi compris), 122 captures dans `captures/`, 0 erreur JavaScript ou console |
+| `npm run parcours` (Chromium, 390 × 844, comptes de test) | 43 étapes sur 43 (fractions au résumé, plan de course vallonné, allures dans Mon suivi, consigne du coach lue par l’athlète compris), 124 captures dans `captures/`, 0 erreur JavaScript ou console |
 | `npm run accessibilite` (axe-core, WCAG 2.1 A et AA, clair et sombre) | 56 écrans (dont le plan de course avec dénivelé), 0 défaut détecté |
 
 Services externes du lot 4 vérifiés **uniquement contre de faux services locaux** lancés par les tests
