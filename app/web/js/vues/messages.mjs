@@ -81,7 +81,7 @@ export default async function vue({ id, uid, aid }) {
   let c;
   try { c = await charger(); } catch (e) { return { html: `${entete('Conversation', { retour: '#/messages' })}<div class="contenu">${erreurBloc(e)}</div>` }; }
   const dernierDeMoi = (msgs) => [...msgs].reverse().find((m) => m.deMoi)?.id;
-  const bulles = (msgs) => `${c.plusAnciens ? '<button class="btn contour petit" data-anciens type="button">Messages plus anciens</button>' : ''}${msgs.map((m) => `<div style="display:flex;justify-content:${m.deMoi ? 'flex-end' : 'flex-start'}"><div style="max-width:80%;padding:10px 12px;border-radius:14px;background:${m.deMoi ? 'var(--primaire)' : 'var(--surface)'};color:${m.deMoi ? '#fff' : 'var(--texte)'};box-shadow:var(--ombre)">
+  const bulles = (msgs) => `${c.plusAnciens ? '<button class="btn contour petit" data-anciens type="button">Messages plus anciens</button>' : ''}${msgs.map((m) => `<div class="message-prive${m.deMoi ? ' moi' : ''}"><div>
     ${carteSortie(m.activite)}${m.texte ? `<p style="white-space:pre-wrap">${esc(m.texte)}</p>` : ''}<span class="tres-petit" style="opacity:.75">${F.dateCourte(m.creeLe)} ${F.heure(m.creeLe)}${m.deMoi && m.id === dernierDeMoi(msgs) ? (m.vu ? ' · Vu' : ' · Envoyé') : ''}</span>
     ${!m.deMoi ? `<button class="lien-btn tres-petit" data-signaler="${m.id}" style="min-height:auto;padding:0 0 0 8px">Signaler</button>` : ''}</div></div>`).join('')}`;
   return {
