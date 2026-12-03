@@ -4,6 +4,7 @@
 import { api } from './api.mjs';
 import * as stock from './stockage.mjs';
 import { etat, signaler } from './etat.mjs';
+import { envoyerEnAttente } from './consentements.mjs';
 
 let enCours = null;
 
@@ -19,6 +20,7 @@ export async function retirerDeFile(id) {
 export function envoyerFile() {
   enCours ||= (async () => {
     let envoyees = 0;
+    await envoyerEnAttente().catch(() => {});
     try {
       const file = (await stock.tout('file')).filter((f) => f.utilisateurId === etat.moi?.id);
       for (const f of file) {

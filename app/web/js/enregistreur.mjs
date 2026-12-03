@@ -14,6 +14,7 @@ import { etat as app } from './etat.mjs';
 import { mettreEnFile, envoyerFile } from './sync.mjs';
 import { api } from './api.mjs';
 import * as essai from './essai-terrain.mjs';
+import { estAccorde, choisir } from './consentements.mjs';
 
 export const E = {
   phase: 'inactif', // inactif | preparation | enregistrement | interrompue | termine
@@ -40,9 +41,12 @@ function annoncer(texte, type) {
 }
 
 // --- GPS -------------------------------------------------------------------
+// activerGps n'est appelé que par un geste de l'athlète (« Autoriser la position », « Démarrer », « Reprendre ») :
+// ce geste vaut consentement exprès « position précise », journalisé sur le serveur s'il ne l'était pas déjà.
 export function activerGps() {
   if (arretGps || !E.avecGps) return;
   E.erreurGps = null;
+  if (!estAccorde('gps_precis')) choisir('gps_precis', true, { source: 'bouton-autoriser' }).catch(() => {});
   arretGps = gps.suivre((p) => {
     E.position = p;
     E.erreurGps = null;
