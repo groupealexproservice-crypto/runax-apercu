@@ -125,8 +125,11 @@ async function afficher() {
   window.scrollTo(0, 0);
   conteneur.querySelectorAll('[data-action=recharger]').forEach((b) => b.addEventListener('click', afficher));
   try { await vue.apres?.(conteneur); } catch (e) { console.error(e); toast(e.message || 'Erreur', 'erreur'); }
-  const titre = conteneur.querySelector('h1')?.textContent?.trim();
+  const h1 = conteneur.querySelector('h1');
+  const titre = h1?.textContent?.trim();
   document.title = titre && titre !== 'RUNAX' ? `${titre} · RUNAX` : 'RUNAX';
+  // Lecteur d'écran et clavier : le focus va au titre du nouvel écran (sans faire défiler).
+  if (h1 && !conteneur.contains(document.activeElement)) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
 }
 
 function majNav(chemin, visible) {
