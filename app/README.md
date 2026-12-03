@@ -293,3 +293,17 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 9. Relecture par Alex du programme 5 km sur 52 semaines et des variantes (règles d'allure indicative).
 10. Clé `ANTHROPIC_API_KEY` (côté serveur) et texte de consentement à l'envoi des messages au fournisseur d'IA.
 11. Noms, prestations, délais de réponse, capacité et conditions des deux formules de coaching ; prestataire de paiement.
+
+## Lot 5 : repères de course de l'assistant
+
+- **Base de connaissance** (`shared/connaissance.mjs`) : dix repères prudents (échauffement, progression
+  à 10 % par semaine, allure facile, récupération, hydratation, avant et après l'effort, sortie longue,
+  débutant, affûtage). Chacun porte l'avertissement « repère général, pas un avis médical ».
+- **Mode règles** (gratuit, sans clé d'IA) : une question de conseil reçoit le repère correspondant, sans
+  jamais passer avant la garde-fou santé (une douleur suspend toujours les recommandations d'effort).
+- **Mode IA** : l'outil `consulter_connaissance` fournit ces repères au modèle, qui doit s'y référer plutôt
+  que d'improviser ; sans repère, il le dit.
+- Vérifié par `tests/connaissance.test.mjs` (correspondances, sujets hors couverture, avertissement,
+  douleur prioritaire) et par la suite complète (123 réussis).
+- **Non fait** : relecture de ces repères par un professionnel (à faire avant publication), couverture de
+  la nutrition et de la santé au-delà de ces repères, mode IA non essayé contre un vrai service.

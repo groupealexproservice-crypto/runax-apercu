@@ -12,6 +12,7 @@ import { toutesSeances, objectif, distanceObjectif, allureReference } from '../s
 import { SEANCES_CLES } from '../shared/bibliotheque.mjs';
 import { typeSeance } from '../shared/seances.mjs';
 import { ajouterJours } from '../shared/dates.mjs';
+import { reponseConnaissance, indexConnaissance, trouverConnaissance, AVERTISSEMENT } from '../shared/connaissance.mjs';
 
 const fmtAllure = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')} /km`;
 const fmtTemps = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : `${Math.floor(s / 60)} min${s % 60 ? ` ${String(s % 60).padStart(2, '0')} s` : ''}`);
@@ -30,6 +31,7 @@ Règles :
 - Allures : distingue l'allure observée (performance réelle), l'allure d'objectif (chrono visé) et le repère indicatif (estimation). Ne dis jamais qu'une allure est validée, sauf si lire_contexte indique une validation d'Alex.
 - Santé : si l'athlète signale une douleur inhabituelle ou un malaise, appelle signaler_douleur, n'ajoute aucune recommandation d'effort et oriente vers un professionnel (Info-Santé 811 au Québec, 911 en urgence). Aucun diagnostic.
 - N'invente ni tarif, ni service, ni résultat. Coaching avec Alex : 109 $ et 199 $ CA par mois, contenus à confirmer par RUNAX.
+- Conseils généraux (échauffement, récupération, hydratation, alimentation, progression) : appelle consulter_connaissance et appuie-toi sur ses contenus. Si rien ne correspond, dis-le plutôt que d'improviser.
 - Utilise seulement les données renvoyées par tes outils.`;
 
 export function routesAssistant(r, h) {
@@ -144,7 +146,11 @@ export function routesAssistant(r, h) {
       }
       case 'coach': return { texte: `Alex est le coach humain de RUNAX. Avec le coaching payant (109 $ ou 199 $ CA par mois, contenus à confirmer), il consulte ton dossier, donne son avis, précise tes allures et valide ton plan. Moi, je reste l’assistant IA gratuit.`, donnees: { lien: '#/coaching' } };
       case 'salutation': return { texte: `Salut ${u.nom.split(' ')[0]} ! Je peux t’aider à ajouter une course à ton plan, expliquer ta prochaine séance ou tes allures. Que veux-tu faire ?`, donnees: { choix: ['J’ai une course à ajouter', 'Ma prochaine séance', 'Mes allures'] } };
-      default: return { texte: 'Je n’ai pas bien compris. Je peux ajouter une course à ton plan (dis-moi la date, la distance et ton intention), expliquer ta prochaine séance ou tes allures, ou te présenter le coaching avec Alex.', donnees: { choix: ['J’ai une course à ajouter', 'Ma prochaine séance', 'Mes allures'] } };
+      default: {
+        const connu = reponseConnaissance(texte);
+        if (connu) return { texte: connu.texte, donnees: { connaissance: connu.id } };
+        return { texte: 'Je n’ai pas bien compris. Je peux ajouter une course à ton plan (dis-moi la date, la distance et ton intention), expliquer ta prochaine séance ou tes allures, ou te présenter le coaching avec Alex.', donnees: { choix: ['J’ai une course à ajouter', 'Ma prochaine séance', 'Mes allures'] } };
+      }
     }
   }
 
@@ -190,6 +196,11 @@ export function routesAssistant(r, h) {
           const a = r2.apercu;
           return JSON.stringify({ preavis: a.preavis.message, alertes: a.alertes, conflits: a.conflits.map((c) => ({ message: c.message, options: c.options.map((o) => o.libelle) })), seancesModifiees: a.changements.slice(0, 12), semaines: a.semaines, aReevaluer: a.retirees.length, consigne: 'Explique l’aperçu en 3 à 5 phrases. L’athlète le confirme lui-même dans la carte affichée sous ton message.' });
         },
+      }),
+      betaTool({
+        name: 'consulter_connaissance', description: 'Renvoie les repères RUNAX de course à pied (échauffement, progression, récupération, hydratation, alimentation, sortie longue, débutant, affûtage). Appelle-le avant de donner un conseil général. ' + AVERTISSEMENT,
+        inputSchema: { type: 'object', additionalProperties: false, required: ['sujet'], properties: { sujet: { type: 'string', description: 'Sujet ou question de l’athlète, en quelques mots' } } },
+        run: (x) => { const t = trouverConnaissance(x.sujet, 3); return t.length ? JSON.stringify({ avertissement: AVERTISSEMENT, repères: t.map((e) => ({ titre: e.titre, contenu: e.reponse })) }) : JSON.stringify({ repères: [], sujets: indexConnaissance().map((e) => e.titre), consigne: 'Aucun repère pour ce sujet : dis-le, n’improvise pas.' }); },
       }),
       betaTool({
         name: 'signaler_douleur', description: 'À appeler si l’athlète signale une douleur inhabituelle ou un malaise : suspend les recommandations d’effort.',
