@@ -352,7 +352,7 @@ export default async function vue() {
         <div class="champ"><span class="label">Photos (facultatif, ${MAX_PHOTOS} au plus)</span>
           <div class="galerie" data-photo-apercu></div>
           <label class="btn secondaire">${icone('photo')} <span data-photo-lib>Ajouter des photos</span><input type="file" accept="image/*" multiple name="photo" class="sr"></label>
-          <p class="aide">JPEG, PNG, HEIC ou WebP depuis ton appareil. Chaque photo est réduite à 1600 px et ses métadonnées (dont la position de prise de vue) sont retirées avant l’envoi.</p></div>
+          <p class="aide">JPEG, PNG ou WebP. HEIC (iPhone) : seulement si ton navigateur le lit ; sinon exporte en JPEG depuis Photos. Chaque photo est réduite à 1600 px et ses métadonnées (dont la position) sont retirées avant l’envoi. Le serveur n’accepte que du JPEG déjà préparé.</p></div>
         <div class="boutons"><button class="btn" type="submit" data-suite="detail">Enregistrer</button>
           <button class="btn secondaire" type="submit" data-suite="publier">Enregistrer puis publier</button>
           <button class="btn danger" type="button" data-action="abandonner">Supprimer cette sortie</button></div>

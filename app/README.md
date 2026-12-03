@@ -135,6 +135,8 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
   en-tête HSTS quand `RUNAX_COOKIE_SECURE=1`. Vérifié par `tests/limites.test.mjs`.
 - **Lot 12, photos** : le nettoyage JPEG supprime aussi ce qui suit la fin d'image et les blocs MPF, lit
   correctement les données compressées (JPEG progressif) et refuse un fichier tronqué. `tests/securite.test.mjs`.
+  **Suite** : diagnostic HEIC/PNG/WebP côté client (`diagnostiquerImage`) avec messages honnêtes si le
+  navigateur ne décode pas le HEIC ; pas de conversion HEIC serveur. `tests/photo.test.mjs`.
 - **Lot 13, messagerie entre amis** : partager une sortie dans une conversation (refusé si l'ami ne peut pas
   la voir), clé d'envoi (pas de doublon au double clic), « Envoyé / Vu », une notification par série de messages
   non lus, 30 messages par minute au plus, pagination (200 derniers, puis « Messages plus anciens »).
