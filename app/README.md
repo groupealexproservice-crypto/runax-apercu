@@ -68,6 +68,12 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
   (contenu et `nbSeries`). Désormais ces champs, comme `interruptions`, sont réservés au propriétaire.
   Vérifié par `tests/zone-masquee.test.mjs` (rayons 0, 200, 500, 1000 m, liste, fil, profil, sortie sans carte,
   export GPX). Limite : le carnet de séries n'est plus partageable tant qu'aucun réglage dédié n'existe.
+- **Sécurité, lot A** : refus de démarrer en ligne sans cookie `Secure` ni courriel réel ; en-têtes de sécurité
+  (CSP, HSTS, `X-Frame-Options`, nosniff, referrer, permissions) sur l'API, les erreurs, les photos, le GPX et
+  les redirections ; lien de vérification à usage unique (un nouveau lien invalide l'ancien) avec
+  `Referrer-Policy: no-referrer` ; `.gitignore` élargi ; `scripts/sauvegarde.mjs` (copie cohérente et vérification).
+  Tests : `tests/securite-a.test.mjs`. **Non fait** : jeton de vérification toujours dans l'adresse (le passer en
+  fragment demande une vue du thème) ; exercice de restauration sur un environnement réel.
 
 ## Lots 11 à 14 du 3 décembre 2026 : comptes, photos, messagerie, accessibilité
 

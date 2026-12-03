@@ -12,7 +12,7 @@ const courriels = [];
 before(async () => {
   dossier = mkdtempSync(path.join(tmpdir(), 'runax-lot3-'));
   app = creerApp({
-    env: { RUNAX_DONNEES: dossier, RUNAX_DOMAINE_TEST: 'exemple.test', RUNAX_ADMINS: 'equipe3@exemple.test', RUNAX_COACHS: 'camille3@exemple.test,autre3@exemple.test', RUNAX_ORIGINE: 'https://app.exemple.test' },
+    env: { RUNAX_DONNEES: dossier, RUNAX_DOMAINE_TEST: 'exemple.test', RUNAX_ADMINS: 'equipe3@exemple.test', RUNAX_COACHS: 'camille3@exemple.test,autre3@exemple.test', RUNAX_ORIGINE: 'https://app.exemple.test', RUNAX_SANS_GARDE_DEMARRAGE: '1' },
     journal: { log: (m) => courriels.push(String(m)), error: () => {} },
   });
   await new Promise((ok) => app.serveur.listen(0, '127.0.0.1', ok));
