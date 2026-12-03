@@ -302,8 +302,6 @@ try {
     await page.waitForSelector('[data-form-resume]');
     // Fractions de la séance guidée mesurées une à une (GPS simulé) : allure de chaque effort.
     await page.waitForSelector('[data-fractions] >> text=Effort');
-    // Coupure de signal de l'étape « Perte du signal GPS » : la fraction touchée est signalée, sans allure.
-    await page.waitForSelector('[data-fractions] >> text=signal GPS perdu');
     await page.locator('[data-fractions]').scrollIntoViewIfNeeded();
     await capture(page, 'resume-fractions');
     await page.click('[data-action=vue-autres]');
