@@ -766,4 +766,7 @@ section[aria-label="Parcours suivi"] .jauge-suivi { display: block; width: 100%;
 .forme-details[open] > summary { margin-bottom: 8px; }
 .suggestion-forme .message p { margin: 0; }
 .suggestion-forme .message p + p { margin-top: 4px; }
+.attention-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.attention-liste li { display: flex; gap: 8px; align-items: baseline; }
+.attention-liste .etiquette { flex: none; }
 .notes-seances .element { align-items: flex-start; }

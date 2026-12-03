@@ -9,6 +9,7 @@ import { objectif, NIVEAUX } from '../../../shared/plan.mjs';
 import { TYPES_SEANCE } from '../../../shared/seances.mjs';
 import { JOURS } from '../../../shared/dates.mjs';
 import * as F from '../../../shared/format.mjs';
+import { blocAttention, resumeAttention } from '../attention-coach.mjs';
 
 const versSec = (t) => { const m = /^(\d{1,2}):([0-5]\d)$/.exec(String(t).trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 
@@ -28,8 +29,9 @@ export default async function vue() {
 
   const carteDossier = (d) => {
     const q = d.plan?.questionnaire;
-    return `<div class="bloc compact pile"><div class="ligne espace"><strong>${esc(d.athlete.nom)}</strong>${d.athlete.test ? '<span class="etiquette test">Test</span>' : ''}
+    return `<div class="bloc compact pile" data-dossier="${esc(d.athlete.id)}"><div class="ligne espace"><strong>${esc(d.athlete.nom)}</strong>${d.athlete.test ? '<span class="etiquette test">Test</span>' : ''}
       <span class="etiquette ${d.plan?.validation?.statut === 'validee' ? 'ok' : 'alerte'}">${d.plan?.validation?.statut === 'validee' ? `Validé (v${d.plan.validation.version})` : 'À valider'}</span></div>
+      ${blocAttention(d)}
       ${d.plan ? `<p class="petit">${esc(objectif(d.plan.objectif)?.libelle)} · ${F.jourIso(d.plan.debut)} → ${F.jourIso(d.plan.fin)} · version ${d.plan.version}</p>
       <p class="doux petit">${esc(NIVEAUX.find((n) => n.id === q.niveau)?.libelle)} · plus longue ${q.plusLongueMin} min · jours : ${q.jours.map((j) => JOURS[j].slice(0, 3)).join(', ')}${d.plan.reperes?.observee ? ` · observée ${F.allure(d.plan.reperes.observee.allureSecKm)}` : ''}${d.plan.reperes?.objectif ? ` · objectif ${F.allure(d.plan.reperes.objectif.allureSecKm)}` : ''}</p>
       <a class="btn contour petit" href="#/coach/athlete/${d.athlete.id}">Ouvrir le fil et le plan</a>
@@ -41,7 +43,7 @@ export default async function vue() {
       <p class="doux petit">Seuls les athlètes de tes dossiers apparaissent ici. Une validation porte sur une version précise du plan : si l’athlète a changé quelque chose depuis, la demande est périmée.</p>
       <h2 class="section">Demandes à valider (${demandes.length})</h2>${demandes.length ? demandes.map(carteDemande).join('') : vide('coach', 'Aucune demande', '')}
       <h2 class="section">Courses à revoir (${courses.length})</h2>${courses.length ? `<ul class="pile petit">${courses.map((c) => `<li class="bloc compact"><strong>${esc(c.athlete.nom)}</strong> · ${esc(c.nom)} · ${F.jourIso(c.date)} · ${F.distance(c.distanceM)} · ${c.dans >= 0 ? `dans ${c.dans} j` : esc(c.statut)}${c.bilan ? ` · bilan : ressenti ${c.bilan.ressenti}/10, récupération ${esc(c.bilan.recuperation)}${c.bilan.douleur ? ', <strong>douleur signalée</strong>' : ''}` : ''}</li>`).join('')}</ul>` : '<p class="doux petit">Aucune.</p>'}
-      <h2 class="section">Dossiers (${dossiers.length})</h2>${dossiers.length ? dossiers.map(carteDossier).join('') : vide('coach', 'Aucun dossier assigné', 'L’équipe RUNAX t’assigne les athlètes suivis.')}
+      <h2 class="section">Dossiers (${dossiers.length})</h2>${resumeAttention(dossiers)}${dossiers.length ? dossiers.map(carteDossier).join('') : vide('coach', 'Aucun dossier assigné', 'L’équipe RUNAX t’assigne les athlètes suivis.')}
     </div>`,
     apres(r) {
       r.addEventListener('click', async (e) => {

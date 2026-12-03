@@ -9,6 +9,7 @@ import { objectif, toutesSeances } from '../../../shared/plan.mjs';
 import * as F from '../../../shared/format.mjs';
 import { blocAssiduite, blocRessenti, blocJours, blocAllures } from '../suivi-blocs.mjs';
 import { blocFormes } from '../point-forme.mjs';
+import { blocAttention } from '../attention-coach.mjs';
 
 export default async function vue({ id }) {
   if (!['coach', 'admin'].includes(etat.moi.role)) return { redirection: '#/vous' };
@@ -45,6 +46,7 @@ export default async function vue({ id }) {
         <ul class="liste notes-seances" data-prochaines>${listeProchaines()}</ul>
         <p class="tres-petit doux">Une consigne est lue par l’athlète avant de partir (fiche de la séance et préparation de la sortie), signée de ton nom. Elle ne change pas le plan.</p></section>` : '<p class="message info petit">Pas de plan actif.</p>'}
       ${suivi ? `<h2 class="section">Suivi partagé par ${esc(fil.athlete.nom)}</h2>
+        <section class="bloc pile" aria-labelledby="t-attention"><div class="bloc-titre"><h2 id="t-attention">Points d’attention</h2></div>${blocAttention({ suiviPartage: true, attention: suivi.attention, formePartagee: !!suivi.formes }, { titre: false })}</section>
         ${blocAssiduite(suivi.suivi.assiduite)}
         <section class="bloc pile"><div class="bloc-titre"><h2>Dix dernières séances</h2></div><ul class="liste notes-seances" data-recentes>${listeRecentes()}</ul>
           <p class="tres-petit doux">Ton retour apparaît avec la séance et la sortie de l’athlète, signé de ton nom.</p></section>

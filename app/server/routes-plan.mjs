@@ -12,7 +12,8 @@ import { erreur, lireJson } from './http.mjs';
 import { empreinte, nouveauJeton } from './securite.mjs';
 import { calendrierIcs } from '../shared/agenda.mjs';
 import { recalculerFutur, indiceSemaine } from '../shared/recalcul.mjs';
-import { suiviPlan, changerJours, performanceRecente, appliquerPerformance, ecartRessenti } from '../shared/sur-mesure.mjs';
+import { suiviPlan, changerJours, performanceRecente, appliquerPerformance, ecartRessenti, signauxRessenti } from '../shared/sur-mesure.mjs';
+import { pointsAttention, rangAttention } from '../shared/attention-coach.mjs';
 import { syntheseFractions } from '../shared/fractions.mjs';
 import { lireDossier, expirerDossiers } from './routes-paiement.mjs';
 import { formesPourCoach } from './routes-point-forme.mjs';
@@ -422,6 +423,31 @@ export function routesPlan(r, h) {
   });
   r.post('/api/plan/allures', (ctx) => changer(ctx, 'allures', (plan, b, u) => appliquerPerformance(plan, performanceDe(u, plan, String(b.activiteId || '')), aujourdhuiPour(u))));
 
+  /** Dix dernières séances passées du plan (plus récentes d'abord), avec ce qui a été fait. */
+  function recentesDe(plan, acts, auj) {
+    return toutesSeances(plan).filter((s) => s.date < auj && s.type !== 'competition' && !s.retiree).slice(-10).reverse().map((s) => {
+      const st = statutSeance(s, acts, auj);
+      const a = st.activite;
+      return { id: s.id, date: s.date, type: s.type, libelle: s.libelle, dureeMin: s.dureeMin, statut: st.statut,
+        realise: a ? { jour: a.jour, dureeMs: a.dureeMs, distanceM: a.distanceM, effort: a.effort, ecart: ecartRessenti(s.type, a.effort)?.ecart || null } : null };
+    });
+  }
+
+  /**
+   * Points d'attention d'un athlète pour son coach (lot 12) : seulement avec le suivi partagé ;
+   * les points de forme seulement avec le choix séparé. null : rien de partagé.
+   */
+  function attentionDe(athleteId, profil, plan) {
+    if (!profil.suiviCoach || !plan) return null;
+    const auj = aujourdhuiPour({ profil }, profil.fuseau || 'America/Toronto');
+    const acts = activitesDe(athleteId);
+    return pointsAttention({
+      aujourdhui: auj, recentes: recentesDe(plan, acts, auj), signaux: signauxRessenti(plan, acts, auj),
+      derniereSortie: acts.reduce((m, a) => (a.jour && a.jour <= auj && (!m || a.jour > m) ? a.jour : m), null),
+      debutPlan: plan.debut, formes: formesPourCoach(base, athleteId, profil, ajouterJoursIso(auj, -13)),
+    });
+  }
+
   // Suivi partagé avec le coach : uniquement si l'athlète l'a choisi (révocable dans « Mon suivi »).
   r.get('/api/coach/athletes/:id/suivi', (ctx) => {
     exigerDossier(ctx, ctx.params.id);
@@ -433,15 +459,10 @@ export function routesPlan(r, h) {
     const fuseau = profil.fuseau || 'America/Toronto';
     const auj = aujourdhuiPour({ profil }, fuseau);
     const acts = activitesDe(ctx.params.id);
-    const recentes = toutesSeances(p.plan).filter((s) => s.date < auj && s.type !== 'competition' && !s.retiree).slice(-10).reverse().map((s) => {
-      const st = statutSeance(s, acts, auj);
-      const a = st.activite;
-      return { id: s.id, date: s.date, type: s.type, libelle: s.libelle, dureeMin: s.dureeMin, statut: st.statut,
-        realise: a ? { jour: a.jour, dureeMs: a.dureeMs, distanceM: a.distanceM, effort: a.effort, ecart: ecartRessenti(s.type, a.effort)?.ecart || null } : null };
-    });
+    const recentes = recentesDe(p.plan, acts, auj);
     // Points de forme : seulement si l'athlète a choisi, en plus du suivi, de les montrer à son coach.
     const formes = formesPourCoach(base, ctx.params.id, profil, ajouterJoursIso(auj, -13));
-    return { athlete: h.auteur(ctx.params.id), partageDepuis: profil.suiviCoach.le, aujourdhui: auj, suivi: suiviPlan(p.plan, acts, auj), recentes, formes };
+    return { athlete: h.auteur(ctx.params.id), partageDepuis: profil.suiviCoach.le, aujourdhui: auj, suivi: suiviPlan(p.plan, acts, auj), recentes, formes, attention: attentionDe(ctx.params.id, profil, p.plan) };
   });
 
   r.get('/api/plan/calendrier', (ctx) => {
@@ -486,17 +507,21 @@ export function routesPlan(r, h) {
     expirerDossiers(base, h.maintenant());
     return base.all("SELECT * FROM coaching_dossiers WHERE coach_id = ? AND statut = 'actif' ORDER BY maj_le DESC", coach.id).map((d) => {
       const p = planActif(d.athlete_id);
+      const profilA = JSON.parse(base.get('SELECT profil FROM utilisateurs WHERE id = ?', d.athlete_id)?.profil || '{}');
       const attente = p ? base.all("SELECT * FROM plan_changements WHERE plan_id = ? AND statut = 'en_attente_coach' ORDER BY cree_le", p.ligne.id).map(changementPublic) : [];
       const auj = isoLocal(h.maintenant());
       const courses = p ? (p.plan.courses || []).filter((c) => c.statut === 'prevue' || c.statut === 'a_confirmer' || (c.bilan && !c.bilanVu)) : [];
       return {
         athlete: h.auteur(d.athlete_id), formule: d.formule, depuis: d.debut,
-        suiviPartage: !!JSON.parse(base.get('SELECT profil FROM utilisateurs WHERE id = ?', d.athlete_id)?.profil || '{}').suiviCoach,
+        suiviPartage: !!profilA.suiviCoach,
+        formePartagee: !!(profilA.suiviCoach && profilA.formeCoach && profilA.consentementSante),
+        attention: attentionDe(d.athlete_id, profilA, p?.plan),
         plan: p ? { id: p.ligne.id, version: p.ligne.version, objectif: p.plan.objectif, debut: p.plan.debut, fin: p.plan.fin, validation: p.plan.validation, questionnaire: p.plan.questionnaire, reperes: p.plan.reperes } : null,
         demandes: attente,
         courses: courses.map((c) => ({ ...c, dans: joursEntre(auj, c.date) })),
       };
-    });
+    // Athlètes à regarder d'abord (alertes, puis informations) ; à égalité, l'ordre de mise à jour.
+    }).map((d, i) => ({ d, i, rang: rangAttention(d.attention) })).sort((a, b) => b.rang - a.rang || a.i - b.i).map((x) => x.d);
   });
 
   r.get('/api/coach/athletes/:id/plan', (ctx) => {

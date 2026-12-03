@@ -211,6 +211,47 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Champs de saisie** : les champs sans type explicite (chrono visé, nom de course, allures du coach…)
   reçoivent maintenant le même style que les autres.
 
+## Lot 12 (décembre 2026) : points d'attention du coach
+
+Sur le tableau de bord du coach, chaque athlète suivi affiche ses **points d'attention**, et les athlètes
+à regarder passent en tête. Ils sont calculés par le serveur **uniquement à partir de ce que l'athlète
+partage**, avec des règles simples et visibles (`shared/attention-coach.mjs`) :
+
+- deux séances manquées ou plus sur 14 jours (en précisant si ce sont les deux dernières) ;
+- séances ressenties plus dures que visé (au moins deux, et au moins la moitié des séances notées depuis
+  deux semaines) ; charge en forte hausse (7 derniers jours à plus de 150 % de la moyenne des 4 semaines,
+  d'après l'effort ressenti noté par l'athlète) ;
+- aucune sortie enregistrée depuis 10 jours alors que des séances étaient prévues (ou depuis le début du plan) ;
+- avec le choix séparé de l'athlète seulement : douleur signalée au point de forme, ou au moins deux
+  points de forme sur 7 jours avec séance allégée suggérée.
+
+Sans suivi partagé, aucun point n'est calculé (« Suivi non partagé »). Les sorties Strava et les doublons
+ne comptent pas. Les mêmes points sont en tête de la fiche de l'athlète. Ce sont des repères pour
+prioriser, **jamais un diagnostic ni une décision** : le coach juge. Seuils à relire par Alex.
+
+## Lot 11 (décembre 2026) : point de forme avant la séance
+
+Le jour d'une séance du plan, sa fiche propose un **point de forme** : quatre questions auto-déclarées
+(nuit, énergie, jambes, douleur). Une règle simple, la même dans le navigateur et sur le serveur
+(`shared/point-forme.mjs`), en tire une suggestion :
+
+- rien de particulier : **séance prévue** ; un ou deux signaux : séance prévue, en restant à l'écoute ;
+- plusieurs signaux de fatigue : **version courte** (environ un tiers plus courte, ajustement existant) ;
+  beaucoup de signaux : **repos** ; une séance douce (mobilité, récupération) reste proposée ;
+- **douleur qui change la foulée ou qui augmente** : pas de course ce jour-là, orientation vers un
+  professionnel de santé (Info-Santé 811, 911 en urgence), et RUNAX suspend ses recommandations d'effort,
+  comme au bilan de course et dans l'assistant, jusqu'à ce que l'athlète les reprenne.
+
+L'athlète choisit : garder la séance, passer à la version courte ou prendre du repos (l'ajustement passe
+par l'historique des versions et reste annulable). Ce n'est **ni un avis du coach ni un avis médical**.
+
+- **Consentement** : sans le journal des ressentis activé (Récupération), la suggestion est donnée et
+  **rien n'est gardé**. Avec, les réponses sont gardées (une par séance) : synthèse des 14 derniers jours
+  dans Mon suivi, relecture, suppression, export, suppression avec le compte.
+- **Coach** : il ne voit les points de forme que si l'athlète partage son suivi **et** l'autorise par un
+  choix séparé dans Mon suivi, désactivé par défaut et révocable. Désactiver le journal coupe aussi
+  cet accès.
+
 ## Lot 10 (décembre 2026) : le coach dans la boucle, séance par séance
 
 La méthode du coach s'applique à chaque athlète, séance par séance :
@@ -486,6 +527,8 @@ Tests de régression demandés par la mission :
 | Allures par type : 6 semaines, Strava exclue, moins de 3 séances « à confirmer », messages d'information seulement | `tests/fractions.test.mjs` |
 | Dénivelé : bruit des altitudes lissé, altitudes manquantes, temps final inchangé, stratégie et pente combinées, pente invalide ignorée, parcours ramené à la distance | `tests/denivele.test.mjs` |
 | Notes du coach : consigne seulement à venir, retour seulement passé et avec le suivi partagé, coach hors dossier refusé, lecture marquée par l'athlète seul, export, fin du suivi | `tests/notes-coach.test.mjs` |
+| Point de forme : suggestion par règles (séance douce gardée, douleur → pas de course et effort suspendu), rien gardé sans le journal des ressentis, une réponse par séance, le jour même seulement, coach seulement avec le choix séparé, export et suppression | `tests/point-forme.test.mjs` |
+| Points d'attention du coach : rien sans suivi partagé, séances manquées, plus dur que visé, charge, sans sortie, points de forme seulement avec le choix séparé, athlètes à regarder en tête, partage arrêté | `tests/attention-coach.test.mjs` |
 
 Le parcours couvre en plus : formulaire en 4 écrans, plan annuel et première séance sur l'Accueil,
 assistant (clarification puis proposition confirmée), « Ajouter une compétition » depuis le calendrier
@@ -515,6 +558,7 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 | Plan de course, pause automatique, parcours suivi | Vérifiés avec des positions calculées et une position **simulée** par Chromium ; **jamais essayés sur un vrai téléphone** (voix, vibrations, GPS réel). Temps de passage sans météo ; dénivelé pris en compte par une **règle simple d'estimation**, non calibrée sur la foulée de la personne. Seuils (arrêt 10 s, écart 40 m pendant 15 s) **à confirmer sur le terrain**. |
 | Créer ma séance, charge d'entraînement | Séances personnelles guidées **sans allure cible** ni zones cardiaques. Charge calculée uniquement à partir de l'effort ressenti noté par la personne : repère d'information, non validé par Alex, ni diagnostic ni avis médical. |
 | Fractions et allures par type de séance | Calculées à partir du GPS du téléphone : allure **indicative** sous 200 m, imprécise sur piste. Vérifiées avec des traces fictives et une position simulée par Chromium ; **jamais essayées sur un vrai téléphone**. Seuils (200 m, 400 m, 3 s/km de tolérance, 3 séances) **à relire par Alex**. |
+| Point de forme, points d'attention du coach | Réponses **auto-déclarées** et règles simples : ni mesure, ni diagnostic, ni avis du coach. Seuils (points de fatigue, 2 séances manquées sur 14 jours, 10 jours sans sortie, charge à +50 %) **à relire par Alex**. Vérifiés avec des comptes et des sorties fictifs. |
 | Visuels | Visuels d'ambiance du site RUNAX et photos Pexels (liste et licences dans `docs/PHOTOS.md`), toujours mentionnés comme tels ; aucune ne représente des membres. |
 
 ## Décisions à prendre

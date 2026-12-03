@@ -990,6 +990,28 @@ try {
     await coach.page.waitForSelector('#t-forme-suivi >> text=Points de forme partagés');
     await coach.page.locator('section:has(#t-forme-suivi)').scrollIntoViewIfNeeded();
     await capture(coach.page, 'coach-points-forme');
+    page.leo = leo.page; page.leoSeance = sid;
+  });
+
+  await etape('Tableau de bord du coach : points d’attention calculés sur ce qui est partagé', async () => {
+    // Léo refait son point de forme : douleur qui change sa foulée. Pas de course, effort suspendu.
+    const leo = page.leo;
+    await leo.goto(`${B}/#/entrainement/seance/${page.leoSeance}`);
+    await leo.waitForSelector('[data-point-forme] details');
+    await leo.locator('[data-point-forme] summary').click();
+    for (const [q, v] of [['sommeil', 'bien'], ['energie', 'bonne'], ['jambes', 'fraiches'], ['douleur', 'douleur']]) await leo.locator(`[data-point-forme] input[name=${q}][value=${v}]`).check({ force: true });
+    await leo.getByRole('button', { name: 'Voir la suggestion' }).click();
+    await leo.waitForSelector('[data-suggestion] >> text=Pas de course aujourd’hui');
+    await leo.locator('[data-suggestion]').scrollIntoViewIfNeeded();
+    await capture(leo, 'point-forme-douleur');
+    // Le coach voit la douleur en tête, parce que Léo partage ses points de forme ; Camille ensuite.
+    await coach.page.goto(`${B}/#/accueil`);
+    await coach.page.goto(`${B}/#/coach`);
+    await coach.page.waitForSelector('[data-resume-attention]');
+    await coach.page.waitForSelector('.bloc.compact:has-text("Léo Forme (test)") [data-attention=points] >> text=Douleur signalée');
+    await coach.page.waitForSelector('.bloc.compact:has-text("Camille Essai") [data-attention]');
+    await coach.page.locator('h2:has-text("Dossiers")').scrollIntoViewIfNeeded();
+    await capture(coach.page, 'coach-points-attention');
   });
 
   await etape('Fil privé avec le coach : message, réponse signée', async () => {
