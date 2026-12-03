@@ -14,6 +14,7 @@ import { typeSeance } from '../shared/seances.mjs';
 import { ajouterJours } from '../shared/dates.mjs';
 import { reponseConnaissance, indexConnaissance, trouverConnaissance, AVERTISSEMENT } from '../shared/connaissance.mjs';
 import { demandeExplication, expliquerPlan, expliquerSeance } from '../shared/explication.mjs';
+import { bilanSemaine, texteBilan } from '../shared/bilan.mjs';
 
 const AVERTISSEMENT_PLAN = 'Ces explications décrivent ton plan ; Alex, si tu es suivi, peut l’ajuster.';
 
@@ -105,6 +106,11 @@ export function routesAssistant(r, h) {
     if (/^performance deja realisee/.test(n)) return { texte: 'Super : sur quelle distance, et en combien de temps exactement ? Par exemple « j’ai couru 10 km en 1 h ».', donnees: { clarification: true } };
     if (/^objectif de course/.test(n)) return { texte: 'D’accord : quelle course ? Donne-moi la distance, la date exacte, et si tu veux finir ou viser un chrono.', donnees: { clarification: true, etat: { intention: 'ajout_course', course: {} } } };
     const a = analyserMessage(texte, { aujourdhui: auj, etat: dernierEtat(u.id), distanceObjectif: plan ? distanceObjectif(plan.objectif) : null });
+    // Question de bilan de semaine : traitée avant le classement général (santé et urgence restent prioritaires).
+    if (plan && !['urgence', 'douleur'].includes(a.intention) && /semaine/.test(n) && /comment|bilan|avance|ou j en|ca se passe/.test(n)) {
+      const b = bilanSemaine(plan, activitesDe(u.id), auj);
+      return { texte: `${texteBilan(b)}${u.profil?.effortSuspendu ? ' Tes recommandations d’effort sont suspendues : reste sur du très facile ou du repos.' : ''}`, donnees: { lien: '#/entrainement', bilan: b } };
+    }
     switch (a.intention) {
       case 'urgence': suspendreEffort(u, 'Malaise signalé à l’assistant'); return { texte: MESSAGE_SANTE_URGENCE, donnees: { sante: 'urgence' } };
       case 'douleur': suspendreEffort(u, 'Douleur signalée à l’assistant'); return { texte: MESSAGE_SANTE, donnees: { sante: 'douleur', lien: '#/recuperation' } };

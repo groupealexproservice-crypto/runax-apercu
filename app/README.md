@@ -337,3 +337,15 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 - **Non fait** : explications en mode IA (l'outil existant `lire_contexte` transmet déjà le but des séances,
   mais l'explication par IA n'a pas été testée contre un vrai service), dénivelé et allures par zone dans
   les explications.
+
+## Lot 8 : bilan de la semaine dans l'assistant
+
+- **« Comment se passe ma semaine ? »** : l'assistant compte les séances de la semaine en cours avec les
+  mêmes statuts que le calendrier (réalisée, manquée, à venir) : jamais d'estimation.
+- **Règle appliquée** : une séance manquée n'est jamais compensée par une séance ajoutée. L'assistant le
+  dit et renvoie vers « Ta semaine » pour déplacer ou alléger une séance.
+- Traité avant le classement général des demandes ; la douleur et l'urgence restent prioritaires.
+- Vérifié par `tests/bilan.test.mjs` (5 cas, dont un parcours d'assistant sur un athlète réel) et la suite
+  complète (139 réussis).
+- **Non fait** : bilan des semaines passées, bilan envoyé par notification, et tendances sur plusieurs
+  semaines.
