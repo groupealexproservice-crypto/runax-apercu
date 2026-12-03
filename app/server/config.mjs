@@ -14,6 +14,7 @@ const ici = path.dirname(fileURLToPath(import.meta.url));
 export const RACINE = path.resolve(ici, '..');
 export const VERSION = JSON.parse(readFileSync(path.join(RACINE, 'package.json'), 'utf8')).version;
 
+const entierPositif = (v, defaut) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : defaut);
 const liste = (v) => (v || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
 
 export function lireConfig(env = process.env) {
@@ -47,6 +48,14 @@ export function lireConfig(env = process.env) {
     originesApp: liste(env.RUNAX_ORIGINES_APP),
     admins: liste(env.RUNAX_ADMINS),
     coachs: liste(env.RUNAX_COACHS),
+    // Limites anti-abus par adresse IP (en plus des 5 essais par courriel sur 15 min à la connexion).
+    limites: {
+      inscriptionsHeure: entierPositif(env.RUNAX_LIMITE_INSCRIPTIONS_HEURE, 20),
+      echecsConnexionIp: entierPositif(env.RUNAX_LIMITE_ECHECS_IP, 30),
+      oublisHeure: entierPositif(env.RUNAX_LIMITE_OUBLIS_HEURE, 10),
+    },
+    // Derrière un proxy de confiance (hébergeur), l'adresse du client vient de X-Forwarded-For.
+    proxyDeConfiance: env.RUNAX_PROXY_DE_CONFIANCE === '1',
     domaineTest: (env.RUNAX_DOMAINE_TEST || 'exemple.test').toLowerCase(),
     carte: { tuiles, attribution, zoomMax: Number(env.RUNAX_TUILES_ZOOM_MAX || 19) },
     courriel: { mode: modeCourriel, cle: env.RESEND_API_KEY || '', expediteur: env.RUNAX_COURRIEL_EXPEDITEUR || '', url: env.RUNAX_RESEND_URL || 'https://api.resend.com/emails' },

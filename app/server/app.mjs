@@ -41,6 +41,8 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   const entetesSecurite = {
     'Content-Security-Policy': csp, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'geolocation=(self), camera=(self), microphone=()', 'X-Frame-Options': 'DENY',
+    // HSTS seulement derrière HTTPS (RUNAX_COOKIE_SECURE=1) : en local, il bloquerait http://localhost.
+    ...(conf.cookieSecurise ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' } : {}),
   };
 
   // --- Outils partagés par les routes ------------------------------------

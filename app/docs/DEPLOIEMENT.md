@@ -19,7 +19,9 @@
 | `PORT`, `HOST` | `8080`, `0.0.0.0` | Écoute du serveur |
 | `RUNAX_DONNEES` | `/var/lib/runax` | Base de données et photos |
 | `RUNAX_ORIGINE` | `https://app.runax.ca` | Adresse utilisée dans les liens des courriels |
-| `RUNAX_COOKIE_SECURE` | `1` | Obligatoire derrière HTTPS |
+| `RUNAX_COOKIE_SECURE` | `1` | Obligatoire derrière HTTPS ; active aussi l'en-tête HSTS |
+| `RUNAX_PROXY_DE_CONFIANCE` | `1` | Derrière le proxy de l'hébergeur : l'adresse IP du client est lue dans `X-Forwarded-For` (sinon toutes les limites s'appliqueraient au proxy) |
+| `RUNAX_LIMITE_INSCRIPTIONS_HEURE`, `RUNAX_LIMITE_ECHECS_IP`, `RUNAX_LIMITE_OUBLIS_HEURE` | `20`, `30`, `10` | Limites par adresse IP : comptes créés par heure, échecs de connexion sur 15 min, demandes « mot de passe oublié » par heure |
 | `RUNAX_ADMINS` | `adresse@…` | Comptes de l'équipe RUNAX (Club, événements, défis, modération) |
 | `RUNAX_COACHS` | `adresse@…` | Comptes coach. Un coach ne voit et ne valide que les athlètes de ses dossiers (assignés par l'équipe) |
 | `RUNAX_COACH_NOM` | `Coach RUNAX` | Nom affiché du coach humain de l'offre payante. Alex est l'assistant IA : un nom contenant « Alex » est refusé (repli « Coach RUNAX ») |
