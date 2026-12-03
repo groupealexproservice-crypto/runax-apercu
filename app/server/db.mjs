@@ -210,6 +210,7 @@ function migrer(db) {
   // Messagerie entre membres : clé d'envoi (un renvoi réseau n'ajoute pas de doublon) et sortie partagée.
   if (!colonnes('messages').includes('cle')) db.exec('ALTER TABLE messages ADD COLUMN cle TEXT');
   if (!colonnes('messages').includes('activite_id')) db.exec('ALTER TABLE messages ADD COLUMN activite_id TEXT');
+  if (!colonnes('oauth_etats').includes('verificateur')) db.exec('ALTER TABLE oauth_etats ADD COLUMN verificateur TEXT');
   if (!colonnes('messages').includes('supprime_le')) db.exec('ALTER TABLE messages ADD COLUMN supprime_le INTEGER');
   // Signalements : instantané du contenu au moment du signalement (le contenu peut être supprimé ensuite) et auteur visé.
   if (!colonnes('signalements').includes('instantane')) db.exec('ALTER TABLE signalements ADD COLUMN instantane TEXT');

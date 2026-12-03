@@ -23,7 +23,7 @@ export async function demarrerApp(env = {}, options = {}) {
       let json = null; try { json = JSON.parse(texte); } catch { /* corps non JSON */ }
       return { statut: r.status, corps: json, entetes: r.headers };
     };
-    return { get: (c, o) => req('GET', c, undefined, o), post: (c, b, o) => req('POST', c, b ?? {}, o), put: (c, b) => req('PUT', c, b ?? {}), del: (c) => req('DELETE', c) };
+    return { cookie: () => cookie, get: (c, o) => req('GET', c, undefined, o), post: (c, b, o) => req('POST', c, b ?? {}, o), put: (c, b) => req('PUT', c, b ?? {}), del: (c) => req('DELETE', c) };
   }
   let n = 0;
   async function compte(nom, courriel) {
