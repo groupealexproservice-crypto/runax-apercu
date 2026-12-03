@@ -132,8 +132,9 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
     stravaClub: conf.stravaClub || null,
     boutique: { domaine: conf.boutique.domaine || null, produits: !!(conf.boutique.domaine && conf.boutique.jeton) },
     offres: conf.offres,
+    mentionTaxes: conf.mentionTaxes,
     paiement: {
-      actif: !!(conf.paiement.secretShopify && conf.paiement.skus.formule1 && conf.paiement.skus.formule2),
+      actif: !!(conf.paiement.secretShopify && Object.values(conf.paiement.skus).some(Boolean)),
       liens: conf.paiement.liens,
     },
     connexions: Object.fromEntries(Object.entries(conf.connexions.fournisseurs).map(([id, f]) => [id, !!(conf.connexions.cle && f.clientId && f.secret)])),

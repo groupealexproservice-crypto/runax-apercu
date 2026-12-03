@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { lireCle } from './chiffrement.mjs';
 import { fournisseurs } from './routes-connexions.mjs';
+import { nomCoach } from './formules.mjs';
+
+export { FORMULES, FORMULES_ANCIENNES, COACH_NOM_DEFAUT, nomCoach } from './formules.mjs';
 
 const ici = path.dirname(fileURLToPath(import.meta.url));
 export const RACINE = path.resolve(ici, '..');
@@ -29,7 +32,12 @@ export function lireConfig(env = process.env) {
   }
   const lienHttps = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : null);
   let offres = [];
-  try { offres = JSON.parse(readFileSync(path.join(RACINE, 'config', 'offres.json'), 'utf8')).offres || []; } catch { offres = []; }
+  let mentionTaxes = 'taxes applicables en sus';
+  try {
+    const f = JSON.parse(readFileSync(path.join(RACINE, 'config', 'offres.json'), 'utf8'));
+    offres = f.offres || [];
+    if (f.mentionTaxes) mentionTaxes = String(f.mentionTaxes);
+  } catch { offres = []; }
   return {
     port,
     hote: env.HOST || '127.0.0.1',
@@ -42,7 +50,7 @@ export function lireConfig(env = process.env) {
     domaineTest: (env.RUNAX_DOMAINE_TEST || 'exemple.test').toLowerCase(),
     carte: { tuiles, attribution, zoomMax: Number(env.RUNAX_TUILES_ZOOM_MAX || 19) },
     courriel: { mode: modeCourriel, cle: env.RESEND_API_KEY || '', expediteur: env.RUNAX_COURRIEL_EXPEDITEUR || '', url: env.RUNAX_RESEND_URL || 'https://api.resend.com/emails' },
-    contact: env.RUNAX_CONTACT || 'info@runax.ca',
+    contact: env.RUNAX_CONTACT || 'contact@runax.ca',
     stravaClub: /^https:\/\/www\.strava\.com\/clubs\//.test(env.RUNAX_STRAVA_CLUB || '') ? env.RUNAX_STRAVA_CLUB : '',
     boutique: {
       domaine: (env.RUNAX_SHOPIFY_DOMAINE || '').replace(/^https?:\/\//, '').replace(/\/.*$/, ''),
@@ -51,15 +59,26 @@ export function lireConfig(env = process.env) {
       apiUrl: env.RUNAX_SHOPIFY_API_URL || '',
     },
     offres,
-    // Nom affiché du coach humain de l'offre payante (« Coaching avec Alex »).
-    coachNom: String(env.RUNAX_COACH_NOM || 'Alex').trim().slice(0, 40) || 'Alex',
-    // Paiement du coaching par la boutique Shopify : secret des webhooks et SKU des deux formules.
+    mentionTaxes,
+    // Nom affiché du coach de l'offre payante. Alex est l'assistant IA de RUNAX : il n'est jamais
+    // présenté comme un coach humain. Un nom contenant « Alex » est donc refusé (repli « Coach RUNAX »).
+    coachNom: nomCoach(env.RUNAX_COACH_NOM),
+    // Paiement du coaching par la boutique Shopify : secret des webhooks et SKU des trois formules
+    // (Plan, Suivi avancé, Complet). RUNAX_SKU_COACHING_1 et _2 restent lus pour Suivi avancé et Complet.
     paiement: {
       secretShopify: env.RUNAX_SHOPIFY_WEBHOOK_SECRET || '',
-      skus: { formule1: env.RUNAX_SKU_COACHING_1 || '', formule2: env.RUNAX_SKU_COACHING_2 || '' },
+      skus: {
+        plan: env.RUNAX_SKU_COACHING_PLAN || '',
+        suivi: env.RUNAX_SKU_COACHING_SUIVI || env.RUNAX_SKU_COACHING_1 || '',
+        complet: env.RUNAX_SKU_COACHING_COMPLET || env.RUNAX_SKU_COACHING_2 || '',
+      },
       coachCourriel: (env.RUNAX_COACH_COURRIEL || '').trim().toLowerCase(),
       // Pages produit de la boutique existante (aucune boutique créée par l'application).
-      liens: { formule1: lienHttps(env.RUNAX_URL_COACHING_1), formule2: lienHttps(env.RUNAX_URL_COACHING_2) },
+      liens: {
+        plan: lienHttps(env.RUNAX_URL_COACHING_PLAN),
+        suivi: lienHttps(env.RUNAX_URL_COACHING_SUIVI || env.RUNAX_URL_COACHING_1),
+        complet: lienHttps(env.RUNAX_URL_COACHING_COMPLET || env.RUNAX_URL_COACHING_2),
+      },
     },
     // Connexions OAuth (Strava, agenda Google) : identifiants d'application et clé de chiffrement des jetons.
     connexions: { cle: lireCle(env.RUNAX_CLE_CHIFFREMENT || ''), fournisseurs: fournisseurs(env) },
