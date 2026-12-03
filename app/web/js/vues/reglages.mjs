@@ -28,6 +28,7 @@ export default async function vue({ page }) {
           ${lien('#/reglages/photo', 'photo', 'Nom, photo et présentation')}
           ${lien('#/reglages/confidentialite', 'verrou', 'Confidentialité', 'Profil public ou privé, messages, masquage, blocages')}
           ${lien('#/reglages/notifications', 'cloche', 'Notifications et annonces vocales')}
+          ${lien('#/reglages/apparence', 'apparence', 'Apparence', 'Zénith (sombre), Menthe (clair) ou selon l’appareil')}
         </ul></section>
         <section class="bloc compact"><ul class="liste">
           ${lien('#/reglages/compte', 'bouclier', 'Compte et sécurité', 'Courriel, mot de passe')}
@@ -36,6 +37,27 @@ export default async function vue({ page }) {
           ${lien('#/appareils', 'sante', 'Montres et applications de santé')}
           ${lien('#/aide', 'aide', 'Aide, limites et contact')}
         </ul></section></div>`,
+    };
+  }
+
+  if (page === 'apparence') {
+    const actuel = window.RUNAX_APPARENCE?.lire?.() || 'sombre';
+    const choix = [['sombre', 'Zénith · sombre', 'Fond profond, accent lime. Recommandé de nuit et pour l’autonomie des écrans OLED.'],
+      ['clair', 'Menthe · clair', 'Fond clair et vert menthe, pour une lecture en pleine lumière.'],
+      ['systeme', 'Selon l’appareil', 'Suit le réglage clair ou sombre de ton téléphone.']];
+    return {
+      html: `${entete('Apparence', { retour: '#/reglages' })}<div class="contenu">
+        <fieldset class="choix" style="border:0"><legend class="sr">Thème de l’application</legend>
+          ${choix.map(([v, t, d]) => `<label class="option"><input type="radio" name="apparence" value="${v}" ${v === actuel ? 'checked' : ''}><span class="flex1"><span class="t">${t}</span><br><span class="d">${d}</span></span></label>`).join('')}
+        </fieldset>
+        <p class="petit doux">Le choix est gardé sur cet appareil seulement.</p></div>`,
+      apres(r) {
+        r.addEventListener('change', (e) => {
+          if (e.target.name !== 'apparence') return;
+          window.RUNAX_APPARENCE?.choisir?.(e.target.value);
+          toast('Apparence mise à jour.');
+        });
+      },
     };
   }
 

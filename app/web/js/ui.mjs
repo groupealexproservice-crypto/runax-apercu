@@ -48,6 +48,7 @@ const P = {
   route: '<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 17.5h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>',
   modifier: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".7" fill="currentColor"/>',
+  apparence: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor" stroke="none"/>',
   drapeau: '<path d="M5.5 21V3.5"/><path d="M5.5 4h12v8h-12"/><path d="M9.5 4v8M13.5 4v8M5.5 8h12"/>',
 };
 
@@ -55,15 +56,40 @@ export function icone(nom, classe = '') {
   return `<svg class="i ${classe}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[nom] || ''}</svg>`;
 }
 
+// Couleurs par type de séance (accents lumineux du thème Zénith : bordures, halos, points ; jamais du texte).
 export const COULEURS_SEANCE = {
-  facile: '#12b37a', longue: '#0e9f8e', trail: '#4f8a2b', recuperation: '#6f8fae', tempo: '#ff9a1a',
-  intervalles: '#ff4d6d', cotes: '#f0661f', piste: '#7a5af8', competition: '#2b59ff', renforcement: '#d946ef', mobilite: '#06b6d4',
+  facile: '#3fd69b', longue: '#2fc4b2', trail: '#8cc63f', recuperation: '#8aa4c2', tempo: '#ffb547',
+  intervalles: '#ff6b81', cotes: '#ff8a4c', piste: '#a593ff', competition: '#c8f03c', renforcement: '#e07cf0', mobilite: '#55d2ea',
 };
 
+// Logo RUNAX vectoriel (emblème et lettrage du logo officiel), couleur héritée du texte, anneau à l'accent du thème.
+const LOGO_TRACES = ['M752 831Q883 831 950.5 892.0Q1018 953 1018 1071Q1018 1145 971.5 1179.5Q925 1214 825 1214H666L590 831ZM539 565 428 0H43L334 1493H903Q1149 1493 1276.0 1401.0Q1403 1309 1403 1130Q1403 949 1303.0 832.0Q1203 715 1032 698Q1110 682 1162.0 618.5Q1214 555 1253 424L1380 0H997L885 371Q851 482 802.5 523.5Q754 565 662 565Z',
+  'M334 1493H719L545 599Q535 551 530.5 514.0Q526 477 526 449Q526 351 578.5 302.5Q631 254 735 254Q875 254 950.0 332.5Q1025 411 1061 598L1235 1493H1620L1446 598Q1381 268 1199.5 119.5Q1018 -29 680 -29Q415 -29 277.0 84.5Q139 198 139 414Q139 450 144.0 494.5Q149 539 160 598Z',
+  'M334 1493H764L1106 459L1307 1493H1671L1380 0H950L608 1034L408 0H43Z',
+  'M1006 272H410L262 0H-133L711 1493H1151L1415 0H1049ZM555 543H956L866 1118Z',
+  'M1016 756 1382 0H991L748 500L311 0H-104L567 766L213 1493H606L836 1024L1245 1493H1663Z'];
+const LOGO_X = [150, 227.273, 308.76, 392.746, 470.411];
+export function logo(classe = '') {
+  return `<span class="logo-runax ${classe}" role="img" aria-label="RUNAX"><svg viewBox="0 0 560 140" aria-hidden="true" focusable="false">
+    <circle class="anneau-logo" cx="65" cy="70" r="61" fill="none" stroke-width="5"/>
+    <g transform="translate(15 20)" fill="currentColor"><g transform="rotate(-45 50 50)"><rect x="5" y="41.5" width="90" height="7"/><rect x="5" y="51.5" width="90" height="7"/></g><g transform="rotate(45 50 50)"><rect x="9" y="40.5" width="26" height="8.5"/><rect x="9" y="51" width="26" height="8.5"/><rect x="65" y="40.5" width="26" height="8.5"/><rect x="65" y="51" width="26" height="8.5"/></g></g>
+    ${LOGO_TRACES.map((d, i) => `<path transform="translate(${LOGO_X[i]} 106) scale(0.049 -0.049)" fill="currentColor" d="${d}"/>`).join('')}</svg></span>`;
+}
+
+/** Anneau de progression (SVG) : valeur sur max, texte au centre. Lecteurs d'écran : libellé complet. */
+export function anneau(valeur, max, { centre = '', sous = '', libelle = '', taille = 112 } = {}) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (valeur / max) * 100)) : 0;
+  return `<div class="anneau" style="width:${taille}px;height:${taille}px" role="img" aria-label="${esc(libelle || `${valeur} sur ${max}`)}">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="piste" cx="60" cy="60" r="52" fill="none" stroke-width="10"/>
+    ${pct > 0 ? `<circle class="valeur" cx="60" cy="60" r="52" fill="none" stroke-width="10" stroke-linecap="round" pathLength="100" stroke-dasharray="${pct.toFixed(1)} 100"/>` : ''}</svg>
+    <div class="centre" aria-hidden="true"><b>${centre}</b>${sous ? `<span>${sous}</span>` : ''}</div></div>`;
+}
+
+const logoSvg = (...a) => logo(...a);
 export function entete(titre, { retour, actions = '', logo = false, bordure = false } = {}) {
   return `<header class="entete${bordure ? ' bordure' : ''}">
     ${retour ? `<a class="btn-icone" href="${retour}" aria-label="Retour">${icone('retour')}</a>` : ''}
-    ${logo ? `<h1><img class="logo" src="img/logo-graphite.svg" alt="RUNAX"></h1>` : `<h1>${esc(titre)}</h1>`}
+    ${logo ? `<h1>${logoSvg()}</h1>` : `<h1>${esc(titre)}</h1>`}
     <div class="actions">${actions}</div>
   </header>`;
 }
@@ -191,7 +217,7 @@ export function banniere({ photo, teinte = 'elan', surtitre = '', titre = '', te
   return `<header class="banniere teinte-${teinte}">
     ${v ? `<img class="fond" src="img/visuels/${v.f}" alt="${esc(v.alt)}" style="object-position:${v.position}" fetchpriority="high">` : ''}
     <div class="voile"></div>${TRACE_DECO}
-    <div class="barre-haut">${logo ? '<img class="logo" src="img/logo-craie.svg" alt="RUNAX">' : '<span></span>'}<div class="actions">${actions}</div></div>
+    <div class="barre-haut">${logo ? logoSvg() : '<span></span>'}<div class="actions">${actions}</div></div>
     <div class="dessus">${surtitre ? `<span class="surtitre">${surtitre}</span>` : ''}${titre ? `<h1>${titre}</h1>` : ''}${texte ? `<p>${texte}</p>` : ''}${contenu}</div>
     ${v ? `<span class="mention">${MENTION_VISUEL}</span>` : ''}
   </header>`;
