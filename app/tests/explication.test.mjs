@@ -71,7 +71,7 @@ test('assistant : « pourquoi cette séance » explique avec les données du pla
   const rep = (await dire(req, 'Pourquoi cette séance ?')).corps.messages.at(-1);
   assert.equal(rep.mode, 'regles');
   assert.match(rep.texte, /phase/);
-  assert.match(rep.texte, /Alex, si tu es suivi/);
+  assert.match(rep.texte, /ton coach RUNAX, si tu es suivi/);
 });
 
 test('assistant : « pourquoi mon plan a changé » renvoie à l’historique, sans faux motif', async () => {
