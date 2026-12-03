@@ -41,6 +41,7 @@ const ROUTES = [
   ['messages', () => import('./vues/messages.mjs')],
   ['messages/:id', () => import('./vues/messages.mjs')],
   ['messages/nouveau/:uid', () => import('./vues/messages.mjs')],
+  ['messages/partager/:aid', () => import('./vues/messages.mjs')],
   ['groupe/:id', () => import('./vues/groupe.mjs')],
   ['boutique', () => import('./vues/boutique.mjs')],
   ['reglages', () => import('./vues/reglages.mjs')],
