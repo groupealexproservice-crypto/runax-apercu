@@ -97,14 +97,29 @@ séparée des fonctions sportives. Messages et recherche de membres : en-tête d
   `max` lignes par clé. `tests/limites-persistantes.test.mjs` (dont redémarrage complet du serveur). Limites : une base
   par serveur (pas de base partagée entre machines sans changer de moteur) ; `X-Forwarded-For` reste à configurer
   (`RUNAX_PROXY_DE_CONFIANCE`) derrière un proxy ; non éprouvé sous charge.
-- **Sécurité, lot C (partiel)** : cookie de session à préfixe `__Host-` dès que HTTPS est exigé (l'ancien nom reste lu
-  pendant la transition, effacé à la déconnexion) ; **matrice d'autorisation automatisée** (`tests/securite-c.test.mjs`) :
-  chaque route de l'API hors liste publique justifiée refuse une requête sans session. Elle a révélé deux routes coach
-  qui répondaient 404 au lieu de 401 à un anonyme (fuite d'existence) : corrigées. Plafond IA : voir plus haut.
-  **Non fait** : PKCE sur les flux OAuth (dépend de la prise en charge par chaque fournisseur, à vérifier), CSP sans
-  `unsafe-inline` pour les styles (demande de toucher les vues et feuilles de style du thème, travaillées par d'autres),
-  rotation de la clé de chiffrement, intégration continue (`npm audit` et scan de secrets), minimisation des données
-  envoyées au fournisseur d'IA.
+- **Sécurité, lot C** : cookie de session à préfixe `__Host-` dès que HTTPS est exigé (l'ancien nom reste lu pendant la
+  transition, effacé à la déconnexion) ; **matrice d'autorisation automatisée** (`tests/securite-c.test.mjs`) : chaque
+  route de l'API hors liste publique justifiée refuse une requête sans session (elle a révélé deux routes coach qui
+  répondaient 404 au lieu de 401 : corrigées) ; **PKCE (S256)** sur le flux Google (le vérificateur reste côté serveur,
+  chiffré, 10 min), désactivé pour Strava (non documenté chez eux, rien n'est envoyé d'inconnu) ; **rotation de la clé de
+  chiffrement** (format `v2` avec identifiant de clé, `RUNAX_CLE_CHIFFREMENT_ANCIENNE` en lecture, `scripts/rotation-cle.mjs`
+  à blanc par défaut puis `--appliquer`, atomique) ; **minimisation des données envoyées à l'IA** (coordonnées caviardées
+  avant l'envoi, historique réduit à 12 messages, aucun identifiant ; l'original reste chez RUNAX) ; **intégration continue**
+  (`.github/workflows/tests-app.yml` : lecture seule, aucun secret, `npm test`, `npm audit`, `scripts/scan-secrets.mjs`).
+  **Limites** : le workflow n'a été vérifié que par une simulation locale d'un clone propre (pas d'exécution réelle chez
+  GitHub) ; le scanner de secrets ne voit que des formes reconnaissables ; le caviardage ne détecte ni noms propres ni
+  adresses rédigées en toutes lettres ; CSP sans `unsafe-inline` **non fait** (touche aux styles du thème).
+- **Communauté, côté serveur (S4 à S7)** : réglage de **partage dédié** (`GET/PUT /api/partage` : carnet de séries visible
+  des tiers seulement avec consentement horodaté et révocable ; accusés de lecture réciproques, désactivés par défaut) ;
+  **liens de sortie** secrets, expirants (7 j par défaut, 30 j au plus), révocables, 5 actifs au plus par sortie, vue réduite
+  et masquée sans pauses ni séries ni photos, refusés pour une sortie privée ; **messagerie** : suppression de son message,
+  masquage de conversation, lecture explicite, sondage `nouveaux` à curseur, limite de nouvelles conversations ;
+  **signalements** autorisés seulement sur ce que le membre peut voir, avec instantané du contenu, sans doublon, limités ;
+  **amis** : limite de demandes d'abonnement ; **fil** à curseur keyset (sans doublon ni saut), filtrage SQL, compteurs par lot.
+  Tests : `partage`, `messagerie-s4`, `fil`, `social-autorisation`. **Simulation seulement** : aucun courriel réel, aucun appareil réel.
+- **Inscription discrète (option)** : `RUNAX_INSCRIPTION_DISCRETE=1` donne la même réponse (201, même corps, aucun cookie)
+  que l'adresse soit libre ou déjà prise ; une adresse existante reçoit un avis. Désactivée par défaut : l'interface doit
+  d'abord afficher « Vérifie ta boîte courriel » (à faire par l'agent du thème).
 
 ## Lots 11 à 14 du 3 décembre 2026 : comptes, photos, messagerie, accessibilité
 

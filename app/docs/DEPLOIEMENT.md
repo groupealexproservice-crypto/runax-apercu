@@ -20,6 +20,8 @@
 | `RUNAX_DONNEES` | `/var/lib/runax` | Base de données et photos |
 | `RUNAX_ORIGINE` | `https://app.runax.ca` | Adresse utilisée dans les liens des courriels |
 | `RUNAX_COOKIE_SECURE` | `1` | Obligatoire derrière HTTPS ; active aussi l'en-tête HSTS |
+| `RUNAX_CLE_CHIFFREMENT_ANCIENNE` | (vide) | Seulement pendant une rotation de clé : voir « Rotation de la clé » ci-dessous |
+| `RUNAX_INSCRIPTION_DISCRETE` | `0` | `1` : l'inscription ne révèle pas si une adresse existe (l'interface doit gérer l'écran de vérification) |
 | `RUNAX_PROXY_DE_CONFIANCE` | `1` | Derrière le proxy de l'hébergeur : l'adresse IP du client est lue dans `X-Forwarded-For` (sinon toutes les limites s'appliqueraient au proxy) |
 | `RUNAX_LIMITE_INSCRIPTIONS_HEURE`, `RUNAX_LIMITE_ECHECS_IP`, `RUNAX_LIMITE_OUBLIS_HEURE` | `20`, `30`, `10` | Limites par adresse IP : comptes créés par heure, échecs de connexion sur 15 min, demandes « mot de passe oublié » par heure |
 | `RUNAX_ADMINS` | `adresse@…` | Comptes de l'équipe RUNAX (Club, événements, défis, modération) |
@@ -163,3 +165,10 @@ un proxy d'hébergeur, régler `RUNAX_PROXY_DE_CONFIANCE=1` seulement si le prox
 ## Essais sur téléphone
 
 Voir `ESSAIS-TELEPHONE.md` : protocole, mode « Essai terrain » et seuils des verdicts.
+
+## Rotation de la clé de chiffrement des jetons de connexion
+1. Faire une sauvegarde (`scripts/sauvegarde.mjs`) et la vérifier.
+2. Générer une nouvelle clé (32 octets aléatoires, base64) **hors du dépôt** ; la placer dans `RUNAX_CLE_CHIFFREMENT`, et mettre l'ancienne dans `RUNAX_CLE_CHIFFREMENT_ANCIENNE`. Redémarrer : les anciennes valeurs restent lisibles.
+3. `node --disable-warning=ExperimentalWarning scripts/rotation-cle.mjs` (à blanc : affiche des comptes seulement), puis `... --appliquer`.
+4. Quand le bilan indique 0 à rechiffrer et 0 illisible, retirer `RUNAX_CLE_CHIFFREMENT_ANCIENNE` et redémarrer. Une valeur illisible interrompt tout (rien n'est écrit).
+Jamais de clé dans le dépôt, un message ou un journal. Cet exercice n'a été mené que sur des bases de test.
