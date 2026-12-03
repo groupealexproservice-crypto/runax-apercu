@@ -15,23 +15,52 @@ export function routesCommunaute(r, h) {
   const { base } = h;
 
   // --- Fil d'activité ----------------------------------------------------
+  /**
+   * Fil : curseur « keyset » (publie_le, id) sans doublon ni saut même à égalité d'horodatage ; `avant` (ancien paramètre,
+   * horodatage seul) reste accepté. Le SQL écarte d'emblée les sorties privées et les auteurs bloqués (dans les deux sens) ;
+   * `peutVoir` revalide chaque ligne (il fait foi). On balaie par lots jusqu'à 20 éléments visibles, avec un plafond de
+   * lots, pour qu'une longue série de sorties invisibles ne vide pas la page. Compteurs calculés par lot.
+   */
+  const TAILLE_FIL = 20, LOT_FIL = 100, LOTS_MAX = 10;
   r.get('/api/fil', (ctx) => {
     const u = h.exigerConnexion(ctx);
-    const avant = Number(ctx.url.searchParams.get('avant')) || h.maintenant() + 864e5;
     const abonnements = ctx.url.searchParams.get('portee') === 'abonnements';
-    const suivis = new Set(base.all("SELECT suivi_id FROM abonnements WHERE suiveur_id = ? AND statut = 'accepte'", u.id).map((x) => x.suivi_id));
-    const lignes = base.all("SELECT * FROM activites WHERE visibilite <> 'prive' AND publie_le IS NOT NULL AND publie_le < ? ORDER BY publie_le DESC LIMIT 200", avant);
-    const visibles = lignes.filter((a) => (!abonnements || a.utilisateur_id === u.id || suivis.has(a.utilisateur_id)) && h.peutVoir(ctx, a)).slice(0, 20);
+    let [t, id] = String(ctx.url.searchParams.get('curseur') || '').split(':');
+    if (!ctx.url.searchParams.get('curseur')) { t = Number(ctx.url.searchParams.get('avant')) || h.maintenant() + 864e5; id = '\uffff'; }
+    let borneT = Number(t) || h.maintenant() + 864e5; let borneId = id ?? '\uffff';
+    const suivis = abonnements ? new Set(base.all("SELECT suivi_id FROM abonnements WHERE suiveur_id = ? AND statut = 'accepte'", u.id).map((x) => x.suivi_id)) : null;
+    const visibles = []; let epuise = false;
+    for (let lot = 0; lot < LOTS_MAX && visibles.length < TAILLE_FIL && !epuise; lot++) {
+      const lignes = base.all(`SELECT * FROM activites a WHERE a.visibilite <> 'prive' AND a.publie_le IS NOT NULL
+        AND (a.publie_le < ? OR (a.publie_le = ? AND a.id < ?))
+        AND NOT EXISTS (SELECT 1 FROM blocages b WHERE (b.bloqueur_id = a.utilisateur_id AND b.bloque_id = ?) OR (b.bloqueur_id = ? AND b.bloque_id = a.utilisateur_id))
+        ORDER BY a.publie_le DESC, a.id DESC LIMIT ?`, borneT, borneT, borneId, u.id, u.id, LOT_FIL);
+      if (lignes.length < LOT_FIL) epuise = true;
+      for (const a of lignes) {
+        borneT = a.publie_le; borneId = a.id;
+        if ((!abonnements || a.utilisateur_id === u.id || suivis.has(a.utilisateur_id)) && h.peutVoir(ctx, a)) {
+          visibles.push(a);
+          if (visibles.length === TAILLE_FIL) break;
+        }
+      }
+    }
+    const ids = visibles.map((a) => a.id);
+    const marques = ids.map(() => '?').join(',') || "''";
+    const compte = (table) => new Map(base.all(`SELECT x.activite_id id, COUNT(*) n FROM ${table} x WHERE x.activite_id IN (${marques})
+      AND NOT EXISTS (SELECT 1 FROM blocages b WHERE (b.bloqueur_id = ? AND b.bloque_id = x.utilisateur_id) OR (b.bloqueur_id = x.utilisateur_id AND b.bloque_id = ?)) GROUP BY x.activite_id`, ...ids, u.id, u.id).map((x) => [x.id, x.n]));
+    const bravos = compte('reactions'), commentaires = compte('commentaires');
+    const miens = new Set(base.all(`SELECT activite_id FROM reactions WHERE utilisateur_id = ? AND activite_id IN (${marques})`, u.id, ...ids).map((x) => x.activite_id));
+    const pleine = visibles.length === TAILLE_FIL;
+    const dernier = visibles.at(-1);
     return {
       elements: visibles.map((a) => ({
         ...versListe(base, a, { proprietaire: a.utilisateur_id === u.id }),
         auteur: h.auteur(a.utilisateur_id),
         proprietaire: a.utilisateur_id === u.id,
-        bravos: base.all('SELECT utilisateur_id FROM reactions WHERE activite_id = ?', a.id).filter((x) => !h.bloque(u.id, x.utilisateur_id)).length,
-        aBravo: !!base.get('SELECT 1 FROM reactions WHERE activite_id = ? AND utilisateur_id = ?', a.id, u.id),
-        commentaires: base.all('SELECT utilisateur_id FROM commentaires WHERE activite_id = ?', a.id).filter((x) => !h.bloque(u.id, x.utilisateur_id)).length,
+        bravos: bravos.get(a.id) || 0, aBravo: miens.has(a.id), commentaires: commentaires.get(a.id) || 0,
       })),
-      suite: visibles.length === 20 ? visibles[visibles.length - 1].publie_le : null,
+      suite: pleine ? dernier.publie_le : null, // ancien curseur (horodatage seul), conservé pour la compatibilité
+      curseur: pleine || !epuise ? `${borneT}:${borneId}` : null, // jusqu'où le balayage est allé
     };
   });
 
