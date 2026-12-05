@@ -35,7 +35,7 @@ export default async function vue({ onglet = 'fil' }) {
         let portee = 'tous';
         try { portee = sessionStorage.getItem('runax:portee') || 'tous'; } catch { /* ignoré */ }
         const fil = await api(`/api/fil?portee=${portee}`);
-        suite = fil.suite;
+        suite = fil.curseur ?? null; // curseur keyset « publie_le:id » (l'ancien « suite » reste fourni par le serveur)
         zone.innerHTML = `<div class="puces"><button class="puce ${portee === 'abonnements' ? 'actif' : ''}" data-portee="abonnements">Mes abonnements</button><button class="puce ${portee === 'tous' ? 'actif' : ''}" data-portee="tous">Tout ce que je peux voir</button></div>
           <p class="doux petit">Seules les sorties que leurs auteurs ont choisi de publier apparaissent, selon leur visibilité, avec le début et la fin du tracé masqués.</p>
           ${fil.elements.length ? fil.elements.map((a) => carteActivite(a, { auteur: a.auteur, social: true })).join('') : `<div class="bloc">${vide('club', 'Le fil est vide pour l’instant', `Les sorties publiées par ${portee === 'abonnements' ? 'les membres que tu suis' : 'les membres'} apparaîtront ici. Pour publier la tienne, ouvre-la et choisis « Publier dans le fil ».`, '<a class="btn secondaire petit" href="#/relations/recherche">Trouver des membres</a>')}</div>`}
@@ -85,7 +85,7 @@ export default async function vue({ onglet = 'fil' }) {
             return `<section class="bloc"><div class="ligne espace"><span class="etiquette ${d.mode === 'collectif' ? 'info' : ''}">${d.mode === 'collectif' ? 'Défi collectif' : 'Défi individuel'}</span><span class="doux petit">${F.jourIso(d.debut)} → ${F.jourIso(d.fin)}</span></div>
               <h3>${esc(d.titre)}</h3>${d.description ? `<p class="petit">${esc(d.description)}</p>` : ''}
               <p class="petit doux">Objectif : ${nombre(d.cible)} ${unite} · ${d.sports.map((s) => esc(sportDe(s)?.libelle || s)).join(', ')} · ${d.participants} participant${d.participants > 1 ? 's' : ''}</p>
-              ${d.participe || d.mode === 'collectif' ? `<div class="progres"><i style="width:${pct}%"></i></div><p class="petit">${d.mode === 'collectif' ? 'Total du groupe' : 'Ta progression'} : <strong>${nombre(v)} ${unite}</strong> (${pct} %)</p>` : ''}
+              ${d.participe || d.mode === 'collectif' ? `<div class="progres" role="progressbar" aria-label="Progression du défi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><p class="petit">${d.mode === 'collectif' ? 'Total du groupe' : 'Ta progression'} : <strong>${nombre(v)} ${unite}</strong> (${pct} %)</p>` : ''}
               ${d.classement.length ? `<details><summary class="petit">Classement (participants visibles)</summary><ol style="margin:8px 0 0 20px" class="petit">${d.classement.map((c) => `<li>${esc(c.nom)} — ${nombre(c.valeur)} ${unite}</li>`).join('')}</ol></details>` : ''}
               ${d.participe ? `<button class="btn contour petit" data-quitter-defi="${d.id}">Quitter le défi</button>` : `<button class="btn petit" data-rejoindre="${d.id}">Participer</button>`}
             </section>`;
@@ -97,9 +97,9 @@ export default async function vue({ onglet = 'fil' }) {
   }
 
   return {
-    html: `${banniere({ photo: 'route', teinte: 'menthe', surtitre: 'Communauté', titre: 'Courir ensemble', texte: 'Club RUNAX, sorties de groupe, événements et défis.', actions: `<a class="btn-icone" href="#/decouvrir" aria-label="Découvrir des athlètes">${icone('globe')}</a><a class="btn-icone" href="#/invitations" aria-label="Invitations">${icone('drapeau')}</a><a class="btn-icone" href="#/relations/recherche" aria-label="Rechercher des membres">${icone('vous')}${etat.moi.demandes ? `<span class="pastille">${etat.moi.demandes}</span>` : ''}</a>
-      <a class="btn-icone" href="#/messages" aria-label="Messages">${icone('commentaire')}${etat.moi.messagesNonLus ? `<span class="pastille">${etat.moi.messagesNonLus}</span>` : ''}</a>
-      <a class="btn-icone" href="#/notifications" aria-label="Notifications">${icone('cloche')}${etat.moi.notificationsNonLues ? `<span class="pastille">${etat.moi.notificationsNonLues}</span>` : ''}</a>` })}
+    html: `${banniere({ photo: 'route', teinte: 'menthe', surtitre: 'Communauté', titre: 'Courir ensemble', texte: 'Club RUNAX, sorties de groupe, événements et défis.', actions: `<a class="btn-icone" href="#/decouvrir" aria-label="Découvrir des athlètes">${icone('globe')}</a><a class="btn-icone" href="#/invitations" aria-label="Invitations">${icone('drapeau')}</a><a class="btn-icone" href="#/relations/recherche" aria-label="Rechercher des membres${etat.moi.demandes ? ` (${etat.moi.demandes} demande${etat.moi.demandes > 1 ? 's' : ''})` : ''}">${icone('vous')}${etat.moi.demandes ? `<span class="pastille" aria-hidden="true" data-n="${etat.moi.demandes}"></span>` : ''}</a>
+      <a class="btn-icone" href="#/messages" aria-label="Messages${etat.moi.messagesNonLus ? ` (${etat.moi.messagesNonLus} non lu${etat.moi.messagesNonLus > 1 ? 's' : ''})` : ''}">${icone('commentaire')}${etat.moi.messagesNonLus ? `<span class="pastille" aria-hidden="true" data-n="${etat.moi.messagesNonLus}"></span>` : ''}</a>
+      <a class="btn-icone" href="#/notifications" aria-label="Notifications${etat.moi.notificationsNonLues ? ` (${etat.moi.notificationsNonLues} non lue${etat.moi.notificationsNonLues > 1 ? 's' : ''})` : ''}">${icone('cloche')}${etat.moi.notificationsNonLues ? `<span class="pastille" aria-hidden="true" data-n="${etat.moi.notificationsNonLues}"></span>` : ''}</a>` })}
       <div class="contenu">${tabs}<div class="pile" data-zone>${chargement()}</div></div>`,
     async apres(r) {
       await contenu(r);
@@ -126,10 +126,16 @@ export default async function vue({ onglet = 'fil' }) {
             return contenu(r);
           }
           if (b.dataset.action === 'plus' && suite) {
-            const fil = await api(`/api/fil?avant=${suite}&portee=${sessionStorage.getItem('runax:portee') || 'tous'}`);
-            suite = fil.suite;
-            b.insertAdjacentHTML('beforebegin', fil.elements.map((a) => carteActivite(a, { auteur: a.auteur, social: true })).join(''));
-            if (!suite) b.remove();
+            b.disabled = true; b.setAttribute('aria-busy', 'true');
+            // Une page peut revenir vide alors que le balayage n'est pas fini (sorties invisibles filtrées) : on poursuit un peu.
+            let ajout = [];
+            for (let essai = 0; essai < 3 && suite && !ajout.length; essai++) {
+              const fil = await api(`/api/fil?curseur=${encodeURIComponent(suite)}&portee=${sessionStorage.getItem('runax:portee') || 'tous'}`);
+              suite = fil.curseur ?? null; ajout = fil.elements;
+            }
+            b.insertAdjacentHTML('beforebegin', ajout.map((a) => carteActivite(a, { auteur: a.auteur, social: true })).join(''));
+            b.disabled = false; b.removeAttribute('aria-busy');
+            if (!suite) b.outerHTML = '<p class="tres-petit doux centre fin-fil">Tu as tout vu.</p>';
             return;
           }
           if (b.dataset.action === 'demander') {

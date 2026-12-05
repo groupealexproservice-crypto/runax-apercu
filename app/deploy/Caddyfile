@@ -1,0 +1,9 @@
+# Caddy : HTTPS automatique (certificat Let's Encrypt) et redirection vers l'application.
+# Remplacer app.exemple.ca par le domaine choisi. Le domaine doit pointer vers le serveur (enregistrement A/AAAA).
+app.exemple.ca {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:8080
+    # Les réponses de l'API ne doivent jamais être mises en cache par un intermédiaire.
+    @api path /api/*
+    header @api Cache-Control "no-store"
+}

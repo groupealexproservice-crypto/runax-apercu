@@ -14,6 +14,8 @@ import { etat as app } from './etat.mjs';
 import { mettreEnFile, envoyerFile } from './sync.mjs';
 import { api } from './api.mjs';
 import * as essai from './essai-terrain.mjs';
+import { estAccorde, choisir } from './consentements.mjs';
+import { connecterFc } from './capteurs-fc.mjs';
 
 export const E = {
   phase: 'inactif', // inactif | preparation | enregistrement | interrompue | termine
@@ -40,23 +42,30 @@ function annoncer(texte, type) {
 }
 
 // --- GPS -------------------------------------------------------------------
+// activerGps n'est appelé que par un geste de l'athlète (« Autoriser la position », « Démarrer », « Reprendre ») :
+// ce geste vaut consentement exprès « position précise », journalisé sur le serveur s'il ne l'était pas déjà.
 export function activerGps() {
   if (arretGps || !E.avecGps) return;
   E.erreurGps = null;
+  if (!estAccorde('gps_precis')) choisir('gps_precis', true, { source: 'bouton-autoriser' }).catch(() => {});
   arretGps = gps.suivre((p) => {
     E.position = p;
     E.erreurGps = null;
     if (E.phase === 'enregistrement') essai.position(p);
     if (E.phase === 'enregistrement' && E.trace) {
+      const avant = T.etatArret(E.trace).auto;
       const r = T.ajouterPosition(E.trace, p);
-      if (r === 'lacune' || r === 'nouveau-segment') annoncer('Signal GPS retrouvé.', 'etape');
+      if (r === 'lacune') annoncer('Signal GPS retrouvé.', 'etape');
+      const apres = T.etatArret(E.trace).auto;
+      if (!avant && apres) annoncer('Pause automatique.', 'etape');
+      if (avant && !apres) annoncer('Reprise.', 'etape');
     }
     emettre();
   }, (err) => {
     E.erreurGps = err;
     if (err.code === 'refusee' || err.code === 'non-securise' || err.code === 'aucune-source') { arretGps?.(); arretGps = null; }
     emettre();
-  });
+  }, { arrierePlan: !!app.moi?.consentements?.gps_arriere_plan?.accorde });
   E.gpsActif = true;
   emettre();
 }
@@ -65,9 +74,41 @@ function couperGps() {
   arretGps?.(); arretGps = null; E.gpsActif = false;
 }
 
+// --- Fréquence cardiaque (capteur Bluetooth) ----------------------------------------
+// Les mesures ne sont gardées dans la sortie qu'avec le consentement « frequence_cardiaque ».
+let capteur = null;
+export async function brancherCapteurFc() {
+  if (!estAccorde('frequence_cardiaque')) throw new Error('Accepte d’abord l’enregistrement de ta fréquence cardiaque (donnée de santé).');
+  if (capteur) return capteur;
+  E.fc = { etat: 'recherche', bpm: null, t: 0, nom: null };
+  emettre();
+  try {
+    capteur = await connecterFc({
+      surMesure: (m) => {
+        if (!m.bpm) return;
+        E.fc = { ...E.fc, bpm: m.bpm, t: m.t };
+        if (E.phase === 'enregistrement' && E.trace && estAccorde('frequence_cardiaque')) T.ajouterFc(E.trace, m.t, m.bpm);
+        emettre();
+      },
+      surEtat: (s) => { E.fc = { ...(E.fc || {}), etat: s.etat, message: s.message || null, batterie: s.batterie ?? E.fc?.batterie ?? null }; if (s.etat === 'deconnecte') capteur = null; emettre(); },
+    });
+    E.fc.nom = capteur.nom;
+    emettre();
+    return capteur;
+  } catch (e) {
+    E.fc = null; capteur = null; emettre();
+    throw e;
+  }
+}
+export async function debrancherCapteurFc() { await capteur?.deconnecter(); capteur = null; E.fc = null; emettre(); }
+
 // --- Écran allumé ------------------------------------------------------------
 async function garderEcran() {
-  try { if ('wakeLock' in navigator && !verrou) { verrou = await navigator.wakeLock.request('screen'); essai.ecranGarde(true); verrou.addEventListener('release', () => { verrou = null; }); } } catch { /* refusé par le système */ }
+  try { if ('wakeLock' in navigator && !verrou) { verrou = await navigator.wakeLock.request('screen'); essai.ecranGarde(true); verrou.addEventListener('release', () => {
+    verrou = null;
+    // Libéré par le système (économie d'énergie) alors que l'écran est visible : on redemande.
+    if (E.phase === 'enregistrement' && document.visibilityState === 'visible') setTimeout(garderEcran, 1000);
+  }); } } catch { /* refusé ou non pris en charge (Safari ancien) : l'écran peut se verrouiller, la sortie le signale */ }
 }
 function libererEcran() { verrou?.release?.(); verrou = null; }
 
@@ -127,7 +168,8 @@ export function vibrer(motif = [300, 120, 300]) { try { navigator.vibrate?.(moti
 
 export function demarrer() {
   const t = Date.now();
-  E.trace = T.creerTrace(E.sport, t, { gps: E.avecGps });
+  // Filtre GPS toujours actif ; pause automatique selon le réglage de l'athlète (désactivée par défaut).
+  E.trace = T.creerTrace(E.sport, t, { gps: E.avecGps, filtre: true, autoPause: app.moi?.profil?.autoPause === true });
   E.guidage = E.seance?.etapes?.length ? creerGuidage(E.seance.etapes) : null;
   E.kmAnnonce = 0;
   E.phase = 'enregistrement';
@@ -195,6 +237,9 @@ function envoyerDirect(m, forcer = false) {
 
 const parle = (s) => s.replace(' /km', ' par kilomètre').replace(/(\d+):(\d+)/g, (_, a, b) => `${a} minutes ${b}`);
 
+/** Active ou coupe la pause automatique pendant la sortie. */
+export function reglerAutoPause(actif) { if (E.trace && T.reglerAutoPause(E.trace, actif, Date.now())) { sauver(); emettre(); } }
+
 export function pause() { if (T.pause(E.trace, Date.now())) { annoncer('Pause.', 'etape'); sauver(); emettre(); } }
 export function reprendre() { if (T.reprendre(E.trace, Date.now())) { annoncer('Reprise.', 'etape'); sauver(); emettre(); } }
 export function tour() {
@@ -228,7 +273,8 @@ export function terminer() {
  */
 export async function enregistrer({ titre, legende, photos = [], seanceId }) {
   const id = crypto.randomUUID();
-  const { candidats, dernierBonT, dernierFix, ...trace } = E.trace;
+  // L'état interne du filtre (et la vitesse Doppler) reste sur l'appareil : seules les mesures partent.
+  const { candidats, dernierBonT, dernierFix, filtre, arret, lentDepuis, doppler, autoPause, ...trace } = E.trace;
   const corps = {
     id, trace, titre, legende: legende || null,
     // Rattachement explicite choisi dans le résumé ; sinon la séance du plan lancée.
@@ -276,7 +322,7 @@ function sauver() {
 export async function restaurer() {
   const s = await stock.lire('enCours', 'courante').catch(() => null);
   if (!s || !s.trace || s.utilisateurId !== app.moi?.id) return false;
-  Object.assign(E, s, { position: null, erreurGps: null, gpsActif: false });
+  Object.assign(E, s, { position: null, erreurGps: null, gpsActif: false, fc: null });
   if (s.phase === 'enregistrement') E.phase = 'interrompue';
   emettre();
   return true;
@@ -322,6 +368,11 @@ export function instantane() {
     dernierTour: tours.length >= 1 ? { dureeMs: dernierTour.dureeMs - (tours[tours.length - 2]?.dureeMs || 0) } : null,
     guidage: E.guidage ? etatGuidage(E.guidage, m.dureeMs, m.distanceM) : null,
     enPause: E.trace.etat === 'pause',
+    // Arrêt détecté (feu rouge…) et pause automatique en cours.
+    arret: T.etatArret(E.trace).arret, pauseAuto: T.etatArret(E.trace).auto, autoPauseActive: !!E.trace.autoPause,
+    allureInstantanee: T.allureInstantanee(E.trace, now),
+    allureTour: (() => { const d = m.distanceM == null ? null : m.distanceM - (dernierTour?.distanceM || 0); return d >= 50 ? (m.dureeMs - (dernierTour?.dureeMs || 0)) / 1000 / (d / 1000) : null; })(),
+    fc: E.fc?.bpm && now - E.fc.t < 5000 ? E.fc.bpm : null, capteurFc: E.fc ? { etat: E.fc.etat, nom: E.fc.nom } : null,
     lacunes: E.trace.lacunes.length,
   };
 }

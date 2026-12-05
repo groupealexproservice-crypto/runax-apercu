@@ -1,6 +1,6 @@
 {
   "name": "runax-mobile",
-  "version": "0.5.0",
+  "version": "0.8.0",
   "private": true,
   "description": "Coquille native RUNAX (Capacitor) pour iOS et Android. Voir README.md.",
   "scripts": {
@@ -10,10 +10,11 @@
     "sync": "node preparer-www.mjs && npx cap sync"
   },
   "dependencies": {
+    "@capacitor-community/background-geolocation": "1.3.1",
+    "@capacitor-community/bluetooth-le": "8.4.0",
     "@capacitor/android": "8.6.2",
     "@capacitor/core": "8.6.2",
     "@capacitor/ios": "8.6.2",
-    "@capacitor-community/background-geolocation": "1.3.1",
     "@capgo/capacitor-health": "8.13.0"
   },
   "devDependencies": {

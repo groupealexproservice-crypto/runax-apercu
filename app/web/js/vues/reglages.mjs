@@ -2,7 +2,7 @@
 
 import { api, urlApi } from '../api.mjs';
 import { etat, chargerMoi } from '../etat.mjs';
-import { entete, icone, esc, toast, confirmer, avatar, erreursChamps } from '../ui.mjs';
+import { entete, icone, esc, toast, confirmer, avatar, erreursChamps, vide, erreurBloc } from '../ui.mjs';
 import { preparerPhoto } from '../photo.mjs';
 import { RAYONS_MASQUAGE } from '../../../shared/confidentialite.mjs';
 import * as stock from '../stockage.mjs';
@@ -27,7 +27,9 @@ export default async function vue({ page }) {
           ${lien('#/configuration', 'courir', 'Profil sportif', 'Niveau, sports, jours, unités')}
           ${lien('#/reglages/photo', 'photo', 'Nom, photo et présentation')}
           ${lien('#/reglages/confidentialite', 'verrou', 'Confidentialité', 'Profil public ou privé, messages, masquage, blocages')}
+          ${lien('#/reglages/partage', 'partager', 'Vie privée et partage', 'Carnet de séries, accusés de lecture, liens de sortie')}
           ${lien('#/reglages/notifications', 'cloche', 'Notifications et annonces vocales')}
+          ${lien('#/reglages/apparence', 'apparence', 'Apparence', 'Zénith (sombre), Menthe (clair) ou selon l’appareil')}
         </ul></section>
         <section class="bloc compact"><ul class="liste">
           ${lien('#/reglages/compte', 'bouclier', 'Compte et sécurité', 'Courriel, mot de passe')}
@@ -36,6 +38,27 @@ export default async function vue({ page }) {
           ${lien('#/appareils', 'sante', 'Montres et applications de santé')}
           ${lien('#/aide', 'aide', 'Aide, limites et contact')}
         </ul></section></div>`,
+    };
+  }
+
+  if (page === 'apparence') {
+    const actuel = window.RUNAX_APPARENCE?.lire?.() || 'sombre';
+    const choix = [['sombre', 'Zénith · sombre', 'Fond profond, accent lime. Recommandé de nuit et pour l’autonomie des écrans OLED.'],
+      ['clair', 'Menthe · clair', 'Fond clair et vert menthe, pour une lecture en pleine lumière.'],
+      ['systeme', 'Selon l’appareil', 'Suit le réglage clair ou sombre de ton téléphone.']];
+    return {
+      html: `${entete('Apparence', { retour: '#/reglages' })}<div class="contenu">
+        <fieldset class="choix" style="border:0"><legend class="sr">Thème de l’application</legend>
+          ${choix.map(([v, t, d]) => `<label class="option"><input type="radio" name="apparence" value="${v}" ${v === actuel ? 'checked' : ''}><span class="flex1"><span class="t">${t}</span><br><span class="d">${d}</span></span></label>`).join('')}
+        </fieldset>
+        <p class="petit doux">Le choix est gardé sur cet appareil seulement.</p></div>`,
+      apres(r) {
+        r.addEventListener('change', (e) => {
+          if (e.target.name !== 'apparence') return;
+          window.RUNAX_APPARENCE?.choisir?.(e.target.value);
+          toast('Apparence mise à jour.');
+        });
+      },
     };
   }
 
@@ -102,12 +125,51 @@ export default async function vue({ page }) {
     return {
       html: `${entete('Comptes bloqués', { retour: '#/reglages/confidentialite' })}<div class="contenu">
         <p class="doux petit">Un compte bloqué ne voit plus ton profil, tes sorties, tes commentaires et ne peut ni te suivre ni t’écrire. Il n’est pas prévenu.</p>
-        ${liste.length ? `<ul class="liste bloc compact">${liste.map((m) => `<li class="ligne espace" style="padding:10px 0"><span>${esc(m.nom)}</span><button class="btn petit contour" data-debloquer="${m.id}">Débloquer</button></li>`).join('')}</ul>` : '<p class="doux">Aucun compte bloqué.</p>'}</div>`,
+        ${liste.length ? `<ul class="liste bloc compact">${liste.map((m) => `<li class="ligne espace" style="padding:10px 0"><span>${esc(m.nom)}</span><button class="btn petit contour" data-debloquer="${m.id}">Débloquer</button></li>`).join('')}</ul>` : `<div class="bloc">${vide('bouclier', 'Aucun compte bloqué', 'Tu peux bloquer un membre depuis son profil.')}</div>`}</div>`,
       apres(r) {
         r.addEventListener('click', async (e) => {
           const b = e.target.closest('[data-debloquer]');
           if (!b) return;
           try { await api(`/api/membres/${b.dataset.debloquer}/blocage`, { methode: 'DELETE' }); toast('Compte débloqué.'); window.dispatchEvent(new HashChangeEvent('hashchange')); } catch (err) { toast(err.message, 'erreur'); }
+        });
+      },
+    };
+  }
+
+  if (page === 'partage') {
+    let pr;
+    try { pr = await api('/api/partage'); } catch (e) { return { html: `${entete('Vie privée et partage', { retour: '#/reglages' })}<div class="contenu">${erreurBloc(e)}</div>` }; }
+    const inter = (nom, lib, detail, val) => `<label class="interrupteur consent-partage"><span><strong>${lib}</strong><br><span class="petit doux">${detail}</span></span><input type="checkbox" data-partage="${nom}" ${val ? 'checked' : ''}></label>`;
+    return {
+      html: `${entete('Vie privée et partage', { retour: '#/reglages' })}<div class="contenu">
+        <section class="bloc pile"><span class="surtitre">Ce que les autres voient</span>
+          <p class="petit">Tout est désactivé par défaut. Chaque choix est séparé, se retire à tout moment et prend effet immédiatement.</p>
+          ${inter('series', 'Partager mon carnet de séries', 'Les membres qui voient une de tes sorties voient aussi tes exercices, répétitions et charges. Sinon, ils n’en voient ni le contenu ni le nombre.', pr.series)}
+          <p class="tres-petit doux" data-series-le ${pr.series && pr.seriesLe ? '' : 'hidden'}>${pr.seriesLe ? `Accordé le ${F.dateLongue(pr.seriesLe)}.` : ''}</p>
+          ${inter('accusesLecture', 'Accusés de lecture', 'Réciproques : « Vu » s’affiche seulement si l’autre membre les a aussi activés. Si tu les désactives, tu ne vois plus non plus ceux des autres.', pr.accusesLecture)}
+        </section>
+        <section class="bloc pile"><span class="surtitre">Toujours réservé à toi</span>
+          <ul class="liste-coches petit">
+            <li>Pauses, pertes de signal et interruptions de tes sorties.</li>
+            <li>${(p.masquageDefaut ?? 200) ? `Début et fin du tracé : masqués pour les autres (rayon de ${esc(String(p.masquageDefaut ?? 200))} m par défaut, réglable dans Confidentialité).` : 'Début et fin du tracé : masquage désactivé par défaut (réglable dans Confidentialité).'}</li>
+            <li>Fréquence cardiaque et mesures de santé.</li>
+            <li>Ton adresse courriel.</li></ul></section>
+        <section class="bloc pile"><span class="surtitre">Liens de sortie</span>
+          <p class="petit">Une sortie <strong>déjà publiée</strong> peut être partagée par un lien secret, même à quelqu’un sans compte : résumé et tracé masqué seulement. Le lien expire (7 jours par défaut, 30 au plus) et se retire à tout moment.</p>
+          <p class="tres-petit doux">Crée ou retire un lien depuis la sortie elle-même : bouton « Partager par lien ».</p></section>
+        <p class="message erreur" data-err hidden role="alert"></p></div>`,
+      apres(r) {
+        r.addEventListener('change', async (e) => {
+          const x = e.target.closest('[data-partage]');
+          if (!x) return;
+          x.disabled = true;
+          try {
+            const n = await api('/api/partage', { methode: 'PUT', corps: { [x.dataset.partage]: x.checked } });
+            const le = r.querySelector('[data-series-le]');
+            le.hidden = !(n.series && n.seriesLe); if (n.seriesLe) le.textContent = `Accordé le ${F.dateLongue(n.seriesLe)}.`;
+            toast(x.checked ? 'Partage activé.' : 'Partage retiré.');
+          } catch (err) { x.checked = !x.checked; toast(err.message, 'erreur'); }
+          x.disabled = false;
         });
       },
     };
@@ -144,7 +206,7 @@ export default async function vue({ page }) {
           ${etat.config?.courriel === 'console' ? '<p class="tres-petit doux">Serveur de test : les courriels ne sont pas envoyés, les liens apparaissent dans la console du serveur.</p>' : ''}</section>
         <form class="bloc pile" data-mdp novalidate><h3>Changer le mot de passe</h3>
           <div class="champ"><label for="a">Mot de passe actuel</label><input id="a" name="actuel" type="password" autocomplete="current-password"></div>
-          <div class="champ"><label for="nv">Nouveau mot de passe</label><input id="nv" name="nouveau" type="password" autocomplete="new-password" minlength="8"><p class="aide">Au moins 8 caractères. Tes autres sessions seront fermées.</p></div>
+          <div class="champ"><label for="nv">Nouveau mot de passe</label><input id="nv" name="nouveau" type="password" autocomplete="new-password" minlength="8"><p class="aide">Au moins 8 caractères, ni courant ni identique à ton courriel. Tes autres sessions seront fermées.</p></div>
           <button class="btn" type="submit">Changer le mot de passe</button></form></div>`,
       apres(r) {
         r.querySelector('[data-action=renvoyer]')?.addEventListener('click', async () => { try { await api('/api/compte/renvoyer-verification', { methode: 'POST' }); toast('Lien envoyé.'); } catch (err) { toast(err.message, 'erreur'); } });

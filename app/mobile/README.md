@@ -2,6 +2,7 @@
 
 **État : préparé, non construit, non testé sur un téléphone, non publié.** Aucune version n'a été
 soumise à l'App Store ni à Google Play. Cet environnement de travail n'a ni Xcode ni le SDK Android.
+Version du paquet alignée sur l’app web : **0.8.0** (étiquette seulement ; projets `ios/` et `android/` absents).
 
 ## Pourquoi une coquille native
 
@@ -31,6 +32,15 @@ documentation et ses définitions TypeScript ; **aucun appel n'a été fait sur 
 (`permissions-ios.plist.txt`) ; sur Android, les permissions et l'adresse de la politique de
 confidentialité (`permissions-android.xml.txt`). Apple examine l'usage des données de santé :
 la politique de confidentialité RUNAX doit le décrire avant toute soumission.
+
+## Capteurs de fréquence cardiaque Bluetooth (préparé, jamais essayé sur un téléphone)
+
+`web/js/capteurs-fc.mjs` lit le profil standard Bluetooth « Heart Rate » (service 0x180D) : par Web
+Bluetooth dans Chrome Android/ordinateur, et par l'extension `@capacitor-community/bluetooth-le`
+dans l'application native (seule voie possible sur iPhone : Safari n'a pas Web Bluetooth). Le
+décodage (`shared/fc-ble.mjs`) est testé sur des trames synthétiques ; **aucune ceinture ni montre
+réelle n'a été connectée**. À faire : clés de `permissions-ios.plist.txt` (NSBluetoothAlwaysUsageDescription)
+et permissions Bluetooth de `permissions-android.xml.txt`, puis le protocole `gps/PROTOCOLE-ESSAI-TERRAIN.md`.
 
 ## Mode de chargement
 

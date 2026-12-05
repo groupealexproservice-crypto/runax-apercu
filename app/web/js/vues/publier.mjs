@@ -1,12 +1,14 @@
 // Publier une sortie dans le fil (action séparée de l'enregistrement) ou modifier sa publication.
 
 import { api } from '../api.mjs';
-import { etat, chargerActivites } from '../etat.mjs';
+import { etat, chargerActivites, unites as unitesAffichage } from '../etat.mjs';
 import { entete, icone, toast, esc, erreurBloc } from '../ui.mjs';
 import { creerCarte } from '../carte.mjs';
 import { preparerPhoto } from '../photo.mjs';
 import { masquer, RAYONS_MASQUAGE } from '../../../shared/confidentialite.mjs';
 import { urlMedia, MAX_MEDIAS } from './activite.mjs';
+import { suggererTitre, legendeProposee } from '../../../shared/presentation.mjs';
+import { titreParDefaut } from '../../../shared/sports.mjs';
 
 export default async function vue({ id }) {
   let a;
@@ -24,6 +26,13 @@ export default async function vue({ id }) {
   ];
   const vis = choix.find((c) => c[0] === defaut && c[3]) ? defaut : 'abonnes';
   let carte = null;
+  // Suggestions seulement quand les champs sont vides : on ne remplace jamais un texte écrit.
+  const fuseau = p.fuseau || 'America/Toronto';
+  const suggestions = {
+    // Titre suggéré seulement s'il est encore le titre par défaut de RUNAX.
+    titre: a.titre === titreParDefaut(a.sport, a.debut) ? suggererTitre({ debutMs: a.debut, fuseau, sport: a.sport }) : null,
+    legende: a.legende ? '' : legendeProposee(a.resume, { unites: unitesAffichage() }),
+  };
   const aCarte = a.trace.segments?.some((s) => s.length);
 
   return {
@@ -32,6 +41,10 @@ export default async function vue({ id }) {
       <form class="pile" data-pub novalidate>
         <div class="champ"><label for="t">Titre</label><input id="t" name="titre" type="text" maxlength="80" value="${esc(a.titre)}"></div>
         <div class="champ"><label for="d">Description</label><textarea id="d" name="legende" maxlength="2000" placeholder="Raconte ta sortie">${esc(a.legende || '')}</textarea></div>
+        ${suggestions.titre || suggestions.legende ? `<section class="bloc compact pile suggestions" data-suggestions aria-label="Suggestions de présentation"><p class="petit doux">Suggestions, à reprendre ou à modifier. Rien n’est publié.</p>
+          ${suggestions.titre ? `<button type="button" class="btn secondaire" data-suggerer="titre">Titre : « ${esc(suggestions.titre)} »</button>` : ''}
+          ${suggestions.legende ? `<button type="button" class="btn secondaire" data-suggerer="legende">Description : ${esc(suggestions.legende)}</button>` : ''}
+        </section>` : ''}
         <div class="champ"><span class="label">Album (${a.medias.length}/${MAX_MEDIAS})</span>
           ${a.medias.length ? `<div class="galerie">${a.medias.map((m, i) => `<figure><img src="${urlMedia(m)}" alt="Photo ${i + 1}"><button type="button" class="btn-icone" data-retirer="${m}" aria-label="Retirer la photo ${i + 1}">${icone('fermer')}</button></figure>`).join('')}</div>` : '<p class="petit doux">Aucune photo.</p>'}
           ${a.medias.length < MAX_MEDIAS ? `<label class="btn secondaire">${icone('photo')} Ajouter des photos<input type="file" accept="image/*" multiple class="sr" data-photos></label>` : ''}
@@ -49,6 +62,13 @@ export default async function vue({ id }) {
     </div>`,
     apres(r) {
       const form = r.querySelector('[data-pub]');
+      r.querySelector('[data-suggestions]')?.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-suggerer]');
+        if (!b) return;
+        if (b.dataset.suggerer === 'titre') form.titre.value = suggestions.titre;
+        if (b.dataset.suggerer === 'legende') form.legende.value = suggestions.legende;
+        b.disabled = true;
+      });
       function apercu() {
         if (!carte) return;
         const montrer = form.carteVisible?.checked;

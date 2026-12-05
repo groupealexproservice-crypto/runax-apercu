@@ -3,15 +3,23 @@
 //   modifie rien lui-même. Ses outils appellent le moteur de règles RUNAX (aperçu d'une course).
 // - Mode règles (sans clé, ou IA indisponible) : compréhension par règles, mêmes aperçus.
 // Dans les deux cas, toute modification passe par l'aperçu puis la confirmation de l'athlète
-// (ou la validation d'Alex), via les routes du plan : le serveur revalide tout avant écriture.
+// (ou la validation du coach RUNAX), via les routes du plan : le serveur revalide tout avant écriture.
 
 import { erreur, lireJson } from './http.mjs';
 import { analyserMessage, normaliser, dateEnClair } from '../shared/comprendre.mjs';
+import { caviarder } from '../shared/minimisation.mjs';
 import { preparerAjoutCourse, contexteAthlete, dateDansFuseau, validerCourse, TYPES_COURSE } from '../shared/replanification.mjs';
 import { toutesSeances, objectif, distanceObjectif, allureReference } from '../shared/plan.mjs';
 import { SEANCES_CLES } from '../shared/bibliotheque.mjs';
 import { typeSeance } from '../shared/seances.mjs';
 import { ajouterJours } from '../shared/dates.mjs';
+import { reponseConnaissance, indexConnaissance, trouverConnaissance, AVERTISSEMENT } from '../shared/connaissance.mjs';
+import { demandeExplication, expliquerPlan, expliquerSeance } from '../shared/explication.mjs';
+import { bilanSemaine, texteBilan } from '../shared/bilan.mjs';
+import { creerBudgetIA, coutMaximal, ErreurBudgetIA } from './ia-budget.mjs';
+import { conseilPersonnalise, phaseEnCours, texteConseil } from '../shared/conseil.mjs';
+
+const AVERTISSEMENT_PLAN = 'Ces explications décrivent ton plan ; ton coach RUNAX, si tu es suivi, peut l’ajuster.';
 
 const fmtAllure = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')} /km`;
 const fmtTemps = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : `${Math.floor(s / 60)} min${s % 60 ? ` ${String(s % 60).padStart(2, '0')} s` : ''}`);
@@ -20,21 +28,23 @@ const fmtKm = (m) => `${String(Math.round(m / 100) / 10).replace('.', ',')} km`;
 export const MESSAGE_SANTE_URGENCE = 'Arrête l’effort maintenant. Douleur à la poitrine, malaise, essoufflement anormal ou perte de connaissance : appelle le 911. Je suspends mes recommandations d’effort. Je ne peux pas faire de diagnostic.';
 export const MESSAGE_SANTE = 'Merci de me le dire. Je suspends mes recommandations d’effort : pas de séance intense tant que ça ne va pas mieux. Si la douleur est inhabituelle, persiste ou augmente, demande l’avis d’un professionnel de santé (au Québec : Info-Santé 811 ; urgence : 911). Tu peux noter ce que tu ressens dans le journal des ressentis. Je ne peux pas faire de diagnostic.';
 
-const SYSTEME = `Tu es l'« Assistant RUNAX · IA », l'assistant d'entraînement de l'application RUNAX (course à pied, Montréal). Tu réponds en français, en tutoyant, avec un ton naturel, chaleureux et bref (3 à 6 phrases). Tu es une IA : ne te présente jamais comme un humain ni comme Alex, le coach humain de l'offre payante.
+const SYSTEME = `Tu es Alex, l'assistant IA d'entraînement de l'application RUNAX (course à pied, Montréal). Tu réponds en français, en tutoyant, avec un ton naturel, chaleureux et bref (3 à 6 phrases). Tu es une intelligence artificielle : ne te présente jamais comme un humain, ni comme un coach humain, ni comme le fondateur de RUNAX. Si on te le demande, dis clairement que tu es une IA.
 
-Ton rôle : comprendre la demande, poser une question précise quand une information manque, et expliquer les choix du plan. Le moteur de règles RUNAX calcule et vérifie le plan. Tu ne modifies rien toi-même : pour une course, appelle preparer_ajout_course ; l'outil produit un aperçu que l'athlète confirme dans l'application (ou qu'Alex valide si l'athlète est suivi).
+Ton rôle : comprendre la demande, poser une question précise quand une information manque, et expliquer les choix du plan. Le moteur de règles RUNAX calcule et vérifie le plan. Tu ne modifies rien toi-même : pour une course, appelle preparer_ajout_course ; l'outil produit un aperçu que l'athlète confirme dans l'application (ou que son coach RUNAX valide si l'athlète est suivi).
 
 Règles :
 - Avant d'appeler preparer_ajout_course, il te faut : la date exacte (AAAA-MM-JJ), la distance, l'intention (finir ou chrono, avec le chrono visé) et la priorité (objectif principal, course test ou sortie de club). « Dans deux mois » n'est pas une date exacte : propose une date et fais-la confirmer.
 - « J'ai une heure ou 10 km », « je vise 32 minutes » : demande s'il s'agit d'un temps disponible par séance, d'une distance maximale, d'un objectif ou d'une performance déjà réalisée, et sur quelle distance.
-- Allures : distingue l'allure observée (performance réelle), l'allure d'objectif (chrono visé) et le repère indicatif (estimation). Ne dis jamais qu'une allure est validée, sauf si lire_contexte indique une validation d'Alex.
+- Allures : distingue l'allure observée (performance réelle), l'allure d'objectif (chrono visé) et le repère indicatif (estimation). Ne dis jamais qu'une allure est validée, sauf si lire_contexte indique une validation par le coach RUNAX.
 - Santé : si l'athlète signale une douleur inhabituelle ou un malaise, appelle signaler_douleur, n'ajoute aucune recommandation d'effort et oriente vers un professionnel (Info-Santé 811 au Québec, 911 en urgence). Aucun diagnostic.
-- N'invente ni tarif, ni service, ni résultat. Coaching avec Alex : 109 $ et 199 $ CA par mois, contenus à confirmer par RUNAX.
+- N'invente ni tarif, ni service, ni résultat. Coaching RUNAX (coach humain) : Plan 49 $, Suivi avancé 109 $ et Complet 199 $ CA par mois, taxes applicables en sus ; contenus à confirmer par RUNAX. Le Club RUNAX est gratuit.
+- Conseils généraux (échauffement, récupération, hydratation, alimentation, progression) : appelle consulter_connaissance et appuie-toi sur ses contenus. Si rien ne correspond, dis-le plutôt que d'improviser.
 - Utilise seulement les données renvoyées par tes outils.`;
 
 export function routesAssistant(r, h) {
   const { base, conf } = h;
   const modeIA = () => !!conf.ia.cle;
+  const budget = creerBudgetIA({ base, conf, maintenant: () => h.maintenant() });
 
   const planActif = (uid) => {
     const l = base.get('SELECT * FROM plans WHERE utilisateur_id = ? AND actif = 1', uid);
@@ -100,6 +110,17 @@ export function routesAssistant(r, h) {
     if (/^performance deja realisee/.test(n)) return { texte: 'Super : sur quelle distance, et en combien de temps exactement ? Par exemple « j’ai couru 10 km en 1 h ».', donnees: { clarification: true } };
     if (/^objectif de course/.test(n)) return { texte: 'D’accord : quelle course ? Donne-moi la distance, la date exacte, et si tu veux finir ou viser un chrono.', donnees: { clarification: true, etat: { intention: 'ajout_course', course: {} } } };
     const a = analyserMessage(texte, { aujourdhui: auj, etat: dernierEtat(u.id), distanceObjectif: plan ? distanceObjectif(plan.objectif) : null });
+    // Question de bilan de semaine : traitée avant le classement général (santé et urgence restent prioritaires).
+    if (plan && !['urgence', 'douleur'].includes(a.intention) && /semaine/.test(n) && /comment|bilan|avance|ou j en|ca se passe/.test(n)) {
+      const b = bilanSemaine(plan, activitesDe(u.id), auj);
+      return { texte: `${texteBilan(b)}${u.profil?.effortSuspendu ? ' Tes recommandations d’effort sont suspendues : reste sur du très facile ou du repos.' : ''}`, donnees: { lien: '#/entrainement', bilan: b } };
+    }
+    // Conseil personnalisé : « que me conseilles-tu ? », selon le niveau, la phase et le bilan réels.
+    if (plan && !['urgence', 'douleur'].includes(a.intention) && /conseil|que (dois|devrais)-je faire|quoi faire|pour moi/.test(n) && !/course|seance|aujourd|demain|prochain/.test(n)) {
+      const bilan = bilanSemaine(plan, activitesDe(u.id), auj);
+      const c = conseilPersonnalise({ niveau: plan.questionnaire?.niveau || null, phase: phaseEnCours(plan, auj), bilan, effortSuspendu: !!u.profil?.effortSuspendu });
+      return { texte: `${texteConseil(c)} ${AVERTISSEMENT}`, donnees: { conseil: c.id, lien: '#/entrainement' } };
+    }
     switch (a.intention) {
       case 'urgence': suspendreEffort(u, 'Malaise signalé à l’assistant'); return { texte: MESSAGE_SANTE_URGENCE, donnees: { sante: 'urgence' } };
       case 'douleur': suspendreEffort(u, 'Douleur signalée à l’assistant'); return { texte: MESSAGE_SANTE, donnees: { sante: 'douleur', lien: '#/recuperation' } };
@@ -129,7 +150,7 @@ export function routesAssistant(r, h) {
         if (rp.objectif) l.push(`Allure d’objectif : ${fmtAllure(rp.objectif.allureSecKm)} pour ${fmtKm(rp.objectif.distanceM)} en ${fmtTemps(rp.objectif.tempsS)}.`);
         const s = toutesSeances(plan).find((x) => x.date >= auj && x.type !== 'competition');
         const ref = s ? allureReference(plan, s) : null;
-        if (ref) l.push(`Prochaine séance : ${ref.libelle}, ${fmtAllure(ref.minSecKm)} à ${fmtAllure(ref.maxSecKm)}${ref.statut === 'validee' ? '' : ' (repère indicatif, non validé par Alex)'}.`);
+        if (ref) l.push(`Prochaine séance : ${ref.libelle}, ${fmtAllure(ref.minSecKm)} à ${fmtAllure(ref.maxSecKm)}${ref.statut === 'validee' ? '' : ' (repère indicatif, non validé par un coach)'}.`);
         if (!l.length) l.push('Tu n’as pas de chrono de référence : tes séances se suivent en durée et en effort perçu.');
         return { texte: l.join(' '), donnees: null };
       }
@@ -137,14 +158,25 @@ export function routesAssistant(r, h) {
         if (!plan) return { texte: 'Crée d’abord ton plan pour que je t’explique tes séances.', donnees: { lien: '#/objectif' } };
         const s = toutesSeances(plan).find((x) => x.date >= auj);
         if (!s) return { texte: 'Plus aucune séance prévue dans ce plan.', donnees: null };
+        if (/change|modifi|recalc|ajuste/.test(n) && demandeExplication(n)) {
+          return { texte: 'Chaque modification de ton plan est gardée dans l’historique des versions : la date, qui l’a faite, le motif, et les séances avant et après. Les changements automatiques (recalcul des semaines à venir, déplacement, course ajoutée) y apparaissent avec leur raison, et chacun peut être annulé.', donnees: { lien: '#/entrainement' } };
+        }
+        if (demandeExplication(n)) {
+          const explique = /\bplan\b/.test(n) && !/seance/.test(n) ? expliquerPlan(plan, auj) : expliquerSeance(plan, s);
+          return { texte: `${explique}${u.profil?.effortSuspendu ? ' Tes recommandations d’effort sont suspendues : reste sur du très facile ou du repos.' : ''} ${AVERTISSEMENT_PLAN}`, donnees: { lien: `#/entrainement/seance/${s.id}` } };
+        }
         const but = s.cle && SEANCES_CLES[s.cle]?.but;
         const sem = plan.semaines.find((w) => w.seances.includes(s));
         const t = typeSeance(s.type);
         return { texte: `Prochaine séance le ${dateEnClair(s.date)} : ${s.libelle || t.libelle}, environ ${s.dureeMin || '?'} min au total. ${but || t.conseil}${sem?.but ? ` But de la semaine : ${sem.but.toLowerCase()}.` : ''}${u.profil?.effortSuspendu ? ' Tes recommandations d’effort sont suspendues : reste sur du très facile ou du repos.' : ''}`, donnees: { lien: `#/entrainement/seance/${encodeURIComponent(s.id)}` } };
       }
-      case 'coach': return { texte: `Alex est le coach humain de RUNAX. Avec le coaching payant (109 $ ou 199 $ CA par mois, contenus à confirmer), il consulte ton dossier, donne son avis, précise tes allures et valide ton plan. Moi, je reste l’assistant IA gratuit.`, donnees: { lien: '#/coaching' } };
+      case 'coach': return { texte: `Je suis Alex, l’assistant IA gratuit de RUNAX : je ne suis pas un coach humain. Le coaching RUNAX payant (Plan 49 $, Suivi avancé 109 $ ou Complet 199 $ CA par mois, taxes applicables en sus ; contenus à confirmer) te donne accès à un coach humain qui consulte ton dossier, donne son avis, précise tes allures et valide ton plan.`, donnees: { lien: '#/coaching' } };
       case 'salutation': return { texte: `Salut ${u.nom.split(' ')[0]} ! Je peux t’aider à ajouter une course à ton plan, expliquer ta prochaine séance ou tes allures. Que veux-tu faire ?`, donnees: { choix: ['J’ai une course à ajouter', 'Ma prochaine séance', 'Mes allures'] } };
-      default: return { texte: 'Je n’ai pas bien compris. Je peux ajouter une course à ton plan (dis-moi la date, la distance et ton intention), expliquer ta prochaine séance ou tes allures, ou te présenter le coaching avec Alex.', donnees: { choix: ['J’ai une course à ajouter', 'Ma prochaine séance', 'Mes allures'] } };
+      default: {
+        const connu = reponseConnaissance(texte);
+        if (connu) return { texte: connu.texte, donnees: { connaissance: connu.id } };
+        return { texte: 'Je n’ai pas bien compris. Je peux ajouter une course à ton plan (dis-moi la date, la distance et ton intention), expliquer ta prochaine séance ou tes allures, ou te présenter le coaching RUNAX.', donnees: { choix: ['J’ai une course à ajouter', 'Ma prochaine séance', 'Mes allures'] } };
+      }
     }
   }
 
@@ -162,7 +194,7 @@ export function routesAssistant(r, h) {
         inputSchema: { type: 'object', properties: {}, additionalProperties: false },
         run: () => JSON.stringify(plan ? {
           aujourdhui: auj, objectif: objectif(plan.objectif)?.libelle, version: plan.version, debut: plan.debut, fin: plan.fin,
-          validation: plan.validation?.statut === 'validee' ? `validé par ${plan.validation.par}` : 'plan IA actif, non validé par Alex',
+          validation: plan.validation?.statut === 'validee' ? `validé par ${plan.validation.par}` : 'plan IA actif, non validé par un coach',
           reperes: plan.reperes, jours: plan.questionnaire?.jours, creneaux: plan.questionnaire?.creneaux,
           prochainesSeances: toutesSeances(plan).filter((s) => s.date >= auj && s.date <= ajouterJours(auj, 14)).map((s) => ({ date: s.date, seance: s.libelle || s.type, dureeMin: s.dureeMin, but: s.cle ? SEANCES_CLES[s.cle]?.but : null })),
           courses: plan.courses, aReevaluer: (plan.retirees || []).filter((x) => x.statut === 'a_reevaluer').map((x) => ({ seance: x.seance.libelle || x.seance.type, date: x.dateOrigine })),
@@ -192,20 +224,45 @@ export function routesAssistant(r, h) {
         },
       }),
       betaTool({
+        name: 'consulter_connaissance', description: 'Renvoie les repères RUNAX de course à pied (échauffement, progression, récupération, hydratation, alimentation, sortie longue, débutant, affûtage). Appelle-le avant de donner un conseil général. ' + AVERTISSEMENT,
+        inputSchema: { type: 'object', additionalProperties: false, required: ['sujet'], properties: { sujet: { type: 'string', description: 'Sujet ou question de l’athlète, en quelques mots' } } },
+        run: (x) => { const t = trouverConnaissance(x.sujet, 3); return t.length ? JSON.stringify({ avertissement: AVERTISSEMENT, repères: t.map((e) => ({ titre: e.titre, contenu: e.reponse })) }) : JSON.stringify({ repères: [], sujets: indexConnaissance().map((e) => e.titre), consigne: 'Aucun repère pour ce sujet : dis-le, n’improvise pas.' }); },
+      }),
+      betaTool({
         name: 'signaler_douleur', description: 'À appeler si l’athlète signale une douleur inhabituelle ou un malaise : suspend les recommandations d’effort.',
         inputSchema: { type: 'object', additionalProperties: false, required: ['urgence'], properties: { urgence: { type: 'boolean', description: 'Vrai si malaise, douleur thoracique, essoufflement anormal' } } },
         run: (x) => { suspendreEffort(u, x.urgence ? 'Malaise signalé à l’assistant' : 'Douleur signalée à l’assistant'); donnees = { sante: x.urgence ? 'urgence' : 'douleur', lien: '#/recuperation' }; return 'Recommandations d’effort suspendues. Oriente vers un professionnel (Info-Santé 811, 911 en urgence), sans diagnostic.'; },
       }),
     ];
-    const historique = base.all('SELECT role, contenu FROM assistant_messages WHERE utilisateur_id = ? ORDER BY cree_le DESC, rowid DESC LIMIT 20', u.id).reverse()
-      .map((m) => ({ role: m.role === 'athlete' ? 'user' : 'assistant', content: m.contenu }));
+    // Minimisation : 12 derniers messages au plus, coordonnées retirées (le texte d'origine reste chez RUNAX), aucun identifiant.
+    const historique = base.all('SELECT role, contenu FROM assistant_messages WHERE utilisateur_id = ? ORDER BY cree_le DESC, rowid DESC LIMIT 12', u.id).reverse()
+      .map((m) => ({ role: m.role === 'athlete' ? 'user' : 'assistant', content: caviarder(m.contenu).texte }));
     while (historique.length && historique[0].role !== 'user') historique.shift();
-    const final = await client.beta.messages.toolRunner({
-      model: conf.ia.modele, max_tokens: 16000, system: SYSTEME, tools: outils, max_iterations: 6,
-      messages: [...historique, { role: 'user', content: texte }],
-      output_config: { effort: conf.ia.effort },
-      betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
-    });
+    // Plafond de coût : réservation du coût maximal AVANT l'appel (lève ErreurBudgetIA : le mode règles répond).
+    const messages = [...historique, { role: 'user', content: caviarder(texte).texte }];
+    const caracteres = SYSTEME.length + JSON.stringify(outils.map((o) => ({ n: o.name, d: o.description, s: o.input_schema || o.inputSchema }))).length + JSON.stringify(messages).length;
+    const ticket = budget.reserver(u.id, coutMaximal(conf.ia, caracteres));
+    const cumul = { entree: 0, sortie: 0 };
+    let final = null;
+    try {
+      const runner = client.beta.messages.toolRunner({
+        model: conf.ia.modele, max_tokens: conf.ia.maxJetonsSortie, system: SYSTEME, tools: outils, max_iterations: conf.ia.maxIterations,
+        messages,
+        output_config: { effort: conf.ia.effort },
+        betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      });
+      for await (const m of runner) {
+        const us = m.usage || {};
+        cumul.entree += (us.input_tokens || 0) + (us.cache_creation_input_tokens || 0) + (us.cache_read_input_tokens || 0);
+        cumul.sortie += us.output_tokens || 0;
+        final = m;
+      }
+    } catch (e) {
+      budget.regler(ticket, null); // usage inconnu : le maximum réservé est compté
+      throw e;
+    }
+    budget.regler(ticket, cumul);
+    if (!final) throw new Error('Réponse IA vide.');
     if (final.stop_reason === 'refusal') return { texte: 'Je ne peux pas répondre à cette demande. Je peux t’aider sur ton plan, tes séances ou une course à ajouter.', donnees: null };
     const t = final.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
     return { texte: t || 'Je n’ai pas de réponse à proposer.', donnees };
@@ -216,10 +273,14 @@ export function routesAssistant(r, h) {
     const u = h.exigerConnexion(ctx);
     return {
       mode: modeIA() ? 'ia' : 'regles',
+      plafondAtteint: modeIA() ? budget.etat().epuise : false,
       consentementRequis: modeIA() && !u.profil?.consentementIA,
       messages: base.all('SELECT * FROM assistant_messages WHERE utilisateur_id = ? ORDER BY cree_le, rowid LIMIT 200', u.id).map(messagePublic),
     };
   });
+
+  /** Suivi du coût IA du mois (administrateurs). Aucun secret. */
+  r.get('/api/admin/ia', (ctx) => { h.exigerRole(ctx, 'admin'); return budget.etat(); });
 
   r.post('/api/assistant/consentement', async (ctx) => {
     const u = h.exigerConnexion(ctx);
@@ -252,9 +313,15 @@ export function routesAssistant(r, h) {
     const sante = analyserMessage(n, { aujourdhui: dateDansFuseau(h.maintenant(), fuseauDe(u)) }).intention;
     if (mode === 'ia' && !['urgence', 'douleur'].includes(sante)) {
       try { rep = await repondreIA(u, texte); } catch (e) {
-        h.journal.error?.('[assistant IA indisponible]', e.message);
         rep = repondreRegles(u, texte);
-        rep.texte = `L’IA est indisponible pour le moment : réponse du mode règles. ${rep.texte}`;
+        if (e instanceof ErreurBudgetIA) {
+          rep.texte = e.code === 'membre'
+            ? `Tu as atteint ta limite de réponses IA pour ce mois (${conf.ia.maxAppelsMembreMois}) : réponse du mode règles. ${rep.texte}`
+            : `Le plafond mensuel de l’assistant IA est atteint : réponse du mode règles, l’IA revient le mois prochain. ${rep.texte}`;
+        } else {
+          h.journal.error?.('[assistant IA indisponible]', e.message);
+          rep.texte = `L’IA est indisponible pour le moment : réponse du mode règles. ${rep.texte}`;
+        }
         mode = 'regles';
       }
     } else { rep = repondreRegles(u, texte); mode = 'regles'; }

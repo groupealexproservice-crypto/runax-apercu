@@ -12,7 +12,7 @@ const courriels = [];
 before(async () => {
   dossier = mkdtempSync(path.join(tmpdir(), 'runax-lot3-'));
   app = creerApp({
-    env: { RUNAX_DONNEES: dossier, RUNAX_DOMAINE_TEST: 'exemple.test', RUNAX_ADMINS: 'equipe3@exemple.test', RUNAX_COACHS: 'alex3@exemple.test,autre3@exemple.test', RUNAX_ORIGINE: 'https://app.exemple.test' },
+    env: { RUNAX_DONNEES: dossier, RUNAX_DOMAINE_TEST: 'exemple.test', RUNAX_ADMINS: 'equipe3@exemple.test', RUNAX_COACHS: 'camille3@exemple.test,autre3@exemple.test', RUNAX_ORIGINE: 'https://app.exemple.test', RUNAX_SANS_GARDE_DEMARRAGE: '1' },
     journal: { log: (m) => courriels.push(String(m)), error: () => {} },
   });
   await new Promise((ok) => app.serveur.listen(0, '127.0.0.1', ok));
@@ -40,7 +40,7 @@ async function compte(nom, courriel) {
 let equipe, alex, autre;
 test('préparation : équipe et coachs de test', async () => {
   equipe = await compte('Équipe (test)', 'equipe3@exemple.test');
-  alex = await compte('Alex (test)', 'alex3@exemple.test');
+  alex = await compte('Camille (test)', 'camille3@exemple.test');
   autre = await compte('Autre coach (test)', 'autre3@exemple.test');
 });
 
@@ -48,17 +48,17 @@ test('fil privé avec le coach : suivi actif requis, messages signés, coach hor
   const a = await compte('Maya Test', 'maya3@exemple.test');
   assert.equal((await a.get('/api/coaching/fil')).corps.statut, 'gratuit');
   assert.equal((await a.post('/api/coaching/fil', { texte: 'Bonjour' })).statut, 403);
-  await equipe.post('/api/admin/dossiers', { athlete: 'maya3@exemple.test', coach: 'alex3@exemple.test', formule: 'formule2' });
+  await equipe.post('/api/admin/dossiers', { athlete: 'maya3@exemple.test', coach: 'camille3@exemple.test', formule: 'formule2' });
   const k = `msg-${crypto.randomUUID()}`;
   const m1 = await a.post('/api/coaching/fil', { texte: 'Je fais un 10 km dans deux mois, ça te va ?', cle: k });
   assert.equal(m1.statut, 201);
   assert.equal((await a.post('/api/coaching/fil', { texte: 'Je fais un 10 km dans deux mois, ça te va ?', cle: k })).corps.rejoue, true);
-  assert.ok(courriels.some((c) => c.includes('À : alex3@exemple.test') && c.includes('Réponds dans RUNAX')), 'courriel de notification au coach (mode console)');
+  assert.ok(courriels.some((c) => c.includes('À : camille3@exemple.test') && c.includes('Réponds dans RUNAX')), 'courriel de notification au coach (mode console)');
   assert.equal((await autre.get(`/api/coach/athletes/${a.id}/fil`)).statut, 403);
   assert.equal((await autre.post(`/api/coach/athletes/${a.id}/fil`, { texte: 'Intrusion' })).statut, 403);
   const rep = await alex.post(`/api/coach/athletes/${a.id}/fil`, { texte: 'Oui, garde le 5 km comme objectif principal.' });
   assert.equal(rep.statut, 201);
-  assert.equal(rep.corps.message.signature, 'Alex (test) · coach');
+  assert.equal(rep.corps.message.signature, 'Camille (test) · coach');
   const fil = (await a.get('/api/coaching/fil')).corps;
   assert.deepEqual(fil.messages.map((m) => m.role), ['athlete', 'coach']);
   assert.equal(fil.peutEcrire, true);
@@ -140,5 +140,5 @@ test('événement complet : liste d’attente, place libérée attribuée dans l
   await p1.del(`/api/evenements/${id}/inscription`);
   const e2 = (await p2.get(`/api/evenements/${id}`)).corps;
   assert.equal(e2.evenement?.monStatut ?? e2.monStatut, 'inscrit');
-  assert.ok((await p2.get('/api/notifications')).corps.some((n) => /place s’est libérée/.test(n.texte)));
+  assert.ok((await p2.get('/api/notifications')).corps.elements.some((n) => /place s’est libérée/.test(n.texte)));
 });

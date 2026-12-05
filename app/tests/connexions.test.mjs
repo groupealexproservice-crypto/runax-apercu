@@ -86,8 +86,24 @@ test('chiffrement des jetons : aller-retour, falsification détectée, clé de 3
   assert.equal(t.includes('"a"'), false);
   assert.deepEqual(dechiffrer(cle, t), { access: 'a', refresh: 'r' });
   const [v, iv, tag, d] = t.split('.');
-  assert.throws(() => dechiffrer(cle, [v, iv, tag, `A${d.slice(1)}`].join('.')));
+  // Cause de l'ancienne instabilité : remplacer le premier caractère par « A » ne changeait rien (1 chance sur 64)
+  // quand il valait déjà « A ». On inverse maintenant un bit réel des données, donc la falsification est certaine.
+  const falsifier = (b64) => { const o = Buffer.from(b64, 'base64'); o[0] ^= 0x01; return o.toString('base64'); };
+  assert.throws(() => dechiffrer(cle, [v, iv, tag, falsifier(d)].join('.')));
+  assert.throws(() => dechiffrer(cle, [v, iv, falsifier(tag), d].join('.')));
+  assert.throws(() => dechiffrer(lireCle(Buffer.alloc(32, 8).toString('base64')), t), 'autre clé refusée');
   assert.throws(() => lireCle('trop-court'));
+});
+
+test('chiffrement des jetons : 500 essais, jamais d’aller-retour manqué ni de falsification acceptée', () => {
+  const cle = lireCle(CLE);
+  for (let i = 0; i < 500; i++) {
+    const t = chiffrer(cle, { access: `a${i}`, refresh: `r${i}` });
+    assert.deepEqual(dechiffrer(cle, t), { access: `a${i}`, refresh: `r${i}` });
+    const [v, iv, tag, d] = t.split('.');
+    const o = Buffer.from(d, 'base64'); o[o.length - 1] ^= 0x80;
+    assert.throws(() => dechiffrer(cle, [v, iv, tag, o.toString('base64')].join('.')), `falsification ${i}`);
+  }
 });
 
 test('temps libre : plus long créneau entre 6 h et 22 h, heure de Montréal', () => {

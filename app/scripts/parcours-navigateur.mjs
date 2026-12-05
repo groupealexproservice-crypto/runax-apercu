@@ -311,6 +311,9 @@ try {
     await page.goto(`${B}/#/enregistrer`);
     await page.waitForSelector('[data-action=autoriser], .signal');
     if (await page.locator('[data-action=autoriser]').count()) await page.click('[data-action=autoriser]');
+    // Position fraîche : sans elle, l'étape dépendait du temps écoulé depuis la dernière position simulée
+    // (signal « perdu » au-delà de 10 s si les étapes précédentes sont plus lentes).
+    await courir(ctx, page, pos, 1);
     await page.waitForSelector('.signal.excellent', { timeout: 10000 });
     await page.click('[data-action=demarrer]');
     await page.waitForSelector('[data-m=duree]', { timeout: 8000 });
@@ -367,6 +370,24 @@ try {
     }
   });
 
+  await etape('Capteurs et autorisations : FC accordée puis retirée, rien de pré-coché', async () => {
+    await page.goto(`${B}/#/capteurs`);
+    await page.waitForSelector('[data-consentement=frequence_cardiaque]');
+    // La position précise a été accordée plus haut en touchant « Autoriser » ; les deux autres jamais.
+    if (await page.locator('[data-retirer=frequence_cardiaque], [data-retirer=gps_arriere_plan]').count()) throw new Error('une autorisation est déjà accordée sans choix');
+    await capture(page, 'capteurs', { plein: true });
+    await page.click('[data-accorder=frequence_cardiaque]');
+    await page.waitForSelector('[data-retirer=frequence_cardiaque]');
+    const etat = await page.evaluate(async () => (await (await fetch('/api/consentements')).json()));
+    if (!etat.etat?.frequence_cardiaque?.accorde) throw new Error('consentement FC non journalisé : ' + JSON.stringify(etat));
+    await page.click('[data-retirer=frequence_cardiaque]');
+    await page.getByRole('button', { name: 'Non, les garder' }).click();
+    await page.getByRole('button', { name: 'Retirer seulement' }).click();
+    await page.waitForSelector('[data-accorder=frequence_cardiaque]');
+    const j = await page.evaluate(async () => (await (await fetch('/api/consentements')).json()).journal);
+    if (j[0]?.type !== 'frequence_cardiaque' || j[0].accorde !== false || j[1]?.accorde !== true) throw new Error('retrait non journalisé : ' + JSON.stringify(j.slice(0, 3)));
+  });
+
   await etape('Musculation : séries, repos, résumé et détail', async () => {
     await page.goto(`${B}/#/accueil`);
     await page.goto(`${B}/#/enregistrer`);
@@ -419,7 +440,8 @@ try {
   // ---------------- Compte B : relations, fil, messages, groupe ----------------
   const b = await contexte();
   await etape('Second membre : recherche et demande d’abonnement', async () => {
-    await inscrire(b.page, 'Alex Essai', 'alex@exemple.test');
+    // Nom distinct de l’assistant IA « Alex » : compte fictif de parcours seulement.
+    await inscrire(b.page, 'Pat Essai', 'pat@exemple.test');
     await profilRapide(b.page);
     await b.page.goto(`${B}/#/relations/recherche`);
     await b.page.fill('[data-q]', 'Cami');
@@ -489,12 +511,93 @@ try {
     await b.page.getByRole('button', { name: 'Envoyer' }).click();
     await b.page.waitForURL(/messages\//);
     await page.goto(`${B}/#/messages`);
-    await page.waitForSelector('text=Alex Essai');
+    await page.waitForSelector('text=Pat Essai');
     await page.locator('a.element').first().click();
     await page.fill('#m', 'Réponse de test.');
     await page.getByRole('button', { name: 'Envoyer' }).click();
     await page.waitForSelector('text=Réponse de test.');
+    await page.waitForSelector('text=· Envoyé');
     await capture(page, 'messages-conversation');
+    // Envoyer une sortie à un ami : écran de choix de la conversation (la règle de visibilité est vérifiée côté serveur).
+    const sorties = await page.evaluate(async () => (await (await fetch('/api/activites')).json()));
+    const idSortie = (Array.isArray(sorties) ? sorties : sorties.activites || [])[0]?.id;
+    if (idSortie) {
+      await page.goto(`${B}/#/messages/partager/${idSortie}`);
+      await page.waitForSelector('text=Envoyer à un ami');
+      await page.waitForSelector('[data-conv]');
+      await capture(page, 'messages-partager-sortie');
+    }
+  });
+
+  await etape('Partage et messagerie : accusés réciproques, suppression, masquage, lien de sortie', async () => {
+    // Accusés de lecture : désactivés par défaut, « Vu » seulement si les deux membres les activent.
+    for (const p of [page, b.page]) {
+      await p.goto(`${B}/#/reglages/partage`);
+      await p.waitForSelector('[data-partage=accusesLecture]');
+      if (await p.locator('[data-partage=accusesLecture]').isChecked()) throw new Error('accusés de lecture activés sans choix');
+      await p.locator('label.interrupteur', { hasText: 'Accusés de lecture' }).click();
+      await p.waitForSelector('text=Partage activé');
+    }
+    await b.page.waitForSelector('.toast', { state: 'detached', timeout: 8000 }).catch(() => {});
+    await capture(b.page, 'partage-reglages', { plein: true });
+    const conv = (await page.evaluate(async () => (await (await fetch('/api/conversations')).json())))[0].id;
+    await page.goto(`${B}/#/messages/${conv}`);
+    await page.fill('#m', 'Message à supprimer (essai).');
+    await page.getByRole('button', { name: 'Envoyer' }).click();
+    await page.waitForSelector('text=Message à supprimer (essai).');
+    await b.page.goto(`${B}/#/messages/${conv}`);
+    await b.page.waitForSelector('text=Message à supprimer (essai).');
+    await page.goto(`${B}/#/accueil`);
+    await page.goto(`${B}/#/messages/${conv}`);
+    await page.waitForSelector('text=· Vu');
+    await page.waitForSelector('.toast', { state: 'detached', timeout: 8000 }).catch(() => {});
+    await capture(page, 'messages-vu-reciproque', { plein: true });
+    await page.locator('[data-supprimer]').last().click();
+    await page.locator('dialog').getByRole('button', { name: 'Supprimer' }).click();
+    await page.waitForSelector('text=Tu as supprimé ce message.');
+    await b.page.goto(`${B}/#/accueil`);
+    await b.page.goto(`${B}/#/messages/${conv}`);
+    await b.page.waitForSelector('text=Message supprimé.');
+    if (await b.page.locator('text=Message à supprimer (essai).').count()) throw new Error('contenu supprimé encore visible');
+    await b.page.waitForSelector('.toast', { state: 'detached', timeout: 8000 }).catch(() => {});
+    await capture(b.page, 'messages-supprime', { plein: true });
+    // Masquer la conversation : elle disparaît de la liste, puis revient avec un nouveau message.
+    await page.goto(`${B}/#/messages`);
+    await page.locator('[data-masquer]').first().click();
+    await page.locator('dialog').getByRole('button', { name: 'Masquer' }).click();
+    await page.waitForSelector('text=Aucun message');
+    await b.page.fill('#m', 'Je relance la conversation.');
+    await b.page.getByRole('button', { name: 'Envoyer' }).click();
+    await b.page.waitForSelector('text=Je relance la conversation.');
+    await page.goto(`${B}/#/accueil`);
+    await page.goto(`${B}/#/messages`);
+    await page.waitForSelector('text=Je relance la conversation.');
+    await page.waitForSelector('.toast', { state: 'detached', timeout: 8000 }).catch(() => {});
+    await capture(page, 'messages-liste-actions', { plein: true });
+    // Lien de sortie : sortie publiée d'Alex, page publique réduite, puis révocation.
+    const sortiesAlex = await b.page.evaluate(async () => (await (await fetch('/api/activites')).json()));
+    const publiee = (Array.isArray(sortiesAlex) ? sortiesAlex : sortiesAlex.activites || []).find((x) => x.visibilite && x.visibilite !== 'prive');
+    if (!publiee) throw new Error('aucune sortie publiée pour le lien');
+    await b.page.goto(`${B}/#/activite/${publiee.id}/liens`);
+    await b.page.getByRole('button', { name: 'Créer le lien' }).click();
+    await b.page.waitForSelector('[data-nouveau]:not([hidden])');
+    const url = await b.page.inputValue('[data-url]');
+    await b.page.waitForSelector('.toast', { state: 'detached', timeout: 8000 }).catch(() => {});
+    await capture(b.page, 'lien-sortie-cree', { plein: true });
+    const visiteur = await contexte();
+    await visiteur.page.goto(url.replace(/^https?:\/\/[^/]+/, B));
+    await visiteur.page.waitForSelector('text=par Pat Essai');
+    if (await visiteur.page.locator('text=@exemple.test').count()) throw new Error('courriel visible sur la page publique');
+    await capture(visiteur.page, 'lien-sortie-public', { plein: true });
+    await b.page.goto(`${B}/#/accueil`);
+    await b.page.goto(`${B}/#/activite/${publiee.id}/liens`);
+    await b.page.locator('[data-retirer]').first().click();
+    await b.page.locator('dialog').getByRole('button', { name: 'Retirer' }).click();
+    await b.page.waitForSelector('text=Aucun lien actif');
+    await visiteur.page.goto(`${B}/#/bienvenue`);
+    await visiteur.page.goto(url.replace(/^https?:\/\/[^/]+/, B));
+    await visiteur.page.waitForSelector('text=Lien indisponible');
+    await capture(visiteur.page, 'lien-sortie-retire');
   });
 
   await etape('Groupe sur demande et échanges', async () => {
@@ -665,7 +768,7 @@ try {
     await anonyme.page.waitForSelector('text=a été retiré');
     await capture(anonyme.page, 'profil-partage-retire');
     await eq.page.goto(`${B}/#/decouvrir`);
-    await eq.page.waitForSelector('text=Alex Essai');
+    await eq.page.waitForSelector('text=Pat Essai');
     await eq.page.getByRole('button', { name: 'Inviter au Club' }).first().click();
     await eq.page.waitForSelector('text=Invitation envoyée');
     await capture(eq.page, 'decouvrir', { plein: true });

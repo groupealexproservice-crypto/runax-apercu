@@ -2,7 +2,7 @@
 
 import { api } from '../api.mjs';
 import { etat, chargerMoi, signaler } from '../etat.mjs';
-import { entete, erreursChamps, toast, esc } from '../ui.mjs';
+import { entete, erreursChamps, toast, esc, logo, icone } from '../ui.mjs';
 
 const formulaire = (corps, bouton) => `<form class="pile" novalidate>${corps}<p class="message erreur" data-general hidden></p><button class="btn" type="submit">${bouton}</button></form>`;
 
@@ -28,15 +28,16 @@ export default async function vue(params) {
       sansNav: true,
       html: `<section class="bienvenue photo">
         <img class="fond" src="img/visuels/groupes.jpg" alt="">
-        <img class="logo" src="img/logo-graphite.svg" alt="RUNAX">
+        <span class="mention-visuel">Visuel d’ambiance RUNAX, ne représente pas des membres</span>
+        ${logo()}
+        <p class="devise" lang="en">Beyond your limits</p>
         <h1>Cours. Mesure.<br><em>Progresse ensemble.</em></h1>
         <p class="doux">Enregistre tes sorties avec le GPS de ton téléphone, suis un plan adapté à ton objectif et retrouve le Club RUNAX.</p>
         <div class="boutons">
           <a class="btn" href="#/compte/inscription">Créer un compte</a>
-          <a class="btn secondaire" href="#/compte/connexion">J’ai déjà un compte</a>
+          <a class="btn contour" href="#/compte/connexion">J’ai déjà un compte</a>
         </div>
         <p class="tres-petit doux">Ta position n’est utilisée que pendant une sortie que tu démarres. Tes sorties sont privées tant que tu ne choisis pas de les publier.</p>
-        <p class="tres-petit doux">Photo : visuel d’ambiance RUNAX, ne représente pas des membres.</p>
       </section>`,
     };
   }
@@ -51,14 +52,21 @@ export default async function vue(params) {
           <div class="champ"><label for="courriel">Courriel</label><input id="courriel" name="courriel" type="email" autocomplete="email" required>
             <p class="aide">Sert à confirmer ton compte et à le récupérer.</p></div>
           <div class="champ"><label for="mdp">Mot de passe</label><input id="mdp" name="motDePasse" type="password" autocomplete="new-password" minlength="8" required>
-            <p class="aide">Au moins 8 caractères.</p></div>
+            <p class="aide">Au moins 8 caractères. Évite un mot de passe courant ou ton adresse courriel : ils sont refusés.</p></div>
           <div class="champ" data-champ="conditions"><label class="option"><input type="checkbox" name="conditions" value="1">
-            <span>J’accepte les conditions d’utilisation et la politique de confidentialité de RUNAX.</span></label></div>`, 'Créer mon compte')}
+            <span>J’accepte les conditions d’utilisation et la politique de confidentialité de RUNAX.</span></label>
+            <p class="aide liens-legaux"><a href="#/legal/conditions">Conditions d’utilisation</a> · <a href="#/legal/confidentialite">Politique de confidentialité</a></p></div>`, 'Créer mon compte')}
         <a class="btn contour" href="#/compte/connexion">J’ai déjà un compte</a>
       </div>`,
       apres(r) {
         brancher(r, async (d) => {
-          await api('/api/inscription', { methode: 'POST', corps: { nom: d.nom, courriel: d.courriel, motDePasse: d.motDePasse, conditions: d.conditions === '1' } });
+          const rep = await api('/api/inscription', { methode: 'POST', corps: { nom: d.nom, courriel: d.courriel, motDePasse: d.motDePasse, conditions: d.conditions === '1' } });
+          // Inscription discrète (option serveur) : même réponse que l'adresse soit libre ou déjà prise, sans session.
+          if (rep?.verificationRequise) {
+            try { sessionStorage.setItem('runax:courriel-envoye', d.courriel); } catch { /* stockage indisponible */ }
+            location.hash = '#/compte/verifier-courriel';
+            return;
+          }
           await chargerMoi();
           location.hash = '#/configuration';
         });
@@ -109,7 +117,7 @@ export default async function vue(params) {
     return {
       sansNav: true,
       html: `${entete('Nouveau mot de passe')}<div class="contenu">
-        ${formulaire(`<div class="champ"><label for="mdp">Nouveau mot de passe</label><input id="mdp" name="motDePasse" type="password" autocomplete="new-password" minlength="8" required><p class="aide">Au moins 8 caractères.</p></div>
+        ${formulaire(`<div class="champ"><label for="mdp">Nouveau mot de passe</label><input id="mdp" name="motDePasse" type="password" autocomplete="new-password" minlength="8" required><p class="aide">Au moins 8 caractères. Évite un mot de passe courant ou ton adresse courriel : ils sont refusés.</p></div>
           <div class="champ"><label for="mdp2">Répète le mot de passe</label><input id="mdp2" name="confirmation" type="password" autocomplete="new-password" required></div>`, 'Enregistrer le mot de passe')}
       </div>`,
       apres(r) {
@@ -120,6 +128,49 @@ export default async function vue(params) {
           toast('Mot de passe enregistré. Toutes tes sessions ont été fermées : connecte-toi.');
           location.hash = '#/compte/connexion';
         });
+      },
+    };
+  }
+
+  if (action === 'verifier-courriel') {
+    let adresse = '';
+    try { adresse = sessionStorage.getItem('runax:courriel-envoye') || ''; } catch { /* stockage indisponible */ }
+    return {
+      sansNav: true,
+      html: `${entete('Vérifie ta boîte courriel', { retour: '#/compte/inscription' })}<div class="contenu">
+        <section class="bloc etape-courriel" aria-labelledby="vc-t">
+          <span class="pastille-ico grande">${icone('courriel')}</span>
+          <h2 id="vc-t">Un courriel est en route</h2>
+          <p>${adresse ? `Si l’adresse <strong>${esc(adresse)}</strong> peut être utilisée, ` : 'Si cette adresse peut être utilisée, '}tu vas recevoir un message de RUNAX avec un lien pour confirmer ton compte.</p>
+          <ol class="etapes-courriel petit">
+            <li>Ouvre le courriel « Confirme ton courriel RUNAX ».</li>
+            <li>Touche le bouton de confirmation (valable 7 jours).</li>
+            <li>Reviens te connecter avec ton mot de passe.</li></ol>
+          <p class="tres-petit doux">Rien après quelques minutes ? Regarde dans les indésirables. Si tu avais déjà un compte avec cette adresse, le message te l’indique et propose de réinitialiser ton mot de passe.</p>
+        </section>
+        <a class="btn" href="#/compte/connexion">Aller à la connexion</a>
+        <a class="btn contour" href="#/compte/inscription">Modifier l’adresse</a></div>`,
+    };
+  }
+
+  // Lien reçu par courriel : le jeton est dans le fragment (#/compte/verifier/…) ; envoi au serveur en POST.
+  if (action === 'verifier') {
+    return {
+      sansNav: true,
+      html: `${entete('Confirmation du courriel')}<div class="contenu">
+        <section class="bloc etape-courriel" aria-labelledby="verif-t" aria-busy="true">
+          <span class="pastille-ico grande">${icone('courriel')}</span>
+          <h2 id="verif-t">Confirmation en cours</h2>
+          <p class="doux">Un instant : RUNAX confirme ton adresse…</p>
+        </section></div>`,
+      async apres() {
+        try {
+          await api('/api/compte/verifier', { methode: 'POST', corps: { jeton: params.jeton } });
+          if (etat.moi) { await chargerMoi(); signaler('moi'); }
+          location.replace('#/compte/verifie');
+        } catch {
+          location.replace('#/compte/lien-invalide');
+        }
       },
     };
   }

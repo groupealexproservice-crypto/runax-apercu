@@ -1,5 +1,6 @@
 // Fil d'échanges d'un espace (Club RUNAX ou groupe). Réservé aux membres de l'espace (règle serveur).
 
+import { signaler } from '../signaler.mjs';
 import { api } from '../api.mjs';
 import { urlPhotoMembre } from '../etat.mjs';
 import { esc, avatar, toast, confirmer, dialogue, erreurBloc } from '../ui.mjs';
@@ -32,11 +33,7 @@ export async function brancherDiscussion(racine, espace) {
     const sig = e.target.closest('[data-signaler]');
     try {
       if (s && await confirmer('Supprimer ce message ?', 'Action définitive.', { oui: 'Supprimer', danger: true })) { await api(`/api/discussions/${s.dataset.suppr}`, { methode: 'DELETE' }); charger(); }
-      if (sig) {
-        const motif = await dialogue(`<h2>Signaler</h2><form class="pile"><div class="champ"><label for="mo">Raison</label><textarea id="mo" maxlength="300"></textarea></div><button class="btn" type="button" data-ok>Envoyer à l’équipe RUNAX</button><button class="btn contour" type="button" data-valeur="">Annuler</button></form>`,
-          { monter: (d, fermer) => d.querySelector('[data-ok]').addEventListener('click', () => fermer(d.querySelector('#mo').value.trim())) });
-        if (motif) { await api('/api/signalements', { methode: 'POST', corps: { type: 'discussion', id: sig.dataset.signaler, motif } }); toast('Signalement transmis.'); }
-      }
+      if (sig) await signaler('discussion', sig.dataset.signaler);
     } catch (err) { toast(err.message, 'erreur'); }
   });
 }

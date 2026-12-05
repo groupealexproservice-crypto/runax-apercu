@@ -13,6 +13,7 @@ import { empreinte, nouveauJeton } from './securite.mjs';
 import { calendrierIcs } from '../shared/agenda.mjs';
 import { recalculerFutur, indiceSemaine } from '../shared/recalcul.mjs';
 import { lireDossier, expirerDossiers } from './routes-paiement.mjs';
+import { FORMULES, FORMULES_ANCIENNES } from './formules.mjs';
 import { genererPlan, deplacerSeance, toutesSeances, statutSeance } from '../shared/plan.mjs';
 import { TYPES_SEANCE } from '../shared/seances.mjs';
 import { isoValide, isoLocal, joursEntre, ajouterJours as ajouterJoursIso } from '../shared/dates.mjs';
@@ -454,6 +455,7 @@ export function routesPlan(r, h) {
   });
 
   r.post('/api/coach/plans/:id/validation', async (ctx) => {
+    h.exigerRole(ctx, 'coach', 'admin'); // avant toute lecture : pas de différence 401/404 pour un visiteur anonyme
     const b = await lireJson(ctx.req);
     const l = base.get('SELECT * FROM plans WHERE id = ? AND actif = 1', ctx.params.id);
     if (!l) throw erreur(404, 'introuvable', 'Plan introuvable.');
@@ -478,6 +480,7 @@ export function routesPlan(r, h) {
   });
 
   r.post('/api/coach/changements/:id/decision', async (ctx) => {
+    h.exigerRole(ctx, 'coach', 'admin');
     const b = await lireJson(ctx.req);
     const l = base.get("SELECT * FROM plan_changements WHERE id = ? AND statut = 'en_attente_coach'", ctx.params.id);
     if (!l) throw erreur(404, 'introuvable', 'Demande introuvable ou déjà traitée.');
@@ -535,7 +538,8 @@ export function routesPlan(r, h) {
     const ex = base.get('SELECT * FROM coaching_dossiers WHERE athlete_id = ?', athlete.id);
     const paye = statut === 'actif' && ex?.statut === 'actif' && ex.source === 'paiement';
     const source = paye ? 'paiement' : 'test';
-    const formule = ['formule1', 'formule2'].includes(b.formule) ? b.formule : ex?.formule || null;
+    const demandee = FORMULES_ANCIENNES[b.formule] || b.formule;
+    const formule = FORMULES.includes(demandee) ? demandee : ex?.formule || null;
     if (ex) base.run('UPDATE coaching_dossiers SET coach_id = COALESCE(?, coach_id), statut = ?, formule = ?, source = ?, fin = ?, maj_par = ?, maj_le = ? WHERE athlete_id = ?',
       coachId, statut, formule, source, statut === 'termine' ? h.maintenant() : paye ? ex.fin : null, admin.id, h.maintenant(), athlete.id);
     else base.run('INSERT INTO coaching_dossiers (athlete_id, coach_id, statut, formule, source, debut, fin, maj_par, maj_le) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)',

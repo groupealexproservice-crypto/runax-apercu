@@ -196,11 +196,17 @@ export default async function vue() {
       <div class="ecran-sortie">
         ${E.avecGps ? '<div data-carte class="carte direct"></div>' : ''}
         <div data-guidage></div>
+        <p class="pause-auto" data-pause-auto role="status" hidden>${icone('pause')}<span data-m="pauseAuto">Pause automatique</span></p>
         <div class="chrono"><div class="v" data-m="duree">0:00</div><div class="l">Temps en mouvement</div></div>
+        ${E.avecGps ? `<div class="mesures-cles">
+          <div class="stat cle"><div class="l">Distance</div><div class="v"><span data-m="distance">—</span><small>${F.uniteDistance(unites())}</small></div></div>
+          <div class="stat cle"><div class="l">${sp.mesure === 'vitesse' ? 'Vitesse instantanée' : 'Allure instantanée'}</div><div class="v"><span data-m="allureInst">—</span><small>${uniteAllure(E.sport)}</small></div></div>
+        </div>` : ''}
         <div class="mesures">
-          ${E.avecGps ? `<div class="stat"><div class="l">Distance</div><div class="v"><span data-m="distance">—</span><small>${F.uniteDistance(unites())}</small></div></div>
-          <div class="stat"><div class="l">${sp.mesure === 'vitesse' ? 'Vitesse moyenne' : 'Allure moyenne'}</div><div class="v"><span data-m="allureMoy">—</span><small>${uniteAllure(E.sport)}</small></div></div>
+          ${E.avecGps ? `<div class="stat"><div class="l">${sp.mesure === 'vitesse' ? 'Vitesse moyenne' : 'Allure moyenne'}</div><div class="v"><span data-m="allureMoy">—</span><small>${uniteAllure(E.sport)}</small></div></div>
+          <div class="stat"><div class="l">${sp.mesure === 'vitesse' ? 'Vitesse du tour' : 'Allure du tour'}</div><div class="v"><span data-m="allureTour">—</span><small>${uniteAllure(E.sport)}</small></div></div>
           <div class="stat"><div class="l">${sp.mesure === 'vitesse' ? 'Vitesse (dernière minute)' : 'Allure (dernière minute)'}</div><div class="v"><span data-m="allureRec">—</span><small>${uniteAllure(E.sport)}</small></div></div>` : ''}
+          <div class="stat fc" data-tuile-fc hidden><div class="l">${icone('coeur')} Fréquence cardiaque</div><div class="v"><span data-m="fc">—</span><small>bpm</small></div><div class="tres-petit doux" data-m="fcEtat"></div></div>
           <div class="stat"><div class="l">Temps écoulé</div><div class="v" data-m="ecoule">—</div></div>
           <div class="stat"><div class="l" data-m="tourLib">Tour 1</div><div class="v" data-m="tour">—</div></div>
           <div class="stat"><div class="l">Dernier tour</div><div class="v" data-m="dernierTour">—</div></div>
@@ -230,14 +236,31 @@ export default async function vue() {
     const set = (k, v) => { const el = racine.querySelector(`[data-m="${k}"]`); if (el && el.textContent !== v) el.textContent = v; };
     racine.querySelector('[data-signal]').innerHTML = signalHtml(s.signal, s.precision);
     const et = racine.querySelector('[data-etat-sortie]');
-    et.textContent = s.enPause ? 'En pause' : 'En cours';
-    et.className = `etiquette ${s.enPause ? 'alerte' : 'ok'}`;
+    et.textContent = s.pauseAuto ? 'Pause auto' : s.enPause ? 'En pause' : s.arret ? 'À l’arrêt' : 'En cours';
+    et.className = `etiquette ${s.enPause || s.pauseAuto ? 'alerte' : 'ok'}`;
+    // Pause automatique (lot G1) : bandeau visible et annoncé, la sortie reprend quand on repart.
+    const pa = racine.querySelector('[data-pause-auto]');
+    if (pa) {
+      pa.hidden = !s.pauseAuto;
+      set('pauseAuto', 'Pause automatique : tu es à l’arrêt, la sortie reprendra quand tu repars.');
+    }
+    // Fréquence cardiaque (lot G4) : tuile affichée dès qu'un capteur est branché.
+    const tfc = racine.querySelector('[data-tuile-fc]');
+    if (tfc) {
+      tfc.hidden = !s.capteurFc && s.fc == null;
+      tfc.classList.toggle('vivant', s.fc != null);
+      set('fc', s.fc != null ? String(Math.round(s.fc)) : '—');
+      const ce = s.capteurFc?.etat;
+      set('fcEtat', s.fc != null ? (s.capteurFc?.nom || '') : ce === 'recherche' ? 'Recherche du capteur…' : ce === 'reconnexion' ? 'Connexion perdue, nouvel essai…' : 'Pas de mesure récente');
+    }
     set('duree', F.duree(s.dureeMs));
     set('ecoule', F.duree(s.ecouleMs));
     if (E.avecGps) {
       set('distance', F.distanceValeur(s.distanceM, unites()));
       set('allureMoy', valeurAllure(s.allureMoyenne, E.sport).replace(/ km\/h| mi\/h/, ''));
       set('allureRec', valeurAllure(s.allureRecente, E.sport).replace(/ km\/h| mi\/h/, ''));
+      set('allureInst', valeurAllure(s.allureInstantanee, E.sport).replace(/ km\/h| mi\/h/, ''));
+      set('allureTour', valeurAllure(s.allureTour, E.sport).replace(/ km\/h| mi\/h/, ''));
     }
     set('tourLib', `Tour ${s.tourCourant.n}${s.tourCourant.distanceM != null ? ` · ${F.distance(s.tourCourant.distanceM, unites())}` : ''}`);
     set('tour', F.duree(s.tourCourant.dureeMs));
@@ -329,7 +352,7 @@ export default async function vue() {
         <div class="champ"><span class="label">Photos (facultatif, ${MAX_PHOTOS} au plus)</span>
           <div class="galerie" data-photo-apercu></div>
           <label class="btn secondaire">${icone('photo')} <span data-photo-lib>Ajouter des photos</span><input type="file" accept="image/*" multiple name="photo" class="sr"></label>
-          <p class="aide">JPEG, PNG, HEIC ou WebP depuis ton appareil. Chaque photo est réduite à 1600 px et ses métadonnées (dont la position de prise de vue) sont retirées avant l’envoi.</p></div>
+          <p class="aide">JPEG, PNG ou WebP. HEIC (iPhone) : seulement si ton navigateur le lit ; sinon exporte en JPEG depuis Photos. Chaque photo est réduite à 1600 px et ses métadonnées (dont la position) sont retirées avant l’envoi. Le serveur n’accepte que du JPEG déjà préparé.</p></div>
         <div class="boutons"><button class="btn" type="submit" data-suite="detail">Enregistrer</button>
           <button class="btn secondaire" type="submit" data-suite="publier">Enregistrer puis publier</button>
           <button class="btn danger" type="button" data-action="abandonner">Supprimer cette sortie</button></div>

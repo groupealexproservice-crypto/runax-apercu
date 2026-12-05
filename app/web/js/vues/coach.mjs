@@ -1,4 +1,4 @@
-// Tableau de bord du coach (Alex) : uniquement les athlètes de ses dossiers.
+// Tableau de bord du coach humain RUNAX : uniquement les athlètes de ses dossiers.
 // Demandes de changement à valider (version exacte), courses et bilans à revoir, validation du plan
 // avec allures cibles facultatives. Les avis du coach sont signés de son nom.
 

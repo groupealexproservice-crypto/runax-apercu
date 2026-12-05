@@ -1,5 +1,6 @@
 // Profil d'un membre : présentation, relation (suivre, demande, blocage), sorties visibles, message.
 
+import { signaler } from '../signaler.mjs';
 import { api } from '../api.mjs';
 import { etat, unites, urlPhotoMembre } from '../etat.mjs';
 import { entete, icone, esc, avatar, toast, confirmer, dialogue, erreurBloc, vide } from '../ui.mjs';
@@ -29,7 +30,7 @@ export function brancherSuivre(racine, rafraichir) {
         toast(r.statut === 'accepte' ? 'Tu suis ce membre.' : 'Demande envoyée : le membre doit l’accepter.');
       }
       rafraichir();
-    } catch (err) { toast(err.message, 'erreur'); }
+    } catch (err) { toast(err.statut === 429 ? 'Tu as envoyé beaucoup de demandes d’abonnement : réessaie dans une heure.' : err.message, 'erreur'); }
   });
 }
 
@@ -75,11 +76,7 @@ export default async function vue({ id }) {
             if (choix === 'bloquer' && await confirmer('Bloquer ce compte ?', 'Vous ne verrez plus vos profils, sorties, commentaires et messages respectifs. Les abonnements entre vous sont supprimés. Le membre n’est pas prévenu.', { oui: 'Bloquer', danger: true })) {
               await api(`/api/membres/${m.id}/blocage`, { methode: 'POST' }); toast('Compte bloqué.'); recharger();
             }
-            if (choix === 'signaler') {
-              const motif = await dialogue(`<h2>Signaler ce compte</h2><form class="pile"><div class="champ"><label for="mo">Raison</label><textarea id="mo" maxlength="300"></textarea></div><button class="btn" type="button" data-ok>Envoyer à l’équipe RUNAX</button><button class="btn contour" type="button" data-valeur="">Annuler</button></form>`,
-                { monter: (d, fermer) => d.querySelector('[data-ok]').addEventListener('click', () => fermer(d.querySelector('#mo').value.trim())) });
-              if (motif) { await api('/api/signalements', { methode: 'POST', corps: { type: 'membre', id: m.id, motif } }); toast('Signalement transmis.'); }
-            }
+            if (choix === 'signaler') await signaler('membre', m.id);
           }
         } catch (err) { toast(err.message, 'erreur'); }
       });

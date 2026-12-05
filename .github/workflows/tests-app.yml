@@ -1,0 +1,37 @@
+name: Tests de l'application RUNAX
+# Lecture seule : aucun secret, aucune publication. Les tests utilisent de faux comptes, de faux services locaux
+# et aucune clé réelle. Le parcours navigateur (Playwright) n'est pas exécuté ici : il reste manuel.
+on:
+  push:
+    branches-ignore: [main, gh-pages]
+    paths: ['app/**', '.github/workflows/tests-app.yml']
+  pull_request:
+    paths: ['app/**', '.github/workflows/tests-app.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-app-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Installer les dépendances
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Tests (serveur, logique partagée, autorisations)
+        run: npm test
+      - name: Audit des dépendances de production (échec si gravité élevée ou critique)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Recherche de secrets dans les fichiers suivis
+        run: node scripts/scan-secrets.mjs

@@ -1,5 +1,5 @@
 // Parcours « Ajouter une course » de bout en bout sur le vrai serveur, horloge contrôlée :
-// aperçu, confirmation unique, aperçu périmé, coaching (Alex valide la version exacte),
+// aperçu, confirmation unique, aperçu périmé, coaching (le coach valide la version exacte),
 // coach hors dossier, résultat, bilan, annulation ciblée. Comptes de test fictifs.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,7 +42,7 @@ const q5k = (debut) => ({ objectif: '5k', niveau: 'intermediaire', frequence: '3
 before(async () => {
   dossier = mkdtempSync(path.join(tmpdir(), 'runax-plan-'));
   app = creerApp({
-    env: { RUNAX_DONNEES: dossier, RUNAX_ADMINS: 'equipe@exemple.test', RUNAX_COACHS: 'alex@exemple.test,autre.coach@exemple.test', RUNAX_DOMAINE_TEST: 'exemple.test', RUNAX_COACH_NOM: 'Alex' },
+    env: { RUNAX_DONNEES: dossier, RUNAX_ADMINS: 'equipe@exemple.test', RUNAX_COACHS: 'camille@exemple.test,autre.coach@exemple.test', RUNAX_DOMAINE_TEST: 'exemple.test', RUNAX_COACH_NOM: 'Camille' },
     journal: silencieux, horloge: () => maintenant,
   });
   await new Promise((ok) => app.serveur.listen(0, '127.0.0.1', ok));
@@ -122,14 +122,14 @@ test('gratuit : aperçu puis confirmation, une seule application malgré le doub
   assert.ok((await a.get('/api/moi')).corps.profil.effortSuspendu);
 });
 
-test('coaching : Alex valide la version exacte ; aperçu périmé et coach hors dossier refusés', async () => {
+test('coaching : le coach valide la version exacte ; aperçu périmé et coach hors dossier refusés', async () => {
   const { a, plan } = await athleteAvecPlan('Noah Test', 'noah@exemple.test');
-  const alex = await compte('Alex (test)', 'alex@exemple.test');
+  const alex = await compte('Camille (test)', 'camille@exemple.test');
   const autre = await compte('Autre coach (test)', 'autre.coach@exemple.test');
   const equipe = await compte('Équipe (test)', 'equipe@exemple.test');
   const idA = (await a.get('/api/moi')).corps.id;
   assert.equal((await alex.get(`/api/coach/athletes/${idA}/plan`)).statut, 403, 'hors dossier avant l’assignation');
-  assert.equal((await equipe.post('/api/admin/dossiers', { athlete: 'noah@exemple.test', coach: 'alex@exemple.test', formule: 'formule1' })).statut, 200);
+  assert.equal((await equipe.post('/api/admin/dossiers', { athlete: 'noah@exemple.test', coach: 'camille@exemple.test', formule: 'formule1' })).statut, 200);
   assert.equal((await alex.get(`/api/coach/athletes/${idA}/plan`)).statut, 200);
   assert.equal((await autre.get(`/api/coach/athletes/${idA}/plan`)).statut, 403, 'un autre coach reste hors dossier');
   assert.equal((await a.get('/api/plan')).corps.coaching.statut, 'actif');
@@ -142,7 +142,7 @@ test('coaching : Alex valide la version exacte ; aperçu périmé et coach hors 
   const dem = await a.post('/api/plan/courses', { course, versionAttendue: ap.corps.version, cle: cle() });
   assert.equal(dem.statut, 202, JSON.stringify(dem.corps));
   assert.equal(dem.corps.enAttente, true);
-  assert.equal((await a.get('/api/plan')).corps.plan.version, 1, 'rien n’est appliqué avant Alex');
+  assert.equal((await a.get('/api/plan')).corps.plan.version, 1, 'rien n’est appliqué avant le coach');
   const dossiers = (await alex.get('/api/coach/dossiers')).corps;
   const d = dossiers.find((x) => x.athlete.id === idA);
   // Deux demandes : le recalcul hebdomadaire (proposé par RUNAX, jamais imposé à un athlète suivi) et la course.
@@ -155,16 +155,16 @@ test('coaching : Alex valide la version exacte ; aperçu périmé et coach hors 
   const p2 = (await a.get('/api/plan')).corps.plan;
   assert.equal(p2.version, 2);
   assert.equal(p2.validation.statut, 'validee');
-  assert.equal(p2.validation.par, 'Alex (test)');
+  assert.equal(p2.validation.par, 'Camille (test)');
   assert.equal(p2.validation.version, 2);
 
-  // Un aperçu fait sur la version 2 ne peut pas écraser une validation plus récente d'Alex (version 3).
+  // Un aperçu fait sur la version 2 ne peut pas écraser une validation plus récente du coach (version 3).
   const ap2 = await a.post('/api/plan/courses/apercu', { course: { ...course, nom: 'Sortie du club (test)', type: 'club', intention: 'finir', date: ajouterJours(date, 28) } });
   assert.equal(ap2.corps.version, 2);
   assert.equal((await alex.post(`/api/coach/plans/${p2.id}/validation`, { versionAttendue: 2, commentaire: 'Allures revues' })).statut, 200);
   const perime = await a.post('/api/plan/courses', { course: { ...course, nom: 'Sortie du club (test)', type: 'club', intention: 'finir', date: ajouterJours(date, 28) }, versionAttendue: 2, cle: cle() });
   assert.equal(perime.statut, 409);
-  // Demande en attente devenue périmée : Alex ne peut pas la valider.
+  // Demande en attente devenue périmée : le coach ne peut pas la valider.
   const dem2 = await a.post('/api/plan/courses', { course: { ...course, nom: 'Sortie du club (test)', type: 'club', intention: 'finir', date: ajouterJours(date, 28) }, versionAttendue: 3, cle: cle() });
   assert.equal(dem2.statut, 202);
   const s = toutesSeances((await a.get('/api/plan')).corps.plan).find((x) => x.date > ajouterJours(date, 35) && jourSemaine(x.date) === 1);

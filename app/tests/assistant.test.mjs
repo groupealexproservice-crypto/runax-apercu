@@ -134,8 +134,8 @@ test('mode IA : consentement, outils du moteur, proposition ; repli sur les règ
   // Forme de l'appel : modèle, outils, système, en-tête de version, clé côté serveur uniquement.
   const premier = requetes[0];
   assert.equal(premier.corps.model, 'modele-fictif-de-test');
-  assert.deepEqual(premier.corps.tools.map((t) => t.name).sort(), ['lire_contexte', 'preparer_ajout_course', 'signaler_douleur']);
-  assert.match(JSON.stringify(premier.corps.system), /Assistant RUNAX · IA/);
+  assert.deepEqual(premier.corps.tools.map((t) => t.name).sort(), ['consulter_connaissance', 'lire_contexte', 'preparer_ajout_course', 'signaler_douleur']);
+  assert.match(JSON.stringify(premier.corps.system), /Tu es Alex, l'assistant IA/);
   assert.ok(`${premier.entetes['x-api-key'] || ''} ${premier.entetes.authorization || ''}`.includes('cle-fictive-de-test'), 'clé envoyée par le serveur seulement');
   // La douleur est traitée par le garde-fou serveur, sans appel à l'IA.
   const n = requetes.length;

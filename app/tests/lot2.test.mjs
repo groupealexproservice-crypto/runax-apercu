@@ -16,7 +16,7 @@ let app, base, dossier;
 let maintenant = Date.parse('2026-12-01T15:00:00Z');
 before(async () => {
   dossier = mkdtempSync(path.join(tmpdir(), 'runax-lot2-'));
-  app = creerApp({ env: { RUNAX_DONNEES: dossier, RUNAX_DOMAINE_TEST: 'exemple.test', RUNAX_ORIGINE: 'https://app.exemple.test' }, journal: { log: () => {}, error: () => {} }, horloge: () => maintenant });
+  app = creerApp({ env: { RUNAX_DONNEES: dossier, RUNAX_DOMAINE_TEST: 'exemple.test', RUNAX_ORIGINE: 'https://app.exemple.test', RUNAX_SANS_GARDE_DEMARRAGE: '1' }, journal: { log: () => {}, error: () => {} }, horloge: () => maintenant });
   await new Promise((ok) => app.serveur.listen(0, '127.0.0.1', ok));
   base = `http://127.0.0.1:${app.serveur.address().port}`;
 });
