@@ -47,7 +47,7 @@ export default async function vue() {
         ${dossiers.length ? `<ul class="pile petit">${dossiers.map((d) => `<li class="ligne espace"><span><strong>${esc(d.athlete.nom)}</strong>${d.athlete.test ? ' <span class="etiquette test">Test</span>' : ''} · ${d.coach ? esc(d.coach.nom) : 'sans coach'} · ${esc(d.formule || 'formule à confirmer')}</span><span class="etiquette ${d.statut === 'actif' ? 'ok' : 'info'}">${d.statut === 'actif' ? 'Actif' : 'Terminé'} · ${esc(d.source)}</span></li>`).join('')}</ul>` : '<p class="petit doux">Aucun dossier.</p>'}
         <form class="pile" data-dossier novalidate><div class="champ"><label for="dos-athlete">Courriel de l’athlète</label><input id="dos-athlete" name="athlete" type="email" required></div>
           <div class="champ"><label for="dos-coach">Courriel du coach</label><input id="dos-coach" name="coach" type="email"></div>
-          <div class="champ"><label for="dos-formule">Formule</label><select id="dos-formule" name="formule"><option value="formule1">Coaching · formule 1 (109 $ CA / mois)</option><option value="formule2">Coaching · formule 2 (199 $ CA / mois)</option></select></div>
+          <div class="champ"><label for="dos-formule">Formule</label><select id="dos-formule" name="formule">${(etat.config?.offres || []).filter((o) => o.type === 'coaching').map((o) => `<option value="${esc(o.formule)}">Coaching · ${esc(o.libelle)} (${o.prix} $ CA / mois)</option>`).join('')}</select></div>
           <div class="boutons"><button class="btn" type="submit" name="statut" value="actif">Activer (mode test)</button><button class="btn contour" type="submit" name="statut" value="termine">Terminer le suivi</button></div></form></section>
     </div>`,
     apres(r) {

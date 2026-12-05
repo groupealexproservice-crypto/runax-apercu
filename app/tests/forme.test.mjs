@@ -43,7 +43,7 @@ test('plan 5 km sur un an à 3 créneaux : programme de référence du cahier, d
   const p = genererPlan({ ...annee, performance: { distanceM: 10000, tempsS: 3600 }, objectifTemps: 28 * 60, renfo: true, creneaux: { 1: 45, 3: 35, 6: 60 } });
   assert.equal(p.semaines.length, SEMAINES_MAX);
   assert.equal(p.modele, '5k-52-3');
-  assert.match(p.bibliotheque.mention, /à relire par Alex/);
+  assert.match(p.bibliotheque.mention, /à relire par un entraîneur qualifié/);
   const phases = p.semaines.map((s) => s.phase);
   for (const ph of ['fondation', 'developpement', 'specifique', 'recuperation', 'affutage']) assert.ok(phases.includes(ph), ph);
   // Trois sorties au plus chaque semaine, uniquement sur les jours choisis.

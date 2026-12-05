@@ -16,9 +16,10 @@ export function creerRouteur() {
   const ajouter = (methode) => (motif, ...gestionnaires) => {
     const cles = [];
     const re = new RegExp(`^${motif.replace(/:(\w+)/g, (_, k) => { cles.push(k); return '([^/]+)'; })}$`);
-    routes.push({ methode, re, cles, gestionnaires });
+    routes.push({ methode, motif, re, cles, gestionnaires });
   };
   return {
+    lister: () => routes.map((x) => ({ methode: x.methode, motif: x.motif })),
     get: ajouter('GET'), post: ajouter('POST'), put: ajouter('PUT'), patch: ajouter('PATCH'), delete: ajouter('DELETE'),
     trouver(methode, chemin) {
       let cheminConnu = false;

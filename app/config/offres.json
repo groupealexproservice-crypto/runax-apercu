@@ -1,8 +1,10 @@
 {
-  "_note": "Tarifs fournis par RUNAX. Ne pas modifier sans décision de RUNAX. Les noms et contenus détaillés des formules restent à confirmer.",
+  "_note": "Tarifs alignés sur le site runax.ca (décision du fondateur, 3 décembre 2026). Ne pas modifier sans décision de RUNAX. Les contenus détaillés des formules restent à confirmer : rien n'est inventé.",
+  "mentionTaxes": "taxes applicables en sus",
   "offres": [
-    { "id": "coaching-109", "type": "coaching", "libelle": "Coaching RUNAX", "prix": 109, "devise": "CAD", "periode": "mois", "contenu": null },
-    { "id": "coaching-199", "type": "coaching", "libelle": "Coaching RUNAX", "prix": 199, "devise": "CAD", "periode": "mois", "contenu": null },
-    { "id": "formations", "type": "formation", "libelle": "Formations RUNAX", "prixMax": 129, "devise": "CAD", "contenu": null }
+    { "id": "plan", "formule": "plan", "type": "coaching", "libelle": "Plan", "prix": 49, "devise": "CAD", "periode": "mois", "contenu": null },
+    { "id": "suivi", "formule": "suivi", "type": "coaching", "libelle": "Suivi avancé", "prix": 109, "devise": "CAD", "periode": "mois", "contenu": null },
+    { "id": "complet", "formule": "complet", "type": "coaching", "libelle": "Complet", "prix": 199, "devise": "CAD", "periode": "mois", "contenu": null },
+    { "id": "formations", "type": "formation", "libelle": "Formations RUNAX", "prixListe": [79, 99, 119, 129], "prixMin": 79, "prixMax": 129, "devise": "CAD", "contenu": null }
   ]
 }

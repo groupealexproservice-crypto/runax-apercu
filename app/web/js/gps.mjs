@@ -23,13 +23,18 @@ export function contexteSecurise() {
   return window.isSecureContext || natif();
 }
 
+const vitesse = (v) => (Number.isFinite(v) && v >= 0 ? v : undefined);
+
 /**
- * Suit la position. surPosition({t, lat, lon, acc, alt}) ; surErreur({code, message}).
+ * Suit la position. surPosition({t, lat, lon, acc, alt, vit}) ; surErreur({code, message}).
+ * `vit` : vitesse Doppler de l'appareil (m/s) quand le système la donne ; jamais inventée.
  * Codes : 'refusee', 'indisponible', 'delai', 'non-securise', 'aucune-source'.
+ * Option `arrierePlan` : le suivi écran verrouillé (application native) n'est utilisé qu'avec
+ * le consentement séparé « position en arrière-plan » ; sinon, suivi au premier plan seulement.
  * Renvoie une fonction d'arrêt.
  */
-export function suivre(surPosition, surErreur) {
-  if (natif()) {
+export function suivre(surPosition, surErreur, { arrierePlan = false } = {}) {
+  if (natif() && arrierePlan) {
     const BG = window.Capacitor.Plugins.BackgroundGeolocation;
     let id = null, arrete = false;
     BG.addWatcher({
@@ -37,14 +42,14 @@ export function suivre(surPosition, surErreur) {
       requestPermissions: true, stale: false, distanceFilter: 0,
     }, (loc, err) => {
       if (err) return surErreur({ code: err.code === 'NOT_AUTHORIZED' ? 'refusee' : 'indisponible', message: err.message });
-      surPosition({ t: loc.time || Date.now(), lat: loc.latitude, lon: loc.longitude, acc: loc.accuracy, alt: loc.altitude ?? undefined });
+      surPosition({ t: loc.time || Date.now(), lat: loc.latitude, lon: loc.longitude, acc: loc.accuracy, alt: loc.altitude ?? undefined, vit: vitesse(loc.speed) });
     }).then((w) => { id = w; if (arrete) BG.removeWatcher({ id }); });
     return () => { arrete = true; if (id) BG.removeWatcher({ id }); };
   }
   if (!('geolocation' in navigator)) { surErreur({ code: 'aucune-source', message: 'Cet appareil ne fournit pas de position.' }); return () => {}; }
-  if (!window.isSecureContext) { surErreur({ code: 'non-securise', message: 'La position n’est accessible qu’en HTTPS.' }); return () => {}; }
+  if (!contexteSecurise()) { surErreur({ code: 'non-securise', message: 'La position n’est accessible qu’en HTTPS.' }); return () => {}; }
   const id = navigator.geolocation.watchPosition(
-    (p) => surPosition({ t: p.timestamp || Date.now(), lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, alt: p.coords.altitude ?? undefined }),
+    (p) => surPosition({ t: p.timestamp || Date.now(), lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, alt: p.coords.altitude ?? undefined, vit: vitesse(p.coords.speed) }),
     (e) => surErreur({ code: e.code === 1 ? 'refusee' : e.code === 3 ? 'delai' : 'indisponible', message: e.message }),
     { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 },
   );

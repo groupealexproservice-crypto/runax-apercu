@@ -154,7 +154,7 @@ export const ALLURE_PRUDENTE = { debutant: 450, intermediaire: 375, avance: 315 
 
 /**
  * Repères d'allure du plan : observée (performance déclarée), objectif (chrono visé) et
- * indicative (estimation par zone). Aucun n'est « validé » : seule une validation d'Alex l'est.
+ * indicative (estimation par zone). Aucun n'est « validé » : seule une validation d'un coach RUNAX l'est.
  */
 export function reperesAllure(q, forme) {
   const d = distanceObjectif(q.objectif);
@@ -340,7 +340,7 @@ export function genererPlan(q, id = 'plan') {
     sem.seances.sort((a, b) => a.date.localeCompare(b.date));
     sem.volumeMin = sem.seances.reduce((t, x) => t + (x.dureeMin || 0), 0);
   }
-  if (forme) hypotheses.push(`Repère indicatif : indice de forme ${String(forme.indice).replace('.', ',')} d’après ta performance déclarée. Les allures d’entraînement sont des estimations tant qu’Alex ne les a pas validées.`);
+  if (forme) hypotheses.push(`Repère indicatif : indice de forme ${String(forme.indice).replace('.', ',')} d’après ta performance déclarée. Les allures d’entraînement sont des estimations tant qu’un coach RUNAX ne les a pas validées.`);
   else hypotheses.push('Sans chrono de référence : séances en durée et en effort perçu.');
   if (evaluation) hypotheses.push(`Chrono visé : ${evaluation.message}`);
   if (Object.values(q.creneaux || {}).some(Boolean)) hypotheses.push('Chaque séance complète (échauffement, fractions, récupérations, retour au calme) est vérifiée contre ta durée maximale du jour.');

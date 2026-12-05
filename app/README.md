@@ -35,7 +35,7 @@ les liens de confirmation et de mot de passe oublié s'affichent dans la sortie 
 | `tests/` | `node --test` : logique, moteur de plan et règle des 14 jours, sécurité, API de bout en bout sur une base temporaire, assistant contre un faux service d'IA local. |
 | `scripts/` | Parcours navigateur et captures, liste hors ligne, icônes, copie de Leaflet. |
 | `mobile/` | Coquille Capacitor préparée pour iOS et Android (non construite). |
-| `config/offres.json` | Tarifs fournis par RUNAX (coaching 109 $ et 199 $ CA par mois, formations ≤ 129 $ CA). |
+| `config/offres.json` | Tarifs alignés sur runax.ca : coaching Plan 49 $, Suivi avancé 109 $, Complet 199 $ CA par mois ; formations 79 $, 99 $, 119 $, 129 $ CA ; taxes applicables en sus. Club gratuit. |
 
 Identité visuelle (thème « Aube », 2 décembre 2026) : fond lumineux en dégradés doux (pêche, lilas,
 menthe), **bannière photo** en haut des quatre onglets (Accueil, Entraînement, Communauté, Vous) avec un
@@ -50,7 +50,104 @@ Navigation : Accueil · Entraînement · **Enregistrer** · Communauté · Vous.
 Progression et historique, Récupération : depuis l'Accueil et Vous. Boutique : icône du sac,
 séparée des fonctions sportives. Messages et recherche de membres : en-tête de Communauté.
 
-## Lot 1 du 2 décembre 2026 : plan annuel, « Ajouter une course », assistant, dossiers d'Alex
+## Lot 10 du 3 décembre 2026 : cohérence de marque (décisions du fondateur)
+
+- **Alex est l'assistant IA de RUNAX** (« Alex · assistant IA RUNAX »), jamais un coach humain ni le fondateur.
+  Le coaching payant est assuré par un coach humain RUNAX dont le nom vient de `RUNAX_COACH_NOM`
+  (défaut « Coach RUNAX » ; un nom contenant « Alex » est refusé).
+- **Tarifs du site runax.ca** : Plan 49 $, Suivi avancé 109 $, Complet 199 $ CA par mois, taxes applicables
+  en sus ; trois SKU reconnus par le webhook (la formule la plus complète l'emporte) ; Club gratuit.
+- **Contact** : `contact@runax.ca`. **Aucun achat réel de test** : commandes de test seulement.
+- Vérifié par `tests/coherence.test.mjs` (tarifs, contact, nom du coach, mots interdits dont « olympique »
+  et « Rio ») et `tests/paiement.test.mjs` (trois formules).
+
+## Lots du 3 décembre 2026 (suite) : S6a, sécurité A à C, plafond IA, limiteur persistant
+
+- **S6a, zone masquée** : l'audit a **confirmé une fuite existante** : un tiers recevait `trace.pauses` et
+  `trace.lacunes` (moments d'arrêt et de perte de signal, donc indices du lieu) et le **carnet de séries**
+  (contenu et `nbSeries`). Désormais ces champs, comme `interruptions`, sont réservés au propriétaire.
+  Vérifié par `tests/zone-masquee.test.mjs` (rayons 0, 200, 500, 1000 m, liste, fil, profil, sortie sans carte,
+  export GPX). Limite : le carnet de séries n'est plus partageable tant qu'aucun réglage dédié n'existe.
+- **Sécurité, lot A** : refus de démarrer en ligne sans cookie `Secure` ni courriel réel ; en-têtes de sécurité
+  (CSP, HSTS, `X-Frame-Options`, nosniff, referrer, permissions) sur l'API, les erreurs, les photos, le GPX et
+  les redirections ; lien de vérification à usage unique (un nouveau lien invalide l'ancien) avec
+  `Referrer-Policy: no-referrer` ; `.gitignore` élargi ; `scripts/sauvegarde.mjs` (copie cohérente et vérification).
+  Tests : `tests/securite-a.test.mjs`. **Fait ensuite** : jeton de vérification en fragment
+  (`#/compte/verifier/:jeton` → `POST /api/compte/verifier`) ; l’ancien `GET ?jeton=` redirige vers lien invalide
+  sans consommer. **Non fait** : exercice de restauration sur un environnement réel.
+- **Sécurité, lot B** : sessions à expiration absolue (30 jours) et à inactivité de 14 jours (avant : 60 jours
+  glissants sans plafond), session périmée supprimée ; attributs du cookie testés ; mots de passe trop courants
+  refusés ; une adresse déjà prise compte dans le quota d'inscriptions par IP ; webhooks Shopify avec verrou
+  d'idempotence réservé **avant** l'effet (`INSERT OR IGNORE`), reprise possible si l'effet échoue, boutique
+  attendue (`RUNAX_SHOPIFY_DOMAINE_INTERNE`, facultatif). Tests : `securite-b.test.mjs`, `paiement-securite.test.mjs`
+  (six livraisons simultanées). Précision : dans un seul processus Node, la course décrite par la revue n'était pas
+  reproductible (le traitement est synchrone après la lecture) ; le verrou protège plusieurs exemplaires du serveur.
+  **Non fait** : chiffrement du volume (hébergeur), réponse d'inscription non énumérante (demande un parcours par
+  courriel), contrôle de fraîcheur des webhooks (les rejeux légitimes de Shopify durent jusqu'à 48 h).
+- **Test de chiffrement instable, corrigé** : cause prouvée (1,5 % des essais, soit 1 sur 64) : la « falsification »
+  remplaçait le premier caractère par « A » et ne changeait rien quand il valait déjà « A ». Le test inverse maintenant
+  un bit réel (données, étiquette) et vérifie l'autre clé ; 500 essais en boucle.
+- **Plafond IA de 1 $ US par mois** (`server/ia-budget.mjs`) : réservation du coût maximal avant l'appel, coût réel
+  ensuite, 4 réponses IA par membre et par mois, mode règles au-delà, `GET /api/admin/ia` pour les administrateurs.
+  Réponses plus courtes (800 jetons, 3 itérations au lieu de 16 000 et 6). Vérifié par `tests/ia-plafond.test.mjs` contre un
+  **faux service d'IA** : aucun appel réel n'a été fait. **À renseigner** : les tarifs réels du modèle (sinon tarifs majorants
+  par hypothèse). **Non vérifié** : coût réel facturé par le fournisseur ; effet du repli `fallbacks: 'default'`.
+- **Limiteur anti-abus persistant** : les essais (connexion, inscription, « mot de passe oublié », messages) sont gardés
+  dans la base SQLite (table `limites_evenements`) : un redémarrage ne remet plus les quotas à zéro et plusieurs
+  exemplaires qui partagent la base partagent leurs quotas. Les clés (adresses IP, courriels) sont hachées, au plus
+  `max` lignes par clé. `tests/limites-persistantes.test.mjs` (dont redémarrage complet du serveur). Limites : une base
+  par serveur (pas de base partagée entre machines sans changer de moteur) ; `X-Forwarded-For` reste à configurer
+  (`RUNAX_PROXY_DE_CONFIANCE`) derrière un proxy ; non éprouvé sous charge.
+- **Sécurité, lot C** : cookie de session à préfixe `__Host-` dès que HTTPS est exigé (l'ancien nom reste lu pendant la
+  transition, effacé à la déconnexion) ; **matrice d'autorisation automatisée** (`tests/securite-c.test.mjs`) : chaque
+  route de l'API hors liste publique justifiée refuse une requête sans session (elle a révélé deux routes coach qui
+  répondaient 404 au lieu de 401 : corrigées) ; **PKCE (S256)** sur le flux Google (le vérificateur reste côté serveur,
+  chiffré, 10 min), désactivé pour Strava (non documenté chez eux, rien n'est envoyé d'inconnu) ; **rotation de la clé de
+  chiffrement** (format `v2` avec identifiant de clé, `RUNAX_CLE_CHIFFREMENT_ANCIENNE` en lecture, `scripts/rotation-cle.mjs`
+  à blanc par défaut puis `--appliquer`, atomique) ; **minimisation des données envoyées à l'IA** (coordonnées caviardées
+  avant l'envoi, historique réduit à 12 messages, aucun identifiant ; l'original reste chez RUNAX) ; **intégration continue**
+  (`.github/workflows/tests-app.yml` : lecture seule, aucun secret, `npm test`, `npm audit`, `scripts/scan-secrets.mjs`).
+  **Limites** : le workflow n'a été vérifié que par une simulation locale d'un clone propre (pas d'exécution réelle chez
+  GitHub) ; le scanner de secrets ne voit que des formes reconnaissables ; le caviardage ne détecte ni noms propres ni
+  adresses rédigées en toutes lettres ; CSP : `style-src-elem 'self'` (plus de `<style>` inline) avec
+  `style-src-attr 'unsafe-inline'` encore requis (Leaflet + styles dynamiques du thème). Retrait total de
+  `unsafe-inline` **non fait**.
+- **Communauté, côté serveur (S4 à S7)** : réglage de **partage dédié** (`GET/PUT /api/partage` : carnet de séries visible
+  des tiers seulement avec consentement horodaté et révocable ; accusés de lecture réciproques, désactivés par défaut) ;
+  **liens de sortie** secrets, expirants (7 j par défaut, 30 j au plus), révocables, 5 actifs au plus par sortie, vue réduite
+  et masquée sans pauses ni séries ni photos, refusés pour une sortie privée ; **messagerie** : suppression de son message,
+  masquage de conversation, lecture explicite, sondage `nouveaux` à curseur, limite de nouvelles conversations ;
+  **signalements** autorisés seulement sur ce que le membre peut voir, avec instantané du contenu, sans doublon, limités ;
+  **amis** : limite de demandes d'abonnement ; **fil** à curseur keyset (sans doublon ni saut), filtrage SQL, compteurs par lot.
+  Tests : `partage`, `messagerie-s4`, `fil`, `social-autorisation`. **Simulation seulement** : aucun courriel réel, aucun appareil réel.
+- **Communauté S8** : notifications paginées (curseur keyset `cree_le:id`), regroupement des bravos /
+  commentaires / réponses sur la même sortie, marquage lu par liste d’ids ; commentaires d’une sortie
+  paginés de la même façon. Vue `#/notifications` : « Charger plus anciennes ». Tests :
+  `notifications-s8.test.mjs`. **Simulation seulement**.
+- **Inscription discrète (option)** : `RUNAX_INSCRIPTION_DISCRETE=1` donne la même réponse (201, même corps, aucun cookie)
+  que l'adresse soit libre ou déjà prise ; une adresse existante reçoit un avis. Désactivée par défaut : l'interface doit
+  d'abord afficher « Vérifie ta boîte courriel » (à faire par l'agent du thème).
+
+## Lots 11 à 14 du 3 décembre 2026 : comptes, photos, messagerie, accessibilité
+
+- **Lot 11, comptes** : limites anti-abus par adresse IP (échecs de connexion, inscriptions, « mot de passe
+  oublié ») en plus de la limite par courriel ; `X-Forwarded-For` lu seulement si `RUNAX_PROXY_DE_CONFIANCE=1` ;
+  en-tête HSTS quand `RUNAX_COOKIE_SECURE=1`. Vérifié par `tests/limites.test.mjs`.
+- **Lot 12, photos** : le nettoyage JPEG supprime aussi ce qui suit la fin d'image et les blocs MPF, lit
+  correctement les données compressées (JPEG progressif) et refuse un fichier tronqué. `tests/securite.test.mjs`.
+  **Suite** : diagnostic HEIC/PNG/WebP côté client (`diagnostiquerImage`) avec messages honnêtes si le
+  navigateur ne décode pas le HEIC ; pas de conversion HEIC serveur. `tests/photo.test.mjs`.
+- **Lot 13, messagerie entre amis** : partager une sortie dans une conversation (refusé si l'ami ne peut pas
+  la voir), clé d'envoi (pas de doublon au double clic), « Envoyé / Vu », une notification par série de messages
+  non lus, 30 messages par minute au plus, pagination (200 derniers, puis « Messages plus anciens »).
+  Les messages ne sont **pas chiffrés de bout en bout**. `tests/messagerie.test.mjs` et parcours navigateur.
+- **Lot 14, design et accessibilité (390 px)** : couleurs de texte et d'état à 4,5:1 au moins, cibles
+  tactiles de 44 px (puces, onglets, petits boutons, icônes), repère `<main>`, titre focalisé à chaque écran
+  au lieu d'annoncer tout l'écran, contour de focus visible, tableaux et lignes « titre + prix » sans
+  débordement à 390 px. `tests/design.test.mjs` ; audit axe-core (WCAG 2.2 AA) sur 16 écrans : 0 violation,
+  0 débordement. Non vérifié : lecteur d'écran réel (VoiceOver, TalkBack) et appareils physiques.
+
+## Lot 1 du 2 décembre 2026 : plan annuel, « Ajouter une course », assistant, dossiers de coaching
 
 Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5, 12 à 17, 20).
 
@@ -67,7 +164,7 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Plan annuel** : 52 semaines datées, phases (Fondation, Développement, Spécifique, Affûtage) et semaines
   allégées ; les 4 semaines proches sont détaillées, les suivantes marquées « prévisionnelles ».
   Avec un objectif 5 km et trois créneaux, le **programme 5 km du cahier** (p. 12 à 16) est appliqué tel quel
-  (statut : « à relire par Alex ») ; les autres cas passent par les règles RUNAX.
+  (statut : « à relire par un entraîneur qualifié ») ; les autres cas passent par les règles RUNAX.
 - **Durée complète vérifiée** contre le créneau : échauffement, fractions, récupérations, retour au calme.
   Exemple du cahier : 5 × 400 m au repère 28:00 = 37:12 ; créneau de 35 min → 4 fractions, 33:28.
   Sans repère d'allure, les fractions en distance deviennent des fractions en temps (400 m → 2 min).
@@ -90,9 +187,9 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
   douleur ou malaise : recommandations d'effort suspendues, orientation (Info-Santé 811, 911).
   Mode IA (Claude) si `ANTHROPIC_API_KEY` est fourni, avec consentement préalable ; sinon mode règles,
   affiché comme tel. Le formulaire et le calendrier restent utilisables sans IA.
-- **Coaching avec Alex** : page des offres (109 $ et 199 $ CA / mois, formations ≤ 129 $ CA ; contenus à
+- **Coaching RUNAX** (coach humain) : page des offres (prix du site runax.ca, taxes en sus ; contenus à
   confirmer), dossiers activés par l'équipe **en mode test** (pas de paiement branché). Un coach ne voit et
-  ne valide que ses dossiers ; en suivi, les demandes de l'athlète attendent la validation d'Alex sur la
+  ne valide que ses dossiers ; en suivi, les demandes de l'athlète attendent la validation du coach sur la
   **version exacte** ; fin de suivi : accès du coach retiré, plan et historique conservés.
 
 ## Lot 2 du 2 décembre 2026 : fiabilité des sorties, musculation, agenda, connexions
@@ -118,14 +215,14 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
 - **Connexions** (Vous → Connexions) : permission GPS, imports (nombre, dernier import), agenda (dernière
   lecture, révocation), services non connectés avec ce qu’il manque ; données Strava exclues de l’IA.
 
-## Lot 3 du 2 décembre 2026 : coaching avec Alex, profil partageable, découverte, événements
+## Lot 3 du 2 décembre 2026 : coaching RUNAX, profil partageable, découverte, événements
 
-- **Fil privé avec Alex** (Coaching avec Alex → « Écrire à Alex ») pour un suivi actif : messages de
-  l’athlète, réponses signées « Alex · coach », synthèses IA identifiées comme telles. Chaque message
+- **Fil privé avec le coach** (Coaching RUNAX → « Écrire à » son coach) pour un suivi actif : messages de
+  l’athlète, réponses signées « <nom du coach> · coach », synthèses IA identifiées comme telles. Chaque message
   déclenche une notification et un courriel avec un lien vers le fil (mode `console` : rien n’est envoyé ;
   pas de réponse par courriel tant qu’un prestataire n’est pas configuré et testé). Un coach hors dossier
   est refusé côté serveur. À la fin du suivi, l’historique reste consultable, sans nouveaux messages.
-- **Tableau de bord d’Alex** : fiche par athlète (fil et plan), demandes à valider, courses et bilans.
+- **Tableau de bord du coach** : fiche par athlète (fil et plan), demandes à valider, courses et bilans.
 - **Profil public et partage** (Vous) : quatre choix distincts, désactivés par défaut : profil public,
   apparaître dans Découvrir, ouvert aux invitations, afficher mes objectifs. **Lien de profil révocable** :
   il ne montre que le nom, la photo, la bio, les sports, la ville et les objectifs choisis ; jamais les
@@ -144,7 +241,7 @@ Réalisé d'après `RUNAX-Prompt-Claude.txt` et le cahier des charges (p. 3 à 5
   séances réellement faites les deux semaines précédentes : progression inchangée, maintien, consolidation
   (deux semaines allégées) ou suspension de l'intensité si une douleur est signalée. Jamais de séance
   ajoutée pour « rattraper » ; passé, semaine en cours et 14 jours avant une course intacts. Version signée
-  « RUNAX », annulable. **Athlète suivi par Alex : le recalcul est proposé à Alex, jamais imposé.**
+  « RUNAX », annulable. **Athlète suivi par un coach : le recalcul est proposé au coach, jamais imposé.**
 - **Suivi en direct d'une sortie** : lien temporaire et révocable pour des proches ; position approximative
   (≈ 1 km) par défaut, précise seulement sur un choix distinct ; arrêt et expiration coupent l'accès.
 - **Paiement du coaching par la boutique Shopify existante** : `POST /api/webhooks/shopify` vérifie la
@@ -234,13 +331,13 @@ Tests de régression demandés par la mission :
 | J−14 (fenêtre complète), J−13 (préavis court), annulation à J−2, fuseau de l'épreuve | `tests/replanification.test.mjs` |
 | Footing non rattaché → course « à confirmer » ; résultats distincts | `tests/replanification.test.mjs`, `tests/plan-api.test.mjs` |
 | Séances réalisées conservées | `tests/replanification.test.mjs` |
-| Aperçu périmé refusé, y compris après une validation plus récente d'Alex | `tests/plan-api.test.mjs` |
+| Aperçu périmé refusé, y compris après une validation plus récente du coach | `tests/plan-api.test.mjs` |
 | Double clic et renvoi réseau : un seul changement | `tests/plan-api.test.mjs` |
 | Coach hors dossier : ni consultation ni validation | `tests/plan-api.test.mjs`, `tests/api.test.mjs` |
 | Sortie gardée sur l'appareil récupérée après interruption | parcours navigateur (étape « Interruption de l'application et reprise ») |
 | Retrait d'un partage qui coupe l'accès au lien | `tests/lot2.test.mjs` (agenda), `tests/lot3.test.mjs` (profil : retrait, remplacement, profil redevenu privé) |
 | Fil avec le coach : suivi requis, coach hors dossier refusé, historique gardé | `tests/lot3.test.mjs` |
-| Recalcul : consolidation sans séance ajoutée, suspension si douleur, une fois par semaine, annulable | `tests/lot4.test.mjs`, `tests/plan-api.test.mjs` (proposé à Alex pour un athlète suivi) |
+| Recalcul : consolidation sans séance ajoutée, suspension si douleur, une fois par semaine, annulable | `tests/lot4.test.mjs`, `tests/plan-api.test.mjs` (proposé au coach pour un athlète suivi) |
 | Suivi en direct : approximatif par défaut, arrêt et expiration coupent l'accès | `tests/lot4.test.mjs` |
 | Paiement : signature, rejeu, renouvellement, échéance, remboursement, adresse à confirmer | `tests/paiement.test.mjs` |
 | Compétition : jeton partenaire, rejeu et conflit, noms sur accord, corrections, officiel dans le plan | `tests/competition.test.mjs` |
@@ -271,7 +368,7 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 | Assistant IA (Claude) | Vérifié contre un **faux service local** : aucun appel réel, aucune clé configurée. Sans clé, mode règles. |
 | Notifications écran verrouillé | Non construites. |
 | Segments et classements de segments | Non construits (seuls les défis et les compétitions ont un classement). |
-| Programme 5 km de référence | Repris du cahier des charges ; **à relire par Alex** avant publication. |
+| Programme 5 km de référence | Repris du cahier des charges ; **à relire par un entraîneur qualifié** avant publication. |
 | Messages | Non chiffrés de bout en bout ; lisibles par l'équipe en cas de signalement. |
 | Visuels | Visuels d'ambiance tirés des paquets du site RUNAX, toujours mentionnés comme tels. |
 
@@ -281,7 +378,7 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 2. Fournisseur de carte (Stadia Maps recommandé) et service de courriel.
 3. Domaine et jeton Storefront de la **vraie** boutique RUNAX.
 4. Comptes de l'équipe (`RUNAX_ADMINS`) et coachs (`RUNAX_COACHS`).
-5. Nom et contenu des deux formules de coaching (109 $ et 199 $ CA par mois).
+5. Contenu des trois formules de coaching (Plan 49 $, Suivi avancé 109 $, Complet 199 $ CA par mois, taxes en sus).
 6. Identifiant de l'application mobile (proposé `ca.runax.app`) et comptes développeur Apple et Google.
 7. Textes légaux : confidentialité, conditions, conservation des données.
 8. Photos réelles fournies par RUNAX (avec droits) pour remplacer les visuels d'ambiance.
@@ -290,7 +387,7 @@ ce n'est ni un essai GPS réel ni un essai du fournisseur de carte. Aucun essai 
 10. Applications Strava et Google à enregistrer (identifiants, adresse de retour), clé de chiffrement.
 11. Organisateur et chronométreur partenaires pour une première compétition en direct.
 12. Premiers essais sur téléphone (`docs/ESSAIS-TELEPHONE.md`) et choix de publier ou non l'extension santé.
-9. Relecture par Alex du programme 5 km sur 52 semaines et des variantes (règles d'allure indicative).
+9. Relecture par un entraîneur qualifié du programme 5 km sur 52 semaines et des variantes (règles d'allure indicative).
 10. Clé `ANTHROPIC_API_KEY` (côté serveur) et texte de consentement à l'envoi des messages au fournisseur d'IA.
 11. Noms, prestations, délais de réponse, capacité et conditions des deux formules de coaching ; prestataire de paiement.
 

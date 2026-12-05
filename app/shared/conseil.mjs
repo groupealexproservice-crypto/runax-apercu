@@ -1,7 +1,7 @@
 // Conseil personnalisé : une recommandation par règles explicites, à partir du plan réel de l'athlète
 // (niveau, phase en cours, bilan de la semaine, recommandations d'effort suspendues).
 // Chaque conseil renvoie à un repère de la base de connaissance quand il en existe un.
-// Ce n'est pas un avis médical, et ce n'est pas le coaching d'Alex.
+// Ce n'est pas un avis médical, et ce n'est pas le coaching humain RUNAX.
 
 import { CONNAISSANCE } from './connaissance.mjs';
 

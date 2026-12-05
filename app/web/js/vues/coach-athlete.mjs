@@ -12,7 +12,7 @@ export default async function vue({ id }) {
   let fil, plan;
   try { [fil, plan] = await Promise.all([api(`/api/coach/athletes/${id}/fil`), api(`/api/coach/athletes/${id}/plan`).catch(() => null)]); }
   catch (e) { return { html: `${entete('Athlète', { retour: '#/coach' })}<div class="contenu">${erreurBloc(e, false)}</div>` }; }
-  const bulles = () => fil.messages.map((m) => `<div class="bulle ${m.role === 'coach' ? 'coach' : 'athlete'}"><span class="auteur">${esc(m.signature || fil.athlete.nom)}</span>${esc(m.texte).replace(/\n/g, '<br>')}<br><span class="tres-petit" style="opacity:.7">${F.dateHeure(m.creeLe)}</span></div>`).join('') || '<p class="petit doux">Aucun message.</p>';
+  const bulles = () => fil.messages.map((m) => `<div class="bulle ${m.role === 'coach' ? 'coach' : 'athlete'}"><span class="auteur">${esc(m.signature || fil.athlete.nom)}</span>${esc(m.texte).replace(/\n/g, '<br>')}<br><span class="tres-petit">${F.dateHeure(m.creeLe)}</span></div>`).join('') || '<p class="petit doux">Aucun message.</p>';
   const p = plan?.plan;
   const prochaines = p ? toutesSeances(p).filter((s) => s.date >= new Date().toISOString().slice(0, 10)).slice(0, 5) : [];
   return {

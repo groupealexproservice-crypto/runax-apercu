@@ -1,5 +1,6 @@
 // Détail d'une sortie : carte, mesures, tours, album, état de publication, réactions et commentaires.
 
+import { signaler } from '../signaler.mjs';
 import { api, urlApi } from '../api.mjs';
 import { etat, unites, chargerActivites, chargerPlan, urlPhotoMembre } from '../etat.mjs';
 import { toutesSeances } from '../../../shared/plan.mjs';
@@ -110,6 +111,8 @@ export default async function vue({ id }) {
         ${!a.enAttente && (a.medias?.length || 0) < MAX_MEDIAS ? `<li><label class="element"><span class="ico">${icone('photo')}</span><span class="flex1">Ajouter des photos <span class="doux petit">(${a.medias.length}/${MAX_MEDIAS})</span></span><input type="file" accept="image/*" multiple class="sr" data-photo></label></li>` : ''}
         ${!a.enAttente && r.gps ? `<li><a class="element" href="${urlApi(`/api/activites/${a.id}/gpx`)}" download><span class="ico">${icone('telecharger')}</span><span class="flex1">Exporter en GPX (tracé complet)</span></a></li>
         <li><button class="element lien-btn" style="width:100%;color:inherit" data-action="parcours"><span class="ico">${icone('route')}</span><span class="flex1">Enregistrer comme parcours</span></button></li>` : ''}
+        ${!a.enAttente ? `<li><a class="element" href="#/messages/partager/${a.id}"><span class="ico">${icone('commentaire')}</span><span class="flex1">Envoyer à un ami dans RUNAX${a.visibilite === 'prive' ? ' <span class="doux petit">(publie-la d’abord : une sortie privée n’est jamais envoyée)</span>' : ''}</span></a></li>` : ''}
+        ${!a.enAttente ? `<li><a class="element" href="#/activite/${a.id}/liens"><span class="ico">${icone('lien')}</span><span class="flex1">Partager par lien${a.visibilite === 'prive' ? ' <span class="doux petit">(sortie privée : publie-la d’abord)</span>' : ' <span class="doux petit">(résumé et tracé masqué, expire)</span>'}</span>${icone('chevron', 'chevron')}</a></li>` : ''}
         ${navigator.share && !a.enAttente ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="partager"><span class="ico">${icone('partager')}</span><span class="flex1">Partager le résumé hors de RUNAX (sans carte)</span></button></li>` : ''}
         ${a.enAttente ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="envoyer"><span class="ico">${icone('partager')}</span><span class="flex1">Réessayer l’envoi</span></button></li>` : ''}
         <li><button class="element lien-btn" style="width:100%;color:var(--danger)" data-action="supprimer"><span class="ico">${icone('poubelle')}</span><span class="flex1">Supprimer la sortie</span></button></li>
@@ -122,32 +125,48 @@ export default async function vue({ id }) {
     const zone = racine.querySelector('[data-social]');
     if (!zone) return;
     try {
-      const [com, bravos] = await Promise.all([api(`/api/activites/${a.id}/commentaires`), api(`/api/activites/${a.id}/bravos`)]);
+      const [pageCom, bravos] = await Promise.all([api(`/api/activites/${a.id}/commentaires?limite=100`), api(`/api/activites/${a.id}/bravos`)]);
+      let com = pageCom.elements || [];
+      let curseurCom = pageCom.curseur;
       const aBravo = bravos.some((b) => b.id === etat.moi.id);
-      const racines = com.filter((c) => !c.parentId);
       const rendreCom = (c) => `<div class="commentaire"><a href="#/membre/${c.auteur.id}">${avatar(c.auteur, '', urlPhotoMembre(c.auteur))}</a><div class="corps">
-          <div class="ligne espace"><a class="petit" href="#/membre/${c.auteur.id}" style="color:inherit;text-decoration:none"><strong>${esc(c.auteur.nom)}</strong>${c.auteur.test ? ' <span class="etiquette test">Test</span>' : ''}</a><span class="tres-petit doux">${F.dateCourte(c.creeLe)} ${F.heure(c.creeLe)}</span></div>
+          <div class="ligne espace"><a class="petit lien-auteur" href="#/membre/${c.auteur.id}"><strong>${esc(c.auteur.nom)}</strong>${c.auteur.test ? ' <span class="etiquette test">Test</span>' : ''}</a><span class="tres-petit doux">${F.dateCourte(c.creeLe)} ${F.heure(c.creeLe)}</span></div>
           <p>${esc(c.texte)}</p>
           <div class="ligne">${!c.parentId ? `<button class="lien-btn petit" data-repondre="${c.id}">Répondre</button>` : ''}${c.peutSupprimer ? `<button class="lien-btn petit" data-suppr-com="${c.id}">Supprimer</button>` : ''}${c.auteur.id !== etat.moi.id ? `<button class="lien-btn petit" data-signaler-com="${c.id}">Signaler</button>` : ''}</div></div></div>`;
+      const dessinerListe = () => {
+        const racines = com.filter((c) => !c.parentId);
+        return racines.length
+          ? racines.map((c) => `${rendreCom(c)}<div class="reponses">${com.filter((x) => x.parentId === c.id).map(rendreCom).join('')}</div>`).join('')
+          : '<p class="doux petit">Aucun commentaire.</p>';
+      };
       zone.innerHTML = `<div class="ligne espace"><h2 class="section">Réactions et commentaires</h2>
           ${!a.proprietaire ? `<button class="btn petit ${aBravo ? '' : 'secondaire'}" data-action="bravo" aria-pressed="${aBravo}">${icone('bravo')} Bravo</button>` : ''}</div>
         <p class="petit doux">${bravos.length ? `${bravos.length} bravo${bravos.length > 1 ? 's' : ''} : ${bravos.slice(0, 5).map((b) => esc(b.nom)).join(', ')}${bravos.length > 5 ? '…' : ''}` : 'Aucune réaction pour l’instant.'}</p>
-        <div>${racines.length ? racines.map((c) => `${rendreCom(c)}<div class="reponses">${com.filter((x) => x.parentId === c.id).map(rendreCom).join('')}</div>`).join('') : '<p class="doux petit">Aucun commentaire.</p>'}</div>
+        <div data-liste-com>${dessinerListe()}</div>
+        <div data-suite-com class="fin-fil">${curseurCom ? '<button class="btn contour petit" type="button" data-plus-com>Voir la suite des commentaires</button>' : ''}</div>
         <form class="pile" data-commenter><input type="hidden" name="parentId"><p class="petit doux" data-reponse-a hidden></p>
-          <div class="champ"><label class="sr" for="com">Commentaire</label><textarea id="com" name="texte" maxlength="1000" placeholder="Écrire un commentaire" style="min-height:64px"></textarea></div>
+          <div class="champ"><label class="sr" for="com">Commentaire</label><textarea id="com" name="texte" maxlength="1000" placeholder="Écrire un commentaire" class="zone-commentaire"></textarea></div>
           <button class="btn secondaire" type="submit">Publier le commentaire</button></form>
         <p class="tres-petit doux">Les commentaires sont visibles par les personnes qui voient cette sortie.</p>`;
+      const brancherSuite = () => {
+        zone.querySelector('[data-plus-com]')?.addEventListener('click', async (e) => {
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          try {
+            const suite = await api(`/api/activites/${a.id}/commentaires?limite=100&curseur=${encodeURIComponent(curseurCom)}`);
+            com = [...com, ...(suite.elements || [])];
+            curseurCom = suite.curseur;
+            zone.querySelector('[data-liste-com]').innerHTML = dessinerListe();
+            const z = zone.querySelector('[data-suite-com]');
+            z.innerHTML = curseurCom ? '<button class="btn contour petit" type="button" data-plus-com>Voir la suite des commentaires</button>' : '';
+            brancherSuite();
+          } catch (err) { btn.disabled = false; toast(err.message, 'erreur'); }
+        });
+      };
+      brancherSuite();
     } catch (e) { zone.innerHTML = erreurBloc(e, false); }
   }
 
-  async function signaler(type, cible) {
-    const motif = await dialogue(`<h2>Signaler</h2><form class="pile"><div class="champ"><label for="motif">Raison</label><textarea id="motif" maxlength="300" required></textarea></div>
-      <button class="btn" type="button" data-envoyer>Envoyer à l’équipe RUNAX</button><button class="btn contour" type="button" data-valeur="">Annuler</button></form>`,
-    { monter: (d, fermer) => d.querySelector('[data-envoyer]').addEventListener('click', () => fermer(d.querySelector('#motif').value.trim())) });
-    if (!motif) return;
-    await api('/api/signalements', { methode: 'POST', corps: { type, id: cible, motif } });
-    toast('Merci, le signalement a été transmis à l’équipe RUNAX.');
-  }
   const recharger = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 
   return {

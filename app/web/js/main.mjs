@@ -25,6 +25,7 @@ const ROUTES = [
   ['recuperation', () => import('./vues/recuperation.mjs')],
   ['enregistrer', () => import('./vues/enregistrer.mjs')],
   ['activite/:id', () => import('./vues/activite.mjs')],
+  ['activite/:id/liens', () => import('./vues/liens-sortie.mjs')],
   ['vous', () => import('./vues/vous.mjs')],
   ['progression', () => import('./vues/progression.mjs')],
   ['historique', () => import('./vues/historique.mjs')],
@@ -41,18 +42,22 @@ const ROUTES = [
   ['messages', () => import('./vues/messages.mjs')],
   ['messages/:id', () => import('./vues/messages.mjs')],
   ['messages/nouveau/:uid', () => import('./vues/messages.mjs')],
+  ['messages/partager/:aid', () => import('./vues/messages.mjs')],
   ['groupe/:id', () => import('./vues/groupe.mjs')],
   ['boutique', () => import('./vues/boutique.mjs')],
   ['reglages', () => import('./vues/reglages.mjs')],
   ['reglages/:page', () => import('./vues/reglages.mjs')],
   ['appareils', () => import('./vues/appareils.mjs')],
+  ['capteurs', () => import('./vues/capteurs.mjs')],
   ['aide', () => import('./vues/aide.mjs')],
+  ['legal/:doc', () => import('./vues/legal.mjs'), { public: true }],
   ['coach', () => import('./vues/coach.mjs')],
   ['coach/athlete/:id', () => import('./vues/coach-athlete.mjs')],
   ['decouvrir', () => import('./vues/decouvrir.mjs')],
   ['invitations', () => import('./vues/invitations.mjs')],
   ['partage-profil', () => import('./vues/partage-profil.mjs')],
   ['p/:jeton', () => import('./vues/profil-partage.mjs'), { public: true }],
+  ['a/:jeton', () => import('./vues/sortie-lien.mjs'), { public: true }],
   ['direct/:jeton', () => import('./vues/direct.mjs'), { public: true }],
   ['competition/:id', () => import('./vues/competition.mjs'), { public: true }],
   ['essai-terrain', () => import('./vues/essai-terrain.mjs')],
@@ -124,8 +129,11 @@ async function afficher() {
   window.scrollTo(0, 0);
   conteneur.querySelectorAll('[data-action=recharger]').forEach((b) => b.addEventListener('click', afficher));
   try { await vue.apres?.(conteneur); } catch (e) { console.error(e); toast(e.message || 'Erreur', 'erreur'); }
-  const titre = conteneur.querySelector('h1')?.textContent?.trim();
+  const h1 = conteneur.querySelector('h1');
+  const titre = h1?.textContent?.trim();
   document.title = titre && titre !== 'RUNAX' ? `${titre} · RUNAX` : 'RUNAX';
+  // Lecteur d'écran et clavier : le focus va au titre du nouvel écran (sans faire défiler).
+  if (h1 && !conteneur.contains(document.activeElement)) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
 }
 
 function majNav(chemin, visible) {
@@ -133,7 +141,7 @@ function majNav(chemin, visible) {
   nav.hidden = !visible;
   if (!visible) { majBandeau(chemin); return; }
   const racine = chemin.split('/')[0];
-  const actif = { progression: 'vous', historique: 'vous', cartes: 'vous', reglages: 'vous', appareils: 'vous', aide: 'vous', boutique: 'vous', activite: 'vous',
+  const actif = { progression: 'vous', historique: 'vous', cartes: 'vous', reglages: 'vous', appareils: 'vous', capteurs: 'vous', aide: 'vous', boutique: 'vous', activite: 'vous',
     seances: 'entrainement', objectif: 'entrainement', recuperation: 'entrainement', evenement: 'club', notifications: 'accueil',
     publier: 'vous', membre: 'club', relations: 'club', messages: 'club', groupe: 'club', coach: 'vous', admin: 'vous' }[racine] || racine;
   const badge = (id) => {

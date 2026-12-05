@@ -1,5 +1,5 @@
 // « Ajouter une compétition » depuis le calendrier : formulaire, aperçu (jours, séances, volumes,
-// motifs, conflits), confirmation unique (ou envoi à Alex en coaching). Puis, après l'épreuve :
+// motifs, conflits), confirmation unique (ou envoi au coach en coaching). Puis, après l'épreuve :
 // résultat (officiel, GPS rattaché, déclaré, abandon, non-partant), bilan et séances à réévaluer.
 // Le chat utilise exactement les mêmes routes serveur.
 
@@ -15,7 +15,7 @@ import * as F from '../../../shared/format.mjs';
 const tempsTexte = (s) => (s ? (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}`) : '');
 
 /** Aperçu commun au calendrier et au chat. */
-export function blocApercu(a, { coachNom = 'Alex', validationCoach = false } = {}) {
+export function blocApercu(a, { coachNom = 'Coach RUNAX', validationCoach = false } = {}) {
   const lignesSemaines = a.semaines.map((s) => `<tr><td>S${s.numero}<br><span class="tres-petit doux">${F.jourIso(s.debut)}</span></td>
     <td>${s.avant.sorties} · ${s.avant.minutes} min</td><td><strong>${s.apres.sorties} · ${s.apres.minutes} min</strong>${s.apres.courseMin ? `<br><span class="tres-petit">+ course ~${s.apres.courseMin} min</span>` : ''}</td></tr>`).join('');
   return `<div class="pile">
@@ -39,7 +39,7 @@ export default async function vue({ id } = {}) {
 
 function vueAjout(plan) {
   const fuseau = etat.moi.profil?.fuseau || Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Toronto';
-  const coachNom = etat.planMeta?.coachNom || 'Alex';
+  const coachNom = etat.planMeta?.coachNom || 'Coach RUNAX';
   // Préremplissage depuis un événement (« Ajouter à mon plan ») ou un lien.
   const q = new URLSearchParams(location.hash.split('?')[1] || '');
   let course = {
@@ -114,7 +114,7 @@ function vueAjout(plan) {
           location.hash = '#/entrainement';
         } catch (err) {
           if (err.code === 'version_perimee') {
-            g.textContent = 'Ton plan a changé depuis cet aperçu (séance enregistrée, validation d’Alex…). Voici l’aperçu recalculé : vérifie-le avant de confirmer.';
+            g.textContent = 'Ton plan a changé depuis cet aperçu (séance enregistrée, validation du coach…). Voici l’aperçu recalculé : vérifie-le avant de confirmer.';
             g.hidden = false;
             try { await calculer(); const g2 = zone.querySelector('[data-general]'); g2.textContent = g.textContent; g2.hidden = false; } catch { /* le message reste affiché */ }
             return;
@@ -135,7 +135,7 @@ async function vueCourse(plan, id) {
   const c = (plan.courses || []).find((x) => x.id === id) || null;
   const duJour = acts.filter((a) => a.jour === s.date && ['course', 'trail', 'piste'].includes(a.sport));
   const passee = s.date <= auj;
-  const coachNom = etat.planMeta?.coachNom || 'Alex';
+  const coachNom = etat.planMeta?.coachNom || 'Coach RUNAX';
   const resultat = s.resultat;
 
   const blocResultat = resultat ? `<section class="bloc pile"><h2 class="section">Résultat</h2>

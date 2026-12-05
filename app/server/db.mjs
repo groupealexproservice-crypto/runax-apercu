@@ -107,6 +107,14 @@ CREATE TABLE IF NOT EXISTS oauth_etats (
 CREATE TABLE IF NOT EXISTS essais_terrain (
   id TEXT PRIMARY KEY, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
   rapport TEXT NOT NULL, cree_le INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS ia_usage (
+  mois TEXT PRIMARY KEY, cout_usd REAL NOT NULL DEFAULT 0, reserve_usd REAL NOT NULL DEFAULT 0,
+  appels INTEGER NOT NULL DEFAULT 0, entree INTEGER NOT NULL DEFAULT 0, sortie INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS ia_usage_membre (
+  mois TEXT NOT NULL, utilisateur_id TEXT NOT NULL, appels INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (mois, utilisateur_id));
+CREATE TABLE IF NOT EXISTS limites_evenements (
+  limiteur TEXT NOT NULL, cle TEXT NOT NULL, t INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS limites_evenements_cle ON limites_evenements (limiteur, cle, t);
 CREATE TABLE IF NOT EXISTS paiements (
   cle TEXT PRIMARY KEY, sujet TEXT NOT NULL, commande TEXT, courriel TEXT, formule TEXT, paye_le INTEGER,
   resultat TEXT NOT NULL, en_attente INTEGER NOT NULL DEFAULT 0, recu_le INTEGER NOT NULL);
@@ -168,6 +176,19 @@ CREATE TABLE IF NOT EXISTS discussions (
   id TEXT PRIMARY KEY, espace TEXT NOT NULL, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
   texte TEXT NOT NULL, cree_le INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS discussions_espace ON discussions(espace, cree_le DESC);
+CREATE TABLE IF NOT EXISTS liens_activite (
+  id TEXT PRIMARY KEY, activite_id TEXT NOT NULL REFERENCES activites(id) ON DELETE CASCADE,
+  utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  empreinte TEXT NOT NULL UNIQUE, cree_le INTEGER NOT NULL, expire_le INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS liens_activite_act ON liens_activite(activite_id);
+CREATE TABLE IF NOT EXISTS conversation_etats (
+  conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+  utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  masque_le INTEGER, PRIMARY KEY (conversation_id, utilisateur_id));
+CREATE TABLE IF NOT EXISTS consentements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+  type TEXT NOT NULL, accorde INTEGER NOT NULL, version TEXT NOT NULL, source TEXT, le INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS consentements_utilisateur ON consentements(utilisateur_id, type, id);
 CREATE TABLE IF NOT EXISTS signalements (
   id TEXT PRIMARY KEY, cible_type TEXT NOT NULL, cible_id TEXT NOT NULL, utilisateur_id TEXT NOT NULL,
   motif TEXT NOT NULL, traite INTEGER NOT NULL DEFAULT 0, cree_le INTEGER NOT NULL);
@@ -188,8 +209,26 @@ function migrer(db) {
   // Rapprochement des doublons (téléphone, montre, import) et carnet de séries (musculation).
   if (!colonnes('activites').includes('doublon_de')) db.exec('ALTER TABLE activites ADD COLUMN doublon_de TEXT');
   if (!colonnes('activites').includes('series')) db.exec('ALTER TABLE activites ADD COLUMN series TEXT');
+  // Vérificateur PKCE (OAuth 2.0) des connexions qui l'exigent (Garmin), chiffré.
+  if (!colonnes('oauth_etats').includes('verificateur')) db.exec('ALTER TABLE oauth_etats ADD COLUMN verificateur TEXT');
+  // Graine aléatoire propre à chaque sortie : décale le centre des zones masquées (départ, arrivée).
+  if (!colonnes('activites').includes('graine_masque')) db.exec('ALTER TABLE activites ADD COLUMN graine_masque TEXT');
   db.exec('CREATE INDEX IF NOT EXISTS activites_empreinte ON activites(utilisateur_id, empreinte)');
   // Plans versionnés : les plans existants deviennent la version 1, sans perte de contenu.
+  // Messagerie entre membres : clé d'envoi (un renvoi réseau n'ajoute pas de doublon) et sortie partagée.
+  if (!colonnes('messages').includes('cle')) db.exec('ALTER TABLE messages ADD COLUMN cle TEXT');
+  if (!colonnes('messages').includes('activite_id')) db.exec('ALTER TABLE messages ADD COLUMN activite_id TEXT');
+  if (!colonnes('oauth_etats').includes('verificateur')) db.exec('ALTER TABLE oauth_etats ADD COLUMN verificateur TEXT');
+  if (!colonnes('messages').includes('supprime_le')) db.exec('ALTER TABLE messages ADD COLUMN supprime_le INTEGER');
+  // Signalements : instantané du contenu au moment du signalement (le contenu peut être supprimé ensuite) et auteur visé.
+  if (!colonnes('signalements').includes('instantane')) db.exec('ALTER TABLE signalements ADD COLUMN instantane TEXT');
+  if (!colonnes('signalements').includes('cible_auteur_id')) db.exec('ALTER TABLE signalements ADD COLUMN cible_auteur_id TEXT');
+  db.exec('CREATE INDEX IF NOT EXISTS signalements_cible ON signalements(cible_type, cible_id, utilisateur_id)');
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS messages_cle ON messages(auteur_id, cle) WHERE cle IS NOT NULL');
+  db.exec('CREATE INDEX IF NOT EXISTS messages_conversation ON messages(conversation_id, cree_le)');
+  // S8 : pagination keyset des notifications et des commentaires.
+  db.exec('CREATE INDEX IF NOT EXISTS notifications_utilisateur ON notifications(utilisateur_id, cree_le, id)');
+  db.exec('CREATE INDEX IF NOT EXISTS commentaires_activite ON commentaires(activite_id, cree_le, id)');
   if (!colonnes('plans').includes('version')) db.exec('ALTER TABLE plans ADD COLUMN version INTEGER NOT NULL DEFAULT 1');
   if (!colonnes('plans').includes('recalcule_semaine')) db.exec('ALTER TABLE plans ADD COLUMN recalcule_semaine INTEGER');
   for (const p of db.prepare('SELECT p.id, p.version, p.contenu, p.modifie_le FROM plans p LEFT JOIN plan_versions v ON v.plan_id = p.id AND v.version = p.version WHERE v.plan_id IS NULL').all()) {

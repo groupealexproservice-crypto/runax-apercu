@@ -6,7 +6,7 @@ import { etat, chargerPlan } from '../etat.mjs';
 import { entete, esc, toast, confirmer } from '../ui.mjs';
 import { blocApercu } from './course.mjs';
 
-const LIBELLES = { athlete: 'Toi', assistant: 'Assistant RUNAX · IA', regles: 'Assistant RUNAX · mode règles', coach: 'Alex · coach' };
+const LIBELLES = { athlete: 'Toi', assistant: 'Alex · assistant IA RUNAX', regles: 'Alex · assistant IA RUNAX (mode règles)' };
 
 function bulle(m, coachNom) {
   const role = m.role === 'assistant' ? 'assistant' : m.role;
@@ -26,7 +26,7 @@ function bulle(m, coachNom) {
 
 export default async function vue() {
   const [donnees] = await Promise.all([api('/api/assistant'), chargerPlan().catch(() => null)]);
-  const coachNom = etat.planMeta?.coachNom || etat.config?.coachNom || 'Alex';
+  const coachNom = etat.planMeta?.coachNom || etat.config?.coachNom || 'Coach RUNAX';
   let { messages } = donnees;
   const mode = donnees.mode;
   let consentementRequis = donnees.consentementRequis;

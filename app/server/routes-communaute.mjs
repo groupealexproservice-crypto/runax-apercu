@@ -4,7 +4,7 @@
 import { writeFileSync, readFileSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 import { erreur, lireJson, lireCorps } from './http.mjs';
-import { nettoyerJpeg } from './securite.mjs';
+import { nettoyerJpeg, creerLimiteur } from './securite.mjs';
 import { versListe } from './routes-activites.mjs';
 import { isoValide } from '../shared/dates.mjs';
 import { SPORTS } from '../shared/sports.mjs';
@@ -15,23 +15,52 @@ export function routesCommunaute(r, h) {
   const { base } = h;
 
   // --- Fil d'activité ----------------------------------------------------
+  /**
+   * Fil : curseur « keyset » (publie_le, id) sans doublon ni saut même à égalité d'horodatage ; `avant` (ancien paramètre,
+   * horodatage seul) reste accepté. Le SQL écarte d'emblée les sorties privées et les auteurs bloqués (dans les deux sens) ;
+   * `peutVoir` revalide chaque ligne (il fait foi). On balaie par lots jusqu'à 20 éléments visibles, avec un plafond de
+   * lots, pour qu'une longue série de sorties invisibles ne vide pas la page. Compteurs calculés par lot.
+   */
+  const TAILLE_FIL = 20, LOT_FIL = 100, LOTS_MAX = 10;
   r.get('/api/fil', (ctx) => {
     const u = h.exigerConnexion(ctx);
-    const avant = Number(ctx.url.searchParams.get('avant')) || h.maintenant() + 864e5;
     const abonnements = ctx.url.searchParams.get('portee') === 'abonnements';
-    const suivis = new Set(base.all("SELECT suivi_id FROM abonnements WHERE suiveur_id = ? AND statut = 'accepte'", u.id).map((x) => x.suivi_id));
-    const lignes = base.all("SELECT * FROM activites WHERE visibilite <> 'prive' AND publie_le IS NOT NULL AND publie_le < ? ORDER BY publie_le DESC LIMIT 200", avant);
-    const visibles = lignes.filter((a) => (!abonnements || a.utilisateur_id === u.id || suivis.has(a.utilisateur_id)) && h.peutVoir(ctx, a)).slice(0, 20);
+    let [t, id] = String(ctx.url.searchParams.get('curseur') || '').split(':');
+    if (!ctx.url.searchParams.get('curseur')) { t = Number(ctx.url.searchParams.get('avant')) || h.maintenant() + 864e5; id = '\uffff'; }
+    let borneT = Number(t) || h.maintenant() + 864e5; let borneId = id ?? '\uffff';
+    const suivis = abonnements ? new Set(base.all("SELECT suivi_id FROM abonnements WHERE suiveur_id = ? AND statut = 'accepte'", u.id).map((x) => x.suivi_id)) : null;
+    const visibles = []; let epuise = false;
+    for (let lot = 0; lot < LOTS_MAX && visibles.length < TAILLE_FIL && !epuise; lot++) {
+      const lignes = base.all(`SELECT * FROM activites a WHERE a.visibilite <> 'prive' AND a.publie_le IS NOT NULL
+        AND (a.publie_le < ? OR (a.publie_le = ? AND a.id < ?))
+        AND NOT EXISTS (SELECT 1 FROM blocages b WHERE (b.bloqueur_id = a.utilisateur_id AND b.bloque_id = ?) OR (b.bloqueur_id = ? AND b.bloque_id = a.utilisateur_id))
+        ORDER BY a.publie_le DESC, a.id DESC LIMIT ?`, borneT, borneT, borneId, u.id, u.id, LOT_FIL);
+      if (lignes.length < LOT_FIL) epuise = true;
+      for (const a of lignes) {
+        borneT = a.publie_le; borneId = a.id;
+        if ((!abonnements || a.utilisateur_id === u.id || suivis.has(a.utilisateur_id)) && h.peutVoir(ctx, a)) {
+          visibles.push(a);
+          if (visibles.length === TAILLE_FIL) break;
+        }
+      }
+    }
+    const ids = visibles.map((a) => a.id);
+    const marques = ids.map(() => '?').join(',') || "''";
+    const compte = (table) => new Map(base.all(`SELECT x.activite_id id, COUNT(*) n FROM ${table} x WHERE x.activite_id IN (${marques})
+      AND NOT EXISTS (SELECT 1 FROM blocages b WHERE (b.bloqueur_id = ? AND b.bloque_id = x.utilisateur_id) OR (b.bloqueur_id = x.utilisateur_id AND b.bloque_id = ?)) GROUP BY x.activite_id`, ...ids, u.id, u.id).map((x) => [x.id, x.n]));
+    const bravos = compte('reactions'), commentaires = compte('commentaires');
+    const miens = new Set(base.all(`SELECT activite_id FROM reactions WHERE utilisateur_id = ? AND activite_id IN (${marques})`, u.id, ...ids).map((x) => x.activite_id));
+    const pleine = visibles.length === TAILLE_FIL;
+    const dernier = visibles.at(-1);
     return {
       elements: visibles.map((a) => ({
         ...versListe(base, a, { proprietaire: a.utilisateur_id === u.id }),
         auteur: h.auteur(a.utilisateur_id),
         proprietaire: a.utilisateur_id === u.id,
-        bravos: base.all('SELECT utilisateur_id FROM reactions WHERE activite_id = ?', a.id).filter((x) => !h.bloque(u.id, x.utilisateur_id)).length,
-        aBravo: !!base.get('SELECT 1 FROM reactions WHERE activite_id = ? AND utilisateur_id = ?', a.id, u.id),
-        commentaires: base.all('SELECT utilisateur_id FROM commentaires WHERE activite_id = ?', a.id).filter((x) => !h.bloque(u.id, x.utilisateur_id)).length,
+        bravos: bravos.get(a.id) || 0, aBravo: miens.has(a.id), commentaires: commentaires.get(a.id) || 0,
       })),
-      suite: visibles.length === 20 ? visibles[visibles.length - 1].publie_le : null,
+      suite: pleine ? dernier.publie_le : null, // ancien curseur (horodatage seul), conservé pour la compatibilité
+      curseur: pleine || !epuise ? `${borneT}:${borneId}` : null, // jusqu'où le balayage est allé
     };
   });
 
@@ -68,13 +97,31 @@ export function routesCommunaute(r, h) {
     return { ok: true };
   });
 
+  // Commentaires : page keyset (cree_le, id) pour les fils longs ; racines et réponses dans le même flux.
+  const TAILLE_COM = 50;
   r.get('/api/activites/:id/commentaires', (ctx) => {
     const u = h.exigerConnexion(ctx);
     const a = activiteVisible(ctx, ctx.params.id);
-    return base.all('SELECT * FROM commentaires WHERE activite_id = ? ORDER BY cree_le', a.id).filter((c) => !h.bloque(u.id, c.utilisateur_id)).map((c) => ({
+    const limite = Math.min(Math.max(Number(ctx.url.searchParams.get('limite')) || TAILLE_COM, 1), 100);
+    let [t, id] = String(ctx.url.searchParams.get('curseur') || '').split(':');
+    const borneT = Number(t) || 0;
+    const borneId = id || '';
+    const lignes = base.all(
+      `SELECT * FROM commentaires WHERE activite_id = ? AND (cree_le > ? OR (cree_le = ? AND id > ?))
+       ORDER BY cree_le ASC, id ASC LIMIT ?`,
+      a.id, borneT, borneT, borneId, limite + 1,
+    );
+    const plus = lignes.length > limite;
+    const page = plus ? lignes.slice(0, limite) : lignes;
+    const elements = page.filter((c) => !h.bloque(u.id, c.utilisateur_id)).map((c) => ({
       id: c.id, parentId: c.parent_id, texte: c.texte, creeLe: c.cree_le, auteur: h.auteur(c.utilisateur_id),
       peutSupprimer: c.utilisateur_id === u.id || a.utilisateur_id === u.id || u.role === 'admin',
     }));
+    const dernier = page.at(-1);
+    return {
+      elements,
+      curseur: plus && dernier ? `${dernier.cree_le}:${dernier.id}` : null,
+    };
   });
 
   r.post('/api/activites/:id/commentaires', async (ctx) => {
@@ -110,26 +157,120 @@ export function routesCommunaute(r, h) {
     return { ok: true };
   });
 
-  // --- Notifications -----------------------------------------------------
+  // --- Notifications (S8) : pagination keyset + regroupement type+lien ----
+  const TAILLE_NOTIF = 30;
+  const TYPES_REGROUPEMENT = new Set(['bravo', 'commentaire', 'reponse']);
+
+  /** Regroupe les notifications consécutives de même type et même lien (dans la page). */
+  function regrouperNotifications(brutes) {
+    const groupes = [];
+    for (const n of brutes) {
+      const dernier = groupes.at(-1);
+      if (dernier && TYPES_REGROUPEMENT.has(n.type) && dernier.type === n.type && dernier.lien === n.lien) {
+        dernier.compte += 1;
+        dernier.ids.push(n.id);
+        if (!n.lu) dernier.lu = false;
+        continue;
+      }
+      groupes.push({
+        id: n.id, type: n.type, texte: n.texte, lien: n.lien, lu: n.lu, creeLe: n.creeLe,
+        compte: 1, ids: [n.id],
+      });
+    }
+    for (const g of groupes) {
+      if (g.compte <= 1) continue;
+      if (g.type === 'bravo') g.texte = `${g.compte} personnes ont réagi à une de tes sorties`;
+      else if (g.type === 'commentaire') g.texte = `${g.compte} nouveaux commentaires sur une de tes sorties`;
+      else if (g.type === 'reponse') g.texte = `${g.compte} réponses à tes commentaires`;
+    }
+    return groupes;
+  }
+
   r.get('/api/notifications', (ctx) => {
     const u = h.exigerConnexion(ctx);
-    return base.all('SELECT id, type, texte, lien, lu, cree_le FROM notifications WHERE utilisateur_id = ? ORDER BY cree_le DESC LIMIT 50', u.id)
-      .map((n) => ({ id: n.id, type: n.type, texte: n.texte, lien: n.lien, lu: !!n.lu, creeLe: n.cree_le }));
+    const limite = Math.min(Math.max(Number(ctx.url.searchParams.get('limite')) || TAILLE_NOTIF, 1), 50);
+    let [t, id] = String(ctx.url.searchParams.get('curseur') || '').split(':');
+    const borneT = Number(t) || (h.maintenant() + 864e5);
+    const borneId = id || '\uffff';
+    const lignes = base.all(
+      `SELECT id, type, texte, lien, lu, cree_le FROM notifications
+       WHERE utilisateur_id = ? AND (cree_le < ? OR (cree_le = ? AND id < ?))
+       ORDER BY cree_le DESC, id DESC LIMIT ?`,
+      u.id, borneT, borneT, borneId, limite + 1,
+    );
+    const plus = lignes.length > limite;
+    const page = plus ? lignes.slice(0, limite) : lignes;
+    const brutes = page.map((n) => ({ id: n.id, type: n.type, texte: n.texte, lien: n.lien, lu: !!n.lu, creeLe: n.cree_le }));
+    const dernier = page.at(-1);
+    const nonLues = base.get('SELECT COUNT(*) n FROM notifications WHERE utilisateur_id = ? AND lu = 0', u.id).n;
+    return {
+      elements: regrouperNotifications(brutes),
+      curseur: plus && dernier ? `${dernier.cree_le}:${dernier.id}` : null,
+      nonLues,
+    };
   });
-  r.post('/api/notifications/lues', (ctx) => {
+  r.post('/api/notifications/lues', async (ctx) => {
     const u = h.exigerConnexion(ctx);
-    base.run('UPDATE notifications SET lu = 1 WHERE utilisateur_id = ?', u.id);
-    return { ok: true };
+    const b = await lireJson(ctx.req);
+    const ids = Array.isArray(b.ids) ? b.ids.map((x) => String(x)).filter(Boolean).slice(0, 200) : null;
+    if (ids?.length) {
+      const marques = ids.map(() => '?').join(',');
+      base.run(`UPDATE notifications SET lu = 1 WHERE utilisateur_id = ? AND id IN (${marques})`, u.id, ...ids);
+    } else {
+      base.run('UPDATE notifications SET lu = 1 WHERE utilisateur_id = ?', u.id);
+    }
+    return { ok: true, nonLues: base.get('SELECT COUNT(*) n FROM notifications WHERE utilisateur_id = ? AND lu = 0', u.id).n };
   });
 
   // --- Signalements et modération ----------------------------------------
+  const signalementsMembre = creerLimiteur({ fenetreMs: 3600e3, max: 20, base, nom: 'signalements-membre' });
+  /** Contenu visé, s'il est visible par `ctx` : { texte, auteur } (texte conservé en instantané). */
+  function cibleSignalable(ctx, type, id) {
+    const moi = ctx.utilisateur.id;
+    if (type === 'message') {
+      const m = base.get('SELECT m.texte, m.auteur_id, m.supprime_le FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE m.id = ? AND (c.a_id = ? OR c.b_id = ?)', id, moi, moi);
+      return m && !m.supprime_le ? { texte: m.texte, auteur: m.auteur_id } : null;
+    }
+    if (type === 'activite') {
+      const a = base.get('SELECT * FROM activites WHERE id = ?', id);
+      return a && h.peutVoir(ctx, a) ? { texte: `${a.titre}${a.legende ? ' — ' + a.legende : ''}`, auteur: a.utilisateur_id } : null;
+    }
+    if (type === 'commentaire') {
+      const c = base.get('SELECT c.texte, c.utilisateur_id, c.activite_id FROM commentaires c WHERE c.id = ?', id);
+      const a = c && base.get('SELECT * FROM activites WHERE id = ?', c.activite_id);
+      return c && a && h.peutVoir(ctx, a) && !h.bloque(moi, c.utilisateur_id) ? { texte: c.texte, auteur: c.utilisateur_id } : null;
+    }
+    if (type === 'membre') {
+      const m = base.get('SELECT id, nom FROM utilisateurs WHERE id = ?', id);
+      return m && (m.id === moi || h.compatibles(ctx, m.id)) ? { texte: m.nom, auteur: m.id } : null;
+    }
+    if (type === 'discussion') {
+      const d = base.get('SELECT texte, utilisateur_id, espace FROM discussions WHERE id = ?', id);
+      if (!d) return null;
+      const g = /^groupe-(.+)$/.exec(d.espace);
+      const membre = d.espace === 'club' ? h.statutClub(moi) === 'membre' || ctx.utilisateur.role === 'admin'
+        : !!g && !!base.get("SELECT 1 FROM groupe_membres WHERE groupe_id = ? AND utilisateur_id = ? AND statut = 'membre'", g[1], moi);
+      return membre ? { texte: d.texte, auteur: d.utilisateur_id } : null;
+    }
+    return null;
+  }
   r.post('/api/signalements', async (ctx) => {
     const u = h.exigerConnexion(ctx);
     const b = await lireJson(ctx.req);
     if (!['activite', 'commentaire', 'membre', 'message', 'discussion'].includes(b.type)) throw erreur(400, 'type_invalide', 'Type de contenu invalide.');
     const motif = texteCourt(b.motif, 300);
     if (!motif) throw erreur(400, 'motif_requis', 'Indique la raison du signalement.');
-    base.run('INSERT INTO signalements (id, cible_type, cible_id, utilisateur_id, motif, cree_le) VALUES (?, ?, ?, ?, ?, ?)', h.id(), b.type, String(b.id).slice(0, 40), u.id, motif, h.maintenant());
+    const cibleId = String(b.id ?? '').slice(0, 80);
+    // Seul ce que le membre peut lui-même voir se signale : sinon on ne sonde pas l'existence de contenus privés.
+    const cible = cibleSignalable(ctx, b.type, cibleId);
+    if (!cible) throw erreur(404, 'introuvable', 'Contenu introuvable.');
+    if (cible.auteur === u.id) throw erreur(400, 'propre_contenu', 'Tu ne peux pas signaler ton propre contenu.');
+    if (signalementsMembre.depasse(u.id)) throw erreur(429, 'trop_de_signalements', 'Beaucoup de signalements : réessaie plus tard.');
+    // Un même contenu signalé deux fois par le même membre : une seule ligne.
+    if (!base.get('SELECT 1 FROM signalements WHERE cible_type = ? AND cible_id = ? AND utilisateur_id = ? AND traite = 0', b.type, cibleId, u.id)) {
+      signalementsMembre.noter(u.id);
+      base.run('INSERT INTO signalements (id, cible_type, cible_id, utilisateur_id, motif, instantane, cible_auteur_id, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', h.id(), b.type, cibleId, u.id, motif, String(cible.texte || '').slice(0, 2000), cible.auteur || null, h.maintenant());
+    }
     return { ok: true };
   });
   r.get('/api/admin/signalements', (ctx) => {
@@ -138,12 +279,12 @@ export function routesCommunaute(r, h) {
       activite: 'SELECT titre texte, utilisateur_id FROM activites WHERE id = ?',
       commentaire: 'SELECT texte, utilisateur_id FROM commentaires WHERE id = ?',
       membre: "SELECT nom texte, id utilisateur_id FROM utilisateurs WHERE id = ?",
-      message: 'SELECT texte, auteur_id utilisateur_id FROM messages WHERE id = ?',
+      message: 'SELECT texte, auteur_id utilisateur_id, supprime_le FROM messages WHERE id = ?',
       discussion: 'SELECT texte, utilisateur_id FROM discussions WHERE id = ?',
     };
     return base.all('SELECT * FROM signalements WHERE traite = 0 ORDER BY cree_le').map((s) => {
       const cible = base.get(REQ[s.cible_type], s.cible_id);
-      return { id: s.id, type: s.cible_type, cibleId: s.cible_id, motif: s.motif, creeLe: s.cree_le, contenu: cible?.texte || '(supprimé)', auteur: cible ? h.auteur(cible.utilisateur_id) : null };
+      return { id: s.id, type: s.cible_type, cibleId: s.cible_id, motif: s.motif, creeLe: s.cree_le, contenu: cible?.texte || s.instantane || '(supprimé)', instantane: s.instantane || null, supprime: !cible || !!cible.supprime_le, auteur: cible ? h.auteur(cible.utilisateur_id) : (s.cible_auteur_id ? h.auteur(s.cible_auteur_id) : null) };
     });
   });
   r.post('/api/admin/signalements/:id', async (ctx) => {
@@ -308,7 +449,7 @@ export function routesCommunaute(r, h) {
     const e = base.get('SELECT photo FROM evenements WHERE id = ?', ctx.params.id);
     if (!e?.photo) throw erreur(404, 'introuvable', 'Pas de photo.');
     ctx.fini = true;
-    ctx.res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=300' });
+    ctx.res.writeHead(200, { ...ctx.entetes, 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=300' });
     ctx.res.end(readFileSync(path.join(h.dossierPhotos, `${e.photo}.jpg`)));
   });
   r.delete('/api/evenements/:id/inscription', (ctx) => {

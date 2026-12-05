@@ -14,16 +14,22 @@ import { routesCommunaute } from './routes-communaute.mjs';
 import { routesEntrainement } from './routes-entrainement.mjs';
 import { routesBoutique } from './routes-boutique.mjs';
 import { routesSocial } from './routes-social.mjs';
+import { routesPartage } from './routes-partage.mjs';
 import { routesPlan } from './routes-plan.mjs';
 import { routesAssistant } from './routes-assistant.mjs';
 import { routesReseau, routesDirect } from './routes-reseau.mjs';
 import { routesPaiement } from './routes-paiement.mjs';
 import { routesCompetition } from './routes-competition.mjs';
 import { routesConnexions } from './routes-connexions.mjs';
+import { routesConsentements } from './routes-consentements.mjs';
+import { routesGarmin } from './routes-garmin.mjs';
 import { routesEssais } from './routes-essais.mjs';
 
-const COOKIE = 'runax_session';
-const SESSION_MS = 60 * 24 * 3600e3;
+const COOKIE_ANCIEN = 'runax_session';
+// Sessions : expiration absolue de 30 jours depuis l'ouverture, et 14 jours sans utilisation.
+export const SESSION_ABSOLUE_MS = 30 * 24 * 3600e3;
+export const SESSION_INACTIVITE_MS = 14 * 24 * 3600e3;
+const SESSION_MS = SESSION_ABSOLUE_MS;
 
 export function creerApp({ env = process.env, journal = console, horloge = null } = {}) {
   const conf = lireConfig(env);
@@ -33,14 +39,24 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   const dossierShared = path.join(RACINE, 'shared');
   const dossierPhotos = path.join(conf.dossierDonnees, 'photos');
 
+  // Cookie à préfixe __Host- (Secure, Path=/, sans Domain : non écrasable par un sous-domaine) dès que HTTPS est exigé.
+  const COOKIE = conf.cookieSecurise ? '__Host-runax_session' : COOKIE_ANCIEN;
+  // Styles : les navigateurs récents suivent style-src-elem / style-src-attr (CSP3).
+  // - éléments <style> : 'self' seulement (pas d'injection de feuille inline) ;
+  // - attributs style= et element.style : encore 'unsafe-inline' (Leaflet et styles dynamiques du thème) ;
+  // - style-src garde 'unsafe-inline' en repli pour les navigateurs qui ignorent les directives CSP3.
+  // Retirer complètement unsafe-inline exigera de classer les styles dynamiques et un Leaflet compatible.
   const csp = [
     "default-src 'self'", `img-src 'self' data: blob: ${origineTuiles(conf.carte.tuiles)} https://cdn.shopify.com`,
-    "style-src 'self' 'unsafe-inline'", "script-src 'self'", "connect-src 'self'", "font-src 'self'",
+    "style-src 'self' 'unsafe-inline'", "style-src-elem 'self'", "style-src-attr 'unsafe-inline'",
+    "script-src 'self'", "connect-src 'self'", "font-src 'self'",
     "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
   ].join('; ');
   const entetesSecurite = {
     'Content-Security-Policy': csp, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'geolocation=(self), camera=(self), microphone=()', 'X-Frame-Options': 'DENY',
+    // HSTS seulement derrière HTTPS (RUNAX_COOKIE_SECURE=1) : en local, il bloquerait http://localhost.
+    ...(conf.cookieSecurise ? { 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' } : {}),
   };
 
   // --- Outils partagés par les routes ------------------------------------
@@ -115,7 +131,7 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
     },
     fermerSession(ctx) {
       if (ctx.session) base.run('DELETE FROM sessions WHERE empreinte = ?', ctx.session);
-      ctx.entetes['Set-Cookie'] = cookieSession('', 0);
+      ctx.entetes['Set-Cookie'] = [cookieSession('', 0), ...(COOKIE !== COOKIE_ANCIEN ? [`${COOKIE_ANCIEN}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`] : [])];
     },
   };
 
@@ -132,8 +148,9 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
     stravaClub: conf.stravaClub || null,
     boutique: { domaine: conf.boutique.domaine || null, produits: !!(conf.boutique.domaine && conf.boutique.jeton) },
     offres: conf.offres,
+    mentionTaxes: conf.mentionTaxes,
     paiement: {
-      actif: !!(conf.paiement.secretShopify && conf.paiement.skus.formule1 && conf.paiement.skus.formule2),
+      actif: !!(conf.paiement.secretShopify && Object.values(conf.paiement.skus).some(Boolean)),
       liens: conf.paiement.liens,
     },
     connexions: Object.fromEntries(Object.entries(conf.connexions.fournisseurs).map(([id, f]) => [id, !!(conf.connexions.cle && f.clientId && f.secret)])),
@@ -149,20 +166,28 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   routesPaiement(r, h);
   routesCompetition(r, h);
   routesConnexions(r, h);
+  routesConsentements(r, h);
+  // Garmin Connect : ne s'enregistre que si RUNAX_GARMIN_ACTIF=1 et les identifiants existent (après approbation).
+  routesGarmin(r, h, env);
   routesEssais(r, h);
   routesActivites(r, h);
   routesCommunaute(r, h);
   routesEntrainement(r, h);
   routesBoutique(r, h);
   routesSocial(r, h);
+  routesPartage(r, h);
 
   function lireSession(req) {
     const auth = req.headers.authorization || '';
-    const jeton = auth.startsWith('Bearer ') ? auth.slice(7) : lireCookies(req)[COOKIE];
+    const jeton = auth.startsWith('Bearer ') ? auth.slice(7) : (lireCookies(req)[COOKIE] || lireCookies(req)[COOKIE_ANCIEN]);
     if (!jeton) return null;
     const e = empreinte(jeton);
-    const s = base.get('SELECT s.empreinte, s.vu_le, u.* FROM sessions s JOIN utilisateurs u ON u.id = s.utilisateur_id WHERE s.empreinte = ?', e);
-    if (!s || Date.now() - s.vu_le > SESSION_MS) return null;
+    const s = base.get('SELECT s.empreinte, s.vu_le, s.cree_le AS session_cree_le, u.* FROM sessions s JOIN utilisateurs u ON u.id = s.utilisateur_id WHERE s.empreinte = ?', e);
+    if (!s) return null;
+    if (Date.now() - s.vu_le > SESSION_INACTIVITE_MS || Date.now() - s.session_cree_le > SESSION_ABSOLUE_MS) {
+      base.run('DELETE FROM sessions WHERE empreinte = ?', e); // session périmée : supprimée, le jeton ne revient jamais
+      return null;
+    }
     if (Date.now() - s.vu_le > 3600e3) base.run('UPDATE sessions SET vu_le = ? WHERE empreinte = ?', Date.now(), e);
     return {
       session: e,
@@ -194,7 +219,7 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
       return;
     }
 
-    const ctx = { req, res, url, entetes: { ...entetesCors, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' }, params: {}, nouveauJeton: undefined };
+    const ctx = { req, res, url, entetes: { ...entetesSecurite, ...entetesCors }, params: {}, nouveauJeton: undefined };
     try {
       // Protection contre les requêtes intersites : toute écriture exige l'en-tête X-Runax.
       // Webhooks signés et API partenaires (jeton) n'envoient pas l'en-tête de l'application.
@@ -222,5 +247,5 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   }
 
   const serveur = createServer((req, res) => { traiter(req, res); });
-  return { serveur, conf, base, fermer: () => new Promise((ok) => { serveur.close(() => { base.fermer(); ok(); }); }) };
+  return { serveur, conf, base, routes: () => r.lister(), fermer: () => new Promise((ok) => { serveur.close(() => { base.fermer(); ok(); }); }) };
 }

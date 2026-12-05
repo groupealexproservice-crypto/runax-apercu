@@ -41,7 +41,7 @@ export default async function vue({ id }) {
       <form class="pile" data-pub novalidate>
         <div class="champ"><label for="t">Titre</label><input id="t" name="titre" type="text" maxlength="80" value="${esc(a.titre)}"></div>
         <div class="champ"><label for="d">Description</label><textarea id="d" name="legende" maxlength="2000" placeholder="Raconte ta sortie">${esc(a.legende || '')}</textarea></div>
-        ${suggestions.titre || suggestions.legende ? `<section class="carte" data-suggestions aria-label="Suggestions de présentation"><p class="petit doux">Suggestions, à reprendre ou à modifier. Rien n’est publié.</p>
+        ${suggestions.titre || suggestions.legende ? `<section class="bloc compact pile suggestions" data-suggestions aria-label="Suggestions de présentation"><p class="petit doux">Suggestions, à reprendre ou à modifier. Rien n’est publié.</p>
           ${suggestions.titre ? `<button type="button" class="btn secondaire" data-suggerer="titre">Titre : « ${esc(suggestions.titre)} »</button>` : ''}
           ${suggestions.legende ? `<button type="button" class="btn secondaire" data-suggerer="legende">Description : ${esc(suggestions.legende)}</button>` : ''}
         </section>` : ''}

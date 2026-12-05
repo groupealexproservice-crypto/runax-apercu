@@ -26,7 +26,7 @@ export default async function vue() {
     const total = toutesSeances(plan).length;
     const course = plan.questionnaire?.dateObjectif;
     return `<section class="bloc"><div class="bloc-titre"><h2>Objectif : ${esc(objectif(plan.objectif)?.libelle)}</h2><a href="#/entrainement">Plan</a></div>
-      <div class="progres" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${faites}"><i style="width:${total ? Math.round((faites / total) * 100) : 0}%"></i></div>
+      <div class="progres" role="progressbar" aria-label="Séances faites" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${faites}"><i style="width:${total ? Math.round((faites / total) * 100) : 0}%"></i></div>
       <p class="petit">${faites} séance${faites > 1 ? 's' : ''} réalisée${faites > 1 ? 's' : ''} sur ${total} prévues · ${s.length - faites} manquée${s.length - faites > 1 ? 's' : ''} à ce jour</p>
       ${course ? `<p class="petit doux">Course le ${F.jourIso(course)} : ${Math.max(0, joursEntre(auj, course))} jour(s) restants.</p>` : ''}</section>`;
   }

@@ -159,11 +159,11 @@ export function menuPhase(objectifId, phase) {
 }
 
 // --- Programme de référence : 5 km sur un an, trois créneaux par semaine ----------------------
-// Repris du cahier des charges RUNAX (p. 12 à 16). Statut : à relire par Alex avant publication.
+// Repris du cahier des charges RUNAX (p. 12 à 16). Statut : à relire par un entraîneur qualifié avant publication.
 // Créneaux du modèle : A (mardi, footing), B (jeudi, bloc principal), C (dimanche, sortie facile).
 // Pour T, C, S et SP : 12 min faciles avant et 8 min faciles après. Récupérations au trot ou en marche.
 
-export const STATUT_BIBLIOTHEQUE = { version: 'bibliotheque-v1', relecture: 'a_relire', relecteur: 'Alex', mention: 'Bibliothèque RUNAX v1 · séances à relire par Alex avant publication.' };
+export const STATUT_BIBLIOTHEQUE = { version: 'bibliotheque-v1', relecture: 'a_relire', relecteur: 'entraîneur qualifié', mention: 'Bibliothèque RUNAX v1 · séances à relire par un entraîneur qualifié avant publication.' };
 
 const QUAL = { echMin: 12, retMin: 8 };
 const ef = (min, libelle) => ({ code: 'EF', type: 'facile', params: { dureeMin: min }, libelle: libelle || null });

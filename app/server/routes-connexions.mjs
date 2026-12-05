@@ -7,7 +7,7 @@
 // Strava retenues par RUNAX). Déconnexion = révocation + suppression des sorties importées.
 // Google : portée « freebusy » uniquement ; RUNAX ne lit ni titres, ni participants, ni lieux.
 
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { erreur, lireJson } from './http.mjs';
 import { empreinte } from './securite.mjs';
 import { chiffrer, dechiffrer } from './chiffrement.mjs';
@@ -28,12 +28,14 @@ export function fournisseurs(env) {
       nom: 'Strava', clientId: env.STRAVA_CLIENT_ID || '', secret: env.STRAVA_CLIENT_SECRET || '',
       auth: `${strava}/oauth/authorize`, jeton: `${strava}/oauth/token`, revoquer: `${strava}/oauth/deauthorize`, api: `${strava}/api/v3`,
       portee: 'read,activity:read_all', separateur: ',',
+      pkce: false, // non documenté chez Strava : pas de paramètre inconnu envoyé tant que ce n'est pas vérifié
     },
     google: {
       nom: 'Agenda Google', clientId: env.GOOGLE_CLIENT_ID || '', secret: env.GOOGLE_CLIENT_SECRET || '',
       auth: g('/auth', 'https://accounts.google.com/o/oauth2/v2/auth'), jeton: g('/token', 'https://oauth2.googleapis.com/token'),
       revoquer: g('/revoke', 'https://oauth2.googleapis.com/revoke'), api: g('/calendar/v3', 'https://www.googleapis.com/calendar/v3'),
       portee: 'https://www.googleapis.com/auth/calendar.freebusy', separateur: ' ',
+      pkce: true, // PKCE (S256) pris en charge par Google pour les applications web
     },
   };
 }
@@ -58,7 +60,7 @@ export function routesConnexions(r, h) {
   const urlRetour = (id) => `${conf.origine}/api/connexions/${id}/retour`;
   const lire = (uid, id) => {
     const l = base.get('SELECT * FROM connexions WHERE utilisateur_id = ? AND fournisseur = ?', uid, id);
-    return l ? { ...l, jetons: dechiffrer(cle, l.jetons) } : null;
+    return l ? { ...l, jetons: dechiffrer(conf.connexions.cles, l.jetons) } : null;
   };
 
   /** Jeton d'accès valide (rafraîchi si besoin). */
@@ -93,8 +95,11 @@ export function routesConnexions(r, h) {
     const f = fournisseur(ctx.params.id);
     const etatOauth = randomBytes(24).toString('base64url');
     base.run('DELETE FROM oauth_etats WHERE expire_le < ?', h.maintenant());
-    base.run('INSERT INTO oauth_etats (empreinte, utilisateur_id, fournisseur, expire_le) VALUES (?, ?, ?, ?)', empreinte(etatOauth), u.id, ctx.params.id, h.maintenant() + 10 * 60e3);
+    // PKCE (RFC 7636, S256) : le vérificateur reste côté serveur (chiffré, 10 min) ; seul son empreinte part chez le service.
+    const verificateur = f.pkce ? randomBytes(48).toString('base64url') : null;
+    base.run('INSERT INTO oauth_etats (empreinte, utilisateur_id, fournisseur, expire_le, verificateur) VALUES (?, ?, ?, ?, ?)', empreinte(etatOauth), u.id, ctx.params.id, h.maintenant() + 10 * 60e3, verificateur ? chiffrer(cle, { v: verificateur }) : null);
     const p = { client_id: f.clientId, redirect_uri: urlRetour(ctx.params.id), response_type: 'code', scope: f.portee, state: etatOauth };
+    if (verificateur) Object.assign(p, { code_challenge: createHash('sha256').update(verificateur).digest('base64url'), code_challenge_method: 'S256' });
     if (ctx.params.id === 'strava') p.approval_prompt = 'auto';
     if (ctx.params.id === 'google') Object.assign(p, { access_type: 'offline', prompt: 'consent', include_granted_scopes: 'false' });
     return { url: `${f.auth}?${new URLSearchParams(p)}` };
@@ -103,7 +108,7 @@ export function routesConnexions(r, h) {
   // Retour du service : navigation de premier niveau, avec le cookie de session (SameSite=Lax).
   r.get('/api/connexions/:id/retour', async (ctx) => {
     const id = ctx.params.id;
-    const aller = (resultat) => { ctx.fini = true; ctx.res.writeHead(302, { Location: `/#/appareils?connexion=${id}-${resultat}`, 'Cache-Control': 'no-store' }); ctx.res.end(); };
+    const aller = (resultat) => { ctx.fini = true; ctx.res.writeHead(302, { ...ctx.entetes, Location: `/#/appareils?connexion=${id}-${resultat}`, 'Cache-Control': 'no-store' }); ctx.res.end(); };
     const q = ctx.url.searchParams;
     const e = base.get('SELECT * FROM oauth_etats WHERE empreinte = ?', empreinte(q.get('state') || ''));
     if (e) base.run('DELETE FROM oauth_etats WHERE empreinte = ?', e.empreinte);
@@ -113,7 +118,7 @@ export function routesConnexions(r, h) {
     const accordees = String(q.get('scope') || F[id].portee).split(/[ ,]+/);
     if (id === 'strava' && !accordees.some((s) => s.startsWith('activity:read'))) return aller('portee');
     let t;
-    try { t = await poster(F[id].jeton, { client_id: F[id].clientId, client_secret: F[id].secret, code: q.get('code'), grant_type: 'authorization_code', redirect_uri: urlRetour(id) }); } catch { return aller('erreur'); }
+    try { t = await poster(F[id].jeton, { client_id: F[id].clientId, client_secret: F[id].secret, code: q.get('code'), grant_type: 'authorization_code', redirect_uri: urlRetour(id), ...(e.verificateur ? { code_verifier: dechiffrer(conf.connexions.cles, e.verificateur).v } : {}) }); } catch { return aller('erreur'); }
     if (id === 'google' && t.scope && !String(t.scope).includes('calendar.freebusy')) return aller('portee');
     const jetons = { access: t.access_token, refresh: t.refresh_token, expireLe: t.expires_at ? t.expires_at * 1000 : h.maintenant() + (t.expires_in || 3600) * 1000 };
     const compte = id === 'strava' && t.athlete ? [t.athlete.firstname, t.athlete.lastname?.[0] ? `${t.athlete.lastname[0]}.` : ''].filter(Boolean).join(' ').slice(0, 60) : null;

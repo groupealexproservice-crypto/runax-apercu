@@ -11,11 +11,11 @@ import * as F from '../../../shared/format.mjs';
 
 const INTEGRATIONS = [
   ['Apple Santé (HealthKit)', 'Importer les séances autorisées (lecture seule). Passerelle préparée dans l’application iPhone native, pas encore essayée sur un téléphone ni publiée : capacité HealthKit et ton accord dans iOS nécessaires.'],
-  ['Apple Watch', 'Guider et enregistrer sur la montre : application watchOS à construire (compte développeur Apple).'],
+  ['Apple Watch', 'Les sorties enregistrées sur la montre arrivent par Apple Santé (passerelle ci-dessus). La montre ne diffuse pas sa fréquence cardiaque en Bluetooth vers d’autres applications. Guider et enregistrer sur la montre : application watchOS à construire (compte développeur Apple).'],
   ['Health Connect (Android)', 'Importer les séances autorisées (lecture seule). Passerelle préparée dans l’application Android native, pas encore essayée sur un téléphone ni publiée.'],
-  ['Wear OS', 'Application montre Android à construire.'],
-  ['Garmin', 'Import des activités et envoi d’entraînements : accès au programme développeur Garmin Connect à obtenir.'],
-  ['COROS, Polar, Suunto, Fitbit', 'Accès développeur à demander auprès de chaque fournisseur. En attendant : export GPX de la montre, puis import dans RUNAX.'],
+  ['Wear OS (Samsung, Pixel…)', 'Les séances synchronisées dans Health Connect arrivent par la passerelle Android ci-dessus. Application montre Android à construire.'],
+  ['Garmin', 'Déjà possible : fréquence cardiaque en direct (diffusion Bluetooth de la montre) et import des fichiers FIT, GPX ou TCX dans « Capteurs et montres ». Synchronisation automatique du compte Garmin Connect : préparée mais désactivée, accord du programme développeur Garmin à obtenir.'],
+  ['COROS, Polar, Suunto, Fitbit', 'Synchronisation automatique : accès développeur à demander à chaque fournisseur (Fitbit passe désormais par Google Health). En attendant : fichier FIT, GPX ou TCX de la montre, puis import dans « Capteurs et montres » ; fréquence cardiaque en Bluetooth pour les modèles qui la diffusent.'],
   ['Agenda Microsoft 365', 'Lecture des seules plages libres ou occupées, comme pour Google : application à enregistrer chez Microsoft. En attendant : créneaux manuels dans ton plan, et export .ics ci-dessous.'],
   ['Autre assistant', 'Aucune donnée n’est transmise à un assistant externe. Un connecteur ne sera proposé qu’avec un service identifié et ton accord.'],
 ];
@@ -67,6 +67,8 @@ export default async function vue() {
         ${sante ? `<div class="bloc compact pile" data-sante><div class="ligne espace"><strong>${sante.plateforme === 'android' ? 'Health Connect' : 'Apple Santé'}</strong><span class="etiquette ${sante.disponible ? 'info' : ''}">${sante.disponible ? 'Disponible · non essayé' : 'Indisponible'}</span></div>
           <span class="doux petit">${sante.disponible ? 'Lecture seule des séances (type, durée, distance) des 30 derniers jours, après ton accord dans l’écran du système. Elles comptent pour ton plan, mais ne sont pas transmises à l’assistant IA.' : esc(sante.raison || '')}</span>
           ${sante.disponible ? '<div class="boutons"><button class="btn petit" data-sante-importer>Autoriser et importer</button></div>' : ''}</div>` : ''}</section>
+      <section class="bloc"><h3>Capteurs et montres</h3><p class="petit doux">Autorisations (position, écran verrouillé, fréquence cardiaque), pause automatique, ceinture ou montre en Bluetooth, import FIT, GPX ou TCX.</p>
+        <div class="boutons"><a class="btn petit" href="#/capteurs">Ouvrir Capteurs et montres</a></div></section>
       <section class="bloc"><h3>Actives</h3><ul class="liste">
         <li class="element"><span class="ico">${icone('position')}</span><span class="flex1"><strong>GPS de ce téléphone</strong><br><span class="doux petit">${natif ? 'Application native : suivi possible écran verrouillé.' : 'Version web : suivi tant que RUNAX reste ouverte, écran allumé.'} Position lue seulement pendant une sortie. Révocation : réglages du navigateur ou du téléphone. <a href="#/essai-terrain">Faire un essai terrain</a></span></span><span class="etiquette ${permLib[1]}">${permLib[0]}</span></li>
         <li class="element"><span class="ico">${icone('telecharger')}</span><span class="flex1"><strong>Fichiers GPX (montre, autre application)</strong><br><span class="doux petit">${imports.length ? `${imports.length} sortie${imports.length > 1 ? 's' : ''} importée${imports.length > 1 ? 's' : ''}, dernière du ${F.dateLongue(dernierImport)}` : 'Aucun import'}. Un même fichier n’est importé qu’une fois ; une sortie proche d’une autre est « à vérifier » et ne compte qu’une fois. <a href="#/historique">Importer</a></span></span><span class="etiquette ok">Disponible</span></li>

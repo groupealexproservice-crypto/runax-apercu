@@ -1,9 +1,10 @@
 // Compte : inscription, connexion, récupération, profil, sessions, export et suppression.
 
+import { etatConsentements } from './routes-consentements.mjs';
 import { unlinkSync, writeFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { erreur, lireJson, lireCorps } from './http.mjs';
-import { hacherMotDePasse, verifierMotDePasse, empreinte, nettoyerJpeg } from './securite.mjs';
+import { hacherMotDePasse, verifierMotDePasse, empreinte, nettoyerJpeg, creerLimiteur } from './securite.mjs';
 import { SPORTS } from '../shared/sports.mjs';
 import { OBJECTIFS, NIVEAUX } from '../shared/plan.mjs';
 import { rayonValide } from '../shared/confidentialite.mjs';
@@ -21,9 +22,19 @@ function libelleAppareil(ua = '') {
   return /Capacitor|RUNAX-App/.test(ua) ? `Application RUNAX · ${os}` : `${nav} · ${os}`;
 }
 
-function verifierMotDePasseNeuf(mdp) {
+// Mots de passe trop courants refusés (liste courte, comparaison sans casse) ; refus aussi d'un mot de passe
+// identique à l'adresse courriel ou fait d'un seul caractère répété.
+const MOTS_DE_PASSE_COURANTS = new Set(['password', 'password1', 'password123', '12345678', '123456789', '1234567890', '11111111', 'qwertyuiop', 'azertyuiop',
+  'azerty123', 'qwerty123', 'motdepasse', 'iloveyou', 'abcd1234', 'abc12345', 'admin123', 'welcome1', 'letmein123', 'runax123', 'runaxrunax', 'coureur123', 'azertyazerty']);
+export function motDePasseTropCommun(mdp, courriel = '') {
+  const m = String(mdp).toLowerCase();
+  const c = String(courriel || '').toLowerCase();
+  return MOTS_DE_PASSE_COURANTS.has(m) || /^(.)\1+$/.test(m) || (c !== '' && (m === c || m === c.split('@')[0]));
+}
+function verifierMotDePasseNeuf(mdp, courriel = '') {
   if (typeof mdp !== 'string' || mdp.length < 8) throw erreur(400, 'mot_de_passe_court', 'Au moins 8 caractères.');
   if (mdp.length > 200) throw erreur(400, 'mot_de_passe_long', '200 caractères au plus.');
+  if (motDePasseTropCommun(mdp, courriel)) throw erreur(400, 'mot_de_passe_courant', 'Ce mot de passe est trop courant ou trop proche de ton adresse. Choisis-en un autre.');
 }
 
 /** Ne garde que les réglages connus du profil, avec des valeurs valides. */
@@ -49,10 +60,16 @@ export function nettoyerProfil(p = {}, actuel = {}) {
   if (p.messages !== undefined) out.messages = ['personne', 'abonnements', 'membres'].includes(p.messages) ? p.messages : 'abonnements';
   if (p.consentementSante !== undefined) out.consentementSante = p.consentementSante ? { le: Date.now() } : null;
   if (p.configure !== undefined) out.configure = !!p.configure;
+  // Pause automatique à l'arrêt (feu rouge) : désactivée tant que l'athlète ne l'active pas.
+  if (p.autoPause !== undefined) out.autoPause = p.autoPause === true;
   // Choix distincts : présence dans Découvrir, invitations de recrutement, objectifs visibles sur le profil public.
   if (p.decouvrable !== undefined) out.decouvrable = p.decouvrable === true;
   if (p.ouvertInvitations !== undefined) out.ouvertInvitations = p.ouvertInvitations === true;
   if (p.objectifsVisibles !== undefined) out.objectifsVisibles = p.objectifsVisibles === true;
+  // Partage : consentements distincts, horodatés, révocables (désactivés par défaut). Le carnet de séries d'un tiers
+  // n'est visible que si son auteur y a consenti ; les accusés de lecture ne s'affichent que si les deux le veulent.
+  if (p.partageSeries !== undefined) out.partageSeries = p.partageSeries === true ? (actuel.partageSeries || { le: Date.now() }) : null;
+  if (p.accusesLecture !== undefined) out.accusesLecture = p.accusesLecture === true;
   if (p.fuseau !== undefined) out.fuseau = fuseauValide(p.fuseau) ? p.fuseau : 'America/Toronto';
   // Recommandations d'effort suspendues après un signalement de douleur ou de malaise :
   // seul l'athlète peut les reprendre (après avis d'un professionnel si besoin).
@@ -62,9 +79,16 @@ export function nettoyerProfil(p = {}, actuel = {}) {
 
 export function routesCompte(r, h) {
   const { base, conf } = h;
-  const echecs = new Map();
+  // Par courriel : 5 échecs sur 15 min. Par adresse IP : limites réglables (config.limites).
+  const echecsCourriel = creerLimiteur({ fenetreMs: FENETRE_ECHECS, max: MAX_ECHECS, base, nom: 'echecs-courriel' });
+  const echecsIp = creerLimiteur({ fenetreMs: FENETRE_ECHECS, max: conf.limites.echecsConnexionIp, base, nom: 'echecs-ip' });
+  const inscriptionsIp = creerLimiteur({ fenetreMs: 3600e3, max: conf.limites.inscriptionsHeure, base, nom: 'inscriptions-ip' });
+  const oublisIp = creerLimiteur({ fenetreMs: 3600e3, max: conf.limites.oublisHeure, base, nom: 'oublis-ip' });
+  const ip = (ctx) => (conf.proxyDeConfiance && ctx.req.headers['x-forwarded-for']
+    ? String(ctx.req.headers['x-forwarded-for']).split(',')[0].trim() : ctx.req.socket?.remoteAddress || 'inconnue');
 
   r.post('/api/inscription', async (ctx) => {
+    if (inscriptionsIp.depasse(ip(ctx))) throw erreur(429, 'trop_de_demandes', 'Trop de comptes créés depuis cette connexion. Réessaie dans une heure.');
     const b = await lireJson(ctx.req);
     const nom = String(b.nom || '').trim();
     const courriel = String(b.courriel || '').trim().toLowerCase();
@@ -74,16 +98,33 @@ export function routesCompte(r, h) {
     if (typeof b.motDePasse !== 'string' || b.motDePasse.length < 8) erreurs.motDePasse = 'Au moins 8 caractères.';
     if (b.conditions !== true) erreurs.conditions = 'Accepte les conditions pour créer ton compte.';
     if (Object.keys(erreurs).length) throw erreur(400, 'champs_invalides', 'Vérifie les champs indiqués.', erreurs);
-    verifierMotDePasseNeuf(b.motDePasse);
-    if (base.get('SELECT 1 FROM utilisateurs WHERE courriel = ?', courriel)) {
+    verifierMotDePasseNeuf(b.motDePasse, courriel);
+    const existant = base.get('SELECT id FROM utilisateurs WHERE courriel = ?', courriel);
+    if (existant && conf.inscriptionDiscrete) {
+      // Réponse identique à une création réussie : l'existence de l'adresse ne se déduit ni du code, ni du corps, ni d'un cookie.
+      inscriptionsIp.noter(ip(ctx));
+      hacherMotDePasse(b.motDePasse); // même coût de calcul que pour une création (le délai ne trahit pas non plus)
+      try {
+        await h.envoyerCourriel({
+          a: courriel, objet: 'Tentative d’inscription à RUNAX',
+          texte: `Bonjour,\n\nQuelqu’un a tenté de créer un compte RUNAX avec cette adresse, qui en a déjà un. Si c’était toi, connecte-toi ou récupère ton mot de passe : ${conf.origine}/#/compte/oubli\n\nSi ce n’était pas toi, ignore ce message : rien n’a changé.`,
+        });
+      } catch (e) { h.journal.error('[courriel]', e.message); }
+      ctx.statut = 201;
+      return { ok: true, verificationRequise: true };
+    }
+    if (existant) {
+      inscriptionsIp.noter(ip(ctx)); // une adresse déjà prise compte dans le quota : l'énumération n'est plus gratuite
       throw erreur(409, 'courriel_utilise', 'Un compte existe déjà avec ce courriel. Connecte-toi ou récupère ton compte.');
     }
     const id = h.id();
     // Confidentialité par défaut : profil privé, sorties privées, messages des seules personnes suivies.
     const profil = nettoyerProfil({ unites: 'km', visibiliteDefaut: 'abonnes', masquageDefaut: 200, notifications: {}, voix: { active: false }, configure: false, profilPublic: false, messages: 'abonnements' });
+    inscriptionsIp.noter(ip(ctx));
     base.run('INSERT INTO utilisateurs (id, courriel, nom, mdp, profil, cree_le) VALUES (?, ?, ?, ?, ?, ?)',
       id, courriel, nom, hacherMotDePasse(b.motDePasse), JSON.stringify(profil), Date.now());
     await envoyerVerification(ctx, id, courriel);
+    if (conf.inscriptionDiscrete) { ctx.statut = 201; return { ok: true, verificationRequise: true }; }
     const jeton = h.ouvrirSession(ctx, id, libelleAppareil(ctx.req.headers['user-agent']));
     ctx.statut = 201;
     return { ok: true, ...(b.jeton ? { jeton } : {}) };
@@ -91,27 +132,40 @@ export function routesCompte(r, h) {
 
   async function envoyerVerification(ctx, uid, courriel) {
     const jeton = ctx.nouveauJeton();
+    // Un seul lien de vérification valable à la fois : les précédents sont invalidés.
+    base.run("UPDATE jetons SET utilise = 1 WHERE utilisateur_id = ? AND type = 'verification' AND utilise = 0", uid);
     base.run('INSERT INTO jetons (empreinte, utilisateur_id, type, expire_le) VALUES (?, ?, ?, ?)', empreinte(jeton), uid, 'verification', Date.now() + 7 * 864e5);
     try {
       await h.envoyerCourriel({
         a: courriel, objet: 'Confirme ton courriel RUNAX',
-        texte: `Bonjour,\n\nConfirme ton adresse pour sécuriser ton compte RUNAX :\n${conf.origine}/api/compte/verifier?jeton=${jeton}\n\nCe lien est valable 7 jours. Si tu n’as pas créé de compte, ignore ce message.`,
+        // Fragment (#/…) : le jeton n’apparaît ni dans les journaux d’accès HTTP ni dans Referer.
+        texte: `Bonjour,\n\nConfirme ton adresse pour sécuriser ton compte RUNAX :\n${conf.origine}/#/compte/verifier/${jeton}\n\nCe lien est valable 7 jours. Si tu n’as pas créé de compte, ignore ce message.`,
       });
     } catch (e) { h.journal.error('[courriel]', e.message); }
   }
 
-  r.get('/api/compte/verifier', (ctx) => {
-    const jeton = ctx.url.searchParams.get('jeton') || '';
-    const j = base.get("SELECT * FROM jetons WHERE empreinte = ? AND type = 'verification'", empreinte(jeton));
-    const ok = j && !j.utilise && j.expire_le > Date.now();
+  function consommerVerification(jetonBrut) {
+    const j = base.get("SELECT * FROM jetons WHERE empreinte = ? AND type = 'verification'", empreinte(String(jetonBrut || '')));
+    const ok = !!(j && !j.utilise && j.expire_le > Date.now());
     if (ok) {
       base.run('UPDATE utilisateurs SET courriel_verifie = 1 WHERE id = ?', j.utilisateur_id);
-      base.run('UPDATE jetons SET utilise = 1 WHERE empreinte = ?', j.empreinte);
+      base.run("UPDATE jetons SET utilise = 1 WHERE utilisateur_id = ? AND type = 'verification'", j.utilisateur_id);
       h.appliquerPaiementsEnAttente?.(j.utilisateur_id);
     }
+    return ok;
+  }
+
+  // Ancien lien ?jeton= : refus sans consommer (évite les jetons dans les journaux / Referer).
+  r.get('/api/compte/verifier', (ctx) => {
     ctx.fini = true;
-    ctx.res.writeHead(302, { Location: ok ? '/#/compte/verifie' : '/#/compte/lien-invalide', 'Cache-Control': 'no-store' });
+    ctx.res.writeHead(302, { ...ctx.entetes, 'Referrer-Policy': 'no-referrer', Location: '/#/compte/lien-invalide', 'Cache-Control': 'no-store' });
     ctx.res.end();
+  });
+
+  r.post('/api/compte/verifier', async (ctx) => {
+    const b = await lireJson(ctx.req);
+    if (!consommerVerification(b.jeton)) throw erreur(400, 'lien_invalide', 'Ce lien est expiré ou a déjà servi. Depuis Réglages, tu peux demander un nouveau lien.');
+    return { ok: true };
   });
 
   r.post('/api/compte/renvoyer-verification', async (ctx) => {
@@ -126,14 +180,14 @@ export function routesCompte(r, h) {
   r.post('/api/connexion', async (ctx) => {
     const b = await lireJson(ctx.req);
     const courriel = String(b.courriel || '').trim().toLowerCase();
-    const liste = (echecs.get(courriel) || []).filter((t) => Date.now() - t < FENETRE_ECHECS);
-    if (liste.length >= MAX_ECHECS) throw erreur(429, 'trop_d_essais', 'Trop d’essais. Réessaie dans 15 minutes ou récupère ton compte.');
+    const adresse = ip(ctx);
+    if (echecsCourriel.depasse(courriel) || echecsIp.depasse(adresse)) throw erreur(429, 'trop_d_essais', 'Trop d’essais. Réessaie dans 15 minutes ou récupère ton compte.');
     const u = base.get('SELECT * FROM utilisateurs WHERE courriel = ?', courriel);
     if (!u || !verifierMotDePasse(String(b.motDePasse || ''), u.mdp)) {
-      liste.push(Date.now()); echecs.set(courriel, liste);
+      echecsCourriel.noter(courriel); echecsIp.noter(adresse);
       throw erreur(401, 'identifiants', 'Courriel ou mot de passe incorrect.');
     }
-    echecs.delete(courriel);
+    echecsCourriel.effacer(courriel);
     const jeton = h.ouvrirSession(ctx, u.id, libelleAppareil(ctx.req.headers['user-agent']));
     return { ok: true, ...(b.jeton ? { jeton } : {}) };
   });
@@ -141,6 +195,8 @@ export function routesCompte(r, h) {
   r.post('/api/deconnexion', (ctx) => { h.fermerSession(ctx); return { ok: true }; });
 
   r.post('/api/mot-de-passe-oublie', async (ctx) => {
+    if (oublisIp.depasse(ip(ctx))) throw erreur(429, 'trop_de_demandes', 'Trop de demandes depuis cette connexion. Réessaie dans une heure.');
+    oublisIp.noter(ip(ctx));
     const b = await lireJson(ctx.req);
     const courriel = String(b.courriel || '').trim().toLowerCase();
     const u = base.get('SELECT id FROM utilisateurs WHERE courriel = ?', courriel);
@@ -178,11 +234,12 @@ export function routesCompte(r, h) {
     if (!ctx.utilisateur && ctx.url.searchParams.has('optionnel')) return { connecte: false };
     const u = h.exigerConnexion(ctx);
     const nonLues = base.get('SELECT COUNT(*) n FROM notifications WHERE utilisateur_id = ? AND lu = 0', u.id).n;
-    const messagesNonLus = base.get('SELECT COUNT(*) n FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE (c.a_id = ? OR c.b_id = ?) AND m.auteur_id <> ? AND m.lu = 0', u.id, u.id, u.id).n;
+    const messagesNonLus = base.get('SELECT COUNT(*) n FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE (c.a_id = ? OR c.b_id = ?) AND m.auteur_id <> ? AND m.lu = 0 AND m.supprime_le IS NULL', u.id, u.id, u.id).n;
     const demandes = base.get("SELECT COUNT(*) n FROM abonnements WHERE suivi_id = ? AND statut = 'en_attente'", u.id).n;
     return {
       connecte: true, id: u.id, nom: u.nom, courriel: u.courriel, courrielVerifie: u.courrielVerifie, role: u.role, test: u.test,
       photo: u.photo, profil: u.profil, club: h.statutClub(u.id), notificationsNonLues: nonLues, messagesNonLus, demandes,
+      consentements: etatConsentements(base, u.id),
     };
   });
 
@@ -226,7 +283,7 @@ export function routesCompte(r, h) {
     const m = base.get('SELECT photo FROM utilisateurs WHERE id = ?', ctx.params.id);
     if (!m?.photo) throw erreur(404, 'introuvable', 'Pas de photo.');
     ctx.fini = true;
-    ctx.res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=300' });
+    ctx.res.writeHead(200, { ...ctx.entetes, 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=300' });
     ctx.res.end(readFileSync(path.join(h.dossierPhotos, `${m.photo}.jpg`)));
   });
 
@@ -278,6 +335,7 @@ export function routesCompte(r, h) {
       ressentis: base.all('SELECT jour, zone, cote, intensite, note, cree_le FROM ressentis WHERE utilisateur_id = ?', u.id),
       parcours: base.all('SELECT id, nom, origine, sport, distance_m, denivele_m, segments, cree_le FROM parcours WHERE utilisateur_id = ?', u.id).map((p) => ({ ...p, segments: json(p.segments) })),
       sessions: base.all('SELECT libelle, cree_le, vu_le FROM sessions WHERE utilisateur_id = ?', u.id),
+      consentements: base.all('SELECT type, accorde, version, source, le FROM consentements WHERE utilisateur_id = ? ORDER BY id', u.id),
     };
   });
 

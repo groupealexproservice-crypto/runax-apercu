@@ -68,7 +68,7 @@ before(async () => {
   await new Promise((ok) => shopify.on('listening', ok));
   app = creerApp({
     env: {
-      RUNAX_DONNEES: dossier, RUNAX_ADMINS: 'admin@exemple.test,equipe@exemple.test', RUNAX_COACHS: 'coach@exemple.test', RUNAX_DOMAINE_TEST: 'exemple.test',
+      RUNAX_DONNEES: dossier, RUNAX_ADMINS: 'admin@exemple.test,equipe@exemple.test', RUNAX_COACHS: 'coach@exemple.test', RUNAX_DOMAINE_TEST: 'exemple.test', RUNAX_LIMITE_INSCRIPTIONS_HEURE: '1000',
       RUNAX_SHOPIFY_DOMAINE: 'boutique.exemple.test', RUNAX_SHOPIFY_JETON_STOREFRONT: 'jeton-essai', RUNAX_SHOPIFY_API_URL: `http://127.0.0.1:${shopify.address().port}/graphql`,
     },
     journal: silencieux,
@@ -87,8 +87,13 @@ test('configuration publique sans secret', async () => {
   assert.equal(r.entetes.get('x-content-type-options'), 'nosniff');
   const page = await fetch(`${base}/`);
   assert.equal(page.status, 200);
-  assert.match(page.headers.get('content-security-policy'), /img-src [^;]*tile\.openstreetmap\.org/);
-  assert.match(page.headers.get('content-security-policy'), /script-src 'self'/);
+  const csp = page.headers.get('content-security-policy');
+  assert.match(csp, /img-src [^;]*tile\.openstreetmap\.org/);
+  assert.match(csp, /script-src 'self'/);
+  // CSP3 : pas de <style> inline ; attributs encore autorisés (Leaflet / thème dynamique).
+  assert.match(csp, /style-src-elem 'self'/);
+  assert.match(csp, /style-src-attr 'unsafe-inline'/);
+  assert.equal(/style-src-elem[^;]*unsafe-inline/.test(csp), false);
 });
 
 test('écriture refusée sans en-tête X-Runax', async () => {
@@ -103,9 +108,11 @@ test('inscription, vérification, connexion, limitation des essais', async () =>
   assert.equal(moi.test, true);
   assert.equal((await new Client().post('/api/inscription', { nom: 'Alpha', courriel: 'alpha@exemple.test', motDePasse: 'motdepasse1', conditions: true })).statut, 409);
   assert.equal((await new Client().post('/api/inscription', { nom: 'A', courriel: 'x', motDePasse: '1', conditions: false })).corps.erreur, 'champs_invalides');
-  const lien = journalCourriels.join('\n').match(/jeton=([\w-]+)/)[1];
-  const v = await new Client().get(`/api/compte/verifier?jeton=${lien}`);
-  assert.equal(v.statut, 302);
+  const lien = journalCourriels.join('\n').match(/#\/compte\/verifier\/([\w-]+)/)[1];
+  assert.ok(lien);
+  assert.equal(journalCourriels.join('\n').includes('/api/compte/verifier?jeton='), false);
+  const v = await new Client().post('/api/compte/verifier', { jeton: lien });
+  assert.equal(v.statut, 200);
   assert.equal((await c.get('/api/moi')).corps.courrielVerifie, true);
   const d = new Client();
   for (let i = 0; i < 5; i++) assert.equal((await d.post('/api/connexion', { courriel: 'alpha@exemple.test', motDePasse: 'faux' })).statut, 401);
@@ -196,14 +203,14 @@ test('réactions, commentaires, réponses, suppression, notifications, signaleme
   assert.equal((await b.get(`/api/activites/${act.id}/bravos`)).corps.length, 1);
   const com = (await b.post(`/api/activites/${act.id}/commentaires`, { texte: 'Commentaire de test' })).corps.id;
   const rep = (await c.post(`/api/activites/${act.id}/commentaires`, { texte: 'Réponse de test', parentId: com })).corps.id;
-  const liste = (await a.get(`/api/activites/${act.id}/commentaires`)).corps;
+  const liste = (await a.get(`/api/activites/${act.id}/commentaires`)).corps.elements;
   assert.equal(liste.find((x) => x.id === rep).parentId, com);
   assert.equal((await c.req('DELETE', `/api/commentaires/${com}`)).statut, 403);
-  const notifsA = (await a.get('/api/notifications')).corps;
+  const notifsA = (await a.get('/api/notifications')).corps.elements;
   assert.ok(notifsA.some((n) => n.type === 'bravo') && notifsA.some((n) => n.type === 'commentaire'));
-  assert.ok((await b.get('/api/notifications')).corps.some((n) => n.type === 'reponse'));
+  assert.ok((await b.get('/api/notifications')).corps.elements.some((n) => n.type === 'reponse'));
   assert.equal((await a.req('DELETE', `/api/commentaires/${com}`)).statut, 200, 'l’auteur de la sortie modère ses commentaires');
-  assert.equal((await a.get(`/api/activites/${act.id}/commentaires`)).corps.length, 0, 'les réponses partent avec le commentaire');
+  assert.equal((await a.get(`/api/activites/${act.id}/commentaires`)).corps.elements.length, 0, 'les réponses partent avec le commentaire');
   assert.equal((await c.post('/api/signalements', { type: 'activite', id: act.id, motif: 'Essai de signalement' })).statut, 200);
 });
 
@@ -225,7 +232,7 @@ test('Club : demande, validation par l’équipe, accès aux sorties du Club', a
   assert.equal((await new Client().get('/api/espaces/club/discussions')).statut, 401);
   assert.equal((await b.get(`/api/activites/${act.id}`)).statut, 200);
   assert.equal((await admin.get(`/api/activites/${act.id}`)).statut, 404, 'non-membre du Club');
-  assert.ok((await a.get('/api/notifications')).corps.some((n) => n.type === 'club'));
+  assert.ok((await a.get('/api/notifications')).corps.elements.some((n) => n.type === 'club'));
 });
 
 test('événements : création réservée à l’équipe, places, réservé au Club', async () => {
@@ -243,7 +250,7 @@ test('événements : création réservée à l’équipe, places, réservé au C
   const res = (await admin.post('/api/evenements', { ...corps, places: null, reserveClub: true })).corps.id;
   assert.equal((await m.post(`/api/evenements/${res}/inscription`, { statut: 'inscrit' })).statut, 403);
   await admin.req('PATCH', `/api/evenements/${id}`, { annule: true });
-  assert.ok((await m.get('/api/notifications')).corps.some((n) => n.type === 'evenement'));
+  assert.ok((await m.get('/api/notifications')).corps.elements.some((n) => n.type === 'evenement'));
 });
 
 test('défis : progression réelle, classement sans les participants cachés', async () => {
@@ -279,7 +286,7 @@ test('plan : refus si incomplet, création, déplacement, validation par un coac
   const libre = plan.semaines[1].debut.replace(/\d\d$/, (j) => String(Number(j) + 1).padStart(2, '0'));
   const dep = await a.post('/api/plan/deplacer', { seanceId: s.id, date: libre, aujourdhui: debut });
   assert.equal(dep.statut, 200, JSON.stringify(dep.corps));
-  assert.equal((await a.post('/api/coach/plans/x/validation', {})).statut, 404);
+  assert.equal((await a.post('/api/coach/plans/x/validation', {})).statut, 403, 'un athlète n’est pas coach : refusé avant toute lecture');
   // Hors dossier : le coach ne voit pas le plan et ne peut pas le valider.
   assert.equal((await coach.get('/api/coach/plans')).corps.length, 0);
   assert.equal((await coach.post(`/api/coach/plans/${plan.id}/validation`, {})).statut, 403);
@@ -399,7 +406,7 @@ test('blocage : profil, sorties, commentaires, abonnements et messages coupés',
   assert.equal((await b.get(`/api/membres/${ia}/photo`)).statut, 404, 'photo de profil invisible après blocage');
   assert.equal((await b.get(`/api/membres/${ia}`)).statut, 404);
   assert.equal((await b.get(`/api/activites/${act.id}`)).statut, 404);
-  assert.equal((await a.get(`/api/activites/${act.id}/commentaires`)).corps.length, 0, 'commentaires du compte bloqué masqués');
+  assert.equal((await a.get(`/api/activites/${act.id}/commentaires`)).corps.elements.length, 0, 'commentaires du compte bloqué masqués');
   assert.equal((await b.post(`/api/membres/${ia}/suivre`)).statut, 404);
   assert.equal((await b.post('/api/conversations', { destinataire: ia, texte: 'Bonjour' })).statut, 403);
   assert.ok(!(await b.get('/api/membres?q=zulu')).corps.length);
