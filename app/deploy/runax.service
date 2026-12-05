@@ -1,0 +1,29 @@
+# Service systemd de RUNAX. À copier dans /etc/systemd/system/runax.service
+# Utilisateur système dédié, pas de root. Les réglages sont lus dans /etc/runax/runax.env.
+[Unit]
+Description=RUNAX (application de course à pied)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=runax
+Group=runax
+WorkingDirectory=/opt/runax/app
+EnvironmentFile=/etc/runax/runax.env
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/index.mjs
+Restart=on-failure
+RestartSec=5
+
+# Durcissement : le service ne peut écrire que dans son dossier de données.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/runax
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target
