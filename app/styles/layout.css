@@ -309,6 +309,10 @@
     display: none;
   }
 }
+/* Pendant la saisie, le bouton Alex se retire : il ne doit pas masquer le champ qui a le focus. */
+body:has(input:focus, select:focus, textarea:focus) .alex-fab {
+  display: none;
+}
 .alex-panel {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
