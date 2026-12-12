@@ -998,8 +998,9 @@ try {
     const leo = page.leo;
     await leo.goto(`${B}/#/entrainement/seance/${page.leoSeance}`);
     await leo.waitForSelector('[data-point-forme] details');
-    await leo.locator('[data-point-forme] summary').click();
-    for (const [q, v] of [['sommeil', 'bien'], ['energie', 'bonne'], ['jambes', 'fraiches'], ['douleur', 'douleur']]) await leo.locator(`[data-point-forme] input[name=${q}][value=${v}]`).check({ force: true });
+    // Ouvre le formulaire sans dépendre de son état (ouvert si aucun point n’est enregistré, replié sinon).
+    await leo.locator('[data-point-forme] details').evaluate((d) => { d.open = true; });
+    for (const [q, v] of [['sommeil', 'bien'], ['energie', 'bonne'], ['jambes', 'fraiches'], ['douleur', 'douleur']]) await leo.locator(`[data-point-forme] input[name=${q}][value=${v}]`).check();
     await leo.getByRole('button', { name: 'Voir la suggestion' }).click();
     await leo.waitForSelector('[data-suggestion] >> text=Pas de course aujourd’hui');
     await leo.locator('[data-suggestion]').scrollIntoViewIfNeeded();
