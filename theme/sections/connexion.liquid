@@ -1,0 +1,49 @@
+<section class="auth">
+  <div class="auth__card">
+    <a href="{{ routes.root_url }}" aria-label="{{ 'general.home_aria' | t }}">{% render 'logo', context: 'header' %}</a>
+    <h1>{{ 'forms.login_title' | t }}</h1>
+    <p class="auth__alt">{{ 'forms.login_note' | t }}</p>
+    {% form 'customer_login', id: 'Connexion' %}
+      {%- if form.errors -%}
+        <div class="form-status" role="alert" style="margin-top:16px">{{ form.errors | default_errors }}</div>
+      {%- endif -%}
+      <div class="form" style="margin-top:18px">
+        <label for="LoginEmail">{{ 'forms.email' | t }}
+          <input id="LoginEmail" type="email" name="customer[email]" autocomplete="email" required autocapitalize="off" spellcheck="false">
+        </label>
+        <label for="LoginPass">{{ 'forms.password' | t }}
+          <input id="LoginPass" type="password" name="customer[password]" autocomplete="current-password" required>
+        </label>
+        <button class="btn btn--o btn--b" type="submit">{{ 'forms.login_submit' | t }}</button>
+      </div>
+    {% endform %}
+    <p class="auth__alt" style="margin-top:16px"><a href="#recuperation">{{ 'forms.recover' | t }}</a></p>
+    <p class="auth__alt">{{ 'forms.no_account' | t }} <a href="{% render 'page-url', handle: 'inscription' %}">{{ 'forms.create' | t }}</a></p>
+    <div id="recuperation" style="margin-top:22px">
+      <h2 class="h2s" style="font-size:28px">{{ 'forms.recover' | t }}</h2>
+      <p class="note">{{ 'forms.recover_help' | t }}</p>
+      {% form 'recover_customer_password', id: 'Recuperation' %}
+        {%- if form.posted_successfully? -%}
+          <p class="form-status form-status--ok" role="status">{{ 'forms.recover_sent' | t }}</p>
+        {%- endif -%}
+        {%- if form.errors -%}
+          <div class="form-status" role="alert">{{ form.errors | default_errors }}</div>
+        {%- endif -%}
+        <div class="form" style="margin-top:12px">
+          <label for="RecoverEmail">{{ 'forms.email' | t }}
+            <input id="RecoverEmail" type="email" name="email" autocomplete="email" required autocapitalize="off">
+          </label>
+          <button class="btn btn--g btn--b" type="submit">{{ 'forms.recover_submit' | t }}</button>
+        </div>
+      {% endform %}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Connexion",
+  "settings": [],
+  "presets": [{ "name": "Connexion" }]
+}
+{% endschema %}

@@ -1,0 +1,46 @@
+{%- comment -%}
+  Carte vidéo. Le fichier Shopify est lu s'il est choisi.
+  Sinon, seul le lien de référence Mixkit est conservé : rien n'est lu chez un tiers.
+{%- endcomment -%}
+{%- liquid
+  assign file_url = ''
+  if video != blank
+    for source in video.sources
+      if source.mime_type contains 'mp4'
+        assign file_url = source.url
+        break
+      endif
+    endfor
+  endif
+  assign fiche = pages['video'].url | default: '/pages/video'
+  if clip_id != blank
+    assign fiche = fiche | append: '?clip=' | append: clip_id
+  endif
+  if meta != blank
+    assign author = meta
+  else
+    assign author = 'cards.meta' | t
+  endif
+-%}
+<button
+  type="button"
+  class="vcard"
+  data-video-open
+  {% if file_url != blank %}data-video-src="{{ file_url | escape }}"{% endif %}
+  {% if source_url != blank %}data-source-url="{{ source_url | escape }}"{% endif %}
+  data-fiche-url="{{ fiche | escape }}"
+  data-video-title="{{ title | escape }}"
+  data-video-meta="{{ author | escape }}"
+>
+  <span class="vcard__thumb">
+    {%- if video != blank and video.preview_image != blank -%}
+      {{ video.preview_image | image_url: width: 800 | image_tag: loading: 'lazy', alt: '', widths: '300, 600, 800', sizes: '(min-width: 760px) 300px, 78vw' }}
+    {%- else -%}
+      <span class="ph-media" aria-hidden="true"></span>
+    {%- endif -%}
+    <span class="badge">{{ 'cards.badge' | t }}</span>
+    <span class="vplay" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+  </span>
+  <span class="vcard__title">{{ title }}</span>
+  <span class="vcard__author">{{ author }}</span>
+</button>

@@ -1,0 +1,85 @@
+<section class="abo{% if section.settings.page_top %} abo--top{% endif %}">
+  <div class="wrap abo__in">
+    <div>
+      <p class="kick kick--o"><i aria-hidden="true"></i>{{ section.settings.kicker }}</p>
+      {%- if section.settings.page_top -%}
+        <h1 class="h1d">{{ section.settings.titre }}</h1>
+      {%- else -%}
+        <h2>{{ section.settings.titre }}</h2>
+      {%- endif -%}
+      <p class="lead">{{ section.settings.texte }}</p>
+      <ul class="chk">
+        {%- for block in section.blocks -%}
+          <li {{ block.shopify_attributes }}>{{ block.settings.texte }}</li>
+        {%- endfor -%}
+      </ul>
+      <p class="fine">{{ section.settings.precision }}</p>
+    </div>
+    <div class="price">
+      <div class="price__t">
+        <span>{{ 'price.name' | t }}</span>
+        <em>{{ 'price.unique' | t }}</em>
+      </div>
+      <div class="price__a">
+        <b>35 $</b>
+        <span>{{ 'price.ht' | t }}<br>{{ 'price.per_month' | t }}</span>
+      </div>
+      <div class="seg" role="list" aria-label="{{ 'price.disciplines' | t }}">
+        <a role="listitem" href="{% render 'page-url', handle: 'plans' %}">{{ 'price.track' | t }}</a>
+        <a role="listitem" href="{% render 'page-url', handle: 'plans' %}">{{ 'price.road' | t }}</a>
+        <a role="listitem" href="{% render 'page-url', handle: 'plans' %}">{{ 'price.trail' | t }}</a>
+      </div>
+      {%- if section.settings.details -%}
+        <ul class="pl">
+          <li><span>{{ 'price.trial' | t }}</span><b>{{ 'general.to_confirm' | t }}</b></li>
+          <li><span>{{ 'price.annual' | t }}</span><b>{{ 'general.to_confirm' | t }}</b></li>
+          <li><span>{{ 'price.ttc_label' | t }}</span><b>{{ 'price.ttc_value' | t }}</b></li>
+        </ul>
+        <p class="fine">{{ 'price.tax_note' | t }}</p>
+        <p class="fine">{{ 'price.discipline_note' | t }}</p>
+      {%- endif -%}
+      {%- if section.settings.cta == 'discipline' -%}
+        <a class="btn btn--o btn--b" href="{% render 'page-url', handle: 'plans' %}">{{ 'price.choose' | t }}</a>
+      {%- else -%}
+        <button type="button" class="btn btn--o btn--b" disabled>{{ 'general.soon' | t }}</button>
+      {%- endif -%}
+      <p class="price__n">{{ 'general.payment_off' | t }}</p>
+      <p class="price__n"><a href="{% render 'page-url', handle: 'avertissement-sante' %}">{{ 'general.health_link' | t }}</a></p>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Abonnement",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Surtitre", "default": "Abonnement" },
+    { "type": "textarea", "id": "titre", "label": "Titre", "default": "Un plan d'entraînement. Chaque mois." },
+    { "type": "textarea", "id": "texte", "label": "Texte", "default": "Une seule offre : un plan mensuel selon votre discipline, votre objectif et votre niveau." },
+    { "type": "textarea", "id": "precision", "label": "Précision", "default": "Les plans sont des modèles généraux d'entraînement, sans promesse de résultat." },
+    { "type": "checkbox", "id": "details", "label": "Afficher essai, année et TTC", "default": false },
+    { "type": "checkbox", "id": "page_top", "label": "Titre principal de page", "default": false },
+    {
+      "type": "select",
+      "id": "cta",
+      "label": "Bouton",
+      "default": "discipline",
+      "options": [
+        { "value": "discipline", "label": "Choisir ma discipline" },
+        { "value": "bientot", "label": "Paiement inactif — Bientôt" }
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "type": "point",
+      "name": "Point",
+      "settings": [
+        { "type": "text", "id": "texte", "label": "Texte", "default": "Un plan pour le mois : piste, route ou trail" }
+      ]
+    }
+  ],
+  "max_blocks": 6,
+  "presets": [{ "name": "Abonnement" }]
+}
+{% endschema %}

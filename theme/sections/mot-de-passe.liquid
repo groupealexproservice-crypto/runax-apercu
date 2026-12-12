@@ -1,0 +1,26 @@
+<section class="auth">
+  <div class="auth__card">
+    <a href="{{ routes.root_url }}" aria-label="{{ 'general.home_aria' | t }}">{% render 'logo', context: 'header' %}</a>
+    <h1>{{ 'password.title' | t }}</h1>
+    <p class="lead">{{ 'password.body' | t }}</p>
+    {% form 'storefront_password', id: 'MotDePasse' %}
+      {%- if form.errors -%}
+        <div class="form-status" role="alert">{{ 'password.error' | t }}</div>
+      {%- endif -%}
+      <div class="form mt">
+        <label for="MotDePasseChamp">{{ 'password.label' | t }}
+          <input id="MotDePasseChamp" type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <button class="btn btn--o btn--b" type="submit">{{ 'password.submit' | t }}</button>
+      </div>
+    {% endform %}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Mot de passe",
+  "settings": [],
+  "presets": [{ "name": "Mot de passe" }]
+}
+{% endschema %}

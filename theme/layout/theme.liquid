@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="{{ request.locale.iso_code | default: 'fr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>
+    {{ page_title }}
+    {%- unless page_title contains 'RUNAX' %} — RUNAX{% endunless -%}
+  </title>
+  {% render 'meta-seo' %}
+  {{ content_for_header }}
+  {{ 'barlow-condensed-800.woff2' | asset_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }}
+  {{ 'inter-400.woff2' | asset_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }}
+  {{ 'theme.css' | asset_url | stylesheet_tag }}
+  {% if settings.color_accent != blank or settings.color_bg != blank or settings.color_text != blank %}
+    <style>
+      :root {
+        {% if settings.color_accent != blank %}--o: {{ settings.color_accent }};{% endif %}
+        {% if settings.color_bg != blank %}--g: {{ settings.color_bg }};{% endif %}
+        {% if settings.color_text != blank %}--c: {{ settings.color_text }};{% endif %}
+      }
+    </style>
+  {% endif %}
+</head>
+<body class="template-{{ template.name }}{% if template.suffix != blank %} template-{{ template.suffix }}{% endif %}{% unless template.name == 'index' %} inner{% endunless %}">
+  <a class="skip" href="#contenu">{{ 'general.skip' | t }}</a>
+  {% sections 'header-group' %}
+  <main id="contenu" tabindex="-1">
+    {{ content_for_layout }}
+  </main>
+  {% sections 'footer-group' %}
+  {% render 'lecteur' %}
+  {% render 'alex' %}
+  {% render 'consentement' %}
+  {% render 'donnees-structurees' %}
+  <script src="{{ 'theme.js' | asset_url }}" defer></script>
+</body>
+</html>

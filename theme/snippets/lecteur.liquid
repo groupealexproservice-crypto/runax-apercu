@@ -1,0 +1,13 @@
+<dialog id="Lecteur" class="player" aria-labelledby="LecteurTitre">
+  <button type="button" class="player__x" data-player-close aria-label="{{ 'general.close' | t }}">×</button>
+  <div class="player__v">
+    <video controls playsinline preload="metadata" hidden></video>
+    <p class="player__empty" data-player-empty>{{ 'general.player_empty' | t }}</p>
+  </div>
+  <div class="player__m">
+    <b id="LecteurTitre" data-player-title></b>
+    <span data-player-meta></span>
+    <a data-player-source href="" hidden rel="noopener noreferrer">{{ 'general.source' | t }}</a>
+    <a data-player-page href="" hidden>{{ 'general.video_page' | t }}</a>
+  </div>
+</dialog>

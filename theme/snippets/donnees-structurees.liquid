@@ -1,0 +1,57 @@
+{%- comment -%} Données structurées limitées aux faits publiés. Pas d'avis, pas de note, pas d'offre achetable. {%- endcomment -%}
+{%- liquid
+  assign logo_url = 'runax-logo-officiel.svg' | asset_url
+  unless logo_url contains 'https:'
+    assign logo_url = logo_url | prepend: 'https:'
+  endunless
+  assign org_id = shop.url | append: '/#org'
+  assign site_id = shop.url | append: '/#site'
+  assign search_target = shop.url | append: '/search?q={search_term_string}'
+-%}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": {{ org_id | json }},
+      "name": "RUNAX",
+      "slogan": "BEYOND YOUR LIMITS",
+      "url": {{ shop.url | json }},
+      "logo": {{ logo_url | json }},
+      "description": {{ 'meta.index' | t | json }}
+    },
+    {
+      "@type": "WebSite",
+      "@id": {{ site_id | json }},
+      "name": "RUNAX",
+      "url": {{ shop.url | json }},
+      "inLanguage": "fr-CA",
+      "publisher": { "@id": {{ org_id | json }} },
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": {{ search_target | json }},
+        "query-input": "required name=search_term_string"
+      }
+    }
+    {%- if template.suffix == 'fondateur' -%}
+    ,{
+      "@type": "Person",
+      "name": "Alexandre Ben Amor",
+      "alternateName": "Malek Ben Amor",
+      "jobTitle": {{ 'founder.job' | t | json }},
+      "description": {{ 'founder.lead' | t | json }},
+      "affiliation": { "@id": {{ org_id | json }} },
+      "award": [
+        "5 fois champion de France",
+        "20 fois champion de Tunisie",
+        "Champion de la Méditerranée",
+        "Finaliste aux championnats d'Afrique",
+        "Deux participations aux championnats du monde, dont une finale",
+        "8:33.23 au 3000 m steeple"
+      ]
+    }
+    {%- endif -%}
+  ]
+}
+</script>

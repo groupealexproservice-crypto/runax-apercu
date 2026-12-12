@@ -1,0 +1,15 @@
+<section class="sec sec--tight">
+  <div class="wrap">
+    <p class="credits">{{ section.settings.texte }} <a href="{% render 'page-url', handle: 'licences' %}">{{ 'footer.licenses' | t }}</a>. <a href="https://mixkit.co/license/#videoFree" rel="noopener noreferrer">Mixkit Stock Video Free License</a>.</p>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Mentions médias",
+  "settings": [
+    { "type": "textarea", "id": "texte", "label": "Texte", "default": "Les cartes montrent un visuel RUNAX, pas une image de tiers. Chaque vidéo est à produire. Les numéros Mixkit sont des références à téléverser dans Fichiers Shopify. La photo Unsplash de la maquette n'est pas utilisée." }
+  ],
+  "presets": [{ "name": "Mentions médias" }]
+}
+{% endschema %}

@@ -1,0 +1,16 @@
+{%- comment -%} Logo officiel RUNAX. Ne pas le redessiner. {%- endcomment -%}
+{%- liquid
+  assign logo_w = 146
+  assign logo_h = 37
+  if context == 'footer'
+    assign logo_w = 170
+    assign logo_h = 43
+  endif
+-%}
+<img
+  src="{{ 'runax-logo-officiel.svg' | asset_url }}"
+  alt="RUNAX"
+  width="{{ logo_w }}"
+  height="{{ logo_h }}"
+  {% if context == 'footer' %}loading="lazy"{% endif %}
+>

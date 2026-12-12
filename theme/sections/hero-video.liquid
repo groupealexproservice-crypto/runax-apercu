@@ -1,0 +1,128 @@
+<section class="hero">
+  {%- if section.settings.hero_video != blank -%}
+    {{ section.settings.hero_video | video_tag: autoplay: true, muted: true, loop: true, playsinline: true, controls: false, preload: 'metadata', class: 'hero__bg' }}
+  {%- endif -%}
+  <div class="hero__veil" aria-hidden="true"></div>
+  <div class="wrap hero__grid">
+    <div>
+      {%- if section.settings.kicker != blank -%}
+        <p class="kick"><i aria-hidden="true"></i>{{ section.settings.kicker }}</p>
+      {%- endif -%}
+      <h1>
+        {{ section.settings.line_one }}<br>
+        {{ section.settings.line_two }} <span>{{ section.settings.accent }}</span>
+      </h1>
+      {%- if section.settings.lead != blank -%}
+        <p class="hero__lead">{{ section.settings.lead }}</p>
+      {%- endif -%}
+      <form class="hsearch" action="{{ routes.search_url }}" method="get" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+        <label class="vh" for="Recherche-{{ section.id }}">{{ 'general.search' | t }}</label>
+        <input id="Recherche-{{ section.id }}" type="search" name="q" placeholder="{{ 'general.search_placeholder' | t }}">
+        <button class="btn btn--o" type="submit">{{ 'general.search' | t }}</button>
+      </form>
+      {%- if section.blocks.size > 0 -%}
+        <div class="hsugg">
+          <span>{{ 'general.popular' | t }}</span>
+          {%- for block in section.blocks -%}
+            {%- if block.type == 'mot' -%}
+              <a href="{{ block.settings.lien }}" {{ block.shopify_attributes }}>{{ block.settings.label }}</a>
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+    </div>
+    <article class="feat">
+      <p class="feat__lbl"><i aria-hidden="true"></i>{{ 'general.featured' | t }}</p>
+      {%- liquid
+        assign feat_src = ''
+        if section.settings.featured_video != blank
+          for source in section.settings.featured_video.sources
+            if source.mime_type contains 'mp4'
+              assign feat_src = source.url
+              break
+            endif
+          endfor
+        endif
+        assign feat_fiche = pages['video'].url | default: '/pages/video'
+        if section.settings.featured_clip != blank
+          assign feat_fiche = feat_fiche | append: '?clip=' | append: section.settings.featured_clip
+        endif
+      -%}
+      <button
+        type="button"
+        class="feat__media"
+        data-video-open
+        {% if feat_src != blank %}data-video-src="{{ feat_src | escape }}"{% endif %}
+        {% if section.settings.featured_source != blank %}data-source-url="{{ section.settings.featured_source | escape }}"{% endif %}
+        data-fiche-url="{{ feat_fiche | escape }}"
+        data-video-title="{{ section.settings.featured_title | escape }}"
+        data-video-meta="{{ 'cards.meta' | t | escape }}"
+      >
+        {%- if section.settings.featured_video != blank and section.settings.featured_video.preview_image != blank -%}
+          {{ section.settings.featured_video.preview_image | image_url: width: 1200 | image_tag: loading: 'eager', alt: '', widths: '600, 900, 1200', sizes: '(min-width: 1040px) 40vw, 100vw' }}
+        {%- else -%}
+          <span class="ph-media" aria-hidden="true"></span>
+        {%- endif -%}
+        <span class="vplay vplay--xl" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+        <span class="badge">{{ 'cards.badge' | t }}</span>
+      </button>
+      <div class="feat__body">
+        <span class="feat__cat">{{ section.settings.featured_cat }}</span>
+        <h2>{{ section.settings.featured_title }}</h2>
+        <p class="feat__by">{{ 'cards.meta' | t }}</p>
+      </div>
+    </article>
+  </div>
+  <div class="hero__rail">
+    <nav class="wrap rail" aria-label="{{ 'general.rails' | t }}">
+      {%- for block in section.blocks -%}
+        {%- if block.type == 'rail' -%}
+          <a href="{{ block.settings.lien }}" {{ block.shopify_attributes }}>{{ block.settings.label }}</a>
+        {%- endif -%}
+      {%- endfor -%}
+    </nav>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Héros vidéo",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Surtitre", "default": "Plateforme internationale · Piste · Route · Trail" },
+    { "type": "text", "id": "line_one", "label": "Titre, ligne 1", "default": "Beyond" },
+    { "type": "text", "id": "line_two", "label": "Titre, ligne 2", "default": "your" },
+    { "type": "text", "id": "accent", "label": "Mot accent", "default": "limits" },
+    { "type": "textarea", "id": "lead", "label": "Chapô", "default": "Apprenez des meilleures méthodes du monde, entraînez-vous avec des outils précis et progressez avec un plan pensé pour vous." },
+    { "type": "video", "id": "hero_video", "label": "Vidéo d'arrière-plan (Fichiers Shopify)" },
+    { "type": "text", "id": "hero_source", "label": "URL de référence du clip", "info": "Page Mixkit du clip, à téléverser plus tard. Rien n'est lu sur ce lien." },
+    { "type": "text", "id": "featured_cat", "label": "Rubrique à la une", "default": "Steeple et piste" },
+    { "type": "text", "id": "featured_title", "label": "Titre à la une", "default": "Séance de répétitions sur piste" },
+    { "type": "text", "id": "featured_clip", "label": "Identifiant du clip", "default": "32813" },
+    { "type": "text", "id": "featured_source", "label": "URL Mixkit à la une", "default": "https://mixkit.co/free-stock-video/pair-of-man-and-woman-athletes-running-on-a-track-32813/" },
+    { "type": "video", "id": "featured_video", "label": "Vidéo à la une (Fichiers Shopify)" }
+  ],
+  "blocks": [
+    {
+      "type": "mot",
+      "name": "Mot populaire",
+      "settings": [
+        { "type": "text", "id": "label", "label": "Libellé", "default": "Fartlek" },
+        { "type": "text", "id": "lien", "label": "Lien", "default": "#methodes" }
+      ]
+    },
+    {
+      "type": "rail",
+      "name": "Entrée du rail",
+      "settings": [
+        { "type": "text", "id": "label", "label": "Libellé", "default": "Technique" },
+        { "type": "text", "id": "lien", "label": "Lien", "default": "#technique" }
+      ]
+    }
+  ],
+  "max_blocks": 16,
+  "presets": [
+    { "name": "Héros vidéo" }
+  ]
+}
+{% endschema %}

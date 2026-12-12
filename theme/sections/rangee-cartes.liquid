@@ -1,0 +1,96 @@
+<section class="row" {% if section.settings.ancre != blank %}id="{{ section.settings.ancre | handleize }}"{% endif %} data-row>
+  <div class="wrap row__head">
+    <div>
+      {%- if section.settings.numero != blank -%}
+        <span class="row__n">{{ section.settings.numero }}</span>
+      {%- endif -%}
+      <h2>{{ section.settings.titre }}</h2>
+      {%- if section.settings.texte != blank -%}
+        <p>{{ section.settings.texte }}</p>
+      {%- endif -%}
+    </div>
+    <div class="row__ctrl">
+      {%- if section.settings.lien_label != blank and section.settings.lien != blank -%}
+        <a class="row__all" href="{{ section.settings.lien }}">{{ section.settings.lien_label }}</a>
+      {%- endif -%}
+      {%- if section.settings.layout != 'grid' -%}
+        <button type="button" class="arr" data-row-prev aria-label="{{ 'general.prev' | t }}">‹</button>
+        <button type="button" class="arr" data-row-next aria-label="{{ 'general.next' | t }}">›</button>
+      {%- endif -%}
+    </div>
+  </div>
+  {%- if section.settings.layout == 'grid' -%}
+    <div class="wrap vgrid">
+      {%- for block in section.blocks -%}
+        <div {{ block.shopify_attributes }}>
+          {% render 'carte-video',
+            title: block.settings.titre,
+            source_url: block.settings.source_url,
+            clip_id: block.settings.clip_id,
+            video: block.settings.video,
+            meta: block.settings.meta
+          %}
+        </div>
+      {%- endfor -%}
+    </div>
+  {%- else -%}
+    <div class="row__track" data-row-track tabindex="0" aria-label="{{ section.settings.titre | escape }}">
+      {%- for block in section.blocks -%}
+        <div {{ block.shopify_attributes }}>
+          {% render 'carte-video',
+            title: block.settings.titre,
+            source_url: block.settings.source_url,
+            clip_id: block.settings.clip_id,
+            video: block.settings.video,
+            meta: block.settings.meta
+          %}
+        </div>
+      {%- endfor -%}
+    </div>
+  {%- endif -%}
+  {%- if section.settings.note != blank -%}
+    <p class="wrap row__note">{{ section.settings.note }}</p>
+  {%- endif -%}
+</section>
+
+{% schema %}
+{
+  "name": "Rangée de cartes",
+  "settings": [
+    { "type": "text", "id": "ancre", "label": "Ancre", "info": "Identifiant sans espace, par exemple methodes." },
+    { "type": "text", "id": "numero", "label": "Numéro", "default": "01" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Méthodes du monde" },
+    { "type": "textarea", "id": "texte", "label": "Texte" },
+    { "type": "text", "id": "note", "label": "Note sous la rangée" },
+    { "type": "text", "id": "lien_label", "label": "Libellé du lien", "default": "Voir tout" },
+    { "type": "text", "id": "lien", "label": "Lien", "default": "/pages/videos" },
+    {
+      "type": "select",
+      "id": "layout",
+      "label": "Disposition",
+      "default": "rail",
+      "options": [
+        { "value": "rail", "label": "Rangée défilante" },
+        { "value": "grid", "label": "Grille" }
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "type": "carte",
+      "name": "Carte vidéo",
+      "settings": [
+        { "type": "text", "id": "titre", "label": "Titre", "default": "Vidéo RUNAX à produire" },
+        { "type": "text", "id": "meta", "label": "Mention", "default": "Vidéo RUNAX à produire · clip d'illustration" },
+        { "type": "text", "id": "clip_id", "label": "Identifiant Mixkit" },
+        { "type": "text", "id": "source_url", "label": "URL de référence Mixkit", "info": "À téléverser ensuite dans Fichiers Shopify. Le thème ne charge pas la vidéo distante." },
+        { "type": "video", "id": "video", "label": "Fichier vidéo Shopify" }
+      ]
+    }
+  ],
+  "max_blocks": 24,
+  "presets": [
+    { "name": "Rangée de cartes" }
+  ]
+}
+{% endschema %}

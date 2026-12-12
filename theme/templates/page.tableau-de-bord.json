@@ -1,0 +1,33 @@
+{
+  "sections": {
+    "exemple": {
+      "type": "banniere",
+      "settings": {
+        "ton": "exemple",
+        "titre": "Exemple · données fictives",
+        "texte": "Volume, séances, allure, série et records montrés par le moteur sont des exemples. Ils ne décrivent personne.",
+        "libelle": "",
+        "lien": ""
+      }
+    },
+    "moteur": {
+      "type": "moteur-tableau-de-bord",
+      "settings": {}
+    },
+    "donnees": {
+      "type": "banniere",
+      "settings": {
+        "ton": "info",
+        "titre": "Vos données",
+        "texte": "L'export et la suppression se demandent au responsable (à désigner), depuis la page Contact.",
+        "libelle": "Écrire",
+        "lien": "/pages/contact"
+      }
+    }
+  },
+  "order": [
+    "exemple",
+    "moteur",
+    "donnees"
+  ]
+}

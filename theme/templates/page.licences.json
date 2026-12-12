@@ -1,0 +1,414 @@
+{
+  "sections": {
+    "intro": {
+      "type": "texte",
+      "settings": {
+        "kicker": "Informations légales",
+        "titre": "Licences vidéo et images",
+        "as_h1": true,
+        "avertissement": true,
+        "compact": false
+      },
+      "blocks": {
+        "t1": {
+          "type": "paragraphe",
+          "settings": {
+            "texte": "<p>Chaque ligne désigne une vidéo RUNAX à produire et la page Mixkit qui sert de référence. La licence Mixkit Stock Video Free autorise un usage commercial, sans attribution obligatoire. Le thème ne télécharge pas ces fichiers et ne les lit pas à distance : ils seront téléversés plus tard dans les fichiers Shopify, ou remplacés par une vidéo tournée par RUNAX.</p>"
+          }
+        },
+        "t2": {
+          "type": "paragraphe",
+          "settings": {
+            "texte": "<p>La photo de sortie issue d'Unsplash dans la maquette n'est pas utilisée.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "t1",
+        "t2"
+      ]
+    },
+    "table": {
+      "type": "licences",
+      "settings": {},
+      "blocks": {
+        "k608": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Bannière",
+            "titre": "Silhouette d'un coureur, référence de la bannière",
+            "numero": "n° 608",
+            "url": "https://mixkit.co/free-stock-video/silhouette-of-a-runner-in-the-city-608/"
+          }
+        },
+        "k49322": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Méthodes du monde",
+            "titre": "Footing en nature : le volume de base",
+            "numero": "n° 49322",
+            "url": "https://mixkit.co/free-stock-video/woman-runs-freely-among-tea-plantations-at-sunset-49322/"
+          }
+        },
+        "k8588": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Méthodes du monde",
+            "titre": "Fartlek en pleine nature : la séance type",
+            "numero": "n° 8588",
+            "url": "https://mixkit.co/free-stock-video/back-view-of-girl-running-through-sunlit-field-8588/"
+          }
+        },
+        "k44357": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Méthodes du monde",
+            "titre": "Courir en groupe : la régularité avant tout",
+            "numero": "n° 44357",
+            "url": "https://mixkit.co/free-stock-video/a-couple-of-people-running-across-a-river-44357/"
+          }
+        },
+        "k23582": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Méthodes du monde",
+            "titre": "Footing entre amis : l'allure conversation",
+            "numero": "n° 23582",
+            "url": "https://mixkit.co/free-stock-video/friends-running-in-the-countryside-23582/"
+          }
+        },
+        "k44361": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Méthodes du monde",
+            "titre": "Sortie longue à deux : gérer son effort",
+            "numero": "n° 44361",
+            "url": "https://mixkit.co/free-stock-video/the-camera-follows-a-young-couple-jogging-through-nature-44361/"
+          }
+        },
+        "k583": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Technique de course et éducatifs",
+            "titre": "Échauffement dynamique : les mouvements essentiels",
+            "numero": "n° 583",
+            "url": "https://mixkit.co/free-stock-video/woman-doing-warm-up-exercises-583/"
+          }
+        },
+        "k52118": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Technique de course et éducatifs",
+            "titre": "Mobilité des épaules avant de courir",
+            "numero": "n° 52118",
+            "url": "https://mixkit.co/free-stock-video/a-young-woman-doing-circular-movements-with-his-arms-before-52118/"
+          }
+        },
+        "k780": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Technique de course et éducatifs",
+            "titre": "Étirements des bras : la routine rapide",
+            "numero": "n° 780",
+            "url": "https://mixkit.co/free-stock-video/silhouette-of-woman-stretching-her-arms-780/"
+          }
+        },
+        "k32804": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Technique de course et éducatifs",
+            "titre": "Posture et foulée : analyse vue de dos",
+            "numero": "n° 32804",
+            "url": "https://mixkit.co/free-stock-video/man-from-behind-running-in-a-sports-center-32804/"
+          }
+        },
+        "k588": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Technique de course et éducatifs",
+            "titre": "Le départ : se placer sur la ligne",
+            "numero": "n° 588",
+            "url": "https://mixkit.co/free-stock-video/front-view-of-a-female-runner-in-the-start-position-588/"
+          }
+        },
+        "k609": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Steeple et piste",
+            "titre": "Appuis sur piste au ralenti : analyser sa foulée",
+            "numero": "n° 609",
+            "url": "https://mixkit.co/free-stock-video/runner-on-a-track-in-slow-motion-609/"
+          }
+        },
+        "k32813": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Steeple et piste",
+            "titre": "Séance de répétitions sur piste",
+            "numero": "n° 32813",
+            "url": "https://mixkit.co/free-stock-video/pair-of-man-and-woman-athletes-running-on-a-track-32813/"
+          }
+        },
+        "k32799": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Steeple et piste",
+            "titre": "Footing sur piste : l'allure d'échauffement",
+            "numero": "n° 32799",
+            "url": "https://mixkit.co/free-stock-video/man-jogging-on-a-running-track-on-a-sunny-day-32799/"
+          }
+        },
+        "k32807": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Steeple et piste",
+            "titre": "Accélération en ligne droite",
+            "numero": "n° 32807",
+            "url": "https://mixkit.co/free-stock-video/woman-running-above-the-camera-on-a-running-track-32807/"
+          }
+        },
+        "k32792": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Steeple et piste",
+            "titre": "Le 800 m : répartir son effort",
+            "numero": "n° 32792",
+            "url": "https://mixkit.co/free-stock-video/woman-running-fast-on-a-running-track-32792/"
+          }
+        },
+        "k591": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Steeple et piste",
+            "titre": "Sauts et bondissements : préparer la piste",
+            "numero": "n° 591",
+            "url": "https://mixkit.co/free-stock-video/athlete-training-for-the-long-jump-591/"
+          }
+        },
+        "k719": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Trail",
+            "titre": "Trail en sous-bois : lire le terrain",
+            "numero": "n° 719",
+            "url": "https://mixkit.co/free-stock-video/man-running-on-trail-in-the-park-719/"
+          }
+        },
+        "k44358": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Trail",
+            "titre": "Courir en forêt : cadence et appuis",
+            "numero": "n° 44358",
+            "url": "https://mixkit.co/free-stock-video/athletic-woman-and-man-running-through-the-woods-44358/"
+          }
+        },
+        "k44353": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Trail",
+            "titre": "Les côtes : bien monter en trail",
+            "numero": "n° 44353",
+            "url": "https://mixkit.co/free-stock-video/a-couple-jogging-uphill-through-nature-44353/"
+          }
+        },
+        "k16119": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Trail",
+            "titre": "Crêtes et montagne : préparer sa sortie",
+            "numero": "n° 16119",
+            "url": "https://mixkit.co/free-stock-video/climber-with-poles-hikes-on-mountain-ridge-16119/"
+          }
+        },
+        "k12987": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Trail",
+            "titre": "Sommets : préparer sa première course en montagne",
+            "numero": "n° 12987",
+            "url": "https://mixkit.co/free-stock-video/backpacker-raises-arms-from-mountain-viewpoint-12987/"
+          }
+        },
+        "k36996": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Trail",
+            "titre": "Trail hivernal : sécurité et équipement",
+            "numero": "n° 36996",
+            "url": "https://mixkit.co/free-stock-video/mountaineer-walking-on-winter-mountains-36996/"
+          }
+        },
+        "k5048": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Musculation pour coureurs",
+            "titre": "Gainage et pompes : le tronc du coureur",
+            "numero": "n° 5048",
+            "url": "https://mixkit.co/free-stock-video/young-man-doing-push-ups-on-the-floor-5048/"
+          }
+        },
+        "k52111": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Musculation pour coureurs",
+            "titre": "Squats lestés : la force des jambes",
+            "numero": "n° 52111",
+            "url": "https://mixkit.co/free-stock-video/a-young-woman-wearing-a-black-snugly-outfit-is-on-52111/"
+          }
+        },
+        "k52112": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Musculation pour coureurs",
+            "titre": "Fentes : stabilité et équilibre",
+            "numero": "n° 52112",
+            "url": "https://mixkit.co/free-stock-video/a-young-woman-clad-in-snugly-black-sportswear-doing-lunges-52112/"
+          }
+        },
+        "k52316": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Musculation pour coureurs",
+            "titre": "Fentes sautées : développer la puissance",
+            "numero": "n° 52316",
+            "url": "https://mixkit.co/free-stock-video/a-young-shirtless-man-on-his-fitness-training-session-doing-52316/"
+          }
+        },
+        "k40246": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Musculation pour coureurs",
+            "titre": "Sauts sur box : l'explosivité",
+            "numero": "n° 40246",
+            "url": "https://mixkit.co/free-stock-video/young-fitness-woman-jumping-a-box-in-her-workout-40246/"
+          }
+        },
+        "k44443": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Musculation pour coureurs",
+            "titre": "Pliométrie : sauts sur plateforme",
+            "numero": "n° 44443",
+            "url": "https://mixkit.co/free-stock-video/athletic-man-jumping-a-platform-in-a-gym-44443/"
+          }
+        },
+        "k13059": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Kinés — prévention et mobilité",
+            "titre": "Séance chez le kiné : à quoi s'attendre",
+            "numero": "n° 13059",
+            "url": "https://mixkit.co/free-stock-video/physical-therapy-on-the-back-of-a-young-woman-13059/"
+          }
+        },
+        "k49539": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Kinés — prévention et mobilité",
+            "titre": "Cou et épaules : relâcher les tensions",
+            "numero": "n° 49539",
+            "url": "https://mixkit.co/free-stock-video/neck-massage-by-physiotherapist-49539/"
+          }
+        },
+        "k11539": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Kinés — prévention et mobilité",
+            "titre": "Dos et posture : le bilan du coureur",
+            "numero": "n° 11539",
+            "url": "https://mixkit.co/free-stock-video/chiropractor-massage-therapy-session-11539/"
+          }
+        },
+        "k36710": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Kinés — prévention et mobilité",
+            "titre": "Mollets : le bon geste d'automassage",
+            "numero": "n° 36710",
+            "url": "https://mixkit.co/free-stock-video/masseur-giving-a-massage-to-the-calves-of-a-woman-36710/"
+          }
+        },
+        "k27912": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Récupération",
+            "titre": "Jambes lourdes : le massage de récupération",
+            "numero": "n° 27912",
+            "url": "https://mixkit.co/free-stock-video/woman-having-a-leg-massage-on-vacation-27912/"
+          }
+        },
+        "k4546": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Récupération",
+            "titre": "S'hydrater après l'effort",
+            "numero": "n° 4546",
+            "url": "https://mixkit.co/free-stock-video/woman-in-activewear-drinking-water-after-running-4546/"
+          }
+        },
+        "k723": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Récupération",
+            "titre": "Reprendre son souffle : le retour au calme",
+            "numero": "n° 723",
+            "url": "https://mixkit.co/free-stock-video/jogger-stopping-to-take-a-breath-723/"
+          }
+        },
+        "k40764": {
+          "type": "clip",
+          "settings": {
+            "rubrique": "Récupération",
+            "titre": "Étirements après la sortie",
+            "numero": "n° 40764",
+            "url": "https://mixkit.co/free-stock-video/man-and-woman-stretching-in-a-forest-prior-to-exercise-40764/"
+          }
+        }
+      },
+      "block_order": [
+        "k608",
+        "k49322",
+        "k8588",
+        "k44357",
+        "k23582",
+        "k44361",
+        "k583",
+        "k52118",
+        "k780",
+        "k32804",
+        "k588",
+        "k609",
+        "k32813",
+        "k32799",
+        "k32807",
+        "k32792",
+        "k591",
+        "k719",
+        "k44358",
+        "k44353",
+        "k16119",
+        "k12987",
+        "k36996",
+        "k5048",
+        "k52111",
+        "k52112",
+        "k52316",
+        "k40246",
+        "k44443",
+        "k13059",
+        "k49539",
+        "k11539",
+        "k36710",
+        "k27912",
+        "k4546",
+        "k723",
+        "k40764"
+      ]
+    }
+  },
+  "order": [
+    "intro",
+    "table"
+  ]
+}

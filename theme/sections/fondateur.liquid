@@ -1,0 +1,45 @@
+<section class="sec sec--tight">
+  <div class="wrap fd">
+    <div class="fd__ph">
+      {%- if section.settings.photo != blank -%}
+        {{ section.settings.photo | image_url: width: 900 | image_tag: loading: 'lazy', alt: section.settings.photo_alt, widths: '400, 700, 900', sizes: '(min-width: 1040px) 420px, 100vw' }}
+      {%- endif -%}
+      <span class="badge">{{ 'founder.photo' | t }}</span>
+    </div>
+    <div>
+      <p class="kick kick--o"><i aria-hidden="true"></i>{{ section.settings.kicker }}</p>
+      <h1 class="h1d">{{ section.settings.nom }}</h1>
+      <p class="fd__aka">{{ section.settings.alias }}</p>
+      <p class="lead">{{ 'founder.lead' | t }}</p>
+      <ul class="titles">
+        <li><b>5</b><span>{{ 'founder.france' | t }}</span></li>
+        <li><b>20</b><span>{{ 'founder.tunisia' | t }}</span></li>
+        <li><b>2</b><span>{{ 'founder.worlds' | t }}</span></li>
+        <li><b>8:33.23</b><span>{{ 'founder.record' | t }}</span></li>
+      </ul>
+      <ul class="chk">
+        <li>{{ 'founder.med' | t }}</li>
+        <li>{{ 'founder.africa' | t }}</li>
+      </ul>
+      <p class="note">{{ 'founder.bio' | t }}</p>
+      <div class="tbtns" style="margin-top:18px">
+        <a class="btn btn--o" href="{% render 'page-url', handle: 'cours-detail' %}">{{ 'founder.course' | t }}</a>
+        <a class="btn btn--g" href="{% render 'page-url', handle: 'abonnement' %}">{{ 'founder.offer' | t }}</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Fondateur",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Surtitre", "default": "À propos" },
+    { "type": "text", "id": "nom", "label": "Nom", "default": "Alexandre Ben Amor" },
+    { "type": "text", "id": "alias", "label": "Autre nom", "default": "Aussi connu sous le nom de Malek Ben Amor" },
+    { "type": "image_picker", "id": "photo", "label": "Photo (à fournir)" },
+    { "type": "text", "id": "photo_alt", "label": "Texte alternatif de la photo", "default": "Alexandre Ben Amor" }
+  ],
+  "presets": [{ "name": "Fondateur" }]
+}
+{% endschema %}

@@ -1,0 +1,84 @@
+{
+  "sections": {
+    "main": {
+      "type": "texte",
+      "settings": {
+        "kicker": "Informations légales",
+        "titre": "Avertissement santé",
+        "as_h1": true,
+        "avertissement": true,
+        "compact": false
+      },
+      "blocks": {
+        "t1": {
+          "type": "paragraphe",
+          "settings": {
+            "texte": "<p>Les contenus de RUNAX sont de l'information générale sur l'entraînement. Ils ne remplacent pas l'avis d'un médecin, d'un kinésithérapeute ou d'un autre professionnel de la santé.</p>"
+          }
+        },
+        "t2": {
+          "type": "titre",
+          "settings": {
+            "titre": "Avant de commencer"
+          }
+        },
+        "t3": {
+          "type": "paragraphe",
+          "settings": {
+            "texte": "<p>Consultez un professionnel de la santé avant de commencer ou de reprendre une activité physique, surtout si vous avez un problème de santé connu.</p>"
+          }
+        },
+        "t4": {
+          "type": "titre",
+          "settings": {
+            "titre": "Douleur ou blessure"
+          }
+        },
+        "t5": {
+          "type": "paragraphe",
+          "settings": {
+            "texte": "<p>En cas de douleur, arrêtez l'effort et consultez un professionnel. RUNAX ne pose aucun diagnostic et ne propose aucun traitement.</p>"
+          }
+        },
+        "t6": {
+          "type": "titre",
+          "settings": {
+            "titre": "Plans et prédictions"
+          }
+        },
+        "t7": {
+          "type": "paragraphe",
+          "settings": {
+            "texte": "<p>Les plans sont des modèles généraux. Les allures et les prédictions sont des estimations, sans garantie de résultat et sans promesse de prévention.</p>"
+          }
+        },
+        "t8": {
+          "type": "titre",
+          "settings": {
+            "titre": "Prévention"
+          }
+        },
+        "t9": {
+          "type": "paragraphe",
+          "settings": {
+            "texte": "<p>Les textes de prévention sont à valider par un kinésithérapeute. Aucun partenaire n'est nommé tant qu'une collaboration n'est pas confirmée.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "t1",
+        "t2",
+        "t3",
+        "t4",
+        "t5",
+        "t6",
+        "t7",
+        "t8",
+        "t9"
+      ]
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

@@ -1,0 +1,55 @@
+[
+  {
+    "name": "theme_info",
+    "theme_name": "RUNAX",
+    "theme_version": "1.0.0",
+    "theme_author": "RUNAX",
+    "theme_documentation_url": "https://github.com/groupealexproservice-crypto/runax-apercu",
+    "theme_support_url": "https://github.com/groupealexproservice-crypto/runax-apercu/issues"
+  },
+  {
+    "name": "Couleurs",
+    "settings": [
+      {
+        "type": "color",
+        "id": "color_bg",
+        "label": "Graphite",
+        "default": "#111114"
+      },
+      {
+        "type": "color",
+        "id": "color_text",
+        "label": "Texte",
+        "default": "#F5F4F1"
+      },
+      {
+        "type": "color",
+        "id": "color_accent",
+        "label": "Accent",
+        "default": "#FF6038"
+      }
+    ]
+  },
+  {
+    "name": "Référencement",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "seo_noindex",
+        "label": "Empêcher l'indexation",
+        "info": "Activé pour la prévisualisation. À décocher seulement après validation du fondateur.",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "show_cookie_notice",
+        "label": "Afficher l'avis sur les témoins",
+        "default": true
+      },
+      {
+        "type": "paragraph",
+        "content": "Aucune clé, aucun jeton et aucun mot de passe ne se règlent ici."
+      }
+    ]
+  }
+]

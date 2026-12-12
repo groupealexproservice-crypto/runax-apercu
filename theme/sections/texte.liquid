@@ -1,0 +1,71 @@
+<section class="sec{% if section.settings.compact %} sec--tight{% endif %}">
+  <div class="wrap legal">
+    {%- if section.settings.kicker != blank -%}
+      <p class="kick kick--o"><i aria-hidden="true"></i>{{ section.settings.kicker }}</p>
+    {%- endif -%}
+    {%- if section.settings.titre != blank -%}
+      {%- if section.settings.as_h1 -%}
+        <h1 class="h1d">{{ section.settings.titre }}</h1>
+      {%- else -%}
+        <h2 class="h2s">{{ section.settings.titre }}</h2>
+      {%- endif -%}
+    {%- endif -%}
+    {%- if section.settings.avertissement -%}
+      <p class="ex">{{ 'general.lawyer' | t }}</p>
+    {%- endif -%}
+    {%- for block in section.blocks -%}
+      {%- case block.type -%}
+        {%- when 'titre' -%}
+          <h2 {{ block.shopify_attributes }}>{{ block.settings.titre }}</h2>
+        {%- when 'paragraphe' -%}
+          <div {{ block.shopify_attributes }}>{{ block.settings.texte }}</div>
+        {%- when 'liste' -%}
+          <ul {{ block.shopify_attributes }}>
+            {%- assign lines = block.settings.texte | newline_to_br | split: '<br />' -%}
+            {%- for line in lines -%}
+              {%- assign item = line | strip -%}
+              {%- if item != blank -%}<li>{{ item }}</li>{%- endif -%}
+            {%- endfor -%}
+          </ul>
+      {%- endcase -%}
+    {%- endfor -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Texte",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Surtitre" },
+    { "type": "text", "id": "titre", "label": "Titre" },
+    { "type": "checkbox", "id": "as_h1", "label": "Titre principal", "default": true },
+    { "type": "checkbox", "id": "avertissement", "label": "Mention juriste", "default": false },
+    { "type": "checkbox", "id": "compact", "label": "Espacement réduit", "default": false }
+  ],
+  "blocks": [
+    {
+      "type": "titre",
+      "name": "Intertitre",
+      "settings": [
+        { "type": "text", "id": "titre", "label": "Titre", "default": "Titre" }
+      ]
+    },
+    {
+      "type": "paragraphe",
+      "name": "Paragraphe",
+      "settings": [
+        { "type": "richtext", "id": "texte", "label": "Texte", "default": "<p>Texte à rédiger.</p>" }
+      ]
+    },
+    {
+      "type": "liste",
+      "name": "Liste",
+      "settings": [
+        { "type": "textarea", "id": "texte", "label": "Un élément par ligne" }
+      ]
+    }
+  ],
+  "max_blocks": 40,
+  "presets": [{ "name": "Texte" }]
+}
+{% endschema %}

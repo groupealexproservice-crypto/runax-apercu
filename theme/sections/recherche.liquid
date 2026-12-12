@@ -1,0 +1,45 @@
+<section class="sec">
+  <div class="wrap">
+    <p class="kick kick--o"><i aria-hidden="true"></i>{{ 'general.search' | t }}</p>
+    <h1 class="h1d">{{ 'search.title' | t }}</h1>
+    <form class="hsearch" action="{{ routes.search_url }}" method="get" role="search" style="margin:18px 0 28px;max-width:720px">
+      <label class="vh" for="RecherchePage">{{ 'general.search' | t }}</label>
+      <input id="RecherchePage" type="search" name="q" value="{{ search.terms | escape }}" placeholder="{{ 'general.search_page_placeholder' | t }}">
+      <input type="hidden" name="type" value="page,article">
+      <button class="btn btn--o" type="submit">{{ 'general.search' | t }}</button>
+    </form>
+    {%- if search.performed -%}
+      {%- assign shown = 0 -%}
+      {%- for item in search.results -%}
+        {%- unless item.object_type == 'product' -%}
+          {%- assign shown = shown | plus: 1 -%}
+        {%- endunless -%}
+      {%- endfor -%}
+      <p class="note" style="margin-bottom:16px">{{ shown }} {{ 'search.count' | t }}</p>
+      {%- if shown == 0 -%}
+        <p class="note">{{ 'search.empty' | t }}</p>
+      {%- else -%}
+        <div class="search-list">
+          {%- for item in search.results -%}
+            {%- if item.object_type == 'product' -%}
+              {%- continue -%}
+            {%- endif -%}
+            <a href="{{ item.url }}">
+              <strong>{{ item.title }}</strong>
+              <small>{{ item.object_type }}</small>
+            </a>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+      <p class="note mt">{{ 'search.no_products' | t }}</p>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Recherche",
+  "settings": [],
+  "presets": [{ "name": "Recherche" }]
+}
+{% endschema %}

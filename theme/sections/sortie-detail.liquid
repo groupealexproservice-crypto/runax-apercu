@@ -1,0 +1,76 @@
+<section class="sec">
+  <div class="wrap sortie2">
+    <div>
+      <div class="facts facts--4">
+        <div><small>{{ 'outing.place' | t }}</small><b>{{ 'general.to_confirm' | t }}</b></div>
+        <div><small>{{ 'outing.day' | t }}</small><b>{{ 'general.to_confirm' | t }}</b></div>
+        <div><small>{{ 'outing.time' | t }}</small><b>{{ 'general.to_confirm' | t }}</b></div>
+        <div><small>{{ 'outing.price' | t }}</small><b>{{ 'general.free' | t }}</b></div>
+      </div>
+      <h2 class="h2s">{{ section.settings.titre }}</h2>
+      <ol class="lessons">
+        {%- for block in section.blocks -%}
+          <li {{ block.shopify_attributes }}><span class="ln">{{ block.settings.numero }}</span><span>{{ block.settings.texte }}</span></li>
+        {%- endfor -%}
+      </ol>
+      <p class="note mt">{{ section.settings.note }}</p>
+    </div>
+    <div class="panel">
+      <h2>{{ 'outing.form_title' | t }}</h2>
+      <div class="js-outing">
+      {% form 'contact', id: 'Sortie' %}
+        {%- if form.posted_successfully? -%}
+          <p class="form-status form-status--ok" role="status">{{ 'forms.sent_outing' | t }}</p>
+        {%- endif -%}
+        {%- if form.errors -%}
+          <div class="form-status" role="alert">{{ form.errors | default_errors }}</div>
+        {%- endif -%}
+        <div class="form">
+          <input type="hidden" name="contact[body]" data-outing-body data-template="{{ 'outing.body_template' | t | escape }}" value="{{ 'outing.subject' | t }}">
+          <label for="SortiePrenom">{{ 'forms.first_name' | t }}
+            <input id="SortiePrenom" type="text" name="contact[name]" autocomplete="given-name" required>
+          </label>
+          <label for="SortieEmail">{{ 'forms.email' | t }}
+            <input id="SortieEmail" type="email" name="contact[email]" autocomplete="email" required autocapitalize="off">
+          </label>
+          <label for="SortieGroupe">{{ 'outing.group' | t }}
+            <select id="SortieGroupe" data-outing-group>
+              <option>{{ 'outing.g1' | t }}</option>
+              <option>{{ 'outing.g2' | t }}</option>
+              <option>{{ 'outing.g3' | t }}</option>
+              <option>{{ 'outing.g4' | t }}</option>
+            </select>
+          </label>
+          <label class="check">
+            <input type="checkbox" required>
+            <span>{{ 'outing.consent' | t }}</span>
+          </label>
+          <button class="btn btn--o btn--b" type="submit">{{ 'outing.submit' | t }}</button>
+        </div>
+      {% endform %}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Sortie détail",
+  "settings": [
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Déroulé prévu" },
+    { "type": "textarea", "id": "note", "label": "Note", "default": "Le programme, le parcours et l'encadrement sont à confirmer. Annulation possible en cas de météo dangereuse." }
+  ],
+  "blocks": [
+    {
+      "type": "etape",
+      "name": "Étape",
+      "settings": [
+        { "type": "text", "id": "numero", "label": "Numéro", "default": "01" },
+        { "type": "text", "id": "texte", "label": "Texte", "default": "Accueil et échauffement en groupe" }
+      ]
+    }
+  ],
+  "max_blocks": 8,
+  "presets": [{ "name": "Sortie détail" }]
+}
+{% endschema %}

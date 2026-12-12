@@ -1,0 +1,95 @@
+{%- liquid
+  assign desc_key = 'meta.default'
+  case template.name
+    when 'index'
+      assign desc_key = 'meta.index'
+    when 'search'
+      assign desc_key = 'meta.search'
+    when '404'
+      assign desc_key = 'meta.missing'
+    when 'cart'
+      assign desc_key = 'meta.cart'
+    when 'product'
+      assign desc_key = 'meta.product'
+    when 'collection'
+      assign desc_key = 'meta.product'
+    when 'password'
+      assign desc_key = 'meta.password'
+    when 'page'
+      case template.suffix
+        when 'accueil'
+          assign desc_key = 'meta.index'
+        when 'cours'
+          assign desc_key = 'meta.cours'
+        when 'cours-detail'
+          assign desc_key = 'meta.cours_detail'
+        when 'videos'
+          assign desc_key = 'meta.videos'
+        when 'video'
+          assign desc_key = 'meta.video'
+        when 'methodes-du-monde'
+          assign desc_key = 'meta.methodes'
+        when 'prevention'
+          assign desc_key = 'meta.prevention'
+        when 'plans'
+          assign desc_key = 'meta.plans'
+        when 'plan-calendrier'
+          assign desc_key = 'meta.calendrier'
+        when 'outils'
+          assign desc_key = 'meta.outils'
+        when 'sortie'
+          assign desc_key = 'meta.sortie'
+        when 'abonnement'
+          assign desc_key = 'meta.abonnement'
+        when 'connexion'
+          assign desc_key = 'meta.connexion'
+        when 'inscription'
+          assign desc_key = 'meta.inscription'
+        when 'tableau-de-bord'
+          assign desc_key = 'meta.tableau'
+        when 'fondateur'
+          assign desc_key = 'meta.fondateur'
+        when 'contact'
+          assign desc_key = 'meta.contact'
+        when 'confidentialite'
+          assign desc_key = 'meta.confidentialite'
+        when 'avertissement-sante'
+          assign desc_key = 'meta.sante'
+        when 'conditions'
+          assign desc_key = 'meta.conditions'
+        when 'licences'
+          assign desc_key = 'meta.licences'
+        when 'plan-du-site'
+          assign desc_key = 'meta.sitemap'
+      endcase
+  endcase
+
+  if page_description != blank
+    assign description = page_description
+  else
+    assign description = desc_key | t
+  endif
+
+  assign robots = 'index,follow'
+  if settings.seo_noindex or template.name == 'password'
+    assign robots = 'noindex,nofollow'
+  endif
+
+  assign og_image = 'runax-logo-officiel.svg' | asset_url
+-%}
+<meta name="description" content="{{ description | escape }}">
+<meta name="robots" content="{{ robots }}">
+<link rel="canonical" href="{{ canonical_url }}">
+<link rel="alternate" hreflang="fr-CA" href="{{ canonical_url }}">
+<link rel="alternate" hreflang="x-default" href="{{ canonical_url }}">
+<meta property="og:site_name" content="RUNAX">
+<meta property="og:locale" content="fr_CA">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ page_title | escape }}">
+<meta property="og:description" content="{{ description | escape }}">
+<meta property="og:url" content="{{ canonical_url }}">
+<meta property="og:image" content="{{ og_image }}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ page_title | escape }}">
+<meta name="twitter:description" content="{{ description | escape }}">
+<link rel="icon" href="{{ 'runax-logo-officiel.svg' | asset_url }}" type="image/svg+xml">

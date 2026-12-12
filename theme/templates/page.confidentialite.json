@@ -1,0 +1,154 @@
+{
+  "sections": {
+    "main": {
+      "type": "texte",
+      "settings": {
+        "kicker": "Informations légales",
+        "titre": "Politique de confidentialité",
+        "as_h1": true,
+        "avertissement": true,
+        "compact": false
+      },
+      "blocks": {
+        "t1": {
+          "type": "paragraphe",
+          "settings": {
+            "texte": "<p>Ce texte décrit ce que la plateforme prévoit de faire. Il doit être validé par un juriste avant publication. Il ne certifie pas la conformité à la Loi 25.</p>"
+          }
+        },
+        "t2": {
+          "type": "titre",
+          "settings": {
+            "titre": "Responsable de la protection des renseignements personnels"
+          }
+        },
+        "t3": {
+          "type": "paragraphe",
+          "settings": {
+            "texte": "<p>Le responsable est à désigner. Son nom et son courriel seront publiés ici dès qu'ils seront connus. En attendant, une demande s'envoie par la page Contact.</p>"
+          }
+        },
+        "t4": {
+          "type": "titre",
+          "settings": {
+            "titre": "Renseignements recueillis"
+          }
+        },
+        "t5": {
+          "type": "liste",
+          "settings": {
+            "texte": "Compte : prénom et courriel, si vous créez un compte.\nMessage envoyé par le formulaire de contact.\nCourriel de la sortie de groupe, seulement si vous cochez le consentement.\nDonnées d'entraînement que vous saisirez vous-même dans une phase ultérieure.\nPosition GPS : phase 2 seulement, avec un consentement distinct, dans l'application. Ce thème ne lit aucune position."
+          }
+        },
+        "t6": {
+          "type": "titre",
+          "settings": {
+            "titre": "Finalités"
+          }
+        },
+        "t7": {
+          "type": "paragraphe",
+          "settings": {
+            "texte": "<p>Créer votre accès, répondre à vos messages, vous prévenir d'une sortie si vous l'avez demandé, et, plus tard, afficher le plan que vous aurez choisi. Aucune finalité publicitaire n'est activée dans ce thème.</p>"
+          }
+        },
+        "t8": {
+          "type": "titre",
+          "settings": {
+            "titre": "Consentement"
+          }
+        },
+        "t9": {
+          "type": "paragraphe",
+          "settings": {
+            "texte": "<p>Les cases ne sont pas précochées. Le consentement pour le courriel des sorties est séparé de la création du compte. Le consentement pour la géolocalisation et pour des données liées à la santé, s'ils sont un jour demandés, seront eux aussi séparés. Vous pouvez retirer un consentement en écrivant au responsable.</p>"
+          }
+        },
+        "t10": {
+          "type": "titre",
+          "settings": {
+            "titre": "Vos droits"
+          }
+        },
+        "t11": {
+          "type": "paragraphe",
+          "settings": {
+            "texte": "<p>Vous pouvez demander l'accès, la rectification, le retrait du consentement, la suppression et la portabilité. La demande se fait auprès du responsable, à désigner. Vous pouvez aussi porter plainte à la Commission d'accès à l'information du Québec.</p>"
+          }
+        },
+        "t12": {
+          "type": "titre",
+          "settings": {
+            "titre": "Conservation, hébergement et transfert"
+          }
+        },
+        "t13": {
+          "type": "paragraphe",
+          "settings": {
+            "texte": "<p>Les durées de conservation et les lieux d'hébergement sont à préciser. Une évaluation des facteurs relatifs à la vie privée est prévue avant tout hébergement de renseignements personnels hors du Québec.</p>"
+          }
+        },
+        "t14": {
+          "type": "titre",
+          "settings": {
+            "titre": "Témoins"
+          }
+        },
+        "t15": {
+          "type": "paragraphe",
+          "settings": {
+            "texte": "<p>Ce thème n'ajoute pas de témoin de mesure ni de publicité. Shopify peut déposer des témoins nécessaires au fonctionnement de la boutique. L'avis en bas de page le rappelle.</p>"
+          }
+        },
+        "t16": {
+          "type": "titre",
+          "settings": {
+            "titre": "Alex"
+          }
+        },
+        "t17": {
+          "type": "paragraphe",
+          "settings": {
+            "texte": "<p>Alex est un assistant automatique. Dans cette version, il n'est pas branché à un service et il ne lit pas vos données. Il n'utilisera pas les données provenant de Strava.</p>"
+          }
+        },
+        "t18": {
+          "type": "titre",
+          "settings": {
+            "titre": "Sécurité"
+          }
+        },
+        "t19": {
+          "type": "paragraphe",
+          "settings": {
+            "texte": "<p>Aucun secret, jeton ou mot de passe n'est placé dans le thème. Les accès réels seront réglés dans l'administration Shopify, hors du code.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "t1",
+        "t2",
+        "t3",
+        "t4",
+        "t5",
+        "t6",
+        "t7",
+        "t8",
+        "t9",
+        "t10",
+        "t11",
+        "t12",
+        "t13",
+        "t14",
+        "t15",
+        "t16",
+        "t17",
+        "t18",
+        "t19"
+      ]
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

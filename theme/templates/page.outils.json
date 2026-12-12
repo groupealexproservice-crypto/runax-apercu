@@ -1,0 +1,111 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero-page",
+      "settings": {
+        "kicker": "Outils",
+        "titre": "Mesurez chaque effort",
+        "texte": "Chronomètre, intervalles, calculateur d'allure et temps de passage. Le suivi GPS est une simulation : aucune position n'est lue.",
+        "nav_label": "Outils"
+      },
+      "blocks": {
+        "l1": {
+          "type": "lien",
+          "settings": {
+            "label": "Chronomètre",
+            "lien": "#chrono"
+          }
+        },
+        "l2": {
+          "type": "lien",
+          "settings": {
+            "label": "Intervalles",
+            "lien": "#intervalles"
+          }
+        },
+        "l3": {
+          "type": "lien",
+          "settings": {
+            "label": "Allure et passages",
+            "lien": "#allure"
+          }
+        },
+        "l4": {
+          "type": "lien",
+          "settings": {
+            "label": "GPS",
+            "lien": "#gps"
+          }
+        }
+      },
+      "block_order": [
+        "l1",
+        "l2",
+        "l3",
+        "l4"
+      ]
+    },
+    "note": {
+      "type": "banniere",
+      "settings": {
+        "ton": "info",
+        "titre": "Estimations",
+        "texte": "Les allures et les prédictions sont des estimations. Le GPS de la phase 2 demandera un consentement distinct. Les montres ne sont pas connectées.",
+        "libelle": "",
+        "lien": ""
+      }
+    },
+    "a1": {
+      "type": "ancre",
+      "settings": {
+        "ancre": "chrono"
+      }
+    },
+    "m1": {
+      "type": "moteur-chrono",
+      "settings": {}
+    },
+    "a2": {
+      "type": "ancre",
+      "settings": {
+        "ancre": "intervalles"
+      }
+    },
+    "m2": {
+      "type": "moteur-intervalles",
+      "settings": {}
+    },
+    "a3": {
+      "type": "ancre",
+      "settings": {
+        "ancre": "allure"
+      }
+    },
+    "m3": {
+      "type": "moteur-allure",
+      "settings": {}
+    },
+    "a4": {
+      "type": "ancre",
+      "settings": {
+        "ancre": "gps"
+      }
+    },
+    "m4": {
+      "type": "moteur-gps-exemple",
+      "settings": {}
+    }
+  },
+  "order": [
+    "hero",
+    "note",
+    "a1",
+    "m1",
+    "a2",
+    "m2",
+    "a3",
+    "m3",
+    "a4",
+    "m4"
+  ]
+}

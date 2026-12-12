@@ -1,0 +1,72 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero-page",
+      "settings": {
+        "kicker": "Apprendre",
+        "titre": "L'académie RUNAX",
+        "texte": "Des cours structurés en leçons, classés par discipline, thème et niveau. Les cours sont à produire. Les douze disciplines restent distinctes."
+      }
+    },
+    "familles": {
+      "type": "principes",
+      "settings": {
+        "titre": "Douze disciplines",
+        "texte": "Chaque distance garde sa place. Rien n'est fusionné.",
+        "style": "cards",
+        "compact": false
+      },
+      "blocks": {
+        "i1": {
+          "type": "item",
+          "settings": {
+            "titre": "Piste",
+            "texte": "800 m, 1 500 m, 3 000 m, 3 000 m steeple, 5 000 m et 10 000 m.",
+            "numero": "01"
+          }
+        },
+        "i2": {
+          "type": "item",
+          "settings": {
+            "titre": "Route",
+            "texte": "5 km, 10 km, semi-marathon et marathon.",
+            "numero": "02"
+          }
+        },
+        "i3": {
+          "type": "item",
+          "settings": {
+            "titre": "Trail",
+            "texte": "Trail et ultra-trail.",
+            "numero": "03"
+          }
+        }
+      },
+      "block_order": [
+        "i1",
+        "i2",
+        "i3"
+      ]
+    },
+    "note": {
+      "type": "banniere",
+      "settings": {
+        "ton": "info",
+        "titre": "Cours à produire",
+        "texte": "Le catalogue ci-dessous est rendu par le moteur d'apprentissage. Tant que les leçons ne sont pas tournées, aucun contenu n'est inventé.",
+        "libelle": "Voir un exemple",
+        "lien": "/pages/cours-detail"
+      }
+    },
+    "moteur": {
+      "type": "moteur-cours-catalogue",
+      "settings": {}
+    }
+  },
+  "order": [
+    "hero",
+    "familles",
+    "note",
+    "moteur"
+  ]
+}

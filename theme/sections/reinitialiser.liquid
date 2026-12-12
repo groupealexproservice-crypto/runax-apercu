@@ -1,0 +1,27 @@
+<section class="auth">
+  <div class="auth__card">
+    <h1>{{ 'forms.reset_title' | t }}</h1>
+    {% form 'reset_customer_password', id: 'Reset' %}
+      {%- if form.errors -%}
+        <div class="form-status" role="alert">{{ form.errors | default_errors }}</div>
+      {%- endif -%}
+      <div class="form mt">
+        <label for="ResetPass">{{ 'forms.password' | t }}
+          <input id="ResetPass" type="password" name="customer[password]" autocomplete="new-password" required>
+        </label>
+        <label for="ResetPass2">{{ 'forms.password_confirm' | t }}
+          <input id="ResetPass2" type="password" name="customer[password_confirmation]" autocomplete="new-password" required>
+        </label>
+        <button class="btn btn--o btn--b" type="submit">{{ 'forms.reset_submit' | t }}</button>
+      </div>
+    {% endform %}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Réinitialiser",
+  "settings": [],
+  "presets": [{ "name": "Réinitialiser" }]
+}
+{% endschema %}

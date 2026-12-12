@@ -1,0 +1,59 @@
+<section class="sec sec--tight">
+  <div class="wrap">
+    <p class="note" style="margin-bottom:18px">{{ section.settings.intro }}</p>
+    <div class="table-wrap">
+      <table>
+        <caption class="vh">{{ section.settings.titre }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'licenses.rubric' | t }}</th>
+            <th scope="col">{{ 'licenses.title' | t }}</th>
+            <th scope="col">{{ 'licenses.clip' | t }}</th>
+            <th scope="col">{{ 'licenses.license' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {%- for block in section.blocks -%}
+            <tr {{ block.shopify_attributes }}>
+              <td>{{ block.settings.rubrique }}</td>
+              <td>{{ block.settings.titre }}</td>
+              <td>
+                {%- if block.settings.url != blank -%}
+                  <a href="{{ block.settings.url }}" rel="noopener noreferrer">Mixkit {{ block.settings.numero }}</a>
+                {%- else -%}
+                  Mixkit {{ block.settings.numero }}
+                {%- endif -%}
+              </td>
+              <td><a href="https://mixkit.co/license/#videoFree" rel="noopener noreferrer">{{ 'licenses.mixkit' | t }}</a></td>
+            </tr>
+          {%- endfor -%}
+        </tbody>
+      </table>
+    </div>
+    <p class="note mt">{{ 'licenses.unused' | t }}</p>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Licences",
+  "settings": [
+    { "type": "text", "id": "titre", "label": "Titre du tableau", "default": "Clips de référence" },
+    { "type": "textarea", "id": "intro", "label": "Introduction", "default": "Chaque ligne est une vidéo RUNAX à produire. Le clip Mixkit est une référence libre (Mixkit Stock Video Free License), pas la vidéo finale. Le fichier sera téléversé dans Fichiers Shopify. Le thème ne charge aucune vidéo distante." }
+  ],
+  "blocks": [
+    {
+      "type": "clip",
+      "name": "Clip",
+      "settings": [
+        { "type": "text", "id": "rubrique", "label": "Rubrique" },
+        { "type": "text", "id": "titre", "label": "Titre RUNAX" },
+        { "type": "text", "id": "numero", "label": "Numéro" },
+        { "type": "text", "id": "url", "label": "URL de la page Mixkit" }
+      ]
+    }
+  ],
+  "max_blocks": 50,
+  "presets": [{ "name": "Licences" }]
+}
+{% endschema %}
