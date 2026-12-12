@@ -51,6 +51,7 @@ export const en: Messages = {
   pied: {
     baseline: 'Born in Montréal. Track, road and trail.',
     legal: 'Legal',
+    planDuSite: 'Site map',
     gererTemoins: 'Manage cookies',
     droits: 'RUNAX. All rights reserved.',
     apercu: 'Unpublished preview',

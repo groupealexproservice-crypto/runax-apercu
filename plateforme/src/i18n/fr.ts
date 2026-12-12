@@ -47,6 +47,7 @@ export const fr = {
   pied: {
     baseline: 'Née à Montréal. Piste, route et trail.',
     legal: 'Informations légales',
+    planDuSite: 'Plan du site',
     gererTemoins: 'Gérer les témoins',
     droits: 'RUNAX. Tous droits réservés.',
     apercu: 'Aperçu non publié',
