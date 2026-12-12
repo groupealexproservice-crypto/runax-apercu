@@ -134,6 +134,11 @@ jobs:
           path: plateforme/dist
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test -c playwright.captures.config.ts
+      - name: Planche contact 320 px (relecture)
+        run: |
+          montage captures/320/*.jpg -tile 9x -geometry 180x+4+4 -background '#888' -quality 60 planche-320.jpg
+          montage captures/1440/*.jpg -tile 6x -geometry 300x+4+4 -background '#888' -quality 60 planche-1440.jpg
+          for f in planche-320.jpg planche-1440.jpg; do echo "=== $f"; base64 -w0 $f; echo; echo "=== fin"; done
       - uses: actions/upload-artifact@v4
         with:
           name: captures
