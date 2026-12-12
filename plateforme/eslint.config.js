@@ -11,4 +11,9 @@ export default [
     files: ['scripts/**/*.mjs', '*.config.mjs', '*.config.ts', 'src/plugins/*.mjs'],
     languageOptions: { globals: { process: 'readonly', console: 'readonly', URL: 'readonly' } },
   },
+  {
+    // Dans les tests, une assertion non nulle échoue bruyamment : c'est le comportement voulu.
+    files: ['tests/**/*.ts'],
+    rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
+  },
 ];
