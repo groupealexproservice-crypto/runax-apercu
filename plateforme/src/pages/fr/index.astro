@@ -18,17 +18,23 @@ const routeDiscipline: Record<string, RouteId> = {
   route: 'programmeRoute',
   trail: 'programmeTrail',
 };
-const outils = [
+const outils: { id: RouteId; nom: string; texte: string }[] = [
   {
+    id: 'outilMinuteur',
     nom: "Minuteur d'intervalles",
     texte: 'Vos séances fractionnées, bip par bip, même hors ligne.',
   },
   {
+    id: 'outilAllures',
     nom: "Calculateur d'allures",
     texte: 'Allures, temps de passage et estimation sur une autre distance.',
   },
-  { nom: 'Chronomètre', texte: 'Au centième, avec les tours.' },
-  { nom: 'Import GPX, TCX et FIT', texte: 'Vos sorties lues sur votre appareil, sans envoi.' },
+  { id: 'outilChronometre', nom: 'Chronomètre', texte: 'Au centième, avec les tours.' },
+  {
+    id: 'outilImport',
+    nom: 'Import GPX, TCX et FIT',
+    texte: 'Vos sorties lues sur votre appareil, sans envoi.',
+  },
 ];
 ---
 
@@ -85,14 +91,15 @@ const outils = [
     id="s-outils"
     numero="03"
     titre="Des outils qui servent"
-    intro="Ils arrivent bientôt sur la plateforme."
+    intro="Ils fonctionnent dans le navigateur, même hors ligne une fois chargés."
   >
     <ul class="outils" role="list">
       {outils.map((o) => (
         <li class="outil">
-          <h3 class="outil__nom">{o.nom}</h3>
+          <h3 class="outil__nom">
+            <a href={chemin(o.id, 'fr')}>{o.nom}</a>
+          </h3>
           <p>{o.texte}</p>
-          <Etiquette type="bientot" langue="fr" />
         </li>
       ))}
     </ul>
@@ -235,6 +242,12 @@ const outils = [
   }
   .outil__nom {
     font-size: var(--taille-h3);
+  }
+  .outil__nom a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--cible);
+    color: inherit;
   }
   .outil p {
     color: var(--craie-2);
