@@ -7,6 +7,7 @@ JSONMissingSection:
     - templates/page.videos.json
     - templates/page.video.json
     - templates/page.plans.json
+    - templates/page.programmes.json
     - templates/page.plan-calendrier.json
     - templates/page.outils.json
     - templates/page.tableau-de-bord.json

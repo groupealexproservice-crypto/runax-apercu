@@ -1,0 +1,74 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero-page",
+      "settings": {
+        "kicker": "Questions",
+        "titre": "Avant de commencer.",
+        "texte": "Les réponses tiennent aux faits connus. Le reste est marqué à confirmer."
+      }
+    },
+    "faq": {
+      "type": "faq",
+      "settings": {
+        "titre": "Questions fréquentes"
+      },
+      "blocks": {
+        "q1": {
+          "type": "question",
+          "settings": {
+            "question": "Que vend RUNAX ?",
+            "reponse": "Un seul plan d'entraînement mensuel. Pas de vêtements, pas d'accessoires."
+          }
+        },
+        "q2": {
+          "type": "question",
+          "settings": {
+            "question": "Quel est le prix ?",
+            "reponse": "35 $ HT par mois. Au Québec, 40,24 $ TTC (TPS 5 % et TVQ 9,975 %). L'inscription aux taxes est à confirmer avec un comptable."
+          }
+        },
+        "q3": {
+          "type": "question",
+          "settings": {
+            "question": "Le paiement est-il ouvert ?",
+            "reponse": "Non. Le bouton est inactif et porte la mention Bientôt."
+          }
+        },
+        "q4": {
+          "type": "question",
+          "settings": {
+            "question": "Y a-t-il un essai ou une année ?",
+            "reponse": "À confirmer. Aucun prix n'est affiché pour ces formules."
+          }
+        },
+        "q5": {
+          "type": "question",
+          "settings": {
+            "question": "Qui écrit les plans ?",
+            "reponse": "À confirmer. Aucun nom d'entraîneur n'est publié."
+          }
+        },
+        "q6": {
+          "type": "question",
+          "settings": {
+            "question": "La course à Montréal est-elle payante ?",
+            "reponse": "Non. Elle est gratuite. Le lieu, le jour et l'heure sont à confirmer."
+          }
+        }
+      },
+      "block_order": [
+        "q1",
+        "q2",
+        "q3",
+        "q4",
+        "q5",
+        "q6"
+      ]
+    }
+  },
+  "order": [
+    "hero",
+    "faq"
+  ]
+}

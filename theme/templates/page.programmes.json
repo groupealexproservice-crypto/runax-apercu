@@ -1,0 +1,101 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero-page",
+      "settings": {
+        "kicker": "Programmes",
+        "titre": "Une discipline.",
+        "texte": "Douze distances restent distinctes. Le catalogue et le questionnaire viennent du moteur d'apprentissage."
+      }
+    },
+    "portes": {
+      "type": "portes",
+      "settings": {
+        "kicker": "",
+        "titre": "",
+        "texte": ""
+      },
+      "blocks": {
+        "p1": {
+          "type": "porte",
+          "settings": {
+            "numero": "01",
+            "titre": "Piste",
+            "texte": "800 m, 1 500 m, 3 000 m, 3 000 m steeple, 5 000 m, 10 000 m.",
+            "lien": "/pages/programmes#piste",
+            "libelle": "Choisir"
+          }
+        },
+        "p2": {
+          "type": "porte",
+          "settings": {
+            "numero": "02",
+            "titre": "Route",
+            "texte": "5 km, 10 km, semi-marathon, marathon.",
+            "lien": "/pages/programmes#route",
+            "libelle": "Choisir"
+          }
+        },
+        "p3": {
+          "type": "porte",
+          "settings": {
+            "numero": "03",
+            "titre": "Trail",
+            "texte": "Trail et ultra-trail.",
+            "lien": "/pages/programmes#trail",
+            "libelle": "Choisir"
+          }
+        }
+      },
+      "block_order": [
+        "p1",
+        "p2",
+        "p3"
+      ]
+    },
+    "auteur": {
+      "type": "banniere",
+      "settings": {
+        "ton": "confirmer",
+        "titre": "À confirmer",
+        "texte": "Une discipline par mois : piste, route ou trail. L'auteur des plans n'est pas tranché."
+      }
+    },
+    "ancre_piste": {
+      "type": "ancre",
+      "settings": {
+        "ancre": "piste"
+      }
+    },
+    "ancre_route": {
+      "type": "ancre",
+      "settings": {
+        "ancre": "route"
+      }
+    },
+    "ancre_trail": {
+      "type": "ancre",
+      "settings": {
+        "ancre": "trail"
+      }
+    },
+    "catalogue": {
+      "type": "moteur-cours-catalogue",
+      "settings": {}
+    },
+    "questions": {
+      "type": "moteur-plan-questionnaire",
+      "settings": {}
+    }
+  },
+  "order": [
+    "hero",
+    "portes",
+    "auteur",
+    "ancre_piste",
+    "ancre_route",
+    "ancre_trail",
+    "catalogue",
+    "questions"
+  ]
+}

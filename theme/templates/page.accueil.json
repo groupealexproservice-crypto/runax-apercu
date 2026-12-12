@@ -1,723 +1,125 @@
 {
   "sections": {
-    "hero": {
-      "type": "hero-video",
+    "film": {
+      "type": "film",
       "settings": {
-        "kicker": "Plateforme internationale · Piste · Route · Trail",
+        "kicker": "Piste · Route · Trail",
         "line_one": "Beyond",
         "line_two": "your",
         "accent": "limits",
-        "lead": "Apprenez des meilleures méthodes du monde, entraînez-vous avec des outils précis et progressez avec un plan pensé pour vous.",
-        "hero_source": "https://mixkit.co/free-stock-video/silhouette-of-a-runner-in-the-city-608/",
-        "featured_cat": "Steeple et piste",
-        "featured_title": "Séance de répétitions sur piste",
-        "featured_clip": "32813",
-        "featured_source": "https://mixkit.co/free-stock-video/pair-of-man-and-woman-athletes-running-on-a-track-32813/"
-      },
-      "blocks": {
-        "m1": {
-          "type": "mot",
-          "settings": {
-            "label": "Fartlek",
-            "lien": "#methodes"
-          }
-        },
-        "m2": {
-          "type": "mot",
-          "settings": {
-            "label": "Footing",
-            "lien": "#methodes"
-          }
-        },
-        "m3": {
-          "type": "mot",
-          "settings": {
-            "label": "Steeple",
-            "lien": "#steeple"
-          }
-        },
-        "m4": {
-          "type": "mot",
-          "settings": {
-            "label": "Gammes",
-            "lien": "#technique"
-          }
-        },
-        "m5": {
-          "type": "mot",
-          "settings": {
-            "label": "Descente en trail",
-            "lien": "#trail"
-          }
-        },
-        "m6": {
-          "type": "mot",
-          "settings": {
-            "label": "Mobilité",
-            "lien": "#kines"
-          }
-        },
-        "r1": {
-          "type": "rail",
-          "settings": {
-            "label": "Méthodes du monde",
-            "lien": "#methodes"
-          }
-        },
-        "r2": {
-          "type": "rail",
-          "settings": {
-            "label": "Technique",
-            "lien": "#technique"
-          }
-        },
-        "r3": {
-          "type": "rail",
-          "settings": {
-            "label": "Steeple et piste",
-            "lien": "#steeple"
-          }
-        },
-        "r4": {
-          "type": "rail",
-          "settings": {
-            "label": "Trail",
-            "lien": "#trail"
-          }
-        },
-        "r5": {
-          "type": "rail",
-          "settings": {
-            "label": "Musculation",
-            "lien": "#muscu"
-          }
-        },
-        "r6": {
-          "type": "rail",
-          "settings": {
-            "label": "Kinés et prévention",
-            "lien": "#kines"
-          }
-        },
-        "r7": {
-          "type": "rail",
-          "settings": {
-            "label": "Récupération",
-            "lien": "#recup"
-          }
-        }
-      },
-      "block_order": [
-        "m1",
-        "m2",
-        "m3",
-        "m4",
-        "m5",
-        "m6",
-        "r1",
-        "r2",
-        "r3",
-        "r4",
-        "r5",
-        "r6",
-        "r7"
-      ]
+        "lead": "Une plateforme pour apprendre à courir. Une méthode, des outils précis, un plan par mois.",
+        "cta_label": "Voir les programmes",
+        "cta_lien": "/pages/programmes",
+        "second_label": "La méthode",
+        "second_lien": "/pages/methode"
+      }
     },
-    "row_methodes": {
-      "type": "rangee-cartes",
+    "portes": {
+      "type": "portes",
       "settings": {
-        "ancre": "methodes",
-        "numero": "01",
-        "titre": "Méthodes du monde",
-        "texte": "Clips d'illustration génériques : aucun clip d'Afrique de l'Est sous licence libre n'est affiché. Vidéos RUNAX à produire.",
-        "lien_label": "Voir tout",
-        "lien": "/pages/videos",
-        "layout": "rail"
-      },
-      "blocks": {
-        "c49322": {
-          "type": "carte",
-          "settings": {
-            "titre": "Footing en nature : le volume de base",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "49322",
-            "source_url": "https://mixkit.co/free-stock-video/woman-runs-freely-among-tea-plantations-at-sunset-49322/"
-          }
-        },
-        "c8588": {
-          "type": "carte",
-          "settings": {
-            "titre": "Fartlek en pleine nature : la séance type",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "8588",
-            "source_url": "https://mixkit.co/free-stock-video/back-view-of-girl-running-through-sunlit-field-8588/"
-          }
-        },
-        "c44357": {
-          "type": "carte",
-          "settings": {
-            "titre": "Courir en groupe : la régularité avant tout",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "44357",
-            "source_url": "https://mixkit.co/free-stock-video/a-couple-of-people-running-across-a-river-44357/"
-          }
-        },
-        "c23582": {
-          "type": "carte",
-          "settings": {
-            "titre": "Footing entre amis : l'allure conversation",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "23582",
-            "source_url": "https://mixkit.co/free-stock-video/friends-running-in-the-countryside-23582/"
-          }
-        },
-        "c44361": {
-          "type": "carte",
-          "settings": {
-            "titre": "Sortie longue à deux : gérer son effort",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "44361",
-            "source_url": "https://mixkit.co/free-stock-video/the-camera-follows-a-young-couple-jogging-through-nature-44361/"
-          }
-        }
-      },
-      "block_order": [
-        "c49322",
-        "c8588",
-        "c44357",
-        "c23582",
-        "c44361"
-      ]
-    },
-    "row_technique": {
-      "type": "rangee-cartes",
-      "settings": {
-        "ancre": "technique",
-        "numero": "02",
-        "titre": "Technique de course et éducatifs",
-        "texte": "Gammes, échauffement, posture : les bases d'une foulée efficace.",
-        "lien_label": "Voir tout",
-        "lien": "/pages/videos",
-        "layout": "rail"
-      },
-      "blocks": {
-        "c583": {
-          "type": "carte",
-          "settings": {
-            "titre": "Échauffement dynamique : les mouvements essentiels",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "583",
-            "source_url": "https://mixkit.co/free-stock-video/woman-doing-warm-up-exercises-583/"
-          }
-        },
-        "c52118": {
-          "type": "carte",
-          "settings": {
-            "titre": "Mobilité des épaules avant de courir",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "52118",
-            "source_url": "https://mixkit.co/free-stock-video/a-young-woman-doing-circular-movements-with-his-arms-before-52118/"
-          }
-        },
-        "c780": {
-          "type": "carte",
-          "settings": {
-            "titre": "Étirements des bras : la routine rapide",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "780",
-            "source_url": "https://mixkit.co/free-stock-video/silhouette-of-woman-stretching-her-arms-780/"
-          }
-        },
-        "c32804": {
-          "type": "carte",
-          "settings": {
-            "titre": "Posture et foulée : analyse vue de dos",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "32804",
-            "source_url": "https://mixkit.co/free-stock-video/man-from-behind-running-in-a-sports-center-32804/"
-          }
-        },
-        "c588": {
-          "type": "carte",
-          "settings": {
-            "titre": "Le départ : se placer sur la ligne",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "588",
-            "source_url": "https://mixkit.co/free-stock-video/front-view-of-a-female-runner-in-the-start-position-588/"
-          }
-        }
-      },
-      "block_order": [
-        "c583",
-        "c52118",
-        "c780",
-        "c32804",
-        "c588"
-      ]
-    },
-    "row_steeple": {
-      "type": "rangee-cartes",
-      "settings": {
-        "ancre": "steeple",
-        "numero": "03",
-        "titre": "Steeple et piste",
-        "texte": "Piste et répétitions. Aucun clip de steeple sous licence libre : références de piste génériques. Vidéos RUNAX à produire.",
-        "lien_label": "Voir tout",
-        "lien": "/pages/videos",
-        "layout": "rail"
-      },
-      "blocks": {
-        "c609": {
-          "type": "carte",
-          "settings": {
-            "titre": "Appuis sur piste au ralenti : analyser sa foulée",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "609",
-            "source_url": "https://mixkit.co/free-stock-video/runner-on-a-track-in-slow-motion-609/"
-          }
-        },
-        "c32813": {
-          "type": "carte",
-          "settings": {
-            "titre": "Séance de répétitions sur piste",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "32813",
-            "source_url": "https://mixkit.co/free-stock-video/pair-of-man-and-woman-athletes-running-on-a-track-32813/"
-          }
-        },
-        "c32799": {
-          "type": "carte",
-          "settings": {
-            "titre": "Footing sur piste : l'allure d'échauffement",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "32799",
-            "source_url": "https://mixkit.co/free-stock-video/man-jogging-on-a-running-track-on-a-sunny-day-32799/"
-          }
-        },
-        "c32807": {
-          "type": "carte",
-          "settings": {
-            "titre": "Accélération en ligne droite",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "32807",
-            "source_url": "https://mixkit.co/free-stock-video/woman-running-above-the-camera-on-a-running-track-32807/"
-          }
-        },
-        "c32792": {
-          "type": "carte",
-          "settings": {
-            "titre": "Le 800 m : répartir son effort",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "32792",
-            "source_url": "https://mixkit.co/free-stock-video/woman-running-fast-on-a-running-track-32792/"
-          }
-        },
-        "c591": {
-          "type": "carte",
-          "settings": {
-            "titre": "Sauts et bondissements : préparer la piste",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "591",
-            "source_url": "https://mixkit.co/free-stock-video/athlete-training-for-the-long-jump-591/"
-          }
-        }
-      },
-      "block_order": [
-        "c609",
-        "c32813",
-        "c32799",
-        "c32807",
-        "c32792",
-        "c591"
-      ]
-    },
-    "piliers": {
-      "type": "piliers",
-      "settings": {
-        "kicker": "Tout RUNAX",
-        "titre": "Apprendre. S'entraîner. Progresser."
+        "kicker": "Trois disciplines",
+        "titre": "Choisissez le terrain.",
+        "texte": "Une discipline à la fois. Cette lecture est à confirmer par le fondateur."
       },
       "blocks": {
         "p1": {
-          "type": "pilier",
+          "type": "porte",
           "settings": {
             "numero": "01",
-            "titre": "Apprendre",
-            "texte": "Contenus classés par discipline, thème et niveau.",
-            "lien": "/pages/cours",
-            "libelle": "Explorer"
+            "titre": "Piste",
+            "texte": "800 m, 1 500 m, 3 000 m, 3 000 m steeple, 5 000 m, 10 000 m.",
+            "lien": "/pages/programmes#piste",
+            "libelle": "Choisir"
           }
         },
         "p2": {
-          "type": "pilier",
+          "type": "porte",
           "settings": {
             "numero": "02",
-            "titre": "Plans",
-            "texte": "Un plan selon l'objectif, le niveau et vos disponibilités, semaine par semaine.",
-            "lien": "/pages/plans",
-            "libelle": "Créer mon plan"
+            "titre": "Route",
+            "texte": "5 km, 10 km, semi-marathon, marathon.",
+            "lien": "/pages/programmes#route",
+            "libelle": "Choisir"
           }
         },
         "p3": {
-          "type": "pilier",
+          "type": "porte",
           "settings": {
             "numero": "03",
-            "titre": "Outils",
-            "texte": "Chronomètre, intervalles et calculateur d'allure. Le GPS arrive en phase 2.",
-            "lien": "/pages/outils",
-            "libelle": "Ouvrir"
-          }
-        },
-        "p4": {
-          "type": "pilier",
-          "settings": {
-            "numero": "04",
-            "titre": "Communauté",
-            "texte": "La sortie de groupe gratuite à Montréal. Lieu, jour et heure à confirmer.",
-            "lien": "/pages/sortie",
-            "libelle": "Rejoindre"
+            "titre": "Trail",
+            "texte": "Trail et ultra-trail.",
+            "lien": "/pages/programmes#trail",
+            "libelle": "Choisir"
           }
         }
       },
       "block_order": [
         "p1",
         "p2",
-        "p3",
-        "p4"
+        "p3"
       ]
     },
     "outils": {
       "type": "apercu-outils",
-      "settings": {}
-    },
-    "row_trail": {
-      "type": "rangee-cartes",
       "settings": {
-        "ancre": "trail",
-        "numero": "04",
-        "titre": "Trail",
-        "texte": "Sous-bois, côtes, crêtes : se préparer au terrain.",
-        "lien_label": "Voir tout",
-        "lien": "/pages/videos",
-        "layout": "rail"
-      },
-      "blocks": {
-        "c719": {
-          "type": "carte",
-          "settings": {
-            "titre": "Trail en sous-bois : lire le terrain",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "719",
-            "source_url": "https://mixkit.co/free-stock-video/man-running-on-trail-in-the-park-719/"
-          }
-        },
-        "c44358": {
-          "type": "carte",
-          "settings": {
-            "titre": "Courir en forêt : cadence et appuis",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "44358",
-            "source_url": "https://mixkit.co/free-stock-video/athletic-woman-and-man-running-through-the-woods-44358/"
-          }
-        },
-        "c44353": {
-          "type": "carte",
-          "settings": {
-            "titre": "Les côtes : bien monter en trail",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "44353",
-            "source_url": "https://mixkit.co/free-stock-video/a-couple-jogging-uphill-through-nature-44353/"
-          }
-        },
-        "c16119": {
-          "type": "carte",
-          "settings": {
-            "titre": "Crêtes et montagne : préparer sa sortie",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "16119",
-            "source_url": "https://mixkit.co/free-stock-video/climber-with-poles-hikes-on-mountain-ridge-16119/"
-          }
-        },
-        "c12987": {
-          "type": "carte",
-          "settings": {
-            "titre": "Sommets : préparer sa première course en montagne",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "12987",
-            "source_url": "https://mixkit.co/free-stock-video/backpacker-raises-arms-from-mountain-viewpoint-12987/"
-          }
-        },
-        "c36996": {
-          "type": "carte",
-          "settings": {
-            "titre": "Trail hivernal : sécurité et équipement",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "36996",
-            "source_url": "https://mixkit.co/free-stock-video/mountaineer-walking-on-winter-mountains-36996/"
-          }
-        }
-      },
-      "block_order": [
-        "c719",
-        "c44358",
-        "c44353",
-        "c16119",
-        "c12987",
-        "c36996"
-      ]
-    },
-    "row_muscu": {
-      "type": "rangee-cartes",
-      "settings": {
-        "ancre": "muscu",
-        "numero": "05",
-        "titre": "Musculation pour coureurs",
-        "texte": "Préparation physique : tronc, jambes et explosivité.",
-        "lien_label": "Voir tout",
-        "lien": "/pages/videos",
-        "layout": "rail"
-      },
-      "blocks": {
-        "c5048": {
-          "type": "carte",
-          "settings": {
-            "titre": "Gainage et pompes : le tronc du coureur",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "5048",
-            "source_url": "https://mixkit.co/free-stock-video/young-man-doing-push-ups-on-the-floor-5048/"
-          }
-        },
-        "c52111": {
-          "type": "carte",
-          "settings": {
-            "titre": "Squats lestés : la force des jambes",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "52111",
-            "source_url": "https://mixkit.co/free-stock-video/a-young-woman-wearing-a-black-snugly-outfit-is-on-52111/"
-          }
-        },
-        "c52112": {
-          "type": "carte",
-          "settings": {
-            "titre": "Fentes : stabilité et équilibre",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "52112",
-            "source_url": "https://mixkit.co/free-stock-video/a-young-woman-clad-in-snugly-black-sportswear-doing-lunges-52112/"
-          }
-        },
-        "c52316": {
-          "type": "carte",
-          "settings": {
-            "titre": "Fentes sautées : développer la puissance",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "52316",
-            "source_url": "https://mixkit.co/free-stock-video/a-young-shirtless-man-on-his-fitness-training-session-doing-52316/"
-          }
-        },
-        "c40246": {
-          "type": "carte",
-          "settings": {
-            "titre": "Sauts sur box : l'explosivité",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "40246",
-            "source_url": "https://mixkit.co/free-stock-video/young-fitness-woman-jumping-a-box-in-her-workout-40246/"
-          }
-        },
-        "c44443": {
-          "type": "carte",
-          "settings": {
-            "titre": "Pliométrie : sauts sur plateforme",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "44443",
-            "source_url": "https://mixkit.co/free-stock-video/athletic-man-jumping-a-platform-in-a-gym-44443/"
-          }
-        }
-      },
-      "block_order": [
-        "c5048",
-        "c52111",
-        "c52112",
-        "c52316",
-        "c40246",
-        "c44443"
-      ]
-    },
-    "row_kines": {
-      "type": "rangee-cartes",
-      "settings": {
-        "ancre": "kines",
-        "numero": "06",
-        "titre": "Kinés — prévention et mobilité",
-        "texte": "Prévenir les blessures, mobilité, bilan du coureur. Contenus à valider par un kinésithérapeute.",
-        "lien_label": "Voir tout",
-        "lien": "/pages/videos",
-        "layout": "rail",
-        "note": "Information générale ; en cas de douleur ou de blessure, consultez un professionnel de la santé."
-      },
-      "blocks": {
-        "c13059": {
-          "type": "carte",
-          "settings": {
-            "titre": "Séance chez le kiné : à quoi s'attendre",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "13059",
-            "source_url": "https://mixkit.co/free-stock-video/physical-therapy-on-the-back-of-a-young-woman-13059/"
-          }
-        },
-        "c49539": {
-          "type": "carte",
-          "settings": {
-            "titre": "Cou et épaules : relâcher les tensions",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "49539",
-            "source_url": "https://mixkit.co/free-stock-video/neck-massage-by-physiotherapist-49539/"
-          }
-        },
-        "c11539": {
-          "type": "carte",
-          "settings": {
-            "titre": "Dos et posture : le bilan du coureur",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "11539",
-            "source_url": "https://mixkit.co/free-stock-video/chiropractor-massage-therapy-session-11539/"
-          }
-        },
-        "c36710": {
-          "type": "carte",
-          "settings": {
-            "titre": "Mollets : le bon geste d'automassage",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "36710",
-            "source_url": "https://mixkit.co/free-stock-video/masseur-giving-a-massage-to-the-calves-of-a-woman-36710/"
-          }
-        }
-      },
-      "block_order": [
-        "c13059",
-        "c49539",
-        "c11539",
-        "c36710"
-      ]
-    },
-    "row_recup": {
-      "type": "rangee-cartes",
-      "settings": {
-        "ancre": "recup",
-        "numero": "07",
-        "titre": "Récupération",
-        "texte": "Étirements, retour au calme et hydratation. Vidéos RUNAX à produire.",
-        "lien_label": "Voir tout",
-        "lien": "/pages/videos",
-        "layout": "rail"
-      },
-      "blocks": {
-        "c27912": {
-          "type": "carte",
-          "settings": {
-            "titre": "Jambes lourdes : le massage de récupération",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "27912",
-            "source_url": "https://mixkit.co/free-stock-video/woman-having-a-leg-massage-on-vacation-27912/"
-          }
-        },
-        "c4546": {
-          "type": "carte",
-          "settings": {
-            "titre": "S'hydrater après l'effort",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "4546",
-            "source_url": "https://mixkit.co/free-stock-video/woman-in-activewear-drinking-water-after-running-4546/"
-          }
-        },
-        "c723": {
-          "type": "carte",
-          "settings": {
-            "titre": "Reprendre son souffle : le retour au calme",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "723",
-            "source_url": "https://mixkit.co/free-stock-video/jogger-stopping-to-take-a-breath-723/"
-          }
-        },
-        "c40764": {
-          "type": "carte",
-          "settings": {
-            "titre": "Étirements après la sortie",
-            "meta": "Vidéo RUNAX à produire · clip d'illustration",
-            "clip_id": "40764",
-            "source_url": "https://mixkit.co/free-stock-video/man-and-woman-stretching-in-a-forest-prior-to-exercise-40764/"
-          }
-        }
-      },
-      "block_order": [
-        "c27912",
-        "c4546",
-        "c723",
-        "c40764"
-      ]
-    },
-    "mentions": {
-      "type": "mentions",
-      "settings": {}
-    },
-    "sortie": {
-      "type": "sortie-bandeau",
-      "settings": {
-        "titre": "La sortie de groupe RUNAX.\nChaque semaine. Gratuite."
+        "kicker": "Instruments",
+        "titre": "Lire l'effort",
+        "texte": "Chronomètre, intervalles et allure, dans le navigateur. Le GPS n'est pas branché."
       }
     },
     "abo": {
       "type": "abonnement",
       "settings": {
-        "titre": "Un plan d'entraînement.\nChaque mois.",
-        "cta": "discipline",
-        "details": false,
-        "page_top": false
+        "kicker": "Une seule offre",
+        "titre": "35 $ HT.\nChaque mois.",
+        "texte": "Le plan du mois, selon la discipline. Rien d'autre n'est vendu.",
+        "precision": "Modèles généraux, sans promesse de résultat. Essai et formule annuelle : à confirmer.",
+        "details": true,
+        "page_top": false,
+        "cta": "bientot"
       },
       "blocks": {
-        "pt1": {
+        "a": {
           "type": "point",
           "settings": {
-            "texte": "Un plan pour le mois : piste, route ou trail"
+            "texte": "Piste, route ou trail"
           }
         },
-        "pt2": {
+        "b": {
           "type": "point",
           "settings": {
-            "texte": "Un calendrier semaine par semaine"
+            "texte": "Calendrier semaine par semaine"
           }
         },
-        "pt3": {
+        "c": {
           "type": "point",
           "settings": {
-            "texte": "Des séances structurées : échauffement, effort, récupération, retour au calme"
+            "texte": "Séances en blocs : échauffement, effort, récupération, retour au calme"
           }
         }
       },
       "block_order": [
-        "pt1",
-        "pt2",
-        "pt3"
+        "a",
+        "b",
+        "c"
       ]
     },
-    "alex": {
-      "type": "alex-presentation",
-      "settings": {}
+    "course": {
+      "type": "sortie-bandeau",
+      "settings": {
+        "kicker": "Montréal",
+        "titre": "La course du groupe.\nGratuite. Chaque semaine.",
+        "texte": "Ouverte à tous les niveaux. Le lieu, le jour et l'heure sont à confirmer.",
+        "libelle": "Être prévenu",
+        "lien": "/pages/sortie"
+      }
     }
   },
   "order": [
-    "hero",
-    "row_methodes",
-    "row_technique",
-    "row_steeple",
-    "piliers",
+    "film",
+    "portes",
     "outils",
-    "row_trail",
-    "row_muscu",
-    "row_kines",
-    "row_recup",
-    "mentions",
-    "sortie",
     "abo",
-    "alex"
+    "course"
   ]
 }

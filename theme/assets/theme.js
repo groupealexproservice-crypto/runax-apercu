@@ -1,5 +1,18 @@
 (function () {
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduce && "IntersectionObserver" in window) {
+    document.querySelectorAll(".porte, .pil__c, .price, .abo, .fd").forEach(function (node) {
+      node.classList.add("reveal");
+    });
+    var vu = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.style.animationDelay = "0.05s";
+        vu.unobserve(entry.target);
+      });
+    }, { threshold: 0.15 });
+    document.querySelectorAll(".reveal").forEach(function (node) { vu.observe(node); });
+  }
 
   var menuBtn = document.querySelector("[data-menu-open]");
   var menu = document.getElementById("Menu");

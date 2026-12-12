@@ -1,0 +1,44 @@
+<section class="film">
+  {%- if section.settings.video != blank -%}
+    {{ section.settings.video | video_tag: autoplay: true, muted: true, loop: true, playsinline: true, controls: true, preload: 'metadata', class: 'film__bg' }}
+  {%- endif -%}
+  <div class="film__veil" aria-hidden="true"></div>
+  <div class="film__track" aria-hidden="true"></div>
+  <div class="wrap film__copy">
+    {%- if section.settings.kicker != blank -%}
+      <p class="kick"><i aria-hidden="true"></i>{{ section.settings.kicker }}</p>
+    {%- endif -%}
+    <h1>{{ section.settings.line_one }}<br>{{ section.settings.line_two }} <span>{{ section.settings.accent }}</span></h1>
+    {%- if section.settings.lead != blank -%}
+      <p class="film__lead">{{ section.settings.lead }}</p>
+    {%- endif -%}
+    <div class="tbtns">
+      {%- if section.settings.cta_label != blank -%}
+        <a class="btn btn--o" href="{{ section.settings.cta_lien }}">{{ section.settings.cta_label }}</a>
+      {%- endif -%}
+      {%- if section.settings.second_label != blank -%}
+        <a class="btn btn--g" href="{{ section.settings.second_lien }}">{{ section.settings.second_label }}</a>
+      {%- endif -%}
+    </div>
+    <p class="film__note">{{ 'cards.meta' | t }}</p>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Film",
+  "settings": [
+    { "type": "video", "id": "video", "label": "Vidéo plein écran (Fichiers Shopify)" },
+    { "type": "text", "id": "kicker", "label": "Surtitre", "default": "Plateforme internationale" },
+    { "type": "text", "id": "line_one", "label": "Ligne 1", "default": "Beyond" },
+    { "type": "text", "id": "line_two", "label": "Ligne 2", "default": "your" },
+    { "type": "text", "id": "accent", "label": "Mot accent", "default": "limits" },
+    { "type": "textarea", "id": "lead", "label": "Chapô", "default": "Apprendre à courir. Piste, route, trail. Une méthode, des outils, un plan par mois." },
+    { "type": "text", "id": "cta_label", "label": "Bouton principal", "default": "Voir les programmes" },
+    { "type": "text", "id": "cta_lien", "label": "Lien principal", "default": "/pages/programmes" },
+    { "type": "text", "id": "second_label", "label": "Bouton second", "default": "La méthode" },
+    { "type": "text", "id": "second_lien", "label": "Lien second", "default": "/pages/methode" }
+  ],
+  "presets": [{ "name": "Film" }]
+}
+{% endschema %}
