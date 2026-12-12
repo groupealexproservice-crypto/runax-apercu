@@ -350,10 +350,11 @@ function Sorties({ sorties, onChange }: { sorties: Sortie[]; onChange: () => voi
 }
 
 export default function Progression(liens: Liens) {
-  const [pret, setPret] = useState(false);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [sorties, setSorties] = useState<Sortie[]>([]);
   const [records, setRecords] = useState<RecordPersonnel[]>([]);
+  // Le rendu serveur montre l'état vide, le plus fréquent à la première visite :
+  // la page ne saute pas quand les données de l'appareil arrivent.
   const [aujourdhui, setAujourdhui] = useState<DateIso>('2000-01-01');
 
   const recharger = () => {
@@ -364,10 +365,7 @@ export default function Progression(liens: Liens) {
   useEffect(() => {
     setAujourdhui(dateLocale(new Date()));
     recharger();
-    setPret(true);
   }, []);
-
-  if (!pret) return <p class="aide">Chargement de votre progression…</p>;
 
   const acts = activites(plan, sorties);
   const ass = assiduite(plan, aujourdhui);
@@ -431,7 +429,7 @@ export default function Progression(liens: Liens) {
           <Sorties sorties={sorties} onChange={recharger} />
         </>
       )}
-      <Records records={records} aujourdhui={aujourdhui} onChange={recharger} />
+      <Records key={aujourdhui} records={records} aujourdhui={aujourdhui} onChange={recharger} />
       <p class="aide">
         Ces données restent sur cet appareil. Vous pouvez les exporter ou les supprimer depuis{' '}
         <a href={liens.mesDonnees}>Mes données</a>.
