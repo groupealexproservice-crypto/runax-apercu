@@ -52,6 +52,10 @@ Les comptes et les sorties sont enregistrés dans `.donnees/` (ignoré par git).
 `npm run e2e` démarre le serveur construit sur le port 3100, avec des données de test dans `.donnees-e2e/` (vidées à
 chaque série). Les comptes de test ont des courriels sur le domaine `.test` et des pseudos préfixés par `test-`.
 
+L'intégration continue (`.github/workflows/plateforme-ci.yml`) lance ces parcours à chaque envoi, dans le job `parcours`,
+en parallèle du job `qualite`. Un échec fait échouer la vérification ; le rapport HTML et les traces sont alors conservés
+14 jours dans les artefacts de l'exécution.
+
 ## Structure
 
 - `app/` : routes (App Router) et styles (`app/styles/*.css`).

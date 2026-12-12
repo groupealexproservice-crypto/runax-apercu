@@ -27,3 +27,45 @@ jobs:
       - run: npm test
       - run: npm run verif
       - run: npm run build
+
+  # Parcours navigateur (Playwright, analyse axe WCAG 2.2 AA) sur bureau et mobile émulé, en parallèle du job qualite.
+  # Un échec fait échouer la vérification ; le rapport et les traces sont alors conservés 14 jours.
+  parcours:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Chromium est mis en cache par version de Playwright : une nouvelle version le télécharge à nouveau.
+      - name: Version de Playwright
+        id: playwright
+        run: echo "version=$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Cache de Chromium
+        id: cache-chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Installation de Chromium et de ses dépendances système
+        if: steps.cache-chromium.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Dépendances système de Chromium (navigateur déjà en cache)
+        if: steps.cache-chromium.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - run: npm run build
+      - name: Parcours navigateur
+        run: npm run e2e
+      - name: Rapport et traces en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-parcours-navigateur
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: ignore

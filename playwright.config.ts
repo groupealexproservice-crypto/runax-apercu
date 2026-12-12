@@ -1,4 +1,4 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig, devices, type ReporterDescription } from '@playwright/test';
 
 const PORT = 3100;
 // Données de test, séparées de l'aperçu (.donnees). Le dossier est vidé avant chaque série (global-setup).
@@ -12,13 +12,18 @@ const ADMINISTRATEURS_TEST = ['chromium', 'mobile'].flatMap((gabarit) =>
   ]),
 );
 
+// En CI : la liste, des annotations GitHub et un rapport HTML (conservé par la CI en cas d'échec).
+const RAPPORTEURS: ReporterDescription[] = process.env.CI
+  ? [['list'], ['github'], ['html', { open: 'never' }]]
+  : [['list']];
+
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   globalSetup: './tests/e2e/global-setup.ts',
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  reporter: [['list']],
+  reporter: RAPPORTEURS,
   // La trace n'est enregistrée qu'en CI, sur un nouvel essai : elle coûte cher en temps de calcul.
   use: {
     baseURL: `http://localhost:${PORT}`,

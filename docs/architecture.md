@@ -5,7 +5,8 @@
 - **Next.js 16** (App Router), **React 19**, **TypeScript 6** en mode strict (`noUncheckedIndexedAccess`).
 - Les pages de contenu sont rendues à la requête. Les outils fonctionnent dans le navigateur. Les comptes, le journal et la
   communauté utilisent un stockage local (voir ci-dessous).
-- Tests : **Vitest** (unitaires), **Playwright** et **axe-core** (bout en bout, accessibilité).
+- Tests : **Vitest** (unitaires), **Playwright** et **axe-core** (bout en bout, accessibilité). La CI lance les deux à
+  chaque envoi (jobs `qualite` et `parcours` de `.github/workflows/plateforme-ci.yml`).
 - Qualité : ESLint 9 (règles Next.js), Prettier, script de vérification de marque.
 
 ## Rendu

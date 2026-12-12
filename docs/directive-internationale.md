@@ -253,7 +253,8 @@ Tailles : S (moins de 2 jours de travail), M (2 à 5 jours), L (plus de 5 jours)
 - Aucune évaluation juridique ni revue professionnelle ; la politique de confidentialité porte encore des mentions « à confirmer ».
 - Pas de test de charge ; un seul processus, stockage local.
 - Double authentification, réinitialisation du mot de passe et vérification du courriel : absentes.
-- Les tests de navigateur ne sont pas exécutés par l'intégration continue.
+- Les tests de navigateur tournent dans l'intégration continue depuis A4 (job `parcours`), mais sur Chromium seulement :
+  bureau et mobile émulé, jamais un téléphone réel.
 - Les comptes de test utilisent le domaine `@example.test` et des pseudos préfixés par `test-`.
 
 ## 15. Prochaines étapes exécutables sans décision
@@ -265,7 +266,7 @@ Tailles : S (moins de 2 jours de travail), M (2 à 5 jours), L (plus de 5 jours)
 5. **Données structurées** (JSON-LD) pour l'organisation et les cours, sans note ni avis (taille S). **Fait** : organisation et site sur l'accueil, fiche de cours sur chaque cours ; aucun logo, faute de version PNG du logo officiel.
 6. **Jetons du thème sombre**, sans changer le rendu par défaut (taille S). **Non commencé.**
 7. **Liste de contrôle manuelle** : clavier, lecteur d'écran, téléphone réel (taille S, à exécuter par une personne). **Préparée** : `docs/liste-controle-manuelle.md`. L'exécution reste à faire par une personne.
-8. **Tests de navigateur dans l'intégration continue** (taille S). **Non fait** : l'ajout à l'intégration continue doit être accepté explicitement par l'équipe.
+8. **Tests de navigateur dans l'intégration continue** (taille S). **Fait** (A4, autorisé par le propriétaire le 12 décembre 2026) : job `parcours` de `.github/workflows/plateforme-ci.yml`, rapport et traces conservés 14 jours en cas d'échec.
 
 Ces étapes ne lancent aucun paiement, n'activent aucun service externe et ne créent aucun compte.
 
