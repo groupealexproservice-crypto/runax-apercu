@@ -94,14 +94,48 @@ jobs:
         run: npx astro build
         env:
           PUBLIC_INDEXABLE: "true"
-      - run: npx --yes @lhci/cli@0.17.x autorun
+      - name: Lighthouse mobile
+        run: npx --yes @lhci/cli@0.17.x autorun
+      - name: Lighthouse ordinateur
+        if: always()
+        run: npx --yes @lhci/cli@0.17.x autorun --config=lighthouserc.bureau.json
       - name: Scores mesurés (exécution représentative)
         if: always()
         run: |
-          node -e "for (const r of require('./lighthouse/manifest.json')) if (r.isRepresentativeRun) console.log(r.url, Object.entries(r.summary).map(([k, v]) => k + ' ' + Math.round(v * 100)).join(', '))"
+          for d in lighthouse lighthouse-bureau; do
+            [ -f $d/manifest.json ] || continue
+            echo "== $d"
+            node -e "for (const r of require('./$d/manifest.json')) if (r.isRepresentativeRun) { const j = require(r.jsonPath); const a = j.audits; console.log(r.url, Object.entries(r.summary).map(([k, v]) => k + ' ' + Math.round(v * 100)).join(', '), '| LCP', a['largest-contentful-paint'].displayValue, '| CLS', a['cumulative-layout-shift'].displayValue, '| TBT', a['total-blocking-time'].displayValue) }"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: rapport-lighthouse
-          path: plateforme/lighthouse
+          path: |
+            plateforme/lighthouse
+            plateforme/lighthouse-bureau
           retention-days: 7
+
+  captures:
+    name: Captures des pages clés (1440, 375 et 320 px)
+    needs: qualite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: plateforme/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: plateforme/dist
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test -c playwright.captures.config.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captures
+          path: plateforme/captures
+          retention-days: 30

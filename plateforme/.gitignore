@@ -7,3 +7,6 @@ dist/
 playwright-report/
 test-results/
 lighthouse/
+captures/
+lighthouse/
+lighthouse-bureau/
