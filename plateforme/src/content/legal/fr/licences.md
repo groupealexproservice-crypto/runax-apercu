@@ -14,7 +14,7 @@ Chaque média de tiers utilisé sur RUNAX figure ici, avec sa source, son auteur
 
 ## Vidéos et photographies
 
-Aucun média de tiers n'est utilisé à ce jour. Les vidéos RUNAX sont à produire.
+Aucun média de tiers n'est utilisé à ce jour. Les vidéos RUNAX sont à produire. La vidéo de démonstration du lecteur de la vidéothèque est une composition graphique créée pour RUNAX, sans personne ni son, étiquetée « Exemple ».
 
 | Média | Source | Auteur | Licence | Ajouté le | Lien |
 | ----- | ------ | ------ | ------- | --------- | ---- |

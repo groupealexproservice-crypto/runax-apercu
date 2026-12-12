@@ -17,18 +17,23 @@ interface Props {
   description?: string;
   /** Force le noindex (pages internes). */
   noindex?: boolean;
+  /** Chemin propre d'une page générée (un cours, une leçon) rattachée à la section `routeId`. */
+  chemin?: string;
 }
 
-const { langue, routeId, titre, description, noindex = false } = Astro.props;
+const { langue, routeId, titre, description, noindex = false, chemin } = Astro.props;
 const t = messages(langue);
 const site = Astro.site ?? new URL('https://apercu.runax.invalid');
 const traduitIci = traduites[langue].includes(routeId);
 const indexable = flags.indexable && traduitIci && !noindex;
-const canonique = new URL(routes[routeId][langue], site).href;
-const alternatives = (['fr', 'en'] as const)
-  .filter((l) => traduites[l].includes(routeId))
-  .map((l) => ({ langue: l, href: new URL(routes[routeId][l], site).href }));
-const parDefaut = new URL(routes[routeId].fr, site).href;
+const canonique = new URL(chemin ?? routes[routeId][langue], site).href;
+// Une page générée n'existe que dans sa langue : pas d'équivalent annoncé ailleurs.
+const alternatives = chemin
+  ? [{ langue, href: canonique }]
+  : (['fr', 'en'] as const)
+      .filter((l) => traduites[l].includes(routeId))
+      .map((l) => ({ langue: l, href: new URL(routes[routeId][l], site).href }));
+const parDefaut = chemin ? canonique : new URL(routes[routeId].fr, site).href;
 const titreComplet = routeId === 'accueil' ? `RUNAX | ${t.meta.signature}` : `${titre} | RUNAX`;
 const desc = description ?? t.meta.descriptionDefaut;
 ---

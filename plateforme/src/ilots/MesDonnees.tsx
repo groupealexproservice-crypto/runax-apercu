@@ -91,8 +91,8 @@ export default function MesDonnees() {
         </div>
         <p>
           L’export est un fichier JSON lisible, à garder ou à transmettre à un autre service. La
-          suppression efface tout d’un coup : plan, suivi, sorties importées, records, préférences
-          et choix des témoins.
+          suppression efface tout d’un coup : plan, suivi, sorties importées, records, progression
+          dans les cours, préférences et choix des témoins.
         </p>
         <div class="commandes">
           <button

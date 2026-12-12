@@ -14,6 +14,7 @@ export function libelleCle(cle: string): string {
   if (cle === 'runax.plan') return 'Votre plan d’entraînement et son suivi';
   if (cle === CLE_SORTIES) return 'Les résumés de sorties importées (sans coordonnées GPS)';
   if (cle === CLE_RECORDS) return 'Vos records personnels';
+  if (cle === 'runax.cours') return 'Votre progression dans les cours de la vidéothèque';
   if (cle === 'runax.temoins') return 'Votre choix sur les témoins';
   if (cle.startsWith('runax.pref.')) return 'Une préférence d’outil (son, vibration, réglages)';
   return 'Autre donnée RUNAX';

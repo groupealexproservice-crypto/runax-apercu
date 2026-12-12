@@ -55,6 +55,7 @@ export const disponibles: Record<Langue, readonly RouteId[]> = {
     'outilAllures',
     'outilChronometre',
     'outilImport',
+    'cours',
     'abonnement',
     'courseGratuite',
     'athleteCoach',

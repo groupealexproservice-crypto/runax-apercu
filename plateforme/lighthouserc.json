@@ -9,7 +9,8 @@
         "http://localhost/fr/legal/confidentialite.html",
         "http://localhost/fr/outils/minuteur.html",
         "http://localhost/fr/outils/import.html",
-        "http://localhost/fr/progression.html"
+        "http://localhost/fr/progression.html",
+        "http://localhost/fr/cours.html"
       ],
       "numberOfRuns": 3
     },

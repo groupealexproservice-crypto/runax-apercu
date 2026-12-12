@@ -1,0 +1,79 @@
+---
+import '@/styles/outils.css';
+import '@/styles/cours.css';
+import { render } from 'astro:content';
+import Base from '@/layouts/Base.astro';
+import EnTetePage from '@/components/EnTetePage.astro';
+import SuiviCours from '@/ilots/cours/SuiviCours';
+import { dureeTotale, libelles } from '@/domain/cours';
+import {
+  cheminCours,
+  cheminLecon,
+  entreesCours,
+  slugCours,
+  versCours,
+  type EntreeCours,
+} from '@/lib/catalogue';
+import { chemin } from '@/i18n/routes';
+
+export async function getStaticPaths() {
+  return (await entreesCours()).map((entree) => ({
+    params: { cours: slugCours(entree) },
+    props: { entree },
+  }));
+}
+
+const { entree } = Astro.props as { entree: EntreeCours };
+const c = versCours(entree);
+const { Content } = await render(entree);
+const total = dureeTotale(c);
+const lecons = c.lecons.map((l) => ({
+  slug: l.slug,
+  titre: l.titre,
+  resume: l.resume,
+  dureeMin: l.dureeMin,
+  aProduire: l.video.statut === 'a-produire',
+  url: cheminLecon(c.slug, l.slug),
+}));
+---
+
+<Base
+  langue="fr"
+  routeId="cours"
+  chemin={cheminCours(c.slug)}
+  titre={c.titre}
+  description={c.resume}
+>
+  <nav aria-label="Fil d’Ariane" class="conteneur ariane">
+    <a href={chemin('cours', 'fr')}>Cours</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{c.titre}</span>
+  </nav>
+  <EnTetePage surtitre={libelles.theme[c.theme]} titre={c.titre} chapo={c.resume}>
+    <ul class="carte-cours__meta" role="list">
+      <li>{libelles.discipline[c.discipline]}</li>
+      <li>{libelles.niveau[c.niveau]}</li>
+      <li>
+        {c.lecons.length}
+        {c.lecons.length > 1 ? 'leçons' : 'leçon'},
+        {total < 1 ? 'moins d’une minute' : `${total} min`}
+      </li>
+    </ul>
+  </EnTetePage>
+  <div class="conteneur outil-page cours-page">
+    <section aria-labelledby="presentation" class="presentation">
+      <h2 id="presentation">Présentation</h2>
+      <div class="prose">
+        <Content />
+      </div>
+    </section>
+    <section aria-labelledby="lecons-titre">
+      <h2 id="lecons-titre">Leçons</h2>
+      <SuiviCours client:load cours={c.slug} lecons={lecons} />
+    </section>
+    <p class="aide">
+      Contenu à valider par un entraîneur. Ces conseils sont généraux et ne remplacent pas l’avis
+      d’un professionnel de la santé.
+    </p>
+  </div>
+</Base>
