@@ -38,16 +38,20 @@ Erreurs courantes :
 
 ### Option sans nouveau compte : GitHub Pages
 
-Le dépôt publie déjà un ancien aperçu sur la branche `gh-pages` (dossiers `_paquet-v8` et `_paquet-claude-v2`). Remplacer cet aperçu par la nouvelle plateforme est une publication : elle attend le « oui » du coach. Une fois ce « oui » donné :
+Choisie par le coach le 12 décembre 2026. La plateforme est publiée **à côté** de l'ancien aperçu, dans le dossier `plateforme/` de la branche `gh-pages`, sans rien remplacer : <https://groupealexproservice-crypto.github.io/runax-apercu/plateforme/fr>. L'adresse est visible de tous ; chaque page porte `noindex, nofollow` et le paiement reste coupé.
+
+Le code est écrit pour la racine d'un domaine. Pour l'aperçu, `scripts/prefixer-apercu.mjs` ajoute le sous-chemin aux liens du site construit, recalcule les empreintes CSP et duplique les pages qui ont un dossier du même nom :
 
 ```bash
 cd runax-apercu/plateforme
-git checkout plateforme-internationale
 npm ci
-SITE_URL=https://groupealexproservice-crypto.github.io npm run build
+SITE_URL=https://groupealexproservice-crypto.github.io npx astro build --outDir /tmp/apercu
+node scripts/prefixer-apercu.mjs /tmp/apercu /runax-apercu/plateforme https://groupealexproservice-crypto.github.io
 ```
 
-Puis publier `dist` à la racine de `gh-pages` (un workflow dédié peut le faire ; il n'est pas activé). Limite : GitHub Pages ne lit pas `public/_headers`, donc les en-têtes de sécurité HTTP (HSTS, `X-Robots-Tag`) ne s'appliquent pas ; la CSP et le `noindex` restent posés dans chaque page. GitHub Pages ne permet pas de mot de passe.
+Puis copier `/tmp/apercu` dans `plateforme/` sur `gh-pages` (commit ajouté, jamais de `push -f`). Le workflow `publier-apercu.yml` fait la même chose à chaque push sur `main` ; attention, avant la fusion de cette PR, un push sur `main` réécrit `gh-pages` sans le dossier `plateforme/`. Retour arrière : supprimer le dossier `plateforme/` de `gh-pages` par un nouveau commit.
+
+Limite : GitHub Pages ne lit pas `public/_headers`, donc les en-têtes de sécurité HTTP (HSTS, `X-Robots-Tag`) ne s'appliquent pas ; la CSP et le `noindex` restent posés dans chaque page. GitHub Pages ne permet pas de mot de passe.
 
 ### Option locale, sans rien publier
 
