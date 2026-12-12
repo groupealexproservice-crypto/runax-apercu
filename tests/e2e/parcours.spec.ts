@@ -31,6 +31,8 @@ test('le bandeau de témoins disparaît après un refus et reste fermé au recha
 
 test('Alex est désactivé par défaut et ne propose que la recherche de pages', async ({ page }) => {
   await page.goto('/');
+  // Le bandeau de témoins recouvre le bouton Alex sur téléphone : on le refuse d'abord.
+  await page.getByRole('button', { name: 'Tout refuser' }).click();
   await page.getByRole('button', { name: /^Alex/ }).click();
   await expect(page.getByText(/pas encore activé/)).toBeVisible();
   await expect(page.getByRole('searchbox')).toBeVisible();
