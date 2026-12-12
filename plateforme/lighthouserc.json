@@ -4,13 +4,18 @@
       "staticDistDir": "./dist",
       "url": [
         "http://localhost/fr.html",
-        "http://localhost/fr/abonnement.html",
+        "http://localhost/fr/methode.html",
+        "http://localhost/fr/programmes.html",
         "http://localhost/fr/programmes/piste.html",
-        "http://localhost/fr/legal/confidentialite.html",
+        "http://localhost/fr/outils.html",
         "http://localhost/fr/outils/minuteur.html",
         "http://localhost/fr/outils/import.html",
+        "http://localhost/fr/cours.html",
+        "http://localhost/fr/cours/les-bases-de-la-foulee/posture.html",
+        "http://localhost/fr/abonnement.html",
+        "http://localhost/fr/athlete-et-coach.html",
         "http://localhost/fr/progression.html",
-        "http://localhost/fr/cours.html"
+        "http://localhost/fr/legal/confidentialite.html"
       ],
       "numberOfRuns": 3
     },
@@ -36,7 +41,7 @@
           }
         ],
         "categories:seo": [
-          "warn",
+          "error",
           {
             "minScore": 0.95
           }

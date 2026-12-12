@@ -17,3 +17,7 @@ Aucune vidéo ni photographie de tiers à ce jour. L'accueil utilise une composi
 `plateforme/public/videos/demo-lecteur/` (vidéo WebM et MP4 de 30 secondes, affiche, sous-titres `fr.vtt`) est une composition graphique produite par `plateforme/scripts/generer-video-demo.sh` avec ffmpeg et la police Barlow Condensed (SIL OFL 1.1). Aucune personne, aucun son, aucun média de tiers. Elle sert seulement à essayer le lecteur, porte l'étiquette « Exemple » et le texte « Exemple, aucune leçon de course ». Elle n'est jamais présentée comme un cours donné par Alexandre Ben Amor.
 
 Toutes les autres leçons affichent « Vidéo RUNAX à produire » avec leur texte complet.
+
+## Images de partage (`plateforme/public/og/`)
+
+Composées par `plateforme/scripts/generer-images-og.sh` à partir du logo officiel RUNAX, des polices Barlow et Barlow Condensed (SIL Open Font License 1.1) et de la palette de la charte. Aucune photo ni image tierce. `public/logo/runax-logo-512.png` est une simple conversion du logo officiel en image matricielle, pour les données structurées.

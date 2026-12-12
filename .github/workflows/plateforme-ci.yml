@@ -2,10 +2,10 @@ name: Plateforme RUNAX (CI)
 
 on:
   pull_request:
-    paths: ['plateforme/**', '.github/workflows/plateforme-ci.yml']
+    paths: ["plateforme/**", ".github/workflows/plateforme-ci.yml"]
   push:
     branches: [plateforme-internationale]
-    paths: ['plateforme/**', '.github/workflows/plateforme-ci.yml']
+    paths: ["plateforme/**", ".github/workflows/plateforme-ci.yml"]
   workflow_dispatch:
 
 permissions:
@@ -43,6 +43,8 @@ jobs:
         run: npm run verif:marque
       - name: Liens internes
         run: node scripts/verif-liens.mjs
+      - name: Référencement (titres, canoniques, hreflang, JSON-LD, sitemap)
+        run: node scripts/verif-seo.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: site
@@ -83,10 +85,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: actions/download-artifact@v4
-        with:
-          name: site
-          path: plateforme/dist
+          cache: npm
+          cache-dependency-path: plateforme/package-lock.json
+      - run: npm ci
+      # Mesure de la configuration de production (indexable) : l'aperçu en noindex
+      # ferait chuter l'axe SEO sans rien dire de la qualité réelle des pages.
+      - name: Build de production pour la mesure
+        run: npx astro build
+        env:
+          PUBLIC_INDEXABLE: "true"
       - run: npx --yes @lhci/cli@0.17.x autorun
       - name: Scores mesurés (exécution représentative)
         if: always()

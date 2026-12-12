@@ -8,6 +8,8 @@ import { resoudreVideo } from '@/domain/videos/fournisseurs';
 import type { CoursResume, Lecon } from '@/domain/cours';
 import { cheminCours, cheminLecon, entreesCours, versCours } from '@/lib/catalogue';
 import { chemin } from '@/i18n/routes';
+import JsonLd from '@/components/JsonLd.astro';
+import { imageCours, video as videoJsonLd } from '@/lib/seo';
 
 export async function getStaticPaths() {
   return (await entreesCours()).flatMap((entree) => {
@@ -24,6 +26,30 @@ const video = resoudreVideo(lecon.video);
 const precedente = cours.lecons[rang - 1];
 const suivante = cours.lecons[rang + 1];
 const aProduire = video === null;
+const site = Astro.site ?? new URL('https://apercu.runax.invalid');
+const ariane = [
+  { nom: 'Accueil', chemin: chemin('accueil', 'fr') },
+  { nom: 'Cours', chemin: chemin('cours', 'fr') },
+  { nom: cours.titre, chemin: cheminCours(cours.slug) },
+  { nom: lecon.titre, chemin: cheminLecon(cours.slug, lecon.slug) },
+];
+// Décrite seulement quand c'est une vraie leçon RUNAX tournée (statut « disponible »).
+const donneesVideo =
+  video && video.affiche && video.sources[0]
+    ? videoJsonLd(
+        {
+          titre: lecon.titre,
+          resume: lecon.resume,
+          chemin: cheminLecon(cours.slug, lecon.slug),
+          dureeMin: lecon.dureeMin,
+          publieLe: cours.publieLe,
+          affiche: video.affiche,
+          fichier: video.sources[0].src,
+          statut: lecon.video.statut,
+        },
+        site,
+      )
+    : null;
 ---
 
 <Base
@@ -31,8 +57,11 @@ const aProduire = video === null;
   routeId="cours"
   chemin={cheminLecon(cours.slug, lecon.slug)}
   titre={`${lecon.titre} · ${cours.titre}`}
-  description={lecon.resume}
+  description={`${lecon.resume} Leçon ${rang + 1} du cours « ${cours.titre} ».`}
+  image={imageCours(cours.slug)}
+  ariane={ariane}
 >
+  {donneesVideo && <JsonLd slot="head" donnees={donneesVideo} />}
   <nav aria-label="Fil d’Ariane" class="conteneur ariane">
     <a href={chemin('cours', 'fr')}>Cours</a>
     <span aria-hidden="true">/</span>

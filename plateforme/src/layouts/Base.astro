@@ -9,6 +9,8 @@ import EnTete from '@/components/EnTete.astro';
 import PiedDePage from '@/components/PiedDePage.astro';
 import BandeauTemoins from '@/components/BandeauTemoins.astro';
 import HorsLigne from '@/components/HorsLigne.astro';
+import JsonLd from '@/components/JsonLd.astro';
+import { arianeDe, filAriane, imagePage, organisation, siteWeb, type Maillon } from '@/lib/seo';
 
 interface Props {
   langue: Langue;
@@ -19,9 +21,13 @@ interface Props {
   noindex?: boolean;
   /** Chemin propre d'une page générée (un cours, une leçon) rattachée à la section `routeId`. */
   chemin?: string;
+  /** Image de partage (Open Graph et Twitter). Par défaut, celle de la section. */
+  image?: string;
+  /** Fil d'Ariane propre (pages générées). Par défaut, déduit de la table des routes. */
+  ariane?: Maillon[];
 }
 
-const { langue, routeId, titre, description, noindex = false, chemin } = Astro.props;
+const { langue, routeId, titre, description, noindex = false, chemin, ariane } = Astro.props;
 const t = messages(langue);
 const site = Astro.site ?? new URL('https://apercu.runax.invalid');
 const traduitIci = traduites[langue].includes(routeId);
@@ -36,6 +42,12 @@ const alternatives = chemin
 const parDefaut = chemin ? canonique : new URL(routes[routeId].fr, site).href;
 const titreComplet = routeId === 'accueil' ? `RUNAX | ${t.meta.signature}` : `${titre} | RUNAX`;
 const desc = description ?? t.meta.descriptionDefaut;
+const image = new URL(Astro.props.image ?? imagePage(routeId), site).href;
+const maillons = noindex ? [] : (ariane ?? arianeDe(routeId, langue, (id) => t.nav[id]));
+const donnees = [
+  ...(routeId === 'accueil' && !noindex ? [organisation(site), siteWeb(site)] : []),
+  ...(maillons.length > 1 ? [filAriane(maillons, site)] : []),
+];
 ---
 
 <!doctype html>
@@ -58,7 +70,15 @@ const desc = description ?? t.meta.descriptionDefaut;
     <meta property="og:description" content={desc} />
     <meta property="og:url" content={canonique} />
     <meta property="og:locale" content={langue === 'fr' ? 'fr_CA' : 'en_CA'} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={titreComplet} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={titreComplet} />
+    <meta name="twitter:description" content={desc} />
+    <meta name="twitter:image" content={image} />
+    <meta name="twitter:image:alt" content={titreComplet} />
     <link rel="icon" href="/logo/runax-logo-officiel.svg" type="image/svg+xml" />
     <link
       rel="preload"
@@ -74,6 +94,9 @@ const desc = description ?? t.meta.descriptionDefaut;
       type="font/woff2"
       crossorigin
     />
+    {donnees.map((d) => (
+      <JsonLd donnees={d} />
+    ))}
     <slot name="head" />
   </head>
   <body>

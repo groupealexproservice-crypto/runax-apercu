@@ -15,6 +15,8 @@ import {
   type EntreeCours,
 } from '@/lib/catalogue';
 import { chemin } from '@/i18n/routes';
+import JsonLd from '@/components/JsonLd.astro';
+import { cours as coursJsonLd, imageCours } from '@/lib/seo';
 
 export async function getStaticPaths() {
   return (await entreesCours()).map((entree) => ({
@@ -27,6 +29,25 @@ const { entree } = Astro.props as { entree: EntreeCours };
 const c = versCours(entree);
 const { Content } = await render(entree);
 const total = dureeTotale(c);
+const site = Astro.site ?? new URL('https://apercu.runax.invalid');
+const ariane = [
+  { nom: 'Accueil', chemin: chemin('accueil', 'fr') },
+  { nom: 'Cours', chemin: chemin('cours', 'fr') },
+  { nom: c.titre, chemin: cheminCours(c.slug) },
+];
+const donnees = coursJsonLd(
+  {
+    titre: c.titre,
+    resume: c.resume,
+    chemin: cheminCours(c.slug),
+    niveau: libelles.niveau[c.niveau],
+    discipline: libelles.discipline[c.discipline],
+    theme: libelles.theme[c.theme],
+    dureeMin: total,
+    publieLe: c.publieLe,
+  },
+  site,
+);
 const lecons = c.lecons.map((l) => ({
   slug: l.slug,
   titre: l.titre,
@@ -43,7 +64,10 @@ const lecons = c.lecons.map((l) => ({
   chemin={cheminCours(c.slug)}
   titre={c.titre}
   description={c.resume}
+  image={imageCours(c.slug)}
+  ariane={ariane}
 >
+  <JsonLd slot="head" donnees={donnees} />
   <nav aria-label="Fil d’Ariane" class="conteneur ariane">
     <a href={chemin('cours', 'fr')}>Cours</a>
     <span aria-hidden="true">/</span>

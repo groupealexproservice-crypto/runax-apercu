@@ -87,3 +87,21 @@ export function estDisponible(id: RouteId, langue: Langue): boolean {
 export function cheminDisponible(id: RouteId, langue: Langue): string {
   return estDisponible(id, langue) ? routes[id][langue] : routes[id].fr;
 }
+
+/**
+ * Équivalents d'une page française pour le sitemap (hreflang et x-default).
+ * Vide tant que la page n'existe que dans une langue : rien n'est annoncé.
+ */
+export function equivalentsSitemap(
+  cheminFr: string,
+  site: string | URL,
+): { lang: string; url: string }[] {
+  const id = (Object.keys(routes) as RouteId[]).find((r) => routes[r].fr === cheminFr);
+  if (!id) return [];
+  const langues = (['fr', 'en'] as const).filter((l) => traduites[l].includes(id));
+  if (langues.length < 2) return [];
+  return [
+    ...langues.map((l) => ({ lang: l, url: new URL(routes[id][l], site).href })),
+    { lang: 'x-default', url: new URL(routes[id].fr, site).href },
+  ];
+}

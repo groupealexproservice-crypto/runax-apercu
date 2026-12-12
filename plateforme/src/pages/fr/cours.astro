@@ -4,10 +4,17 @@ import '@/styles/cours.css';
 import Base from '@/layouts/Base.astro';
 import EnTetePage from '@/components/EnTetePage.astro';
 import Catalogue from '@/ilots/cours/Catalogue';
-import { entreesCours, versCatalogue, versCours } from '@/lib/catalogue';
+import JsonLd from '@/components/JsonLd.astro';
+import { cheminCours, entreesCours, versCatalogue, versCours } from '@/lib/catalogue';
 import { chemin } from '@/i18n/routes';
+import { listeCours } from '@/lib/seo';
 
 const cours = (await entreesCours()).map((e) => versCatalogue(versCours(e)));
+const site = Astro.site ?? new URL('https://apercu.runax.invalid');
+const liste = listeCours(
+  cours.map((c) => ({ chemin: cheminCours(c.slug) })),
+  site,
+);
 ---
 
 <Base
@@ -16,6 +23,7 @@ const cours = (await entreesCours()).map((e) => versCatalogue(versCours(e)));
   titre="Vidéothèque de cours"
   description="Technique de course, steeple et piste, route, trail, renforcement, mobilité, récupération et prévention : des cours courts à filtrer selon votre discipline et votre niveau."
 >
+  <JsonLd slot="head" donnees={liste} />
   <EnTetePage
     surtitre="Vidéothèque"
     titre="Cours"
