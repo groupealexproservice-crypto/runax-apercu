@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ImportSortie } from '@/components/outils/ImportSortie';
 import { PageOutil } from '@/components/outils/PageOutil';
+import { usagerCourant } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
   title: 'Importer une sortie',
@@ -9,13 +10,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-export default function Page() {
+export default async function Page() {
+  const usager = await usagerCourant();
   return (
     <PageOutil
       titre="Importer une sortie"
       lead="Résumé d'une sortie enregistrée sur votre montre ou votre téléphone. Le fichier est lu dans votre navigateur uniquement."
     >
-      <ImportSortie />
+      <ImportSortie connecte={usager !== null} />
     </PageOutil>
   );
 }

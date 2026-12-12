@@ -1,0 +1,70 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { PageHero } from '@/components/ui/PageHero';
+import { formaterKm } from '@/lib/domain/formats';
+import { formaterDateLongue } from '@/lib/domain/validation';
+import { journalDe } from '@/lib/serveur/journal';
+import { exigerUsager } from '@/lib/serveur/vue';
+
+export const metadata: Metadata = {
+  title: 'Mon espace',
+  robots: { index: false, follow: false },
+};
+
+export default async function Page() {
+  const usager = await exigerUsager('/mon-espace');
+  const sorties = await journalDe(usager.id);
+  const distanceTotaleM = sorties.reduce((somme, s) => somme + s.distanceM, 0);
+  const partagees = sorties.filter((s) => s.partage === 'membres').length;
+  const derniere = sorties[0];
+
+  return (
+    <>
+      <PageHero
+        kicker="Mon espace"
+        title={`Bonjour, ${usager.pseudo}`}
+        lead="Votre journal, votre profil et vos réglages de confidentialité."
+        crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Mon espace' }]}
+      />
+      <section className="sec">
+        <div className="wrap">
+          <div className="grid grid--3">
+            <article className="card">
+              <h2 className="carte-titre">Sorties au journal</h2>
+              <p className="num">{sorties.length}</p>
+              <p className="small">{partagees} partagée(s) avec les membres</p>
+            </article>
+            <article className="card">
+              <h2 className="carte-titre">Distance totale</h2>
+              <p className="num">{formaterKm(distanceTotaleM)} km</p>
+            </article>
+            <article className="card">
+              <h2 className="carte-titre">Dernière sortie</h2>
+              {derniere ? (
+                <>
+                  <p>
+                    <Link href={`/mon-espace/sorties/${derniere.id}`}>{derniere.titre}</Link>
+                  </p>
+                  <p className="small">{formaterDateLongue(derniere.date)}</p>
+                </>
+              ) : (
+                <p>Aucune sortie pour l’instant.</p>
+              )}
+            </article>
+          </div>
+          <div className="btn-row">
+            <Link className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
+              Ajouter une sortie
+            </Link>
+            <Link className="btn btn--ghost" href="/outils/import">
+              Importer un fichier
+            </Link>
+          </div>
+          <p className="small">
+            La communauté ne voit que les sorties que vous partagez explicitement, avec votre accord.
+          </p>
+        </div>
+      </section>
+    </>
+  );
+}

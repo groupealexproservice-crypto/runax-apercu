@@ -1,0 +1,23 @@
+import { NextResponse } from 'next/server';
+import { dateDuJour } from '@/lib/domain/validation';
+import { exporterDonnees } from '@/lib/serveur/comptes';
+import { usagerCourant } from '@/lib/serveur/vue';
+
+const ENTETES_SANS_CACHE = { 'Cache-Control': 'no-store' };
+
+/** Export des données du compte en JSON (droit d'accès, Loi 25). Réservé à la personne connectée. */
+export async function GET(): Promise<Response> {
+  const usager = await usagerCourant();
+  if (!usager) {
+    return NextResponse.json({ erreur: 'Connexion requise.' }, { status: 401, headers: ENTETES_SANS_CACHE });
+  }
+  const donnees = await exporterDonnees(usager.id);
+  const nom = `runax-mes-donnees-${usager.pseudoNormalise}-${dateDuJour(new Date())}.json`;
+  return new NextResponse(JSON.stringify(donnees, null, 2), {
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Disposition': `attachment; filename="${nom}"`,
+      ...ENTETES_SANS_CACHE,
+    },
+  });
+}

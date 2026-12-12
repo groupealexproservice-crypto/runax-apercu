@@ -1,0 +1,77 @@
+import type { Metadata } from 'next';
+import { notFound, redirect } from 'next/navigation';
+import { FormulaireDecision } from '@/components/administration/FormulaireDecision';
+import { PageHero } from '@/components/ui/PageHero';
+import type { DecisionSignalement, SignalementEquipe } from '@/lib/serveur/communaute';
+import { signalementsPourEquipe } from '@/lib/serveur/communaute';
+import { formaterDateLongue } from '@/lib/domain/validation';
+import { usagerCourant, vueDe } from '@/lib/serveur/vue';
+
+export const metadata: Metadata = {
+  title: 'Signalements',
+  robots: { index: false, follow: false },
+};
+
+const STATUTS = { ouvert: 'Ouvert', traite: 'Contenu masqué', classe: 'Classé' } as const;
+
+/** Décisions proposées selon l'état du contenu. Un profil ne se masque pas : on le classe. */
+function decisionsPour(s: SignalementEquipe): DecisionSignalement[] {
+  if (!s.cible.disponible || s.cible.type === 'membre') return ['classer'];
+  return s.cible.masquee ? ['retablir', 'classer'] : ['masquer', 'classer'];
+}
+
+export default async function Page() {
+  const usager = await usagerCourant();
+  if (!usager) redirect('/compte/connexion?suite=/administration/signalements');
+  // Hors de l'équipe, la page n'existe pas : on ne confirme pas son existence.
+  if (!usager.estAdmin) notFound();
+
+  const signalements = await signalementsPourEquipe(vueDe(usager));
+  const ouverts = signalements.filter((s) => s.statut === 'ouvert').length;
+
+  return (
+    <>
+      <PageHero
+        kicker="Équipe RUNAX"
+        title="Signalements"
+        lead={`${ouverts} signalement${ouverts > 1 ? 's' : ''} ouvert${ouverts > 1 ? 's' : ''}. Lisez le contenu avant de décider.`}
+        crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Signalements' }]}
+      />
+      <section className="sec">
+        <div className="wrap">
+          {signalements.length === 0 ? (
+            <p className="callout">Aucun signalement pour l’instant.</p>
+          ) : (
+            <ul className="liste-sorties">
+              {signalements.map((s) => (
+                <li key={s.id}>
+                  <article className="carte-sortie">
+                    <p className="carte-sortie__meta">
+                      {s.motif} · {formaterDateLongue(s.creeLe.slice(0, 10))} · {STATUTS[s.statut]}
+                    </p>
+                    <h2 className="carte-sortie__titre">{s.cible.titre}</h2>
+                    {s.cible.disponible ? (
+                      <>
+                        <p className="small">
+                          Auteur : {s.cible.auteur}
+                          {s.cible.masquee ? ' · déjà masqué' : ''}
+                        </p>
+                        {s.cible.detail ? <p className="texte-libre">{s.cible.detail}</p> : null}
+                      </>
+                    ) : (
+                      <p className="small">{s.cible.detail || 'Contenu non accessible.'}</p>
+                    )}
+                    {s.precision ? <p className="small">Précisions de la personne : {s.precision}</p> : null}
+                    {s.statut === 'ouvert' ? (
+                      <FormulaireDecision signalementId={s.id} decisions={decisionsPour(s)} />
+                    ) : null}
+                  </article>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}

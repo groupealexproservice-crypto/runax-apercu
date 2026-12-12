@@ -69,6 +69,7 @@ export interface DetailSortie extends CarteSortie {
 }
 
 export interface ProfilPublic {
+  id: string;
   pseudo: string;
   biographie: string;
   creeLe: string;
@@ -292,6 +293,7 @@ export async function profilPublic(vue: Vue, pseudo: string): Promise<ProfilPubl
     d.sorties.filter((s) => s.auteurId === u.id && estDansLeFil(visibiliteDe(d, s), vue, blocages)),
   );
   return {
+    id: u.id,
     pseudo: u.pseudo,
     biographie: u.biographie,
     creeLe: u.creeLe,

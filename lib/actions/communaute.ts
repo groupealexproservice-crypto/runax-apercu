@@ -3,7 +3,6 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { suiteSure } from '@/lib/domain/comptes';
-import type { TypeCible } from '@/lib/serveur/modele';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { bloquer, debloquer } from '@/lib/serveur/comptes';
 import {
@@ -12,17 +11,19 @@ import {
   signaler,
   supprimerCommentaire as retirerCommentaire,
 } from '@/lib/serveur/communaute';
+import type { TypeCible } from '@/lib/serveur/modele';
 import { autoriser } from '@/lib/serveur/limitation';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
-import { texteDe, type EtatForm } from './formulaire';
+import { erreursPar, texteDe, valeursDe, type EtatForm } from './formulaire';
 
 const UNE_HEURE = 60 * 60 * 1000;
+const TYPES_CIBLE: readonly TypeCible[] = ['sortie', 'commentaire', 'membre'];
 
-function sortieUrl(sortieId: string): string {
+function urlSortie(sortieId: string): string {
   return `/communaute/sorties/${encodeURIComponent(sortieId)}`;
 }
 
-/** Salue une sortie. Sans session ou hors limite, rien ne change et la page revient à son état. */
+/** Salue une sortie, ou retire le salut déjà donné. Sans session ou hors limite, rien ne change. */
 export async function basculerBravo(formData: FormData): Promise<void> {
   const sortieId = texteDe(formData, 'sortieId');
   const usager = await usagerCourant();
@@ -33,24 +34,26 @@ export async function basculerBravo(formData: FormData): Promise<void> {
       if (!(erreur instanceof ErreurMetier)) throw erreur;
     }
   }
-  revalidatePath(sortieUrl(sortieId));
-  redirect(sortieUrl(sortieId));
+  revalidatePath(urlSortie(sortieId));
+  redirect(urlSortie(sortieId));
 }
 
 export async function commenterSortie(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const usager = await usagerCourant();
   if (!usager) return { message: 'Connectez-vous pour commenter.' };
+  const sortieId = texteDe(formData, 'sortieId');
   if (!autoriser(`commentaire:${usager.id}`, 60, UNE_HEURE)) {
     return { message: 'Vous avez publié beaucoup de commentaires en peu de temps. Réessayez plus tard.' };
   }
-  const sortieId = texteDe(formData, 'sortieId');
   try {
     await publierCommentaire(vueDe(usager), sortieId, texteDe(formData, 'texte'));
   } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { erreurs: { texte: erreur.message }, message: erreur.message };
+    if (erreur instanceof ErreurMetier) {
+      return { erreurs: { texte: erreur.message }, message: erreur.message, valeurs: valeursDe(formData, ['texte']) };
+    }
     throw erreur;
   }
-  revalidatePath(sortieUrl(sortieId));
+  revalidatePath(urlSortie(sortieId));
   return { reussi: true, message: 'Commentaire publié.' };
 }
 
@@ -64,11 +67,9 @@ export async function supprimerCommentaire(formData: FormData): Promise<void> {
       if (!(erreur instanceof ErreurMetier)) throw erreur;
     }
   }
-  revalidatePath(sortieUrl(sortieId));
-  redirect(sortieUrl(sortieId));
+  revalidatePath(urlSortie(sortieId));
+  redirect(urlSortie(sortieId));
 }
-
-const TYPES_CIBLE: readonly TypeCible[] = ['sortie', 'commentaire', 'membre'];
 
 export async function signalerContenu(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const usager = await usagerCourant();
@@ -78,11 +79,12 @@ export async function signalerContenu(_etat: EtatForm, formData: FormData): Prom
   if (!autoriser(`signalement:${usager.id}`, 30, UNE_HEURE)) {
     return { message: 'Vous avez envoyé beaucoup de signalements. Réessayez plus tard.' };
   }
-  const sortieIdBrut = texteDe(formData, 'sortieId');
+  const sortieId = texteDe(formData, 'sortieId');
+  const valeurs = valeursDe(formData, ['precision']);
   try {
     const resultat = await signaler(
       vueDe(usager),
-      { type, id: texteDe(formData, 'cibleId'), sortieId: sortieIdBrut !== '' ? sortieIdBrut : null },
+      { type, id: texteDe(formData, 'cibleId'), sortieId: sortieId !== '' ? sortieId : null },
       texteDe(formData, 'motif'),
       texteDe(formData, 'precision'),
     );
@@ -91,7 +93,9 @@ export async function signalerContenu(_etat: EtatForm, formData: FormData): Prom
     }
     return { reussi: true, message: 'Merci. Le signalement a été envoyé à l’équipe RUNAX.' };
   } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { erreurs: { motif: erreur.message }, message: erreur.message };
+    if (erreur instanceof ErreurMetier) {
+      return { erreurs: erreursPar([{ champ: 'motif', message: erreur.message }]), message: erreur.message, valeurs };
+    }
     throw erreur;
   }
 }

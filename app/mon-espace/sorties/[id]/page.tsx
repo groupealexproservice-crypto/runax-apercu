@@ -1,0 +1,125 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { FormulairePartage } from '@/components/journal/FormulairePartage';
+import { PageHero } from '@/components/ui/PageHero';
+import { supprimerMaSortie } from '@/lib/actions/journal';
+import { peutPartager } from '@/lib/domain/sorties';
+import { formaterKm } from '@/lib/domain/formats';
+import { formaterTemps } from '@/lib/domain/temps';
+import { formaterDateLongue } from '@/lib/domain/validation';
+import { sortieDeJournal } from '@/lib/serveur/journal';
+import { exigerUsager } from '@/lib/serveur/vue';
+
+export const metadata: Metadata = {
+  title: 'Détail de la sortie',
+  robots: { index: false, follow: false },
+};
+
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const usager = await exigerUsager(`/mon-espace/sorties/${id}`);
+  const sortie = await sortieDeJournal(usager.id, id);
+  if (!sortie) notFound();
+
+  return (
+    <>
+      <PageHero
+        kicker={sortie.typeLibelle}
+        title={sortie.titre}
+        lead={`${formaterDateLongue(sortie.date)} · ${formaterKm(sortie.distanceM)} km · ${formaterTemps(sortie.dureeS)}`}
+        crumbs={[
+          { href: '/', label: 'Accueil' },
+          { href: '/mon-espace', label: 'Mon espace' },
+          { href: '/mon-espace/sorties', label: 'Mon journal' },
+          { label: sortie.titre },
+        ]}
+      />
+      <section className="sec">
+        <div className="wrap--narrow">
+          <ul className="resume-grille">
+            <li>
+              <strong>{formaterKm(sortie.distanceM)} km</strong>
+              <span>Distance</span>
+            </li>
+            <li>
+              <strong>{formaterTemps(sortie.dureeS)}</strong>
+              <span>Durée</span>
+            </li>
+            <li>
+              <strong>{sortie.allure}</strong>
+              <span>Allure moyenne</span>
+            </li>
+            <li>
+              <strong>{sortie.deniveleM === null ? '—' : `+${sortie.deniveleM} m`}</strong>
+              <span>Dénivelé positif</span>
+            </li>
+            <li>
+              <strong>{sortie.nbBravos}</strong>
+              <span>Bravos reçus</span>
+            </li>
+            <li>
+              <strong>{sortie.nbCommentaires}</strong>
+              <span>Commentaires</span>
+            </li>
+          </ul>
+
+          <p className="small">
+            Origine : {sortie.origine === 'fichier' ? 'fichier de montre importé' : 'saisie à la main'}.
+          </p>
+
+          {sortie.notes ? (
+            <section aria-labelledby="notes-titre">
+              <h2 id="notes-titre">Notes</h2>
+              <p className="texte-libre">{sortie.notes}</p>
+            </section>
+          ) : null}
+
+          {sortie.masquee ? (
+            <p className="callout callout--warn">
+              Cette sortie a été masquée par l’équipe RUNAX et n’est plus visible des membres. Vous seul la voyez.
+            </p>
+          ) : null}
+
+          <section aria-labelledby="partage-titre">
+            <h2 id="partage-titre">Partage avec la communauté</h2>
+            <p>
+              {sortie.partage === 'membres' && sortie.partageLe
+                ? `Partagée avec les membres connectés depuis le ${formaterDateLongue(sortie.partageLe.slice(0, 10))}.`
+                : 'Privée : seulement dans votre journal.'}
+            </p>
+            <FormulairePartage sortieId={sortie.id} partage={sortie.partage} autorise={peutPartager(sortie.origine)} />
+            {sortie.partage === 'membres' ? (
+              <p>
+                <Link href={`/communaute/sorties/${sortie.id}`}>Voir la sortie dans la communauté</Link>
+              </p>
+            ) : null}
+          </section>
+
+          <section aria-labelledby="gestion-titre">
+            <h2 id="gestion-titre">Modifier ou supprimer</h2>
+            <div className="btn-row">
+              <Link className="btn btn--ghost" href={`/mon-espace/sorties/${sortie.id}/modifier`}>
+                Modifier la sortie
+              </Link>
+            </div>
+            <details className="signalement">
+              <summary>Supprimer la sortie</summary>
+              <form action={supprimerMaSortie} className="form">
+                <input type="hidden" name="sortieId" value={sortie.id} />
+                <p className="field__hint">
+                  Cette action efface la sortie, ses bravos et ses commentaires. Elle est définitive.
+                </p>
+                <div className="btn-row">
+                  <button type="submit" className="btn btn--ghost">
+                    Supprimer définitivement
+                  </button>
+                </div>
+              </form>
+            </details>
+          </section>
+        </div>
+      </section>
+    </>
+  );
+}

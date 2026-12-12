@@ -4,6 +4,11 @@ import { useId, useState } from 'react';
 import { parserFit } from '@/lib/domain/fit';
 import { formaterAllure, formaterTemps } from '@/lib/domain/temps';
 import { parserGpx, parserTcx, resumer, type ResumeSortie } from '@/lib/domain/traces';
+import Link from 'next/link';
+import { FormulaireSortie, type ValeursSortie } from '@/components/journal/FormulaireSortie';
+import { enregistrerImport } from '@/lib/actions/journal';
+import { TITRE_MAX } from '@/lib/domain/sorties';
+import { dateDuJour } from '@/lib/domain/validation';
 
 interface Resultat {
   nom: string;
@@ -37,7 +42,33 @@ function profilSvg(resume: ResumeSortie): { chemin: string; description: string 
   return { chemin, description };
 }
 
-export function ImportSortie() {
+/**
+ * Valeurs proposées au journal : chiffres et date du fichier, titre tiré du nom du fichier. Rien d'autre
+ * (ni position, ni trace) n'est repris. La personne peut modifier le titre avant d'enregistrer.
+ */
+/** Date de la sortie d'après le fichier ; date du jour si le fichier n'en contient pas de valable. */
+function dateDuFichier(debut: string | null): string {
+  const date = debut ? new Date(debut) : null;
+  return dateDuJour(date && !Number.isNaN(date.getTime()) ? date : new Date());
+}
+
+function valeursPourJournal(r: Resultat): ValeursSortie | null {
+  const distanceM = r.resume?.distanceM ?? r.distanceSessionM ?? 0;
+  const dureeS = r.resume?.dureeS ?? r.dureeSessionS ?? 0;
+  if (distanceM <= 0 || dureeS <= 0) return null;
+  const debut = r.resume?.debut ?? null;
+  return {
+    date: dateDuFichier(debut),
+    type: 'autre',
+    titre: r.nom.replace(/\.(fit|gpx|tcx)$/i, '').slice(0, TITRE_MAX),
+    distance: (distanceM / 1000).toFixed(3),
+    duree: formaterTemps(Math.round(dureeS)),
+    denivele: r.resume ? String(Math.round(r.resume.dPlusM)) : '',
+    notes: '',
+  };
+}
+
+export function ImportSortie({ connecte }: { connecte: boolean }) {
   const idFichier = useId();
   const [resultat, setResultat] = useState<Resultat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -86,6 +117,7 @@ export function ImportSortie() {
 
   const resume = resultat?.resume ?? null;
   const profil = resume ? profilSvg(resume) : null;
+  const valeursJournal = resultat ? valeursPourJournal(resultat) : null;
 
   return (
     <div className="outil">
@@ -212,6 +244,37 @@ export function ImportSortie() {
             Le résumé reflète l&apos;enregistrement GPS : un signal faible ou une pause mal enregistrée le modifient. Il
             ne remplace pas une mesure officielle.
           </p>
+
+          <section aria-labelledby={`${idFichier}-journal`} className="outil">
+            <h3 id={`${idFichier}-journal`} style={{ fontSize: 'var(--fs-lg)', margin: 0 }}>
+              Garder cette sortie dans mon journal
+            </h3>
+            {!connecte ? (
+              <p className="callout">
+                Pour garder ce résumé dans un journal personnel, <Link href="/compte/inscription">créez un compte</Link>{' '}
+                ou <Link href="/compte/connexion?suite=/outils/import">connectez-vous</Link>. Rien n’est enregistré sans
+                votre accord.
+              </p>
+            ) : valeursJournal && resultat ? (
+              <>
+                <p className="outil__etiquette">
+                  Seuls la date, les chiffres et le titre sont enregistrés. La trace GPS n’est pas conservée, et la
+                  sortie reste privée jusqu’à ce que vous la partagiez.
+                </p>
+                <FormulaireSortie
+                  key={`${resultat.nom}-${resultat.nbPoints}`}
+                  action={enregistrerImport}
+                  valeurs={valeursJournal}
+                  libelleBouton="Enregistrer dans mon journal"
+                />
+              </>
+            ) : (
+              <p className="callout">
+                Ce fichier ne contient pas de distance et de durée exploitables : il ne peut pas être enregistré dans le
+                journal.
+              </p>
+            )}
+          </section>
         </section>
       ) : null}
     </div>

@@ -6,6 +6,11 @@ export interface EtatForm {
   message?: string;
   erreurs?: Record<string, string>;
   reussi?: boolean;
+  /**
+   * Valeurs soumises, renvoyées à la page pour que React ne vide pas les champs après l'action.
+   * Jamais de mot de passe ici.
+   */
+  valeurs?: Record<string, string>;
 }
 
 export const MESSAGE_CORRIGER = 'Corrigez les champs indiqués.';
@@ -17,6 +22,13 @@ export function texteDe(formData: FormData, nom: string): string {
 
 export function caseCochee(formData: FormData, nom: string): boolean {
   return formData.get(nom) === 'on';
+}
+
+/** Copie les champs non sensibles soumis, pour les réafficher après une erreur ou un succès. */
+export function valeursDe(formData: FormData, noms: readonly string[]): Record<string, string> {
+  const valeurs: Record<string, string> = {};
+  for (const nom of noms) valeurs[nom] = texteDe(formData, nom);
+  return valeurs;
 }
 
 /** Une seule erreur par champ : la première est celle qui compte pour la personne. */
