@@ -4,22 +4,23 @@ Ce document liste ce qui est en place et ce qui reste à faire. Il ne remplace p
 
 ## Renseignements personnels (Loi 25, Québec)
 
-| Point                                                      | État                                                                                                                                                   |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Politique de confidentialité                               | Rédigée (responsable, données, témoins, qui voit quoi, export et suppression, conservation). Mentions « à confirmer » à relire par un juriste          |
-| Responsable de la protection des renseignements personnels | À désigner : variables `PRIVACY_OFFICER_NAME` et `PRIVACY_OFFICER_EMAIL`. Tant qu'elles sont vides, la politique indique « à désigner »                |
-| Collecte des comptes                                       | Pseudo, courriel, mot de passe haché (scrypt), biographie facultative, confirmation d'âge. Aucune donnée de paiement                                   |
-| Collecte du journal et de la communauté                    | Sorties saisies (privées par défaut), profil, bravos, commentaires, signalements, blocages                                                             |
-| Fichiers GPX, TCX, FIT                                     | Lus dans le navigateur. Seuls la date, les chiffres et le titre sont enregistrés, et seulement si la personne le demande ; le tracé n'est pas conservé |
-| Position GPS                                               | Non enregistrée, non partagée. La fonction est désactivée (`GPS_FEATURE_ENABLED`)                                                                      |
-| Droit d'accès et de portabilité                            | Export JSON depuis Mon espace, sans mot de passe ni empreinte de session                                                                               |
-| Droit de rectification                                     | Profil et sorties modifiables à tout moment                                                                                                            |
-| Droit de suppression                                       | Suppression du compte depuis Mon espace : sessions, sorties, commentaires, bravos, blocages et signalements de la personne                             |
-| Procédure de traitement des demandes                       | **À écrire** avant ouverture : délais, vérification d'identité, réponse                                                                                |
-| Incidents de confidentialité (registre, avis)              | **À écrire** avant ouverture                                                                                                                           |
-| Conservation                                               | Compte tant qu'il existe. Les signalements visant un contenu supprimé sont gardés sans ce contenu. Durées exactes à confirmer                          |
-| Évaluation des facteurs relatifs à la vie privée (EFVP)    | **À faire** avant l'ouverture publique des comptes et de la communauté                                                                                 |
-| Hébergement et transferts hors Québec                      | À préciser au déploiement                                                                                                                              |
+| Point                                                      | État                                                                                                                                                                                                          |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Politique de confidentialité                               | Rédigée (responsable, données, témoins, qui voit quoi, export et suppression, conservation). Mentions « à confirmer » à relire par un juriste                                                                 |
+| Responsable de la protection des renseignements personnels | À désigner : variables `PRIVACY_OFFICER_NAME` et `PRIVACY_OFFICER_EMAIL`. Tant qu'elles sont vides, la politique indique « à désigner »                                                                       |
+| Collecte des comptes                                       | Pseudo, courriel, mot de passe haché (scrypt), biographie facultative, confirmation d'âge. Aucune donnée de paiement                                                                                          |
+| Collecte du journal et de la communauté                    | Sorties saisies (privées par défaut), profil, bravos, commentaires, signalements, blocages                                                                                                                    |
+| Plans enregistrés                                          | Paramètres et plan d'exemple gardés dans Mon espace, au plus 10 par compte. Chaque plan porte la mention « Exemple : à valider par un entraîneur avant usage ». Inclus dans l'export, supprimé avec le compte |
+| Fichiers GPX, TCX, FIT                                     | Lus dans le navigateur. Seuls la date, les chiffres et le titre sont enregistrés, et seulement si la personne le demande ; le tracé n'est pas conservé                                                        |
+| Position GPS                                               | Non enregistrée, non partagée. La fonction est désactivée (`GPS_FEATURE_ENABLED`)                                                                                                                             |
+| Droit d'accès et de portabilité                            | Export JSON depuis Mon espace, sans mot de passe ni empreinte de session                                                                                                                                      |
+| Droit de rectification                                     | Profil et sorties modifiables à tout moment                                                                                                                                                                   |
+| Droit de suppression                                       | Suppression du compte depuis Mon espace : sessions, sorties, commentaires, bravos, blocages, plans enregistrés et signalements de la personne                                                                 |
+| Procédure de traitement des demandes                       | **À écrire** avant ouverture : délais, vérification d'identité, réponse                                                                                                                                       |
+| Incidents de confidentialité (registre, avis)              | **À écrire** avant ouverture                                                                                                                                                                                  |
+| Conservation                                               | Compte tant qu'il existe. Les signalements visant un contenu supprimé sont gardés sans ce contenu. Durées exactes à confirmer                                                                                 |
+| Évaluation des facteurs relatifs à la vie privée (EFVP)    | **À faire** avant l'ouverture publique des comptes et de la communauté                                                                                                                                        |
+| Hébergement et transferts hors Québec                      | À préciser au déploiement                                                                                                                                                                                     |
 
 ## Témoins (cookies)
 
@@ -49,6 +50,7 @@ Ce document liste ce qui est en place et ce qui reste à faire. Il ne remplace p
 
 - La section santé se présente comme de l'information générale. Elle ne remplace ni un diagnostic, ni un traitement, ni l'avis d'un professionnel (`lib/contenu/sante.ts`). Les éléments médicaux sont présentés comme de l'information ou de l'auto-déclaration, jamais comme un diagnostic.
 - Les allures cibles ne sont présentées comme confirmées que si le coach RUNAX les a validées (exigence du brief).
+- Les plans enregistrés sont des exemples de structure, générés à partir des réponses de la personne. Ils ne tiennent pas compte de son historique médical : la mention figure sur chaque plan.
 - Relecture des contenus par un physiothérapeute à faire avant l'ouverture.
 
 ## Accessibilité

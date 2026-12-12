@@ -38,10 +38,12 @@ CSP : un nonce n'existe qu'au rendu dynamique.
 - **Droits de lecture** (`lib/serveur/vue.ts`, `lib/domain/communaute.ts`) : une sortie privée n'est visible que de son
   auteur. Une sortie partagée est visible des membres connectés, sauf blocage. L'équipe ne voit une sortie privée que si elle
   fait l'objet d'un signalement ouvert.
-- **Export et suppression** : export JSON sans mot de passe ni empreinte de session. La suppression retire le compte, ses
-  sessions, ses sorties avec leurs commentaires et bravos, ses blocages et ses signalements ; les signalements visant son
+- **Export et suppression** : export JSON (plans enregistrés inclus), sans mot de passe ni empreinte de session. La suppression
+  retire le compte, ses sessions, ses sorties avec leurs commentaires et bravos, ses blocages, ses plans enregistrés et ses
+  signalements ; les signalements visant son
   contenu sont conservés sans ce contenu. La suppression laisse une entrée « compte supprimé » dans le journal d'audit, sans courriel ni pseudo.
 - **Journal d'audit** (`lib/serveur/audit.ts`) : trace des décisions de modération et des suppressions de compte. Chaque entrée est écrite dans la même transaction que l'action, et ne contient aucun texte saisi. La page `/administration/journal` le présente à l'équipe.
+- **Plans enregistrés** (`lib/serveur/plans-enregistres.ts`) : une liste par compte, au plus 10. Le serveur régénère chaque plan à partir de paramètres vérifiés ; le navigateur ne fournit jamais les séances. Une personne ne voit et ne supprime que ses plans (`/mon-espace/plans`).
 - **Données de test** : `.donnees-e2e/`, vidé avant chaque série Playwright.
 
 ## Domaine pur
@@ -56,6 +58,7 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 | `intervalles.ts`, `chrono.ts` | Minuteur d'efforts et chronomètre à horodatages                       |
 | `taxes.ts`                    | TPS 5 % et TVQ 9,975 % (Québec), montants en cents                    |
 | `plan.ts`                     | Générateur de plan d'exemple, validé et testé                         |
+| `plans-enregistres.ts`        | Champs d'un plan enregistré, titre, limite par compte                 |
 | `videotheque.ts`              | Filtres, recherche et tri, sans accents ni casse                      |
 | `traces.ts`, `fit.ts`         | Lecture GPX, TCX et FIT, résumé de sortie, profil d'altitude          |
 | `validation.ts`               | Champs de formulaire, dates du jour à Montréal                        |
