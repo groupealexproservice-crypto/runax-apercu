@@ -1,0 +1,105 @@
+{
+  "meta": {
+    "siteName": "RUNAX",
+    "tagline": "Beyond your limits",
+    "defaultTitle": "RUNAX — Apprendre à courir, s'entraîner avec méthode",
+    "defaultDescription": "La plateforme de course à pied née à Montréal : cours, vidéos, plans d'entraînement, outils, santé du coureur et communauté. Piste, route et trail, en français d'abord."
+  },
+  "a11y": {
+    "skip": "Aller au contenu",
+    "mainNav": "Navigation principale",
+    "footerNav": "Pied de page",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu",
+    "breadcrumb": "Fil d'Ariane",
+    "home": "Accueil RUNAX"
+  },
+  "nav": {
+    "home": "Accueil",
+    "learn": "Apprendre",
+    "train": "S'entraîner",
+    "health": "Santé",
+    "community": "Communauté",
+    "videos": "Vidéos",
+    "subscription": "Abonnement",
+    "mySpace": "Mon espace",
+    "signIn": "Se connecter",
+    "signOut": "Se déconnecter",
+    "subscribe": "S'abonner",
+    "languageFr": "FR",
+    "languageEn": "EN",
+    "languageEnSoon": "EN — bientôt",
+    "languageLabel": "Langue",
+    "tools": "Outils"
+  },
+  "footer": {
+    "pitch": "Apprendre à courir mieux, s'entraîner avec méthode, prendre soin de son corps. Née à Montréal, pour les coureurs de partout.",
+    "learn": "Apprendre",
+    "train": "S'entraîner",
+    "runax": "RUNAX",
+    "legal": "Légal",
+    "cookies": "Gérer les témoins",
+    "rights": "RUNAX. Tous droits réservés.",
+    "preview": "Aperçu non indexé : rien n'est encore publié officiellement.",
+    "language": "Français · English bientôt"
+  },
+  "labels": {
+    "example": "Exemple",
+    "toConfirm": "À confirmer",
+    "toProvide": "À fournir",
+    "videoToProduce": "Vidéo RUNAX à produire",
+    "photoToProvide": "Photo à fournir",
+    "toValidatePhysio": "À valider par un kinésithérapeute",
+    "estimate": "Estimation",
+    "soon": "Bientôt",
+    "disabled": "Désactivé",
+    "free": "Gratuit",
+    "members": "Abonnés",
+    "new": "Nouveau"
+  },
+  "health": {
+    "short": "Information générale ; en cas de douleur ou de blessure, consultez un professionnel de la santé.",
+    "link": "Lire l'avertissement santé"
+  },
+  "alex": {
+    "fab": "Alex",
+    "title": "Alex",
+    "subtitle": "assistant automatique",
+    "disclaimer": "Alex est un assistant automatique de RUNAX. Il ne remplace ni un coach ni un professionnel de la santé.",
+    "disabled": "Alex n'est pas encore activé. Les réponses ci-dessous sont des exemples : elles vous dirigent vers les bonnes pages du site, sans intelligence artificielle.",
+    "searchLabel": "Que cherchez-vous ?",
+    "searchPlaceholder": "Ex. : fractionné, steeple, mollets…",
+    "close": "Fermer Alex",
+    "noResult": "Aucune page ne correspond. Essayez un autre mot, ou ouvrez le plan du site.",
+    "quick": "Raccourcis"
+  },
+  "cookies": {
+    "title": "Témoins (cookies)",
+    "text": "RUNAX utilise seulement les témoins nécessaires au fonctionnement du site (session, langue, ce choix). Aucun outil de mesure d'audience ni de publicité n'est installé. Si un outil de mesure est ajouté plus tard, il restera coupé tant que vous ne l'aurez pas accepté.",
+    "accept": "Tout accepter",
+    "refuse": "Tout refuser",
+    "customize": "Personnaliser",
+    "save": "Enregistrer mes choix",
+    "essential": "Nécessaires",
+    "essentialText": "Session de connexion, protection des formulaires, langue et mémorisation de ce choix. Toujours actifs.",
+    "audience": "Mesure d'audience",
+    "audienceText": "Aucun outil actif aujourd'hui. Si l'un est ajouté, il ne se chargera qu'avec votre accord.",
+    "policy": "Politique de confidentialité"
+  },
+  "forms": {
+    "required": "Champ obligatoire",
+    "invalidEmail": "Adresse courriel invalide",
+    "tooShort": "Trop court",
+    "tooLong": "Trop long",
+    "sending": "Envoi…",
+    "error": "Une erreur est survenue. Réessayez dans un instant.",
+    "rateLimited": "Trop de tentatives. Patientez quelques minutes avant de réessayer.",
+    "consentRequired": "Ce consentement est nécessaire pour continuer."
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "text": "Cette page n'existe pas ou a changé d'adresse.",
+    "home": "Retour à l'accueil",
+    "sitemap": "Plan du site"
+  }
+}

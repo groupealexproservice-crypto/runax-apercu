@@ -1,0 +1,51 @@
+{
+  "name": "runax-plateforme",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "RUNAX — plateforme internationale d'apprentissage et d'entraînement à la course (français d'abord).",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "verif": "node scripts/verif-marque.mjs",
+    "qualite": "npm run lint && npm run typecheck && npm run test && npm run verif && npm run build"
+  },
+  "dependencies": {
+    "fast-xml-parser": "5.12.1",
+    "marked": "18.4.1",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.1",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "@axe-core/playwright": {
+      "playwright-core": "1.63.0"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+.env
+.env.*
+!.env.example
+.donnees/
+test-results/
+playwright-report/
+rapports/lighthouse-tmp/
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store

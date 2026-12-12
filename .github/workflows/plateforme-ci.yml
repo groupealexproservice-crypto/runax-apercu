@@ -1,0 +1,29 @@
+name: Plateforme RUNAX · qualité
+
+on:
+  pull_request:
+  push:
+    branches:
+      - 'claude/**'
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  qualite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run verif
+      - run: npm run build

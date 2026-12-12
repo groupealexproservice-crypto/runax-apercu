@@ -1,0 +1,52 @@
+/**
+ * Configuration lue dans les variables d'environnement.
+ * Aucune valeur secrète n'a de défaut : sans clé, le service correspondant reste coupé.
+ * Les drapeaux de fonctionnalité sont faux par défaut.
+ */
+
+function flag(name: string): boolean {
+  return (process.env[name] ?? '').trim().toLowerCase() === 'true';
+}
+
+function text(name: string): string | undefined {
+  const value = process.env[name]?.trim();
+  return value ? value : undefined;
+}
+
+export const config = {
+  /** Adresse publique du site, sans barre finale. */
+  siteUrl: (text('NEXT_PUBLIC_SITE_URL') ?? 'http://localhost:3000').replace(/\/$/, ''),
+  /** Tant que ce drapeau est faux, tout le site est en `noindex` et le robots.txt ferme l'indexation. */
+  indexable: flag('NEXT_PUBLIC_INDEXABLE'),
+  paymentsEnabled: flag('STRIPE_PAYMENTS_ENABLED'),
+  alexEnabled: flag('ALEX_ENABLED'),
+  gpsEnabled: flag('GPS_FEATURE_ENABLED'),
+  privacyOfficer: {
+    name: text('PRIVACY_OFFICER_NAME'),
+    email: text('PRIVACY_OFFICER_EMAIL'),
+  },
+  contactEmail: text('CONTACT_EMAIL'),
+  /** Dossier des données locales (adaptateur intégré). */
+  dataDir: text('RUNAX_DATA_DIR') ?? '.donnees',
+  /** Comptes administrateurs : adresses séparées par des virgules. */
+  adminEmails: (text('RUNAX_ADMIN_EMAILS') ?? '')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean),
+  supabase: {
+    url: text('NEXT_PUBLIC_SUPABASE_URL'),
+    anonKey: text('NEXT_PUBLIC_SUPABASE_ANON_KEY'),
+    serviceRoleKey: text('SUPABASE_SERVICE_ROLE_KEY'),
+  },
+  stripe: {
+    secretKey: text('STRIPE_SECRET_KEY'),
+    webhookSecret: text('STRIPE_WEBHOOK_SECRET'),
+    priceIdMonthly: text('STRIPE_PRICE_ID_MONTHLY'),
+  },
+  video: {
+    provider: (text('VIDEO_PROVIDER') ?? 'local') as 'local' | 'cloudflare' | 'mux',
+    cloudflareAccountId: text('CLOUDFLARE_STREAM_ACCOUNT_ID'),
+  },
+} as const;
+
+export type Config = typeof config;

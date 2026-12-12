@@ -1,0 +1,105 @@
+{
+  "meta": {
+    "siteName": "RUNAX",
+    "tagline": "Beyond your limits",
+    "defaultTitle": "",
+    "defaultDescription": ""
+  },
+  "a11y": {
+    "skip": "",
+    "mainNav": "",
+    "footerNav": "",
+    "openMenu": "",
+    "closeMenu": "",
+    "breadcrumb": "",
+    "home": ""
+  },
+  "nav": {
+    "home": "",
+    "learn": "",
+    "train": "",
+    "health": "",
+    "community": "",
+    "videos": "",
+    "subscription": "",
+    "mySpace": "",
+    "signIn": "",
+    "signOut": "",
+    "subscribe": "",
+    "languageFr": "",
+    "languageEn": "",
+    "languageEnSoon": "",
+    "languageLabel": "",
+    "tools": ""
+  },
+  "footer": {
+    "pitch": "",
+    "learn": "",
+    "train": "",
+    "runax": "",
+    "legal": "",
+    "cookies": "",
+    "rights": "",
+    "preview": "",
+    "language": ""
+  },
+  "labels": {
+    "example": "",
+    "toConfirm": "",
+    "toProvide": "",
+    "videoToProduce": "",
+    "photoToProvide": "",
+    "toValidatePhysio": "",
+    "estimate": "",
+    "soon": "",
+    "disabled": "",
+    "free": "",
+    "members": "",
+    "new": ""
+  },
+  "health": {
+    "short": "",
+    "link": ""
+  },
+  "alex": {
+    "fab": "",
+    "title": "",
+    "subtitle": "",
+    "disclaimer": "",
+    "disabled": "",
+    "searchLabel": "",
+    "searchPlaceholder": "",
+    "close": "",
+    "noResult": "",
+    "quick": ""
+  },
+  "cookies": {
+    "title": "",
+    "text": "",
+    "accept": "",
+    "refuse": "",
+    "customize": "",
+    "save": "",
+    "essential": "",
+    "essentialText": "",
+    "audience": "",
+    "audienceText": "",
+    "policy": ""
+  },
+  "forms": {
+    "required": "",
+    "invalidEmail": "",
+    "tooShort": "",
+    "tooLong": "",
+    "sending": "",
+    "error": "",
+    "rateLimited": "",
+    "consentRequired": ""
+  },
+  "notFound": {
+    "title": "",
+    "text": "",
+    "home": "",
+    "sitemap": ""
+  }
+}
