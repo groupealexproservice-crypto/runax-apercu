@@ -1,0 +1,46 @@
+---
+import Base from '@/layouts/Base.astro';
+import { messages } from '@/i18n';
+
+const t = messages('fr').temoins;
+---
+
+<Base
+  langue="fr"
+  routeId="temoins"
+  titre="Témoins"
+  description="Les témoins (cookies) utilisés par RUNAX et comment modifier vos choix."
+>
+  <article class="conteneur page">
+    <h1>Témoins</h1>
+    <div class="prose">
+      <p>
+        Un témoin (cookie) est un petit fichier ou une donnée enregistrée sur votre appareil. RUNAX
+        en utilise le moins possible. Les catégories non nécessaires restent coupées tant que vous
+        ne les acceptez pas, et refuser est aussi simple qu'accepter.
+      </p>
+      <h2>Catégories</h2>
+      <h3>{t.essentiels}</h3>
+      <p>{t.essentielsTexte}</p>
+      <h3>{t.mesure}</h3>
+      <p>{t.mesureTexte}</p>
+      <h3>{t.preferences}</h3>
+      <p>{t.preferencesTexte}</p>
+      <h2>Modifier vos choix</h2>
+      <p>Vous pouvez changer d'avis à tout moment. Votre choix est redemandé après 13 mois.</p>
+      <p>
+        <button type="button" class="bouton bouton--secondaire" data-ouvrir-temoins>
+          Gérer les témoins
+        </button>
+      </p>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .page {
+    display: grid;
+    gap: var(--e-6);
+    padding-block: var(--e-8) var(--e-9);
+  }
+</style>

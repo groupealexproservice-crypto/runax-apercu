@@ -1,0 +1,82 @@
+---
+/**
+ * Bouton ou lien d'action. « principal » est l'accent unique de l'écran.
+ * Un bouton désactivé dit pourquoi (texte visible), il n'est jamais seulement grisé.
+ */
+interface Props {
+  href?: string;
+  variante?: 'principal' | 'secondaire' | 'discret';
+  type?: 'button' | 'submit';
+  desactive?: boolean;
+  id?: string;
+  class?: string;
+}
+const {
+  href,
+  variante = 'secondaire',
+  type = 'button',
+  desactive = false,
+  id,
+  class: classe,
+} = Astro.props;
+const classes = ['bouton', `bouton--${variante}`, classe].filter(Boolean).join(' ');
+---
+
+{href && !desactive ? (
+  <a class={classes} href={href} id={id}>
+    <slot />
+  </a>
+) : (
+  <button class={classes} type={type} disabled={desactive} aria-disabled={desactive} id={id}>
+    <slot />
+  </button>
+)}
+
+<style is:global>
+  .bouton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--e-2);
+    min-height: var(--cible);
+    padding: var(--e-2) var(--e-5);
+    border: var(--trait) solid var(--craie);
+    border-radius: var(--rayon-1);
+    background: transparent;
+    color: var(--craie);
+    font-family: var(--police-titre);
+    font-weight: 600;
+    font-size: 1.0625rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      transform var(--duree-micro) var(--courbe),
+      opacity var(--duree-micro) var(--courbe);
+  }
+  .bouton:hover {
+    text-decoration: none;
+  }
+  .bouton:active {
+    transform: translateY(1px);
+  }
+  .bouton--principal {
+    background: var(--signal);
+    border-color: var(--signal);
+    color: var(--graphite);
+  }
+  .bouton--discret {
+    border-color: transparent;
+    padding-inline: var(--e-2);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  .bouton[disabled] {
+    cursor: not-allowed;
+    border-style: dashed;
+    border-color: var(--bord-champ);
+    background: transparent;
+    color: var(--craie-2);
+  }
+</style>

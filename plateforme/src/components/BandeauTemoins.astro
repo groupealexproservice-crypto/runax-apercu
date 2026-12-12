@@ -1,0 +1,261 @@
+---
+import type { Langue } from '@/domain/format';
+import { messages } from '@/i18n';
+import { cheminDisponible } from '@/i18n/routes';
+
+interface Props {
+  langue: Langue;
+}
+const { langue } = Astro.props;
+const t = messages(langue).temoins;
+---
+
+<section class="temoins" id="temoins" aria-labelledby="temoins-titre" hidden data-bandeau-temoins>
+  <div class="temoins__boite">
+    <h2 id="temoins-titre" class="temoins__titre" tabindex="-1">
+      {t.titre}
+    </h2>
+    <p class="temoins__texte">
+      {t.texte}
+      <a href={cheminDisponible('confidentialite', langue)}>
+        {messages(langue).nav.confidentialite}
+      </a>
+    </p>
+
+    <form class="temoins__choix" data-choix hidden>
+      <fieldset>
+        <legend class="visuellement-cache">{t.choisir}</legend>
+        <div class="temoins__ligne">
+          <div>
+            <p class="temoins__nom">{t.essentiels}</p>
+            <p class="temoins__detail">{t.essentielsTexte}</p>
+          </div>
+          <span class="temoins__etat">{t.toujoursActifs}</span>
+        </div>
+        <label class="temoins__ligne">
+          <span>
+            <span class="temoins__nom">{t.mesure}</span>
+            <span class="temoins__detail">{t.mesureTexte}</span>
+          </span>
+          <input type="checkbox" name="mesure" />
+        </label>
+        <label class="temoins__ligne">
+          <span>
+            <span class="temoins__nom">{t.preferences}</span>
+            <span class="temoins__detail">{t.preferencesTexte}</span>
+          </span>
+          <input type="checkbox" name="preferences" />
+        </label>
+      </fieldset>
+      <button type="submit" class="bouton bouton--secondaire">
+        {t.enregistrer}
+      </button>
+    </form>
+
+    <div class="temoins__actions" data-actions>
+      <button type="button" class="bouton bouton--secondaire" data-action="refuser">
+        {t.toutRefuser}
+      </button>
+      <button type="button" class="bouton bouton--secondaire" data-action="accepter">
+        {t.toutAccepter}
+      </button>
+      <button
+        type="button"
+        class="bouton bouton--discret"
+        data-action="choisir"
+        aria-expanded="false"
+      >
+        {t.choisir}
+      </button>
+    </div>
+  </div>
+</section>
+<p class="visuellement-cache" role="status" data-annonce-temoins data-texte={t.confirme}></p>
+
+<script>
+  import {
+    CLE_CONSENTEMENT,
+    creerChoix,
+    lireChoix,
+    toutAccepter,
+    toutRefuser,
+    type Choix,
+  } from '@/domain/consentement';
+
+  const bandeau = document.querySelector<HTMLElement>('[data-bandeau-temoins]');
+  const formulaire = bandeau?.querySelector<HTMLFormElement>('[data-choix]');
+  const annonce = document.querySelector<HTMLElement>('[data-annonce-temoins]');
+  const boutonChoisir = bandeau?.querySelector<HTMLButtonElement>('[data-action="choisir"]');
+  let retourFocus: HTMLElement | null = null;
+
+  function lire(): Choix | null {
+    try {
+      return lireChoix(localStorage.getItem(CLE_CONSENTEMENT), new Date());
+    } catch {
+      return null;
+    }
+  }
+
+  function remplir(choix: Choix | null) {
+    if (!formulaire) return;
+    for (const nom of ['mesure', 'preferences'] as const) {
+      const caseACocher = formulaire.elements.namedItem(nom);
+      if (caseACocher instanceof HTMLInputElement) caseACocher.checked = choix?.[nom] ?? false;
+    }
+  }
+
+  function montrerChoix(visible: boolean) {
+    if (!formulaire || !boutonChoisir) return;
+    formulaire.hidden = !visible;
+    boutonChoisir.setAttribute('aria-expanded', String(visible));
+  }
+
+  function ouvrir(avecChoix: boolean) {
+    if (!bandeau) return;
+    remplir(lire());
+    montrerChoix(avecChoix);
+    bandeau.hidden = false;
+  }
+
+  function enregistrer(choix: Choix) {
+    try {
+      localStorage.setItem(CLE_CONSENTEMENT, JSON.stringify(choix));
+    } catch {
+      /* Stockage indisponible : le choix vaut pour cette page seulement. */
+    }
+    document.dispatchEvent(new CustomEvent('runax:temoins', { detail: choix }));
+    if (bandeau) bandeau.hidden = true;
+    if (annonce) annonce.textContent = annonce.dataset['texte'] ?? '';
+    retourFocus?.focus();
+    retourFocus = null;
+  }
+
+  bandeau?.addEventListener('click', (evenement) => {
+    const cible = evenement.target;
+    if (!(cible instanceof HTMLElement)) return;
+    const action = cible.closest<HTMLElement>('[data-action]')?.dataset['action'];
+    if (action === 'refuser') enregistrer(toutRefuser(new Date()));
+    if (action === 'accepter') enregistrer(toutAccepter(new Date()));
+    if (action === 'choisir') montrerChoix(formulaire?.hidden === true);
+  });
+
+  formulaire?.addEventListener('submit', (evenement) => {
+    evenement.preventDefault();
+    const donnees = new FormData(formulaire);
+    enregistrer(
+      creerChoix(
+        { mesure: donnees.has('mesure'), preferences: donnees.has('preferences') },
+        new Date(),
+      ),
+    );
+  });
+
+  document.addEventListener('click', (evenement) => {
+    const cible = evenement.target;
+    if (!(cible instanceof HTMLElement)) return;
+    const declencheur = cible.closest<HTMLElement>('[data-ouvrir-temoins]');
+    if (!declencheur) return;
+    retourFocus = declencheur;
+    ouvrir(true);
+    bandeau?.querySelector<HTMLElement>('#temoins-titre')?.focus();
+  });
+
+  bandeau?.addEventListener('keydown', (evenement) => {
+    if (evenement.key === 'Escape' && lire() !== null) {
+      bandeau.hidden = true;
+      retourFocus?.focus();
+    }
+  });
+
+  if (lire() === null) ouvrir(false);
+</script>
+
+<style>
+  .temoins {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 50;
+    padding: var(--e-3);
+    pointer-events: none;
+  }
+  .temoins__boite {
+    pointer-events: auto;
+    display: grid;
+    gap: var(--e-4);
+    max-width: 40rem;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    margin-left: auto;
+    padding: var(--e-5);
+    background: var(--graphite-2);
+    box-shadow: var(--lisere);
+    border-top: 3px solid var(--signal);
+    border-radius: var(--rayon-2);
+  }
+  .temoins__titre {
+    font-size: var(--taille-h3);
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+  .temoins__titre:focus {
+    outline: none;
+  }
+  .temoins__texte {
+    font-size: var(--taille-petit);
+    color: var(--craie-2);
+  }
+  .temoins__texte a {
+    margin-left: 0.25em;
+  }
+  .temoins__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--e-2);
+  }
+  .temoins__actions .bouton--discret {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+  fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    display: grid;
+  }
+  .temoins__ligne {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--e-4);
+    padding-block: var(--e-3);
+    border-top: var(--trait) solid var(--ligne);
+    cursor: pointer;
+  }
+  .temoins__nom {
+    display: block;
+    font-weight: 600;
+  }
+  .temoins__detail {
+    display: block;
+    font-size: var(--taille-legende);
+    color: var(--gris);
+  }
+  .temoins__etat {
+    font-size: var(--taille-legende);
+    color: var(--gris);
+    white-space: nowrap;
+  }
+  .temoins__ligne input {
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    accent-color: var(--signal);
+  }
+  .temoins__choix {
+    display: grid;
+    gap: var(--e-4);
+  }
+  .temoins__choix[hidden] {
+    display: none;
+  }
+</style>

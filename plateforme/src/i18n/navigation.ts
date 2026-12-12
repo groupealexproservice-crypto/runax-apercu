@@ -1,0 +1,26 @@
+import type { Langue } from '@/domain/format';
+import { estDisponible, type RouteId } from './routes';
+
+const principal: readonly RouteId[] = [
+  'methode',
+  'programmes',
+  'plan',
+  'outils',
+  'cours',
+  'abonnement',
+  'athleteCoach',
+];
+const legal: readonly RouteId[] = [
+  'confidentialite',
+  'conditions',
+  'avertissementSante',
+  'licences',
+  'temoins',
+];
+
+/** Seules les pages livrées apparaissent : aucun lien mort. */
+export const navPrincipale = (langue: Langue) =>
+  principal.filter((id) => estDisponible(id, langue));
+export const navLegale = (langue: Langue) => legal.filter((id) => estDisponible(id, langue));
+export const actionCourse = (langue: Langue): RouteId | null =>
+  estDisponible('courseGratuite', langue) ? 'courseGratuite' : null;

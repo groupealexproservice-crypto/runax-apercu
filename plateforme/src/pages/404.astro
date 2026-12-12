@@ -1,0 +1,33 @@
+---
+import Base from '@/layouts/Base.astro';
+import { chemin } from '@/i18n/routes';
+---
+
+<Base langue="fr" routeId="accueil" titre="Page introuvable" noindex>
+  <section class="conteneur introuvable" aria-labelledby="titre-404">
+    <p class="chiffres introuvable__code" aria-hidden="true">
+      404
+    </p>
+    <h1 id="titre-404">Hors du couloir</h1>
+    <p>Cette page n'existe pas ou a été déplacée.</p>
+    <p>
+      <a class="bouton bouton--principal" href={chemin('accueil', 'fr')}>
+        Retour à l'accueil
+      </a>
+    </p>
+  </section>
+</Base>
+
+<style>
+  .introuvable {
+    display: grid;
+    gap: var(--e-5);
+    padding-block: var(--e-9);
+  }
+  .introuvable__code {
+    font-size: var(--taille-affiche);
+    font-weight: 800;
+    line-height: 0.85;
+    color: var(--gris);
+  }
+</style>

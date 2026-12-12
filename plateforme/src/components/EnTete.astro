@@ -1,0 +1,172 @@
+---
+import type { Langue } from '@/domain/format';
+import { messages } from '@/i18n';
+import { chemin, type RouteId } from '@/i18n/routes';
+import { actionCourse, navPrincipale } from '@/i18n/navigation';
+import Logo from './Logo.astro';
+import SelecteurLangue from './SelecteurLangue.astro';
+
+interface Props {
+  langue: Langue;
+  routeId: RouteId;
+}
+const { langue, routeId } = Astro.props;
+const t = messages(langue);
+const liens = navPrincipale(langue);
+const action = actionCourse(langue);
+---
+
+<header class="entete">
+  <div class="entete__barre conteneur">
+    <a class="entete__logo" href={chemin('accueil', langue)} aria-label={t.commun.accueilRunax}>
+      <Logo hauteur={28} decoratif />
+    </a>
+
+    {liens.length > 0 && (
+      <nav class="entete__nav" aria-label={t.commun.navigationPrincipale}>
+        <ul>
+          {liens.map((id) => (
+            <li>
+              <a href={chemin(id, langue)} aria-current={id === routeId ? 'page' : undefined}>
+                {t.nav[id]}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+
+    <div class="entete__outils">
+      {action && (
+        <a class="bouton bouton--principal entete__action" href={chemin(action, langue)}>
+          {t.nav[action]}
+        </a>
+      )}
+      <SelecteurLangue langue={langue} routeId={routeId} />
+      {liens.length > 0 && (
+        <details class="menu">
+          <summary class="menu__bouton">
+            <span>{t.commun.menu}</span>
+          </summary>
+          <nav class="menu__panneau" aria-label={t.commun.navigationPrincipale}>
+            <ul>
+              {liens.map((id) => (
+                <li>
+                  <a href={chemin(id, langue)} aria-current={id === routeId ? 'page' : undefined}>
+                    {t.nav[id]}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </details>
+      )}
+    </div>
+  </div>
+</header>
+
+<style>
+  .entete {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--graphite);
+    border-bottom: var(--trait) solid var(--ligne);
+  }
+  .entete__barre {
+    display: flex;
+    align-items: center;
+    gap: var(--e-4);
+    min-height: 3.5rem;
+  }
+  .entete__logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--cible);
+    flex-shrink: 0;
+  }
+  .entete__nav {
+    display: none;
+  }
+  .entete__nav ul,
+  .menu__panneau ul {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .entete__nav a,
+  .menu__panneau a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--cible);
+    padding-inline: var(--e-3);
+    font-family: var(--police-titre);
+    font-weight: 600;
+    font-size: 1.0625rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--craie-2);
+  }
+  .entete__nav a[aria-current='page'],
+  .menu__panneau a[aria-current='page'] {
+    color: var(--craie);
+    box-shadow: inset 0 -2px 0 var(--signal);
+  }
+  .entete__outils {
+    display: flex;
+    align-items: center;
+    gap: var(--e-2);
+    margin-left: auto;
+  }
+  .entete__action {
+    display: none;
+  }
+  .menu {
+    position: static;
+  }
+  .menu__bouton {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--cible);
+    padding-inline: var(--e-3);
+    border: var(--trait) solid var(--bord-champ);
+    border-radius: var(--rayon-1);
+    font-family: var(--police-titre);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    list-style: none;
+  }
+  .menu__bouton::-webkit-details-marker {
+    display: none;
+  }
+  .menu__panneau {
+    position: absolute;
+    inset: 100% 0 auto;
+    background: var(--graphite);
+    border-bottom: var(--trait) solid var(--ligne);
+    padding: var(--e-4) var(--marge) var(--e-6);
+  }
+  .menu__panneau ul {
+    flex-direction: column;
+  }
+  .menu__panneau a {
+    font-size: 1.75rem;
+    min-height: 3.25rem;
+    padding-inline: 0;
+  }
+  @media (min-width: 64em) {
+    .entete__nav {
+      display: block;
+    }
+    .menu {
+      display: none;
+    }
+    .entete__action {
+      display: inline-flex;
+    }
+  }
+</style>

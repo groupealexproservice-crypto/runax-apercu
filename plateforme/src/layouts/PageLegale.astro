@@ -1,0 +1,71 @@
+---
+import type { Langue } from '@/domain/format';
+import type { RouteId } from '@/i18n/routes';
+import { messages } from '@/i18n';
+import Base from './Base.astro';
+
+interface Props {
+  langue: Langue;
+  routeId: RouteId;
+  titre: string;
+  description: string;
+  miseAJour: Date;
+  modele: boolean;
+}
+const { langue, routeId, titre, description, miseAJour, modele } = Astro.props;
+const t = messages(langue).commun;
+const date = new Intl.DateTimeFormat(langue === 'fr' ? 'fr-CA' : 'en-CA', {
+  dateStyle: 'long',
+  timeZone: 'America/Toronto',
+}).format(miseAJour);
+---
+
+<Base langue={langue} routeId={routeId} titre={titre} description={description}>
+  <article class="legal conteneur">
+    <header class="legal__entete">
+      <p class="legal__surtitre chiffres">RUNAX / {messages(langue).pied.legal}</p>
+      <h1>{titre}</h1>
+      {modele && (
+        <p class="legal__modele" role="note">
+          {t.modeleJuridique}
+        </p>
+      )}
+      <p class="legal__date">
+        {t.miseAJour} : <time datetime={miseAJour.toISOString().slice(0, 10)}>{date}</time>
+      </p>
+    </header>
+    <div class="prose">
+      <slot />
+    </div>
+  </article>
+</Base>
+
+<style>
+  .legal {
+    padding-block: var(--e-8) var(--e-9);
+    display: grid;
+    gap: var(--e-7);
+  }
+  .legal__entete {
+    display: grid;
+    gap: var(--e-4);
+    padding-bottom: var(--e-6);
+    border-bottom: var(--trait) solid var(--ligne);
+  }
+  .legal__surtitre {
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gris);
+  }
+  .legal__modele {
+    padding: var(--e-3) var(--e-4);
+    border-left: 3px solid var(--signal);
+    background: var(--graphite-2);
+    font-size: var(--taille-petit);
+  }
+  .legal__date {
+    font-size: var(--taille-petit);
+    color: var(--gris);
+  }
+</style>
