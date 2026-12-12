@@ -3,6 +3,8 @@ import {
   construireEtapes,
   dureeTotaleMs,
   erreursDefinition,
+  lireParametresSeance,
+  parametresSeance,
   position,
   seanceParDefaut,
   signauxEntre,
@@ -96,5 +98,20 @@ describe('signaux sonores', () => {
 
   it('ne rejoue pas toute la série après une longue absence', () => {
     expect(signauxEntre(etapes, 0, 200000)).toEqual(['long']);
+  });
+});
+
+describe('séance du plan transmise au minuteur', () => {
+  it('fait l’aller-retour par l’adresse', () => {
+    const def = { ...seanceParDefaut, repetitions: 6, effortS: 180, recupS: 120 };
+    const lu = lireParametresSeance('?' + parametresSeance(def, 'Intervalles'));
+    expect(lu).toEqual({ def, titre: 'Intervalles', lancer: true });
+    expect(lireParametresSeance(parametresSeance(def, 'X', false))?.lancer).toBe(false);
+  });
+  it('refuse des paramètres invalides', () => {
+    expect(lireParametresSeance('')).toBeNull();
+    expect(lireParametresSeance('?n=0&f=60&e=0&r=0&s=1&rs=0&rc=0')).toBeNull();
+    expect(lireParametresSeance('?n=abc&f=60&e=0&r=0&s=1&rs=0&rc=0')).toBeNull();
+    expect(lireParametresSeance('?n=5&f=60')).toBeNull();
   });
 });

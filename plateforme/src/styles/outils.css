@@ -398,3 +398,15 @@
   font-size: var(--taille-petit);
   color: var(--craie-2);
 }
+
+.seance-plan,
+.note-plan {
+  font-family: var(--police-titre);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.note-plan {
+  border-inline-start: 2px solid var(--craie);
+  padding-inline-start: var(--e-3);
+  margin-block-end: var(--e-4);
+}

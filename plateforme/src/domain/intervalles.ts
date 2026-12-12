@@ -169,3 +169,39 @@ export function signauxEntre(
   // Après une longue absence, inutile de rejouer toute la série : seul le dernier changement compte.
   return signaux.length > 4 ? ['long'] : signaux;
 }
+
+/* ---------- Passage d'une séance du plan au minuteur, par l'adresse de la page ---------- */
+
+const clesParametres: [keyof DefinitionSeance, string][] = [
+  ['echauffementS', 'e'],
+  ['repetitions', 'n'],
+  ['effortS', 'f'],
+  ['recupS', 'r'],
+  ['series', 's'],
+  ['recupSeriesS', 'rs'],
+  ['retourAuCalmeS', 'rc'],
+];
+
+export function parametresSeance(def: DefinitionSeance, titre: string, lancer = true): string {
+  const p = new URLSearchParams();
+  p.set('titre', titre);
+  for (const [cle, nom] of clesParametres) p.set(nom, String(def[cle]));
+  if (lancer) p.set('lancer', '1');
+  return p.toString();
+}
+
+export function lireParametresSeance(
+  recherche: string,
+): { def: DefinitionSeance; titre: string; lancer: boolean } | null {
+  const p = new URLSearchParams(recherche);
+  if (!p.has('n') || !p.has('f')) return null;
+  const def = { ...seanceParDefaut };
+  for (const [cle, nom] of clesParametres) {
+    const brut = p.get(nom);
+    if (brut === null || !/^\d{1,5}$/.test(brut)) return null;
+    def[cle] = Number(brut);
+  }
+  if (erreursDefinition(def).length > 0) return null;
+  const titre = (p.get('titre') ?? 'Séance du plan').slice(0, 80);
+  return { def, titre, lancer: p.get('lancer') === '1' };
+}

@@ -82,6 +82,9 @@ export function bip(type: 'court' | 'long'): void {
   }
 }
 
+/** Vrai si le son peut être joué (le navigateur exige un geste avant). */
+export const audioActif = (): boolean => contexteAudio?.state === 'running';
+
 /** Prépare l'audio pendant un geste (exigence des navigateurs mobiles). */
 export function preparerAudio(): void {
   try {

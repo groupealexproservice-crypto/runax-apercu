@@ -5,6 +5,8 @@ import {
   construireEtapes,
   dureeTotaleMs,
   erreursDefinition,
+  lireParametresSeance,
+  parametresSeance,
   position,
   seanceParDefaut,
   signauxEntre,
@@ -13,6 +15,7 @@ import {
 } from '@/domain/intervalles';
 import { useHorloge } from './horloge';
 import {
+  audioActif,
   bip,
   ecrirePreference,
   lirePreference,
@@ -75,10 +78,33 @@ export default function Minuteur() {
   const verrou = useRef(verrouEcran());
   const dernierEcoule = useRef(0);
   const titreSeance = useRef<HTMLHeadingElement>(null);
+  const [titrePlan, setTitrePlan] = useState<string | null>(null);
+
+  const demarrerSeance = async (def: DefinitionSeance) => {
+    preparerAudio();
+    setSeance({ def, etapes: construireEtapes(def) });
+    dernierEcoule.current = 0;
+    setChrono(demarrer(chronoInitial, performance.now()));
+    await verrou.current.prendre();
+    setEcranGarde(verrou.current.pris());
+  };
 
   useEffect(() => {
     setSon(lirePreference('minuteur.son', true));
     setVibration(lirePreference('minuteur.vibration', true));
+    // Séance envoyée par le calendrier du plan : réglages chargés, lancement immédiat.
+    const lu = lireParametresSeance(location.search);
+    if (!lu) return;
+    setChamps(versChamps(lu.def));
+    setTitrePlan(lu.titre);
+    if (lu.lancer) {
+      history.replaceState(
+        null,
+        '',
+        `${location.pathname}?${parametresSeance(lu.def, lu.titre, false)}`,
+      );
+      void demarrerSeance(lu.def);
+    }
   }, []);
 
   const definition = useMemo(() => versDefinition(champs), [champs]);
@@ -114,13 +140,7 @@ export default function Minuteur() {
   const lancer = async (e: Event) => {
     e.preventDefault();
     if (erreurs.length > 0) return;
-    preparerAudio();
-    const def = definition;
-    setSeance({ def, etapes: construireEtapes(def) });
-    dernierEcoule.current = 0;
-    setChrono(demarrer(chronoInitial, performance.now()));
-    await verrou.current.prendre();
-    setEcranGarde(verrou.current.pris());
+    await demarrerSeance(definition);
   };
   const basculer = async () => {
     const t = performance.now();
@@ -151,7 +171,9 @@ export default function Minuteur() {
         class="minuteur-seance"
         data-type={pos.etape?.type ?? 'fin'}
         aria-labelledby={`${id}-etape`}
+        onPointerDown={preparerAudio}
       >
+        {titrePlan && <p class="seance-plan">Séance du plan : {titrePlan}</p>}
         <h2 id={`${id}-etape`} class="etape" tabIndex={-1} ref={titreSeance}>
           {pos.termine ? 'Séance terminée' : pos.etape?.libelle}
         </h2>
@@ -187,6 +209,11 @@ export default function Minuteur() {
             <dd class="chiffres">{formaterDuree(Math.ceil(pos.restantTotalMs / 1000))}</dd>
           </div>
         </dl>
+        {son && marche && !audioActif() && (
+          <button type="button" class="bouton bouton--discret" onClick={preparerAudio}>
+            Activer le son
+          </button>
+        )}
         <div class="commandes">
           {!pos.termine && (
             <button
@@ -217,6 +244,11 @@ export default function Minuteur() {
       noValidate
       aria-describedby={erreurs.length ? `${id}-erreurs` : undefined}
     >
+      {titrePlan && (
+        <p class="note-plan" role="status">
+          Réglages chargés depuis votre plan : {titrePlan}.
+        </p>
+      )}
       <fieldset class="grille-champs">
         <legend>Votre séance</legend>
         <div class="champ">
