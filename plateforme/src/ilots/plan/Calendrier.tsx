@@ -59,7 +59,12 @@ function Seance({
   const ouverte = s.date === aujourdhui;
 
   return (
-    <article class="seance-cal" data-etat={s.etat} data-type={s.type}>
+    <article
+      class="seance-cal"
+      data-etat={s.etat}
+      data-type={s.type}
+      data-minuteur={s.minuteur ? '' : undefined}
+    >
       <details open={ouverte}>
         <summary>
           <span class="seance-cal__titre">{s.titre}</span>

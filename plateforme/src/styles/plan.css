@@ -270,7 +270,10 @@
   vertical-align: top;
 }
 .mois td.hors-mois {
-  opacity: 0.45;
+  color: var(--craie-2);
+}
+.mois td.hors-mois button.mois__jour {
+  background: none;
 }
 .mois__jour {
   display: grid;

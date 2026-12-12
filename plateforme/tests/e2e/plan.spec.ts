@@ -49,20 +49,16 @@ test('questionnaire : les jours doivent suffire au nombre de séances', async ({
   await page.goto('/fr/plan');
   for (let i = 1; i < 6; i++) await page.getByRole('button', { name: 'Continuer' }).click();
   await expect(page.getByText('Question 6 sur 9')).toBeVisible();
-  await page.getByRole('checkbox', { name: 'lundi' }).check();
-  await page.getByRole('checkbox', { name: 'mercredi' }).uncheck();
-  await page.getByRole('checkbox', { name: 'vendredi' }).uncheck();
-  await page.getByRole('checkbox', { name: 'samedi' }).uncheck();
+  // Par défaut : mardi, jeudi, samedi et dimanche. Il n'en reste que deux pour quatre séances.
+  await page.getByRole('checkbox', { name: 'mardi' }).uncheck();
+  await page.getByRole('checkbox', { name: 'jeudi' }).uncheck();
   await page.getByRole('button', { name: 'Continuer' }).click();
   await expect(page.getByRole('alert')).toContainText('au moins 4 jours');
 });
 
 test('calendrier : détail, pourquoi, séance manquée et adaptation', async ({ page }) => {
   await genererPlan(page);
-  const cle = page
-    .locator('.seance-cal')
-    .filter({ has: page.getByRole('link', { name: 'Lancer dans le minuteur' }) })
-    .first();
+  const cle = page.locator('.seance-cal[data-minuteur]').first();
   await cle.locator('summary').first().click();
   await cle.getByText('Pourquoi cette séance ?').click();
   await expect(cle.getByText(/Phase fondation/)).toBeVisible();
@@ -110,10 +106,7 @@ test('calendrier : export .ics valide', async ({ page }) => {
 
 test('calendrier : une séance se lance dans le minuteur en un geste', async ({ page }) => {
   await genererPlan(page);
-  const cle = page
-    .locator('.seance-cal')
-    .filter({ has: page.getByRole('link', { name: 'Lancer dans le minuteur' }) })
-    .first();
+  const cle = page.locator('.seance-cal[data-minuteur]').first();
   await cle.locator('summary').first().click();
   await cle.getByRole('link', { name: 'Lancer dans le minuteur' }).click();
   await page.waitForURL('**/fr/outils/minuteur?*');
