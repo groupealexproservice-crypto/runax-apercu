@@ -5,7 +5,8 @@ import { defineConfig, devices } from '@playwright/test';
  * Lancées en CI (job « Captures ») et versées en artefact ; jamais comparées.
  */
 const PORT = 4322;
-const mobile = devices['iPhone 13'];
+// Chromium seulement (comme la CI) : profil mobile Pixel 7, largeur imposée.
+const mobile = { ...devices['Pixel 7'], deviceScaleFactor: 2 };
 
 export default defineConfig({
   testDir: 'tests/captures',
