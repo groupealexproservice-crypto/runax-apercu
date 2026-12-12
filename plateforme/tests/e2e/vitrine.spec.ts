@@ -1,4 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/** Bloc JSON-LD d'un type donné (une page peut en porter plusieurs, dont le fil d'Ariane). */
+async function donneesStructurees(page: Page, type: string): Promise<string | null> {
+  const blocs = await page.locator('script[type="application/ld+json"]').allTextContents();
+  return blocs.find((b) => (JSON.parse(b) as { '@type'?: string })['@type'] === type) ?? null;
+}
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -55,7 +61,7 @@ test('athlète et coach : palmarès exact et photo à fournir', async ({ page })
     '5 fois champion de France',
   );
   await expect(page.getByText('Photo à fournir')).toBeVisible();
-  const ld = await page.locator('script[type="application/ld+json"]').textContent();
+  const ld = await donneesStructurees(page, 'Person');
   const personne = JSON.parse(ld ?? '{}') as { '@type': string; name: string; jobTitle: string };
   expect(personne['@type']).toBe('Person');
   expect(personne.jobTitle).toBe('Athlète et coach');
@@ -71,7 +77,7 @@ test('programmes : exemples étiquetés et à valider par un entraîneur', async
 
 test('FAQ : données FAQPage et questions dépliables au clavier', async ({ page }) => {
   await page.goto('/fr/faq');
-  const ld = await page.locator('script[type="application/ld+json"]').textContent();
+  const ld = await donneesStructurees(page, 'FAQPage');
   const donnees = JSON.parse(ld ?? '{}') as { '@type': string; mainEntity: unknown[] };
   expect(donnees['@type']).toBe('FAQPage');
   expect(donnees.mainEntity.length).toBeGreaterThan(10);
