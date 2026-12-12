@@ -135,3 +135,12 @@
   border: var(--trait) solid var(--craie-2);
   border-radius: var(--rayon-2);
 }
+
+/* Les tableaux du suivi passent à la ligne plutôt que de cacher le bouton « Retirer » à droite. */
+.progression table th,
+.progression table td {
+  white-space: normal;
+}
+.progression table td:last-child {
+  text-align: right;
+}

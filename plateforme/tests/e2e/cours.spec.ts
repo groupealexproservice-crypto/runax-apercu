@@ -50,7 +50,7 @@ test('catalogue : filtres combinables, recherche, tri et adresse partageable', a
 
   await page.getByLabel('Rechercher').fill('riviere');
   await expect(cartes(page)).toHaveCount(1);
-  await expect(page.getByRole('status')).toHaveText('1 cours correspond');
+  await expect(page.locator('.catalogue__compte')).toHaveText('1 cours correspond');
   await page.getByLabel('Rechercher').fill('natation');
   await expect(page.getByText('Aucun cours ne correspond')).toBeVisible();
   await page.getByLabel('Rechercher').fill('');
