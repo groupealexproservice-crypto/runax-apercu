@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outils d&#x27;entraînement · RUNAX</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="plateforme.css"></head>
+<body class="inner">
+<header class="hdr">
+  <div class="wrap hdr__in">
+    <a href="index.html" class="hdr__logo" aria-label="RUNAX, accueil"><img src="assets/runax-logo-officiel.svg" alt="RUNAX"></a>
+    <nav class="hdr__nav" aria-label="Navigation principale"><a href="index.html">Accueil</a><a href="cours.html">Apprendre</a><a href="videos.html">Vidéos</a><a href="plans.html">Plans</a><a href="outils.html" class="on">Outils</a><a href="sortie.html">Communauté</a><a href="abonnement.html">Abonnement</a></nav>
+    <div class="hdr__act">
+      <a class="icon-btn" href="videos.html" aria-label="Rechercher"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg></a>
+      <span class="lang-sw"><b>FR</b> / <span title="Version anglaise à venir">EN</span></span>
+      <a href="tableau-de-bord.html" class="lnk hide-m">Mon espace</a>
+      <a href="connexion.html" class="lnk hide-m">Se connecter</a>
+      <a href="abonnement.html" class="btn btn--o btn--s hide-m">S'abonner</a>
+      <a class="burger" href="plan-du-site.html" aria-label="Menu"><i></i><i></i></a>
+    </div>
+  </div>
+  <nav class="nav-m" aria-label="Navigation mobile"><a href="index.html">Accueil</a><a href="cours.html">Apprendre</a><a href="videos.html">Vidéos</a><a href="plans.html">Plans</a><a href="outils.html" class="on">Outils</a><a href="sortie.html">Communauté</a><a href="abonnement.html">Abonnement</a><a href="tableau-de-bord.html">Mon espace</a><a href="connexion.html">Connexion</a></nav>
+</header>
+<main id="contenu">
+<section class="ph"><div class="ph__veil"></div><div class="wrap ph__in"><p class="kick kick--o">Outils</p><h1>Mesurez chaque effort</h1><p class="lead">Chronomètre, intervalles, calculateur d'allure et temps de passage : gratuits, dans le navigateur. Le suivi GPS est prévu dans l'application mobile.</p></div></section>
+<section class="sec"><div class="wrap">
+ <div class="toolnav"><a href="#chrono">Chronomètre</a><a href="#intervalles">Intervalles</a><a href="#allure">Allure et passages</a><a href="#gps">GPS</a></div>
+ <div class="tools2">
+  <article class="tcard" id="chrono"><div class="tcard__h"><span>Chronomètre</span><em>Fonctionnel</em></div>
+   <div class="chrono" id="cw">00:00<span>.0</span></div>
+   <div class="tbtns"><button class="btn btn--o btn--s" id="cs">Démarrer</button><button class="btn btn--g btn--s" id="cl">Tour</button><button class="btn btn--g btn--s" id="cr">Réinitialiser</button></div>
+   <ol class="laps" id="laps"></ol></article>
+  <article class="tcard" id="intervalles"><div class="tcard__h"><span>Intervalles</span><em>Fonctionnel · signal sonore</em></div>
+   <div class="irow"><label>Effort (s)<input id="iw" type="number" value="60" min="5"></label><label>Récup (s)<input id="ir" type="number" value="90" min="0"></label><label>Répétitions<input id="in" type="number" value="8" min="1"></label></div>
+   <div class="iphase" id="ip">Prêt</div><div class="chrono chrono--s" id="it">01:00</div><div class="iprog"><i id="ibar"></i></div><p class="note2" id="irep">Répétition 0 / 8</p>
+   <div class="tbtns"><button class="btn btn--o btn--s" id="is">Démarrer</button><button class="btn btn--g btn--s" id="ix">Arrêter</button></div></article>
+  <article class="tcard tcard--wide" id="allure"><div class="tcard__h"><span>Calculateur d'allure et temps de passage</span><em>Fonctionnel</em></div>
+   <div class="pacegrid">
+    <div class="form2 form2--d">
+     <label>Distance<select id="pd"><option value="1">1 km</option><option value="1.5">1 500 m</option><option value="3">3 000 m</option><option value="5">5 km</option><option value="10" selected>10 km</option><option value="21.0975">Semi-marathon</option><option value="42.195">Marathon</option><option value="c">Autre (km)</option></select></label>
+     <label id="pdcw" hidden>Distance (km)<input id="pdc" type="number" step="0.01" value="8"></label>
+     <label>Temps visé (h:mm:ss)<input id="pt" value="0:45:00"></label>
+     <p class="or">ou</p>
+     <label>Allure (min:s par km)<input id="pp" placeholder="4:30"></label>
+     <button class="btn btn--o" id="pc" type="button">Calculer</button>
+    </div>
+    <div><div class="pres"><div><small>Allure</small><b id="ra">4:30</b><em>/km</em></div><div><small>Temps</small><b id="rt">45:00</b></div><div><small>Vitesse</small><b id="rv">13,33</b><em>km/h</em></div></div>
+     <table class="splits"><thead><tr><th>Passage</th><th>Temps</th></tr></thead><tbody id="sp"></tbody></table></div>
+   </div><p class="note2">Les prédictions et allures sont des estimations indicatives.</p></article>
+  <article class="tcard tcard--wide" id="gps"><div class="tcard__h"><span>Écran GPS d'une sortie</span><em>Simulation · données d'exemple</em></div>
+   <div class="gpsw"><div class="phone2"><div class="ex ex--in">Exemple</div>
+     <div class="phone2__top"><span>Sortie du matin</span><span class="rec">● REC</span></div>
+     <svg class="map2" viewBox="0 0 320 240" fill="none"><rect width="320" height="240" fill="#141417"/><g stroke="#24242a" stroke-width="10"><path d="M0 70 H320 M0 170 H320 M80 0 V240 M220 0 V240"/></g><path d="M40 200 C70 150 60 110 110 100 S 170 60 200 90 S 260 160 280 50" stroke="#FF6038" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="200" r="7" fill="#F5F4F1"/><circle cx="280" cy="50" r="9" fill="#FF6038" stroke="#fff" stroke-width="3"/></svg>
+     <div class="gbig"><small>Distance</small><b>7,42<em> km</em></b></div>
+     <div class="kpis"><div><small>Temps</small><b>34:12</b></div><div><small>Allure</small><b>4:37</b></div><div><small>D+</small><b>58 m</b></div></div>
+     <div class="tbtns tbtns--c"><span class="btn btn--g btn--s">Pause</span><span class="btn btn--o btn--s">Tour</span></div></div>
+    <div><h3 class="h3s">Temps au kilomètre (exemple)</h3><div class="kmbars" id="kmb"></div>
+     <p class="note2">Le GPS sera disponible dans l'application mobile (phase 2), avec consentement explicite à la géolocalisation (Loi 25). Import GPX, TCX et FIT prévu sur le web.</p></div></div></article>
+ </div></div></section>
+</main>
+<footer class="ftr">
+  <div class="wrap">
+    <div class="ftr__top">
+      <div class="ftr__b"><img src="assets/runax-logo-officiel.svg" alt="RUNAX"><p class="ftr__tag">BEYOND YOUR LIMITS</p><p>Apprendre, s'entraîner, courir ensemble. En français d'abord.</p></div>
+      <div class="ftr__c"><h4>Apprendre</h4><a href="cours.html">Académie</a><a href="videos.html">Vidéothèque</a><a href="methodes-du-monde.html">Méthodes du monde</a><a href="prevention.html">Prévention et kiné</a></div>
+      <div class="ftr__c"><h4>S'entraîner</h4><a href="plans.html">Plans d'entraînement</a><a href="outils.html">Outils</a><a href="tableau-de-bord.html">Mon espace</a><a href="sortie.html">Sortie de groupe à Montréal</a></div>
+      <div class="ftr__c"><h4>RUNAX</h4><a href="fondateur.html">Le fondateur</a><a href="abonnement.html">Abonnement</a><a href="contact.html">Contact</a><a href="plan-du-site.html">Plan du site</a></div>
+      <div class="ftr__c"><h4>Légal</h4><a href="confidentialite.html">Confidentialité (Loi 25)</a><a href="avertissement-sante.html">Avertissement santé</a><a href="conditions.html">Conditions</a><a href="licences.html">Licences vidéo</a></div>
+    </div>
+    <div class="ftr__bot"><span>© 2026 RUNAX · Maquette, aucune donnée réelle</span><span>Athlétisme · Route · Trail · Musculation · Récupération</span></div>
+  </div>
+</footer>
+<button class="alex-fab" id="alexBtn" aria-controls="alexP"><span class="alex-fab__dot"></span>Alex · assistant automatique</button>
+<aside class="alexp" id="alexP" hidden>
+  <div class="alexp__h"><b>Alex</b><span>Assistant automatique</span><button id="alexX" aria-label="Fermer">×</button></div>
+  <div class="bub bub--a">Bonjour, je peux vous aider à trouver une vidéo, un cours, un outil ou à comprendre l'abonnement.</div>
+  <div class="alexp__q"><a href="videos.html">Trouver une vidéo</a><a href="outils.html">Calculer mon allure</a><a href="abonnement.html">L'abonnement</a></div>
+  <p class="alexp__n">Interface d'exemple : Alex n'est pas encore branché. Alex est un assistant IA ; il ne remplace ni un coach, ni un professionnel de la santé.</p>
+</aside>
+<script>
+(function(){var b=document.getElementById('alexBtn'),p=document.getElementById('alexP'),x=document.getElementById('alexX');if(b){b.onclick=function(){p.hidden=!p.hidden};x.onclick=function(){p.hidden=true};}})();
+</script>
+<script>
+function f2(n){return(n<10?'0':'')+n}
+function fmt(s,ds){var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=Math.floor(s%60);var r=(h?h+':'+f2(m):m)+':'+f2(x);return r}
+var t0=0,acc=0,run=false,raf,laps=[];var cw=document.getElementById('cw');
+function draw(){var t=acc+(run?performance.now()-t0:0);var s=t/1000;cw.innerHTML=f2(Math.floor(s/60))+':'+f2(Math.floor(s%60))+'<span>.'+Math.floor((t%1000)/100)+'</span>';if(run)raf=requestAnimationFrame(draw)}
+document.getElementById('cs').onclick=function(){if(run){acc+=performance.now()-t0;run=false;this.textContent='Reprendre'}else{t0=performance.now();run=true;this.textContent='Pause';draw()}};
+document.getElementById('cl').onclick=function(){var t=acc+(run?performance.now()-t0:0);laps.push(t);var li=document.createElement('li');li.textContent='Tour '+laps.length+' · '+fmt(t/1000);document.getElementById('laps').prepend(li)};
+document.getElementById('cr').onclick=function(){run=false;acc=0;laps=[];document.getElementById('laps').innerHTML='';document.getElementById('cs').textContent='Démarrer';draw()};
+var it,ph,left,rep;function beep(){try{var a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();o.stop(a.currentTime+.2)}catch(e){}}
+function ishow(tot){var iw=+document.getElementById('iw').value,ir=+document.getElementById('ir').value,n=+document.getElementById('in').value;document.getElementById('it').textContent=fmt(left);document.getElementById('ip').textContent=ph;document.getElementById('ip').className='iphase '+(ph==='Effort'?'on':'');document.getElementById('ibar').style.width=(100*(1-left/tot))+'%';document.getElementById('irep').textContent='Répétition '+rep+' / '+n}
+document.getElementById('is').onclick=function(){clearInterval(it);var iw=+document.getElementById('iw').value,ir=+document.getElementById('ir').value,n=+document.getElementById('in').value;rep=1;ph='Effort';left=iw;var tot=iw;beep();ishow(tot);it=setInterval(function(){left--;if(left<=0){beep();if(ph==='Effort'&&ir>0&&rep<n){ph='Récup';left=tot=ir}else if(rep<n){rep++;ph='Effort';left=tot=iw}else{clearInterval(it);ph='Terminé';left=0}}ishow(tot)},1000)};
+document.getElementById('ix').onclick=function(){clearInterval(it);ph='Arrêté';document.getElementById('ip').textContent=ph};
+function pt(v){var p=v.trim().split(':').map(Number);if(p.some(isNaN))return NaN;return p.reduce(function(a,b){return a*60+b},0)}
+function dist(){var v=document.getElementById('pd').value;return v==='c'?+document.getElementById('pdc').value:+v}
+document.getElementById('pd').onchange=function(){document.getElementById('pdcw').hidden=this.value!=='c'};
+function calc(){var d=dist(),pp=document.getElementById('pp').value,T,P;if(pp.trim()){P=pt(pp);T=P*d}else{T=pt(document.getElementById('pt').value);P=T/d}if(!(d>0)||!(T>0)){document.getElementById('ra').textContent='—';return}
+document.getElementById('ra').textContent=fmt(P);document.getElementById('rt').textContent=fmt(T);document.getElementById('rv').textContent=(d/(T/3600)).toFixed(2).replace('.',',');
+var rows='',step=d<=3?(d<=1.5?0.2:0.4):(d<=10?1:5),k=step;var marks=[];while(k<d-1e-9){marks.push(k);k=Math.round((k+step)*1000)/1000}marks.push(d);
+marks.forEach(function(m){rows+='<tr><td>'+(m<1?Math.round(m*1000)+' m':(m%1?m.toFixed(m===21.0975||m===42.195?3:1).replace('.',',')+' km':m+' km'))+'</td><td>'+fmt(P*m)+'</td></tr>'});document.getElementById('sp').innerHTML=rows}
+document.getElementById('pc').onclick=calc;calc();
+var km=[281,275,278,273,276,280,271],mx=290,mn=260,b='';km.forEach(function(s,i){b+='<div class="kb"><span>km '+(i+1)+'</span><i style="width:'+(30+70*(mx-s)/(mx-mn))+'%"></i><b>'+fmt(s)+'</b></div>'});document.getElementById('kmb').innerHTML=b;
+</script>
+</body></html>
