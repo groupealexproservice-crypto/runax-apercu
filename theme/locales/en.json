@@ -26,6 +26,10 @@
     "back_home": "Back to home",
     "see_offer": "See the subscription"
   },
+  "film": {
+    "pause": "Pause",
+    "play": "Play"
+  },
   "nav": {
     "main": "Main navigation",
     "mobile": "Mobile navigation",
@@ -133,7 +137,7 @@
     "consent": "I agree that RUNAX may use my email only to tell me about group runs. I can withdraw this consent by writing to the privacy officer (to be appointed).",
     "submit": "Sign me up",
     "subject": "Request to join the group run.",
-    "body_template": "Sign-up for the free group run in Montreal. Pace group: {groupe}. Explicit consent for run emails (Law 25): yes."
+    "body_template": "Sign-up for the free group run in Montreal. Pace group: {groupe}. Explicit consent for run emails (Law 25): {consentement}."
   },
   "price": {
     "name": "Monthly training plan",

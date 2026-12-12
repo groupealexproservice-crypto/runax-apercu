@@ -7,7 +7,7 @@
 <a href="{% render 'page-url', handle: 'programmes' %}" {% if template.suffix == 'programmes' or template.suffix == 'cours' or template.suffix == 'plans' %}aria-current="page"{% endif %}>{{ 'nav.programs' | t }}</a>
 <a href="{% render 'page-url', handle: 'outils' %}" {% if template.suffix == 'outils' %}aria-current="page"{% endif %}>{{ 'nav.tools' | t }}</a>
 <a href="{% render 'page-url', handle: 'sortie' %}" {% if template.suffix == 'sortie' %}aria-current="page"{% endif %}>{{ 'nav.run' | t }}</a>
-<a href="{% render 'page-url', handle: 'abonnement' %}" {% if template.suffix == 'abonnement' or template.suffix == 'faq' %}aria-current="page"{% endif %}>{{ 'nav.subscribe_link' | t }}</a>
+<a href="{% render 'page-url', handle: 'abonnement' %}" {% if template.suffix == 'abonnement' %}aria-current="page"{% endif %}>{{ 'nav.subscribe_link' | t }}</a>
 {%- if mode == 'mobile' or mode == 'drawer' -%}
   <a href="{% render 'page-url', handle: 'tableau-de-bord' %}" {% if template.suffix == 'tableau-de-bord' %}aria-current="page"{% endif %}>{{ 'nav.space' | t }}</a>
   {%- if customer -%}
