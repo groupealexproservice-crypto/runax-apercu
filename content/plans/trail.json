@@ -1,0 +1,63 @@
+{
+  "id": "trail",
+  "libelle": "Trail",
+  "objectifs": [
+    { "id": "trail", "libelle": "Trail" },
+    { "id": "ultra", "libelle": "Ultra-trail" }
+  ],
+  "bibliotheque": {
+    "endurance": { "titre": "Footing", "detail": "Endurance — modèle d'exemple · {minutes} min", "cle": false },
+    "renfo": { "titre": "Renforcement", "detail": "Renforcement — modèle d'exemple · {minutes} min", "cle": false },
+    "montees": { "titre": "Montées", "detail": "Séance clé — modèle d'exemple · {minutes} min", "cle": true },
+    "longue": { "titre": "Sortie longue", "detail": "Sortie continue — modèle d'exemple · {minutes} min", "cle": false },
+    "recup": { "titre": "Footing", "detail": "Retour au calme — modèle d'exemple · {minutes} min", "cle": false },
+    "mobilite": { "titre": "Mobilité", "detail": "Mobilité — modèle d'exemple · {minutes} min", "cle": false },
+    "test": { "titre": "Test", "detail": "Séance clé — modèle d'exemple · {minutes} min", "cle": true }
+  },
+  "cycles": [
+    {
+      "id": "reprise",
+      "libelle": "Reprise",
+      "allegee": false,
+      "seances": {
+        "3": [["endurance", 40], ["montees", 40], ["longue", 70]],
+        "4": [["endurance", 40], ["renfo", 25], ["montees", 40], ["longue", 70]],
+        "5": [["endurance", 40], ["renfo", 25], ["montees", 40], ["longue", 70], ["recup", 30]],
+        "6": [["endurance", 40], ["renfo", 25], ["montees", 40], ["endurance", 35], ["longue", 70], ["recup", 30]]
+      }
+    },
+    {
+      "id": "developpement",
+      "libelle": "Développement",
+      "allegee": false,
+      "seances": {
+        "3": [["endurance", 45], ["montees", 45], ["longue", 85]],
+        "4": [["endurance", 45], ["renfo", 30], ["montees", 45], ["longue", 85]],
+        "5": [["endurance", 45], ["renfo", 30], ["montees", 45], ["longue", 85], ["recup", 30]],
+        "6": [["endurance", 45], ["renfo", 30], ["montees", 45], ["endurance", 40], ["longue", 85], ["recup", 30]]
+      }
+    },
+    {
+      "id": "charge",
+      "libelle": "Charge",
+      "allegee": false,
+      "seances": {
+        "3": [["montees", 50], ["endurance", 45], ["longue", 100]],
+        "4": [["montees", 50], ["endurance", 45], ["renfo", 30], ["longue", 100]],
+        "5": [["montees", 50], ["endurance", 45], ["renfo", 30], ["longue", 100], ["mobilite", 20]],
+        "6": [["montees", 50], ["endurance", 45], ["renfo", 30], ["endurance", 40], ["longue", 100], ["mobilite", 20]]
+      }
+    },
+    {
+      "id": "assimilation",
+      "libelle": "Assimilation",
+      "allegee": true,
+      "seances": {
+        "3": [["endurance", 35], ["mobilite", 20], ["test", 40]],
+        "4": [["endurance", 35], ["renfo", 20], ["mobilite", 20], ["test", 40]],
+        "5": [["endurance", 35], ["renfo", 20], ["mobilite", 20], ["test", 40], ["recup", 30]],
+        "6": [["endurance", 35], ["renfo", 20], ["mobilite", 20], ["endurance", 30], ["test", 40], ["recup", 30]]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1248 @@
+{
+  "version": 1,
+  "mention": "Exemple — plan à valider par un entraîneur",
+  "plans": {
+    "route": {
+      "id": "route",
+      "libelle": "Route",
+      "objectifs": [
+        {
+          "id": "5k",
+          "libelle": "5 km"
+        },
+        {
+          "id": "10k",
+          "libelle": "10 km"
+        },
+        {
+          "id": "semi",
+          "libelle": "Semi-marathon"
+        },
+        {
+          "id": "marathon",
+          "libelle": "Marathon"
+        }
+      ],
+      "bibliotheque": {
+        "endurance": {
+          "titre": "Footing",
+          "detail": "Endurance — modèle d'exemple · {minutes} min",
+          "cle": false
+        },
+        "renfo": {
+          "titre": "Renforcement",
+          "detail": "Renforcement — modèle d'exemple · {minutes} min",
+          "cle": false
+        },
+        "fractionne": {
+          "titre": "Fractionné",
+          "detail": "Séance clé — modèle d'exemple · {minutes} min",
+          "cle": true
+        },
+        "seuil": {
+          "titre": "Seuil",
+          "detail": "Séance clé — modèle d'exemple · {minutes} min",
+          "cle": true
+        },
+        "cotes": {
+          "titre": "Côtes",
+          "detail": "Séance clé — modèle d'exemple · {minutes} min",
+          "cle": true
+        },
+        "longue": {
+          "titre": "Sortie longue",
+          "detail": "Sortie continue — modèle d'exemple · {minutes} min",
+          "cle": false
+        },
+        "recup": {
+          "titre": "Footing",
+          "detail": "Retour au calme — modèle d'exemple · {minutes} min",
+          "cle": false
+        },
+        "fartlek": {
+          "titre": "Fartlek",
+          "detail": "Changements d'allure — modèle d'exemple · {minutes} min",
+          "cle": false
+        },
+        "test": {
+          "titre": "Test",
+          "detail": "Séance clé — modèle d'exemple · {minutes} min",
+          "cle": true
+        },
+        "mobilite": {
+          "titre": "Mobilité",
+          "detail": "Mobilité — modèle d'exemple · {minutes} min",
+          "cle": false
+        }
+      },
+      "cycles": [
+        {
+          "id": "reprise",
+          "libelle": "Reprise",
+          "allegee": false,
+          "seances": {
+            "3": [
+              [
+                "endurance",
+                40
+              ],
+              [
+                "fractionne",
+                45
+              ],
+              [
+                "longue",
+                60
+              ]
+            ],
+            "4": [
+              [
+                "endurance",
+                40
+              ],
+              [
+                "renfo",
+                25
+              ],
+              [
+                "fractionne",
+                45
+              ],
+              [
+                "longue",
+                60
+              ]
+            ],
+            "5": [
+              [
+                "endurance",
+                40
+              ],
+              [
+                "renfo",
+                25
+              ],
+              [
+                "fractionne",
+                45
+              ],
+              [
+                "longue",
+                60
+              ],
+              [
+                "recup",
+                30
+              ]
+            ],
+            "6": [
+              [
+                "endurance",
+                40
+              ],
+              [
+                "renfo",
+                25
+              ],
+              [
+                "fractionne",
+                45
+              ],
+              [
+                "endurance",
+                30
+              ],
+              [
+                "longue",
+                60
+              ],
+              [
+                "recup",
+                30
+              ]
+            ]
+          }
+        },
+        {
+          "id": "developpement",
+          "libelle": "Développement",
+          "allegee": false,
+          "seances": {
+            "3": [
+              [
+                "endurance",
+                45
+              ],
+              [
+                "seuil",
+                45
+              ],
+              [
+                "longue",
+                70
+              ]
+            ],
+            "4": [
+              [
+                "endurance",
+                45
+              ],
+              [
+                "renfo",
+                30
+              ],
+              [
+                "seuil",
+                45
+              ],
+              [
+                "longue",
+                70
+              ]
+            ],
+            "5": [
+              [
+                "endurance",
+                45
+              ],
+              [
+                "renfo",
+                30
+              ],
+              [
+                "seuil",
+                45
+              ],
+              [
+                "longue",
+                70
+              ],
+              [
+                "recup",
+                30
+              ]
+            ],
+            "6": [
+              [
+                "endurance",
+                45
+              ],
+              [
+                "renfo",
+                30
+              ],
+              [
+                "seuil",
+                45
+              ],
+              [
+                "endurance",
+                35
+              ],
+              [
+                "longue",
+                70
+              ],
+              [
+                "recup",
+                30
+              ]
+            ]
+          }
+        },
+        {
+          "id": "charge",
+          "libelle": "Charge",
+          "allegee": false,
+          "seances": {
+            "3": [
+              [
+                "cotes",
+                40
+              ],
+              [
+                "fractionne",
+                50
+              ],
+              [
+                "longue",
+                75
+              ]
+            ],
+            "4": [
+              [
+                "cotes",
+                40
+              ],
+              [
+                "endurance",
+                40
+              ],
+              [
+                "fractionne",
+                50
+              ],
+              [
+                "longue",
+                75
+              ]
+            ],
+            "5": [
+              [
+                "cotes",
+                40
+              ],
+              [
+                "endurance",
+                40
+              ],
+              [
+                "fractionne",
+                50
+              ],
+              [
+                "longue",
+                75
+              ],
+              [
+                "mobilite",
+                20
+              ]
+            ],
+            "6": [
+              [
+                "cotes",
+                40
+              ],
+              [
+                "endurance",
+                40
+              ],
+              [
+                "fractionne",
+                50
+              ],
+              [
+                "renfo",
+                30
+              ],
+              [
+                "longue",
+                75
+              ],
+              [
+                "mobilite",
+                20
+              ]
+            ]
+          }
+        },
+        {
+          "id": "assimilation",
+          "libelle": "Assimilation",
+          "allegee": true,
+          "seances": {
+            "3": [
+              [
+                "endurance",
+                35
+              ],
+              [
+                "fartlek",
+                40
+              ],
+              [
+                "test",
+                40
+              ]
+            ],
+            "4": [
+              [
+                "endurance",
+                35
+              ],
+              [
+                "renfo",
+                20
+              ],
+              [
+                "fartlek",
+                40
+              ],
+              [
+                "test",
+                40
+              ]
+            ],
+            "5": [
+              [
+                "endurance",
+                35
+              ],
+              [
+                "renfo",
+                20
+              ],
+              [
+                "fartlek",
+                40
+              ],
+              [
+                "test",
+                40
+              ],
+              [
+                "recup",
+                30
+              ]
+            ],
+            "6": [
+              [
+                "endurance",
+                35
+              ],
+              [
+                "renfo",
+                20
+              ],
+              [
+                "fartlek",
+                40
+              ],
+              [
+                "endurance",
+                30
+              ],
+              [
+                "test",
+                40
+              ],
+              [
+                "recup",
+                30
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "piste": {
+      "id": "piste",
+      "libelle": "Piste",
+      "objectifs": [
+        {
+          "id": "800",
+          "libelle": "800 m"
+        },
+        {
+          "id": "1500",
+          "libelle": "1 500 m"
+        },
+        {
+          "id": "3000",
+          "libelle": "3 000 m"
+        },
+        {
+          "id": "steeple",
+          "libelle": "3 000 m steeple"
+        },
+        {
+          "id": "5000",
+          "libelle": "5 000 m"
+        },
+        {
+          "id": "10000",
+          "libelle": "10 000 m"
+        }
+      ],
+      "bibliotheque": {
+        "endurance": {
+          "titre": "Footing",
+          "detail": "Endurance — modèle d'exemple · {minutes} min",
+          "cle": false
+        },
+        "educatifs": {
+          "titre": "Éducatifs",
+          "detail": "Éducatifs — modèle d'exemple · {minutes} min",
+          "cle": false
+        },
+        "repetitions": {
+          "titre": "Répétitions",
+          "detail": "Séance clé — modèle d'exemple · {minutes} min",
+          "cle": true
+        },
+        "lignes": {
+          "titre": "Lignes droites",
+          "detail": "Accélérations — modèle d'exemple · {minutes} min",
+          "cle": false
+        },
+        "longue": {
+          "titre": "Sortie continue",
+          "detail": "Sortie continue — modèle d'exemple · {minutes} min",
+          "cle": false
+        },
+        "recup": {
+          "titre": "Footing",
+          "detail": "Retour au calme — modèle d'exemple · {minutes} min",
+          "cle": false
+        },
+        "test": {
+          "titre": "Test",
+          "detail": "Séance clé — modèle d'exemple · {minutes} min",
+          "cle": true
+        }
+      },
+      "cycles": [
+        {
+          "id": "reprise",
+          "libelle": "Reprise",
+          "allegee": false,
+          "seances": {
+            "3": [
+              [
+                "endurance",
+                35
+              ],
+              [
+                "repetitions",
+                40
+              ],
+              [
+                "longue",
+                50
+              ]
+            ],
+            "4": [
+              [
+                "endurance",
+                35
+              ],
+              [
+                "educatifs",
+                20
+              ],
+              [
+                "repetitions",
+                40
+              ],
+              [
+                "longue",
+                50
+              ]
+            ],
+            "5": [
+              [
+                "endurance",
+                35
+              ],
+              [
+                "educatifs",
+                20
+              ],
+              [
+                "repetitions",
+                40
+              ],
+              [
+                "longue",
+                50
+              ],
+              [
+                "recup",
+                25
+              ]
+            ],
+            "6": [
+              [
+                "endurance",
+                35
+              ],
+              [
+                "educatifs",
+                20
+              ],
+              [
+                "repetitions",
+                40
+              ],
+              [
+                "lignes",
+                25
+              ],
+              [
+                "longue",
+                50
+              ],
+              [
+                "recup",
+                25
+              ]
+            ]
+          }
+        },
+        {
+          "id": "developpement",
+          "libelle": "Développement",
+          "allegee": false,
+          "seances": {
+            "3": [
+              [
+                "endurance",
+                40
+              ],
+              [
+                "repetitions",
+                45
+              ],
+              [
+                "longue",
+                55
+              ]
+            ],
+            "4": [
+              [
+                "endurance",
+                40
+              ],
+              [
+                "educatifs",
+                25
+              ],
+              [
+                "repetitions",
+                45
+              ],
+              [
+                "longue",
+                55
+              ]
+            ],
+            "5": [
+              [
+                "endurance",
+                40
+              ],
+              [
+                "educatifs",
+                25
+              ],
+              [
+                "repetitions",
+                45
+              ],
+              [
+                "longue",
+                55
+              ],
+              [
+                "recup",
+                25
+              ]
+            ],
+            "6": [
+              [
+                "endurance",
+                40
+              ],
+              [
+                "educatifs",
+                25
+              ],
+              [
+                "repetitions",
+                45
+              ],
+              [
+                "lignes",
+                30
+              ],
+              [
+                "longue",
+                55
+              ],
+              [
+                "recup",
+                25
+              ]
+            ]
+          }
+        },
+        {
+          "id": "charge",
+          "libelle": "Charge",
+          "allegee": false,
+          "seances": {
+            "3": [
+              [
+                "lignes",
+                30
+              ],
+              [
+                "repetitions",
+                50
+              ],
+              [
+                "longue",
+                60
+              ]
+            ],
+            "4": [
+              [
+                "lignes",
+                30
+              ],
+              [
+                "endurance",
+                35
+              ],
+              [
+                "repetitions",
+                50
+              ],
+              [
+                "longue",
+                60
+              ]
+            ],
+            "5": [
+              [
+                "lignes",
+                30
+              ],
+              [
+                "endurance",
+                35
+              ],
+              [
+                "repetitions",
+                50
+              ],
+              [
+                "longue",
+                60
+              ],
+              [
+                "recup",
+                25
+              ]
+            ],
+            "6": [
+              [
+                "lignes",
+                30
+              ],
+              [
+                "educatifs",
+                20
+              ],
+              [
+                "repetitions",
+                50
+              ],
+              [
+                "endurance",
+                35
+              ],
+              [
+                "longue",
+                60
+              ],
+              [
+                "recup",
+                25
+              ]
+            ]
+          }
+        },
+        {
+          "id": "assimilation",
+          "libelle": "Assimilation",
+          "allegee": true,
+          "seances": {
+            "3": [
+              [
+                "endurance",
+                30
+              ],
+              [
+                "lignes",
+                25
+              ],
+              [
+                "test",
+                35
+              ]
+            ],
+            "4": [
+              [
+                "endurance",
+                30
+              ],
+              [
+                "educatifs",
+                15
+              ],
+              [
+                "lignes",
+                25
+              ],
+              [
+                "test",
+                35
+              ]
+            ],
+            "5": [
+              [
+                "endurance",
+                30
+              ],
+              [
+                "educatifs",
+                15
+              ],
+              [
+                "lignes",
+                25
+              ],
+              [
+                "test",
+                35
+              ],
+              [
+                "recup",
+                20
+              ]
+            ],
+            "6": [
+              [
+                "endurance",
+                30
+              ],
+              [
+                "educatifs",
+                15
+              ],
+              [
+                "lignes",
+                25
+              ],
+              [
+                "endurance",
+                25
+              ],
+              [
+                "test",
+                35
+              ],
+              [
+                "recup",
+                20
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    "trail": {
+      "id": "trail",
+      "libelle": "Trail",
+      "objectifs": [
+        {
+          "id": "trail",
+          "libelle": "Trail"
+        },
+        {
+          "id": "ultra",
+          "libelle": "Ultra-trail"
+        }
+      ],
+      "bibliotheque": {
+        "endurance": {
+          "titre": "Footing",
+          "detail": "Endurance — modèle d'exemple · {minutes} min",
+          "cle": false
+        },
+        "renfo": {
+          "titre": "Renforcement",
+          "detail": "Renforcement — modèle d'exemple · {minutes} min",
+          "cle": false
+        },
+        "montees": {
+          "titre": "Montées",
+          "detail": "Séance clé — modèle d'exemple · {minutes} min",
+          "cle": true
+        },
+        "longue": {
+          "titre": "Sortie longue",
+          "detail": "Sortie continue — modèle d'exemple · {minutes} min",
+          "cle": false
+        },
+        "recup": {
+          "titre": "Footing",
+          "detail": "Retour au calme — modèle d'exemple · {minutes} min",
+          "cle": false
+        },
+        "mobilite": {
+          "titre": "Mobilité",
+          "detail": "Mobilité — modèle d'exemple · {minutes} min",
+          "cle": false
+        },
+        "test": {
+          "titre": "Test",
+          "detail": "Séance clé — modèle d'exemple · {minutes} min",
+          "cle": true
+        }
+      },
+      "cycles": [
+        {
+          "id": "reprise",
+          "libelle": "Reprise",
+          "allegee": false,
+          "seances": {
+            "3": [
+              [
+                "endurance",
+                40
+              ],
+              [
+                "montees",
+                40
+              ],
+              [
+                "longue",
+                70
+              ]
+            ],
+            "4": [
+              [
+                "endurance",
+                40
+              ],
+              [
+                "renfo",
+                25
+              ],
+              [
+                "montees",
+                40
+              ],
+              [
+                "longue",
+                70
+              ]
+            ],
+            "5": [
+              [
+                "endurance",
+                40
+              ],
+              [
+                "renfo",
+                25
+              ],
+              [
+                "montees",
+                40
+              ],
+              [
+                "longue",
+                70
+              ],
+              [
+                "recup",
+                30
+              ]
+            ],
+            "6": [
+              [
+                "endurance",
+                40
+              ],
+              [
+                "renfo",
+                25
+              ],
+              [
+                "montees",
+                40
+              ],
+              [
+                "endurance",
+                35
+              ],
+              [
+                "longue",
+                70
+              ],
+              [
+                "recup",
+                30
+              ]
+            ]
+          }
+        },
+        {
+          "id": "developpement",
+          "libelle": "Développement",
+          "allegee": false,
+          "seances": {
+            "3": [
+              [
+                "endurance",
+                45
+              ],
+              [
+                "montees",
+                45
+              ],
+              [
+                "longue",
+                85
+              ]
+            ],
+            "4": [
+              [
+                "endurance",
+                45
+              ],
+              [
+                "renfo",
+                30
+              ],
+              [
+                "montees",
+                45
+              ],
+              [
+                "longue",
+                85
+              ]
+            ],
+            "5": [
+              [
+                "endurance",
+                45
+              ],
+              [
+                "renfo",
+                30
+              ],
+              [
+                "montees",
+                45
+              ],
+              [
+                "longue",
+                85
+              ],
+              [
+                "recup",
+                30
+              ]
+            ],
+            "6": [
+              [
+                "endurance",
+                45
+              ],
+              [
+                "renfo",
+                30
+              ],
+              [
+                "montees",
+                45
+              ],
+              [
+                "endurance",
+                40
+              ],
+              [
+                "longue",
+                85
+              ],
+              [
+                "recup",
+                30
+              ]
+            ]
+          }
+        },
+        {
+          "id": "charge",
+          "libelle": "Charge",
+          "allegee": false,
+          "seances": {
+            "3": [
+              [
+                "montees",
+                50
+              ],
+              [
+                "endurance",
+                45
+              ],
+              [
+                "longue",
+                100
+              ]
+            ],
+            "4": [
+              [
+                "montees",
+                50
+              ],
+              [
+                "endurance",
+                45
+              ],
+              [
+                "renfo",
+                30
+              ],
+              [
+                "longue",
+                100
+              ]
+            ],
+            "5": [
+              [
+                "montees",
+                50
+              ],
+              [
+                "endurance",
+                45
+              ],
+              [
+                "renfo",
+                30
+              ],
+              [
+                "longue",
+                100
+              ],
+              [
+                "mobilite",
+                20
+              ]
+            ],
+            "6": [
+              [
+                "montees",
+                50
+              ],
+              [
+                "endurance",
+                45
+              ],
+              [
+                "renfo",
+                30
+              ],
+              [
+                "endurance",
+                40
+              ],
+              [
+                "longue",
+                100
+              ],
+              [
+                "mobilite",
+                20
+              ]
+            ]
+          }
+        },
+        {
+          "id": "assimilation",
+          "libelle": "Assimilation",
+          "allegee": true,
+          "seances": {
+            "3": [
+              [
+                "endurance",
+                35
+              ],
+              [
+                "mobilite",
+                20
+              ],
+              [
+                "test",
+                40
+              ]
+            ],
+            "4": [
+              [
+                "endurance",
+                35
+              ],
+              [
+                "renfo",
+                20
+              ],
+              [
+                "mobilite",
+                20
+              ],
+              [
+                "test",
+                40
+              ]
+            ],
+            "5": [
+              [
+                "endurance",
+                35
+              ],
+              [
+                "renfo",
+                20
+              ],
+              [
+                "mobilite",
+                20
+              ],
+              [
+                "test",
+                40
+              ],
+              [
+                "recup",
+                30
+              ]
+            ],
+            "6": [
+              [
+                "endurance",
+                35
+              ],
+              [
+                "renfo",
+                20
+              ],
+              [
+                "mobilite",
+                20
+              ],
+              [
+                "endurance",
+                30
+              ],
+              [
+                "test",
+                40
+              ],
+              [
+                "recup",
+                30
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

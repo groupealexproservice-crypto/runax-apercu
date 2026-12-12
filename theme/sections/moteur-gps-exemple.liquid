@@ -1,0 +1,69 @@
+{{ 'moteur-base.css' | asset_url | stylesheet_tag }}
+<div class="moteur" id="{{ section.settings.ancre | escape }}">
+  <div class="moteur-wrap">
+    <p class="moteur-kicker">{{ section.settings.surtitre | escape }}</p>
+    <div class="moteur-carte-outil">
+      <div class="moteur-entete">
+        <h2>{{ section.settings.titre | escape }}</h2>
+        <em>Simulation · import local</em>
+      </div>
+      <p class="moteur-chapo">{{ section.settings.chapeau | escape }}</p>
+      {% render 'moteur-avertissement', url: section.settings.url_sante %}
+      <div class="moteur-grille-2">
+        <div class="moteur-telephone">
+          <p class="moteur-badge" data-badge>Exemple</p>
+          <div class="moteur-entete"><span data-titre>Sortie du matin</span><em>Écran simulé</em></div>
+          <svg class="moteur-carte-svg" viewBox="0 0 320 200" role="img" aria-label="Tracé d'exemple, pas une sortie réelle">
+            <path data-trace d="M40 170 C70 130 60 90 110 80 S 170 40 200 70 S 250 140 280 36" fill="none" stroke="#FF6038" stroke-width="4" stroke-linecap="round"></path>
+            <circle data-depart cx="40" cy="170" r="6" fill="#F5F4F1"></circle>
+            <circle data-arrivee cx="280" cy="36" r="7" fill="#FF6038"></circle>
+          </svg>
+          <p class="moteur-distance"><span data-distance>7,42</span><em> km</em></p>
+          <div class="moteur-kpis">
+            <div><small>Temps</small><b data-temps>34:12</b></div>
+            <div><small>Allure</small><b data-allure>4:37</b></div>
+            <div><small>D+</small><b data-denivele>58 m</b></div>
+          </div>
+        </div>
+        <div>
+          <h3>Temps au kilomètre</h3>
+          <div class="moteur-km" data-barres></div>
+          <p class="moteur-note">Le suivi GPS en direct n'est pas actif. Les chiffres de départ sont un exemple. Un fichier GPX, TCX ou FIT est lu ici, dans le navigateur.</p>
+          <label>Importer un fichier GPX, TCX ou FIT
+            <input data-fichier type="file" accept=".gpx,.tcx,.fit,application/gpx+xml">
+          </label>
+          <label class="moteur-check">
+            <input type="checkbox" data-garder>
+            <span>Conserver seulement le résumé (distance, durée, dénivelé), sans les coordonnées.</span>
+          </label>
+          {% render 'moteur-consentement' %}
+          <p data-direct aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module">
+  import { monterGps } from {{ 'moteur-gps.js' | asset_url | json }};
+  import { analyserFichier } from {{ 'moteur-trace.js' | asset_url | json }};
+  import { formaterDuree, formaterNombre } from {{ 'moteur-calculs.js' | asset_url | json }};
+  import { GPS_EXEMPLE } from {{ 'moteur-exemple.js' | asset_url | json }};
+  import { creerStockage, resumeGps } from {{ 'moteur-stockage.js' | asset_url | json }};
+  const root = document.getElementById({{ section.settings.ancre | json }});
+  if (root) monterGps(root, { analyserFichier, formaterDuree, formaterNombre, GPS_EXEMPLE, resumeGps, stockage: creerStockage(localStorage) });
+</script>
+{% schema %}
+{
+  "name": "GPS exemple",
+  "tag": "section",
+  "class": "moteur-section",
+  "settings": [
+    { "type": "text", "id": "ancre", "label": "Ancre", "default": "gps" },
+    { "type": "text", "id": "surtitre", "label": "Surtitre", "default": "Outils" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Écran GPS d'une sortie" },
+    { "type": "textarea", "id": "chapeau", "label": "Texte", "default": "Écran simulé, données d'exemple. L'import GPX, TCX et FIT reste sur cet appareil." },
+    { "type": "url", "id": "url_sante", "label": "Lien avertissement santé" }
+  ],
+  "presets": [{ "name": "GPS exemple" }]
+}
+{% endschema %}

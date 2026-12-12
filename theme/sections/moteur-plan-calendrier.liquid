@@ -1,0 +1,70 @@
+{{ 'moteur-base.css' | asset_url | stylesheet_tag }}
+<div class="moteur" id="{{ section.settings.ancre | escape }}">
+  <div class="moteur-wrap">
+    {% if section.settings.lien_questionnaire != blank %}
+      <p><a href="{{ section.settings.lien_questionnaire }}">← Questionnaire</a></p>
+    {% endif %}
+    <p class="moteur-badge" data-badge>Exemple</p>
+    <p class="moteur-kicker">{{ section.settings.surtitre | escape }}</p>
+    <h2>{{ section.settings.titre | escape }}</h2>
+    <p class="moteur-chapo" data-titre-plan>{{ section.settings.chapeau | escape }}</p>
+    {% render 'moteur-avertissement', url: section.settings.url_sante %}
+    <div class="moteur-legende">
+      <span><i class="is-cle"></i>Séance clé</span>
+      <span><i></i>Séance</span>
+      <span><i></i>Repos</span>
+    </div>
+    <div class="moteur-semaines" data-calendrier></div>
+    <p data-direct aria-live="polite"></p>
+    <div class="moteur-choix">
+      <article class="moteur-serie">
+        <p class="moteur-badge">Structure d'une séance</p>
+        <h3>Blocs</h3>
+        <p>Échauffement, effort, récupération, retour au calme. Modèle d'exemple.</p>
+        {% if section.settings.lien_intervalles != blank %}
+          <p><a href="{{ section.settings.lien_intervalles }}">Ouvrir les intervalles</a></p>
+        {% endif %}
+      </article>
+      <article class="moteur-serie">
+        <p class="moteur-badge">Séance manquée</p>
+        <h3>Ajustement</h3>
+        <p>Le déplacement d'une séance au calendrier n'est pas disponible. Vous pouvez cocher une séance du plan enregistré.</p>
+      </article>
+      <article class="moteur-serie">
+        <p class="moteur-badge">Allures</p>
+        <h3>Calculateur</h3>
+        <p>Les allures cibles se calculent à part. Ce calendrier ne fixe pas d'allure.</p>
+        {% if section.settings.lien_allure != blank %}
+          <p><a href="{{ section.settings.lien_allure }}">Calculer</a></p>
+        {% endif %}
+      </article>
+    </div>
+  </div>
+</div>
+<script type="module">
+  import { monterCalendrier } from {{ 'moteur-calendrier.js' | asset_url | json }};
+  import { genererPlan, formaterDate, statutSemaine, marquerSeance, EXEMPLE_REPONSES } from {{ 'moteur-plans.js' | asset_url | json }};
+  import { creerStockage } from {{ 'moteur-stockage.js' | asset_url | json }};
+  const root = document.getElementById({{ section.settings.ancre | json }});
+  const reponse = await fetch({{ 'moteur-donnees-plans.json' | asset_url | json }});
+  const donnees = await reponse.json();
+  if (root) monterCalendrier(root, { modeles: donnees.plans, genererPlan, formaterDate, statutSemaine, marquerSeance, EXEMPLE_REPONSES, stockage: creerStockage(localStorage) });
+</script>
+{% schema %}
+{
+  "name": "Calendrier du plan",
+  "tag": "section",
+  "class": "moteur-section",
+  "settings": [
+    { "type": "text", "id": "ancre", "label": "Ancre", "default": "calendrier" },
+    { "type": "text", "id": "surtitre", "label": "Surtitre", "default": "Plan" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Mon plan du mois" },
+    { "type": "textarea", "id": "chapeau", "label": "Texte", "default": "Calendrier généré à partir des modèles. Exemple tant qu'aucun plan n'est enregistré sur cet appareil." },
+    { "type": "url", "id": "lien_questionnaire", "label": "Page du questionnaire" },
+    { "type": "url", "id": "lien_intervalles", "label": "Page des intervalles" },
+    { "type": "url", "id": "lien_allure", "label": "Page du calculateur" },
+    { "type": "url", "id": "url_sante", "label": "Lien avertissement santé" }
+  ],
+  "presets": [{ "name": "Calendrier du plan" }]
+}
+{% endschema %}

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "mention": "Les entrées marquées « à produire » ne sont pas des définitions.",
+  "entrees": [
+    {
+      "id": "kilometre",
+      "terme": "Kilomètre",
+      "definition": "Unité de distance du calculateur. 1 km = 1 000 m."
+    },
+    {
+      "id": "mille",
+      "terme": "Mille terrestre",
+      "definition": "Unité de distance. 1 mille terrestre = 1,609344 km. C'est la conversion utilisée par le calculateur."
+    },
+    {
+      "id": "allure",
+      "terme": "Allure",
+      "definition": "Temps pour parcourir une unité de distance, affiché en minutes et secondes par kilomètre ou par mille. Le calculateur la déduit du temps et de la distance saisis."
+    },
+    {
+      "id": "vitesse",
+      "terme": "Vitesse",
+      "definition": "Distance divisée par le temps, affichée en km/h et en milles par heure."
+    },
+    {
+      "id": "riegel",
+      "terme": "Formule de Riegel",
+      "definition": "Estimation de temps : T2 = T1 × (D2 ÷ D1) ^ 1,06. Ce n'est pas une prédiction garantie."
+    },
+    {
+      "id": "denivele",
+      "terme": "Dénivelé positif",
+      "definition": "Somme des montées lues dans un fichier, entre des points successifs dont l'altitude augmente d'au moins 1 m. Ce n'est pas une mesure médicale."
+    },
+    {
+      "id": "fartlek",
+      "terme": "Fartlek",
+      "definition": "Définition à produire."
+    },
+    {
+      "id": "seuil",
+      "terme": "Seuil",
+      "definition": "Définition à produire."
+    },
+    {
+      "id": "endurance",
+      "terme": "Endurance fondamentale",
+      "definition": "Définition à produire."
+    },
+    {
+      "id": "fractionne",
+      "terme": "Fractionné",
+      "definition": "Définition à produire."
+    }
+  ]
+}

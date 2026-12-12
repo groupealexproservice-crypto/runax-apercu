@@ -1,0 +1,65 @@
+{{ 'moteur-base.css' | asset_url | stylesheet_tag }}
+<div class="moteur" id="{{ section.settings.ancre | escape }}">
+  <div class="moteur-wrap moteur-layout">
+    <div>
+      {% if section.settings.page_catalogue != blank %}
+        <p><a href="{{ section.settings.page_catalogue }}">← Académie</a></p>
+      {% endif %}
+      <p class="moteur-kicker" data-kicker>Cours</p>
+      <h2 data-titre>Cours</h2>
+      <p data-fondateur hidden></p>
+      <p data-intro></p>
+      <div class="moteur-resultats">
+        <div><small>Leçons</small><b data-compte-lecons>—</b></div>
+        <div><small>Niveau</small><b data-niveau>—</b></div>
+        <div><small>Durée</small><b>À définir</b></div>
+      </div>
+      <div data-sante hidden>
+        {% render 'moteur-avertissement', url: section.settings.url_sante %}
+      </div>
+      <p data-kine hidden class="moteur-note">À valider par un kinésithérapeute. Aucun diagnostic, aucun traitement.</p>
+      <h3 data-lecon-titre></h3>
+      <p data-acces></p>
+      <p data-corps>Contenu à produire.</p>
+      <label class="moteur-check"><input type="checkbox" data-faite> <span>Marquer cette leçon comme ouverte sur cet appareil</span></label>
+      {% render 'moteur-consentement' %}
+      <p data-progression></p>
+      <p data-direct aria-live="polite"></p>
+    </div>
+    <aside class="moteur-panneau">
+      <h3>Programme du cours</h3>
+      <ol class="moteur-liste" data-lecons></ol>
+      {% if section.settings.page_abonnement != blank %}
+        <p><a class="moteur-btn moteur-btn--accent" href="{{ section.settings.page_abonnement }}">Voir l'abonnement</a></p>
+      {% endif %}
+      <p class="moteur-note">Le verrou abonné sera branché par la boutique. Ici, chaque leçon affiche seulement « contenu à produire ».</p>
+      {% if section.settings.page_fondateur != blank %}
+        <p><a href="{{ section.settings.page_fondateur }}">Le fondateur, athlète international</a></p>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+<script type="module">
+  import { monterCoursDetail } from {{ 'moteur-cours.js' | asset_url | json }};
+  import { trouverCours } from {{ 'moteur-catalogue.js' | asset_url | json }};
+  import { creerStockage } from {{ 'moteur-stockage.js' | asset_url | json }};
+  const root = document.getElementById({{ section.settings.ancre | json }});
+  const reponse = await fetch({{ 'moteur-donnees-cours.json' | asset_url | json }});
+  const catalogue = await reponse.json();
+  if (root) monterCoursDetail(root, { catalogue, trouverCours, stockage: creerStockage(localStorage) });
+</script>
+{% schema %}
+{
+  "name": "Détail du cours",
+  "tag": "section",
+  "class": "moteur-section",
+  "settings": [
+    { "type": "text", "id": "ancre", "label": "Ancre", "default": "cours" },
+    { "type": "url", "id": "page_catalogue", "label": "Page académie" },
+    { "type": "url", "id": "page_abonnement", "label": "Page abonnement" },
+    { "type": "url", "id": "page_fondateur", "label": "Page du fondateur" },
+    { "type": "url", "id": "url_sante", "label": "Lien avertissement santé" }
+  ],
+  "presets": [{ "name": "Détail du cours" }]
+}
+{% endschema %}

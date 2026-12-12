@@ -1,0 +1,47 @@
+{{ 'moteur-base.css' | asset_url | stylesheet_tag }}
+<div class="moteur" id="{{ section.settings.ancre | escape }}" data-page-video="{{ section.settings.page_video }}">
+  <div class="moteur-wrap">
+    <p class="moteur-kicker">{{ section.settings.surtitre | escape }}</p>
+    <h2>{{ section.settings.titre | escape }}</h2>
+    <p class="moteur-chapo">{{ section.settings.chapeau | escape }}</p>
+    <label class="moteur-recherche">Rechercher
+      <input data-recherche type="search" placeholder="Rechercher : côtes, fartlek, gainage…">
+    </label>
+    <div class="moteur-puces" data-puces role="group" aria-label="Catégories"></div>
+    <label>Trier
+      <select data-tri>
+        <option value="titre">Titre</option>
+        <option value="categorie">Catégorie</option>
+      </select>
+    </label>
+    <p data-compte aria-live="polite"></p>
+    <div class="moteur-grille" data-grille></div>
+    <p data-vide hidden>Aucune vidéo ne correspond à votre recherche.</p>
+    <h3>Séries (à produire)</h3>
+    <div class="moteur-choix" data-series></div>
+    <p class="moteur-note">Vidéo RUNAX à produire. Les fiches citent un clip Mixkit et sa licence. Aucune image de tiers n'est chargée.</p>
+  </div>
+</div>
+<script type="module">
+  import { monterVideotheque } from {{ 'moteur-videotheque.js' | asset_url | json }};
+  import { CATEGORIES, filtrerVideos, trierVideos } from {{ 'moteur-catalogue.js' | asset_url | json }};
+  const root = document.getElementById({{ section.settings.ancre | json }});
+  const reponse = await fetch({{ 'moteur-donnees-videos.json' | asset_url | json }});
+  const catalogue = await reponse.json();
+  if (root) monterVideotheque(root, { catalogue, categories: CATEGORIES, filtrerVideos, trierVideos });
+</script>
+{% schema %}
+{
+  "name": "Vidéothèque",
+  "tag": "section",
+  "class": "moteur-section",
+  "settings": [
+    { "type": "text", "id": "ancre", "label": "Ancre", "default": "videotheque" },
+    { "type": "text", "id": "surtitre", "label": "Surtitre", "default": "Chaîne RUNAX" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "La vidéothèque" },
+    { "type": "textarea", "id": "chapeau", "label": "Texte", "default": "Méthodes du monde, technique, steeple et piste, trail, musculation, prévention et kiné, récupération. Vidéos RUNAX à produire." },
+    { "type": "url", "id": "page_video", "label": "Page de lecture vidéo" }
+  ],
+  "presets": [{ "name": "Vidéothèque" }]
+}
+{% endschema %}

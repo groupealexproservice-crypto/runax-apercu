@@ -1,0 +1,451 @@
+{
+  "version": 1,
+  "mention": "Cours RUNAX à produire",
+  "cours": [
+    {
+      "id": "debuter",
+      "titre": "Débuter la course à pied",
+      "discipline": "route",
+      "disciplineLibelle": "Route",
+      "niveaux": [
+        "debutant"
+      ],
+      "niveauxLibelle": "Débutant",
+      "leconsPrevues": 8,
+      "introduction": "# Débuter la course à pied\n\nStatut : contenu à produire.\n\nCe fichier ne contient aucun fait d'entraînement. Les leçons seront rédigées par RUNAX.",
+      "sante": false,
+      "kine": false,
+      "lecons": [
+        {
+          "id": "01",
+          "titre": "Leçon 1 — contenu à produire",
+          "acces": "apercu",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "02",
+          "titre": "Leçon 2 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "03",
+          "titre": "Leçon 3 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "04",
+          "titre": "Leçon 4 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "05",
+          "titre": "Leçon 5 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "06",
+          "titre": "Leçon 6 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "07",
+          "titre": "Leçon 7 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "08",
+          "titre": "Leçon 8 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        }
+      ],
+      "introductionFichier": "debuter.md"
+    },
+    {
+      "id": "dix-km",
+      "titre": "Préparer son premier 10 km",
+      "discipline": "route",
+      "disciplineLibelle": "Route",
+      "niveaux": [
+        "debutant",
+        "intermediaire"
+      ],
+      "niveauxLibelle": "Débutant · intermédiaire",
+      "leconsPrevues": 10,
+      "introduction": "# Préparer son premier 10 km\n\nStatut : contenu à produire.\n\nCe fichier ne contient aucun fait d'entraînement. Les leçons seront rédigées par RUNAX.",
+      "sante": false,
+      "kine": false,
+      "lecons": [
+        {
+          "id": "01",
+          "titre": "Leçon 1 — contenu à produire",
+          "acces": "apercu",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "02",
+          "titre": "Leçon 2 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "03",
+          "titre": "Leçon 3 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "04",
+          "titre": "Leçon 4 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "05",
+          "titre": "Leçon 5 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "06",
+          "titre": "Leçon 6 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "07",
+          "titre": "Leçon 7 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "08",
+          "titre": "Leçon 8 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "09",
+          "titre": "Leçon 9 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "10",
+          "titre": "Leçon 10 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        }
+      ],
+      "introductionFichier": "dix-km.md"
+    },
+    {
+      "id": "steeple",
+      "titre": "Le 3000 m steeple : technique et préparation",
+      "discipline": "piste",
+      "disciplineLibelle": "Piste",
+      "niveaux": [
+        "intermediaire",
+        "avance"
+      ],
+      "niveauxLibelle": "Intermédiaire · avancé",
+      "leconsPrevues": 9,
+      "introduction": "# Le 3000 m steeple : technique et préparation\n\nCours prévu avec un spécialiste du 3000 m steeple, athlète international (record de 8:33.23).\n\nStatut : contenu à produire. La liste des leçons est une structure, pas un cours.\n\nCe fichier ne contient aucun autre fait d'entraînement.",
+      "sante": false,
+      "kine": false,
+      "fondateur": "Spécialiste du 3000 m steeple, athlète international (record de 8:33.23). Contenu du cours à produire.",
+      "lecons": [
+        {
+          "id": "01",
+          "titre": "Comprendre le steeple : règles, barrières, rivière",
+          "acces": "apercu",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "02",
+          "titre": "Technique de franchissement des barrières",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "03",
+          "titre": "La rivière : appel, appui, réception",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "04",
+          "titre": "Placement et gestion de course",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "05",
+          "titre": "Séances spécifiques sur piste",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "06",
+          "titre": "Musculation et pliométrie du steepler",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "07",
+          "titre": "Préparer une saison : périodisation",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "08",
+          "titre": "Prévention : chevilles, ischio-jambiers, tendons",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "09",
+          "titre": "Le jour de la course",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        }
+      ],
+      "introductionFichier": "steeple.md"
+    },
+    {
+      "id": "trail",
+      "titre": "Bien courir en trail",
+      "discipline": "trail",
+      "disciplineLibelle": "Trail",
+      "niveaux": [
+        "intermediaire"
+      ],
+      "niveauxLibelle": "Intermédiaire",
+      "leconsPrevues": 8,
+      "introduction": "# Bien courir en trail\n\nStatut : contenu à produire.\n\nCe fichier ne contient aucun fait d'entraînement. Les leçons seront rédigées par RUNAX.",
+      "sante": false,
+      "kine": false,
+      "lecons": [
+        {
+          "id": "01",
+          "titre": "Leçon 1 — contenu à produire",
+          "acces": "apercu",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "02",
+          "titre": "Leçon 2 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "03",
+          "titre": "Leçon 3 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "04",
+          "titre": "Leçon 4 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "05",
+          "titre": "Leçon 5 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "06",
+          "titre": "Leçon 6 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "07",
+          "titre": "Leçon 7 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "08",
+          "titre": "Leçon 8 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        }
+      ],
+      "introductionFichier": "trail.md"
+    },
+    {
+      "id": "musculation",
+      "titre": "Musculation et gainage du coureur",
+      "discipline": "musculation",
+      "disciplineLibelle": "Musculation",
+      "niveaux": [
+        "debutant",
+        "intermediaire",
+        "avance"
+      ],
+      "niveauxLibelle": "Tous niveaux",
+      "leconsPrevues": 6,
+      "introduction": "# Musculation et gainage du coureur\n\nStatut : contenu à produire.\n\nInformation générale. En cas de douleur ou de blessure, consultez un professionnel de la santé. Ce fichier ne contient aucun protocole.",
+      "sante": true,
+      "kine": false,
+      "lecons": [
+        {
+          "id": "01",
+          "titre": "Leçon 1 — contenu à produire",
+          "acces": "apercu",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "02",
+          "titre": "Leçon 2 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "03",
+          "titre": "Leçon 3 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "04",
+          "titre": "Leçon 4 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "05",
+          "titre": "Leçon 5 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        },
+        {
+          "id": "06",
+          "titre": "Leçon 6 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire.",
+          "statut": "à produire"
+        }
+      ],
+      "introductionFichier": "musculation.md"
+    },
+    {
+      "id": "prevention",
+      "titre": "Prévenir les blessures du coureur",
+      "discipline": "kine",
+      "disciplineLibelle": "Kiné",
+      "niveaux": [
+        "debutant",
+        "intermediaire",
+        "avance"
+      ],
+      "niveauxLibelle": "Tous niveaux",
+      "leconsPrevues": 7,
+      "introduction": "# Prévenir les blessures du coureur\n\nStatut : contenu à produire. À valider par un kinésithérapeute.\n\nAucun diagnostic, aucun traitement, aucune promesse de prévention. En cas de douleur ou de blessure, consultez un professionnel de la santé.",
+      "sante": true,
+      "kine": true,
+      "lecons": [
+        {
+          "id": "01",
+          "titre": "Leçon 1 — contenu à produire",
+          "acces": "apercu",
+          "corps": "Contenu à produire. À valider par un kinésithérapeute. Aucun diagnostic.",
+          "statut": "à produire"
+        },
+        {
+          "id": "02",
+          "titre": "Leçon 2 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire. À valider par un kinésithérapeute. Aucun diagnostic.",
+          "statut": "à produire"
+        },
+        {
+          "id": "03",
+          "titre": "Leçon 3 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire. À valider par un kinésithérapeute. Aucun diagnostic.",
+          "statut": "à produire"
+        },
+        {
+          "id": "04",
+          "titre": "Leçon 4 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire. À valider par un kinésithérapeute. Aucun diagnostic.",
+          "statut": "à produire"
+        },
+        {
+          "id": "05",
+          "titre": "Leçon 5 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire. À valider par un kinésithérapeute. Aucun diagnostic.",
+          "statut": "à produire"
+        },
+        {
+          "id": "06",
+          "titre": "Leçon 6 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire. À valider par un kinésithérapeute. Aucun diagnostic.",
+          "statut": "à produire"
+        },
+        {
+          "id": "07",
+          "titre": "Leçon 7 — contenu à produire",
+          "acces": "abonnes",
+          "corps": "Contenu à produire. À valider par un kinésithérapeute. Aucun diagnostic.",
+          "statut": "à produire"
+        }
+      ],
+      "introductionFichier": "prevention.md"
+    }
+  ]
+}
