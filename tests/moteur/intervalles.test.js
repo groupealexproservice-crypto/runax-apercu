@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   avancer,
+  avancerSequence,
   annonceIntervalle,
   arreter,
   demarrer,
+  demarrerSequence,
   etatPret,
   libellePhase,
   progression,
@@ -44,6 +46,19 @@ test("récupération nulle enchaîne les efforts", () => {
   assert.equal(milieu.etat.phase, "effort");
   assert.equal(milieu.etat.rep, 2);
   assert.equal(avancer(milieu.etat, 1).etat.phase, "termine");
+});
+
+test("une séance en blocs enchaîne les étapes", () => {
+  const etat = demarrerSequence([
+    { libelle: "Échauffement", secondes: 2 },
+    { libelle: "Effort", secondes: 1 },
+  ]);
+  assert.equal(etat.libelle, "Échauffement");
+  const milieu = avancerSequence(etat, 2);
+  assert.equal(milieu.etat.libelle, "Effort");
+  assert.equal(milieu.etat.restant, 1);
+  assert.equal(avancerSequence(milieu.etat, 1).etat.phase, "termine");
+  assert.equal(demarrerSequence([]), null);
 });
 
 test("arrêt, prêt et progression", () => {

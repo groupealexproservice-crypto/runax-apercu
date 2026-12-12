@@ -1,3 +1,7 @@
+{% comment %}
+  Contrat : ancre `questionnaire`. Enregistre le plan dans localStorage après consentement.
+  Réglage `lien_calendrier`. Détail : docs/recherche-moteur.md.
+{% endcomment %}
 {{ 'moteur-base.css' | asset_url | stylesheet_tag }}
 <div class="moteur" id="{{ section.settings.ancre | escape }}">
   <div class="moteur-wrap">
@@ -48,6 +52,9 @@
           </div>
         </fieldset>
         <div class="moteur-ligne">
+          <label>Jour de la sortie longue
+            <select data-jour-long></select>
+          </label>
           <label>Date de début
             <input data-date type="date" required value="2027-01-04">
           </label>
@@ -55,7 +62,15 @@
             <input data-semaines type="number" min="1" max="16" value="4">
           </label>
         </div>
-        <p class="moteur-note">Au moins deux jours. Si les sept sont cochés, le modèle laisse le dimanche libre.</p>
+        <div class="moteur-ligne">
+          <label>Temps récent, facultatif
+            <input data-temps-recent placeholder="25:00" inputmode="numeric" autocomplete="off">
+          </label>
+          <label>Distance de ce temps (km)
+            <input data-distance-recente type="number" min="0.2" max="100" step="0.1" value="5">
+          </label>
+        </div>
+        <p class="moteur-note">Au moins deux jours. Le plafond du modèle d'exemple est de 4, 5 ou 6 séances selon le niveau. Le temps récent ne sert qu'à une allure estimée.</p>
       </div>
       <div data-panneau="4" hidden>
         <p data-recap></p>
@@ -77,11 +92,12 @@
 <script type="module">
   import { monterQuestionnaire } from {{ 'moteur-questionnaire.js' | asset_url | json }};
   import { genererPlan, formaterDate } from {{ 'moteur-plans.js' | asset_url | json }};
+  import { resoudreEffort, formaterDuree } from {{ 'moteur-calculs.js' | asset_url | json }};
   import { creerStockage } from {{ 'moteur-stockage.js' | asset_url | json }};
   const root = document.getElementById({{ section.settings.ancre | json }});
   const reponse = await fetch({{ 'moteur-donnees-plans.json' | asset_url | json }});
   const donnees = await reponse.json();
-  if (root) monterQuestionnaire(root, { modeles: donnees.plans, genererPlan, formaterDate, stockage: creerStockage(localStorage) });
+  if (root) monterQuestionnaire(root, { modeles: donnees.plans, genererPlan, formaterDate, resoudreEffort, formaterDuree, stockage: creerStockage(localStorage) });
 </script>
 {% schema %}
 {

@@ -1,3 +1,7 @@
+{% comment %}
+  Contrat : ancre `intervalles`. Répétitions libres, ou séance en blocs lue dans `seanceActive`.
+  Voir docs/recherche-moteur.md.
+{% endcomment %}
 {{ 'moteur-base.css' | asset_url | stylesheet_tag }}
 <div class="moteur" id="{{ section.settings.ancre | escape }}">
   <div class="moteur-wrap">
@@ -29,6 +33,10 @@
       <p class="moteur-sr" data-direct aria-live="polite" aria-atomic="true"></p>
       <label class="moteur-check"><input type="checkbox" data-son checked> <span>Signal sonore</span></label>
       <label class="moteur-check"><input type="checkbox" data-vibration checked> <span>Vibration, si l'appareil le permet</span></label>
+      <div data-seance-plan hidden>
+        <p>Séance du plan : <strong data-seance-titre></strong></p>
+        <button class="moteur-btn moteur-btn--accent" type="button" data-charger-seance>Charger les blocs</button>
+      </div>
       <div class="moteur-actions">
         <button class="moteur-btn moteur-btn--accent" type="button" data-action="demarrer">Démarrer</button>
         <button class="moteur-btn" type="button" data-action="arreter">Arrêter</button>
@@ -41,9 +49,10 @@
   import { monterIntervalles } from {{ 'moteur-minuteur.js' | asset_url | json }};
   import { creerSignaux } from {{ 'moteur-signal.js' | asset_url | json }};
   import { formaterDuree } from {{ 'moteur-calculs.js' | asset_url | json }};
-  import { etatPret, demarrer, arreter, avancer, progression, libellePhase, annonceIntervalle } from {{ 'moteur-intervalles.js' | asset_url | json }};
+  import { etatPret, demarrer, arreter, avancer, avancerSequence, demarrerSequence, progression, libellePhase, annonceIntervalle } from {{ 'moteur-intervalles.js' | asset_url | json }};
+  import { creerStockage } from {{ 'moteur-stockage.js' | asset_url | json }};
   const root = document.getElementById({{ section.settings.ancre | json }});
-  if (root) monterIntervalles(root, { creerSignaux, formaterDuree, etatPret, demarrer, arreter, avancer, progression, libellePhase, annonceIntervalle });
+  if (root) monterIntervalles(root, { creerSignaux, formaterDuree, etatPret, demarrer, arreter, avancer, avancerSequence, demarrerSequence, progression, libellePhase, annonceIntervalle, stockage: creerStockage(localStorage) });
 </script>
 {% schema %}
 {

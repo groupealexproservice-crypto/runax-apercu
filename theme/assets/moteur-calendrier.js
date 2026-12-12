@@ -40,43 +40,94 @@ export function monterCalendrier(root, deps) {
       const header = document.createElement("header");
       const h = document.createElement("h3");
       const statut = document.createElement("span");
-      h.textContent = `Semaine ${semaine.index} · ${semaine.cycle}${semaine.allegee ? " · allégée" : ""}`;
+      h.textContent = `Semaine ${semaine.index} · ${semaine.cycle}${semaine.phase ? ` · ${semaine.phase}` : ""}${semaine.allegee ? " · allégée" : ""}${semaine.serrees ? " · clé et sortie longue rapprochées" : ""}`;
       statut.textContent = deps.statutSemaine(semaine, aujourdhui());
       header.append(h, statut);
       const jours = document.createElement("div");
       jours.className = "moteur-jours";
       for (const jour of semaine.jours) {
-        const carte = document.createElement(jour.repos ? "div" : "label");
+        const carte = document.createElement("div");
         carte.className = `moteur-jour${jour.cle ? " moteur-jour--cle" : ""}${jour.repos ? " moteur-jour--repos" : ""}`;
         const d = document.createElement("span");
         d.textContent = jour.jour;
         const b = document.createElement("b");
         b.textContent = jour.titre;
         const detail = document.createElement("small");
-        detail.textContent = jour.repos ? jour.detail : `${jour.minutes} min · ${jour.detail}`;
+        const etat = plan.faites?.[jour.date] ? " · faite" : plan.manquees?.[jour.date] ? " · manquée" : "";
+        detail.textContent = jour.repos ? jour.detail : `${jour.minutes} min · ${jour.detail}${etat}`;
         carte.append(d, b, detail);
-        if (!jour.repos) {
-          const coche = document.createElement("input");
-          coche.type = "checkbox";
-          coche.checked = Boolean(plan.faites?.[jour.date]);
-          coche.setAttribute("aria-label", `Marquer ${jour.titre} du ${jour.date} comme faite`);
-          coche.addEventListener("change", () => {
-            if (!enregistre) {
-              coche.checked = false;
-              texte(direct, "Cet exemple n'est pas enregistré. Générez un plan et donnez votre consentement pour garder la progression.");
+        if (!jour.repos && Array.isArray(jour.blocs)) {
+          const liste = document.createElement("ul");
+          for (const bloc of jour.blocs) {
+            const li = document.createElement("li");
+            li.textContent = `${bloc.libelle} · ${bloc.minutes} min`;
+            liste.append(li);
+          }
+          carte.append(liste);
+          const lancer = document.createElement("button");
+          lancer.type = "button";
+          lancer.className = "moteur-btn";
+          lancer.textContent = "Minuteur";
+          lancer.addEventListener("click", () => {
+            if (!enregistre || !deps.stockage.consentement()) {
+              texte(direct, "Enregistrez le plan avec le consentement pour envoyer la séance au minuteur.");
               return;
             }
-            const suivant = deps.marquerSeance(plan, jour.date, coche.checked);
+            const ecrit = deps.stockage.ecrire("seanceActive", {
+              titre: jour.titre,
+              date: jour.date,
+              etapes: deps.etapesMinuteur(jour.blocs),
+              exemple: true,
+            });
+            texte(direct, ecrit.ok ? `${jour.titre} prête dans les intervalles. Modèle d'exemple.` : ecrit.erreur);
+          });
+          carte.append(lancer);
+          const faite = document.createElement("button");
+          faite.type = "button";
+          faite.className = "moteur-btn";
+          faite.textContent = "Faite";
+          const manquee = document.createElement("button");
+          manquee.type = "button";
+          manquee.className = "moteur-btn";
+          manquee.textContent = "Manquée";
+          const poser = (statut) => {
+            if (!enregistre) {
+              texte(direct, "Cet exemple n'est pas enregistré. Le questionnaire permet de le garder sur cet appareil.");
+              return;
+            }
+            const suivant = deps.definirStatut(plan, jour.date, statut);
             const ecrit = deps.stockage.ecrire("plan", suivant);
             if (!ecrit.ok) {
-              coche.checked = !coche.checked;
-              texte(direct, "Le plan n'a pas été mis à jour : consentement manquant sur cet appareil.");
+              texte(direct, "Consentement manquant : le suivi n'est pas enregistré.");
               return;
             }
             plan = suivant;
-            texte(direct, coche.checked ? `${jour.titre} marquée faite, sur cet appareil.` : `${jour.titre} retirée.`);
-          });
-          carte.prepend(coche);
+            peindre();
+            root.querySelectorAll("[data-report]").forEach((bouton) => bouton.remove());
+            const report = statut === "manquee" ? deps.proposerReport(plan, jour.date) : null;
+            if (report) {
+              texte(direct, `${jour.titre} manquée. Report proposé le ${report.vers}.`);
+              const appliquer = document.createElement("button");
+              appliquer.type = "button";
+              appliquer.className = "moteur-btn moteur-btn--accent";
+              appliquer.dataset.report = "1";
+              appliquer.textContent = "Appliquer le report";
+              appliquer.addEventListener("click", () => {
+                const deplace = deps.appliquerReport(plan, jour.date);
+                const sauve = deps.stockage.ecrire("plan", deplace);
+                if (!sauve.ok) return;
+                plan = deplace;
+                peindre();
+                texte(direct, "Séance clé déplacée dans le modèle d'exemple.");
+              });
+              direct.after(appliquer);
+            } else {
+              texte(direct, statut === "faite" ? `${jour.titre} notée faite sur cet appareil.` : `${jour.titre} notée manquée.`);
+            }
+          };
+          faite.addEventListener("click", () => poser("faite"));
+          manquee.addEventListener("click", () => poser("manquee"));
+          carte.append(faite, manquee);
         }
         jours.append(carte);
       }

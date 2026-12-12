@@ -29,6 +29,7 @@ export function monterIntervalles(root, deps) {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) vibration.checked = false;
 
   let etat = deps.etatPret(lire());
+  let sequence = null;
   let actif = false;
   let dernier = 0;
   let raf = 0;
@@ -46,6 +47,19 @@ export function monterIntervalles(root, deps) {
     repetitions.disabled = cours;
   }
   function dessiner() {
+    if (etat.mode === "sequence") {
+      const libelle = etat.phase === "termine" ? "Terminé" : etat.phase === "arrete" ? "Arrêté" : etat.libelle;
+      texte(phase, libelle);
+      phase.classList.toggle("moteur-phase--effort", etat.libelle === "Effort" && etat.actif);
+      texte(temps, deps.formaterDuree(etat.restant));
+      const pct = deps.progression(etat);
+      remplissage.style.width = `${pct}%`;
+      barre.setAttribute("aria-valuenow", String(Math.round(pct)));
+      const indice = etat.phase === "pret" ? 0 : etat.index + 1;
+      texte(rep, `Étape ${indice} / ${etat.etapes.length} · exemple`);
+      texte(direct, `${libelle}. ${deps.formaterDuree(etat.restant)}. Étape ${indice} sur ${etat.etapes.length}.`);
+      return;
+    }
     texte(phase, deps.libellePhase(etat.phase));
     phase.classList.toggle("moteur-phase--effort", etat.phase === "effort");
     texte(temps, deps.formaterDuree(etat.restant));
@@ -60,7 +74,7 @@ export function monterIntervalles(root, deps) {
     if (!actif) return;
     const secondes = Math.floor((now - dernier) / 1000);
     if (secondes > 0) {
-      const tour = deps.avancer(etat, secondes);
+      const tour = etat.mode === "sequence" ? deps.avancerSequence(etat, secondes) : deps.avancer(etat, secondes);
       etat = tour.etat;
       dernier += secondes * 1000;
       if (tour.evenements.includes("bip")) {
@@ -86,7 +100,7 @@ export function monterIntervalles(root, deps) {
       return;
     }
     const frais = etat.phase === "pret" || etat.phase === "termine" || etat.phase === "arrete";
-    if (frais) etat = deps.demarrer(lire());
+    if (frais) etat = sequence ? deps.demarrerSequence(sequence) : deps.demarrer(lire());
     actif = true;
     dernier = performance.now();
     verrouiller(true);
@@ -111,6 +125,22 @@ export function monterIntervalles(root, deps) {
     input.addEventListener("change", () => {
       if (actif) return;
       etat = deps.etatPret(lire());
+      dessiner();
+    });
+  }
+  const seance = deps.stockage?.lire("seanceActive");
+  const bandeau = q(root, "[data-seance-plan]");
+  if (bandeau && seance?.etapes?.length) {
+    bandeau.hidden = false;
+    texte(q(root, "[data-seance-titre]"), `${seance.titre} · ${seance.date} · exemple`);
+    q(root, "[data-charger-seance]")?.addEventListener("click", () => {
+      sequence = seance.etapes;
+      const preparee = deps.demarrerSequence(sequence);
+      etat = { ...preparee, actif: false, phase: "pret" };
+      actif = false;
+      cancelAnimationFrame(raf);
+      verrouiller(false);
+      texte(demarrerBtn, "Démarrer");
       dessiner();
     });
   }

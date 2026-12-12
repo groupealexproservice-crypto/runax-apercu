@@ -28,9 +28,16 @@ const MOIS = [
 ];
 
 const NIVEAUX = {
-  debutant: { libelle: "Débutant", facteur: 0.85 },
-  intermediaire: { libelle: "Intermédiaire", facteur: 1 },
-  avance: { libelle: "Avancé", facteur: 1.15 },
+  debutant: { libelle: "Débutant", facteur: 0.85, plafond: 4 },
+  intermediaire: { libelle: "Intermédiaire", facteur: 1, plafond: 5 },
+  avance: { libelle: "Avancé", facteur: 1.15, plafond: 6 },
+};
+
+const FAMILLES = {
+  reprise: "Base",
+  developpement: "Construction",
+  charge: "Charge",
+  assimilation: "Allègement",
 };
 
 export const EXEMPLE_REPONSES = {
@@ -38,6 +45,7 @@ export const EXEMPLE_REPONSES = {
   niveau: "intermediaire",
   objectif: "10k",
   jours: [2, 3, 4, 6, 7],
+  jourLong: 6,
   dateDebut: "2027-01-04",
   semaines: 4,
 };
@@ -87,6 +95,100 @@ function normaliserJours(jours) {
     .sort((a, b) => a - b);
 }
 
+function adjacent(a, b) {
+  const ecart = Math.abs(a - b);
+  return ecart === 1 || ecart === 6;
+}
+
+function refsPour(cycle, nb, bibliotheque) {
+  if (cycle.seances?.[String(nb)]) return cycle.seances[String(nb)];
+  if (nb !== 2 || !cycle.seances?.["3"]) return null;
+  const trois = cycle.seances["3"];
+  const longue = trois.find((ref) => ref[0] === "longue");
+  const cle = trois.find((ref) => bibliotheque[ref[0]]?.cle);
+  const choisis = [];
+  if (cle) choisis.push(cle);
+  if (longue && longue !== cle) choisis.push(longue);
+  for (const ref of trois) {
+    if (choisis.length >= 2) break;
+    if (!choisis.includes(ref)) choisis.push(ref);
+  }
+  return choisis.slice(0, 2);
+}
+
+export function blocsDe(seance) {
+  if (!seance || seance.repos || !(seance.minutes > 0)) return [];
+  const consigne = "Modèle d'exemple. Découpage horaire, pas une consigne physiologique.";
+  if (!seance.cle) {
+    return [{ role: "continu", libelle: "Continu", minutes: seance.minutes, consigne }];
+  }
+  const total = seance.minutes;
+  let echauffement = Math.max(5, Math.round(total * 0.25));
+  let retour = Math.max(5, Math.round(total * 0.15));
+  if (echauffement + retour >= total) {
+    echauffement = Math.max(1, Math.floor(total / 5));
+    retour = Math.max(1, Math.floor(total / 5));
+  }
+  const milieu = total - echauffement - retour;
+  const effort = Math.max(1, Math.round(milieu * 0.6));
+  const recuperation = milieu - effort;
+  const blocs = [
+    { role: "echauffement", libelle: "Échauffement", minutes: echauffement },
+    { role: "effort", libelle: "Effort", minutes: effort },
+    { role: "recuperation", libelle: "Récupération", minutes: recuperation },
+    { role: "retour", libelle: "Retour au calme", minutes: retour },
+  ]
+    .filter((bloc) => bloc.minutes > 0)
+    .map((bloc) => ({ ...bloc, consigne }));
+  const somme = blocs.reduce((totalBloc, bloc) => totalBloc + bloc.minutes, 0);
+  blocs[blocs.length - 1].minutes += total - somme;
+  return blocs;
+}
+
+export function etapesMinuteur(blocs) {
+  return (blocs || [])
+    .filter((bloc) => bloc.minutes > 0)
+    .map((bloc) => ({
+      libelle: bloc.libelle,
+      role: bloc.role,
+      secondes: bloc.minutes * 60,
+      consigne: bloc.consigne,
+    }));
+}
+
+function placerSeances(seances, joursSeance, jourLong) {
+  const slots = new Map();
+  const reste = [...seances];
+  const indexLongue = reste.findIndex((seance) => seance.id === "longue");
+  const implicite = indexLongue >= 0 ? joursSeance[Math.min(indexLongue, joursSeance.length - 1)] : null;
+  const cible = joursSeance.includes(jourLong) ? jourLong : implicite;
+  if (cible != null && indexLongue >= 0) {
+    slots.set(cible, reste.splice(indexLongue, 1)[0]);
+  }
+  const libres = joursSeance.filter((jour) => !slots.has(jour));
+  libres.forEach((jour, index) => {
+    if (reste[index]) slots.set(jour, reste[index]);
+  });
+  const jourSortieLongue = [...slots.entries()].find(([, seance]) => seance.id === "longue")?.[0];
+  let serrees = false;
+  if (jourSortieLongue != null) {
+    for (const [jour, seance] of [...slots.entries()]) {
+      if (!seance.cle || !adjacent(jour, jourSortieLongue)) continue;
+      const candidat = [...slots.entries()].find(
+        ([autreJour, autre]) =>
+          !autre.cle && autre.id !== "longue" && !adjacent(autreJour, jourSortieLongue),
+      );
+      if (candidat) {
+        slots.set(jour, candidat[1]);
+        slots.set(candidat[0], seance);
+      } else {
+        serrees = true;
+      }
+    }
+  }
+  return { slots, serrees };
+}
+
 export function genererPlan(modeles, reponses) {
   const erreurs = [];
   const discipline = reponses?.discipline;
@@ -106,9 +208,10 @@ export function genererPlan(modeles, reponses) {
   if (!debut) erreurs.push("Date de début invalide.");
   if (erreurs.length || !modele || !niveau || !objectif) return { ok: false, erreurs };
 
-  const nbSeances = Math.min(6, jours.length);
+  const nbSeances = Math.min(niveau.plafond, Math.max(2, Math.min(6, jours.length)));
   const joursSeance = jours.slice(0, nbSeances);
   const joursLibres = jours.slice(nbSeances);
+  const jourLongDemande = Number(reponses?.jourLong);
   if (!modele.cycles?.length) return { ok: false, erreurs: ["Modèle de cycle manquant."] };
 
   const semainesDetail = [];
@@ -116,14 +219,14 @@ export function genererPlan(modeles, reponses) {
     const cycle = modele.cycles[w % modele.cycles.length];
     const mesocycle = Math.floor(w / modele.cycles.length);
     const progression = 1 + 0.05 * mesocycle;
-    const refs = cycle.seances?.[String(nbSeances)];
+    const refs = refsPour(cycle, nbSeances, modele.bibliotheque);
     if (!refs) return { ok: false, erreurs: [`Modèle sans schéma pour ${nbSeances} jours.`] };
     const seances = refs.map((ref) => {
       const [id, minutesBase] = ref;
       const meta = modele.bibliotheque?.[id];
-      if (!meta) throw new Error(`Séance inconnue : ${id}`);
+      if (!meta) return { ok: false, erreurs: [`Séance inconnue : ${id}`] };
       const minutes = Math.max(10, Math.round(minutesBase * niveau.facteur * progression));
-      return {
+      const seance = {
         id,
         titre: meta.titre,
         detail: String(meta.detail || "").replaceAll("{minutes}", String(minutes)),
@@ -131,17 +234,19 @@ export function genererPlan(modeles, reponses) {
         cle: Boolean(meta.cle),
         repos: false,
       };
+      seance.blocs = blocsDe(seance);
+      return seance;
     });
+    if (seances.some((seance) => seance.ok === false)) return seances.find((seance) => seance.ok === false);
+    const placement = placerSeances(seances, joursSeance, jourLongDemande);
     const joursSemaine = [];
-    let curseur = 0;
     for (let d = 0; d < 7; d += 1) {
       const date = ajouterJours(debut, w * 7 + d);
       const isoJour = jourIso(date);
       const dateIso = versIso(date);
       const base = { date: dateIso, jour: JOURS[isoJour], iso: isoJour };
-      if (joursSeance.includes(isoJour)) {
-        joursSemaine.push({ ...base, ...seances[curseur] });
-        curseur += 1;
+      if (placement.slots.has(isoJour)) {
+        joursSemaine.push({ ...base, ...placement.slots.get(isoJour) });
       } else if (joursLibres.includes(isoJour)) {
         joursSemaine.push({
           ...base,
@@ -167,7 +272,9 @@ export function genererPlan(modeles, reponses) {
     semainesDetail.push({
       index: w + 1,
       cycle: cycle.libelle,
+      phase: FAMILLES[cycle.id] || cycle.libelle,
       allegee: Boolean(cycle.allegee),
+      serrees: placement.serrees,
       debut: joursSemaine[0].date,
       fin: joursSemaine[6].date,
       jours: joursSemaine,
@@ -176,7 +283,7 @@ export function genererPlan(modeles, reponses) {
 
   return {
     ok: true,
-    version: 1,
+    version: 2,
     mention: MENTION_PLAN,
     avertissement: AVERTISSEMENT_PLAN,
     discipline,
@@ -190,17 +297,97 @@ export function genererPlan(modeles, reponses) {
     dateFin: versIso(ajouterJours(debut, semaines * 7 - 1)),
     jours,
     joursLibres,
+    jourLong: joursSeance.includes(jourLongDemande) ? jourLongDemande : null,
+    plafond: niveau.plafond,
     faites: {},
+    manquees: {},
     semainesDetail,
   };
 }
 
-export function marquerSeance(plan, dateIso, faite) {
+export function definirStatut(plan, dateIso, statut) {
   if (!plan?.ok) return plan;
   const faites = { ...(plan.faites || {}) };
-  if (faite) faites[dateIso] = true;
-  else delete faites[dateIso];
-  return { ...plan, faites };
+  const manquees = { ...(plan.manquees || {}) };
+  delete faites[dateIso];
+  delete manquees[dateIso];
+  if (statut === "faite") faites[dateIso] = true;
+  if (statut === "manquee") manquees[dateIso] = true;
+  return { ...plan, faites, manquees };
+}
+
+export function marquerSeance(plan, dateIso, faite) {
+  return definirStatut(plan, dateIso, faite ? "faite" : null);
+}
+
+function tousLesJours(plan) {
+  return plan.semainesDetail.flatMap((semaine) => semaine.jours);
+}
+
+export function proposerReport(plan, dateIso) {
+  if (!plan?.ok || !plan.manquees?.[dateIso]) return null;
+  const jours = tousLesJours(plan);
+  const index = jours.findIndex((jour) => jour.date === dateIso);
+  const source = jours[index];
+  if (!source || source.repos || !source.cle) return null;
+  const cible = jours.slice(index + 1, index + 15).find((jour) => jour.repos && jour.id !== "report");
+  if (!cible) return null;
+  return { depuis: dateIso, vers: cible.date, titre: source.titre };
+}
+
+export function appliquerReport(plan, dateIso) {
+  const proposition = proposerReport(plan, dateIso);
+  if (!proposition) return plan;
+  const semainesDetail = plan.semainesDetail.map((semaine) => ({
+    ...semaine,
+    jours: semaine.jours.map((jour) => ({
+      ...jour,
+      blocs: jour.blocs ? jour.blocs.map((bloc) => ({ ...bloc })) : jour.blocs,
+    })),
+  }));
+  const jours = semainesDetail.flatMap((semaine) => semaine.jours);
+  const source = jours.find((jour) => jour.date === dateIso);
+  const cible = jours.find((jour) => jour.date === proposition.vers);
+  const deplace = {
+    ...source,
+    date: cible.date,
+    jour: cible.jour,
+    iso: cible.iso,
+    reporte: true,
+  };
+  Object.assign(cible, deplace);
+  Object.assign(source, {
+    id: "report",
+    titre: "Reportée",
+    detail: "Séance clé déplacée dans ce modèle d'exemple.",
+    minutes: 0,
+    cle: false,
+    repos: true,
+    blocs: [],
+    reporte: false,
+  });
+  const manquees = { ...(plan.manquees || {}) };
+  delete manquees[dateIso];
+  return { ...plan, semainesDetail, manquees };
+}
+
+export function syntheseProgression(plan, aujourdhui) {
+  if (!plan?.ok) return null;
+  const seances = tousLesJours(plan).filter((jour) => !jour.repos);
+  const echues = seances.filter((jour) => jour.date <= aujourdhui);
+  const faites = echues.filter((jour) => plan.faites?.[jour.date]).length;
+  const manquees = echues.filter((jour) => plan.manquees?.[jour.date]).length;
+  return {
+    modeleExemple: true,
+    seancesEchues: echues.length,
+    seancesFaites: faites,
+    seancesManquees: manquees,
+    minutesPrevues: echues.reduce((total, jour) => total + (jour.minutes || 0), 0),
+    minutesFaites: echues
+      .filter((jour) => plan.faites?.[jour.date])
+      .reduce((total, jour) => total + (jour.minutes || 0), 0),
+    taux: echues.length ? faites / echues.length : 0,
+  };
 }
 
 export function resumeSemaineCourante(plan, aujourdhui) {

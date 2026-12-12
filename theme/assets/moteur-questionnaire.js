@@ -27,6 +27,7 @@ export function monterQuestionnaire(root, deps) {
     etape = n;
     for (const bouton of etapes) bouton.classList.toggle("is-on", Number(bouton.dataset.etape) === n);
     for (const panneau of panneaux) panneau.hidden = Number(panneau.dataset.panneau) !== n;
+    if (n >= 3) remplirJourLong();
     if (n === 4) peindreRecap();
   }
   function remplirObjectifs() {
@@ -46,9 +47,25 @@ export function monterQuestionnaire(root, deps) {
       niveau: q(root, "[data-niveau]").value,
       objectif: objectif.value,
       jours: jours(),
+      jourLong: Number(q(root, "[data-jour-long]")?.value),
       dateDebut: q(root, "[data-date]").value,
       semaines: Number(q(root, "[data-semaines]").value),
     };
+  }
+  function remplirJourLong() {
+    const select = q(root, "[data-jour-long]");
+    if (!select) return;
+    const choisi = select.value;
+    const noms = ["", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+    select.replaceChildren();
+    for (const jour of jours()) {
+      const option = document.createElement("option");
+      option.value = String(jour);
+      option.textContent = noms[jour];
+      select.append(option);
+    }
+    if ([...select.options].some((option) => option.value === choisi)) select.value = choisi;
+    else if ([...select.options].some((option) => option.value === "6")) select.value = "6";
   }
   function peindreRecap() {
     const r = reponses();
@@ -56,11 +73,15 @@ export function monterQuestionnaire(root, deps) {
     const obj = modele?.objectifs?.find((o) => o.id === r.objectif);
     texte(
       recap,
-      `${modele?.libelle || "—"} · ${obj?.libelle || "—"} · ${LIBELLES[r.niveau] || "—"} · ${r.jours.length} jours · ${r.semaines} semaines à partir du ${deps.formaterDate(r.dateDebut) || "—"}.`,
+      `${modele?.libelle || "—"} · ${obj?.libelle || "—"} · ${LIBELLES[r.niveau] || "—"} · ${r.jours.length} jours · sortie longue le jour ${r.jourLong || "—"} · ${r.semaines} semaines à partir du ${deps.formaterDate(r.dateDebut) || "—"}. Modèle d'exemple.`,
     );
   }
 
   remplirObjectifs();
+  remplirJourLong();
+  for (const caseJour of root.querySelectorAll("[data-jour]")) {
+    caseJour.addEventListener("change", remplirJourLong);
+  }
   for (const radio of root.querySelectorAll("[data-discipline]")) {
     radio.addEventListener("change", remplirObjectifs);
   }
@@ -72,7 +93,8 @@ export function monterQuestionnaire(root, deps) {
 
   q(root, "[data-form]").addEventListener("submit", (event) => {
     event.preventDefault();
-    const plan = deps.genererPlan(deps.modeles, reponses());
+    const saisie = reponses();
+    const plan = deps.genererPlan(deps.modeles, saisie);
     if (!plan.ok) {
       texte(direct, plan.erreurs.join(" "));
       return;
@@ -81,8 +103,26 @@ export function monterQuestionnaire(root, deps) {
       texte(direct, "Cochez le consentement pour enregistrer le plan sur cet appareil.");
       return;
     }
+    const tempsRecent = q(root, "[data-temps-recent]")?.value?.trim();
+    const distanceRecente = Number(q(root, "[data-distance-recente]")?.value);
+    let allureEstimee = null;
+    if (tempsRecent && deps.resoudreEffort && distanceRecente > 0) {
+      const effort = deps.resoudreEffort({ distanceKm: distanceRecente, temps: tempsRecent, allure: "" });
+      if (effort.ok) {
+        allureEstimee = {
+          estimation: true,
+          distanceKm: distanceRecente,
+          allureParKm: effort.allureParKm,
+          libelle: deps.formaterDuree(effort.allureParKm),
+        };
+      }
+    }
     deps.stockage.donnerConsentement(new Date().toISOString());
-    const ecrit = deps.stockage.ecrire("plan", { ...plan, genereLe: new Date().toISOString() });
+    const ecrit = deps.stockage.ecrire("plan", {
+      ...plan,
+      allureEstimee,
+      genereLe: new Date().toISOString(),
+    });
     if (!ecrit.ok) {
       texte(direct, ecrit.erreur);
       return;

@@ -80,9 +80,13 @@ export function monterTableau(root, deps) {
     const aujourdhui = new Date().toISOString().slice(0, 10);
     const resume = deps.resumeSemaineCourante(plan, aujourdhui);
     blocPlan.hidden = false;
+    const bilan = deps.syntheseProgression(plan, new Date().toISOString().slice(0, 10));
+    const allure = plan.allureEstimee?.estimation
+      ? ` Allure estimée d'après le temps saisi : ${plan.allureEstimee.libelle}/km. Estimation.`
+      : "";
     texte(
       q(root, "[data-plan-texte]"),
-      `${plan.mention} ${plan.disciplineLibelle} · ${plan.objectifLibelle} · semaine ${resume.semaine.index} sur ${plan.semaines}. ${resume.seancesFaites} séance(s) cochée(s) sur ${resume.seancesPrevues}. ${resume.minutes} min prévues. Données de cet appareil, pas une mesure.`,
+      `${plan.mention} ${plan.disciplineLibelle} · ${plan.objectifLibelle} · semaine ${resume.semaine.index} sur ${plan.semaines}, phase ${resume.semaine.phase || resume.semaine.cycle}. Sur cet appareil : ${bilan.seancesFaites} faite(s), ${bilan.seancesManquees} manquée(s), ${bilan.minutesFaites} min cochées sur ${bilan.minutesPrevues} min prévues des séances échues. Ce n'est pas une mesure de charge.${allure}`,
     );
   }
 

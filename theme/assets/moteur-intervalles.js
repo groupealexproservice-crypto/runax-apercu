@@ -111,6 +111,72 @@ export function libellePhase(phase) {
   }
 }
 
+export function etapesValides(etapes) {
+  if (!Array.isArray(etapes) || etapes.length === 0) return null;
+  const propres = etapes
+    .map((etape) => ({
+      libelle: String(etape.libelle || "Étape"),
+      role: etape.role || "etape",
+      secondes: Math.round(Number(etape.secondes)),
+    }))
+    .filter((etape) => Number.isInteger(etape.secondes) && etape.secondes > 0 && etape.secondes <= 36000);
+  return propres.length ? propres : null;
+}
+
+export function demarrerSequence(etapes) {
+  const liste = etapesValides(etapes);
+  if (!liste) return null;
+  return {
+    mode: "sequence",
+    etapes: liste,
+    index: 0,
+    restant: liste[0].secondes,
+    totalPhase: liste[0].secondes,
+    actif: true,
+    phase: "cours",
+    libelle: liste[0].libelle,
+  };
+}
+
+export function ticSequence(etat) {
+  if (!etat?.actif || etat.mode !== "sequence") return { etat, evenements: [] };
+  if (etat.restant > 1) {
+    return { etat: { ...etat, restant: etat.restant - 1 }, evenements: [] };
+  }
+  const index = etat.index + 1;
+  if (index >= etat.etapes.length) {
+    return {
+      etat: { ...etat, phase: "termine", actif: false, restant: 0 },
+      evenements: ["bip", "termine"],
+    };
+  }
+  const etape = etat.etapes[index];
+  return {
+    etat: {
+      ...etat,
+      index,
+      restant: etape.secondes,
+      totalPhase: etape.secondes,
+      libelle: etape.libelle,
+      actif: true,
+    },
+    evenements: ["bip", "etape"],
+  };
+}
+
+export function avancerSequence(etat, secondes) {
+  const n = Math.max(0, Math.floor(Number(secondes) || 0));
+  let courant = etat;
+  const evenements = [];
+  for (let i = 0; i < n; i += 1) {
+    const tour = ticSequence(courant);
+    courant = tour.etat;
+    evenements.push(...tour.evenements);
+    if (!courant.actif) break;
+  }
+  return { etat: courant, evenements };
+}
+
 export function annonceIntervalle(etat) {
   const phase = libellePhase(etat.phase);
   if (etat.phase === "pret") {

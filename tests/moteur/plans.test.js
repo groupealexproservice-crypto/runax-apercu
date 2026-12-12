@@ -6,9 +6,14 @@ import {
   MENTION_PLAN,
   formaterDate,
   genererPlan,
+  appliquerReport,
+  blocsDe,
+  definirStatut,
   marquerSeance,
+  proposerReport,
   resumeSemaineCourante,
   statutSemaine,
+  syntheseProgression,
 } from "../../theme/assets/moteur-plans.js";
 
 async function modeles() {
@@ -84,15 +89,32 @@ test("huit semaines : allègement aux semaines 4 et 8, puis une légère progres
   assert.equal(footingS5.minutes, 42);
 });
 
-test("le niveau débutant réduit les minutes, sept jours laissent un jour libre", async () => {
+test("le niveau plafonne les séances et une séance clé manquée se reporte", async () => {
   const base = await modeles();
   const debutant = genererPlan(base, { ...EXEMPLE_REPONSES, niveau: "debutant" });
   assert.equal(debutant.semainesDetail[0].jours[1].minutes, 34);
-  const plein = genererPlan(base, { ...EXEMPLE_REPONSES, jours: [1, 2, 3, 4, 5, 6, 7] });
-  assert.equal(plein.ok, true);
-  const seances = plein.semainesDetail[0].jours.filter((j) => !j.repos);
-  assert.equal(seances.length, 6);
-  assert.equal(plein.semainesDetail[0].jours.find((j) => j.iso === 7).titre, "Libre");
+  assert.equal(debutant.semainesDetail[0].jours.filter((j) => !j.repos).length, 4);
+  const intermediaire = genererPlan(base, { ...EXEMPLE_REPONSES, jours: [1, 2, 3, 4, 5, 6, 7] });
+  assert.equal(intermediaire.semainesDetail[0].jours.filter((j) => !j.repos).length, 5);
+  const avance = genererPlan(base, { ...EXEMPLE_REPONSES, niveau: "avance", jours: [1, 2, 3, 4, 5, 6, 7] });
+  assert.equal(avance.semainesDetail[0].jours.filter((j) => !j.repos).length, 6);
+
+  const plan = genererPlan(base, EXEMPLE_REPONSES);
+  const cle = plan.semainesDetail[0].jours.find((j) => j.cle);
+  const longue = plan.semainesDetail[0].jours.find((j) => j.id === "longue");
+  assert.equal(longue.iso, 6);
+  assert.equal(Math.abs(cle.iso - longue.iso) === 1, false);
+  const somme = cle.blocs.reduce((total, bloc) => total + bloc.minutes, 0);
+  assert.equal(somme, cle.minutes);
+  const suivi = definirStatut(plan, cle.date, "manquee");
+  const proposition = proposerReport(suivi, cle.date);
+  assert.ok(proposition);
+  const deplace = appliquerReport(suivi, cle.date);
+  assert.equal(deplace.semainesDetail.flatMap((s) => s.jours).find((j) => j.date === cle.date).titre, "Reportée");
+  assert.equal(
+    deplace.semainesDetail.flatMap((s) => s.jours).some((j) => j.reporte && j.titre === cle.titre),
+    true,
+  );
 });
 
 test("piste, trail et saisies refusées", async () => {
@@ -132,4 +154,8 @@ test("une séance cochée reste dans le plan local", async () => {
   assert.equal(resume.seancesFaites, 1);
   assert.equal(resume.seancesPrevues, 5);
   assert.equal(marquerSeance(suivi, date, false).faites[date], undefined);
+  const bilan = syntheseProgression(suivi, "2027-01-06");
+  assert.equal(bilan.seancesFaites, 1);
+  assert.equal(bilan.modeleExemple, true);
+  assert.equal(blocsDe({ repos: true, minutes: 0 }).length, 0);
 });
