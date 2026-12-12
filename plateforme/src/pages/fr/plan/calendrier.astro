@@ -1,0 +1,31 @@
+---
+import '@/styles/outils.css';
+import '@/styles/plan.css';
+import Base from '@/layouts/Base.astro';
+import EnTetePage from '@/components/EnTetePage.astro';
+import Calendrier from '@/ilots/plan/Calendrier';
+import { chemin } from '@/i18n/routes';
+---
+
+<Base
+  langue="fr"
+  routeId="planCalendrier"
+  titre="Calendrier de mon plan"
+  description="Les séances de votre plan semaine par semaine ou mois par mois, à lancer dans le minuteur et à exporter vers votre agenda."
+>
+  <EnTetePage
+    surtitre="Plan"
+    titre="Calendrier"
+    chapo="Chaque séance s’ouvre en détail, se lance dans le minuteur et se marque faite, manquée ou reportée."
+  />
+  <div class="conteneur outil-page plan-page">
+    <Calendrier
+      client:load
+      questionnaire={chemin('plan', 'fr')}
+      minuteur={chemin('outilMinuteur', 'fr')}
+    />
+    <noscript>
+      <p>Le calendrier a besoin de JavaScript : votre plan est gardé sur votre appareil.</p>
+    </noscript>
+  </div>
+</Base>

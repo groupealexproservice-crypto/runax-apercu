@@ -12,6 +12,8 @@ const PAGES_OUTILS = [
   '/fr/outils/chronometre',
   '/fr/outils/allures',
   '/fr/outils/import',
+  '/fr/plan',
+  '/fr/plan/calendrier',
 ];
 
 self.addEventListener('install', (evenement) => {

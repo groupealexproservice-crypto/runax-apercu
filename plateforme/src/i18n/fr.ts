@@ -30,6 +30,7 @@ export const fr = {
     programmeRoute: 'Route',
     programmeTrail: 'Trail',
     plan: 'Mon plan',
+    planCalendrier: 'Calendrier',
     outils: 'Outils',
     outilMinuteur: "Minuteur d'intervalles",
     outilAllures: "Calculateur d'allures",

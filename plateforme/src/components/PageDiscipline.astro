@@ -4,6 +4,7 @@ import Base from '@/layouts/Base.astro';
 import EnTetePage from './EnTetePage.astro';
 import Section from './Section.astro';
 import Etiquette from './Etiquette.astro';
+import Bouton from './Bouton.astro';
 import { disciplineParId, niveaux, type DisciplineId } from '@/contenu/disciplines';
 import { chemin, type RouteId } from '@/i18n/routes';
 
@@ -114,10 +115,16 @@ const types: Record<string, string> = {
       Ces exemples sont généraux et ne sont pas un avis médical.
       <a href={chemin('avertissementSante', 'fr')}>Lire l'avertissement santé</a>
     </p>
+    <p class="vers-plan">
+      <Bouton href={chemin('plan', 'fr')}>Construire mon plan adapté</Bouton>
+    </p>
   </Section>
 </Base>
 
 <style>
+  .vers-plan {
+    margin-top: var(--e-5);
+  }
   .intro {
     max-width: 60ch;
   }
