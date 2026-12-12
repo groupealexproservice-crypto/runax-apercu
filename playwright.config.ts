@@ -1,10 +1,17 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 3100;
+// Données de test, séparées de l'aperçu (.donnees). Le dossier est vidé avant chaque série (global-setup).
+const DOSSIER_DONNEES_TEST = '.donnees-e2e';
+// Administrateurs de test : un par gabarit et par essai (la CI relance un essai au plus). Domaine .test réservé.
+const ADMINISTRATEURS_TEST = ['chromium', 'mobile'].flatMap((gabarit) =>
+  [0, 1, 2].map((essai) => `admin-${gabarit}-r${essai}@example.test`),
+);
 
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
+  globalSetup: './tests/e2e/global-setup.ts',
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: [['list']],
@@ -25,5 +32,10 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    env: {
+      ...process.env,
+      RUNAX_DATA_DIR: DOSSIER_DONNEES_TEST,
+      RUNAX_ADMIN_EMAILS: ADMINISTRATEURS_TEST.join(','),
+    },
   },
 });
