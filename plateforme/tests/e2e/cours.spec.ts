@@ -3,6 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 async function sansViolation(page: Page) {
+  // L'en-tête collant peut recouvrir un bouton après un défilement : axe le compterait comme masqué.
+  await page.evaluate(() => window.scrollTo(0, 0));
   const r = await new AxeBuilder({ page }).withTags(tags).analyze();
   expect(
     r.violations.map(
