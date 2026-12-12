@@ -35,6 +35,8 @@ export const en: Messages = {
     programmeTrail: 'Trail',
     plan: 'My plan',
     planCalendrier: 'Calendar',
+    progression: 'My progress',
+    mesDonnees: 'My data',
     outils: 'Tools',
     outilMinuteur: 'Interval timer',
     outilAllures: 'Pace calculator',

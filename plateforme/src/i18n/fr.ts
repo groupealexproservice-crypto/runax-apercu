@@ -31,6 +31,8 @@ export const fr = {
     programmeTrail: 'Trail',
     plan: 'Mon plan',
     planCalendrier: 'Calendrier',
+    progression: 'Ma progression',
+    mesDonnees: 'Mes données',
     outils: 'Outils',
     outilMinuteur: "Minuteur d'intervalles",
     outilAllures: "Calculateur d'allures",

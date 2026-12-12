@@ -12,6 +12,7 @@ const principal: readonly RouteId[] = [
 ];
 const legal: readonly RouteId[] = [
   'confidentialite',
+  'mesDonnees',
   'conditions',
   'avertissementSante',
   'licences',
@@ -25,6 +26,6 @@ export const navLegale = (langue: Langue) => legal.filter((id) => estDisponible(
 export const actionCourse = (langue: Langue): RouteId | null =>
   estDisponible('courseGratuite', langue) ? 'courseGratuite' : null;
 
-/** Pied de page : navigation principale, puis la course gratuite et la FAQ. */
-const pied: readonly RouteId[] = [...principal, 'courseGratuite', 'faq'];
+/** Pied de page : navigation principale, la progression, puis la course gratuite et la FAQ. */
+const pied: readonly RouteId[] = [...principal, 'progression', 'courseGratuite', 'faq'];
 export const navPied = (langue: Langue) => pied.filter((id) => estDisponible(id, langue));

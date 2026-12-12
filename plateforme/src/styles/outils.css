@@ -410,3 +410,12 @@
   padding-inline-start: var(--e-3);
   margin-block-end: var(--e-4);
 }
+
+/* ---------- Ajout depuis l'import ---------- */
+.ajout-progression {
+  display: grid;
+  gap: var(--e-3);
+  justify-items: start;
+  padding-top: var(--e-4);
+  border-top: var(--trait) solid var(--ligne);
+}

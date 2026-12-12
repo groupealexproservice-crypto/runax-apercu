@@ -8,6 +8,9 @@ import {
   type Resume,
 } from '@/domain/traces/analyse';
 import { ErreurTrace, type FormatTrace } from '@/domain/traces/types';
+import { dateLocale, estDateIso } from '@/domain/dates';
+import { ajouterSortie } from '@/ilots/donnees';
+import { nouvelIdentifiant } from '@/ilots/plan/stockage';
 
 const exemples: { format: FormatTrace; fichier: string }[] = [
   { format: 'gpx', fichier: '/exemples/exemple-sortie.gpx' },
@@ -67,7 +70,69 @@ function Profil({ resume }: { resume: Resume }) {
   );
 }
 
-export default function ImportTrace() {
+function AjouterProgression({ charge, progression }: { charge: Charge; progression: string }) {
+  const id = useId();
+  const r = charge.resume;
+  const dateTrace = r.debut !== null ? dateLocale(new Date(r.debut)) : null;
+  const [date, setDate] = useState(dateTrace ?? dateLocale(new Date()));
+  const [etat, setEtat] = useState<'attente' | 'ajoutee' | 'echec'>('attente');
+
+  if (charge.exemple)
+    return (
+      <p class="aide">
+        Un fichier d’exemple ne s’ajoute pas à votre progression : importez une de vos sorties.
+      </p>
+    );
+
+  const ajouter = () => {
+    if (!estDateIso(date)) return;
+    const ok = ajouterSortie({
+      id: nouvelIdentifiant(),
+      date,
+      distanceM: Math.round(r.distanceM),
+      dureeS: r.dureeS !== null ? Math.round(r.dureeS) : null,
+      denivelePositifM: r.denivelePositifM !== null ? Math.round(r.denivelePositifM) : null,
+    });
+    setEtat(ok ? 'ajoutee' : 'echec');
+  };
+
+  return (
+    <div class="ajout-progression">
+      <h3>Garder ce résumé ?</h3>
+      <p class="aide">
+        Seuls la date, la distance, la durée et le dénivelé positif sont gardés, sur cet appareil.
+        Les coordonnées GPS ne sont jamais conservées.
+      </p>
+      {dateTrace === null && (
+        <div class="champ">
+          <label for={`${id}-date`}>Date de la sortie</label>
+          <input
+            id={`${id}-date`}
+            type="date"
+            value={date}
+            onInput={(e) => setDate(e.currentTarget.value)}
+          />
+        </div>
+      )}
+      {etat === 'ajoutee' ? (
+        <p role="status">
+          Résumé ajouté. <a href={progression}>Voir ma progression</a>
+        </p>
+      ) : (
+        <>
+          <button type="button" class="bouton bouton--discret" onClick={ajouter}>
+            Ajouter à ma progression
+          </button>
+          <p class="aide" role="status">
+            {etat === 'echec' ? 'L’enregistrement sur cet appareil a échoué.' : ''}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function ImportTrace({ progression }: { progression: string }) {
   const id = useId();
   const champ = useRef<HTMLInputElement>(null);
   const [charge, setCharge] = useState<Charge | null>(null);
@@ -247,10 +312,11 @@ export default function ImportTrace() {
               </table>
             </div>
           )}
-          <p class="aide">
-            Les coordonnées GPS ne sont pas conservées. L’enregistrement d’un résumé dans votre
-            espace membre viendra avec les comptes, et seulement avec votre accord.
-          </p>
+          <AjouterProgression
+            key={charge.nom + r.distanceM}
+            charge={charge}
+            progression={progression}
+          />
         </section>
       )}
     </div>

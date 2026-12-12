@@ -30,6 +30,10 @@ Nous ne recueillons que ce qui est nécessaire à ces fins. Les contraintes que 
 
 Les fichiers GPX, TCX et FIT que vous importez sont analysés **dans votre navigateur**. Ils ne sont pas envoyés à nos serveurs. Les coordonnées GPS ne sont jamais conservées par défaut. Seul un résumé sans coordonnées peut être conservé, et seulement si vous y consentez.
 
+## Données gardées sur votre appareil
+
+Avant l'ouverture des comptes, votre plan, son suivi, les résumés de sorties que vous choisissez d'ajouter et vos records restent **dans le stockage de votre navigateur**, sur votre appareil. Rien n'est envoyé à RUNAX. La page [Mes données](/fr/mes-donnees) montre tout ce qui est gardé, permet de l'exporter dans un fichier JSON et de tout supprimer d'un coup.
+
 ## Votre consentement
 
 Chaque consentement est demandé séparément, pour une fin précise, et aucune case n'est cochée d'avance. Vous pouvez retirer un consentement à tout moment depuis votre espace membre ou en écrivant au responsable de la protection des renseignements personnels. Le retrait n'affecte pas ce qui a été fait légalement avant.

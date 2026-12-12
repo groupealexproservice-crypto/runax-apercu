@@ -8,7 +8,8 @@
         "http://localhost/fr/programmes/piste.html",
         "http://localhost/fr/legal/confidentialite.html",
         "http://localhost/fr/outils/minuteur.html",
-        "http://localhost/fr/outils/import.html"
+        "http://localhost/fr/outils/import.html",
+        "http://localhost/fr/progression.html"
       ],
       "numberOfRuns": 3
     },

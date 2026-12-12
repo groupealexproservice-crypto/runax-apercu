@@ -5,7 +5,7 @@
  * - Fichiers statiques (_astro, polices, logo, exemples) : cache d'abord.
  * Aucune donnée personnelle n'est mise en cache : seulement des fichiers publics du site.
  */
-const VERSION = 'runax-v1';
+const VERSION = 'runax-v2';
 const PAGES_OUTILS = [
   '/fr/outils',
   '/fr/outils/minuteur',
@@ -14,6 +14,8 @@ const PAGES_OUTILS = [
   '/fr/outils/import',
   '/fr/plan',
   '/fr/plan/calendrier',
+  '/fr/progression',
+  '/fr/mes-donnees',
 ];
 
 self.addEventListener('install', (evenement) => {
