@@ -8,6 +8,7 @@ import { routes, traduites, type RouteId } from '@/i18n/routes';
 import EnTete from '@/components/EnTete.astro';
 import PiedDePage from '@/components/PiedDePage.astro';
 import BandeauTemoins from '@/components/BandeauTemoins.astro';
+import HorsLigne from '@/components/HorsLigne.astro';
 
 interface Props {
   langue: Langue;
@@ -80,6 +81,7 @@ const desc = description ?? t.meta.descriptionDefaut;
       <slot />
     </main>
     <PiedDePage langue={langue} />
+    <HorsLigne />
   </body>
 </html>
 
