@@ -1,0 +1,28 @@
+{%- comment -%} Navigation principale. mode: desktop | mobile | drawer {%- endcomment -%}
+{%- liquid
+  assign mode = mode | default: 'desktop'
+-%}
+<a href="{{ routes.root_url }}" {% if template.name == 'index' %}aria-current="page"{% endif %}>{{ 'nav.home' | t }}</a>
+<a href="{% render 'page-url', handle: 'cours' %}" {% if template.suffix == 'cours' or page.handle == 'cours' %}aria-current="page"{% endif %}>{{ 'nav.learn' | t }}</a>
+<a href="{% render 'page-url', handle: 'videos' %}" {% if template.suffix == 'videos' or template.suffix == 'video' %}aria-current="page"{% endif %}>{{ 'nav.videos' | t }}</a>
+<a href="{% render 'page-url', handle: 'plans' %}" {% if template.suffix == 'plans' or template.suffix == 'plan-calendrier' %}aria-current="page"{% endif %}>{{ 'nav.plans' | t }}</a>
+<a href="{% render 'page-url', handle: 'outils' %}" {% if template.suffix == 'outils' %}aria-current="page"{% endif %}>{{ 'nav.tools' | t }}</a>
+<a href="{% render 'page-url', handle: 'sortie' %}" {% if template.suffix == 'sortie' %}aria-current="page"{% endif %}>{{ 'nav.community' | t }}</a>
+<a href="{% render 'page-url', handle: 'abonnement' %}" {% if template.suffix == 'abonnement' %}aria-current="page"{% endif %}>{{ 'nav.subscribe_link' | t }}</a>
+{%- if mode == 'mobile' or mode == 'drawer' -%}
+  <a href="{% render 'page-url', handle: 'tableau-de-bord' %}" {% if template.suffix == 'tableau-de-bord' %}aria-current="page"{% endif %}>{{ 'nav.space' | t }}</a>
+  {%- if customer -%}
+    <a href="{{ routes.account_logout_url }}">{{ 'nav.logout' | t }}</a>
+  {%- else -%}
+    <a href="{% render 'page-url', handle: 'connexion' %}" {% if template.suffix == 'connexion' %}aria-current="page"{% endif %}>{{ 'nav.login' | t }}</a>
+  {%- endif -%}
+{%- endif -%}
+{%- if mode == 'drawer' -%}
+  <p class="drawer__label">{{ 'footer.legal' | t }}</p>
+  <a href="{% render 'page-url', handle: 'confidentialite' %}">{{ 'footer.privacy' | t }}</a>
+  <a href="{% render 'page-url', handle: 'avertissement-sante' %}">{{ 'footer.health' | t }}</a>
+  <a href="{% render 'page-url', handle: 'conditions' %}">{{ 'footer.terms' | t }}</a>
+  <a href="{% render 'page-url', handle: 'licences' %}">{{ 'footer.licenses' | t }}</a>
+  <a href="{% render 'page-url', handle: 'plan-du-site' %}">{{ 'footer.sitemap' | t }}</a>
+  <a href="{% render 'page-url', handle: 'contact' %}">{{ 'footer.contact' | t }}</a>
+{%- endif -%}

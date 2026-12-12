@@ -1,0 +1,22 @@
+{
+  "sections": {
+    "note": {
+      "type": "banniere",
+      "settings": {
+        "ton": "info",
+        "titre": "Vidéo RUNAX à produire",
+        "texte": "Chapitres, transcription et sous-titres seront publiés avec la vidéo. Le lecteur ci-dessous appartient au moteur d'apprentissage.",
+        "libelle": "Retour à la vidéothèque",
+        "lien": "/pages/videos"
+      }
+    },
+    "moteur": {
+      "type": "moteur-video",
+      "settings": {}
+    }
+  },
+  "order": [
+    "note",
+    "moteur"
+  ]
+}

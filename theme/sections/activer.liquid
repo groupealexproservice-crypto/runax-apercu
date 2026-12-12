@@ -1,0 +1,27 @@
+<section class="auth">
+  <div class="auth__card">
+    <h1>{{ 'forms.activate_title' | t }}</h1>
+    {% form 'activate_customer_password', id: 'Activer' %}
+      {%- if form.errors -%}
+        <div class="form-status" role="alert">{{ form.errors | default_errors }}</div>
+      {%- endif -%}
+      <div class="form mt">
+        <label for="ActiverPass">{{ 'forms.password' | t }}
+          <input id="ActiverPass" type="password" name="customer[password]" autocomplete="new-password" required>
+        </label>
+        <label for="ActiverPass2">{{ 'forms.password_confirm' | t }}
+          <input id="ActiverPass2" type="password" name="customer[password_confirmation]" autocomplete="new-password" required>
+        </label>
+        <button class="btn btn--o btn--b" type="submit">{{ 'forms.activate_submit' | t }}</button>
+      </div>
+    {% endform %}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Activer compte",
+  "settings": [],
+  "presets": [{ "name": "Activer compte" }]
+}
+{% endschema %}

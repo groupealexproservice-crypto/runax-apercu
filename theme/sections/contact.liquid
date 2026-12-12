@@ -1,0 +1,44 @@
+<section class="sec">
+  <div class="wrap split">
+    <div>
+      <p class="kick kick--o"><i aria-hidden="true"></i>{{ section.settings.kicker }}</p>
+      <h1 class="h1d">{{ section.settings.titre }}</h1>
+      <p class="lead">{{ section.settings.texte }}</p>
+      <p class="note" style="margin-top:16px">{{ 'forms.officer' | t }}</p>
+    </div>
+    <div class="panel">
+      {% form 'contact', id: 'Contact' %}
+        {%- if form.posted_successfully? -%}
+          <p class="form-status form-status--ok" role="status">{{ 'forms.sent' | t }}</p>
+        {%- endif -%}
+        {%- if form.errors -%}
+          <div class="form-status" role="alert">{{ form.errors | default_errors }}</div>
+        {%- endif -%}
+        <div class="form">
+          <label for="ContactNom">{{ 'forms.name' | t }}
+            <input id="ContactNom" type="text" name="contact[name]" autocomplete="name" required value="{% if form.name %}{{ form.name }}{% elsif customer %}{{ customer.name }}{% endif %}">
+          </label>
+          <label for="ContactEmail">{{ 'forms.email' | t }}
+            <input id="ContactEmail" type="email" name="contact[email]" autocomplete="email" required spellcheck="false" autocapitalize="off" value="{% if form.email %}{{ form.email }}{% elsif customer %}{{ customer.email }}{% endif %}">
+          </label>
+          <label for="ContactMessage">{{ 'forms.message' | t }}
+            <textarea id="ContactMessage" name="contact[body]" required>{{ form.body }}</textarea>
+          </label>
+          <button class="btn btn--o btn--b" type="submit">{{ 'forms.send' | t }}</button>
+        </div>
+      {% endform %}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Contact",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Surtitre", "default": "Contact" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Nous écrire" },
+    { "type": "textarea", "id": "texte", "label": "Texte", "default": "Une question sur la plateforme, l'abonnement ou vos données : écrivez-nous. Le message est remis à la boutique Shopify." }
+  ],
+  "presets": [{ "name": "Contact" }]
+}
+{% endschema %}

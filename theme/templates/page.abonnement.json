@@ -1,0 +1,111 @@
+{
+  "sections": {
+    "abo": {
+      "type": "abonnement",
+      "settings": {
+        "kicker": "Abonnement",
+        "titre": "Un plan d'entraînement.\nChaque mois.",
+        "texte": "Une seule offre : un plan mensuel selon votre discipline. Pensée avec un athlète international.",
+        "precision": "Modèles généraux d'entraînement, sans promesse de résultat.",
+        "details": true,
+        "page_top": true,
+        "cta": "bientot"
+      },
+      "blocks": {
+        "pt1": {
+          "type": "point",
+          "settings": {
+            "texte": "Un plan pour le mois : piste, route ou trail"
+          }
+        },
+        "pt2": {
+          "type": "point",
+          "settings": {
+            "texte": "Un calendrier semaine par semaine"
+          }
+        },
+        "pt3": {
+          "type": "point",
+          "settings": {
+            "texte": "Des séances structurées : échauffement, effort, récupération, retour au calme"
+          }
+        }
+      },
+      "block_order": [
+        "pt1",
+        "pt2",
+        "pt3"
+      ]
+    },
+    "faq": {
+      "type": "faq",
+      "settings": {
+        "titre": "Questions fréquentes"
+      },
+      "blocks": {
+        "q1": {
+          "type": "question",
+          "settings": {
+            "question": "Que comprend l'abonnement ?",
+            "reponse": "Un plan d'entraînement mensuel selon votre discipline (piste, route ou trail), votre objectif et votre niveau, avec un calendrier semaine par semaine. L'auteur des plans est à confirmer."
+          }
+        },
+        "q2": {
+          "type": "question",
+          "settings": {
+            "question": "Combien ça coûte ?",
+            "reponse": "35 $ HT par mois. Pour un abonné du Québec : 40,24 $ TTC (TPS 5 % et TVQ 9,975 %). L'inscription aux taxes est à confirmer avec un comptable."
+          }
+        },
+        "q3": {
+          "type": "question",
+          "settings": {
+            "question": "Y a-t-il un essai gratuit ?",
+            "reponse": "À confirmer. Aucune durée ni aucun prix d'essai n'est affiché."
+          }
+        },
+        "q4": {
+          "type": "question",
+          "settings": {
+            "question": "Existe-t-il une formule annuelle ?",
+            "reponse": "À confirmer. Aucun prix annuel n'est affiché."
+          }
+        },
+        "q5": {
+          "type": "question",
+          "settings": {
+            "question": "Puis-je résilier ?",
+            "reponse": "La résiliation en libre-service est prévue depuis Mon espace. Tant que le paiement n'est pas activé, rien n'est facturé."
+          }
+        },
+        "q6": {
+          "type": "question",
+          "settings": {
+            "question": "Puis-je changer de discipline ?",
+            "reponse": "La lecture proposée est un changement d'un mois à l'autre. Ce point est à confirmer par le fondateur."
+          }
+        },
+        "q7": {
+          "type": "question",
+          "settings": {
+            "question": "Le paiement est-il actif ?",
+            "reponse": "Non. Le bouton est inactif et marqué « Bientôt ». Aucune application d'abonnement n'est branchée."
+          }
+        }
+      },
+      "block_order": [
+        "q1",
+        "q2",
+        "q3",
+        "q4",
+        "q5",
+        "q6",
+        "q7"
+      ]
+    }
+  },
+  "order": [
+    "abo",
+    "faq"
+  ]
+}

@@ -1,0 +1,45 @@
+<section class="pillars">
+  <div class="wrap">
+    <div class="sec-h">
+      {%- if section.settings.kicker != blank -%}
+        <p class="kick kick--o"><i aria-hidden="true"></i>{{ section.settings.kicker }}</p>
+      {%- endif -%}
+      <h2>{{ section.settings.titre }}</h2>
+    </div>
+    <div class="pil">
+      {%- for block in section.blocks -%}
+        <a class="pil__c" href="{{ block.settings.lien }}" {{ block.shopify_attributes }}>
+          <span class="pil__n">{{ block.settings.numero }}</span>
+          <h3>{{ block.settings.titre }}</h3>
+          <p>{{ block.settings.texte }}</p>
+          <span class="go">{{ block.settings.libelle }}</span>
+        </a>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Piliers",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Surtitre", "default": "Tout RUNAX" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Apprendre. S'entraîner. Progresser." }
+  ],
+  "blocks": [
+    {
+      "type": "pilier",
+      "name": "Pilier",
+      "settings": [
+        { "type": "text", "id": "numero", "label": "Numéro", "default": "01" },
+        { "type": "text", "id": "titre", "label": "Titre", "default": "Apprendre" },
+        { "type": "textarea", "id": "texte", "label": "Texte" },
+        { "type": "text", "id": "lien", "label": "Lien", "default": "/pages/cours" },
+        { "type": "text", "id": "libelle", "label": "Libellé du lien", "default": "Explorer" }
+      ]
+    }
+  ],
+  "max_blocks": 4,
+  "presets": [{ "name": "Piliers" }]
+}
+{% endschema %}

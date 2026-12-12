@@ -1,0 +1,219 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero-page",
+      "settings": {
+        "kicker": "Apprendre · Prévention",
+        "titre": "Prévention et kiné",
+        "texte": "Échauffement, mobilité, renforcement, retour progressif : des bases générales pour courir longtemps."
+      }
+    },
+    "sante": {
+      "type": "banniere",
+      "settings": {
+        "ton": "sante",
+        "titre": "Avertissement santé.",
+        "texte": "Information générale ; en cas de douleur ou de blessure, consultez un professionnel de la santé. RUNAX ne pose aucun diagnostic et ne propose aucun traitement.",
+        "libelle": "Lire l'avertissement",
+        "lien": "/pages/avertissement-sante"
+      }
+    },
+    "valider": {
+      "type": "banniere",
+      "settings": {
+        "ton": "confirmer",
+        "titre": "À valider",
+        "texte": "Ces contenus sont à valider par un kinésithérapeute. Les kinésithérapeutes partenaires sont à confirmer : aucun nom n'est affiché.",
+        "libelle": "",
+        "lien": ""
+      }
+    },
+    "principes": {
+      "type": "principes",
+      "settings": {
+        "titre": "",
+        "texte": "",
+        "style": "split",
+        "compact": false
+      },
+      "blocks": {
+        "i1": {
+          "type": "item",
+          "settings": {
+            "titre": "S'échauffer",
+            "texte": "Dix à quinze minutes progressives avant une séance intense.",
+            "numero": "01"
+          }
+        },
+        "i2": {
+          "type": "item",
+          "settings": {
+            "titre": "Mobilité",
+            "texte": "Hanches, chevilles, colonne : une routine courte et régulière.",
+            "numero": "02"
+          }
+        },
+        "i3": {
+          "type": "item",
+          "settings": {
+            "titre": "Renforcement",
+            "texte": "Mollets, ischio-jambiers, fessiers, gainage : une base générale.",
+            "numero": "03"
+          }
+        },
+        "i4": {
+          "type": "item",
+          "settings": {
+            "titre": "Progressivité",
+            "texte": "Augmenter la charge pas à pas.",
+            "numero": "04"
+          }
+        },
+        "i5": {
+          "type": "item",
+          "settings": {
+            "titre": "Récupérer",
+            "texte": "Sommeil, hydratation, jours faciles.",
+            "numero": "05"
+          }
+        },
+        "i6": {
+          "type": "item",
+          "settings": {
+            "titre": "Reprendre",
+            "texte": "Après une blessure, un retour encadré par un professionnel.",
+            "numero": "06"
+          }
+        }
+      },
+      "block_order": [
+        "i1",
+        "i2",
+        "i3",
+        "i4",
+        "i5",
+        "i6"
+      ]
+    },
+    "kines": {
+      "type": "rangee-cartes",
+      "settings": {
+        "ancre": "kines-grille",
+        "numero": "",
+        "titre": "Kinés — prévention et mobilité",
+        "texte": "",
+        "lien_label": "",
+        "lien": "",
+        "layout": "grid"
+      },
+      "blocks": {
+        "c13059": {
+          "type": "carte",
+          "settings": {
+            "titre": "Séance chez le kiné : à quoi s'attendre",
+            "meta": "Vidéo RUNAX à produire · clip d'illustration",
+            "clip_id": "13059",
+            "source_url": "https://mixkit.co/free-stock-video/physical-therapy-on-the-back-of-a-young-woman-13059/"
+          }
+        },
+        "c49539": {
+          "type": "carte",
+          "settings": {
+            "titre": "Cou et épaules : relâcher les tensions",
+            "meta": "Vidéo RUNAX à produire · clip d'illustration",
+            "clip_id": "49539",
+            "source_url": "https://mixkit.co/free-stock-video/neck-massage-by-physiotherapist-49539/"
+          }
+        },
+        "c11539": {
+          "type": "carte",
+          "settings": {
+            "titre": "Dos et posture : le bilan du coureur",
+            "meta": "Vidéo RUNAX à produire · clip d'illustration",
+            "clip_id": "11539",
+            "source_url": "https://mixkit.co/free-stock-video/chiropractor-massage-therapy-session-11539/"
+          }
+        },
+        "c36710": {
+          "type": "carte",
+          "settings": {
+            "titre": "Mollets : le bon geste d'automassage",
+            "meta": "Vidéo RUNAX à produire · clip d'illustration",
+            "clip_id": "36710",
+            "source_url": "https://mixkit.co/free-stock-video/masseur-giving-a-massage-to-the-calves-of-a-woman-36710/"
+          }
+        }
+      },
+      "block_order": [
+        "c13059",
+        "c49539",
+        "c11539",
+        "c36710"
+      ]
+    },
+    "recup": {
+      "type": "rangee-cartes",
+      "settings": {
+        "ancre": "recup-grille",
+        "numero": "",
+        "titre": "Récupération",
+        "texte": "",
+        "lien_label": "",
+        "lien": "",
+        "layout": "grid"
+      },
+      "blocks": {
+        "c27912": {
+          "type": "carte",
+          "settings": {
+            "titre": "Jambes lourdes : le massage de récupération",
+            "meta": "Vidéo RUNAX à produire · clip d'illustration",
+            "clip_id": "27912",
+            "source_url": "https://mixkit.co/free-stock-video/woman-having-a-leg-massage-on-vacation-27912/"
+          }
+        },
+        "c4546": {
+          "type": "carte",
+          "settings": {
+            "titre": "S'hydrater après l'effort",
+            "meta": "Vidéo RUNAX à produire · clip d'illustration",
+            "clip_id": "4546",
+            "source_url": "https://mixkit.co/free-stock-video/woman-in-activewear-drinking-water-after-running-4546/"
+          }
+        },
+        "c723": {
+          "type": "carte",
+          "settings": {
+            "titre": "Reprendre son souffle : le retour au calme",
+            "meta": "Vidéo RUNAX à produire · clip d'illustration",
+            "clip_id": "723",
+            "source_url": "https://mixkit.co/free-stock-video/jogger-stopping-to-take-a-breath-723/"
+          }
+        },
+        "c40764": {
+          "type": "carte",
+          "settings": {
+            "titre": "Étirements après la sortie",
+            "meta": "Vidéo RUNAX à produire · clip d'illustration",
+            "clip_id": "40764",
+            "source_url": "https://mixkit.co/free-stock-video/man-and-woman-stretching-in-a-forest-prior-to-exercise-40764/"
+          }
+        }
+      },
+      "block_order": [
+        "c27912",
+        "c4546",
+        "c723",
+        "c40764"
+      ]
+    }
+  },
+  "order": [
+    "hero",
+    "sante",
+    "valider",
+    "principes",
+    "kines",
+    "recup"
+  ]
+}

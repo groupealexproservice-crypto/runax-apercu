@@ -1,0 +1,36 @@
+<section class="alex">
+  <div class="wrap alex__in">
+    <div class="alex__ico" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none" stroke="#F5F4F1" stroke-width="2.4" stroke-linecap="round">
+        <rect x="8" y="14" width="32" height="24" rx="7"/>
+        <path d="M24 14V8"/>
+        <circle cx="24" cy="6" r="2.4" fill="#FF6038" stroke="none"/>
+        <circle cx="18" cy="26" r="2.3" fill="#F5F4F1" stroke="none"/>
+        <circle cx="30" cy="26" r="2.3" fill="#F5F4F1" stroke="none"/>
+        <path d="M19 32h10"/>
+      </svg>
+    </div>
+    <div class="alex__t">
+      <p class="kick kick--o"><i aria-hidden="true"></i>{{ section.settings.kicker }}</p>
+      <h2>{{ section.settings.titre }}</h2>
+      <p>{{ section.settings.texte }}</p>
+    </div>
+    <div class="alex__chat">
+      <p class="bub bub--u">{{ 'alex.sample_user' | t }}</p>
+      <p class="bub bub--a">{{ 'alex.sample_reply' | t }}</p>
+      <p class="alex__ex">{{ 'alex.sample_label' | t }}</p>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Présentation Alex",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Surtitre", "default": "Assistant automatique" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Alex, assistant automatique" },
+    { "type": "textarea", "id": "texte", "label": "Texte", "default": "Retrouver une vidéo, une séance ou un outil, comprendre l'abonnement : Alex guide dans la plateforme. Alex est un assistant automatique. Il ne remplace ni un coach, ni un professionnel de la santé, et ne donne aucun conseil médical." }
+  ],
+  "presets": [{ "name": "Présentation Alex" }]
+}
+{% endschema %}

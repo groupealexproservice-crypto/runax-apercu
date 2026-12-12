@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "main": {
+      "type": "connexion",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

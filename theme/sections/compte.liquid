@@ -1,0 +1,26 @@
+<section class="sec">
+  <div class="wrap legal">
+    {%- if customer -%}
+      <p class="kick kick--o"><i aria-hidden="true"></i>{{ 'account.kicker' | t }}</p>
+      <h1 class="h1d">{{ 'account.hello' | t }} {{ customer.first_name | escape }}</h1>
+      <p class="lead">{{ customer.email }}</p>
+      <div class="tbtns mt">
+        <a class="btn btn--o" href="{% render 'page-url', handle: 'tableau-de-bord' %}">{{ 'account.space' | t }}</a>
+        <a class="btn btn--g" href="{{ routes.account_logout_url }}">{{ 'nav.logout' | t }}</a>
+      </div>
+      <p class="note mt">{{ 'account.delete' | t }}</p>
+    {%- else -%}
+      <h1 class="h1d">{{ 'forms.login_title' | t }}</h1>
+      <p class="lead">{{ 'account.guest' | t }}</p>
+      <a class="btn btn--o mt" href="{% render 'page-url', handle: 'connexion' %}">{{ 'forms.login_submit' | t }}</a>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Compte",
+  "settings": [],
+  "presets": [{ "name": "Compte" }]
+}
+{% endschema %}

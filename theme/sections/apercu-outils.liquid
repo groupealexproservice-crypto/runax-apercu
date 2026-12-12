@@ -1,0 +1,61 @@
+<section class="tools" id="outils">
+  <div class="wrap">
+    <div class="sec-h sec-h--row">
+      <div>
+        <p class="kick kick--o"><i aria-hidden="true"></i>{{ section.settings.kicker }}</p>
+        <h2>{{ section.settings.titre }}</h2>
+      </div>
+      <p class="sec-h__t">{{ section.settings.texte }}</p>
+    </div>
+    <div class="tgrid">
+      <article class="tcard">
+        <div class="tcard__h"><span>{{ 'tools.gps' | t }}</span><em>{{ 'tools.app' | t }}</em></div>
+        <svg class="map" viewBox="0 0 400 210" fill="none" role="img" aria-label="{{ 'tools.gps_alt' | t }}">
+          <g stroke="#26262b"><path d="M0 52h400M0 105h400M0 158h400M80 0v210M160 0v210M240 0v210M320 0v210"/></g>
+          <path d="M28 180 C 70 120, 110 170, 150 110 S 230 30, 270 80 S 340 170, 372 48" stroke="#FF6038" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="28" cy="180" r="8" fill="#F5F4F1"/><circle cx="372" cy="48" r="9" fill="#FF6038"/>
+        </svg>
+        <div class="kpis">
+          <div><small>{{ 'tools.distance' | t }}</small><b>—</b></div>
+          <div><small>{{ 'tools.pace' | t }}</small><b>—</b></div>
+          <div><small>{{ 'tools.climb' | t }}</small><b>—</b></div>
+        </div>
+        <p class="tcard__f">{{ 'tools.gps_note' | t }}</p>
+      </article>
+      <article class="tcard">
+        <div class="tcard__h"><span>{{ 'tools.chrono' | t }}</span><em>{{ 'tools.web' | t }}</em></div>
+        <p class="chrono" aria-hidden="true">00:00<span>.0</span></p>
+        <div class="ivl" aria-hidden="true">
+          <span class="ivl__b ivl__b--on">{{ 'tools.effort' | t }}</span>
+          <span class="ivl__b">{{ 'tools.recover' | t }}</span>
+          <span class="ivl__b">{{ 'tools.effort' | t }}</span>
+          <span class="ivl__b">{{ 'tools.recover' | t }}</span>
+          <span class="ivl__b">{{ 'tools.effort' | t }}</span>
+        </div>
+        <p class="tcard__f">{{ 'tools.chrono_note' | t }}</p>
+        <a class="btn btn--g btn--s" href="{% render 'page-url', handle: 'outils' %}">{{ 'tools.open' | t }}</a>
+      </article>
+      <article class="tcard">
+        <div class="tcard__h"><span>{{ 'tools.calc' | t }}</span><em>{{ 'general.example_calc' | t }}</em></div>
+        <div class="pace">
+          <div><small>{{ 'tools.distance' | t }}</small><b>10 km</b></div>
+          <div><small>{{ 'tools.time' | t }}</small><b>45:00</b></div>
+        </div>
+        <div class="pace__r"><small>{{ 'tools.pace' | t }}</small><b>4:30<em>/km</em></b></div>
+        <p class="tcard__f">{{ 'tools.calc_note' | t }}</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Aperçu des outils",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Surtitre", "default": "Outils d'entraînement" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Mesurez chaque effort" },
+    { "type": "textarea", "id": "texte", "label": "Texte", "default": "Lisibles en plein effort : gros chiffres, contrastes forts. Les montres et Strava ne sont pas connectés : l'accord du fondateur et des fabricants reste à obtenir." }
+  ],
+  "presets": [{ "name": "Aperçu des outils" }]
+}
+{% endschema %}

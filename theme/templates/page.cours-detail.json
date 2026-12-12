@@ -1,0 +1,33 @@
+{
+  "sections": {
+    "exemple": {
+      "type": "banniere",
+      "settings": {
+        "ton": "exemple",
+        "titre": "Exemple de cours",
+        "texte": "Le 3000 m steeple : technique et préparation. Les leçons sont à produire. Cette page montre l'organisation prévue.",
+        "libelle": "",
+        "lien": ""
+      }
+    },
+    "sante": {
+      "type": "banniere",
+      "settings": {
+        "ton": "sante",
+        "titre": "Avertissement santé.",
+        "texte": "Information générale ; en cas de douleur ou de blessure, consultez un professionnel de la santé.",
+        "libelle": "Lire l'avertissement",
+        "lien": "/pages/avertissement-sante"
+      }
+    },
+    "moteur": {
+      "type": "moteur-cours-detail",
+      "settings": {}
+    }
+  },
+  "order": [
+    "exemple",
+    "sante",
+    "moteur"
+  ]
+}

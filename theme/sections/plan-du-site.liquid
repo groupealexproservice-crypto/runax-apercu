@@ -1,0 +1,36 @@
+<section class="sec sec--tight">
+  <div class="wrap">
+    <nav class="sitemap" aria-label="{{ 'footer.sitemap' | t }}">
+      <a href="{{ routes.root_url }}">{{ 'nav.home' | t }}</a>
+      <a href="{% render 'page-url', handle: 'cours' %}">{{ 'footer.academy' | t }}</a>
+      <a href="{% render 'page-url', handle: 'cours-detail' %}">{{ 'sitemap.course' | t }}</a>
+      <a href="{% render 'page-url', handle: 'videos' %}">{{ 'footer.library' | t }}</a>
+      <a href="{% render 'page-url', handle: 'video' %}">{{ 'sitemap.video' | t }}</a>
+      <a href="{% render 'page-url', handle: 'methodes-du-monde' %}">{{ 'footer.methods' | t }}</a>
+      <a href="{% render 'page-url', handle: 'prevention' %}">{{ 'footer.prevention' | t }}</a>
+      <a href="{% render 'page-url', handle: 'plans' %}">{{ 'footer.plans' | t }}</a>
+      <a href="{% render 'page-url', handle: 'plan-calendrier' %}">{{ 'sitemap.calendar' | t }}</a>
+      <a href="{% render 'page-url', handle: 'outils' %}">{{ 'footer.tools' | t }}</a>
+      <a href="{% render 'page-url', handle: 'tableau-de-bord' %}">{{ 'footer.space' | t }}</a>
+      <a href="{% render 'page-url', handle: 'sortie' %}">{{ 'footer.outing' | t }}</a>
+      <a href="{% render 'page-url', handle: 'abonnement' %}">{{ 'footer.subscription' | t }}</a>
+      <a href="{% render 'page-url', handle: 'connexion' %}">{{ 'nav.login' | t }}</a>
+      <a href="{% render 'page-url', handle: 'inscription' %}">{{ 'sitemap.register' | t }}</a>
+      <a href="{% render 'page-url', handle: 'fondateur' %}">{{ 'footer.founder' | t }}</a>
+      <a href="{% render 'page-url', handle: 'contact' %}">{{ 'footer.contact' | t }}</a>
+      <a href="{% render 'page-url', handle: 'confidentialite' %}">{{ 'footer.privacy' | t }}</a>
+      <a href="{% render 'page-url', handle: 'avertissement-sante' %}">{{ 'footer.health' | t }}</a>
+      <a href="{% render 'page-url', handle: 'conditions' %}">{{ 'footer.terms' | t }}</a>
+      <a href="{% render 'page-url', handle: 'licences' %}">{{ 'footer.licenses' | t }}</a>
+      <a href="{{ routes.search_url }}">{{ 'general.search' | t }}</a>
+    </nav>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Plan du site",
+  "settings": [],
+  "presets": [{ "name": "Plan du site" }]
+}
+{% endschema %}

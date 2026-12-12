@@ -1,0 +1,64 @@
+<section class="sec{% if section.settings.compact %} sec--tight{% endif %}">
+  <div class="wrap">
+    {%- if section.settings.titre != blank -%}
+      <h2 class="h2s">{{ section.settings.titre }}</h2>
+    {%- endif -%}
+    {%- if section.settings.texte != blank -%}
+      <p class="note" style="margin-bottom:22px">{{ section.settings.texte }}</p>
+    {%- endif -%}
+    <div class="{% if section.settings.style == 'cards' %}cards3{% else %}prin{% endif %}">
+      {%- for block in section.blocks -%}
+        {%- if block.settings.lien != blank -%}
+          <a class="{% if section.settings.style == 'cards' %}card{% else %}pr{% endif %}" href="{{ block.settings.lien }}" {{ block.shopify_attributes }}>
+        {%- else -%}
+          <article class="{% if section.settings.style == 'cards' %}card{% else %}pr{% endif %}" {{ block.shopify_attributes }}>
+        {%- endif -%}
+          {%- if block.settings.numero != blank -%}<span class="pr__n">{{ block.settings.numero }}</span>{%- endif -%}
+          {%- if block.settings.etiquette != blank -%}<span class="tag2">{{ block.settings.etiquette }}</span>{%- endif -%}
+          <h3>{{ block.settings.titre }}</h3>
+          <p>{{ block.settings.texte }}</p>
+        {%- if block.settings.lien != blank -%}
+          </a>
+        {%- else -%}
+          </article>
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Principes",
+  "settings": [
+    { "type": "text", "id": "titre", "label": "Titre" },
+    { "type": "textarea", "id": "texte", "label": "Introduction" },
+    { "type": "checkbox", "id": "compact", "label": "Espacement réduit", "default": false },
+    {
+      "type": "select",
+      "id": "style",
+      "label": "Style",
+      "default": "split",
+      "options": [
+        { "value": "split", "label": "Blocs numérotés" },
+        { "value": "cards", "label": "Cartes" }
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "type": "item",
+      "name": "Bloc",
+      "settings": [
+        { "type": "text", "id": "numero", "label": "Numéro" },
+        { "type": "text", "id": "etiquette", "label": "Étiquette" },
+        { "type": "text", "id": "titre", "label": "Titre", "default": "Titre" },
+        { "type": "textarea", "id": "texte", "label": "Texte" },
+        { "type": "text", "id": "lien", "label": "Lien" }
+      ]
+    }
+  ],
+  "max_blocks": 12,
+  "presets": [{ "name": "Principes" }]
+}
+{% endschema %}

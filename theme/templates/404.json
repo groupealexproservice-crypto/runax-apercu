@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "main": {
+      "type": "erreur",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

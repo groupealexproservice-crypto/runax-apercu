@@ -1,0 +1,22 @@
+<section class="sec">
+  <div class="wrap legal">
+    <h1 class="h1d">{{ 'account.addresses' | t }}</h1>
+    {%- if customer and customer.addresses.size > 0 -%}
+      {%- for address in customer.addresses -%}
+        <div class="panel" style="margin-bottom:12px">{{ address | format_address }}</div>
+      {%- endfor -%}
+    {%- else -%}
+      <p class="note">{{ 'account.no_address' | t }}</p>
+    {%- endif -%}
+    <p class="note mt">{{ 'shop.body' | t }}</p>
+    <a class="btn btn--g mt" href="{{ routes.account_url }}">{{ 'account.back' | t }}</a>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Adresses",
+  "settings": [],
+  "presets": [{ "name": "Adresses" }]
+}
+{% endschema %}

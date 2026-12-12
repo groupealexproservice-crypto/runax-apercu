@@ -1,0 +1,36 @@
+<section class="auth">
+  <div class="auth__card">
+    <a href="{{ routes.root_url }}" aria-label="{{ 'general.home_aria' | t }}">{% render 'logo', context: 'header' %}</a>
+    <h1>{{ 'forms.register_title' | t }}</h1>
+    {% form 'create_customer', id: 'Inscription' %}
+      {%- if form.errors -%}
+        <div class="form-status" role="alert" style="margin-top:16px">{{ form.errors | default_errors }}</div>
+      {%- endif -%}
+      <div class="form" style="margin-top:18px">
+        <label for="RegNom">{{ 'forms.first_name' | t }}
+          <input id="RegNom" type="text" name="customer[first_name]" autocomplete="given-name" required>
+        </label>
+        <label for="RegEmail">{{ 'forms.email' | t }}
+          <input id="RegEmail" type="email" name="customer[email]" autocomplete="email" required autocapitalize="off" spellcheck="false">
+        </label>
+        <label for="RegPass">{{ 'forms.password' | t }}
+          <input id="RegPass" type="password" name="customer[password]" autocomplete="new-password" required>
+        </label>
+        <label class="check">
+          <input type="checkbox" name="customer[note]" value="{{ 'forms.consent_value' | t }}" required>
+          <span>{{ 'forms.consent_html' | t }} <a href="{% render 'page-url', handle: 'conditions' %}">{{ 'footer.terms' | t }}</a> {{ 'forms.and' | t }} <a href="{% render 'page-url', handle: 'confidentialite' %}">{{ 'footer.privacy' | t }}</a>.</span>
+        </label>
+        <button class="btn btn--o btn--b" type="submit">{{ 'forms.register_submit' | t }}</button>
+      </div>
+    {% endform %}
+    <p class="auth__alt" style="margin-top:16px">{{ 'forms.has_account' | t }} <a href="{% render 'page-url', handle: 'connexion' %}">{{ 'forms.login_submit' | t }}</a></p>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Inscription",
+  "settings": [],
+  "presets": [{ "name": "Inscription" }]
+}
+{% endschema %}

@@ -1,0 +1,49 @@
+<section class="ph">
+  <div class="ph__veil" aria-hidden="true"></div>
+  <div class="wrap ph__in">
+    {%- if section.settings.kicker != blank -%}
+      <p class="kick kick--o"><i aria-hidden="true"></i>{{ section.settings.kicker }}</p>
+    {%- endif -%}
+    <h1>{{ section.settings.titre }}</h1>
+    {%- if section.settings.texte != blank -%}
+      <p class="lead">{{ section.settings.texte }}</p>
+    {%- endif -%}
+    {%- if section.blocks.size > 0 -%}
+      {%- liquid
+        assign nav_label = section.settings.nav_label
+        if nav_label == blank
+          assign nav_label = 'general.rails' | t
+        endif
+      -%}
+      <nav class="toolnav" aria-label="{{ nav_label | escape }}">
+        {%- for block in section.blocks -%}
+          <a href="{{ block.settings.lien }}" {{ block.shopify_attributes }}>{{ block.settings.label }}</a>
+        {%- endfor -%}
+      </nav>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Héros de page",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Surtitre" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "RUNAX" },
+    { "type": "textarea", "id": "texte", "label": "Chapô" },
+    { "type": "text", "id": "nav_label", "label": "Nom du menu d'ancres" }
+  ],
+  "blocks": [
+    {
+      "type": "lien",
+      "name": "Lien",
+      "settings": [
+        { "type": "text", "id": "label", "label": "Libellé", "default": "Chronomètre" },
+        { "type": "text", "id": "lien", "label": "Lien", "default": "#chrono" }
+      ]
+    }
+  ],
+  "max_blocks": 8,
+  "presets": [{ "name": "Héros de page" }]
+}
+{% endschema %}

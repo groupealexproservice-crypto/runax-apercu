@@ -1,0 +1,61 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero-page",
+      "settings": {
+        "kicker": "Chaîne RUNAX",
+        "titre": "La vidéothèque",
+        "texte": "Technique, piste, trail, musculation, prévention et récupération. Les vidéos RUNAX sont à produire. Aucune vidéo distante n'est lue."
+      }
+    },
+    "moteur": {
+      "type": "moteur-videotheque",
+      "settings": {}
+    },
+    "series": {
+      "type": "principes",
+      "settings": {
+        "titre": "Séries (à produire)",
+        "texte": "Ces séries ne sont pas encore tournées.",
+        "style": "cards",
+        "compact": false
+      },
+      "blocks": {
+        "i1": {
+          "type": "item",
+          "settings": {
+            "titre": "Bien débuter la course",
+            "texte": "Série · 6 épisodes prévus. Posture, respiration, première sortie, progression.",
+            "etiquette": "À produire"
+          }
+        },
+        "i2": {
+          "type": "item",
+          "settings": {
+            "titre": "Le steeple de A à Z",
+            "texte": "Série · 5 épisodes prévus. Barrières, rivière, gestion de course, préparation spécifique.",
+            "etiquette": "À produire"
+          }
+        },
+        "i3": {
+          "type": "item",
+          "settings": {
+            "titre": "Courir l'hiver au Québec",
+            "texte": "Série · 4 épisodes prévus. Équipement, sécurité, adaptation de l'allure, séances intérieures.",
+            "etiquette": "À produire"
+          }
+        }
+      },
+      "block_order": [
+        "i1",
+        "i2",
+        "i3"
+      ]
+    }
+  },
+  "order": [
+    "hero",
+    "moteur",
+    "series"
+  ]
+}

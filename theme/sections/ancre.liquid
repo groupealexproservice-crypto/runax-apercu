@@ -1,0 +1,11 @@
+<div id="{{ section.settings.ancre | handleize }}" class="ancre" tabindex="-1"></div>
+
+{% schema %}
+{
+  "name": "Ancre",
+  "settings": [
+    { "type": "text", "id": "ancre", "label": "Identifiant", "default": "chrono" }
+  ],
+  "presets": [{ "name": "Ancre" }]
+}
+{% endschema %}

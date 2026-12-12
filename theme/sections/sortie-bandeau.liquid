@@ -1,0 +1,34 @@
+<section class="sortie" id="communaute">
+  <div class="sortie__veil" aria-hidden="true"></div>
+  <div class="wrap sortie__in">
+    <div>
+      <p class="kick kick--o"><i aria-hidden="true"></i>{{ section.settings.kicker }}</p>
+      <h2>{{ section.settings.titre }}</h2>
+      <p class="lead">{{ section.settings.texte }}</p>
+    </div>
+    <div class="sortie__card">
+      <span class="tag">{{ 'general.free' | t }}</span>
+      <div class="facts">
+        <div><small>{{ 'outing.place' | t }}</small><b>{{ 'general.to_confirm' | t }}</b></div>
+        <div><small>{{ 'outing.day' | t }}</small><b>{{ 'general.to_confirm' | t }}</b></div>
+        <div><small>{{ 'outing.time' | t }}</small><b>{{ 'general.to_confirm' | t }}</b></div>
+        <div><small>{{ 'outing.freq' | t }}</small><b>{{ 'general.weekly' | t }}</b></div>
+      </div>
+      <a class="btn btn--o btn--b" href="{{ section.settings.lien }}">{{ section.settings.libelle }}</a>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Sortie bandeau",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Surtitre", "default": "Communauté · Montréal" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "La sortie de groupe RUNAX. Chaque semaine. Gratuite." },
+    { "type": "textarea", "id": "texte", "label": "Texte", "default": "Une sortie de course ouverte à tous les niveaux, une fois par semaine à Montréal. Le lieu, le jour et l'heure sont à confirmer." },
+    { "type": "text", "id": "libelle", "label": "Libellé du bouton", "default": "Être prévenu de la prochaine sortie" },
+    { "type": "text", "id": "lien", "label": "Lien", "default": "/pages/sortie" }
+  ],
+  "presets": [{ "name": "Sortie bandeau" }]
+}
+{% endschema %}

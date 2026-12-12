@@ -1,0 +1,7 @@
+{%- if settings.show_cookie_notice -%}
+  <aside id="Temoins" class="cookies" role="dialog" aria-labelledby="TemoinsTitre" aria-live="polite">
+    <b id="TemoinsTitre">{{ 'cookies.title' | t }}</b>
+    <p>{{ 'cookies.body' | t }} <a href="{% render 'page-url', handle: 'confidentialite' %}">{{ 'cookies.more' | t }}</a></p>
+    <button type="button" class="btn btn--o btn--s" data-cookie-ok>{{ 'cookies.ok' | t }}</button>
+  </aside>
+{%- endif -%}

@@ -1,0 +1,67 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero-page",
+      "settings": {
+        "kicker": "Communauté · Montréal",
+        "titre": "La sortie de groupe RUNAX",
+        "texte": "Chaque semaine, gratuite, ouverte à tous les niveaux. Le lieu, le jour, l'heure et l'encadrement sont à confirmer."
+      }
+    },
+    "confirm": {
+      "type": "banniere",
+      "settings": {
+        "ton": "confirmer",
+        "titre": "À confirmer",
+        "texte": "Lieu exact, jour, heure et encadrement de la sortie hebdomadaire à Montréal. Le prix affiché est : gratuit.",
+        "libelle": "",
+        "lien": ""
+      }
+    },
+    "detail": {
+      "type": "sortie-detail",
+      "settings": {},
+      "blocks": {
+        "e01": {
+          "type": "etape",
+          "settings": {
+            "numero": "01",
+            "texte": "Accueil et échauffement en groupe"
+          }
+        },
+        "e02": {
+          "type": "etape",
+          "settings": {
+            "numero": "02",
+            "texte": "Footing par groupes d'allure"
+          }
+        },
+        "e03": {
+          "type": "etape",
+          "settings": {
+            "numero": "03",
+            "texte": "Éducatifs ou lignes droites selon la semaine"
+          }
+        },
+        "e04": {
+          "type": "etape",
+          "settings": {
+            "numero": "04",
+            "texte": "Retour au calme et étirements"
+          }
+        }
+      },
+      "block_order": [
+        "e01",
+        "e02",
+        "e03",
+        "e04"
+      ]
+    }
+  },
+  "order": [
+    "hero",
+    "confirm",
+    "detail"
+  ]
+}

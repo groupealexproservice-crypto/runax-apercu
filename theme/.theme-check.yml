@@ -1,0 +1,12 @@
+# Les sections moteur-* appartiennent à l'autre agent.
+# Elles sont référencées par les gabarits et n'existent pas encore dans cette branche.
+JSONMissingSection:
+  ignore:
+    - templates/page.cours.json
+    - templates/page.cours-detail.json
+    - templates/page.videos.json
+    - templates/page.video.json
+    - templates/page.plans.json
+    - templates/page.plan-calendrier.json
+    - templates/page.outils.json
+    - templates/page.tableau-de-bord.json

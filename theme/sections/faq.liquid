@@ -1,0 +1,51 @@
+<section class="sec">
+  <div class="wrap legal">
+    <h2 class="h2s">{{ section.settings.titre }}</h2>
+    <div class="faq">
+      {%- for block in section.blocks -%}
+        <details {{ block.shopify_attributes }} {% if forloop.first %}open{% endif %}>
+          <summary>{{ block.settings.question }}</summary>
+          <p>{{ block.settings.reponse }}</p>
+        </details>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+{%- if section.blocks.size > 0 -%}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {%- for block in section.blocks -%}
+        {
+          "@type": "Question",
+          "name": {{ block.settings.question | json }},
+          "acceptedAnswer": { "@type": "Answer", "text": {{ block.settings.reponse | json }} }
+        }{%- unless forloop.last -%},{%- endunless -%}
+      {%- endfor -%}
+    ]
+  }
+  </script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "FAQ",
+  "settings": [
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Questions fréquentes" }
+  ],
+  "blocks": [
+    {
+      "type": "question",
+      "name": "Question",
+      "settings": [
+        { "type": "text", "id": "question", "label": "Question", "default": "Que comprend l'abonnement ?" },
+        { "type": "textarea", "id": "reponse", "label": "Réponse" }
+      ]
+    }
+  ],
+  "max_blocks": 12,
+  "presets": [{ "name": "FAQ" }]
+}
+{% endschema %}

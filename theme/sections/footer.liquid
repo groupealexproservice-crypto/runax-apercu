@@ -1,0 +1,58 @@
+<div class="wrap">
+  <div class="ftr__top">
+    <div class="ftr__b">
+      <a href="{{ routes.root_url }}" aria-label="{{ 'general.home_aria' | t }}">
+        {% render 'logo', context: 'footer' %}
+      </a>
+      <p class="ftr__tag">{{ 'footer.tagline' | t }}</p>
+      <p>{{ 'footer.blurb' | t }}</p>
+    </div>
+    <nav class="ftr__c" aria-label="{{ 'footer.learn' | t }}">
+      <p class="ftr__h">{{ 'footer.learn' | t }}</p>
+      <a href="{% render 'page-url', handle: 'cours' %}">{{ 'footer.academy' | t }}</a>
+      <a href="{% render 'page-url', handle: 'videos' %}">{{ 'footer.library' | t }}</a>
+      <a href="{% render 'page-url', handle: 'methodes-du-monde' %}">{{ 'footer.methods' | t }}</a>
+      <a href="{% render 'page-url', handle: 'prevention' %}">{{ 'footer.prevention' | t }}</a>
+    </nav>
+    <nav class="ftr__c" aria-label="{{ 'footer.train' | t }}">
+      <p class="ftr__h">{{ 'footer.train' | t }}</p>
+      <a href="{% render 'page-url', handle: 'plans' %}">{{ 'footer.plans' | t }}</a>
+      <a href="{% render 'page-url', handle: 'outils' %}">{{ 'footer.tools' | t }}</a>
+      <a href="{% render 'page-url', handle: 'tableau-de-bord' %}">{{ 'footer.space' | t }}</a>
+      <a href="{% render 'page-url', handle: 'sortie' %}">{{ 'footer.outing' | t }}</a>
+    </nav>
+    <nav class="ftr__c" aria-label="RUNAX">
+      <p class="ftr__h">{{ 'footer.brand' | t }}</p>
+      <a href="{% render 'page-url', handle: 'fondateur' %}">{{ 'footer.founder' | t }}</a>
+      <a href="{% render 'page-url', handle: 'abonnement' %}">{{ 'footer.subscription' | t }}</a>
+      <a href="{% render 'page-url', handle: 'contact' %}">{{ 'footer.contact' | t }}</a>
+      <a href="{% render 'page-url', handle: 'plan-du-site' %}">{{ 'footer.sitemap' | t }}</a>
+    </nav>
+    <nav class="ftr__c" aria-label="{{ 'footer.legal' | t }}">
+      <p class="ftr__h">{{ 'footer.legal' | t }}</p>
+      <a href="{% render 'page-url', handle: 'confidentialite' %}">{{ 'footer.privacy' | t }}</a>
+      <a href="{% render 'page-url', handle: 'avertissement-sante' %}">{{ 'footer.health' | t }}</a>
+      <a href="{% render 'page-url', handle: 'conditions' %}">{{ 'footer.terms' | t }}</a>
+      <a href="{% render 'page-url', handle: 'licences' %}">{{ 'footer.licenses' | t }}</a>
+    </nav>
+  </div>
+  <div class="ftr__bot">
+    <span>© {{ 'now' | date: '%Y' }} RUNAX</span>
+    <span>{{ 'footer.line' | t }}</span>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Pied de page",
+  "tag": "footer",
+  "class": "ftr",
+  "settings": [],
+  "presets": [
+    { "name": "Pied de page" }
+  ],
+  "enabled_on": {
+    "groups": ["footer"]
+  }
+}
+{% endschema %}

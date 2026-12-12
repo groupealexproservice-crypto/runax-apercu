@@ -1,0 +1,42 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero-page",
+      "settings": {
+        "kicker": "Plans",
+        "titre": "Mon plan du mois",
+        "texte": "Calendrier semaine par semaine. Les séances affichées par le moteur sont un exemple."
+      }
+    },
+    "exemple": {
+      "type": "banniere",
+      "settings": {
+        "ton": "exemple",
+        "titre": "Exemple · données fictives",
+        "texte": "Ce calendrier ne décrit pas une personne réelle. Aucun résultat n'est promis.",
+        "libelle": "",
+        "lien": ""
+      }
+    },
+    "sante": {
+      "type": "banniere",
+      "settings": {
+        "ton": "sante",
+        "titre": "Avertissement santé.",
+        "texte": "Modèle général d'entraînement. En cas de douleur, consultez un professionnel de la santé.",
+        "libelle": "Lire l'avertissement",
+        "lien": "/pages/avertissement-sante"
+      }
+    },
+    "moteur": {
+      "type": "moteur-plan-calendrier",
+      "settings": {}
+    }
+  },
+  "order": [
+    "hero",
+    "exemple",
+    "sante",
+    "moteur"
+  ]
+}

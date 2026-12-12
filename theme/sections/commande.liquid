@@ -1,0 +1,20 @@
+<section class="sec">
+  <div class="wrap legal">
+    <h1 class="h1d">{{ 'account.order' | t }} {{ order.name }}</h1>
+    <ul>
+      {%- for line_item in order.line_items -%}
+        <li>{{ line_item.title }} × {{ line_item.quantity }}</li>
+      {%- endfor -%}
+    </ul>
+    <p class="lead mt">{{ 'shop.body' | t }}</p>
+    <a class="btn btn--g mt" href="{{ routes.account_url }}">{{ 'account.back' | t }}</a>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Commande",
+  "settings": [],
+  "presets": [{ "name": "Commande" }]
+}
+{% endschema %}

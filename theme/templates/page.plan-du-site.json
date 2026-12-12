@@ -1,0 +1,20 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero-page",
+      "settings": {
+        "kicker": "RUNAX",
+        "titre": "Plan du site",
+        "texte": "Les vingt-deux pages de la plateforme. Les adresses deviennent actives lorsque les pages sont créées dans Shopify avec le bon modèle."
+      }
+    },
+    "liste": {
+      "type": "plan-du-site",
+      "settings": {}
+    }
+  },
+  "order": [
+    "hero",
+    "liste"
+  ]
+}

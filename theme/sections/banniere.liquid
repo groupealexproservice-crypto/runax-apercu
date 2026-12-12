@@ -1,0 +1,51 @@
+<section class="sec sec--tight">
+  <div class="wrap">
+    {%- if section.settings.ton == 'sante' -%}
+      <div class="callout">
+        <p><b>{{ section.settings.titre }}</b> {{ section.settings.texte }}
+          {%- if section.settings.lien != blank and section.settings.libelle != blank -%}
+            <a href="{{ section.settings.lien }}">{{ section.settings.libelle }}</a>
+          {%- endif -%}
+        </p>
+      </div>
+    {%- elsif section.settings.ton == 'exemple' -%}
+      <p class="ex">{{ section.settings.titre }}</p>
+      {%- if section.settings.texte != blank -%}<p class="note">{{ section.settings.texte }}</p>{%- endif -%}
+    {%- else -%}
+      <div class="banner">
+        <div>
+          <strong>{{ section.settings.titre }}</strong>
+          <p>{{ section.settings.texte }}</p>
+        </div>
+        {%- if section.settings.lien != blank and section.settings.libelle != blank -%}
+          <a class="btn btn--g btn--s" href="{{ section.settings.lien }}">{{ section.settings.libelle }}</a>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Bannière",
+  "settings": [
+    {
+      "type": "select",
+      "id": "ton",
+      "label": "Ton",
+      "default": "confirmer",
+      "options": [
+        { "value": "confirmer", "label": "À confirmer" },
+        { "value": "sante", "label": "Avertissement santé" },
+        { "value": "exemple", "label": "Exemple" },
+        { "value": "info", "label": "Information" }
+      ]
+    },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "À confirmer" },
+    { "type": "textarea", "id": "texte", "label": "Texte", "default": "Ce point reste à confirmer par le fondateur." },
+    { "type": "text", "id": "libelle", "label": "Libellé du lien" },
+    { "type": "text", "id": "lien", "label": "Lien" }
+  ],
+  "presets": [{ "name": "À confirmer" }]
+}
+{% endschema %}

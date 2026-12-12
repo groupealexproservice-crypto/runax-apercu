@@ -1,0 +1,53 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero-page",
+      "settings": {
+        "kicker": "Plans",
+        "titre": "Votre plan, semaine par semaine",
+        "texte": "Choisissez votre discipline, répondez au questionnaire, recevez un plan mensuel structuré. Une seule offre : 35 $ HT par mois."
+      }
+    },
+    "auteur": {
+      "type": "banniere",
+      "settings": {
+        "ton": "confirmer",
+        "titre": "Auteur des plans : à confirmer",
+        "texte": "Le fondateur, un entraîneur certifié à nommer, ou des modèles : ce choix n'est pas tranché. Aucun nom n'est affiché.",
+        "libelle": "",
+        "lien": ""
+      }
+    },
+    "discipline": {
+      "type": "banniere",
+      "settings": {
+        "ton": "confirmer",
+        "titre": "Discipline du mois : à confirmer",
+        "texte": "Lecture proposée : piste, route ou trail, une discipline à la fois, modifiable d'un mois à l'autre.",
+        "libelle": "",
+        "lien": ""
+      }
+    },
+    "sante": {
+      "type": "banniere",
+      "settings": {
+        "ton": "sante",
+        "titre": "Avertissement santé.",
+        "texte": "Les plans sont des modèles généraux, sans promesse de résultat. En cas de douleur, consultez un professionnel de la santé.",
+        "libelle": "Lire l'avertissement",
+        "lien": "/pages/avertissement-sante"
+      }
+    },
+    "moteur": {
+      "type": "moteur-plan-questionnaire",
+      "settings": {}
+    }
+  },
+  "order": [
+    "hero",
+    "auteur",
+    "discipline",
+    "sante",
+    "moteur"
+  ]
+}

@@ -1,0 +1,7 @@
+{%- comment -%} URL d'une page Shopify, avec repli /pages/{handle} tant que la page n'est pas créée. {%- endcomment -%}
+{%- liquid
+  assign dest = pages[handle].url
+  if dest == blank
+    assign dest = '/pages/' | append: handle
+  endif
+-%}{{- dest -}}

@@ -1,0 +1,25 @@
+<button type="button" class="alex-fab" id="AlexOuvrir" aria-controls="AlexPanel" aria-expanded="false">
+  <span class="alex-fab__dot" aria-hidden="true"></span>
+  {{ 'alex.fab' | t }}
+</button>
+<aside id="AlexPanel" class="alexp" hidden aria-labelledby="AlexTitre">
+  <div class="alexp__h">
+    <b id="AlexTitre">{{ 'alex.name' | t }}</b>
+    <span>{{ 'alex.role' | t }}</span>
+    <button type="button" data-alex-close aria-label="{{ 'general.close' | t }}">×</button>
+  </div>
+  <div class="alex-log" data-alex-log>
+    <p class="bub bub--a">{{ 'alex.greeting' | t }}</p>
+  </div>
+  <div class="alexp__q">
+    <a href="{% render 'page-url', handle: 'videos' %}">{{ 'alex.q_video' | t }}</a>
+    <a href="{% render 'page-url', handle: 'outils' %}">{{ 'alex.q_pace' | t }}</a>
+    <a href="{% render 'page-url', handle: 'abonnement' %}">{{ 'alex.q_sub' | t }}</a>
+  </div>
+  <form data-alex-form data-reply="{{ 'alex.reply' | t | escape }}" action="#" method="post">
+    <label class="vh" for="AlexQuestion">{{ 'alex.placeholder' | t }}</label>
+    <input id="AlexQuestion" type="text" name="question" autocomplete="off" placeholder="{{ 'alex.placeholder' | t }}" data-alex-focus>
+    <button class="btn btn--o btn--s" type="submit">{{ 'alex.send' | t }}</button>
+  </form>
+  <p class="alexp__n">{{ 'alex.note' | t }}</p>
+</aside>

@@ -1,0 +1,161 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero-page",
+      "settings": {
+        "kicker": "Apprendre · Méthodes du monde",
+        "titre": "Méthodes du monde",
+        "texte": "Comment s'entraînent les coureurs de fond d'ailleurs : des principes généraux, sans inventer d'athlète, d'entraîneur ni de chiffre."
+      }
+    },
+    "manque": {
+      "type": "banniere",
+      "settings": {
+        "ton": "confirmer",
+        "titre": "Contenu à fournir",
+        "texte": "Les textes détaillés, les sources et les vidéos RUNAX de cette rubrique sont à produire et à sourcer.",
+        "libelle": "",
+        "lien": ""
+      }
+    },
+    "principes": {
+      "type": "principes",
+      "settings": {
+        "titre": "",
+        "texte": "",
+        "style": "split",
+        "compact": false
+      },
+      "blocks": {
+        "i1": {
+          "type": "item",
+          "settings": {
+            "titre": "Volume et régularité",
+            "texte": "Beaucoup de course à allure facile, jour après jour, sur de longues périodes.",
+            "numero": "01"
+          }
+        },
+        "i2": {
+          "type": "item",
+          "settings": {
+            "titre": "Courir en groupe",
+            "texte": "Le groupe donne le rythme, la motivation et la régularité.",
+            "numero": "02"
+          }
+        },
+        "i3": {
+          "type": "item",
+          "settings": {
+            "titre": "Côtes et terrain",
+            "texte": "Chemins et collines : la force se construit en courant.",
+            "numero": "03"
+          }
+        },
+        "i4": {
+          "type": "item",
+          "settings": {
+            "titre": "Fartlek",
+            "texte": "Le jeu de vitesse : alterner les allures librement, au ressenti.",
+            "numero": "04"
+          }
+        },
+        "i5": {
+          "type": "item",
+          "settings": {
+            "titre": "Footing facile",
+            "texte": "Les jours faciles restent vraiment faciles, pour mieux réussir les séances clés.",
+            "numero": "05"
+          }
+        },
+        "i6": {
+          "type": "item",
+          "settings": {
+            "titre": "Simplicité",
+            "texte": "Peu de matériel, une routine claire : courir, manger, se reposer.",
+            "numero": "06"
+          }
+        }
+      },
+      "block_order": [
+        "i1",
+        "i2",
+        "i3",
+        "i4",
+        "i5",
+        "i6"
+      ]
+    },
+    "grille": {
+      "type": "rangee-cartes",
+      "settings": {
+        "ancre": "methodes-grille",
+        "numero": "",
+        "titre": "Méthodes du monde",
+        "texte": "",
+        "lien_label": "",
+        "lien": "",
+        "layout": "grid"
+      },
+      "blocks": {
+        "c49322": {
+          "type": "carte",
+          "settings": {
+            "titre": "Footing en nature : le volume de base",
+            "meta": "Vidéo RUNAX à produire · clip d'illustration",
+            "clip_id": "49322",
+            "source_url": "https://mixkit.co/free-stock-video/woman-runs-freely-among-tea-plantations-at-sunset-49322/"
+          }
+        },
+        "c8588": {
+          "type": "carte",
+          "settings": {
+            "titre": "Fartlek en pleine nature : la séance type",
+            "meta": "Vidéo RUNAX à produire · clip d'illustration",
+            "clip_id": "8588",
+            "source_url": "https://mixkit.co/free-stock-video/back-view-of-girl-running-through-sunlit-field-8588/"
+          }
+        },
+        "c44357": {
+          "type": "carte",
+          "settings": {
+            "titre": "Courir en groupe : la régularité avant tout",
+            "meta": "Vidéo RUNAX à produire · clip d'illustration",
+            "clip_id": "44357",
+            "source_url": "https://mixkit.co/free-stock-video/a-couple-of-people-running-across-a-river-44357/"
+          }
+        },
+        "c23582": {
+          "type": "carte",
+          "settings": {
+            "titre": "Footing entre amis : l'allure conversation",
+            "meta": "Vidéo RUNAX à produire · clip d'illustration",
+            "clip_id": "23582",
+            "source_url": "https://mixkit.co/free-stock-video/friends-running-in-the-countryside-23582/"
+          }
+        },
+        "c44361": {
+          "type": "carte",
+          "settings": {
+            "titre": "Sortie longue à deux : gérer son effort",
+            "meta": "Vidéo RUNAX à produire · clip d'illustration",
+            "clip_id": "44361",
+            "source_url": "https://mixkit.co/free-stock-video/the-camera-follows-a-young-couple-jogging-through-nature-44361/"
+          }
+        }
+      },
+      "block_order": [
+        "c49322",
+        "c8588",
+        "c44357",
+        "c23582",
+        "c44361"
+      ]
+    }
+  },
+  "order": [
+    "hero",
+    "manque",
+    "principes",
+    "grille"
+  ]
+}
