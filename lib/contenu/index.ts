@@ -1,4 +1,4 @@
-import { apprendreIndex, communauteIndex, entrainementIndex, outilsIndex } from './rubriques';
+import { apprendreIndex, entrainementIndex, outilsIndex } from './rubriques';
 import { coursFiches, methodesDuMonde } from './apprendre';
 import { santeIndex, sante } from './sante';
 import { athleteEtCoach, contact, faq, legal, sortieMontreal } from './runax';
@@ -17,7 +17,6 @@ export const contenus: readonly ContenuPage[] = [
   outilsIndex,
   santeIndex,
   ...sante,
-  communauteIndex,
   sortieMontreal,
   athleteEtCoach,
   faq,

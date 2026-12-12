@@ -12,6 +12,7 @@ const ROUTES_DEDIEES = new Set([
   '/outils/allure',
   '/outils/import',
   '/abonnement',
+  '/communaute',
   '/plan-du-site',
 ]);
 

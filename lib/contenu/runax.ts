@@ -63,7 +63,7 @@ export const faq: ContenuPage = {
     {
       titre: 'Que deviennent mes données ?',
       paragraphes: [
-        'La politique de confidentialité décrit les données recueillies et leur usage. Ce texte est un modèle à faire valider par un juriste avant publication.',
+        'Vos sorties sont privées par défaut. Vous choisissez ce que vous partagez, vous pouvez exporter vos données et supprimer votre compte depuis Mon espace. La politique de confidentialité détaille le reste. Ce texte est un modèle à faire valider par un juriste avant publication.',
       ],
     },
   ],
@@ -149,14 +149,40 @@ export const legal: ContenuPage[] = [
       {
         titre: 'Données recueillies',
         paragraphes: [
-          "Aucun compte membre n'est ouvert à ce stade. Le site ne recueille que les données que vous transmettez volontairement, et les témoins nécessaires à son fonctionnement.",
-          "Les fichiers GPX, TCX et FIT importés dans l'outil Importer une sortie sont analysés dans votre navigateur. Ils ne sont pas envoyés à RUNAX.",
+          'Pour créer un compte : un pseudo public, un courriel et un mot de passe. Le mot de passe n’est jamais conservé en clair : seule une empreinte calculée avec un algorithme de dérivation (scrypt) est gardée.',
+          'Si vous enregistrez des sorties : la date, le type, le titre, la distance, la durée, le dénivelé et les notes que vous saisissez. Une sortie est privée par défaut.',
+          'Si vous participez à la communauté : votre pseudo, votre présentation, le caractère public ou non de votre profil, les sorties que vous partagez, les bravos, vos commentaires et vos signalements.',
+          'Les fichiers GPX, TCX et FIT importés dans l’outil Importer une sortie sont analysés dans votre navigateur. La trace GPS n’est ni envoyée à RUNAX ni conservée : seuls les chiffres et la date que vous choisissez d’enregistrer le sont.',
+          'Aucune position GPS n’est enregistrée sur votre compte, et aucune position n’est partagée.',
         ],
       },
       {
-        titre: 'Témoins',
+        titre: 'Témoins et session',
         paragraphes: [
-          "Seuls les témoins nécessaires sont utilisés. Aucun outil de mesure d'audience ni de publicité n'est installé. Votre choix est mémorisé dans votre navigateur.",
+          'Un témoin de session (runax-session) garde votre connexion pendant 30 jours. Il est nécessaire au fonctionnement du compte ; il ne sert ni à la publicité ni à la mesure d’audience. Côté serveur, seule une empreinte de la session est conservée.',
+          'Aucun outil de mesure d’audience ni de publicité n’est installé. Le bandeau de témoins vous permet de refuser les témoins non essentiels, et votre choix est mémorisé dans votre navigateur.',
+        ],
+      },
+      {
+        titre: 'Qui voit quoi',
+        paragraphes: [
+          'Une sortie privée n’est visible que de vous. Une sortie partagée est visible des membres connectés, dans le fil de la communauté. Les personnes non connectées ne voient aucune sortie de membre.',
+          'L’équipe RUNAX ne consulte une sortie privée que lorsqu’elle fait l’objet d’un signalement ouvert. Une sortie signalée peut être masquée par l’équipe.',
+          'Vous pouvez bloquer un membre : il ne voit plus vos sorties, vos commentaires ni votre profil, et réciproquement.',
+        ],
+      },
+      {
+        titre: 'Export et suppression',
+        paragraphes: [
+          'Depuis Mon espace, vous pouvez télécharger vos données dans un fichier JSON. L’export ne contient ni votre mot de passe ni l’empreinte de vos sessions.',
+          'Vous pouvez modifier votre profil et vos sorties à tout moment. La suppression de votre compte retire vos sessions, vos sorties, leurs commentaires et bravos, vos blocages et vos propres signalements.',
+        ],
+      },
+      {
+        titre: 'Conservation',
+        paragraphes: [
+          'Les données de votre compte sont conservées tant que le compte existe. Les signalements visant un contenu supprimé sont gardés, sans ce contenu, pour la modération. Les durées exactes de conservation et des sauvegardes restent à confirmer avant l’ouverture.',
+          'Aucune connexion à Strava n’est active. Si une telle connexion est ouverte, ses données ne seront ni partagées à d’autres membres ni utilisées par l’intelligence artificielle.',
         ],
       },
       {

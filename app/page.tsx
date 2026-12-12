@@ -48,8 +48,8 @@ export default function Accueil() {
               <h2>En préparation</h2>
               <ul>
                 <li>Vidéos RUNAX : à produire, aucune n&apos;est publiée</li>
-                <li>Comptes membres et profils</li>
-                <li>Partage de sorties et communauté</li>
+                <li>Comptes membres et profils : en aperçu, pas encore ouverts au public</li>
+                <li>Partage de sorties et communauté : en aperçu, pas encore ouverts au public</li>
                 <li>Abonnement : paiement non activé</li>
                 <li>Connexions directes aux montres : non ouvertes</li>
               </ul>
