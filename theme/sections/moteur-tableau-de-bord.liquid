@@ -54,10 +54,10 @@
   import { monterTableau } from {{ 'moteur-tableau.js' | asset_url | json }};
   import { indicateursExemple } from {{ 'moteur-exemple.js' | asset_url | json }};
   import { creerStockage } from {{ 'moteur-stockage.js' | asset_url | json }};
-  import { resumeSemaineCourante, syntheseProgression } from {{ 'moteur-plans.js' | asset_url | json }};
+  import { resumeSemaineCourante, syntheseProgression, dateLocaleISO } from {{ 'moteur-plans.js' | asset_url | json }};
   import { formaterNombre } from {{ 'moteur-calculs.js' | asset_url | json }};
   const root = document.getElementById({{ section.settings.ancre | json }});
-  if (root) monterTableau(root, { indicateursExemple, stockage: creerStockage(localStorage), resumeSemaineCourante, syntheseProgression, formaterNombre });
+  if (root) monterTableau(root, { indicateursExemple, stockage: creerStockage(localStorage), resumeSemaineCourante, syntheseProgression, dateLocaleISO, formaterNombre });
 </script>
 {% schema %}
 {

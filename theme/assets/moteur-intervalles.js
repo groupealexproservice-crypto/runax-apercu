@@ -4,9 +4,10 @@
  */
 
 function entier(valeur, defaut, min, max) {
+  if (typeof valeur === "string" && valeur.trim() === "") return defaut;
   const n = Number(valeur);
-  if (!Number.isInteger(n)) return defaut;
-  return Math.min(max, Math.max(min, n));
+  if (!Number.isFinite(n)) return defaut;
+  return Math.min(max, Math.max(min, Math.round(n)));
 }
 
 export function etatPret(config = {}) {

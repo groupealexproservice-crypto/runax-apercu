@@ -68,23 +68,30 @@ export function monterGps(root, deps) {
       q(root, "[data-denivele]"),
       resultat.denivelePositifMetres == null ? "—" : `${resultat.denivelePositifMetres} m`,
     );
-    if (resultat.trace) {
+    if (resultat.trace && trace) {
       trace.setAttribute("d", resultat.trace.d);
       if (depart && resultat.trace.depart) {
+        depart.setAttribute("visibility", "visible");
         depart.setAttribute("cx", resultat.trace.depart[0]);
         depart.setAttribute("cy", resultat.trace.depart[1]);
       }
       if (arrivee && resultat.trace.arrivee) {
+        arrivee.setAttribute("visibility", "visible");
         arrivee.setAttribute("cx", resultat.trace.arrivee[0]);
         arrivee.setAttribute("cy", resultat.trace.arrivee[1]);
       }
+    } else if (trace) {
+      trace.setAttribute("d", "");
+      if (depart) depart.setAttribute("visibility", "hidden");
+      if (arrivee) arrivee.setAttribute("visibility", "hidden");
     }
     barres(
       (resultat.passages || []).map((p) => p.secondes),
       "km",
     );
     const distance = resultat.distanceMetres == null ? "distance inconnue" : `${deps.formaterNombre(resultat.distanceMetres / 1000, 2)} kilomètres`;
-    texte(direct, `Fichier ${nom} lu sur cet appareil. ${distance}. Rien n'a été envoyé.`);
+    const sansTrace = resultat.trace ? "" : " Ce fichier n'a pas de tracé.";
+    texte(direct, `Fichier ${nom} lu sur cet appareil. ${distance}.${sansTrace} Rien n'a été envoyé.`);
   }
 
   fichier.addEventListener("change", async () => {

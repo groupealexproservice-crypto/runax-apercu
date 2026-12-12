@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   EXEMPLE_REPONSES,
   MENTION_PLAN,
+  dateLocaleISO,
   formaterDate,
   genererPlan,
   appliquerReport,
@@ -31,6 +32,8 @@ test("l'exemple route reproduit la structure de la maquette", async () => {
   assert.equal(plan.dateDebut, "2027-01-04");
   assert.equal(plan.dateFin, "2027-01-31");
   assert.equal(formaterDate(plan.dateDebut), "4 janvier 2027");
+  const soir = new Date(2027, 0, 4, 22, 30, 0);
+  assert.equal(dateLocaleISO(soir), "2027-01-04");
 
   const titres = (semaine) => semaine.jours.filter((j) => !j.repos).map((j) => j.titre);
   assert.deepEqual(titres(plan.semainesDetail[0]), [

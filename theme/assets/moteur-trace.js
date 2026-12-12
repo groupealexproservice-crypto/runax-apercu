@@ -301,9 +301,10 @@ function invalide(type, brut) {
   return false;
 }
 
-function lireMessage(octets, pos, fin, def) {
+function lireMessage(octets, pos, fin, def, ignorerHorodatage = false) {
   const champs = {};
   for (const f of def.fields) {
+    if (ignorerHorodatage && f.num === 253) continue;
     if (pos + f.size > fin) return null;
     const tailleBase = TAILLE_TYPE[f.type] || 0;
     if (f.type !== 7 && f.size === tailleBase && tailleBase > 0 && tailleBase <= 8) {
@@ -373,7 +374,7 @@ export function analyserFit(donnees) {
       const local = (entete >> 5) & 0x3;
       const def = defs.get(local);
       if (!def) return { ok: false, erreur: "Message FIT sans définition." };
-      const lu = lireMessage(octets, pos, fin, def);
+      const lu = lireMessage(octets, pos, fin, def, true);
       if (!lu) return { ok: false, erreur: "Message FIT tronqué." };
       pos = lu.pos;
       if (dernierTemps != null) {
@@ -545,10 +546,12 @@ function finaliser(format, pointsBruts, resume) {
     distanceMetres > 0 && dureeSecondes > 0 ? dureeSecondes / (distanceMetres / 1000) : null;
   const kmMax = distanceMetres ? Math.floor(distanceMetres / 1000) : 0;
   const passages = [];
+  let cumulPrecedent = 0;
   for (let km = 1; km <= kmMax; km += 1) {
-    const secondes = interpolerTemps(serie, km * 1000);
-    if (secondes == null) break;
-    passages.push({ km, secondes });
+    const cumul = interpolerTemps(serie, km * 1000);
+    if (cumul == null) break;
+    passages.push({ km, secondes: Math.max(0, cumul - cumulPrecedent), cumul });
+    cumulPrecedent = cumul;
   }
 
   return {

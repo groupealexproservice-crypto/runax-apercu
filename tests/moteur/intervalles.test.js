@@ -61,6 +61,13 @@ test("une séance en blocs enchaîne les étapes", () => {
   assert.equal(demarrerSequence([]), null);
 });
 
+test("une durée décimale est arrondie, une saisie vide reprend la valeur de départ", () => {
+  assert.equal(etatPret({ effort: 45.6 }).effort, 46);
+  assert.equal(etatPret({ effort: 0 }).effort, 1);
+  assert.equal(etatPret({ effort: "" }).effort, 60);
+  assert.equal(etatPret({ recup: 1.2 }).recup, 1);
+});
+
 test("arrêt, prêt et progression", () => {
   const pret = etatPret({ effort: 60, recup: 90, repetitions: 8 });
   assert.equal(pret.phase, "pret");

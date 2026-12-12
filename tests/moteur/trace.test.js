@@ -115,6 +115,12 @@ test("GPX : distance, durée, dénivelé et tracé", () => {
   assert.match(r.trace.d, /^M/);
   assert.equal(r.trace.d.includes("NaN"), false);
   assert.equal(r.passages.length >= 1, true);
+  assert.ok(r.passages.every((p) => p.secondes >= 0 && p.secondes <= r.dureeSecondes));
+  if (r.passages.length > 1) {
+    const somme = r.passages.reduce((total, p) => total + p.secondes, 0);
+    assert.ok(somme <= r.dureeSecondes + 1);
+    assert.ok(r.passages[1].secondes < r.passages[1].cumul);
+  }
   const direct = haversineMetres({ lat: 45.5017, lon: -73.5673 }, { lat: 45.5117, lon: -73.5673 });
   assert.ok(direct > 1000 && direct < 1200);
 });
@@ -145,6 +151,48 @@ test("FIT : session, records, CRC et allure", () => {
   const casse = fichier.slice();
   casse[casse.length - 1] ^= 0xff;
   assert.equal(analyserFit(casse).crcValide, false);
+});
+
+test("FIT compressé : l'horodatage est dans l'en-tête, pas dans le corps", () => {
+  const temps = 1_000_000;
+  const corps = [
+    0x40, 0, 0, ...u16(20), 4,
+    253, 4, 6,
+    0, 4, 5,
+    1, 4, 5,
+    5, 4, 6,
+    0x00,
+    ...u32(temps),
+    ...u32(semi(45.5)),
+    ...u32(semi(-73.5)),
+    ...u32(0),
+    0x80 | 5,
+    ...u32(semi(45.51)),
+    ...u32(semi(-73.5)),
+    ...u32(500 * 100),
+  ];
+  const entete = [12, 16, 0, 0, ...u32(corps.length), 0x2e, 0x46, 0x49, 0x54];
+  const r = analyserFit(Uint8Array.from([...entete, ...corps]));
+  assert.equal(r.ok, true, r.erreur);
+  assert.equal(r.points.length, 2);
+  assert.ok(Math.abs(r.points[1].lat - 45.51) < 1e-4);
+  assert.equal(Math.round(r.points[1].distance), 500);
+  assert.equal(r.points[1].tempsMs - r.points[0].tempsMs, 5000);
+});
+
+test("les temps au kilomètre sont des fractions, pas des cumuls", () => {
+  const gpx = `<?xml version="1.0"?>
+  <gpx><trk><trkseg>
+    <trkpt lat="45.0000" lon="-73.5000"><time>2026-01-04T12:00:00Z</time></trkpt>
+    <trkpt lat="45.0090" lon="-73.5000"><time>2026-01-04T12:05:00Z</time></trkpt>
+    <trkpt lat="45.0180" lon="-73.5000"><time>2026-01-04T12:12:00Z</time></trkpt>
+  </trkseg></trk></gpx>`;
+  const r = analyserGpx(gpx);
+  assert.equal(r.ok, true);
+  assert.ok(r.passages.length >= 2);
+  assert.ok(Math.abs(r.passages[0].secondes - 300) < 40);
+  assert.ok(Math.abs(r.passages[1].secondes - 420) < 40);
+  assert.ok(r.passages[1].secondes < r.passages[1].cumul);
 });
 
 test("fichiers vides, dénivelé et signature FIT", () => {

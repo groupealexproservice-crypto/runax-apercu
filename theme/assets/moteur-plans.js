@@ -76,6 +76,12 @@ export function jourIso(date) {
   return js === 0 ? 7 : js;
 }
 
+export function dateLocaleISO(date = new Date()) {
+  const mois = String(date.getMonth() + 1).padStart(2, "0");
+  const jour = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${mois}-${jour}`;
+}
+
 export function formaterDate(iso) {
   const date = parseDateIso(iso);
   if (!date) return iso;

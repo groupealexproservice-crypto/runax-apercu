@@ -25,7 +25,7 @@ export function monterCalendrier(root, deps) {
   }
 
   function aujourdhui() {
-    return new Date().toISOString().slice(0, 10);
+    return deps.dateLocaleISO();
   }
 
   function peindre() {

@@ -77,10 +77,10 @@ export function monterTableau(root, deps) {
   const plan = deps.stockage.lire("plan");
   const blocPlan = q(root, "[data-plan-local]");
   if (plan?.ok) {
-    const aujourdhui = new Date().toISOString().slice(0, 10);
+    const aujourdhui = deps.dateLocaleISO();
     const resume = deps.resumeSemaineCourante(plan, aujourdhui);
     blocPlan.hidden = false;
-    const bilan = deps.syntheseProgression(plan, new Date().toISOString().slice(0, 10));
+    const bilan = deps.syntheseProgression(plan, deps.dateLocaleISO());
     const allure = plan.allureEstimee?.estimation
       ? ` Allure estimée d'après le temps saisi : ${plan.allureEstimee.libelle}/km. Estimation.`
       : "";

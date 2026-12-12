@@ -4,10 +4,6 @@ function q(root, sel) {
 function texte(node, valeur) {
   if (node) node.textContent = valeur == null ? "" : String(valeur);
 }
-function nombre(input, defaut) {
-  const n = Number(input.value);
-  return Number.isFinite(n) ? n : defaut;
-}
 
 export function monterIntervalles(root, deps) {
   if (!root || root.dataset.moteurMonte === "1") return;
@@ -34,11 +30,18 @@ export function monterIntervalles(root, deps) {
   let dernier = 0;
   let raf = 0;
 
+  function borne(input, defaut, min, max) {
+    const brut = String(input.value ?? "").trim();
+    const n = Number(brut);
+    const choisi = brut === "" || !Number.isFinite(n) ? defaut : Math.min(max, Math.max(min, Math.round(n)));
+    input.value = String(choisi);
+    return choisi;
+  }
   function lire() {
     return {
-      effort: nombre(effort, 60),
-      recup: nombre(recup, 90),
-      repetitions: nombre(repetitions, 8),
+      effort: borne(effort, 60, 1, 36000),
+      recup: borne(recup, 90, 0, 36000),
+      repetitions: borne(repetitions, 8, 1, 200),
     };
   }
   function verrouiller(cours) {

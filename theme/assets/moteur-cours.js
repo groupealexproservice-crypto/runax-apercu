@@ -158,11 +158,13 @@ export function monterCoursDetail(root, deps) {
   });
 
   q(root, "[data-faite]").addEventListener("change", (event) => {
+    const etaitCochee = faites.has(courante.id);
     if (event.target.checked) faites.add(courante.id);
     else faites.delete(courante.id);
     if (!sauver()) {
-      if (event.target.checked) faites.delete(courante.id);
-      event.target.checked = false;
+      if (etaitCochee) faites.add(courante.id);
+      else faites.delete(courante.id);
+      event.target.checked = etaitCochee;
       return;
     }
     texte(q(root, "[data-progression]"), `${faites.size} / ${item.lecons.length} leçons ouvertes sur cet appareil`);
