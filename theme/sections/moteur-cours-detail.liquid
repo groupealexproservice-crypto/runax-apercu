@@ -7,7 +7,7 @@
       {% endif %}
       <p class="moteur-kicker" data-kicker>Cours</p>
       <h2 data-titre>Cours</h2>
-      <p data-fondateur hidden></p>
+      <p data-athlete hidden></p>
       <p data-intro></p>
       <div class="moteur-resultats">
         <div><small>Leçons</small><b data-compte-lecons>—</b></div>
@@ -33,8 +33,8 @@
         <p><a class="moteur-btn moteur-btn--accent" href="{{ section.settings.page_abonnement }}">Voir l'abonnement</a></p>
       {% endif %}
       <p class="moteur-note">Le verrou abonné sera branché par la boutique. Ici, chaque leçon affiche seulement « contenu à produire ».</p>
-      {% if section.settings.page_fondateur != blank %}
-        <p><a href="{{ section.settings.page_fondateur }}">Alexandre Ben Amor, athlète international</a></p>
+      {% if section.settings.page_athlete != blank %}
+        <p><a href="{{ section.settings.page_athlete }}">Alexandre Ben Amor, athlète international</a></p>
       {% endif %}
     </aside>
   </div>
@@ -57,7 +57,7 @@
     { "type": "text", "id": "ancre", "label": "Ancre", "default": "cours" },
     { "type": "url", "id": "page_catalogue", "label": "Page académie" },
     { "type": "url", "id": "page_abonnement", "label": "Page abonnement" },
-    { "type": "url", "id": "page_fondateur", "label": "Page du fondateur" },
+    { "type": "url", "id": "page_athlete", "label": "Page de l'athlète et coach" },
     { "type": "url", "id": "url_sante", "label": "Lien avertissement santé" }
   ],
   "presets": [{ "name": "Détail du cours" }]

@@ -49,7 +49,7 @@
         "t7": {
           "type": "paragraphe",
           "settings": {
-            "texte": "<p>Le paiement n'est pas activé. Le bouton est inactif et porte la mention « Bientôt ». Aucune application d'abonnement n'est installée par ce thème. Rien n'est facturé tant que le fondateur n'a pas ouvert le paiement.</p>"
+            "texte": "<p>Le paiement n'est pas activé. Le bouton est inactif et porte la mention « Bientôt ». Aucune application d'abonnement n'est installée par ce thème. Rien n'est facturé tant que l'athlète et coach n'a pas ouvert le paiement.</p>"
           }
         },
         "t8": {
@@ -85,7 +85,7 @@
         "t13": {
           "type": "paragraphe",
           "settings": {
-            "texte": "<p>Alex est un assistant automatique. Ce n'est ni un coach humain, ni le fondateur, ni un kinésithérapeute. Ses réponses d'exemple ne sont pas un conseil personnalisé.</p>"
+            "texte": "<p>Alex est un assistant automatique. Ce n'est ni un coach humain, ni l'athlète et coach, ni un kinésithérapeute. Ses réponses d'exemple ne sont pas un conseil personnalisé.</p>"
           }
         },
         "t14": {
