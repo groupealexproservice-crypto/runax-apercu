@@ -105,7 +105,7 @@ jobs:
           for d in lighthouse lighthouse-bureau; do
             [ -f $d/manifest.json ] || continue
             echo "== $d"
-            node -e "for (const r of require('./$d/manifest.json')) if (r.isRepresentativeRun) { const j = require(r.jsonPath); const a = j.audits; console.log(r.url, Object.entries(r.summary).map(([k, v]) => k + ' ' + Math.round(v * 100)).join(', '), '| LCP', a['largest-contentful-paint'].displayValue, '| CLS', a['cumulative-layout-shift'].displayValue, '| TBT', a['total-blocking-time'].displayValue) }"
+            node -e "for (const r of require('./$d/manifest.json')) if (r.isRepresentativeRun) { const j = require(r.jsonPath); const a = j.audits; console.log(r.url, Object.entries(r.summary).map(([k, v]) => k + ' ' + Math.round(v * 100)).join(', '), '| LCP', a['largest-contentful-paint'].displayValue, '| CLS', a['cumulative-layout-shift'].displayValue, '| TBT', a['total-blocking-time'].displayValue); const d = a['layout-shifts']?.details?.items ?? []; for (const i of d) console.log('   décalage', i.score?.toFixed?.(3), i.node?.selector, (i.node?.snippet ?? '').slice(0, 120)) }"
           done
       - uses: actions/upload-artifact@v4
         if: always()
