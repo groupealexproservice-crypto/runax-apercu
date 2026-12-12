@@ -1,50 +1,64 @@
 # Points à confirmer avant publication
 
-Chaque point ci-dessous est affiché comme « à confirmer » sur le site tant qu'il n'est pas validé.
+Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. Rien n'est publié.
+
+## Décisions à prendre par RUNAX
+
+1. **Palmarès et titres** : voir « Coach et palmarès » ci-dessous.
+2. **Prix** : l'abonnement est affiché à 35 $ CA HT par mois, taxes en sus. Les offres de coaching déjà définies (109 $ et 199 $ CAD par mois) et les formations (129 $ CAD au plus) ne sont pas affichées sur le site. À trancher : le forfait de 35 $ remplace-t-il ces offres, ou s'y ajoute-t-il ? Aucun prix n'a été modifié.
+3. **Ancienne application** : garder seulement l'archive, ou restaurer certaines fonctions de l'ancienne version (défis, messages privés, connexions) ?
+4. **Hébergement d'un aperçu** : quel sous-domaine de test ? Un site Hostinger existant serait écrasé à chaque déploiement.
+5. **Contenus** : détails de la sortie gratuite de Montréal, nom et courriel du responsable de la protection des renseignements personnels, relecture juridique, relecture par un physiothérapeute.
 
 ## Coach et palmarès
 
-- Palmarès d'Alexandre Ben Amor : 5 titres de champion de France, 12 de champion de Tunisie, 2 participations aux
-  championnats du monde (dont une finale), 8:33.23 au 3 000 m steeple (Montbéliard, 1er juin 2016), finaliste aux championnats
-  d'Afrique. **À valider par le coach** (page « Athlète et coach »).
-- Le document de construction « Prompt final » cite des titres différents (« 20 fois champion de Tunisie »,
-  « champion de la Méditerranée », « Malek Ben Amor », « fondateur »). Ils ont été **écartés** : ils ne sont pas vérifiés
-  et le brief v1 les interdit. À trancher par le coach.
-- Le titre de la personne n'est pas « fondateur » : « athlète et coach » uniquement, tant que le coach ne précise pas autrement.
+- Le palmarès publié sur le site (`lib/contenu/runax.ts`, page « Athlète et coach ») est : 5 fois champion de France ; 12 fois champion de Tunisie ; deux participations aux championnats du monde, dont une finale ; finaliste aux championnats d'Afrique ; meilleure performance 8:33.23 au 3 000 m steeple (Montbéliard, 1er juin 2016). **À valider par le coach.**
+- Deux versions du brief ne donnent pas les mêmes chiffres. La section 2.2 du prompt final donne 12 titres de champion de Tunisie, comme le site. Une autre version du brief donne 20 titres de champion de Tunisie et un titre de champion de la Méditerranée, que le site ne reprend pas. Le coach doit confirmer le nombre de titres et dire si le titre de champion de la Méditerranée est établi.
+- Le titre affiché est « athlète et coach ». Le mot « fondateur » ne doit pas apparaître.
 
 ## Sortie gratuite à Montréal
 
 - Lieu, jour, heure, distances et allures par groupe, nombre de places, conditions d'inscription.
+- Les données structurées d'événement ne doivent être publiées que lorsque la date est confirmée (exigence du brief).
+
+## Comptes et communauté
+
+- **Âge minimal de 14 ans** : la personne le déclare par une case à cocher à l'inscription. Aucun consentement parental n'est demandé. À valider avec un juriste.
+- **Réinitialisation du mot de passe** : impossible tant qu'aucun courriel n'est envoyé. Décider du mode de récupération avant l'ouverture.
+- **Durées de conservation** : comptes, signalements visant un contenu supprimé, sauvegardes.
+- **Équipe administratrice** : liste des adresses de `RUNAX_ADMIN_EMAILS` et règles de modération (délais, motifs, décisions). Sans procédure écrite, la modération ne doit pas être ouverte.
+- **Version de la politique** (`2026-12-12`, `POLITIQUE_VERSION`) : à confirmer avant ouverture ; une nouvelle version demande un nouvel accord.
+- **Profils publics** : privés par défaut. Les moteurs de recherche ne doivent pas indexer les pages de communauté (`/communaute/sorties`, `/communaute/membres`) ; `app/robots.ts` le demande et `app/sitemap.ts` les exclut.
 
 ## Légal et conformité
 
 - Politique de confidentialité et conditions : relecture par un juriste.
-- Responsable de la protection des renseignements personnels : à désigner, adresse courriel publique.
-- Adresse de contact (`CONTACT_EMAIL`).
-- Lieu d'hébergement des données.
-- Avertissement santé et mentions des contenus de prévention : relecture par un kinésithérapeute.
+- Responsable de la protection des renseignements personnels : à désigner, avec une adresse courriel publique (`PRIVACY_OFFICER_NAME`, `PRIVACY_OFFICER_EMAIL`).
+- Adresse de contact publique (`CONTACT_EMAIL`).
+- Lieu d'hébergement des données et transferts hors Québec.
+- Mentions santé : relecture par un physiothérapeute.
 
 ## Abonnement
 
-- Contenu inclus dans l'abonnement de 35 $ CA HT par mois.
-- Conditions de résiliation.
-- Taux des autres provinces (seul le Québec est calculé : TPS 5 % et TVQ 9,975 %).
+- Contenu inclus dans le forfait de 35 $ CA HT par mois : à définir.
+- Conditions de résiliation : à publier avant l'ouverture des paiements (le site l'indique déjà).
+- Taxes : le calcul couvre le Québec (TPS 5 %, TVQ 9,975 % sur le prix HT). Les autres provinces ne sont pas calculées.
 - Activation du paiement (Stripe, mode test d'abord) : non décidée.
 
 ## Médias
 
-- Aucune vidéo RUNAX n'est tournée. Les fiches vidéo sont à produire.
-- Aucune photo de RUNAX n'est fournie. Les sources d'images externes (Pexels, Mixkit, Unsplash) sont bloquées depuis
-  l'environnement de construction ; aucune image n'a été téléchargée.
+- Aucune vidéo RUNAX n'est publiée : les 9 fiches de la vidéothèque sont au statut « vidéo à produire ».
+- `public/` ne contient que le logo officiel. Aucune photo de RUNAX, de membre ou de tiers n'est ajoutée.
+- Les droits des visuels à venir (auteur, licence, autorisation des personnes) doivent être vérifiés avant publication.
 
 ## Connecteurs de montres
 
-- Garmin : le programme développeurs est orienté entreprises ; une source tierce signale une pause des nouvelles demandes
-  (non vérifié). À confirmer avant toute demande.
-- COROS, Polar, Suunto : conditions et accès non vérifiés.
-- Strava : restrictions d'affichage et d'usage IA (voir `docs/conformite.md`). À respecter strictement.
+- Garmin, COROS, Polar, Suunto : conditions d'accès et programmes développeurs à vérifier. Aucune clé n'a été demandée.
+- Strava : les restrictions d'affichage et d'usage IA sont décrites dans `docs/conformite.md`. Les respecter strictement.
 
 ## Technique
 
-- Lighthouse n'a **pas encore été mesuré** sur cette version. L'objectif de 95 reste à vérifier.
+- Lighthouse n'a pas encore été mesuré sur cette version. Un objectif de score reste à fixer.
 - Les tests sur téléphone réel (GPS, écran, vibrations) n'ont pas été faits. Un GPS simulé ne vaut pas un test terrain.
+- L'accessibilité est mesurée automatiquement seulement. Un test manuel au clavier et au lecteur d'écran reste à faire.
+- Supabase n'est pas connecté : les données restent dans un fichier local (voir `docs/deploiement.md`).

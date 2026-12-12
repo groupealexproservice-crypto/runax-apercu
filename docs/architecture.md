@@ -3,26 +3,50 @@
 ## Pile
 
 - **Next.js 16** (App Router), **React 19**, **TypeScript 6** en mode strict (`noUncheckedIndexedAccess`).
-- Pas de base de données ni de compte pour l'instant : les pages sont du contenu statique rendu à la requête, et les outils
-  fonctionnent dans le navigateur.
+- Les pages de contenu sont rendues à la requête. Les outils fonctionnent dans le navigateur. Les comptes, le journal et la
+  communauté utilisent un stockage local (voir ci-dessous).
 - Tests : **Vitest** (unitaires), **Playwright** et **axe-core** (bout en bout, accessibilité).
 - Qualité : ESLint 9 (règles Next.js), Prettier, script de vérification de marque.
 
 ## Rendu
 
 Toutes les routes sont rendues à la requête (`connection()` dans `app/layout.tsx`). Ce choix est imposé par le nonce du
-CSP : un nonce n'existe qu'au rendu dynamique. Les pages restent légères (peu de JavaScript, pas de données distantes).
+CSP : un nonce n'existe qu'au rendu dynamique.
 
 ## Sécurité
 
 - `proxy.ts` : nonce unique par requête, CSP stricte (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`).
 - `next.config.ts` : HSTS, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `COOP`, sans `X-Powered-By`.
-- Les formulaires et les clés restent côté serveur. Aucune clé n'est dans le dépôt.
+- Les clés restent côté serveur. Aucune clé n'est dans le dépôt.
+- Mots de passe : scrypt (N=16384, r=8, p=1) avec sel aléatoire. Une connexion à un courriel inconnu effectue le même calcul,
+  pour ne pas révéler si un compte existe.
+- Sessions : jeton aléatoire de 32 octets dans le témoin `runax-session` (httpOnly, `secure` en production, `sameSite=lax`,
+  30 jours). Le serveur ne garde que l'empreinte SHA-256 du jeton.
+- Limitation des tentatives : fenêtres glissantes en mémoire, par adresse (dernier saut de `X-Forwarded-For`) et, pour la
+  connexion, par courriel. Elles repartent de zéro au redémarrage.
+- Chaque action serveur (`lib/actions/*`) vérifie l'identité et les droits elle-même : une action peut être appelée
+  directement, en dehors du formulaire.
+
+## Comptes, journal et communauté
+
+- **Stockage** : un fichier JSON, dans `RUNAX_DATA_DIR` (`lib/serveur/stockage.ts`). Écriture atomique (fichier temporaire
+  puis renommage), permissions restrictives, transactions sérialisées dans le processus. Un fichier illisible n'est jamais
+  écrasé : l'erreur est signalée.
+- **Limite assumée** : un seul processus, un dossier local persistant. Ce stockage ne convient pas à un hébergement sans
+  état (fonctions serverless) ni à plusieurs instances. Une migration vers Supabase (schéma et politiques RLS) est prévue ;
+  rien n'a été écrit dans Supabase.
+- **Droits de lecture** (`lib/serveur/vue.ts`, `lib/domain/communaute.ts`) : une sortie privée n'est visible que de son
+  auteur. Une sortie partagée est visible des membres connectés, sauf blocage. L'équipe ne voit une sortie privée que si elle
+  fait l'objet d'un signalement ouvert.
+- **Export et suppression** : export JSON sans mot de passe ni empreinte de session. La suppression retire le compte, ses
+  sessions, ses sorties avec leurs commentaires et bravos, ses blocages et ses signalements ; les signalements visant son
+  contenu sont conservés sans ce contenu.
+- **Données de test** : `.donnees-e2e/`, vidé avant chaque série Playwright.
 
 ## Domaine pur
 
 `lib/domain/` ne dépend ni du DOM ni de l'horloge : les horodatages sont fournis par l'appelant. Les fonctions sont testées
-dans `tests/unit/`. Les interfaces (`components/outils/`) n'y ajoutent que l'affichage.
+dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 
 | Module                        | Rôle                                                                  |
 | ----------------------------- | --------------------------------------------------------------------- |
@@ -33,14 +57,21 @@ dans `tests/unit/`. Les interfaces (`components/outils/`) n'y ajoutent que l'aff
 | `plan.ts`                     | Générateur de plan d'exemple, validé et testé                         |
 | `videotheque.ts`              | Filtres, recherche et tri, sans accents ni casse                      |
 | `traces.ts`, `fit.ts`         | Lecture GPX, TCX et FIT, résumé de sortie, profil d'altitude          |
+| `validation.ts`               | Champs de formulaire, dates du jour à Montréal                        |
+| `comptes.ts`                  | Pseudo, courriel, mot de passe, âge minimal, version de la politique  |
+| `sorties.ts`                  | Types de sortie, saisie validée, allure et vitesse calculées          |
+| `communaute.ts`               | Visibilité, bravos, commentaires, signalements, pagination            |
 
 ## Contenu
 
 - `lib/contenu/` : pages de contenu (types dans `types.ts`), registre dans `index.ts`.
 - `lib/navigation.ts` : carte du site utilisée par l'en-tête, le pied, le plan du site, le sitemap et la recherche d'Alex.
+- `lib/seo.ts` : chemins hors indexation (espace personnel, administration, profils et sorties des membres), utilisés par
+  `robots.txt` et le plan du site.
 - `messages/fr.json` : libellés d'interface. La version anglaise n'est pas publiée (`publishedLocales`).
 
 ## À venir (non construit)
 
-Comptes et base de données (Supabase, avec politiques RLS), abonnements (Stripe, mode test), vidéos (fournisseur derrière une
-interface `VideoProvider`), communauté et connecteurs de montres. Voir `docs/feuille-de-route.md`.
+Base de données (Supabase, avec politiques RLS) pour remplacer le stockage local, courriels (réinitialisation du mot de
+passe, notifications : aucun envoi n'est configuré), abonnements (Stripe, mode test), vidéos (fournisseur à choisir : la variable `VIDEO_PROVIDER` accepte local, cloudflare ou mux, mais aucune intégration n'est construite)
+connecteurs de montres (aucun n'est actif). Voir `docs/feuille-de-route.md`.

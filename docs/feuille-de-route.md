@@ -1,26 +1,34 @@
 # Feuille de route
 
-Cette page décrit ce qui est prévu. Rien ci-dessous n'est construit ni accessible aujourd'hui.
+Cette page distingue ce qui est construit en aperçu, ce qui reste à faire avant l'ouverture au public et ce qui est prévu. Rien n'est accessible au public aujourd'hui.
 
-## Phase 1 (en cours, aperçu)
+## Fait en aperçu (non ouvert au public)
 
-Fait : contenus, outils, vidéothèque (catalogue), générateur de plan d'exemple, abonnement affiché, bandeau de témoins,
-Alex désactivé, import GPX, TCX et FIT, carte du site, tests, CI.
+- Contenus, vidéothèque (catalogue de 9 fiches, toutes « à produire »), outils, générateur de plan d'exemple, abonnement affiché sans paiement, bandeau de témoins, Alex désactivé par défaut, carte du site, tests automatisés, intégration continue (`.github/workflows/plateforme-ci.yml`).
+- Import de fichiers GPX, TCX et FIT, lus dans le navigateur ; enregistrement d'une sortie importée dans le journal.
+- Comptes : inscription, connexion, profil, suppression, export JSON.
+- Journal de sorties : saisie, modification, suppression, partage consenti.
+- Communauté : fil des sorties partagées, bravos, commentaires, signalement, blocage, profils publics choisis.
+- Administration des signalements, réservée à l'équipe.
+- Écran des connexions aux montres : état de chaque service, aucune connexion active.
 
-Reste avant publication : comptes et base de données, validation juridique, validation du coach, vidéos tournées,
-Lighthouse mesuré, tests sur téléphone, EFVP.
+## Avant toute ouverture au public
 
-## Phase 2 : connexions et mobile
+- **Stockage** : migrer le fichier local vers une base partagée avec politiques d'accès (par exemple Supabase avec RLS), avec sauvegardes testées. Supabase n'est pas connecté.
+- **Courriels** : vérification de l'adresse, réinitialisation du mot de passe, avis de traitement. Aucun envoi n'est configuré.
+- **Modération** : processus écrit (délais, décisions motivées, journal) et procédure de traitement des demandes de droits (Loi 25).
+- **Juridique** : EFVP, validation de la politique et des conditions, âge minimal et consentement, durées de conservation.
+- **Contenus** : validation par le coach du palmarès et des repères, vidéos produites, relecture des contenus de santé par un physiothérapeute.
+- **Techniques** : mesure Lighthouse, tests sur téléphone réel, limitation des tentatives vérifiée derrière le proxy de production, tests manuels au clavier et au lecteur d'écran.
 
-- **Connecteurs de montres** derrière des clés d'environnement, désactivés tant que le fournisseur n'a pas approuvé RUNAX :
-  Garmin, COROS, Polar, Suunto. Vérifier chaque programme développeurs avant toute demande.
+## Étape suivante : connexions et mobile
+
+- **Connecteurs de montres** (Garmin, COROS, Polar, Suunto) : désactivés tant que chaque fournisseur n'a pas donné son accès à RUNAX. Aucune clé n'est demandée avant cette approbation. Vérifier les conditions de chaque programme développeurs avant toute demande.
 - **Strava** : import seul, sans affichage public et sans usage IA (voir `docs/conformite.md`).
-- **Application mobile** (Expo) : GPS en arrière-plan, mesures sur téléphone réel. Non publiée tant qu'elle n'est pas dans les
-  stores ; ne jamais le présenter comme publiée avant.
-- **Abonnement** : Stripe en mode test, webhook signé, puis production après validation.
+- **Application mobile** : aucune enveloppe mobile n'existe dans cette version. Le choix de la technologie et la publication dans un magasin d'applications restent à décider. Tant qu'une application n'est pas publiée, ne pas la présenter comme telle.
+- **Paiements** : intégration Stripe en mode test, webhook signé, puis production après validation.
 
-## Phase 3 : communauté et espace coach
+## Étape d'après : espace coach et défis
 
-- Profils (publics ou privés), partage de sorties privé par défaut, bravos et commentaires, blocage et signalement.
-- Défis, fil d'activité, espace coach (groupes, consignes, suivi), administration des signalements.
-- Chaque fonction sociale demande une EFVP et des tests de confidentialité avant ouverture.
+- Espace coach (groupes, consignes, suivi), défis, fil d'activité enrichi.
+- Chaque nouvelle fonction sociale demande une EFVP et des tests de confidentialité avant ouverture.

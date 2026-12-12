@@ -1,65 +1,80 @@
 # RUNAX — plateforme de course à pied
 
 Plateforme francophone (Montréal) pour apprendre à courir, s'entraîner avec méthode et prendre soin de son corps :
-cours, vidéothèque, plans d'exemple, outils de calcul, repères santé et communauté. Piste, route et trail.
+cours, vidéothèque, plans d'exemple, outils de calcul, repères santé, journal de sorties et communauté. Piste, route et trail.
 
 > **État : aperçu non publié.** Rien n'est en ligne officiellement, aucun paiement n'est actif, aucun déploiement n'a été fait.
 > Le site est en `noindex` tant que `NEXT_PUBLIC_INDEXABLE` n'est pas `true`.
 
 ## Ce qui fonctionne aujourd'hui
 
-| Zone                                                                          | État                                                        |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| Pages de contenu (six fiches de cours, méthodes, santé, athlète, FAQ, légal)  | Publiées en aperçu                                          |
-| Chronomètre, minuteur d'intervalles, calculateur d'allure (estimation Riegel) | Fonctionnels, calculs dans le navigateur                    |
-| Import de sortie GPX, TCX, FIT                                                | Fonctionnel, analyse locale, rien n'est envoyé              |
-| Générateur de plan                                                            | Plans **d'exemple** uniquement, à valider par un entraîneur |
-| Vidéothèque                                                                   | Catalogue avec états réels ; **aucune vidéo publiée**       |
-| Abonnement 35 $ CA HT (40,24 $ TTC au Québec)                                 | Affiché, **paiement non activé**                            |
-| Bandeau de témoins, Alex (désactivé par défaut)                               | Fonctionnels                                                |
-| Comptes, profils, partage de sorties, communauté                              | **Non construits** (voir `docs/feuille-de-route.md`)        |
-| Connexions aux montres (Garmin, COROS, Polar, Suunto, Strava)                 | **Non connectées**                                          |
-| Application mobile (App Store, Google Play)                                   | **Non publiée**                                             |
+| Zone                                                                          | État                                                                                                        |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Pages de contenu (six fiches de cours, méthodes, santé, athlète, FAQ, légal)  | Publiées en aperçu                                                                                          |
+| Chronomètre, minuteur d'intervalles, calculateur d'allure (estimation Riegel) | Fonctionnels, calculs dans le navigateur                                                                    |
+| Import de sortie GPX, TCX, FIT                                                | Analyse dans le navigateur ; enregistrement dans le journal seulement sur demande (date, chiffres et titre) |
+| Générateur de plan                                                            | Plans **d'exemple** uniquement, à valider par un entraîneur                                                 |
+| Vidéothèque                                                                   | Catalogue avec états réels ; **aucune vidéo publiée**                                                       |
+| Abonnement 35 $ CA HT (40,24 $ TTC au Québec)                                 | Affiché, **paiement non activé**                                                                            |
+| Bandeau de témoins, Alex (désactivé par défaut)                               | Fonctionnels                                                                                                |
+| Comptes membres                                                               | Inscription, connexion, profil, export JSON, suppression. Mots de passe hachés. **Aperçu, non ouvert**      |
+| Journal de sorties                                                            | Saisie, modification, suppression. Sortie **privée par défaut**, partage vers les membres sur choix         |
+| Communauté                                                                    | Fil des sorties partagées, bravos, commentaires, signalement, blocage. **Aperçu, non ouverte**              |
+| Administration des signalements                                               | Réservée à l'équipe (`RUNAX_ADMIN_EMAILS`)                                                                  |
+| Connexions aux montres (Garmin, COROS, Polar, Suunto, Strava)                 | **Non connectées** ; écran d'état seulement, aucune clé demandée                                            |
+| Application mobile (App Store, Google Play)                                   | **Non publiée**                                                                                             |
 
 ## Démarrer
 
 ```bash
 npm ci
-cp .env.example .env.local      # puis renseigner au besoin ; aucun secret n'est requis pour l'aperçu
+cp .env.example .env.local      # aucun secret n'est requis pour l'aperçu
 npm run dev                     # http://localhost:3000
 ```
 
+Les comptes et les sorties sont enregistrés dans `.donnees/` (ignoré par git). `RUNAX_DATA_DIR` change cet emplacement ;
+`RUNAX_ADMIN_EMAILS` liste les adresses qui accèdent à l'administration des signalements.
+
 ## Commandes
 
-| Commande                      | Rôle                                                                    |
-| ----------------------------- | ----------------------------------------------------------------------- |
-| `npm run dev`                 | Serveur de développement                                                |
-| `npm run build` / `npm start` | Build de production et serveur                                          |
-| `npm run lint`                | ESLint (règles Next.js, `no-explicit-any` en erreur)                    |
-| `npm run typecheck`           | TypeScript en mode strict                                               |
-| `npm run format:check`        | Prettier                                                                |
-| `npm test`                    | Tests unitaires (domaine, carte du site)                                |
-| `npm run verif`               | Logo officiel (empreinte), termes interdits, prix                       |
-| `npm run e2e`                 | Tests de bout en bout : chaque page répond 200, analyse axe WCAG 2.2 AA |
-| `npm run qualite`             | Lint, typecheck, tests, vérification de marque et build                 |
+| Commande                      | Rôle                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| `npm run dev`                 | Serveur de développement                                                              |
+| `npm run build` / `npm start` | Build de production et serveur                                                        |
+| `npm run lint`                | ESLint (règles Next.js, `no-explicit-any` en erreur)                                  |
+| `npm run typecheck`           | TypeScript en mode strict                                                             |
+| `npm run format:check`        | Prettier                                                                              |
+| `npm test`                    | Tests unitaires : domaine, règles de compte et de communauté, stockage, carte du site |
+| `npm run verif`               | Logo officiel (empreinte), termes interdits, prix                                     |
+| `npm run e2e`                 | Tests de bout en bout sur bureau et mobile, après `npm run build` (voir ci-dessous)   |
+| `npm run qualite`             | Lint, typecheck, tests, vérification de marque et build                               |
+
+`npm run e2e` démarre le serveur construit sur le port 3100, avec des données de test dans `.donnees-e2e/` (vidées à
+chaque série). Les comptes de test ont des courriels sur le domaine `.test` et des pseudos préfixés par `test-`.
 
 ## Structure
 
-- `app/` : routes (App Router), styles (`app/styles/*.css`), polices locales (`app/fonts/`).
+- `app/` : routes (App Router) et styles (`app/styles/*.css`).
 - `app/[...slug]/` : pages de contenu rendues depuis le registre `lib/contenu/`.
-- `components/` : composants d'interface, outils, layout (en-tête, pied, bandeau, Alex).
-- `lib/domain/` : logique pure et testée (temps, allures, Riegel, intervalles, chrono, taxes, plan, vidéothèque, traces GPX/TCX/FIT).
+- `app/compte/`, `app/mon-espace/`, `app/communaute/`, `app/administration/` : comptes, journal, communauté et administration.
+- `components/` : interface, outils, en-tête et pied, bandeau, Alex, et formulaires des comptes, du journal et de la communauté.
+- `lib/domain/` : logique pure et testée (temps, allures, plan, traces GPX/TCX/FIT, validation, règles de compte, de sortie et de communauté).
+- `lib/serveur/` : stockage fichier, mots de passe, sessions, limitation des tentatives, comptes, journal, communauté, droits d'accès.
+- `lib/actions/` : actions serveur des formulaires. Chacune vérifie elle-même l'identité et les droits.
+- `lib/connexions/` : état des connexions aux montres (aucune connexion active).
 - `lib/contenu/` : textes des pages et catalogue de vidéos. Toute page publiée y figure et dans `lib/navigation.ts`.
-- `proxy.ts` : adresses françaises et en-têtes de sécurité (CSP à nonce).
+- `proxy.ts` : adresses sans préfixe de langue (`/fr/…` redirige vers l'adresse sans préfixe) et en-têtes de sécurité, avec un nonce CSP par requête.
 - `scripts/verif-marque.mjs` : garde-fous de marque et de contenu.
 - `docs/` : architecture, déploiement, conformité, points à confirmer, feuille de route.
 
-## Règles de contenu
+## Règles de contenu et de données
 
-- Aucune fausse photo, aucun faux témoignage, aucune vidéo présentée comme tournée.
+- Aucune fausse photo, aucun faux témoignage, aucun faux membre, aucune vidéo présentée comme tournée.
 - Les allures cibles ne sont confirmées que si le coach les a validées.
 - Les éléments de santé sont de l'information générale, jamais un diagnostic.
-- Les données importées restent dans le navigateur ; les données issues de Strava ne sont jamais affichées à d'autres personnes ni utilisées par l'IA.
+- Une sortie est privée par défaut. Elle n'est partagée qu'après un choix explicite et avec une case de consentement.
+- Les fichiers importés sont lus dans le navigateur. Aucune position GPS n'est conservée ni partagée.
+- Les données issues de Strava ne sont jamais affichées à d'autres personnes ni utilisées par l'IA.
 - Aucun secret dans le dépôt : les clés vont dans les variables d'environnement serveur (voir `.env.example`, noms seulement).
 
 ## Documentation
@@ -67,8 +82,8 @@ npm run dev                     # http://localhost:3000
 - [Architecture](docs/architecture.md)
 - [Déploiement](docs/deploiement.md)
 - [Conformité (Loi 25, santé, données)](docs/conformite.md)
-- [Points à confirmer avant publication](docs/a-confirmer.md)
-- [Feuille de route : phases 2 et 3](docs/feuille-de-route.md)
+- [Points à confirmer et décisions à prendre](docs/a-confirmer.md)
+- [Feuille de route](docs/feuille-de-route.md)
 
 ## Archive
 
