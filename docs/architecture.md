@@ -40,7 +40,8 @@ CSP : un nonce n'existe qu'au rendu dynamique.
   fait l'objet d'un signalement ouvert.
 - **Export et suppression** : export JSON sans mot de passe ni empreinte de session. La suppression retire le compte, ses
   sessions, ses sorties avec leurs commentaires et bravos, ses blocages et ses signalements ; les signalements visant son
-  contenu sont conservés sans ce contenu.
+  contenu sont conservés sans ce contenu. La suppression laisse une entrée « compte supprimé » dans le journal d'audit, sans courriel ni pseudo.
+- **Journal d'audit** (`lib/serveur/audit.ts`) : trace des décisions de modération et des suppressions de compte. Chaque entrée est écrite dans la même transaction que l'action, et ne contient aucun texte saisi. La page `/administration/journal` le présente à l'équipe.
 - **Données de test** : `.donnees-e2e/`, vidé avant chaque série Playwright.
 
 ## Domaine pur
