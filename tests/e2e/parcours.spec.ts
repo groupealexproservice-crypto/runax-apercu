@@ -41,7 +41,8 @@ test('Alex est désactivé par défaut et ne propose que la recherche de pages',
 test('le calculateur d’allure donne une allure et des estimations', async ({ page }) => {
   await page.goto('/outils/allure');
   await page.getByLabel('Temps réalisé').fill('25:00');
-  await expect(page.locator('.outil__resultat').first()).toHaveText('5:00 /km');
+  // ÉCHEC VOLONTAIRE (A4) : valeur fausse pour vérifier que la CI échoue. Annulé au commit suivant.
+  await expect(page.locator('.outil__resultat').first()).toHaveText('4:59 /km');
   await expect(page.getByRole('table')).toContainText('Marathon');
 });
 
