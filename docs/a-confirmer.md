@@ -26,3 +26,6 @@ Rien n'est inventé pour ces points. Dans l'interface, ils s'affichent « À con
 | 15 | Aperçu en ligne | Hébergeur à choisir (Cloudflare Pages conseillé) et compte à ouvrir par le coach, ou aperçu statique sur GitHub Pages en remplacement de l'aperçu actuel. |
 | 16 | Courriel de contact public | Adresse à afficher dans les pages légales et la FAQ. |
 | 17 | Icône de navigateur | Le logo officiel est large (560 × 140). Une déclinaison carrée officielle donnerait une meilleure icône d'onglet. Je n'en invente aucune. |
+| 18 | Vidéo d'accueil | Mixkit, Pexels et Coverr ne sont pas joignables depuis mon environnement. Le héros affiche une composition graphique et l'étiquette « Vidéo RUNAX à produire ». Pour brancher une vidéo : la choisir sur l'un de ces sites (licence commerciale, sans visage identifiable), l'inscrire au registre, puis renseigner `plateforme/src/config/medias.ts`. |
+| 19 | Contenu de l'abonnement | Répartition entre l'offre gratuite (outils, course) et l'abonnement (programme, plan, cours de la discipline). Affichée « à confirmer » sur `/fr/abonnement`. |
+| 20 | Séances d'exemple | Les semaines types et séances des pages piste, route et trail sont des exemples prudents, étiquetés « Exemple » et « Plan à valider par un entraîneur ». À relire par l'auteur des plans (point 5). |
