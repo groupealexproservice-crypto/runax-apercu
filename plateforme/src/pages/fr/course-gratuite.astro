@@ -1,0 +1,254 @@
+---
+import Base from '@/layouts/Base.astro';
+import EnTetePage from '@/components/EnTetePage.astro';
+import Section from '@/components/Section.astro';
+import Etiquette from '@/components/Etiquette.astro';
+import { chemin } from '@/i18n/routes';
+
+const apporter = [
+  'Des chaussures de course et une tenue adaptée à la météo.',
+  'De l’eau, surtout l’été.',
+  'En hiver : couches chaudes, gants, tuque et, si besoin, crampons.',
+  'Le soir : une lampe frontale ou un élément réfléchissant.',
+];
+const securite = [
+  'Courez à votre rythme, sans chercher à suivre les plus rapides.',
+  'Respectez le code de la route et les autres usagers.',
+  'En cas de douleur ou de malaise, arrêtez-vous et prévenez quelqu’un du groupe.',
+  'Si vous avez un problème de santé, demandez l’avis d’un professionnel avant de venir.',
+];
+---
+
+<Base
+  langue="fr"
+  routeId="courseGratuite"
+  titre="Course gratuite à Montréal"
+  description="Chaque semaine à Montréal, une course de groupe RUNAX gratuite et ouverte à tous les niveaux."
+>
+  <EnTetePage
+    surtitre="Montréal, chaque semaine"
+    titre="La course gratuite"
+    chapo="Une course de groupe ouverte à tous les niveaux. Gratuite, avec ou sans abonnement."
+  />
+
+  <div class="conteneur rendezvous">
+    <h2 class="visuellement-cache">Lieu, jour et heure</h2>
+    <dl class="rendezvous__grille">
+      <div class="case">
+        <dt class="case__titre">Lieu</dt>
+        <dd class="case__valeur">Montréal</dd>
+        <dd>
+          <Etiquette type="aConfirmer" langue="fr" />
+        </dd>
+      </div>
+      <div class="case">
+        <dt class="case__titre">Jour</dt>
+        <dd class="case__valeur">Chaque semaine</dd>
+        <dd>
+          <Etiquette type="aConfirmer" langue="fr" />
+        </dd>
+      </div>
+      <div class="case">
+        <dt class="case__titre">Heure</dt>
+        <dd class="case__valeur chiffres" aria-label="Heure à confirmer">
+          --:--
+        </dd>
+        <dd>
+          <Etiquette type="aConfirmer" langue="fr" />
+        </dd>
+      </div>
+    </dl>
+    <p class="rendezvous__note">
+      Le point de rendez-vous sera publié ici dès qu'il sera confirmé, avec un lien pour l'ajouter à
+      votre calendrier.
+    </p>
+  </div>
+
+  <Section id="principe" numero="01" titre="Le principe">
+    <div class="texte">
+      <p>
+        Une fois par semaine, on court ensemble. La course est ouverte à tous les niveaux, du
+        premier footing au coureur confirmé.
+      </p>
+      <p>
+        La course est gratuite. Elle ne demande ni abonnement ni équipement particulier, seulement
+        une inscription pour que l'on sache combien vous serez.
+      </p>
+    </div>
+  </Section>
+
+  <Section id="apporter" numero="02" titre="Quoi apporter">
+    <ul class="liste" role="list">
+      {apporter.map((a) => (
+        <li>{a}</li>
+      ))}
+    </ul>
+  </Section>
+
+  <Section id="securite" numero="03" titre="Sécurité">
+    <ul class="liste" role="list">
+      {securite.map((a) => (
+        <li>{a}</li>
+      ))}
+    </ul>
+    <p class="lien-sante">
+      <a href={chemin('avertissementSante', 'fr')}>Lire l'avertissement santé</a>
+    </p>
+  </Section>
+
+  <Section id="inscription" numero="04" titre="S'inscrire">
+    <form class="formulaire" aria-describedby="inscription-etat" novalidate>
+      <p id="inscription-etat" class="formulaire__etat">
+        <Etiquette type="bientot" langue="fr" />
+        <span>Les inscriptions ouvriront quand le lieu, le jour et l'heure seront confirmés.</span>
+      </p>
+      <fieldset disabled>
+        <legend class="visuellement-cache">Inscription à la course gratuite</legend>
+        <div class="champ">
+          <label for="prenom">Prénom</label>
+          <input id="prenom" name="prenom" type="text" autocomplete="given-name" />
+        </div>
+        <div class="champ">
+          <label for="courriel">Courriel</label>
+          <input id="courriel" name="courriel" type="email" autocomplete="email" />
+        </div>
+        <div class="case-a-cocher">
+          <input id="consentement-course" name="consentement" type="checkbox" />
+          <label for="consentement-course">
+            J'accepte que RUNAX utilise mon prénom et mon courriel uniquement pour gérer mon
+            inscription à la course gratuite et me prévenir d'un changement.
+          </label>
+        </div>
+        <button type="submit" class="bouton bouton--secondaire">
+          M'inscrire
+        </button>
+      </fieldset>
+      <p class="formulaire__legal">
+        Ce consentement est distinct de tout autre et peut être retiré à tout moment.
+        <a href={chemin('confidentialite', 'fr')}>Politique de confidentialité</a>
+      </p>
+    </form>
+  </Section>
+</Base>
+
+<style>
+  .rendezvous {
+    display: grid;
+    gap: var(--e-4);
+    padding-block: var(--e-7);
+  }
+  .rendezvous__grille {
+    display: grid;
+    gap: var(--e-3);
+  }
+  @media (min-width: 48rem) {
+    .rendezvous__grille {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .case {
+    display: grid;
+    gap: var(--e-2);
+    justify-items: start;
+    padding: var(--e-5);
+    border: var(--trait) dashed var(--bord-champ);
+    border-radius: var(--rayon-2);
+  }
+  .case__titre {
+    font-family: var(--police-titre);
+    font-weight: 600;
+    font-size: var(--taille-petit);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gris);
+  }
+  .case__valeur {
+    font-family: var(--police-titre);
+    font-weight: 800;
+    font-size: var(--taille-h2);
+    line-height: 1;
+    text-transform: uppercase;
+  }
+  .rendezvous__note {
+    max-width: 52ch;
+    font-size: var(--taille-petit);
+    color: var(--craie-2);
+  }
+  .texte {
+    display: grid;
+    gap: var(--e-4);
+    max-width: var(--mesure);
+  }
+  .liste {
+    display: grid;
+    border-top: var(--trait) solid var(--ligne);
+    max-width: 44rem;
+  }
+  .liste li {
+    padding-block: var(--e-3);
+    border-bottom: var(--trait) solid var(--ligne);
+  }
+  .lien-sante {
+    margin-top: var(--e-5);
+  }
+  .formulaire {
+    display: grid;
+    gap: var(--e-5);
+    max-width: 32rem;
+  }
+  .formulaire__etat {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--e-3);
+    font-size: var(--taille-petit);
+    color: var(--craie-2);
+  }
+  fieldset {
+    display: grid;
+    gap: var(--e-4);
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+  .champ {
+    display: grid;
+    gap: var(--e-2);
+  }
+  .champ label {
+    font-weight: 600;
+  }
+  .champ input {
+    min-height: var(--cible);
+    padding: var(--e-2) var(--e-3);
+    border: var(--trait) solid var(--bord-champ);
+    border-radius: var(--rayon-1);
+    background: var(--graphite-2);
+    color: var(--craie);
+    font: inherit;
+  }
+  .case-a-cocher {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--e-3);
+    align-items: start;
+  }
+  .case-a-cocher input {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+    accent-color: var(--signal);
+  }
+  fieldset[disabled] {
+    opacity: 0.75;
+  }
+  fieldset[disabled] .bouton {
+    cursor: not-allowed;
+    border-style: dashed;
+  }
+  .formulaire__legal {
+    font-size: var(--taille-petit);
+    color: var(--craie-2);
+  }
+</style>

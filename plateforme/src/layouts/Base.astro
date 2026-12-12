@@ -1,0 +1,156 @@
+---
+import '@/styles/tokens.css';
+import '@/styles/base.css';
+import type { Langue } from '@/domain/format';
+import { flags } from '@/config/flags';
+import { messages } from '@/i18n';
+import { routes, traduites, type RouteId } from '@/i18n/routes';
+import EnTete from '@/components/EnTete.astro';
+import PiedDePage from '@/components/PiedDePage.astro';
+import BandeauTemoins from '@/components/BandeauTemoins.astro';
+import HorsLigne from '@/components/HorsLigne.astro';
+import JsonLd from '@/components/JsonLd.astro';
+import { arianeDe, filAriane, imagePage, organisation, siteWeb, type Maillon } from '@/lib/seo';
+
+interface Props {
+  langue: Langue;
+  routeId: RouteId;
+  titre: string;
+  description?: string;
+  /** Force le noindex (pages internes). */
+  noindex?: boolean;
+  /** Chemin propre d'une page générée (un cours, une leçon) rattachée à la section `routeId`. */
+  chemin?: string;
+  /** Image de partage (Open Graph et Twitter). Par défaut, celle de la section. */
+  image?: string;
+  /** Fil d'Ariane propre (pages générées). Par défaut, déduit de la table des routes. */
+  ariane?: Maillon[];
+}
+
+const { langue, routeId, titre, description, noindex = false, chemin, ariane } = Astro.props;
+const t = messages(langue);
+const site = Astro.site ?? new URL('https://apercu.runax.invalid');
+const traduitIci = traduites[langue].includes(routeId);
+const indexable = flags.indexable && traduitIci && !noindex;
+const canonique = new URL(chemin ?? routes[routeId][langue], site).href;
+// Une page générée n'existe que dans sa langue : pas d'équivalent annoncé ailleurs.
+const alternatives = chemin
+  ? [{ langue, href: canonique }]
+  : (['fr', 'en'] as const)
+      .filter((l) => traduites[l].includes(routeId))
+      .map((l) => ({ langue: l, href: new URL(routes[routeId][l], site).href }));
+const parDefaut = chemin ? canonique : new URL(routes[routeId].fr, site).href;
+const titreComplet = routeId === 'accueil' ? `RUNAX | ${t.meta.signature}` : `${titre} | RUNAX`;
+const desc = description ?? t.meta.descriptionDefaut;
+const image = new URL(Astro.props.image ?? imagePage(routeId), site).href;
+const maillons = noindex ? [] : (ariane ?? arianeDe(routeId, langue, (id) => t.nav[id]));
+const donnees = [
+  ...(routeId === 'accueil' && !noindex ? [organisation(site), siteWeb(site)] : []),
+  ...(maillons.length > 1 ? [filAriane(maillons, site)] : []),
+];
+---
+
+<!doctype html>
+<html lang={langue === 'fr' ? 'fr-CA' : 'en-CA'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titreComplet}</title>
+    <meta name="description" content={desc} />
+    <meta name="robots" content={indexable ? 'index, follow' : 'noindex, nofollow'} />
+    <link rel="canonical" href={canonique} />
+    {traduitIci &&
+      alternatives.map((a) => <link rel="alternate" hreflang={a.langue} href={a.href} />)}
+    {traduitIci && <link rel="alternate" hreflang="x-default" href={parDefaut} />}
+    <meta name="theme-color" content="#111114" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="RUNAX" />
+    <meta property="og:title" content={titreComplet} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={canonique} />
+    <meta property="og:locale" content={langue === 'fr' ? 'fr_CA' : 'en_CA'} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={titreComplet} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={titreComplet} />
+    <meta name="twitter:description" content={desc} />
+    <meta name="twitter:image" content={image} />
+    <meta name="twitter:image:alt" content={titreComplet} />
+    <link rel="icon" href="/logo/runax-logo-officiel.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/fonts/barlow-condensed-latin-800-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <!-- Toutes les graisses utilisées sont préchargées : un changement de police tardif décale la mise en page (CLS). -->
+    <link
+      rel="preload"
+      href="/fonts/barlow-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/barlow-condensed-latin-600-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/barlow-latin-500-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/barlow-latin-600-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    {donnees.map((d) => (
+      <JsonLd donnees={d} />
+    ))}
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="evitement" href="#contenu">
+      {t.commun.allerAuContenu}
+    </a>
+    <BandeauTemoins langue={langue} />
+    <EnTete langue={langue} routeId={routeId} />
+    <main id="contenu" tabindex="-1">
+      <slot />
+    </main>
+    <PiedDePage langue={langue} />
+    <HorsLigne />
+  </body>
+</html>
+
+<style>
+  .evitement {
+    position: absolute;
+    top: var(--e-2);
+    left: var(--e-2);
+    z-index: 100;
+    padding: var(--e-3) var(--e-4);
+    background: var(--signal);
+    color: var(--graphite);
+    font-weight: 600;
+    transform: translateY(-200%);
+  }
+  .evitement:focus {
+    transform: none;
+  }
+  main:focus {
+    outline: none;
+  }
+</style>

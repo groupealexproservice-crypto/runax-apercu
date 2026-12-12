@@ -1,0 +1,28 @@
+---
+/**
+ * Logo officiel RUNAX, utilisé tel quel (fichier intact dans public/logo).
+ * Il n'existe qu'en blanc : il se pose toujours sur fond graphite.
+ */
+interface Props {
+  hauteur?: number;
+  decoratif?: boolean;
+}
+const { hauteur = 32, decoratif = false } = Astro.props;
+const largeur = Math.round((hauteur * 560) / 140);
+---
+
+<img
+  class="logo"
+  src="/logo/runax-logo-officiel.svg"
+  width={largeur}
+  height={hauteur}
+  alt={decoratif ? '' : 'RUNAX'}
+  decoding="async"
+/>
+
+<style>
+  .logo {
+    flex-shrink: 0;
+    height: auto;
+  }
+</style>

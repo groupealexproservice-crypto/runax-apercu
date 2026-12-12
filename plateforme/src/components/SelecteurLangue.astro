@@ -1,0 +1,62 @@
+---
+import type { Langue } from '@/domain/format';
+import { langues, messages, nomsLangues } from '@/i18n';
+import { chemin, estDisponible, type RouteId } from '@/i18n/routes';
+
+interface Props {
+  langue: Langue;
+  routeId: RouteId;
+}
+const { langue, routeId } = Astro.props;
+const liens = langues.map((l) => ({
+  langue: l,
+  href: estDisponible(routeId, l) ? chemin(routeId, l) : chemin('accueil', l),
+}));
+---
+
+<nav class="langues" aria-label={messages(langue).commun.langue}>
+  <ul>
+    {liens.map((lien) => (
+      <li>
+        <a
+          href={lien.href}
+          hreflang={lien.langue}
+          lang={lien.langue}
+          aria-current={lien.langue === langue ? 'true' : undefined}
+        >
+          <span aria-hidden="true">{lien.langue.toUpperCase()}</span>
+          <span class="visuellement-cache">{nomsLangues[lien.langue]}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<style>
+  ul {
+    display: flex;
+    gap: var(--e-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--cible);
+    min-height: var(--cible);
+    font-family: var(--police-titre);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--gris);
+    text-decoration: none;
+  }
+  a[aria-current='true'] {
+    color: var(--craie);
+    text-decoration: underline;
+    text-decoration-color: var(--signal);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.35em;
+  }
+</style>

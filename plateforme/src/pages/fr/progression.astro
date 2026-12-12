@@ -1,0 +1,33 @@
+---
+import '@/styles/outils.css';
+import '@/styles/progression.css';
+import Base from '@/layouts/Base.astro';
+import EnTetePage from '@/components/EnTetePage.astro';
+import Progression from '@/ilots/progression/Progression';
+import { chemin } from '@/i18n/routes';
+---
+
+<Base
+  langue="fr"
+  routeId="progression"
+  titre="Ma progression"
+  description="Volume par semaine, séances faites, régularité et records personnels, à partir de vos propres données gardées sur votre appareil."
+>
+  <EnTetePage
+    surtitre="Suivi"
+    titre="Ma progression"
+    chapo="Vos semaines, vos séances et vos records. Seulement vos vraies données, gardées sur votre appareil."
+  />
+  <div class="conteneur outil-page">
+    <Progression
+      client:load
+      plan={chemin('plan', 'fr')}
+      calendrier={chemin('planCalendrier', 'fr')}
+      importer={chemin('outilImport', 'fr')}
+      mesDonnees={chemin('mesDonnees', 'fr')}
+    />
+    <noscript>
+      <p>Le tableau de bord a besoin de JavaScript : vos données restent sur votre appareil.</p>
+    </noscript>
+  </div>
+</Base>

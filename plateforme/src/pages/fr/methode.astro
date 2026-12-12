@@ -1,0 +1,148 @@
+---
+import Base from '@/layouts/Base.astro';
+import EnTetePage from '@/components/EnTetePage.astro';
+import Section from '@/components/Section.astro';
+import { principes } from '@/contenu/methode';
+import { chemin } from '@/i18n/routes';
+---
+
+<Base
+  langue="fr"
+  routeId="methode"
+  titre="Méthode"
+  description="La méthode RUNAX : progressivité, intensité maîtrisée, récupération, régularité, technique et écoute du corps."
+>
+  <EnTetePage
+    surtitre="La méthode RUNAX"
+    titre="Courir mieux, longtemps"
+    chapo="Six principes simples pour apprendre et s'entraîner avec méthode, sur piste, sur route et en trail."
+  >
+    <nav aria-label="Principes de la méthode" class="sommaire">
+      <ol role="list">
+        {principes.map((p, i) => (
+          <li>
+            <a href={`#${p.id}`}>
+              <span class="chiffres" aria-hidden="true">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              {p.titre}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  </EnTetePage>
+
+  {principes.map((p, i) => (
+    <Section id={p.id} numero={String(i + 1).padStart(2, '0')} titre={p.titre} intro={p.resume}>
+      <div class="principe">
+        {p.paragraphes.map((texte) => (
+          <p>{texte}</p>
+        ))}
+        <h3 class="principe__sous-titre">En pratique</h3>
+        <ul class="principe__liste" role="list">
+          {p.enPratique.map((ligne) => (
+            <li>{ligne}</li>
+          ))}
+        </ul>
+        {p.sources && (
+          <details class="principe__sources">
+            <summary>Sources ({p.sources.length})</summary>
+            <ul role="list">
+              {p.sources.map((s) => (
+                <li>
+                  {s.auteurs} ({s.annee}). <cite>{s.titre}</cite>. {s.revue}.
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+    </Section>
+  ))}
+
+  <aside class="conteneur sante" aria-labelledby="sante-titre">
+    <h2 id="sante-titre" class="sante__titre">
+      Avant de commencer
+    </h2>
+    <p>
+      Ces principes sont généraux et ne remplacent ni un entraîneur ni un avis médical. Consultez un
+      professionnel de la santé avant de commencer ou de reprendre la course.
+    </p>
+    <p>
+      <a href={chemin('avertissementSante', 'fr')}>Lire l'avertissement santé</a>
+    </p>
+  </aside>
+</Base>
+
+<style>
+  .sommaire ol {
+    display: grid;
+    gap: 0;
+    border-top: var(--trait) solid var(--ligne);
+    max-width: 36rem;
+  }
+  .sommaire a {
+    display: flex;
+    gap: var(--e-3);
+    align-items: center;
+    min-height: var(--cible);
+    border-bottom: var(--trait) solid var(--ligne);
+    color: var(--craie);
+    text-decoration: none;
+  }
+  .sommaire a:hover {
+    text-decoration: underline;
+  }
+  .sommaire .chiffres {
+    color: var(--gris);
+    font-weight: 600;
+  }
+  .principe {
+    display: grid;
+    gap: var(--e-4);
+    max-width: var(--mesure);
+  }
+  .principe__sous-titre {
+    margin-top: var(--e-3);
+    font-size: var(--taille-h3);
+  }
+  .principe__liste {
+    display: grid;
+    gap: var(--e-2);
+    padding-left: var(--e-4);
+    list-style: square;
+  }
+  .principe__sources {
+    margin-top: var(--e-3);
+    font-size: var(--taille-petit);
+    color: var(--craie-2);
+  }
+  .principe__sources summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--cible);
+    cursor: pointer;
+    color: var(--craie);
+    font-weight: 600;
+  }
+  .principe__sources ul {
+    display: grid;
+    gap: var(--e-3);
+    padding-top: var(--e-2);
+  }
+  .sante {
+    display: grid;
+    gap: var(--e-3);
+    padding-block: var(--e-7) var(--e-9);
+    border-top: var(--trait) solid var(--ligne);
+    max-width: none;
+  }
+  .sante__titre {
+    font-size: var(--taille-h3);
+  }
+  .sante p {
+    max-width: 60ch;
+    color: var(--craie-2);
+  }
+</style>

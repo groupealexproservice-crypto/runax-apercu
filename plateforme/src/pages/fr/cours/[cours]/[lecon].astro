@@ -1,0 +1,115 @@
+---
+import '@/styles/outils.css';
+import '@/styles/cours.css';
+import Base from '@/layouts/Base.astro';
+import EnTetePage from '@/components/EnTetePage.astro';
+import Lecteur from '@/ilots/cours/Lecteur';
+import { resoudreVideo } from '@/domain/videos/fournisseurs';
+import type { CoursResume, Lecon } from '@/domain/cours';
+import { cheminCours, cheminLecon, entreesCours, versCours } from '@/lib/catalogue';
+import { chemin } from '@/i18n/routes';
+import JsonLd from '@/components/JsonLd.astro';
+import { imageCours, video as videoJsonLd } from '@/lib/seo';
+
+export async function getStaticPaths() {
+  return (await entreesCours()).flatMap((entree) => {
+    const cours = versCours(entree);
+    return cours.lecons.map((lecon, i) => ({
+      params: { cours: cours.slug, lecon: lecon.slug },
+      props: { cours, lecon, rang: i },
+    }));
+  });
+}
+
+const { cours, lecon, rang } = Astro.props as { cours: CoursResume; lecon: Lecon; rang: number };
+const video = resoudreVideo(lecon.video);
+const precedente = cours.lecons[rang - 1];
+const suivante = cours.lecons[rang + 1];
+const aProduire = video === null;
+const site = Astro.site ?? new URL('https://apercu.runax.invalid');
+const ariane = [
+  { nom: 'Accueil', chemin: chemin('accueil', 'fr') },
+  { nom: 'Cours', chemin: chemin('cours', 'fr') },
+  { nom: cours.titre, chemin: cheminCours(cours.slug) },
+  { nom: lecon.titre, chemin: cheminLecon(cours.slug, lecon.slug) },
+];
+// Décrite seulement quand c'est une vraie leçon RUNAX tournée (statut « disponible »).
+const donneesVideo =
+  video && video.affiche && video.sources[0]
+    ? videoJsonLd(
+        {
+          titre: lecon.titre,
+          resume: lecon.resume,
+          chemin: cheminLecon(cours.slug, lecon.slug),
+          dureeMin: lecon.dureeMin,
+          publieLe: cours.publieLe,
+          affiche: video.affiche,
+          fichier: video.sources[0].src,
+          statut: lecon.video.statut,
+        },
+        site,
+      )
+    : null;
+---
+
+<Base
+  langue="fr"
+  routeId="cours"
+  chemin={cheminLecon(cours.slug, lecon.slug)}
+  titre={`${lecon.titre} · ${cours.titre}`}
+  description={`${lecon.resume} Leçon ${rang + 1} du cours « ${cours.titre} ».`}
+  image={imageCours(cours.slug)}
+  ariane={ariane}
+>
+  {donneesVideo && <JsonLd slot="head" donnees={donneesVideo} />}
+  <nav aria-label="Fil d’Ariane" class="conteneur ariane">
+    <a href={chemin('cours', 'fr')}>Cours</a>
+    <span aria-hidden="true">/</span>
+    <a href={cheminCours(cours.slug)}>{cours.titre}</a>
+  </nav>
+  <EnTetePage
+    surtitre={`Leçon ${rang + 1} sur ${cours.lecons.length}`}
+    titre={lecon.titre}
+    chapo={lecon.resume}
+  />
+  <div class="conteneur outil-page cours-page">
+    <Lecteur
+      client:load
+      cours={cours.slug}
+      lecon={lecon.slug}
+      titre={lecon.titre}
+      video={video}
+      exemple={lecon.video.statut === 'demonstration'}
+      credit={lecon.video.credit}
+      chapitres={lecon.chapitres}
+    />
+    <section aria-labelledby="transcription" class="transcription">
+      <h2 id="transcription">{aProduire ? 'Texte de la leçon' : 'Transcription'}</h2>
+      <div class="prose">
+        {lecon.transcription.map((p) => (
+          <p>{p}</p>
+        ))}
+      </div>
+      <p class="aide">Contenu à valider par un entraîneur.</p>
+    </section>
+    <nav aria-label="Autres leçons du cours" class="suite-lecons">
+      {precedente && (
+        <a href={cheminLecon(cours.slug, precedente.slug)} rel="prev">
+          <span class="suite-lecons__sens">Leçon précédente</span>
+          {precedente.titre}
+        </a>
+      )}
+      {suivante ? (
+        <a href={cheminLecon(cours.slug, suivante.slug)} rel="next">
+          <span class="suite-lecons__sens">Leçon suivante</span>
+          {suivante.titre}
+        </a>
+      ) : (
+        <a href={cheminCours(cours.slug)}>
+          <span class="suite-lecons__sens">Fin du cours</span>
+          Retour au cours
+        </a>
+      )}
+    </nav>
+  </div>
+</Base>

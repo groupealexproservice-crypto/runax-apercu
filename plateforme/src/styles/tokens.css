@@ -1,0 +1,104 @@
+/* Jetons de design RUNAX : « Couloir ». Source unique de vérité, documentée dans docs/direction-artistique.md. */
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-latin-800-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/barlow-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/barlow-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/barlow-latin-600-normal.woff2') format('woff2');
+}
+
+:root {
+  /* Couleurs */
+  --graphite: #111114;
+  --graphite-2: #1a1b1f;
+  --graphite-3: #24262b;
+  --ligne: #34373e;
+  --craie: #f5f4f1;
+  --craie-2: #c9c7c1;
+  --gris: #a3a6ad;
+  --bord-champ: #8e9199;
+  --signal: #ff6038;
+  --encre-signal: #b8401f;
+  --gris-craie: #5e616a;
+
+  /* Typographie */
+  --police-titre: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  --police-texte: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --taille-affiche: clamp(3.5rem, 2.2rem + 9vw, 9rem);
+  --taille-h1: clamp(2.5rem, 1.6rem + 4.5vw, 5.5rem);
+  --taille-h2: clamp(2rem, 1.5rem + 2.5vw, 3.5rem);
+  --taille-h3: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
+  --taille-texte: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --taille-petit: 0.875rem;
+  --taille-legende: 0.8125rem;
+  --interligne-titre: 0.92;
+  --interligne-texte: 1.55;
+  --mesure: 68ch;
+
+  /* Espacements (base 4 px) */
+  --e-1: 0.25rem;
+  --e-2: 0.5rem;
+  --e-3: 0.75rem;
+  --e-4: 1rem;
+  --e-5: 1.5rem;
+  --e-6: 2rem;
+  --e-7: 3rem;
+  --e-8: 4rem;
+  --e-9: 6rem;
+  --e-10: 8rem;
+  --marge: clamp(1.25rem, 0.8rem + 2.4vw, 3rem);
+  --largeur-max: 90rem;
+
+  /* Formes */
+  --rayon-1: 2px;
+  --rayon-2: 4px;
+  --trait: 1px;
+  --cible: 2.75rem; /* 44 px */
+
+  /* Mouvement */
+  --duree-micro: 120ms;
+  --duree-apparition: 240ms;
+  --duree-page: 400ms;
+  --courbe: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Profondeur : pas d'ombre molle, seulement un liseré. */
+  --lisere: inset 0 0 0 var(--trait) var(--ligne);
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duree-micro: 0ms;
+    --duree-apparition: 0ms;
+    --duree-page: 0ms;
+  }
+}

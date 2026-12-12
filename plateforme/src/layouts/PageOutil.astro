@@ -1,0 +1,26 @@
+---
+import '@/styles/outils.css';
+import Base from './Base.astro';
+import EnTetePage from '@/components/EnTetePage.astro';
+import type { RouteId } from '@/i18n/routes';
+import { chemin } from '@/i18n/routes';
+
+interface Props {
+  routeId: RouteId;
+  titre: string;
+  chapo: string;
+  description: string;
+}
+const { routeId, titre, chapo, description } = Astro.props;
+---
+
+<Base langue="fr" routeId={routeId} titre={titre} description={description}>
+  <EnTetePage surtitre="Outils" titre={titre} chapo={chapo} />
+  <div class="conteneur outil-page">
+    <slot />
+    <p class="aide outil-page__pied">
+      Fonctionne hors ligne une fois la page chargée.{' '}
+      <a href={chemin('outils', 'fr')}>Tous les outils</a>
+    </p>
+  </div>
+</Base>

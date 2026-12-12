@@ -1,0 +1,329 @@
+/* Plan : questionnaire et calendrier. Un seul accent (le bouton principal) par écran. */
+
+.plan-page {
+  max-width: 48rem;
+}
+
+/* ---------- Questionnaire ---------- */
+.questionnaire {
+  display: grid;
+  gap: var(--e-5);
+}
+.questionnaire__progression {
+  display: grid;
+  gap: var(--e-2);
+  font-family: var(--police-titre);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--craie-2);
+}
+.questionnaire__progression progress {
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border: 0;
+  background: var(--graphite-3);
+  color: var(--craie);
+}
+.questionnaire__progression progress::-webkit-progress-bar {
+  background: var(--graphite-3);
+}
+.questionnaire__progression progress::-webkit-progress-value {
+  background: var(--craie);
+}
+.questionnaire__progression progress::-moz-progress-bar {
+  background: var(--craie);
+}
+.questionnaire__question {
+  font-size: var(--taille-h2);
+}
+.questionnaire__question:focus {
+  outline: none;
+}
+.questionnaire__choix {
+  display: grid;
+  gap: var(--e-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.choix {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e-3);
+  min-height: var(--cible);
+  padding: var(--e-3) var(--e-4);
+  border: var(--trait) solid var(--ligne);
+  border-radius: var(--rayon-1);
+  cursor: pointer;
+  font-weight: 400 !important;
+}
+.choix:has(input:checked) {
+  border-color: var(--craie);
+  background: var(--graphite-2);
+}
+.choix:has(input:focus-visible) {
+  outline: 2px solid var(--craie);
+  outline-offset: 2px;
+}
+.choix input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.15rem;
+  accent-color: var(--craie);
+}
+.choix > span {
+  display: grid;
+  gap: var(--e-1);
+  min-width: 0;
+}
+.choix__texte {
+  color: var(--craie-2);
+  font-size: var(--taille-petit);
+}
+.majuscule::first-letter {
+  text-transform: uppercase;
+}
+.questionnaire__actions,
+.actions-plan,
+.calendrier__outils,
+.semaine-cal__nav,
+.seance-cal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: center;
+}
+.avertissement-sante {
+  display: grid;
+  gap: var(--e-2);
+  margin-top: var(--e-3);
+  padding: var(--e-4);
+  border: var(--trait) solid var(--ligne);
+  border-radius: var(--rayon-1);
+}
+.avertissement-sante h3 {
+  font-size: var(--taille-h3);
+}
+.plan-resume {
+  display: grid;
+  gap: var(--e-4);
+}
+.plan-resume h2:focus {
+  outline: none;
+}
+
+/* ---------- Calendrier ---------- */
+.calendrier {
+  display: grid;
+  gap: var(--e-6);
+}
+.calendrier__tete {
+  display: grid;
+  gap: var(--e-3);
+}
+.ajustements {
+  display: grid;
+  gap: var(--e-2);
+  padding-inline-start: var(--e-4);
+  border-inline-start: 2px solid var(--craie);
+}
+.bascule-vue {
+  display: inline-flex;
+  gap: 0;
+}
+.bascule-vue .bouton[aria-pressed='true'] {
+  background: var(--craie);
+  color: var(--graphite);
+}
+.semaine-cal,
+.mois-cal {
+  display: grid;
+  gap: var(--e-4);
+}
+.semaine-cal h2:focus {
+  outline: none;
+}
+.semaine-cal__phase {
+  color: var(--craie-2);
+}
+.jours-cal {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.jour-cal {
+  display: grid;
+  gap: var(--e-3);
+  padding-block: var(--e-4);
+  border-top: var(--trait) solid var(--ligne);
+}
+.jour-cal[aria-current='date'] {
+  border-top: 2px solid var(--craie);
+}
+.jour-cal__date {
+  font-size: var(--taille-petit);
+  font-family: var(--police-titre);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--craie-2);
+}
+.jour-cal__repos {
+  color: var(--gris);
+}
+.seance-cal {
+  border: var(--trait) solid var(--ligne);
+  border-radius: var(--rayon-1);
+}
+.seance-cal > details > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--e-2) var(--e-4);
+  min-height: var(--cible);
+  padding: var(--e-3) var(--e-4);
+  cursor: pointer;
+}
+.seance-cal__titre {
+  font-family: var(--police-titre);
+  font-size: var(--taille-h3);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.seance-cal__etat {
+  margin-left: auto;
+  font-size: var(--taille-petit);
+  color: var(--craie-2);
+}
+.seance-cal[data-etat='faite'] .seance-cal__etat::before {
+  content: '✓ ';
+}
+.seance-cal[data-etat='manquee'] .seance-cal__titre {
+  text-decoration: line-through;
+  color: var(--craie-2);
+}
+.seance-cal__corps {
+  display: grid;
+  gap: var(--e-3);
+  padding: 0 var(--e-4) var(--e-4);
+}
+.seance-cal__blocs {
+  display: grid;
+  gap: var(--e-1);
+  padding-inline-start: var(--e-4);
+}
+.seance-cal__intensite {
+  color: var(--craie-2);
+}
+.pourquoi summary {
+  min-height: var(--cible);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.pourquoi ul {
+  display: grid;
+  gap: var(--e-1);
+  padding-inline-start: var(--e-4);
+  color: var(--craie-2);
+}
+.seance-cal__report {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2) var(--e-3);
+}
+.seance-cal__report select {
+  width: auto;
+  flex: 1 1 12rem;
+}
+.mois {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.mois caption {
+  padding-bottom: var(--e-3);
+  font-family: var(--police-titre);
+  font-size: var(--taille-h3);
+  text-align: left;
+  text-transform: uppercase;
+}
+.mois th {
+  padding-block: var(--e-2);
+  font-size: var(--taille-legende);
+  font-weight: 500;
+  color: var(--craie-2);
+}
+.mois abbr {
+  text-decoration: none;
+}
+.mois td {
+  padding: 1px;
+  border-top: var(--trait) solid var(--ligne);
+  vertical-align: top;
+}
+.mois td.hors-mois {
+  color: var(--craie-2);
+}
+.mois td.hors-mois button.mois__jour {
+  background: none;
+}
+.mois__jour {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--e-1);
+  width: 100%;
+  min-height: var(--cible);
+  padding: var(--e-1) 0;
+  border: 0;
+  border-radius: var(--rayon-1);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+button.mois__jour {
+  cursor: pointer;
+  background: var(--graphite-2);
+}
+button.mois__jour:hover {
+  background: var(--graphite-3);
+}
+.mois td[aria-current='date'] .mois__jour {
+  outline: 2px solid var(--craie);
+  outline-offset: -2px;
+}
+.mois__marques {
+  display: flex;
+  gap: 2px;
+}
+.marque {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--craie);
+  border-radius: 50%;
+}
+.marque:not([data-type='footing'], [data-type='sortie-longue']) {
+  background: var(--craie);
+}
+.marque[data-type='sortie-longue'] {
+  width: 12px;
+  border-radius: 3px;
+}
+.marque[data-etat='manquee'] {
+  opacity: 0.35;
+}
+.journal summary {
+  min-height: var(--cible);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}

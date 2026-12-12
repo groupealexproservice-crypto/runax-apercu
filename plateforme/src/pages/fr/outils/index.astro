@@ -1,0 +1,71 @@
+---
+import Base from '@/layouts/Base.astro';
+import EnTetePage from '@/components/EnTetePage.astro';
+import Carte from '@/components/Carte.astro';
+import { chemin, type RouteId } from '@/i18n/routes';
+
+const outils: { id: RouteId; numero: string; titre: string; texte: string }[] = [
+  {
+    id: 'outilMinuteur',
+    numero: '01',
+    titre: "Minuteur d'intervalles",
+    texte:
+      'Répétitions, efforts, récupérations et séries, avec signaux sonores et écran maintenu allumé.',
+  },
+  {
+    id: 'outilAllures',
+    numero: '02',
+    titre: "Calculateur d'allures",
+    texte: 'Allure en min/km et min/mi, vitesse, temps de passage et estimation de Riegel.',
+  },
+  {
+    id: 'outilChronometre',
+    numero: '03',
+    titre: 'Chronomètre',
+    texte: 'Au centième, avec les tours et l’écart au tour précédent.',
+  },
+  {
+    id: 'outilImport',
+    numero: '04',
+    titre: 'Import GPX, TCX et FIT',
+    texte: 'Le résumé de votre sortie, calculé sur votre appareil, sans envoi.',
+  },
+];
+---
+
+<Base
+  langue="fr"
+  routeId="outils"
+  titre="Outils"
+  description="Les outils RUNAX : minuteur d'intervalles, calculateur d'allures, chronomètre et import de sorties."
+>
+  <EnTetePage
+    surtitre="Outils"
+    titre="Des outils qui servent"
+    chapo="Ils fonctionnent dans le navigateur, même hors ligne une fois chargés."
+  />
+  <div class="conteneur liste">
+    {outils.map((o) => (
+      <Carte
+        href={chemin(o.id, 'fr')}
+        numero={o.numero}
+        titre={o.titre}
+        texte={o.texte}
+        niveauTitre="h2"
+      />
+    ))}
+  </div>
+</Base>
+
+<style>
+  .liste {
+    display: grid;
+    gap: var(--e-4);
+    padding-block: var(--e-7) var(--e-9);
+  }
+  @media (min-width: 48rem) {
+    .liste {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

@@ -1,0 +1,16 @@
+---
+import PageOutil from '@/layouts/PageOutil.astro';
+import Allures from '@/ilots/Allures';
+---
+
+<PageOutil
+  routeId="outilAllures"
+  titre="Calculateur d'allures"
+  chapo="Allure, vitesse, temps de passage et estimation sur d'autres distances."
+  description="Calculateur d'allures RUNAX : min/km, min/mi, km/h, temps de passage et prédiction de Riegel."
+>
+  <Allures client:load />
+  <noscript>
+    <p>Le calculateur a besoin de JavaScript pour fonctionner.</p>
+  </noscript>
+</PageOutil>

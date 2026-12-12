@@ -1,0 +1,53 @@
+---
+import Base from '@/layouts/Base.astro';
+import EnTetePage from '@/components/EnTetePage.astro';
+import Carte from '@/components/Carte.astro';
+import { disciplines } from '@/contenu/disciplines';
+import { chemin, type RouteId } from '@/i18n/routes';
+
+const routeDiscipline: Record<string, RouteId> = {
+  piste: 'programmePiste',
+  route: 'programmeRoute',
+  trail: 'programmeTrail',
+};
+---
+
+<Base
+  langue="fr"
+  routeId="programmes"
+  titre="Programmes"
+  description="Les programmes RUNAX : piste, route et trail. Objectifs, niveaux, semaine type et séances."
+>
+  <EnTetePage
+    surtitre="Programmes"
+    titre="Piste, route, trail"
+    chapo="Trois disciplines, trois niveaux. L'abonnement donne accès à une discipline au choix."
+  />
+  <div class="conteneur liste">
+    {disciplines.map((d) => {
+      const id = routeDiscipline[d.id];
+      return id ? (
+        <Carte
+          href={chemin(id, 'fr')}
+          numero={d.numero}
+          titre={d.nom}
+          texte={d.intro}
+          niveauTitre="h2"
+        />
+      ) : null;
+    })}
+  </div>
+</Base>
+
+<style>
+  .liste {
+    display: grid;
+    gap: var(--e-4);
+    padding-block: var(--e-7) var(--e-9);
+  }
+  @media (min-width: 64rem) {
+    .liste {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

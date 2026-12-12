@@ -1,0 +1,17 @@
+---
+import PageOutil from '@/layouts/PageOutil.astro';
+import ImportTrace from '@/ilots/ImportTrace';
+import { chemin } from '@/i18n/routes';
+---
+
+<PageOutil
+  routeId="outilImport"
+  titre="Import GPX, TCX et FIT"
+  chapo="Distance, allure, dénivelé, découpage par kilomètre et profil. Lu sur votre appareil."
+  description="Importez une sortie GPX, TCX ou FIT : analyse dans le navigateur, sans envoi de fichier."
+>
+  <ImportTrace client:load progression={chemin('progression', 'fr')} />
+  <noscript>
+    <p>L'import a besoin de JavaScript pour fonctionner.</p>
+  </noscript>
+</PageOutil>

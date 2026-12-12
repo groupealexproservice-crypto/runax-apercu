@@ -1,0 +1,321 @@
+---
+import Base from '@/layouts/Base.astro';
+import Heros from '@/components/Heros.astro';
+import Section from '@/components/Section.astro';
+import Carte from '@/components/Carte.astro';
+import Bouton from '@/components/Bouton.astro';
+import Etiquette from '@/components/Etiquette.astro';
+import Prix from '@/components/Prix.astro';
+import { messages } from '@/i18n';
+import { chemin, type RouteId } from '@/i18n/routes';
+import { disciplines } from '@/contenu/disciplines';
+import { principes } from '@/contenu/methode';
+import { athlete } from '@/contenu/athlete';
+
+const t = messages('fr');
+const routeDiscipline: Record<string, RouteId> = {
+  piste: 'programmePiste',
+  route: 'programmeRoute',
+  trail: 'programmeTrail',
+};
+const outils: { id: RouteId; nom: string; texte: string }[] = [
+  {
+    id: 'outilMinuteur',
+    nom: "Minuteur d'intervalles",
+    texte: 'Vos séances fractionnées, bip par bip, même hors ligne.',
+  },
+  {
+    id: 'outilAllures',
+    nom: "Calculateur d'allures",
+    texte: 'Allures, temps de passage et estimation sur une autre distance.',
+  },
+  { id: 'outilChronometre', nom: 'Chronomètre', texte: 'Au centième, avec les tours.' },
+  {
+    id: 'outilImport',
+    nom: 'Import GPX, TCX et FIT',
+    texte: 'Vos sorties lues sur votre appareil, sans envoi.',
+  },
+];
+---
+
+<Base langue="fr" routeId="accueil" titre="Accueil">
+  <Heros titreId="titre-accueil">
+    <h1 id="titre-accueil" class="accueil__titre">
+      {t.meta.signature}
+    </h1>
+    <p class="accueil__phrase">
+      Apprendre à mieux courir et s'entraîner avec méthode. Piste, route et trail, depuis Montréal.
+    </p>
+    <div class="accueil__actions">
+      <Bouton href={chemin('courseGratuite', 'fr')} variante="principal">
+        Course gratuite à Montréal
+      </Bouton>
+      <Bouton href={chemin('programmes', 'fr')}>Voir les programmes</Bouton>
+    </div>
+  </Heros>
+
+  <Section
+    id="s-methode"
+    numero="01"
+    titre="La méthode en trois idées"
+    intro="Des principes simples, tenus dans la durée."
+  >
+    <ol class="grille grille--3" role="list">
+      {principes.slice(0, 3).map((p, i) => (
+        <li class="idee">
+          <span class="idee__num chiffres" aria-hidden="true">
+            {String(i + 1).padStart(2, '0')}
+          </span>
+          <h3 class="idee__titre">{p.titre}</h3>
+          <p>{p.resume}</p>
+        </li>
+      ))}
+    </ol>
+    <p class="suite">
+      <a href={chemin('methode', 'fr')}>Lire la méthode</a>
+    </p>
+  </Section>
+
+  <Section id="s-disciplines" numero="02" titre="Trois disciplines">
+    <div class="grille grille--3">
+      {disciplines.map((d) => {
+        const id = routeDiscipline[d.id];
+        return id ? (
+          <Carte href={chemin(id, 'fr')} numero={d.numero} titre={d.nom} texte={d.accroche} />
+        ) : null;
+      })}
+    </div>
+  </Section>
+
+  <Section
+    id="s-outils"
+    numero="03"
+    titre="Des outils qui servent"
+    intro="Ils fonctionnent dans le navigateur, même hors ligne une fois chargés."
+  >
+    <ul class="outils" role="list">
+      {outils.map((o) => (
+        <li class="outil">
+          <h3 class="outil__nom">
+            <a href={chemin(o.id, 'fr')}>{o.nom}</a>
+          </h3>
+          <p>{o.texte}</p>
+        </li>
+      ))}
+    </ul>
+  </Section>
+
+  <Section id="s-course" numero="04" titre="La course gratuite">
+    <div class="bloc">
+      <p class="bloc__texte">
+        Chaque semaine à Montréal, une course de groupe ouverte à tous les niveaux. Gratuite, avec
+        ou sans abonnement.
+      </p>
+      <dl class="infos">
+        <div>
+          <dt>Lieu</dt>
+          <dd>
+            <Etiquette type="aConfirmer" langue="fr" />
+          </dd>
+        </div>
+        <div>
+          <dt>Jour</dt>
+          <dd>
+            <Etiquette type="aConfirmer" langue="fr" />
+          </dd>
+        </div>
+        <div>
+          <dt>Heure</dt>
+          <dd>
+            <Etiquette type="aConfirmer" langue="fr" />
+          </dd>
+        </div>
+      </dl>
+      <p class="suite">
+        <a href={chemin('courseGratuite', 'fr')}>Tout savoir sur la course</a>
+      </p>
+    </div>
+  </Section>
+
+  <Section
+    id="s-abonnement"
+    numero="05"
+    titre="Un seul abonnement"
+    intro="Une discipline au choix : piste, route ou trail."
+  >
+    <div class="bloc">
+      <Prix detail={false} />
+      <p class="suite">
+        <a href={chemin('abonnement', 'fr')}>Voir ce qui est inclus</a>
+      </p>
+    </div>
+  </Section>
+
+  <Section id="s-coach" numero="06" titre={t.nav.athleteCoach}>
+    <div class="coach">
+      <div
+        class="coach__photo"
+        role="img"
+        aria-label="Emplacement de la photo d'Alexandre Ben Amor"
+      >
+        <Etiquette type="photoAFournir" langue="fr" />
+      </div>
+      <div class="bloc">
+        <p class="coach__nom">{athlete.nom}</p>
+        <p class="coach__titre">{athlete.titre}</p>
+        <ul class="coach__palmares" role="list">
+          {athlete.palmares.slice(0, 3).map((ligne) => (
+            <li>{ligne}</li>
+          ))}
+        </ul>
+        <p class="suite">
+          <a href={chemin('athleteCoach', 'fr')}>Le palmarès complet</a>
+        </p>
+      </div>
+    </div>
+  </Section>
+</Base>
+
+<style>
+  .accueil__titre {
+    font-size: var(--taille-affiche);
+    max-width: 9ch;
+  }
+  .accueil__phrase {
+    font-size: var(--taille-h3);
+    line-height: 1.3;
+    max-width: 30ch;
+    color: var(--craie-2);
+  }
+  .accueil__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--e-3);
+  }
+  .grille {
+    display: grid;
+    gap: var(--e-4);
+  }
+  @media (min-width: 48rem) {
+    .grille--3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .idee {
+    display: grid;
+    gap: var(--e-2);
+    align-content: start;
+    padding-top: var(--e-4);
+    border-top: var(--trait) solid var(--craie);
+  }
+  .idee__num {
+    font-size: var(--taille-petit);
+    font-weight: 600;
+    color: var(--gris);
+  }
+  .idee__titre {
+    font-size: var(--taille-h3);
+  }
+  .idee p {
+    color: var(--craie-2);
+  }
+  .suite {
+    margin-top: var(--e-5);
+    font-weight: 600;
+  }
+  .suite a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--cible);
+  }
+  .outils {
+    display: grid;
+    gap: 0;
+    border-top: var(--trait) solid var(--ligne);
+  }
+  .outil {
+    display: grid;
+    gap: var(--e-2);
+    justify-items: start;
+    padding-block: var(--e-4);
+    border-bottom: var(--trait) solid var(--ligne);
+  }
+  .outil__nom {
+    font-size: var(--taille-h3);
+  }
+  .outil__nom a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--cible);
+    color: inherit;
+  }
+  .outil p {
+    color: var(--craie-2);
+  }
+  @media (min-width: 48rem) {
+    .outils {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--e-6);
+    }
+  }
+  .bloc {
+    display: grid;
+    gap: var(--e-4);
+    align-content: start;
+    min-width: 0;
+  }
+  .bloc__texte {
+    max-width: 48ch;
+  }
+  .infos {
+    display: grid;
+    border-top: var(--trait) solid var(--ligne);
+    max-width: 28rem;
+  }
+  .infos div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--e-4);
+    padding-block: var(--e-2);
+    border-bottom: var(--trait) solid var(--ligne);
+  }
+  .infos dt {
+    color: var(--craie-2);
+  }
+  .coach {
+    display: grid;
+    gap: var(--e-5);
+  }
+  @media (min-width: 48rem) {
+    .coach {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+  }
+  .coach__photo {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 5;
+    max-width: 22rem;
+    border: var(--trait) dashed var(--bord-champ);
+    border-radius: var(--rayon-2);
+    background: var(--graphite-2);
+  }
+  .coach__nom {
+    font-family: var(--police-titre);
+    font-weight: 800;
+    font-size: var(--taille-h2);
+    line-height: var(--interligne-titre);
+    text-transform: uppercase;
+  }
+  .coach__titre {
+    color: var(--craie-2);
+    font-weight: 600;
+  }
+  .coach__palmares {
+    display: grid;
+    gap: var(--e-2);
+    padding-left: var(--e-4);
+    list-style: square;
+  }
+</style>
