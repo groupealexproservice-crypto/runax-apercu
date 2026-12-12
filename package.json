@@ -19,12 +19,14 @@
     "test:watch": "vitest",
     "e2e": "playwright test",
     "verif": "node scripts/verif-marque.mjs",
+    "verif:demarrage": "node scripts/verifier-demarrage.mjs",
     "qualite": "npm run lint && npm run typecheck && npm run test && npm run verif && npm run build"
   },
   "dependencies": {
     "fast-xml-parser": "5.12.1",
     "marked": "18.4.1",
     "next": "16.5.1",
+    "nodemailer": "10.6.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1"
@@ -40,6 +42,7 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.1",
     "prettier": "3.10.2",
+    "smtp-server": "3.21.11",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   },

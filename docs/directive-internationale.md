@@ -253,6 +253,8 @@ Tailles : S (moins de 2 jours de travail), M (2 à 5 jours), L (plus de 5 jours)
 - Aucune évaluation juridique ni revue professionnelle ; la politique de confidentialité porte encore des mentions « à confirmer ».
 - Pas de test de charge ; un seul processus, stockage local.
 - Double authentification, réinitialisation du mot de passe et vérification du courriel : absentes.
+- La couche d'envoi des courriels existe depuis A1 (1re partie, `lib/serveur/courriel/`), mais aucune fonction ne
+  l'utilise et aucun fournisseur n'est configuré : aucun courriel ne part.
 - Les tests de navigateur tournent dans l'intégration continue depuis A4 (job `parcours`), mais sur Chromium seulement :
   bureau et mobile émulé, jamais un téléphone réel.
 - Les comptes de test utilisent le domaine `@example.test` et des pseudos préfixés par `test-`.

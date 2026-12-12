@@ -47,13 +47,14 @@ Les comptes et les sorties sont enregistrés dans `.donnees/` (ignoré par git).
 | `npm test`                    | Tests unitaires : domaine, règles de compte et de communauté, stockage, carte du site |
 | `npm run verif`               | Logo officiel (empreinte), termes interdits, prix                                     |
 | `npm run e2e`                 | Tests de bout en bout sur bureau et mobile, après `npm run build` (voir ci-dessous)   |
+| `npm run verif:demarrage`     | Refus de démarrer en production si les courriels sont mal configurés (après build)    |
 | `npm run qualite`             | Lint, typecheck, tests, vérification de marque et build                               |
 
 `npm run e2e` démarre le serveur construit sur le port 3100, avec des données de test dans `.donnees-e2e/` (vidées à
 chaque série). Les comptes de test ont des courriels sur le domaine `.test` et des pseudos préfixés par `test-`.
 
 L'intégration continue (`.github/workflows/plateforme-ci.yml`) lance ces parcours à chaque envoi, dans le job `parcours`,
-en parallèle du job `qualite`. Un échec fait échouer la vérification ; le rapport HTML et les traces sont alors conservés
+après le contrôle de démarrage, en parallèle du job `qualite`. Un échec fait échouer la vérification ; le rapport HTML et les traces sont alors conservés
 14 jours dans les artefacts de l'exécution.
 
 ## Structure
@@ -64,11 +65,14 @@ en parallèle du job `qualite`. Un échec fait échouer la vérification ; le ra
 - `components/` : interface, outils, en-tête et pied, bandeau, Alex, et formulaires des comptes, du journal et de la communauté.
 - `lib/domain/` : logique pure et testée (temps, allures, plan, traces GPX/TCX/FIT, validation, règles de compte, de sortie et de communauté).
 - `lib/serveur/` : stockage fichier, mots de passe, sessions, limitation des tentatives, comptes, journal, communauté, droits d'accès.
+- `lib/serveur/courriel/` : couche d'envoi des courriels (console, mémoire, SMTP) et sa configuration ; aucune fonction ne l'utilise encore.
+- `instrumentation.ts` : contrôles au démarrage du serveur (configuration des courriels).
 - `lib/actions/` : actions serveur des formulaires. Chacune vérifie elle-même l'identité et les droits.
 - `lib/connexions/` : état des connexions aux montres (aucune connexion active).
 - `lib/contenu/` : textes des pages et catalogue de vidéos. Toute page publiée y figure et dans `lib/navigation.ts`.
 - `proxy.ts` : adresses sans préfixe de langue (`/fr/…` redirige vers l'adresse sans préfixe) et en-têtes de sécurité, avec un nonce CSP par requête.
 - `scripts/verif-marque.mjs` : garde-fous de marque et de contenu.
+- `scripts/verifier-demarrage.mjs` : démarre le serveur construit avec plusieurs configurations de courriel.
 - `docs/` : architecture, déploiement, conformité, points à confirmer, feuille de route.
 
 ## Règles de contenu et de données

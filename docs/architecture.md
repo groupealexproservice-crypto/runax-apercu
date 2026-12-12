@@ -6,7 +6,8 @@
 - Les pages de contenu sont rendues à la requête. Les outils fonctionnent dans le navigateur. Les comptes, le journal et la
   communauté utilisent un stockage local (voir ci-dessous).
 - Tests : **Vitest** (unitaires), **Playwright** et **axe-core** (bout en bout, accessibilité). La CI lance les deux à
-  chaque envoi (jobs `qualite` et `parcours` de `.github/workflows/plateforme-ci.yml`).
+  chaque envoi (jobs `qualite` et `parcours` de `.github/workflows/plateforme-ci.yml`), ainsi que le contrôle de démarrage
+  du serveur construit (`npm run verif:demarrage`).
 - Qualité : ESLint 9 (règles Next.js), Prettier, script de vérification de marque.
 
 ## Rendu
@@ -49,6 +50,38 @@ CSP : un nonce n'existe qu'au rendu dynamique.
 - **Données structurées** (`lib/donnees-structurees.ts`, `components/seo/DonneesStructurees.tsx`) : organisation et site sur l'accueil, fiche de cours sur chaque cours. Aucune note, aucun avis, aucune offre, aucun logo : le dépôt ne contient qu'une version SVG du logo. Le script porte le nonce du CSP.
 - **Données de test** : `.donnees-e2e/`, vidé avant chaque série Playwright.
 
+## Courriels (couche d'envoi)
+
+Construite pour A1 (1re partie), selon les décisions D3 et D16 du 12 décembre 2026. **Aucune fonction de l'application
+n'envoie encore de courriel** : la file d'envoi, la réinitialisation et le changement du mot de passe, la vérification de
+l'adresse et les gabarits relèvent de la 2e partie d'A1, qui n'est pas construite.
+
+- **Port** (`lib/serveur/courriel/`) : le code appelle `envoiCourriel().envoyer({ a, sujet, texte, html })` et ne connaît
+  pas le fournisseur. L'envoi rend un identifiant.
+- **Adaptateurs** : console (développement : n'affiche que le domaine du destinataire, le sujet et la longueur du texte,
+  jamais l'adresse ni le contenu), mémoire (tests) et SMTP (nodemailer : TLS 1.2 au minimum, délais de 10 à 20 s, accès
+  aux fichiers et aux URL désactivés). Une erreur SMTP est rapportée avec son code, sans la réponse du serveur ni
+  l'adresse.
+- **Contrôles communs** (`controles.ts`) : une seule adresse valide par message, sujet de 200 caractères au plus sans saut
+  de ligne, texte obligatoire. Hors production, un destinataire hors de la liste blanche
+  (`RUNAX_COURRIEL_DOMAINES_AUTORISES`) est refusé avant tout envoi.
+- **Configuration** (`configuration.ts`, variables `RUNAX_COURRIEL_*` et `RUNAX_SMTP_*` décrites dans `.env.example`) :
+  - hors production : mode console par défaut ; le mode smtp exige la liste blanche, pour qu'aucun essai n'atteigne une
+    vraie personne ;
+  - en production (`RUNAX_ENVIRONNEMENT=production`) : mode smtp, vers Amazon SES dans la région ca-central-1 seulement
+    (D3), connexion chiffrée (starttls ou tls) et authentifiée, sans liste blanche, expéditeur sur le sous-domaine
+    `courriel.runax.ca` (D16).
+- **Contrôle au démarrage** (`instrumentation.ts`, `lib/serveur/demarrage.ts`) : une configuration refusée arrête le
+  serveur (code 1) avant la première requête. Le message nomme la variable en cause, jamais sa valeur. Aucune variable
+  ne permet de sauter ce contrôle. Sans `RUNAX_ENVIRONNEMENT=production`, un serveur construit démarre en mode console et
+  affiche un avertissement : aucun message ne part.
+- **Tests** : `tests/unit/courriel.test.ts` vérifie la configuration, les contrôles, l'adaptateur console et l'envoi SMTP
+  vers un capteur local (`smtp-server`, sur 127.0.0.1, démarré par le test lui-même : aucun service externe, dans la CI
+  comme en local). `npm run verif:demarrage` démarre huit fois le serveur construit avec des configurations différentes
+  (identifiants fictifs, aucun envoi).
+- **Hors du dépôt, non fait** : compte Amazon SES, enregistrements DNS de `courriel.runax.ca` (SPF, DKIM, DMARC). Ils
+  demandent une autorisation : création de compte et modification du DNS sont interdites sans accord écrit.
+
 ## Domaine pur
 
 `lib/domain/` ne dépend ni du DOM ni de l'horloge : les horodatages sont fournis par l'appelant. Les fonctions sont testées
@@ -81,6 +114,7 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 
 ## À venir (non construit)
 
-Base de données (Supabase, avec politiques RLS) pour remplacer le stockage local, courriels (réinitialisation du mot de
-passe, notifications : aucun envoi n'est configuré), abonnements (Stripe, mode test), vidéos (fournisseur à choisir : la variable `VIDEO_PROVIDER` accepte local, cloudflare ou mux, mais aucune intégration n'est construite)
+Base de données (Supabase, avec politiques RLS) pour remplacer le stockage local, fonctions qui envoient des courriels
+(réinitialisation du mot de passe, vérification de l'adresse, notifications : la couche d'envoi existe, mais aucune fonction
+ne l'utilise et aucun fournisseur n'est configuré), abonnements (Stripe, mode test), vidéos (fournisseur à choisir : la variable `VIDEO_PROVIDER` accepte local, cloudflare ou mux, mais aucune intégration n'est construite)
 connecteurs de montres (aucun n'est actif). Voir `docs/feuille-de-route.md`.

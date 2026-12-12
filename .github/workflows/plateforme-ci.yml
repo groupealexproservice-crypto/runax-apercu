@@ -28,8 +28,9 @@ jobs:
       - run: npm run verif
       - run: npm run build
 
-  # Parcours navigateur (Playwright, analyse axe WCAG 2.2 AA) sur bureau et mobile émulé, en parallèle du job qualite.
-  # Un échec fait échouer la vérification ; le rapport et les traces sont alors conservés 14 jours.
+  # Contrôle de démarrage du serveur construit, puis parcours navigateur (Playwright, analyse axe WCAG 2.2 AA) sur
+  # bureau et mobile émulé, en parallèle du job qualite.
+  # Un échec fait échouer la vérification ; le rapport et les traces des parcours sont alors conservés 14 jours.
   parcours:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -57,6 +58,9 @@ jobs:
         if: steps.cache-chromium.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
       - run: npm run build
+      # Sur la version construite : en production, une configuration de courriel invalide doit arrêter le serveur.
+      - name: Contrôle de démarrage (configuration des courriels)
+        run: npm run verif:demarrage
       - name: Parcours navigateur
         run: npm run e2e
       - name: Rapport et traces en cas d'échec

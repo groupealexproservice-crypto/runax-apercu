@@ -11,7 +11,9 @@
 3. `NEXT_PUBLIC_INDEXABLE` reste à `false` tant que les points de `docs/a-confirmer.md` ne sont pas validés.
 4. Faire relire la politique de confidentialité et les conditions par un juriste, puis retirer les mentions « à confirmer ».
 5. Faire relire les contenus de santé par un physiothérapeute.
-6. Relancer `npm run qualite`, puis `npm run build` et `npm run e2e` sur la version construite.
+6. Déclarer `RUNAX_ENVIRONNEMENT=production` et la configuration des courriels (section suivante). Sans cette
+   déclaration, le serveur démarre en mode console et aucun courriel ne part.
+7. Relancer `npm run qualite`, puis `npm run build`, `npm run verif:demarrage` et `npm run e2e` sur la version construite.
 
 ## Données des comptes et du journal
 
@@ -20,7 +22,8 @@
 - **Un seul processus Node.** Le stockage est un fichier local : pas d'hébergement sans état (fonctions serverless) ni de plusieurs instances tant que le stockage n'est pas migré vers une base partagée.
 - **Proxy** : le proxy de l'hébergeur doit transmettre l'adresse réelle du client dans `X-Forwarded-For`. Sans cela, toutes les requêtes sont comptées sous une même adresse « inconnue » pour les limites de tentatives.
 - **Administrateurs** : `RUNAX_ADMIN_EMAILS` liste les comptes de l'équipe, séparés par des virgules. Un compte ne devient administrateur qu'en étant ajouté à cette variable.
-- **Courriels** : aucun envoi n'est configuré. Il n'y a donc ni réinitialisation de mot de passe ni notification. Ces fonctions sont à construire avant l'ouverture au public.
+- **Courriels** : la couche d'envoi existe (`lib/serveur/courriel/`), mais aucune fonction ne l'utilise encore. Il n'y a donc ni réinitialisation de mot de passe, ni vérification de l'adresse, ni notification. Ces fonctions sont à construire avant l'ouverture au public (A1, 2e partie).
+- **Courriels en production** : avec `RUNAX_ENVIRONNEMENT=production`, le serveur ne démarre que si `RUNAX_COURRIEL_MODE=smtp`, `RUNAX_SMTP_HOTE=email-smtp.ca-central-1.amazonaws.com` (Amazon SES, Montréal), une connexion chiffrée, des identifiants (`RUNAX_SMTP_UTILISATEUR`, `RUNAX_SMTP_MOT_DE_PASSE`, saisis chez l'hébergeur) et un expéditeur sur `courriel.runax.ca` ; la liste blanche doit être vide. Sinon il s'arrête et nomme la variable en cause. Le compte SES et les enregistrements DNS de `courriel.runax.ca` (SPF, DKIM, DMARC) ne sont pas créés : ils demandent une autorisation.
 
 ## Options d'hébergement
 
