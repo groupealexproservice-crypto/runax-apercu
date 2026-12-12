@@ -1,0 +1,96 @@
+name: Plateforme RUNAX (CI)
+
+on:
+  pull_request:
+    paths: ['plateforme/**', '.github/workflows/plateforme-ci.yml']
+  push:
+    branches: [plateforme-internationale]
+    paths: ['plateforme/**', '.github/workflows/plateforme-ci.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plateforme-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: plateforme
+
+jobs:
+  qualite:
+    name: Lint, types, tests unitaires, build, marque, liens
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: plateforme/package-lock.json
+      - run: npm ci
+      - name: Formatage
+        run: npm run format:check
+      - name: Lint
+        run: npm run lint
+      - name: Tests unitaires
+        run: npm test
+      - name: Vérification des types et build
+        run: npm run build
+      - name: Vérification de marque et d'offre
+        run: npm run verif:marque
+      - name: Liens internes
+        run: node scripts/verif-liens.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: plateforme/dist
+          retention-days: 7
+
+  bout-en-bout:
+    name: Bout en bout, axe, débordement mobile
+    needs: qualite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: plateforme/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: plateforme/dist
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapport-playwright
+          path: plateforme/playwright-report
+          retention-days: 7
+
+  lighthouse:
+    name: Lighthouse CI (seuils 95)
+    needs: qualite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: plateforme/dist
+      - run: npx --yes @lhci/cli@0.17.x autorun
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rapport-lighthouse
+          path: plateforme/lighthouse
+          retention-days: 7
