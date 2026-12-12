@@ -5,7 +5,11 @@ import { expect, test, type Page } from '@playwright/test';
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 async function sansViolation(page: Page) {
   const r = await new AxeBuilder({ page }).withTags(tags).analyze();
-  expect(r.violations.map((v) => `${v.id} : ${v.help}`)).toEqual([]);
+  expect(
+    r.violations.map(
+      (v) => `${v.id} : ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(', ')})`,
+    ),
+  ).toEqual([]);
 }
 
 test.beforeEach(async ({ page }) => {
