@@ -4,6 +4,12 @@
  */
 
 import type { EvenementAudit } from '@/lib/domain/audit';
+import type { PlanEnregistre } from '@/lib/domain/plans-enregistres';
+
+/** Plan enregistré dans Mon espace, rattaché à sa propriétaire. */
+export interface PlanStocke extends PlanEnregistre {
+  usagerId: string;
+}
 
 export interface UsagerStocke {
   id: string;
@@ -83,8 +89,19 @@ export interface Donnees {
   signalements: SignalementStocke[];
   /** Journal d'audit. Absent des fichiers créés avant son ajout : il est alors lu comme vide. */
   audit?: EvenementAudit[];
+  /** Plans enregistrés dans Mon espace. Absents des fichiers créés avant leur ajout : ils sont lus comme vides. */
+  plans?: PlanStocke[];
 }
 
 export function donneesVides(): Donnees {
-  return { version: 1, usagers: [], sessions: [], sorties: [], blocages: [], signalements: [], audit: [] };
+  return {
+    version: 1,
+    usagers: [],
+    sessions: [],
+    sorties: [],
+    blocages: [],
+    signalements: [],
+    audit: [],
+    plans: [],
+  };
 }

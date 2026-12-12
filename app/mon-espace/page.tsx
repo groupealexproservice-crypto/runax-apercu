@@ -59,6 +59,9 @@ export default async function Page() {
             <Link className="btn btn--ghost" href="/outils/import">
               Importer un fichier
             </Link>
+            <Link className="btn btn--ghost" href="/mon-espace/plans">
+              Mes plans enregistrés
+            </Link>
           </div>
           <p className="small">
             La communauté ne voit que les sorties que vous partagez explicitement, avec votre accord.

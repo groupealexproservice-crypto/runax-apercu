@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Badge } from '@/components/ui/Badge';
-import { HealthNote } from '@/components/ui/HealthNote';
+import Link from 'next/link';
+import { useActionState, useMemo, useState } from 'react';
+import { PlanAffiche } from '@/components/entrainement/PlanAffiche';
+import { enregistrerPlan } from '@/lib/actions/plans';
 import {
   LIMITES_PLAN,
   OBJECTIFS,
@@ -48,7 +49,51 @@ const DEFAUT: ParametresPlan = {
   dureeDepartMin: 60,
 };
 
-export function GenerateurPlan() {
+/**
+ * Enregistre le plan affiché dans Mon espace. Seuls les paramètres sont envoyés : le serveur régénère le plan
+ * et ne retient que ce qu'il a lui-même produit.
+ */
+function EnregistrementPlan({ parametres, connecte }: { parametres: ParametresPlan; connecte: boolean }) {
+  const [etat, action, enCours] = useActionState(enregistrerPlan, {});
+
+  if (!connecte) {
+    return (
+      <p>
+        <Link href="/compte/connexion?suite=/entrainement/plans">Connectez-vous</Link> pour garder ce plan dans Mon
+        espace.
+      </p>
+    );
+  }
+
+  return (
+    <form action={action} className="form">
+      <input type="hidden" name="discipline" value={parametres.discipline} />
+      <input type="hidden" name="objectif" value={parametres.objectif} />
+      <input type="hidden" name="niveau" value={parametres.niveau} />
+      <input type="hidden" name="semaines" value={parametres.semaines} />
+      {parametres.joursDisponibles.map((jour) => (
+        <input key={jour} type="hidden" name="jours" value={jour} />
+      ))}
+      <input type="hidden" name="sortieLongueJour" value={parametres.sortieLongueJour ?? ''} />
+      <input type="hidden" name="dureeDepartMin" value={parametres.dureeDepartMin ?? ''} />
+      <div className="btn-row">
+        <button type="submit" className="btn btn--primary" disabled={enCours || etat.reussi === true}>
+          Enregistrer dans Mon espace
+        </button>
+      </div>
+      {etat.message ? (
+        <p
+          className={`form-status ${etat.reussi ? 'form-status--ok' : 'form-status--error'}`}
+          role={etat.reussi ? 'status' : 'alert'}
+        >
+          {etat.message} {etat.reussi ? <Link href="/mon-espace/plans">Voir mes plans</Link> : null}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
+export function GenerateurPlan({ connecte }: { connecte: boolean }) {
   const [etape, setEtape] = useState(0);
   const [p, setP] = useState<ParametresPlan>(DEFAUT);
   const [genere, setGenere] = useState<ReturnType<typeof genererPlan> | null>(null);
@@ -216,6 +261,7 @@ export function GenerateurPlan() {
               className="input"
               type="number"
               min={LIMITES_PLAN.dureeDepartMin}
+              max={LIMITES_PLAN.dureeDepartMax}
               step={5}
               value={p.dureeDepartMin ?? LIMITES_PLAN.dureeDepartMin}
               onChange={(e) => setP((x) => ({ ...x, dureeDepartMin: Number(e.target.value) }))}
@@ -241,37 +287,8 @@ export function GenerateurPlan() {
 
       {etape === 2 && genere ? (
         <div className="outil">
-          <p>
-            <Badge variant="example">Exemple : à valider par un entraîneur avant usage</Badge>
-          </p>
-          <p className="outil__etiquette">
-            Structure générée à partir de vos réponses. Aucune allure cible n&apos;est calculée ici ; le plan ne tient
-            pas compte de votre historique médical.
-          </p>
-          {genere.semaines.map((s) => (
-            <article key={s.numero} className="plan-semaine">
-              <h3>
-                Semaine {s.numero}
-                {s.allegee ? ' · allégée' : ''}
-              </h3>
-              <p>
-                Phase : {s.phase === 'base' ? 'base' : s.phase === 'developpement' ? 'développement' : 'affûtage'} ·
-                volume total {s.dureeTotaleMin} min
-              </p>
-              <ol>
-                {s.seances.map((seance) => (
-                  <li key={`${s.numero}-${seance.jour}-${seance.type}`}>
-                    <strong>
-                      {nomJour(seance.jour)} : {seance.titre}
-                    </strong>{' '}
-                    · {seance.dureeMin} min
-                    <p>{seance.description}</p>
-                  </li>
-                ))}
-              </ol>
-            </article>
-          ))}
-          <HealthNote physio />
+          <PlanAffiche plan={genere} />
+          <EnregistrementPlan parametres={genere.parametres} connecte={connecte} />
           <div className="btn-row">
             <button type="button" className="btn btn--ghost" onClick={() => setEtape(1)}>
               Modifier les paramètres

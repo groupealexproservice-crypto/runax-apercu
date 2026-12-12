@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { DUREE_SESSION_MS, empreinteJeton, nouveauJeton } from './sessions';
 import { noterEvenement } from './audit';
+import { retirerPlansDe } from './plans-enregistres';
 import { ErreurMetier } from './erreurs';
 import { magasin } from './magasin';
 import { calculFictif, hacherMotDePasse, verifierMotDePasse } from './mots-de-passe';
@@ -219,6 +220,9 @@ export async function exporterDonnees(usagerId: string): Promise<Record<string, 
     signalementsEnvoyes: donnees.signalements
       .filter((g) => g.signaleParId === usagerId)
       .map((g) => ({ type: g.cibleType, motif: g.motif, precision: g.precision, creeLe: g.creeLe, statut: g.statut })),
+    plansEnregistres: (donnees.plans ?? [])
+      .filter((p) => p.usagerId === usagerId)
+      .map((p) => ({ creeLe: p.creeLe, titre: p.titre, plan: p.plan })),
   };
 }
 
@@ -241,6 +245,7 @@ export async function supprimerCompte(usagerId: string): Promise<void> {
       sortie.commentaires = sortie.commentaires.filter((c) => c.auteurId !== usagerId);
     }
     d.blocages = d.blocages.filter((b) => b.auteurId !== usagerId && b.cibleId !== usagerId);
+    retirerPlansDe(d, usagerId);
     d.signalements = d.signalements
       .filter((g) => g.signaleParId !== usagerId)
       .map((g) => {

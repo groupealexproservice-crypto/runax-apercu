@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { devices, expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
 
 /**
- * Parcours des comptes, du journal et de la communauté. Les comptes sont des comptes de test :
+ * Parcours des comptes, du journal, de la communauté et des plans enregistrés. Les comptes sont des comptes de test :
  * courriels sur le domaine réservé .test, pseudos préfixés par « test- » ou « admin- ».
  * Les mots de passe sont générés à chaque série et ne sont jamais écrits dans le code.
  */
@@ -251,5 +251,58 @@ test('une sortie se partage avec consentement, la communauté réagit, l’admin
     await autreSession.contexte.close();
     await anonymeSession.contexte.close();
     await adminSession.contexte.close();
+  }
+});
+
+test('un plan d’exemple se garde dans Mon espace, puis se supprime', async ({ browser }, testInfo) => {
+  const suffixe = randomBytes(3).toString('hex');
+  const membre: CompteTest = {
+    pseudo: `test-plan-${suffixe}`,
+    courriel: `test-plan-${suffixe}@example.test`,
+    motDePasse: nouveauMotDePasse(),
+  };
+  const titre = '10 km · 8 semaines · 4 jours par semaine';
+  const mention = 'Exemple : à valider par un entraîneur avant usage';
+
+  const anonymeSession = await ouvrir(browser, testInfo);
+  const membreSession = await ouvrir(browser, testInfo);
+  try {
+    // 1. Sans connexion, le plan se génère mais ne peut pas être enregistré.
+    await anonymeSession.page.goto('/entrainement/plans');
+    await refuserTemoins(anonymeSession.page);
+    await anonymeSession.page.getByRole('button', { name: 'Continuer' }).click();
+    await anonymeSession.page.getByRole('button', { name: "Générer le plan d'exemple" }).click();
+    await expect(anonymeSession.page.getByText(mention).first()).toBeVisible();
+    await expect(anonymeSession.page.getByRole('link', { name: 'Connectez-vous' })).toBeVisible();
+    await verifierAccessibilite(anonymeSession.page);
+
+    // 2. Une personne connectée enregistre le plan ; la liste l'affiche avec sa mention d'exemple.
+    await inscrire(membreSession.page, membre);
+    await membreSession.page.goto('/entrainement/plans');
+    await membreSession.page.getByRole('button', { name: 'Continuer' }).click();
+    await membreSession.page.getByRole('button', { name: "Générer le plan d'exemple" }).click();
+    await membreSession.page.getByRole('button', { name: 'Enregistrer dans Mon espace' }).click();
+    await expect(
+      membreSession.page.getByRole('status').filter({ hasText: 'Plan enregistré dans Mon espace.' }),
+    ).toBeVisible();
+    await verifierAccessibilite(membreSession.page);
+
+    await membreSession.page.goto('/mon-espace/plans');
+    await expect(membreSession.page.getByRole('link', { name: titre })).toBeVisible();
+    await verifierAccessibilite(membreSession.page);
+
+    // 3. Le plan ouvert garde sa mention d'exemple.
+    await membreSession.page.getByRole('link', { name: titre }).click();
+    await expect(membreSession.page.getByText(mention).first()).toBeVisible();
+    await verifierAccessibilite(membreSession.page);
+
+    // 4. La suppression retire le plan de la liste.
+    await membreSession.page.locator('summary', { hasText: 'Supprimer ce plan' }).click();
+    await membreSession.page.getByRole('button', { name: 'Supprimer définitivement ce plan' }).click();
+    await expect(membreSession.page).toHaveURL(/\/mon-espace\/plans$/);
+    await expect(membreSession.page.getByText('Aucun plan enregistré pour l’instant.')).toBeVisible();
+  } finally {
+    await anonymeSession.contexte.close();
+    await membreSession.contexte.close();
   }
 });

@@ -67,7 +67,26 @@ export interface PlanGenere {
   semaines: SemainePlan[];
 }
 
-export const LIMITES_PLAN = { semainesMin: 4, semainesMax: 24, joursMin: 2, joursMax: 6, dureeDepartMin: 60 } as const;
+/** Bornes des paramètres. La durée de départ est la durée visée pour la première semaine, en minutes. */
+export const LIMITES_PLAN = {
+  semainesMin: 4,
+  semainesMax: 24,
+  joursMin: 2,
+  joursMax: 6,
+  dureeDepartMin: 60,
+  dureeDepartMax: 600,
+} as const;
+
+/** Noms des jours, indexés de 0 (lundi) à 6 (dimanche). */
+export const NOMS_JOURS: readonly [string, string, string, string, string, string, string] = [
+  'Lundi',
+  'Mardi',
+  'Mercredi',
+  'Jeudi',
+  'Vendredi',
+  'Samedi',
+  'Dimanche',
+];
 
 const TITRES: Record<TypeSeance, string> = {
   footing: 'Footing facile',
@@ -98,6 +117,13 @@ export function validerParametres(p: ParametresPlan): string | null {
   }
   if (!OBJECTIFS.some((o) => o.id === p.objectif && o.discipline === p.discipline)) {
     return "L'objectif ne correspond pas à la discipline choisie.";
+  }
+  const duree = p.dureeDepartMin;
+  if (
+    duree !== undefined &&
+    (!Number.isInteger(duree) || duree < LIMITES_PLAN.dureeDepartMin || duree > LIMITES_PLAN.dureeDepartMax)
+  ) {
+    return `La durée de la première semaine va de ${LIMITES_PLAN.dureeDepartMin} à ${LIMITES_PLAN.dureeDepartMax} minutes.`;
   }
   return null;
 }
