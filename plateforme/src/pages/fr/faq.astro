@@ -1,0 +1,130 @@
+---
+import Base from '@/layouts/Base.astro';
+import EnTetePage from '@/components/EnTetePage.astro';
+import Etiquette from '@/components/Etiquette.astro';
+import JsonLd from '@/components/JsonLd.astro';
+import { faq, toutesLesQuestions } from '@/contenu/faq';
+import { chemin } from '@/i18n/routes';
+
+const donnees = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: toutesLesQuestions.map((q) => ({
+    '@type': 'Question',
+    name: q.question,
+    acceptedAnswer: { '@type': 'Answer', text: q.reponse },
+  })),
+};
+---
+
+<Base
+  langue="fr"
+  routeId="faq"
+  titre="Questions fréquentes"
+  description="Abonnement, disciplines, course gratuite, santé et données personnelles : les réponses de RUNAX."
+>
+  <JsonLd slot="head" donnees={donnees} />
+  <EnTetePage
+    surtitre="FAQ"
+    titre="Questions fréquentes"
+    chapo="Ce qui n'est pas encore décidé est indiqué « à confirmer »."
+  />
+
+  <div class="conteneur faq">
+    {faq.map((groupe, g) => (
+      <section class="groupe" aria-labelledby={`groupe-${g}`}>
+        <h2 id={`groupe-${g}`} class="groupe__titre">
+          <span class="chiffres" aria-hidden="true">
+            {String(g + 1).padStart(2, '0')}
+          </span>
+          {groupe.titre}
+        </h2>
+        <div class="groupe__questions">
+          {groupe.questions.map((q) => (
+            <details class="question">
+              <summary class="question__titre">{q.question}</summary>
+              <div class="question__reponse">
+                {q.aConfirmer && <Etiquette type="aConfirmer" langue="fr" />}
+                <p>{q.reponse}</p>
+                {q.lien && (
+                  <p>
+                    <a href={chemin(q.lien.routeId, 'fr')}>{q.lien.texte}</a>
+                  </p>
+                )}
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .faq {
+    display: grid;
+    gap: var(--e-8);
+    padding-block: var(--e-7) var(--e-9);
+  }
+  .groupe {
+    display: grid;
+    gap: var(--e-4);
+  }
+  @media (min-width: 64rem) {
+    .groupe {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: var(--e-7);
+    }
+  }
+  .groupe__titre {
+    display: flex;
+    gap: var(--e-3);
+    align-items: baseline;
+    font-size: var(--taille-h3);
+  }
+  .groupe__titre .chiffres {
+    color: var(--gris);
+    font-size: var(--taille-petit);
+  }
+  .groupe__questions {
+    border-top: var(--trait) solid var(--ligne);
+    min-width: 0;
+  }
+  .question {
+    border-bottom: var(--trait) solid var(--ligne);
+  }
+  .question__titre {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--e-4);
+    min-height: var(--cible);
+    padding-block: var(--e-4);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  .question__titre::-webkit-details-marker {
+    display: none;
+  }
+  .question__titre::after {
+    content: '+';
+    flex: none;
+    font-family: var(--police-titre);
+    font-weight: 800;
+    font-size: 1.5rem;
+    line-height: 1;
+    transition: transform var(--duree-micro) var(--courbe);
+  }
+  .question[open] .question__titre::after {
+    transform: rotate(45deg);
+  }
+  .question__reponse {
+    display: grid;
+    gap: var(--e-3);
+    justify-items: start;
+    padding-bottom: var(--e-5);
+    max-width: var(--mesure);
+    color: var(--craie-2);
+  }
+</style>
