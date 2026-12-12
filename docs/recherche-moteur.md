@@ -68,6 +68,8 @@ Le fondateur, s'il est nommé, est **Alexandre Ben Amor**, athlète internationa
 
 Les sections sont autonomes. Elles embarquent `moteur-base.css` (préfixe `moteur-`, fond graphite, accent `#FF6038`). Aucune classe de la maquette n'est requise.
 
+L'identifiant DOM de chaque section est `moteur-` suivi de l'identifiant Shopify de la section. Il ne reprend pas `#chrono`, `#intervalles`, `#allure` ni `#gps` : ces ancres sont posées par la section `ancre` du thème, juste au-dessus, dans `page.outils.json`. Les gabarits de la branche `plateforme-v1-theme` appellent les types `moteur-chrono`, `moteur-intervalles`, `moteur-allure`, `moteur-gps-exemple`, `moteur-plan-questionnaire`, `moteur-plan-calendrier`, `moteur-cours-catalogue`, `moteur-cours-detail`, `moteur-videotheque`, `moteur-video` et `moteur-tableau-de-bord`, avec des réglages vides : les valeurs par défaut du schéma s'appliquent.
+
 | Section | Ancre | Rôle |
 |---|---|---|
 | `moteur-chrono` | `chrono` | Chronomètre et tours |

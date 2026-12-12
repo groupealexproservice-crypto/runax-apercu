@@ -1,5 +1,5 @@
 {{ 'moteur-base.css' | asset_url | stylesheet_tag }}
-<div class="moteur" id="{{ section.settings.ancre | escape }}" data-page-video="{{ section.settings.page_video }}">
+<div class="moteur" id="moteur-{{ section.id }}" data-page-video="{{ section.settings.page_video }}">
   <div class="moteur-wrap">
     <p class="moteur-kicker">{{ section.settings.surtitre | escape }}</p>
     <h2>{{ section.settings.titre | escape }}</h2>
@@ -25,7 +25,7 @@
 <script type="module">
   import { monterVideotheque } from {{ 'moteur-videotheque.js' | asset_url | json }};
   import { CATEGORIES, filtrerVideos, trierVideos } from {{ 'moteur-catalogue.js' | asset_url | json }};
-  const root = document.getElementById({{ section.settings.ancre | json }});
+  const root = document.getElementById("moteur-{{ section.id }}");
   const reponse = await fetch({{ 'moteur-donnees-videos.json' | asset_url | json }});
   const catalogue = await reponse.json();
   if (root) monterVideotheque(root, { catalogue, categories: CATEGORIES, filtrerVideos, trierVideos });

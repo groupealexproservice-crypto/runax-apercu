@@ -1,5 +1,5 @@
 {{ 'moteur-base.css' | asset_url | stylesheet_tag }}
-<div class="moteur" id="{{ section.settings.ancre | escape }}">
+<div class="moteur" id="moteur-{{ section.id }}">
   <div class="moteur-wrap">
     <p class="moteur-kicker">{{ section.settings.surtitre | escape }}</p>
     <div class="moteur-carte-outil">
@@ -24,7 +24,7 @@
 <script type="module">
   import { monterChrono } from {{ 'moteur-chrono.js' | asset_url | json }};
   import { formaterChronoMs, formaterDureeParlee } from {{ 'moteur-calculs.js' | asset_url | json }};
-  const root = document.getElementById({{ section.settings.ancre | json }});
+  const root = document.getElementById("moteur-{{ section.id }}");
   if (root) monterChrono(root, { formaterChronoMs, formaterDureeParlee });
 </script>
 {% schema %}

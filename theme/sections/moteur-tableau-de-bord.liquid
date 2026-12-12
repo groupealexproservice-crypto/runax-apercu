@@ -4,7 +4,7 @@
   Voir docs/recherche-moteur.md.
 {% endcomment %}
 {{ 'moteur-base.css' | asset_url | stylesheet_tag }}
-<div class="moteur" id="{{ section.settings.ancre | escape }}">
+<div class="moteur" id="moteur-{{ section.id }}">
   <div class="moteur-wrap">
     <p class="moteur-badge">Exemple · données fictives</p>
     <p class="moteur-kicker">{{ section.settings.surtitre | escape }}</p>
@@ -56,7 +56,7 @@
   import { creerStockage } from {{ 'moteur-stockage.js' | asset_url | json }};
   import { resumeSemaineCourante, syntheseProgression, dateLocaleISO } from {{ 'moteur-plans.js' | asset_url | json }};
   import { formaterNombre } from {{ 'moteur-calculs.js' | asset_url | json }};
-  const root = document.getElementById({{ section.settings.ancre | json }});
+  const root = document.getElementById("moteur-{{ section.id }}");
   if (root) monterTableau(root, { indicateursExemple, stockage: creerStockage(localStorage), resumeSemaineCourante, syntheseProgression, dateLocaleISO, formaterNombre });
 </script>
 {% schema %}

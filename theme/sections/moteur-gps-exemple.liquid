@@ -1,5 +1,5 @@
 {{ 'moteur-base.css' | asset_url | stylesheet_tag }}
-<div class="moteur" id="{{ section.settings.ancre | escape }}">
+<div class="moteur" id="moteur-{{ section.id }}">
   <div class="moteur-wrap">
     <p class="moteur-kicker">{{ section.settings.surtitre | escape }}</p>
     <div class="moteur-carte-outil">
@@ -49,7 +49,7 @@
   import { formaterDuree, formaterNombre } from {{ 'moteur-calculs.js' | asset_url | json }};
   import { GPS_EXEMPLE } from {{ 'moteur-exemple.js' | asset_url | json }};
   import { creerStockage, resumeGps } from {{ 'moteur-stockage.js' | asset_url | json }};
-  const root = document.getElementById({{ section.settings.ancre | json }});
+  const root = document.getElementById("moteur-{{ section.id }}");
   if (root) monterGps(root, { analyserFichier, formaterDuree, formaterNombre, GPS_EXEMPLE, resumeGps, stockage: creerStockage(localStorage) });
 </script>
 {% schema %}

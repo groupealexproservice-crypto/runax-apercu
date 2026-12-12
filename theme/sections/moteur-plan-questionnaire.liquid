@@ -3,7 +3,7 @@
   Réglage `lien_calendrier`. Détail : docs/recherche-moteur.md.
 {% endcomment %}
 {{ 'moteur-base.css' | asset_url | stylesheet_tag }}
-<div class="moteur" id="{{ section.settings.ancre | escape }}">
+<div class="moteur" id="moteur-{{ section.id }}">
   <div class="moteur-wrap">
     <p class="moteur-kicker">{{ section.settings.surtitre | escape }}</p>
     <h2>{{ section.settings.titre | escape }}</h2>
@@ -94,7 +94,7 @@
   import { genererPlan, formaterDate } from {{ 'moteur-plans.js' | asset_url | json }};
   import { resoudreEffort, formaterDuree } from {{ 'moteur-calculs.js' | asset_url | json }};
   import { creerStockage } from {{ 'moteur-stockage.js' | asset_url | json }};
-  const root = document.getElementById({{ section.settings.ancre | json }});
+  const root = document.getElementById("moteur-{{ section.id }}");
   const reponse = await fetch({{ 'moteur-donnees-plans.json' | asset_url | json }});
   const donnees = await reponse.json();
   if (root) monterQuestionnaire(root, { modeles: donnees.plans, genererPlan, formaterDate, resoudreEffort, formaterDuree, stockage: creerStockage(localStorage) });
