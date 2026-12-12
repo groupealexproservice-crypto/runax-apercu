@@ -19,7 +19,7 @@ Cette page distingue ce qui est construit en aperçu, ce qui reste à faire avan
 - **Modération** : processus écrit (délais, décisions motivées, journal) et procédure de traitement des demandes de droits (Loi 25).
 - **Juridique** : EFVP, validation de la politique et des conditions, âge minimal et consentement, durées de conservation.
 - **Contenus** : validation par le coach du palmarès et des repères, vidéos produites, relecture des contenus de santé par un physiothérapeute.
-- **Techniques** : mesure Lighthouse, tests sur téléphone réel, limitation des tentatives vérifiée derrière le proxy de production, tests manuels au clavier et au lecteur d'écran.
+- **Techniques** : Lighthouse mesuré en local, sur le build de production, quatre pages publiques, bureau et mobile simulé : performance de 94 à 100, accessibilité 100, bonnes pratiques 100. Le SEO reste à 66 ou 69 parce que l'aperçu n'est pas indexable : c'est voulu, et c'est le seul audit en échec. À refaire sur l'hébergement final, avec l'indexation prévue au lancement. Restent à faire : tests sur téléphone réel, limitation des tentatives vérifiée derrière le proxy de production, tests manuels au clavier et au lecteur d'écran.
 
 ## Étape suivante : connexions et mobile
 
