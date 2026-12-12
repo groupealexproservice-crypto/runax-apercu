@@ -30,7 +30,7 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
   const menu = useRef<HTMLDialogElement>(null);
 
   return (
-    <header className="hdr">
+    <header className={connecte ? 'hdr hdr--connecte' : 'hdr'}>
       <div className="wrap hdr__in">
         <Link href="/" className="hdr__logo" aria-label={t('a11y.home')}>
           <Logo width={140} alt="RUNAX" />

@@ -114,6 +114,16 @@
     display: inline-flex;
   }
 }
+/* Personne connectée : entre 1181 et 1320 px, la navigation passe dans le menu pour laisser la place
+   à « Mon espace » et « Se déconnecter », qui débordaient à 1181, 1200, 1240 et 1280 px. */
+@media (max-width: 1320px) {
+  .hdr--connecte .hdr__nav {
+    display: none;
+  }
+  .hdr--connecte .burger {
+    display: inline-flex;
+  }
+}
 @media (max-width: 520px) {
   :root {
     --header-h: 64px;
