@@ -29,6 +29,7 @@ export function monterCalendrier(root, deps) {
   }
 
   function peindre() {
+    root.querySelectorAll("[data-report]").forEach((bouton) => bouton.remove());
     texte(
       titre,
       `${plan.disciplineLibelle} · ${plan.objectifLibelle} · ${plan.niveauLibelle} · du ${deps.formaterDate(plan.dateDebut)} au ${deps.formaterDate(plan.dateFin)}`,
@@ -114,6 +115,11 @@ export function monterCalendrier(root, deps) {
               appliquer.textContent = "Appliquer le report";
               appliquer.addEventListener("click", () => {
                 const deplace = deps.appliquerReport(plan, jour.date);
+                if (deplace === plan) {
+                  appliquer.remove();
+                  texte(direct, "Ce report n'est plus possible.");
+                  return;
+                }
                 const sauve = deps.stockage.ecrire("plan", deplace);
                 if (!sauve.ok) return;
                 plan = deplace;
