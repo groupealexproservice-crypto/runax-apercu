@@ -134,9 +134,6 @@ jobs:
           path: plateforme/dist
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test -c playwright.captures.config.ts
-      - name: Captures dans le journal (relecture temporaire)
-        run: |
-          for f in captures/320/*.jpg captures/1440/01-accueil.jpg captures/1440/03-programme-piste.jpg captures/1440/13-abonnement.jpg; do echo "=== $f"; base64 -w0 "$f"; echo; done
       - uses: actions/upload-artifact@v4
         with:
           name: captures
