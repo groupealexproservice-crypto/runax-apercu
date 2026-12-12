@@ -88,6 +88,10 @@ jobs:
           name: site
           path: plateforme/dist
       - run: npx --yes @lhci/cli@0.17.x autorun
+      - name: Scores mesurés (exécution représentative)
+        if: always()
+        run: |
+          node -e "for (const r of require('./lighthouse/manifest.json')) if (r.isRepresentativeRun) console.log(r.url, Object.entries(r.summary).map(([k, v]) => k + ' ' + Math.round(v * 100)).join(', '))"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
