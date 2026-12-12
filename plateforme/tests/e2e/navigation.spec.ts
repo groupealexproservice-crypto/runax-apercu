@@ -1,8 +1,19 @@
 import { expect, test } from '@playwright/test';
 
 test('le lien d’évitement est le premier arrêt du clavier et mène au contenu', async ({ page }) => {
+  // Un choix de témoins déjà fait : le bandeau ne s'affiche pas.
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'runax.temoins',
+      JSON.stringify({
+        version: 1,
+        date: new Date().toISOString(),
+        mesure: false,
+        preferences: false,
+      }),
+    );
+  });
   await page.goto('/fr/legal/confidentialite');
-  await page.getByRole('button', { name: 'Tout refuser' }).click();
   await page.keyboard.press('Tab');
   const evitement = page.getByRole('link', { name: 'Aller au contenu' });
   await expect(evitement).toBeFocused();

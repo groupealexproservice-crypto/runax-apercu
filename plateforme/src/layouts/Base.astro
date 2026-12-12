@@ -71,10 +71,10 @@ const desc = description ?? t.meta.descriptionDefaut;
     <slot name="head" />
   </head>
   <body>
-    <BandeauTemoins langue={langue} />
     <a class="evitement" href="#contenu">
       {t.commun.allerAuContenu}
     </a>
+    <BandeauTemoins langue={langue} />
     <EnTete langue={langue} routeId={routeId} />
     <main id="contenu" tabindex="-1">
       <slot />
