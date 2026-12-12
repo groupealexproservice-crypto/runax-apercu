@@ -3,6 +3,8 @@
  * Ces objets ne sortent jamais tels quels vers une page : le mot de passe et les jetons restent sur le serveur.
  */
 
+import type { EvenementAudit } from '@/lib/domain/audit';
+
 export interface UsagerStocke {
   id: string;
   pseudo: string;
@@ -79,8 +81,10 @@ export interface Donnees {
   sorties: SortieStockee[];
   blocages: BlocageStocke[];
   signalements: SignalementStocke[];
+  /** Journal d'audit. Absent des fichiers créés avant son ajout : il est alors lu comme vide. */
+  audit?: EvenementAudit[];
 }
 
 export function donneesVides(): Donnees {
-  return { version: 1, usagers: [], sessions: [], sorties: [], blocages: [], signalements: [] };
+  return { version: 1, usagers: [], sessions: [], sorties: [], blocages: [], signalements: [], audit: [] };
 }

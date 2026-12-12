@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { FormulaireDecision } from '@/components/administration/FormulaireDecision';
 import { PageHero } from '@/components/ui/PageHero';
@@ -39,6 +40,9 @@ export default async function Page() {
       />
       <section className="sec">
         <div className="wrap">
+          <p className="small">
+            <Link href="/administration/journal">Journal des décisions</Link>
+          </p>
           {signalements.length === 0 ? (
             <p className="callout">Aucun signalement pour l’instant.</p>
           ) : (

@@ -26,6 +26,8 @@ function formeValide(valeur: unknown): valeur is Donnees {
   if (typeof valeur !== 'object' || valeur === null) return false;
   const objet = valeur as Record<string, unknown>;
   if (objet.version !== 1) return false;
+  // Le journal d'audit est facultatif : un fichier créé avant lui reste lisible.
+  if (objet.audit !== undefined && !Array.isArray(objet.audit)) return false;
   return CLES_REQUISES.every((cle) => Array.isArray(objet[cle]));
 }
 
@@ -48,7 +50,8 @@ async function charger(chemin: string): Promise<Donnees> {
   if (!formeValide(lu)) {
     throw new Error(`Le fichier de données ${chemin} n'a pas la forme attendue. Il n'a pas été modifié.`);
   }
-  return lu;
+  // Un fichier d'avant le journal d'audit est complété ici ; il sera réécrit à la prochaine modification.
+  return { ...lu, audit: lu.audit ?? [] };
 }
 
 async function ecrire(chemin: string, donnees: Donnees): Promise<void> {

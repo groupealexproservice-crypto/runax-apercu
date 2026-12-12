@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { DUREE_SESSION_MS, empreinteJeton, nouveauJeton } from './sessions';
+import { noterEvenement } from './audit';
 import { ErreurMetier } from './erreurs';
 import { magasin } from './magasin';
 import { calculFictif, hacherMotDePasse, verifierMotDePasse } from './mots-de-passe';
@@ -249,5 +250,12 @@ export async function supprimerCompte(usagerId: string): Promise<void> {
           (g.cibleType === 'commentaire' && commentairesRetires.has(g.cibleId));
         return disparu ? { ...g, cibleSupprimee: true } : g;
       });
+    noterEvenement(d, {
+      action: 'compte.supprimer',
+      acteurId: usagerId,
+      acteurRole: 'membre',
+      cibleType: 'compte',
+      cibleId: usagerId,
+    });
   });
 }

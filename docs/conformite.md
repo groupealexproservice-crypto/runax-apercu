@@ -40,8 +40,8 @@ Ce document liste ce qui est en place et ce qui reste à faire. Il ne remplace p
 - Une sortie est privée par défaut. Le partage vers les membres exige une case de consentement. Retirer une sortie du fil la retire de la vue des autres ; elle reste dans le journal de son auteur.
 - Le profil est privé par défaut : la case « profil public » doit être cochée.
 - Aucune position GPS n'est partagée et aucun suivi en direct n'existe.
-- Signalement (cinq motifs) et blocage existent en aperçu. **Le processus de modération reste à écrire** : délais de traitement, décisions motivées, journal des décisions, personnes autorisées.
-- Équipe : seules les adresses listées dans `RUNAX_ADMIN_EMAILS` accèdent à l'administration des signalements.
+- Signalement (cinq motifs) et blocage existent en aperçu. Les décisions de modération et les suppressions de compte sont inscrites dans un journal qui ne contient aucun texte saisi (`lib/serveur/audit.ts`). **Le processus de modération reste à écrire** : délais de traitement, décisions motivées, personnes autorisées, durée de conservation du journal.
+- Équipe : seules les adresses listées dans `RUNAX_ADMIN_EMAILS` accèdent à l'administration (signalements et journal des décisions).
 - **Règle d'accès de l'équipe** : une sortie privée n'est visible de l'équipe que si elle fait l'objet d'un signalement ouvert (`sortieVisible`, `lib/domain/communaute.ts`). Une sortie signalée peut être masquée. Tout autre accès supposerait une décision écrite de RUNAX.
 - **Données Strava** : le brief exige qu'elles restent exclues des usages IA couverts par la politique Strava, y compris les données dérivées. Le modèle de données réserve l'origine « strava » : ces sorties ne peuvent ni être partagées (`peutPartager`) ni servir à l'IA (`usageIaAutorise`). Aucune connexion à Strava n'est active.
 

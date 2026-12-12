@@ -24,6 +24,7 @@ import {
 } from '@/lib/domain/communaute';
 import { normaliserPseudo } from '@/lib/domain/comptes';
 import { indicateurs, libelleType } from '@/lib/domain/sorties';
+import { noterEvenement } from './audit';
 import { ErreurMetier } from './erreurs';
 import { magasin } from './magasin';
 import type { Donnees, SignalementStocke, SortieStockee, TypeCible } from './modele';
@@ -383,12 +384,15 @@ export async function traiterSignalement(
   signalementId: string,
   decision: DecisionSignalement,
 ): Promise<void> {
-  if (!vue.estAdmin) throw new ErreurMetier('Accès réservé à l’équipe RUNAX.');
+  if (!vue.estAdmin || vue.usagerId === null) throw new ErreurMetier('Accès réservé à l’équipe RUNAX.');
+  const acteurId = vue.usagerId;
   await magasin.transaction((d) => {
     const g = d.signalements.find((x) => x.id === signalementId);
     if (!g) throw new ErreurMetier('Ce signalement est introuvable.');
+    const cible = { cibleType: g.cibleType, cibleId: g.cibleId, signalementId: g.id };
     if (decision === 'classer') {
       g.statut = 'classe';
+      noterEvenement(d, { ...cible, action: 'signalement.classer', acteurId, acteurRole: 'administrateur' });
       return;
     }
     if (g.cibleType === 'membre') {
@@ -405,5 +409,11 @@ export async function traiterSignalement(
       c.masque = masquee;
     }
     g.statut = masquee ? 'traite' : 'classe';
+    noterEvenement(d, {
+      ...cible,
+      action: masquee ? 'contenu.masquer' : 'contenu.retablir',
+      acteurId,
+      acteurRole: 'administrateur',
+    });
   });
 }

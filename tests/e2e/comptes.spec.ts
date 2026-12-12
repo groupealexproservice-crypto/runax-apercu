@@ -189,6 +189,8 @@ test('une sortie se partage avec consentement, la communauté réagit, l’admin
     // Un membre ordinaire n'accède pas à l'administration.
     const reponseMembre = await autreSession.page.goto('/administration/signalements');
     expect(reponseMembre?.status()).toBe(404);
+    const reponseJournal = await autreSession.page.goto('/administration/journal');
+    expect(reponseJournal?.status()).toBe(404);
 
     // 5. L'administration voit le signalement et masque le contenu.
     await inscrire(adminSession.page, admin);
@@ -205,6 +207,15 @@ test('une sortie se partage avec consentement, la communauté réagit, l’admin
       .toBe(0);
     const reponseMasquee = await autreSession.page.goto(`/communaute/sorties/${sortieId}`);
     expect(reponseMasquee?.status()).toBe(404);
+
+    // Le journal des décisions garde la trace du masquage, sans le titre ni le texte de la sortie.
+    await adminSession.page.goto('/administration/journal');
+    await expect(adminSession.page.getByRole('heading', { name: 'Journal des décisions' })).toBeVisible();
+    await expect(
+      adminSession.page.locator('article.carte-sortie', { hasText: 'Contenu masqué' }).first(),
+    ).toBeVisible();
+    expect(await adminSession.page.innerText('body')).not.toContain(titre);
+    await verifierAccessibilite(adminSession.page);
 
     // 6. L'export ne contient ni mot de passe, ni empreinte, et garde les données de la personne.
     const reponseExport = await membreSession.page.request.get('/mon-espace/export');
@@ -228,6 +239,13 @@ test('une sortie se partage avec consentement, la communauté réagit, l’admin
     await membreSession.page.getByRole('button', { name: 'Se connecter' }).click();
     await expect(membreSession.page.getByRole('alert')).toBeVisible();
     await expect(membreSession.page).toHaveURL(/\/compte\/connexion/);
+
+    // Le journal garde la suppression, sans le courriel ni le pseudo de la personne.
+    await adminSession.page.goto('/administration/journal');
+    await expect(
+      adminSession.page.locator('article.carte-sortie', { hasText: 'Compte supprimé' }).first(),
+    ).toBeVisible();
+    expect(await adminSession.page.innerText('body')).not.toContain(membre.courriel);
   } finally {
     await membreSession.contexte.close();
     await autreSession.contexte.close();
