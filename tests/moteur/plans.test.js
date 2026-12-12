@@ -101,6 +101,15 @@ test("le niveau plafonne les séances et une séance clé manquée se reporte", 
   assert.equal(intermediaire.semainesDetail[0].jours.filter((j) => !j.repos).length, 5);
   const avance = genererPlan(base, { ...EXEMPLE_REPONSES, niveau: "avance", jours: [1, 2, 3, 4, 5, 6, 7] });
   assert.equal(avance.semainesDetail[0].jours.filter((j) => !j.repos).length, 6);
+  const samedi = genererPlan(base, {
+    ...EXEMPLE_REPONSES,
+    niveau: "debutant",
+    jours: [1, 2, 3, 4, 5, 6],
+    jourLong: 6,
+  });
+  const sortie = samedi.semainesDetail[0].jours.find((j) => j.id === "longue");
+  assert.equal(sortie.iso, 6);
+  assert.equal(samedi.jourLong, 6);
 
   const plan = genererPlan(base, EXEMPLE_REPONSES);
   const cle = plan.semainesDetail[0].jours.find((j) => j.cle);

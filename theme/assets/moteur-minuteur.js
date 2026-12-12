@@ -116,7 +116,8 @@ export function monterIntervalles(root, deps) {
   });
 
   arreterBtn.addEventListener("click", () => {
-    etat = deps.arreter(etat.phase === "pret" ? deps.etatPret(lire()) : etat);
+    sequence = null;
+    etat = deps.etatPret(lire());
     actif = false;
     cancelAnimationFrame(raf);
     verrouiller(false);
@@ -127,6 +128,7 @@ export function monterIntervalles(root, deps) {
   for (const input of [effort, recup, repetitions]) {
     input.addEventListener("change", () => {
       if (actif) return;
+      sequence = null;
       etat = deps.etatPret(lire());
       dessiner();
     });

@@ -215,9 +215,16 @@ export function genererPlan(modeles, reponses) {
   if (erreurs.length || !modele || !niveau || !objectif) return { ok: false, erreurs };
 
   const nbSeances = Math.min(niveau.plafond, Math.max(2, Math.min(6, jours.length)));
-  const joursSeance = jours.slice(0, nbSeances);
-  const joursLibres = jours.slice(nbSeances);
   const jourLongDemande = Number(reponses?.jourLong);
+  const retenu = new Set(jours.slice(0, nbSeances));
+  if (jours.includes(jourLongDemande)) retenu.add(jourLongDemande);
+  while (retenu.size > nbSeances) {
+    const plusTot = [...retenu].sort((a, b) => a - b).find((jour) => jour !== jourLongDemande);
+    if (plusTot == null) break;
+    retenu.delete(plusTot);
+  }
+  const joursSeance = [...retenu].sort((a, b) => a - b);
+  const joursLibres = jours.filter((jour) => !retenu.has(jour));
   if (!modele.cycles?.length) return { ok: false, erreurs: ["Modèle de cycle manquant."] };
 
   const semainesDetail = [];
