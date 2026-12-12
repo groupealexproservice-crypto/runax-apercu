@@ -230,7 +230,12 @@ export default function Allures() {
           {passages.length > 200 ? (
             <p class="aide">Trop de passages à afficher : choisissez un pas plus grand.</p>
           ) : (
-            <div class="tableau" tabIndex={0} role="region" aria-label="Temps de passage">
+            <div
+              class="tableau"
+              tabIndex={0}
+              role="region"
+              aria-label="Tableau des temps de passage"
+            >
               <table>
                 <thead>
                   <tr>
@@ -267,7 +272,7 @@ export default function Allures() {
             distance visée et devient moins fiable quand cette distance s'éloigne de votre
             performance.
           </p>
-          <div class="tableau" tabIndex={0} role="region" aria-label="Estimations de Riegel">
+          <div class="tableau" tabIndex={0} role="region" aria-label="Tableau des estimations">
             <table>
               <thead>
                 <tr>
