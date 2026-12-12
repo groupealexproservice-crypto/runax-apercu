@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Harnais moteur RUNAX</title>
+  <link rel="stylesheet" href="../../theme/assets/moteur-base.css">
+</head>
+<body>
+  <div class="moteur" id="chrono">
+    <p class="moteur-chrono" aria-hidden="true"><span data-corps>00:00</span><span data-dixiemes>.0</span></p>
+    <p class="moteur-sr" data-direct aria-live="polite"></p>
+    <button type="button" data-action="bascule">Démarrer</button>
+    <button type="button" data-action="tour">Tour</button>
+    <button type="button" data-action="reset">Réinitialiser</button>
+    <ol data-tours></ol>
+  </div>
+  <div class="moteur" id="allure">
+    <form data-form>
+      <label>Distance <select data-distance><option value="10" selected>10 km</option><option value="autre">Autre</option></select></label>
+      <label data-custom hidden>km <input data-custom-km type="number" value="8"></label>
+      <label>Temps <input data-temps value="0:45:00"></label>
+      <label>Allure <input data-allure-saisie value=""></label>
+      <button type="submit">Calculer</button>
+      <p data-erreur></p>
+    </form>
+    <b data-allure></b>
+    <b data-temps-res></b>
+    <b data-vitesse></b>
+    <p data-milles></p>
+    <button type="button" data-unite="km" aria-pressed="true">km</button>
+    <button type="button" data-unite="mi" aria-pressed="false">mi</button>
+    <tbody data-passages></tbody>
+    <tbody data-predictions></tbody>
+    <div data-glossaire></div>
+  </div>
+  <pre id="bilan">en cours</pre>
+  <script type="module">
+    import { monterChrono } from "../../theme/assets/moteur-chrono.js";
+    import { monterAllure } from "../../theme/assets/moteur-allure.js";
+    import * as calculs from "../../theme/assets/moteur-calculs.js";
+    const notes = [];
+    const ok = (cond, message) => notes.push(`${cond ? "ok" : "ECHEC"} ${message}`);
+    monterAllure(document.getElementById("allure"), { ...calculs, glossaire: [] });
+    ok(document.querySelector("[data-allure]").textContent === "4:30", "allure 4:30");
+    ok(document.querySelector("[data-temps-res]").textContent === "45:00", "temps 45:00");
+    ok(document.querySelector("[data-vitesse]").textContent === "13,33", "vitesse 13,33");
+    ok(document.querySelectorAll("[data-passages] tr").length === 10, "10 passages");
+    document.querySelector("[data-unite='mi']").click();
+    ok(document.querySelector("[data-passages] tr td").textContent.includes("mi"), "passages en milles");
+    monterChrono(document.getElementById("chrono"), calculs);
+    document.querySelector("#chrono [data-action='bascule']").click();
+    document.querySelector("#chrono [data-action='tour']").click();
+    ok(document.querySelector("#chrono [data-tours] li")?.textContent.startsWith("Tour 1"), "tour enregistré");
+    ok(document.querySelector("#chrono [data-direct]").textContent.includes("Tour 1"), "annonce du tour");
+    document.querySelector("#chrono [data-action='reset']").click();
+    ok(document.querySelector("#chrono [data-corps]").textContent === "00:00", "réinitialisation");
+    ok(document.querySelector("#chrono [data-tours]").children.length === 0, "liste vidée");
+    const bilan = notes.join("\n");
+    document.getElementById("bilan").textContent = bilan;
+    document.body.dataset.fini = notes.every((n) => n.startsWith("ok")) ? "oui" : "non";
+  </script>
+</body>
+</html>

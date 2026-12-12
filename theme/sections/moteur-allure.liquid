@@ -1,0 +1,98 @@
+{{ 'moteur-base.css' | asset_url | stylesheet_tag }}
+<div class="moteur" id="moteur-{{ section.id }}">
+  <div class="moteur-wrap">
+    <p class="moteur-kicker">{{ section.settings.surtitre | escape }}</p>
+    <div class="moteur-carte-outil">
+      <div class="moteur-entete">
+        <h2>{{ section.settings.titre | escape }}</h2>
+        <em>Fonctionnel · estimation</em>
+      </div>
+      <p class="moteur-chapo">{{ section.settings.chapeau | escape }}</p>
+      {% render 'moteur-avertissement', url: section.settings.url_sante %}
+      <div class="moteur-grille-2">
+        <form data-form>
+          <label>Distance
+            <select data-distance>
+              <option value="1">1 km</option>
+              <option value="1.5">1 500 m</option>
+              <option value="3">3 000 m</option>
+              <option value="5">5 km</option>
+              <option value="10" selected>10 km</option>
+              <option value="21.0975">Semi-marathon</option>
+              <option value="42.195">Marathon</option>
+              <option value="autre">Autre (km)</option>
+            </select>
+          </label>
+          <label data-custom hidden>Distance (km)
+            <input data-custom-km type="number" min="0.1" max="500" step="0.01" value="8">
+          </label>
+          <label>Temps visé (h:mm:ss ou mm:ss)
+            <input data-temps value="0:45:00" inputmode="numeric" autocomplete="off">
+          </label>
+          <p class="moteur-note">ou</p>
+          <label>Allure (min:s par km). Si elle est remplie, elle prime.
+            <input data-allure-saisie placeholder="4:30" inputmode="numeric" autocomplete="off">
+          </label>
+          <button class="moteur-btn moteur-btn--accent" type="submit">Calculer</button>
+          <p class="moteur-erreur" data-erreur role="alert"></p>
+        </form>
+        <div>
+          <div class="moteur-resultats">
+            <div><small>Allure</small><b data-allure>—</b><em> /km</em></div>
+            <div><small>Temps</small><b data-temps-res>—</b></div>
+            <div><small>Vitesse</small><b data-vitesse>—</b><em> km/h</em></div>
+          </div>
+          <p data-milles></p>
+          <div class="moteur-actions" role="group" aria-label="Unité des passages">
+            <button class="moteur-btn" type="button" data-unite="km" aria-pressed="true">Passages en km</button>
+            <button class="moteur-btn" type="button" data-unite="mi" aria-pressed="false">Passages en milles</button>
+          </div>
+          <div class="moteur-table-wrap">
+            <table>
+              <caption class="moteur-sr">Temps de passage</caption>
+              <thead><tr><th>Passage</th><th>Temps</th></tr></thead>
+              <tbody data-passages></tbody>
+            </table>
+          </div>
+          <h3>Prédiction de temps de course</h3>
+          <p class="moteur-note">Estimation par la formule de Riegel, exposant 1,06. Ce n'est pas une garantie de résultat.</p>
+          <div class="moteur-table-wrap">
+            <table>
+              <caption class="moteur-sr">Estimations de Riegel</caption>
+              <thead><tr><th>Distance</th><th>Temps estimé</th></tr></thead>
+              <tbody data-predictions></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <h3>Glossaire</h3>
+      <div data-glossaire></div>
+    </div>
+  </div>
+</div>
+<script type="module">
+  import { monterAllure } from {{ 'moteur-allure.js' | asset_url | json }};
+  import * as calculs from {{ 'moteur-calculs.js' | asset_url | json }};
+  const root = document.getElementById("moteur-{{ section.id }}");
+  let glossaire = [];
+  try {
+    const reponse = await fetch({{ 'moteur-donnees-glossaire.json' | asset_url | json }});
+    glossaire = (await reponse.json()).entrees || [];
+  } catch (e) { /* glossaire facultatif */ }
+  if (root) monterAllure(root, { ...calculs, glossaire });
+</script>
+{% schema %}
+{
+  "name": "Allure et passages",
+  "tag": "section",
+  "class": "moteur-section",
+  "settings": [
+    { "type": "text", "id": "ancre", "label": "Ancre", "default": "allure" },
+    { "type": "text", "id": "surtitre", "label": "Surtitre", "default": "Outils" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Allure et passages" },
+    { "type": "textarea", "id": "chapeau", "label": "Texte", "default": "Temps, allure et vitesse, en kilomètres et en milles. Les prédictions sont des estimations." },
+    { "type": "url", "id": "url_sante", "label": "Lien avertissement santé" }
+  ],
+  "presets": [{ "name": "Allure et passages" }]
+}
+{% endschema %}

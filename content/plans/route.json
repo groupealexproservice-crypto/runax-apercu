@@ -1,0 +1,68 @@
+{
+  "id": "route",
+  "libelle": "Route",
+  "objectifs": [
+    { "id": "5k", "libelle": "5 km" },
+    { "id": "10k", "libelle": "10 km" },
+    { "id": "semi", "libelle": "Semi-marathon" },
+    { "id": "marathon", "libelle": "Marathon" }
+  ],
+  "bibliotheque": {
+    "endurance": { "titre": "Footing", "detail": "Endurance — modèle d'exemple · {minutes} min", "cle": false },
+    "renfo": { "titre": "Renforcement", "detail": "Renforcement — modèle d'exemple · {minutes} min", "cle": false },
+    "fractionne": { "titre": "Fractionné", "detail": "Séance clé — modèle d'exemple · {minutes} min", "cle": true },
+    "seuil": { "titre": "Seuil", "detail": "Séance clé — modèle d'exemple · {minutes} min", "cle": true },
+    "cotes": { "titre": "Côtes", "detail": "Séance clé — modèle d'exemple · {minutes} min", "cle": true },
+    "longue": { "titre": "Sortie longue", "detail": "Sortie continue — modèle d'exemple · {minutes} min", "cle": false },
+    "recup": { "titre": "Footing", "detail": "Retour au calme — modèle d'exemple · {minutes} min", "cle": false },
+    "fartlek": { "titre": "Fartlek", "detail": "Changements d'allure — modèle d'exemple · {minutes} min", "cle": false },
+    "test": { "titre": "Test", "detail": "Séance clé — modèle d'exemple · {minutes} min", "cle": true },
+    "mobilite": { "titre": "Mobilité", "detail": "Mobilité — modèle d'exemple · {minutes} min", "cle": false }
+  },
+  "cycles": [
+    {
+      "id": "reprise",
+      "libelle": "Reprise",
+      "allegee": false,
+      "seances": {
+        "3": [["endurance", 40], ["fractionne", 45], ["longue", 60]],
+        "4": [["endurance", 40], ["renfo", 25], ["fractionne", 45], ["longue", 60]],
+        "5": [["endurance", 40], ["renfo", 25], ["fractionne", 45], ["longue", 60], ["recup", 30]],
+        "6": [["endurance", 40], ["renfo", 25], ["fractionne", 45], ["endurance", 30], ["longue", 60], ["recup", 30]]
+      }
+    },
+    {
+      "id": "developpement",
+      "libelle": "Développement",
+      "allegee": false,
+      "seances": {
+        "3": [["endurance", 45], ["seuil", 45], ["longue", 70]],
+        "4": [["endurance", 45], ["renfo", 30], ["seuil", 45], ["longue", 70]],
+        "5": [["endurance", 45], ["renfo", 30], ["seuil", 45], ["longue", 70], ["recup", 30]],
+        "6": [["endurance", 45], ["renfo", 30], ["seuil", 45], ["endurance", 35], ["longue", 70], ["recup", 30]]
+      }
+    },
+    {
+      "id": "charge",
+      "libelle": "Charge",
+      "allegee": false,
+      "seances": {
+        "3": [["cotes", 40], ["fractionne", 50], ["longue", 75]],
+        "4": [["cotes", 40], ["endurance", 40], ["fractionne", 50], ["longue", 75]],
+        "5": [["cotes", 40], ["endurance", 40], ["fractionne", 50], ["longue", 75], ["mobilite", 20]],
+        "6": [["cotes", 40], ["endurance", 40], ["fractionne", 50], ["renfo", 30], ["longue", 75], ["mobilite", 20]]
+      }
+    },
+    {
+      "id": "assimilation",
+      "libelle": "Assimilation",
+      "allegee": true,
+      "seances": {
+        "3": [["endurance", 35], ["fartlek", 40], ["test", 40]],
+        "4": [["endurance", 35], ["renfo", 20], ["fartlek", 40], ["test", 40]],
+        "5": [["endurance", 35], ["renfo", 20], ["fartlek", 40], ["test", 40], ["recup", 30]],
+        "6": [["endurance", 35], ["renfo", 20], ["fartlek", 40], ["endurance", 30], ["test", 40], ["recup", 30]]
+      }
+    }
+  ]
+}

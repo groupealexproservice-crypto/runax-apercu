@@ -1,0 +1,117 @@
+{% comment %}
+  Contrat : ancre `questionnaire`. Enregistre le plan dans localStorage après consentement.
+  Réglage `lien_calendrier`. Détail : docs/recherche-moteur.md.
+{% endcomment %}
+{{ 'moteur-base.css' | asset_url | stylesheet_tag }}
+<div class="moteur" id="moteur-{{ section.id }}">
+  <div class="moteur-wrap">
+    <p class="moteur-kicker">{{ section.settings.surtitre | escape }}</p>
+    <h2>{{ section.settings.titre | escape }}</h2>
+    <p class="moteur-chapo">{{ section.settings.chapeau | escape }}</p>
+    {% render 'moteur-avertissement', url: section.settings.url_sante %}
+    <p class="moteur-badge">Exemple — plan à valider par un entraîneur</p>
+    <ol class="moteur-etapes">
+      <li><button type="button" data-etape="1"><b>1</b> Discipline</button></li>
+      <li><button type="button" data-etape="2"><b>2</b> Objectif et niveau</button></li>
+      <li><button type="button" data-etape="3"><b>3</b> Disponibilités</button></li>
+      <li><button type="button" data-etape="4"><b>4</b> Votre plan</button></li>
+    </ol>
+    <form data-form>
+      <div data-panneau="1">
+        <div class="moteur-choix">
+          <label class="moteur-option"><input type="radio" name="discipline-{{ section.id }}" value="piste" data-discipline><b>Piste</b><span>800 m · 1 500 m · 3 000 m · 3 000 m steeple · 5 000 m · 10 000 m</span></label>
+          <label class="moteur-option"><input type="radio" name="discipline-{{ section.id }}" value="route" data-discipline checked><b>Route</b><span>5 km · 10 km · semi-marathon · marathon</span></label>
+          <label class="moteur-option"><input type="radio" name="discipline-{{ section.id }}" value="trail" data-discipline><b>Trail</b><span>Trail · ultra-trail</span></label>
+        </div>
+      </div>
+      <div data-panneau="2" hidden>
+        <div class="moteur-ligne">
+          <label>Objectif
+            <select data-objectif></select>
+          </label>
+          <label>Niveau
+            <select data-niveau>
+              <option value="debutant">Débutant</option>
+              <option value="intermediaire" selected>Intermédiaire</option>
+              <option value="avance">Avancé</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div data-panneau="3" hidden>
+        <fieldset>
+          <legend>Jours disponibles</legend>
+          <div class="moteur-actions">
+            <label class="moteur-check"><input type="checkbox" data-jour value="1"> <span>Lundi</span></label>
+            <label class="moteur-check"><input type="checkbox" data-jour value="2"> <span>Mardi</span></label>
+            <label class="moteur-check"><input type="checkbox" data-jour value="3"> <span>Mercredi</span></label>
+            <label class="moteur-check"><input type="checkbox" data-jour value="4"> <span>Jeudi</span></label>
+            <label class="moteur-check"><input type="checkbox" data-jour value="5"> <span>Vendredi</span></label>
+            <label class="moteur-check"><input type="checkbox" data-jour value="6"> <span>Samedi</span></label>
+            <label class="moteur-check"><input type="checkbox" data-jour value="7"> <span>Dimanche</span></label>
+          </div>
+        </fieldset>
+        <div class="moteur-ligne">
+          <label>Jour de la sortie longue
+            <select data-jour-long></select>
+          </label>
+          <label>Date de début
+            <input data-date type="date" required value="2027-01-04">
+          </label>
+          <label>Nombre de semaines
+            <input data-semaines type="number" min="1" max="16" value="4">
+          </label>
+        </div>
+        <div class="moteur-ligne">
+          <label>Temps récent, facultatif
+            <input data-temps-recent placeholder="25:00" inputmode="numeric" autocomplete="off">
+          </label>
+          <label>Distance de ce temps (km)
+            <input data-distance-recente type="number" min="0.2" max="100" step="0.1" value="5">
+          </label>
+        </div>
+        <p class="moteur-note">Au moins deux jours. Le plafond du modèle d'exemple est de 4, 5 ou 6 séances selon le niveau. Le temps récent ne sert qu'à une allure estimée.</p>
+      </div>
+      <div data-panneau="4" hidden>
+        <p data-recap></p>
+        {% render 'moteur-consentement' %}
+        <button class="moteur-btn moteur-btn--accent" type="submit">Enregistrer le plan sur cet appareil</button>
+        {% if section.settings.lien_calendrier != blank %}
+          <a class="moteur-btn" data-lien href="{{ section.settings.lien_calendrier }}" hidden>Voir le calendrier</a>
+        {% endif %}
+      </div>
+      <div class="moteur-actions">
+        <button class="moteur-btn" type="button" data-action="precedent">Étape précédente</button>
+        <button class="moteur-btn" type="button" data-action="suivant">Étape suivante</button>
+      </div>
+      <p data-direct aria-live="polite"></p>
+    </form>
+    <p class="moteur-note">Modèle général, sans promesse de résultat. L'auteur du plan (fondateur, entraîneur nommé ou modèle automatique) est à confirmer.</p>
+  </div>
+</div>
+<script type="module">
+  import { monterQuestionnaire } from {{ 'moteur-questionnaire.js' | asset_url | json }};
+  import { genererPlan, formaterDate } from {{ 'moteur-plans.js' | asset_url | json }};
+  import { resoudreEffort, formaterDuree } from {{ 'moteur-calculs.js' | asset_url | json }};
+  import { creerStockage } from {{ 'moteur-stockage.js' | asset_url | json }};
+  const root = document.getElementById("moteur-{{ section.id }}");
+  const reponse = await fetch({{ 'moteur-donnees-plans.json' | asset_url | json }});
+  const donnees = await reponse.json();
+  if (root) monterQuestionnaire(root, { modeles: donnees.plans, genererPlan, formaterDate, resoudreEffort, formaterDuree, stockage: creerStockage(localStorage) });
+</script>
+{% schema %}
+{
+  "name": "Questionnaire plan",
+  "tag": "section",
+  "class": "moteur-section",
+  "settings": [
+    { "type": "text", "id": "ancre", "label": "Ancre", "default": "questionnaire" },
+    { "type": "text", "id": "surtitre", "label": "Surtitre", "default": "Plans" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Votre plan, semaine par semaine" },
+    { "type": "textarea", "id": "chapeau", "label": "Texte", "default": "Piste, route ou trail, puis un calendrier d'exemple à valider par un entraîneur." },
+    { "type": "url", "id": "lien_calendrier", "label": "Page du calendrier" },
+    { "type": "url", "id": "url_sante", "label": "Lien avertissement santé" }
+  ],
+  "presets": [{ "name": "Questionnaire plan" }]
+}
+{% endschema %}

@@ -1,0 +1,101 @@
+{
+  "sections": {
+    "hero": {
+      "type": "hero-page",
+      "settings": {
+        "kicker": "Méthode",
+        "titre": "Moins, mais juste.",
+        "texte": "Des principes généraux de course. Aucun athlète, aucun entraîneur et aucun chiffre ne sont inventés ici."
+      }
+    },
+    "note": {
+      "type": "banniere",
+      "settings": {
+        "ton": "confirmer",
+        "titre": "Auteur des plans : à confirmer",
+        "texte": "Le fondateur, un entraîneur à nommer, ou des modèles. Aucun nom n'est affiché."
+      }
+    },
+    "principes": {
+      "type": "principes",
+      "settings": {
+        "titre": "Six règles",
+        "style": "split"
+      },
+      "blocks": {
+        "i1": {
+          "type": "item",
+          "settings": {
+            "numero": "01",
+            "titre": "Régularité",
+            "texte": "Courir souvent, surtout facile. La séance clé reste rare."
+          }
+        },
+        "i2": {
+          "type": "item",
+          "settings": {
+            "numero": "02",
+            "titre": "Allure",
+            "texte": "Les jours faciles restent faciles. L'allure se calcule, elle ne se devine pas."
+          }
+        },
+        "i3": {
+          "type": "item",
+          "settings": {
+            "numero": "03",
+            "titre": "Terrain",
+            "texte": "La piste, la route et le trail ne se mélangent pas dans le même mois."
+          }
+        },
+        "i4": {
+          "type": "item",
+          "settings": {
+            "numero": "04",
+            "titre": "Force",
+            "texte": "Un peu de renforcement pour tenir la foulée. Ce n'est pas un programme de musculation."
+          }
+        },
+        "i5": {
+          "type": "item",
+          "settings": {
+            "numero": "05",
+            "titre": "Repos",
+            "texte": "Le repos fait partie du plan. Une douleur arrête la séance."
+          }
+        },
+        "i6": {
+          "type": "item",
+          "settings": {
+            "numero": "06",
+            "titre": "Simplicité",
+            "texte": "Peu d'outils. Un chrono, des intervalles, une allure."
+          }
+        }
+      },
+      "block_order": [
+        "i1",
+        "i2",
+        "i3",
+        "i4",
+        "i5",
+        "i6"
+      ]
+    },
+    "sante": {
+      "type": "banniere",
+      "settings": {
+        "ton": "sante",
+        "titre": "Avertissement.",
+        "texte": "Information générale. En cas de douleur ou de blessure, consultez un professionnel de la santé.",
+        "libelle": "Lire",
+        "lien": "/pages/avertissement-sante"
+      }
+    }
+  },
+  "order": [
+    "hero",
+    "note",
+    "principes",
+    "sante"
+  ]
+}

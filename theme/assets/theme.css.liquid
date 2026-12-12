@@ -169,16 +169,14 @@ ul, ol { margin: 0; padding: 0; }
 
 /* En-tête */
 .hdr {
-  position: absolute;
-  top: 0; left: 0; right: 0;
+  position: sticky;
+  top: 0;
   z-index: 20;
-  background: linear-gradient(180deg, rgba(10, 10, 12, 0.88), rgba(10, 10, 12, 0));
+  background: rgba(10, 10, 12, 0.94);
+  border-bottom: 1px solid rgba(42, 42, 48, 0.9);
 }
 body.inner .hdr {
-  position: sticky;
   background: rgba(10, 10, 12, 0.96);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--ln);
 }
 .hdr__in { display: flex; align-items: center; gap: 28px; min-height: var(--header-h); }
 .hdr__logo { display: flex; text-decoration: none; flex: none; }
@@ -213,7 +211,7 @@ body.inner .hdr {
 }
 .burger i { display: block; height: 2px; width: 24px; background: var(--c); }
 .burger i + i { width: 16px; }
-.nav-m { display: none; }
+.nav-m { display: none !important; }
 .drawer {
   width: min(420px, 100%);
   height: 100%;
@@ -281,7 +279,10 @@ body.inner .hdr {
   background: none;
   font: 16px var(--s);
   color: #111114;
-  outline: none;
+}
+.hsearch:focus-within {
+  outline: 2px solid #111114;
+  outline-offset: 3px;
 }
 .hsearch input::placeholder { color: #5c5a55; }
 .hsearch .btn { min-height: 48px; }
@@ -795,6 +796,58 @@ td a { color: #fff; }
 /* Lecteur et zones moteur */
 .moteur-slot { margin: 0; }
 
+.film {
+  position: relative;
+  min-height: calc(100svh - var(--header-h));
+  display: flex;
+  align-items: flex-end;
+  padding: 8vh 0 9vh;
+  overflow: hidden;
+  background:
+    radial-gradient(80% 70% at 80% 20%, rgba(255, 96, 56, 0.28), transparent 55%),
+    linear-gradient(180deg, #1a1a1f, #0a0a0c 70%);
+}
+.film__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.film__veil {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(10, 10, 12, 0.2), rgba(10, 10, 12, 0.82));
+}
+.film__track {
+  position: absolute; inset: auto 0 0 0; height: 42%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 46px, rgba(245, 244, 241, 0.05) 46px 47px),
+    linear-gradient(180deg, transparent, rgba(10, 10, 12, 0.35));
+  transform: perspective(400px) rotateX(48deg);
+  transform-origin: center bottom;
+}
+.film__copy { position: relative; max-width: 920px; }
+.film h1 { font-size: clamp(76px, 13vw, 176px); font-weight: 800; line-height: 0.82; }
+.film h1 span { color: var(--o); }
+.film__lead { margin-top: 22px; max-width: 38ch; font-size: clamp(17px, 2vw, 21px); color: #e7e5e0; }
+.film .tbtns { margin-top: 28px; }
+.film__note { margin-top: 18px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--m); }
+
+.portes__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.porte {
+  display: flex; flex-direction: column; min-height: 320px;
+  padding: 28px; border-radius: 18px; text-decoration: none; color: inherit;
+  background:
+    radial-gradient(90% 80% at 100% 0%, rgba(255, 96, 56, 0.18), transparent 50%),
+    var(--g2);
+  border: 1px solid var(--ln);
+}
+.porte:hover { border-color: var(--o); text-decoration: none; }
+.porte__n { font-family: var(--d); color: var(--o); letter-spacing: 0.12em; }
+.porte h3 { font-size: clamp(42px, 5vw, 64px); margin: 18px 0 12px; }
+.porte p { color: var(--m); flex: 1; }
+.reveal { }
+@media (prefers-reduced-motion: no-preference) {
+  .film__track { animation: piste 28s linear infinite; }
+  .reveal { opacity: 0; transform: translateY(18px); animation: monte 0.7s ease forwards; }
+}
+@keyframes piste { to { background-position: 80px 0, 0 0; } }
+@keyframes monte { to { opacity: 1; transform: none; } }
+
 @media (max-width: 1280px) {
   .hdr__nav { display: none; }
   .burger { display: flex; }
@@ -810,7 +863,9 @@ td a { color: #fff; }
 @media (max-width: 1040px) {
   .hero { min-height: 0; }
   .hero__grid { grid-template-columns: 1fr; gap: 28px; padding-top: 36px; }
-  .pil, .cards3, .prin { grid-template-columns: 1fr 1fr; }
+  .pil, .cards3, .prin, .portes__grid { grid-template-columns: 1fr; }
+  .film { min-height: calc(100svh - 64px); padding: 6vh 0; }
+  .porte { min-height: 0; }
   .tgrid, .abo__in, .sortie__in, .alex__in, .fd, .sortie2, .split { grid-template-columns: 1fr; }
   .ftr__top { grid-template-columns: 1fr 1fr; }
   .facts--4 { grid-template-columns: 1fr 1fr; }

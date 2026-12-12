@@ -1,0 +1,77 @@
+{% comment %}
+  Contrat : ancre `espace`. Les chiffres d'exemple restent marqués exemple.
+  Le suivi du plan local est un décompte de cases, pas une charge d'entraînement.
+  Voir docs/recherche-moteur.md.
+{% endcomment %}
+{{ 'moteur-base.css' | asset_url | stylesheet_tag }}
+<div class="moteur" id="moteur-{{ section.id }}">
+  <div class="moteur-wrap">
+    <p class="moteur-badge">Exemple · données fictives</p>
+    <p class="moteur-kicker">{{ section.settings.surtitre | escape }}</p>
+    <h2>Bonjour, <span data-prenom>Prénom</span></h2>
+    <p class="moteur-chapo" data-resume-exemple>{{ section.settings.chapeau | escape }}</p>
+    {% render 'moteur-avertissement', url: section.settings.url_sante %}
+    <p data-exemple></p>
+    <div class="moteur-resultats" data-kpis></div>
+    <div class="moteur-grille-2">
+      <div class="moteur-panneau">
+        <h3>Séances de la semaine · exemple</h3>
+        <ul class="moteur-liste" data-seances-exemple></ul>
+        {% if section.settings.lien_intervalles != blank %}
+          <p><a href="{{ section.settings.lien_intervalles }}">Lancer une séance avec les intervalles</a></p>
+        {% endif %}
+      </div>
+      <div class="moteur-panneau">
+        <h3>Progression · km par semaine · exemple</h3>
+        <div class="moteur-barres" data-barres aria-hidden="true"></div>
+        <h3>Records personnels · exemple</h3>
+        <table>
+          <tbody data-records></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="moteur-panneau" data-plan-local hidden>
+      <h3>Plan enregistré sur cet appareil</h3>
+      <p data-plan-texte></p>
+      {% if section.settings.lien_plan != blank %}
+        <p><a href="{{ section.settings.lien_plan }}">Ouvrir le calendrier</a></p>
+      {% endif %}
+    </div>
+    <div class="moteur-panneau" data-cours-local hidden>
+      <h3>Cours ouverts sur cet appareil</h3>
+      <p data-cours-texte></p>
+    </div>
+    <div class="moteur-panneau" data-gps-local hidden>
+      <h3>Résumé de fichier</h3>
+      <p data-gps-texte></p>
+    </div>
+    <p data-direct aria-live="polite"></p>
+    <button class="moteur-btn" type="button" data-effacer>Effacer les données de cet appareil</button>
+    <p class="moteur-note">Loi 25 : plan, progression et résumé de sortie restent dans ce navigateur. Les coordonnées d'un fichier ne sont pas conservées. Les chiffres du haut sont des exemples.</p>
+  </div>
+</div>
+<script type="module">
+  import { monterTableau } from {{ 'moteur-tableau.js' | asset_url | json }};
+  import { indicateursExemple } from {{ 'moteur-exemple.js' | asset_url | json }};
+  import { creerStockage } from {{ 'moteur-stockage.js' | asset_url | json }};
+  import { resumeSemaineCourante, syntheseProgression, dateLocaleISO } from {{ 'moteur-plans.js' | asset_url | json }};
+  import { formaterNombre } from {{ 'moteur-calculs.js' | asset_url | json }};
+  const root = document.getElementById("moteur-{{ section.id }}");
+  if (root) monterTableau(root, { indicateursExemple, stockage: creerStockage(localStorage), resumeSemaineCourante, syntheseProgression, dateLocaleISO, formaterNombre });
+</script>
+{% schema %}
+{
+  "name": "Tableau de bord",
+  "tag": "section",
+  "class": "moteur-section",
+  "settings": [
+    { "type": "text", "id": "ancre", "label": "Ancre", "default": "espace" },
+    { "type": "text", "id": "surtitre", "label": "Surtitre", "default": "Mon espace" },
+    { "type": "textarea", "id": "chapeau", "label": "Texte", "default": "Les indicateurs ci-dessous sont des exemples. Le plan enregistré sur cet appareil, s'il existe, est affiché à part." },
+    { "type": "url", "id": "lien_plan", "label": "Page du calendrier" },
+    { "type": "url", "id": "lien_intervalles", "label": "Page des intervalles" },
+    { "type": "url", "id": "url_sante", "label": "Lien avertissement santé" }
+  ],
+  "presets": [{ "name": "Tableau de bord" }]
+}
+{% endschema %}

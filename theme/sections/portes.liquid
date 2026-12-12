@@ -1,0 +1,53 @@
+<section class="sec portes">
+  <div class="wrap">
+    {%- if section.settings.kicker != blank or section.settings.titre != blank -%}
+      <div class="sec-h">
+        {%- if section.settings.kicker != blank -%}
+          <p class="kick kick--o"><i aria-hidden="true"></i>{{ section.settings.kicker }}</p>
+        {%- endif -%}
+        {%- if section.settings.titre != blank -%}
+          <h2>{{ section.settings.titre }}</h2>
+        {%- endif -%}
+        {%- if section.settings.texte != blank -%}
+          <p class="lead">{{ section.settings.texte }}</p>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+    <div class="portes__grid">
+      {%- for block in section.blocks -%}
+        <a class="porte" href="{{ block.settings.lien }}" {{ block.shopify_attributes }}>
+          <span class="porte__n">{{ block.settings.numero }}</span>
+          <h3>{{ block.settings.titre }}</h3>
+          <p>{{ block.settings.texte }}</p>
+          <span class="go">{{ block.settings.libelle }}</span>
+        </a>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "Portes",
+  "settings": [
+    { "type": "text", "id": "kicker", "label": "Surtitre" },
+    { "type": "text", "id": "titre", "label": "Titre" },
+    { "type": "textarea", "id": "texte", "label": "Texte" }
+  ],
+  "blocks": [
+    {
+      "type": "porte",
+      "name": "Porte",
+      "settings": [
+        { "type": "text", "id": "numero", "label": "Numéro", "default": "01" },
+        { "type": "text", "id": "titre", "label": "Titre", "default": "Piste" },
+        { "type": "textarea", "id": "texte", "label": "Texte" },
+        { "type": "text", "id": "lien", "label": "Lien", "default": "/pages/programmes" },
+        { "type": "text", "id": "libelle", "label": "Libellé", "default": "Entrer" }
+      ]
+    }
+  ],
+  "max_blocks": 3,
+  "presets": [{ "name": "Portes" }]
+}
+{% endschema %}

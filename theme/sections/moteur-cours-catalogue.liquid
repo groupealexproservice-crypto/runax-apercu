@@ -1,0 +1,42 @@
+{{ 'moteur-base.css' | asset_url | stylesheet_tag }}
+<div class="moteur" id="moteur-{{ section.id }}" data-page-cours="{{ section.settings.page_detail }}">
+  <div class="moteur-wrap">
+    <p class="moteur-kicker">{{ section.settings.surtitre | escape }}</p>
+    <h2>{{ section.settings.titre | escape }}</h2>
+    <p class="moteur-chapo">{{ section.settings.chapeau | escape }}</p>
+    <label class="moteur-recherche">Rechercher
+      <input data-recherche type="search" placeholder="Rechercher un cours">
+    </label>
+    <p>Discipline</p>
+    <div class="moteur-puces" data-disciplines role="group" aria-label="Discipline"></div>
+    <p>Niveau</p>
+    <div class="moteur-puces" data-niveaux role="group" aria-label="Niveau"></div>
+    <p data-compte aria-live="polite"></p>
+    <div class="moteur-cours-grille" data-grille></div>
+    <p data-vide hidden>Aucun cours ne correspond.</p>
+    <p class="moteur-note">Les cours sont à produire. Le catalogue montre l'organisation prévue, pas un enseignement.</p>
+  </div>
+</div>
+<script type="module">
+  import { monterCours } from {{ 'moteur-cours.js' | asset_url | json }};
+  import { filtrerCours } from {{ 'moteur-catalogue.js' | asset_url | json }};
+  const root = document.getElementById("moteur-{{ section.id }}");
+  const reponse = await fetch({{ 'moteur-donnees-cours.json' | asset_url | json }});
+  const catalogue = await reponse.json();
+  if (root) monterCours(root, { catalogue, filtrerCours });
+</script>
+{% schema %}
+{
+  "name": "Catalogue cours",
+  "tag": "section",
+  "class": "moteur-section",
+  "settings": [
+    { "type": "text", "id": "ancre", "label": "Ancre", "default": "academie" },
+    { "type": "text", "id": "surtitre", "label": "Surtitre", "default": "Apprendre" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "L'académie RUNAX" },
+    { "type": "textarea", "id": "chapeau", "label": "Texte", "default": "Cours classés par discipline et par niveau. Leçons à produire." },
+    { "type": "url", "id": "page_detail", "label": "Page de cours" }
+  ],
+  "presets": [{ "name": "Catalogue cours" }]
+}
+{% endschema %}

@@ -1,0 +1,52 @@
+{{ 'moteur-base.css' | asset_url | stylesheet_tag }}
+<div class="moteur" id="moteur-{{ section.id }}" data-page-video="{{ section.settings.page_video }}">
+  <div class="moteur-wrap moteur-layout">
+    <div>
+      {% if section.settings.page_liste != blank %}
+        <p><a href="{{ section.settings.page_liste }}">← Vidéothèque</a></p>
+      {% endif %}
+      <div class="moteur-lecteur">
+        <p class="moteur-badge">Vidéo RUNAX à produire</p>
+        <video controls playsinline preload="none" aria-describedby="moteur-licence-{{ section.id }}"></video>
+      </div>
+      <p class="moteur-kicker" data-categorie></p>
+      <h2 data-titre>Lecture</h2>
+      <p id="moteur-licence-{{ section.id }}" data-licence></p>
+      <h3>Chapitres</h3>
+      <ol class="moteur-liste" data-chapitres></ol>
+      <p class="moteur-note">Sous-titres français et transcription : à produire avec la vidéo.</p>
+      <p data-direct aria-live="polite"></p>
+      <div data-sante hidden>
+        {% render 'moteur-avertissement', url: section.settings.url_sante %}
+        <p class="moteur-note">À valider par un kinésithérapeute. Aucun diagnostic.</p>
+      </div>
+      <p data-manquant hidden>Cette vidéo n'est pas dans le catalogue.</p>
+    </div>
+    <aside>
+      <h3>À suivre</h3>
+      <div class="moteur-liste" data-suite></div>
+    </aside>
+  </div>
+</div>
+<script type="module">
+  import { monterVideo } from {{ 'moteur-videotheque.js' | asset_url | json }};
+  import { aSuivre, chapitresDe, libelleCategorie, trouverVideo } from {{ 'moteur-catalogue.js' | asset_url | json }};
+  const root = document.getElementById("moteur-{{ section.id }}");
+  const reponse = await fetch({{ 'moteur-donnees-videos.json' | asset_url | json }});
+  const catalogue = await reponse.json();
+  if (root) monterVideo(root, { catalogue, aSuivre, chapitresDe, libelleCategorie, trouverVideo });
+</script>
+{% schema %}
+{
+  "name": "Lecture vidéo",
+  "tag": "section",
+  "class": "moteur-section",
+  "settings": [
+    { "type": "text", "id": "ancre", "label": "Ancre", "default": "lecture" },
+    { "type": "url", "id": "page_liste", "label": "Page vidéothèque" },
+    { "type": "url", "id": "page_video", "label": "Page de lecture (pour À suivre)" },
+    { "type": "url", "id": "url_sante", "label": "Lien avertissement santé" }
+  ],
+  "presets": [{ "name": "Lecture vidéo" }]
+}
+{% endschema %}

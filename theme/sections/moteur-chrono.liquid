@@ -1,0 +1,44 @@
+{{ 'moteur-base.css' | asset_url | stylesheet_tag }}
+<div class="moteur" id="moteur-{{ section.id }}">
+  <div class="moteur-wrap">
+    <p class="moteur-kicker">{{ section.settings.surtitre | escape }}</p>
+    <div class="moteur-carte-outil">
+      <div class="moteur-entete">
+        <h2>{{ section.settings.titre | escape }}</h2>
+        <em>Fonctionnel</em>
+      </div>
+      <p class="moteur-chapo">{{ section.settings.chapeau | escape }}</p>
+      {% render 'moteur-avertissement', url: section.settings.url_sante %}
+      <p class="moteur-chrono" aria-hidden="true"><span data-corps>00:00</span><span data-dixiemes>.0</span></p>
+      <p class="moteur-sr" data-direct aria-live="polite" aria-atomic="true"></p>
+      <div class="moteur-actions">
+        <button class="moteur-btn moteur-btn--accent" type="button" data-action="bascule">Démarrer</button>
+        <button class="moteur-btn" type="button" data-action="tour">Tour</button>
+        <button class="moteur-btn" type="button" data-action="reset">Réinitialiser</button>
+      </div>
+      <ol class="moteur-tours" data-tours aria-label="Tours"></ol>
+    </div>
+    <noscript><p class="moteur-note">Le chronomètre a besoin de JavaScript. Il reste dans le navigateur.</p></noscript>
+  </div>
+</div>
+<script type="module">
+  import { monterChrono } from {{ 'moteur-chrono.js' | asset_url | json }};
+  import { formaterChronoMs, formaterDureeParlee } from {{ 'moteur-calculs.js' | asset_url | json }};
+  const root = document.getElementById("moteur-{{ section.id }}");
+  if (root) monterChrono(root, { formaterChronoMs, formaterDureeParlee });
+</script>
+{% schema %}
+{
+  "name": "Chronomètre",
+  "tag": "section",
+  "class": "moteur-section",
+  "settings": [
+    { "type": "text", "id": "ancre", "label": "Ancre", "default": "chrono" },
+    { "type": "text", "id": "surtitre", "label": "Surtitre", "default": "Outils" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Chronomètre" },
+    { "type": "textarea", "id": "chapeau", "label": "Texte", "default": "Démarrer, tour, pause et réinitialiser. L'affichage est au dixième. Rien n'est envoyé." },
+    { "type": "url", "id": "url_sante", "label": "Lien avertissement santé" }
+  ],
+  "presets": [{ "name": "Chronomètre" }]
+}
+{% endschema %}

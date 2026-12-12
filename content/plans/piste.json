@@ -1,0 +1,67 @@
+{
+  "id": "piste",
+  "libelle": "Piste",
+  "objectifs": [
+    { "id": "800", "libelle": "800 m" },
+    { "id": "1500", "libelle": "1 500 m" },
+    { "id": "3000", "libelle": "3 000 m" },
+    { "id": "steeple", "libelle": "3 000 m steeple" },
+    { "id": "5000", "libelle": "5 000 m" },
+    { "id": "10000", "libelle": "10 000 m" }
+  ],
+  "bibliotheque": {
+    "endurance": { "titre": "Footing", "detail": "Endurance — modèle d'exemple · {minutes} min", "cle": false },
+    "educatifs": { "titre": "Éducatifs", "detail": "Éducatifs — modèle d'exemple · {minutes} min", "cle": false },
+    "repetitions": { "titre": "Répétitions", "detail": "Séance clé — modèle d'exemple · {minutes} min", "cle": true },
+    "lignes": { "titre": "Lignes droites", "detail": "Accélérations — modèle d'exemple · {minutes} min", "cle": false },
+    "longue": { "titre": "Sortie continue", "detail": "Sortie continue — modèle d'exemple · {minutes} min", "cle": false },
+    "recup": { "titre": "Footing", "detail": "Retour au calme — modèle d'exemple · {minutes} min", "cle": false },
+    "test": { "titre": "Test", "detail": "Séance clé — modèle d'exemple · {minutes} min", "cle": true }
+  },
+  "cycles": [
+    {
+      "id": "reprise",
+      "libelle": "Reprise",
+      "allegee": false,
+      "seances": {
+        "3": [["endurance", 35], ["repetitions", 40], ["longue", 50]],
+        "4": [["endurance", 35], ["educatifs", 20], ["repetitions", 40], ["longue", 50]],
+        "5": [["endurance", 35], ["educatifs", 20], ["repetitions", 40], ["longue", 50], ["recup", 25]],
+        "6": [["endurance", 35], ["educatifs", 20], ["repetitions", 40], ["lignes", 25], ["longue", 50], ["recup", 25]]
+      }
+    },
+    {
+      "id": "developpement",
+      "libelle": "Développement",
+      "allegee": false,
+      "seances": {
+        "3": [["endurance", 40], ["repetitions", 45], ["longue", 55]],
+        "4": [["endurance", 40], ["educatifs", 25], ["repetitions", 45], ["longue", 55]],
+        "5": [["endurance", 40], ["educatifs", 25], ["repetitions", 45], ["longue", 55], ["recup", 25]],
+        "6": [["endurance", 40], ["educatifs", 25], ["repetitions", 45], ["lignes", 30], ["longue", 55], ["recup", 25]]
+      }
+    },
+    {
+      "id": "charge",
+      "libelle": "Charge",
+      "allegee": false,
+      "seances": {
+        "3": [["lignes", 30], ["repetitions", 50], ["longue", 60]],
+        "4": [["lignes", 30], ["endurance", 35], ["repetitions", 50], ["longue", 60]],
+        "5": [["lignes", 30], ["endurance", 35], ["repetitions", 50], ["longue", 60], ["recup", 25]],
+        "6": [["lignes", 30], ["educatifs", 20], ["repetitions", 50], ["endurance", 35], ["longue", 60], ["recup", 25]]
+      }
+    },
+    {
+      "id": "assimilation",
+      "libelle": "Assimilation",
+      "allegee": true,
+      "seances": {
+        "3": [["endurance", 30], ["lignes", 25], ["test", 35]],
+        "4": [["endurance", 30], ["educatifs", 15], ["lignes", 25], ["test", 35]],
+        "5": [["endurance", 30], ["educatifs", 15], ["lignes", 25], ["test", 35], ["recup", 20]],
+        "6": [["endurance", 30], ["educatifs", 15], ["lignes", 25], ["endurance", 25], ["test", 35], ["recup", 20]]
+      }
+    }
+  ]
+}

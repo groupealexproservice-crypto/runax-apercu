@@ -1,0 +1,71 @@
+{% comment %}
+  Contrat : ancre `intervalles`. Répétitions libres, ou séance en blocs lue dans `seanceActive`.
+  Voir docs/recherche-moteur.md.
+{% endcomment %}
+{{ 'moteur-base.css' | asset_url | stylesheet_tag }}
+<div class="moteur" id="moteur-{{ section.id }}">
+  <div class="moteur-wrap">
+    <p class="moteur-kicker">{{ section.settings.surtitre | escape }}</p>
+    <div class="moteur-carte-outil">
+      <div class="moteur-entete">
+        <h2>{{ section.settings.titre | escape }}</h2>
+        <em>Fonctionnel · signal sonore</em>
+      </div>
+      <p class="moteur-chapo">{{ section.settings.chapeau | escape }}</p>
+      {% render 'moteur-avertissement', url: section.settings.url_sante %}
+      <div class="moteur-ligne">
+        <label>Effort (secondes)
+          <input data-effort type="number" min="1" max="36000" value="60" inputmode="numeric">
+        </label>
+        <label>Récupération (secondes)
+          <input data-recup type="number" min="0" max="36000" value="90" inputmode="numeric">
+        </label>
+        <label>Répétitions
+          <input data-reps type="number" min="1" max="200" value="8" inputmode="numeric">
+        </label>
+      </div>
+      <p class="moteur-phase" data-phase>Prêt</p>
+      <p class="moteur-chrono moteur-chrono--s" data-temps aria-hidden="true">1:00</p>
+      <div class="moteur-barre" data-barre role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progression de la phase">
+        <i data-remplissage></i>
+      </div>
+      <p data-rep>Répétition 0 / 8</p>
+      <p class="moteur-sr" data-direct aria-live="polite" aria-atomic="true"></p>
+      <label class="moteur-check"><input type="checkbox" data-son checked> <span>Signal sonore</span></label>
+      <label class="moteur-check"><input type="checkbox" data-vibration checked> <span>Vibration, si l'appareil le permet</span></label>
+      <div data-seance-plan hidden>
+        <p>Séance du plan : <strong data-seance-titre></strong></p>
+        <button class="moteur-btn moteur-btn--accent" type="button" data-charger-seance>Charger les blocs</button>
+      </div>
+      <div class="moteur-actions">
+        <button class="moteur-btn moteur-btn--accent" type="button" data-action="demarrer">Démarrer</button>
+        <button class="moteur-btn" type="button" data-action="arreter">Arrêter</button>
+      </div>
+    </div>
+    <noscript><p class="moteur-note">Les intervalles ont besoin de JavaScript.</p></noscript>
+  </div>
+</div>
+<script type="module">
+  import { monterIntervalles } from {{ 'moteur-minuteur.js' | asset_url | json }};
+  import { creerSignaux } from {{ 'moteur-signal.js' | asset_url | json }};
+  import { formaterDuree } from {{ 'moteur-calculs.js' | asset_url | json }};
+  import { etatPret, demarrer, arreter, avancer, avancerSequence, demarrerSequence, progression, libellePhase, annonceIntervalle } from {{ 'moteur-intervalles.js' | asset_url | json }};
+  import { creerStockage } from {{ 'moteur-stockage.js' | asset_url | json }};
+  const root = document.getElementById("moteur-{{ section.id }}");
+  if (root) monterIntervalles(root, { creerSignaux, formaterDuree, etatPret, demarrer, arreter, avancer, avancerSequence, demarrerSequence, progression, libellePhase, annonceIntervalle, stockage: creerStockage(localStorage) });
+</script>
+{% schema %}
+{
+  "name": "Intervalles",
+  "tag": "section",
+  "class": "moteur-section",
+  "settings": [
+    { "type": "text", "id": "ancre", "label": "Ancre", "default": "intervalles" },
+    { "type": "text", "id": "surtitre", "label": "Surtitre", "default": "Outils" },
+    { "type": "text", "id": "titre", "label": "Titre", "default": "Intervalles" },
+    { "type": "textarea", "id": "chapeau", "label": "Texte", "default": "Effort, récupération et répétitions. Signal sonore et vibration au changement de phase. Arrêt propre." },
+    { "type": "url", "id": "url_sante", "label": "Lien avertissement santé" }
+  ],
+  "presets": [{ "name": "Intervalles" }]
+}
+{% endschema %}
