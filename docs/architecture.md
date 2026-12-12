@@ -43,7 +43,8 @@ CSP : un nonce n'existe qu'au rendu dynamique.
   signalements ; les signalements visant son
   contenu sont conservés sans ce contenu. La suppression laisse une entrée « compte supprimé » dans le journal d'audit, sans courriel ni pseudo.
 - **Journal d'audit** (`lib/serveur/audit.ts`) : trace des décisions de modération et des suppressions de compte. Chaque entrée est écrite dans la même transaction que l'action, et ne contient aucun texte saisi. La page `/administration/journal` le présente à l'équipe.
-- **Plans enregistrés** (`lib/serveur/plans-enregistres.ts`) : une liste par compte, au plus 10. Le serveur régénère chaque plan à partir de paramètres vérifiés ; le navigateur ne fournit jamais les séances. Une personne ne voit et ne supprime que ses plans (`/mon-espace/plans`).
+- **Plans enregistrés** (`lib/serveur/plans-enregistres.ts`) : une liste par compte, au plus 10. Le serveur régénère chaque plan à partir de paramètres vérifiés ; le navigateur ne fournit jamais les séances. Une personne ne voit et ne supprime que ses plans (`/mon-espace/plans`). Elle peut modifier les paramètres d'un plan (le contenu est régénéré, l'identifiant et la date de création sont gardés), en copier un (la copie compte dans la limite) et le placer dans un calendrier (`/mon-espace/plans/[id]/calendrier`) : le calendrier ne stocke aucune date et n'envoie aucun rappel.
+- **Données structurées** (`lib/donnees-structurees.ts`, `components/seo/DonneesStructurees.tsx`) : organisation et site sur l'accueil, fiche de cours sur chaque cours. Aucune note, aucun avis, aucune offre, aucun logo : le dépôt ne contient qu'une version SVG du logo. Le script porte le nonce du CSP.
 - **Données de test** : `.donnees-e2e/`, vidé avant chaque série Playwright.
 
 ## Domaine pur
@@ -51,20 +52,21 @@ CSP : un nonce n'existe qu'au rendu dynamique.
 `lib/domain/` ne dépend ni du DOM ni de l'horloge : les horodatages sont fournis par l'appelant. Les fonctions sont testées
 dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 
-| Module                        | Rôle                                                                  |
-| ----------------------------- | --------------------------------------------------------------------- |
-| `temps.ts`                    | Lecture et affichage des temps et allures                             |
-| `riegel.ts`                   | Estimation de temps sur une autre distance (estimation, pas promesse) |
-| `intervalles.ts`, `chrono.ts` | Minuteur d'efforts et chronomètre à horodatages                       |
-| `taxes.ts`                    | TPS 5 % et TVQ 9,975 % (Québec), montants en cents                    |
-| `plan.ts`                     | Générateur de plan d'exemple, validé et testé                         |
-| `plans-enregistres.ts`        | Champs d'un plan enregistré, titre, limite par compte                 |
-| `videotheque.ts`              | Filtres, recherche et tri, sans accents ni casse                      |
-| `traces.ts`, `fit.ts`         | Lecture GPX, TCX et FIT, résumé de sortie, profil d'altitude          |
-| `validation.ts`               | Champs de formulaire, dates du jour à Montréal                        |
-| `comptes.ts`                  | Pseudo, courriel, mot de passe, âge minimal, version de la politique  |
-| `sorties.ts`                  | Types de sortie, saisie validée, allure et vitesse calculées          |
-| `communaute.ts`               | Visibilité, bravos, commentaires, signalements, pagination            |
+| Module                        | Rôle                                                                   |
+| ----------------------------- | ---------------------------------------------------------------------- |
+| `temps.ts`                    | Lecture et affichage des temps et allures                              |
+| `riegel.ts`                   | Estimation de temps sur une autre distance (estimation, pas promesse)  |
+| `intervalles.ts`, `chrono.ts` | Minuteur d'efforts et chronomètre à horodatages                        |
+| `taxes.ts`                    | TPS 5 % et TVQ 9,975 % (Québec), montants en cents                     |
+| `plan.ts`                     | Générateur de plan d'exemple, validé et testé                          |
+| `plans-enregistres.ts`        | Champs d'un plan enregistré, titre, limite par compte                  |
+| `calendrier-plan.ts`          | Séances d'un plan placées dans des semaines, à partir d'un lundi (UTC) |
+| `videotheque.ts`              | Filtres, recherche et tri, sans accents ni casse                       |
+| `traces.ts`, `fit.ts`         | Lecture GPX, TCX et FIT, résumé de sortie, profil d'altitude           |
+| `validation.ts`               | Champs de formulaire, dates du jour à Montréal                         |
+| `comptes.ts`                  | Pseudo, courriel, mot de passe, âge minimal, version de la politique   |
+| `sorties.ts`                  | Types de sortie, saisie validée, allure et vitesse calculées           |
+| `communaute.ts`               | Visibilité, bravos, commentaires, signalements, pagination             |
 
 ## Contenu
 

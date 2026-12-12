@@ -258,16 +258,18 @@ Tailles : S (moins de 2 jours de travail), M (2 à 5 jours), L (plus de 5 jours)
 
 ## 15. Prochaines étapes exécutables sans décision
 
-1. **Calendrier d'entraînement** qui place les séances des plans enregistrés dans les semaines (taille M).
-2. **Modifier et dupliquer** un plan enregistré (taille S).
-3. **Rôle coach sans paiement** : attribution par l'équipe (et non par l'inscription), liste des athlètes assignés, programme visible par l'athlète (taille L).
-4. **Pages « à valider »** pour palmarès et témoignages, sans contenu inventé (taille S).
-5. **Données structurées** (JSON-LD) pour l'organisation et les cours, sans note ni avis (taille S).
-6. **Jetons du thème sombre**, sans changer le rendu par défaut (taille S).
-7. **Liste de contrôle manuelle** : clavier, lecteur d'écran, téléphone réel (taille S, à exécuter par une personne).
-8. **Tests de navigateur dans l'intégration continue** (taille S).
+1. **Calendrier d'entraînement** qui place les séances des plans enregistrés dans les semaines (taille M). **Fait** : `/mon-espace/plans/[id]/calendrier`, à partir d'un lundi choisi par la personne.
+2. **Modifier et dupliquer** un plan enregistré (taille S). **Fait** : modification des paramètres (le contenu est régénéré) et copie, dans la limite de 10 plans.
+3. **Rôle coach sans paiement** : attribution par l'équipe (et non par l'inscription), liste des athlètes assignés, programme visible par l'athlète (taille L). **Non commencé.**
+4. **Pages « à valider »** pour palmarès et témoignages, sans contenu inventé (taille S). **Non commencé.**
+5. **Données structurées** (JSON-LD) pour l'organisation et les cours, sans note ni avis (taille S). **Fait** : organisation et site sur l'accueil, fiche de cours sur chaque cours ; aucun logo, faute de version PNG du logo officiel.
+6. **Jetons du thème sombre**, sans changer le rendu par défaut (taille S). **Non commencé.**
+7. **Liste de contrôle manuelle** : clavier, lecteur d'écran, téléphone réel (taille S, à exécuter par une personne). **Préparée** : `docs/liste-controle-manuelle.md`. L'exécution reste à faire par une personne.
+8. **Tests de navigateur dans l'intégration continue** (taille S). **Non fait** : l'ajout à l'intégration continue doit être accepté explicitement par l'équipe.
 
 Ces étapes ne lancent aucun paiement, n'activent aucun service externe et ne créent aucun compte.
+
+Mesures après ce lot (les mesures de la section 3 datent du commit `8b154f7`) : 29 fichiers `page.tsx` (deux pages ajoutées), 154 tests unitaires dans 14 fichiers, 90 exécutions de navigateur sur bureau et mobile, sans échec. Le lot n'ajoute ni rôle coach, ni paiement, ni connexion à un service externe.
 
 ## 16. Livré dans cette session
 

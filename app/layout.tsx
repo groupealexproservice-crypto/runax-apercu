@@ -12,6 +12,7 @@ import { SiteFooter } from '@/components/layout/SiteFooter';
 import { AlexPanel } from '@/components/layout/AlexPanel';
 import { CookieBanner } from '@/components/layout/CookieBanner';
 import { config } from '@/lib/config';
+import { DESCRIPTION_SITE } from '@/lib/seo';
 import { usagerCourant } from '@/lib/serveur/vue';
 
 const barlow = localFont({
@@ -36,8 +37,7 @@ export const metadata: Metadata = {
     default: "RUNAX — Apprendre à courir, s'entraîner avec méthode",
     template: '%s · RUNAX',
   },
-  description:
-    "Cours, vidéos, plans d'entraînement, outils et conseils santé pour la course à pied : piste, route et trail. Né à Montréal, en français d'abord.",
+  description: DESCRIPTION_SITE,
   applicationName: 'RUNAX',
   robots: config.indexable ? { index: true, follow: true } : { index: false, follow: false, nocache: true },
   openGraph: {

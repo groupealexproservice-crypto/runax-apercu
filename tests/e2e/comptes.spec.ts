@@ -263,6 +263,7 @@ test('un plan d’exemple se garde dans Mon espace, puis se supprime', async ({ 
   };
   const titre = '10 km · 8 semaines · 4 jours par semaine';
   const mention = 'Exemple : à valider par un entraîneur avant usage';
+  const titreModifie = '10 km · 12 semaines · 4 jours par semaine';
 
   const anonymeSession = await ouvrir(browser, testInfo);
   const membreSession = await ouvrir(browser, testInfo);
@@ -296,7 +297,39 @@ test('un plan d’exemple se garde dans Mon espace, puis se supprime', async ({ 
     await expect(membreSession.page.getByText(mention).first()).toBeVisible();
     await verifierAccessibilite(membreSession.page);
 
-    // 4. La suppression retire le plan de la liste.
+    // 4. Le plan se modifie : la durée passe de 8 à 12 semaines, et le titre suit.
+    await membreSession.page.getByRole('link', { name: 'Modifier les paramètres' }).click();
+    await expect(membreSession.page.getByRole('heading', { name: 'Modifier le plan' })).toBeVisible();
+    await verifierAccessibilite(membreSession.page);
+    await membreSession.page.getByRole('button', { name: 'Continuer' }).click();
+    await membreSession.page.getByLabel(/Durée du plan/).fill('12');
+    await membreSession.page.getByRole('button', { name: "Générer le plan d'exemple" }).click();
+    await membreSession.page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
+    await expect(membreSession.page.getByRole('heading', { name: titreModifie })).toBeVisible();
+    await expect(membreSession.page.getByText(mention).first()).toBeVisible();
+
+    // 5. La copie garde le contenu et s’ajoute à la liste ; le plan d’origine ne change pas.
+    await membreSession.page.getByRole('button', { name: 'Dupliquer ce plan' }).click();
+    await expect(membreSession.page.getByRole('heading', { name: `${titreModifie} (copie)` })).toBeVisible();
+    await membreSession.page.goto('/mon-espace/plans');
+    await expect(membreSession.page.getByRole('link', { name: titreModifie, exact: true })).toBeVisible();
+    await expect(membreSession.page.getByRole('link', { name: `${titreModifie} (copie)`, exact: true })).toBeVisible();
+    await verifierAccessibilite(membreSession.page);
+
+    // 6. Le calendrier place les séances à partir d’un lundi choisi : le 4 janvier 2027 est un lundi.
+    await membreSession.page.getByRole('link', { name: `${titreModifie} (copie)`, exact: true }).click();
+    await membreSession.page.getByRole('link', { name: 'Placer dans un calendrier' }).click();
+    await membreSession.page.getByLabel('Lundi de la première semaine').fill('2027-01-04');
+    await membreSession.page.getByRole('button', { name: 'Afficher le calendrier' }).click();
+    await expect(membreSession.page.getByText('La semaine 1 commence le lundi 4 janvier.')).toBeVisible();
+    await verifierAccessibilite(membreSession.page);
+
+    // 7. La suppression retire la copie, puis le plan d’origine : la liste finit vide.
+    await membreSession.page.getByRole('link', { name: 'Retour au plan' }).click();
+    await membreSession.page.locator('summary', { hasText: 'Supprimer ce plan' }).click();
+    await membreSession.page.getByRole('button', { name: 'Supprimer définitivement ce plan' }).click();
+    await expect(membreSession.page).toHaveURL(/\/mon-espace\/plans$/);
+    await membreSession.page.getByRole('link', { name: titreModifie, exact: true }).click();
     await membreSession.page.locator('summary', { hasText: 'Supprimer ce plan' }).click();
     await membreSession.page.getByRole('button', { name: 'Supprimer définitivement ce plan' }).click();
     await expect(membreSession.page).toHaveURL(/\/mon-espace\/plans$/);

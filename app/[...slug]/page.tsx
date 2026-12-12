@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ContenuPage } from '@/components/contenu/ContenuPage';
+import { DonneesStructurees } from '@/components/seo/DonneesStructurees';
 import { contenus, trouverContenu } from '@/lib/contenu';
+import { config } from '@/lib/config';
+import { coursJsonLd } from '@/lib/donnees-structurees';
 
 /** Seules les pages du registre existent : toute autre adresse renvoie la page 404. */
 export const dynamicParams = false;
@@ -29,5 +32,12 @@ export default async function Page({ params }: Props) {
   const { slug } = await params;
   const page = trouverContenu(`/${slug.join('/')}`);
   if (!page) notFound();
-  return <ContenuPage page={page} />;
+  return (
+    <>
+      {page.href.startsWith('/apprendre/cours/') ? (
+        <DonneesStructurees donnees={coursJsonLd(page, config.siteUrl)} />
+      ) : null}
+      <ContenuPage page={page} />
+    </>
+  );
 }

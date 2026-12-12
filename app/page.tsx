@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { DonneesStructurees } from '@/components/seo/DonneesStructurees';
 import { Badge } from '@/components/ui/Badge';
+import { config } from '@/lib/config';
+import { siteEtOrganisationJsonLd } from '@/lib/donnees-structurees';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
@@ -9,6 +12,7 @@ export const metadata: Metadata = {
 export default function Accueil() {
   return (
     <>
+      <DonneesStructurees donnees={siteEtOrganisationJsonLd(config.siteUrl)} />
       <section className="home-hero">
         <div className="wrap">
           <Badge variant="neutral">Piste · route · trail · Montréal, en français d&apos;abord</Badge>

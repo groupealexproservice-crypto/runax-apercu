@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useActionState, useMemo, useState } from 'react';
 import { PlanAffiche } from '@/components/entrainement/PlanAffiche';
-import { enregistrerPlan } from '@/lib/actions/plans';
+import { enregistrerPlan, modifierMonPlan } from '@/lib/actions/plans';
 import {
   LIMITES_PLAN,
   OBJECTIFS,
@@ -50,11 +50,19 @@ const DEFAUT: ParametresPlan = {
 };
 
 /**
- * Enregistre le plan affiché dans Mon espace. Seuls les paramètres sont envoyés : le serveur régénère le plan
- * et ne retient que ce qu'il a lui-même produit.
+ * Enregistre le plan affiché dans Mon espace, ou les modifications d'un plan existant. Seuls les paramètres sont
+ * envoyés : le serveur régénère le plan et ne retient que ce qu'il a lui-même produit.
  */
-function EnregistrementPlan({ parametres, connecte }: { parametres: ParametresPlan; connecte: boolean }) {
-  const [etat, action, enCours] = useActionState(enregistrerPlan, {});
+function EnregistrementPlan({
+  parametres,
+  connecte,
+  planId,
+}: {
+  parametres: ParametresPlan;
+  connecte: boolean;
+  planId?: string;
+}) {
+  const [etat, action, enCours] = useActionState(planId ? modifierMonPlan : enregistrerPlan, {});
 
   if (!connecte) {
     return (
@@ -67,6 +75,7 @@ function EnregistrementPlan({ parametres, connecte }: { parametres: ParametresPl
 
   return (
     <form action={action} className="form">
+      {planId ? <input type="hidden" name="planId" value={planId} /> : null}
       <input type="hidden" name="discipline" value={parametres.discipline} />
       <input type="hidden" name="objectif" value={parametres.objectif} />
       <input type="hidden" name="niveau" value={parametres.niveau} />
@@ -78,7 +87,7 @@ function EnregistrementPlan({ parametres, connecte }: { parametres: ParametresPl
       <input type="hidden" name="dureeDepartMin" value={parametres.dureeDepartMin ?? ''} />
       <div className="btn-row">
         <button type="submit" className="btn btn--primary" disabled={enCours || etat.reussi === true}>
-          Enregistrer dans Mon espace
+          {planId ? 'Enregistrer les modifications' : 'Enregistrer dans Mon espace'}
         </button>
       </div>
       {etat.message ? (
@@ -93,9 +102,15 @@ function EnregistrementPlan({ parametres, connecte }: { parametres: ParametresPl
   );
 }
 
-export function GenerateurPlan({ connecte }: { connecte: boolean }) {
+/** Plan existant à modifier : son identifiant et ses paramètres actuels. */
+export interface PlanAModifier {
+  planId: string;
+  parametres: ParametresPlan;
+}
+
+export function GenerateurPlan({ connecte, modification }: { connecte: boolean; modification?: PlanAModifier }) {
   const [etape, setEtape] = useState(0);
-  const [p, setP] = useState<ParametresPlan>(DEFAUT);
+  const [p, setP] = useState<ParametresPlan>(modification?.parametres ?? DEFAUT);
   const [genere, setGenere] = useState<ReturnType<typeof genererPlan> | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
@@ -288,7 +303,7 @@ export function GenerateurPlan({ connecte }: { connecte: boolean }) {
       {etape === 2 && genere ? (
         <div className="outil">
           <PlanAffiche plan={genere} />
-          <EnregistrementPlan parametres={genere.parametres} connecte={connecte} />
+          <EnregistrementPlan parametres={genere.parametres} connecte={connecte} planId={modification?.planId} />
           <div className="btn-row">
             <button type="button" className="btn btn--ghost" onClick={() => setEtape(1)}>
               Modifier les paramètres

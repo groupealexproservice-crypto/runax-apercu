@@ -1,0 +1,68 @@
+/**
+ * Données structurées (JSON-LD) pour les moteurs de recherche. Elles ne décrivent que ce que le site affiche déjà :
+ * aucune note, aucun avis, aucune offre, aucun logo. Fonctions pures, testées.
+ */
+
+import type { ContenuPage } from '@/lib/contenu/types';
+import { DESCRIPTION_SITE } from '@/lib/seo';
+
+const NOM = 'RUNAX';
+const LANGUE = 'fr-CA';
+const CONTEXTE = 'https://schema.org';
+
+/** L'organisation et le site, liés entre eux, pour la page d'accueil. */
+export function siteEtOrganisationJsonLd(siteUrl: string): Record<string, unknown> {
+  const organisation = {
+    '@type': 'Organization',
+    '@id': `${siteUrl}/#organisation`,
+    name: NOM,
+    url: siteUrl,
+    description: DESCRIPTION_SITE,
+  };
+  const site = {
+    '@type': 'WebSite',
+    '@id': `${siteUrl}/#site`,
+    name: NOM,
+    url: siteUrl,
+    inLanguage: LANGUE,
+    publisher: { '@id': `${siteUrl}/#organisation` },
+  };
+  return { '@context': CONTEXTE, '@graph': [organisation, site] };
+}
+
+/** Une fiche de cours : son titre, son résumé et son adresse. Aucune note, aucune offre. */
+export function coursJsonLd(page: ContenuPage, siteUrl: string): Record<string, unknown> {
+  return {
+    '@context': CONTEXTE,
+    '@type': 'Course',
+    name: page.titre,
+    description: page.lead,
+    url: `${siteUrl}${page.href}`,
+    inLanguage: LANGUE,
+    isAccessibleForFree: true,
+    provider: { '@type': 'Organization', name: NOM, url: siteUrl },
+  };
+}
+
+/** Caractères à écrire en échappement dans un script : < > &, et les deux séparateurs de ligne Unicode. */
+function doitEtreEchappe(caractere: string): boolean {
+  const code = caractere.codePointAt(0) ?? 0;
+  return caractere === '<' || caractere === '>' || caractere === '&' || code === 0x2028 || code === 0x2029;
+}
+
+/**
+ * Sérialise une donnée pour un script JSON-LD. Les caractères à risque sont écrits en échappement Unicode,
+ * pour qu'aucun texte ne puisse fermer le script. Le résultat se relit avec JSON.parse à l'identique.
+ */
+export function serialiserJsonLd(donnees: object): string {
+  let sortie = '';
+  for (const caractere of JSON.stringify(donnees)) {
+    if (doitEtreEchappe(caractere)) {
+      const code = caractere.codePointAt(0) ?? 0;
+      sortie += `\\u${code.toString(16).padStart(4, '0')}`;
+    } else {
+      sortie += caractere;
+    }
+  }
+  return sortie;
+}
