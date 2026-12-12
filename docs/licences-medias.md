@@ -1,0 +1,9 @@
+# Registre des licences médias
+
+Version publique : `/fr/legal/licences`. Chaque média de tiers est ajouté ici **avant** son intégration.
+
+| Média | Type | Source | Auteur | Licence | Usage commercial | Ajouté le | Lien | Utilisé sur |
+|---|---|---|---|---|---|---|---|---|
+| Barlow, Barlow Condensed | Police | Fontsource (npm) | Jeremy Tribby | SIL OFL 1.1 | Oui | 2026-12-12 | https://github.com/jpt/barlow | Toutes les pages |
+
+Aucune vidéo ni photographie de tiers à ce jour. Règles : Mixkit, Pexels ou Coverr seulement, licence commerciale, de préférence sans visage identifiable, jamais de vidéo YouTube de tiers.

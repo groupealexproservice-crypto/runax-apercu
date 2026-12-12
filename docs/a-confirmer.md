@@ -25,3 +25,4 @@ Rien n'est inventé pour ces points. Dans l'interface, ils s'affichent « À con
 | 14 | Anciens dossiers du dépôt | `app/`, `_paquet`, `_paquet-v8` et `_paquet-claude-v2` contiennent d'anciennes offres (109 $, 199 $) et alimentent l'aperçu actuel sur `gh-pages`. Retrait proposé dans la pull request finale. |
 | 15 | Aperçu en ligne | Hébergeur à choisir (Cloudflare Pages conseillé) et compte à ouvrir par le coach, ou aperçu statique sur GitHub Pages en remplacement de l'aperçu actuel. |
 | 16 | Courriel de contact public | Adresse à afficher dans les pages légales et la FAQ. |
+| 17 | Icône de navigateur | Le logo officiel est large (560 × 140). Une déclinaison carrée officielle donnerait une meilleure icône d'onglet. Je n'en invente aucune. |
