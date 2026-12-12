@@ -180,27 +180,30 @@
     });
   });
 
-  document.querySelectorAll("[data-film-toggle]").forEach(function (button) {
-    var film = button.closest(".film");
-    var video = film && film.querySelector("video");
-    if (!video) return;
-    button.addEventListener("click", function () {
-      if (video.paused) {
-        video.play();
-        button.textContent = button.getAttribute("data-pause");
-        button.setAttribute("aria-pressed", "false");
-      } else {
-        video.pause();
-        button.textContent = button.getAttribute("data-play");
-        button.setAttribute("aria-pressed", "true");
-      }
-    });
-  });
-
   if (reduce) {
     document.querySelectorAll("video[autoplay]").forEach(function (item) {
       item.removeAttribute("autoplay");
       item.pause();
     });
   }
+
+  document.querySelectorAll("[data-film-toggle]").forEach(function (button) {
+    var film = button.closest(".film");
+    var video = film && film.querySelector("video");
+    if (!video) return;
+    function sync() {
+      button.textContent = video.paused ? button.getAttribute("data-play") : button.getAttribute("data-pause");
+    }
+    sync();
+    button.addEventListener("click", function () {
+      if (video.paused) {
+        video.play();
+      } else {
+        video.pause();
+      }
+      sync();
+    });
+    video.addEventListener("play", sync);
+    video.addEventListener("pause", sync);
+  });
 })();
