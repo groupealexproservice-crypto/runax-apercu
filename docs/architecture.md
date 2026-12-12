@@ -4,13 +4,13 @@ Résumé du choix (détail dans `cadrage-lot-0.md`) : application **Astro** en T
 
 ## Couches
 
-| Couche | Dossier | Règle |
-|---|---|---|
-| Domaine | `plateforme/src/domain/` | Fonctions pures, sans dépendance à Astro ni au navigateur, testées par Vitest |
-| Contenu | `plateforme/src/content/` | Markdown et JSON validés par schéma (collections Astro) |
-| Messages | `plateforme/src/i18n/` | Une langue = un fichier typé ; une clé manquante casse le build |
-| Présentation | `components/`, `layouts/`, `pages/` | Aucun calcul métier dans les composants |
-| Fournisseurs | `plateforme/src/fournisseurs/` (lot 5) | Comptes, paiement, vidéo, mesure d'audience derrière des interfaces ; adaptateurs locaux par défaut |
+| Couche       | Dossier                                                              | Règle                                                                                 |
+| ------------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Domaine      | `plateforme/src/domain/`                                             | Fonctions pures, sans dépendance à Astro ni au navigateur, testées par Vitest         |
+| Contenu      | `plateforme/src/content/`                                            | Markdown et JSON validés par schéma (collections Astro)                               |
+| Messages     | `plateforme/src/i18n/`                                               | Une langue = un fichier typé ; une clé manquante casse le build                       |
+| Présentation | `components/`, `layouts/`, `pages/`                                  | Aucun calcul métier dans les composants                                               |
+| Fournisseurs | `plateforme/src/domain/videos/` ; comptes prévus (`docs/comptes.md`) | Vidéo derrière une interface remplaçable ; comptes et paiement conçus mais désactivés |
 
 ## Drapeaux
 
@@ -30,9 +30,9 @@ Routes préfixées `/fr/…` et `/en/…`, table unique dans `src/i18n/routes.ts
 ## Intégration continue
 
 `.github/workflows/plateforme-ci.yml`, à chaque pull request et à chaque envoi sur `plateforme-internationale` :
-formatage, lint, tests unitaires, types et build, vérification de marque, liens internes, puis en parallèle Playwright (bout en bout, axe WCAG 2.2, débordement de 320 à 430 px) et Lighthouse CI (seuils 95).
+formatage, lint, tests unitaires, types et build, vérification de marque, liens internes et référencement, puis en parallèle Playwright (bout en bout, axe WCAG 2.2, débordement de 320 à 430 px), Lighthouse CI (seuils 95, mobile et ordinateur) et les captures des pages clés.
 
-Le score SEO de Lighthouse est en avertissement tant que l'aperçu est volontairement en `noindex` (Lighthouse pénalise une page bloquée aux robots). Il passe en seuil bloquant le jour où `PUBLIC_INDEXABLE` devient vrai.
+Lighthouse mesure un build de production (`PUBLIC_INDEXABLE=true`, jamais publié) : l'aperçu volontairement en `noindex` ferait chuter l'axe SEO sans rien dire de la qualité des pages. Les quatre axes sont bloquants à 95.
 
 ## Hébergement visé
 
