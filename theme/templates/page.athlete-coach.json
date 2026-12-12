@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "main": {
+      "type": "athlete-coach",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

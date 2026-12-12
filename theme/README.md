@@ -23,7 +23,7 @@ Créer une page par ligne, avec le modèle indiqué.
 | page.connexion | connexion |
 | page.inscription | inscription |
 | page.tableau-de-bord | tableau-de-bord |
-| page.fondateur | fondateur |
+| page.athlete-coach | athlete-coach |
 | page.contact | contact |
 | page.confidentialite | confidentialite |
 | page.avertissement-sante | avertissement-sante |

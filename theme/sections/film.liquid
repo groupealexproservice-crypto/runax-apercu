@@ -22,7 +22,7 @@
     </div>
     <p class="film__note">{{ 'cards.meta' | t }}</p>
     {%- if section.settings.video != blank -%}
-      <button type="button" class="btn btn--g btn--s film__pause" data-film-toggle data-pause="{{ 'film.pause' | t | escape }}" data-play="{{ 'film.play' | t | escape }}" aria-pressed="false">{{ 'film.pause' | t }}</button>
+      <button type="button" class="btn btn--g btn--s film__pause" data-film-toggle data-pause="{{ 'film.pause' | t | escape }}" data-play="{{ 'film.play' | t | escape }}">{{ 'film.pause' | t }}</button>
     {%- endif -%}
   </div>
 </section>
