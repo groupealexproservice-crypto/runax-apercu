@@ -3,6 +3,7 @@
  * Ces objets ne sortent jamais tels quels vers une page : le mot de passe et les jetons restent sur le serveur.
  */
 
+import type { StatutAffectation, StatutProgramme } from '@/lib/domain/coaching';
 import type { EvenementAudit } from '@/lib/domain/audit';
 import type { PlanEnregistre } from '@/lib/domain/plans-enregistres';
 
@@ -80,6 +81,38 @@ export interface SignalementStocke {
   cibleSupprimee: boolean;
 }
 
+/** Rôle coach accordé par l'équipe RUNAX. Un compte n'obtient jamais ce rôle à l'inscription. */
+export interface CoachStocke {
+  usagerId: string;
+  accordeLe: string;
+  accordeParId: string;
+}
+
+/** Rattachement d'une athlète à un coach, proposé par l'équipe. Actif seulement après l'accord de l'athlète. */
+export interface AffectationStockee {
+  id: string;
+  coachId: string;
+  athleteId: string;
+  statut: StatutAffectation;
+  proposeeLe: string;
+  proposeeParId: string;
+  repondueLe: string | null;
+  termineeLe: string | null;
+}
+
+/** Programme rédigé par un coach pour une athlète rattachée. */
+export interface ProgrammeStocke {
+  id: string;
+  coachId: string;
+  athleteId: string;
+  titre: string;
+  contenu: string;
+  statut: StatutProgramme;
+  creeLe: string;
+  modifieLe: string;
+  publieLe: string | null;
+}
+
 export interface Donnees {
   version: 1;
   usagers: UsagerStocke[];
@@ -91,6 +124,10 @@ export interface Donnees {
   audit?: EvenementAudit[];
   /** Plans enregistrés dans Mon espace. Absents des fichiers créés avant leur ajout : ils sont lus comme vides. */
   plans?: PlanStocke[];
+  /** Coachs, affectations et programmes. Absents des fichiers créés avant ce rôle : ils sont lus comme vides. */
+  coachs?: CoachStocke[];
+  affectations?: AffectationStockee[];
+  programmes?: ProgrammeStocke[];
 }
 
 export function donneesVides(): Donnees {
@@ -103,5 +140,8 @@ export function donneesVides(): Donnees {
     signalements: [],
     audit: [],
     plans: [],
+    coachs: [],
+    affectations: [],
+    programmes: [],
   };
 }

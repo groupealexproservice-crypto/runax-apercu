@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { PageHero } from '@/components/ui/PageHero';
 import { formaterKm } from '@/lib/domain/formats';
 import { formaterDateLongue } from '@/lib/domain/validation';
+import { estCoach } from '@/lib/serveur/coaching';
 import { journalDe } from '@/lib/serveur/journal';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -17,6 +18,7 @@ export default async function Page() {
   const distanceTotaleM = sorties.reduce((somme, s) => somme + s.distanceM, 0);
   const partagees = sorties.filter((s) => s.partage === 'membres').length;
   const derniere = sorties[0];
+  const coach = await estCoach(usager.id);
 
   return (
     <>
@@ -62,6 +64,14 @@ export default async function Page() {
             <Link className="btn btn--ghost" href="/mon-espace/plans">
               Mes plans enregistrés
             </Link>
+            <Link className="btn btn--ghost" href="/mon-espace/coaching">
+              Mon coaching
+            </Link>
+            {coach ? (
+              <Link className="btn btn--ghost" href="/mon-espace/coach">
+                Espace coach
+              </Link>
+            ) : null}
           </div>
           <p className="small">
             La communauté ne voit que les sorties que vous partagez explicitement, avec votre accord.

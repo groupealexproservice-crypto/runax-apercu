@@ -1,14 +1,22 @@
 /**
- * Journal d'audit : trace des décisions sensibles (modération et suppression de compte).
+ * Journal d'audit : trace des décisions sensibles (modération, suppression de compte, rôle coach et affectations).
  *
  * Une entrée ne contient aucun texte saisi par une personne : ni courriel, ni pseudo, ni motif,
  * ni précision, ni contenu. Elle indique seulement qui a agi, quand, quelle action, et sur quel objet,
  * par identifiant technique.
  */
 
-export type ActionAudit = 'contenu.masquer' | 'contenu.retablir' | 'signalement.classer' | 'compte.supprimer';
+export type ActionAudit =
+  | 'contenu.masquer'
+  | 'contenu.retablir'
+  | 'signalement.classer'
+  | 'compte.supprimer'
+  | 'coach.accorder'
+  | 'coach.retirer'
+  | 'affectation.proposer'
+  | 'affectation.terminer';
 
-export type TypeCibleAudit = 'sortie' | 'commentaire' | 'membre' | 'compte';
+export type TypeCibleAudit = 'sortie' | 'commentaire' | 'membre' | 'compte' | 'affectation';
 
 export type RoleActeur = 'administrateur' | 'membre';
 
@@ -30,6 +38,10 @@ const LIBELLES_ACTION: Record<ActionAudit, string> = {
   'contenu.retablir': 'Contenu rétabli',
   'signalement.classer': 'Signalement classé',
   'compte.supprimer': 'Compte supprimé',
+  'coach.accorder': 'Rôle coach accordé',
+  'coach.retirer': 'Rôle coach retiré',
+  'affectation.proposer': 'Affectation proposée',
+  'affectation.terminer': 'Affectation terminée',
 };
 
 const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
@@ -37,6 +49,7 @@ const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
   commentaire: 'un commentaire',
   membre: 'un profil',
   compte: 'un compte',
+  affectation: 'une affectation',
 };
 
 export function libelleAction(action: ActionAudit): string {

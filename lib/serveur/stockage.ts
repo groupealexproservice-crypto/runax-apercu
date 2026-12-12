@@ -29,6 +29,10 @@ function formeValide(valeur: unknown): valeur is Donnees {
   // Le journal d'audit est facultatif : un fichier créé avant lui reste lisible.
   if (objet.audit !== undefined && !Array.isArray(objet.audit)) return false;
   if (objet.plans !== undefined && !Array.isArray(objet.plans)) return false;
+  // Coachs, affectations et programmes : facultatifs, comme le journal et les plans.
+  for (const cle of ['coachs', 'affectations', 'programmes'] as const) {
+    if (objet[cle] !== undefined && !Array.isArray(objet[cle])) return false;
+  }
   return CLES_REQUISES.every((cle) => Array.isArray(objet[cle]));
 }
 

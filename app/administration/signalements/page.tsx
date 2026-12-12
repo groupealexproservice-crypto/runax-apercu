@@ -41,7 +41,8 @@ export default async function Page() {
       <section className="sec">
         <div className="wrap">
           <p className="small">
-            <Link href="/administration/journal">Journal des décisions</Link>
+            <Link href="/administration/journal">Journal des décisions</Link> ·{' '}
+            <Link href="/administration/coachs">Coachs et affectations</Link>
           </p>
           {signalements.length === 0 ? (
             <p className="callout">Aucun signalement pour l’instant.</p>

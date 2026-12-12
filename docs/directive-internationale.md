@@ -168,7 +168,7 @@ Services externes, désactivés : courriel · paiement · vidéo · IA · montre
 
 **Administration** : `/administration/signalements`, `/administration/journal`.
 
-**Cibles non construites** : espace coach, espace professionnel, académie complète, camps, événements, marketplace, clubs.
+**Cibles non construites** : espace coach complet (le rôle sans paiement est construit en local), espace professionnel, académie complète, camps, événements, marketplace, clubs.
 
 | Parcours                                                   | État                  |
 | ---------------------------------------------------------- | --------------------- |
@@ -204,12 +204,12 @@ Règles : suppression en cascade des données personnelles, export complet, dur�
 
 ## 11. Feuille de route (étape 5)
 
-| Phase                          | Contenu de la directive                                                                                                                                                                    | État          | Ce qui peut avancer sans décision                                                                                                                   | Bloqué par                                     |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| 1 · Noyau                      | Identité, site public, inscription, authentification, profil, tableau de bord, programmes, calendrier, historique, communauté, coaching à 35 CAD, tableau coach, administration, paiements | Partielle     | Calendrier (taille M) ; modification des plans enregistrés (S) ; rôle coach et programmes assignés, sans paiement (L) ; double authentification (M) | Coaching et paiements (D1, D2) ; courriel (D3) |
-| 2 · Technologie de performance | Garmin, HealthKit, Health Connect, autres appareils, analyses, rapports, assistant, calendrier avancé                                                                                      | Non commencée | Rapports à partir des sorties enregistrées (M)                                                                                                      | Comptes et clés (C4) ; D4 ; D11                |
-| 3 · Santé et formation         | Prévention, nutrition, récupération, réseau professionnel, académie, vidéo, coaching avancé                                                                                                | Non commencée | Contenus à rédiger et à faire relire (taille variable)                                                                                              | Relecture professionnelle ; D10                |
-| 4 · Écosystème international   | Camps, marketplace, clubs, compétitions, langues, paiements internationaux, partenariats                                                                                                   | Non commencée | Rien d'utile avant D6 et D7                                                                                                                         | Partenaires vérifiés ; revue juridique         |
+| Phase                          | Contenu de la directive                                                                                                                                                                    | État          | Ce qui peut avancer sans décision                                                                                                                                             | Bloqué par                                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 1 · Noyau                      | Identité, site public, inscription, authentification, profil, tableau de bord, programmes, calendrier, historique, communauté, coaching à 35 CAD, tableau coach, administration, paiements | Partielle     | Calendrier (taille M) ; modification des plans enregistrés (S) ; rôle coach et programmes assignés, sans paiement (L, fait en local, à valider) ; double authentification (M) | Coaching et paiements (D1, D2) ; courriel (D3) |
+| 2 · Technologie de performance | Garmin, HealthKit, Health Connect, autres appareils, analyses, rapports, assistant, calendrier avancé                                                                                      | Non commencée | Rapports à partir des sorties enregistrées (M)                                                                                                                                | Comptes et clés (C4) ; D4 ; D11                |
+| 3 · Santé et formation         | Prévention, nutrition, récupération, réseau professionnel, académie, vidéo, coaching avancé                                                                                                | Non commencée | Contenus à rédiger et à faire relire (taille variable)                                                                                                                        | Relecture professionnelle ; D10                |
+| 4 · Écosystème international   | Camps, marketplace, clubs, compétitions, langues, paiements internationaux, partenariats                                                                                                   | Non commencée | Rien d'utile avant D6 et D7                                                                                                                                                   | Partenaires vérifiés ; revue juridique         |
 
 Tailles : S (moins de 2 jours de travail), M (2 à 5 jours), L (plus de 5 jours). Ce sont des estimations, pas des engagements.
 
@@ -260,7 +260,7 @@ Tailles : S (moins de 2 jours de travail), M (2 à 5 jours), L (plus de 5 jours)
 
 1. **Calendrier d'entraînement** qui place les séances des plans enregistrés dans les semaines (taille M). **Fait** : `/mon-espace/plans/[id]/calendrier`, à partir d'un lundi choisi par la personne.
 2. **Modifier et dupliquer** un plan enregistré (taille S). **Fait** : modification des paramètres (le contenu est régénéré) et copie, dans la limite de 10 plans.
-3. **Rôle coach sans paiement** : attribution par l'équipe (et non par l'inscription), liste des athlètes assignés, programme visible par l'athlète (taille L). **Non commencé.**
+3. **Rôle coach sans paiement** : attribution par l'équipe (et non par l'inscription), liste des athlètes assignés, programme visible par l'athlète (taille L). **Fait en local** : `/administration/coachs` (l'équipe accorde ou retire le rôle, propose une affectation, y met fin), `/mon-espace/coaching` (l'athlète accepte ou refuse, met fin au suivi, lit les programmes publiés), `/mon-espace/coach` (le coach rédige, publie, archive). Aucun paiement, aucune allure cible, aucun avis médical. **Reste à valider** : règles d'attribution des rôles, modèles de consentement, durées de conservation, revue juridique (`docs/conformite.md`).
 4. **Pages « à valider »** pour palmarès et témoignages, sans contenu inventé (taille S). **Non commencé.**
 5. **Données structurées** (JSON-LD) pour l'organisation et les cours, sans note ni avis (taille S). **Fait** : organisation et site sur l'accueil, fiche de cours sur chaque cours ; aucun logo, faute de version PNG du logo officiel.
 6. **Jetons du thème sombre**, sans changer le rendu par défaut (taille S). **Non commencé.**
@@ -270,6 +270,8 @@ Tailles : S (moins de 2 jours de travail), M (2 à 5 jours), L (plus de 5 jours)
 Ces étapes ne lancent aucun paiement, n'activent aucun service externe et ne créent aucun compte.
 
 Mesures après ce lot (les mesures de la section 3 datent du commit `8b154f7`) : 29 fichiers `page.tsx` (deux pages ajoutées), 154 tests unitaires dans 14 fichiers, 90 exécutions de navigateur sur bureau et mobile, sans échec. Le lot n'ajoute ni rôle coach, ni paiement, ni connexion à un service externe.
+
+Mesures après le lot coach : 33 fichiers `page.tsx` (quatre pages ajoutées), 177 tests unitaires dans 17 fichiers, 92 exécutions de navigateur sur bureau et mobile, sans échec, dont le parcours coach (`tests/e2e/coaching.spec.ts`, avec deux comptes de test sur `@example.test`). Le test sur téléphone réel et la liste de contrôle manuelle restent à faire par une personne. Ce lot ne lance aucun paiement, ne touche ni au domaine ni à la boutique, et ne crée aucun compte réel.
 
 ## 16. Livré dans cette session
 

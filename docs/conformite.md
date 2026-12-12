@@ -11,6 +11,7 @@ Ce document liste ce qui est en place et ce qui reste à faire. Il ne remplace p
 | Collecte des comptes                                       | Pseudo, courriel, mot de passe haché (scrypt), biographie facultative, confirmation d'âge. Aucune donnée de paiement                                                                                          |
 | Collecte du journal et de la communauté                    | Sorties saisies (privées par défaut), profil, bravos, commentaires, signalements, blocages                                                                                                                    |
 | Plans enregistrés                                          | Paramètres et plan d'exemple gardés dans Mon espace, au plus 10 par compte. Chaque plan porte la mention « Exemple : à valider par un entraîneur avant usage ». Inclus dans l'export, supprimé avec le compte |
+| Rôle coach, affectations et programmes                     | Rôle accordé par l'équipe ; affectation active seulement après l'accord de l'athlète ; programmes en texte libre. Inclus dans l'export (clé `coaching`), retirés avec le compte                               |
 | Fichiers GPX, TCX, FIT                                     | Lus dans le navigateur. Seuls la date, les chiffres et le titre sont enregistrés, et seulement si la personne le demande ; le tracé n'est pas conservé                                                        |
 | Position GPS                                               | Non enregistrée, non partagée. La fonction est désactivée (`GPS_FEATURE_ENABLED`)                                                                                                                             |
 | Droit d'accès et de portabilité                            | Export JSON depuis Mon espace, sans mot de passe ni empreinte de session                                                                                                                                      |
@@ -52,6 +53,17 @@ Ce document liste ce qui est en place et ce qui reste à faire. Il ne remplace p
 - Les allures cibles ne sont présentées comme confirmées que si le coach RUNAX les a validées (exigence du brief).
 - Les plans enregistrés sont des exemples de structure, générés à partir des réponses de la personne. Ils ne tiennent pas compte de son historique médical : la mention figure sur chaque plan.
 - Relecture des contenus par un physiothérapeute à faire avant l'ouverture.
+
+## Rôle coach et suivi (sans paiement)
+
+- Le rôle coach est accordé par l'équipe RUNAX, par pseudo, dans `/administration/coachs`. Il n'est jamais accordé à l'inscription. Le retirer termine les affectations du coach et archive ses programmes publiés.
+- L'équipe propose une affectation entre un coach et une athlète. Elle n'est active qu'après l'accord de l'athlète, dans `/mon-espace/coaching`. L'athlète peut refuser, ou mettre fin au suivi à tout moment.
+- Le coach voit le pseudo des athlètes qui lui sont proposées ou rattachées, et les programmes qu'il a rédigés. Il ne voit ni leur profil, ni leurs sorties, ni leurs courriels. Après un refus ou une fin de suivi, le pseudo disparaît de son espace.
+- Un programme reste un brouillon jusqu'à sa publication par le coach. L'athlète ne le voit que publié, pendant que l'affectation est active. Modifier un programme publié le change tout de suite pour l'athlète ; l'interface le signale.
+- Le programme est du texte libre. Il ne contient pas d'allure cible confirmée et ne remplace pas un avis médical ; les pages de suivi rappellent l'information générale sur la santé.
+- Journal d'audit : l'attribution et le retrait du rôle, la proposition et la fin d'une affectation sont inscrits, sans pseudo, courriel ni texte saisi.
+- Export (clé `coaching`) : rôle, affectations, programmes rédigés et programmes reçus publiés ou archivés. Suppression du compte : retrait du rôle, des affectations et des programmes où la personne figure, comme coach ou comme athlète.
+- **À valider avant ouverture** : critères d'attribution et contrôle des rôles coach ; modèles de consentement de l'athlète ; durée de conservation des affectations terminées et des programmes archivés (non définie) ; information des personnes concernées ; EFVP ; revue juridique.
 
 ## Accessibilité
 

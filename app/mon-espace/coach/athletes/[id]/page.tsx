@@ -1,0 +1,103 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { BoutonCoaching } from '@/components/coaching/BoutonCoaching';
+import { FormulaireProgramme } from '@/components/coaching/FormulaireProgramme';
+import { MessageForm } from '@/components/ui/Champs';
+import { HealthNote } from '@/components/ui/HealthNote';
+import { PageHero } from '@/components/ui/PageHero';
+import { changerStatutProgrammeCoach } from '@/lib/actions/coaching';
+import {
+  avisCoaching,
+  libelleActionProgramme,
+  libelleStatutProgramme,
+  statutsAccessibles,
+} from '@/lib/domain/coaching';
+import { formaterDateLongue } from '@/lib/domain/validation';
+import { espaceCoachPour } from '@/lib/serveur/coaching';
+import { exigerUsager } from '@/lib/serveur/vue';
+
+export const metadata: Metadata = {
+  title: 'Suivi athlète',
+  robots: { index: false, follow: false },
+};
+
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ avis?: string | string[] }>;
+}) {
+  const { id } = await params;
+  const usager = await exigerUsager(`/mon-espace/coach/athletes/${id}`);
+  const espace = await espaceCoachPour(usager.id, id);
+  // Hors d'un suivi actif de ce coach, la page n'existe pas.
+  if (!espace) notFound();
+  const { avis } = await searchParams;
+  const avisTexte = avisCoaching(avis);
+
+  return (
+    <>
+      <PageHero
+        kicker="Espace coach"
+        title={`Suivi de ${espace.athletePseudo}`}
+        lead="Rédigez un programme, puis publiez-le quand il est prêt. L’athlète ne le voit qu’une fois publié, tant que le suivi est actif."
+        crumbs={[
+          { href: '/', label: 'Accueil' },
+          { href: '/mon-espace/coach', label: 'Espace coach' },
+          { label: espace.athletePseudo },
+        ]}
+      />
+      <section className="sec">
+        <div className="wrap">
+          {avisTexte ? <MessageForm etat={{ reussi: true, message: avisTexte }} id="avis-coaching" /> : null}
+          <HealthNote />
+
+          <h2>Nouveau programme</h2>
+          <FormulaireProgramme affectationId={id} />
+
+          <h2>Programmes</h2>
+          {espace.programmes.length === 0 ? (
+            <p className="callout">Aucun programme pour l’instant.</p>
+          ) : (
+            <ul className="liste-sorties">
+              {espace.programmes.map((p) => (
+                <li key={p.id}>
+                  <article className="carte-sortie">
+                    <p className="carte-sortie__meta">
+                      {libelleStatutProgramme(p.statut)} · modifié le {formaterDateLongue(p.modifieLe.slice(0, 10))}
+                      {p.publieLe ? ` · dernière publication le ${formaterDateLongue(p.publieLe.slice(0, 10))}` : ''}
+                    </p>
+                    <h3 className="carte-sortie__titre">{p.titre}</h3>
+                    <p className="texte-libre">{p.contenu}</p>
+                    <div className="btn-row">
+                      {statutsAccessibles(p.statut).map((statut) => (
+                        <BoutonCoaching
+                          key={statut}
+                          action={changerStatutProgrammeCoach}
+                          champs={{ affectationId: id, programmeId: p.id, statut }}
+                          libelle={libelleActionProgramme(statut)}
+                          variante={statut === 'publie' ? 'primaire' : 'secondaire'}
+                        />
+                      ))}
+                    </div>
+                    <details>
+                      <summary>Modifier ce programme</summary>
+                      <p className="small">
+                        Un programme publié se modifie en direct : l’athlète voit tout de suite la nouvelle version.
+                      </p>
+                      <FormulaireProgramme
+                        affectationId={id}
+                        programme={{ id: p.id, titre: p.titre, contenu: p.contenu }}
+                      />
+                    </details>
+                  </article>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}
