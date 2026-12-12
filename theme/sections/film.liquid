@@ -1,6 +1,6 @@
 <section class="film">
   {%- if section.settings.video != blank -%}
-    {{ section.settings.video | video_tag: autoplay: true, muted: true, loop: true, playsinline: true, controls: true, preload: 'metadata', class: 'film__bg' }}
+    {{ section.settings.video | video_tag: autoplay: true, muted: true, loop: true, playsinline: true, controls: false, preload: 'metadata', class: 'film__bg' }}
   {%- endif -%}
   <div class="film__veil" aria-hidden="true"></div>
   <div class="film__track" aria-hidden="true"></div>
@@ -21,6 +21,9 @@
       {%- endif -%}
     </div>
     <p class="film__note">{{ 'cards.meta' | t }}</p>
+    {%- if section.settings.video != blank -%}
+      <button type="button" class="btn btn--g btn--s film__pause" data-film-toggle data-pause="{{ 'film.pause' | t | escape }}" data-play="{{ 'film.play' | t | escape }}" aria-pressed="false">{{ 'film.pause' | t }}</button>
+    {%- endif -%}
   </div>
 </section>
 

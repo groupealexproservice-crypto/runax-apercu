@@ -34,7 +34,7 @@
             <input id="SortieEmail" type="email" name="contact[email]" autocomplete="email" required autocapitalize="off">
           </label>
           <label for="SortieGroupe">{{ 'outing.group' | t }}
-            <select id="SortieGroupe" data-outing-group>
+            <select id="SortieGroupe" name="contact[groupe]" data-outing-group>
               <option>{{ 'outing.g1' | t }}</option>
               <option>{{ 'outing.g2' | t }}</option>
               <option>{{ 'outing.g3' | t }}</option>
@@ -42,7 +42,7 @@
             </select>
           </label>
           <label class="check">
-            <input type="checkbox" required>
+            <input type="checkbox" name="contact[consentement]" value="oui" required data-outing-consent>
             <span>{{ 'outing.consent' | t }}</span>
           </label>
           <button class="btn btn--o btn--b" type="submit">{{ 'outing.submit' | t }}</button>

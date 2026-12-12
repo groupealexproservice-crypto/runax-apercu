@@ -164,13 +164,36 @@
   document.querySelectorAll(".js-outing").forEach(function (root) {
     var form = root.matches("form") ? root : root.querySelector("form");
     if (!form) return;
-    form.addEventListener("submit", function () {
+    form.addEventListener("submit", function (event) {
       var group = form.querySelector("[data-outing-group]");
       var body = form.querySelector("[data-outing-body]");
+      var consent = form.querySelector("[data-outing-consent]");
+      if (consent && !consent.checked) {
+        event.preventDefault();
+        return;
+      }
       if (!body) return;
       var pace = group ? group.value : "";
       var template = body.getAttribute("data-template") || body.value;
-      body.value = template.replace("{groupe}", pace);
+      var answer = consent && consent.checked ? "oui" : "non";
+      body.value = template.replace("{groupe}", pace).replace("{consentement}", answer);
+    });
+  });
+
+  document.querySelectorAll("[data-film-toggle]").forEach(function (button) {
+    var film = button.closest(".film");
+    var video = film && film.querySelector("video");
+    if (!video) return;
+    button.addEventListener("click", function () {
+      if (video.paused) {
+        video.play();
+        button.textContent = button.getAttribute("data-pause");
+        button.setAttribute("aria-pressed", "false");
+      } else {
+        video.pause();
+        button.textContent = button.getAttribute("data-play");
+        button.setAttribute("aria-pressed", "true");
+      }
     });
   });
 

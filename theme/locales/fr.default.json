@@ -26,6 +26,10 @@
     "back_home": "Retour à l'accueil",
     "see_offer": "Voir l'abonnement"
   },
+  "film": {
+    "pause": "Pause",
+    "play": "Lecture"
+  },
   "nav": {
     "main": "Navigation principale",
     "mobile": "Navigation mobile",
@@ -133,7 +137,7 @@
     "consent": "J'accepte que RUNAX utilise mon courriel uniquement pour m'informer des sorties. Je peux retirer ce consentement en écrivant au responsable (à désigner).",
     "submit": "M'inscrire",
     "subject": "Demande d'inscription à la sortie de groupe.",
-    "body_template": "Inscription à la sortie de groupe gratuite à Montréal. Groupe d'allure : {groupe}. Consentement explicite pour le courriel des sorties (Loi 25) : oui."
+    "body_template": "Inscription à la sortie de groupe gratuite à Montréal. Groupe d'allure : {groupe}. Consentement explicite pour le courriel des sorties (Loi 25) : {consentement}."
   },
   "price": {
     "name": "Plan d'entraînement mensuel",
