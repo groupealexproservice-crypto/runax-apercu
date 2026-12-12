@@ -102,10 +102,10 @@ export function monterCoursDetail(root, deps) {
   texte(q(root, "[data-niveau]"), item.niveauxLibelle);
   q(root, "[data-sante]").hidden = !item.sante;
   q(root, "[data-kine]").hidden = !item.kine;
-  const fondateur = q(root, "[data-fondateur]");
-  if (item.fondateur) {
-    fondateur.hidden = false;
-    texte(fondateur, item.fondateur);
+  const athlete = q(root, "[data-athlete]");
+  if (item.athlete) {
+    athlete.hidden = false;
+    texte(athlete, item.athlete);
   }
 
   const progres = deps.stockage.lire("cours") || {};

@@ -37,7 +37,7 @@
         "type": "checkbox",
         "id": "seo_noindex",
         "label": "Empêcher l'indexation",
-        "info": "Activé pour la prévisualisation. À décocher seulement après validation du fondateur.",
+        "info": "Activé pour la prévisualisation. À décocher seulement après validation de l'athlète et coach.",
         "default": true
       },
       {

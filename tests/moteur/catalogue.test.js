@@ -56,8 +56,8 @@ test("filtre des cours sans inventer de leçon rédigée", async () => {
   assert.equal(filtrerCours(doc.cours, { niveau: "debutant" }).length, 4);
   const steeple = doc.cours.find((c) => c.id === "steeple");
   assert.equal(steeple.lecons.length, 9);
-  assert.match(steeple.fondateur, /Alexandre Ben Amor/);
-  assert.match(steeple.fondateur, /athlète international/);
+  assert.match(steeple.athlete, /Alexandre Ben Amor/);
+  assert.match(steeple.athlete, /athlète international/);
   assert.equal(/olympique|Malek|Méditerranée|20 fois/i.test(JSON.stringify(doc)), false);
 });
 
