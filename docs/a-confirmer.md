@@ -1,0 +1,27 @@
+# À confirmer par le coach
+
+Rien n'est inventé pour ces points. Dans l'interface, ils s'affichent « À confirmer ».
+
+| # | Sujet | Ce qu'il faut décider | Où ça s'affiche |
+|---|---|---|---|
+| 1 | Course gratuite | Lieu exact, jour, heure, encadrement | `/fr/course-gratuite`, accueil |
+| 2 | Essai gratuit | Oui ou non, durée | `/fr/abonnement`, FAQ |
+| 3 | Offre annuelle | Oui ou non, prix | `/fr/abonnement`, FAQ |
+| 4 | Changement de discipline | Fréquence, délai | `/fr/abonnement`, espace membre |
+| 5 | Auteur des plans | Le coach, un entraîneur certifié nommé, ou des modèles automatisés | Programmes, plan |
+| 6 | Photo et biographie | Photo officielle, biographie détaillée | `/fr/athlete-et-coach` |
+| 7 | Vidéos RUNAX | Tournage, liste des cours, droits | Vidéothèque |
+| 8 | Kinésithérapeutes partenaires | Validation prévention et récupération | Cours de prévention |
+| 9 | Responsable de la protection des renseignements personnels | Nom et courriel | Politique de confidentialité |
+| 10 | Comptes de services | Hébergement, base de données, paiement, vidéo ; accord écrit pour activer le paiement | `docs/deploiement.md` |
+| 11 | TPS et TVQ | Inscription, numéros, politique de remboursement (comptable et juriste) | Abonnement, conditions |
+| 12 | Mise en ligne finale | Thème Shopify publié, sous-domaine (par exemple `app.runax.ca`) ou domaine principal | `docs/deploiement.md` |
+
+## Points ajoutés pendant le travail
+
+| # | Sujet | Détail |
+|---|---|---|
+| 13 | Logo officiel | runax.ca est inaccessible depuis mon environnement. J'utilise la copie du dépôt (`plateforme-v1`, `theme/assets/runax-logo-officiel.svg`). Merci de confirmer qu'elle est identique au fichier en ligne. |
+| 14 | Anciens dossiers du dépôt | `app/`, `_paquet`, `_paquet-v8` et `_paquet-claude-v2` contiennent d'anciennes offres (109 $, 199 $) et alimentent l'aperçu actuel sur `gh-pages`. Retrait proposé dans la pull request finale. |
+| 15 | Aperçu en ligne | Hébergeur à choisir (Cloudflare Pages conseillé) et compte à ouvrir par le coach, ou aperçu statique sur GitHub Pages en remplacement de l'aperçu actuel. |
+| 16 | Courriel de contact public | Adresse à afficher dans les pages légales et la FAQ. |
