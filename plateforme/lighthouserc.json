@@ -6,7 +6,9 @@
         "http://localhost/fr.html",
         "http://localhost/fr/abonnement.html",
         "http://localhost/fr/programmes/piste.html",
-        "http://localhost/fr/legal/confidentialite.html"
+        "http://localhost/fr/legal/confidentialite.html",
+        "http://localhost/fr/outils/minuteur.html",
+        "http://localhost/fr/outils/import.html"
       ],
       "numberOfRuns": 3
     },
