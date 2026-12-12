@@ -1,0 +1,276 @@
+---
+/** Page d'une discipline : objectifs, niveaux, semaine type et séances d'exemple. */
+import Base from '@/layouts/Base.astro';
+import EnTetePage from './EnTetePage.astro';
+import Section from './Section.astro';
+import Etiquette from './Etiquette.astro';
+import { disciplineParId, niveaux, type DisciplineId } from '@/contenu/disciplines';
+import { chemin, type RouteId } from '@/i18n/routes';
+
+interface Props {
+  id: DisciplineId;
+  routeId: RouteId;
+}
+const { id, routeId } = Astro.props;
+const d = disciplineParId(id);
+const types: Record<string, string> = {
+  cle: 'Séance clé',
+  facile: 'Facile',
+  longue: 'Sortie longue',
+  technique: 'Technique',
+  repos: 'Repos',
+};
+---
+
+<Base
+  langue="fr"
+  routeId={routeId}
+  titre={`Programme ${d.nom.toLowerCase()}`}
+  description={`${d.nom} : objectifs, niveaux, semaine type et exemples de séances RUNAX.`}
+>
+  <EnTetePage numero={d.numero} surtitre="Programmes" titre={d.nom} chapo={d.accroche}>
+    <p class="intro">{d.intro}</p>
+  </EnTetePage>
+
+  <Section id="objectifs" numero="A" titre="Objectifs types">
+    <ul class="pastilles" role="list">
+      {d.objectifs.map((o) => (
+        <li>{o}</li>
+      ))}
+    </ul>
+  </Section>
+
+  <Section id="niveaux" numero="B" titre="Trois niveaux">
+    <ol class="niveaux" role="list">
+      {niveaux.map((n, i) => (
+        <li>
+          <span class="chiffres niveaux__num" aria-hidden="true">
+            {i + 1}
+          </span>
+          <h3>{n.nom}</h3>
+          <p>{n.texte}</p>
+        </li>
+      ))}
+    </ol>
+  </Section>
+
+  <Section id="semaine" numero="C" titre="Une semaine type">
+    <div class="avertir">
+      <Etiquette type="exemple" langue="fr" />
+      <p>Plan à valider par un entraîneur. Auteur des plans : à confirmer.</p>
+    </div>
+    <ol class="semaine" role="list" aria-label={`Semaine type, ${d.nom.toLowerCase()}`}>
+      {d.semaine.map((j) => (
+        <li class="jour" data-type={j.type}>
+          <span class="jour__nom">{j.jour}</span>
+          <span class="jour__seance">{j.seance}</span>
+          <span class="jour__type">{types[j.type]}</span>
+        </li>
+      ))}
+    </ol>
+  </Section>
+
+  <Section id="seances" numero="D" titre="Exemples de séances">
+    <div class="avertir">
+      <Etiquette type="exemple" langue="fr" />
+      <p>Plan à valider par un entraîneur.</p>
+    </div>
+    <div class="seances">
+      {d.seances.map((s) => (
+        <article class="seance">
+          <p class="seance__type">{types[s.type]}</p>
+          <h3 class="seance__nom">{s.nom}</h3>
+          <dl class="seance__etapes">
+            {s.echauffement && (
+              <div>
+                <dt>Échauffement</dt>
+                <dd>{s.echauffement}</dd>
+              </div>
+            )}
+            <div>
+              <dt>Corps de séance</dt>
+              <dd>{s.corps}</dd>
+            </div>
+            {s.retourAuCalme && (
+              <div>
+                <dt>Retour au calme</dt>
+                <dd>{s.retourAuCalme}</dd>
+              </div>
+            )}
+          </dl>
+          <p class="seance__intention">{s.intention}</p>
+        </article>
+      ))}
+    </div>
+  </Section>
+
+  <Section id="conseils" numero="E" titre="Bon à savoir">
+    <ul class="conseils" role="list">
+      {d.conseils.map((c) => (
+        <li>{c}</li>
+      ))}
+    </ul>
+    <p class="sante">
+      Ces exemples sont généraux et ne sont pas un avis médical.
+      <a href={chemin('avertissementSante', 'fr')}>Lire l'avertissement santé</a>
+    </p>
+  </Section>
+</Base>
+
+<style>
+  .intro {
+    max-width: 60ch;
+  }
+  .pastilles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--e-2);
+  }
+  .pastilles li {
+    padding: var(--e-2) var(--e-4);
+    border: var(--trait) solid var(--ligne);
+    border-radius: 999px;
+    font-weight: 500;
+  }
+  .niveaux {
+    display: grid;
+    gap: var(--e-4);
+  }
+  @media (min-width: 48rem) {
+    .niveaux {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .niveaux li {
+    display: grid;
+    gap: var(--e-2);
+    align-content: start;
+    padding-top: var(--e-4);
+    border-top: var(--trait) solid var(--craie);
+  }
+  .niveaux__num {
+    font-size: var(--taille-h2);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--gris);
+  }
+  .niveaux h3 {
+    font-size: var(--taille-h3);
+  }
+  .niveaux p {
+    color: var(--craie-2);
+  }
+  .avertir {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--e-3);
+    margin-bottom: var(--e-5);
+    color: var(--craie-2);
+    font-size: var(--taille-petit);
+  }
+  .semaine {
+    display: grid;
+    border-top: var(--trait) solid var(--ligne);
+  }
+  .jour {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: var(--e-1) var(--e-3);
+    padding-block: var(--e-3);
+    border-bottom: var(--trait) solid var(--ligne);
+  }
+  .jour__nom {
+    font-family: var(--police-titre);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--gris);
+  }
+  .jour__seance {
+    font-weight: 500;
+  }
+  .jour__type {
+    grid-column: 2;
+    font-size: var(--taille-petit);
+    color: var(--craie-2);
+  }
+  .jour[data-type='repos'] .jour__seance {
+    color: var(--gris);
+    font-weight: 400;
+  }
+  .jour[data-type='cle'] .jour__seance::before {
+    content: '';
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: var(--e-2);
+    background: var(--craie);
+    vertical-align: 0.15em;
+  }
+  @media (min-width: 48rem) {
+    .jour {
+      grid-template-columns: 8rem minmax(0, 1fr) 10rem;
+    }
+    .jour__type {
+      grid-column: auto;
+      text-align: right;
+    }
+  }
+  .seances {
+    display: grid;
+    gap: var(--e-4);
+  }
+  @media (min-width: 64rem) {
+    .seances {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .seance {
+    display: grid;
+    gap: var(--e-3);
+    align-content: start;
+    padding: var(--e-5);
+    border: var(--trait) solid var(--ligne);
+    border-radius: var(--rayon-2);
+    background: var(--graphite-2);
+    min-width: 0;
+  }
+  .seance__type {
+    font-family: var(--police-titre);
+    font-weight: 600;
+    font-size: var(--taille-petit);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--gris);
+  }
+  .seance__nom {
+    font-size: var(--taille-h3);
+  }
+  .seance__etapes {
+    display: grid;
+    gap: var(--e-3);
+  }
+  .seance__etapes dt {
+    font-size: var(--taille-petit);
+    color: var(--craie-2);
+  }
+  .seance__intention {
+    padding-top: var(--e-3);
+    border-top: var(--trait) solid var(--ligne);
+    font-size: var(--taille-petit);
+    color: var(--craie-2);
+  }
+  .conseils {
+    display: grid;
+    gap: var(--e-3);
+    padding-left: var(--e-4);
+    list-style: square;
+    max-width: var(--mesure);
+  }
+  .sante {
+    margin-top: var(--e-5);
+    font-size: var(--taille-petit);
+    color: var(--craie-2);
+  }
+</style>

@@ -9,6 +9,9 @@ export const routes = {
   accueil: { fr: '/fr', en: '/en' },
   methode: { fr: '/fr/methode', en: '/en/method' },
   programmes: { fr: '/fr/programmes', en: '/en/programs' },
+  programmePiste: { fr: '/fr/programmes/piste', en: '/en/programs/track' },
+  programmeRoute: { fr: '/fr/programmes/route', en: '/en/programs/road' },
+  programmeTrail: { fr: '/fr/programmes/trail', en: '/en/programs/trail' },
   plan: { fr: '/fr/plan', en: '/en/plan' },
   outils: { fr: '/fr/outils', en: '/en/tools' },
   cours: { fr: '/fr/cours', en: '/en/courses' },
@@ -29,7 +32,23 @@ export type RouteId = keyof typeof routes;
 
 /** Pages réellement disponibles par langue. L'anglais n'existe qu'en structure. */
 export const disponibles: Record<Langue, readonly RouteId[]> = {
-  fr: ['accueil', 'confidentialite', 'conditions', 'avertissementSante', 'licences', 'temoins'],
+  fr: [
+    'accueil',
+    'methode',
+    'programmes',
+    'programmePiste',
+    'programmeRoute',
+    'programmeTrail',
+    'abonnement',
+    'courseGratuite',
+    'athleteCoach',
+    'faq',
+    'confidentialite',
+    'conditions',
+    'avertissementSante',
+    'licences',
+    'temoins',
+  ],
   en: ['accueil'],
 };
 

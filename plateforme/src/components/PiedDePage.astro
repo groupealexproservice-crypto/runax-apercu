@@ -2,7 +2,7 @@
 import type { Langue } from '@/domain/format';
 import { messages } from '@/i18n';
 import { chemin } from '@/i18n/routes';
-import { navLegale, navPrincipale } from '@/i18n/navigation';
+import { navLegale, navPied } from '@/i18n/navigation';
 import { flags } from '@/config/flags';
 import Logo from './Logo.astro';
 
@@ -22,10 +22,10 @@ const annee = new Date().getFullYear();
       <p class="pied__baseline">{t.pied.baseline}</p>
     </div>
 
-    {navPrincipale(langue).length > 0 && (
+    {navPied(langue).length > 0 && (
       <nav aria-label={t.commun.navigationPrincipale}>
         <ul class="pied__liens">
-          {navPrincipale(langue).map((id) => (
+          {navPied(langue).map((id) => (
             <li>
               <a href={chemin(id, langue)}>{t.nav[id]}</a>
             </li>

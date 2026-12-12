@@ -1,0 +1,101 @@
+---
+/** Prix de l'offre unique : HT en grand, TTC Québec et détail des taxes. Montants calculés. */
+import { abonnement, detailQuebec } from '@/domain/offre';
+import { formaterPrix, formaterTaux, type Langue } from '@/domain/format';
+
+interface Props {
+  langue?: Langue;
+  detail?: boolean;
+}
+const { langue = 'fr', detail = true } = Astro.props;
+const p = (c: number) => formaterPrix(c, langue);
+---
+
+<div class="prix">
+  <p class="prix__ht">
+    <span class="prix__montant chiffres">{p(abonnement.htCents)}</span>
+    <span class="prix__unite">CA HT par mois</span>
+  </p>
+  <p class="prix__ttc">
+    <strong>{p(detailQuebec.ttcCents)}</strong> taxes incluses au Québec
+  </p>
+  {detail && (
+    <dl class="prix__detail">
+      <div>
+        <dt>Prix avant taxes</dt>
+        <dd>{p(detailQuebec.htCents)}</dd>
+      </div>
+      {detailQuebec.lignes.map((l) => (
+        <div>
+          <dt>
+            {l.code} ({formaterTaux(l.tauxMillipourcent, langue)})
+          </dt>
+          <dd>{p(l.montantCents)}</dd>
+        </div>
+      ))}
+      <div class="prix__total">
+        <dt>Total par mois</dt>
+        <dd>{p(detailQuebec.ttcCents)}</dd>
+      </div>
+    </dl>
+  )}
+</div>
+
+<style>
+  .prix {
+    display: grid;
+    gap: var(--e-3);
+  }
+  .prix__ht {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--e-2) var(--e-3);
+  }
+  .prix__montant {
+    font-family: var(--police-titre);
+    font-weight: 800;
+    font-size: var(--taille-affiche);
+    line-height: 0.9;
+  }
+  .prix__unite {
+    font-family: var(--police-titre);
+    font-weight: 600;
+    font-size: var(--taille-h3);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--craie-2);
+  }
+  .prix__ttc {
+    color: var(--craie-2);
+  }
+  .prix__ttc strong {
+    color: var(--craie);
+  }
+  .prix__detail {
+    display: grid;
+    margin-top: var(--e-3);
+    border-top: var(--trait) solid var(--ligne);
+    max-width: 28rem;
+  }
+  .prix__detail div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--e-4);
+    padding-block: var(--e-2);
+    border-bottom: var(--trait) solid var(--ligne);
+    font-size: var(--taille-petit);
+  }
+  .prix__detail dt {
+    color: var(--craie-2);
+  }
+  .prix__detail dd {
+    font-variant-numeric: tabular-nums;
+  }
+  .prix__total {
+    font-weight: 600;
+  }
+  .prix__total dt {
+    color: var(--craie);
+  }
+</style>

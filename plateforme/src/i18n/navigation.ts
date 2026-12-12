@@ -24,3 +24,7 @@ export const navPrincipale = (langue: Langue) =>
 export const navLegale = (langue: Langue) => legal.filter((id) => estDisponible(id, langue));
 export const actionCourse = (langue: Langue): RouteId | null =>
   estDisponible('courseGratuite', langue) ? 'courseGratuite' : null;
+
+/** Pied de page : navigation principale, puis la course gratuite et la FAQ. */
+const pied: readonly RouteId[] = [...principal, 'courseGratuite', 'faq'];
+export const navPied = (langue: Langue) => pied.filter((id) => estDisponible(id, langue));
