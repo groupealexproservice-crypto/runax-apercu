@@ -38,7 +38,13 @@ CSP : un nonce n'existe qu'au rendu dynamique.
   interface de dépôts, un par ensemble de données (comptes, sessions, sorties, blocages, signalements, journal d'équipe,
   plans, coachs, affectations, programmes), dans une lecture (`lire`) ou une transaction (`transaction`). Les règles sont
   écrites une seule fois. Un seul adaptateur existe aujourd'hui : le fichier JSON (`depots/json.ts`), qui applique les
-  mêmes refus d'unicité que les contraintes prévues pour la base. L'adaptateur PostgreSQL n'est pas encore écrit.
+  mêmes refus d'unicité que les contraintes de la base. L'adaptateur PostgreSQL n'est pas encore écrit.
+- **Schéma PostgreSQL** (`db/migrations/`) : une table par ensemble du fichier, identifiants en texte, colonne `ordre`
+  pour garder l'ordre d'insertion, suppression en cascade des données d'un compte (la trace d'équipe reste). Les
+  unicités sont des contraintes : courriel, pseudo normalisé, une affectation ouverte par athlète, un signalement ouvert
+  par personne et par contenu. `scripts/db-migrer.mjs` applique chaque migration une seule fois, dans une transaction,
+  sous verrou consultatif, et refuse une migration modifiée après son application. Il ne sert qu'en local et dans
+  l'intégration continue : aucune base hébergée n'existe.
 - **Limite assumée** : un seul processus, un dossier local persistant. Ce stockage ne convient pas à un hébergement sans
   état (fonctions serverless) ni à plusieurs instances. La cible décidée (D4) est un PostgreSQL géré, hébergé à Montréal ;
   le fournisseur sera choisi après l'évaluation des facteurs relatifs à la vie privée (EFVP). Aucune base hébergée n'existe

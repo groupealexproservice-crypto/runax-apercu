@@ -73,3 +73,46 @@ jobs:
             test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  # PostgreSQL (A2) : migrations sur une base vide, puis tests du schéma et des migrations.
+  # La base est un conteneur jetable, propre à cette exécution et joignable seulement depuis le runner : la connexion
+  # se fait sans mot de passe (trust), pour qu'aucun mot de passe, même fictif, ne soit écrit dans le dépôt.
+  # Aucune base hébergée n'est utilisée.
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: runax_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      RUNAX_TEST_DATABASE_URL: postgres://postgres@localhost:5432/runax_test
+      # Sans base, les tests PostgreSQL échouent au lieu d'être sautés.
+      RUNAX_EXIGER_POSTGRES: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Version du serveur PostgreSQL
+        run: psql "$RUNAX_TEST_DATABASE_URL" -tAc 'SELECT version()'
+      - name: Migrations sur une base vide, puis seconde exécution sans effet
+        env:
+          RUNAX_DATABASE_URL: ${{ env.RUNAX_TEST_DATABASE_URL }}
+        run: |
+          npm run db:migrer
+          npm run db:migrer
+          npm run db:migrer -- --verifier
+      - name: Tests PostgreSQL (migrations, contraintes)
+        run: npm run test:postgres

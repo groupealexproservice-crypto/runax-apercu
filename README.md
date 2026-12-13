@@ -48,6 +48,8 @@ Les comptes et les sorties sont enregistrés dans `.donnees/` (ignoré par git).
 | `npm run verif`               | Logo officiel (empreinte), termes interdits, prix                                     |
 | `npm run e2e`                 | Tests de bout en bout sur bureau et mobile, après `npm run build` (voir ci-dessous)   |
 | `npm run verif:demarrage`     | Refus de démarrer en production si les courriels sont mal configurés (après build)    |
+| `npm run test:postgres`       | Tests PostgreSQL (migrations, contraintes) sur la base de `RUNAX_TEST_DATABASE_URL`   |
+| `npm run db:migrer`           | Applique les migrations de `db/migrations/` à la base de `RUNAX_DATABASE_URL`         |
 | `npm run qualite`             | Lint, typecheck, tests, vérification de marque et build                               |
 
 `npm run e2e` démarre le serveur construit sur le port 3100, avec des données de test dans `.donnees-e2e/` (vidées à
@@ -56,6 +58,10 @@ chaque série). Les comptes de test ont des courriels sur le domaine `.test` et 
 L'intégration continue (`.github/workflows/plateforme-ci.yml`) lance ces parcours à chaque envoi, dans le job `parcours`,
 après le contrôle de démarrage, en parallèle du job `qualite`. Un échec fait échouer la vérification ; le rapport HTML et les traces sont alors conservés
 14 jours dans les artefacts de l'exécution.
+
+Le job `postgres` démarre un PostgreSQL 16 jetable, applique les migrations deux fois (la seconde ne doit rien faire),
+puis lance `npm run test:postgres`. Sans base, ces tests échouent au lieu d'être sautés (`RUNAX_EXIGER_POSTGRES=1`). En
+local, sans `RUNAX_TEST_DATABASE_URL`, ils sont sautés. L'application utilise encore le fichier de `RUNAX_DATA_DIR`.
 
 ## Structure
 
@@ -73,6 +79,8 @@ après le contrôle de démarrage, en parallèle du job `qualite`. Un échec fai
 - `proxy.ts` : adresses sans préfixe de langue (`/fr/…` redirige vers l'adresse sans préfixe) et en-têtes de sécurité, avec un nonce CSP par requête.
 - `scripts/verif-marque.mjs` : garde-fous de marque et de contenu.
 - `scripts/verifier-demarrage.mjs` : démarre le serveur construit avec plusieurs configurations de courriel.
+- `db/migrations/` : schéma PostgreSQL, en fichiers SQL numérotés ; `scripts/db-migrer.mjs` les applique une seule fois chacun.
+- `tests/postgres/` : tests du schéma et des migrations, chacun dans un schéma PostgreSQL temporaire.
 - `docs/` : architecture, déploiement, conformité, points à confirmer, feuille de route.
 
 ## Règles de contenu et de données
