@@ -109,12 +109,19 @@ jobs:
       - run: npm ci
       - name: Version du serveur PostgreSQL
         run: psql "$RUNAX_TEST_DATABASE_URL" -tAc 'SELECT version()'
-      # Les sauvegardes exigent pg_dump et pg_restore de la même version majeure que le serveur (16) : le dossier
-      # versionné est désigné explicitement, quelle que soit la version servie par défaut sur la machine.
+      # Les sauvegardes exigent pg_dump et pg_restore de la même version majeure que le serveur (16). L'image des
+      # exécuteurs (Ubuntu 26.04) ne fournit que la version de sa distribution : les outils 16 viennent du dépôt
+      # officiel de PostgreSQL (apt.postgresql.org), et leur dossier est désigné explicitement.
       - name: Outils PostgreSQL 16 pour les sauvegardes
         run: |
           if [ ! -x /usr/lib/postgresql/16/bin/pg_dump ]; then
-            sudo apt-get update && sudo apt-get install -y postgresql-client-16
+            sudo apt-get update
+            sudo apt-get install -y postgresql-common
+            # Si le dépôt ne publie pas encore cette version d'Ubuntu, celle de la version LTS précédente (noble).
+            sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y ||
+              sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y noble
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client-16
           fi
           /usr/lib/postgresql/16/bin/pg_dump --version
           /usr/lib/postgresql/16/bin/pg_restore --version

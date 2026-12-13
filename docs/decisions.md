@@ -226,7 +226,8 @@ Politique, procédure et mesures : `docs/sauvegardes.md`.
 
 - **Choix** : `pg_dump` doit avoir la version majeure du serveur ; `pg_restore` et le serveur cible, une version au
   moins égale à celle de la sauvegarde. `RUNAX_SAUVEGARDE_PG_BIN` désigne le dossier des outils si le `PATH` ne
-  convient pas (la CI désigne celui de PostgreSQL 16).
+  convient pas. La CI installe les outils 16 depuis le dépôt officiel de PostgreSQL (apt.postgresql.org) : l'image
+  Ubuntu 26.04 des exécuteurs ne fournit que la version 18, ce qu'a révélé le premier passage de cette étape.
 - **Raison** : un `pg_dump` plus récent écrit des réglages inconnus d'un serveur plus ancien. Le refus arrive avant
   toute écriture plutôt qu'au milieu d'une restauration.
 

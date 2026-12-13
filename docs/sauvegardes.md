@@ -107,6 +107,9 @@ RUNAX_EXERCICE_DATABASE_URL=postgresql://…/postgres npm run sauvegarde:exercic
   saute ce recalcul). Il alerte aussi si la dernière tentative a échoué après cette sauvegarde.
 - `pg_dump` doit avoir la même version majeure que le serveur, et `pg_restore` une version au moins égale à celle de la
   sauvegarde. Le serveur cible doit être de même version majeure ou plus récent. Sinon, refus avant toute écriture.
+  Sur une machine dont la distribution fournit une autre version, installer les outils de la bonne version depuis le
+  dépôt officiel de PostgreSQL (apt.postgresql.org) et désigner leur dossier par `RUNAX_SAUVEGARDE_PG_BIN`, comme le
+  fait la CI.
 
 ## Planification (à configurer chez l'hébergeur)
 
