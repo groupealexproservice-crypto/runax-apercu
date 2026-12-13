@@ -103,15 +103,15 @@ dans `docs/decisions.md`.
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 13 décembre 2026, après les outils de l'équipe)
+## 5. Tests et résultats (dernière mesure : 13 décembre 2026, après la route de santé)
 
 | Suite                                                    | Résultat                                                                                                                                       |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                      |
-| Tests unitaires (`npm test`)                             | 579 réussis, 37 fichiers                                                                                                                       |
-| Tests PostgreSQL (`npm run test:postgres`)               | 139 réussis, 14 fichiers (PostgreSQL 16 local), dont une vraie restauration suivie de la réapplication des suppressions                        |
+| Tests unitaires (`npm test`)                             | 585 réussis, 38 fichiers                                                                                                                       |
+| Tests PostgreSQL (`npm run test:postgres`)               | 141 réussis, 15 fichiers (PostgreSQL 16 local), dont une vraie restauration suivie de la réapplication des suppressions                        |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 17 cas sur 17 conformes, base migrée comprise (migration 0004)                                                                                 |
-| Parcours navigateur (`npm run e2e`)                      | 118 réussis sur le fichier JSON, 118 sur PostgreSQL                                                                                            |
+| Parcours navigateur (`npm run e2e`)                      | 120 réussis sur le fichier JSON, 120 sur PostgreSQL                                                                                            |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, décisions de modération comprises (mesure de C3 ; C4 ne touche pas au stockage)                |
 | Exercice de restauration (`npm run sauvegarde:exercice`) | 17 tables, 50 189 lignes : sauvegarde 0,62 s, restauration vérifiée 0,83 s, 3 refus attendus (mesure de C3 ; refaite par la CI à chaque envoi) |
 
@@ -210,7 +210,7 @@ production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans
 l'ordre proposé : changement de l'adresse courriel par la personne ; nouvel accord demandé après un changement de la
-politique ; suite donnée à un profil signalé (à décider) ; route de santé qui vérifie la base ; interface en anglais.
+politique ; suite donnée à un profil signalé (à décider) ; interface en anglais.
 
 Fait depuis la mise à jour précédente :
 
@@ -222,6 +222,8 @@ Fait depuis la mise à jour précédente :
   minimal, personne qui ne peut plus se connecter), après une recherche exacte, le pseudo retapé et le registre coché,
   avec la même trace que la suppression faite par la personne ; `npm run sessions:revoquer -- --toutes` ferme toutes
   les sessions après une fuite possible.
+- **Route de santé** (`/api/sante`) pour la surveillance de l'hébergeur : 200 « ok » ou 503 « indisponible », sans
+  donnée ; vérifiée en arrêtant puis en relançant PostgreSQL sous le serveur construit.
 - **Liste de contrôle de mise en ligne** (`docs/mise-en-ligne.md`) et **plan de fusion** (`docs/plan-de-fusion.md`,
   simulation sans conflit : la fusion donnerait exactement le contenu de la branche).
 

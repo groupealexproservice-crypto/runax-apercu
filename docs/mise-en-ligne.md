@@ -92,6 +92,9 @@ commentaires : `.env.example`.
    en-tête (`lib/serveur/requete.ts`) : derrière deux proxys (par exemple un réseau de diffusion devant l'hébergeur),
    le dernier maillon serait celui du premier proxy, et toutes les personnes partageraient la même limite de
    tentatives. Dans ce cas, adapter ce fichier avant l'ouverture.
+5. Surveillance : faire interroger `/api/sante` chaque minute par l'hébergeur ou un service de surveillance. La route
+   répond 200 `{"etat":"ok"}` quand le stockage répond, 503 `{"etat":"indisponible"}` sinon ; alerter l'équipe
+   après deux échecs de suite. La cause est dans le journal du serveur (lignes `runax:sante`).
 
 ## 5. Vérifier sur l'hébergement, avant l'ouverture
 
@@ -156,6 +159,5 @@ Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit êt
 | Suite donnée à un profil signalé (seul « classer » existe)                                  | l'ouverture de la communauté                         |
 | Suspension d'un compte                                                                      | selon la décision du point 1.5                       |
 | Envoi d'un avis aux personnes touchées par un incident (la file n'a que des gabarits fixes) | l'ouverture, ou procédure manuelle validée           |
-| Route de santé qui vérifie aussi la base (le serveur ne la vérifie qu'au démarrage)         | la surveillance par l'hébergeur                      |
 | Interface en anglais (les courriels existent en anglais, les pages non)                     | l'ouverture hors des pays francophones               |
 | Limitation des tentatives partagée entre plusieurs instances (elle est en mémoire)          | le passage à plusieurs instances                     |

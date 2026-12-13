@@ -574,3 +574,25 @@ possible. Les deux sont construits ; la suspension d'un compte reste une décisi
 - **Raison** : elle sert pendant un incident, quand l'administration elle-même peut être en cause, et déconnecte tout
   le monde, équipe comprise. Avec le fichier JSON, le serveur doit être arrêté pendant la commande, faute de verrou
   entre processus.
+
+## Route de santé (13 décembre 2026)
+
+### Une lecture minimale, pas un état détaillé
+
+- **Choix** : `/api/sante` lit un compte par un identifiant vide (il n'existe jamais) et répond seulement « ok » (200)
+  ou « indisponible » (503).
+- **Raison** : la surveillance de l'hébergeur a besoin d'un oui ou d'un non. Une réponse détaillée (version, nombre de
+  comptes, état de la file) renseignerait n'importe qui sur la plateforme ; la cause d'un échec va dans le journal du
+  serveur, réduite au nom et au code de l'erreur, car un message du pilote PostgreSQL peut citer l'hôte de la base.
+
+### Délai de 3 s et résultat gardé 5 s
+
+- **Choix** : au-delà de 3 s, le stockage est déclaré indisponible ; un résultat, bon ou mauvais, est réutilisé 5 s.
+- **Raison** : une base bloquée ne doit pas bloquer la surveillance, et la route étant publique, des appels répétés ne
+  doivent pas multiplier les lectures : une seule par période, quel que soit le nombre d'appels.
+
+### Ni schéma ni file des courriels
+
+- **Choix** : la route ne vérifie ni la version du schéma ni la file des courriels.
+- **Raison** : le schéma est vérifié au démarrage, et le serveur refuse de démarrer s'il n'est pas à jour ; la file a
+  ses propres traces. Les ajouter rendrait la route plus lente sans dire mieux si le service répond.
