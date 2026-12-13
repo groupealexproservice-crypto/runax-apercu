@@ -7,8 +7,8 @@ testé de ce qui reste à configurer chez un fournisseur, avec l'accord écrit d
 
 - **Construit et testé** : sauvegarde logique chiffrée (PostgreSQL et fichier JSON), manifeste avec empreintes,
   rotation, contrôle de fraîcheur avec alerte, restauration vérifiée dans une base vierge, sauvegarde obligatoire avant
-  une migration en production, exercice de restauration chronométré. L'intégration continue refait l'exercice à chaque
-  envoi.
+  une migration en production, exercice de restauration chronométré, réapplication des suppressions de comptes après une
+  restauration (C3). L'intégration continue refait l'exercice à chaque envoi.
 - **Pas en place** : aucune base hébergée, aucun stockage externe, aucune tâche planifiée chez un hébergeur, aucun envoi
   réel d'alerte. Ces points demandent des comptes et un accord écrit. Ils figurent dans la liste de contrôle de mise en
   ligne (fin de ce document).
@@ -83,6 +83,7 @@ sauvegarde valide. Un fichier `.partiel` de plus d'un jour est retiré par la ro
 | `RUNAX_SAUVEGARDE_ALERTE_COURRIEL`  | Adresse de l'équipe qui reçoit les alertes, par la couche d'envoi des courriels (aucun envoi en mode console). |
 | `RUNAX_SAUVEGARDE_PG_BIN`           | Dossier de `pg_dump` et `pg_restore` s'ils ne sont pas de la bonne version dans le `PATH`.                     |
 | `RUNAX_RESTAURATION_DATABASE_URL`   | Base visée par une restauration. Distincte de `RUNAX_DATABASE_URL` à dessein.                                  |
+| `RUNAX_ANCIENNE_DATABASE_URL`       | Ancienne base, lue seulement, quand elle est encore lisible : source des suppressions à réappliquer.           |
 | `RUNAX_EXERCICE_DATABASE_URL`       | Base d'administration d'un serveur local ou de la CI, pour l'exercice (jamais une base hébergée).              |
 
 La base sauvegardée est celle de `RUNAX_DATABASE_URL`. La chaîne de connexion n'est jamais affichée : le mot de passe
@@ -98,6 +99,8 @@ npm run sauvegarde:controler -- --alerter           # code 1 et alerte si la der
 npm run sauvegarde:lister
 npm run sauvegarde:restaurer -- --fichier <chemin.sauvegarde> --base <nom de la base vierge>   # PostgreSQL
 npm run sauvegarde:restaurer -- --fichier <chemin.sauvegarde> --vers-dossier <dossier vide>     # fichier JSON
+npm run sauvegarde:suppressions -- --base <nom> --journal <journaux.log> [--ancienne-base] [--essai]   # PostgreSQL
+npm run sauvegarde:suppressions -- --dossier <dossier> --journal <journaux.log> [--essai]              # fichier JSON
 RUNAX_EXERCICE_DATABASE_URL=postgresql://…/postgres npm run sauvegarde:exercice -- --sorties 50000
 ```
 
@@ -105,6 +108,8 @@ RUNAX_EXERCICE_DATABASE_URL=postgresql://…/postgres npm run sauvegarde:exercic
   l'étape en cause et envoie une alerte si `RUNAX_SAUVEGARDE_ALERTE_COURRIEL` est réglée.
 - `controler` relit le manifeste de la dernière sauvegarde réussie et recalcule l'empreinte de son fichier (`--rapide`
   saute ce recalcul). Il alerte aussi si la dernière tentative a échoué après cette sauvegarde.
+- `suppressions` supprime à nouveau, dans la base restaurée, les comptes supprimés depuis la sauvegarde (étape 6 de la
+  restauration). `--essai` annonce le bilan sans rien écrire. La commande n'affiche que des nombres.
 - `pg_dump` doit avoir la même version majeure que le serveur, et `pg_restore` une version au moins égale à celle de la
   sauvegarde. Le serveur cible doit être de même version majeure ou plus récent. Sinon, refus avant toute écriture.
   Sur une machine dont la distribution fournit une autre version, installer les outils de la bonne version depuis le
@@ -156,9 +161,21 @@ retaper le nom (`--base`), désignée par `RUNAX_RESTAURATION_DATABASE_URL`. Dan
    seule transaction. Il recalcule enfin les empreintes de chaque table et les compare au manifeste. Au moindre écart,
    il s'arrête et laisse la base pour examen.
 5. Si le code déployé est plus récent que la sauvegarde : `npm run db:migrer`, puis `npm run db:migrer -- --verifier`.
-6. Réappliquer les suppressions de comptes faites depuis la date de la sauvegarde (journal d'audit de l'ancienne base,
-   action `compte.supprimer`, s'il est encore lisible). Une restauration ne doit pas faire revenir un compte supprimé.
-   **Cette étape n'est pas encore outillée.**
+6. Réappliquer les suppressions de comptes faites depuis la date de la sauvegarde : une restauration ne doit pas faire
+   revenir un compte supprimé. Deux sources, à combiner quand elles existent :
+   - les **journaux du serveur** gardés par l'hébergeur. À chaque suppression, le serveur écrit une ligne
+     `runax:suppression-compte evenement=… compte=… le=…`, sans pseudo ni courriel. Exporter les journaux qui couvrent
+     la période depuis la sauvegarde dans un fichier texte, quel que soit leur format (les lignes enveloppées en JSON
+     sont lues) ;
+   - le **journal de l'équipe de l'ancienne base** (action `compte.supprimer`), si elle est encore lisible, désignée
+     par `RUNAX_ANCIENNE_DATABASE_URL` et lue seulement.
+
+   Lancer d'abord `npm run sauvegarde:suppressions -- --base <nom> --journal <fichier> --ancienne-base --essai`, puis la
+   même commande sans `--essai`. Chaque compte encore présent est supprimé avec tout ce qui en dépend, dans sa propre
+   transaction, et retrouve son entrée d'origine dans le journal de l'équipe (même identifiant, même date). Un compte
+   déjà absent est compté, pas retraité : la commande peut être relancée sans risque. Une ligne marquée mais illisible
+   est signalée : l'examiner à la main avant la remise en service.
+
 7. Faire pointer `RUNAX_DATABASE_URL` vers la base restaurée et redémarrer : le serveur refuse de démarrer si le schéma
    n'est pas à la version du code.
 8. Consigner l'incident : heure, cause, données perdues (au plus 24 h). Évaluer s'il s'agit d'un incident de
@@ -166,6 +183,14 @@ retaper le nom (`--base`), désignée par `RUNAX_RESTAURATION_DATABASE_URL`. Dan
 
 Pour le stockage fichier : `--vers-dossier` restaure `donnees.json` dans un dossier qui n'en contient pas. On fait
 ensuite pointer `RUNAX_DATA_DIR` vers ce dossier, puis on redémarre.
+
+### Journaux du serveur : durée de garde
+
+L'étape 6 dépend des journaux du serveur quand l'ancienne base est perdue, ce qui est le cas le plus courant. Ils
+doivent donc couvrir toute sauvegarde encore restaurable : au moins **35 jours** (30 jours de copies, plus une marge).
+Si les sauvegardes se sont arrêtées, les 7 plus récentes sont gardées au-delà de 30 jours : la garde des journaux doit
+alors couvrir l'âge de la plus ancienne. Les journaux ne contiennent, pour cette ligne, que des identifiants internes et
+une date ; la durée de garde de l'hébergeur figure dans le registre des traitements.
 
 ## Exercice de restauration
 
@@ -200,14 +225,18 @@ hébergée, avec le volume réel, avant l'ouverture**, puis l'exercice refait ch
 
 ## Tests
 
-- `tests/unit/sauvegarde.test.ts` (26 tests) : chiffrement et refus (en-tête, vecteur, contenu, étiquette, troncature,
+- `tests/unit/sauvegarde.test.ts` (28 tests) : chiffrement et refus (en-tête, vecteur, contenu, étiquette, troncature,
   mauvaise clé, ancienne clé) ; manifeste et rotation ; sauvegarde et restauration du fichier JSON ; contrôle et alerte ;
   lecture des chaînes de connexion ; règle d'avant migration ; commandes `npm run sauvegarde:*`, sans jamais afficher la
-  clé.
-- `tests/postgres/sauvegarde.test.ts` (5 tests) : restauration identique dans une base vierge ; écritures pendant la
-  sauvegarde ; refus (base non vide, mauvais nom, clé inconnue) sans rien modifier ; `pg_dump` d'une autre version ou en
+  clé ; réapplication des suppressions (essai, pour de bon, second passage, refus sans source ou sans données).
+- `tests/postgres/sauvegarde.test.ts` (6 tests) : restauration identique dans une base vierge ; écritures pendant la
+  sauvegarde ; refus (base non vide, mauvais nom, clé inconnue) sans rien modifier ; réapplication des suppressions
+  après une vraie restauration, depuis les journaux du serveur et l'ancienne base ; `pg_dump` d'une autre version ou en
   échec, avec nettoyage et sans fuite de donnée dans le message ; `db:migrer` en production avec et sans sauvegarde
   possible.
+- `tests/unit/journal-suppressions.test.ts` et `tests/partages/conservation.ts` (fichier JSON et PostgreSQL) : format et
+  lecture des lignes du journal du serveur, fusion des sources, réapplication avec l'entrée d'origine, essai sans
+  écriture.
 - CI : exercice chronométré à chaque envoi (job `postgres`).
 
 ## Liste de contrôle avant la mise en ligne
@@ -223,4 +252,6 @@ hébergée, avec le volume réel, avant l'ouverture**, puis l'exercice refait ch
 5. Régler `RUNAX_SAUVEGARDE_ALERTE_COURRIEL` une fois l'envoi réel autorisé (D3-b, D16-b), puis tester une alerte.
 6. Faire un exercice de restauration complet sur la plateforme hébergée, avec le volume réel. Le chronométrer
    jusqu'à la remise en service et comparer la durée au RTO de 4 h.
-7. Outiller l'étape 6 de la restauration (réapplication des suppressions de comptes) avant l'ouverture.
+7. Régler la garde des journaux du serveur chez l'hébergeur à au moins 35 jours, ou les exporter chaque jour vers le
+   stockage externe ; pendant l'exercice du point 6, réappliquer une suppression faite après la sauvegarde
+   (`npm run sauvegarde:suppressions`).

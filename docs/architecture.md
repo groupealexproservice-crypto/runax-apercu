@@ -84,7 +84,8 @@ CSP : un nonce n'existe qu'au rendu dynamique.
   explication, gardées dans une décision ; l'auteur la lit et la conteste dans `/mon-espace/moderation`, l'équipe
   répond dans `/administration/contestations`, la personne qui a signalé suit son signalement sur la même page de
   Mon espace. Voir `docs/conformite.md`.
-- **Journal d'audit** (`lib/serveur/audit.ts`) : trace des décisions de modération et des suppressions de compte. Chaque entrée est écrite dans la même transaction que l'action, et ne contient aucun texte saisi. La page `/administration/journal` le présente à l'équipe.
+- **Journal d'audit** (`lib/serveur/audit.ts`) : trace des décisions de modération et des suppressions de compte. Chaque entrée est écrite dans la même transaction que l'action, et ne contient aucun texte saisi. La page `/administration/journal` le présente à l'équipe. Il est purgé après deux ans (C3).
+- **Suppression du compte** (`lib/serveur/comptes.ts`) : `retirerCompte` enchaîne le retrait de toutes les données du compte ; `supprimerCompte` l'appelle avec l'entrée du journal dans la même transaction, puis écrit une ligne `runax:suppression-compte` dans le journal du serveur (`lib/serveur/journal-suppressions.ts`, identifiants et date seulement). Cette ligne et le journal de l'ancienne base permettent de réappliquer les suppressions après une restauration (`lib/serveur/sauvegarde/suppressions.ts`, `npm run sauvegarde:suppressions`).
 - **Plans enregistrés** (`lib/serveur/plans-enregistres.ts`) : une liste par compte, au plus 10. Le serveur régénère chaque plan à partir de paramètres vérifiés ; le navigateur ne fournit jamais les séances. Une personne ne voit et ne supprime que ses plans (`/mon-espace/plans`). Elle peut modifier les paramètres d'un plan (le contenu est régénéré, l'identifiant et la date de création sont gardés), en copier un (la copie compte dans la limite) et le placer dans un calendrier (`/mon-espace/plans/[id]/calendrier`) : le calendrier ne stocke aucune date et n'envoie aucun rappel.
 - **Rôle coach et suivi** (`lib/serveur/coaching.ts`, `lib/actions/coaching.ts`) : l'équipe accorde le rôle et propose une affectation ; l'athlète accepte ou refuse ; le coach rédige, puis publie. Les règles sont vérifiées côté serveur à chaque action, à partir de la session. Les décisions de l'équipe sont inscrites dans le journal d'audit. Les avis affichés après une décision viennent d'une liste fixe (`lib/domain/coaching.ts`), jamais d'un texte présent dans l'adresse.
 - **Versions des programmes** (verrou optimiste) : une modification ou un changement de statut transmet la version lue avec la page (date de modification du programme). Si le programme a changé entre-temps, dans un autre onglet ou sur un autre appareil, l'écriture est refusée au lieu d'écraser la version la plus récente, et le texte saisi reste affiché. Le coach publie donc ce qu'il a vu. Chaque écriture change la version, même deux écritures dans la même milliseconde.
@@ -155,8 +156,10 @@ autorisés) ; hors production, le mode console n'envoie rien et le mode smtp n'a
 - **Gabarits** (`lib/serveur/courriel/gabarits.ts`) : texte brut, en français et en anglais selon la langue choisie dans
   « Sécurité ». Les pages du site restent en français pour l'instant.
 - **Tâches planifiées** (`lib/serveur/taches.ts`, démarrées par `instrumentation.ts`) : chaque minute
-  (`RUNAX_TACHES_INTERVALLE_S`, 0 pour les arrêter sur une instance), la file est traitée, puis les sessions et jetons
-  expirés et les messages traités depuis plus de 30 jours sont purgés. Un tour ne chevauche jamais le suivant ; une
+  (`RUNAX_TACHES_INTERVALLE_S`, 0 pour les arrêter sur une instance), la file est traitée, puis tout ce qui a atteint
+  sa durée de conservation est purgé, dans une transaction : sessions et jetons expirés, messages traités depuis plus
+  de 30 jours, signalements fermés et décisions levées depuis plus d'un an, entrées du journal de l'équipe de plus de
+  deux ans. Les durées viennent de `lib/domain/conservation.ts` (C3). Un tour ne chevauche jamais le suivant ; une
   erreur est journalisée par son nom, sans son contenu.
 - **Journaux** : des nombres et des codes seulement ; ni adresse, ni jeton, ni texte (vérifié par les tests).
 - **Tests** : `tests/unit/comptes-autonomes.test.ts` (parcours complets, essais et abandon, reprise, purge, journaux),
@@ -178,6 +181,7 @@ l'application n'importe aucun de ces modules. Politique et procédure : `docs/sa
 | `postgres.ts`                      | Instantané partagé avec `pg_dump`, empreintes par table, restauration vérifiée dans une base vierge       |
 | `fichier.ts`                       | Même chose pour `donnees.json` du stockage fichier                                                        |
 | `controle.ts`                      | Âge et intégrité de la dernière sauvegarde, texte de l'alerte                                             |
+| `suppressions.ts`                  | Réapplication des suppressions de comptes après une restauration : sources fusionnées, essai, idempotence |
 
 `scripts/db-migrer.mjs` appelle `sauvegarde:creer` avant d'appliquer des migrations à une base qui en a déjà (obligatoire
 en production). `scripts/exercice-restauration.ts` chronomètre une sauvegarde et une restauration complètes sur des
@@ -227,6 +231,7 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 | `coaching.ts`                 | Rôle coach, affectations, statuts et visibilité des programmes         |
 | `communaute.ts`               | Visibilité, bravos, commentaires, signalements, pagination             |
 | `moderation.ts`               | Règles de la communauté, décision motivée, délai de contestation       |
+| `conservation.ts`             | Durées de conservation : purge, politique et registre (C3)             |
 
 ## Contenu
 

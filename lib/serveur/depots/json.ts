@@ -281,6 +281,13 @@ export function depotsSurDonnees(d: Donnees): Depots {
       async supprimerEnvoyesPar(usagerId) {
         d.signalements = d.signalements.filter((g) => g.signaleParId !== usagerId);
       },
+      async purgerFermesAvant(avant) {
+        const avantPurge = d.signalements.length;
+        d.signalements = d.signalements.filter(
+          (g) => g.statut === 'ouvert' || g.fermeLe === null || Date.parse(g.fermeLe) >= avant.getTime(),
+        );
+        return avantPurge - d.signalements.length;
+      },
     },
 
     audit: {
@@ -289,6 +296,17 @@ export function depotsSurDonnees(d: Donnees): Depots {
       },
       async recents(limite) {
         return trierEvenements(audit).slice(0, limite).map(copie);
+      },
+      async suppressionsDeComptes() {
+        return trierEvenements(audit.filter((e) => e.action === 'compte.supprimer'))
+          .reverse()
+          .map(copie);
+      },
+      async purgerAvant(avant) {
+        return remplacer(
+          audit,
+          audit.filter((e) => Date.parse(e.creeLe) >= avant.getTime()),
+        );
       },
     },
 
@@ -594,6 +612,18 @@ export function depotsSurDonnees(d: Donnees): Depots {
         remplacer(
           decisions,
           decisions.filter((x) => x.auteurId !== auteurId),
+        );
+      },
+      async purgerLeveesAvant(avant) {
+        return remplacer(
+          decisions,
+          decisions.filter(
+            (x) =>
+              x.etat !== 'levee' ||
+              x.contestation === 'ouverte' ||
+              x.leveeLe === null ||
+              Date.parse(x.leveeLe) >= avant.getTime(),
+          ),
         );
       },
     },

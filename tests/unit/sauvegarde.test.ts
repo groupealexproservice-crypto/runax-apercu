@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { creerEnvoiMemoire } from '@/lib/serveur/courriel/memoire';
+import { MARQUE_SUPPRESSION } from '@/lib/serveur/journal-suppressions';
 import {
   chiffrerVersFichier,
   dechiffrerVersFichier,
@@ -592,5 +593,73 @@ describe('commande npm run sauvegarde:* (stockage fichier)', () => {
     expect(controle.code).toBe(1);
     expect(controle.sortie).toContain('Aucune sauvegarde réussie');
     expect(controle.sortie).toContain('étape : source');
+  }, 30_000);
+
+  it('réapplique les suppressions lues dans les journaux du serveur : essai, puis pour de bon, puis sans effet', async () => {
+    const { chemin, texte } = await dossierDonnees();
+    const donnees = JSON.parse(texte) as { usagers: { id: string; pseudo: string }[] };
+    const [premier, second] = donnees.usagers;
+    if (!premier || !second) throw new Error('Données fictives incomplètes.');
+    const ligne = (evenement: string, compte: string, le: string) =>
+      `${MARQUE_SUPPRESSION} evenement=${evenement} compte=${compte} le=${le}`;
+    const journal = path.join(dossier, 'journal-hebergeur.log');
+    await writeFile(
+      journal,
+      [
+        '2026-12-10T10:00:00.000Z stdout F démarrage du serveur',
+        JSON.stringify({ message: ligne('evt-1', premier.id, '2026-12-10T10:00:00.000Z') }),
+        `2026-12-11T09:00:00.000Z stdout F ${ligne('evt-2', second.id, '2026-12-11T09:00:00.000Z')}`,
+        ligne('evt-2', second.id, '2026-12-11T09:00:00.000Z'),
+        ligne('evt-3', 'compte-supprime-avant-la-sauvegarde', '2026-12-01T09:00:00.000Z'),
+        `${MARQUE_SUPPRESSION} evenement=evt-4 compte=`,
+      ].join('\n'),
+    );
+    const env = { RUNAX_DATA_DIR: path.join(dossier, 'inutilise') };
+
+    const essai = lancer(['suppressions', '--journal', journal, '--dossier', chemin, '--essai'], env);
+    expect(essai.code).toBe(0);
+    expect(essai.sortie).toContain('3 suppression(s) lue(s), 1 ligne(s) marquée(s) mais illisible(s)');
+    expect(essai.sortie).toContain('Essai, rien n’est écrit : 3 suppression(s) distincte(s), 2 compte(s)');
+    expect(await readFile(path.join(chemin, NOM_FICHIER), 'utf8')).toBe(texte);
+
+    const reelle = lancer(['suppressions', '--journal', journal, '--dossier', chemin], env);
+    expect(reelle.code).toBe(0);
+    expect(reelle.sortie).toContain('2 compte(s) supprimé(s) à nouveau, 1 déjà absent(s)');
+    const apres = JSON.parse(await readFile(path.join(chemin, NOM_FICHIER), 'utf8')) as {
+      usagers: { id: string }[];
+      audit: { id: string; cibleId: string; creeLe: string }[];
+    };
+    expect(apres.usagers.map((u) => u.id)).not.toContain(premier.id);
+    expect(apres.usagers.map((u) => u.id)).not.toContain(second.id);
+    expect(apres.usagers).toHaveLength(donnees.usagers.length - 2);
+    expect(apres.audit).toContainEqual(
+      expect.objectContaining({ id: 'evt-1', cibleId: premier.id, creeLe: '2026-12-10T10:00:00.000Z' }),
+    );
+
+    const encore = lancer(['suppressions', '--journal', journal, '--dossier', chemin], env);
+    expect(encore.sortie).toContain('0 compte(s) supprimé(s) à nouveau, 3 déjà absent(s)');
+    for (const sortie of [essai.sortie, reelle.sortie, encore.sortie]) {
+      expect(sortie).not.toContain(premier.id);
+      expect(sortie).not.toContain(premier.pseudo);
+      expect(sortie).not.toContain('example.test');
+    }
+  }, 30_000);
+
+  it('réapplication : refuse sans source, et un dossier sans données RUNAX, sans rien écrire', async () => {
+    const env = { RUNAX_DATA_DIR: path.join(dossier, 'inutilise') };
+    const sansSource = lancer(['suppressions', '--dossier', dossier], env);
+    expect(sansSource.code).toBe(1);
+    expect(sansSource.sortie).toContain('Indiquez au moins une source');
+    const journal = path.join(dossier, 'journal.log');
+    await writeFile(journal, '');
+    const vide = path.join(dossier, 'vide');
+    await mkdir(vide);
+    const sansDonnees = lancer(['suppressions', '--journal', journal, '--dossier', vide], env);
+    expect(sansDonnees.code).toBe(1);
+    expect(sansDonnees.sortie).toContain('Aucune donnée RUNAX dans ce dossier');
+    expect(await readdir(vide)).toEqual([]);
+    const sansBase = lancer(['suppressions', '--journal', journal], env);
+    expect(sansBase.code).toBe(1);
+    expect(sansBase.sortie).toContain('--base');
   }, 30_000);
 });

@@ -549,6 +549,12 @@ export function depotsSurClient(client: Client): Depots {
       async supprimerEnvoyesPar(usagerId) {
         await requete(client, 'DELETE FROM signalements WHERE signale_par_id = $1', [usagerId]);
       },
+      async purgerFermesAvant(avant) {
+        const resultat = await requete(client, `DELETE FROM signalements WHERE statut <> 'ouvert' AND ferme_le < $1`, [
+          avant.toISOString(),
+        ]);
+        return resultat.rowCount ?? 0;
+      },
     },
 
     audit: {
@@ -567,6 +573,17 @@ export function depotsSurClient(client: Client): Depots {
           `SELECT ${COLONNES_AUDIT} FROM evenements_audit ORDER BY cree_le DESC, ordre DESC LIMIT $1`,
           [limite],
         ),
+      suppressionsDeComptes: () =>
+        lignes<EvenementAudit>(
+          client,
+          `SELECT ${COLONNES_AUDIT} FROM evenements_audit WHERE action = 'compte.supprimer' ORDER BY cree_le, ordre`,
+        ),
+      async purgerAvant(avant) {
+        const resultat = await requete(client, 'DELETE FROM evenements_audit WHERE cree_le < $1', [
+          avant.toISOString(),
+        ]);
+        return resultat.rowCount ?? 0;
+      },
     },
 
     plans: {
@@ -962,6 +979,15 @@ export function depotsSurClient(client: Client): Depots {
       },
       async supprimerDeAuteur(auteurId) {
         await requete(client, 'DELETE FROM decisions_moderation WHERE auteur_id = $1', [auteurId]);
+      },
+      async purgerLeveesAvant(avant) {
+        const resultat = await requete(
+          client,
+          `DELETE FROM decisions_moderation
+           WHERE etat = 'levee' AND contestation <> 'ouverte' AND levee_le < $1`,
+          [avant.toISOString()],
+        );
+        return resultat.rowCount ?? 0;
       },
     },
   };

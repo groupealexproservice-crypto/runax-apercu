@@ -7,19 +7,9 @@
  * RUNAX_TACHES_INTERVALLE_S : secondes entre deux tours (défaut 60) ; 0 arrête les tâches (par exemple sur une
  * instance réservée aux pages, si une autre instance s'en charge).
  */
+import { CONSERVATION, limiteConservation } from '@/lib/domain/conservation';
 import { stockageDe, type OptionsStockage } from './depots';
 import { traiterFileCourriels, type OptionsFile } from './file-courriels';
-
-const JOUR = 24 * 60 * 60 * 1000;
-
-/**
- * Durées de conservation appliquées par la purge. Elles sont reprises dans le registre des traitements
- * (docs/juridique) ; toute modification doit y être reportée.
- */
-export const CONSERVATION_MS = {
-  /** Messages traités (envoyés, en échec, annulés) : métadonnées seulement, ni adresse ni texte. */
-  courrielsTraites: 30 * JOUR,
-} as const;
 
 export const INTERVALLE_PAR_DEFAUT_S = 60;
 const INTERVALLE_MAX_S = 3600;
@@ -38,18 +28,26 @@ export interface BilanPurge {
   sessions: 'faite';
   jetons: number;
   courriels: number;
+  signalements: number;
+  decisions: number;
+  journal: number;
 }
 
-/** Retire les sessions et les jetons expirés, et les messages traités depuis plus de 30 jours. */
+/**
+ * Retire ce qui est arrivé au terme de sa conservation (lib/domain/conservation.ts) : sessions et liens expirés,
+ * messages traités, signalements fermés, décisions levées, entrées anciennes du journal de l'équipe.
+ */
 export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<BilanPurge> {
   const maintenant = options?.maintenant ?? new Date();
+  const limite = (jours: number) => limiteConservation(jours, maintenant);
   return stockageDe(options).transaction(async (d) => {
     await d.sessions.supprimerExpirees(maintenant);
     const jetons = await d.jetons.purgerExpires(maintenant);
-    const courriels = await d.courriels.purgerTraites(
-      new Date(maintenant.getTime() - CONSERVATION_MS.courrielsTraites),
-    );
-    return { sessions: 'faite', jetons, courriels };
+    const courriels = await d.courriels.purgerTraites(limite(CONSERVATION.courriels.jours));
+    const signalements = await d.signalements.purgerFermesAvant(limite(CONSERVATION.signalements.jours));
+    const decisions = await d.decisions.purgerLeveesAvant(limite(CONSERVATION.decisionsLevees.jours));
+    const journal = await d.audit.purgerAvant(limite(CONSERVATION.journal.jours));
+    return { sessions: 'faite', jetons, courriels, signalements, decisions, journal };
   });
 }
 

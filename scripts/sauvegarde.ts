@@ -6,16 +6,26 @@
  *   npm run sauvegarde:restaurer -- --fichier <chemin.sauvegarde> --base <nom>        (PostgreSQL)
  *   npm run sauvegarde:restaurer -- --fichier <chemin.sauvegarde> --vers-dossier <d>  (fichier JSON)
  *   npm run sauvegarde:lister
+ *   npm run sauvegarde:suppressions -- --base <nom> [--journal <fichier>] [--ancienne-base] [--essai]   (PostgreSQL)
+ *   npm run sauvegarde:suppressions -- --dossier <d> [--journal <fichier>] [--ancienne-base] [--essai] (fichier JSON)
  *
  * Variables : RUNAX_SAUVEGARDE_DOSSIER (obligatoire), RUNAX_SAUVEGARDE_CLE (32 octets en base64, obligatoire),
  * RUNAX_SAUVEGARDE_CLES_PRECEDENTES, RUNAX_SAUVEGARDE_RETENTION_JOURS (30), RUNAX_SAUVEGARDE_AGE_MAX_HEURES (26),
  * RUNAX_SAUVEGARDE_ALERTE_COURRIEL, RUNAX_SAUVEGARDE_PG_BIN ; la base vient de RUNAX_DATABASE_URL (sauvegarde) ou de
- * RUNAX_RESTAURATION_DATABASE_URL (restauration, jamais la base de production par défaut).
+ * RUNAX_RESTAURATION_DATABASE_URL (restauration et réapplication des suppressions, jamais la base de production par
+ * défaut) ; RUNAX_ANCIENNE_DATABASE_URL désigne l'ancienne base, lue seulement, quand elle est encore lisible.
  * Rien de secret n'est affiché : ni clé, ni chaîne de connexion, ni donnée.
  */
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import pg from 'pg';
+import type { Stockage } from '@/lib/serveur/depots';
 import { lireConfigurationStockage } from '@/lib/serveur/depots/configuration';
+import { creerStockageJson } from '@/lib/serveur/depots/json';
+import { creerPoolPostgres, creerStockagePostgres } from '@/lib/serveur/depots/postgres';
+import { lireSuppressions, type SuppressionCompte } from '@/lib/serveur/journal-suppressions';
+import { creerMagasin, NOM_FICHIER } from '@/lib/serveur/stockage';
 import { creerEnvoiCourriel } from '@/lib/serveur/courriel';
 import { lireConfigurationCourriel } from '@/lib/serveur/courriel/configuration';
 import { lireCles } from '@/lib/serveur/sauvegarde/chiffrement';
@@ -29,6 +39,11 @@ import {
   RETENTION_JOURS_PAR_DEFAUT,
 } from '@/lib/serveur/sauvegarde/manifeste';
 import { restaurerPostgres, sauvegarderPostgres } from '@/lib/serveur/sauvegarde/postgres';
+import {
+  fusionnerSuppressions,
+  reappliquerSuppressions,
+  suppressionsDuJournal,
+} from '@/lib/serveur/sauvegarde/suppressions';
 import {
   ErreurSauvegarde,
   RAISONS_SAUVEGARDE,
@@ -228,6 +243,83 @@ async function restaurer(env: Env, lues: Map<string, string>): Promise<void> {
   }
 }
 
+/**
+ * Étape 6 de la restauration : supprime à nouveau les comptes supprimés depuis la sauvegarde. Sources : journaux du
+ * serveur (--journal) et journal de l'équipe de l'ancienne base (--ancienne-base). N'affiche que des nombres.
+ */
+async function suppressions(env: Env, lues: Map<string, string>): Promise<void> {
+  const fichierJournal = lues.get('journal');
+  const depuisAncienne = lues.has('ancienne-base');
+  if (!fichierJournal && !depuisAncienne) {
+    throw new ErreurSauvegarde(
+      'Indiquez au moins une source : --journal <fichier> (journaux du serveur) ou --ancienne-base (RUNAX_ANCIENNE_DATABASE_URL).',
+      'configuration',
+    );
+  }
+  const essai = lues.has('essai');
+  const sources: SuppressionCompte[][] = [];
+  if (fichierJournal) {
+    const lecture = lireSuppressions(await readFile(path.resolve(fichierJournal), 'utf8'));
+    console.log(
+      `Journaux du serveur : ${lecture.suppressions.length} suppression(s) lue(s)` +
+        (lecture.illisibles > 0 ? `, ${lecture.illisibles} ligne(s) marquée(s) mais illisible(s), à examiner.` : '.'),
+    );
+    sources.push(lecture.suppressions);
+  }
+  if (depuisAncienne) {
+    const ancienne = creerPoolPostgres(exigerVariable(env, 'RUNAX_ANCIENNE_DATABASE_URL'), {
+      nomApplication: 'runax-suppressions',
+    });
+    try {
+      const liste = await suppressionsDuJournal(creerStockagePostgres(ancienne));
+      console.log(`Journal de l'équipe de l'ancienne base : ${liste.length} suppression(s) lue(s).`);
+      sources.push(liste);
+    } finally {
+      await ancienne.end();
+    }
+  }
+
+  const dossier = lues.get('dossier');
+  let stockage: Stockage;
+  let fermer = async () => {};
+  if (dossier) {
+    const dossierCible = path.resolve(dossier);
+    // Un dossier vide ou mal désigné ferait croire que tous les comptes sont déjà absents.
+    if (!existsSync(path.join(dossierCible, NOM_FICHIER))) {
+      throw new ErreurSauvegarde(
+        `Aucune donnée RUNAX dans ce dossier (${NOM_FICHIER} absent) : rien n'a été fait.`,
+        'cible',
+      );
+    }
+    stockage = creerStockageJson(creerMagasin(dossierCible));
+  } else {
+    const baseConfirmee = exigerBase(lues);
+    const pool = creerPoolPostgres(exigerVariable(env, 'RUNAX_RESTAURATION_DATABASE_URL'), {
+      nomApplication: 'runax-suppressions',
+    });
+    fermer = () => pool.end();
+    const { rows } = await pool.query<{ base: string }>('SELECT current_database() AS base');
+    if (rows[0]?.base !== baseConfirmee) {
+      await fermer();
+      throw new ErreurSauvegarde(
+        `La connexion désigne la base « ${rows[0]?.base ?? '?'} », pas « ${baseConfirmee} » : rien n'a été fait.`,
+        'cible',
+      );
+    }
+    stockage = creerStockagePostgres(pool);
+  }
+  try {
+    const bilan = await reappliquerSuppressions(stockage, fusionnerSuppressions(...sources), { essai });
+    console.log(
+      `${essai ? 'Essai, rien n’est écrit' : 'Réapplication terminée'} : ${bilan.lues} suppression(s) distincte(s), ` +
+        `${bilan.reappliquees} compte(s) ${essai ? 'encore présent(s), à supprimer' : 'supprimé(s) à nouveau'}, ` +
+        `${bilan.dejaAbsentes} déjà absent(s).`,
+    );
+  } finally {
+    await fermer();
+  }
+}
+
 async function lister(env: Env): Promise<void> {
   const dossier = path.resolve(exigerVariable(env, 'RUNAX_SAUVEGARDE_DOSSIER'));
   const { sauvegardes, invalides } = await listerSauvegardes(dossier);
@@ -252,9 +344,12 @@ try {
     case 'lister':
       await lister(process.env);
       break;
+    case 'suppressions':
+      await suppressions(process.env, lues);
+      break;
     default:
       throw new ErreurSauvegarde(
-        'Commande attendue : creer, controler, restaurer ou lister (docs/sauvegardes.md).',
+        'Commande attendue : creer, controler, restaurer, lister ou suppressions (docs/sauvegardes.md).',
         'configuration',
       );
   }

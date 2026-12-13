@@ -10,9 +10,10 @@ import { libelleRegle } from '@/lib/domain/moderation';
 import { mettreEnFile } from './securite-compte';
 import { DUREE_SESSION_MS, empreinteJeton, nouveauJeton } from './sessions';
 import { noterEvenement } from './audit';
+import { ligneSuppression } from './journal-suppressions';
 import { retirerPlansDe } from './plans-enregistres';
 import { coachingPourExport, retirerCoachingDe } from './coaching';
-import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type OptionsStockage } from './depots';
+import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import { calculFictif, hacherMotDePasse, verifierMotDePasse } from './mots-de-passe';
 import type { LangueCourriel, SessionStockee, UsagerStocke } from './modele';
@@ -332,37 +333,53 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
 }
 
 /**
- * Suppression du compte et de ce qui en découle : sorties, commentaires, bravos, blocages, sessions, liens envoyés par
+ * Retire le compte et ce qui en découle : sorties, commentaires, bravos, blocages, sessions, liens envoyés par
  * courriel, messages en file, historique des consentements et décisions de modération visant ses contenus.
  * Les signalements envoyés par la personne sont retirés ; ceux qui visaient ses contenus sont marqués comme sans objet.
+ * N'écrit pas le journal de l'équipe : supprimerCompte l'écrit, la réapplication après restauration aussi
+ * (lib/serveur/sauvegarde/suppressions.ts).
  */
-export async function supprimerCompte(usagerId: string, options?: OptionsStockage): Promise<void> {
-  const maintenant = maintenantDe(options);
-  await stockageDe(options).transaction(async (d) => {
-    await d.usagers.verrouiller(usagerId);
-    const sortiesRetirees = (await d.sorties.deAuteur(usagerId)).map((s) => s.id);
-    const commentairesRetires = (await d.sorties.commenteesPar(usagerId)).flatMap((s) =>
-      s.commentaires.filter((c) => c.auteurId === usagerId).map((c) => c.id),
-    );
+export async function retirerCompte(d: Depots, usagerId: string): Promise<void> {
+  await d.usagers.verrouiller(usagerId);
+  const sortiesRetirees = (await d.sorties.deAuteur(usagerId)).map((s) => s.id);
+  const commentairesRetires = (await d.sorties.commenteesPar(usagerId)).flatMap((s) =>
+    s.commentaires.filter((c) => c.auteurId === usagerId).map((c) => c.id),
+  );
 
-    await d.signalements.supprimerEnvoyesPar(usagerId);
-    await d.signalements.marquerCiblesSupprimees({
-      membres: [usagerId],
-      sorties: sortiesRetirees,
-      commentaires: commentairesRetires,
-    });
-    await d.sorties.supprimerDeAuteur(usagerId);
-    await d.sorties.retirerReactionsDe(usagerId);
-    await d.blocages.supprimerImpliquant(usagerId);
-    await d.sessions.supprimerDe(usagerId);
-    await d.jetons.supprimerDe(usagerId);
-    await d.courriels.supprimerDe(usagerId);
-    await d.consentements.supprimerDe(usagerId);
-    await d.decisions.supprimerDeAuteur(usagerId);
-    await retirerPlansDe(d, usagerId);
-    await retirerCoachingDe(d, usagerId);
-    await d.usagers.supprimer(usagerId);
-    await noterEvenement(
+  await d.signalements.supprimerEnvoyesPar(usagerId);
+  await d.signalements.marquerCiblesSupprimees({
+    membres: [usagerId],
+    sorties: sortiesRetirees,
+    commentaires: commentairesRetires,
+  });
+  await d.sorties.supprimerDeAuteur(usagerId);
+  await d.sorties.retirerReactionsDe(usagerId);
+  await d.blocages.supprimerImpliquant(usagerId);
+  await d.sessions.supprimerDe(usagerId);
+  await d.jetons.supprimerDe(usagerId);
+  await d.courriels.supprimerDe(usagerId);
+  await d.consentements.supprimerDe(usagerId);
+  await d.decisions.supprimerDeAuteur(usagerId);
+  await retirerPlansDe(d, usagerId);
+  await retirerCoachingDe(d, usagerId);
+  await d.usagers.supprimer(usagerId);
+}
+
+export interface OptionsSuppressionCompte extends OptionsStockage {
+  /** Journal du serveur ; par défaut la console (sortie standard). */
+  journal?: Pick<Console, 'info'>;
+}
+
+/**
+ * Suppression du compte par la personne elle-même (Mon espace › Confidentialité). Après la validation, une ligne qui ne
+ * contient que des identifiants internes et la date (ni pseudo ni courriel) est écrite dans le journal du serveur : elle
+ * permet de réappliquer la suppression si une sauvegarde plus ancienne est restaurée (lib/serveur/journal-suppressions.ts).
+ */
+export async function supprimerCompte(usagerId: string, options?: OptionsSuppressionCompte): Promise<void> {
+  const maintenant = maintenantDe(options);
+  const evenement = await stockageDe(options).transaction(async (d) => {
+    await retirerCompte(d, usagerId);
+    return noterEvenement(
       d,
       {
         action: 'compte.supprimer',
@@ -374,4 +391,5 @@ export async function supprimerCompte(usagerId: string, options?: OptionsStockag
       maintenant,
     );
   });
+  (options?.journal ?? console).info(ligneSuppression(evenement));
 }

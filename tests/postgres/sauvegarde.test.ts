@@ -11,7 +11,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import pg from 'pg';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { creerPoolPostgres } from '@/lib/serveur/depots/postgres';
+import { supprimerCompte } from '@/lib/serveur/comptes';
+import { creerPoolPostgres, creerStockagePostgres } from '@/lib/serveur/depots/postgres';
 import { migrerVersPostgres } from '@/lib/serveur/migration/transfert';
 import { identifiantCle, type CleSauvegarde } from '@/lib/serveur/sauvegarde/chiffrement';
 import { cheminSauvegarde, listerSauvegardes } from '@/lib/serveur/sauvegarde/manifeste';
@@ -216,6 +217,79 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
     });
     expect(tables).toBe(0);
   });
+
+  it('après une vraie restauration, la commande supprime à nouveau les comptes supprimés depuis la sauvegarde', async () => {
+    const source = await baseSource();
+    const manifeste = await sauvegarderPostgres({ url: source.url, dossier, cle, raison: 'manuelle' });
+
+    // Après la sauvegarde, deux comptes sont supprimés dans la base en service ; le journal du serveur en garde trace.
+    const supprimes = await avecClient(source.url, async (client) => {
+      const { rows } = await client.query<{ id: string }>('SELECT id FROM usagers ORDER BY id LIMIT 2');
+      return rows.map((r) => r.id);
+    });
+    expect(supprimes).toHaveLength(2);
+    const lignes: string[] = [];
+    const poolSource = creerPoolPostgres(source.url, { nomApplication: 'runax-test-suppressions' });
+    const enService = creerStockagePostgres(poolSource);
+    let entreesSource;
+    try {
+      for (const id of supprimes) {
+        await supprimerCompte(id, { stockage: enService, journal: { info: (ligne: string) => lignes.push(ligne) } });
+      }
+      entreesSource = await enService.lire((d) => d.audit.suppressionsDeComptes());
+    } finally {
+      await poolSource.end();
+    }
+    const journal = path.join(dossier, 'journal-hebergeur.log');
+    await writeFile(journal, lignes.map((ligne) => `2026-12-13T15:00:00.000Z stdout F ${ligne}`).join('\n'));
+
+    const cible = await nouvelleBase();
+    await restaurerPostgres({
+      fichier: cheminSauvegarde(dossier, manifeste.nom),
+      url: cible.url,
+      baseConfirmee: cible.nom,
+      cles: [cle],
+    });
+    const variables: Record<string, string> = {
+      PATH: process.env.PATH ?? '',
+      RUNAX_RESTAURATION_DATABASE_URL: cible.url,
+      RUNAX_ANCIENNE_DATABASE_URL: source.url,
+    };
+    const lancer = (args: string[]) => {
+      const resultat = spawnSync(
+        process.execPath,
+        ['--import', './scripts/chargeur-ts.mjs', 'scripts/sauvegarde.ts', 'suppressions', ...args],
+        {
+          env: variables as NodeJS.ProcessEnv,
+          encoding: 'utf8',
+        },
+      );
+      return { code: resultat.status, sortie: `${resultat.stdout}${resultat.stderr}` };
+    };
+
+    const malNommee = lancer(['--base', 'autre_base', '--journal', journal]);
+    expect(malNommee.code).toBe(1);
+    expect(malNommee.sortie).toContain("rien n'a été fait");
+    const reapplication = lancer(['--base', cible.nom, '--journal', journal, '--ancienne-base']);
+    expect(reapplication.code).toBe(0);
+    expect(reapplication.sortie).toContain('Journaux du serveur : 2 suppression(s) lue(s).');
+    expect(reapplication.sortie).toContain('2 compte(s) supprimé(s) à nouveau');
+
+    const poolCible = creerPoolPostgres(cible.url, { nomApplication: 'runax-test-suppressions' });
+    try {
+      const restauree = creerStockagePostgres(poolCible);
+      for (const id of supprimes) expect(await restauree.lire((d) => d.usagers.parId(id))).toBeNull();
+      // Chaque suppression retrouve son entrée d'origine : même identifiant, même date, même ordre.
+      expect(await restauree.lire((d) => d.audit.suppressionsDeComptes())).toEqual(entreesSource);
+    } finally {
+      await poolCible.end();
+    }
+    for (const sortie of [malNommee.sortie, reapplication.sortie]) {
+      for (const id of supprimes) expect(sortie).not.toContain(id);
+      expect(sortie).not.toContain('example.test');
+      expect(sortie).not.toContain('postgresql://');
+    }
+  }, 90_000);
 
   it('refuse un pg_dump d’une autre version majeure, et nettoie après un pg_dump en échec', async () => {
     const source = await nouvelleBase();

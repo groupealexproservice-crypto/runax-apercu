@@ -1,4 +1,5 @@
 import { config } from '@/lib/config';
+import { lignesConservation } from '@/lib/domain/conservation';
 import { REGLES_COMMUNAUTE } from '@/lib/domain/moderation';
 import type { ContenuPage } from './types';
 
@@ -190,8 +191,16 @@ export const legal: ContenuPage[] = [
       {
         titre: 'Conservation',
         paragraphes: [
-          'Les données de votre compte sont conservées tant que le compte existe. Les signalements visant un contenu supprimé sont gardés, sans ce contenu, pour la modération. Une décision de modération est gardée tant que le compte de son auteur existe, pour permettre la contestation et la réponse à une demande d’accès. Les durées exactes de conservation et des sauvegardes restent à confirmer avant l’ouverture.',
-          'Les liens envoyés par courriel expirent : 60 minutes pour choisir un nouveau mot de passe, 48 heures pour confirmer l’adresse. La trace d’un courriel envoyé est gardée 30 jours, sans votre adresse ni le texte du message, puis supprimée automatiquement.',
+          'Chaque donnée n’est gardée que le temps nécessaire à son usage. Ce qui appartient à votre compte part avec lui ; le reste a une durée fixe, au terme de laquelle le serveur le supprime automatiquement. Une décision de modération reste en vigueur tant que le compte de son auteur existe, pour permettre la contestation et la réponse à une demande d’accès.',
+        ],
+        liste: lignesConservation(),
+      },
+      {
+        titre: 'Après la suppression du compte',
+        paragraphes: [
+          'Les signalements que d’autres membres ont faits sur vos contenus sont gardés, sans ces contenus, jusqu’au terme de leur durée de conservation, pour la modération.',
+          'Le journal de l’équipe garde la trace de la suppression, avec sa date et l’identifiant interne du compte, sans pseudo ni courriel, pour pouvoir prouver qu’elle a été faite.',
+          'Vos données peuvent subsister dans les copies de sauvegarde chiffrées jusqu’à leur rotation. Si une copie est restaurée, la suppression de votre compte est appliquée de nouveau avant la remise en service.',
           'Aucune connexion à Strava n’est active. Si une telle connexion est ouverte, ses données ne seront ni partagées à d’autres membres ni utilisées par l’intelligence artificielle.',
         ],
       },

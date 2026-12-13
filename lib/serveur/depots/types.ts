@@ -205,6 +205,8 @@ export interface DepotSignalements {
   ): Promise<number>;
   marquerCiblesSupprimees(cibles: CiblesSupprimees): Promise<void>;
   supprimerEnvoyesPar(usagerId: string): Promise<void>;
+  /** Retire les signalements fermés avant cet instant (durée de conservation, C3). Renvoie leur nombre. */
+  purgerFermesAvant(avant: Date): Promise<number>;
 }
 
 /** Décisions de modération motivées (conformité, C2). */
@@ -221,12 +223,21 @@ export interface DepotDecisions {
   modifier(id: string, champs: ChampsDecision): Promise<void>;
   /** Retire les décisions qui visent les contenus de cette personne (suppression du compte). */
   supprimerDeAuteur(auteurId: string): Promise<void>;
+  /**
+   * Retire les décisions levées avant cet instant, sauf celles dont la contestation attend encore une réponse
+   * (durée de conservation, C3). Renvoie leur nombre.
+   */
+  purgerLeveesAvant(avant: Date): Promise<number>;
 }
 
 export interface DepotAudit {
   inserer(evenement: EvenementAudit): Promise<void>;
   /** Du plus récent au plus ancien ; à horodatage égal, le dernier ajouté d'abord. */
   recents(limite: number): Promise<EvenementAudit[]>;
+  /** Suppressions de compte inscrites au journal, de la plus ancienne à la plus récente (réapplication, C3). */
+  suppressionsDeComptes(): Promise<EvenementAudit[]>;
+  /** Retire les entrées écrites avant cet instant (durée de conservation, C3). Renvoie leur nombre. */
+  purgerAvant(avant: Date): Promise<number>;
 }
 
 export interface DepotPlans {

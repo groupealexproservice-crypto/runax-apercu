@@ -1,0 +1,65 @@
+/**
+ * Durées de conservation (C3) : une seule source, cohérente avec les durées techniques et reprise telle quelle dans la
+ * politique de confidentialité. La purge et la réapplication des suppressions sont jouées sur le fichier JSON ici, et
+ * sur PostgreSQL dans tests/postgres/conservation.test.ts.
+ */
+import { describe, expect, it } from 'vitest';
+import { legal } from '@/lib/contenu/runax';
+import {
+  CATEGORIES_CONSERVATION,
+  CONSERVATION,
+  JOUR_MS,
+  lignesConservation,
+  limiteConservation,
+} from '@/lib/domain/conservation';
+import { DUREE_CHOIX_MOIS } from '@/lib/domain/temoins';
+import { VALIDITE_LIEN_MINUTES } from '@/lib/serveur/courriel/gabarits';
+import { GARDER_AU_MOINS, RETENTION_JOURS_PAR_DEFAUT } from '@/lib/serveur/sauvegarde/manifeste';
+import { DUREE_JETON_MS } from '@/lib/serveur/securite-compte';
+import { DUREE_SESSION_MS } from '@/lib/serveur/sessions';
+import { suiteConservation } from '../partages/conservation';
+import { stockageJsonDeTest } from '../partages/stockages';
+
+suiteConservation(stockageJsonDeTest);
+
+describe('durées de conservation', () => {
+  it('une durée chiffrée pour chaque purge et pour la rotation ; aucune pour ce qui suit le compte ou reste dans le navigateur', () => {
+    for (const categorie of CATEGORIES_CONSERVATION) {
+      const regle: { jours: number | null; application: string } = CONSERVATION[categorie];
+      if (regle.application === 'purge-planifiee' || regle.application === 'rotation-des-sauvegardes') {
+        expect(Number.isInteger(regle.jours) && (regle.jours ?? 0) > 0, categorie).toBe(true);
+      } else {
+        expect(regle.jours, categorie).toBeNull();
+      }
+    }
+  });
+
+  it('reste cohérente avec les durées techniques : session, liens, sauvegardes, témoins', () => {
+    expect(CONSERVATION.sessions.jours * JOUR_MS).toBe(DUREE_SESSION_MS);
+    expect(Math.max(...Object.values(DUREE_JETON_MS))).toBeLessThanOrEqual(CONSERVATION.liens.jours * JOUR_MS);
+    expect(CONSERVATION.liens.duree).toContain(`${VALIDITE_LIEN_MINUTES.reinitialisation} minutes`);
+    expect(CONSERVATION.liens.duree).toContain(`${VALIDITE_LIEN_MINUTES.verification / 60} heures`);
+    expect(CONSERVATION.sauvegardes.jours).toBe(RETENTION_JOURS_PAR_DEFAUT);
+    expect(CONSERVATION.sauvegardes.duree).toContain(`les ${GARDER_AU_MOINS} plus récentes`);
+    expect(CONSERVATION.temoins.duree).toContain(`${DUREE_CHOIX_MOIS} mois`);
+  });
+
+  it('le journal de l’équipe survit aux sauvegardes : une restauration peut toujours être corrigée', () => {
+    expect(CONSERVATION.journal.jours).toBeGreaterThan(CONSERVATION.sauvegardes.jours);
+  });
+
+  it('calcule l’instant limite au jour près', () => {
+    const maintenant = new Date('2026-12-13T15:00:00.000Z');
+    expect(limiteConservation(30, maintenant).toISOString()).toBe('2026-11-13T15:00:00.000Z');
+    expect(limiteConservation(CONSERVATION.journal.jours, maintenant).toISOString()).toBe('2024-12-13T15:00:00.000Z');
+  });
+
+  it('la politique de confidentialité reprend une ligne par catégorie, dans l’ordre du module', () => {
+    const lignes = lignesConservation();
+    expect(lignes).toHaveLength(CATEGORIES_CONSERVATION.length);
+    for (const ligne of lignes) expect(ligne).toMatch(/^[^:]+ : .+\.$/);
+    const politique = legal.find((page) => page.href === '/legal/confidentialite');
+    const section = politique?.sections.find((s) => s.titre === 'Conservation');
+    expect(section?.liste).toEqual(lignes);
+  });
+});

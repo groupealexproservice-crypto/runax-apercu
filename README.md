@@ -38,28 +38,29 @@ Les comptes et les sorties sont enregistrés dans `.donnees/` (ignoré par git).
 
 ## Commandes
 
-| Commande                       | Rôle                                                                                            |
-| ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `npm run dev`                  | Serveur de développement                                                                        |
-| `npm run build` / `npm start`  | Build de production et serveur                                                                  |
-| `npm run lint`                 | ESLint (règles Next.js, `no-explicit-any` en erreur)                                            |
-| `npm run typecheck`            | TypeScript en mode strict                                                                       |
-| `npm run format:check`         | Prettier                                                                                        |
-| `npm test`                     | Tests unitaires : domaine, règles de compte et de communauté, stockage, carte du site           |
-| `npm run verif`                | Logo officiel (empreinte), termes interdits, prix, fichiers publics permis, icônes              |
-| `npm run e2e`                  | Tests de bout en bout sur bureau et mobile, après `npm run build` (voir ci-dessous)             |
-| `npm run verif:demarrage`      | Refus de démarrer si l'adresse, les courriels (production) ou le stockage sont mal réglés       |
-| `npm run test:postgres`        | Tests PostgreSQL (schéma, dépôts, démarrage) sur la base de `RUNAX_TEST_DATABASE_URL`           |
-| `npm run db:migrer`            | Applique les migrations de `db/migrations/` à la base de `RUNAX_DATABASE_URL`                   |
-| `npm run donnees:migrer`       | Migration fichier ↔ PostgreSQL, données fictives seulement (`docs/migration-donnees.md`)        |
-| `npm run donnees:repetition`   | Répétition de cette migration, deux fois, dans des bases jetables                               |
-| `npm run sauvegarde:creer`     | Sauvegarde chiffrée (PostgreSQL ou fichier) et rotation (`docs/sauvegardes.md`)                 |
-| `npm run sauvegarde:controler` | Alerte si la dernière sauvegarde est absente, trop vieille ou abîmée                            |
-| `npm run sauvegarde:restaurer` | Restauration vérifiée dans une base vierge (ou un dossier vide)                                 |
-| `npm run sauvegarde:lister`    | Sauvegardes présentes dans `RUNAX_SAUVEGARDE_DOSSIER`                                           |
-| `npm run sauvegarde:exercice`  | Exercice de restauration chronométré, données fictives, bases jetables                          |
-| `npm run icones`               | Produit les icônes de l'application depuis le logo officiel (`docs/application-installable.md`) |
-| `npm run qualite`              | Lint, typecheck, tests, vérification de marque et build                                         |
+| Commande                          | Rôle                                                                                            |
+| --------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `npm run dev`                     | Serveur de développement                                                                        |
+| `npm run build` / `npm start`     | Build de production et serveur                                                                  |
+| `npm run lint`                    | ESLint (règles Next.js, `no-explicit-any` en erreur)                                            |
+| `npm run typecheck`               | TypeScript en mode strict                                                                       |
+| `npm run format:check`            | Prettier                                                                                        |
+| `npm test`                        | Tests unitaires : domaine, règles de compte et de communauté, stockage, carte du site           |
+| `npm run verif`                   | Logo officiel (empreinte), termes interdits, prix, fichiers publics permis, icônes              |
+| `npm run e2e`                     | Tests de bout en bout sur bureau et mobile, après `npm run build` (voir ci-dessous)             |
+| `npm run verif:demarrage`         | Refus de démarrer si l'adresse, les courriels (production) ou le stockage sont mal réglés       |
+| `npm run test:postgres`           | Tests PostgreSQL (schéma, dépôts, démarrage) sur la base de `RUNAX_TEST_DATABASE_URL`           |
+| `npm run db:migrer`               | Applique les migrations de `db/migrations/` à la base de `RUNAX_DATABASE_URL`                   |
+| `npm run donnees:migrer`          | Migration fichier ↔ PostgreSQL, données fictives seulement (`docs/migration-donnees.md`)        |
+| `npm run donnees:repetition`      | Répétition de cette migration, deux fois, dans des bases jetables                               |
+| `npm run sauvegarde:creer`        | Sauvegarde chiffrée (PostgreSQL ou fichier) et rotation (`docs/sauvegardes.md`)                 |
+| `npm run sauvegarde:controler`    | Alerte si la dernière sauvegarde est absente, trop vieille ou abîmée                            |
+| `npm run sauvegarde:restaurer`    | Restauration vérifiée dans une base vierge (ou un dossier vide)                                 |
+| `npm run sauvegarde:lister`       | Sauvegardes présentes dans `RUNAX_SAUVEGARDE_DOSSIER`                                           |
+| `npm run sauvegarde:suppressions` | Après une restauration, supprime à nouveau les comptes supprimés depuis la sauvegarde           |
+| `npm run sauvegarde:exercice`     | Exercice de restauration chronométré, données fictives, bases jetables                          |
+| `npm run icones`                  | Produit les icônes de l'application depuis le logo officiel (`docs/application-installable.md`) |
+| `npm run qualite`                 | Lint, typecheck, tests, vérification de marque et build                                         |
 
 `npm run e2e` démarre le serveur construit sur le port 3100, avec des données de test dans `.donnees-e2e/` (vidées à
 chaque série). Les comptes de test ont des courriels sur le domaine `.test` et des pseudos préfixés par `test-`.
@@ -94,7 +95,7 @@ migrée.
 - `lib/domain/` : logique pure et testée (temps, allures, plan, traces GPX/TCX/FIT, validation, règles de compte, de sortie et de communauté).
 - `lib/serveur/` : stockage fichier, dépôts (`depots/` : interface, adaptateurs JSON et PostgreSQL, choix du stockage), mots de passe, sessions, limitation des tentatives, comptes, journal, communauté, droits d'accès.
 - `lib/serveur/courriel/` : couche d'envoi des courriels (console, mémoire, SMTP), sa configuration et les gabarits français et anglais.
-- `lib/serveur/securite-compte.ts`, `lib/serveur/file-courriels.ts`, `lib/serveur/taches.ts` : confirmation de l'adresse, mot de passe oublié et changé, file d'envoi et tâches planifiées (envoi, purges). Aucun message réel ne part tant qu'aucun fournisseur n'est configuré.
+- `lib/serveur/securite-compte.ts`, `lib/serveur/file-courriels.ts`, `lib/serveur/taches.ts` : confirmation de l'adresse, mot de passe oublié et changé, file d'envoi et tâches planifiées (envoi, purges selon les durées de `lib/domain/conservation.ts`). Aucun message réel ne part tant qu'aucun fournisseur n'est configuré.
 - `instrumentation.ts` : contrôles au démarrage du serveur (adresse publique, courriels, stockage, état de la base PostgreSQL), puis démarrage des tâches planifiées.
 - `lib/plateforme.ts` : adresse publique et domaine principal, lus dans la configuration. Le nom reste RUNAX ; seule l'extension du domaine changera, sans modifier le code (`docs/deploiement.md`, section « Domaine »).
 - `lib/actions/` : actions serveur des formulaires. Chacune vérifie elle-même l'identité et les droits.
@@ -106,9 +107,9 @@ migrée.
 - `scripts/verifier-demarrage.mjs` : démarre le serveur construit avec plusieurs configurations de courriel et de stockage.
 - `db/migrations/` : schéma PostgreSQL, en fichiers SQL numérotés ; `scripts/db-migrer.mjs` les applique une seule fois chacun.
 - `lib/serveur/migration/` : migration des données entre le fichier et PostgreSQL (analyse, empreintes, transfert) ; `scripts/migrer-donnees.ts` en est la commande, `scripts/repeter-migration.mjs` la répétition, `scripts/donnees-fictives.ts` le générateur de données fictives.
-- `lib/serveur/sauvegarde/` : sauvegardes chiffrées (AES-256-GCM), manifestes, rotation, contrôle et restauration vérifiée ; `scripts/sauvegarde.ts` en est la commande, `scripts/exercice-restauration.ts` l'exercice chronométré.
+- `lib/serveur/sauvegarde/` : sauvegardes chiffrées (AES-256-GCM), manifestes, rotation, contrôle, restauration vérifiée et réapplication des suppressions de comptes (`suppressions.ts`, à partir des lignes écrites par `lib/serveur/journal-suppressions.ts`) ; `scripts/sauvegarde.ts` en est la commande, `scripts/exercice-restauration.ts` l'exercice chronométré.
 - `scripts/chargeur-ts.mjs` : permet à Node d'exécuter ces scripts TypeScript sans compilation.
-- `tests/partages/` : suites de tests communes aux deux adaptateurs (contrat des dépôts, coaching, plans enregistrés, écritures simultanées, conformité, modération).
+- `tests/partages/` : suites de tests communes aux deux adaptateurs (contrat des dépôts, coaching, plans enregistrés, écritures simultanées, conformité, modération, conservation).
 - `tests/postgres/` : tests du schéma, des migrations, du démarrage et des suites partagées, chacun dans un schéma PostgreSQL temporaire.
 - `docs/` : architecture, déploiement, conformité, points à confirmer, feuille de route.
 

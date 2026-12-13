@@ -386,3 +386,49 @@ Ce qui est en place et ce qui reste à valider : `docs/conformite.md` et `docs/a
   s'il a cette date. Les signalements déjà fermés prennent leur date de création.
 - **Raison** : sans date, impossible de mesurer les délais de traitement ni de fixer une durée de conservation. La date
   réelle des anciens signalements n'a pas été gardée ; aucune donnée réelle n'existe encore.
+
+## Durées de conservation et réapplication des suppressions (C3, 13 décembre 2026)
+
+### Un seul module pour les durées
+
+- **Choix** : `lib/domain/conservation.ts` décrit chaque catégorie (données, durée écrite, jours, mode d'application).
+  La purge planifiée lit les jours ; la politique de confidentialité génère sa liste à partir des mêmes lignes. Les
+  durées techniques restent à leur place (session, liens, rotation, témoins) ; un test vérifie qu'elles concordent.
+- **Raison** : une durée écrite dans la politique et une durée appliquée par le serveur ne doivent pas pouvoir diverger.
+  L'ancienne constante `CONSERVATION_MS` de `lib/serveur/taches.ts`, qui ne couvrait que les courriels, est retirée :
+  sa seule durée (30 jours) est reprise dans le module.
+
+### Durées proposées, à confirmer
+
+- **Choix** : signalements fermés et décisions levées 1 an ; journal de l'équipe 2 ans ; traces de courriels 30 jours ;
+  compte et contenus tant que le compte existe. Aucune purge des comptes inactifs.
+- **Raison** : 1 an laisse le temps de traiter une plainte ou une demande d'accès sur une décision de modération ;
+  2 ans pour le journal dépasse toute sauvegarde restaurable et couvre la preuve des suppressions. Une purge des comptes
+  inactifs demande un préavis par courriel, donc l'envoi réel (D3-b) et une décision de RUNAX sur le délai : elle n'est
+  pas construite. Ces durées sont des propositions ; le juriste les fixe.
+
+### Garder une décision levée tant que sa contestation attend
+
+- **Choix** : la purge ne retire pas une décision levée dont la contestation est encore ouverte (l'équipe peut rétablir
+  un contenu pendant qu'une contestation attend sa réponse).
+- **Raison** : la réponse à une contestation doit pouvoir être donnée et lue ; la décision part un an après, une fois la
+  contestation fermée.
+
+### Une ligne par suppression dans le journal du serveur
+
+- **Choix** : après la validation de la suppression d'un compte, le serveur écrit sur sa sortie standard
+  `runax:suppression-compte evenement=… compte=… le=…` : identifiants internes et date, sans pseudo, courriel ni
+  guillemet. La ligne reprend l'entrée « compte.supprimer » du journal de l'équipe (même identifiant, même date).
+- **Raison** : le cas le plus courant de restauration est la perte de la base ; son journal est alors perdu avec elle.
+  Les journaux de l'hébergeur survivent à la base. Sans guillemet, la ligne reste lisible même enveloppée dans le JSON
+  d'un hébergeur. Écrite après la validation, elle ne trace jamais une suppression annulée.
+
+### Réapplication idempotente, compte par compte
+
+- **Choix** : `npm run sauvegarde:suppressions` fusionne les sources (journaux du serveur, ancien journal de l'équipe),
+  supprime chaque compte encore présent dans sa propre transaction avec le même enchaînement que la suppression normale
+  (`retirerCompte`), puis réinscrit l'entrée d'origine. Un compte absent est compté, pas retraité. `--essai` n'écrit
+  rien ; la base visée doit être renommée (`--base`) comme pour la restauration ; un dossier JSON sans données est
+  refusé.
+- **Raison** : une interruption laisse les comptes déjà traités supprimés, et la commande peut être relancée. Réinscrire
+  l'entrée d'origine garde la preuve de la suppression dans la base restaurée, à sa vraie date.

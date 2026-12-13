@@ -517,9 +517,12 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
       });
       expect(await stockage.lire((d) => d.jetons.parEmpreinte('j1'))).toEqual(jeton('j1', { utiliseLe: T1 }));
       await stockage.transaction((d) => d.jetons.supprimerNonUtilises('coach', 'reinitialisation'));
-      const restants = await stockage.lire(async (d) =>
-        (await Promise.all(['j1', 'j2', 'j3', 'j4'].map((e) => d.jetons.parEmpreinte(e)))).map((j) => j?.empreinte),
-      );
+      // Lectures l'une après l'autre : une connexion PostgreSQL ne traite qu'une requête à la fois.
+      const restants = await stockage.lire(async (d) => {
+        const lus: (string | undefined)[] = [];
+        for (const e of ['j1', 'j2', 'j3', 'j4']) lus.push((await d.jetons.parEmpreinte(e))?.empreinte);
+        return lus;
+      });
       expect(restants).toEqual(['j1', undefined, 'j3', 'j4']);
       await stockage.transaction((d) => d.jetons.supprimer('j3'));
       await stockage.transaction((d) => d.jetons.supprimerDe('autre'));
@@ -735,6 +738,74 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
       await stockage.transaction((d) => d.decisions.supprimerDeAuteur('athlete'));
       expect(await stockage.lire((d) => d.decisions.deAuteur('athlete'))).toEqual([]);
       expect((await stockage.lire((d) => d.decisions.deAuteur('autre'))).map((x) => x.id)).toEqual(['x2']);
+    });
+  });
+
+  describe('contrat des dépôts : durées de conservation (C3)', () => {
+    it('purge les signalements fermés avant la date donnée, jamais un signalement ouvert, et rend leur nombre', async () => {
+      const T2 = '2026-12-12T17:00:00.000Z';
+      await stockage.transaction(async (d) => {
+        await d.signalements.insererSiNouveau(signalement('g1', 'athlete'));
+        await d.signalements.insererSiNouveau(signalement('g2', 'autre', { statut: 'classe', fermeLe: T0 }));
+        await d.signalements.insererSiNouveau(signalement('g3', 'coach', { statut: 'traite', fermeLe: T1 }));
+      });
+      // Fermé à l'instant même de la limite : gardé.
+      expect(await stockage.transaction((d) => d.signalements.purgerFermesAvant(new Date(T1)))).toBe(1);
+      expect((await stockage.lire((d) => d.signalements.tous())).map((g) => g.id)).toEqual(['g1', 'g3']);
+      expect(await stockage.transaction((d) => d.signalements.purgerFermesAvant(new Date(T2)))).toBe(1);
+      expect((await stockage.lire((d) => d.signalements.tous())).map((g) => g.id)).toEqual(['g1']);
+    });
+
+    it('purge les décisions levées avant la date donnée, sauf si leur contestation attend une réponse', async () => {
+      const contestee = {
+        contestation: 'ouverte' as const,
+        contestationTexte: 'Contestation de test.',
+        contesteLe: T0,
+      };
+      await stockage.transaction(async (d) => {
+        await d.decisions.inserer(decision('x1'));
+        await d.decisions.inserer(decision('x2', { cibleId: 's2', sortieId: 's2', etat: 'levee', leveeLe: T0 }));
+        await d.decisions.inserer(
+          decision('x3', { cibleId: 's3', sortieId: 's3', etat: 'levee', leveeLe: T0, ...contestee }),
+        );
+        await d.decisions.inserer(decision('x4', { cibleId: 's4', sortieId: 's4', etat: 'levee', leveeLe: T1 }));
+      });
+      expect(await stockage.transaction((d) => d.decisions.purgerLeveesAvant(new Date(T1)))).toBe(1);
+      expect((await stockage.lire((d) => d.decisions.deAuteur('athlete'))).map((x) => x.id)).toEqual([
+        'x1',
+        'x3',
+        'x4',
+      ]);
+    });
+
+    it('rend les suppressions de comptes de la plus ancienne à la plus récente, et purge le journal avant une date', async () => {
+      const supprime = (compte: string, creeLe: string): EvenementAudit => ({
+        id: `suppression-${compte}`,
+        creeLe,
+        action: 'compte.supprimer',
+        acteurId: compte,
+        acteurRole: 'membre',
+        cibleType: 'compte',
+        cibleId: compte,
+        signalementId: null,
+      });
+      await stockage.transaction(async (d) => {
+        await d.audit.inserer(supprime('c2', T1));
+        await d.audit.inserer(evenement('masquage', T0));
+        await d.audit.inserer(supprime('c1', T0));
+        await d.audit.inserer(supprime('c3', T1));
+      });
+      // À horodatage égal, le premier ajouté d'abord.
+      expect(await stockage.lire((d) => d.audit.suppressionsDeComptes())).toEqual([
+        supprime('c1', T0),
+        supprime('c2', T1),
+        supprime('c3', T1),
+      ]);
+      expect(await stockage.transaction((d) => d.audit.purgerAvant(new Date(T1)))).toBe(2);
+      expect((await stockage.lire((d) => d.audit.recents(10))).map((e) => e.id)).toEqual([
+        'suppression-c3',
+        'suppression-c2',
+      ]);
     });
   });
 }
