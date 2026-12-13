@@ -432,3 +432,53 @@ Ce qui est en place et ce qui reste à valider : `docs/conformite.md` et `docs/a
   refusé.
 - **Raison** : une interruption laisse les comptes déjà traités supprimés, et la commande peut être relancée. Réinscrire
   l'entrée d'origine garde la preuve de la suppression dans la base restaurée, à sa vraie date.
+
+## Positions GPS à l'import (C4, 13 décembre 2026)
+
+### Un choix exprès gardé dans le navigateur
+
+- **Choix** : avant tout import, la personne choisit « Ne pas utiliser les positions » ou « Utiliser les positions,
+  dans ce navigateur seulement » ; rien n'est coché d'avance et le champ du fichier reste désactivé avant le choix. Le
+  choix est gardé dans le navigateur (`localStorage`) et se change à tout moment ; il n'est pas inscrit au registre des
+  accords du serveur.
+- **Raison** : les positions ne quittent jamais l'appareil ; RUNAX ne les traite pas, il n'a donc rien à prouver. Le
+  registre des accords (C1) reste réservé à ce que le serveur garde (fréquence cardiaque, avertissement du coaching).
+  Un choix gardé évite de redemander à chaque fichier, sans rien décider à la place de la personne.
+
+### Positions ignorées plutôt qu'effacées à la lecture
+
+- **Choix** : le fichier est lu en entier dans le navigateur ; sans accord, `chiffresImport` n'utilise aucune latitude
+  ni longitude (durée, date, dénivelé, fréquence cardiaque et totaux de la montre seulement). Un test vérifie que les
+  chiffres sont les mêmes où que la trace se trouve.
+- **Raison** : changer d'avis ne demande pas de choisir de nouveau le fichier ; la garantie qui compte (aucune position
+  dans un calcul, un affichage ou un envoi) est vérifiée par les tests unitaires et le parcours navigateur.
+
+### Zones créées depuis le fichier, sans carte ni adresse
+
+- **Choix** : une zone se crée autour du départ ou de l'arrivée du fichier importé, avec un rayon de 200 m à 1,6 km ; son
+  centre est décalé au hasard (générateur cryptographique du navigateur) d'au plus la moitié du rayon. Pas de saisie
+  d'adresse, pas de fond de carte.
+- **Raison** : chercher une adresse ou charger des tuiles de carte enverrait le lieu à protéger à un service tiers. Le
+  décalage empêche de retrouver le lieu au centre du cercle masqué, tout en le gardant masqué avec une marge d'au moins
+  la moitié du rayon. Le départ ou l'arrivée d'une sortie est presque toujours le lieu à cacher.
+
+### Début et fin masqués par défaut, chiffres inchangés
+
+- **Choix** : 200 m masqués au début et à la fin du tracé par défaut (réglable jusqu'à 1 km, ou rien) ; les zones et ce
+  masque ne touchent que le tracé, pas la distance ni la durée.
+- **Raison** : réglage le plus protecteur par défaut sans intervention (Loi 25, article 9.1), comme les grandes
+  applications de course ; des chiffres amputés de quelques centaines de mètres fausseraient le journal et les plans.
+
+### Totaux des fichiers TCX et saisie des valeurs manquantes
+
+- **Choix** : sans les positions, la distance vient des totaux de la montre : session FIT (déjà lue) et, nouveau, somme
+  des tours d'un TCX (`totauxTcx`). Un GPX n'a pas de totaux : la distance reste à saisir. Le formulaire du journal
+  s'affiche avec les valeurs connues et demande de compléter les autres, au lieu de refuser l'enregistrement.
+- **Raison** : ne pas utiliser les positions ne doit pas empêcher de garder sa sortie ; la personne déclare elle-même la
+  distance qu'elle connaît.
+
+### Profil d'altitude en bandeau
+
+- **Choix** : le profil d'altitude de l'import est affiché en 3:1 (il était carré, sur toute la largeur).
+- **Raison** : sur ordinateur, il occupait plus de 700 pixels de haut pour une courbe lisible sur 250 ; vu en vérifiant
+  l'écran de C4.

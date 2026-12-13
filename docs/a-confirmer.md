@@ -59,6 +59,7 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
 - Adresse de contact publique (`CONTACT_EMAIL`).
 - Lieu d'hébergement des données et transferts hors Québec.
 - Mentions santé : relecture par un physiothérapeute.
+- Positions GPS à l'import (C4), à faire confirmer par le juriste : le choix « utiliser ou non les positions » et les zones de confidentialité sont gardés dans le navigateur (`localStorage`), à la demande de la personne, sans passer par le bandeau de témoins, comme stockage strictement nécessaire à la fonction demandée ; aucune position n'est envoyée à RUNAX, donc aucune preuve du choix n'est gardée côté serveur. Défauts retenus : rien n'est coché d'avance, 200 m masqués au début et à la fin du tracé (`docs/conformite.md`).
 - Application installable, à faire confirmer par le juriste : le service worker garde des fichiers techniques publics (page hors ligne, scripts, styles), sans donnée personnelle ni identifiant, et sans consentement préalable, comme stockage strictement nécessaire (Loi 25, RGPD, directive ePrivacy). Si un consentement est exigé, il ne sera enregistré qu'après accord ou une fois l'application installée (`docs/application-installable.md`).
 
 ## Abonnement

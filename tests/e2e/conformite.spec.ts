@@ -3,9 +3,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { devices, expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
 
 /**
- * Parcours de conformité (C1) : âge minimal selon le pays, accord pour la fréquence cardiaque d'un fichier importé et
- * retrait de cet accord, échéance du choix des témoins. Les comptes sont des comptes de test (pseudos « test-… »,
- * adresses en .test) ; le fichier GPX est fabriqué ici : une trace fictive de onze points.
+ * Parcours de conformité (C1, C4) : âge minimal selon le pays, accord pour la fréquence cardiaque d'un fichier importé
+ * et retrait de cet accord, échéance du choix des témoins, choix exprès pour les positions GPS d'un fichier et zones
+ * de confidentialité gardées dans le navigateur. Les comptes sont des comptes de test (pseudos « test-… », adresses
+ * en .test) ; le fichier GPX est fabriqué ici : une trace fictive de onze points.
  */
 
 interface Session {
@@ -76,13 +77,22 @@ ${points}
   );
 }
 
+const FICHIER_GPX = { name: 'trace-fictive.gpx', mimeType: 'application/gpx+xml' };
+
+/** Les deux choix exprès de l'import (C4) ; rien ne peut être choisi avant l'hydratation de la page. */
+function choixGps(page: Page) {
+  return {
+    sans: page.getByLabel('Ne pas utiliser les positions', { exact: true }),
+    avec: page.getByLabel('Utiliser les positions, dans ce navigateur seulement', { exact: true }),
+    fichier: page.getByLabel('Choisir un fichier GPX, TCX ou FIT'),
+  };
+}
+
 async function importerGpx(page: Page): Promise<void> {
   await page.goto('/outils/import');
-  await page.getByLabel('Choisir un fichier GPX, TCX ou FIT').setInputFiles({
-    name: 'trace-fictive.gpx',
-    mimeType: 'application/gpx+xml',
-    buffer: gpxFictif(),
-  });
+  const { avec, fichier } = choixGps(page);
+  await avec.check();
+  await fichier.setInputFiles({ ...FICHIER_GPX, buffer: gpxFictif() });
   await expect(page.getByRole('heading', { name: 'Résumé de trace-fictive.gpx' })).toBeVisible();
 }
 
@@ -155,6 +165,97 @@ test('la fréquence cardiaque d’un fichier n’est gardée qu’avec l’accor
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByText('150 bpm')).toHaveCount(0);
     await expect(page.getByText('160 bpm')).toHaveCount(0);
+  } finally {
+    await contexte.close();
+  }
+});
+
+test('les positions d’un fichier ne servent qu’après un choix exprès, les zones restent dans le navigateur et aucune position n’est envoyée', async ({
+  browser,
+}, testInfo) => {
+  testInfo.setTimeout(120_000);
+  const { contexte, page } = await ouvrir(browser, testInfo);
+  const envois: string[] = [];
+  page.on('request', (requete) => {
+    const corps = requete.postData();
+    if (corps) envois.push(corps);
+  });
+  try {
+    const pseudo = `test-gps-${randomBytes(3).toString('hex')}`;
+    await remplirInscription(page, pseudo, 'CA-QC', '1990-05-20');
+    await page.getByRole('button', { name: 'Créer mon compte' }).click();
+    await expect(page).toHaveURL(/\/mon-espace$/);
+
+    // 1. Aucun choix : le fichier ne peut pas encore être choisi.
+    await page.goto('/outils/import');
+    const { sans, avec, fichier } = choixGps(page);
+    await expect(sans).toBeEnabled();
+    await expect(sans).not.toBeChecked();
+    await expect(avec).not.toBeChecked();
+    await expect(fichier).toBeDisabled();
+    await verifierAccessibilite(page);
+
+    // 2. Sans les positions : durée et fréquence lues, mais ni distance, ni allure par kilomètre, ni tracé.
+    await sans.check();
+    await fichier.setInputFiles({ ...FICHIER_GPX, buffer: gpxFictif() });
+    await expect(page.getByRole('heading', { name: 'Résumé de trace-fictive.gpx' })).toBeVisible();
+    await expect(
+      page.getByText('Positions non utilisées : ce fichier ne donne pas la distance sans elles.'),
+    ).toBeVisible();
+    await expect(page.getByRole('table', { name: 'Temps et allure par kilomètre' })).toHaveCount(0);
+    await expect(page.getByRole('img', { name: /Tracé de la sortie/ })).toHaveCount(0);
+    await expect(page.getByLabel('Distance (km)')).toHaveValue('');
+    await expect(page.getByLabel('Durée', { exact: true })).toHaveValue('5:00');
+    await expect(page.getByText('Complétez la distance et la durée que le fichier ne donne pas')).toBeVisible();
+
+    // 3. Avec les positions : distance, allure par kilomètre et tracé, calculés dans le navigateur ; début et fin
+    //    masqués sur 200 m par défaut (4 points sur 11).
+    await avec.check();
+    await expect(page.getByRole('table', { name: 'Temps et allure par kilomètre' })).toBeVisible();
+    await expect(page.getByLabel('Distance (km)')).toHaveValue(/^1\.1\d\d$/);
+    await expect(page.getByRole('img', { name: /Tracé de la sortie, sans fond de carte/ })).toBeVisible();
+    await expect(page.getByText('4 points sur 11 masqués (début et fin de la trace).')).toBeVisible();
+
+    // 4. Une zone de 800 m autour du départ : son centre est décalé d'au plus 400 m, elle masque donc au moins les
+    //    quatre premiers points (jusqu'à 333 m du départ).
+    await page.locator('summary', { hasText: 'Zones de confidentialité' }).click();
+    await page.getByLabel('Rayon de la zone').selectOption('800');
+    await page.getByRole('button', { name: 'Autour du départ' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Zone ajoutée autour du départ' })).toBeVisible();
+    await expect(page.getByText(/^Zone 1 : rayon 800 m, ajoutée le/)).toBeVisible();
+    const bilan = page.getByText(/points sur 11 masqués \(début et fin de la trace, zones de confidentialité\)/);
+    await expect(bilan).toBeVisible();
+    const masques = Number(/(\d+) points sur 11/.exec((await bilan.textContent()) ?? '')?.[1] ?? 0);
+    expect(masques).toBeGreaterThanOrEqual(6);
+    await verifierAccessibilite(page);
+
+    // 5. Après rechargement : le choix et la zone sont gardés par le navigateur, pas par RUNAX.
+    await page.reload();
+    await expect(avec).toBeChecked();
+    await expect(page.locator('summary', { hasText: 'début et fin masqués sur 200 m, 1 zone' })).toBeVisible();
+    const garde = await page.evaluate(() => window.localStorage.getItem('runax-confidentialite-gps'));
+    expect(JSON.parse(garde ?? 'null')).toMatchObject({
+      version: 1,
+      utiliserPositions: true,
+      masqueDepartArriveeM: 200,
+      zones: [{ rayonM: 800 }],
+    });
+
+    // 6. Enregistrement : seuls les chiffres partent ; aucune requête ne contient une position, le fichier ou les zones.
+    await fichier.setInputFiles({ ...FICHIER_GPX, buffer: gpxFictif() });
+    await page.getByRole('button', { name: 'Enregistrer dans mon journal' }).click();
+    await expect(page).toHaveURL(/\/mon-espace\/sorties\/[0-9a-f-]{36}$/);
+    expect(envois.length).toBeGreaterThan(0);
+    for (const corps of envois) expect(corps).not.toMatch(/45\.5\d|-73\.6|trkpt|runax-confidentialite-gps|zone-/);
+
+    // 7. Effacer les réglages : le choix est redemandé avant tout nouvel import.
+    await page.goto('/outils/import');
+    await page.locator('summary', { hasText: 'Zones de confidentialité' }).click();
+    await page.getByRole('button', { name: 'Effacer mes réglages GPS de ce navigateur' }).click();
+    await expect(sans).not.toBeChecked();
+    await expect(avec).not.toBeChecked();
+    await expect(fichier).toBeDisabled();
+    expect(await page.evaluate(() => window.localStorage.getItem('runax-confidentialite-gps'))).toBeNull();
   } finally {
     await contexte.close();
   }

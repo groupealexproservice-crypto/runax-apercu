@@ -211,27 +211,28 @@ marche à suivre : `docs/deploiement.md`, section « Domaine ».
 `lib/domain/` ne dépend ni du DOM ni de l'horloge : les horodatages sont fournis par l'appelant. Les fonctions sont testées
 dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 
-| Module                        | Rôle                                                                   |
-| ----------------------------- | ---------------------------------------------------------------------- |
-| `temps.ts`                    | Lecture et affichage des temps et allures                              |
-| `riegel.ts`                   | Estimation de temps sur une autre distance (estimation, pas promesse)  |
-| `intervalles.ts`, `chrono.ts` | Minuteur d'efforts et chronomètre à horodatages                        |
-| `taxes.ts`                    | TPS 5 % et TVQ 9,975 % (Québec), montants en cents                     |
-| `plan.ts`                     | Générateur de plan d'exemple, validé et testé                          |
-| `plans-enregistres.ts`        | Champs d'un plan enregistré, titre, limite par compte                  |
-| `calendrier-plan.ts`          | Séances d'un plan placées dans des semaines, à partir d'un lundi (UTC) |
-| `videotheque.ts`              | Filtres, recherche et tri, sans accents ni casse                       |
-| `traces.ts`, `fit.ts`         | Lecture GPX, TCX et FIT, résumé de sortie, profil d'altitude           |
-| `validation.ts`               | Champs de formulaire, dates du jour à Montréal                         |
-| `comptes.ts`                  | Pseudo, courriel, mot de passe, pays et âge à l'inscription, politique |
-| `age.ts`                      | Âge minimal par pays (13 à 16 ans), réglable ; âge révolu calculé      |
-| `consentements.ts`            | Textes d'accord versionnés, accord en cours, bornes de la fréquence    |
-| `temoins.ts`                  | Choix des témoins daté et versionné, échéance de six mois              |
-| `sorties.ts`                  | Types de sortie, saisie validée, allure et vitesse calculées           |
-| `coaching.ts`                 | Rôle coach, affectations, statuts et visibilité des programmes         |
-| `communaute.ts`               | Visibilité, bravos, commentaires, signalements, pagination             |
-| `moderation.ts`               | Règles de la communauté, décision motivée, délai de contestation       |
-| `conservation.ts`             | Durées de conservation : purge, politique et registre (C3)             |
+| Module                        | Rôle                                                                                               |
+| ----------------------------- | -------------------------------------------------------------------------------------------------- |
+| `temps.ts`                    | Lecture et affichage des temps et allures                                                          |
+| `riegel.ts`                   | Estimation de temps sur une autre distance (estimation, pas promesse)                              |
+| `intervalles.ts`, `chrono.ts` | Minuteur d'efforts et chronomètre à horodatages                                                    |
+| `taxes.ts`                    | TPS 5 % et TVQ 9,975 % (Québec), montants en cents                                                 |
+| `plan.ts`                     | Générateur de plan d'exemple, validé et testé                                                      |
+| `plans-enregistres.ts`        | Champs d'un plan enregistré, titre, limite par compte                                              |
+| `calendrier-plan.ts`          | Séances d'un plan placées dans des semaines, à partir d'un lundi (UTC)                             |
+| `videotheque.ts`              | Filtres, recherche et tri, sans accents ni casse                                                   |
+| `traces.ts`, `fit.ts`         | Lecture GPX, TCX et FIT (points et totaux de la montre), résumé de sortie, profil d'altitude       |
+| `confidentialite-gps.ts`      | Choix exprès pour les positions, zones de confidentialité, masquage et tracé sans coordonnées (C4) |
+| `validation.ts`               | Champs de formulaire, dates du jour à Montréal                                                     |
+| `comptes.ts`                  | Pseudo, courriel, mot de passe, pays et âge à l'inscription, politique                             |
+| `age.ts`                      | Âge minimal par pays (13 à 16 ans), réglable ; âge révolu calculé                                  |
+| `consentements.ts`            | Textes d'accord versionnés, accord en cours, bornes de la fréquence                                |
+| `temoins.ts`                  | Choix des témoins daté et versionné, échéance de six mois                                          |
+| `sorties.ts`                  | Types de sortie, saisie validée, allure et vitesse calculées                                       |
+| `coaching.ts`                 | Rôle coach, affectations, statuts et visibilité des programmes                                     |
+| `communaute.ts`               | Visibilité, bravos, commentaires, signalements, pagination                                         |
+| `moderation.ts`               | Règles de la communauté, décision motivée, délai de contestation                                   |
+| `conservation.ts`             | Durées de conservation : purge, politique et registre (C3)                                         |
 
 ## Contenu
 

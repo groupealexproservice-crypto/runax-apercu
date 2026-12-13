@@ -1,6 +1,6 @@
 # Passation de la plateforme
 
-_Mise à jour : 13 décembre 2026, vers 16 h UTC, après l'étape C3 (durées de conservation et réapplication des suppressions). Ce document se suffit à lui-même : il
+_Mise à jour : 13 décembre 2026, vers 16 h 30 UTC, après l'étape C4 (positions GPS à l'import et zones de confidentialité). Ce document se suffit à lui-même : il
 permet de reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
@@ -92,25 +92,25 @@ dans `docs/decisions.md`.
 | Conformité C1 · âge, accords, santé, témoins | Fait                                                            | voir `git log` (commit « C1 »)                                   |
 | Conformité C2 · modération motivée           | Fait                                                            | voir `git log` (commit « C2 »)                                   |
 | Conformité C3 · conservation, suppressions   | Fait (garde des journaux chez l'hébergeur : à la mise en ligne) | voir `git log` (commit « C3 »)                                   |
-| Conformité C4 · GPS à l'import               | À faire (suivante)                                              |                                                                  |
-| Brouillons juridiques FR et EN               | À faire                                                         |                                                                  |
+| Conformité C4 · GPS à l'import               | Fait (essai sur un vrai téléphone : à faire par une personne)   | voir `git log` (commit « C4 »)                                   |
+| Brouillons juridiques FR et EN               | À faire (suivante)                                              |                                                                  |
 | Préparation à la mise en ligne               | À faire, avec la liste de contrôle ordonnée                     |                                                                  |
 | Plan de fusion dans `main`                   | À proposer (aucune fusion sans accord écrit)                    |                                                                  |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 13 décembre 2026, étape C3, conservation)
+## 5. Tests et résultats (dernière mesure : 13 décembre 2026, étape C4, GPS à l'import)
 
-| Suite                                                    | Résultat                                                                                                                |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Lint, typage, formatage, vérification de marque          | Conformes                                                                                                               |
-| Tests unitaires (`npm test`)                             | 544 réussis, 34 fichiers                                                                                                |
-| Tests PostgreSQL (`npm run test:postgres`)               | 133 réussis, 13 fichiers (PostgreSQL 16 local), dont une vraie restauration suivie de la réapplication des suppressions |
-| Contrôle de démarrage (`npm run verif:demarrage`)        | 17 cas sur 17 conformes, base migrée comprise (migration 0004)                                                          |
-| Parcours navigateur (`npm run e2e`)                      | 114 réussis sur le fichier JSON, 114 sur PostgreSQL                                                                     |
-| Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, décisions de modération comprises                                       |
-| Exercice de restauration (`npm run sauvegarde:exercice`) | 17 tables, 50 189 lignes : sauvegarde 0,62 s, restauration vérifiée 0,83 s, 3 refus attendus                            |
+| Suite                                                    | Résultat                                                                                                                                       |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                      |
+| Tests unitaires (`npm test`)                             | 565 réussis, 35 fichiers                                                                                                                       |
+| Tests PostgreSQL (`npm run test:postgres`)               | 133 réussis, 13 fichiers (PostgreSQL 16 local), dont une vraie restauration suivie de la réapplication des suppressions                        |
+| Contrôle de démarrage (`npm run verif:demarrage`)        | 17 cas sur 17 conformes, base migrée comprise (migration 0004)                                                                                 |
+| Parcours navigateur (`npm run e2e`)                      | 116 réussis sur le fichier JSON, 116 sur PostgreSQL                                                                                            |
+| Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, décisions de modération comprises (mesure de C3 ; C4 ne touche pas au stockage)                |
+| Exercice de restauration (`npm run sauvegarde:exercice`) | 17 tables, 50 189 lignes : sauvegarde 0,62 s, restauration vérifiée 0,83 s, 3 refus attendus (mesure de C3 ; refaite par la CI à chaque envoi) |
 
 Pendant C1, une première série navigateur sur le fichier JSON a donné 113 réussites sur 114 : le parcours du coaching
 sur Chromium a dépassé 180 s alors que le contrôle de démarrage tournait en même temps. Relancé seul, puis dans la
@@ -120,7 +120,10 @@ mobile : le tableau « Vos signalements » défilait sans pouvoir être atteint 
 test existant du contrat des dépôts lançait quatre lectures en parallèle sur une même connexion PostgreSQL
 (avertissement de la bibliothèque `pg`, sans effet sur le code de production) : il les fait maintenant l'une après
 l'autre. Avant le commit, des erreurs volontaires (limite de purge décalée, contestation ouverte ignorée, entrée
-d'origine non réinscrite) ont fait échouer les nouveaux tests, qui détectent donc bien ces erreurs.
+d'origine non réinscrite) ont fait échouer les nouveaux tests, qui détectent donc bien ces erreurs. En C4, les premiers
+tests du masquage ont révélé qu'un masque de 0 m cachait quand même le premier et le dernier point : corrigé avant le
+commit. Cinq erreurs volontaires (décalage du centre jusqu'au rayon entier, masque de 0 m actif, positions utilisées
+sans accord, zones ignorées, nombre de zones non borné) font chacune échouer au moins un test.
 
 Dernières CI vertes : `145e512` (exécution 49072140621) et `302783e` (exécution 49098962739, avec l'exercice de
 restauration : 50 173 lignes, sauvegarde 0,49 s, restauration vérifiée 0,93 s). La CI de chaque commit
@@ -171,6 +174,9 @@ dédié, jamais depuis le domaine principal.
   du serveur quand l'ancienne base est perdue : l'hébergeur doit les garder au moins 35 jours.
 - **Durées de conservation** : proposées dans `lib/domain/conservation.ts`, appliquées par la purge, mais non validées
   par un juriste. Aucune purge des comptes inactifs n'existe : c'est une décision de RUNAX (délai, préavis).
+- **Zones de confidentialité GPS** : gardées dans un seul navigateur ; elles ne suivent pas la personne sur un autre
+  appareil et ne protègent que le tracé affiché par RUNAX, pas un fichier partagé ailleurs. Toute fonction future qui
+  montrerait une trace doit passer par `masquerTrace` (`docs/conformite.md`, section C4).
 - **Aucun test sur téléphone réel** (GPS, installation de l'application, écran verrouillé). L'installation et la page
   hors ligne n'ont été vérifiées qu'en mode avion simulé (`docs/liste-controle-manuelle.md`, section 5).
 - **Application installable** : le stockage de fichiers techniques sans consentement préalable reste à confirmer par
@@ -182,29 +188,36 @@ dédié, jamais depuis le domaine principal.
 
 ## 8. Tâche suivante exacte
 
-**Conformité, suite : GPS à l'import (C4)** (tâches #86 et #97), en visant le RGPD, qui couvre aussi la Loi 25. Fait en
-C3 : durées de conservation dans un seul module (`lib/domain/conservation.ts`), purge planifiée des signalements fermés
-et des décisions levées (1 an) et du journal de l'équipe (2 ans), liste de la politique générée depuis le module ;
-ligne `runax:suppression-compte` dans le journal du serveur à chaque suppression de compte, et commande
-`npm run sauvegarde:suppressions` qui réapplique les suppressions après une restauration (testée sur une vraie
-restauration PostgreSQL ; voir `docs/conformite.md`, section « Durées de conservation », et `docs/sauvegardes.md`,
-étape 6). Fait en C2 :
-modération motivée (règle et explication exigées pour masquer, exposé des motifs et contestation dans
-Mon espace › Modération, réponse de l'équipe dans `/administration/contestations`, suivi du signalement par la
-personne qui l'a envoyé, date de fermeture des signalements, migration 0004 ; voir `docs/conformite.md`, section
-« Modération motivée »). Fait en C1 (voir
-`docs/conformite.md`, section « Âge minimal, données de santé et accords », et `docs/decisions.md`) : âge minimal par
-pays (13 à 16 ans, réglable, vérifié au démarrage), date de naissance jamais gardée ; registre des accords versionnés ;
-fréquence cardiaque gardée seulement avec l'accord « sante », effacée au retrait, invisible des autres ; avertissement
-du coaching accepté avec le suivi ; choix des témoins daté, redemandé après six mois ; export et suppression complétés.
+**Brouillons juridiques en français et en anglais** (tâche #87), à faire relire par un juriste : politique de
+confidentialité, conditions d'utilisation, règles pour les mineurs et registre des traitements, dans `docs/juridique/`.
+Ils reprennent ce que le code fait vraiment (sections C1 à C4 de `docs/conformite.md`) ; le registre reprend les durées
+de `lib/domain/conservation.ts`. Ensuite : la préparation à la mise en ligne et sa liste de contrôle ordonnée (ce qu'il
+faut vérifier, acheter et configurer), puis le plan de fusion dans `main` (proposé seulement, aucune fusion sans accord
+écrit).
 
-Reste à faire, dans cet ordre :
+La conformité dans le code (tâche #86) est faite, en visant le RGPD, qui couvre aussi la Loi 25 :
 
-1. GPS à l'import : choix exprès avant de lire les positions d'un fichier, zones de confidentialité gardées sur
-   l'appareil (fonction pure de masquage testée), aucune position envoyée au serveur (tâche #97).
+- **C4, positions GPS à l'import** : choix exprès avant tout import (« Ne pas utiliser les positions » ou « Utiliser les
+  positions, dans ce navigateur seulement »), rien de coché d'avance ; sans accord, aucune position dans un calcul ou un
+  affichage (distance tirée des totaux FIT ou TCX, ou saisie) ; zones de confidentialité et masque du début et de la fin
+  (200 m par défaut) gardés dans le navigateur ; tracé sans fond de carte ni coordonnée ; aucune position, aucun fichier
+  et aucun réglage envoyés au serveur (vérifié par un parcours navigateur). Voir `docs/conformite.md`, section
+  « Positions GPS à l'import », et `lib/domain/confidentialite-gps.ts`.
+- **C3, conservation** : durées dans un seul module (`lib/domain/conservation.ts`), purge planifiée des signalements
+  fermés et des décisions levées (1 an) et du journal de l'équipe (2 ans), liste de la politique générée depuis le
+  module ; ligne `runax:suppression-compte` dans le journal du serveur à chaque suppression de compte, et commande
+  `npm run sauvegarde:suppressions` qui réapplique les suppressions après une restauration (testée sur une vraie
+  restauration PostgreSQL ; `docs/sauvegardes.md`, étape 6).
+- **C2, modération motivée** : règle et explication exigées pour masquer, exposé des motifs et contestation dans
+  Mon espace › Modération, réponse de l'équipe dans `/administration/contestations`, suivi du signalement par la personne
+  qui l'a envoyé, date de fermeture des signalements, migration 0004.
+- **C1** : âge minimal par pays (13 à 16 ans, réglable, vérifié au démarrage), date de naissance jamais gardée ;
+  registre des accords versionnés ; fréquence cardiaque gardée seulement avec l'accord « sante », effacée au retrait,
+  invisible des autres ; avertissement du coaching accepté avec le suivi ; choix des témoins daté, redemandé après six
+  mois ; export et suppression complétés.
 
-Ensuite : brouillons juridiques en français et en anglais (politique de confidentialité, conditions d'utilisation,
-règles pour les mineurs, registre des traitements), puis la préparation à la mise en ligne et sa liste de contrôle.
+Points laissés au juriste ou à RUNAX : `docs/a-confirmer.md` (durées, comptes inactifs, stockage local du choix GPS et
+des fichiers de l'application installable, procédure des demandes d'accès, registre des incidents, EFVP).
 
 ## 9. Reprendre le travail
 

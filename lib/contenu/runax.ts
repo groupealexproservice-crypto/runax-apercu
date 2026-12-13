@@ -157,10 +157,10 @@ export const legal: ContenuPage[] = [
           'Si vous enregistrez des sorties : la date, le type, le titre, la distance, la durée, le dénivelé et les notes que vous saisissez. Une sortie est privée par défaut.',
           'Si vous participez à la communauté : votre pseudo, votre présentation, le caractère public ou non de votre profil, les sorties que vous partagez, les bravos, vos commentaires et vos signalements.',
           'Si l’équipe masque un de vos contenus : la décision de modération (contenu visé, règle appliquée, explication de l’équipe, dates), puis votre contestation éventuelle et la réponse de l’équipe.',
-          'Les fichiers GPX, TCX et FIT importés dans l’outil Importer une sortie sont analysés dans votre navigateur. La trace GPS n’est ni envoyée à RUNAX ni conservée : seuls les chiffres et la date que vous choisissez d’enregistrer le sont.',
+          'Les fichiers GPX, TCX et FIT importés dans l’outil Importer une sortie sont analysés dans votre navigateur. Avant le premier import, vous choisissez si leurs positions GPS peuvent servir au calcul (distance, allure par kilomètre, profil, tracé) ; sans votre accord, aucune position n’entre dans un calcul ni dans un affichage. Dans les deux cas, la trace n’est ni envoyée à RUNAX ni conservée : seuls les chiffres et la date que vous choisissez d’enregistrer le sont.',
           'Données de santé : la fréquence cardiaque (moyenne et maximale) d’un fichier importé n’est gardée qu’avec votre accord exprès, donné dans Mon espace › Confidentialité et données. Sans cet accord, elle n’est jamais envoyée à RUNAX. Vous pouvez retirer l’accord à tout moment : les valeurs gardées sont alors effacées.',
           'Accords : chaque accord particulier (données de santé, avertissement de responsabilité du coaching) est gardé avec sa date et la version du texte lu, même après son retrait, pour en garder la preuve tant que le compte existe.',
-          'Aucune position GPS n’est enregistrée sur votre compte, et aucune position n’est partagée.',
+          'Aucune position GPS n’est enregistrée sur votre compte, et aucune position n’est partagée. Le site ne peut pas demander la position de votre appareil. Le tracé affiché par l’outil d’import masque le début et la fin de la trace (200 m par défaut, réglable), et les zones de confidentialité que vous créez autour d’un lieu (votre domicile, par exemple).',
         ],
       },
       {
@@ -169,6 +169,7 @@ export const legal: ContenuPage[] = [
           'Un témoin de session (runax-session) garde votre connexion pendant 30 jours. Il est nécessaire au fonctionnement du compte ; il ne sert ni à la publicité ni à la mesure d’audience. Côté serveur, seule une empreinte de la session est conservée.',
           'Aucun outil de mesure d’audience ni de publicité n’est installé. Le bandeau de témoins vous permet de refuser les témoins non essentiels. Votre choix est mémorisé dans votre navigateur, avec sa date, pendant six mois ; il vous est ensuite redemandé.',
           'Pour que RUNAX puisse s’installer comme une application et afficher une page quand la connexion manque, votre navigateur garde une copie de cette page hors ligne et des fichiers techniques du site (scripts, styles, polices). Ces fichiers sont les mêmes pour tout le monde et ne contiennent aucun renseignement sur vous : aucune page de votre espace ni de la communauté n’est gardée sur votre appareil. Vous pouvez les effacer en supprimant les données du site dans votre navigateur.',
+          'L’outil Importer une sortie garde aussi dans votre navigateur, à votre demande, votre choix pour les positions GPS et vos zones de confidentialité. Rien de cela n’est envoyé à RUNAX ; vous pouvez l’effacer à tout moment depuis l’outil.',
         ],
       },
       {

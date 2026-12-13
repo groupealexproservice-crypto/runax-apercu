@@ -38,7 +38,7 @@ export interface ResumeSortie {
 
 /** Seuil de hauteur sous lequel une variation d'altitude est considérée comme du bruit GPS. */
 export const SEUIL_ALTITUDE_M = 3;
-const RAYON_TERRE_M = 6371008.8;
+export const RAYON_TERRE_M = 6371008.8;
 
 export function distanceHaversineM(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
   const rad = Math.PI / 180;
@@ -202,6 +202,29 @@ export function parserGpx(xml: string): PointTrace[] {
     }
   }
   return points;
+}
+
+/**
+ * Totaux enregistrés par la montre dans un fichier TCX (somme des tours) : distance et durée, sans les positions.
+ * Null pour une valeur absente ou nulle.
+ */
+export function totauxTcx(xml: string): { distanceM: number | null; dureeS: number | null } {
+  const doc: unknown = parseur.parse(xml);
+  let distanceM = 0;
+  let dureeS = 0;
+  for (const tcx of enfants(doc, 'TrainingCenterDatabase')) {
+    for (const acts of enfants(tcx, 'Activities')) {
+      for (const act of enfants(acts, 'Activity')) {
+        for (const lap of enfants(act, 'Lap')) {
+          const distance = nombre(texte(lap, 'DistanceMeters'));
+          const duree = nombre(texte(lap, 'TotalTimeSeconds'));
+          if (distance !== undefined && distance > 0) distanceM += distance;
+          if (duree !== undefined && duree > 0) dureeS += duree;
+        }
+      }
+    }
+  }
+  return { distanceM: distanceM > 0 ? distanceM : null, dureeS: dureeS > 0 ? dureeS : null };
 }
 
 /** Points d'un fichier TCX (Garmin Training Center), avec altitude et fréquence cardiaque. */

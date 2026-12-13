@@ -233,6 +233,85 @@
 .profil-svg {
   width: 100%;
   height: auto;
+  /* Le dessin est étiré (preserveAspectRatio « none ») : un bandeau bas plutôt qu'un carré de toute la largeur. */
+  aspect-ratio: 3 / 1;
+  display: block;
+  background: var(--graphite-3);
+  border-radius: var(--r-md);
+}
+
+/* Import : choix exprès pour les positions GPS et zones de confidentialité (C4) */
+.choix-gps {
+  display: grid;
+  gap: var(--sp-3);
+}
+.choix-gps legend,
+.zones-gps__ajout legend {
+  font-weight: 700;
+  color: var(--chalk);
+  margin-bottom: var(--sp-2);
+}
+.choix-gps__option {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.choix-gps__option input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+.choix-gps__option label {
+  font-weight: 600;
+  color: var(--chalk);
+  cursor: pointer;
+}
+.choix-gps:disabled .choix-gps__option label {
+  cursor: default;
+}
+.zones-gps > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--chalk);
+}
+.zones-gps__contenu {
+  display: grid;
+  gap: var(--sp-4);
+  margin-top: var(--sp-3);
+}
+.zones-gps__ajout {
+  display: grid;
+  gap: var(--sp-3);
+}
+.zones-gps__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.zones-gps__liste li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.trace-figure {
+  margin: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.trace-svg {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  aspect-ratio: 1;
   display: block;
   background: var(--graphite-3);
   border-radius: var(--r-md);

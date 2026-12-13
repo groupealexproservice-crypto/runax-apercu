@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { denivele, distanceHaversineM, parserGpx, parserTcx, resumer } from '@/lib/domain/traces';
+import { denivele, distanceHaversineM, parserGpx, parserTcx, resumer, totauxTcx } from '@/lib/domain/traces';
 import { parserFit } from '@/lib/domain/fit';
 
 const GPX = `<?xml version="1.0" encoding="UTF-8"?>
@@ -63,6 +63,19 @@ describe('GPX et TCX', () => {
     const r = resumer(points);
     expect(r.fcMax).toBe(156);
     expect(r.fcMoyenne).toBe(153);
+  });
+
+  it('lit les totaux des tours d’un TCX, sans les positions', () => {
+    expect(totauxTcx(TCX)).toEqual({ distanceM: null, dureeS: null });
+    const deuxTours = `<TrainingCenterDatabase><Activities><Activity Sport="Running">
+      <Lap><TotalTimeSeconds>600.5</TotalTimeSeconds><DistanceMeters>2000</DistanceMeters><Track>
+        <Trackpoint><DistanceMeters>999999</DistanceMeters></Trackpoint></Track></Lap>
+      <Lap><TotalTimeSeconds>300</TotalTimeSeconds><DistanceMeters>1000.5</DistanceMeters></Lap>
+      <Lap><TotalTimeSeconds>-5</TotalTimeSeconds><DistanceMeters>abc</DistanceMeters></Lap>
+    </Activity></Activities></TrainingCenterDatabase>`;
+    // Seuls les totaux des tours comptent, pas les distances cumulées des points.
+    expect(totauxTcx(deuxTours)).toEqual({ distanceM: 3000.5, dureeS: 900.5 });
+    expect(totauxTcx('<gpx/>')).toEqual({ distanceM: null, dureeS: null });
   });
 
   it('calcule le temps du premier kilomètre par interpolation', () => {
