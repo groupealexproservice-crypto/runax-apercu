@@ -8,7 +8,7 @@
  */
 
 import { trierEvenements, type EvenementAudit } from '@/lib/domain/audit';
-import type { Donnees } from '../modele';
+import { completerDonnees, STATUTS_COURRIEL, type Donnees, type StatutCourriel } from '../modele';
 import type { Magasin } from '../stockage';
 import { ErreurConflit, type Depots, type Stockage } from './types';
 
@@ -24,16 +24,27 @@ const OUVERTES = new Set(['proposee', 'active']);
 
 /** Dépôts qui lisent et modifient l'objet de données chargé par le magasin. */
 export function depotsSurDonnees(d: Donnees): Depots {
+  completerDonnees(d);
   d.audit ??= [];
   d.plans ??= [];
   d.coachs ??= [];
   d.affectations ??= [];
   d.programmes ??= [];
+  d.jetons ??= [];
+  d.courriels ??= [];
   const audit = d.audit;
   const plans = d.plans;
   const coachs = d.coachs;
   const affectations = d.affectations;
   const programmes = d.programmes;
+  const jetons = d.jetons;
+  const courriels = d.courriels;
+  const remplacer = <T>(liste: T[], gardes: T[]): number => {
+    const retires = liste.length - gardes.length;
+    liste.length = 0;
+    liste.push(...gardes);
+    return retires;
+  };
 
   const sortie = (id: string) => d.sorties.find((s) => s.id === id);
 
@@ -69,6 +80,18 @@ export function depotsSurDonnees(d: Donnees): Depots {
           throw new ErreurConflit('usagers_pseudo_normalise_key');
         }
         Object.assign(usager, champs);
+      },
+      async modifierMotDePasse(id, motDePasse) {
+        const usager = d.usagers.find((u) => u.id === id);
+        if (usager) usager.motDePasse = motDePasse;
+      },
+      async marquerCourrielVerifie(id, instant) {
+        const usager = d.usagers.find((u) => u.id === id);
+        if (usager) usager.courrielVerifieLe = instant;
+      },
+      async modifierLangue(id, langue) {
+        const usager = d.usagers.find((u) => u.id === id);
+        if (usager) usager.langue = langue;
       },
       async supprimer(id) {
         d.usagers = d.usagers.filter((u) => u.id !== id);
@@ -368,6 +391,106 @@ export function depotsSurDonnees(d: Donnees): Depots {
         const gardes = programmes.filter((p) => p.coachId !== usagerId && p.athleteId !== usagerId);
         programmes.length = 0;
         programmes.push(...gardes);
+      },
+    },
+
+    jetons: {
+      async parEmpreinte(empreinte) {
+        return copieOuNull(jetons.find((j) => j.empreinte === empreinte));
+      },
+      async inserer(jeton) {
+        if (jetons.some((j) => j.empreinte === jeton.empreinte)) throw new ErreurConflit('jetons_pkey');
+        jetons.push(copie(jeton));
+      },
+      async marquerUtilise(empreinte, instant) {
+        const jeton = jetons.find((j) => j.empreinte === empreinte);
+        if (jeton) jeton.utiliseLe = instant;
+      },
+      async supprimer(empreinte) {
+        remplacer(
+          jetons,
+          jetons.filter((j) => j.empreinte !== empreinte),
+        );
+      },
+      async supprimerNonUtilises(usagerId, type) {
+        remplacer(
+          jetons,
+          jetons.filter((j) => j.usagerId !== usagerId || j.type !== type || j.utiliseLe !== null),
+        );
+      },
+      async supprimerDe(usagerId) {
+        remplacer(
+          jetons,
+          jetons.filter((j) => j.usagerId !== usagerId),
+        );
+      },
+      async purgerExpires(avant) {
+        return remplacer(
+          jetons,
+          jetons.filter((j) => Date.parse(j.expireLe) >= avant.getTime()),
+        );
+      },
+    },
+
+    courriels: {
+      async parId(id) {
+        return copieOuNull(courriels.find((c) => c.id === id));
+      },
+      async inserer(courriel) {
+        if (courriels.some((c) => c.id === courriel.id)) throw new ErreurConflit('courriels_pkey');
+        courriels.push(copie(courriel));
+      },
+      async modifier(id, champs) {
+        const courriel = courriels.find((c) => c.id === id);
+        if (!courriel) return;
+        for (const [cle, valeur] of Object.entries(champs)) {
+          if (valeur !== undefined) Object.assign(courriel, { [cle]: valeur });
+        }
+      },
+      async prochain(maintenant, repriseAvant) {
+        const dus = courriels.filter(
+          (c) =>
+            (c.statut === 'en-attente' && Date.parse(c.aEnvoyerLe) <= maintenant.getTime()) ||
+            (c.statut === 'en-cours' &&
+              c.verrouilleLe !== null &&
+              Date.parse(c.verrouilleLe) <= repriseAvant.getTime()),
+        );
+        // Le plus ancien dû d'abord ; à échéance égale, l'ordre d'insertion (tri stable).
+        dus.sort((a, b) => Date.parse(a.aEnvoyerLe) - Date.parse(b.aEnvoyerLe));
+        return copieOuNull(dus[0]);
+      },
+      async compterDepuis(usagerId, modele, depuis) {
+        return courriels.filter(
+          (c) => c.usagerId === usagerId && c.modele === modele && Date.parse(c.creeLe) >= depuis.getTime(),
+        ).length;
+      },
+      async de(usagerId) {
+        return courriels.filter((c) => c.usagerId === usagerId).map(copie);
+      },
+      async compterParStatut() {
+        const compte = Object.fromEntries(STATUTS_COURRIEL.map((statut) => [statut, 0])) as Record<
+          StatutCourriel,
+          number
+        >;
+        for (const c of courriels) compte[c.statut]++;
+        return compte;
+      },
+      async supprimerDe(usagerId) {
+        remplacer(
+          courriels,
+          courriels.filter((c) => c.usagerId !== usagerId),
+        );
+      },
+      async purgerTraites(avant) {
+        return remplacer(
+          courriels,
+          courriels.filter(
+            (c) =>
+              c.statut === 'en-attente' ||
+              c.statut === 'en-cours' ||
+              Date.parse(c.traiteLe ?? c.creeLe) >= avant.getTime(),
+          ),
+        );
       },
     },
   };

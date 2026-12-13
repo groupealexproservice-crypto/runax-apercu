@@ -1,6 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { devices, expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
+import { attendreCourriel, courrielsPour, lienDe } from './courriels';
 
 /**
  * Parcours des comptes, du journal, de la communauté et des plans enregistrés. Les comptes sont des comptes de test :
@@ -19,7 +20,13 @@ interface Session {
   page: Page;
 }
 
-const PAGES_PUBLIQUES_COMPTE = ['/compte/inscription', '/compte/connexion'] as const;
+const PAGES_PUBLIQUES_COMPTE = [
+  '/compte/inscription',
+  '/compte/connexion',
+  '/compte/mot-de-passe-oublie',
+  '/compte/reinitialiser',
+  '/compte/verifier',
+] as const;
 
 function nouveauMotDePasse(): string {
   return randomBytes(12).toString('base64url');
@@ -73,6 +80,17 @@ async function inscrire(page: Page, compte: CompteTest): Promise<void> {
   await page.getByLabel(/politique de confidentialité/).check();
   await page.getByRole('button', { name: 'Créer mon compte' }).click();
   await expect(page).toHaveURL(/\/mon-espace$/);
+}
+
+/**
+ * Ouvre le lien de confirmation reçu à l'inscription (capteur SMTP local), puis confirme l'adresse : partager une
+ * sortie et commenter l'exigent.
+ */
+async function confirmerAdresse(page: Page, compte: CompteTest): Promise<void> {
+  const message = await attendreCourriel(compte.courriel, '/compte/verifier#jeton=');
+  await page.goto(lienDe(message, '/compte/verifier'));
+  await page.getByRole('button', { name: 'Confirmer mon adresse' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Adresse confirmée' })).toBeVisible();
 }
 
 /** Saisit une sortie de 10,2 km en 52:30 (allure attendue : 5:09 /km) et renvoie son identifiant. */
@@ -147,6 +165,7 @@ test('une sortie se partage avec consentement, la communauté réagit, l’admin
   try {
     // 1. Le membre crée une sortie : l'allure est calculée à partir de la distance et de la durée.
     await inscrire(membreSession.page, membre);
+    await confirmerAdresse(membreSession.page, membre);
     const sortieId = await creerSortie(membreSession.page, titre);
     await expect(membreSession.page.getByText(/5:09/).first()).toBeVisible();
 
@@ -165,6 +184,7 @@ test('une sortie se partage avec consentement, la communauté réagit, l’admin
 
     // 4. Un autre membre voit la sortie dans le fil, dit bravo, commente et signale.
     await inscrire(autreSession.page, autre);
+    await confirmerAdresse(autreSession.page, autre);
     await autreSession.page.goto('/communaute');
     await expect(autreSession.page.getByRole('link', { name: titre })).toBeVisible();
     await verifierAccessibilite(autreSession.page);
@@ -251,6 +271,111 @@ test('une sortie se partage avec consentement, la communauté réagit, l’admin
     await autreSession.contexte.close();
     await anonymeSession.contexte.close();
     await adminSession.contexte.close();
+  }
+});
+
+test('l’adresse se confirme par courriel, le mot de passe oublié se réinitialise, puis se change depuis Mon espace', async ({
+  browser,
+}, testInfo) => {
+  const suffixe = randomBytes(3).toString('hex');
+  const membre: CompteTest = {
+    pseudo: `test-sec-${suffixe}`,
+    courriel: `test-sec-${suffixe}@example.test`,
+    motDePasse: nouveauMotDePasse(),
+  };
+  const nouveau = nouveauMotDePasse();
+  const dernier = nouveauMotDePasse();
+
+  const premiereSession = await ouvrir(browser, testInfo);
+  const secondeSession = await ouvrir(browser, testInfo);
+  try {
+    // 1. Après l'inscription, Mon espace demande de confirmer l'adresse ; le courriel porte un lien à usage unique.
+    await inscrire(premiereSession.page, membre);
+    await expect(premiereSession.page.getByText('Confirmez votre adresse courriel')).toBeVisible();
+    const confirmation = await attendreCourriel(membre.courriel, '/compte/verifier#jeton=');
+    expect(confirmation.sujet).toBe('Confirmez votre adresse courriel RUNAX');
+    await premiereSession.page.goto(lienDe(confirmation, '/compte/verifier'));
+    // Le jeton quitte la barre d'adresse dès la lecture de la page.
+    await expect(premiereSession.page).not.toHaveURL(/jeton=/);
+    await verifierAccessibilite(premiereSession.page);
+    await premiereSession.page.getByRole('button', { name: 'Confirmer mon adresse' }).click();
+    await expect(premiereSession.page.getByRole('status').filter({ hasText: 'Adresse confirmée' })).toBeVisible();
+    await premiereSession.page.goto('/mon-espace');
+    await expect(premiereSession.page.getByText('Confirmez votre adresse courriel')).toHaveCount(0);
+
+    // 2. Mot de passe oublié : même réponse pour une adresse inconnue et pour l'adresse du compte.
+    await secondeSession.page.goto('/compte/connexion');
+    await refuserTemoins(secondeSession.page);
+    await secondeSession.page.getByRole('link', { name: 'Mot de passe oublié ?' }).click();
+    await expect(secondeSession.page).toHaveURL(/\/compte\/mot-de-passe-oublie$/);
+    await secondeSession.page.getByLabel('Courriel du compte').fill(`inconnu-${suffixe}@example.test`);
+    await secondeSession.page.getByRole('button', { name: 'Recevoir un lien' }).click();
+    const reponseInconnue = await secondeSession.page.getByRole('status').innerText();
+    await secondeSession.page.getByLabel('Courriel du compte').fill(membre.courriel);
+    await secondeSession.page.getByRole('button', { name: 'Recevoir un lien' }).click();
+    await expect(secondeSession.page.getByRole('status')).toHaveText(reponseInconnue);
+    expect(reponseInconnue).toContain('Si un compte existe pour cette adresse');
+    await verifierAccessibilite(secondeSession.page);
+
+    // 3. Le lien reçu permet de choisir un nouveau mot de passe ; toutes les sessions sont fermées.
+    const reinitialisation = await attendreCourriel(membre.courriel, '/compte/reinitialiser#jeton=');
+    expect(reinitialisation.sujet).toBe('Réinitialiser votre mot de passe RUNAX');
+    const lien = lienDe(reinitialisation, '/compte/reinitialiser');
+    await secondeSession.page.goto(lien);
+    await expect(secondeSession.page).not.toHaveURL(/jeton=/);
+    await verifierAccessibilite(secondeSession.page);
+    await secondeSession.page.getByLabel('Nouveau mot de passe', { exact: true }).fill(nouveau);
+    await secondeSession.page.getByLabel('Confirmez le nouveau mot de passe').fill(nouveau);
+    await secondeSession.page.getByRole('button', { name: 'Enregistrer le nouveau mot de passe' }).click();
+    await expect(secondeSession.page).toHaveURL(/\/compte\/connexion\?reinitialise=1$/);
+    await expect(secondeSession.page.getByRole('status').filter({ hasText: 'Mot de passe enregistré' })).toBeVisible();
+
+    await premiereSession.page.goto('/mon-espace');
+    await expect(premiereSession.page).toHaveURL(/\/compte\/connexion/);
+
+    // 4. La notification de changement arrive, sans le mot de passe ; le lien ne sert pas deux fois.
+    const notification = await attendreCourriel(membre.courriel, 'a été modifié');
+    expect(notification.sujet).toBe('Votre mot de passe RUNAX a été modifié');
+    expect(notification.texte).not.toContain(nouveau);
+    await secondeSession.page.goto(lien);
+    await secondeSession.page.getByLabel('Nouveau mot de passe', { exact: true }).fill(dernier);
+    await secondeSession.page.getByLabel('Confirmez le nouveau mot de passe').fill(dernier);
+    await secondeSession.page.getByRole('button', { name: 'Enregistrer le nouveau mot de passe' }).click();
+    await expect(
+      secondeSession.page.getByRole('alert').filter({ hasText: 'Ce lien n’est plus valable' }),
+    ).toBeVisible();
+
+    // 5. Connexion avec le nouveau mot de passe, puis changement depuis Mon espace : cet appareil reste connecté.
+    await secondeSession.page.goto('/compte/connexion');
+    await secondeSession.page.getByLabel('Courriel').fill(membre.courriel);
+    await secondeSession.page.getByLabel('Mot de passe').fill(nouveau);
+    await secondeSession.page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(secondeSession.page).toHaveURL(/\/mon-espace$/);
+    await secondeSession.page.goto('/mon-espace/securite');
+    await expect(secondeSession.page.getByText(/Adresse confirmée le/)).toBeVisible();
+    await verifierAccessibilite(secondeSession.page);
+    await secondeSession.page.getByLabel('Mot de passe actuel').fill(nouveau);
+    await secondeSession.page.getByLabel('Nouveau mot de passe', { exact: true }).fill(dernier);
+    await secondeSession.page.getByLabel('Confirmez le nouveau mot de passe').fill(dernier);
+    await secondeSession.page.getByRole('button', { name: 'Changer le mot de passe' }).click();
+    await expect(secondeSession.page.getByRole('status').filter({ hasText: 'Mot de passe modifié' })).toBeVisible();
+    await secondeSession.page.goto('/mon-espace');
+    await expect(secondeSession.page).toHaveURL(/\/mon-espace$/);
+    await expect.poll(async () => (await courrielsPour(membre.courriel)).length).toBe(4);
+
+    // 6. La langue des courriels se règle : le prochain courriel part en anglais.
+    await secondeSession.page.goto('/mon-espace/securite');
+    await secondeSession.page.getByLabel('Langue des courriels du compte').selectOption('en');
+    await secondeSession.page.getByRole('button', { name: 'Enregistrer la langue' }).click();
+    await expect(secondeSession.page.getByRole('status').filter({ hasText: 'Langue des courriels' })).toBeVisible();
+    await secondeSession.page.goto('/compte/mot-de-passe-oublie');
+    await secondeSession.page.getByLabel('Courriel du compte').fill(membre.courriel);
+    await secondeSession.page.getByRole('button', { name: 'Recevoir un lien' }).click();
+    const enAnglais = await attendreCourriel(membre.courriel, '/compte/reinitialiser#jeton=', 2);
+    expect(enAnglais.sujet).toBe('Reset your RUNAX password');
+  } finally {
+    await premiereSession.contexte.close();
+    await secondeSession.contexte.close();
   }
 });
 

@@ -18,11 +18,17 @@ import type {
   BlocageStocke,
   CoachStocke,
   CommentaireStocke,
+  CourrielStocke,
+  JetonStocke,
+  LangueCourriel,
+  ModeleCourriel,
   PlanStocke,
   ProgrammeStocke,
   SessionStockee,
   SignalementStocke,
   SortieStockee,
+  StatutCourriel,
+  TypeJeton,
   UsagerStocke,
 } from '../modele';
 
@@ -58,7 +64,50 @@ export interface DepotUsagers {
   inserer(usager: UsagerStocke): Promise<void>;
   /** Lève ErreurConflit si le pseudo est déjà pris. */
   modifierProfil(id: string, champs: ChampsProfil): Promise<void>;
+  /** Remplace l'empreinte du mot de passe. */
+  modifierMotDePasse(id: string, motDePasse: string): Promise<void>;
+  /** Marque l'adresse comme confirmée à cet instant. */
+  marquerCourrielVerifie(id: string, instant: string): Promise<void>;
+  /** Langue des courriels du compte. */
+  modifierLangue(id: string, langue: LangueCourriel): Promise<void>;
   supprimer(id: string): Promise<void>;
+}
+
+export interface DepotJetons {
+  parEmpreinte(empreinte: string, options?: OptionsLecture): Promise<JetonStocke | null>;
+  inserer(jeton: JetonStocke): Promise<void>;
+  marquerUtilise(empreinte: string, instant: string): Promise<void>;
+  supprimer(empreinte: string): Promise<void>;
+  /** Retire les jetons de ce type encore inutilisés : les liens déjà envoyés ne servent plus. */
+  supprimerNonUtilises(usagerId: string, type: TypeJeton): Promise<void>;
+  /** Retire tous les jetons du compte (suppression du compte). */
+  supprimerDe(usagerId: string): Promise<void>;
+  /** Retire les jetons expirés avant cette date, utilisés ou non. Renvoie leur nombre. */
+  purgerExpires(avant: Date): Promise<number>;
+}
+
+export type ChampsCourriel = Partial<
+  Pick<CourrielStocke, 'statut' | 'tentatives' | 'aEnvoyerLe' | 'verrouilleLe' | 'traiteLe' | 'erreur'>
+>;
+
+export interface DepotCourriels {
+  parId(id: string, options?: OptionsLecture): Promise<CourrielStocke | null>;
+  inserer(courriel: CourrielStocke): Promise<void>;
+  modifier(id: string, champs: ChampsCourriel): Promise<void>;
+  /**
+   * Le prochain message à traiter, verrouillé jusqu'à la fin de la transaction : en attente et dû (aEnvoyerLe <=
+   * maintenant), ou resté « en-cours » depuis repriseAvant au moins. Les lignes déjà verrouillées par une autre
+   * instance sont sautées (PostgreSQL).
+   */
+  prochain(maintenant: Date, repriseAvant: Date): Promise<CourrielStocke | null>;
+  /** Messages de ce modèle créés pour ce compte depuis cette date, quel que soit leur statut. */
+  compterDepuis(usagerId: string, modele: ModeleCourriel, depuis: Date): Promise<number>;
+  /** Messages d'un compte, dans l'ordre de création (export des données). */
+  de(usagerId: string): Promise<CourrielStocke[]>;
+  compterParStatut(): Promise<Record<StatutCourriel, number>>;
+  supprimerDe(usagerId: string): Promise<void>;
+  /** Retire les messages traités (envoyés, en échec, annulés) avant cette date. Renvoie leur nombre. */
+  purgerTraites(avant: Date): Promise<number>;
 }
 
 export interface DepotSessions {
@@ -183,6 +232,8 @@ export interface Depots {
   coachs: DepotCoachs;
   affectations: DepotAffectations;
   programmes: DepotProgrammes;
+  jetons: DepotJetons;
+  courriels: DepotCourriels;
 }
 
 export interface Stockage {

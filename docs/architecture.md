@@ -25,18 +25,21 @@ CSP : un nonce n'existe qu'au rendu dynamique.
 - Sessions : jeton aléatoire de 32 octets dans le témoin `runax-session` (httpOnly, `secure` en production, `sameSite=lax`,
   30 jours). Le serveur ne garde que l'empreinte SHA-256 du jeton.
 - Limitation des tentatives : fenêtres glissantes en mémoire, par adresse (dernier saut de `X-Forwarded-For`) et, pour la
-  connexion, par courriel. Elles repartent de zéro au redémarrage.
+  connexion et les demandes de lien, par courriel. Elles repartent de zéro au redémarrage. Les limites par compte des
+  courriels (trois liens par heure) sont comptées dans la base : elles tiennent après un redémarrage et entre instances.
 - Chaque action serveur (`lib/actions/*`) vérifie l'identité et les droits elle-même : une action peut être appelée
   directement, en dehors du formulaire.
 
 ## Comptes, journal et communauté
 
 - **Stockage** : un fichier JSON, dans `RUNAX_DATA_DIR` (`lib/serveur/stockage.ts`). Écriture atomique (fichier temporaire
-  puis renommage), permissions restrictives, transactions sérialisées dans le processus. Un fichier illisible n'est jamais
-  écrasé : l'erreur est signalée.
+  puis renommage), permissions restrictives, transactions sérialisées dans le processus par une file unique, même
+  quand Next.js compile le module en plusieurs exemplaires (tâches planifiées d'un côté, pages et actions de l'autre).
+  Une transaction qui ne change rien ne réécrit pas le fichier. Un fichier illisible n'est jamais écrasé : l'erreur est
+  signalée.
 - **Dépôts** (`lib/serveur/depots/`) : les règles métier ne lisent plus le fichier directement. Elles passent par une
   interface de dépôts, un par ensemble de données (comptes, sessions, sorties, blocages, signalements, journal d'équipe,
-  plans, coachs, affectations, programmes), dans une lecture (`lire`) ou une transaction (`transaction`). Les règles sont
+  plans, coachs, affectations, programmes, jetons des liens, file des courriels), dans une lecture (`lire`) ou une transaction (`transaction`). Les règles sont
   écrites une seule fois. Deux adaptateurs : le fichier JSON (`depots/json.ts`, par défaut), qui applique les mêmes refus
   d'unicité que les contraintes de la base, et PostgreSQL (`depots/postgres.ts`), choisi par `RUNAX_STOCKAGE=postgres`
   (`depots/configuration.ts`). Avec PostgreSQL, une écriture est une transaction READ COMMITTED avec verrous de ligne
@@ -71,9 +74,9 @@ CSP : un nonce n'existe qu'au rendu dynamique.
 - **Droits de lecture** (`lib/serveur/vue.ts`, `lib/domain/communaute.ts`) : une sortie privée n'est visible que de son
   auteur. Une sortie partagée est visible des membres connectés, sauf blocage. L'équipe ne voit une sortie privée que si elle
   fait l'objet d'un signalement ouvert.
-- **Export et suppression** : export JSON (plans enregistrés inclus), sans mot de passe ni empreinte de session. La suppression
-  retire le compte, ses sessions, ses sorties avec leurs commentaires et bravos, ses blocages, ses plans enregistrés et ses
-  signalements ; les signalements visant son
+- **Export et suppression** : export JSON (plans enregistrés et liste des courriels de service inclus), sans mot de passe,
+  empreinte de session ni jeton. La suppression retire le compte, ses sessions, ses sorties avec leurs commentaires et
+  bravos, ses blocages, ses plans enregistrés, ses signalements, ses jetons et ses messages en file ; les signalements visant son
   contenu sont conservés sans ce contenu. La suppression laisse une entrée « compte supprimé » dans le journal d'audit, sans courriel ni pseudo.
 - **Journal d'audit** (`lib/serveur/audit.ts`) : trace des décisions de modération et des suppressions de compte. Chaque entrée est écrite dans la même transaction que l'action, et ne contient aucun texte saisi. La page `/administration/journal` le présente à l'équipe.
 - **Plans enregistrés** (`lib/serveur/plans-enregistres.ts`) : une liste par compte, au plus 10. Le serveur régénère chaque plan à partir de paramètres vérifiés ; le navigateur ne fournit jamais les séances. Une personne ne voit et ne supprime que ses plans (`/mon-espace/plans`). Elle peut modifier les paramètres d'un plan (le contenu est régénéré, l'identifiant et la date de création sont gardés), en copier un (la copie compte dans la limite) et le placer dans un calendrier (`/mon-espace/plans/[id]/calendrier`) : le calendrier ne stocke aucune date et n'envoie aucun rappel.
@@ -84,9 +87,9 @@ CSP : un nonce n'existe qu'au rendu dynamique.
 
 ## Courriels (couche d'envoi)
 
-Construite pour A1 (1re partie), selon les décisions D3 et D16 du 12 décembre 2026. **Aucune fonction de l'application
-n'envoie encore de courriel** : la file d'envoi, la réinitialisation et le changement du mot de passe, la vérification de
-l'adresse et les gabarits relèvent de la 2e partie d'A1, qui n'est pas construite.
+Construite pour A1 (1re partie), selon les décisions D3 et D16 du 12 décembre 2026. La 2e partie d'A1 l'utilise (section
+suivante). **Aucun message réel ne part** : aucun fournisseur n'est configuré (Amazon SES relève de D3-b et D16-b, non
+autorisés) ; hors production, le mode console n'envoie rien et le mode smtp n'atteint que la liste blanche.
 
 - **Port** (`lib/serveur/courriel/`) : le code appelle `envoiCourriel().envoyer({ a, sujet, texte, html })` et ne connaît
   pas le fournisseur. L'envoi rend un identifiant.
@@ -113,6 +116,47 @@ l'adresse et les gabarits relèvent de la 2e partie d'A1, qui n'est pas construi
   (treize sans base PostgreSQL ; identifiants fictifs, aucun envoi).
 - **Hors du dépôt, non fait** : compte Amazon SES, enregistrements DNS du sous-domaine d'envoi (SPF, DKIM, DMARC). Ils
   demandent une autorisation : création de compte et modification du DNS sont interdites sans accord écrit.
+
+## Comptes autonomes : file d'envoi, mot de passe, adresse (A1, 2e partie)
+
+- **File d'envoi** (`lib/serveur/file-courriels.ts`, table `courriels`) : une règle qui doit prévenir quelqu'un écrit un
+  message en file dans la même transaction que la modification qui le motive. La file ne garde ni adresse, ni texte, ni
+  jeton : seulement le modèle, le compte, les dates, le statut, le nombre d'essais et un code d'erreur court. L'adresse,
+  la langue et le pseudo sont relus dans le compte au moment de l'envoi.
+- **Trois temps par message**, pour ne jamais envoyer depuis une transaction (PostgreSQL peut en rejouer une) :
+  réservation sous verrou (`FOR UPDATE SKIP LOCKED` : deux instances ne prennent jamais le même message), envoi hors
+  transaction, puis bilan. Nouvel essai après 1, 5, 15 puis 60 minutes ; abandon au 5e échec, ou aussitôt pour un refus
+  de nos propres contrôles. Un message resté « en-cours » plus de 10 minutes (processus arrêté pendant l'envoi) est
+  repris : un courriel peut, rarement, partir deux fois ; aucun ne se perd en silence. Un message trop ancien n'est plus
+  envoyé (lien : 1 heure ; confirmation : 7 jours ; notification : 1 jour).
+- **Jetons** (`table jetons`) : créés à l'envoi seulement, 32 octets aléatoires ; la base ne garde que l'empreinte
+  SHA-256. Un lien sert une fois et expire (60 minutes pour un nouveau mot de passe, 48 heures pour l'adresse). Le jeton
+  voyage dans le fragment de l'adresse (`/compte/reinitialiser#jeton=…`), que le navigateur n'envoie jamais au serveur :
+  il n'apparaît ni dans les journaux d'accès ni dans l'en-tête Referer. La page le lit, le retire de la barre d'adresse,
+  puis l'envoie dans le corps du formulaire. La confirmation de l'adresse demande un clic : un logiciel qui inspecte les
+  liens d'un courriel ne peut pas confirmer à la place de la personne.
+- **Mot de passe oublié** (`/compte/mot-de-passe-oublie`) : même réponse et même durée (une seconde au moins) que
+  l'adresse ait un compte ou non ; limites par adresse IP (20 par heure) et par courriel (5 par heure) ; au plus trois
+  liens par compte et par heure, au-delà la demande est ignorée sans le dire. Le nouveau mot de passe ferme toutes les
+  sessions, rend inutilisables les autres liens en attente et confirme l'adresse (le lien prouve la réception).
+- **Changement du mot de passe** (`/mon-espace/securite`) : le mot de passe actuel est exigé ; toutes les sessions sont
+  fermées puis une nouvelle est ouverte pour cet appareil ; les liens de réinitialisation en attente cessent de servir.
+- **Notification** : chaque changement de mot de passe envoie un avis, sans le mot de passe, avec le lien de la page
+  « mot de passe oublié ».
+- **Vérification de l'adresse** : l'inscription met un lien en file ; « Mon espace » rappelle l'adresse à confirmer et
+  permet d'en redemander un (trois par heure). Partager une sortie et commenter exigent une adresse confirmée ; le
+  journal privé, l'export et la suppression restent accessibles.
+- **Gabarits** (`lib/serveur/courriel/gabarits.ts`) : texte brut, en français et en anglais selon la langue choisie dans
+  « Sécurité ». Les pages du site restent en français pour l'instant.
+- **Tâches planifiées** (`lib/serveur/taches.ts`, démarrées par `instrumentation.ts`) : chaque minute
+  (`RUNAX_TACHES_INTERVALLE_S`, 0 pour les arrêter sur une instance), la file est traitée, puis les sessions et jetons
+  expirés et les messages traités depuis plus de 30 jours sont purgés. Un tour ne chevauche jamais le suivant ; une
+  erreur est journalisée par son nom, sans son contenu.
+- **Journaux** : des nombres et des codes seulement ; ni adresse, ni jeton, ni texte (vérifié par les tests).
+- **Tests** : `tests/unit/comptes-autonomes.test.ts` (parcours complets, essais et abandon, reprise, purge, journaux),
+  contrat des dépôts et écritures simultanées sur JSON et PostgreSQL (deux tâches simultanées n'envoient chaque message
+  qu'une fois ; des demandes en rafale respectent la limite), et un parcours navigateur complet vers un capteur SMTP
+  local (`tests/e2e/courriels.ts`).
 
 ## Domaine du site
 
@@ -156,7 +200,6 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 
 Base de données PostgreSQL gérée, hébergée à Montréal (D4, fournisseur choisi après l'EFVP), pour remplacer le stockage
 local : l'adaptateur existe et tourne en local et en CI, mais aucune base hébergée n'existe et aucune donnée n'a été
-migrée ; fonctions qui envoient des courriels
-(réinitialisation du mot de passe, vérification de l'adresse, notifications : la couche d'envoi existe, mais aucune fonction
-ne l'utilise et aucun fournisseur n'est configuré), abonnements (Stripe, mode test), vidéos (fournisseur à choisir : la variable `VIDEO_PROVIDER` accepte local, cloudflare ou mux, mais aucune intégration n'est construite)
+migrée ; fournisseur d'envoi des courriels (Amazon SES, D3-b et D16-b : la file, les liens et les gabarits existent,
+mais aucun message réel ne part tant qu'il n'est pas configuré), abonnements (Stripe, mode test), vidéos (fournisseur à choisir : la variable `VIDEO_PROVIDER` accepte local, cloudflare ou mux, mais aucune intégration n'est construite)
 connecteurs de montres (aucun n'est actif). Voir `docs/feuille-de-route.md`.

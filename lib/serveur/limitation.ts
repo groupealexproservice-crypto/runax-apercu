@@ -19,3 +19,23 @@ export function autoriser(cle: string, maximum: number, fenetreMs: number, maint
   horodatages.set(cle, recents);
   return true;
 }
+
+const attendreMs = (ms: number) => new Promise<void>((resoudre) => setTimeout(resoudre, ms));
+
+/**
+ * Exécute `travail` et ne rend la main qu'après `dureeMs` au moins, même en cas d'erreur : la durée de la réponse ne
+ * dit pas si le travail a trouvé un compte (demande de lien de réinitialisation).
+ */
+export async function avecDureeMinimale<T>(
+  dureeMs: number,
+  travail: () => Promise<T>,
+  attendre: (ms: number) => Promise<void> = attendreMs,
+): Promise<T> {
+  const debut = performance.now();
+  try {
+    return await travail();
+  } finally {
+    const reste = dureeMs - (performance.now() - debut);
+    if (reste > 0) await attendre(reste);
+  }
+}

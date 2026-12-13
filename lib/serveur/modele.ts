@@ -23,6 +23,57 @@ export interface UsagerStocke {
   creeLe: string;
   politiqueVersion: string;
   consentementLe: string;
+  /** Adresse confirmée par le lien de vérification (A1, 2e partie) ; null tant qu'elle ne l'est pas. */
+  courrielVerifieLe: string | null;
+  /** Langue des courriels envoyés à ce compte. */
+  langue: LangueCourriel;
+}
+
+/** Langues des courriels (gabarits français et anglais). */
+export const LANGUES_COURRIEL = ['fr', 'en'] as const;
+export type LangueCourriel = (typeof LANGUES_COURRIEL)[number];
+
+/**
+ * Jeton à usage unique envoyé par courriel (réinitialisation du mot de passe, vérification de l'adresse). Seule son
+ * empreinte SHA-256 est gardée : le jeton lui-même n'existe que dans le courriel, et jamais dans la base.
+ */
+export const TYPES_JETON = ['reinitialisation', 'verification'] as const;
+export type TypeJeton = (typeof TYPES_JETON)[number];
+
+export interface JetonStocke {
+  empreinte: string;
+  type: TypeJeton;
+  usagerId: string;
+  creeLe: string;
+  expireLe: string;
+  utiliseLe: string | null;
+}
+
+/**
+ * Courriel en file d'envoi. La file ne garde ni l'adresse, ni le texte, ni le jeton : au moment de l'envoi, la tâche
+ * planifiée relit l'adresse et la langue du compte, crée le jeton s'il en faut un et compose le message.
+ */
+export const MODELES_COURRIEL = ['verification', 'reinitialisation', 'mot-de-passe-modifie'] as const;
+export type ModeleCourriel = (typeof MODELES_COURRIEL)[number];
+export const STATUTS_COURRIEL = ['en-attente', 'en-cours', 'envoye', 'echec', 'annule'] as const;
+export type StatutCourriel = (typeof STATUTS_COURRIEL)[number];
+
+export interface CourrielStocke {
+  id: string;
+  modele: ModeleCourriel;
+  usagerId: string;
+  creeLe: string;
+  /** Prochain essai au plus tôt. */
+  aEnvoyerLe: string;
+  /** Au-delà, le message n'est plus envoyé (statut « annule ») : un lien demandé il y a longtemps n'a plus de sens. */
+  perimeLe: string;
+  statut: StatutCourriel;
+  tentatives: number;
+  /** Début de l'essai en cours ; un essai resté « en-cours » trop longtemps est repris. */
+  verrouilleLe: string | null;
+  traiteLe: string | null;
+  /** Code d'erreur du dernier essai (code SMTP ou catégorie), jamais l'adresse ni la réponse brute du serveur. */
+  erreur: string | null;
 }
 
 export interface SessionStockee {
@@ -128,6 +179,22 @@ export interface Donnees {
   coachs?: CoachStocke[];
   affectations?: AffectationStockee[];
   programmes?: ProgrammeStocke[];
+  /** Jetons à usage unique et file d'envoi des courriels (A1, 2e partie). Absents des fichiers plus anciens. */
+  jetons?: JetonStocke[];
+  courriels?: CourrielStocke[];
+}
+
+/**
+ * Complète un fichier écrit avant l'ajout de champs : adresse non vérifiée, courriels en français. L'application et
+ * l'outil de migration lisent ainsi les mêmes valeurs.
+ */
+export function completerDonnees(d: Donnees): Donnees {
+  for (const usager of d.usagers) {
+    const brut = usager as Partial<UsagerStocke> & UsagerStocke;
+    brut.courrielVerifieLe ??= null;
+    brut.langue ??= 'fr';
+  }
+  return d;
 }
 
 export function donneesVides(): Donnees {
@@ -143,5 +210,7 @@ export function donneesVides(): Donnees {
     coachs: [],
     affectations: [],
     programmes: [],
+    jetons: [],
+    courriels: [],
   };
 }

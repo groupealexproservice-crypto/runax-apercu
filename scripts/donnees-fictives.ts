@@ -22,7 +22,9 @@ import type {
   BlocageStocke,
   CoachStocke,
   CommentaireStocke,
+  CourrielStocke,
   Donnees,
+  JetonStocke,
   PlanStocke,
   ProgrammeStocke,
   SessionStockee,
@@ -97,6 +99,9 @@ export function genererDonneesFictives(graine = 1): Donnees {
       creeLe,
       politiqueVersion: POLITIQUE_VERSION,
       consentementLe: creeLe,
+      // Une adresse sur trois reste à confirmer ; un compte sur quatre reçoit ses courriels en anglais.
+      courrielVerifieLe: i % 3 === 2 ? null : instant(i * JOUR + i * 7 * MINUTE + 5 * MINUTE),
+      langue: i % 4 === 1 ? 'en' : 'fr',
     };
   });
   const u = (i: number) => (usagers[i] as UsagerStocke).id;
@@ -351,6 +356,63 @@ export function genererDonneesFictives(graine = 1): Donnees {
     evenement('compte.supprimer', compteSupprime, 'membre', 'compte', compteSupprime, 93 * JOUR),
   ];
 
+  // Jetons : empreintes fictives (aucun jeton réel ne leur correspond), un de chaque état.
+  const empreinte = (n: number) => createHash('sha256').update(`jeton-fictif-${graine}-${n}`).digest('hex');
+  const jetons: JetonStocke[] = [
+    {
+      empreinte: empreinte(1),
+      type: 'verification',
+      usagerId: u(2),
+      creeLe: instant(95 * JOUR),
+      expireLe: instant(97 * JOUR),
+      utiliseLe: null,
+    },
+    {
+      empreinte: empreinte(2),
+      type: 'reinitialisation',
+      usagerId: u(3),
+      creeLe: instant(95 * JOUR),
+      expireLe: instant(95 * JOUR + 60 * MINUTE),
+      utiliseLe: instant(95 * JOUR + 12 * MINUTE),
+    },
+    {
+      empreinte: empreinte(3),
+      type: 'reinitialisation',
+      usagerId: u(3),
+      creeLe: instant(95 * JOUR),
+      expireLe: instant(95 * JOUR + 60 * MINUTE),
+      utiliseLe: null,
+    },
+  ];
+
+  // File d'envoi : tous les statuts, sans adresse ni texte (la file n'en garde jamais).
+  const courriel = (
+    n: number,
+    modele: CourrielStocke['modele'],
+    statut: CourrielStocke['statut'],
+    usager: number,
+    tentatives: number,
+  ): CourrielStocke => ({
+    id: identifiant(),
+    modele,
+    usagerId: u(usager),
+    creeLe: instant(96 * JOUR + n * MINUTE),
+    aEnvoyerLe: instant(96 * JOUR + n * MINUTE + tentatives * 5 * MINUTE),
+    perimeLe: instant(96 * JOUR + n * MINUTE + 60 * MINUTE),
+    statut,
+    tentatives,
+    verrouilleLe: statut === 'en-cours' ? instant(96 * JOUR + n * MINUTE + 30_000) : null,
+    traiteLe: ['envoye', 'echec', 'annule'].includes(statut) ? instant(96 * JOUR + n * MINUTE + 45_000) : null,
+    erreur: statut === 'echec' || tentatives > 0 ? 'smtp-421' : null,
+  });
+  const courriels: CourrielStocke[] = [
+    courriel(1, 'verification', 'envoye', 0, 1),
+    courriel(2, 'reinitialisation', 'en-attente', 3, 0),
+    courriel(3, 'mot-de-passe-modifie', 'en-cours', 3, 1),
+    courriel(4, 'verification', 'echec', 5, 5),
+    courriel(5, 'reinitialisation', 'annule', 6, 2),
+  ];
+
   return {
     version: 1,
     usagers,
@@ -363,5 +425,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
     coachs,
     affectations,
     programmes,
+    jetons,
+    courriels,
   };
 }

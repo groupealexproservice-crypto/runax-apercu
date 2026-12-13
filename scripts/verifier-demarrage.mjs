@@ -16,7 +16,8 @@
  *
  * Les identifiants sont fictifs et aucun message n'est envoyé : la connexion SMTP ne s'ouvre qu'au premier envoi,
  * et aucune page ne déclenche d'envoi. Chaque essai utilise un dossier de données temporaire, supprimé à la fin.
- * La base PostgreSQL n'est que lue : aucun cas n'y écrit.
+ * La base PostgreSQL n'est que lue : aucun cas n'y écrit (les tâches planifiées sont arrêtées,
+ * RUNAX_TACHES_INTERVALLE_S=0).
  *
  * Utilisation : npm run build && npm run verif:demarrage
  */
@@ -51,6 +52,8 @@ const NEUTRES = Object.fromEntries(
     'RUNAX_DATABASE_URL',
   ].map((nom) => [nom, '']),
 );
+// Tâches planifiées arrêtées (file des courriels, purges) : aucun cas n'écrit dans la base ni n'envoie de message.
+NEUTRES.RUNAX_TACHES_INTERVALLE_S = '0';
 
 const PRODUCTION_COMPLETE = {
   RUNAX_ENVIRONNEMENT: 'production',

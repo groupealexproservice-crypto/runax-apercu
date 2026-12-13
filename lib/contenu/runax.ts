@@ -150,6 +150,7 @@ export const legal: ContenuPage[] = [
         titre: 'Données recueillies',
         paragraphes: [
           'Pour créer un compte : un pseudo public, un courriel et un mot de passe. Le mot de passe n’est jamais conservé en clair : seule une empreinte calculée avec un algorithme de dérivation (scrypt) est gardée.',
+          'Votre courriel sert à vous connecter et à recevoir les messages liés à la sécurité de votre compte : lien de confirmation de l’adresse, lien pour choisir un nouveau mot de passe, avis de changement du mot de passe. Vous choisissez leur langue (français ou anglais). Aucune lettre d’information ni publicité n’est envoyée.',
           'Si vous enregistrez des sorties : la date, le type, le titre, la distance, la durée, le dénivelé et les notes que vous saisissez. Une sortie est privée par défaut.',
           'Si vous participez à la communauté : votre pseudo, votre présentation, le caractère public ou non de votre profil, les sorties que vous partagez, les bravos, vos commentaires et vos signalements.',
           'Les fichiers GPX, TCX et FIT importés dans l’outil Importer une sortie sont analysés dans votre navigateur. La trace GPS n’est ni envoyée à RUNAX ni conservée : seuls les chiffres et la date que vous choisissez d’enregistrer le sont.',
@@ -175,13 +176,14 @@ export const legal: ContenuPage[] = [
         titre: 'Export et suppression',
         paragraphes: [
           'Depuis Mon espace, vous pouvez télécharger vos données dans un fichier JSON. L’export ne contient ni votre mot de passe ni l’empreinte de vos sessions.',
-          'Vous pouvez modifier votre profil et vos sorties à tout moment. La suppression de votre compte retire vos sessions, vos sorties, leurs commentaires et bravos, vos blocages et vos propres signalements.',
+          'Vous pouvez modifier votre profil et vos sorties à tout moment. La suppression de votre compte retire vos sessions, vos sorties, leurs commentaires et bravos, vos blocages, vos propres signalements, ainsi que les liens et courriels en attente.',
         ],
       },
       {
         titre: 'Conservation',
         paragraphes: [
           'Les données de votre compte sont conservées tant que le compte existe. Les signalements visant un contenu supprimé sont gardés, sans ce contenu, pour la modération. Les durées exactes de conservation et des sauvegardes restent à confirmer avant l’ouverture.',
+          'Les liens envoyés par courriel expirent : 60 minutes pour choisir un nouveau mot de passe, 48 heures pour confirmer l’adresse. La trace d’un courriel envoyé est gardée 30 jours, sans votre adresse ni le texte du message, puis supprimée automatiquement.',
           'Aucune connexion à Strava n’est active. Si une telle connexion est ouverte, ses données ne seront ni partagées à d’autres membres ni utilisées par l’intelligence artificielle.',
         ],
       },

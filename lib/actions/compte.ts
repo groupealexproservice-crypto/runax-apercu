@@ -13,24 +13,15 @@ import {
 } from '@/lib/domain/comptes';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { connecter, creerCompte, fermerSession, modifierProfil, supprimerCompte } from '@/lib/serveur/comptes';
+import { poserSession } from '@/lib/serveur/cookie-session';
 import { adresseClient } from '@/lib/serveur/requete';
-import { DUREE_SESSION_MS, NOM_COOKIE } from '@/lib/serveur/sessions';
+import { NOM_COOKIE } from '@/lib/serveur/sessions';
 import { autoriser } from '@/lib/serveur/limitation';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { caseCochee, erreursPar, MESSAGE_CORRIGER, texteDe, valeursDe, type EtatForm } from './formulaire';
 
 const UNE_HEURE = 60 * 60 * 1000;
 const QUART_D_HEURE = 15 * 60 * 1000;
-
-async function poserSession(jeton: string): Promise<void> {
-  (await cookies()).set(NOM_COOKIE, jeton, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: DUREE_SESSION_MS / 1000,
-  });
-}
 
 export async function inscrire(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const valeurs = valeursDe(formData, ['pseudo', 'courriel', 'ageConfirme', 'politique']);

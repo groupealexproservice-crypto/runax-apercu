@@ -6,6 +6,7 @@ out/
 !.env.example
 .donnees/
 .donnees-e2e/
+.courriels-e2e/
 test-results/
 playwright-report/
 rapports/lighthouse-tmp/

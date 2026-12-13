@@ -5,6 +5,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
+import { mettreEnFile } from './securite-compte';
 import { DUREE_SESSION_MS, empreinteJeton, nouveauJeton } from './sessions';
 import { noterEvenement } from './audit';
 import { retirerPlansDe } from './plans-enregistres';
@@ -12,7 +13,7 @@ import { coachingPourExport, retirerCoachingDe } from './coaching';
 import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import { calculFictif, hacherMotDePasse, verifierMotDePasse } from './mots-de-passe';
-import type { SessionStockee, UsagerStocke } from './modele';
+import type { LangueCourriel, SessionStockee, UsagerStocke } from './modele';
 
 export interface ProfilComplet {
   id: string;
@@ -21,6 +22,8 @@ export interface ProfilComplet {
   profilPublic: boolean;
   biographie: string;
   creeLe: string;
+  courrielVerifieLe: string | null;
+  langue: LangueCourriel;
 }
 
 function nouvelleSession(usagerId: string, jeton: string, maintenant: Date): SessionStockee {
@@ -39,8 +42,12 @@ function refusCreation(): ErreurMetier {
   );
 }
 
+/**
+ * Création du compte, avec une session ouverte. Un courriel de confirmation de l'adresse est mis en file dans la même
+ * transaction (A1, 2e partie).
+ */
 export async function creerCompte(
-  entree: { pseudo: string; courriel: string; motDePasse: string },
+  entree: { pseudo: string; courriel: string; motDePasse: string; langue?: LangueCourriel },
   options?: OptionsStockage,
 ): Promise<{ usagerId: string; jeton: string }> {
   const motDePasseHache = await hacherMotDePasse(entree.motDePasse);
@@ -64,6 +71,8 @@ export async function creerCompte(
       creeLe: maintenant.toISOString(),
       politiqueVersion: POLITIQUE_VERSION,
       consentementLe: maintenant.toISOString(),
+      courrielVerifieLe: null,
+      langue: entree.langue ?? 'fr',
     };
     try {
       await d.usagers.inserer(usager);
@@ -74,6 +83,7 @@ export async function creerCompte(
     }
     await d.sessions.supprimerExpirees(maintenant);
     await d.sessions.inserer(nouvelleSession(usagerId, jeton, maintenant));
+    await mettreEnFile(d, usagerId, 'verification', maintenant);
   });
 
   return { usagerId, jeton };
@@ -120,6 +130,8 @@ export async function profilDe(usagerId: string, options?: OptionsStockage): Pro
     profilPublic: u.profilPublic,
     biographie: u.biographie,
     creeLe: u.creeLe,
+    courrielVerifieLe: u.courrielVerifieLe,
+    langue: u.langue,
   };
 }
 
@@ -194,6 +206,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
     const signalements = await d.signalements.envoyesPar(usagerId);
     const plans = await d.plans.de(usagerId);
     const coaching = await coachingPourExport(d, usagerId);
+    const courriels = await d.courriels.de(usagerId);
     const pseudoDe = await pseudosDe(
       d,
       [
@@ -207,7 +220,8 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
 
     return {
       exporteLe,
-      portee: 'Données de votre compte RUNAX. Le mot de passe et les jetons de session ne sont jamais inclus.',
+      portee:
+        'Données de votre compte RUNAX. Le mot de passe, les jetons de session et les liens envoyés par courriel ne sont jamais inclus.',
       compte: {
         pseudo: usager.pseudo,
         courriel: usager.courriel,
@@ -216,7 +230,16 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         creeLe: usager.creeLe,
         politiqueVersion: usager.politiqueVersion,
         consentementLe: usager.consentementLe,
+        courrielVerifieLe: usager.courrielVerifieLe,
+        langueDesCourriels: usager.langue,
       },
+      // Courriels de service envoyés ou prévus : nature, dates et état ; ni texte ni lien.
+      courrielsDeService: courriels.map((c) => ({
+        modele: c.modele,
+        creeLe: c.creeLe,
+        statut: c.statut,
+        traiteLe: c.traiteLe,
+      })),
       sorties: mesSorties.map((s) => ({
         date: s.date,
         type: s.type,
@@ -261,7 +284,8 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
 }
 
 /**
- * Suppression du compte et de ce qui en découle : sorties, commentaires, bravos, blocages, sessions.
+ * Suppression du compte et de ce qui en découle : sorties, commentaires, bravos, blocages, sessions, liens envoyés par
+ * courriel et messages en file.
  * Les signalements envoyés par la personne sont retirés ; ceux qui visaient ses contenus sont marqués comme sans objet.
  */
 export async function supprimerCompte(usagerId: string, options?: OptionsStockage): Promise<void> {
@@ -283,6 +307,8 @@ export async function supprimerCompte(usagerId: string, options?: OptionsStockag
     await d.sorties.retirerReactionsDe(usagerId);
     await d.blocages.supprimerImpliquant(usagerId);
     await d.sessions.supprimerDe(usagerId);
+    await d.jetons.supprimerDe(usagerId);
+    await d.courriels.supprimerDe(usagerId);
     await retirerPlansDe(d, usagerId);
     await retirerCoachingDe(d, usagerId);
     await d.usagers.supprimer(usagerId);

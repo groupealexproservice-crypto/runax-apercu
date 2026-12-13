@@ -1,4 +1,5 @@
 import { defineConfig, devices, type ReporterDescription } from '@playwright/test';
+import { PORT_SMTP_E2E } from './tests/e2e/courriels';
 
 const PORT = 3100;
 // Données de test, séparées de l'aperçu (.donnees). Le dossier est vidé avant chaque série (global-setup).
@@ -45,6 +46,14 @@ export default defineConfig({
       ...process.env,
       RUNAX_DATA_DIR: DOSSIER_DONNEES_TEST,
       RUNAX_ADMIN_EMAILS: ADMINISTRATEURS_TEST.join(','),
+      // Courriels : capteur SMTP local (global-setup), liste blanche limitée au domaine réservé example.test.
+      RUNAX_COURRIEL_MODE: 'smtp',
+      RUNAX_SMTP_HOTE: '127.0.0.1',
+      RUNAX_SMTP_PORT: String(PORT_SMTP_E2E),
+      RUNAX_SMTP_SECURITE: 'aucune',
+      RUNAX_COURRIEL_DOMAINES_AUTORISES: 'example.test',
+      // La file des courriels est traitée chaque seconde : les parcours n'attendent pas une minute.
+      RUNAX_TACHES_INTERVALLE_S: '1',
     },
   },
 });

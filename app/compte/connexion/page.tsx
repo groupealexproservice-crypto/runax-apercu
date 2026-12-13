@@ -12,8 +12,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ suite?: string | string[] }> }) {
-  const { suite } = await searchParams;
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ suite?: string | string[]; reinitialise?: string | string[] }>;
+}) {
+  const { suite, reinitialise } = await searchParams;
   const destination = suiteSure(typeof suite === 'string' ? suite : '');
   if (await usagerCourant()) redirect(destination);
   return (
@@ -26,7 +30,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
       />
       <section className="sec">
         <div className="wrap--narrow">
+          {reinitialise === '1' ? (
+            <p className="form-status form-status--ok" role="status">
+              Mot de passe enregistré. Toutes vos sessions ont été fermées : connectez-vous avec le nouveau mot de
+              passe.
+            </p>
+          ) : null}
           <FormulaireConnexion suite={destination} />
+          <p className="small">
+            <Link href="/compte/mot-de-passe-oublie">Mot de passe oublié ?</Link>
+          </p>
           <p className="small">
             Pas encore de compte ? <Link href="/compte/inscription">Créer mon compte</Link>
           </p>

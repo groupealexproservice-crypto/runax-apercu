@@ -84,8 +84,9 @@ migrée.
 - `components/` : interface, outils, en-tête et pied, bandeau, Alex, et formulaires des comptes, du journal et de la communauté.
 - `lib/domain/` : logique pure et testée (temps, allures, plan, traces GPX/TCX/FIT, validation, règles de compte, de sortie et de communauté).
 - `lib/serveur/` : stockage fichier, dépôts (`depots/` : interface, adaptateurs JSON et PostgreSQL, choix du stockage), mots de passe, sessions, limitation des tentatives, comptes, journal, communauté, droits d'accès.
-- `lib/serveur/courriel/` : couche d'envoi des courriels (console, mémoire, SMTP) et sa configuration ; aucune fonction ne l'utilise encore.
-- `instrumentation.ts` : contrôles au démarrage du serveur (adresse publique, courriels, stockage, état de la base PostgreSQL).
+- `lib/serveur/courriel/` : couche d'envoi des courriels (console, mémoire, SMTP), sa configuration et les gabarits français et anglais.
+- `lib/serveur/securite-compte.ts`, `lib/serveur/file-courriels.ts`, `lib/serveur/taches.ts` : confirmation de l'adresse, mot de passe oublié et changé, file d'envoi et tâches planifiées (envoi, purges). Aucun message réel ne part tant qu'aucun fournisseur n'est configuré.
+- `instrumentation.ts` : contrôles au démarrage du serveur (adresse publique, courriels, stockage, état de la base PostgreSQL), puis démarrage des tâches planifiées.
 - `lib/plateforme.ts` : adresse publique et domaine principal, lus dans la configuration. Le nom reste RUNAX ; seule l'extension du domaine changera, sans modifier le code (`docs/deploiement.md`, section « Domaine »).
 - `lib/actions/` : actions serveur des formulaires. Chacune vérifie elle-même l'identité et les droits.
 - `lib/connexions/` : état des connexions aux montres (aucune connexion active).

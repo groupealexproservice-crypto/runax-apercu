@@ -1,6 +1,7 @@
 import { rmSync } from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
+import { demarrerCapteurSmtp } from './courriels';
 
 /** Tables de l'application (db/migrations). La table de suivi des migrations n'est pas touchée. */
 const TABLES = [
@@ -16,21 +17,26 @@ const TABLES = [
   'coachs',
   'affectations',
   'programmes',
+  'jetons',
+  'courriels',
 ];
 
 /**
- * Vide les données de test avant chaque série : aucun compte d'une série précédente ne subsiste.
+ * Vide les données de test avant chaque série : aucun compte d'une série précédente ne subsiste. Démarre ensuite le
+ * capteur SMTP local (tests/e2e/courriels.ts).
  * Le dossier doit correspondre à DOSSIER_DONNEES_TEST dans playwright.config.ts.
  *
  * Avec RUNAX_STOCKAGE=postgres, les tables de l'application sont aussi vidées. Par précaution, seulement sur une
  * base locale (socket ou localhost) dont le nom finit par _test ou _e2e : une erreur de configuration ne peut pas
  * vider une autre base.
  */
-export default async function globalSetup(): Promise<void> {
+export default async function globalSetup(): Promise<() => Promise<void>> {
   rmSync(path.resolve(process.cwd(), '.donnees-e2e'), { recursive: true, force: true });
   if (process.env.RUNAX_STOCKAGE?.trim() === 'postgres') {
     await viderBaseDeTest(process.env.RUNAX_DATABASE_URL?.trim() ?? '');
   }
+  // Capteur des courriels de la série : arrêté par la fonction renvoyée, à la fin des parcours.
+  return demarrerCapteurSmtp();
 }
 
 async function viderBaseDeTest(url: string): Promise<void> {

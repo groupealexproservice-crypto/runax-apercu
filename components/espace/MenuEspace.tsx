@@ -10,6 +10,7 @@ const LIENS = [
   { href: '/mon-espace/profil', label: 'Mon profil' },
   { href: '/mon-espace/connexions', label: 'Connexions' },
   { href: '/mon-espace/confidentialite', label: 'Confidentialité' },
+  { href: '/mon-espace/securite', label: 'Sécurité' },
   { href: '/communaute', label: 'Communauté' },
 ];
 

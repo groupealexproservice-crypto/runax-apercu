@@ -4,6 +4,7 @@ import { PageHero } from '@/components/ui/PageHero';
 import { formaterKm } from '@/lib/domain/formats';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { estCoach } from '@/lib/serveur/coaching';
+import { profilDe } from '@/lib/serveur/comptes';
 import { journalDe } from '@/lib/serveur/journal';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -19,6 +20,7 @@ export default async function Page() {
   const partagees = sorties.filter((s) => s.partage === 'membres').length;
   const derniere = sorties[0];
   const coach = await estCoach(usager.id);
+  const profil = await profilDe(usager.id);
 
   return (
     <>
@@ -30,6 +32,13 @@ export default async function Page() {
       />
       <section className="sec">
         <div className="wrap">
+          {profil && profil.courrielVerifieLe === null ? (
+            <p className="callout callout--warn" role="note">
+              <strong>Confirmez votre adresse courriel</strong> pour partager vos sorties et commenter dans la
+              communauté : ouvrez le lien reçu à l’inscription.{' '}
+              <Link href="/mon-espace/securite">Recevoir un nouveau lien</Link>
+            </p>
+          ) : null}
           <div className="grid grid--3">
             <article className="card">
               <h2 className="carte-titre">Sorties au journal</h2>

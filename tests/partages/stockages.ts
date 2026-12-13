@@ -39,6 +39,8 @@ export function usagerDeTest(id: string, pseudo = `test-${id}`, creeLe = '2026-1
     creeLe,
     politiqueVersion: '2026-12-12',
     consentementLe: creeLe,
+    courrielVerifieLe: creeLe,
+    langue: 'fr',
   };
 }
 

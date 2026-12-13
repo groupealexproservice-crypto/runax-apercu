@@ -24,7 +24,7 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
 ## Comptes et communauté
 
 - **Âge minimal de 14 ans** : la personne le déclare par une case à cocher à l'inscription. Aucun consentement parental n'est demandé. À valider avec un juriste.
-- **Réinitialisation du mot de passe** : impossible tant qu'aucun courriel n'est envoyé. Décider du mode de récupération avant l'ouverture.
+- **Réinitialisation du mot de passe et confirmation de l'adresse** : construites (lien par courriel, file d'envoi). Elles ne fonctionneront pour de vrai qu'après l'autorisation écrite de l'envoi réel par Amazon SES (D3-b) et du sous-domaine d'envoi (D16-b).
 - **Durées de conservation** : comptes, signalements visant un contenu supprimé, sauvegardes.
 - **Équipe administratrice** : liste des adresses de `RUNAX_ADMIN_EMAILS` et règles de modération (délais, motifs, décisions). Sans procédure écrite, la modération ne doit pas être ouverte.
 - **Version de la politique** (`2026-12-12`, `POLITIQUE_VERSION`) : à confirmer avant ouverture ; une nouvelle version demande un nouvel accord.

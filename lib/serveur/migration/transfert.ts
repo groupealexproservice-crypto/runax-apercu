@@ -48,6 +48,8 @@ export const TABLES = [
   'coachs',
   'affectations',
   'programmes',
+  'jetons',
+  'courriels',
 ] as const;
 
 export type Table = (typeof TABLES)[number];
@@ -89,6 +91,8 @@ export async function importerDonnees(d: Depots, donnees: Donnees): Promise<void
   }
   for (const affectation of donnees.affectations ?? []) await d.affectations.inserer(affectation);
   for (const programme of donnees.programmes ?? []) await d.programmes.inserer(programme);
+  for (const jeton of donnees.jetons ?? []) await d.jetons.inserer(jeton);
+  for (const courriel of donnees.courriels ?? []) await d.courriels.inserer(courriel);
 }
 
 function exigerAnalysePropre(donnees: unknown): { analyse: RapportAnalyse; source: Donnees } {
@@ -245,11 +249,25 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
     }
     throw erreur;
   }
+  let brut: unknown;
   try {
-    return JSON.parse(texte) as unknown;
+    brut = JSON.parse(texte) as unknown;
   } catch {
     throw new ErreurMigration(`Le fichier ${NOM_FICHIER} n'est pas un JSON lisible.`);
   }
+  // Fichier antérieur à l'A1 (2e partie) : mêmes valeurs par défaut que l'application (adresse non vérifiée, courriels
+  // en français). Une entrée qui n'est pas un objet reste telle quelle : l'analyse la signalera.
+  const usagers = (brut as { usagers?: unknown } | null)?.usagers;
+  if (Array.isArray(usagers)) {
+    for (const usager of usagers) {
+      if (usager !== null && typeof usager === 'object' && !Array.isArray(usager)) {
+        const champs = usager as Record<string, unknown>;
+        if (!('courrielVerifieLe' in champs)) champs.courrielVerifieLe = null;
+        if (!('langue' in champs)) champs.langue = 'fr';
+      }
+    }
+  }
+  return brut;
 }
 
 /**

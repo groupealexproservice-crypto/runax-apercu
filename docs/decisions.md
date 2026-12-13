@@ -115,3 +115,68 @@ des données réelles).
 - **Contrôle au démarrage** : en production, une adresse absente, en http ou sans nom de domaine arrête le serveur.
   Tous les refus (adresse, courriels, stockage) sont écrits dans le journal avant l'arrêt, pour tout corriger en une
   seule relance.
+
+## Comptes autonomes (A1, 2e partie, 13 décembre 2026)
+
+### File d'envoi en base, sans adresse, sans texte et sans jeton
+
+- **Choix** : une table `courriels` reçoit chaque message à envoyer, écrit dans la même transaction que la modification
+  qui le motive (inscription, demande de lien, changement de mot de passe). Elle ne garde que le modèle, le compte, les
+  dates, le statut, le nombre d'essais et un code d'erreur court. L'adresse, la langue et le pseudo sont relus dans le
+  compte au moment de l'envoi ; le texte est composé à ce moment-là.
+- **Raison** : un message n'est jamais perdu si le serveur s'arrête, et la file ne devient pas une seconde copie des
+  données personnelles. Un compte supprimé emporte ses messages (suppression en cascade).
+- **Retour arrière** : la migration 0002 ajoute deux tables et deux colonnes, sans toucher aux données existantes ; les
+  retirer ne casse que les fonctions de cette étape.
+
+### Jeton créé à l'envoi, transmis dans le fragment de l'adresse
+
+- **Choix** : le jeton d'un lien est créé par la tâche d'envoi, au dernier moment, et seule son empreinte SHA-256 est
+  écrite. Le lien porte le jeton après `#` (`/compte/reinitialiser#jeton=…`) ; la page le lit, le retire de la barre
+  d'adresse et l'envoie dans le corps du formulaire.
+- **Raison** : la base ne contient jamais de jeton utilisable ; le fragment n'est envoyé ni au serveur ni dans l'en-tête
+  Referer, donc il n'apparaît dans aucun journal d'accès, chez l'hébergeur comme chez un intermédiaire.
+- **Conséquence** : ces deux pages demandent JavaScript (un message l'explique s'il est désactivé).
+
+### Au moins une fois, jamais depuis une transaction
+
+- **Choix** : réservation, envoi et bilan en trois temps ; reprise d'un message bloqué « en-cours » après 10 minutes.
+- **Raison** : une transaction PostgreSQL peut être rejouée (interblocage) ; un envoi fait depuis une transaction
+  pourrait partir deux fois ou partir pour une écriture annulée. La reprise accepte, rarement, un double envoi plutôt
+  qu'une perte silencieuse ; un double lien reste sans danger (chacun sert une fois, le premier utilisé invalide l'autre).
+
+### Même réponse et même durée pour une adresse inconnue
+
+- **Choix** : la demande de lien rend le même message, après une seconde au moins, que l'adresse ait un compte ou non.
+  Les limites par IP et par courriel valent pour toute adresse ; la limite par compte (trois liens par heure) ignore la
+  demande sans le dire.
+- **Raison** : ne pas permettre de vérifier si une adresse a un compte RUNAX (énumération), ni par le texte ni par le
+  temps de réponse. La seconde couvre largement le travail fait pour une adresse connue (quelques requêtes, aucun
+  envoi : l'envoi est différé).
+
+### Adresse confirmée pour partager et commenter
+
+- **Choix** : partager une sortie avec les membres et commenter exigent une adresse confirmée. Le journal privé, l'export
+  et la suppression du compte restent accessibles sans confirmation.
+- **Raison** : limiter les comptes jetables dans la communauté sans priver quiconque de ses propres données.
+- **Retour arrière** : retirer l'appel à `exigerAdresseConfirmee` dans `lib/serveur/journal.ts` et
+  `lib/serveur/communaute.ts`.
+
+### Tâches planifiées dans le processus de l'application
+
+- **Choix** : `instrumentation.ts` démarre un minuteur (60 secondes par défaut) qui traite la file puis purge les
+  données expirées. `RUNAX_TACHES_INTERVALLE_S=0` les arrête sur une instance.
+- **Raison** : aucun service externe à créer ni à payer ; le verrou `FOR UPDATE SKIP LOCKED` permet plusieurs instances
+  sans double traitement. Si l'hébergeur retenu propose un planificateur, la même fonction (`tourDeTaches`) pourra y
+  être branchée.
+
+### Stockage fichier : une file d'écriture pour tout le processus
+
+- **Constat** (parcours navigateur de cette étape) : Next.js compile `lib/serveur/stockage.ts` en plusieurs exemplaires ;
+  les tâches planifiées (démarrées par `instrumentation.ts`) avaient leur propre file d'écriture, distincte de celle des
+  pages et des actions. Une transaction des tâches pouvait relire le fichier avant une écriture de l'application, puis
+  le réécrire après elle : l'écriture de l'application était perdue (une adresse confirmée, une copie de plan).
+- **Choix** : la file est rangée sur l'objet global du processus, une par fichier ; une transaction qui ne change rien ne
+  réécrit plus le fichier. Un test unitaire reproduit le défaut avec deux magasins sur le même dossier : il échoue sur
+  l'ancien code et passe sur le nouveau.
+- **PostgreSQL** n'est pas concerné : la base sérialise elle-même les écritures.

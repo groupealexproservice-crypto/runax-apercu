@@ -17,10 +17,13 @@ import {
 } from '@/lib/serveur/coaching';
 import { signaler } from '@/lib/serveur/communaute';
 import { creerCompte } from '@/lib/serveur/comptes';
+import { creerEnvoiMemoire } from '@/lib/serveur/courriel/memoire';
 import type { Stockage } from '@/lib/serveur/depots';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import type { SortieStockee } from '@/lib/serveur/modele';
+import { traiterFileCourriels } from '@/lib/serveur/file-courriels';
 import { dupliquerPlanDe, enregistrerPlanPour, plansDe } from '@/lib/serveur/plans-enregistres';
+import { demanderReinitialisation, LIMITE_PAR_HEURE } from '@/lib/serveur/securite-compte';
 import { PARAMETRES } from './plans-enregistres';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
@@ -202,6 +205,51 @@ export function suiteConcurrence(fabrique: FabriqueStockage): void {
       expect(reussis.map((r) => r.value).sort()).toEqual(['deja', 'deja', 'deja', 'envoye']);
       const signalements = await stockage.lire((d) => d.signalements.envoyesPar('lecteur'));
       expect(signalements.filter((s) => s.statut === 'ouvert')).toHaveLength(1);
+    });
+
+    it('deux tâches d’envoi simultanées n’envoient chaque message qu’une fois', async () => {
+      const nombre = 6;
+      for (let i = 0; i < nombre; i++) {
+        await creerCompte(
+          { pseudo: `test-file-${i}`, courriel: `file-${i}@example.test`, motDePasse: MOT_DE_PASSE_TEST },
+          options(),
+        );
+      }
+      const envoi = creerEnvoiMemoire();
+      const journal = { info: () => {}, warn: () => {} };
+      const tache = () =>
+        traiterFileCourriels({
+          stockage,
+          envoi,
+          adresseSite: 'https://www.runax.example',
+          horloge: () => MAINTENANT,
+          journal,
+        });
+
+      await prechauffer(2);
+      const bilans = await Promise.all([tache(), tache()]);
+
+      expect(bilans.reduce((somme, b) => somme + b.envoyes, 0)).toBe(nombre);
+      const destinataires = envoi.messages.map((m) => m.a).sort();
+      expect(destinataires).toEqual(Array.from({ length: nombre }, (_, i) => `file-${i}@example.test`).sort());
+      const statuts = await stockage.lire((d) => d.courriels.compterParStatut());
+      expect(statuts).toMatchObject({ envoye: nombre, 'en-attente': 0, 'en-cours': 0 });
+    });
+
+    it('des demandes de lien simultanées respectent la limite par compte', async () => {
+      await creerCompte(
+        { pseudo: 'test-rafale', courriel: 'rafale@example.test', motDePasse: MOT_DE_PASSE_TEST },
+        options(),
+      );
+      await prechauffer(6);
+      const { refus } = await enParallele(6, () => demanderReinitialisation('rafale@example.test', options()));
+
+      expect(refus).toEqual([]);
+      const usager = await stockage.lire((d) => d.usagers.parCourriel('rafale@example.test'));
+      const liens = await stockage.lire((d) =>
+        d.courriels.compterDepuis(usager?.id ?? '', 'reinitialisation', new Date(MAINTENANT.getTime() - 1000)),
+      );
+      expect(liens).toBe(LIMITE_PAR_HEURE.reinitialisation);
     });
   });
 }

@@ -8,6 +8,7 @@ import { indicateurs, libelleType, peutPartager, type OrigineSortie, type Sortie
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { SortieStockee } from './modele';
+import { exigerAdresseConfirmee } from './securite-compte';
 
 export type Partage = 'prive' | 'membres';
 
@@ -173,6 +174,7 @@ export async function definirPartage(
     if (!peutPartager(sortie.origine)) {
       throw new ErreurMetier('Cette sortie ne peut pas être partagée avec les membres.');
     }
+    await exigerAdresseConfirmee(d, usagerId);
     if (sortie.partage !== 'membres') {
       await d.sorties.definirPartage(sortie.id, 'membres', instant);
     }

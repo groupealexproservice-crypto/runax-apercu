@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -109,5 +109,33 @@ describe('magasin local', () => {
       ),
     );
     expect((await magasin.lire()).blocages).toHaveLength(20);
+  });
+
+  it('deux magasins du même dossier partagent la file d’écriture (exemplaires multiples du module)', async () => {
+    // Next.js compile ce module en plusieurs exemplaires (tâches planifiées, pages, actions) : chacun crée son magasin.
+    const taches = creerMagasin(dossier);
+    const pages = creerMagasin(dossier);
+    await Promise.all(
+      Array.from({ length: 20 }, (_, i) =>
+        (i % 2 === 0 ? taches : pages).transaction(async (d) => {
+          await new Promise((resolve) => setTimeout(resolve, 1));
+          d.blocages.push({ auteurId: `auteur-${i}`, cibleId: 'cible', creeLe: '2026-01-01T00:00:00.000Z' });
+        }),
+      ),
+    );
+    expect((await pages.lire()).blocages).toHaveLength(20);
+  });
+
+  it('une transaction qui ne change rien ne réécrit pas le fichier', async () => {
+    const magasin = creerMagasin(dossier);
+    await magasin.transaction(() => undefined);
+    await expect(stat(path.join(dossier, 'donnees.json'))).rejects.toThrow();
+    await magasin.transaction((d) => {
+      d.blocages.push({ auteurId: 'a', cibleId: 'b', creeLe: '2026-01-01T00:00:00.000Z' });
+    });
+    const avant = (await stat(path.join(dossier, 'donnees.json'))).mtimeMs;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await magasin.transaction((d) => d.blocages.length);
+    expect((await stat(path.join(dossier, 'donnees.json'))).mtimeMs).toBe(avant);
   });
 });

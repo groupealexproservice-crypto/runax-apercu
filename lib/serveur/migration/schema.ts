@@ -9,6 +9,7 @@
  */
 import { ACTIONS_AUDIT, ROLES_ACTEUR, TYPES_CIBLE_AUDIT } from './valeurs';
 import { STATUTS_AFFECTATION, STATUTS_PROGRAMME } from '@/lib/domain/coaching';
+import { LANGUES_COURRIEL, MODELES_COURRIEL, STATUTS_COURRIEL, TYPES_JETON } from '../modele';
 
 export type Nature =
   | { type: 'texte'; nul?: true }
@@ -68,6 +69,8 @@ export const COLLECTIONS = {
       creeLe: horodatage,
       politiqueVersion: texte,
       consentementLe: horodatage,
+      courrielVerifieLe: horodatageOuNul,
+      langue: liste(LANGUES_COURRIEL),
     },
     uniques: [['id'], ['courriel'], ['pseudoNormalise']],
     comptes: [],
@@ -187,6 +190,40 @@ export const COLLECTIONS = {
     },
     uniques: [['id']],
     comptes: ['coachId', 'athleteId'],
+    identifiant: 'id',
+    facultative: true,
+  },
+  jetons: {
+    champs: {
+      empreinte: texte,
+      type: liste(TYPES_JETON),
+      usagerId: texte,
+      creeLe: horodatage,
+      expireLe: horodatage,
+      utiliseLe: horodatageOuNul,
+    },
+    uniques: [['empreinte']],
+    comptes: ['usagerId'],
+    // L'empreinte d'un jeton n'est jamais affichée, même dans un rapport : seulement la position.
+    identifiant: null,
+    facultative: true,
+  },
+  courriels: {
+    champs: {
+      id: texte,
+      modele: liste(MODELES_COURRIEL),
+      usagerId: texte,
+      creeLe: horodatage,
+      aEnvoyerLe: horodatage,
+      perimeLe: horodatage,
+      statut: liste(STATUTS_COURRIEL),
+      tentatives: nombre,
+      verrouilleLe: horodatageOuNul,
+      traiteLe: horodatageOuNul,
+      erreur: texteOuNul,
+    },
+    uniques: [['id']],
+    comptes: ['usagerId'],
     identifiant: 'id',
     facultative: true,
   },

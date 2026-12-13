@@ -1,7 +1,11 @@
 /**
  * Magasin de données de l'adaptateur local : un fichier JSON dans le dossier RUNAX_DATA_DIR.
  *
- * - Les écritures passent une à une (file d'attente) : deux modifications simultanées ne se perdent pas.
+ * - Les écritures passent une à une (file d'attente) : deux modifications simultanées ne se perdent pas. La file est
+ *   commune à tout le processus : Next.js compile ce module en plusieurs exemplaires (instrumentation et tâches
+ *   planifiées d'un côté, pages et actions de l'autre), et une file propre à chaque exemplaire laisserait une écriture
+ *   en effacer une autre.
+ * - Une transaction qui ne change rien ne réécrit pas le fichier.
  * - Chaque écriture passe par un fichier temporaire puis un renommage : un arrêt en plein milieu
  *   ne laisse jamais un fichier à moitié écrit.
  * - Un fichier illisible n'est jamais écrasé : le service refuse de démarrer les écritures et signale le problème.
@@ -32,7 +36,8 @@ function formeValide(valeur: unknown): valeur is Donnees {
   if (objet.audit !== undefined && !Array.isArray(objet.audit)) return false;
   if (objet.plans !== undefined && !Array.isArray(objet.plans)) return false;
   // Coachs, affectations et programmes : facultatifs, comme le journal et les plans.
-  for (const cle of ['coachs', 'affectations', 'programmes'] as const) {
+  // Jetons et file des courriels (A1, 2e partie) : facultatifs aussi.
+  for (const cle of ['coachs', 'affectations', 'programmes', 'jetons', 'courriels'] as const) {
     if (objet[cle] !== undefined && !Array.isArray(objet[cle])) return false;
   }
   return CLES_REQUISES.every((cle) => Array.isArray(objet[cle]));
@@ -61,25 +66,39 @@ async function charger(chemin: string): Promise<Donnees> {
   return { ...lu, audit: lu.audit ?? [] };
 }
 
-async function ecrire(chemin: string, donnees: Donnees): Promise<void> {
+async function ecrire(chemin: string, texte: string): Promise<void> {
   await fs.mkdir(path.dirname(chemin), { recursive: true, mode: 0o700 });
   const temporaire = `${chemin}.${randomUUID()}.tmp`;
-  await fs.writeFile(temporaire, JSON.stringify(donnees), { encoding: 'utf8', mode: 0o600 });
+  await fs.writeFile(temporaire, texte, { encoding: 'utf8', mode: 0o600 });
   await fs.rename(temporaire, chemin);
 }
 
+/** Files d'attente des écritures, une par fichier, rangées sur l'objet global : communes à tout le processus. */
+const CLE_FILES = Symbol.for('runax.stockage.files-ecriture');
+
+function filesDuProcessus(): Map<string, Promise<unknown>> {
+  const porteur = globalThis as unknown as Record<symbol, Map<string, Promise<unknown>> | undefined>;
+  porteur[CLE_FILES] ??= new Map();
+  return porteur[CLE_FILES];
+}
+
 export function creerMagasin(dossier: string): Magasin {
-  const chemin = path.join(dossier, NOM_FICHIER);
-  let file: Promise<unknown> = Promise.resolve();
+  const chemin = path.resolve(dossier, NOM_FICHIER);
 
   const transaction = <T>(action: (donnees: Donnees) => T | Promise<T>): Promise<T> => {
-    const suivant = file.then(async () => {
+    const files = filesDuProcessus();
+    const suivant = (files.get(chemin) ?? Promise.resolve()).then(async () => {
       const donnees = await charger(chemin);
+      const avant = JSON.stringify(donnees);
       const resultat = await action(donnees);
-      await ecrire(chemin, donnees);
+      const apres = JSON.stringify(donnees);
+      if (apres !== avant) await ecrire(chemin, apres);
       return resultat;
     });
-    file = suivant.catch(() => undefined);
+    files.set(
+      chemin,
+      suivant.catch(() => undefined),
+    );
     return suivant;
   };
 

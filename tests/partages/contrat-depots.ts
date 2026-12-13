@@ -5,7 +5,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { EvenementAudit } from '@/lib/domain/audit';
 import { ErreurConflit, type Stockage } from '@/lib/serveur/depots';
-import type { AffectationStockee, ProgrammeStocke, SignalementStocke, SortieStockee } from '@/lib/serveur/modele';
+import type {
+  AffectationStockee,
+  CourrielStocke,
+  JetonStocke,
+  ProgrammeStocke,
+  SignalementStocke,
+  SortieStockee,
+} from '@/lib/serveur/modele';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const T0 = '2026-12-12T15:00:00.000Z';
@@ -87,6 +94,35 @@ function programme(id: string, athleteId: string, statut: ProgrammeStocke['statu
     creeLe: T0,
     modifieLe: T0,
     publieLe: statut === 'publie' ? T0 : null,
+  };
+}
+
+function jeton(empreinte: string, champs: Partial<JetonStocke> = {}): JetonStocke {
+  return {
+    empreinte,
+    type: 'reinitialisation',
+    usagerId: 'coach',
+    creeLe: T0,
+    expireLe: T1,
+    utiliseLe: null,
+    ...champs,
+  };
+}
+
+function courriel(id: string, champs: Partial<CourrielStocke> = {}): CourrielStocke {
+  return {
+    id,
+    modele: 'verification',
+    usagerId: 'coach',
+    creeLe: T0,
+    aEnvoyerLe: T0,
+    perimeLe: T1,
+    statut: 'en-attente',
+    tentatives: 0,
+    verrouilleLe: null,
+    traiteLe: null,
+    erreur: null,
+    ...champs,
   };
 }
 
@@ -412,6 +448,104 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
       ]);
       await stockage.transaction((d) => d.programmes.supprimerImpliquant('athlete'));
       expect((await stockage.lire((d) => d.programmes.impliquant('coach'))).map((p) => p.id)).toEqual(['p3']);
+    });
+  });
+
+  describe('contrat des dépôts : jetons et file des courriels', () => {
+    it('garde un jeton à l’identique, le marque utilisé et retire seulement les inutilisés du type demandé', async () => {
+      await stockage.transaction(async (d) => {
+        await d.jetons.inserer(jeton('j1'));
+        await d.jetons.inserer(jeton('j2'));
+        await d.jetons.inserer(jeton('j3', { type: 'verification' }));
+        await d.jetons.inserer(jeton('j4', { usagerId: 'autre' }));
+        await d.jetons.marquerUtilise('j1', T1);
+      });
+      expect(await stockage.lire((d) => d.jetons.parEmpreinte('j1'))).toEqual(jeton('j1', { utiliseLe: T1 }));
+      await stockage.transaction((d) => d.jetons.supprimerNonUtilises('coach', 'reinitialisation'));
+      const restants = await stockage.lire(async (d) =>
+        (await Promise.all(['j1', 'j2', 'j3', 'j4'].map((e) => d.jetons.parEmpreinte(e)))).map((j) => j?.empreinte),
+      );
+      expect(restants).toEqual(['j1', undefined, 'j3', 'j4']);
+      await stockage.transaction((d) => d.jetons.supprimer('j3'));
+      await stockage.transaction((d) => d.jetons.supprimerDe('autre'));
+      expect(await stockage.lire((d) => d.jetons.parEmpreinte('j3'))).toBeNull();
+      expect(await stockage.lire((d) => d.jetons.parEmpreinte('j4'))).toBeNull();
+      expect(await stockage.lire((d) => d.jetons.parEmpreinte('absent'))).toBeNull();
+    });
+
+    it('purge les jetons expirés avant la date donnée, utilisés ou non, et rend leur nombre', async () => {
+      await stockage.transaction(async (d) => {
+        // Une expiration suit toujours la création (contrainte du schéma PostgreSQL).
+        const avant = '2026-12-12T14:00:00.000Z';
+        await d.jetons.inserer(jeton('vieux', { creeLe: avant, expireLe: T0 }));
+        await d.jetons.inserer(jeton('vieux-utilise', { creeLe: avant, expireLe: T0, utiliseLe: T0 }));
+        await d.jetons.inserer(jeton('a-l-instant', { expireLe: T1 }));
+      });
+      expect(await stockage.transaction((d) => d.jetons.purgerExpires(new Date(T1)))).toBe(2);
+      expect(await stockage.lire((d) => d.jetons.parEmpreinte('a-l-instant'))).not.toBeNull();
+    });
+
+    it('rend le prochain message dû : en attente et échu, ou repris après interruption ; le plus ancien d’abord', async () => {
+      await stockage.transaction(async (d) => {
+        await d.courriels.inserer(courriel('futur', { aEnvoyerLe: T1 }));
+        await d.courriels.inserer(courriel('second', { aEnvoyerLe: T0 }));
+        await d.courriels.inserer(courriel('premier', { aEnvoyerLe: '2026-12-12T14:00:00.000Z' }));
+        await d.courriels.inserer(courriel('envoye', { statut: 'envoye', traiteLe: T0 }));
+      });
+      const prochain = (maintenant: string, reprise: string) =>
+        stockage.transaction(async (d) => (await d.courriels.prochain(new Date(maintenant), new Date(reprise)))?.id);
+      expect(await prochain(T0, '2026-12-12T00:00:00.000Z')).toBe('premier');
+      await stockage.transaction((d) => d.courriels.modifier('premier', { statut: 'en-cours', verrouilleLe: T0 }));
+      expect(await prochain(T0, '2026-12-12T00:00:00.000Z')).toBe('second');
+      await stockage.transaction((d) => d.courriels.modifier('second', { statut: 'annule', traiteLe: T0 }));
+      // « premier » est en cours depuis T0 : repris seulement si la limite de reprise atteint T0.
+      expect(await prochain(T0, '2026-12-12T00:00:00.000Z')).toBeUndefined();
+      expect(await prochain(T0, T0)).toBe('premier');
+      await stockage.transaction((d) => d.courriels.modifier('premier', { statut: 'envoye', traiteLe: T1 }));
+      expect(await prochain(T1, '2026-12-12T00:00:00.000Z')).toBe('futur');
+    });
+
+    it('modifie seulement les champs donnés, compte par compte, modèle et statut, et purge les messages traités', async () => {
+      await stockage.transaction(async (d) => {
+        await d.courriels.inserer(courriel('c1'));
+        await d.courriels.inserer(courriel('c2', { modele: 'reinitialisation', creeLe: T1 }));
+        await d.courriels.inserer(
+          courriel('c3', { usagerId: 'autre', statut: 'echec', traiteLe: T0, erreur: 'refus' }),
+        );
+        await d.courriels.modifier('c1', { statut: 'envoye', tentatives: 1, traiteLe: T0 });
+      });
+      expect(await stockage.lire((d) => d.courriels.parId('c1'))).toEqual(
+        courriel('c1', { statut: 'envoye', tentatives: 1, traiteLe: T0 }),
+      );
+      expect(await stockage.lire((d) => d.courriels.compterDepuis('coach', 'reinitialisation', new Date(T1)))).toBe(1);
+      expect(await stockage.lire((d) => d.courriels.compterDepuis('coach', 'verification', new Date(T1)))).toBe(0);
+      expect((await stockage.lire((d) => d.courriels.de('coach'))).map((c) => c.id)).toEqual(['c1', 'c2']);
+      expect(await stockage.lire((d) => d.courriels.compterParStatut())).toEqual({
+        'en-attente': 1,
+        'en-cours': 0,
+        envoye: 1,
+        echec: 1,
+        annule: 0,
+      });
+      // Traités avant T1 : c1 et c3 ; c2 attend encore et reste.
+      expect(await stockage.transaction((d) => d.courriels.purgerTraites(new Date(T1)))).toBe(2);
+      expect((await stockage.lire((d) => d.courriels.de('coach'))).map((c) => c.id)).toEqual(['c2']);
+      await stockage.transaction((d) => d.courriels.supprimerDe('coach'));
+      expect(await stockage.lire((d) => d.courriels.parId('c2'))).toBeNull();
+    });
+
+    it('marque l’adresse confirmée, change le mot de passe et la langue', async () => {
+      await stockage.transaction(async (d) => {
+        await d.usagers.inserer({ ...usagerDeTest('nouveau'), courrielVerifieLe: null });
+        await d.usagers.marquerCourrielVerifie('nouveau', T1);
+        await d.usagers.modifierMotDePasse('nouveau', 'empreinte-de-test');
+        await d.usagers.modifierLangue('nouveau', 'en');
+      });
+      expect(await stockage.lire((d) => d.usagers.parId('nouveau'))).toMatchObject({
+        courrielVerifieLe: T1,
+        motDePasse: 'empreinte-de-test',
+        langue: 'en',
+      });
     });
   });
 }

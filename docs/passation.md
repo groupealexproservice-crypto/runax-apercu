@@ -1,6 +1,6 @@
 # Passation de la plateforme
 
-_Mise à jour : 13 décembre 2026, 05 h UTC, après l'étape « domaine réglable ». Ce document se suffit à lui-même : il
+_Mise à jour : 13 décembre 2026, 05 h 45 UTC, après l'étape A1 (2e partie). Ce document se suffit à lui-même : il
 permet de reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
@@ -58,11 +58,16 @@ dans `docs/decisions.md`.
   `RUNAX_DATA_DIR`) et PostgreSQL (`RUNAX_STOCKAGE=postgres`, `RUNAX_DATABASE_URL`). Schéma dans `db/migrations/`,
   appliqué par `npm run db:migrer`. Le serveur refuse de démarrer si la base ne répond pas ou n'est pas à jour.
 - **Migration des données** : `npm run donnees:migrer` (`docs/migration-donnees.md`), données fictives seulement.
-- **Courriels** : couche d'envoi testable (`lib/serveur/courriel/` : console, mémoire, SMTP). En production, seul
-  Amazon SES région Canada (Centre) est permis, depuis un sous-domaine d'envoi dédié. Aucune fonction ne l'utilise
-  encore (A1, 2e partie).
+- **Courriels** : couche d'envoi testable (`lib/serveur/courriel/` : console, mémoire, SMTP) ; file d'envoi en base
+  (`courriels`), traitée par une tâche planifiée du processus (`lib/serveur/taches.ts`, `RUNAX_TACHES_INTERVALLE_S`) ;
+  gabarits en français et en anglais. En production, seul Amazon SES région Canada (Centre) est permis, depuis un
+  sous-domaine d'envoi dédié. Aucun envoi réel tant que D3-b et D16-b ne sont pas autorisés par écrit.
+- **Comptes autonomes** : mot de passe oublié (même réponse et même délai pour toute adresse), changement du mot de
+  passe, confirmation de l'adresse exigée pour partager et commenter. Liens à usage unique dont seule l'empreinte est
+  gardée, jeton dans le fragment de l'adresse (`docs/architecture.md`, section « Comptes autonomes »).
 - **Sécurité** : CSP stricte avec nonce, en-têtes de sécurité, mots de passe scrypt, sessions dont seule l'empreinte
-  est gardée, limitation des tentatives en mémoire, contrôle des droits dans chaque action serveur.
+  est gardée (toutes révoquées après une réinitialisation), limitation des tentatives, contrôle des droits dans chaque
+  action serveur.
 - **Tests** : Vitest (unitaires et PostgreSQL), Playwright avec axe-core (bureau et mobile émulé, WCAG 2.2 AA).
 
 ## 4. Travail fait et à faire (lot A et suite)
@@ -73,8 +78,8 @@ dans `docs/decisions.md`.
 | A1 (1re partie) · Couche d'envoi testable    | Fait                                                        | `4e60638`                                                        |
 | A2 · PostgreSQL local et en CI               | Fait (A2.1 à A2.6)                                          | `a0122f3`, `aec0cfe`, `b41c678`, `8b75484`, `35a6680`, `de3d77e` |
 | Domaine réglable (le nom reste RUNAX)        | Fait                                                        | voir `git log` (commit « Domaine réglable »)                     |
-| A1 (2e partie) · Mot de passe, adresse, file | À faire (suivante)                                          |                                                                  |
-| A3 · Sauvegarde chiffrée et restauration     | À faire                                                     |                                                                  |
+| A1 (2e partie) · Mot de passe, adresse, file | Fait                                                        | voir `git log` (commit « A1 (2e partie) »)                       |
+| A3 · Sauvegarde chiffrée et restauration     | À faire (suivante)                                          |                                                                  |
 | A5 · Application installable (PWA)           | À faire                                                     |                                                                  |
 | Conformité dans le code                      | À faire (une partie existe déjà, voir `docs/conformite.md`) |                                                                  |
 | Brouillons juridiques FR et EN               | À faire                                                     |                                                                  |
@@ -84,19 +89,23 @@ dans `docs/decisions.md`.
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 13 décembre 2026, étape « domaine réglable »)
+## 5. Tests et résultats (dernière mesure : 13 décembre 2026, étape A1, 2e partie)
 
-| Suite                                                  | Résultat                                                  |
-| ------------------------------------------------------ | --------------------------------------------------------- |
-| Lint, typage, formatage, vérification de marque        | Conformes                                                 |
-| Tests unitaires (`npm test`)                           | 339 réussis, 23 fichiers                                  |
-| Tests PostgreSQL (`npm run test:postgres`)             | 77 réussis, 9 fichiers (PostgreSQL 16 local)              |
-| Contrôle de démarrage (`npm run verif:demarrage`)      | 15 cas sur 15 conformes, base migrée comprise             |
-| Parcours navigateur (`npm run e2e`)                    | 92 réussis sur le fichier JSON, 92 réussis sur PostgreSQL |
-| Répétition de migration (`npm run donnees:repetition`) | 2 répétitions, 5 empreintes identiques chacune            |
+| Suite                                                  | Résultat                                            |
+| ------------------------------------------------------ | --------------------------------------------------- |
+| Lint, typage, formatage, vérification de marque        | Conformes                                           |
+| Tests unitaires (`npm test`)                           | 382 réussis, 24 fichiers                            |
+| Tests PostgreSQL (`npm run test:postgres`)             | 82 réussis, 9 fichiers (PostgreSQL 16 local)        |
+| Contrôle de démarrage (`npm run verif:demarrage`)      | 15 cas sur 15 conformes, base migrée comprise       |
+| Parcours navigateur (`npm run e2e`)                    | 100 réussis sur le fichier JSON, 100 sur PostgreSQL |
+| Répétition de migration (`npm run donnees:repetition`) | 2 répétitions, 5 empreintes identiques chacune      |
 
-Dernières CI vertes : `35a6680` (exécution 49066998916, même empreinte de migration qu'en local) et `de3d77e`
-(exécution 49067305607). La CI de chaque commit poussé est visible dans l'onglet Actions du dépôt.
+Dernières CI vertes : `de3d77e` (exécution 49067305607) et `4f4f66b` (exécution 49069192167). La CI de chaque commit
+poussé est visible dans l'onglet Actions du dépôt.
+
+Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
+port 2525, rien ne sort de la machine) : confirmation de l'adresse, mot de passe oublié, lien déjà servi, courriel en
+anglais, changement du mot de passe.
 
 Vérification manuelle du domaine (13 décembre 2026) : build fait sans adresse, serveur démarré avec
 `NEXT_PUBLIC_SITE_URL=https://www.runax.example` ; `robots.txt`, `sitemap.xml`, l'URL canonique et la politique de
@@ -121,7 +130,13 @@ dédié, jamais depuis le domaine principal.
 
 ## 7. Risques
 
-- **Limitation des tentatives en mémoire** : elle repart de zéro au redémarrage et n'est pas partagée entre instances.
+- **Limitation des tentatives en mémoire** : elle repart de zéro au redémarrage et n'est pas partagée entre instances
+  (connexion, inscription, demandes de lien par adresse IP). La limite de 3 courriels par heure et par compte, elle,
+  est comptée en base.
+- **Tâches planifiées** : elles tournent dans le processus de l'application. Au moins une instance doit les garder
+  actives (`RUNAX_TACHES_INTERVALLE_S` différent de 0), sinon aucun courriel ne part et rien n'est purgé.
+- **Interface en français seulement** : un courriel en anglais mène à une page en français ; l'interface anglaise
+  reste à faire.
 - **Stockage fichier** : un seul processus et un dossier persistant ; pas d'hébergement sans état tant que PostgreSQL
   n'est pas hébergé.
 - **Domaine** : un changement ne demande qu'un redémarrage (adresse lue au démarrage, vérifié). Le sous-domaine
@@ -134,21 +149,18 @@ dédié, jamais depuis le domaine principal.
 
 ## 8. Tâche suivante exacte
 
-**A1 (2e partie)** (tâche #83) : rendre les comptes autonomes sans aucun envoi réel.
+**A3** (tâche #84) : sauvegarde chiffrée et restauration testée, sans aucun compte chez un fournisseur.
 
-1. file d'envoi des courriels (fichier JSON et PostgreSQL, nouvelle migration), traitée par une tâche planifiée ;
-2. réinitialisation du mot de passe : même réponse et même délai que l'adresse existe ou non ; limites par adresse et
-   par adresse IP ; lien à usage unique qui expire ; toutes les sessions révoquées ; courriel de notification sans le
-   mot de passe ;
-3. changement du mot de passe une fois connecté (mot de passe actuel exigé), même révocation et même notification ;
-4. vérification de l'adresse à l'inscription ;
-5. gabarits en français et en anglais ;
-6. aucun jeton ni aucune adresse dans les journaux (testé) ; aucun envoi réel tant que D3-b et D16-b ne sont pas
-   autorisés ;
-7. tests unitaires, PostgreSQL et navigateur ; documentation ; commit ; CI ; rapport.
+1. politique écrite (`docs/sauvegardes.md`) : RPO 24 h, RTO 4 h, rétention 14 jours chez le fournisseur et 30 jours
+   pour la copie chiffrée à Montréal ; instantané bloquant avant chaque migration du schéma ;
+2. sauvegarde logique chiffrée (AES-256-GCM, clé dans une variable d'environnement), empreinte SHA-256, manifeste,
+   rotation ;
+3. restauration sur une base vierge, vérifiée par les comptes et les empreintes, testée en CI ;
+4. alerte si la dernière sauvegarde a échoué ou date de plus de 26 heures ;
+5. exercice de restauration chronométré ;
+6. tests (fichier altéré, mauvaise clé, base non vide refusée), documentation, commit, CI, rapport.
 
-Ensuite : A3 (sauvegarde chiffrée, restauration testée), A5 (PWA), conformité dans le code, brouillons juridiques, puis
-la préparation à la mise en ligne.
+Ensuite : A5 (PWA), conformité dans le code, brouillons juridiques, puis la préparation à la mise en ligne.
 
 ## 9. Reprendre le travail
 
