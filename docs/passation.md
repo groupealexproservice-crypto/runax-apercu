@@ -1,6 +1,6 @@
 # Passation de la plateforme
 
-_Mise à jour : 13 décembre 2026, 05 h 45 UTC, après l'étape A1 (2e partie). Ce document se suffit à lui-même : il
+_Mise à jour : 13 décembre 2026, 10 h 45 UTC, après l'étape A3. Ce document se suffit à lui-même : il
 permet de reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
@@ -65,6 +65,10 @@ dans `docs/decisions.md`.
 - **Comptes autonomes** : mot de passe oublié (même réponse et même délai pour toute adresse), changement du mot de
   passe, confirmation de l'adresse exigée pour partager et commenter. Liens à usage unique dont seule l'empreinte est
   gardée, jeton dans le fragment de l'adresse (`docs/architecture.md`, section « Comptes autonomes »).
+- **Sauvegardes** : commandes `npm run sauvegarde:*` (`lib/serveur/sauvegarde/`) : copie chiffrée AES-256-GCM avec
+  manifeste et empreintes, rotation (30 jours, 7 au moins), contrôle horaire avec alerte, restauration vérifiée dans une
+  base vierge, sauvegarde obligatoire avant une migration en production. Rien n'est planifié chez un hébergeur
+  (`docs/sauvegardes.md`).
 - **Sécurité** : CSP stricte avec nonce, en-têtes de sécurité, mots de passe scrypt, sessions dont seule l'empreinte
   est gardée (toutes révoquées après une réinitialisation), limitation des tentatives, contrôle des droits dans chaque
   action serveur.
@@ -72,35 +76,36 @@ dans `docs/decisions.md`.
 
 ## 4. Travail fait et à faire (lot A et suite)
 
-| Étape                                        | État                                                        | Commits                                                          |
-| -------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------- |
-| A4 · Parcours navigateur dans la CI          | Fait                                                        | `3281a7c` (essai d'échec `fbc7d54`, annulé par `8a8c841`)        |
-| A1 (1re partie) · Couche d'envoi testable    | Fait                                                        | `4e60638`                                                        |
-| A2 · PostgreSQL local et en CI               | Fait (A2.1 à A2.6)                                          | `a0122f3`, `aec0cfe`, `b41c678`, `8b75484`, `35a6680`, `de3d77e` |
-| Domaine réglable (le nom reste RUNAX)        | Fait                                                        | voir `git log` (commit « Domaine réglable »)                     |
-| A1 (2e partie) · Mot de passe, adresse, file | Fait                                                        | voir `git log` (commit « A1 (2e partie) »)                       |
-| A3 · Sauvegarde chiffrée et restauration     | À faire (suivante)                                          |                                                                  |
-| A5 · Application installable (PWA)           | À faire                                                     |                                                                  |
-| Conformité dans le code                      | À faire (une partie existe déjà, voir `docs/conformite.md`) |                                                                  |
-| Brouillons juridiques FR et EN               | À faire                                                     |                                                                  |
-| Préparation à la mise en ligne               | À faire, avec la liste de contrôle ordonnée                 |                                                                  |
-| Plan de fusion dans `main`                   | À proposer (aucune fusion sans accord écrit)                |                                                                  |
+| Étape                                        | État                                                          | Commits                                                          |
+| -------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------- |
+| A4 · Parcours navigateur dans la CI          | Fait                                                          | `3281a7c` (essai d'échec `fbc7d54`, annulé par `8a8c841`)        |
+| A1 (1re partie) · Couche d'envoi testable    | Fait                                                          | `4e60638`                                                        |
+| A2 · PostgreSQL local et en CI               | Fait (A2.1 à A2.6)                                            | `a0122f3`, `aec0cfe`, `b41c678`, `8b75484`, `35a6680`, `de3d77e` |
+| Domaine réglable (le nom reste RUNAX)        | Fait                                                          | voir `git log` (commit « Domaine réglable »)                     |
+| A1 (2e partie) · Mot de passe, adresse, file | Fait                                                          | voir `git log` (commit « A1 (2e partie) »)                       |
+| A3 · Sauvegarde chiffrée et restauration     | Fait (planification et stockage externe : à la mise en ligne) | voir `git log` (commit « A3 »)                                   |
+| A5 · Application installable (PWA)           | À faire (suivante)                                            |                                                                  |
+| Conformité dans le code                      | À faire (une partie existe déjà, voir `docs/conformite.md`)   |                                                                  |
+| Brouillons juridiques FR et EN               | À faire                                                       |                                                                  |
+| Préparation à la mise en ligne               | À faire, avec la liste de contrôle ordonnée                   |                                                                  |
+| Plan de fusion dans `main`                   | À proposer (aucune fusion sans accord écrit)                  |                                                                  |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 13 décembre 2026, étape A1, 2e partie)
+## 5. Tests et résultats (dernière mesure : 13 décembre 2026, étape A3)
 
-| Suite                                                  | Résultat                                            |
-| ------------------------------------------------------ | --------------------------------------------------- |
-| Lint, typage, formatage, vérification de marque        | Conformes                                           |
-| Tests unitaires (`npm test`)                           | 382 réussis, 24 fichiers                            |
-| Tests PostgreSQL (`npm run test:postgres`)             | 82 réussis, 9 fichiers (PostgreSQL 16 local)        |
-| Contrôle de démarrage (`npm run verif:demarrage`)      | 15 cas sur 15 conformes, base migrée comprise       |
-| Parcours navigateur (`npm run e2e`)                    | 100 réussis sur le fichier JSON, 100 sur PostgreSQL |
-| Répétition de migration (`npm run donnees:repetition`) | 2 répétitions, 5 empreintes identiques chacune      |
+| Suite                                                    | Résultat                                                                          |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Lint, typage, formatage, vérification de marque          | Conformes                                                                         |
+| Tests unitaires (`npm test`)                             | 408 réussis, 25 fichiers                                                          |
+| Tests PostgreSQL (`npm run test:postgres`)               | 89 réussis, 10 fichiers (PostgreSQL 16 local)                                     |
+| Contrôle de démarrage (`npm run verif:demarrage`)        | 15 cas sur 15 conformes, base migrée comprise                                     |
+| Parcours navigateur (`npm run e2e`)                      | 100 réussis sur le fichier JSON, 100 sur PostgreSQL                               |
+| Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune (A1)                               |
+| Exercice de restauration (`npm run sauvegarde:exercice`) | 50 173 lignes : sauvegarde 0,50 s, restauration vérifiée 0,71 s, 3 refus attendus |
 
-Dernières CI vertes : `de3d77e` (exécution 49067305607) et `4f4f66b` (exécution 49069192167). La CI de chaque commit
+Dernières CI vertes : `4f4f66b` (exécution 49069192167) et `145e512` (exécution 49072140621). La CI de chaque commit
 poussé est visible dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
@@ -141,6 +146,10 @@ dédié, jamais depuis le domaine principal.
   n'est pas hébergé.
 - **Domaine** : un changement ne demande qu'un redémarrage (adresse lue au démarrage, vérifié). Le sous-domaine
   d'envoi et ses enregistrements DNS (SPF, DKIM, DMARC) dépendent du domaine final et demandent un accord écrit.
+- **Sauvegardes** : rien n'est planifié ni copié hors site tant qu'aucun hébergeur ni stockage n'est choisi. La perte
+  de la clé rend les sauvegardes illisibles (la garder dans deux endroits séparés). Les durées mesurées portent sur des
+  données fictives et un serveur local : le RTO de 4 h reste à mesurer sur la plateforme hébergée. Après une
+  restauration, la réapplication des suppressions de comptes faites depuis la sauvegarde n'est pas encore outillée.
 - **Aucun test sur téléphone réel** (GPS, installation de l'application, écran verrouillé).
 - **Brouillons juridiques non relus** : ils ne valent pas avis juridique.
 - **Conflit de prix non tranché** (35 $ CA contre 109 et 199 $ CA).
@@ -149,18 +158,22 @@ dédié, jamais depuis le domaine principal.
 
 ## 8. Tâche suivante exacte
 
-**A3** (tâche #84) : sauvegarde chiffrée et restauration testée, sans aucun compte chez un fournisseur.
+**A5** (tâche #85) : application installable (PWA) et page hors ligne, sans publication dans un magasin d'applications.
 
-1. politique écrite (`docs/sauvegardes.md`) : RPO 24 h, RTO 4 h, rétention 14 jours chez le fournisseur et 30 jours
-   pour la copie chiffrée à Montréal ; instantané bloquant avant chaque migration du schéma ;
-2. sauvegarde logique chiffrée (AES-256-GCM, clé dans une variable d'environnement), empreinte SHA-256, manifeste,
-   rotation ;
-3. restauration sur une base vierge, vérifiée par les comptes et les empreintes, testée en CI ;
-4. alerte si la dernière sauvegarde a échoué ou date de plus de 26 heures ;
-5. exercice de restauration chronométré ;
-6. tests (fichier altéré, mauvaise clé, base non vide refusée), documentation, commit, CI, rapport.
+1. manifeste (`app/manifest.ts`) : nom RUNAX, langue `fr`, affichage autonome, couleurs de la charte ; icônes PNG
+   (192, 512, 512 « maskable », 180 pour iOS) produites à partir du logo officiel, avec leur provenance documentée et
+   vérifiée par `npm run verif` ;
+2. service worker servi depuis `/sw.js`, enregistré en production seulement : navigations par le réseau seulement, page
+   hors ligne précachée en cas d'échec ; cache des seuls fichiers statiques immuables (`/_next/static/`, polices,
+   icônes) ; aucune page HTML, aucune réponse privée ou avec témoin, aucune requête autre que GET mise en cache ;
+3. CSP : autoriser le service worker (`worker-src 'self'`) sans affaiblir le reste ; l'en-tête `Permissions-Policy`
+   (géolocalisation bloquée) reste inchangé, vérifié par un test ;
+4. tests : règles de cache en tests unitaires ; parcours navigateur (manifeste, icônes, page hors ligne en mode
+   avion simulé, aucune page privée dans les caches après connexion et visite de Mon espace) ;
+5. vérification sur un vrai téléphone (installation, hors ligne, mise à jour) : à faire par une personne, liste dans
+   `docs/liste-controle-manuelle.md`.
 
-Ensuite : A5 (PWA), conformité dans le code, brouillons juridiques, puis la préparation à la mise en ligne.
+Ensuite : conformité dans le code, brouillons juridiques, puis la préparation à la mise en ligne.
 
 ## 9. Reprendre le travail
 
@@ -173,6 +186,7 @@ RUNAX_VERIF_DATABASE_URL='postgresql://…/runax_e2e' npm run verif:demarrage   
 npm run e2e                              # parcours sur le fichier JSON
 RUNAX_STOCKAGE=postgres RUNAX_DATABASE_URL='postgresql://…/runax_e2e' npm run e2e
 RUNAX_REPETITION_DATABASE_URL='postgresql://…/postgres' npm run donnees:repetition
+RUNAX_EXERCICE_DATABASE_URL='postgresql://…/postgres' npm run sauvegarde:exercice -- --sorties 50000
 ```
 
 Les bases de test locales doivent avoir un nom qui finit par `_test` ou `_e2e` : elles sont vidées à chaque série.

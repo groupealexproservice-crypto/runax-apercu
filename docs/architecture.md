@@ -158,6 +158,25 @@ autorisés) ; hors production, le mode console n'envoie rien et le mode smtp n'a
   qu'une fois ; des demandes en rafale respectent la limite), et un parcours navigateur complet vers un capteur SMTP
   local (`tests/e2e/courriels.ts`).
 
+## Sauvegardes chiffrées (A3)
+
+Les sauvegardes sont des commandes (`npm run sauvegarde:*`, `scripts/sauvegarde.ts`), indépendantes du serveur web :
+l'application n'importe aucun de ces modules. Politique et procédure : `docs/sauvegardes.md`.
+
+| Module (`lib/serveur/sauvegarde/`) | Rôle                                                                                                      |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `types.ts`                         | Manifeste, erreurs à code (configuration, source, clé, intégrité, version, cible…), mesure des étapes     |
+| `chiffrement.ts`                   | AES-256-GCM en flux, en-tête authentifié, clé actuelle et anciennes clés, fichiers en 0600                |
+| `manifeste.ts`                     | Noms, écriture atomique, lecture validée, liste, rotation (30 jours, 7 au moins), état des tentatives     |
+| `outils-postgres.ts`               | Chaîne de connexion traduite pour libpq (mot de passe en fichier temporaire), versions, erreurs nettoyées |
+| `postgres.ts`                      | Instantané partagé avec `pg_dump`, empreintes par table, restauration vérifiée dans une base vierge       |
+| `fichier.ts`                       | Même chose pour `donnees.json` du stockage fichier                                                        |
+| `controle.ts`                      | Âge et intégrité de la dernière sauvegarde, texte de l'alerte                                             |
+
+`scripts/db-migrer.mjs` appelle `sauvegarde:creer` avant d'appliquer des migrations à une base qui en a déjà (obligatoire
+en production). `scripts/exercice-restauration.ts` chronomètre une sauvegarde et une restauration complètes sur des
+données fictives ; la CI le lance à chaque envoi.
+
 ## Domaine du site
 
 Le nom reste RUNAX ; seule l'extension du domaine changera, choisie à la mise en ligne. `lib/plateforme.ts` lit
@@ -200,6 +219,7 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 
 Base de données PostgreSQL gérée, hébergée à Montréal (D4, fournisseur choisi après l'EFVP), pour remplacer le stockage
 local : l'adaptateur existe et tourne en local et en CI, mais aucune base hébergée n'existe et aucune donnée n'a été
-migrée ; fournisseur d'envoi des courriels (Amazon SES, D3-b et D16-b : la file, les liens et les gabarits existent,
+migrée ; planification des sauvegardes chez l'hébergeur et copie externe à Montréal (les commandes existent et sont
+testées, rien n'est planifié) ; fournisseur d'envoi des courriels (Amazon SES, D3-b et D16-b : la file, les liens et les gabarits existent,
 mais aucun message réel ne part tant qu'il n'est pas configuré), abonnements (Stripe, mode test), vidéos (fournisseur à choisir : la variable `VIDEO_PROVIDER` accepte local, cloudflare ou mux, mais aucune intégration n'est construite)
 connecteurs de montres (aucun n'est actif). Voir `docs/feuille-de-route.md`.

@@ -18,3 +18,8 @@ export function appliquerMigrations(
 ): Promise<{ schema: string; appliquees: string[]; dejaEnPlace: number }>;
 
 export function verifierMigrations(client: ClientBase, options?: { dossier?: string }): Promise<string[]>;
+
+export function exigenceSauvegarde(
+  env: Record<string, string | undefined>,
+  options?: { sansSauvegarde?: boolean },
+): { mode: 'obligatoire' | 'aucune' | 'refus'; message?: string };

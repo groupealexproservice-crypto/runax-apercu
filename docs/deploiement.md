@@ -13,7 +13,9 @@
 5. Faire relire les contenus de santé par un physiothérapeute.
 6. Déclarer `RUNAX_ENVIRONNEMENT=production` et la configuration des courriels (section suivante). Sans cette
    déclaration, le serveur démarre en mode console et aucun courriel ne part.
-7. Relancer `npm run qualite`, puis `npm run build`, `npm run verif:demarrage` et `npm run e2e` sur la version construite.
+7. Sauvegardes : clé, dossier, planification, copie externe à Montréal et exercice de restauration chronométré, selon la
+   liste de `docs/sauvegardes.md`.
+8. Relancer `npm run qualite`, puis `npm run build`, `npm run verif:demarrage` et `npm run e2e` sur la version construite.
 
 ## Domaine
 
@@ -36,7 +38,11 @@ sera choisie à la mise en ligne. Aucun domaine n'est écrit en dur dans le code
 ## Données des comptes et du journal
 
 - **Dossier persistant** : `RUNAX_DATA_DIR` doit pointer vers un dossier qui survit aux mises en ligne. Il ne doit pas être dans le répertoire de l'application, qui peut être remplacé à chaque déploiement.
-- **Sauvegardes** : copie régulière de ce dossier, avec une durée de rétention à confirmer. Une restauration doit être testée avant l'ouverture.
+- **Sauvegardes** : `npm run sauvegarde:creer` chiffre ce fichier (ou la base PostgreSQL) chaque jour, et
+  `npm run sauvegarde:controler -- --alerter` vérifie toutes les heures que la dernière sauvegarde a moins de 26 h.
+  Politique (RPO 24 h, RTO 4 h, 14 jours chez le fournisseur, 30 jours pour la copie chiffrée), clé, planification et
+  restauration : `docs/sauvegardes.md`. Rien n'est planifié chez un hébergeur ; un exercice de restauration sur la
+  plateforme hébergée est à faire avant l'ouverture.
 - **Un seul processus Node.** Le stockage est un fichier local : pas d'hébergement sans état (fonctions serverless) ni de plusieurs instances tant que le stockage n'est pas migré vers une base partagée.
 - **Proxy** : le proxy de l'hébergeur doit transmettre l'adresse réelle du client dans `X-Forwarded-For`. Sans cela, toutes les requêtes sont comptées sous une même adresse « inconnue » pour les limites de tentatives.
 - **Administrateurs** : `RUNAX_ADMIN_EMAILS` liste les comptes de l'équipe, séparés par des virgules. Un compte ne devient administrateur qu'en étant ajouté à cette variable.
@@ -54,7 +60,9 @@ Aucune base hébergée n'existe. Le jour où elle existera, avec l'accord écrit
    avertissement.
 2. Appliquer le schéma : `npm run db:migrer`, puis `npm run db:migrer -- --verifier`. Le serveur refuse de démarrer si la
    base ne répond pas ou si son schéma n'est pas à la version du code.
-3. Avant chaque migration de schéma en production : un instantané de la base, étape bloquante (A3).
+3. Avant chaque migration de schéma en production : `npm run db:migrer` fait une sauvegarde chiffrée et refuse de
+   migrer si elle échoue (`RUNAX_SAUVEGARDE_CLE` et `RUNAX_SAUVEGARDE_DOSSIER` doivent être réglées). Prendre aussi un
+   instantané chez le fournisseur avant une migration importante (`docs/sauvegardes.md`).
 4. Migrer les données seulement après la porte G5, selon `docs/migration-donnees.md` (l'outil refuse aujourd'hui toute
    donnée qui n'est pas fictive).
 

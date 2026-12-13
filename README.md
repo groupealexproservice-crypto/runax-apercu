@@ -37,22 +37,27 @@ Les comptes et les sorties sont enregistrés dans `.donnees/` (ignoré par git).
 
 ## Commandes
 
-| Commande                      | Rôle                                                                                      |
-| ----------------------------- | ----------------------------------------------------------------------------------------- |
-| `npm run dev`                 | Serveur de développement                                                                  |
-| `npm run build` / `npm start` | Build de production et serveur                                                            |
-| `npm run lint`                | ESLint (règles Next.js, `no-explicit-any` en erreur)                                      |
-| `npm run typecheck`           | TypeScript en mode strict                                                                 |
-| `npm run format:check`        | Prettier                                                                                  |
-| `npm test`                    | Tests unitaires : domaine, règles de compte et de communauté, stockage, carte du site     |
-| `npm run verif`               | Logo officiel (empreinte), termes interdits, prix                                         |
-| `npm run e2e`                 | Tests de bout en bout sur bureau et mobile, après `npm run build` (voir ci-dessous)       |
-| `npm run verif:demarrage`     | Refus de démarrer si l'adresse, les courriels (production) ou le stockage sont mal réglés |
-| `npm run test:postgres`       | Tests PostgreSQL (schéma, dépôts, démarrage) sur la base de `RUNAX_TEST_DATABASE_URL`     |
-| `npm run db:migrer`           | Applique les migrations de `db/migrations/` à la base de `RUNAX_DATABASE_URL`             |
-| `npm run donnees:migrer`      | Migration fichier ↔ PostgreSQL, données fictives seulement (`docs/migration-donnees.md`)  |
-| `npm run donnees:repetition`  | Répétition de cette migration, deux fois, dans des bases jetables                         |
-| `npm run qualite`             | Lint, typecheck, tests, vérification de marque et build                                   |
+| Commande                       | Rôle                                                                                      |
+| ------------------------------ | ----------------------------------------------------------------------------------------- |
+| `npm run dev`                  | Serveur de développement                                                                  |
+| `npm run build` / `npm start`  | Build de production et serveur                                                            |
+| `npm run lint`                 | ESLint (règles Next.js, `no-explicit-any` en erreur)                                      |
+| `npm run typecheck`            | TypeScript en mode strict                                                                 |
+| `npm run format:check`         | Prettier                                                                                  |
+| `npm test`                     | Tests unitaires : domaine, règles de compte et de communauté, stockage, carte du site     |
+| `npm run verif`                | Logo officiel (empreinte), termes interdits, prix                                         |
+| `npm run e2e`                  | Tests de bout en bout sur bureau et mobile, après `npm run build` (voir ci-dessous)       |
+| `npm run verif:demarrage`      | Refus de démarrer si l'adresse, les courriels (production) ou le stockage sont mal réglés |
+| `npm run test:postgres`        | Tests PostgreSQL (schéma, dépôts, démarrage) sur la base de `RUNAX_TEST_DATABASE_URL`     |
+| `npm run db:migrer`            | Applique les migrations de `db/migrations/` à la base de `RUNAX_DATABASE_URL`             |
+| `npm run donnees:migrer`       | Migration fichier ↔ PostgreSQL, données fictives seulement (`docs/migration-donnees.md`)  |
+| `npm run donnees:repetition`   | Répétition de cette migration, deux fois, dans des bases jetables                         |
+| `npm run sauvegarde:creer`     | Sauvegarde chiffrée (PostgreSQL ou fichier) et rotation (`docs/sauvegardes.md`)           |
+| `npm run sauvegarde:controler` | Alerte si la dernière sauvegarde est absente, trop vieille ou abîmée                      |
+| `npm run sauvegarde:restaurer` | Restauration vérifiée dans une base vierge (ou un dossier vide)                           |
+| `npm run sauvegarde:lister`    | Sauvegardes présentes dans `RUNAX_SAUVEGARDE_DOSSIER`                                     |
+| `npm run sauvegarde:exercice`  | Exercice de restauration chronométré, données fictives, bases jetables                    |
+| `npm run qualite`              | Lint, typecheck, tests, vérification de marque et build                                   |
 
 `npm run e2e` démarre le serveur construit sur le port 3100, avec des données de test dans `.donnees-e2e/` (vidées à
 chaque série). Les comptes de test ont des courriels sur le domaine `.test` et des pseudos préfixés par `test-`.
@@ -64,7 +69,9 @@ après le contrôle de démarrage, en parallèle du job `qualite`. Un échec fai
 Le job `postgres` démarre un PostgreSQL 16 jetable, applique les migrations deux fois (la seconde ne doit rien faire),
 puis lance `npm run test:postgres` : schéma, migrations, contrôle de démarrage et les mêmes suites de dépôts, de coaching
 et de plans que sur le fichier JSON. Il répète ensuite deux fois la migration des données, sur des données fictives
-(`npm run donnees:repetition`). Il construit enfin la plateforme et la fait tourner sur PostgreSQL : contrôle de
+(`npm run donnees:repetition`) et fait un exercice de restauration chronométré : sauvegarde chiffrée, restauration dans
+une base vierge, vérification de chaque table et refus attendus (`npm run sauvegarde:exercice`). Il construit enfin la
+plateforme et la fait tourner sur PostgreSQL : contrôle de
 démarrage (une base migrée démarre, une base sans migration est refusée), puis les parcours navigateur
 (`RUNAX_STOCKAGE=postgres`). Sans base, ces tests échouent au lieu d'être sautés (`RUNAX_EXIGER_POSTGRES=1`). En local,
 sans `RUNAX_TEST_DATABASE_URL`, ils sont sautés.
@@ -96,6 +103,7 @@ migrée.
 - `scripts/verifier-demarrage.mjs` : démarre le serveur construit avec plusieurs configurations de courriel et de stockage.
 - `db/migrations/` : schéma PostgreSQL, en fichiers SQL numérotés ; `scripts/db-migrer.mjs` les applique une seule fois chacun.
 - `lib/serveur/migration/` : migration des données entre le fichier et PostgreSQL (analyse, empreintes, transfert) ; `scripts/migrer-donnees.ts` en est la commande, `scripts/repeter-migration.mjs` la répétition, `scripts/donnees-fictives.ts` le générateur de données fictives.
+- `lib/serveur/sauvegarde/` : sauvegardes chiffrées (AES-256-GCM), manifestes, rotation, contrôle et restauration vérifiée ; `scripts/sauvegarde.ts` en est la commande, `scripts/exercice-restauration.ts` l'exercice chronométré.
 - `scripts/chargeur-ts.mjs` : permet à Node d'exécuter ces scripts TypeScript sans compilation.
 - `tests/partages/` : suites de tests communes aux deux adaptateurs (contrat des dépôts, coaching, plans enregistrés, écritures simultanées).
 - `tests/postgres/` : tests du schéma, des migrations, du démarrage et des suites partagées, chacun dans un schéma PostgreSQL temporaire.
@@ -116,6 +124,7 @@ migrée.
 - [Architecture](docs/architecture.md)
 - [Déploiement](docs/deploiement.md)
 - [Migration des données](docs/migration-donnees.md)
+- [Sauvegardes et restauration](docs/sauvegardes.md)
 - [Conformité (Loi 25, santé, données)](docs/conformite.md)
 - [Points à confirmer et décisions à prendre](docs/a-confirmer.md)
 - [Feuille de route](docs/feuille-de-route.md)

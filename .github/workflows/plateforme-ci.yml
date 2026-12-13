@@ -109,6 +109,16 @@ jobs:
       - run: npm ci
       - name: Version du serveur PostgreSQL
         run: psql "$RUNAX_TEST_DATABASE_URL" -tAc 'SELECT version()'
+      # Les sauvegardes exigent pg_dump et pg_restore de la même version majeure que le serveur (16) : le dossier
+      # versionné est désigné explicitement, quelle que soit la version servie par défaut sur la machine.
+      - name: Outils PostgreSQL 16 pour les sauvegardes
+        run: |
+          if [ ! -x /usr/lib/postgresql/16/bin/pg_dump ]; then
+            sudo apt-get update && sudo apt-get install -y postgresql-client-16
+          fi
+          /usr/lib/postgresql/16/bin/pg_dump --version
+          /usr/lib/postgresql/16/bin/pg_restore --version
+          echo "RUNAX_SAUVEGARDE_PG_BIN=/usr/lib/postgresql/16/bin" >> "$GITHUB_ENV"
       - name: Migrations sur une base vide, puis seconde exécution sans effet
         env:
           RUNAX_DATABASE_URL: ${{ env.RUNAX_TEST_DATABASE_URL }}
@@ -116,8 +126,14 @@ jobs:
           npm run db:migrer
           npm run db:migrer
           npm run db:migrer -- --verifier
-      - name: Tests PostgreSQL (migrations, contraintes, dépôts, démarrage, migration des données)
+      - name: Tests PostgreSQL (migrations, contraintes, dépôts, démarrage, migration des données, sauvegardes)
         run: npm run test:postgres
+      # Sauvegarde chiffrée, restauration dans une base vierge, vérification table par table et refus attendus, sur
+      # des données fictives (docs/sauvegardes.md). La durée mesurée est comparée à l'objectif de reprise de 4 h.
+      - name: Exercice de restauration chronométré (données fictives)
+        env:
+          RUNAX_EXERCICE_DATABASE_URL: postgres://postgres@localhost:5432/postgres
+        run: npm run sauvegarde:exercice -- --sorties 50000
       # Deux répétitions complètes, par les commandes de docs/migration-donnees.md, sur des données fictives seulement.
       - name: Répétition de la migration des données (fictives, deux fois)
         env:

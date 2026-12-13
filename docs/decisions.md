@@ -24,8 +24,8 @@ des données réelles).
   verrou consultatif, une empreinte par fichier ; une migration modifiée après son application est refusée.
 - **Raison** : le besoin est simple (appliquer des fichiers dans l'ordre, une seule fois) et ne justifie pas une
   dépendance de plus. Le SQL reste lisible tel qu'il est exécuté.
-- **Retour arrière** : aucune migration descendante n'est écrite. Avant une migration en production, un instantané de
-  la base est une étape bloquante (A3).
+- **Retour arrière** : aucune migration descendante n'est écrite. Avant une migration en production, une sauvegarde
+  chiffrée est une étape bloquante (A3, section « Sauvegardes chiffrées et restauration »).
 
 ### Conventions du schéma (A2.2)
 
@@ -180,3 +180,66 @@ des données réelles).
   réécrit plus le fichier. Un test unitaire reproduit le défaut avec deux magasins sur le même dossier : il échoue sur
   l'ancien code et passe sur le nouveau.
 - **PostgreSQL** n'est pas concerné : la base sérialise elle-même les écritures.
+
+## Sauvegardes chiffrées et restauration (A3, 13 décembre 2026)
+
+Politique, procédure et mesures : `docs/sauvegardes.md`.
+
+### Sauvegarde logique dans un instantané partagé
+
+- **Choix** : `pg_dump` au format personnalisé, lancé avec l'instantané exporté d'une transaction REPEATABLE READ en
+  lecture seule, dans laquelle les empreintes du manifeste (nombre de lignes et SHA-256 par table) sont aussi calculées.
+- **Raison** : le fichier et le manifeste décrivent les mêmes données, même sous écritures, donc une restauration peut
+  être vérifiée table par table. Une sauvegarde logique se restaure chez n'importe quel fournisseur, ce que ne permet
+  pas l'instantané d'un fournisseur ; elle complète les sauvegardes du fournisseur (14 jours), sans les remplacer.
+- **Retour arrière** : les commandes `npm run sauvegarde:*` sont indépendantes de l'application ; ne pas les planifier
+  suffit à les désactiver.
+
+### Chiffrement AES-256-GCM avec le module crypto de Node
+
+- **Choix** : chiffrement en flux, sans dépendance ni binaire externe (ni `gpg`, ni `age`). L'en-tête (format,
+  identifiant de clé, vecteur aléatoire) est authentifié avec le contenu. La clé (32 octets) vient de
+  `RUNAX_SAUVEGARDE_CLE` ; les anciennes clés, de `RUNAX_SAUVEGARDE_CLES_PRECEDENTES`, choisies d'après l'identifiant
+  écrit dans l'en-tête.
+- **Raison** : rien à installer chez l'hébergeur, une seule clé à garder, et toute altération est détectée avant
+  qu'un octet déchiffré ne soit gardé. La rotation n'oblige pas à rechiffrer les anciennes sauvegardes.
+- **Limite** : 32 Gio par fichier (marge sous la limite d'AES-GCM).
+
+### Manifeste en clair, sans donnée personnelle
+
+- **Choix** : un manifeste JSON à côté de chaque fichier chiffré : empreinte SHA-256 du fichier, identifiant de la clé,
+  versions, migrations, nombre de lignes et empreinte de chaque table.
+- **Raison** : le contrôle horaire vérifie l'âge et l'intégrité des sauvegardes sans avoir besoin de la clé ; seule la
+  restauration la demande.
+
+### Restauration dans une base vierge seulement
+
+- **Choix** : la base visée vient de `RUNAX_RESTAURATION_DATABASE_URL` (jamais de `RUNAX_DATABASE_URL`), son nom doit
+  être retapé (`--base`), et elle doit être vide. La restauration se fait en une seule transaction, puis chaque table
+  est comparée au manifeste.
+- **Raison** : aucune commande ne peut écraser la base en service par erreur, et une restauration incomplète ou
+  différente se voit tout de suite.
+- **Séquences** : PostgreSQL ne les fige pas dans un instantané ; la valeur notée est une borne inférieure que la base
+  restaurée doit atteindre. Le test des écritures pendant la sauvegarde a montré qu'une égalité stricte échouait à tort.
+
+### Outils de la même version majeure que le serveur
+
+- **Choix** : `pg_dump` doit avoir la version majeure du serveur ; `pg_restore` et le serveur cible, une version au
+  moins égale à celle de la sauvegarde. `RUNAX_SAUVEGARDE_PG_BIN` désigne le dossier des outils si le `PATH` ne
+  convient pas (la CI désigne celui de PostgreSQL 16).
+- **Raison** : un `pg_dump` plus récent écrit des réglages inconnus d'un serveur plus ancien. Le refus arrive avant
+  toute écriture plutôt qu'au milieu d'une restauration.
+
+### Sauvegarde obligatoire avant une migration en production
+
+- **Choix** : `npm run db:migrer` lance `npm run sauvegarde:creer -- --raison avant-migration` juste avant d'appliquer des
+  migrations en attente sur une base qui en a déjà. En production, un échec arrête tout et `--sans-sauvegarde` est
+  refusé ; hors production, la sauvegarde est faite si elle est configurée.
+- **Raison** : c'est l'étape bloquante prévue par le plan ; aucune migration descendante n'est écrite (A2.2).
+
+### Alerte par la couche d'envoi existante et par le code de sortie
+
+- **Choix** : `npm run sauvegarde:controler -- --alerter` envoie l'alerte par la couche des courriels et se termine avec
+  le code 1 ; un échec de `creer` est noté dans `etat.json` et alerte aussi.
+- **Raison** : aucun service de surveillance à créer. Le code de sortie reste un signal si le courriel ne peut pas
+  partir (mode console, fournisseur indisponible).

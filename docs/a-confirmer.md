@@ -25,7 +25,7 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
 
 - **Âge minimal de 14 ans** : la personne le déclare par une case à cocher à l'inscription. Aucun consentement parental n'est demandé. À valider avec un juriste.
 - **Réinitialisation du mot de passe et confirmation de l'adresse** : construites (lien par courriel, file d'envoi). Elles ne fonctionneront pour de vrai qu'après l'autorisation écrite de l'envoi réel par Amazon SES (D3-b) et du sous-domaine d'envoi (D16-b).
-- **Durées de conservation** : comptes, signalements visant un contenu supprimé, sauvegardes.
+- **Durées de conservation** : comptes, signalements visant un contenu supprimé. Sauvegardes : 14 jours chez le fournisseur et 30 jours pour la copie chiffrée (politique A3, `docs/sauvegardes.md`), à confirmer avec le juriste.
 - **Équipe administratrice** : liste des adresses de `RUNAX_ADMIN_EMAILS` et règles de modération (délais, motifs, décisions). Sans procédure écrite, la modération ne doit pas être ouverte.
 - **Version de la politique** (`2026-12-12`, `POLITIQUE_VERSION`) : à confirmer avant ouverture ; une nouvelle version demande un nouvel accord.
 - **Profils publics** : privés par défaut. Les moteurs de recherche ne doivent pas indexer les pages de communauté (`/communaute/sorties`, `/communaute/membres`) ; `app/robots.ts` le demande et `app/sitemap.ts` les exclut.
