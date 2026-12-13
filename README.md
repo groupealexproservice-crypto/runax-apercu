@@ -113,7 +113,7 @@ migrée.
 - `scripts/chargeur-ts.mjs` : permet à Node d'exécuter ces scripts TypeScript sans compilation.
 - `tests/partages/` : suites de tests communes aux deux adaptateurs (contrat des dépôts, coaching, plans enregistrés, écritures simultanées, conformité, modération, conservation).
 - `tests/postgres/` : tests du schéma, des migrations, du démarrage et des suites partagées, chacun dans un schéma PostgreSQL temporaire.
-- `docs/` : architecture, déploiement, conformité, points à confirmer, feuille de route ; `docs/juridique/` : brouillons juridiques en français et en anglais (politique, conditions, mineurs, registre des traitements), tenus cohérents avec le code par `tests/unit/juridique.test.ts`.
+- `docs/` : architecture, déploiement, mise en ligne, conformité, points à confirmer, feuille de route ; `docs/procedures/` : procédures de l'équipe (demandes de droits, incidents, modération), en brouillon ; `docs/juridique/` : brouillons juridiques en français et en anglais (politique, conditions, mineurs, registre des traitements), tenus cohérents avec le code par `tests/unit/juridique.test.ts`.
 
 ## Règles de contenu et de données
 
@@ -130,11 +130,13 @@ migrée.
 
 - [Architecture](docs/architecture.md)
 - [Déploiement](docs/deploiement.md)
+- [Mise en ligne : liste de contrôle ordonnée](docs/mise-en-ligne.md)
 - [Migration des données](docs/migration-donnees.md)
 - [Sauvegardes et restauration](docs/sauvegardes.md)
 - [Application installable et page hors ligne](docs/application-installable.md)
 - [Conformité (Loi 25, santé, données)](docs/conformite.md)
 - [Brouillons juridiques en français et en anglais, à faire relire](docs/juridique/README.md)
+- Procédures de l'équipe, en brouillon : [demandes de droits](docs/procedures/demandes-droits.md), [incidents de confidentialité](docs/procedures/incidents-confidentialite.md), [modération](docs/procedures/moderation.md)
 - [Points à confirmer et décisions à prendre](docs/a-confirmer.md)
 - [Feuille de route](docs/feuille-de-route.md)
 - [Journal des choix techniques](docs/decisions.md)

@@ -1,0 +1,161 @@
+# Mise en ligne : liste de contrôle
+
+_Brouillon du 13 décembre 2026. Rien de cette liste n'est fait. Chaque étape qui achète un service, crée un compte chez
+un fournisseur, touche au DNS, migre des données réelles, met en production ou fusionne dans `main` demande l'accord
+écrit de RUNAX : elle est marquée **(accord écrit)**._
+
+La liste suit l'ordre dans lequel les choses dépendent les unes des autres : décider, faire relire, acheter, configurer,
+vérifier sur l'hébergement, ouvrir, puis tenir. Elle renvoie aux documents qui donnent le détail au lieu de le répéter.
+
+Le nom reste **RUNAX** ; seule l'extension du domaine est à choisir (`runax.<extension>`). Le domaine `runax.ca` et la
+boutique Shopify actuelle ne sont pas concernés par cette liste et ne doivent pas être modifiés sans accord écrit.
+
+## 1. Décider (RUNAX)
+
+1. **Domaine** : l'extension, l'hôte du site (`www.runax.<extension>` ou un autre sous-domaine) et le sous-domaine
+   d'envoi des courriels (par exemple `courriel.runax.<extension>`, décision D16). `docs/deploiement.md`, « Domaine ».
+2. **Prix** : le forfait affiché à 35 $ CA HT par mois remplace-t-il les offres de coaching à 109 et 199 $ CA par mois,
+   ou s'y ajoute-t-il ? Aucun prix n'a été modifié dans le code. `docs/a-confirmer.md`, point 2.
+3. **Identité et contacts** : dénomination légale, forme, adresse et NEQ ; responsable de la protection des
+   renseignements personnels (nom, fonction, courriel) ; adresse de contact publique ; adresse postale.
+   `docs/juridique/README.md`, « Ce que RUNAX doit fournir ».
+4. **Équipe** : les adresses de `RUNAX_ADMIN_EMAILS` ; qui modère, qui traite les demandes de droits, qui gère un
+   incident et qui le remplace. Les trois procédures (`docs/procedures/`) attendent ces noms.
+5. **Choix soulevés par les brouillons juridiques** : comptes inactifs (purge ou non, délai, préavis) ; suspension d'un
+   compte ; mineurs (« 18 ans ou plus ? » à l'inscription, coaching, offres payantes, sorties en groupe) ; durées de
+   conservation proposées. `docs/a-confirmer.md`, points 6 et « Comptes et communauté ».
+6. **Fournisseurs** : l'hébergeur de l'application, le fournisseur PostgreSQL à Montréal (D4, choisi après l'EFVP du
+   point 2.1) et le stockage externe des copies chiffrées, à Montréal.
+7. **Contenus** : palmarès validé par le coach ; détails de la sortie gratuite de Montréal, s'il faut la publier.
+
+## 2. Faire évaluer et relire
+
+1. **EFVP** (évaluation des facteurs relatifs à la vie privée) : obligatoire avant l'ouverture des comptes et de la
+   communauté (Loi 25). Elle porte sur les fournisseurs du point 1.6, les lieux d'hébergement, les transferts hors
+   Québec, la communauté, les positions GPS et la fréquence cardiaque. `docs/conformite.md`.
+2. **Juriste** : les brouillons de `docs/juridique/` (français et anglais) avec leurs « Notes pour le juriste », la table
+   des âges par pays, les textes des accords, les durées de conservation et les trois procédures de
+   `docs/procedures/`. Les marques `[À CONFIRMER]`, `[À DÉCIDER]` et `[À COMPLÉTER]` donnent la liste des questions.
+3. **Physiothérapeute** : les contenus de santé et de prévention.
+4. **Coach** : le palmarès et les repères d'allure publiés.
+
+## 3. Acheter et ouvrir les comptes chez les fournisseurs (accord écrit pour chaque ligne)
+
+| Élément                      | Ce que le code exige                                                                                                                                                                                             | Détail                                       |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Nom de domaine               | Un gestionnaire DNS qui permet les enregistrements TXT et CNAME du sous-domaine d'envoi                                                                                                                          | `docs/deploiement.md`                        |
+| Hébergement de l'application | Node 22.13 ou plus, `npm ci`, `npm run build`, `npm start` ; un processus qui reste actif (pas de fonctions sans état) ; HTTPS ; tâches planifiées ; journaux gardés au moins 35 jours ; lieu à fixer par l'EFVP | `docs/deploiement.md`, `docs/sauvegardes.md` |
+| Base PostgreSQL gérée        | À Montréal (D4), version 16 conseillée (celle des tests), connexion chiffrée vérifiée (`sslmode=verify-full`), sauvegardes automatiques de 14 jours et restauration à un instant donné                           | `docs/deploiement.md`, `docs/sauvegardes.md` |
+| Amazon SES, `ca-central-1`   | Sous-domaine d'envoi vérifié, sortie du bac à sable, identifiants SMTP (D3)                                                                                                                                      | `docs/deploiement.md`                        |
+| Stockage externe des copies  | À Montréal, garde de 30 jours qui empêche la suppression avant terme, écriture réservée à la tâche de sauvegarde                                                                                                 | `docs/sauvegardes.md`                        |
+| Coffre pour la clé           | Deux personnes ont accès à la clé des sauvegardes, hors de l'hébergeur                                                                                                                                           | `docs/sauvegardes.md`                        |
+
+Ne pas acheter pour l'ouverture : Supabase (non utilisé), Stripe (paiements non activés), un fournisseur de vidéo (aucune
+vidéo publiée), les accès aux montres connectées, une application dans un magasin d'applications.
+
+## 4. Configurer
+
+### 4.1 DNS (accord écrit)
+
+1. Faire pointer l'hôte du site vers l'hébergeur, selon ses instructions ; HTTPS actif.
+2. Sous-domaine d'envoi : les enregistrements DKIM fournis par SES ; si un domaine d'expédition personnalisé (« MAIL
+   FROM ») est choisi dans SES, ses enregistrements MX et SPF ; un enregistrement DMARC pour le sous-domaine (commencer
+   par une politique d'observation, puis la durcir une fois les rapports propres). Les valeurs exactes sont données par
+   SES. Aucun envoi ne se fait depuis le domaine principal (D16).
+3. L'en-tête `Strict-Transport-Security` (`next.config.ts`) impose HTTPS pendant deux ans à l'hôte du site et à ses
+   sous-domaines : n'ouvrir le site qu'une fois le certificat en place et renouvelé automatiquement.
+
+### 4.2 Variables chez l'hébergeur
+
+Toutes les valeurs se saisissent dans le tableau de bord de l'hébergeur, jamais dans le dépôt. Liste complète et
+commentaires : `.env.example`.
+
+| Groupe                     | Variables et valeurs                                                                                                                                                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Environnement et domaine   | `RUNAX_ENVIRONNEMENT=production` ; `NEXT_PUBLIC_SITE_URL=https://www.runax.<extension>` ; `RUNAX_DOMAINE_PRINCIPAL` seulement si le site n'est ni sur le domaine principal ni sur `www` ; `NEXT_PUBLIC_INDEXABLE=false`                          |
+| Stockage                   | `RUNAX_STOCKAGE=postgres` ; `RUNAX_DATABASE_URL` avec `sslmode=verify-full`                                                                                                                                                                      |
+| Courriels                  | `RUNAX_COURRIEL_MODE=smtp` ; `RUNAX_COURRIEL_EXPEDITEUR` sur le sous-domaine d'envoi ; `RUNAX_SMTP_HOTE=email-smtp.ca-central-1.amazonaws.com` ; `RUNAX_SMTP_UTILISATEUR` ; `RUNAX_SMTP_MOT_DE_PASSE` ; `RUNAX_COURRIEL_DOMAINES_AUTORISES` vide |
+| Équipe et contacts         | `RUNAX_ADMIN_EMAILS` ; `PRIVACY_OFFICER_NAME` ; `PRIVACY_OFFICER_EMAIL` ; `CONTACT_EMAIL`                                                                                                                                                        |
+| Âge minimal                | `RUNAX_AGE_MINIMUM_PAR_PAYS` et `RUNAX_AGE_MINIMUM_AUTRES` vides (table du dépôt) ou réglés selon l'avis du juriste                                                                                                                              |
+| Sauvegardes                | `RUNAX_SAUVEGARDE_DOSSIER` (hors du répertoire de l'application) ; `RUNAX_SAUVEGARDE_CLE` ; `RUNAX_SAUVEGARDE_ALERTE_COURRIEL` ; `RUNAX_SAUVEGARDE_PG_BIN` si `pg_dump` n'est pas de la version du serveur                                       |
+| Tâches planifiées          | `RUNAX_TACHES_INTERVALLE_S` vide (60 s) ; au moins une instance doit les garder actives                                                                                                                                                          |
+| Laissés à `false` ou vides | `ALEX_ENABLED`, `STRIPE_PAYMENTS_ENABLED`, `GPS_FEATURE_ENABLED` (sans effet aujourd'hui), `RUNAX_PWA_DESACTIVEE` ; clés Supabase, Stripe et vidéo                                                                                               |
+
+### 4.3 Base et tâches
+
+1. `npm run db:migrer`, puis `npm run db:migrer -- --verifier` (`docs/deploiement.md`, « Base PostgreSQL »).
+2. Planifier chez l'hébergeur : `npm run sauvegarde:creer` chaque jour, `npm run sauvegarde:controler -- --alerter`
+   chaque heure, la copie vers le stockage externe ; surveiller les codes de sortie (`docs/sauvegardes.md`).
+3. Régler la garde des journaux du serveur à 35 jours au moins, ou leur export quotidien vers le stockage externe : ils
+   servent à réappliquer les suppressions de comptes après une restauration.
+4. Proxy : il doit ajouter l'adresse du client à la fin de `X-Forwarded-For`. Le code retient le dernier maillon de cet
+   en-tête (`lib/serveur/requete.ts`) : derrière deux proxys (par exemple un réseau de diffusion devant l'hébergeur),
+   le dernier maillon serait celui du premier proxy, et toutes les personnes partageraient la même limite de
+   tentatives. Dans ce cas, adapter ce fichier avant l'ouverture.
+
+## 5. Vérifier sur l'hébergement, avant l'ouverture
+
+Le site reste en `noindex` pendant toute cette étape. Les comptes créés pour vérifier sont des comptes de test
+identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site est joignable (`docs/deploiement.md`,
+« Ne jamais faire sans validation »), et supprimés au point 6.3.
+
+1. **Refus de démarrer** : retirer une variable obligatoire (par exemple `RUNAX_SMTP_MOT_DE_PASSE`), redémarrer : le
+   serveur doit s'arrêter en nommant la variable. La remettre et redémarrer.
+2. **Courriels réels** (après l'autorisation écrite de l'envoi réel, D3-b et D16-b) : confirmation de l'adresse et mot
+   de passe oublié vers une boîte de l'équipe ; dans l'en-tête reçu, SPF, DKIM et DMARC doivent être « pass ». Tester
+   aussi l'alerte des sauvegardes.
+3. **Restauration** : exercice complet sur la plateforme hébergée, avec le volume réel, chronométré jusqu'à la remise
+   en service et comparé au RTO de 4 h ; réappliquer une suppression faite après la sauvegarde
+   (`npm run sauvegarde:suppressions`). `docs/sauvegardes.md`, étapes 1 à 7.
+4. **Limite de tentatives derrière le proxy** : depuis une même connexion, envoyer 21 fois le formulaire d'inscription
+   sans le remplir correctement : la 21e réponse doit être « Trop de créations de compte depuis cette connexion ».
+   Depuis une autre connexion (un téléphone sur le réseau mobile), le formulaire doit répondre normalement. Sinon,
+   revoir le point 4.3.4.
+5. **En-têtes de sécurité** : la politique de sécurité du contenu, avec son nonce, et les autres en-têtes de
+   `next.config.ts` et `proxy.ts` doivent arriver jusqu'au navigateur, sans être retirés par l'hébergeur.
+6. **Lighthouse** sur les pages publiques, bureau et mobile. Mesure locale sur le build de production : performance de
+   94 à 100, accessibilité et bonnes pratiques à 100 (`docs/feuille-de-route.md`). Le score SEO ne sera significatif
+   qu'une fois l'indexation ouverte.
+7. **Vérifications manuelles** : clavier, lecteur d'écran et vrais téléphones Android et iPhone, installation de
+   l'application, page hors ligne, import d'un fichier GPS sur le téléphone (`docs/liste-controle-manuelle.md`). Un GPS
+   simulé ne vaut pas cet essai.
+8. **Outils de l'équipe** : chaque adresse de `RUNAX_ADMIN_EMAILS` crée son compte et voit l'administration ; un compte
+   de test est supprimé depuis Administration › Comptes et l'entrée apparaît au journal des décisions ;
+   `npm run sessions:revoquer -- --toutes` déconnecte bien tout le monde (`docs/procedures/`).
+
+## 6. Ouvrir (accord écrit)
+
+1. **Adopter les textes relus** : remplacer les pages `/legal/confidentialite` et `/legal/conditions`, publier les
+   règles pour les mineurs, changer `POLITIQUE_VERSION` et, si leurs textes changent, la version des accords
+   (`docs/juridique/README.md`, « Après la relecture »).
+2. **Données réelles** : seulement s'il y en a à reprendre, migration après la porte G5, selon
+   `docs/migration-donnees.md` (l'outil refuse aujourd'hui toute donnée qui n'est pas fictive).
+3. **Retirer les comptes de test** créés au point 5, depuis Administration › Comptes.
+4. **Ouvrir l'indexation** : `NEXT_PUBLIC_INDEXABLE=true`, puis redémarrer : la valeur est lue au démarrage du serveur
+   (`lib/config.ts`). Vérifier ensuite `robots.txt`, `sitemap.xml` et la balise `robots` de l'accueil.
+5. **Surveiller** les 48 premières heures : journaux du serveur, file des courriels, alertes des sauvegardes,
+   signalements.
+
+## 7. Après l'ouverture
+
+- **Procédures** : demandes de droits sous 30 jours, incidents de confidentialité (évaluation sous 24 h, avis selon la
+  loi), délais de modération (`docs/procedures/`).
+- **Chaque trimestre** : exercice de restauration (`docs/sauvegardes.md`) ; revue de la modération
+  (`docs/procedures/moderation.md`, section 8).
+- **Chaque année** : exercice d'incident (`docs/procedures/incidents-confidentialite.md`, section 5) ; mise à jour de
+  l'EFVP et du registre des traitements quand une fonction change le traitement des données.
+
+## 8. Ce qui manque encore dans le code
+
+Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit être tranché avant le moment indiqué.
+
+| Manque                                                                                      | Avant                                                |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Changement de l'adresse courriel par la personne, confirmé à la nouvelle adresse            | l'ouverture (demande de rectification courante)      |
+| Nouvel accord demandé aux comptes existants après un changement de la politique             | le premier changement de politique après l'ouverture |
+| Suite donnée à un profil signalé (seul « classer » existe)                                  | l'ouverture de la communauté                         |
+| Suspension d'un compte                                                                      | selon la décision du point 1.5                       |
+| Envoi d'un avis aux personnes touchées par un incident (la file n'a que des gabarits fixes) | l'ouverture, ou procédure manuelle validée           |
+| Route de santé qui vérifie aussi la base (le serveur ne la vérifie qu'au démarrage)         | la surveillance par l'hébergeur                      |
+| Interface en anglais (les courriels existent en anglais, les pages non)                     | l'ouverture hors des pays francophones               |
+| Limitation des tentatives partagée entre plusieurs instances (elle est en mémoire)          | le passage à plusieurs instances                     |

@@ -130,8 +130,9 @@ Vous pouvez bloquer un membre : il ne voit plus vos sorties, vos commentaires ni
 > **Note pour le juriste** : le signalement en ligne est réservé aux membres connectés ; une personne sans compte
 > passe par l'adresse de contact (le règlement sur les services numériques, art. 16, demande un mécanisme ouvert à
 > toute personne). Un profil peut être signalé, mais seule une sortie ou un commentaire peut être masqué. Il n'existe
-> aujourd'hui aucune suspension ni fermeture de compte par l'équipe : à décider (section 10). Le délai de traitement
-> des signalements et les personnes autorisées à modérer restent à écrire.
+> aujourd'hui aucune suspension ni fermeture de compte par l'équipe : à décider (section 10). Les délais de traitement
+> des signalements sont proposés dans `docs/procedures/moderation.md` (brouillon) ; les personnes autorisées à
+> modérer restent à désigner.
 
 ## 10. Suspension et fermeture
 

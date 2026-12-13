@@ -183,8 +183,8 @@ En cas d'incident de confidentialité qui présente un risque de préjudice sér
 l'information et les personnes concernées (Loi 25, art. 3.5) et, pour les personnes de l'Union européenne, l'autorité
 compétente dans les 72 heures (RGPD, art. 33 et 34). Chaque incident est inscrit dans un registre.
 
-> **Note pour le juriste** : la procédure d'incident et son registre sont à écrire avant l'ouverture
-> (`docs/conformite.md`).
+> **Note pour le juriste** : la procédure d'incident est rédigée en brouillon
+> (`docs/procedures/incidents-confidentialite.md`) ; elle est à valider avant l'ouverture, avec la tenue du registre.
 
 ## 11. Vos droits
 
@@ -206,8 +206,8 @@ personnels]`. Nous répondons dans les 30 jours. Nous pouvons vous demander de c
 Vous pouvez aussi porter plainte auprès de la Commission d'accès à l'information du Québec, ou, si vous résidez dans
 l'Union européenne ou au Royaume-Uni, auprès de l'autorité de protection des données de votre pays.
 
-> **Note pour le juriste** : la procédure de traitement des demandes (délais, vérification d'identité, réponse) est à
-> écrire avant l'ouverture.
+> **Note pour le juriste** : la procédure de traitement des demandes (délais, vérification d'identité, réponse) est
+> rédigée en brouillon (`docs/procedures/demandes-droits.md`) ; elle est à valider avant l'ouverture.
 
 ## 12. Âge minimal
 

@@ -176,8 +176,9 @@ In the event of a confidentiality incident that presents a risk of serious injur
 l'information and the people concerned (Law 25, s. 3.5) and, for people in the European Union, the competent
 authority within 72 hours (GDPR, Arts. 33 and 34). Each incident is recorded in a register.
 
-> **Note for the lawyer**: the incident procedure and its register are to be written before opening
-> (`docs/conformite.md`).
+> **Note for the lawyer**: the incident procedure is drafted, in French
+> (`docs/procedures/incidents-confidentialite.md`); it must be validated before opening, together with how the
+> register is kept.
 
 ## 11. Your rights
 
@@ -199,8 +200,8 @@ information]`. We answer within 30 days. We may ask you to confirm your identity
 You can also complain to the Commission d'accès à l'information du Québec or, if you live in the European Union or the
 United Kingdom, to the data protection authority of your country.
 
-> **Note for the lawyer**: the procedure for handling requests (time limits, identity check, answer) is to be written
-> before opening.
+> **Note for the lawyer**: the procedure for handling requests (time limits, identity check, answer) is drafted, in
+> French (`docs/procedures/demandes-droits.md`); it must be validated before opening.
 
 ## 12. Minimum age
 

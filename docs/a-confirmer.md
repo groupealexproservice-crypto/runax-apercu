@@ -41,7 +41,7 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
 - **Choix des témoins** gardé six mois, puis redemandé (recommandation de la CNIL) : durée à confirmer.
 - **Réinitialisation du mot de passe et confirmation de l'adresse** : construites (lien par courriel, file d'envoi). Elles ne fonctionneront pour de vrai qu'après l'autorisation écrite de l'envoi réel par Amazon SES (D3-b) et du sous-domaine d'envoi (D16-b).
 - **Durées de conservation (C3)** (`lib/domain/conservation.ts`, reprises dans la politique) : propositions à fixer par le juriste : signalements fermés et décisions levées 1 an, journal de l'équipe 2 ans, traces de courriels 30 jours, compte et contenus tant que le compte existe. Sauvegardes : 14 jours chez le fournisseur et 30 jours pour la copie chiffrée (les 7 plus récentes gardées). **À décider par RUNAX** : purger ou non les comptes inactifs, après quel délai et avec quel préavis (aucune purge aujourd'hui) ; durée des affectations terminées et des programmes archivés du coaching. **À régler chez l'hébergeur** : garde des journaux du serveur d'au moins 35 jours, nécessaire à la réapplication des suppressions après une restauration (`docs/sauvegardes.md`).
-- **Équipe administratrice** : liste des adresses de `RUNAX_ADMIN_EMAILS` et règles de modération (délais, personnes autorisées). Sans procédure écrite, la modération ne doit pas être ouverte.
+- **Équipe administratrice** : liste des adresses de `RUNAX_ADMIN_EMAILS` et règles de modération (délais, personnes autorisées). Les procédures sont rédigées en brouillon (`docs/procedures/`) : la modération ne doit pas être ouverte avant leur validation et la désignation des personnes.
 - **Modération motivée (C2)** : à relire par le juriste : le libellé des six règles de la communauté
   (`lib/domain/moderation.ts`) ; l'application des articles 16, 17 et 20 du DSA et la dispense de l'article 19 pour une
   petite entreprise ; la phrase sur les autres recours (tribunaux, organisme de règlement extrajudiciaire certifié dans
@@ -84,7 +84,7 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
 
 ## Technique
 
-- Lighthouse n'a pas encore été mesuré sur cette version. Un objectif de score reste à fixer.
+- Lighthouse a été mesuré en local sur le build de production (`docs/feuille-de-route.md`) ; la mesure est à refaire sur l'hébergement final. Un objectif de score reste à fixer.
 - Les tests sur téléphone réel (GPS, écran, vibrations) n'ont pas été faits. Un GPS simulé ne vaut pas un test terrain.
 - L'installation de l'application (Android, iPhone), son ouverture depuis l'écran d'accueil et la page hors ligne n'ont été vérifiées que dans un navigateur de test, en mode avion simulé : l'essai sur de vrais téléphones reste à faire (`docs/liste-controle-manuelle.md`, section 5).
 - L'accessibilité est mesurée automatiquement seulement. Un test manuel au clavier et au lecteur d'écran reste à faire.

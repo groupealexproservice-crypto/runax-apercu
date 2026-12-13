@@ -126,8 +126,8 @@ You can block a member: they no longer see your activities, your comments or you
 > **Note for the lawyer**: online reporting is limited to signed-in members; a person without an account uses the
 > contact address (the Digital Services Act, Art. 16, requires a mechanism open to anyone). A profile can be reported,
 > but only an activity or a comment can be hidden. There is currently no suspension or closure of accounts by the
-> team: to be decided (section 10). The time limit for handling reports and the people allowed to moderate are still
-> to be written.
+> team: to be decided (section 10). The time limits for handling reports are proposed in `docs/procedures/moderation.md`
+> (draft, in French); the people allowed to moderate are still to be named.
 
 ## 10. Suspension and closure
 

@@ -184,12 +184,12 @@
 
 ### T15 — Demandes reçues
 
-| Rubrique | Contenu                                                                                                                                            |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Finalité | Répondre aux messages envoyés à l'adresse de contact et aux demandes d'exercice des droits                                                         |
-| Données  | Ce que la personne écrit, son adresse courriel                                                                                                     |
-| Durée    | `[À DÉCIDER : par exemple, durée de la demande plus 1 an pour en garder la preuve]`                                                                |
-| Note     | Aucun formulaire de contact n'existe : les messages arrivent dans la boîte de l'adresse `CONTACT_EMAIL`, hors de la plateforme. Procédure à écrire |
+| Rubrique | Contenu                                                                                                                                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité | Répondre aux messages envoyés à l'adresse de contact et aux demandes d'exercice des droits                                                                                                              |
+| Données  | Ce que la personne écrit, son adresse courriel                                                                                                                                                          |
+| Durée    | `[À DÉCIDER : par exemple, durée de la demande plus 1 an pour en garder la preuve]`                                                                                                                     |
+| Note     | Aucun formulaire de contact n'existe : les messages arrivent dans la boîte de l'adresse `CONTACT_EMAIL`, hors de la plateforme. Réception : `docs/procedures/demandes-droits.md`, section 2 (brouillon) |
 
 ## 4. Traitements faits sur l'appareil, sans donnée reçue par RUNAX
 

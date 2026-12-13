@@ -6,6 +6,9 @@
 
 ## Avant une mise en ligne
 
+La liste complète et ordonnée (décider, faire relire, acheter, configurer, vérifier, ouvrir) est dans
+`docs/mise-en-ligne.md`. Les points ci-dessous en sont le résumé technique.
+
 1. Renseigner les variables listées dans `.env.example`, côté hébergeur. Le dépôt ne contient que leurs noms ; les valeurs vont dans le tableau de bord de l'hébergeur, jamais dans le code.
 2. Domaine : renseigner `NEXT_PUBLIC_SITE_URL` avec l'adresse réelle, en `https` (section « Domaine » ci-dessous).
 3. `NEXT_PUBLIC_INDEXABLE` reste à `false` tant que les points de `docs/a-confirmer.md` ne sont pas validés.

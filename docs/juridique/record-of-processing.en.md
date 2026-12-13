@@ -184,12 +184,12 @@
 
 ### T15 — Requests received
 
-| Heading   | Content                                                                                                                 |
-| --------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Purpose   | Answer messages sent to the contact address and requests to exercise rights                                             |
-| Data      | What the person writes, their email address                                                                             |
-| Retention | `[TO BE DECIDED: for example, duration of the request plus 1 year to keep proof of it]`                                 |
-| Note      | There is no contact form: messages arrive in the `CONTACT_EMAIL` mailbox, outside the platform. Procedure to be written |
+| Heading   | Content                                                                                                                                                                       |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose   | Answer messages sent to the contact address and requests to exercise rights                                                                                                   |
+| Data      | What the person writes, their email address                                                                                                                                   |
+| Retention | `[TO BE DECIDED: for example, duration of the request plus 1 year to keep proof of it]`                                                                                       |
+| Note      | There is no contact form: messages arrive in the `CONTACT_EMAIL` mailbox, outside the platform. Receiving: `docs/procedures/demandes-droits.md`, section 2 (draft, in French) |
 
 ## 4. Processing done on the device, with no data received by RUNAX
 
