@@ -1,0 +1,388 @@
+/**
+ * Adaptateur JSON des dépôts : le fichier historique de RUNAX_DATA_DIR (lib/serveur/stockage.ts).
+ *
+ * Il reste disponible pour les tests rapides et pour revenir en arrière tant que la bascule vers PostgreSQL
+ * n'est pas confirmée (porte G5 du lot A). Les transactions passent une à une : aucun verrou n'est nécessaire.
+ * Il applique les mêmes refus d'unicité que les contraintes de la base, pour que les deux adaptateurs
+ * se comportent de la même façon.
+ */
+
+import { trierEvenements, type EvenementAudit } from '@/lib/domain/audit';
+import type { Donnees } from '../modele';
+import type { Magasin } from '../stockage';
+import { ErreurConflit, type Depots, type Stockage } from './types';
+
+function copie<T>(valeur: T): T {
+  return structuredClone(valeur);
+}
+
+function copieOuNull<T>(valeur: T | undefined): T | null {
+  return valeur === undefined ? null : copie(valeur);
+}
+
+const OUVERTES = new Set(['proposee', 'active']);
+
+/** Dépôts qui lisent et modifient l'objet de données chargé par le magasin. */
+export function depotsSurDonnees(d: Donnees): Depots {
+  d.audit ??= [];
+  d.plans ??= [];
+  d.coachs ??= [];
+  d.affectations ??= [];
+  d.programmes ??= [];
+  const audit = d.audit;
+  const plans = d.plans;
+  const coachs = d.coachs;
+  const affectations = d.affectations;
+  const programmes = d.programmes;
+
+  const sortie = (id: string) => d.sorties.find((s) => s.id === id);
+
+  return {
+    usagers: {
+      async parId(id) {
+        return copieOuNull(d.usagers.find((u) => u.id === id));
+      },
+      async parIds(ids) {
+        const voulus = new Set(ids);
+        return d.usagers.filter((u) => voulus.has(u.id)).map(copie);
+      },
+      async parCourriel(courriel) {
+        return copieOuNull(d.usagers.find((u) => u.courriel === courriel));
+      },
+      async parPseudoNormalise(pseudoNormalise) {
+        return copieOuNull(d.usagers.find((u) => u.pseudoNormalise === pseudoNormalise));
+      },
+      async verrouiller(id) {
+        return d.usagers.some((u) => u.id === id);
+      },
+      async inserer(usager) {
+        if (d.usagers.some((u) => u.courriel === usager.courriel)) throw new ErreurConflit('usagers_courriel_key');
+        if (d.usagers.some((u) => u.pseudoNormalise === usager.pseudoNormalise)) {
+          throw new ErreurConflit('usagers_pseudo_normalise_key');
+        }
+        d.usagers.push(copie(usager));
+      },
+      async modifierProfil(id, champs) {
+        const usager = d.usagers.find((u) => u.id === id);
+        if (!usager) return;
+        if (d.usagers.some((u) => u.id !== id && u.pseudoNormalise === champs.pseudoNormalise)) {
+          throw new ErreurConflit('usagers_pseudo_normalise_key');
+        }
+        Object.assign(usager, champs);
+      },
+      async supprimer(id) {
+        d.usagers = d.usagers.filter((u) => u.id !== id);
+      },
+    },
+
+    sessions: {
+      async parEmpreinte(empreinte) {
+        return copieOuNull(d.sessions.find((s) => s.empreinte === empreinte));
+      },
+      async inserer(session) {
+        d.sessions.push(copie(session));
+      },
+      async supprimerParEmpreinte(empreinte) {
+        d.sessions = d.sessions.filter((s) => s.empreinte !== empreinte);
+      },
+      async supprimerExpirees(maintenant) {
+        d.sessions = d.sessions.filter((s) => Date.parse(s.expireLe) > maintenant.getTime());
+      },
+      async supprimerDe(usagerId) {
+        d.sessions = d.sessions.filter((s) => s.usagerId !== usagerId);
+      },
+    },
+
+    sorties: {
+      async parId(id) {
+        return copieOuNull(sortie(id));
+      },
+      async parIds(ids) {
+        const voulus = new Set(ids);
+        return d.sorties.filter((s) => voulus.has(s.id)).map(copie);
+      },
+      async deAuteur(auteurId) {
+        return d.sorties.filter((s) => s.auteurId === auteurId).map(copie);
+      },
+      async partagees() {
+        return d.sorties.filter((s) => s.partage === 'membres' && !s.masquee).map(copie);
+      },
+      async commenteesPar(usagerId) {
+        return d.sorties.filter((s) => s.commentaires.some((c) => c.auteurId === usagerId)).map(copie);
+      },
+      async salueesPar(usagerId) {
+        return d.sorties.filter((s) => s.bravos.includes(usagerId)).map(copie);
+      },
+      async inserer(nouvelle) {
+        d.sorties.push(copie(nouvelle));
+      },
+      async modifier(id, champs) {
+        const s = sortie(id);
+        if (s) Object.assign(s, champs);
+      },
+      async definirPartage(id, partage, partageLe) {
+        const s = sortie(id);
+        if (s) Object.assign(s, { partage, partageLe });
+      },
+      async definirMasquee(id, masquee) {
+        const s = sortie(id);
+        if (s) s.masquee = masquee;
+      },
+      async supprimer(id) {
+        d.sorties = d.sorties.filter((s) => s.id !== id);
+      },
+      async supprimerDeAuteur(auteurId) {
+        d.sorties = d.sorties.filter((s) => s.auteurId !== auteurId);
+      },
+      async ajouterBravo(sortieId, usagerId) {
+        const s = sortie(sortieId);
+        if (s && !s.bravos.includes(usagerId)) s.bravos.push(usagerId);
+      },
+      async retirerBravo(sortieId, usagerId) {
+        const s = sortie(sortieId);
+        if (s) s.bravos = s.bravos.filter((id) => id !== usagerId);
+      },
+      async ajouterCommentaire(sortieId, commentaire) {
+        sortie(sortieId)?.commentaires.push(copie(commentaire));
+      },
+      async supprimerCommentaire(sortieId, commentaireId) {
+        const s = sortie(sortieId);
+        if (s) s.commentaires = s.commentaires.filter((c) => c.id !== commentaireId);
+      },
+      async definirCommentaireMasque(sortieId, commentaireId, masque) {
+        const c = sortie(sortieId)?.commentaires.find((x) => x.id === commentaireId);
+        if (c) c.masque = masque;
+      },
+      async retirerReactionsDe(usagerId) {
+        for (const s of d.sorties) {
+          s.bravos = s.bravos.filter((id) => id !== usagerId);
+          s.commentaires = s.commentaires.filter((c) => c.auteurId !== usagerId);
+        }
+      },
+    },
+
+    blocages: {
+      async deAuteur(auteurId) {
+        return d.blocages.filter((b) => b.auteurId === auteurId).map(copie);
+      },
+      async impliquant(usagerId) {
+        return d.blocages.filter((b) => b.auteurId === usagerId || b.cibleId === usagerId).map(copie);
+      },
+      async existe(auteurId, cibleId) {
+        return d.blocages.some((b) => b.auteurId === auteurId && b.cibleId === cibleId);
+      },
+      async inserer(blocage) {
+        if (d.blocages.some((b) => b.auteurId === blocage.auteurId && b.cibleId === blocage.cibleId)) return;
+        d.blocages.push(copie(blocage));
+      },
+      async supprimer(auteurId, cibleId) {
+        d.blocages = d.blocages.filter((b) => !(b.auteurId === auteurId && b.cibleId === cibleId));
+      },
+      async supprimerImpliquant(usagerId) {
+        d.blocages = d.blocages.filter((b) => b.auteurId !== usagerId && b.cibleId !== usagerId);
+      },
+    },
+
+    signalements: {
+      async tous() {
+        return d.signalements.map(copie);
+      },
+      async parId(id) {
+        return copieOuNull(d.signalements.find((g) => g.id === id));
+      },
+      async envoyesPar(usagerId) {
+        return d.signalements.filter((g) => g.signaleParId === usagerId).map(copie);
+      },
+      async sortiesSignalees(sortieIds) {
+        const voulues = new Set(sortieIds);
+        const signalees = new Set<string>();
+        for (const g of d.signalements) {
+          if (g.statut !== 'ouvert') continue;
+          const visee = g.cibleType === 'sortie' ? g.cibleId : g.cibleType === 'commentaire' ? g.sortieId : null;
+          if (visee !== null && voulues.has(visee)) signalees.add(visee);
+        }
+        return signalees;
+      },
+      async insererSiNouveau(signalement) {
+        const existant = d.signalements.some(
+          (g) =>
+            g.signaleParId !== null &&
+            g.signaleParId === signalement.signaleParId &&
+            g.cibleType === signalement.cibleType &&
+            g.cibleId === signalement.cibleId &&
+            g.statut === 'ouvert',
+        );
+        if (existant) return false;
+        d.signalements.push(copie(signalement));
+        return true;
+      },
+      async definirStatut(id, statut) {
+        const g = d.signalements.find((x) => x.id === id);
+        if (g) g.statut = statut;
+      },
+      async marquerCiblesSupprimees(cibles) {
+        const membres = new Set(cibles.membres ?? []);
+        const sorties = new Set(cibles.sorties ?? []);
+        const commentaires = new Set(cibles.commentaires ?? []);
+        for (const g of d.signalements) {
+          const disparu =
+            (g.cibleType === 'membre' && membres.has(g.cibleId)) ||
+            (g.cibleType === 'sortie' && sorties.has(g.cibleId)) ||
+            (g.cibleType === 'commentaire' && commentaires.has(g.cibleId));
+          if (disparu) g.cibleSupprimee = true;
+        }
+      },
+      async supprimerEnvoyesPar(usagerId) {
+        d.signalements = d.signalements.filter((g) => g.signaleParId !== usagerId);
+      },
+    },
+
+    audit: {
+      async inserer(evenement: EvenementAudit) {
+        audit.push(copie(evenement));
+      },
+      async recents(limite) {
+        return trierEvenements(audit).slice(0, limite).map(copie);
+      },
+    },
+
+    plans: {
+      async de(usagerId) {
+        return plans.filter((p) => p.usagerId === usagerId).map(copie);
+      },
+      async parIdDe(usagerId, planId) {
+        return copieOuNull(plans.find((p) => p.id === planId && p.usagerId === usagerId));
+      },
+      async compterDe(usagerId) {
+        return plans.filter((p) => p.usagerId === usagerId).length;
+      },
+      async inserer(plan) {
+        plans.push(copie(plan));
+      },
+      async modifier(id, champs) {
+        const plan = plans.find((p) => p.id === id);
+        if (plan) Object.assign(plan, copie(champs));
+      },
+      async supprimer(id) {
+        const index = plans.findIndex((p) => p.id === id);
+        if (index >= 0) plans.splice(index, 1);
+      },
+      async supprimerDe(usagerId) {
+        const gardes = plans.filter((p) => p.usagerId !== usagerId);
+        plans.length = 0;
+        plans.push(...gardes);
+      },
+    },
+
+    coachs: {
+      async parUsager(usagerId) {
+        return copieOuNull(coachs.find((c) => c.usagerId === usagerId));
+      },
+      async tous() {
+        return coachs.map(copie);
+      },
+      async inserer(coach) {
+        if (coachs.some((c) => c.usagerId === coach.usagerId)) return false;
+        coachs.push(copie(coach));
+        return true;
+      },
+      async supprimer(usagerId) {
+        const index = coachs.findIndex((c) => c.usagerId === usagerId);
+        if (index >= 0) coachs.splice(index, 1);
+      },
+    },
+
+    affectations: {
+      async parId(id) {
+        return copieOuNull(affectations.find((a) => a.id === id));
+      },
+      async toutes() {
+        return affectations.map(copie);
+      },
+      async deAthlete(athleteId) {
+        return affectations.filter((a) => a.athleteId === athleteId).map(copie);
+      },
+      async deCoach(coachId) {
+        return affectations.filter((a) => a.coachId === coachId).map(copie);
+      },
+      async impliquant(usagerId) {
+        return affectations.filter((a) => a.coachId === usagerId || a.athleteId === usagerId).map(copie);
+      },
+      async inserer(affectation) {
+        const dejaOuverte = affectations.some((a) => a.athleteId === affectation.athleteId && OUVERTES.has(a.statut));
+        if (OUVERTES.has(affectation.statut) && dejaOuverte) {
+          throw new ErreurConflit('affectations_une_ouverte_par_athlete');
+        }
+        affectations.push(copie(affectation));
+      },
+      async modifier(id, champs) {
+        const affectation = affectations.find((a) => a.id === id);
+        if (!affectation) return;
+        if (champs.statut !== undefined && OUVERTES.has(champs.statut)) {
+          const autre = affectations.some(
+            (a) => a.id !== id && a.athleteId === affectation.athleteId && OUVERTES.has(a.statut),
+          );
+          if (autre) throw new ErreurConflit('affectations_une_ouverte_par_athlete');
+        }
+        Object.assign(affectation, champs);
+      },
+      async supprimerImpliquant(usagerId) {
+        const gardees = affectations.filter((a) => a.coachId !== usagerId && a.athleteId !== usagerId);
+        affectations.length = 0;
+        affectations.push(...gardees);
+      },
+    },
+
+    programmes: {
+      async parId(id) {
+        return copieOuNull(programmes.find((p) => p.id === id));
+      },
+      async dePaire(coachId, athleteId) {
+        return programmes.filter((p) => p.coachId === coachId && p.athleteId === athleteId).map(copie);
+      },
+      async pourAthlete(athleteId) {
+        return programmes.filter((p) => p.athleteId === athleteId).map(copie);
+      },
+      async deCoach(coachId) {
+        return programmes.filter((p) => p.coachId === coachId).map(copie);
+      },
+      async impliquant(usagerId) {
+        return programmes.filter((p) => p.coachId === usagerId || p.athleteId === usagerId).map(copie);
+      },
+      async inserer(programme) {
+        programmes.push(copie(programme));
+      },
+      async modifier(id, champs) {
+        const programme = programmes.find((p) => p.id === id);
+        if (programme) Object.assign(programme, champs);
+      },
+      async archiverPubliesDePaire(coachId, athleteId, instant) {
+        for (const p of programmes) {
+          if (p.coachId === coachId && p.athleteId === athleteId && p.statut === 'publie') {
+            p.statut = 'archive';
+            p.modifieLe = instant;
+          }
+        }
+      },
+      async supprimerImpliquant(usagerId) {
+        const gardes = programmes.filter((p) => p.coachId !== usagerId && p.athleteId !== usagerId);
+        programmes.length = 0;
+        programmes.push(...gardes);
+      },
+    },
+  };
+}
+
+/** Stockage sur le fichier JSON. Une lecture voit le fichier tel qu'écrit par la dernière transaction terminée. */
+export function creerStockageJson(magasin: Magasin): Stockage {
+  return {
+    type: 'json',
+    async lire(action) {
+      return action(depotsSurDonnees(await magasin.lire()));
+    },
+    transaction(action) {
+      return magasin.transaction((donnees) => action(depotsSurDonnees(donnees)));
+    },
+    async fermer() {},
+  };
+}

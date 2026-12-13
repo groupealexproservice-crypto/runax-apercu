@@ -19,8 +19,10 @@ import {
   retirerPlansDe,
   supprimerPlanDe,
 } from '@/lib/serveur/plans-enregistres';
+import type { Stockage } from '@/lib/serveur/depots';
+import { creerStockageJson, depotsSurDonnees } from '@/lib/serveur/depots/json';
 import { donneesVides, type Donnees, type PlanStocke } from '@/lib/serveur/modele';
-import { creerMagasin, type Magasin } from '@/lib/serveur/stockage';
+import { creerMagasin } from '@/lib/serveur/stockage';
 
 const CHAMPS: ChampsPlan = {
   discipline: 'route',
@@ -104,18 +106,18 @@ describe('Titre du plan', () => {
 
 describe('Plans enregistrés', () => {
   let dossier: string;
-  let magasin: Magasin;
+  let stockage: Stockage;
 
   beforeEach(async () => {
     dossier = await mkdtemp(path.join(os.tmpdir(), 'runax-plans-'));
-    magasin = creerMagasin(dossier);
+    stockage = creerStockageJson(creerMagasin(dossier));
   });
 
   afterEach(async () => {
     await rm(dossier, { recursive: true, force: true });
   });
 
-  const options = (maintenant: string) => ({ magasin, maintenant: new Date(maintenant) });
+  const options = (maintenant: string) => ({ stockage, maintenant: new Date(maintenant) });
 
   it('enregistre un plan généré par le serveur, avec son titre et sa date', async () => {
     const enregistre = await enregistrerPlanPour('a', PARAMETRES, options(LUNDI));
@@ -123,28 +125,28 @@ describe('Plans enregistrés', () => {
     expect(enregistre.plan.exemple).toBe(true);
     expect(enregistre.plan.semaines).toHaveLength(8);
     expect(enregistre.creeLe).toBe('2026-01-12T09:00:00.000Z');
-    expect(await planDe('a', enregistre.id, { magasin })).toEqual(enregistre);
+    expect(await planDe('a', enregistre.id, { stockage })).toEqual(enregistre);
   });
 
   it('liste les plans de la personne, du plus récent au plus ancien, sans ceux des autres', async () => {
     const ancien = await enregistrerPlanPour('a', PARAMETRES, options(LUNDI));
     const recent = await enregistrerPlanPour('a', { ...PARAMETRES, semaines: 12 }, options('2026-02-12T09:00:00Z'));
     await enregistrerPlanPour('b', PARAMETRES, options('2026-03-12T09:00:00Z'));
-    const plans = await plansDe('a', { magasin });
+    const plans = await plansDe('a', { stockage });
     expect(plans.map((p) => p.id)).toEqual([recent.id, ancien.id]);
   });
 
   it("ne donne pas accès au plan d'une autre personne", async () => {
     const enregistre = await enregistrerPlanPour('a', PARAMETRES, options(LUNDI));
-    expect(await planDe('b', enregistre.id, { magasin })).toBeNull();
-    await expect(supprimerPlanDe('b', enregistre.id, { magasin })).rejects.toBeInstanceOf(ErreurMetier);
-    expect(await plansDe('a', { magasin })).toHaveLength(1);
+    expect(await planDe('b', enregistre.id, { stockage })).toBeNull();
+    await expect(supprimerPlanDe('b', enregistre.id, { stockage })).rejects.toBeInstanceOf(ErreurMetier);
+    expect(await plansDe('a', { stockage })).toHaveLength(1);
   });
 
   it('supprime un plan de la personne', async () => {
     const enregistre = await enregistrerPlanPour('a', PARAMETRES, options(LUNDI));
-    await supprimerPlanDe('a', enregistre.id, { magasin });
-    expect(await plansDe('a', { magasin })).toEqual([]);
+    await supprimerPlanDe('a', enregistre.id, { stockage });
+    expect(await plansDe('a', { stockage })).toEqual([]);
   });
 
   it(`refuse un ${LIMITE_PLANS_PAR_COMPTE + 1}e plan et ne touche pas aux plans des autres`, async () => {
@@ -152,34 +154,34 @@ describe('Plans enregistrés', () => {
       await enregistrerPlanPour('a', PARAMETRES, options(LUNDI));
     }
     await expect(enregistrerPlanPour('a', PARAMETRES, options(LUNDI))).rejects.toBeInstanceOf(ErreurMetier);
-    expect(await plansDe('a', { magasin })).toHaveLength(LIMITE_PLANS_PAR_COMPTE);
+    expect(await plansDe('a', { stockage })).toHaveLength(LIMITE_PLANS_PAR_COMPTE);
     await enregistrerPlanPour('b', PARAMETRES, options(LUNDI));
-    expect(await plansDe('b', { magasin })).toHaveLength(1);
+    expect(await plansDe('b', { stockage })).toHaveLength(1);
   });
 
   it('refuse des paramètres hors bornes sans rien écrire', async () => {
-    await expect(enregistrerPlanPour('a', { ...PARAMETRES, semaines: 2 }, { magasin })).rejects.toThrow(
+    await expect(enregistrerPlanPour('a', { ...PARAMETRES, semaines: 2 }, { stockage })).rejects.toThrow(
       /entre 4 et 24/,
     );
-    expect(await plansDe('a', { magasin })).toEqual([]);
+    expect(await plansDe('a', { stockage })).toEqual([]);
   });
 
   it('lit comme vide un fichier créé avant les plans, puis accepte un plan', async () => {
     const ancien: Partial<Donnees> = donneesVides();
     delete ancien.plans;
     await writeFile(path.join(dossier, 'donnees.json'), JSON.stringify(ancien));
-    expect(await plansDe('a', { magasin })).toEqual([]);
-    await enregistrerPlanPour('a', PARAMETRES, { magasin });
-    expect(await plansDe('a', { magasin })).toHaveLength(1);
+    expect(await plansDe('a', { stockage })).toEqual([]);
+    await enregistrerPlanPour('a', PARAMETRES, { stockage });
+    expect(await plansDe('a', { stockage })).toHaveLength(1);
   });
 
   it('refuse un fichier où les plans ne sont pas une liste, sans le modifier', async () => {
     const contenu = JSON.stringify({ ...donneesVides(), plans: 'pas une liste' });
     await writeFile(path.join(dossier, 'donnees.json'), contenu);
-    await expect(plansDe('a', { magasin })).rejects.toThrow(/forme attendue/);
+    await expect(plansDe('a', { stockage })).rejects.toThrow(/forme attendue/);
   });
 
-  it("retire les plans d'un compte supprimé et garde ceux des autres", () => {
+  it("retire les plans d'un compte supprimé et garde ceux des autres", async () => {
     const plan = (id: string, usagerId: string): PlanStocke => ({
       id,
       usagerId,
@@ -189,51 +191,51 @@ describe('Plans enregistrés', () => {
     });
     const donnees = donneesVides();
     donnees.plans = [plan('p1', 'a'), plan('p2', 'b')];
-    retirerPlansDe(donnees, 'a');
+    await retirerPlansDe(depotsSurDonnees(donnees), 'a');
     expect(donnees.plans.map((p) => p.id)).toEqual(['p2']);
   });
 });
 
 describe('Modifier et copier un plan', () => {
   let dossier: string;
-  let magasin: Magasin;
+  let stockage: Stockage;
 
   beforeEach(async () => {
     dossier = await mkdtemp(path.join(os.tmpdir(), 'runax-plans-copie-'));
-    magasin = creerMagasin(dossier);
+    stockage = creerStockageJson(creerMagasin(dossier));
   });
 
   afterEach(async () => {
     await rm(dossier, { recursive: true, force: true });
   });
 
-  const a = (maintenant: string) => ({ magasin, maintenant: new Date(maintenant) });
+  const a = (maintenant: string) => ({ stockage, maintenant: new Date(maintenant) });
 
   it('modifie les paramètres : le titre et le contenu changent, l’identifiant et la date de création restent', async () => {
     const enregistre = await enregistrerPlanPour('a', PARAMETRES, a(LUNDI));
-    const modifie = await modifierPlanDe('a', enregistre.id, { ...PARAMETRES, semaines: 12 }, { magasin });
+    const modifie = await modifierPlanDe('a', enregistre.id, { ...PARAMETRES, semaines: 12 }, { stockage });
     expect(modifie.id).toBe(enregistre.id);
     expect(modifie.creeLe).toBe(enregistre.creeLe);
     expect(modifie.titre).toBe('10 km · 12 semaines · 4 jours par semaine');
     expect(modifie.plan.semaines).toHaveLength(12);
-    expect(await planDe('a', enregistre.id, { magasin })).toEqual(modifie);
-    expect(await plansDe('a', { magasin })).toHaveLength(1);
+    expect(await planDe('a', enregistre.id, { stockage })).toEqual(modifie);
+    expect(await plansDe('a', { stockage })).toHaveLength(1);
   });
 
   it('refuse une modification hors bornes et garde le plan tel qu’il était', async () => {
     const enregistre = await enregistrerPlanPour('a', PARAMETRES, a(LUNDI));
-    await expect(modifierPlanDe('a', enregistre.id, { ...PARAMETRES, semaines: 2 }, { magasin })).rejects.toThrow(
+    await expect(modifierPlanDe('a', enregistre.id, { ...PARAMETRES, semaines: 2 }, { stockage })).rejects.toThrow(
       /entre 4 et 24/,
     );
-    expect(await planDe('a', enregistre.id, { magasin })).toEqual(enregistre);
+    expect(await planDe('a', enregistre.id, { stockage })).toEqual(enregistre);
   });
 
   it('ne modifie pas le plan d’une autre personne', async () => {
     const enregistre = await enregistrerPlanPour('a', PARAMETRES, a(LUNDI));
     await expect(
-      modifierPlanDe('b', enregistre.id, { ...PARAMETRES, semaines: 12 }, { magasin }),
+      modifierPlanDe('b', enregistre.id, { ...PARAMETRES, semaines: 12 }, { stockage }),
     ).rejects.toBeInstanceOf(ErreurMetier);
-    expect(await planDe('a', enregistre.id, { magasin })).toEqual(enregistre);
+    expect(await planDe('a', enregistre.id, { stockage })).toEqual(enregistre);
   });
 
   it('copie un plan : même contenu, nouvel identifiant, titre marqué comme copie', async () => {
@@ -243,14 +245,14 @@ describe('Modifier et copier un plan', () => {
     expect(copie.creeLe).toBe('2026-02-12T09:00:00.000Z');
     expect(copie.titre).toBe(`${original.titre} (copie)`);
     expect(copie.plan).toEqual(original.plan);
-    expect(await plansDe('a', { magasin })).toHaveLength(2);
+    expect(await plansDe('a', { stockage })).toHaveLength(2);
   });
 
   it('une copie se modifie sans toucher à l’original', async () => {
     const original = await enregistrerPlanPour('a', PARAMETRES, a(LUNDI));
-    const copie = await dupliquerPlanDe('a', original.id, { magasin });
-    await modifierPlanDe('a', copie.id, { ...PARAMETRES, semaines: 12 }, { magasin });
-    expect(await planDe('a', original.id, { magasin })).toEqual(original);
+    const copie = await dupliquerPlanDe('a', original.id, { stockage });
+    await modifierPlanDe('a', copie.id, { ...PARAMETRES, semaines: 12 }, { stockage });
+    expect(await planDe('a', original.id, { stockage })).toEqual(original);
   });
 
   it(`ne copie pas un ${LIMITE_PLANS_PAR_COMPTE + 1}e plan et ne copie pas le plan d’une autre personne`, async () => {
@@ -258,9 +260,9 @@ describe('Modifier et copier un plan', () => {
     for (let i = 1; i < LIMITE_PLANS_PAR_COMPTE; i++) {
       await enregistrerPlanPour('a', PARAMETRES, a(LUNDI));
     }
-    await expect(dupliquerPlanDe('a', premier.id, { magasin })).rejects.toBeInstanceOf(ErreurMetier);
-    expect(await plansDe('a', { magasin })).toHaveLength(LIMITE_PLANS_PAR_COMPTE);
-    await expect(dupliquerPlanDe('b', premier.id, { magasin })).rejects.toBeInstanceOf(ErreurMetier);
-    expect(await plansDe('b', { magasin })).toEqual([]);
+    await expect(dupliquerPlanDe('a', premier.id, { stockage })).rejects.toBeInstanceOf(ErreurMetier);
+    expect(await plansDe('a', { stockage })).toHaveLength(LIMITE_PLANS_PAR_COMPTE);
+    await expect(dupliquerPlanDe('b', premier.id, { stockage })).rejects.toBeInstanceOf(ErreurMetier);
+    expect(await plansDe('b', { stockage })).toEqual([]);
   });
 });

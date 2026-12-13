@@ -7,7 +7,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { config } from '@/lib/config';
 import type { Vue } from '@/lib/domain/communaute';
-import { magasin } from './magasin';
+import { stockageDeInstance } from './depots';
 import { empreinteJeton, NOM_COOKIE } from './sessions';
 
 export interface UsagerConnecte {
@@ -30,11 +30,12 @@ export function vueDe(usager: UsagerConnecte | null): Vue {
 export async function usagerCourant(): Promise<UsagerConnecte | null> {
   const jeton = (await cookies()).get(NOM_COOKIE)?.value;
   if (!jeton || jeton.length > 128) return null;
-  const donnees = await magasin.lire();
   const empreinte = empreinteJeton(jeton);
-  const session = donnees.sessions.find((s) => s.empreinte === empreinte);
-  if (!session || Date.parse(session.expireLe) <= Date.now()) return null;
-  const usager = donnees.usagers.find((u) => u.id === session.usagerId);
+  const usager = await stockageDeInstance().lire(async (d) => {
+    const session = await d.sessions.parEmpreinte(empreinte);
+    if (!session || Date.parse(session.expireLe) <= Date.now()) return null;
+    return d.usagers.parId(session.usagerId);
+  });
   if (!usager) return null;
   return {
     id: usager.id,

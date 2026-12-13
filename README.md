@@ -64,7 +64,7 @@ après le contrôle de démarrage, en parallèle du job `qualite`. Un échec fai
 - `app/compte/`, `app/mon-espace/`, `app/communaute/`, `app/administration/` : comptes, journal, communauté et administration.
 - `components/` : interface, outils, en-tête et pied, bandeau, Alex, et formulaires des comptes, du journal et de la communauté.
 - `lib/domain/` : logique pure et testée (temps, allures, plan, traces GPX/TCX/FIT, validation, règles de compte, de sortie et de communauté).
-- `lib/serveur/` : stockage fichier, mots de passe, sessions, limitation des tentatives, comptes, journal, communauté, droits d'accès.
+- `lib/serveur/` : stockage fichier, dépôts (`depots/` : interface et adaptateur JSON), mots de passe, sessions, limitation des tentatives, comptes, journal, communauté, droits d'accès.
 - `lib/serveur/courriel/` : couche d'envoi des courriels (console, mémoire, SMTP) et sa configuration ; aucune fonction ne l'utilise encore.
 - `instrumentation.ts` : contrôles au démarrage du serveur (configuration des courriels).
 - `lib/actions/` : actions serveur des formulaires. Chacune vérifie elle-même l'identité et les droits.

@@ -34,9 +34,15 @@ CSP : un nonce n'existe qu'au rendu dynamique.
 - **Stockage** : un fichier JSON, dans `RUNAX_DATA_DIR` (`lib/serveur/stockage.ts`). Écriture atomique (fichier temporaire
   puis renommage), permissions restrictives, transactions sérialisées dans le processus. Un fichier illisible n'est jamais
   écrasé : l'erreur est signalée.
+- **Dépôts** (`lib/serveur/depots/`) : les règles métier ne lisent plus le fichier directement. Elles passent par une
+  interface de dépôts, un par ensemble de données (comptes, sessions, sorties, blocages, signalements, journal d'équipe,
+  plans, coachs, affectations, programmes), dans une lecture (`lire`) ou une transaction (`transaction`). Les règles sont
+  écrites une seule fois. Un seul adaptateur existe aujourd'hui : le fichier JSON (`depots/json.ts`), qui applique les
+  mêmes refus d'unicité que les contraintes prévues pour la base. L'adaptateur PostgreSQL n'est pas encore écrit.
 - **Limite assumée** : un seul processus, un dossier local persistant. Ce stockage ne convient pas à un hébergement sans
-  état (fonctions serverless) ni à plusieurs instances. Une migration vers Supabase (schéma et politiques RLS) est prévue ;
-  rien n'a été écrit dans Supabase.
+  état (fonctions serverless) ni à plusieurs instances. La cible décidée (D4) est un PostgreSQL géré, hébergé à Montréal ;
+  le fournisseur sera choisi après l'évaluation des facteurs relatifs à la vie privée (EFVP). Aucune base hébergée n'existe
+  et aucune donnée réelle n'a été migrée.
 - **Droits de lecture** (`lib/serveur/vue.ts`, `lib/domain/communaute.ts`) : une sortie privée n'est visible que de son
   auteur. Une sortie partagée est visible des membres connectés, sauf blocage. L'équipe ne voit une sortie privée que si elle
   fait l'objet d'un signalement ouvert.
@@ -114,7 +120,8 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 
 ## À venir (non construit)
 
-Base de données (Supabase, avec politiques RLS) pour remplacer le stockage local, fonctions qui envoient des courriels
+Base de données PostgreSQL gérée, hébergée à Montréal (D4, fournisseur choisi après l'EFVP), pour remplacer le stockage
+local, fonctions qui envoient des courriels
 (réinitialisation du mot de passe, vérification de l'adresse, notifications : la couche d'envoi existe, mais aucune fonction
 ne l'utilise et aucun fournisseur n'est configuré), abonnements (Stripe, mode test), vidéos (fournisseur à choisir : la variable `VIDEO_PROVIDER` accepte local, cloudflare ou mux, mais aucune intégration n'est construite)
 connecteurs de montres (aucun n'est actif). Voir `docs/feuille-de-route.md`.

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { libelleAction, libelleActeur, libelleCible, trierEvenements, type EvenementAudit } from '@/lib/domain/audit';
 import { noterEvenement } from '@/lib/serveur/audit';
+import { creerStockageJson, depotsSurDonnees } from '@/lib/serveur/depots/json';
 import { donneesVides } from '@/lib/serveur/modele';
 import { creerMagasin } from '@/lib/serveur/stockage';
 
@@ -58,10 +59,10 @@ describe('journal d’audit : ordre', () => {
 });
 
 describe('journal d’audit : écriture', () => {
-  it('ne stocke que les champs prévus, sans texte saisi par la personne', () => {
+  it('ne stocke que les champs prévus, sans texte saisi par la personne', async () => {
     const donnees = donneesVides();
-    const entree = noterEvenement(
-      donnees,
+    const entree = await noterEvenement(
+      depotsSurDonnees(donnees),
       {
         action: 'signalement.classer',
         acteurId: 'equipe-1',
@@ -77,9 +78,8 @@ describe('journal d’audit : écriture', () => {
     expect(donnees.audit).toEqual([entree]);
   });
 
-  it('la suppression d’un compte est tracée sans signalement lié', () => {
-    const donnees = donneesVides();
-    const entree = noterEvenement(donnees, {
+  it('la suppression d’un compte est tracée sans signalement lié', async () => {
+    const entree = await noterEvenement(depotsSurDonnees(donneesVides()), {
       action: 'compte.supprimer',
       acteurId: 'membre-2',
       acteurRole: 'membre',
@@ -127,9 +127,9 @@ describe('journal d’audit : stockage', () => {
   });
 
   it('écrit l’entrée dans la même transaction que l’action, puis la relit', async () => {
-    const magasin = creerMagasin(dossier);
-    await magasin.transaction((donnees) => {
-      noterEvenement(donnees, {
+    const stockage = creerStockageJson(creerMagasin(dossier));
+    await stockage.transaction(async (d) => {
+      await noterEvenement(d, {
         action: 'compte.supprimer',
         acteurId: 'membre-2',
         acteurRole: 'membre',
@@ -137,15 +137,15 @@ describe('journal d’audit : stockage', () => {
         cibleId: 'membre-2',
       });
     });
-    const lu = await magasin.lire();
-    expect(lu.audit?.map((e) => e.action)).toEqual(['compte.supprimer']);
+    const lu = await stockage.lire((d) => d.audit.recents(10));
+    expect(lu.map((e) => e.action)).toEqual(['compte.supprimer']);
   });
 
   it('une transaction qui échoue n’écrit ni action ni trace', async () => {
-    const magasin = creerMagasin(dossier);
+    const stockage = creerStockageJson(creerMagasin(dossier));
     await expect(
-      magasin.transaction((donnees) => {
-        noterEvenement(donnees, {
+      stockage.transaction(async (d) => {
+        await noterEvenement(d, {
           action: 'compte.supprimer',
           acteurId: 'membre-2',
           acteurRole: 'membre',
@@ -155,6 +155,6 @@ describe('journal d’audit : stockage', () => {
         throw new Error('échec volontaire');
       }),
     ).rejects.toThrow('échec volontaire');
-    expect((await magasin.lire()).audit).toEqual([]);
+    expect(await stockage.lire((d) => d.audit.recents(10))).toEqual([]);
   });
 });

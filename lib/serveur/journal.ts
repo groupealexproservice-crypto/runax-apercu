@@ -5,9 +5,9 @@
 
 import { randomUUID } from 'node:crypto';
 import { indicateurs, libelleType, peutPartager, type OrigineSortie, type SortieValidee } from '@/lib/domain/sorties';
+import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
-import { magasin } from './magasin';
-import type { Donnees, SortieStockee } from './modele';
+import type { SortieStockee } from './modele';
 
 export type Partage = 'prive' | 'membres';
 
@@ -58,31 +58,37 @@ function parDateDecroissante(a: SortieStockee, b: SortieStockee): number {
   return b.date.localeCompare(a.date) || b.creeLe.localeCompare(a.creeLe);
 }
 
-function sortieDeUsager(d: Donnees, usagerId: string, sortieId: string): SortieStockee {
-  const sortie = d.sorties.find((s) => s.id === sortieId && s.auteurId === usagerId);
-  if (!sortie) throw new ErreurMetier('Cette sortie est introuvable.');
+/** La sortie de cette personne, verrouillée jusqu'à la fin de la transaction. Introuvable si elle est à une autre. */
+async function sortieDeUsager(d: Depots, usagerId: string, sortieId: string): Promise<SortieStockee> {
+  const sortie = await d.sorties.parId(sortieId, { verrouiller: true });
+  if (!sortie || sortie.auteurId !== usagerId) throw new ErreurMetier('Cette sortie est introuvable.');
   return sortie;
 }
 
-export async function journalDe(usagerId: string): Promise<SortieJournal[]> {
-  const d = await magasin.lire();
-  return d.sorties
-    .filter((s) => s.auteurId === usagerId)
-    .sort(parDateDecroissante)
-    .map(versJournal);
+export async function journalDe(usagerId: string, options?: OptionsStockage): Promise<SortieJournal[]> {
+  const sorties = await stockageDe(options).lire((d) => d.sorties.deAuteur(usagerId));
+  return sorties.sort(parDateDecroissante).map(versJournal);
 }
 
-export async function sortieDeJournal(usagerId: string, sortieId: string): Promise<SortieJournal | null> {
-  const d = await magasin.lire();
-  const sortie = d.sorties.find((s) => s.id === sortieId && s.auteurId === usagerId);
-  return sortie ? versJournal(sortie) : null;
+export async function sortieDeJournal(
+  usagerId: string,
+  sortieId: string,
+  options?: OptionsStockage,
+): Promise<SortieJournal | null> {
+  const sortie = await stockageDe(options).lire((d) => d.sorties.parId(sortieId));
+  return sortie && sortie.auteurId === usagerId ? versJournal(sortie) : null;
 }
 
-export async function creerSortie(usagerId: string, valeur: SortieValidee, origine: OrigineSortie): Promise<string> {
+export async function creerSortie(
+  usagerId: string,
+  valeur: SortieValidee,
+  origine: OrigineSortie,
+  options?: OptionsStockage,
+): Promise<string> {
   const id = randomUUID();
-  const maintenant = new Date().toISOString();
-  await magasin.transaction((d) => {
-    d.sorties.push({
+  const maintenant = maintenantDe(options).toISOString();
+  await stockageDe(options).transaction(async (d) => {
+    await d.sorties.inserer({
       id,
       auteurId: usagerId,
       date: valeur.date,
@@ -105,17 +111,25 @@ export async function creerSortie(usagerId: string, valeur: SortieValidee, origi
   return id;
 }
 
-export async function modifierSortie(usagerId: string, sortieId: string, valeur: SortieValidee): Promise<void> {
-  await magasin.transaction((d) => {
-    const sortie = sortieDeUsager(d, usagerId, sortieId);
-    sortie.date = valeur.date;
-    sortie.type = valeur.type;
-    sortie.titre = valeur.titre;
-    sortie.distanceM = valeur.distanceM;
-    sortie.dureeS = valeur.dureeS;
-    sortie.deniveleM = valeur.deniveleM;
-    sortie.notes = valeur.notes;
-    sortie.modifieLe = new Date().toISOString();
+export async function modifierSortie(
+  usagerId: string,
+  sortieId: string,
+  valeur: SortieValidee,
+  options?: OptionsStockage,
+): Promise<void> {
+  const modifieLe = maintenantDe(options).toISOString();
+  await stockageDe(options).transaction(async (d) => {
+    const sortie = await sortieDeUsager(d, usagerId, sortieId);
+    await d.sorties.modifier(sortie.id, {
+      date: valeur.date,
+      type: valeur.type,
+      titre: valeur.titre,
+      distanceM: valeur.distanceM,
+      dureeS: valeur.dureeS,
+      deniveleM: valeur.deniveleM,
+      notes: valeur.notes,
+      modifieLe,
+    });
   });
 }
 
@@ -123,17 +137,14 @@ export async function modifierSortie(usagerId: string, sortieId: string, valeur:
  * Supprime la sortie et ses réactions. Les signalements qui la visaient, ou visaient un de ses commentaires,
  * sont marqués comme sans objet : l'équipe ne voit plus le contenu.
  */
-export async function supprimerSortie(usagerId: string, sortieId: string): Promise<void> {
-  await magasin.transaction((d) => {
-    const sortie = sortieDeUsager(d, usagerId, sortieId);
-    const commentaires = new Set(sortie.commentaires.map((c) => c.id));
-    d.sorties = d.sorties.filter((s) => s.id !== sortieId);
-    for (const g of d.signalements) {
-      const vise =
-        (g.cibleType === 'sortie' && g.cibleId === sortieId) ||
-        (g.cibleType === 'commentaire' && commentaires.has(g.cibleId));
-      if (vise) g.cibleSupprimee = true;
-    }
+export async function supprimerSortie(usagerId: string, sortieId: string, options?: OptionsStockage): Promise<void> {
+  await stockageDe(options).transaction(async (d) => {
+    const sortie = await sortieDeUsager(d, usagerId, sortieId);
+    await d.sorties.supprimer(sortie.id);
+    await d.signalements.marquerCiblesSupprimees({
+      sorties: [sortie.id],
+      commentaires: sortie.commentaires.map((c) => c.id),
+    });
   });
 }
 
@@ -147,12 +158,13 @@ export async function definirPartage(
   sortieId: string,
   partage: Partage,
   consenti: boolean,
+  options?: OptionsStockage,
 ): Promise<void> {
-  await magasin.transaction((d) => {
-    const sortie = sortieDeUsager(d, usagerId, sortieId);
+  const instant = maintenantDe(options).toISOString();
+  await stockageDe(options).transaction(async (d) => {
+    const sortie = await sortieDeUsager(d, usagerId, sortieId);
     if (partage === 'prive') {
-      sortie.partage = 'prive';
-      sortie.partageLe = null;
+      await d.sorties.definirPartage(sortie.id, 'prive', null);
       return;
     }
     if (!consenti) {
@@ -162,8 +174,7 @@ export async function definirPartage(
       throw new ErreurMetier('Cette sortie ne peut pas être partagée avec les membres.');
     }
     if (sortie.partage !== 'membres') {
-      sortie.partage = 'membres';
-      sortie.partageLe = new Date().toISOString();
+      await d.sorties.definirPartage(sortie.id, 'membres', instant);
     }
   });
 }

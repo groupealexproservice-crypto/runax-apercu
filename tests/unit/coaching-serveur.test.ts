@@ -24,8 +24,10 @@ import {
   terminerAffectationParEquipe,
   terminerMonCoaching,
 } from '@/lib/serveur/coaching';
+import type { Stockage } from '@/lib/serveur/depots';
+import { creerStockageJson } from '@/lib/serveur/depots/json';
 import type { UsagerStocke } from '@/lib/serveur/modele';
-import { creerMagasin, type Magasin } from '@/lib/serveur/stockage';
+import { creerMagasin } from '@/lib/serveur/stockage';
 
 const MAINTENANT = new Date('2026-12-12T15:00:00Z');
 const EQUIPE: Vue = { usagerId: 'equipe', estAdmin: true };
@@ -33,7 +35,7 @@ const MEMBRE: Vue = { usagerId: 'tiers', estAdmin: false };
 const CHAMPS = { titre: 'Programme de test', contenu: 'Texte de test, sans valeur réelle : trois sorties faciles.' };
 
 let dossier = '';
-let magasin: Magasin;
+let stockage: Stockage;
 
 function usager(id: string, pseudo: string): UsagerStocke {
   return {
@@ -51,7 +53,7 @@ function usager(id: string, pseudo: string): UsagerStocke {
 }
 
 function options() {
-  return { magasin, maintenant: MAINTENANT };
+  return { stockage, maintenant: MAINTENANT };
 }
 
 /** Un suivi actif : le rôle est accordé, la proposition est faite et l'athlète l'accepte. Renvoie son identifiant. */
@@ -65,19 +67,21 @@ async function suiviActif(): Promise<string> {
 async function proposerEtRecuperer(): Promise<string> {
   await accorderRoleCoach(EQUIPE, 'test-coach', options());
   await proposerAffectation(EQUIPE, { coachPseudo: 'test-coach', athletePseudo: 'test-athlete' }, options());
-  return (await magasin.lire()).affectations?.[0]?.id ?? '';
+  return (await stockage.lire((d) => d.affectations.toutes()))[0]?.id ?? '';
 }
 
 beforeEach(async () => {
   dossier = await mkdtemp(path.join(os.tmpdir(), 'runax-coaching-'));
-  magasin = creerMagasin(dossier);
-  await magasin.transaction((d) => {
-    d.usagers.push(
+  stockage = creerStockageJson(creerMagasin(dossier));
+  await stockage.transaction(async (d) => {
+    for (const compte of [
       usager('equipe', 'test-equipe'),
       usager('coach', 'test-coach'),
       usager('athlete', 'test-athlete'),
       usager('tiers', 'test-tiers'),
-    );
+    ]) {
+      await d.usagers.inserer(compte);
+    }
   });
 });
 
@@ -110,9 +114,8 @@ describe('rôle coach', () => {
     expect(await estCoach('coach', options())).toBe(false);
     expect(await programmesPubliesPour('athlete', options())).toEqual([]);
     expect(await coachingDeAthlete('athlete', options())).toEqual({ propositions: [], actifs: [] });
-    const donnees = await magasin.lire();
-    expect(donnees.affectations?.map((a) => a.statut)).toEqual(['terminee']);
-    expect(donnees.programmes?.map((p) => p.statut)).toEqual(['archive']);
+    expect((await stockage.lire((d) => d.affectations.toutes())).map((a) => a.statut)).toEqual(['terminee']);
+    expect((await stockage.lire((d) => d.programmes.deCoach('coach'))).map((p) => p.statut)).toEqual(['archive']);
     await expect(retirerRoleCoach(EQUIPE, 'coach', options())).rejects.toThrow('Ce compte n’a pas le rôle coach.');
   });
 });
@@ -197,9 +200,9 @@ describe('affectation', () => {
     await terminerMonCoaching('athlete', affectationId, options());
 
     expect(await programmesPubliesPour('athlete', options())).toEqual([]);
-    const donnees = await magasin.lire();
-    expect(donnees.programmes?.find((p) => p.id === publieId)?.statut).toBe('archive');
-    expect(donnees.programmes?.find((p) => p.id === brouillonId)?.statut).toBe('brouillon');
+    const programmes = await stockage.lire((d) => d.programmes.deCoach('coach'));
+    expect(programmes.find((p) => p.id === publieId)?.statut).toBe('archive');
+    expect(programmes.find((p) => p.id === brouillonId)?.statut).toBe('brouillon');
     await expect(modifierProgramme('coach', publieId, CHAMPS, options())).rejects.toThrow('Ce suivi n’est plus actif');
     await expect(terminerMonCoaching('athlete', affectationId, options())).rejects.toThrow(
       'Ce suivi est introuvable ou déjà terminé.',
@@ -223,8 +226,9 @@ describe('journal et suppression', () => {
   it('la trace d’équipe enregistre les décisions sans aucun texte saisi', async () => {
     await proposerEtRecuperer();
 
-    const journal = (await magasin.lire()).audit ?? [];
-    expect(journal.map((e) => e.action)).toEqual(['coach.accorder', 'affectation.proposer']);
+    // Du plus récent au plus ancien : à horodatage égal, la dernière entrée ajoutée passe en premier.
+    const journal = await stockage.lire((d) => d.audit.recents(100));
+    expect(journal.map((e) => e.action)).toEqual(['affectation.proposer', 'coach.accorder']);
     expect(journal.every((e) => e.acteurId === 'equipe' && e.acteurRole === 'administrateur')).toBe(true);
     const texte = JSON.stringify(journal);
     for (const saisie of ['test-coach', 'test-athlete', 'example.test', CHAMPS.titre]) {
@@ -237,22 +241,20 @@ describe('journal et suppression', () => {
     const programmeId = await enregistrerProgramme('coach', affectationId, CHAMPS, options());
     await changerStatutProgramme('coach', programmeId, 'publie', options());
 
-    const avant = await magasin.lire();
-    const exportCoach = coachingPourExport(avant, 'coach');
+    const exportCoach = await stockage.lire((d) => coachingPourExport(d, 'coach'));
     expect(exportCoach.roleCoach).toEqual({ accordeLe: MAINTENANT.toISOString() });
     expect(exportCoach.programmesRediges).toEqual([
       expect.objectContaining({ athlete: 'test-athlete', titre: CHAMPS.titre, statut: 'publie' }),
     ]);
-    const exportAthlete = coachingPourExport(avant, 'athlete');
+    const exportAthlete = await stockage.lire((d) => coachingPourExport(d, 'athlete'));
     expect(exportAthlete.roleCoach).toBeNull();
     expect(exportAthlete.programmesRecus).toEqual([expect.objectContaining({ coach: 'test-coach', statut: 'publie' })]);
 
-    await magasin.transaction((d) => retirerCoachingDe(d, 'athlete'));
+    await stockage.transaction((d) => retirerCoachingDe(d, 'athlete'));
 
-    const apres = await magasin.lire();
-    expect(apres.affectations).toEqual([]);
-    expect(apres.programmes).toEqual([]);
-    expect(apres.coachs?.map((c) => c.usagerId)).toEqual(['coach']);
+    expect(await stockage.lire((d) => d.affectations.toutes())).toEqual([]);
+    expect(await stockage.lire((d) => d.programmes.impliquant('coach'))).toEqual([]);
+    expect((await stockage.lire((d) => d.coachs.tous())).map((c) => c.usagerId)).toEqual(['coach']);
   });
 
   it('un fichier d’avant le rôle coach se lit sans erreur, et un champ mal formé est refusé', async () => {
@@ -275,6 +277,6 @@ describe('journal et suppression', () => {
         coachs: 'non',
       }),
     );
-    await expect(magasin.lire()).rejects.toThrow('pas la forme attendue');
+    await expect(estCoach('nobody', options())).rejects.toThrow('pas la forme attendue');
   });
 });

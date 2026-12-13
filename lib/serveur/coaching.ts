@@ -1,7 +1,7 @@
 /**
  * Rôle coach sans paiement : rôle accordé par l'équipe, affectations et programmes.
  *
- * Chaque écriture revérifie le rôle et le lien dans la transaction du magasin. Un coach ne lit que le pseudo de
+ * Chaque écriture revérifie le rôle et le lien dans la transaction. Un coach ne lit que le pseudo de
  * ses athlètes et les programmes qu'il a rédigés ; une athlète ne lit que les programmes publiés par son coach
  * pendant une affectation active. Aucune sortie, donnée de santé ni position n'entre dans ce module.
  */
@@ -19,15 +19,9 @@ import {
 import { normaliserPseudo } from '@/lib/domain/comptes';
 import type { Vue } from '@/lib/domain/communaute';
 import { noterEvenement } from './audit';
+import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
-import { magasin as magasinDeInstance } from './magasin';
-import type { AffectationStockee, CoachStocke, Donnees, ProgrammeStocke, UsagerStocke } from './modele';
-import type { Magasin } from './stockage';
-
-interface Options {
-  magasin?: Magasin;
-  maintenant?: Date;
-}
+import type { AffectationStockee, ProgrammeStocke, UsagerStocke } from './modele';
 
 export interface ChampsProgramme {
   titre: string;
@@ -100,10 +94,8 @@ const MESSAGE_PROGRAMME = 'Ce programme est introuvable.';
 const MESSAGE_PROPOSITION = 'Cette proposition est introuvable ou n’est plus en attente.';
 const MESSAGE_SUIVI_FIN = 'Ce suivi est introuvable ou déjà terminé.';
 const MESSAGE_AFFECTATION = 'Cette affectation est introuvable ou déjà terminée.';
-
-function magasinDe(options?: Options): Magasin {
-  return options?.magasin ?? magasinDeInstance;
-}
+const MESSAGE_DEJA_SUIVIE = 'Cette personne a déjà un coach ou une proposition en attente.';
+const COMPTE_SUPPRIME = 'compte supprimé';
 
 /** Seule l'équipe RUNAX peut accorder le rôle, proposer une affectation ou la terminer. */
 function exigerEquipe(vue: Vue): string {
@@ -111,54 +103,44 @@ function exigerEquipe(vue: Vue): string {
   return vue.usagerId;
 }
 
-function estCoachDans(donnees: Donnees, usagerId: string): boolean {
-  return (donnees.coachs ?? []).some((c) => c.usagerId === usagerId);
+async function estCoachDans(d: Depots, usagerId: string): Promise<boolean> {
+  return (await d.coachs.parUsager(usagerId)) !== null;
 }
 
-function exigerCoach(donnees: Donnees, usagerId: string): void {
-  if (!estCoachDans(donnees, usagerId)) throw new ErreurMetier(MESSAGE_PAS_COACH);
+async function exigerCoach(d: Depots, usagerId: string): Promise<void> {
+  if (!(await estCoachDans(d, usagerId))) throw new ErreurMetier(MESSAGE_PAS_COACH);
 }
 
-function pseudoDe(donnees: Donnees, usagerId: string): string {
-  return donnees.usagers.find((u) => u.id === usagerId)?.pseudo ?? 'compte supprimé';
-}
-
-function trouverParPseudo(donnees: Donnees, pseudo: string): UsagerStocke | undefined {
-  const normalise = normaliserPseudo(pseudo);
-  return donnees.usagers.find((u) => u.pseudoNormalise === normalise);
+function trouverParPseudo(d: Depots, pseudo: string): Promise<UsagerStocke | null> {
+  return d.usagers.parPseudoNormalise(normaliserPseudo(pseudo));
 }
 
 /** L'affectation active entre ce coach et cette athlète, s'il y en a une. */
-function affectationActive(donnees: Donnees, coachId: string, athleteId: string): AffectationStockee | undefined {
-  return (donnees.affectations ?? []).find(
-    (a) => a.coachId === coachId && a.athleteId === athleteId && a.statut === 'active',
-  );
+async function affectationActive(
+  d: Depots,
+  coachId: string,
+  athleteId: string,
+): Promise<AffectationStockee | undefined> {
+  return (await d.affectations.deAthlete(athleteId)).find((a) => a.coachId === coachId && a.statut === 'active');
 }
 
 /** Termine une affectation et archive les programmes publiés pour cette athlète : elle ne les voit plus. */
-function terminerAffectation(donnees: Donnees, affectation: AffectationStockee, maintenant: Date): void {
+async function terminerAffectation(d: Depots, affectation: AffectationStockee, maintenant: Date): Promise<void> {
   const instant = maintenant.toISOString();
-  affectation.statut = 'terminee';
-  affectation.termineeLe = instant;
-  for (const programme of donnees.programmes ?? []) {
-    const memePaire = programme.coachId === affectation.coachId && programme.athleteId === affectation.athleteId;
-    if (memePaire && programme.statut === 'publie') {
-      programme.statut = 'archive';
-      programme.modifieLe = instant;
-    }
-  }
+  await d.affectations.modifier(affectation.id, { statut: 'terminee', termineeLe: instant });
+  await d.programmes.archiverPubliesDePaire(affectation.coachId, affectation.athleteId, instant);
 }
 
-/** Retrouve un programme du coach dont l'affectation est encore active. Appelée dans la transaction. */
-function programmeDuCoachActif(donnees: Donnees, coachId: string, programmeId: string): ProgrammeStocke {
-  exigerCoach(donnees, coachId);
-  const programme = (donnees.programmes ?? []).find((p) => p.id === programmeId && p.coachId === coachId);
-  if (!programme) throw new ErreurMetier(MESSAGE_PROGRAMME);
-  if (!affectationActive(donnees, coachId, programme.athleteId)) throw new ErreurMetier(MESSAGE_SUIVI_TERMINE);
+/** Retrouve, verrouillé, un programme du coach dont l'affectation est encore active. Appelée dans la transaction. */
+async function programmeDuCoachActif(d: Depots, coachId: string, programmeId: string): Promise<ProgrammeStocke> {
+  await exigerCoach(d, coachId);
+  const programme = await d.programmes.parId(programmeId, { verrouiller: true });
+  if (!programme || programme.coachId !== coachId) throw new ErreurMetier(MESSAGE_PROGRAMME);
+  if (!(await affectationActive(d, coachId, programme.athleteId))) throw new ErreurMetier(MESSAGE_SUIVI_TERMINE);
   return programme;
 }
 
-/** Valide le titre et le texte avant toute écriture : une saisie invalide ne touche pas au fichier. */
+/** Valide le titre et le texte avant toute écriture : une saisie invalide ne touche pas aux données. */
 function champsValides(champs: ChampsProgramme): { titre: string; contenu: string } {
   const titre = validerTitreProgramme(champs.titre);
   const contenu = validerContenuProgramme(champs.contenu);
@@ -168,23 +150,24 @@ function champsValides(champs: ChampsProgramme): { titre: string; contenu: strin
 }
 
 /** Vrai si le compte a le rôle coach accordé par l'équipe. */
-export async function estCoach(usagerId: string, options?: Options): Promise<boolean> {
-  const donnees = await magasinDe(options).lire();
-  return estCoachDans(donnees, usagerId);
+export async function estCoach(usagerId: string, options?: OptionsStockage): Promise<boolean> {
+  return stockageDe(options).lire((d) => estCoachDans(d, usagerId));
 }
 
 /** L'équipe accorde le rôle coach à un compte existant, par son pseudo. Renvoie le pseudo accordé. */
-export async function accorderRoleCoach(vue: Vue, pseudo: string, options?: Options): Promise<string> {
+export async function accorderRoleCoach(vue: Vue, pseudo: string, options?: OptionsStockage): Promise<string> {
   const acteur = exigerEquipe(vue);
-  const maintenant = options?.maintenant ?? new Date();
-  return magasinDe(options).transaction((d) => {
-    const cible = trouverParPseudo(d, pseudo);
+  const maintenant = maintenantDe(options);
+  return stockageDe(options).transaction(async (d) => {
+    const cible = await trouverParPseudo(d, pseudo);
     if (!cible) throw new ErreurMetier(MESSAGE_SANS_PSEUDO);
-    if (estCoachDans(d, cible.id)) throw new ErreurMetier('Ce compte a déjà le rôle coach.');
-    const coach: CoachStocke = { usagerId: cible.id, accordeLe: maintenant.toISOString(), accordeParId: acteur };
-    d.coachs ??= [];
-    d.coachs.push(coach);
-    noterEvenement(
+    const accorde = await d.coachs.inserer({
+      usagerId: cible.id,
+      accordeLe: maintenant.toISOString(),
+      accordeParId: acteur,
+    });
+    if (!accorde) throw new ErreurMetier('Ce compte a déjà le rôle coach.');
+    await noterEvenement(
       d,
       {
         action: 'coach.accorder',
@@ -200,18 +183,16 @@ export async function accorderRoleCoach(vue: Vue, pseudo: string, options?: Opti
 }
 
 /** L'équipe retire le rôle coach. Ses affectations prennent fin et ses programmes publiés sont archivés. */
-export async function retirerRoleCoach(vue: Vue, coachId: string, options?: Options): Promise<void> {
+export async function retirerRoleCoach(vue: Vue, coachId: string, options?: OptionsStockage): Promise<void> {
   const acteur = exigerEquipe(vue);
-  const maintenant = options?.maintenant ?? new Date();
-  await magasinDe(options).transaction((d) => {
-    if (!estCoachDans(d, coachId)) throw new ErreurMetier(MESSAGE_PAS_COACH);
-    d.coachs = (d.coachs ?? []).filter((c) => c.usagerId !== coachId);
-    for (const affectation of d.affectations ?? []) {
-      if (affectation.coachId === coachId && affectationOuverte(affectation.statut)) {
-        terminerAffectation(d, affectation, maintenant);
-      }
+  const maintenant = maintenantDe(options);
+  await stockageDe(options).transaction(async (d) => {
+    if (!(await estCoachDans(d, coachId))) throw new ErreurMetier(MESSAGE_PAS_COACH);
+    await d.coachs.supprimer(coachId);
+    for (const affectation of await d.affectations.deCoach(coachId)) {
+      if (affectationOuverte(affectation.statut)) await terminerAffectation(d, affectation, maintenant);
     }
-    noterEvenement(
+    await noterEvenement(
       d,
       {
         action: 'coach.retirer',
@@ -225,22 +206,26 @@ export async function retirerRoleCoach(vue: Vue, coachId: string, options?: Opti
   });
 }
 
-/** L'équipe propose une affectation : l'athlète doit l'accepter avant que le coach la voie. */
+/**
+ * L'équipe propose une affectation : l'athlète doit l'accepter avant que le coach la voie. La ligne du compte de
+ * l'athlète est verrouillée : deux propositions simultanées ne peuvent pas créer deux affectations ouvertes.
+ */
 export async function proposerAffectation(
   vue: Vue,
   entree: { coachPseudo: string; athletePseudo: string },
-  options?: Options,
+  options?: OptionsStockage,
 ): Promise<void> {
   const acteur = exigerEquipe(vue);
-  const maintenant = options?.maintenant ?? new Date();
-  await magasinDe(options).transaction((d) => {
-    const coach = trouverParPseudo(d, entree.coachPseudo);
-    const athlete = trouverParPseudo(d, entree.athletePseudo);
+  const maintenant = maintenantDe(options);
+  await stockageDe(options).transaction(async (d) => {
+    const coach = await trouverParPseudo(d, entree.coachPseudo);
+    const athlete = await trouverParPseudo(d, entree.athletePseudo);
     if (!coach || !athlete) throw new ErreurMetier(MESSAGE_SANS_PSEUDO);
-    exigerCoach(d, coach.id);
+    await exigerCoach(d, coach.id);
     if (coach.id === athlete.id) throw new ErreurMetier('Le coach et l’athlète doivent être deux comptes différents.');
-    if ((d.affectations ?? []).some((a) => a.athleteId === athlete.id && affectationOuverte(a.statut))) {
-      throw new ErreurMetier('Cette personne a déjà un coach ou une proposition en attente.');
+    await d.usagers.verrouiller(athlete.id);
+    if ((await d.affectations.deAthlete(athlete.id)).some((a) => affectationOuverte(a.statut))) {
+      throw new ErreurMetier(MESSAGE_DEJA_SUIVIE);
     }
     const affectation: AffectationStockee = {
       id: randomUUID(),
@@ -252,9 +237,13 @@ export async function proposerAffectation(
       repondueLe: null,
       termineeLe: null,
     };
-    d.affectations ??= [];
-    d.affectations.push(affectation);
-    noterEvenement(
+    try {
+      await d.affectations.inserer(affectation);
+    } catch (erreur) {
+      if (erreur instanceof ErreurConflit) throw new ErreurMetier(MESSAGE_DEJA_SUIVIE);
+      throw erreur;
+    }
+    await noterEvenement(
       d,
       {
         action: 'affectation.proposer',
@@ -269,14 +258,18 @@ export async function proposerAffectation(
 }
 
 /** L'équipe met fin à une affectation proposée ou active. */
-export async function terminerAffectationParEquipe(vue: Vue, affectationId: string, options?: Options): Promise<void> {
+export async function terminerAffectationParEquipe(
+  vue: Vue,
+  affectationId: string,
+  options?: OptionsStockage,
+): Promise<void> {
   const acteur = exigerEquipe(vue);
-  const maintenant = options?.maintenant ?? new Date();
-  await magasinDe(options).transaction((d) => {
-    const affectation = (d.affectations ?? []).find((a) => a.id === affectationId);
+  const maintenant = maintenantDe(options);
+  await stockageDe(options).transaction(async (d) => {
+    const affectation = await d.affectations.parId(affectationId, { verrouiller: true });
     if (!affectation || !affectationOuverte(affectation.statut)) throw new ErreurMetier(MESSAGE_AFFECTATION);
-    terminerAffectation(d, affectation, maintenant);
-    noterEvenement(
+    await terminerAffectation(d, affectation, maintenant);
+    await noterEvenement(
       d,
       {
         action: 'affectation.terminer',
@@ -295,107 +288,130 @@ export async function repondreAProposition(
   athleteId: string,
   affectationId: string,
   accepte: boolean,
-  options?: Options,
+  options?: OptionsStockage,
 ): Promise<void> {
-  const maintenant = options?.maintenant ?? new Date();
-  await magasinDe(options).transaction((d) => {
-    const affectation = (d.affectations ?? []).find((a) => a.id === affectationId && a.athleteId === athleteId);
-    if (!affectation || affectation.statut !== 'proposee') throw new ErreurMetier(MESSAGE_PROPOSITION);
-    if (!estCoachDans(d, affectation.coachId)) throw new ErreurMetier(MESSAGE_PAS_COACH);
-    affectation.statut = accepte ? 'active' : 'refusee';
-    affectation.repondueLe = maintenant.toISOString();
+  const maintenant = maintenantDe(options);
+  await stockageDe(options).transaction(async (d) => {
+    const affectation = await d.affectations.parId(affectationId, { verrouiller: true });
+    if (!affectation || affectation.athleteId !== athleteId || affectation.statut !== 'proposee') {
+      throw new ErreurMetier(MESSAGE_PROPOSITION);
+    }
+    if (!(await estCoachDans(d, affectation.coachId))) throw new ErreurMetier(MESSAGE_PAS_COACH);
+    await d.affectations.modifier(affectation.id, {
+      statut: accepte ? 'active' : 'refusee',
+      repondueLe: maintenant.toISOString(),
+    });
   });
 }
 
 /** L'athlète met fin à son suivi. Les programmes publiés par ce coach sont archivés : elle ne les voit plus. */
-export async function terminerMonCoaching(athleteId: string, affectationId: string, options?: Options): Promise<void> {
-  const maintenant = options?.maintenant ?? new Date();
-  await magasinDe(options).transaction((d) => {
-    const affectation = (d.affectations ?? []).find((a) => a.id === affectationId && a.athleteId === athleteId);
-    if (!affectation || affectation.statut !== 'active') throw new ErreurMetier(MESSAGE_SUIVI_FIN);
-    terminerAffectation(d, affectation, maintenant);
+export async function terminerMonCoaching(
+  athleteId: string,
+  affectationId: string,
+  options?: OptionsStockage,
+): Promise<void> {
+  const maintenant = maintenantDe(options);
+  await stockageDe(options).transaction(async (d) => {
+    const affectation = await d.affectations.parId(affectationId, { verrouiller: true });
+    if (!affectation || affectation.athleteId !== athleteId || affectation.statut !== 'active') {
+      throw new ErreurMetier(MESSAGE_SUIVI_FIN);
+    }
+    await terminerAffectation(d, affectation, maintenant);
   });
 }
 
 /** Ce que l'athlète voit de son coaching : propositions en attente et suivis actifs. */
 export async function coachingDeAthlete(
   athleteId: string,
-  options?: Options,
+  options?: OptionsStockage,
 ): Promise<{ propositions: CoachingAthlete[]; actifs: CoachingAthlete[] }> {
-  const donnees = await magasinDe(options).lire();
-  const ouvertes = (donnees.affectations ?? [])
-    .filter((a) => a.athleteId === athleteId && affectationOuverte(a.statut))
-    .map((a) => ({
-      id: a.id,
-      coachPseudo: pseudoDe(donnees, a.coachId),
-      statut: a.statut,
-      proposeeLe: a.proposeeLe,
-    }))
-    .sort((x, y) => y.proposeeLe.localeCompare(x.proposeeLe));
-  return {
-    propositions: ouvertes.filter((a) => a.statut === 'proposee'),
-    actifs: ouvertes.filter((a) => a.statut === 'active'),
-  };
+  return stockageDe(options).lire(async (d) => {
+    const ouvertesStockees = (await d.affectations.deAthlete(athleteId)).filter((a) => affectationOuverte(a.statut));
+    const pseudoDe = await pseudosDe(
+      d,
+      ouvertesStockees.map((a) => a.coachId),
+      COMPTE_SUPPRIME,
+    );
+    const ouvertes = ouvertesStockees
+      .map((a) => ({ id: a.id, coachPseudo: pseudoDe(a.coachId), statut: a.statut, proposeeLe: a.proposeeLe }))
+      .sort((x, y) => y.proposeeLe.localeCompare(x.proposeeLe));
+    return {
+      propositions: ouvertes.filter((a) => a.statut === 'proposee'),
+      actifs: ouvertes.filter((a) => a.statut === 'active'),
+    };
+  });
 }
 
 /** Les programmes publiés pour cette athlète pendant une affectation active, du plus récent au plus ancien. */
-export async function programmesPubliesPour(athleteId: string, options?: Options): Promise<ProgrammeAthlete[]> {
-  const donnees = await magasinDe(options).lire();
-  return (donnees.programmes ?? [])
-    .filter((p) => p.athleteId === athleteId)
-    .filter((p) => programmeVisible(p, affectationActive(donnees, p.coachId, athleteId) ?? null))
-    .map((p) => ({
-      id: p.id,
-      titre: p.titre,
-      contenu: p.contenu,
-      coachPseudo: pseudoDe(donnees, p.coachId),
-      publieLe: p.publieLe ?? p.modifieLe,
-    }))
-    .sort((x, y) => y.publieLe.localeCompare(x.publieLe));
+export async function programmesPubliesPour(athleteId: string, options?: OptionsStockage): Promise<ProgrammeAthlete[]> {
+  return stockageDe(options).lire(async (d) => {
+    const actives = (await d.affectations.deAthlete(athleteId)).filter((a) => a.statut === 'active');
+    const visibles = (await d.programmes.pourAthlete(athleteId)).filter((p) =>
+      programmeVisible(p, actives.find((a) => a.coachId === p.coachId) ?? null),
+    );
+    const pseudoDe = await pseudosDe(
+      d,
+      visibles.map((p) => p.coachId),
+      COMPTE_SUPPRIME,
+    );
+    return visibles
+      .map((p) => ({
+        id: p.id,
+        titre: p.titre,
+        contenu: p.contenu,
+        coachPseudo: pseudoDe(p.coachId),
+        publieLe: p.publieLe ?? p.modifieLe,
+      }))
+      .sort((x, y) => y.publieLe.localeCompare(x.publieLe));
+  });
 }
 
 /** Les athlètes rattachés à ce coach. Vide si le rôle n'est pas (ou plus) accordé. */
-export async function athletesDeCoach(coachId: string, options?: Options): Promise<AthleteDeCoach[]> {
-  const donnees = await magasinDe(options).lire();
-  if (!estCoachDans(donnees, coachId)) return [];
-  return (donnees.affectations ?? [])
-    .filter((a) => a.coachId === coachId && affectationOuverte(a.statut))
-    .map((a) => ({
-      affectationId: a.id,
-      athletePseudo: pseudoDe(donnees, a.athleteId),
-      statut: a.statut,
-      proposeeLe: a.proposeeLe,
-      nbProgrammesPublies: (donnees.programmes ?? []).filter(
-        (p) => p.coachId === coachId && p.athleteId === a.athleteId && p.statut === 'publie',
-      ).length,
-    }))
-    .sort((x, y) => x.athletePseudo.localeCompare(y.athletePseudo, 'fr'));
+export async function athletesDeCoach(coachId: string, options?: OptionsStockage): Promise<AthleteDeCoach[]> {
+  return stockageDe(options).lire(async (d) => {
+    if (!(await estCoachDans(d, coachId))) return [];
+    const ouvertes = (await d.affectations.deCoach(coachId)).filter((a) => affectationOuverte(a.statut));
+    const programmes = await d.programmes.deCoach(coachId);
+    const pseudoDe = await pseudosDe(
+      d,
+      ouvertes.map((a) => a.athleteId),
+      COMPTE_SUPPRIME,
+    );
+    return ouvertes
+      .map((a) => ({
+        affectationId: a.id,
+        athletePseudo: pseudoDe(a.athleteId),
+        statut: a.statut,
+        proposeeLe: a.proposeeLe,
+        nbProgrammesPublies: programmes.filter((p) => p.athleteId === a.athleteId && p.statut === 'publie').length,
+      }))
+      .sort((x, y) => x.athletePseudo.localeCompare(y.athletePseudo, 'fr'));
+  });
 }
 
 /** Un athlète rattaché et ses programmes, seulement pour une affectation active de ce coach. Sinon null. */
 export async function espaceCoachPour(
   coachId: string,
   affectationId: string,
-  options?: Options,
+  options?: OptionsStockage,
 ): Promise<EspaceCoach | null> {
-  const donnees = await magasinDe(options).lire();
-  if (!estCoachDans(donnees, coachId)) return null;
-  const affectation = (donnees.affectations ?? []).find(
-    (a) => a.id === affectationId && a.coachId === coachId && a.statut === 'active',
-  );
-  if (!affectation) return null;
-  const programmes = (donnees.programmes ?? [])
-    .filter((p) => p.coachId === coachId && p.athleteId === affectation.athleteId)
-    .map((p) => ({
-      id: p.id,
-      titre: p.titre,
-      contenu: p.contenu,
-      statut: p.statut,
-      modifieLe: p.modifieLe,
-      publieLe: p.publieLe,
-    }))
-    .sort((x, y) => y.modifieLe.localeCompare(x.modifieLe));
-  return { affectationId, athletePseudo: pseudoDe(donnees, affectation.athleteId), programmes };
+  return stockageDe(options).lire(async (d) => {
+    if (!(await estCoachDans(d, coachId))) return null;
+    const affectation = await d.affectations.parId(affectationId);
+    if (!affectation || affectation.coachId !== coachId || affectation.statut !== 'active') return null;
+    const programmes = (await d.programmes.dePaire(coachId, affectation.athleteId))
+      .map((p) => ({
+        id: p.id,
+        titre: p.titre,
+        contenu: p.contenu,
+        statut: p.statut,
+        modifieLe: p.modifieLe,
+        publieLe: p.publieLe,
+      }))
+      .sort((x, y) => y.modifieLe.localeCompare(x.modifieLe));
+    const pseudoDe = await pseudosDe(d, [affectation.athleteId], COMPTE_SUPPRIME);
+    return { affectationId, athletePseudo: pseudoDe(affectation.athleteId), programmes };
+  });
 }
 
 /** Le coach crée un programme en brouillon pour une affectation active. Renvoie son identifiant. */
@@ -403,16 +419,16 @@ export async function enregistrerProgramme(
   coachId: string,
   affectationId: string,
   champs: ChampsProgramme,
-  options?: Options,
+  options?: OptionsStockage,
 ): Promise<string> {
   const valeurs = champsValides(champs);
-  const instant = (options?.maintenant ?? new Date()).toISOString();
-  return magasinDe(options).transaction((d) => {
-    exigerCoach(d, coachId);
-    const affectation = (d.affectations ?? []).find(
-      (a) => a.id === affectationId && a.coachId === coachId && a.statut === 'active',
-    );
-    if (!affectation) throw new ErreurMetier(MESSAGE_SUIVI_NON_ACTIF);
+  const instant = maintenantDe(options).toISOString();
+  return stockageDe(options).transaction(async (d) => {
+    await exigerCoach(d, coachId);
+    const affectation = await d.affectations.parId(affectationId, { verrouiller: true });
+    if (!affectation || affectation.coachId !== coachId || affectation.statut !== 'active') {
+      throw new ErreurMetier(MESSAGE_SUIVI_NON_ACTIF);
+    }
     const programme: ProgrammeStocke = {
       id: randomUUID(),
       coachId,
@@ -424,8 +440,7 @@ export async function enregistrerProgramme(
       modifieLe: instant,
       publieLe: null,
     };
-    d.programmes ??= [];
-    d.programmes.push(programme);
+    await d.programmes.inserer(programme);
     return programme.id;
   });
 }
@@ -435,15 +450,13 @@ export async function modifierProgramme(
   coachId: string,
   programmeId: string,
   champs: ChampsProgramme,
-  options?: Options,
+  options?: OptionsStockage,
 ): Promise<void> {
   const valeurs = champsValides(champs);
-  const instant = (options?.maintenant ?? new Date()).toISOString();
-  await magasinDe(options).transaction((d) => {
-    const programme = programmeDuCoachActif(d, coachId, programmeId);
-    programme.titre = valeurs.titre;
-    programme.contenu = valeurs.contenu;
-    programme.modifieLe = instant;
+  const instant = maintenantDe(options).toISOString();
+  await stockageDe(options).transaction(async (d) => {
+    const programme = await programmeDuCoachActif(d, coachId, programmeId);
+    await d.programmes.modifier(programme.id, { titre: valeurs.titre, contenu: valeurs.contenu, modifieLe: instant });
   });
 }
 
@@ -452,78 +465,97 @@ export async function changerStatutProgramme(
   coachId: string,
   programmeId: string,
   statut: StatutProgramme,
-  options?: Options,
+  options?: OptionsStockage,
 ): Promise<void> {
   if (!estStatutProgramme(statut)) throw new ErreurMetier('Statut de programme inconnu.');
-  const instant = (options?.maintenant ?? new Date()).toISOString();
-  await magasinDe(options).transaction((d) => {
-    const programme = programmeDuCoachActif(d, coachId, programmeId);
-    programme.statut = statut;
-    programme.modifieLe = instant;
-    if (statut === 'publie') programme.publieLe = instant;
+  const instant = maintenantDe(options).toISOString();
+  await stockageDe(options).transaction(async (d) => {
+    const programme = await programmeDuCoachActif(d, coachId, programmeId);
+    await d.programmes.modifier(programme.id, {
+      statut,
+      modifieLe: instant,
+      ...(statut === 'publie' ? { publieLe: instant } : {}),
+    });
   });
 }
 
 /** Les coachs accordés, pour l'équipe. */
-export async function coachsPourEquipe(vue: Vue, options?: Options): Promise<CoachEquipe[]> {
+export async function coachsPourEquipe(vue: Vue, options?: OptionsStockage): Promise<CoachEquipe[]> {
   exigerEquipe(vue);
-  const donnees = await magasinDe(options).lire();
-  return (donnees.coachs ?? [])
-    .map((c) => ({
-      usagerId: c.usagerId,
-      pseudo: pseudoDe(donnees, c.usagerId),
-      accordeLe: c.accordeLe,
-      nbAthletesActifs: (donnees.affectations ?? []).filter((a) => a.coachId === c.usagerId && a.statut === 'active')
-        .length,
-    }))
-    .sort((x, y) => x.pseudo.localeCompare(y.pseudo, 'fr'));
+  return stockageDe(options).lire(async (d) => {
+    const coachs = await d.coachs.tous();
+    const affectations = await d.affectations.toutes();
+    const pseudoDe = await pseudosDe(
+      d,
+      coachs.map((c) => c.usagerId),
+      COMPTE_SUPPRIME,
+    );
+    return coachs
+      .map((c) => ({
+        usagerId: c.usagerId,
+        pseudo: pseudoDe(c.usagerId),
+        accordeLe: c.accordeLe,
+        nbAthletesActifs: affectations.filter((a) => a.coachId === c.usagerId && a.statut === 'active').length,
+      }))
+      .sort((x, y) => x.pseudo.localeCompare(y.pseudo, 'fr'));
+  });
 }
 
 /** Toutes les affectations, pour l'équipe : propositions, suivis actifs et suivis terminés. */
-export async function affectationsPourEquipe(vue: Vue, options?: Options): Promise<AffectationEquipe[]> {
+export async function affectationsPourEquipe(vue: Vue, options?: OptionsStockage): Promise<AffectationEquipe[]> {
   exigerEquipe(vue);
-  const donnees = await magasinDe(options).lire();
-  return (donnees.affectations ?? [])
-    .map((a) => ({
-      id: a.id,
-      statut: a.statut,
-      coachPseudo: pseudoDe(donnees, a.coachId),
-      athletePseudo: pseudoDe(donnees, a.athleteId),
-      proposeeLe: a.proposeeLe,
-      repondueLe: a.repondueLe,
-      termineeLe: a.termineeLe,
-    }))
-    .sort((x, y) => y.proposeeLe.localeCompare(x.proposeeLe));
-}
-
-/** Retire le rôle, les affectations et les programmes liés à un compte. Appelée dans la transaction de suppression. */
-export function retirerCoachingDe(donnees: Donnees, usagerId: string): void {
-  donnees.coachs = (donnees.coachs ?? []).filter((c) => c.usagerId !== usagerId);
-  donnees.affectations = (donnees.affectations ?? []).filter((a) => a.coachId !== usagerId && a.athleteId !== usagerId);
-  donnees.programmes = (donnees.programmes ?? []).filter((p) => p.coachId !== usagerId && p.athleteId !== usagerId);
-}
-
-/** Ce que le compte a dans le coaching, pour son export : rôle, affectations, programmes rédigés et reçus. */
-export function coachingPourExport(donnees: Donnees, usagerId: string): Record<string, unknown> {
-  const coach = (donnees.coachs ?? []).find((c) => c.usagerId === usagerId);
-  const affectations = donnees.affectations ?? [];
-  const programmes = donnees.programmes ?? [];
-  return {
-    roleCoach: coach ? { accordeLe: coach.accordeLe } : null,
-    affectations: affectations
-      .filter((a) => a.coachId === usagerId || a.athleteId === usagerId)
+  return stockageDe(options).lire(async (d) => {
+    const affectations = await d.affectations.toutes();
+    const pseudoDe = await pseudosDe(
+      d,
+      affectations.flatMap((a) => [a.coachId, a.athleteId]),
+      COMPTE_SUPPRIME,
+    );
+    return affectations
       .map((a) => ({
-        role: a.coachId === usagerId ? 'coach' : 'athlete',
-        autrePersonne: pseudoDe(donnees, a.coachId === usagerId ? a.athleteId : a.coachId),
+        id: a.id,
         statut: a.statut,
+        coachPseudo: pseudoDe(a.coachId),
+        athletePseudo: pseudoDe(a.athleteId),
         proposeeLe: a.proposeeLe,
         repondueLe: a.repondueLe,
         termineeLe: a.termineeLe,
-      })),
+      }))
+      .sort((x, y) => y.proposeeLe.localeCompare(x.proposeeLe));
+  });
+}
+
+/** Retire le rôle, les affectations et les programmes liés à un compte. Appelée dans la transaction de suppression. */
+export async function retirerCoachingDe(d: Depots, usagerId: string): Promise<void> {
+  await d.coachs.supprimer(usagerId);
+  await d.affectations.supprimerImpliquant(usagerId);
+  await d.programmes.supprimerImpliquant(usagerId);
+}
+
+/** Ce que le compte a dans le coaching, pour son export : rôle, affectations, programmes rédigés et reçus. */
+export async function coachingPourExport(d: Depots, usagerId: string): Promise<Record<string, unknown>> {
+  const coach = await d.coachs.parUsager(usagerId);
+  const affectations = await d.affectations.impliquant(usagerId);
+  const programmes = await d.programmes.impliquant(usagerId);
+  const pseudoDe = await pseudosDe(
+    d,
+    [...affectations.flatMap((a) => [a.coachId, a.athleteId]), ...programmes.flatMap((p) => [p.coachId, p.athleteId])],
+    COMPTE_SUPPRIME,
+  );
+  return {
+    roleCoach: coach ? { accordeLe: coach.accordeLe } : null,
+    affectations: affectations.map((a) => ({
+      role: a.coachId === usagerId ? 'coach' : 'athlete',
+      autrePersonne: pseudoDe(a.coachId === usagerId ? a.athleteId : a.coachId),
+      statut: a.statut,
+      proposeeLe: a.proposeeLe,
+      repondueLe: a.repondueLe,
+      termineeLe: a.termineeLe,
+    })),
     programmesRediges: programmes
       .filter((p) => p.coachId === usagerId)
       .map((p) => ({
-        athlete: pseudoDe(donnees, p.athleteId),
+        athlete: pseudoDe(p.athleteId),
         titre: p.titre,
         contenu: p.contenu,
         statut: p.statut,
@@ -535,7 +567,7 @@ export function coachingPourExport(donnees: Donnees, usagerId: string): Record<s
     programmesRecus: programmes
       .filter((p) => p.athleteId === usagerId && p.statut !== 'brouillon')
       .map((p) => ({
-        coach: pseudoDe(donnees, p.coachId),
+        coach: pseudoDe(p.coachId),
         titre: p.titre,
         contenu: p.contenu,
         statut: p.statut,

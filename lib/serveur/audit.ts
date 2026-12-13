@@ -6,19 +6,12 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import {
-  trierEvenements,
-  type ActionAudit,
-  type EvenementAudit,
-  type RoleActeur,
-  type TypeCibleAudit,
-} from '@/lib/domain/audit';
+import { type ActionAudit, type EvenementAudit, type RoleActeur, type TypeCibleAudit } from '@/lib/domain/audit';
 import type { Vue } from '@/lib/domain/communaute';
+import { stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
-import { magasin } from './magasin';
-import type { Donnees } from './modele';
 
-/** Nombre d'entrées affichées à l'équipe. Le journal complet reste dans le fichier de données. */
+/** Nombre d'entrées affichées à l'équipe. Le journal complet reste dans le stockage. */
 export const LIMITE_JOURNAL = 200;
 
 export interface NouvelEvenement {
@@ -30,12 +23,12 @@ export interface NouvelEvenement {
   signalementId?: string | null;
 }
 
-/** À appeler dans une transaction du magasin, une fois l'action réussie. */
-export function noterEvenement(
-  donnees: Donnees,
+/** À appeler dans la transaction de l'action, une fois l'action réussie. */
+export async function noterEvenement(
+  d: Depots,
   nouvel: NouvelEvenement,
   maintenant: Date = new Date(),
-): EvenementAudit {
+): Promise<EvenementAudit> {
   const evenement: EvenementAudit = {
     id: randomUUID(),
     creeLe: maintenant.toISOString(),
@@ -46,14 +39,16 @@ export function noterEvenement(
     cibleId: nouvel.cibleId,
     signalementId: nouvel.signalementId ?? null,
   };
-  donnees.audit ??= [];
-  donnees.audit.push(evenement);
+  await d.audit.inserer(evenement);
   return evenement;
 }
 
 /** Les décisions les plus récentes. Réservé à l'équipe RUNAX. */
-export async function journalPourEquipe(vue: Vue, limite: number = LIMITE_JOURNAL): Promise<EvenementAudit[]> {
+export async function journalPourEquipe(
+  vue: Vue,
+  limite: number = LIMITE_JOURNAL,
+  options?: OptionsStockage,
+): Promise<EvenementAudit[]> {
   if (!vue.estAdmin) throw new ErreurMetier('Accès réservé à l’équipe RUNAX.');
-  const donnees = await magasin.lire();
-  return trierEvenements(donnees.audit ?? []).slice(0, limite);
+  return stockageDe(options).lire((d) => d.audit.recents(limite));
 }
