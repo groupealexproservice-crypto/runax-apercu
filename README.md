@@ -37,22 +37,22 @@ Les comptes et les sorties sont enregistrés dans `.donnees/` (ignoré par git).
 
 ## Commandes
 
-| Commande                      | Rôle                                                                                     |
-| ----------------------------- | ---------------------------------------------------------------------------------------- |
-| `npm run dev`                 | Serveur de développement                                                                 |
-| `npm run build` / `npm start` | Build de production et serveur                                                           |
-| `npm run lint`                | ESLint (règles Next.js, `no-explicit-any` en erreur)                                     |
-| `npm run typecheck`           | TypeScript en mode strict                                                                |
-| `npm run format:check`        | Prettier                                                                                 |
-| `npm test`                    | Tests unitaires : domaine, règles de compte et de communauté, stockage, carte du site    |
-| `npm run verif`               | Logo officiel (empreinte), termes interdits, prix                                        |
-| `npm run e2e`                 | Tests de bout en bout sur bureau et mobile, après `npm run build` (voir ci-dessous)      |
-| `npm run verif:demarrage`     | Refus de démarrer si les courriels (en production) ou le stockage sont mal configurés    |
-| `npm run test:postgres`       | Tests PostgreSQL (schéma, dépôts, démarrage) sur la base de `RUNAX_TEST_DATABASE_URL`    |
-| `npm run db:migrer`           | Applique les migrations de `db/migrations/` à la base de `RUNAX_DATABASE_URL`            |
-| `npm run donnees:migrer`      | Migration fichier ↔ PostgreSQL, données fictives seulement (`docs/migration-donnees.md`) |
-| `npm run donnees:repetition`  | Répétition de cette migration, deux fois, dans des bases jetables                        |
-| `npm run qualite`             | Lint, typecheck, tests, vérification de marque et build                                  |
+| Commande                      | Rôle                                                                                      |
+| ----------------------------- | ----------------------------------------------------------------------------------------- |
+| `npm run dev`                 | Serveur de développement                                                                  |
+| `npm run build` / `npm start` | Build de production et serveur                                                            |
+| `npm run lint`                | ESLint (règles Next.js, `no-explicit-any` en erreur)                                      |
+| `npm run typecheck`           | TypeScript en mode strict                                                                 |
+| `npm run format:check`        | Prettier                                                                                  |
+| `npm test`                    | Tests unitaires : domaine, règles de compte et de communauté, stockage, carte du site     |
+| `npm run verif`               | Logo officiel (empreinte), termes interdits, prix                                         |
+| `npm run e2e`                 | Tests de bout en bout sur bureau et mobile, après `npm run build` (voir ci-dessous)       |
+| `npm run verif:demarrage`     | Refus de démarrer si l'adresse, les courriels (production) ou le stockage sont mal réglés |
+| `npm run test:postgres`       | Tests PostgreSQL (schéma, dépôts, démarrage) sur la base de `RUNAX_TEST_DATABASE_URL`     |
+| `npm run db:migrer`           | Applique les migrations de `db/migrations/` à la base de `RUNAX_DATABASE_URL`             |
+| `npm run donnees:migrer`      | Migration fichier ↔ PostgreSQL, données fictives seulement (`docs/migration-donnees.md`)  |
+| `npm run donnees:repetition`  | Répétition de cette migration, deux fois, dans des bases jetables                         |
+| `npm run qualite`             | Lint, typecheck, tests, vérification de marque et build                                   |
 
 `npm run e2e` démarre le serveur construit sur le port 3100, avec des données de test dans `.donnees-e2e/` (vidées à
 chaque série). Les comptes de test ont des courriels sur le domaine `.test` et des pseudos préfixés par `test-`.
@@ -85,7 +85,8 @@ migrée.
 - `lib/domain/` : logique pure et testée (temps, allures, plan, traces GPX/TCX/FIT, validation, règles de compte, de sortie et de communauté).
 - `lib/serveur/` : stockage fichier, dépôts (`depots/` : interface, adaptateurs JSON et PostgreSQL, choix du stockage), mots de passe, sessions, limitation des tentatives, comptes, journal, communauté, droits d'accès.
 - `lib/serveur/courriel/` : couche d'envoi des courriels (console, mémoire, SMTP) et sa configuration ; aucune fonction ne l'utilise encore.
-- `instrumentation.ts` : contrôles au démarrage du serveur (courriels, stockage, état de la base PostgreSQL).
+- `instrumentation.ts` : contrôles au démarrage du serveur (adresse publique, courriels, stockage, état de la base PostgreSQL).
+- `lib/plateforme.ts` : adresse publique et domaine principal, lus dans la configuration. Le nom reste RUNAX ; seule l'extension du domaine changera, sans modifier le code (`docs/deploiement.md`, section « Domaine »).
 - `lib/actions/` : actions serveur des formulaires. Chacune vérifie elle-même l'identité et les droits.
 - `lib/connexions/` : état des connexions aux montres (aucune connexion active).
 - `lib/contenu/` : textes des pages et catalogue de vidéos. Toute page publiée y figure et dans `lib/navigation.ts`.

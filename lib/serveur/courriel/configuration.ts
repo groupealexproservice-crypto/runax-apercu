@@ -4,11 +4,13 @@
  * - Hors production : mode console par défaut, rien ne part. Le mode smtp exige une liste blanche de domaines
  *   destinataires (par exemple example.test) : aucun message d'essai ne peut atteindre une vraie personne.
  * - En production (RUNAX_ENVIRONNEMENT=production) : mode smtp obligatoire, vers Amazon SES dans la région
- *   ca-central-1 (Montréal) seulement, chiffré et authentifié, sans liste blanche, depuis le sous-domaine dédié
- *   courriel.runax.ca. Toute autre configuration est refusée et le serveur ne démarre pas (lib/serveur/demarrage.ts).
+ *   ca-central-1 (Montréal) seulement, chiffré et authentifié, sans liste blanche, depuis un sous-domaine dédié du
+ *   domaine principal de la plateforme (lib/plateforme.ts), jamais depuis le domaine principal lui-même. Toute autre
+ *   configuration est refusée et le serveur ne démarre pas (lib/serveur/demarrage.ts).
  *
  * Les messages d'erreur nomment les variables, jamais leur valeur.
  */
+import { ErreurConfigurationPlateforme, lireIdentitePlateforme, sousDomaineStrict } from '@/lib/plateforme';
 import { domaineDe, extraireAdresse } from './controles';
 
 export const ENVIRONNEMENTS = ['developpement', 'essai', 'production'] as const;
@@ -19,9 +21,6 @@ export type SecuriteSmtp = (typeof SECURITES_SMTP)[number];
 
 /** Hôtes SMTP permis en production : Amazon SES, région Canada (Centre), à Montréal (décision D3, 12 décembre 2026). */
 export const HOTES_SMTP_PRODUCTION: readonly string[] = ['email-smtp.ca-central-1.amazonaws.com'];
-
-/** Domaine d'envoi en production : un sous-domaine dédié ; le domaine principal est exclu (décision D16). */
-export const DOMAINE_EXPEDITEUR_PRODUCTION = 'courriel.runax.ca';
 
 const EXPEDITEUR_ESSAI = 'RUNAX (essai) <ne-pas-repondre@example.test>';
 const PORT_PAR_DEFAUT: Record<SecuriteSmtp, number> = { starttls: 587, tls: 465, aucune: 25 };
@@ -36,7 +35,7 @@ export interface ConfigurationSmtp {
 
 interface ConfigurationCommune {
   environnement: Environnement;
-  /** Expéditeur affiché, par exemple « RUNAX <ne-pas-repondre@courriel.runax.ca> ». */
+  /** Expéditeur affiché, par exemple « RUNAX <ne-pas-repondre@courriel.runax.example> ». */
   expediteur: string;
   /** Domaines destinataires permis ; une liste vide n'impose aucune restriction (production seulement). */
   domainesAutorises: string[];
@@ -129,9 +128,17 @@ export function lireConfigurationCourriel(env: Env = process.env): Configuration
         'En production, RUNAX_COURRIEL_DOMAINES_AUTORISES doit rester vide : la liste blanche sert aux essais.',
       );
     }
-    if (domaineDe(adresseExpediteur) !== DOMAINE_EXPEDITEUR_PRODUCTION) {
+    let identite;
+    try {
+      identite = lireIdentitePlateforme(env, true);
+    } catch (erreur) {
+      if (!(erreur instanceof ErreurConfigurationPlateforme)) throw erreur;
+      throw new ErreurConfigurationCourriel(`Domaine d’envoi invérifiable : ${erreur.message}`);
+    }
+    const domaineEnvoi = domaineDe(adresseExpediteur);
+    if (!sousDomaineStrict(domaineEnvoi, identite.domainePrincipal) || domaineEnvoi === identite.hote) {
       throw new ErreurConfigurationCourriel(
-        `En production, l’expéditeur doit utiliser le domaine ${DOMAINE_EXPEDITEUR_PRODUCTION} (décision D16).`,
+        'En production, l’expéditeur doit utiliser un sous-domaine dédié du domaine principal (par exemple courriel.<domaine>) : ni le domaine principal, ni l’hôte du site, ni un autre domaine (décision D16).',
       );
     }
   }

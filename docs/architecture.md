@@ -101,18 +101,26 @@ l'adresse et les gabarits relèvent de la 2e partie d'A1, qui n'est pas construi
   - hors production : mode console par défaut ; le mode smtp exige la liste blanche, pour qu'aucun essai n'atteigne une
     vraie personne ;
   - en production (`RUNAX_ENVIRONNEMENT=production`) : mode smtp, vers Amazon SES dans la région ca-central-1 seulement
-    (D3), connexion chiffrée (starttls ou tls) et authentifiée, sans liste blanche, expéditeur sur le sous-domaine
-    `courriel.runax.ca` (D16).
+    (D3), connexion chiffrée (starttls ou tls) et authentifiée, sans liste blanche, expéditeur sur un sous-domaine dédié
+    du domaine principal, ni le domaine principal ni l'hôte du site (D16, vérifié par `lib/plateforme.ts`).
 - **Contrôle au démarrage** (`instrumentation.ts`, `lib/serveur/demarrage.ts`) : une configuration refusée arrête le
   serveur (code 1) avant la première requête. Le message nomme la variable en cause, jamais sa valeur. Aucune variable
   ne permet de sauter ce contrôle. Sans `RUNAX_ENVIRONNEMENT=production`, un serveur construit démarre en mode console et
   affiche un avertissement : aucun message ne part.
 - **Tests** : `tests/unit/courriel.test.ts` vérifie la configuration, les contrôles, l'adaptateur console et l'envoi SMTP
   vers un capteur local (`smtp-server`, sur 127.0.0.1, démarré par le test lui-même : aucun service externe, dans la CI
-  comme en local). `npm run verif:demarrage` démarre huit fois le serveur construit avec des configurations différentes
-  (identifiants fictifs, aucun envoi).
-- **Hors du dépôt, non fait** : compte Amazon SES, enregistrements DNS de `courriel.runax.ca` (SPF, DKIM, DMARC). Ils
+  comme en local). `npm run verif:demarrage` démarre le serveur construit avec quinze configurations différentes
+  (treize sans base PostgreSQL ; identifiants fictifs, aucun envoi).
+- **Hors du dépôt, non fait** : compte Amazon SES, enregistrements DNS du sous-domaine d'envoi (SPF, DKIM, DMARC). Ils
   demandent une autorisation : création de compte et modification du DNS sont interdites sans accord écrit.
+
+## Domaine du site
+
+Le nom reste RUNAX ; seule l'extension du domaine changera, choisie à la mise en ligne. `lib/plateforme.ts` lit
+l'adresse publique (`NEXT_PUBLIC_SITE_URL`) et le domaine principal (déduit, ou `RUNAX_DOMAINE_PRINCIPAL`). En
+production, une adresse absente, en http ou sans nom de domaine arrête le serveur au démarrage. Toutes les pages, y
+compris `robots.txt` et `sitemap.xml`, sont rendues à la demande : l'adresse n'est jamais figée au build. Détails et
+marche à suivre : `docs/deploiement.md`, section « Domaine ».
 
 ## Domaine pur
 

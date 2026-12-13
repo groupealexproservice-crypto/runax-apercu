@@ -3,6 +3,7 @@
  * Contrôle de démarrage du serveur (A1, 1re partie ; stockage : A2), sur la version construite par `npm run build`.
  *
  * Lance `next start` plusieurs fois avec des configurations différentes et vérifie que :
+ * - en production, une adresse publique absente ou en http arrête le serveur (lib/plateforme.ts) ;
  * - en production, une configuration de courriel incomplète ou interdite arrête le serveur (code 1) avant toute
  *   réponse ;
  * - une configuration de production complète démarre et la page d'accueil répond ;
@@ -36,6 +37,8 @@ const MOT_DE_PASSE_FICTIF = 'valeur-fictive-jamais-affichee';
 const NEUTRES = Object.fromEntries(
   [
     'RUNAX_ENVIRONNEMENT',
+    'NEXT_PUBLIC_SITE_URL',
+    'RUNAX_DOMAINE_PRINCIPAL',
     'RUNAX_COURRIEL_MODE',
     'RUNAX_COURRIEL_EXPEDITEUR',
     'RUNAX_COURRIEL_DOMAINES_AUTORISES',
@@ -52,16 +55,18 @@ const NEUTRES = Object.fromEntries(
 const PRODUCTION_COMPLETE = {
   RUNAX_ENVIRONNEMENT: 'production',
   RUNAX_COURRIEL_MODE: 'smtp',
-  RUNAX_COURRIEL_EXPEDITEUR: 'RUNAX <ne-pas-repondre@courriel.runax.ca>',
+  NEXT_PUBLIC_SITE_URL: 'https://www.runax.example',
+  RUNAX_COURRIEL_EXPEDITEUR: 'RUNAX <ne-pas-repondre@courriel.runax.example>',
   RUNAX_SMTP_HOTE: 'email-smtp.ca-central-1.amazonaws.com',
   RUNAX_SMTP_UTILISATEUR: 'identifiant-fictif',
   RUNAX_SMTP_MOT_DE_PASSE: MOT_DE_PASSE_FICTIF,
 };
 
+const REFUS_IDENTITE = 'Identité de la plateforme refusée';
 const REFUS_COURRIEL = 'Configuration des courriels refusée';
 const REFUS_STOCKAGE = 'Configuration du stockage refusée';
 const REFUS_BASE = 'Base PostgreSQL refusée';
-const REFUS = [REFUS_COURRIEL, REFUS_STOCKAGE, REFUS_BASE];
+const REFUS = [REFUS_IDENTITE, REFUS_COURRIEL, REFUS_STOCKAGE, REFUS_BASE];
 
 const URL_VERIF = process.env.RUNAX_VERIF_DATABASE_URL?.trim() || null;
 if (URL_VERIF === null && process.env.RUNAX_EXIGER_POSTGRES === '1') {
@@ -93,8 +98,20 @@ const CAS = [
   },
   {
     nom: 'production avec le domaine principal comme expéditeur',
-    env: { ...PRODUCTION_COMPLETE, RUNAX_COURRIEL_EXPEDITEUR: 'RUNAX <bonjour@runax.ca>' },
+    env: { ...PRODUCTION_COMPLETE, RUNAX_COURRIEL_EXPEDITEUR: 'RUNAX <bonjour@runax.example>' },
     attendu: 'refus',
+  },
+  {
+    nom: 'production sans adresse publique',
+    env: { ...PRODUCTION_COMPLETE, NEXT_PUBLIC_SITE_URL: '' },
+    attendu: 'refus',
+    refus: REFUS_IDENTITE,
+  },
+  {
+    nom: 'production avec une adresse publique en http',
+    env: { ...PRODUCTION_COMPLETE, NEXT_PUBLIC_SITE_URL: 'http://www.runax.example' },
+    attendu: 'refus',
+    refus: REFUS_IDENTITE,
   },
   {
     nom: 'essai en mode smtp sans liste blanche',

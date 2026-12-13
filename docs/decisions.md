@@ -81,3 +81,37 @@ des données réelles).
   migrations deux fois, lance les tests, répète la migration des données deux fois, puis fait tourner la plateforme
   construite et les parcours navigateur sur PostgreSQL.
 - **Raison** : un test sauté en CI passerait pour un test réussi.
+
+## Domaine du site (13 décembre 2026)
+
+### Le nom reste RUNAX ; seul le domaine est réglable
+
+- **Décision de RUNAX** (13 décembre 2026) : le nom reste RUNAX. Seule l'extension du domaine changera
+  (`runax.<extension>`), choisie à la mise en ligne. Une première version rendait aussi le nom configurable ; elle a
+  été retirée avant tout commit, à la demande de RUNAX.
+- **Choix** : l'adresse publique vient de `NEXT_PUBLIC_SITE_URL`, comme avant ; `lib/plateforme.ts` en déduit le domaine
+  principal (hôte sans `www.`), ou le lit dans `RUNAX_DOMAINE_PRINCIPAL` quand le site est servi depuis un autre
+  sous-domaine. Aucune extension n'est imposée : le contrôle porte sur la forme (https, nom de domaine), pas sur le nom.
+- **Raison** : une seule variable à renseigner le jour de la mise en ligne, et aucun domaine à chercher dans le code.
+- **Retour arrière** : aucun ; sans variable, le comportement hors production est inchangé (`http://localhost:3000`).
+
+### Règle D16 vérifiée de façon générique
+
+- **Choix** : en production, l'expéditeur des courriels doit être sur un sous-domaine strict du domaine principal, et
+  ni sur le domaine principal ni sur l'hôte du site (`www.` compris). Avant, le contrôle comparait à une valeur écrite
+  en dur (`courriel.runax.ca`).
+- **Raison** : la règle D16 reste la même (réputation d'envoi isolée du domaine principal) quel que soit le domaine
+  choisi. Un domaine qui imite la fin du nom (`fauxrunax.example`) est refusé, comme un domaine sans rapport.
+- **Retour arrière** : revenir à une constante ; les tests de `tests/unit/courriel.test.ts` décrivent les cas refusés.
+
+### Adresse publique lue au démarrage, jamais figée au build
+
+- **Choix** : `robots.txt` et `sitemap.xml` sont rendus à la demande (`dynamic = 'force-dynamic'`), comme toutes les
+  pages. `proxy.ts` lit l'adresse dans `lib/config.ts` (lecture au démarrage) au lieu de `process.env.NEXT_PUBLIC_…`
+  écrit en toutes lettres, que Next.js remplace par sa valeur au moment du build.
+- **Raison** : sans cela, un build fait avant de connaître le domaine aurait gardé `localhost` dans le sitemap, le
+  robots.txt et la politique de sécurité. Un changement de domaine ne demande qu'un redémarrage.
+- **Retour arrière** : retirer `dynamic` ; il faudrait alors refaire le build à chaque changement d'adresse.
+- **Contrôle au démarrage** : en production, une adresse absente, en http ou sans nom de domaine arrête le serveur.
+  Tous les refus (adresse, courriels, stockage) sont écrits dans le journal avant l'arrêt, pour tout corriger en une
+  seule relance.

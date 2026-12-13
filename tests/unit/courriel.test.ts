@@ -22,7 +22,8 @@ const PRODUCTION_VALIDE: Record<string, string | undefined> = {
   RUNAX_SMTP_HOTE: 'email-smtp.ca-central-1.amazonaws.com',
   RUNAX_SMTP_UTILISATEUR: 'identifiant-fictif',
   RUNAX_SMTP_MOT_DE_PASSE: 'valeur-fictive',
-  RUNAX_COURRIEL_EXPEDITEUR: 'RUNAX <ne-pas-repondre@courriel.runax.ca>',
+  NEXT_PUBLIC_SITE_URL: 'https://www.runax.example',
+  RUNAX_COURRIEL_EXPEDITEUR: 'RUNAX <ne-pas-repondre@courriel.runax.example>',
 };
 
 const MESSAGE = { a: 'personne@example.test', sujet: 'Essai', texte: 'Bonjour' };
@@ -55,7 +56,12 @@ describe('configuration des courriels', () => {
       { RUNAX_SMTP_UTILISATEUR: undefined, RUNAX_SMTP_MOT_DE_PASSE: undefined },
       /obligatoires/,
     ],
-    ['le domaine principal comme expéditeur', { RUNAX_COURRIEL_EXPEDITEUR: 'RUNAX <bonjour@runax.ca>' }, /D16/],
+    ['le domaine principal comme expéditeur', { RUNAX_COURRIEL_EXPEDITEUR: 'bonjour@runax.example' }, /D16/],
+    ['l’hôte www comme expéditeur', { RUNAX_COURRIEL_EXPEDITEUR: 'bonjour@www.runax.example' }, /D16/],
+    ['un domaine sans rapport', { RUNAX_COURRIEL_EXPEDITEUR: 'envoi@courriel.autre.example' }, /D16/],
+    ['un domaine qui imite la fin du nom', { RUNAX_COURRIEL_EXPEDITEUR: 'envoi@fauxrunax.example' }, /D16/],
+    ['une adresse publique absente', { NEXT_PUBLIC_SITE_URL: undefined }, /NEXT_PUBLIC_SITE_URL/],
+    ['une adresse publique en http', { NEXT_PUBLIC_SITE_URL: 'http://www.runax.example' }, /https/],
     ['un expéditeur absent', { RUNAX_COURRIEL_EXPEDITEUR: undefined }, /EXPEDITEUR/],
   ])('refuse en production %s', (_cas, modification, motif) => {
     expect(() => lireConfigurationCourriel({ ...PRODUCTION_VALIDE, ...modification })).toThrow(motif);
@@ -129,8 +135,11 @@ describe('contrôles des messages', () => {
   });
 
   it('extrait l’adresse de l’expéditeur', () => {
-    expect(extraireAdresse('RUNAX <ne-pas-repondre@courriel.runax.ca>')).toBe('ne-pas-repondre@courriel.runax.ca');
-    expect(extraireAdresse('ne-pas-repondre@courriel.runax.ca')).toBe('ne-pas-repondre@courriel.runax.ca');
+    expect(extraireAdresse('RUNAX <ne-pas-repondre@courriel.runax.example>')).toBe(
+      'ne-pas-repondre@courriel.runax.example',
+    );
+    expect(extraireAdresse('"Nom, Inc. (essai)" <a@example.test>')).toBe('a@example.test');
+    expect(extraireAdresse('ne-pas-repondre@courriel.runax.example')).toBe('ne-pas-repondre@courriel.runax.example');
     expect(extraireAdresse('pas une adresse')).toBeUndefined();
   });
 });
@@ -330,7 +339,9 @@ describe('contrôle au démarrage du serveur', () => {
     const { arreter, journal } = sondes();
     verifierDemarrage({ RUNAX_ENVIRONNEMENT: 'production' }, arreter, journal);
     expect(arreter).toHaveBeenCalledWith(1);
-    expect(String(journal.error.mock.calls[0]?.[0])).toMatch(/Configuration des courriels refusée/);
+    const messages = journal.error.mock.calls.map((appel) => String(appel[0]));
+    expect(messages[0]).toMatch(/Identité de la plateforme refusée : En production, NEXT_PUBLIC_SITE_URL/);
+    expect(messages.some((m) => /Configuration des courriels refusée/.test(m))).toBe(true);
   });
 
   it('laisse démarrer une configuration de production complète', () => {

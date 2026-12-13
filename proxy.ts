@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { config as configuration } from '@/lib/config';
 
 /**
  * Proxy (anciennement « middleware ») :
@@ -16,7 +17,8 @@ export function proxy(request: NextRequest) {
 
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const isDev = process.env.NODE_ENV === 'development';
-  const https = (process.env.NEXT_PUBLIC_SITE_URL ?? '').startsWith('https://');
+  // Adresse publique lue au démarrage (lib/config.ts), pas figée au build : elle peut changer sans recompiler.
+  const https = configuration.siteUrl.startsWith('https://');
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`,

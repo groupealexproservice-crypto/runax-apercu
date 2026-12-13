@@ -1,10 +1,11 @@
 # Passation de la plateforme
 
-_Mise à jour : 13 décembre 2026, 04 h 40 UTC, après la clôture d'A2 (A2.6). Ce document se suffit à lui-même : il permet
-de reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
+_Mise à jour : 13 décembre 2026, 05 h UTC, après l'étape « domaine réglable ». Ce document se suffit à lui-même : il
+permet de reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
 
-Le nom de travail est RUNAX. La plateforme sera internationale : le nom et le domaine définitifs seront choisis à la
-mise en ligne (voir la section 8, tâche suivante).
+Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
+changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`, sans modifier le code
+(`docs/deploiement.md`, section « Domaine »).
 
 ## 1. État du dépôt
 
@@ -13,7 +14,7 @@ mise en ligne (voir la section 8, tâche suivante).
 | Dépôt                             | `groupealexproservice-crypto/runax-apercu` (public : tout ce qui est poussé est lisible par tous) |
 | Branche de travail                | `claude/runax-audit-dev-8k40nr`, la seule branche modifiée                                        |
 | `main`                            | Non modifiée ; aucune demande de fusion ouverte                                                   |
-| Dernier commit                    | `git log -1` ; avant ce document : `35a6680` (A2.5)                                               |
+| Dernier commit                    | `git log -1` (les commits de chaque étape sont listés à la section 4)                             |
 | Intégration continue              | `.github/workflows/plateforme-ci.yml`, jobs `qualite`, `parcours` et `postgres`, à chaque envoi   |
 | Archive de l'ancienne application | Branche `archive-avant-refonte-application` (`36ebab7`), étiquette `archive-avant-refonte`        |
 
@@ -26,7 +27,8 @@ pas été touchés.
 **Autorisé (13 décembre 2026)** : construire la plateforme en autonomie, sur la branche de travail seulement, dans cet
 ordre : terminer A2, puis A1 (2e partie), A3 et A5 ; intégrer la conformité (RGPD, qui couvre aussi la Loi 25) ; préparer
 les brouillons juridiques en français et en anglais ; puis tout ce qui reste pour être prêt à la mise en ligne. Le nom
-et le domaine vont dans la configuration, jamais en dur.
+reste RUNAX ; seule l'extension du domaine est réglable, dans la configuration, jamais en dur. Travail en continu, avec
+un court rapport après chaque étape et la liste de contrôle de mise en ligne à la fin.
 
 **Interdit sans accord écrit** : modifier le DNS, créer des comptes, payer ou souscrire, migrer des données réelles,
 mettre en production, fusionner dans `main` (un plan de fusion doit d'abord être proposé).
@@ -65,36 +67,40 @@ dans `docs/decisions.md`.
 
 ## 4. Travail fait et à faire (lot A et suite)
 
-| Étape                                        | État                                                        | Commits                                                     |
-| -------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------- |
-| A4 · Parcours navigateur dans la CI          | Fait                                                        | `3281a7c` (essai d'échec `fbc7d54`, annulé par `8a8c841`)   |
-| A1 (1re partie) · Couche d'envoi testable    | Fait                                                        | `4e60638`                                                   |
-| A2 · PostgreSQL local et en CI               | Fait (A2.1 à A2.6)                                          | `a0122f3`, `aec0cfe`, `b41c678`, `8b75484`, `35a6680`, A2.6 |
-| Nom et domaine configurables                 | À faire (suivante)                                          |                                                             |
-| A1 (2e partie) · Mot de passe, adresse, file | À faire                                                     |                                                             |
-| A3 · Sauvegarde chiffrée et restauration     | À faire                                                     |                                                             |
-| A5 · Application installable (PWA)           | À faire                                                     |                                                             |
-| Conformité dans le code                      | À faire (une partie existe déjà, voir `docs/conformite.md`) |                                                             |
-| Brouillons juridiques FR et EN               | À faire                                                     |                                                             |
-| Préparation à la mise en ligne               | À faire, avec la liste de contrôle ordonnée                 |                                                             |
-| Plan de fusion dans `main`                   | À proposer (aucune fusion sans accord écrit)                |                                                             |
+| Étape                                        | État                                                        | Commits                                                          |
+| -------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------- |
+| A4 · Parcours navigateur dans la CI          | Fait                                                        | `3281a7c` (essai d'échec `fbc7d54`, annulé par `8a8c841`)        |
+| A1 (1re partie) · Couche d'envoi testable    | Fait                                                        | `4e60638`                                                        |
+| A2 · PostgreSQL local et en CI               | Fait (A2.1 à A2.6)                                          | `a0122f3`, `aec0cfe`, `b41c678`, `8b75484`, `35a6680`, `de3d77e` |
+| Domaine réglable (le nom reste RUNAX)        | Fait                                                        | voir `git log` (commit « Domaine réglable »)                     |
+| A1 (2e partie) · Mot de passe, adresse, file | À faire (suivante)                                          |                                                                  |
+| A3 · Sauvegarde chiffrée et restauration     | À faire                                                     |                                                                  |
+| A5 · Application installable (PWA)           | À faire                                                     |                                                                  |
+| Conformité dans le code                      | À faire (une partie existe déjà, voir `docs/conformite.md`) |                                                                  |
+| Brouillons juridiques FR et EN               | À faire                                                     |                                                                  |
+| Préparation à la mise en ligne               | À faire, avec la liste de contrôle ordonnée                 |                                                                  |
+| Plan de fusion dans `main`                   | À proposer (aucune fusion sans accord écrit)                |                                                                  |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 13 décembre 2026, sur `35a6680`)
+## 5. Tests et résultats (dernière mesure : 13 décembre 2026, étape « domaine réglable »)
 
 | Suite                                                  | Résultat                                                  |
 | ------------------------------------------------------ | --------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque        | Conformes                                                 |
-| Tests unitaires (`npm test`)                           | 310 réussis, 22 fichiers                                  |
+| Tests unitaires (`npm test`)                           | 339 réussis, 23 fichiers                                  |
 | Tests PostgreSQL (`npm run test:postgres`)             | 77 réussis, 9 fichiers (PostgreSQL 16 local)              |
-| Contrôle de démarrage (`npm run verif:demarrage`)      | 13 cas sur 13 conformes, base migrée comprise             |
+| Contrôle de démarrage (`npm run verif:demarrage`)      | 15 cas sur 15 conformes, base migrée comprise             |
 | Parcours navigateur (`npm run e2e`)                    | 92 réussis sur le fichier JSON, 92 réussis sur PostgreSQL |
 | Répétition de migration (`npm run donnees:repetition`) | 2 répétitions, 5 empreintes identiques chacune            |
 
-CI de `35a6680` : exécution 49066998916, verte (qualite, parcours, postgres), avec la même empreinte de migration
-qu'en local. La CI de chaque commit poussé est visible dans l'onglet Actions du dépôt.
+Dernières CI vertes : `35a6680` (exécution 49066998916, même empreinte de migration qu'en local) et `de3d77e`
+(exécution 49067305607). La CI de chaque commit poussé est visible dans l'onglet Actions du dépôt.
+
+Vérification manuelle du domaine (13 décembre 2026) : build fait sans adresse, serveur démarré avec
+`NEXT_PUBLIC_SITE_URL=https://www.runax.example` ; `robots.txt`, `sitemap.xml`, l'URL canonique et la politique de
+sécurité utilisent ce domaine, et aucune page ne contient plus `localhost`.
 
 ## 6. Décisions
 
@@ -104,7 +110,7 @@ dédié, jamais depuis le domaine principal.
 
 **En attente (à trancher par RUNAX)** :
 
-- nom et domaine définitifs (la configuration les attend) ;
+- extension du domaine (le nom reste RUNAX ; la configuration attend l'adresse) ;
 - prix : le forfait affiché à 35 $ CA remplace-t-il les offres de coaching à 109 et 199 $ CA, ou s'y ajoute-t-il ?
   Aucun prix n'a été modifié ;
 - fournisseur PostgreSQL, après l'EFVP ; hébergeur de l'application ;
@@ -118,8 +124,8 @@ dédié, jamais depuis le domaine principal.
 - **Limitation des tentatives en mémoire** : elle repart de zéro au redémarrage et n'est pas partagée entre instances.
 - **Stockage fichier** : un seul processus et un dossier persistant ; pas d'hébergement sans état tant que PostgreSQL
   n'est pas hébergé.
-- **Changement de nom ou de domaine** : les variables `NEXT_PUBLIC_*` sont figées au build ; un changement demande un
-  nouveau build. Le sous-domaine d'envoi et ses enregistrements DNS (SPF, DKIM, DMARC) dépendent du domaine final.
+- **Domaine** : un changement ne demande qu'un redémarrage (adresse lue au démarrage, vérifié). Le sous-domaine
+  d'envoi et ses enregistrements DNS (SPF, DKIM, DMARC) dépendent du domaine final et demandent un accord écrit.
 - **Aucun test sur téléphone réel** (GPS, installation de l'application, écran verrouillé).
 - **Brouillons juridiques non relus** : ils ne valent pas avis juridique.
 - **Conflit de prix non tranché** (35 $ CA contre 109 et 199 $ CA).
@@ -128,17 +134,21 @@ dédié, jamais depuis le domaine principal.
 
 ## 8. Tâche suivante exacte
 
-**Rendre le nom et le domaine de la plateforme configurables** (tâche #82), avant A1 (2e partie), parce que les
-gabarits de courriel en dépendent :
+**A1 (2e partie)** (tâche #83) : rendre les comptes autonomes sans aucun envoi réel.
 
-1. un module de configuration de marque, lu dans l'environnement, avec « RUNAX » comme valeur par défaut tant que rien
-   n'est choisi ;
-2. l'adresse publique vient déjà de `NEXT_PUBLIC_SITE_URL` (`lib/config.ts`) ; le sous-domaine d'envoi des courriels,
-   aujourd'hui fixé à `courriel.runax.ca`, devient une variable, avec la règle D16 vérifiée de façon générique
-   (sous-domaine du domaine public, jamais le domaine principal) ;
-3. les textes de l'interface et des contenus prennent le nom dans la configuration ; les scripts de vérification
-   (`scripts/verif-marque.mjs`, `scripts/verifier-demarrage.mjs`) suivent ;
-4. tests, documentation, commit, CI, rapport.
+1. file d'envoi des courriels (fichier JSON et PostgreSQL, nouvelle migration), traitée par une tâche planifiée ;
+2. réinitialisation du mot de passe : même réponse et même délai que l'adresse existe ou non ; limites par adresse et
+   par adresse IP ; lien à usage unique qui expire ; toutes les sessions révoquées ; courriel de notification sans le
+   mot de passe ;
+3. changement du mot de passe une fois connecté (mot de passe actuel exigé), même révocation et même notification ;
+4. vérification de l'adresse à l'inscription ;
+5. gabarits en français et en anglais ;
+6. aucun jeton ni aucune adresse dans les journaux (testé) ; aucun envoi réel tant que D3-b et D16-b ne sont pas
+   autorisés ;
+7. tests unitaires, PostgreSQL et navigateur ; documentation ; commit ; CI ; rapport.
+
+Ensuite : A3 (sauvegarde chiffrée, restauration testée), A5 (PWA), conformité dans le code, brouillons juridiques, puis
+la préparation à la mise en ligne.
 
 ## 9. Reprendre le travail
 

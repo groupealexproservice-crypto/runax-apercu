@@ -1,5 +1,7 @@
 /**
  * Contrôles exécutés une fois au démarrage du serveur (instrumentation.ts), avant la première requête :
+ * - l'adresse publique de la plateforme (lib/plateforme.ts) : en production, obligatoire, en https, sur un nom de
+ *   domaine ;
  * - une configuration de courriel invalide arrête le serveur : mieux vaut ne pas démarrer que d'envoyer au mauvais
  *   endroit, ou de croire envoyer ;
  * - une configuration de stockage invalide l'arrête aussi ; avec PostgreSQL, la base doit répondre et son schéma doit
@@ -9,7 +11,8 @@
  * (vérifié le 12 décembre 2026) : la compilation n'est donc pas concernée.
  */
 import pg from 'pg';
-import { ErreurConfigurationCourriel, lireConfigurationCourriel } from './courriel/configuration';
+import { ErreurConfigurationPlateforme, lireIdentitePlateforme } from '@/lib/plateforme';
+import { ErreurConfigurationCourriel, lireConfigurationCourriel, lireEnvironnement } from './courriel/configuration';
 import { ErreurConfigurationStockage, lireConfigurationStockage } from './depots/configuration';
 import { VERSION_SCHEMA } from './depots/postgres';
 
@@ -21,6 +24,21 @@ export function verifierDemarrage(
   arreter: (code: number) => void = (code) => process.exit(code),
   journal: Journal = console,
 ): void {
+  // Tous les refus sont signalés avant l'arrêt : une seule relance suffit pour tout corriger.
+  let refuse = false;
+  let production = false;
+  try {
+    production = lireEnvironnement(env) === 'production';
+  } catch {
+    // Valeur invalide : signalée ci-dessous avec la configuration des courriels.
+  }
+  try {
+    lireIdentitePlateforme(env, production);
+  } catch (erreur) {
+    if (!(erreur instanceof ErreurConfigurationPlateforme)) throw erreur;
+    journal.error(`[démarrage] Identité de la plateforme refusée : ${erreur.message}`);
+    refuse = true;
+  }
   try {
     const config = lireConfigurationCourriel(env);
     if (config.mode === 'console' && env.NODE_ENV === 'production') {
@@ -29,15 +47,16 @@ export function verifierDemarrage(
   } catch (erreur) {
     if (!(erreur instanceof ErreurConfigurationCourriel)) throw erreur;
     journal.error(`[démarrage] Configuration des courriels refusée : ${erreur.message}`);
-    arreter(1);
+    refuse = true;
   }
   try {
     lireConfigurationStockage(env);
   } catch (erreur) {
     if (!(erreur instanceof ErreurConfigurationStockage)) throw erreur;
     journal.error(`[démarrage] Configuration du stockage refusée : ${erreur.message}`);
-    arreter(1);
+    refuse = true;
   }
+  if (refuse) arreter(1);
 }
 
 /** Raison pour laquelle la base ne peut pas servir, ou null si elle est prête. */

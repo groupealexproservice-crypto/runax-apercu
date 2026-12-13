@@ -7,13 +7,31 @@
 ## Avant une mise en ligne
 
 1. Renseigner les variables listées dans `.env.example`, côté hébergeur. Le dépôt ne contient que leurs noms ; les valeurs vont dans le tableau de bord de l'hébergeur, jamais dans le code.
-2. `NEXT_PUBLIC_SITE_URL` doit être l'adresse réelle, en `https` (`proxy.ts` s'en sert pour certains en-têtes).
+2. Domaine : renseigner `NEXT_PUBLIC_SITE_URL` avec l'adresse réelle, en `https` (section « Domaine » ci-dessous).
 3. `NEXT_PUBLIC_INDEXABLE` reste à `false` tant que les points de `docs/a-confirmer.md` ne sont pas validés.
 4. Faire relire la politique de confidentialité et les conditions par un juriste, puis retirer les mentions « à confirmer ».
 5. Faire relire les contenus de santé par un physiothérapeute.
 6. Déclarer `RUNAX_ENVIRONNEMENT=production` et la configuration des courriels (section suivante). Sans cette
    déclaration, le serveur démarre en mode console et aucun courriel ne part.
 7. Relancer `npm run qualite`, puis `npm run build`, `npm run verif:demarrage` et `npm run e2e` sur la version construite.
+
+## Domaine
+
+Le nom reste **RUNAX** (décision du 13 décembre 2026). Seule l'extension du domaine changera (`runax.<extension>`) ; elle
+sera choisie à la mise en ligne. Aucun domaine n'est écrit en dur dans le code :
+
+- `NEXT_PUBLIC_SITE_URL` : adresse publique, protocole et hôte seulement (par exemple `https://www.runax.<extension>`).
+  Elle sert aux URL canoniques, au sitemap, au robots.txt, aux données structurées et aux en-têtes de sécurité
+  (`proxy.ts`). Elle est lue au démarrage du serveur (`lib/config.ts`) et toutes les pages sont rendues à la demande,
+  `robots.txt` et `sitemap.xml` compris : **un changement de domaine demande un redémarrage, pas un nouveau build**.
+- En production (`RUNAX_ENVIRONNEMENT=production`), le serveur refuse de démarrer si cette adresse est absente, n'est pas
+  en `https` ou ne désigne pas un nom de domaine (ni `localhost`, ni une adresse IP) : `lib/plateforme.ts`.
+- `RUNAX_DOMAINE_PRINCIPAL` : seulement si le site est servi depuis un sous-domaine autre que `www` (par exemple
+  `app.runax.<extension>`). Sinon, le domaine principal est l'hôte de l'adresse publique, sans `www.`.
+- Courriels : l'expéditeur (`RUNAX_COURRIEL_EXPEDITEUR`) doit être sur un sous-domaine dédié du domaine principal, par
+  exemple `RUNAX <ne-pas-repondre@courriel.runax.<extension>>` ; le domaine principal et l'hôte du site sont refusés
+  (décision D16). Les enregistrements SPF, DKIM et DMARC de ce sous-domaine sont à créer avec l'accord écrit (DNS).
+- Les exemples du dépôt utilisent `runax.example`, un domaine réservé aux exemples qui ne peut appartenir à personne.
 
 ## Données des comptes et du journal
 
@@ -23,7 +41,7 @@
 - **Proxy** : le proxy de l'hébergeur doit transmettre l'adresse réelle du client dans `X-Forwarded-For`. Sans cela, toutes les requêtes sont comptées sous une même adresse « inconnue » pour les limites de tentatives.
 - **Administrateurs** : `RUNAX_ADMIN_EMAILS` liste les comptes de l'équipe, séparés par des virgules. Un compte ne devient administrateur qu'en étant ajouté à cette variable.
 - **Courriels** : la couche d'envoi existe (`lib/serveur/courriel/`), mais aucune fonction ne l'utilise encore. Il n'y a donc ni réinitialisation de mot de passe, ni vérification de l'adresse, ni notification. Ces fonctions sont à construire avant l'ouverture au public (A1, 2e partie).
-- **Courriels en production** : avec `RUNAX_ENVIRONNEMENT=production`, le serveur ne démarre que si `RUNAX_COURRIEL_MODE=smtp`, `RUNAX_SMTP_HOTE=email-smtp.ca-central-1.amazonaws.com` (Amazon SES, Montréal), une connexion chiffrée, des identifiants (`RUNAX_SMTP_UTILISATEUR`, `RUNAX_SMTP_MOT_DE_PASSE`, saisis chez l'hébergeur) et un expéditeur sur `courriel.runax.ca` ; la liste blanche doit être vide. Sinon il s'arrête et nomme la variable en cause. Le compte SES et les enregistrements DNS de `courriel.runax.ca` (SPF, DKIM, DMARC) ne sont pas créés : ils demandent une autorisation.
+- **Courriels en production** : avec `RUNAX_ENVIRONNEMENT=production`, le serveur ne démarre que si `RUNAX_COURRIEL_MODE=smtp`, `RUNAX_SMTP_HOTE=email-smtp.ca-central-1.amazonaws.com` (Amazon SES, Montréal), une connexion chiffrée, des identifiants (`RUNAX_SMTP_UTILISATEUR`, `RUNAX_SMTP_MOT_DE_PASSE`, saisis chez l'hébergeur) une adresse publique en `https` et un expéditeur sur un sous-domaine dédié du domaine principal (section « Domaine ») ; la liste blanche doit être vide. Sinon il s'arrête et nomme la variable en cause. Le compte SES et les enregistrements DNS du sous-domaine d'envoi (SPF, DKIM, DMARC) ne sont pas créés : ils demandent une autorisation.
 
 ## Base PostgreSQL (cible D4, après l'EFVP)
 
