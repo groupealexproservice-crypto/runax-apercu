@@ -1,15 +1,21 @@
 #!/usr/bin/env node
 /**
- * Contrôle de démarrage du serveur (A1, 1re partie), sur la version construite par `npm run build`.
+ * Contrôle de démarrage du serveur (A1, 1re partie ; stockage : A2), sur la version construite par `npm run build`.
  *
- * Lance `next start` plusieurs fois avec des configurations de courriel différentes et vérifie que :
- * - en production, une configuration incomplète ou interdite arrête le serveur (code 1) avant toute réponse ;
+ * Lance `next start` plusieurs fois avec des configurations différentes et vérifie que :
+ * - en production, une configuration de courriel incomplète ou interdite arrête le serveur (code 1) avant toute
+ *   réponse ;
  * - une configuration de production complète démarre et la page d'accueil répond ;
  * - hors production, le mode console démarre et l'avertissement « aucun message ne part » s'affiche ;
+ * - un stockage inconnu, PostgreSQL sans chaîne de connexion, ou une base qui ne répond pas arrêtent le serveur ;
+ * - avec RUNAX_VERIF_DATABASE_URL (base locale ou service de la CI) : une base migrée démarre, une base sans
+ *   migration arrête le serveur. Sans cette variable, ces deux cas sont sautés, sauf si RUNAX_EXIGER_POSTGRES=1 :
+ *   l'absence de base est alors une erreur ;
  * - la valeur du mot de passe n'apparaît jamais dans la sortie du serveur.
  *
  * Les identifiants sont fictifs et aucun message n'est envoyé : la connexion SMTP ne s'ouvre qu'au premier envoi,
  * et aucune page ne déclenche d'envoi. Chaque essai utilise un dossier de données temporaire, supprimé à la fin.
+ * La base PostgreSQL n'est que lue : aucun cas n'y écrit.
  *
  * Utilisation : npm run build && npm run verif:demarrage
  */
@@ -38,6 +44,8 @@ const NEUTRES = Object.fromEntries(
     'RUNAX_SMTP_SECURITE',
     'RUNAX_SMTP_UTILISATEUR',
     'RUNAX_SMTP_MOT_DE_PASSE',
+    'RUNAX_STOCKAGE',
+    'RUNAX_DATABASE_URL',
   ].map((nom) => [nom, '']),
 );
 
@@ -50,7 +58,21 @@ const PRODUCTION_COMPLETE = {
   RUNAX_SMTP_MOT_DE_PASSE: MOT_DE_PASSE_FICTIF,
 };
 
-const REFUS = 'Configuration des courriels refusée';
+const REFUS_COURRIEL = 'Configuration des courriels refusée';
+const REFUS_STOCKAGE = 'Configuration du stockage refusée';
+const REFUS_BASE = 'Base PostgreSQL refusée';
+const REFUS = [REFUS_COURRIEL, REFUS_STOCKAGE, REFUS_BASE];
+
+const URL_VERIF = process.env.RUNAX_VERIF_DATABASE_URL?.trim() || null;
+if (URL_VERIF === null && process.env.RUNAX_EXIGER_POSTGRES === '1') {
+  console.error('RUNAX_VERIF_DATABASE_URL est absente alors que RUNAX_EXIGER_POSTGRES=1 : cas PostgreSQL impossibles.');
+  process.exit(1);
+}
+
+/** La même base, limitée à un schéma qui n'existe pas : aucune migration n'y est visible. */
+function urlSansMigration(url) {
+  return `${url}${url.includes('?') ? '&' : '?'}options=${encodeURIComponent('-c search_path=runax_verif_schema_absent')}`;
+}
 
 const CAS = [
   { nom: 'production sans configuration de courriel', env: { RUNAX_ENVIRONNEMENT: 'production' }, attendu: 'refus' },
@@ -92,6 +114,39 @@ const CAS = [
     attendu: 'demarrage',
     sortieAttendue: 'Courriels en mode console',
   },
+  { nom: 'stockage inconnu', env: { RUNAX_STOCKAGE: 'mysql' }, attendu: 'refus', refus: REFUS_STOCKAGE },
+  {
+    nom: 'PostgreSQL sans chaîne de connexion',
+    env: { RUNAX_STOCKAGE: 'postgres' },
+    attendu: 'refus',
+    refus: REFUS_STOCKAGE,
+  },
+  {
+    nom: 'PostgreSQL injoignable (identifiants fictifs)',
+    env: {
+      RUNAX_STOCKAGE: 'postgres',
+      // Port 1 : aucun serveur n'y écoute, la connexion est refusée tout de suite.
+      RUNAX_DATABASE_URL: `postgresql://runax:${MOT_DE_PASSE_FICTIF}@127.0.0.1:1/runax_test`,
+    },
+    attendu: 'refus',
+    refus: REFUS_BASE,
+  },
+  ...(URL_VERIF === null
+    ? []
+    : [
+        {
+          nom: 'PostgreSQL migré',
+          env: { RUNAX_STOCKAGE: 'postgres', RUNAX_DATABASE_URL: URL_VERIF },
+          attendu: 'demarrage',
+        },
+        {
+          nom: 'PostgreSQL sans migration',
+          env: { RUNAX_STOCKAGE: 'postgres', RUNAX_DATABASE_URL: urlSansMigration(URL_VERIF) },
+          attendu: 'refus',
+          refus: REFUS_BASE,
+          sortieAttendue: 'aucune migration appliquée',
+        },
+      ]),
 ];
 
 function portLibre() {
@@ -155,18 +210,21 @@ function verdict(cas, { resultat, sortie }) {
   const problemes = [];
   if (sortie.includes(MOT_DE_PASSE_FICTIF)) problemes.push('la valeur du mot de passe apparaît dans la sortie');
   if (cas.attendu === 'refus') {
+    const refus = cas.refus ?? REFUS_COURRIEL;
     if (resultat.type !== 'arret' || resultat.code !== 1) {
       problemes.push(`arrêt avec le code 1 attendu, obtenu : ${JSON.stringify(resultat)}`);
     }
-    if (!sortie.includes(REFUS)) problemes.push(`message « ${REFUS} » absent`);
+    if (!sortie.includes(refus)) problemes.push(`message « ${refus} » absent`);
   } else {
     if (resultat.type !== 'reponse' || resultat.statut !== 200) {
       problemes.push(`réponse 200 attendue, obtenu : ${JSON.stringify(resultat)}`);
     }
-    if (sortie.includes(REFUS)) problemes.push(`message « ${REFUS} » inattendu`);
-    if (cas.sortieAttendue && !sortie.includes(cas.sortieAttendue)) {
-      problemes.push(`message « ${cas.sortieAttendue} » absent`);
+    for (const refus of REFUS) {
+      if (sortie.includes(refus)) problemes.push(`message « ${refus} » inattendu`);
     }
+  }
+  if (cas.sortieAttendue && !sortie.includes(cas.sortieAttendue)) {
+    problemes.push(`message « ${cas.sortieAttendue} » absent`);
   }
   return problemes;
 }
@@ -197,5 +255,6 @@ for (const cas of CAS) {
   }
 }
 
+if (URL_VERIF === null) console.log('\nCas sur une base réelle sautés : RUNAX_VERIF_DATABASE_URL absente.');
 console.log(echecs === 0 ? `\n${CAS.length} cas sur ${CAS.length} conformes.` : `\n${echecs} cas non conformes.`);
 process.exit(echecs === 0 ? 0 : 1);

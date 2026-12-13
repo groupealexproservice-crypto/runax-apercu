@@ -37,14 +37,23 @@ CSP : un nonce n'existe qu'au rendu dynamique.
 - **Dépôts** (`lib/serveur/depots/`) : les règles métier ne lisent plus le fichier directement. Elles passent par une
   interface de dépôts, un par ensemble de données (comptes, sessions, sorties, blocages, signalements, journal d'équipe,
   plans, coachs, affectations, programmes), dans une lecture (`lire`) ou une transaction (`transaction`). Les règles sont
-  écrites une seule fois. Un seul adaptateur existe aujourd'hui : le fichier JSON (`depots/json.ts`), qui applique les
-  mêmes refus d'unicité que les contraintes de la base. L'adaptateur PostgreSQL n'est pas encore écrit.
+  écrites une seule fois. Deux adaptateurs : le fichier JSON (`depots/json.ts`, par défaut), qui applique les mêmes refus
+  d'unicité que les contraintes de la base, et PostgreSQL (`depots/postgres.ts`), choisi par `RUNAX_STOCKAGE=postgres`
+  (`depots/configuration.ts`). Avec PostgreSQL, une écriture est une transaction READ COMMITTED avec verrous de ligne
+  (`SELECT … FOR UPDATE`) là où une règle relit avant d'écrire, rejouée au plus trois fois sur interblocage ; une lecture
+  est une transaction REPEATABLE READ en lecture seule. Les deux adaptateurs passent les mêmes suites de tests
+  (`tests/partages/` : contrat des dépôts, coaching, plans enregistrés), et les parcours navigateur tournent sur les deux.
+- **Démarrage** (`lib/serveur/demarrage.ts`, `instrumentation.ts`) : un stockage inconnu ou incomplet arrête le serveur ;
+  avec PostgreSQL, une base qui ne répond pas ou dont le schéma n'est pas à la version du code (`VERSION_SCHEMA`) aussi,
+  avant la première requête. La chaîne de connexion n'est jamais affichée.
 - **Schéma PostgreSQL** (`db/migrations/`) : une table par ensemble du fichier, identifiants en texte, colonne `ordre`
   pour garder l'ordre d'insertion, suppression en cascade des données d'un compte (la trace d'équipe reste). Les
   unicités sont des contraintes : courriel, pseudo normalisé, une affectation ouverte par athlète, un signalement ouvert
   par personne et par contenu. `scripts/db-migrer.mjs` applique chaque migration une seule fois, dans une transaction,
   sous verrou consultatif, et refuse une migration modifiée après son application. Il ne sert qu'en local et dans
   l'intégration continue : aucune base hébergée n'existe.
+- **Retour au fichier** : tant que la porte G5 n'est pas franchie, le fichier JSON reste le stockage par défaut ; revenir
+  en arrière consiste à retirer `RUNAX_STOCKAGE=postgres`. L'outil de migration des données (A2.5) n'est pas encore écrit.
 - **Limite assumée** : un seul processus, un dossier local persistant. Ce stockage ne convient pas à un hébergement sans
   état (fonctions serverless) ni à plusieurs instances. La cible décidée (D4) est un PostgreSQL géré, hébergé à Montréal ;
   le fournisseur sera choisi après l'évaluation des facteurs relatifs à la vie privée (EFVP). Aucune base hébergée n'existe
@@ -127,7 +136,8 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 ## À venir (non construit)
 
 Base de données PostgreSQL gérée, hébergée à Montréal (D4, fournisseur choisi après l'EFVP), pour remplacer le stockage
-local, fonctions qui envoient des courriels
+local : l'adaptateur existe et tourne en local et en CI, mais aucune base hébergée n'existe et aucune donnée n'a été
+migrée ; fonctions qui envoient des courriels
 (réinitialisation du mot de passe, vérification de l'adresse, notifications : la couche d'envoi existe, mais aucune fonction
 ne l'utilise et aucun fournisseur n'est configuré), abonnements (Stripe, mode test), vidéos (fournisseur à choisir : la variable `VIDEO_PROVIDER` accepte local, cloudflare ou mux, mais aucune intégration n'est construite)
 connecteurs de montres (aucun n'est actif). Voir `docs/feuille-de-route.md`.

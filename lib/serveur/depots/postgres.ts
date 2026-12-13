@@ -1,0 +1,704 @@
+/**
+ * Adaptateur PostgreSQL des dépôts (décision D4). Schéma : db/migrations ; migrations : npm run db:migrer.
+ *
+ * - Une transaction d'écriture est en READ COMMITTED, avec des verrous de ligne explicites (SELECT … FOR UPDATE)
+ *   là où une règle relit avant d'écrire : limite de plans, affectation ouverte, programme, signalement, sortie.
+ *   Un interblocage (40P01) ou un échec de sérialisation (40001) rejoue la transaction, au plus trois fois :
+ *   une action de transaction ne doit donc rien faire hors de la base (aucun envoi, aucun fichier).
+ * - Une lecture passe dans une transaction REPEATABLE READ en lecture seule : toutes ses requêtes voient le même état.
+ * - Les conflits d'unicité (23505) deviennent des ErreurConflit, comme dans l'adaptateur JSON.
+ * - Les horodatages sont rendus en texte ISO 8601 UTC et les dates calendaires en « AAAA-MM-JJ », comme dans le
+ *   fichier : les règles métier voient les mêmes valeurs quel que soit l'adaptateur.
+ */
+
+import pg from 'pg';
+import type { EvenementAudit } from '@/lib/domain/audit';
+import type {
+  AffectationStockee,
+  BlocageStocke,
+  CoachStocke,
+  CommentaireStocke,
+  PlanStocke,
+  ProgrammeStocke,
+  SessionStockee,
+  SignalementStocke,
+  SortieStockee,
+  UsagerStocke,
+} from '../modele';
+import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
+
+/** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
+export const VERSION_SCHEMA = '0001';
+
+const OID_DATE = 1082;
+const OID_TIMESTAMPTZ = 1184;
+const ESSAIS_TRANSACTION = 3;
+const CODES_A_REJOUER = new Set(['40001', '40P01']);
+
+const lireTimestamptz = pg.types.getTypeParser(OID_TIMESTAMPTZ, 'text') as (valeur: string) => Date;
+
+/** Analyseurs de types de l'adaptateur, passés à chaque requête : ils ne dépendent pas de la configuration du pool. */
+const TYPES = {
+  getTypeParser: ((oid: number, format?: 'text' | 'binary') => {
+    if (oid === OID_DATE) return (valeur: string) => valeur;
+    if (oid === OID_TIMESTAMPTZ) return (valeur: string) => lireTimestamptz(valeur).toISOString();
+    return pg.types.getTypeParser(oid, format);
+  }) as typeof pg.types.getTypeParser,
+};
+
+type Client = pg.ClientBase;
+
+async function requete<T extends object = Record<string, unknown>>(
+  client: Client,
+  texte: string,
+  valeurs: unknown[] = [],
+): Promise<pg.QueryResult<T>> {
+  try {
+    return await client.query<T>({ text: texte, values: valeurs, types: TYPES });
+  } catch (erreur) {
+    if (erreur instanceof pg.DatabaseError && erreur.code === '23505') {
+      throw new ErreurConflit(erreur.constraint ?? 'unicite');
+    }
+    throw erreur;
+  }
+}
+
+async function lignes<T extends object>(client: Client, texte: string, valeurs: unknown[] = []): Promise<T[]> {
+  return (await requete<T>(client, texte, valeurs)).rows;
+}
+
+async function ligne<T extends object>(client: Client, texte: string, valeurs: unknown[] = []): Promise<T | null> {
+  return (await requete<T>(client, texte, valeurs)).rows[0] ?? null;
+}
+
+function verrou(options?: OptionsLecture): string {
+  return options?.verrouiller ? ' FOR UPDATE' : '';
+}
+
+/** Construit « col1 = $2, col2 = $3 » pour les champs fournis (le $1 est l'identifiant). */
+function champsAMettreAJour(champs: Record<string, unknown>, colonnes: Record<string, string>): [string, unknown[]] {
+  const morceaux: string[] = [];
+  const valeurs: unknown[] = [];
+  for (const [cle, colonne] of Object.entries(colonnes)) {
+    if (champs[cle] === undefined) continue;
+    valeurs.push(champs[cle]);
+    morceaux.push(`${colonne} = $${valeurs.length + 1}`);
+  }
+  return [morceaux.join(', '), valeurs];
+}
+
+const COLONNES_USAGER = `id, pseudo, pseudo_normalise AS "pseudoNormalise", courriel, mot_de_passe AS "motDePasse",
+  profil_public AS "profilPublic", biographie, cree_le AS "creeLe", politique_version AS "politiqueVersion",
+  consentement_le AS "consentementLe"`;
+
+const COLONNES_SESSION = `empreinte, usager_id AS "usagerId", cree_le AS "creeLe", expire_le AS "expireLe"`;
+
+const COLONNES_SORTIE = `id, auteur_id AS "auteurId", date_sortie AS "date", type_sortie AS "type", titre,
+  distance_m AS "distanceM", duree_s AS "dureeS", denivele_m AS "deniveleM", notes, origine, partage,
+  partage_le AS "partageLe", masquee, cree_le AS "creeLe", modifie_le AS "modifieLe"`;
+
+const COLONNES_BLOCAGE = `auteur_id AS "auteurId", cible_id AS "cibleId", cree_le AS "creeLe"`;
+
+const COLONNES_SIGNALEMENT = `id, signale_par_id AS "signaleParId", cible_type AS "cibleType", cible_id AS "cibleId",
+  sortie_id AS "sortieId", motif, precision_saisie AS "precision", cree_le AS "creeLe", statut,
+  cible_supprimee AS "cibleSupprimee"`;
+
+const COLONNES_AUDIT = `id, cree_le AS "creeLe", action, acteur_id AS "acteurId", acteur_role AS "acteurRole",
+  cible_type AS "cibleType", cible_id AS "cibleId", signalement_id AS "signalementId"`;
+
+const COLONNES_PLAN = `id, usager_id AS "usagerId", cree_le AS "creeLe", titre, plan`;
+
+const COLONNES_COACH = `usager_id AS "usagerId", accorde_le AS "accordeLe", accorde_par_id AS "accordeParId"`;
+
+const COLONNES_AFFECTATION = `id, coach_id AS "coachId", athlete_id AS "athleteId", statut, proposee_le AS "proposeeLe",
+  proposee_par_id AS "proposeeParId", repondue_le AS "repondueLe", terminee_le AS "termineeLe"`;
+
+const COLONNES_PROGRAMME = `id, coach_id AS "coachId", athlete_id AS "athleteId", titre, contenu, statut,
+  cree_le AS "creeLe", modifie_le AS "modifieLe", publie_le AS "publieLe"`;
+
+type LigneSortie = Omit<SortieStockee, 'bravos' | 'commentaires'>;
+
+/** Complète des sorties avec leurs bravos et leurs commentaires, dans l'ordre d'ajout. */
+async function completerSorties(client: Client, sorties: LigneSortie[]): Promise<SortieStockee[]> {
+  if (sorties.length === 0) return [];
+  const ids = sorties.map((s) => s.id);
+  const bravos = await lignes<{ sortieId: string; usagerId: string }>(
+    client,
+    'SELECT sortie_id AS "sortieId", usager_id AS "usagerId" FROM bravos WHERE sortie_id = ANY($1) ORDER BY ordre',
+    [ids],
+  );
+  const commentaires = await lignes<CommentaireStocke & { sortieId: string }>(
+    client,
+    `SELECT sortie_id AS "sortieId", id, auteur_id AS "auteurId", texte, cree_le AS "creeLe", masque
+     FROM commentaires WHERE sortie_id = ANY($1) ORDER BY ordre`,
+    [ids],
+  );
+  return sorties.map((s) => ({
+    ...s,
+    bravos: bravos.filter((b) => b.sortieId === s.id).map((b) => b.usagerId),
+    commentaires: commentaires
+      .filter((c) => c.sortieId === s.id)
+      .map(({ id, auteurId, texte, creeLe, masque }) => ({ id, auteurId, texte, creeLe, masque })),
+  }));
+}
+
+async function sortiesOu(client: Client, condition: string, valeurs: unknown[]): Promise<SortieStockee[]> {
+  const brutes = await lignes<LigneSortie>(
+    client,
+    `SELECT ${COLONNES_SORTIE} FROM sorties WHERE ${condition} ORDER BY ordre`,
+    valeurs,
+  );
+  return completerSorties(client, brutes);
+}
+
+async function insererCommentaire(client: Client, sortieId: string, c: CommentaireStocke): Promise<void> {
+  // Comme dans le fichier : sans effet si la sortie n'existe plus.
+  await requete(
+    client,
+    `INSERT INTO commentaires (id, sortie_id, auteur_id, texte, cree_le, masque)
+     SELECT $1, $2, $3, $4, $5, $6 WHERE EXISTS (SELECT 1 FROM sorties WHERE id = $2)`,
+    [c.id, sortieId, c.auteurId, c.texte, c.creeLe, c.masque],
+  );
+}
+
+async function insererBravo(client: Client, sortieId: string, usagerId: string): Promise<void> {
+  await requete(
+    client,
+    `INSERT INTO bravos (sortie_id, usager_id)
+     SELECT $1, $2 WHERE EXISTS (SELECT 1 FROM sorties WHERE id = $1)
+     ON CONFLICT DO NOTHING`,
+    [sortieId, usagerId],
+  );
+}
+
+/** Dépôts liés à une connexion : toutes leurs requêtes passent dans la transaction ouverte sur `client`. */
+export function depotsSurClient(client: Client): Depots {
+  return {
+    usagers: {
+      parId: (id, options) =>
+        ligne<UsagerStocke>(client, `SELECT ${COLONNES_USAGER} FROM usagers WHERE id = $1${verrou(options)}`, [id]),
+      parIds: (ids) =>
+        lignes<UsagerStocke>(client, `SELECT ${COLONNES_USAGER} FROM usagers WHERE id = ANY($1) ORDER BY ordre`, [
+          [...ids],
+        ]),
+      parCourriel: (courriel) =>
+        ligne<UsagerStocke>(client, `SELECT ${COLONNES_USAGER} FROM usagers WHERE courriel = $1`, [courriel]),
+      parPseudoNormalise: (pseudoNormalise) =>
+        ligne<UsagerStocke>(client, `SELECT ${COLONNES_USAGER} FROM usagers WHERE pseudo_normalise = $1`, [
+          pseudoNormalise,
+        ]),
+      async verrouiller(id) {
+        return (await requete(client, 'SELECT 1 FROM usagers WHERE id = $1 FOR UPDATE', [id])).rowCount === 1;
+      },
+      async inserer(u) {
+        await requete(
+          client,
+          `INSERT INTO usagers (id, pseudo, pseudo_normalise, courriel, mot_de_passe, profil_public, biographie, cree_le,
+             politique_version, consentement_le)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+          [
+            u.id,
+            u.pseudo,
+            u.pseudoNormalise,
+            u.courriel,
+            u.motDePasse,
+            u.profilPublic,
+            u.biographie,
+            u.creeLe,
+            u.politiqueVersion,
+            u.consentementLe,
+          ],
+        );
+      },
+      async modifierProfil(id, champs) {
+        await requete(
+          client,
+          'UPDATE usagers SET pseudo = $2, pseudo_normalise = $3, biographie = $4, profil_public = $5 WHERE id = $1',
+          [id, champs.pseudo, champs.pseudoNormalise, champs.biographie, champs.profilPublic],
+        );
+      },
+      async supprimer(id) {
+        await requete(client, 'DELETE FROM usagers WHERE id = $1', [id]);
+      },
+    },
+
+    sessions: {
+      parEmpreinte: (empreinte) =>
+        ligne<SessionStockee>(client, `SELECT ${COLONNES_SESSION} FROM sessions WHERE empreinte = $1`, [empreinte]),
+      async inserer(s) {
+        await requete(
+          client,
+          'INSERT INTO sessions (empreinte, usager_id, cree_le, expire_le) VALUES ($1, $2, $3, $4)',
+          [s.empreinte, s.usagerId, s.creeLe, s.expireLe],
+        );
+      },
+      async supprimerParEmpreinte(empreinte) {
+        await requete(client, 'DELETE FROM sessions WHERE empreinte = $1', [empreinte]);
+      },
+      async supprimerExpirees(maintenant) {
+        await requete(client, 'DELETE FROM sessions WHERE expire_le <= $1', [maintenant.toISOString()]);
+      },
+      async supprimerDe(usagerId) {
+        await requete(client, 'DELETE FROM sessions WHERE usager_id = $1', [usagerId]);
+      },
+    },
+
+    sorties: {
+      async parId(id, options) {
+        const brute = await ligne<LigneSortie>(
+          client,
+          `SELECT ${COLONNES_SORTIE} FROM sorties WHERE id = $1${verrou(options)}`,
+          [id],
+        );
+        return brute ? ((await completerSorties(client, [brute]))[0] ?? null) : null;
+      },
+      parIds: (ids) => sortiesOu(client, 'id = ANY($1)', [[...ids]]),
+      deAuteur: (auteurId) => sortiesOu(client, 'auteur_id = $1', [auteurId]),
+      partagees: () => sortiesOu(client, "partage = 'membres' AND NOT masquee", []),
+      commenteesPar: (usagerId) =>
+        sortiesOu(client, 'id IN (SELECT sortie_id FROM commentaires WHERE auteur_id = $1)', [usagerId]),
+      salueesPar: (usagerId) =>
+        sortiesOu(client, 'id IN (SELECT sortie_id FROM bravos WHERE usager_id = $1)', [usagerId]),
+      async inserer(s) {
+        await requete(
+          client,
+          `INSERT INTO sorties (id, auteur_id, date_sortie, type_sortie, titre, distance_m, duree_s, denivele_m, notes,
+             origine, partage, partage_le, masquee, cree_le, modifie_le)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+          [
+            s.id,
+            s.auteurId,
+            s.date,
+            s.type,
+            s.titre,
+            s.distanceM,
+            s.dureeS,
+            s.deniveleM,
+            s.notes,
+            s.origine,
+            s.partage,
+            s.partageLe,
+            s.masquee,
+            s.creeLe,
+            s.modifieLe,
+          ],
+        );
+        for (const usagerId of s.bravos) await insererBravo(client, s.id, usagerId);
+        for (const commentaire of s.commentaires) await insererCommentaire(client, s.id, commentaire);
+      },
+      async modifier(id, c) {
+        await requete(
+          client,
+          `UPDATE sorties SET date_sortie = $2, type_sortie = $3, titre = $4, distance_m = $5, duree_s = $6,
+             denivele_m = $7, notes = $8, modifie_le = $9
+           WHERE id = $1`,
+          [id, c.date, c.type, c.titre, c.distanceM, c.dureeS, c.deniveleM, c.notes, c.modifieLe],
+        );
+      },
+      async definirPartage(id, partage, partageLe) {
+        await requete(client, 'UPDATE sorties SET partage = $2, partage_le = $3 WHERE id = $1', [
+          id,
+          partage,
+          partageLe,
+        ]);
+      },
+      async definirMasquee(id, masquee) {
+        await requete(client, 'UPDATE sorties SET masquee = $2 WHERE id = $1', [id, masquee]);
+      },
+      async supprimer(id) {
+        await requete(client, 'DELETE FROM sorties WHERE id = $1', [id]);
+      },
+      async supprimerDeAuteur(auteurId) {
+        await requete(client, 'DELETE FROM sorties WHERE auteur_id = $1', [auteurId]);
+      },
+      ajouterBravo: (sortieId, usagerId) => insererBravo(client, sortieId, usagerId),
+      async retirerBravo(sortieId, usagerId) {
+        await requete(client, 'DELETE FROM bravos WHERE sortie_id = $1 AND usager_id = $2', [sortieId, usagerId]);
+      },
+      ajouterCommentaire: (sortieId, commentaire) => insererCommentaire(client, sortieId, commentaire),
+      async supprimerCommentaire(sortieId, commentaireId) {
+        await requete(client, 'DELETE FROM commentaires WHERE sortie_id = $1 AND id = $2', [sortieId, commentaireId]);
+      },
+      async definirCommentaireMasque(sortieId, commentaireId, masque) {
+        await requete(client, 'UPDATE commentaires SET masque = $3 WHERE sortie_id = $1 AND id = $2', [
+          sortieId,
+          commentaireId,
+          masque,
+        ]);
+      },
+      async retirerReactionsDe(usagerId) {
+        await requete(client, 'DELETE FROM bravos WHERE usager_id = $1', [usagerId]);
+        await requete(client, 'DELETE FROM commentaires WHERE auteur_id = $1', [usagerId]);
+      },
+    },
+
+    blocages: {
+      deAuteur: (auteurId) =>
+        lignes<BlocageStocke>(client, `SELECT ${COLONNES_BLOCAGE} FROM blocages WHERE auteur_id = $1 ORDER BY ordre`, [
+          auteurId,
+        ]),
+      impliquant: (usagerId) =>
+        lignes<BlocageStocke>(
+          client,
+          `SELECT ${COLONNES_BLOCAGE} FROM blocages WHERE auteur_id = $1 OR cible_id = $1 ORDER BY ordre`,
+          [usagerId],
+        ),
+      async existe(auteurId, cibleId) {
+        const resultat = await requete(client, 'SELECT 1 FROM blocages WHERE auteur_id = $1 AND cible_id = $2', [
+          auteurId,
+          cibleId,
+        ]);
+        return resultat.rowCount === 1;
+      },
+      async inserer(b) {
+        await requete(
+          client,
+          'INSERT INTO blocages (auteur_id, cible_id, cree_le) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
+          [b.auteurId, b.cibleId, b.creeLe],
+        );
+      },
+      async supprimer(auteurId, cibleId) {
+        await requete(client, 'DELETE FROM blocages WHERE auteur_id = $1 AND cible_id = $2', [auteurId, cibleId]);
+      },
+      async supprimerImpliquant(usagerId) {
+        await requete(client, 'DELETE FROM blocages WHERE auteur_id = $1 OR cible_id = $1', [usagerId]);
+      },
+    },
+
+    signalements: {
+      tous: () => lignes<SignalementStocke>(client, `SELECT ${COLONNES_SIGNALEMENT} FROM signalements ORDER BY ordre`),
+      parId: (id, options) =>
+        ligne<SignalementStocke>(
+          client,
+          `SELECT ${COLONNES_SIGNALEMENT} FROM signalements WHERE id = $1${verrou(options)}`,
+          [id],
+        ),
+      envoyesPar: (usagerId) =>
+        lignes<SignalementStocke>(
+          client,
+          `SELECT ${COLONNES_SIGNALEMENT} FROM signalements WHERE signale_par_id = $1 ORDER BY ordre`,
+          [usagerId],
+        ),
+      async sortiesSignalees(sortieIds) {
+        if (sortieIds.length === 0) return new Set<string>();
+        const resultat = await lignes<{ sortie: string }>(
+          client,
+          `SELECT DISTINCT CASE WHEN cible_type = 'sortie' THEN cible_id ELSE sortie_id END AS sortie
+           FROM signalements
+           WHERE statut = 'ouvert'
+             AND ((cible_type = 'sortie' AND cible_id = ANY($1)) OR (cible_type = 'commentaire' AND sortie_id = ANY($1)))`,
+          [[...sortieIds]],
+        );
+        return new Set(resultat.map((r) => r.sortie));
+      },
+      async insererSiNouveau(g) {
+        const resultat = await requete(
+          client,
+          `INSERT INTO signalements (id, signale_par_id, cible_type, cible_id, sortie_id, motif, precision_saisie,
+             cree_le, statut, cible_supprimee)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+           ON CONFLICT (signale_par_id, cible_type, cible_id) WHERE statut = 'ouvert' DO NOTHING`,
+          [
+            g.id,
+            g.signaleParId,
+            g.cibleType,
+            g.cibleId,
+            g.sortieId,
+            g.motif,
+            g.precision,
+            g.creeLe,
+            g.statut,
+            g.cibleSupprimee,
+          ],
+        );
+        return resultat.rowCount === 1;
+      },
+      async definirStatut(id, statut) {
+        await requete(client, 'UPDATE signalements SET statut = $2 WHERE id = $1', [id, statut]);
+      },
+      async marquerCiblesSupprimees(cibles) {
+        await requete(
+          client,
+          `UPDATE signalements SET cible_supprimee = true
+           WHERE (cible_type = 'membre' AND cible_id = ANY($1))
+              OR (cible_type = 'sortie' AND cible_id = ANY($2))
+              OR (cible_type = 'commentaire' AND cible_id = ANY($3))`,
+          [[...(cibles.membres ?? [])], [...(cibles.sorties ?? [])], [...(cibles.commentaires ?? [])]],
+        );
+      },
+      async supprimerEnvoyesPar(usagerId) {
+        await requete(client, 'DELETE FROM signalements WHERE signale_par_id = $1', [usagerId]);
+      },
+    },
+
+    audit: {
+      async inserer(e: EvenementAudit) {
+        await requete(
+          client,
+          `INSERT INTO evenements_audit (id, cree_le, action, acteur_id, acteur_role, cible_type, cible_id,
+             signalement_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [e.id, e.creeLe, e.action, e.acteurId, e.acteurRole, e.cibleType, e.cibleId, e.signalementId],
+        );
+      },
+      recents: (limite) =>
+        lignes<EvenementAudit>(
+          client,
+          `SELECT ${COLONNES_AUDIT} FROM evenements_audit ORDER BY cree_le DESC, ordre DESC LIMIT $1`,
+          [limite],
+        ),
+    },
+
+    plans: {
+      de: (usagerId) =>
+        lignes<PlanStocke>(
+          client,
+          `SELECT ${COLONNES_PLAN} FROM plans_enregistres WHERE usager_id = $1 ORDER BY ordre`,
+          [usagerId],
+        ),
+      parIdDe: (usagerId, planId) =>
+        ligne<PlanStocke>(client, `SELECT ${COLONNES_PLAN} FROM plans_enregistres WHERE id = $1 AND usager_id = $2`, [
+          planId,
+          usagerId,
+        ]),
+      async compterDe(usagerId) {
+        const resultat = await ligne<{ n: number }>(
+          client,
+          'SELECT count(*)::int AS n FROM plans_enregistres WHERE usager_id = $1',
+          [usagerId],
+        );
+        return resultat?.n ?? 0;
+      },
+      async inserer(p) {
+        await requete(
+          client,
+          'INSERT INTO plans_enregistres (id, usager_id, cree_le, titre, plan) VALUES ($1, $2, $3, $4, $5)',
+          [p.id, p.usagerId, p.creeLe, p.titre, JSON.stringify(p.plan)],
+        );
+      },
+      async modifier(id, champs) {
+        await requete(client, 'UPDATE plans_enregistres SET titre = $2, plan = $3 WHERE id = $1', [
+          id,
+          champs.titre,
+          JSON.stringify(champs.plan),
+        ]);
+      },
+      async supprimer(id) {
+        await requete(client, 'DELETE FROM plans_enregistres WHERE id = $1', [id]);
+      },
+      async supprimerDe(usagerId) {
+        await requete(client, 'DELETE FROM plans_enregistres WHERE usager_id = $1', [usagerId]);
+      },
+    },
+
+    coachs: {
+      parUsager: (usagerId) =>
+        ligne<CoachStocke>(client, `SELECT ${COLONNES_COACH} FROM coachs WHERE usager_id = $1`, [usagerId]),
+      tous: () => lignes<CoachStocke>(client, `SELECT ${COLONNES_COACH} FROM coachs ORDER BY ordre`),
+      async inserer(c) {
+        const resultat = await requete(
+          client,
+          'INSERT INTO coachs (usager_id, accorde_le, accorde_par_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
+          [c.usagerId, c.accordeLe, c.accordeParId],
+        );
+        return resultat.rowCount === 1;
+      },
+      async supprimer(usagerId) {
+        await requete(client, 'DELETE FROM coachs WHERE usager_id = $1', [usagerId]);
+      },
+    },
+
+    affectations: {
+      parId: (id, options) =>
+        ligne<AffectationStockee>(
+          client,
+          `SELECT ${COLONNES_AFFECTATION} FROM affectations WHERE id = $1${verrou(options)}`,
+          [id],
+        ),
+      toutes: () =>
+        lignes<AffectationStockee>(client, `SELECT ${COLONNES_AFFECTATION} FROM affectations ORDER BY ordre`),
+      deAthlete: (athleteId) =>
+        lignes<AffectationStockee>(
+          client,
+          `SELECT ${COLONNES_AFFECTATION} FROM affectations WHERE athlete_id = $1 ORDER BY ordre`,
+          [athleteId],
+        ),
+      deCoach: (coachId) =>
+        lignes<AffectationStockee>(
+          client,
+          `SELECT ${COLONNES_AFFECTATION} FROM affectations WHERE coach_id = $1 ORDER BY ordre`,
+          [coachId],
+        ),
+      impliquant: (usagerId) =>
+        lignes<AffectationStockee>(
+          client,
+          `SELECT ${COLONNES_AFFECTATION} FROM affectations WHERE coach_id = $1 OR athlete_id = $1 ORDER BY ordre`,
+          [usagerId],
+        ),
+      async inserer(a) {
+        await requete(
+          client,
+          `INSERT INTO affectations (id, coach_id, athlete_id, statut, proposee_le, proposee_par_id, repondue_le,
+             terminee_le)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [a.id, a.coachId, a.athleteId, a.statut, a.proposeeLe, a.proposeeParId, a.repondueLe, a.termineeLe],
+        );
+      },
+      async modifier(id, champs) {
+        const [ensemble, valeurs] = champsAMettreAJour(champs, {
+          statut: 'statut',
+          repondueLe: 'repondue_le',
+          termineeLe: 'terminee_le',
+        });
+        if (ensemble === '') return;
+        await requete(client, `UPDATE affectations SET ${ensemble} WHERE id = $1`, [id, ...valeurs]);
+      },
+      async supprimerImpliquant(usagerId) {
+        await requete(client, 'DELETE FROM affectations WHERE coach_id = $1 OR athlete_id = $1', [usagerId]);
+      },
+    },
+
+    programmes: {
+      parId: (id, options) =>
+        ligne<ProgrammeStocke>(client, `SELECT ${COLONNES_PROGRAMME} FROM programmes WHERE id = $1${verrou(options)}`, [
+          id,
+        ]),
+      dePaire: (coachId, athleteId) =>
+        lignes<ProgrammeStocke>(
+          client,
+          `SELECT ${COLONNES_PROGRAMME} FROM programmes WHERE coach_id = $1 AND athlete_id = $2 ORDER BY ordre`,
+          [coachId, athleteId],
+        ),
+      pourAthlete: (athleteId) =>
+        lignes<ProgrammeStocke>(
+          client,
+          `SELECT ${COLONNES_PROGRAMME} FROM programmes WHERE athlete_id = $1 ORDER BY ordre`,
+          [athleteId],
+        ),
+      deCoach: (coachId) =>
+        lignes<ProgrammeStocke>(
+          client,
+          `SELECT ${COLONNES_PROGRAMME} FROM programmes WHERE coach_id = $1 ORDER BY ordre`,
+          [coachId],
+        ),
+      impliquant: (usagerId) =>
+        lignes<ProgrammeStocke>(
+          client,
+          `SELECT ${COLONNES_PROGRAMME} FROM programmes WHERE coach_id = $1 OR athlete_id = $1 ORDER BY ordre`,
+          [usagerId],
+        ),
+      async inserer(p) {
+        await requete(
+          client,
+          `INSERT INTO programmes (id, coach_id, athlete_id, titre, contenu, statut, cree_le, modifie_le, publie_le)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [p.id, p.coachId, p.athleteId, p.titre, p.contenu, p.statut, p.creeLe, p.modifieLe, p.publieLe],
+        );
+      },
+      async modifier(id, champs) {
+        const [ensemble, valeurs] = champsAMettreAJour(champs, {
+          titre: 'titre',
+          contenu: 'contenu',
+          statut: 'statut',
+          modifieLe: 'modifie_le',
+          publieLe: 'publie_le',
+        });
+        if (ensemble === '') return;
+        await requete(client, `UPDATE programmes SET ${ensemble} WHERE id = $1`, [id, ...valeurs]);
+      },
+      async archiverPubliesDePaire(coachId, athleteId, instant) {
+        await requete(
+          client,
+          `UPDATE programmes SET statut = 'archive', modifie_le = $3
+           WHERE coach_id = $1 AND athlete_id = $2 AND statut = 'publie'`,
+          [coachId, athleteId, instant],
+        );
+      },
+      async supprimerImpliquant(usagerId) {
+        await requete(client, 'DELETE FROM programmes WHERE coach_id = $1 OR athlete_id = $1', [usagerId]);
+      },
+    },
+  };
+}
+
+function aRejouer(erreur: unknown): boolean {
+  return erreur instanceof pg.DatabaseError && erreur.code !== undefined && CODES_A_REJOUER.has(erreur.code);
+}
+
+/** Annule la transaction ; si l'annulation échoue, la connexion est détruite au lieu d'être rendue au pool. */
+async function annuler(client: pg.PoolClient): Promise<boolean> {
+  try {
+    await client.query('ROLLBACK');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Stockage PostgreSQL sur un pool de connexions. */
+export function creerStockagePostgres(pool: pg.Pool): Stockage {
+  return {
+    type: 'postgres',
+    async lire(action) {
+      const client = await pool.connect();
+      let saine = true;
+      try {
+        await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+        const resultat = await action(depotsSurClient(client));
+        await client.query('COMMIT');
+        return resultat;
+      } catch (erreur) {
+        saine = await annuler(client);
+        throw erreur;
+      } finally {
+        client.release(!saine);
+      }
+    },
+    async transaction(action) {
+      for (let essai = 1; ; essai++) {
+        const client = await pool.connect();
+        let saine = true;
+        try {
+          await client.query('BEGIN');
+          const resultat = await action(depotsSurClient(client));
+          await client.query('COMMIT');
+          return resultat;
+        } catch (erreur) {
+          saine = await annuler(client);
+          if (saine && essai < ESSAIS_TRANSACTION && aRejouer(erreur)) continue;
+          throw erreur;
+        } finally {
+          client.release(!saine);
+        }
+      }
+    },
+    fermer: () => pool.end(),
+  };
+}
+
+/**
+ * Pool de connexions de l'instance. La chaîne de connexion vient de l'environnement et n'est jamais journalisée.
+ *
+ * Une connexion inactive peut être coupée par le serveur (redémarrage, coupure réseau, administrateur) : le pool émet
+ * alors « error ». Sans écouteur, Node arrêterait tout le processus ; l'erreur est journalisée, la connexion est
+ * retirée du pool et la requête suivante en ouvre une nouvelle.
+ */
+export function creerPoolPostgres(
+  url: string,
+  options: { nomApplication?: string; journal?: Pick<Console, 'error'> } = {},
+): pg.Pool {
+  const pool = new pg.Pool({
+    connectionString: url,
+    application_name: options.nomApplication ?? 'runax',
+    max: 10,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 5_000,
+    statement_timeout: 10_000,
+    idle_in_transaction_session_timeout: 30_000,
+  });
+  const journal = options.journal ?? console;
+  pool.on('error', (erreur) => {
+    journal.error(`[postgres] Connexion inactive perdue : ${erreur.message}`);
+  });
+  return pool;
+}

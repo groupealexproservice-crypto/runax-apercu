@@ -1,0 +1,417 @@
+/**
+ * Contrat des dépôts (lib/serveur/depots/types.ts) : ce que chaque adaptateur doit faire de la même façon.
+ * Joué sur le fichier JSON (tests/unit) et sur PostgreSQL (tests/postgres). Données fictives uniquement.
+ */
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { EvenementAudit } from '@/lib/domain/audit';
+import { ErreurConflit, type Stockage } from '@/lib/serveur/depots';
+import type { AffectationStockee, ProgrammeStocke, SignalementStocke, SortieStockee } from '@/lib/serveur/modele';
+import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
+
+const T0 = '2026-12-12T15:00:00.000Z';
+const T1 = '2026-12-12T16:00:00.000Z';
+
+function sortie(id: string, auteurId: string, champs: Partial<SortieStockee> = {}): SortieStockee {
+  return {
+    id,
+    auteurId,
+    date: '2026-12-12',
+    type: 'course',
+    titre: `Sortie de test ${id}`,
+    distanceM: 5000.5,
+    dureeS: 1500,
+    deniveleM: null,
+    notes: '',
+    origine: 'saisie',
+    partage: 'membres',
+    partageLe: T0,
+    bravos: [],
+    commentaires: [],
+    masquee: false,
+    creeLe: T0,
+    modifieLe: T0,
+    ...champs,
+  };
+}
+
+function signalement(id: string, parId: string | null, champs: Partial<SignalementStocke> = {}): SignalementStocke {
+  return {
+    id,
+    signaleParId: parId,
+    cibleType: 'sortie',
+    cibleId: 's1',
+    sortieId: 's1',
+    motif: 'autre',
+    precision: '',
+    creeLe: T0,
+    statut: 'ouvert',
+    cibleSupprimee: false,
+    ...champs,
+  };
+}
+
+function evenement(id: string, creeLe: string): EvenementAudit {
+  return {
+    id,
+    creeLe,
+    action: 'contenu.masquer',
+    acteurId: 'equipe',
+    acteurRole: 'administrateur',
+    cibleType: 'sortie',
+    cibleId: 's1',
+    signalementId: null,
+  };
+}
+
+function affectation(id: string, athleteId: string, statut: AffectationStockee['statut']): AffectationStockee {
+  return {
+    id,
+    coachId: 'coach',
+    athleteId,
+    statut,
+    proposeeLe: T0,
+    proposeeParId: 'equipe',
+    repondueLe: null,
+    termineeLe: null,
+  };
+}
+
+function programme(id: string, athleteId: string, statut: ProgrammeStocke['statut']): ProgrammeStocke {
+  return {
+    id,
+    coachId: 'coach',
+    athleteId,
+    titre: `Programme de test ${id}`,
+    contenu: 'Texte de test.',
+    statut,
+    creeLe: T0,
+    modifieLe: T0,
+    publieLe: statut === 'publie' ? T0 : null,
+  };
+}
+
+export function suiteContratDepots(fabrique: FabriqueStockage): void {
+  let base: StockageDeTest;
+  let stockage: Stockage;
+
+  beforeEach(async () => {
+    base = await fabrique();
+    stockage = base.stockage;
+    await insererUsagers(
+      stockage,
+      usagerDeTest('equipe'),
+      usagerDeTest('coach'),
+      usagerDeTest('athlete'),
+      usagerDeTest('autre'),
+    );
+  });
+
+  afterEach(async () => {
+    await base.fermer();
+  });
+
+  describe('contrat des dépôts : comptes et sessions', () => {
+    it('rend les comptes dans l’ordre d’insertion, en copies', async () => {
+      const ids = await stockage.lire(async (d) =>
+        (await d.usagers.parIds(['autre', 'equipe', 'absent'])).map((u) => u.id),
+      );
+      expect(ids).toEqual(['equipe', 'autre']);
+      await stockage.lire(async (d) => {
+        const lu = await d.usagers.parId('coach');
+        if (!lu) throw new Error('compte attendu');
+        lu.pseudo = 'modifié en mémoire';
+        expect((await d.usagers.parId('coach'))?.pseudo).toBe('test-coach');
+      });
+      expect(await stockage.lire((d) => d.usagers.parCourriel('athlete@example.test'))).toMatchObject({
+        id: 'athlete',
+      });
+      expect(await stockage.lire((d) => d.usagers.parPseudoNormalise('test-autre'))).toMatchObject({ id: 'autre' });
+      expect(await stockage.lire((d) => d.usagers.parId('absent'))).toBeNull();
+    });
+
+    it('refuse un courriel ou un pseudo déjà pris par une ErreurConflit nommée', async () => {
+      const doublonCourriel = { ...usagerDeTest('nouveau'), courriel: 'coach@example.test' };
+      await expect(stockage.transaction((d) => d.usagers.inserer(doublonCourriel))).rejects.toMatchObject({
+        name: 'ErreurConflit',
+        contrainte: 'usagers_courriel_key',
+      });
+      await expect(
+        stockage.transaction((d) => d.usagers.inserer(usagerDeTest('nouveau', 'TEST-COACH'))),
+      ).rejects.toBeInstanceOf(ErreurConflit);
+      await expect(
+        stockage.transaction((d) =>
+          d.usagers.modifierProfil('autre', {
+            pseudo: 'test-coach',
+            pseudoNormalise: 'test-coach',
+            biographie: '',
+            profilPublic: false,
+          }),
+        ),
+      ).rejects.toMatchObject({ contrainte: 'usagers_pseudo_normalise_key' });
+      expect(await stockage.transaction((d) => d.usagers.verrouiller('coach'))).toBe(true);
+      expect(await stockage.transaction((d) => d.usagers.verrouiller('absent'))).toBe(false);
+    });
+
+    it('retire les sessions expirées, celle qui expire à l’instant comprise', async () => {
+      await stockage.transaction(async (d) => {
+        await d.sessions.inserer({ empreinte: 'e1', usagerId: 'coach', creeLe: T0, expireLe: T0 });
+        await d.sessions.inserer({ empreinte: 'e2', usagerId: 'coach', creeLe: T0, expireLe: T1 });
+        await d.sessions.supprimerExpirees(new Date(T0));
+      });
+      expect(await stockage.lire((d) => d.sessions.parEmpreinte('e1'))).toBeNull();
+      expect(await stockage.lire((d) => d.sessions.parEmpreinte('e2'))).toEqual({
+        empreinte: 'e2',
+        usagerId: 'coach',
+        creeLe: T0,
+        expireLe: T1,
+      });
+    });
+
+    it('une transaction qui échoue n’écrit rien', async () => {
+      await expect(
+        stockage.transaction(async (d) => {
+          await d.usagers.supprimer('autre');
+          await d.sessions.inserer({ empreinte: 'e3', usagerId: 'coach', creeLe: T0, expireLe: T1 });
+          throw new Error('échec volontaire');
+        }),
+      ).rejects.toThrow('échec volontaire');
+      expect(await stockage.lire((d) => d.usagers.parId('autre'))).not.toBeNull();
+      expect(await stockage.lire((d) => d.sessions.parEmpreinte('e3'))).toBeNull();
+    });
+  });
+
+  describe('contrat des dépôts : sorties, bravos et commentaires', () => {
+    it('rend une sortie complète, valeurs et ordre compris', async () => {
+      const complete = sortie('s1', 'coach', {
+        deniveleM: 12.5,
+        bravos: ['athlete', 'autre'],
+        commentaires: [
+          { id: 'c1', auteurId: 'athlete', texte: 'Premier', creeLe: T0, masque: false },
+          { id: 'c2', auteurId: 'autre', texte: 'Second', creeLe: T1, masque: true },
+        ],
+      });
+      await stockage.transaction((d) => d.sorties.inserer(complete));
+      expect(await stockage.lire((d) => d.sorties.parId('s1'))).toEqual(complete);
+    });
+
+    it('un bravo ne compte qu’une fois ; bravo ou commentaire sur une sortie absente : sans effet', async () => {
+      await stockage.transaction(async (d) => {
+        await d.sorties.inserer(sortie('s1', 'coach'));
+        await d.sorties.ajouterBravo('s1', 'athlete');
+        await d.sorties.ajouterBravo('s1', 'athlete');
+        await d.sorties.ajouterBravo('absente', 'athlete');
+        await d.sorties.ajouterCommentaire('absente', {
+          id: 'c9',
+          auteurId: 'athlete',
+          texte: 'Perdu',
+          creeLe: T0,
+          masque: false,
+        });
+      });
+      expect((await stockage.lire((d) => d.sorties.parId('s1')))?.bravos).toEqual(['athlete']);
+      expect(await stockage.lire((d) => d.sorties.parId('absente'))).toBeNull();
+    });
+
+    it('filtre les sorties partagées, commentées et saluées, et retire les réactions d’une personne', async () => {
+      await stockage.transaction(async (d) => {
+        await d.sorties.inserer(sortie('s1', 'coach'));
+        await d.sorties.inserer(sortie('s2', 'coach', { partage: 'prive', partageLe: null }));
+        await d.sorties.inserer(sortie('s3', 'autre', { masquee: true }));
+        await d.sorties.ajouterBravo('s2', 'athlete');
+        await d.sorties.ajouterCommentaire('s3', {
+          id: 'c1',
+          auteurId: 'athlete',
+          texte: 'Bravo',
+          creeLe: T0,
+          masque: false,
+        });
+      });
+      const ids = (liste: SortieStockee[]) => liste.map((s) => s.id);
+      expect(ids(await stockage.lire((d) => d.sorties.partagees()))).toEqual(['s1']);
+      expect(ids(await stockage.lire((d) => d.sorties.salueesPar('athlete')))).toEqual(['s2']);
+      expect(ids(await stockage.lire((d) => d.sorties.commenteesPar('athlete')))).toEqual(['s3']);
+      expect(ids(await stockage.lire((d) => d.sorties.deAuteur('coach')))).toEqual(['s1', 's2']);
+
+      await stockage.transaction((d) => d.sorties.retirerReactionsDe('athlete'));
+      expect(await stockage.lire((d) => d.sorties.salueesPar('athlete'))).toEqual([]);
+      expect(await stockage.lire((d) => d.sorties.commenteesPar('athlete'))).toEqual([]);
+    });
+
+    it('modifie, partage, masque et supprime une sortie et ses commentaires', async () => {
+      await stockage.transaction(async (d) => {
+        await d.sorties.inserer(sortie('s1', 'coach'));
+        await d.sorties.ajouterCommentaire('s1', {
+          id: 'c1',
+          auteurId: 'athlete',
+          texte: 'Bravo',
+          creeLe: T0,
+          masque: false,
+        });
+        await d.sorties.modifier('s1', {
+          date: '2026-12-11',
+          type: 'trail',
+          titre: 'Titre modifié',
+          distanceM: 10000,
+          dureeS: 3600,
+          deniveleM: 250,
+          notes: 'Notes de test',
+          modifieLe: T1,
+        });
+        await d.sorties.definirPartage('s1', 'prive', null);
+        await d.sorties.definirMasquee('s1', true);
+        await d.sorties.definirCommentaireMasque('s1', 'c1', true);
+      });
+      expect(await stockage.lire((d) => d.sorties.parId('s1'))).toMatchObject({
+        date: '2026-12-11',
+        type: 'trail',
+        titre: 'Titre modifié',
+        deniveleM: 250,
+        partage: 'prive',
+        partageLe: null,
+        masquee: true,
+        modifieLe: T1,
+        commentaires: [{ id: 'c1', masque: true }],
+      });
+      await stockage.transaction((d) => d.sorties.supprimerCommentaire('s1', 'c1'));
+      expect((await stockage.lire((d) => d.sorties.parId('s1')))?.commentaires).toEqual([]);
+      await stockage.transaction((d) => d.sorties.supprimer('s1'));
+      expect(await stockage.lire((d) => d.sorties.parId('s1'))).toBeNull();
+    });
+  });
+
+  describe('contrat des dépôts : blocages, signalements et trace d’équipe', () => {
+    it('un blocage ne s’enregistre qu’une fois et se retrouve des deux côtés', async () => {
+      await stockage.transaction(async (d) => {
+        await d.blocages.inserer({ auteurId: 'athlete', cibleId: 'autre', creeLe: T0 });
+        await d.blocages.inserer({ auteurId: 'athlete', cibleId: 'autre', creeLe: T1 });
+      });
+      expect(await stockage.lire((d) => d.blocages.impliquant('autre'))).toEqual([
+        { auteurId: 'athlete', cibleId: 'autre', creeLe: T0 },
+      ]);
+      expect(await stockage.lire((d) => d.blocages.existe('autre', 'athlete'))).toBe(false);
+      await stockage.transaction((d) => d.blocages.supprimerImpliquant('autre'));
+      expect(await stockage.lire((d) => d.blocages.deAuteur('athlete'))).toEqual([]);
+    });
+
+    it('un seul signalement ouvert par personne et par cible ; un auteur absent n’est pas dédoublonné', async () => {
+      const resultats = await stockage.transaction(async (d) => [
+        await d.signalements.insererSiNouveau(signalement('g1', 'athlete')),
+        await d.signalements.insererSiNouveau(signalement('g2', 'athlete')),
+        await d.signalements.insererSiNouveau(signalement('g3', null)),
+        await d.signalements.insererSiNouveau(signalement('g4', null)),
+      ]);
+      expect(resultats).toEqual([true, false, true, true]);
+      await stockage.transaction((d) => d.signalements.definirStatut('g1', 'classe'));
+      expect(await stockage.transaction((d) => d.signalements.insererSiNouveau(signalement('g5', 'athlete')))).toBe(
+        true,
+      );
+      expect((await stockage.lire((d) => d.signalements.tous())).map((g) => g.id)).toEqual(['g1', 'g3', 'g4', 'g5']);
+    });
+
+    it('repère les sorties signalées, par elles-mêmes ou par un commentaire, et marque les cibles disparues', async () => {
+      await stockage.transaction(async (d) => {
+        await d.signalements.insererSiNouveau(signalement('g1', 'athlete', { cibleId: 's1', sortieId: 's1' }));
+        await d.signalements.insererSiNouveau(
+          signalement('g2', 'athlete', { cibleType: 'commentaire', cibleId: 'c7', sortieId: 's2' }),
+        );
+        await d.signalements.insererSiNouveau(
+          signalement('g3', 'autre', { cibleId: 's3', sortieId: 's3', statut: 'classe' }),
+        );
+      });
+      const signalees = await stockage.lire((d) => d.signalements.sortiesSignalees(['s1', 's2', 's3', 's4']));
+      expect([...signalees].sort()).toEqual(['s1', 's2']);
+      await stockage.transaction((d) => d.signalements.marquerCiblesSupprimees({ commentaires: ['c7'] }));
+      expect((await stockage.lire((d) => d.signalements.parId('g2')))?.cibleSupprimee).toBe(true);
+      expect((await stockage.lire((d) => d.signalements.parId('g1')))?.cibleSupprimee).toBe(false);
+    });
+
+    it('rend la trace du plus récent au plus ancien ; à horodatage égal, le dernier ajouté d’abord', async () => {
+      await stockage.transaction(async (d) => {
+        await d.audit.inserer(evenement('ancien', T0));
+        await d.audit.inserer(evenement('recent', T1));
+        await d.audit.inserer(evenement('meme-instant', T0));
+      });
+      expect((await stockage.lire((d) => d.audit.recents(10))).map((e) => e.id)).toEqual([
+        'recent',
+        'meme-instant',
+        'ancien',
+      ]);
+      expect(await stockage.lire((d) => d.audit.recents(1))).toEqual([evenement('recent', T1)]);
+    });
+  });
+
+  describe('contrat des dépôts : plans, coachs, affectations et programmes', () => {
+    it('garde le contenu d’un plan à l’identique et compte les plans d’une personne', async () => {
+      const plan = { exemple: true, semaines: [{ numero: 1, seances: [{ jour: 1, duree: 45.5 }] }], z: null };
+      await stockage.transaction(async (d) => {
+        await d.plans.inserer({
+          id: 'p1',
+          usagerId: 'athlete',
+          creeLe: T0,
+          titre: 'Plan de test',
+          plan: plan as never,
+        });
+        await d.plans.inserer({
+          id: 'p2',
+          usagerId: 'athlete',
+          creeLe: T1,
+          titre: 'Plan de test 2',
+          plan: plan as never,
+        });
+      });
+      const lus = await stockage.lire((d) => d.plans.de('athlete'));
+      expect(lus.map((p) => p.id)).toEqual(['p1', 'p2']);
+      expect(JSON.stringify(lus[0]?.plan)).toBe(JSON.stringify(plan));
+      expect(await stockage.lire((d) => d.plans.compterDe('athlete'))).toBe(2);
+      await stockage.transaction((d) => d.plans.supprimerDe('athlete'));
+      expect(await stockage.lire((d) => d.plans.compterDe('athlete'))).toBe(0);
+    });
+
+    it('le rôle coach ne s’accorde qu’une fois', async () => {
+      const coach = { usagerId: 'coach', accordeLe: T0, accordeParId: 'equipe' };
+      expect(await stockage.transaction((d) => d.coachs.inserer(coach))).toBe(true);
+      expect(await stockage.transaction((d) => d.coachs.inserer({ ...coach, accordeLe: T1 }))).toBe(false);
+      expect(await stockage.lire((d) => d.coachs.tous())).toEqual([coach]);
+    });
+
+    it('une athlète n’a qu’une affectation ouverte, à l’insertion comme à la modification', async () => {
+      await stockage.transaction((d) => d.affectations.inserer(affectation('a1', 'athlete', 'proposee')));
+      await expect(
+        stockage.transaction((d) => d.affectations.inserer(affectation('a2', 'athlete', 'active'))),
+      ).rejects.toMatchObject({ contrainte: 'affectations_une_ouverte_par_athlete' });
+      await stockage.transaction(async (d) => {
+        await d.affectations.modifier('a1', { statut: 'terminee', termineeLe: T1 });
+        await d.affectations.inserer(affectation('a3', 'athlete', 'proposee'));
+      });
+      await expect(
+        stockage.transaction((d) => d.affectations.modifier('a1', { statut: 'active' })),
+      ).rejects.toBeInstanceOf(ErreurConflit);
+      expect(await stockage.lire((d) => d.affectations.parId('a1'))).toMatchObject({
+        statut: 'terminee',
+        termineeLe: T1,
+      });
+      expect((await stockage.lire((d) => d.affectations.impliquant('coach'))).map((a) => a.id)).toEqual(['a1', 'a3']);
+    });
+
+    it('archive seulement les programmes publiés de la paire', async () => {
+      await stockage.transaction(async (d) => {
+        await d.programmes.inserer(programme('p1', 'athlete', 'publie'));
+        await d.programmes.inserer(programme('p2', 'athlete', 'brouillon'));
+        await d.programmes.inserer(programme('p3', 'autre', 'publie'));
+        await d.programmes.archiverPubliesDePaire('coach', 'athlete', T1);
+      });
+      const statuts = (await stockage.lire((d) => d.programmes.deCoach('coach'))).map((p) => [
+        p.id,
+        p.statut,
+        p.modifieLe,
+      ]);
+      expect(statuts).toEqual([
+        ['p1', 'archive', T1],
+        ['p2', 'brouillon', T0],
+        ['p3', 'publie', T0],
+      ]);
+      await stockage.transaction((d) => d.programmes.supprimerImpliquant('athlete'));
+      expect((await stockage.lire((d) => d.programmes.impliquant('coach'))).map((p) => p.id)).toEqual(['p3']);
+    });
+  });
+}

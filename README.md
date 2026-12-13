@@ -47,8 +47,8 @@ Les comptes et les sorties sont enregistrés dans `.donnees/` (ignoré par git).
 | `npm test`                    | Tests unitaires : domaine, règles de compte et de communauté, stockage, carte du site |
 | `npm run verif`               | Logo officiel (empreinte), termes interdits, prix                                     |
 | `npm run e2e`                 | Tests de bout en bout sur bureau et mobile, après `npm run build` (voir ci-dessous)   |
-| `npm run verif:demarrage`     | Refus de démarrer en production si les courriels sont mal configurés (après build)    |
-| `npm run test:postgres`       | Tests PostgreSQL (migrations, contraintes) sur la base de `RUNAX_TEST_DATABASE_URL`   |
+| `npm run verif:demarrage`     | Refus de démarrer si les courriels (en production) ou le stockage sont mal configurés |
+| `npm run test:postgres`       | Tests PostgreSQL (schéma, dépôts, démarrage) sur la base de `RUNAX_TEST_DATABASE_URL` |
 | `npm run db:migrer`           | Applique les migrations de `db/migrations/` à la base de `RUNAX_DATABASE_URL`         |
 | `npm run qualite`             | Lint, typecheck, tests, vérification de marque et build                               |
 
@@ -60,8 +60,18 @@ après le contrôle de démarrage, en parallèle du job `qualite`. Un échec fai
 14 jours dans les artefacts de l'exécution.
 
 Le job `postgres` démarre un PostgreSQL 16 jetable, applique les migrations deux fois (la seconde ne doit rien faire),
-puis lance `npm run test:postgres`. Sans base, ces tests échouent au lieu d'être sautés (`RUNAX_EXIGER_POSTGRES=1`). En
-local, sans `RUNAX_TEST_DATABASE_URL`, ils sont sautés. L'application utilise encore le fichier de `RUNAX_DATA_DIR`.
+puis lance `npm run test:postgres` : schéma, migrations, contrôle de démarrage et les mêmes suites de dépôts, de coaching
+et de plans que sur le fichier JSON. Il construit ensuite la plateforme et la fait tourner sur PostgreSQL : contrôle de
+démarrage (une base migrée démarre, une base sans migration est refusée), puis les parcours navigateur
+(`RUNAX_STOCKAGE=postgres`). Sans base, ces tests échouent au lieu d'être sautés (`RUNAX_EXIGER_POSTGRES=1`). En local,
+sans `RUNAX_TEST_DATABASE_URL`, ils sont sautés.
+
+Le stockage par défaut reste le fichier de `RUNAX_DATA_DIR`. `RUNAX_STOCKAGE=postgres` et `RUNAX_DATABASE_URL`
+choisissent PostgreSQL (voir `.env.example`) : le serveur refuse alors de démarrer si la base ne répond pas ou si son
+schéma n'est pas à jour. Pour les parcours en local sur PostgreSQL, une base migrée dont le nom finit par `_e2e` ou
+`_test` (elle est vidée à chaque série) :
+`RUNAX_STOCKAGE=postgres RUNAX_DATABASE_URL=… npm run e2e`. Aucune base hébergée n'existe et aucune donnée réelle n'a été
+migrée.
 
 ## Structure
 
@@ -70,17 +80,18 @@ local, sans `RUNAX_TEST_DATABASE_URL`, ils sont sautés. L'application utilise e
 - `app/compte/`, `app/mon-espace/`, `app/communaute/`, `app/administration/` : comptes, journal, communauté et administration.
 - `components/` : interface, outils, en-tête et pied, bandeau, Alex, et formulaires des comptes, du journal et de la communauté.
 - `lib/domain/` : logique pure et testée (temps, allures, plan, traces GPX/TCX/FIT, validation, règles de compte, de sortie et de communauté).
-- `lib/serveur/` : stockage fichier, dépôts (`depots/` : interface et adaptateur JSON), mots de passe, sessions, limitation des tentatives, comptes, journal, communauté, droits d'accès.
+- `lib/serveur/` : stockage fichier, dépôts (`depots/` : interface, adaptateurs JSON et PostgreSQL, choix du stockage), mots de passe, sessions, limitation des tentatives, comptes, journal, communauté, droits d'accès.
 - `lib/serveur/courriel/` : couche d'envoi des courriels (console, mémoire, SMTP) et sa configuration ; aucune fonction ne l'utilise encore.
-- `instrumentation.ts` : contrôles au démarrage du serveur (configuration des courriels).
+- `instrumentation.ts` : contrôles au démarrage du serveur (courriels, stockage, état de la base PostgreSQL).
 - `lib/actions/` : actions serveur des formulaires. Chacune vérifie elle-même l'identité et les droits.
 - `lib/connexions/` : état des connexions aux montres (aucune connexion active).
 - `lib/contenu/` : textes des pages et catalogue de vidéos. Toute page publiée y figure et dans `lib/navigation.ts`.
 - `proxy.ts` : adresses sans préfixe de langue (`/fr/…` redirige vers l'adresse sans préfixe) et en-têtes de sécurité, avec un nonce CSP par requête.
 - `scripts/verif-marque.mjs` : garde-fous de marque et de contenu.
-- `scripts/verifier-demarrage.mjs` : démarre le serveur construit avec plusieurs configurations de courriel.
+- `scripts/verifier-demarrage.mjs` : démarre le serveur construit avec plusieurs configurations de courriel et de stockage.
 - `db/migrations/` : schéma PostgreSQL, en fichiers SQL numérotés ; `scripts/db-migrer.mjs` les applique une seule fois chacun.
-- `tests/postgres/` : tests du schéma et des migrations, chacun dans un schéma PostgreSQL temporaire.
+- `tests/partages/` : suites de tests communes aux deux adaptateurs (contrat des dépôts, coaching, plans enregistrés).
+- `tests/postgres/` : tests du schéma, des migrations, du démarrage et des suites partagées, chacun dans un schéma PostgreSQL temporaire.
 - `docs/` : architecture, déploiement, conformité, points à confirmer, feuille de route.
 
 ## Règles de contenu et de données

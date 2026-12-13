@@ -58,8 +58,9 @@ jobs:
         if: steps.cache-chromium.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
       - run: npm run build
-      # Sur la version construite : en production, une configuration de courriel invalide doit arrêter le serveur.
-      - name: Contrôle de démarrage (configuration des courriels)
+      # Sur la version construite : une configuration de courriel (en production) ou de stockage invalide doit arrêter
+      # le serveur. Les cas sur une base réelle tournent dans le job postgres.
+      - name: Contrôle de démarrage (courriels et stockage)
         run: npm run verif:demarrage
       - name: Parcours navigateur
         run: npm run e2e
@@ -74,13 +75,14 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  # PostgreSQL (A2) : migrations sur une base vide, puis tests du schéma et des migrations.
+  # PostgreSQL (A2) : migrations sur une base vide, tests du schéma, des migrations et des dépôts (mêmes suites que
+  # sur le fichier JSON), puis la plateforme construite sur PostgreSQL : contrôle de démarrage et parcours navigateur.
   # La base est un conteneur jetable, propre à cette exécution et joignable seulement depuis le runner : la connexion
   # se fait sans mot de passe (trust), pour qu'aucun mot de passe, même fictif, ne soit écrit dans le dépôt.
-  # Aucune base hébergée n'est utilisée.
+  # Aucune base hébergée n'est utilisée, et aucune donnée réelle.
   postgres:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16
@@ -114,5 +116,48 @@ jobs:
           npm run db:migrer
           npm run db:migrer
           npm run db:migrer -- --verifier
-      - name: Tests PostgreSQL (migrations, contraintes)
+      - name: Tests PostgreSQL (migrations, contraintes, dépôts, démarrage)
         run: npm run test:postgres
+      # Base séparée pour la plateforme construite : les tests ci-dessus travaillent dans des schémas jetables.
+      - name: Base des parcours (création et migrations)
+        env:
+          RUNAX_DATABASE_URL: postgres://postgres@localhost:5432/runax_e2e
+        run: |
+          psql "$RUNAX_TEST_DATABASE_URL" -c 'CREATE DATABASE runax_e2e'
+          npm run db:migrer
+      - name: Version de Playwright
+        id: playwright
+        run: echo "version=$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Cache de Chromium
+        id: cache-chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: Installation de Chromium et de ses dépendances système
+        if: steps.cache-chromium.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Dépendances système de Chromium (navigateur déjà en cache)
+        if: steps.cache-chromium.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - run: npm run build
+      # Avec RUNAX_EXIGER_POSTGRES=1, les deux cas sur une base réelle (migrée, sans migration) sont obligatoires.
+      - name: Contrôle de démarrage (courriels et stockage, base réelle comprise)
+        env:
+          RUNAX_VERIF_DATABASE_URL: postgres://postgres@localhost:5432/runax_e2e
+        run: npm run verif:demarrage
+      - name: Parcours navigateur sur PostgreSQL
+        env:
+          RUNAX_STOCKAGE: postgres
+          RUNAX_DATABASE_URL: postgres://postgres@localhost:5432/runax_e2e
+        run: npm run e2e
+      - name: Rapport et traces en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-parcours-postgres
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: ignore

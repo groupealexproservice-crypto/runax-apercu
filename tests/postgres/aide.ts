@@ -10,7 +10,9 @@
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { describe } from 'vitest';
+import { creerStockagePostgres } from '@/lib/serveur/depots/postgres';
 import { appliquerMigrations } from '../../scripts/db-migrer.mjs';
+import type { StockageDeTest } from '../partages/stockages';
 
 export const URL_TEST = process.env.RUNAX_TEST_DATABASE_URL?.trim() || null;
 
@@ -60,4 +62,10 @@ export async function creerSchemaDeTest(options: { migrer?: boolean } = {}): Pro
       await executerEnAdministration(`DROP SCHEMA ${schema} CASCADE`);
     },
   };
+}
+
+/** Stockage PostgreSQL de l'application sur un schéma de test migré, pour les suites partagées (tests/partages). */
+export async function stockagePostgresDeTest(): Promise<StockageDeTest> {
+  const base = await creerSchemaDeTest();
+  return { stockage: creerStockagePostgres(base.pool), fermer: () => base.fermer() };
 }

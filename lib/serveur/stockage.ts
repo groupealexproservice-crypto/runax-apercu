@@ -6,7 +6,8 @@
  *   ne laisse jamais un fichier à moitié écrit.
  * - Un fichier illisible n'est jamais écrasé : le service refuse de démarrer les écritures et signale le problème.
  *
- * Ce magasin sert l'aperçu sur un seul processus. La mise en production passera par une base de données.
+ * Ce magasin sert l'aperçu sur un seul processus. La mise en production passera par PostgreSQL
+ * (lib/serveur/depots/postgres.ts, RUNAX_STOCKAGE=postgres) ; ce fichier reste le stockage par défaut jusqu'à la porte G5.
  */
 
 import { randomUUID } from 'node:crypto';
