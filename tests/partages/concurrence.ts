@@ -1,0 +1,207 @@
+/**
+ * Écritures simultanées, jouées sur chaque adaptateur de stockage. Le fichier JSON sérialise ses transactions dans le
+ * processus ; PostgreSQL les exécute vraiment en parallèle, sur plusieurs connexions. Dans les deux cas, chaque règle
+ * doit tenir : limite de plans, une affectation ouverte par athlète, comptes uniques, versions de programme,
+ * un signalement ouvert par personne et par contenu. Un refus est toujours le message habituel, jamais une erreur de
+ * la base.
+ */
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Vue } from '@/lib/domain/communaute';
+import { LIMITE_PLANS_PAR_COMPTE } from '@/lib/domain/plans-enregistres';
+import {
+  accorderRoleCoach,
+  enregistrerProgramme,
+  modifierProgramme,
+  proposerAffectation,
+  repondreAProposition,
+} from '@/lib/serveur/coaching';
+import { signaler } from '@/lib/serveur/communaute';
+import { creerCompte } from '@/lib/serveur/comptes';
+import type { Stockage } from '@/lib/serveur/depots';
+import { ErreurMetier } from '@/lib/serveur/erreurs';
+import type { SortieStockee } from '@/lib/serveur/modele';
+import { dupliquerPlanDe, enregistrerPlanPour, plansDe } from '@/lib/serveur/plans-enregistres';
+import { PARAMETRES } from './plans-enregistres';
+import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
+
+const MAINTENANT = new Date('2026-12-12T15:00:00Z');
+const EQUIPE: Vue = { usagerId: 'equipe', estAdmin: true };
+/** Mot de passe des comptes de test créés ici : fictif, jamais réutilisé ailleurs. */
+const MOT_DE_PASSE_TEST = 'mot-de-passe-de-test-fictif';
+const REFUS_COMPTE = 'Impossible de créer ce compte.';
+
+/** Lance les appels en même temps et sépare les réussites des refus. */
+async function enParallele<T>(nombre: number, appel: (indice: number) => Promise<T>) {
+  const resultats = await Promise.allSettled(Array.from({ length: nombre }, (_, indice) => appel(indice)));
+  return {
+    reussis: resultats.filter((r): r is PromiseFulfilledResult<Awaited<T>> => r.status === 'fulfilled'),
+    refus: resultats.filter((r): r is PromiseRejectedResult => r.status === 'rejected').map((r) => r.reason as unknown),
+  };
+}
+
+/** Chaque refus est une erreur métier portant le message attendu. */
+function verifierRefus(refus: unknown[], message: string | RegExp): void {
+  for (const erreur of refus) {
+    expect(erreur).toBeInstanceOf(ErreurMetier);
+    if (typeof message === 'string') expect((erreur as Error).message).toContain(message);
+    else expect((erreur as Error).message).toMatch(message);
+  }
+}
+
+function sortiePartagee(id: string, auteurId: string): SortieStockee {
+  const instant = MAINTENANT.toISOString();
+  return {
+    id,
+    auteurId,
+    date: '2026-12-12',
+    type: 'course',
+    titre: `Sortie de test ${id}`,
+    distanceM: 5000,
+    dureeS: 1500,
+    deniveleM: null,
+    notes: '',
+    origine: 'saisie',
+    partage: 'membres',
+    partageLe: instant,
+    bravos: [],
+    commentaires: [],
+    masquee: false,
+    creeLe: instant,
+    modifieLe: instant,
+  };
+}
+
+export function suiteConcurrence(fabrique: FabriqueStockage): void {
+  let base: StockageDeTest;
+  let stockage: Stockage;
+
+  function options() {
+    return { stockage, maintenant: MAINTENANT };
+  }
+
+  /**
+   * Ouvre d'avance une connexion par appel simultané (PostgreSQL). Sans cela, le premier appel peut se terminer avant
+   * que les suivants aient obtenu leur connexion : aucune écriture ne serait réellement en concurrence et le test
+   * passerait même sans verrou. Sans effet sur le fichier JSON.
+   */
+  async function prechauffer(nombre: number): Promise<void> {
+    await Promise.all(Array.from({ length: nombre }, () => stockage.lire((d) => d.usagers.parId('aucun'))));
+  }
+
+  beforeEach(async () => {
+    base = await fabrique();
+    stockage = base.stockage;
+  });
+
+  afterEach(async () => {
+    await base.fermer();
+  });
+
+  describe('écritures simultanées', () => {
+    it('la limite de plans tient sous des enregistrements et des copies simultanés', async () => {
+      await insererUsagers(stockage, usagerDeTest('a'));
+      const premier = await enregistrerPlanPour('a', PARAMETRES, options());
+      for (let i = 1; i < LIMITE_PLANS_PAR_COMPTE - 2; i++) await enregistrerPlanPour('a', PARAMETRES, options());
+
+      await prechauffer(6);
+      const { reussis, refus } = await enParallele(6, (i) =>
+        i % 2 === 0 ? enregistrerPlanPour('a', PARAMETRES, options()) : dupliquerPlanDe('a', premier.id, options()),
+      );
+
+      expect(reussis).toHaveLength(2);
+      expect(refus).toHaveLength(4);
+      verifierRefus(refus, `Vous avez déjà ${LIMITE_PLANS_PAR_COMPTE} plans enregistrés.`);
+      expect(await plansDe('a', options())).toHaveLength(LIMITE_PLANS_PAR_COMPTE);
+    });
+
+    it('une seule affectation ouverte par athlète, même si plusieurs coachs sont proposés en même temps', async () => {
+      const coachs = ['coach1', 'coach2', 'coach3', 'coach4'];
+      await insererUsagers(
+        stockage,
+        usagerDeTest('equipe'),
+        usagerDeTest('athlete'),
+        ...coachs.map((c) => usagerDeTest(c)),
+      );
+      for (const coach of coachs) await accorderRoleCoach(EQUIPE, `test-${coach}`, options());
+
+      await prechauffer(coachs.length);
+      const { reussis, refus } = await enParallele(coachs.length, (i) =>
+        proposerAffectation(EQUIPE, { coachPseudo: `test-${coachs[i]}`, athletePseudo: 'test-athlete' }, options()),
+      );
+
+      expect(reussis).toHaveLength(1);
+      verifierRefus(refus, 'Cette personne a déjà un coach ou une proposition en attente.');
+      const ouvertes = (await stockage.lire((d) => d.affectations.deAthlete('athlete'))).filter(
+        (a) => a.statut === 'proposee' || a.statut === 'active',
+      );
+      expect(ouvertes).toHaveLength(1);
+    });
+
+    it('deux inscriptions simultanées avec le même courriel : une seule réussit, avec le refus habituel', async () => {
+      await prechauffer(3);
+      const { reussis, refus } = await enParallele(3, (i) =>
+        creerCompte(
+          { pseudo: `test-inscription-${i}`, courriel: 'inscription@example.test', motDePasse: MOT_DE_PASSE_TEST },
+          options(),
+        ),
+      );
+
+      expect(reussis).toHaveLength(1);
+      verifierRefus(refus, REFUS_COMPTE);
+      const compte = await stockage.lire((d) => d.usagers.parCourriel('inscription@example.test'));
+      expect(compte?.id).toBe(reussis[0]?.value.usagerId);
+    });
+
+    it('deux inscriptions simultanées avec le même pseudo, à la casse près : une seule réussit', async () => {
+      const pseudos = ['test-pareil', 'Test-Pareil', 'TEST-PAREIL'];
+      await prechauffer(pseudos.length);
+      const { reussis, refus } = await enParallele(pseudos.length, (i) =>
+        creerCompte(
+          { pseudo: pseudos[i] ?? '', courriel: `pareil-${i}@example.test`, motDePasse: MOT_DE_PASSE_TEST },
+          options(),
+        ),
+      );
+
+      expect(reussis).toHaveLength(1);
+      verifierRefus(refus, REFUS_COMPTE);
+      expect(await stockage.lire((d) => d.usagers.parPseudoNormalise('test-pareil'))).not.toBeNull();
+    });
+
+    it('deux modifications simultanées d’un programme partant de la même version : une seule est enregistrée', async () => {
+      await insererUsagers(stockage, usagerDeTest('equipe'), usagerDeTest('coach'), usagerDeTest('athlete'));
+      await accorderRoleCoach(EQUIPE, 'test-coach', options());
+      await proposerAffectation(EQUIPE, { coachPseudo: 'test-coach', athletePseudo: 'test-athlete' }, options());
+      const affectationId = (await stockage.lire((d) => d.affectations.toutes()))[0]?.id ?? '';
+      await repondreAProposition('athlete', affectationId, true, options());
+      const champs = { titre: 'Programme de test', contenu: 'Texte de test, sans valeur réelle.' };
+      const programmeId = await enregistrerProgramme('coach', affectationId, champs, options());
+      const versionLue = (await stockage.lire((d) => d.programmes.parId(programmeId)))?.modifieLe ?? '';
+
+      await prechauffer(3);
+      const { reussis, refus } = await enParallele(3, (i) =>
+        modifierProgramme('coach', programmeId, { ...champs, titre: `Onglet ${i}`, versionLue }, options()),
+      );
+
+      expect(reussis).toHaveLength(1);
+      verifierRefus(refus, /modifié entre-temps/);
+      const programme = await stockage.lire((d) => d.programmes.parId(programmeId));
+      expect(programme?.modifieLe).toBe(reussis[0]?.value);
+    });
+
+    it('des signalements simultanés identiques ne créent qu’un signalement ouvert', async () => {
+      await insererUsagers(stockage, usagerDeTest('auteur'), usagerDeTest('lecteur'));
+      await stockage.transaction((d) => d.sorties.inserer(sortiePartagee('s1', 'auteur')));
+      const lecteur: Vue = { usagerId: 'lecteur', estAdmin: false };
+
+      await prechauffer(4);
+      const { reussis, refus } = await enParallele(4, () =>
+        signaler(lecteur, { type: 'sortie', id: 's1', sortieId: null }, 'spam', '', options()),
+      );
+
+      expect(refus).toEqual([]);
+      expect(reussis.map((r) => r.value).sort()).toEqual(['deja', 'deja', 'deja', 'envoye']);
+      const signalements = await stockage.lire((d) => d.signalements.envoyesPar('lecteur'));
+      expect(signalements.filter((s) => s.statut === 'ouvert')).toHaveLength(1);
+    });
+  });
+}

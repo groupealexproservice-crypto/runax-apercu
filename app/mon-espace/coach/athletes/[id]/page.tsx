@@ -75,7 +75,7 @@ export default async function Page({
                         <BoutonCoaching
                           key={statut}
                           action={changerStatutProgrammeCoach}
-                          champs={{ affectationId: id, programmeId: p.id, statut }}
+                          champs={{ affectationId: id, programmeId: p.id, statut, versionLue: p.modifieLe }}
                           libelle={libelleActionProgramme(statut)}
                           variante={statut === 'publie' ? 'primaire' : 'secondaire'}
                         />
@@ -88,7 +88,7 @@ export default async function Page({
                       </p>
                       <FormulaireProgramme
                         affectationId={id}
-                        programme={{ id: p.id, titre: p.titre, contenu: p.contenu }}
+                        programme={{ id: p.id, titre: p.titre, contenu: p.contenu, version: p.modifieLe }}
                       />
                     </details>
                   </article>

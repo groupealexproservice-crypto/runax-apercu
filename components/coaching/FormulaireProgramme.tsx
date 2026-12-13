@@ -7,13 +7,16 @@ import { enregistrerProgrammeCoach } from '@/lib/actions/coaching';
 /**
  * Création d'un programme (brouillon) ou modification d'un programme existant. Le texte est libre :
  * il ne contient ni allure confirmée ni avis médical.
+ *
+ * Une modification transmet la version lue avec la page (`version`, date de modification du programme) : si le
+ * programme a changé entre-temps, le serveur refuse au lieu d'écraser la version la plus récente.
  */
 export function FormulaireProgramme({
   affectationId,
   programme,
 }: {
   affectationId: string;
-  programme?: { id: string; titre: string; contenu: string };
+  programme?: { id: string; titre: string; contenu: string; version: string };
 }) {
   const [etat, action, enCours] = useActionState(enregistrerProgrammeCoach, {});
   const id = useId();
@@ -21,7 +24,12 @@ export function FormulaireProgramme({
   return (
     <form action={action} className="form">
       <input type="hidden" name="affectationId" value={affectationId} />
-      {programme ? <input type="hidden" name="programmeId" value={programme.id} /> : null}
+      {programme ? (
+        <>
+          <input type="hidden" name="programmeId" value={programme.id} />
+          <input type="hidden" name="versionLue" value={programme.version} />
+        </>
+      ) : null}
       <ChampTexte
         id={`${id}-titre`}
         nom="titre"

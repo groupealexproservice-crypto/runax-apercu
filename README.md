@@ -90,7 +90,7 @@ migrée.
 - `scripts/verif-marque.mjs` : garde-fous de marque et de contenu.
 - `scripts/verifier-demarrage.mjs` : démarre le serveur construit avec plusieurs configurations de courriel et de stockage.
 - `db/migrations/` : schéma PostgreSQL, en fichiers SQL numérotés ; `scripts/db-migrer.mjs` les applique une seule fois chacun.
-- `tests/partages/` : suites de tests communes aux deux adaptateurs (contrat des dépôts, coaching, plans enregistrés).
+- `tests/partages/` : suites de tests communes aux deux adaptateurs (contrat des dépôts, coaching, plans enregistrés, écritures simultanées).
 - `tests/postgres/` : tests du schéma, des migrations, du démarrage et des suites partagées, chacun dans un schéma PostgreSQL temporaire.
 - `docs/` : architecture, déploiement, conformité, points à confirmer, feuille de route.
 

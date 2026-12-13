@@ -48,6 +48,17 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
     return affectationId;
   }
 
+  /** Version actuelle d'un programme (sa date de modification), telle que la page la transmet aux formulaires. */
+  async function versionDe(programmeId: string): Promise<string> {
+    return (await stockage.lire((d) => d.programmes.parId(programmeId)))?.modifieLe ?? '';
+  }
+
+  /** Le coach publie son programme depuis une page à jour. */
+  async function publier(programmeId: string): Promise<string> {
+    const versionLue = await versionDe(programmeId);
+    return changerStatutProgramme('coach', programmeId, { statut: 'publie', versionLue }, options());
+  }
+
   /** Accorde le rôle coach et propose l'affectation à l'athlète de test. Renvoie l'identifiant de l'affectation. */
   async function proposerEtRecuperer(): Promise<string> {
     await accorderRoleCoach(EQUIPE, 'test-coach', options());
@@ -90,7 +101,7 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
     it('retirer le rôle termine les affectations et archive les programmes publiés', async () => {
       const affectationId = await suiviActif();
       const programmeId = await enregistrerProgramme('coach', affectationId, CHAMPS, options());
-      await changerStatutProgramme('coach', programmeId, 'publie', options());
+      await publier(programmeId);
       expect(await programmesPubliesPour('athlete', options())).toHaveLength(1);
 
       await retirerRoleCoach(EQUIPE, 'coach', options());
@@ -142,7 +153,7 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
         programmes: [{ id: programmeId, statut: 'brouillon' }],
       });
 
-      await changerStatutProgramme('coach', programmeId, 'publie', options());
+      await publier(programmeId);
       expect(await programmesPubliesPour('athlete', options())).toEqual([
         expect.objectContaining({ titre: CHAMPS.titre, coachPseudo: 'test-coach' }),
       ]);
@@ -173,7 +184,7 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
     it('mettre fin au suivi archive les programmes publiés et laisse les brouillons', async () => {
       const affectationId = await suiviActif();
       const publieId = await enregistrerProgramme('coach', affectationId, CHAMPS, options());
-      await changerStatutProgramme('coach', publieId, 'publie', options());
+      await publier(publieId);
       const brouillonId = await enregistrerProgramme(
         'coach',
         affectationId,
@@ -187,7 +198,8 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
       const programmes = await stockage.lire((d) => d.programmes.deCoach('coach'));
       expect(programmes.find((p) => p.id === publieId)?.statut).toBe('archive');
       expect(programmes.find((p) => p.id === brouillonId)?.statut).toBe('brouillon');
-      await expect(modifierProgramme('coach', publieId, CHAMPS, options())).rejects.toThrow(
+      const versionLue = await versionDe(publieId);
+      await expect(modifierProgramme('coach', publieId, { ...CHAMPS, versionLue }, options())).rejects.toThrow(
         'Ce suivi n’est plus actif',
       );
       await expect(terminerMonCoaching('athlete', affectationId, options())).rejects.toThrow(
@@ -208,6 +220,71 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
     });
   });
 
+  describe('verrou optimiste des programmes', () => {
+    const PERIMEE = /modifié entre-temps/;
+
+    it('une modification partant d’une version périmée est refusée et ne change rien', async () => {
+      const affectationId = await suiviActif();
+      const programmeId = await enregistrerProgramme('coach', affectationId, CHAMPS, options());
+      const versionAffichee = await versionDe(programmeId);
+
+      // Premier onglet : la modification passe et change la version, même dans la même milliseconde.
+      const nouvelle = await modifierProgramme(
+        'coach',
+        programmeId,
+        { ...CHAMPS, titre: 'Version du premier onglet', versionLue: versionAffichee },
+        options(),
+      );
+      expect(nouvelle > versionAffichee).toBe(true);
+
+      // Second onglet, ouvert avant : sa modification part de l'ancienne version et n'écrase rien.
+      await expect(
+        modifierProgramme(
+          'coach',
+          programmeId,
+          { ...CHAMPS, titre: 'Version du second onglet', versionLue: versionAffichee },
+          options(),
+        ),
+      ).rejects.toThrow(PERIMEE);
+      expect((await espaceCoachPour('coach', affectationId, options()))?.programmes).toEqual([
+        expect.objectContaining({ titre: 'Version du premier onglet', modifieLe: nouvelle }),
+      ]);
+    });
+
+    it('publier depuis une page périmée est refusé : le coach publie ce qu’il a vu', async () => {
+      const affectationId = await suiviActif();
+      const programmeId = await enregistrerProgramme('coach', affectationId, CHAMPS, options());
+      const versionAffichee = await versionDe(programmeId);
+      const nouvelle = await modifierProgramme(
+        'coach',
+        programmeId,
+        { ...CHAMPS, contenu: 'Texte de test modifié ailleurs.', versionLue: versionAffichee },
+        options(),
+      );
+
+      await expect(
+        changerStatutProgramme('coach', programmeId, { statut: 'publie', versionLue: versionAffichee }, options()),
+      ).rejects.toThrow(PERIMEE);
+      expect(await programmesPubliesPour('athlete', options())).toEqual([]);
+
+      await changerStatutProgramme('coach', programmeId, { statut: 'publie', versionLue: nouvelle }, options());
+      expect(await programmesPubliesPour('athlete', options())).toEqual([
+        expect.objectContaining({ contenu: 'Texte de test modifié ailleurs.' }),
+      ]);
+    });
+
+    it('une écriture sans version est refusée', async () => {
+      const affectationId = await suiviActif();
+      const programmeId = await enregistrerProgramme('coach', affectationId, CHAMPS, options());
+      await expect(modifierProgramme('coach', programmeId, { ...CHAMPS, versionLue: '' }, options())).rejects.toThrow(
+        PERIMEE,
+      );
+      await expect(
+        changerStatutProgramme('coach', programmeId, { statut: 'archive', versionLue: '' }, options()),
+      ).rejects.toThrow(PERIMEE);
+    });
+  });
+
   describe('journal et suppression', () => {
     it('la trace d’équipe enregistre les décisions sans aucun texte saisi', async () => {
       await proposerEtRecuperer();
@@ -225,7 +302,7 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
     it('la suppression d’un compte retire ses liens et ses programmes ; l’export les décrit', async () => {
       const affectationId = await suiviActif();
       const programmeId = await enregistrerProgramme('coach', affectationId, CHAMPS, options());
-      await changerStatutProgramme('coach', programmeId, 'publie', options());
+      await publier(programmeId);
 
       const exportCoach = await stockage.lire((d) => coachingPourExport(d, 'coach'));
       expect(exportCoach.roleCoach).toEqual({ accordeLe: MAINTENANT.toISOString() });

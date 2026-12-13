@@ -28,6 +28,15 @@ export interface ChampsProgramme {
   contenu: string;
 }
 
+/**
+ * Verrou optimiste : toute écriture sur un programme existant indique la version sur laquelle elle s'appuie, c'est-à-dire
+ * sa date de modification, lue avec la page. Si le programme a changé entre-temps (autre onglet, autre appareil),
+ * l'écriture est refusée au lieu d'écraser la version la plus récente.
+ */
+export interface VersionLue {
+  versionLue: string;
+}
+
 /** Une proposition ou un suivi actif, vu par l'athlète : le pseudo de son coach, rien d'autre. */
 export interface CoachingAthlete {
   id: string;
@@ -95,6 +104,8 @@ const MESSAGE_PROPOSITION = 'Cette proposition est introuvable ou n’est plus e
 const MESSAGE_SUIVI_FIN = 'Ce suivi est introuvable ou déjà terminé.';
 const MESSAGE_AFFECTATION = 'Cette affectation est introuvable ou déjà terminée.';
 const MESSAGE_DEJA_SUIVIE = 'Cette personne a déjà un coach ou une proposition en attente.';
+const MESSAGE_VERSION =
+  'Ce programme a été modifié entre-temps, dans un autre onglet ou sur un autre appareil. Rechargez la page pour partir de sa dernière version.';
 const COMPTE_SUPPRIME = 'compte supprimé';
 
 /** Seule l'équipe RUNAX peut accorder le rôle, proposer une affectation ou la terminer. */
@@ -138,6 +149,22 @@ async function programmeDuCoachActif(d: Depots, coachId: string, programmeId: st
   if (!programme || programme.coachId !== coachId) throw new ErreurMetier(MESSAGE_PROGRAMME);
   if (!(await affectationActive(d, coachId, programme.athleteId))) throw new ErreurMetier(MESSAGE_SUIVI_TERMINE);
   return programme;
+}
+
+/** Refuse une écriture qui part d'une version périmée du programme. Appelée après le verrouillage du programme. */
+function exigerVersion(programme: ProgrammeStocke, versionLue: string): void {
+  if (programme.modifieLe !== versionLue) throw new ErreurMetier(MESSAGE_VERSION);
+}
+
+/**
+ * Date de la nouvelle version : l'instant présent, ou une milliseconde après la version précédente si l'horloge n'a
+ * pas avancé. Chaque écriture change donc la version, même deux écritures dans la même milliseconde.
+ */
+function instantSuivant(precedente: string, maintenant: Date): string {
+  const minimum = Date.parse(precedente) + 1;
+  return new Date(
+    Number.isFinite(minimum) ? Math.max(maintenant.getTime(), minimum) : maintenant.getTime(),
+  ).toISOString();
 }
 
 /** Valide le titre et le texte avant toute écriture : une saisie invalide ne touche pas aux données. */
@@ -445,37 +472,50 @@ export async function enregistrerProgramme(
   });
 }
 
-/** Le coach modifie le titre et le texte de son programme. Le statut ne change pas. */
+/**
+ * Le coach modifie le titre et le texte de son programme, à partir de la version qu'il a lue. Le statut ne change pas.
+ * Renvoie la nouvelle version.
+ */
 export async function modifierProgramme(
   coachId: string,
   programmeId: string,
-  champs: ChampsProgramme,
+  champs: ChampsProgramme & VersionLue,
   options?: OptionsStockage,
-): Promise<void> {
+): Promise<string> {
   const valeurs = champsValides(champs);
-  const instant = maintenantDe(options).toISOString();
-  await stockageDe(options).transaction(async (d) => {
+  const maintenant = maintenantDe(options);
+  return stockageDe(options).transaction(async (d) => {
     const programme = await programmeDuCoachActif(d, coachId, programmeId);
+    exigerVersion(programme, champs.versionLue);
+    const instant = instantSuivant(programme.modifieLe, maintenant);
     await d.programmes.modifier(programme.id, { titre: valeurs.titre, contenu: valeurs.contenu, modifieLe: instant });
+    return instant;
   });
 }
 
-/** Le coach change le statut de son programme. Publier est son geste : rien ne se publie seul. */
+/**
+ * Le coach change le statut de son programme, à partir de la version qu'il a lue : il publie ce qu'il a vu.
+ * Publier est son geste : rien ne se publie seul. Renvoie la nouvelle version.
+ */
 export async function changerStatutProgramme(
   coachId: string,
   programmeId: string,
-  statut: StatutProgramme,
+  changement: { statut: StatutProgramme } & VersionLue,
   options?: OptionsStockage,
-): Promise<void> {
+): Promise<string> {
+  const { statut } = changement;
   if (!estStatutProgramme(statut)) throw new ErreurMetier('Statut de programme inconnu.');
-  const instant = maintenantDe(options).toISOString();
-  await stockageDe(options).transaction(async (d) => {
+  const maintenant = maintenantDe(options);
+  return stockageDe(options).transaction(async (d) => {
     const programme = await programmeDuCoachActif(d, coachId, programmeId);
+    exigerVersion(programme, changement.versionLue);
+    const instant = instantSuivant(programme.modifieLe, maintenant);
     await d.programmes.modifier(programme.id, {
       statut,
       modifieLe: instant,
       ...(statut === 'publie' ? { publieLe: instant } : {}),
     });
+    return instant;
   });
 }
 

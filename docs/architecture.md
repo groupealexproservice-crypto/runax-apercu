@@ -42,7 +42,10 @@ CSP : un nonce n'existe qu'au rendu dynamique.
   (`depots/configuration.ts`). Avec PostgreSQL, une écriture est une transaction READ COMMITTED avec verrous de ligne
   (`SELECT … FOR UPDATE`) là où une règle relit avant d'écrire, rejouée au plus trois fois sur interblocage ; une lecture
   est une transaction REPEATABLE READ en lecture seule. Les deux adaptateurs passent les mêmes suites de tests
-  (`tests/partages/` : contrat des dépôts, coaching, plans enregistrés), et les parcours navigateur tournent sur les deux.
+  (`tests/partages/` : contrat des dépôts, coaching, plans enregistrés, écritures simultanées), et les parcours navigateur
+  tournent sur les deux. Les écritures simultanées (limite de plans, une affectation ouverte par athlète, comptes en
+  double, versions de programme, signalements en double) sont réellement parallèles sur PostgreSQL : retirer un verrou
+  de ligne fait échouer ces tests.
 - **Démarrage** (`lib/serveur/demarrage.ts`, `instrumentation.ts`) : un stockage inconnu ou incomplet arrête le serveur ;
   avec PostgreSQL, une base qui ne répond pas ou dont le schéma n'est pas à la version du code (`VERSION_SCHEMA`) aussi,
   avant la première requête. La chaîne de connexion n'est jamais affichée.
@@ -68,6 +71,7 @@ CSP : un nonce n'existe qu'au rendu dynamique.
 - **Journal d'audit** (`lib/serveur/audit.ts`) : trace des décisions de modération et des suppressions de compte. Chaque entrée est écrite dans la même transaction que l'action, et ne contient aucun texte saisi. La page `/administration/journal` le présente à l'équipe.
 - **Plans enregistrés** (`lib/serveur/plans-enregistres.ts`) : une liste par compte, au plus 10. Le serveur régénère chaque plan à partir de paramètres vérifiés ; le navigateur ne fournit jamais les séances. Une personne ne voit et ne supprime que ses plans (`/mon-espace/plans`). Elle peut modifier les paramètres d'un plan (le contenu est régénéré, l'identifiant et la date de création sont gardés), en copier un (la copie compte dans la limite) et le placer dans un calendrier (`/mon-espace/plans/[id]/calendrier`) : le calendrier ne stocke aucune date et n'envoie aucun rappel.
 - **Rôle coach et suivi** (`lib/serveur/coaching.ts`, `lib/actions/coaching.ts`) : l'équipe accorde le rôle et propose une affectation ; l'athlète accepte ou refuse ; le coach rédige, puis publie. Les règles sont vérifiées côté serveur à chaque action, à partir de la session. Les décisions de l'équipe sont inscrites dans le journal d'audit. Les avis affichés après une décision viennent d'une liste fixe (`lib/domain/coaching.ts`), jamais d'un texte présent dans l'adresse.
+- **Versions des programmes** (verrou optimiste) : une modification ou un changement de statut transmet la version lue avec la page (date de modification du programme). Si le programme a changé entre-temps, dans un autre onglet ou sur un autre appareil, l'écriture est refusée au lieu d'écraser la version la plus récente, et le texte saisi reste affiché. Le coach publie donc ce qu'il a vu. Chaque écriture change la version, même deux écritures dans la même milliseconde.
 - **Données structurées** (`lib/donnees-structurees.ts`, `components/seo/DonneesStructurees.tsx`) : organisation et site sur l'accueil, fiche de cours sur chaque cours. Aucune note, aucun avis, aucune offre, aucun logo : le dépôt ne contient qu'une version SVG du logo. Le script porte le nonce du CSP.
 - **Données de test** : `.donnees-e2e/`, vidé avant chaque série Playwright.
 

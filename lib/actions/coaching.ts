@@ -150,7 +150,7 @@ export async function enregistrerProgrammeCoach(_etat: EtatForm, formData: FormD
   return executer(
     async () => {
       if (programmeId) {
-        await modifierProgramme(usager.id, programmeId, champs);
+        await modifierProgramme(usager.id, programmeId, { ...champs, versionLue: texteDe(formData, 'versionLue') });
         rafraichir(`/mon-espace/coach/athletes/${affectationId}`, '/mon-espace/coaching');
         return {
           reussi: true,
@@ -173,7 +173,10 @@ export async function changerStatutProgrammeCoach(_etat: EtatForm, formData: For
   if (!estStatutProgramme(statut)) return { message: 'Statut de programme inconnu.' };
   const affectationId = texteDe(formData, 'affectationId');
   const etat = await executer(async () => {
-    await changerStatutProgramme(usager.id, texteDe(formData, 'programmeId'), statut);
+    await changerStatutProgramme(usager.id, texteDe(formData, 'programmeId'), {
+      statut,
+      versionLue: texteDe(formData, 'versionLue'),
+    });
     rafraichir(`/mon-espace/coach/athletes/${affectationId}`, '/mon-espace/coaching');
     return { reussi: true };
   });

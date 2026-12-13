@@ -50,6 +50,16 @@ async function verifierAccessibilite(page: Page): Promise<void> {
   expect(resultat.violations.map((violation) => violation.id)).toEqual([]);
 }
 
+/** Ouvre le bloc « Modifier ce programme », remplace le contenu et enregistre. La page ne montre qu'un programme. */
+async function modifierContenu(page: Page, contenu: string): Promise<void> {
+  const bloc = page.locator('details').filter({ hasText: 'Modifier ce programme' });
+  if (!(await bloc.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await bloc.locator('summary').click();
+  }
+  await bloc.getByLabel('Contenu').fill(contenu);
+  await bloc.getByRole('button', { name: 'Enregistrer les modifications' }).click();
+}
+
 async function inscrire(page: Page, compte: CompteTest): Promise<void> {
   await page.goto('/compte/inscription');
   await refuserTemoins(page);
@@ -148,6 +158,35 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await expect(athleteSession.page.getByText(contenu)).toBeVisible();
     await expect(athleteSession.page.getByText(`Par ${coach.pseudo}`)).toBeVisible();
     await verifierAccessibilite(athleteSession.page);
+
+    // 5 bis. Deux onglets du coach sur le même programme (verrou optimiste) : le premier enregistre ; le second, ouvert
+    // avant, est refusé au lieu d'écraser cette version, et sa saisie reste affichée. Le premier onglet, à jour,
+    // enregistre de nouveau.
+    const versionPremierOnglet = `${contenu} Version du premier onglet.`;
+    const versionSecondOnglet = `${contenu} Version du second onglet.`;
+    const versionFinale = `${contenu} Seconde modification du premier onglet.`;
+    const secondOnglet = await coachSession.contexte.newPage();
+    try {
+      await secondOnglet.goto(coachSession.page.url());
+      await modifierContenu(coachSession.page, versionPremierOnglet);
+      await expect(coachSession.page.getByRole('status').filter({ hasText: 'Programme modifié' })).toBeVisible();
+
+      await modifierContenu(secondOnglet, versionSecondOnglet);
+      await expect(secondOnglet.getByRole('alert').filter({ hasText: 'modifié entre-temps' })).toBeVisible();
+      await expect(secondOnglet.locator('details').getByLabel('Contenu')).toHaveValue(versionSecondOnglet);
+      await verifierAccessibilite(secondOnglet);
+
+      await modifierContenu(coachSession.page, versionFinale);
+      await expect(coachSession.page.locator('.texte-libre').filter({ hasText: versionFinale })).toBeVisible();
+      await expect(coachSession.page.getByRole('alert').filter({ hasText: 'modifié entre-temps' })).toHaveCount(0);
+    } finally {
+      await secondOnglet.close();
+    }
+
+    // Le programme est publié : l'athlète voit la dernière version enregistrée, jamais celle du second onglet.
+    await athleteSession.page.goto('/mon-espace/coaching');
+    await expect(athleteSession.page.getByText(versionFinale)).toBeVisible();
+    await expect(athleteSession.page.getByText(versionSecondOnglet)).toHaveCount(0);
 
     // 6. Une personne sans suivi ne voit ni l'espace coach ni le programme.
     expect((await tiersSession.page.goto('/mon-espace/coach'))?.status()).toBe(404);
