@@ -28,7 +28,8 @@ import {
   signaler,
   sortieCommunautaire,
 } from '@/lib/serveur/communaute';
-import { exporterDonnees, supprimerCompte } from '@/lib/serveur/comptes';
+import { POLITIQUE_VERSION } from '@/lib/domain/comptes';
+import { accepterPolitique, exporterDonnees, supprimerCompte } from '@/lib/serveur/comptes';
 import { accorderConsentement, consentementsDe, retirerConsentement } from '@/lib/serveur/consentements';
 import type { Stockage } from '@/lib/serveur/depots';
 import { creerSortie, definirPartage, journalDe } from '@/lib/serveur/journal';
@@ -226,6 +227,19 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
       await repondreAProposition('athlete', affectationId, false, options());
       expect(await coachingDeAthlete('athlete', options())).toEqual({ propositions: [], actifs: [] });
       expect(await consentementsDe('athlete', options())).toEqual([]);
+    });
+  });
+
+  describe('nouvel accord à la politique', () => {
+    it('remplace la version acceptée et sa date, visibles dans l’export, pour ce compte seulement', async () => {
+      // Les comptes de test ont accepté une version antérieure (2026-12-12).
+      expect((await exporterDonnees('athlete', options())).compte).toMatchObject({ politiqueVersion: '2026-12-12' });
+      await accepterPolitique('athlete', options());
+      expect((await exporterDonnees('athlete', options())).compte).toMatchObject({
+        politiqueVersion: POLITIQUE_VERSION,
+        consentementLe: MAINTENANT.toISOString(),
+      });
+      expect(await stockage.lire((d) => d.usagers.parId('membre'))).toMatchObject({ politiqueVersion: '2026-12-12' });
     });
   });
 

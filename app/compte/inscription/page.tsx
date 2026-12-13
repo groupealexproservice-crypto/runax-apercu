@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { FormulaireInscription } from '@/components/compte/FormulaireInscription';
 import { PageHero } from '@/components/ui/PageHero';
 import { paysProposes } from '@/lib/serveur/ages';
-import { usagerCourant } from '@/lib/serveur/vue';
+import { usagerConnecte } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
   title: 'Créer un compte',
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  if (await usagerCourant()) redirect('/mon-espace');
+  if (await usagerConnecte()) redirect('/mon-espace');
   return (
     <>
       <PageHero

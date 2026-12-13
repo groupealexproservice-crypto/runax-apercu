@@ -1,7 +1,7 @@
 # Passation de la plateforme
 
-_Mise à jour : 13 décembre 2026, vers 21 h 40 UTC, après les outils de l'équipe, la liste de contrôle de mise en ligne
-et le plan de fusion. Ce document se suffit à lui-même : il
+_Mise à jour : 13 décembre 2026, vers 22 h 05 UTC, après les outils de l'équipe, la liste de contrôle de mise en ligne,
+le plan de fusion, la route de santé et le nouvel accord à la politique. Ce document se suffit à lui-même : il
 permet de reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
@@ -98,20 +98,22 @@ dans `docs/decisions.md`.
 | Procédures de l'équipe (droits, incidents, modération) | Fait, en brouillon (validation et noms : à faire)                    | `9f6015c`                                                        |
 | Outils de l'équipe (suppression d'un compte, sessions) | Fait                                                                 | `69b7f1d`                                                        |
 | Liste de contrôle de mise en ligne                     | Fait : `docs/mise-en-ligne.md`                                       | `1459957`                                                        |
-| Plan de fusion dans `main`                             | Proposé : `docs/plan-de-fusion.md` (aucune fusion sans accord écrit) | voir `git log` (commit « Plan de fusion »)                       |
+| Plan de fusion dans `main`                             | Proposé : `docs/plan-de-fusion.md` (aucune fusion sans accord écrit) | `8ca6653`                                                        |
+| Route de santé (`/api/sante`)                          | Fait                                                                 | `f994121`                                                        |
+| Nouvel accord à la politique                           | Fait                                                                 | voir `git log` (commit « Nouvel accord demandé… »)               |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 13 décembre 2026, après la route de santé)
+## 5. Tests et résultats (dernière mesure : 13 décembre 2026, après le nouvel accord à la politique)
 
 | Suite                                                    | Résultat                                                                                                                                       |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                      |
-| Tests unitaires (`npm test`)                             | 585 réussis, 38 fichiers                                                                                                                       |
-| Tests PostgreSQL (`npm run test:postgres`)               | 141 réussis, 15 fichiers (PostgreSQL 16 local), dont une vraie restauration suivie de la réapplication des suppressions                        |
+| Tests unitaires (`npm test`)                             | 590 réussis, 38 fichiers                                                                                                                       |
+| Tests PostgreSQL (`npm run test:postgres`)               | 143 réussis, 15 fichiers (PostgreSQL 16 local), dont une vraie restauration suivie de la réapplication des suppressions                        |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 17 cas sur 17 conformes, base migrée comprise (migration 0004)                                                                                 |
-| Parcours navigateur (`npm run e2e`)                      | 120 réussis sur le fichier JSON, 120 sur PostgreSQL                                                                                            |
+| Parcours navigateur (`npm run e2e`)                      | 122 sur PostgreSQL ; 120 sur le fichier JSON, où le parcours du nouvel accord (2 essais) est sauté                                             |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, décisions de modération comprises (mesure de C3 ; C4 ne touche pas au stockage)                |
 | Exercice de restauration (`npm run sauvegarde:exercice`) | 17 tables, 50 189 lignes : sauvegarde 0,62 s, restauration vérifiée 0,83 s, 3 refus attendus (mesure de C3 ; refaite par la CI à chaque envoi) |
 
@@ -132,10 +134,14 @@ en trop, mention de brouillon retirée, fichier cité absent, durée anglaise) f
 `tests/unit/juridique.test.ts`, et `npm run verif` refuse un brouillon qui contient « founder ». Pour les outils de
 l'équipe, cinq erreurs volontaires dans `lib/serveur/equipe.ts` (pseudo non vérifié, mauvais rôle au journal, compte de
 l'équipe accepté, adresse renvoyée par la recherche, ligne du journal du serveur oubliée) font chacune échouer un test.
+Pour la route de santé, cinq erreurs volontaires (délai ignoré, message complet journalisé, mémoire désactivée, échec
+déclaré « ok », code recopié sans filtre) sont détectées. Pour le nouvel accord à la politique, quatre erreurs
+volontaires (renvoi supprimé, export fermé, page Confidentialité fermée, disposition non recalculée après l'accord)
+font chacune échouer le parcours navigateur.
 
-Dernière CI verte mesurée : `69b7f1d` (exécution 49165742437 : 579 unitaires, 139 PostgreSQL, 118 + 118 parcours,
-démarrage 15 sur 15 et 17 sur 17, exercice de restauration de 50 189 lignes : sauvegarde 0,36 s, restauration vérifiée
-0,67 s). La CI de chaque commit poussé est visible dans l'onglet Actions du dépôt.
+Dernière CI verte mesurée : `f994121` (exécution 49167979117 : 585 unitaires, 141 PostgreSQL, 120 + 120 parcours,
+démarrage 15 sur 15 et 17 sur 17, exercice de restauration de 50 189 lignes : sauvegarde 0,58 s, restauration vérifiée
+0,89 s). La CI de chaque commit poussé est visible dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
 port 2525, rien ne sort de la machine) : confirmation de l'adresse, mot de passe oublié, lien déjà servi, courriel en
@@ -209,8 +215,8 @@ ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration
 production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-fusion.md`, après accord écrit.
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans
-l'ordre proposé : changement de l'adresse courriel par la personne ; nouvel accord demandé après un changement de la
-politique ; suite donnée à un profil signalé (à décider) ; interface en anglais.
+l'ordre proposé : changement de l'adresse courriel par la personne ; suite donnée à un profil signalé (à décider) ;
+interface en anglais.
 
 Fait depuis la mise à jour précédente :
 
@@ -224,6 +230,9 @@ Fait depuis la mise à jour précédente :
   les sessions après une fuite possible.
 - **Route de santé** (`/api/sante`) pour la surveillance de l'hébergeur : 200 « ok » ou 503 « indisponible », sans
   donnée ; vérifiée en arrêtant puis en relançant PostgreSQL sous le serveur construit.
+- **Nouvel accord à la politique** : quand `POLITIQUE_VERSION` change, un compte sur une version antérieure doit
+  l'accepter (`/compte/politique`) avant d'utiliser Mon espace ; l'export, le retrait d'un accord et la suppression du
+  compte lui restent ouverts.
 - **Liste de contrôle de mise en ligne** (`docs/mise-en-ligne.md`) et **plan de fusion** (`docs/plan-de-fusion.md`,
   simulation sans conflit : la fusion donnerait exactement le contenu de la branche).
 

@@ -49,8 +49,10 @@ accents graves existe.
 
 1. Remplacer le texte des pages `/legal/confidentialite` et `/legal/conditions` (`lib/contenu/runax.ts`) par la
    version adoptée, et publier les règles pour les mineurs.
-2. Changer la version de la politique (`POLITIQUE_VERSION`, `lib/domain/comptes.ts`) ; si des comptes réels existent,
-   construire d'abord la demande d'un nouvel accord.
+2. Changer la version de la politique (`POLITIQUE_VERSION`, `lib/domain/comptes.ts`) et décrire ce qui change
+   (`POLITIQUE_CHANGEMENTS`, même fichier) : chaque compte existant devra accepter la nouvelle version à sa prochaine
+   visite (`/compte/politique`) ; d'ici là, l'export, le retrait d'un accord et la suppression du compte lui restent
+   ouverts.
 3. Si les textes des accords changent, changer leur version (`lib/domain/consentements.ts`) : l'accord est alors
    redemandé.
 4. Mettre à jour ce dossier, `docs/conformite.md` et `docs/a-confirmer.md`.

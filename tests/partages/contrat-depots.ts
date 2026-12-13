@@ -605,6 +605,35 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
         langue: 'en',
       });
     });
+
+    it('enregistre un nouvel accord à la politique sans toucher au reste du compte ni aux autres comptes', async () => {
+      await stockage.transaction(async (d) => {
+        await d.usagers.inserer({
+          ...usagerDeTest('politique-ancienne'),
+          politiqueVersion: '2026-01-01',
+          consentementLe: T0,
+        });
+        await d.usagers.inserer({
+          ...usagerDeTest('politique-autre'),
+          politiqueVersion: '2026-01-01',
+          consentementLe: T0,
+        });
+      });
+      const avant = await stockage.lire((d) => d.usagers.parId('politique-ancienne'));
+      await stockage.transaction((d) => d.usagers.accepterPolitique('politique-ancienne', '2026-12-13', T1));
+      expect(await stockage.lire((d) => d.usagers.parId('politique-ancienne'))).toEqual({
+        ...avant,
+        politiqueVersion: '2026-12-13',
+        consentementLe: T1,
+      });
+      expect(await stockage.lire((d) => d.usagers.parId('politique-autre'))).toMatchObject({
+        politiqueVersion: '2026-01-01',
+        consentementLe: T0,
+      });
+      // Un compte absent : rien ne se passe, aucune erreur.
+      await stockage.transaction((d) => d.usagers.accepterPolitique('absent', '2026-12-13', T1));
+      expect(await stockage.lire((d) => d.usagers.parId('absent'))).toBeNull();
+    });
   });
 
   describe('contrat des dépôts : conformité (pays, âge, consentements, fréquence cardiaque)', () => {

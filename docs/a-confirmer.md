@@ -50,7 +50,7 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
   contestation à une autre personne que celle qui a décidé (conseillé à l'écran, non imposé) ; la durée de conservation
   des décisions après leur levée. Les signalements fermés avant la migration 0004 prennent leur date de création comme
   date de fermeture (aucune donnée réelle n'est concernée aujourd'hui).
-- **Version de la politique** (`2026-12-13`, `POLITIQUE_VERSION`, changée en C1 : pays, date de naissance non gardée, fréquence cardiaque avec accord, registre des accords) : à confirmer avant ouverture. Une nouvelle version est enregistrée sur les nouveaux comptes ; redemander l'accord aux comptes existants n'est pas encore construit (aucun compte réel n'existe).
+- **Version de la politique** (`2026-12-13`, `POLITIQUE_VERSION`, changée en C1 : pays, date de naissance non gardée, fréquence cardiaque avec accord, registre des accords) : à confirmer avant ouverture. Une nouvelle version est enregistrée sur les nouveaux comptes, et les comptes existants doivent l'accepter à leur prochaine visite (`/compte/politique`, avec `POLITIQUE_CHANGEMENTS`). À trancher avec le juriste : prévenir aussi par courriel les comptes qui ne reviennent pas (aucun gabarit n'existe) et garder ou non l'historique des versions acceptées (seule la dernière est gardée).
 - **Profils publics** : privés par défaut. Les moteurs de recherche ne doivent pas indexer les pages de communauté (`/communaute/sorties`, `/communaute/membres`) ; `app/robots.ts` le demande et `app/sitemap.ts` les exclut.
 
 ## Légal et conformité

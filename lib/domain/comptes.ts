@@ -10,8 +10,16 @@ export const MOT_DE_PASSE_MIN = 12;
 export const MOT_DE_PASSE_MAX = 200;
 export const COURRIEL_MAX = 254;
 export const BIOGRAPHIE_MAX = 300;
-/** Version de la politique de confidentialité acceptée à l'inscription. */
+/**
+ * Version en vigueur de la politique de confidentialité (date de son texte), acceptée à l'inscription. La changer
+ * redemande l'accord de chaque compte existant à sa prochaine visite : réécrire alors aussi POLITIQUE_CHANGEMENTS
+ * (docs/decisions.md, « Nouvel accord à la politique »).
+ */
 export const POLITIQUE_VERSION = '2026-12-13';
+/** Ce qui change dans la version en vigueur, montré aux comptes qui avaient accepté une version antérieure. */
+export const POLITIQUE_CHANGEMENTS: readonly string[] = [
+  'Première version publiée de la politique de confidentialité de RUNAX.',
+];
 export const MOT_CONFIRMATION_SUPPRESSION = 'SUPPRIMER';
 
 /** 3 à 24 caractères ASCII : lettres, chiffres, tiret et tiret bas ; début par une lettre ou un chiffre. */
@@ -191,4 +199,25 @@ export function suiteSure(brut: string, defaut = '/mon-espace'): string {
   if (chemin.length === 0 || chemin.length > 200) return defaut;
   if (!chemin.startsWith('/') || chemin.startsWith('//') || chemin.includes('\\')) return defaut;
   return chemin;
+}
+
+/** Vrai si le compte a accepté une autre version que celle en vigueur : son nouvel accord est demandé. */
+export function politiqueAAccepter(versionAcceptee: string): boolean {
+  return versionAcceptee !== POLITIQUE_VERSION;
+}
+
+/**
+ * Où renvoyer la personne qui ouvre une page réservée aux membres ; null si elle peut la voir. Sans session : à la
+ * connexion. Avec un accord à une version antérieure de la politique : à la page du nouvel accord, sauf pour les pages
+ * qui restent ouvertes sans lui (`memeSansAccord` : export, suppression du compte, retrait d'un accord).
+ */
+export function renvoiPagePrivee(
+  usager: { politiqueAJour: boolean } | null,
+  suite: string,
+  memeSansAccord = false,
+): string | null {
+  const retour = encodeURIComponent(suite);
+  if (!usager) return `/compte/connexion?suite=${retour}`;
+  if (!usager.politiqueAJour && !memeSansAccord) return `/compte/politique?suite=${retour}`;
+  return null;
 }

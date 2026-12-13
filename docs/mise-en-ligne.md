@@ -125,12 +125,16 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 8. **Outils de l'équipe** : chaque adresse de `RUNAX_ADMIN_EMAILS` crée son compte et voit l'administration ; un compte
    de test est supprimé depuis Administration › Comptes et l'entrée apparaît au journal des décisions ;
    `npm run sessions:revoquer -- --toutes` déconnecte bien tout le monde (`docs/procedures/`).
+9. **Dépendances** : `npm audit --omit=dev` juste avant l'ouverture ; mettre à jour toute dépendance touchée par une
+   vulnérabilité connue avant d'ouvrir. Mesure locale le 13 décembre 2026 : aucune vulnérabilité connue, dépendances
+   de développement comprises.
 
 ## 6. Ouvrir (accord écrit)
 
 1. **Adopter les textes relus** : remplacer les pages `/legal/confidentialite` et `/legal/conditions`, publier les
-   règles pour les mineurs, changer `POLITIQUE_VERSION` et, si leurs textes changent, la version des accords
-   (`docs/juridique/README.md`, « Après la relecture »).
+   règles pour les mineurs, changer `POLITIQUE_VERSION` et `POLITIQUE_CHANGEMENTS` et, si leurs textes changent, la
+   version des accords (`docs/juridique/README.md`, « Après la relecture »). Les comptes existants (de test, à ce
+   stade) devront accepter la nouvelle version à leur prochaine visite.
 2. **Données réelles** : seulement s'il y en a à reprendre, migration après la porte G5, selon
    `docs/migration-donnees.md` (l'outil refuse aujourd'hui toute donnée qui n'est pas fictive).
 3. **Retirer les comptes de test** créés au point 5, depuis Administration › Comptes.
@@ -143,6 +147,10 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 
 - **Procédures** : demandes de droits sous 30 jours, incidents de confidentialité (évaluation sous 24 h, avis selon la
   loi), délais de modération (`docs/procedures/`).
+- **Chaque mois** : `npm audit --omit=dev`, et mise à jour des dépendances touchées par une vulnérabilité connue.
+- **À chaque changement de la politique** : changer `POLITIQUE_VERSION` et décrire ce qui change
+  (`POLITIQUE_CHANGEMENTS`) ; chaque compte devra accepter la nouvelle version à sa prochaine visite
+  (`docs/juridique/README.md`, « Après la relecture »).
 - **Chaque trimestre** : exercice de restauration (`docs/sauvegardes.md`) ; revue de la modération
   (`docs/procedures/moderation.md`, section 8).
 - **Chaque année** : exercice d'incident (`docs/procedures/incidents-confidentialite.md`, section 5) ; mise à jour de
@@ -152,12 +160,11 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 
 Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit être tranché avant le moment indiqué.
 
-| Manque                                                                                      | Avant                                                |
-| ------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Changement de l'adresse courriel par la personne, confirmé à la nouvelle adresse            | l'ouverture (demande de rectification courante)      |
-| Nouvel accord demandé aux comptes existants après un changement de la politique             | le premier changement de politique après l'ouverture |
-| Suite donnée à un profil signalé (seul « classer » existe)                                  | l'ouverture de la communauté                         |
-| Suspension d'un compte                                                                      | selon la décision du point 1.5                       |
-| Envoi d'un avis aux personnes touchées par un incident (la file n'a que des gabarits fixes) | l'ouverture, ou procédure manuelle validée           |
-| Interface en anglais (les courriels existent en anglais, les pages non)                     | l'ouverture hors des pays francophones               |
-| Limitation des tentatives partagée entre plusieurs instances (elle est en mémoire)          | le passage à plusieurs instances                     |
+| Manque                                                                                      | Avant                                           |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Changement de l'adresse courriel par la personne, confirmé à la nouvelle adresse            | l'ouverture (demande de rectification courante) |
+| Suite donnée à un profil signalé (seul « classer » existe)                                  | l'ouverture de la communauté                    |
+| Suspension d'un compte                                                                      | selon la décision du point 1.5                  |
+| Envoi d'un avis aux personnes touchées par un incident (la file n'a que des gabarits fixes) | l'ouverture, ou procédure manuelle validée      |
+| Interface en anglais (les courriels existent en anglais, les pages non)                     | l'ouverture hors des pays francophones          |
+| Limitation des tentatives partagée entre plusieurs instances (elle est en mémoire)          | le passage à plusieurs instances                |

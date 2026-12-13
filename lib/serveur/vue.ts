@@ -1,12 +1,18 @@
 /**
  * Identification de la personne qui fait la requête, d'après son cookie de session.
  * Pages et actions passent toujours par ici : aucune donnée protégée ne sort sans cette vérification.
+ *
+ * Un compte qui a accepté une version antérieure de la politique de confidentialité reste connecté, mais
+ * `usagerCourant()` ne le reconnaît plus tant qu'il n'a pas accepté la version en vigueur : seules les pages et
+ * actions qui servent ses droits (page du nouvel accord, export, suppression du compte, retrait d'un accord) passent
+ * par `usagerConnecte()`.
  */
 
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { config } from '@/lib/config';
 import type { Vue } from '@/lib/domain/communaute';
+import { politiqueAAccepter, renvoiPagePrivee } from '@/lib/domain/comptes';
 import { stockageDeInstance } from './depots';
 import { empreinteJeton, NOM_COOKIE } from './sessions';
 
@@ -16,6 +22,8 @@ export interface UsagerConnecte {
   pseudoNormalise: string;
   courriel: string;
   estAdmin: boolean;
+  /** Faux tant que le compte n'a pas accepté la version en vigueur de la politique de confidentialité. */
+  politiqueAJour: boolean;
 }
 
 /** Les administrateurs sont désignés par RUNAX_ADMIN_EMAILS (adresses séparées par des virgules). */
@@ -27,7 +35,11 @@ export function vueDe(usager: UsagerConnecte | null): Vue {
   return { usagerId: usager?.id ?? null, estAdmin: usager?.estAdmin ?? false };
 }
 
-export async function usagerCourant(): Promise<UsagerConnecte | null> {
+/**
+ * Personne connectée, qu'elle ait accepté ou non la version en vigueur de la politique. Réservé à ce qui doit rester
+ * ouvert sans ce nouvel accord : la page d'acceptation, l'export, la suppression du compte, le retrait d'un accord.
+ */
+export async function usagerConnecte(): Promise<UsagerConnecte | null> {
   const jeton = (await cookies()).get(NOM_COOKIE)?.value;
   if (!jeton || jeton.length > 128) return null;
   const empreinte = empreinteJeton(jeton);
@@ -43,12 +55,23 @@ export async function usagerCourant(): Promise<UsagerConnecte | null> {
     pseudoNormalise: usager.pseudoNormalise,
     courriel: usager.courriel,
     estAdmin: estAdministrateur(usager.courriel),
+    politiqueAJour: !politiqueAAccepter(usager.politiqueVersion),
   };
 }
 
-/** Pour une page protégée : sans session, renvoie à la connexion puis revient sur `suite`. */
-export async function exigerUsager(suite: string): Promise<UsagerConnecte> {
-  const usager = await usagerCourant();
-  if (!usager) redirect(`/compte/connexion?suite=${encodeURIComponent(suite)}`);
+/** Personne connectée qui a accepté la version en vigueur de la politique ; null sinon. */
+export async function usagerCourant(): Promise<UsagerConnecte | null> {
+  const usager = await usagerConnecte();
+  return usager?.politiqueAJour ? usager : null;
+}
+
+/**
+ * Pour une page protégée : sans session, renvoie à la connexion ; sans accord à la politique en vigueur, renvoie à la
+ * page du nouvel accord, sauf avec `memeSansAccord`. Revient ensuite sur `suite`.
+ */
+export async function exigerUsager(suite: string, options?: { memeSansAccord?: boolean }): Promise<UsagerConnecte> {
+  const usager = await usagerConnecte();
+  const renvoi = renvoiPagePrivee(usager, suite, options?.memeSansAccord ?? false);
+  if (renvoi !== null || usager === null) redirect(renvoi ?? '/compte/connexion');
   return usager;
 }

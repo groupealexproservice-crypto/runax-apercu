@@ -133,6 +133,15 @@ export async function fermerSession(jeton: string, options?: OptionsStockage): P
   await stockageDe(options).transaction((d) => d.sessions.supprimerParEmpreinte(empreinte));
 }
 
+/**
+ * Nouvel accord du compte à la version en vigueur de la politique de confidentialité. Cette version et la date de
+ * l'accord remplacent celles du compte ; le texte de chaque version reste dans l'historique du dépôt de code.
+ */
+export async function accepterPolitique(usagerId: string, options?: OptionsStockage): Promise<void> {
+  const instant = maintenantDe(options).toISOString();
+  await stockageDe(options).transaction((d) => d.usagers.accepterPolitique(usagerId, POLITIQUE_VERSION, instant));
+}
+
 export async function profilDe(usagerId: string, options?: OptionsStockage): Promise<ProfilComplet | null> {
   const u = await stockageDe(options).lire((d) => d.usagers.parId(usagerId));
   if (!u) return null;

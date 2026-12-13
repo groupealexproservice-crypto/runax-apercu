@@ -97,6 +97,13 @@ export function depotsSurDonnees(d: Donnees): Depots {
         const usager = d.usagers.find((u) => u.id === id);
         if (usager) usager.langue = langue;
       },
+      async accepterPolitique(id, version, instant) {
+        const usager = d.usagers.find((u) => u.id === id);
+        if (usager) {
+          usager.politiqueVersion = version;
+          usager.consentementLe = instant;
+        }
+      },
       async supprimer(id) {
         d.usagers = d.usagers.filter((u) => u.id !== id);
       },

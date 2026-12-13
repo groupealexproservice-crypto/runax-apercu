@@ -1,13 +1,16 @@
 import { NextResponse } from 'next/server';
 import { dateDuJour } from '@/lib/domain/validation';
 import { exporterDonnees } from '@/lib/serveur/comptes';
-import { usagerCourant } from '@/lib/serveur/vue';
+import { usagerConnecte } from '@/lib/serveur/vue';
 
 const ENTETES_SANS_CACHE = { 'Cache-Control': 'no-store' };
 
-/** Export des données du compte en JSON (droit d'accès, Loi 25). Réservé à la personne connectée. */
+/**
+ * Export des données du compte en JSON (droit d'accès, Loi 25). Réservé à la personne connectée, même si elle n'a pas
+ * accepté la version en vigueur de la politique.
+ */
 export async function GET(): Promise<Response> {
-  const usager = await usagerCourant();
+  const usager = await usagerConnecte();
   if (!usager) {
     return NextResponse.json({ erreur: 'Connexion requise.' }, { status: 401, headers: ENTETES_SANS_CACHE });
   }

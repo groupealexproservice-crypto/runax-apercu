@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { FormulaireConnexion } from '@/components/compte/FormulaireConnexion';
 import { PageHero } from '@/components/ui/PageHero';
 import { suiteSure } from '@/lib/domain/comptes';
-import { usagerCourant } from '@/lib/serveur/vue';
+import { usagerConnecte } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
   title: 'Se connecter',
@@ -19,7 +19,7 @@ export default async function Page({
 }) {
   const { suite, reinitialise } = await searchParams;
   const destination = suiteSure(typeof suite === 'string' ? suite : '');
-  if (await usagerCourant()) redirect(destination);
+  if (await usagerConnecte()) redirect(destination);
   return (
     <>
       <PageHero

@@ -80,6 +80,8 @@ export interface DepotUsagers {
   marquerCourrielVerifie(id: string, instant: string): Promise<void>;
   /** Langue des courriels du compte. */
   modifierLangue(id: string, langue: LangueCourriel): Promise<void>;
+  /** Nouvel accord à la politique de confidentialité : cette version et cet instant remplacent les précédents. */
+  accepterPolitique(id: string, version: string, instant: string): Promise<void>;
   supprimer(id: string): Promise<void>;
 }
 

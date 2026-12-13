@@ -1,10 +1,12 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
   confirmationSuppressionValide,
   MOT_CONFIRMATION_SUPPRESSION,
+  POLITIQUE_VERSION,
   suiteSure,
   validerBiographie,
   validerConnexion,
@@ -15,16 +17,24 @@ import { ageRevolu } from '@/lib/domain/age';
 import { dateDuJour } from '@/lib/domain/validation';
 import { configurationAges } from '@/lib/serveur/ages';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
-import { connecter, creerCompte, fermerSession, modifierProfil, supprimerCompte } from '@/lib/serveur/comptes';
+import {
+  accepterPolitique,
+  connecter,
+  creerCompte,
+  fermerSession,
+  modifierProfil,
+  supprimerCompte,
+} from '@/lib/serveur/comptes';
 import { poserSession } from '@/lib/serveur/cookie-session';
 import { adresseClient } from '@/lib/serveur/requete';
 import { NOM_COOKIE } from '@/lib/serveur/sessions';
 import { autoriser } from '@/lib/serveur/limitation';
-import { usagerCourant } from '@/lib/serveur/vue';
+import { usagerConnecte, usagerCourant } from '@/lib/serveur/vue';
 import { caseCochee, erreursPar, MESSAGE_CORRIGER, texteDe, valeursDe, type EtatForm } from './formulaire';
 
 const UNE_HEURE = 60 * 60 * 1000;
 const QUART_D_HEURE = 15 * 60 * 1000;
+const MESSAGE_CASE_POLITIQUE = 'Cochez la case pour accepter la version en vigueur.';
 
 export async function inscrire(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   // La date de naissance est renvoyée à la page avec les autres champs (pour ne pas la faire retaper), jamais gardée,
@@ -127,8 +137,30 @@ export async function sauverProfil(_etat: EtatForm, formData: FormData): Promise
   return { reussi: true, message: 'Profil enregistré.', valeurs };
 }
 
+/**
+ * Nouvel accord à la version en vigueur de la politique, pour un compte qui avait accepté une version antérieure.
+ * La version envoyée par la page doit être celle en vigueur : si elle a changé entre-temps, la page est à relire.
+ */
+export async function accepterNouvellePolitique(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const usager = await usagerConnecte();
+  if (!usager) return { message: 'Connectez-vous pour accepter la politique de confidentialité.' };
+  if (texteDe(formData, 'version') !== POLITIQUE_VERSION) {
+    return {
+      message: 'La politique a changé depuis l’ouverture de cette page. Rechargez-la pour lire la nouvelle version.',
+    };
+  }
+  if (!caseCochee(formData, 'politique')) {
+    return { erreurs: { politique: MESSAGE_CASE_POLITIQUE }, message: MESSAGE_CASE_POLITIQUE };
+  }
+  if (!usager.politiqueAJour) await accepterPolitique(usager.id);
+  // L'en-tête et l'avis de toutes les pages dépendent de cet accord : la disposition entière est recalculée.
+  revalidatePath('/', 'layout');
+  redirect(suiteSure(texteDe(formData, 'suite')));
+}
+
+/** Toujours possible, même sans accord à la version en vigueur de la politique. */
 export async function supprimerMonCompte(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
-  const usager = await usagerCourant();
+  const usager = await usagerConnecte();
   if (!usager) return { message: 'Connectez-vous pour supprimer votre compte.' };
   if (!confirmationSuppressionValide(texteDe(formData, 'confirmation'))) {
     return {

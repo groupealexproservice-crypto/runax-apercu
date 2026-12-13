@@ -20,7 +20,8 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const usager = await exigerUsager('/mon-espace/confidentialite');
+  // Ouverte même sans accord à la politique en vigueur : export, retrait d'un accord et suppression du compte.
+  const usager = await exigerUsager('/mon-espace/confidentialite', { memeSansAccord: true });
   const [historique, journal] = await Promise.all([consentementsDe(usager.id), journalDe(usager.id)]);
   const actif = accordActif(historique, 'sante');
   const sortiesAvecFrequence = journal.filter((s) => s.fcMoyenne !== null || s.fcMax !== null).length;

@@ -596,3 +596,50 @@ possible. Les deux sont construits ; la suspension d'un compte reste une décisi
 - **Choix** : la route ne vérifie ni la version du schéma ni la file des courriels.
 - **Raison** : le schéma est vérifié au démarrage, et le serveur refuse de démarrer s'il n'est pas à jour ; la file a
   ses propres traces. Les ajouter rendrait la route plus lente sans dire mieux si le service répond.
+
+## Nouvel accord à la politique (13 décembre 2026)
+
+### Un compte sur une version antérieure garde sa session, mais Mon espace lui reste fermé
+
+- **Choix** : quand `POLITIQUE_VERSION` change, un compte qui avait accepté une autre version reste connecté. Toutes
+  les pages de Mon espace le renvoient vers `/compte/politique`, qui montre ce qui change (`POLITIQUE_CHANGEMENTS`), le
+  lien vers la politique complète et la même case qu'à l'inscription. Les actions des membres le traitent comme une
+  personne non connectée tant qu'il n'a pas accepté ; un avis en haut de chaque page le lui explique.
+- **Raison** : l'accord enregistré à l'inscription porte sur un texte daté. Laisser utiliser le compte sous un texte
+  que la personne n'a pas vu reviendrait à appliquer la nouvelle version sans son accord. La déconnecter, au contraire,
+  l'empêcherait d'exercer ses droits si elle refuse.
+
+### Les droits restent ouverts sans le nouvel accord
+
+- **Choix** : restent possibles sans accepter : l'export (`/mon-espace/export`), la page Confidentialité et données
+  (retrait d'un accord, suppression du compte) et la déconnexion. Un nouvel accord particulier (fréquence cardiaque)
+  attend, lui, l'accord à la politique en vigueur.
+- **Raison** : refuser la nouvelle version ne doit coûter ni l'accès à ses données ni la possibilité de partir ; retirer
+  un accord doit rester aussi simple que le donner. Accorder un nouvel accès à ses données de santé sous un texte non
+  accepté n'aurait pas de sens.
+
+### Deux fonctions d'identification plutôt qu'un contrôle dans chaque page
+
+- **Choix** : `usagerCourant()` ne reconnaît plus un compte sur une version antérieure ; `usagerConnecte()` le reconnaît
+  et ne sert qu'aux pages et actions qui doivent rester ouvertes. `exigerUsager(suite, { memeSansAccord })` applique la
+  règle pure `renvoiPagePrivee` (`lib/domain/comptes.ts`).
+- **Raison** : les pages et actions existantes (40 appels à `usagerCourant()`, 16 pages par `exigerUsager`) appliquent
+  la règle sans être modifiées ; une page oubliée reste fermée plutôt qu'ouverte. Les exceptions sont peu nombreuses et
+  nommées (9 appels à `usagerConnecte()`).
+
+### La version et la date remplacent les précédentes
+
+- **Choix** : le nouvel accord remplace `politiqueVersion` et `consentementLe` du compte ; aucune table ni migration.
+  La version envoyée par la page doit être celle en vigueur, sinon la page est à relire.
+- **Raison** : le compte doit prouver l'accord au texte en vigueur ; le texte de chaque version reste dans l'historique
+  du dépôt de code. Garder l'historique des versions acceptées par compte demanderait une migration : à décider avec le
+  juriste (`docs/a-confirmer.md`).
+
+### Parcours navigateur sur PostgreSQL seulement
+
+- **Choix** : le parcours `tests/e2e/politique.spec.ts` remet un compte sur une version antérieure directement dans la
+  base, puis vérifie le renvoi, les droits ouverts et l'accord. Il est sauté sur le fichier JSON ; la CI le joue sur
+  PostgreSQL.
+- **Raison** : le fichier JSON est partagé par les parcours qui tournent en parallèle : une écriture extérieure au
+  serveur pourrait effacer celle d'un autre parcours. Aucune porte dérobée de test n'est ajoutée au code de la
+  plateforme. La règle elle-même est testée sur les deux stockages (tests unitaires et PostgreSQL).

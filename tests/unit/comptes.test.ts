@@ -3,6 +3,10 @@ import { lireConfigurationAges } from '@/lib/domain/age';
 import {
   confirmationSuppressionValide,
   courrielValide,
+  POLITIQUE_CHANGEMENTS,
+  POLITIQUE_VERSION,
+  politiqueAAccepter,
+  renvoiPagePrivee,
   suiteSure,
   validerBiographie,
   validerConnexion,
@@ -180,5 +184,32 @@ describe('suite après connexion', () => {
     expect(suiteSure('//exemple.test')).toBe('/mon-espace');
     expect(suiteSure('/\\exemple.test')).toBe('/mon-espace');
     expect(suiteSure('')).toBe('/mon-espace');
+  });
+});
+
+describe('nouvel accord à la politique', () => {
+  it('la version en vigueur est une date, avec au moins un changement décrit', () => {
+    expect(POLITIQUE_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(Number.isNaN(Date.parse(`${POLITIQUE_VERSION}T00:00:00Z`))).toBe(false);
+    expect(POLITIQUE_CHANGEMENTS.length).toBeGreaterThan(0);
+    for (const changement of POLITIQUE_CHANGEMENTS) expect(changement.trim()).not.toBe('');
+  });
+
+  it('demande un nouvel accord pour toute autre version que celle en vigueur', () => {
+    expect(politiqueAAccepter(POLITIQUE_VERSION)).toBe(false);
+    expect(politiqueAAccepter('2026-12-12')).toBe(true);
+    expect(politiqueAAccepter('2099-01-01')).toBe(true);
+    expect(politiqueAAccepter('')).toBe(true);
+  });
+
+  it('renvoie une page privée à la connexion, puis au nouvel accord, sauf pour les pages ouvertes sans lui', () => {
+    const suite = '/mon-espace/sorties?page=2';
+    expect(renvoiPagePrivee(null, suite)).toBe('/compte/connexion?suite=%2Fmon-espace%2Fsorties%3Fpage%3D2');
+    expect(renvoiPagePrivee(null, suite, true)).toBe('/compte/connexion?suite=%2Fmon-espace%2Fsorties%3Fpage%3D2');
+    expect(renvoiPagePrivee({ politiqueAJour: false }, suite)).toBe(
+      '/compte/politique?suite=%2Fmon-espace%2Fsorties%3Fpage%3D2',
+    );
+    expect(renvoiPagePrivee({ politiqueAJour: false }, suite, true)).toBeNull();
+    expect(renvoiPagePrivee({ politiqueAJour: true }, suite)).toBeNull();
   });
 });

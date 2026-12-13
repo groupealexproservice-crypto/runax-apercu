@@ -7,6 +7,7 @@ import './styles/components.css';
 import './styles/layout.css';
 import './styles/pages.css';
 import './styles/espace.css';
+import { AvisPolitique } from '@/components/compte/AvisPolitique';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { AlexPanel } from '@/components/layout/AlexPanel';
@@ -14,7 +15,7 @@ import { CookieBanner } from '@/components/layout/CookieBanner';
 import { ServiceWorker } from '@/components/layout/ServiceWorker';
 import { config } from '@/lib/config';
 import { DESCRIPTION_SITE } from '@/lib/seo';
-import { usagerCourant } from '@/lib/serveur/vue';
+import { usagerConnecte } from '@/lib/serveur/vue';
 
 const barlow = localFont({
   src: [
@@ -60,7 +61,8 @@ export const viewport: Viewport = {
  */
 export default async function RootLayout({ children }: { children: ReactNode }) {
   await connection();
-  const usager = await usagerCourant();
+  // Connecté, même sans accord à la version en vigueur de la politique : l'avis ci-dessous le lui demande.
+  const usager = await usagerConnecte();
   return (
     <html lang="fr-CA" className={`${barlow.variable} ${inter.variable}`}>
       <body>
@@ -69,6 +71,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </a>
         <SiteHeader connecte={usager !== null} />
         <main id="contenu" tabIndex={-1}>
+          {usager && !usager.politiqueAJour ? <AvisPolitique /> : null}
           {children}
         </main>
         <SiteFooter />

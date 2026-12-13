@@ -42,6 +42,10 @@ Ce document liste ce qui est en place et ce qui reste à faire. Il ne remplace p
   lu ; le retrait date la ligne au lieu de l'effacer, pour garder la preuve. Un seul accord actif par type. Un nouveau
   texte exige un nouvel accord : l'ancien prend fin. L'historique figure dans Mon espace › Confidentialité et dans
   l'export ; il est supprimé avec le compte.
+- **Nouvel accord à la politique** : la version acceptée (`POLITIQUE_VERSION`) et sa date sont gardées avec le compte.
+  Quand la version change, un compte sur une version antérieure est renvoyé vers `/compte/politique` (ce qui change,
+  lien vers le texte complet, case à cocher) avant d'utiliser Mon espace ou les fonctions des membres ; l'export, le
+  retrait d'un accord, la suppression du compte et la déconnexion lui restent ouverts (`docs/decisions.md`).
 - **Avertissement de responsabilité du coaching** : accepter un suivi exige de cocher « J'ai lu cet avertissement et
   je l'accepte » ; l'acceptation est inscrite au registre dans la même transaction que le début du suivi. Le texte
   rappelle que le coaching est un accompagnement sportif, pas un suivi médical.

@@ -217,11 +217,15 @@ ne peut pas créer de compte. Le détail est dans les règles pour les mineurs (
 
 ## 13. Modifications de cette politique
 
-Chaque compte garde la version de la politique acceptée et sa date. Avant qu'une nouvelle version qui change
-l'usage de vos données s'applique, nous vous en informons et, si la loi l'exige, nous vous demandons un nouvel accord.
+Chaque compte garde la version de la politique acceptée et sa date. Quand une nouvelle version est adoptée, nous vous
+montrons ce qui change à votre prochaine visite et vous demandons de l'accepter avant de continuer à utiliser votre
+compte. Si vous ne l'acceptez pas, vous pouvez toujours télécharger vos données, retirer un accord ou supprimer votre
+compte.
 
-> **Note pour le juriste** : la demande d'un nouvel accord aux comptes existants n'est pas encore construite ; elle le
-> sera avant toute nouvelle version adoptée après l'ouverture.
+> **Note pour le juriste** : le nouvel accord est construit (accès au compte suspendu à l'acceptation, droits toujours
+> ouverts). À trancher : faut-il aussi prévenir par courriel les comptes qui ne reviennent pas, et dans quel délai
+> avant l'entrée en vigueur ? Le compte ne garde que la dernière version acceptée et sa date ; garder l'historique des
+> versions acceptées demanderait une évolution du code.
 
 ## 14. Nous joindre
 

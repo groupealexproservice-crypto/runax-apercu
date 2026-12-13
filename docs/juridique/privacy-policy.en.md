@@ -211,11 +211,14 @@ create an account. Details are in the rules for minors (`minors-policy.en.md`).
 
 ## 13. Changes to this policy
 
-Each account keeps the version of the policy accepted and its date. Before a new version that changes the use of your
-data applies, we inform you and, where the law requires it, ask for your consent again.
+Each account keeps the version of the policy accepted and its date. When a new version is adopted, we show you what
+changes on your next visit and ask you to accept it before you keep using your account. If you do not accept it, you
+can still download your data, withdraw a consent or delete your account.
 
-> **Note for the lawyer**: asking existing accounts for a new consent is not built yet; it will be before any new
-> version adopted after opening.
+> **Note for the lawyer**: the new consent is built (account access held until acceptance, rights always open). To be
+> decided: should accounts that do not come back also be told by email, and how long before the new version applies?
+> The account keeps only the last version accepted and its date; keeping the history of accepted versions would need
+> a change to the code.
 
 ## 14. Contact us
 

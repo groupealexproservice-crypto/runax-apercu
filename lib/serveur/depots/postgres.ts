@@ -310,6 +310,13 @@ export function depotsSurClient(client: Client): Depots {
       async modifierLangue(id, langue) {
         await requete(client, 'UPDATE usagers SET langue = $2 WHERE id = $1', [id, langue]);
       },
+      async accepterPolitique(id, version, instant) {
+        await requete(client, 'UPDATE usagers SET politique_version = $2, consentement_le = $3 WHERE id = $1', [
+          id,
+          version,
+          instant,
+        ]);
+      },
       async supprimer(id) {
         await requete(client, 'DELETE FROM usagers WHERE id = $1', [id]);
       },
