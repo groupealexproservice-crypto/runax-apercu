@@ -2,11 +2,16 @@
 
 import Link from 'next/link';
 import { useActionState, useId } from 'react';
-import { ChampCase, ChampTexte, MessageForm } from '@/components/ui/Champs';
+import { ChampCase, ChampChoix, ChampTexte, MessageForm } from '@/components/ui/Champs';
 import { inscrire } from '@/lib/actions/compte';
-import { AGE_MINIMUM, MOT_DE_PASSE_MIN } from '@/lib/domain/comptes';
+import { MOT_DE_PASSE_MIN } from '@/lib/domain/comptes';
 
-export function FormulaireInscription() {
+/**
+ * Inscription. L'âge minimal dépend du pays ou de la région de résidence (13 à 16 ans) : la page demande le pays et la
+ * date de naissance sans annoncer l'âge exigé (filtre d'âge neutre). La date sert seulement à la vérification, côté
+ * serveur, et n'est jamais conservée.
+ */
+export function FormulaireInscription({ pays }: { pays: readonly { code: string; nom: string }[] }) {
   const [etat, action, enCours] = useActionState(inscrire, {});
   const id = useId();
   const v = etat.valeurs ?? {};
@@ -47,12 +52,26 @@ export function FormulaireInscription() {
         autoComplete="new-password"
         indice={`${MOT_DE_PASSE_MIN} caractères minimum. Une phrase de passe est plus sûre qu’un mot court.`}
       />
-      <ChampCase
-        id={`${id}-age`}
-        nom="ageConfirme"
-        label={`J’ai ${AGE_MINIMUM} ans ou plus.`}
-        erreur={e.ageConfirme}
-        defaut={v.ageConfirme === 'on'}
+      <ChampChoix
+        id={`${id}-pays`}
+        nom="pays"
+        label="Pays ou région de résidence"
+        defaut={v.pays ?? ''}
+        erreur={e.pays}
+        requis
+        indice="L’âge minimal pour créer un compte dépend des lois de votre pays ou de votre région."
+        options={[{ valeur: '', libelle: 'Choisissez…' }, ...pays.map((p) => ({ valeur: p.code, libelle: p.nom }))]}
+      />
+      <ChampTexte
+        id={`${id}-naissance`}
+        nom="naissance"
+        type="date"
+        label="Date de naissance"
+        defaut={v.naissance ?? ''}
+        erreur={e.naissance}
+        requis
+        autoComplete="bday"
+        indice="Elle sert seulement à vérifier l’âge minimal. Elle n’est pas conservée."
       />
       <ChampCase
         id={`${id}-politique`}

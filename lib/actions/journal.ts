@@ -26,6 +26,13 @@ function saisieDe(formData: FormData): SaisieSortie {
   };
 }
 
+/** Nombre entier lu dans un champ caché, ou null. Les bornes sont vérifiées côté serveur (frequencesGardables). */
+function entierOuNul(formData: FormData, nom: string): number | null {
+  const brut = texteDe(formData, nom).trim();
+  if (!/^\d{1,3}$/.test(brut)) return null;
+  return Number(brut);
+}
+
 /** Crée ou modifie une sortie (selon la présence de `sortieId`). Renvoie l'identifiant ou l'état d'erreur. */
 async function enregistrer(formData: FormData, origine: OrigineSortie): Promise<EtatForm | { id: string }> {
   const usager = await usagerCourant();
@@ -43,7 +50,12 @@ async function enregistrer(formData: FormData, origine: OrigineSortie): Promise<
     if (!autoriser(`sortie:${usager.id}`, SORTIES_PAR_HEURE, UNE_HEURE)) {
       return { message: 'Vous avez enregistré beaucoup de sorties en peu de temps. Réessayez plus tard.', valeurs };
     }
-    return { id: await creerSortie(usager.id, validation.valeur, origine) };
+    // Fréquence cardiaque : seulement pour un fichier importé ; creerSortie la garde seulement avec l'accord « sante ».
+    const frequences =
+      origine === 'fichier'
+        ? { fcMoyenne: entierOuNul(formData, 'fcMoyenne'), fcMax: entierOuNul(formData, 'fcMax') }
+        : undefined;
+    return { id: await creerSortie(usager.id, validation.valeur, origine, undefined, frequences) };
   } catch (erreur) {
     if (erreur instanceof ErreurMetier) return { message: erreur.message, valeurs };
     throw erreur;
@@ -59,7 +71,10 @@ export async function enregistrerSortie(_etat: EtatForm, formData: FormData): Pr
   return resultat;
 }
 
-/** Enregistre le résumé d'un fichier importé (FIT, GPX ou TCX) : seuls les chiffres, la date et le titre sont gardés. */
+/**
+ * Enregistre le résumé d'un fichier importé (FIT, GPX ou TCX) : seuls les chiffres, la date et le titre sont gardés,
+ * plus la fréquence cardiaque moyenne et maximale si la personne a donné son accord « sante ».
+ */
 export async function enregistrerImport(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const resultat = await enregistrer(formData, 'fichier');
   if ('id' in resultat) {

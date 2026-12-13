@@ -19,6 +19,7 @@ import {
 import { normaliserPseudo } from '@/lib/domain/comptes';
 import type { Vue } from '@/lib/domain/communaute';
 import { noterEvenement } from './audit';
+import { accorderDans } from './consentements';
 import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { AffectationStockee, ProgrammeStocke, UsagerStocke } from './modele';
@@ -101,6 +102,8 @@ const MESSAGE_SUIVI_NON_ACTIF = 'Ce suivi n’est pas actif.';
 const MESSAGE_SUIVI_TERMINE = 'Ce suivi n’est plus actif : ce programme ne peut plus être modifié ni publié.';
 const MESSAGE_PROGRAMME = 'Ce programme est introuvable.';
 const MESSAGE_PROPOSITION = 'Cette proposition est introuvable ou n’est plus en attente.';
+export const MESSAGE_AVERTISSEMENT =
+  'Lisez l’avertissement de responsabilité, puis cochez la case pour accepter le suivi.';
 const MESSAGE_SUIVI_FIN = 'Ce suivi est introuvable ou déjà terminé.';
 const MESSAGE_AFFECTATION = 'Cette affectation est introuvable ou déjà terminée.';
 const MESSAGE_DEJA_SUIVIE = 'Cette personne a déjà un coach ou une proposition en attente.';
@@ -310,13 +313,18 @@ export async function terminerAffectationParEquipe(
   });
 }
 
-/** L'athlète accepte ou refuse une proposition qui la concerne. Rien n'est partagé avant son accord. */
+/**
+ * L'athlète accepte ou refuse une proposition qui la concerne ; rien n'est partagé avant son accord. Accepter exige
+ * d'avoir lu l'avertissement de responsabilité : la case cochée est enregistrée dans le registre des consentements
+ * (« avertissement-coaching »), dans la même transaction. Refuser ne demande rien.
+ */
 export async function repondreAProposition(
   athleteId: string,
   affectationId: string,
   accepte: boolean,
-  options?: OptionsStockage,
+  options?: OptionsStockage & { avertissementLu?: boolean },
 ): Promise<void> {
+  if (accepte && options?.avertissementLu !== true) throw new ErreurMetier(MESSAGE_AVERTISSEMENT);
   const maintenant = maintenantDe(options);
   await stockageDe(options).transaction(async (d) => {
     const affectation = await d.affectations.parId(affectationId, { verrouiller: true });
@@ -324,6 +332,10 @@ export async function repondreAProposition(
       throw new ErreurMetier(MESSAGE_PROPOSITION);
     }
     if (!(await estCoachDans(d, affectation.coachId))) throw new ErreurMetier(MESSAGE_PAS_COACH);
+    if (accepte) {
+      await d.usagers.verrouiller(athleteId);
+      await accorderDans(d, athleteId, 'avertissement-coaching', maintenant);
+    }
     await d.affectations.modifier(affectation.id, {
       statut: accepte ? 'active' : 'refusee',
       repondueLe: maintenant.toISOString(),

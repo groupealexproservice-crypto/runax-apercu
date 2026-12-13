@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AcceptationCoaching } from '@/components/coaching/AcceptationCoaching';
 import { BoutonCoaching } from '@/components/coaching/BoutonCoaching';
 import { MessageForm } from '@/components/ui/Champs';
 import { HealthNote } from '@/components/ui/HealthNote';
@@ -58,12 +59,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
                     <p className="carte-sortie__meta">Proposée le {formaterDateLongue(p.proposeeLe.slice(0, 10))}</p>
                     <h3 className="carte-sortie__titre">Coach proposé : {p.coachPseudo}</h3>
                     <p className="small">Rien n’est partagé avec ce coach tant que vous n’avez pas accepté.</p>
+                    <AcceptationCoaching affectationId={p.id} />
                     <div className="btn-row">
-                      <BoutonCoaching
-                        action={repondreProposition}
-                        champs={{ affectationId: p.id, reponse: 'accepter' }}
-                        libelle="Accepter"
-                      />
                       <BoutonCoaching
                         action={repondreProposition}
                         champs={{ affectationId: p.id, reponse: 'refuser' }}

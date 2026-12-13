@@ -279,3 +279,61 @@ Règles et procédure : `docs/application-installable.md`.
 - **Choix** : `RUNAX_PWA_DESACTIVEE` est lu à l'exécution (toutes les pages sont rendues à la demande), comme
   l'adresse publique.
 - **Raison** : un problème de cache chez les visiteurs doit pouvoir être coupé par un simple redémarrage.
+
+## Conformité dans le code, première partie (C1, 13 décembre 2026)
+
+Ce qui est en place et ce qui reste à valider : `docs/conformite.md` et `docs/a-confirmer.md`.
+
+### Âge vérifié par la date de naissance, jamais gardée
+
+- **Choix** : l'inscription demande le pays ou la région de résidence et la date de naissance. Le serveur calcule l'âge
+  révolu (un 29 février prend un an le 1er mars les années communes) et le compare au minimum du pays. Seuls le pays
+  et l'âge minimal appliqué sont gardés ; la date de naissance n'est ni enregistrée, ni journalisée, ni renvoyée au
+  formulaire après un refus.
+- **Raison** : une case « j'ai au moins 14 ans » ne permet pas d'appliquer un âge qui change selon le pays, et suggère
+  la réponse attendue. Un filtre neutre ne dit pas d'avance quel âge est demandé. Garder la date de naissance n'est
+  pas nécessaire à cette vérification (minimisation).
+- **Remplace** la constante `AGE_MINIMUM` (14 ans) de `lib/domain/comptes.ts`, retirée : l'âge vient désormais de la
+  configuration par pays. Le message d'erreur du champ d'âge visait un champ qui n'existait pas dans le formulaire ;
+  il est corrigé au passage. Les comptes créés avant C1 reçoivent 14 ans (`AGE_COMPTES_ANTERIEURS`), l'âge qu'ils
+  avaient déclaré.
+
+### Âge minimal réglable par pays, de 13 à 16 ans
+
+- **Choix** : une table par défaut dans le code (`lib/domain/age.ts`), remplaçable pays par pays par
+  `RUNAX_AGE_MINIMUM_PAR_PAYS` et `RUNAX_AGE_MINIMUM_AUTRES`. Un code inconnu ou un âge hors de 13 à 16 ans empêche le
+  serveur de démarrer (`verifierDemarrage`, deux cas ajoutés à `npm run verif:demarrage`).
+- **Raison** : la plateforme est internationale et les âges peuvent changer après l'avis du juriste sans nouveau
+  build. Refuser de démarrer évite qu'une faute de frappe ouvre l'inscription à un âge non prévu.
+
+### Registre des consentements, sans effacement au retrait
+
+- **Choix** : une table `consentements` (migration `0003_conformite.sql`) : type, version du texte, date d'accord,
+  date de retrait. Le retrait date la ligne au lieu de la supprimer ; un index unique partiel garantit un seul accord
+  actif par personne et par type. Un texte modifié change de version, et l'accord précédent ne compte plus.
+- **Raison** : il faut pouvoir prouver qu'un accord a été donné, sur quel texte et jusqu'à quand. La ligne disparaît
+  avec le compte (suppression en cascade).
+
+### Fréquence cardiaque gardée seulement avec l'accord « sante »
+
+- **Choix** : deux colonnes sur la sortie (`fc_moyenne`, `fc_max`, 25 à 250 bpm, maximum au moins égal à la moyenne).
+  Elles ne sont remplies que pour un fichier importé, si l'accord en cours est relu dans la transaction d'écriture.
+  Retirer l'accord efface ces colonnes dans la même transaction. Aucune vue d'un autre membre, du coach ou de l'équipe
+  ne les lit ; un test parcourt chaque vue pour le vérifier.
+- **Raison** : c'est une donnée de santé (catégorie particulière du RGPD, renseignement sensible de la Loi 25). Le
+  formulaire ne l'envoie pas sans accord, et le serveur ne s'y fie pas : il vérifie lui-même. Les autres mesures de
+  la montre (cadence, puissance, température) ne sont ni lues ni gardées.
+
+### Avertissement du coaching accepté avec le suivi
+
+- **Choix** : accepter une proposition de coaching exige la case « J'ai lu cet avertissement et je l'accepte ». Le
+  serveur refuse sinon ; l'accord est inscrit au registre (« avertissement-coaching ») dans la même transaction que
+  l'activation du suivi. Refuser une proposition ne demande rien.
+- **Raison** : la preuve que l'avertissement a été lu doit exister dès que le suivi commence, et pas avant.
+
+### Choix des témoins daté et versionné
+
+- **Choix** : le bandeau garde `{ choix, version, date }` dans le navigateur ; le choix est redemandé après six mois ou
+  quand la version du bandeau change. Il n'est jamais envoyé au serveur.
+- **Raison** : RUNAX n'a aujourd'hui aucun témoin soumis à consentement ; la date et la version suffisent à prouver le
+  choix et à le redemander quand un outil s'ajoute. Six mois suit la recommandation de la CNIL, à confirmer.

@@ -23,11 +23,25 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
 
 ## Comptes et communauté
 
-- **Âge minimal de 14 ans** : la personne le déclare par une case à cocher à l'inscription. Aucun consentement parental n'est demandé. À valider avec un juriste.
+- **Âge minimal par pays** (`lib/domain/age.ts`, réglable par `RUNAX_AGE_MINIMUM_PAR_PAYS`) : table par défaut à valider
+  par un juriste. Elle reprend l'âge du consentement numérique de l'article 8 du RGPD dans chaque pays de l'Union, de
+  l'EEE, en Suisse et au Royaume-Uni (13 à 16 ans) ; 14 ans au Québec (article 4.1 de la Loi sur la protection des
+  renseignements personnels dans le secteur privé) ; 13 ans ailleurs au Canada et aux États-Unis (COPPA) ; 16 ans pour
+  « Autre pays ». Points à trancher : ces âges, la liste des pays proposés, et l'absence de consentement parental
+  (les personnes sous le minimum ne peuvent pas s'inscrire).
+- **Filtre d'âge** : la date de naissance n'est pas gardée et n'est pas renvoyée après un refus ; rien n'empêche
+  techniquement une nouvelle tentative avec une autre date. Faut-il un frein supplémentaire (par exemple un témoin
+  qui bloque l'inscription pendant 24 h dans ce navigateur) ?
+- **Comptes créés avant C1** : ils gardent l'âge minimal de 14 ans qu'ils avaient déclaré par case à cocher, sans pays.
+  Faut-il leur demander leur pays et leur date de naissance à la prochaine connexion ?
+- **Textes d'accord** (`lib/domain/consentements.ts`, version `2026-12-13`) : « Fréquence cardiaque de mes sorties
+  importées » et avertissement de responsabilité du coaching. À relire par le juriste ; toute modification change la
+  version et redemande l'accord.
+- **Choix des témoins** gardé six mois, puis redemandé (recommandation de la CNIL) : durée à confirmer.
 - **Réinitialisation du mot de passe et confirmation de l'adresse** : construites (lien par courriel, file d'envoi). Elles ne fonctionneront pour de vrai qu'après l'autorisation écrite de l'envoi réel par Amazon SES (D3-b) et du sous-domaine d'envoi (D16-b).
 - **Durées de conservation** : comptes, signalements visant un contenu supprimé. Sauvegardes : 14 jours chez le fournisseur et 30 jours pour la copie chiffrée (politique A3, `docs/sauvegardes.md`), à confirmer avec le juriste.
 - **Équipe administratrice** : liste des adresses de `RUNAX_ADMIN_EMAILS` et règles de modération (délais, motifs, décisions). Sans procédure écrite, la modération ne doit pas être ouverte.
-- **Version de la politique** (`2026-12-12`, `POLITIQUE_VERSION`) : à confirmer avant ouverture ; une nouvelle version demande un nouvel accord.
+- **Version de la politique** (`2026-12-13`, `POLITIQUE_VERSION`, changée en C1 : pays, date de naissance non gardée, fréquence cardiaque avec accord, registre des accords) : à confirmer avant ouverture. Une nouvelle version est enregistrée sur les nouveaux comptes ; redemander l'accord aux comptes existants n'est pas encore construit (aucun compte réel n'existe).
 - **Profils publics** : privés par défaut. Les moteurs de recherche ne doivent pas indexer les pages de communauté (`/communaute/sorties`, `/communaute/membres`) ; `app/robots.ts` le demande et `app/sitemap.ts` les exclut.
 
 ## Légal et conformité

@@ -11,6 +11,9 @@ import {
   validerInscription,
   validerPseudo,
 } from '@/lib/domain/comptes';
+import { ageRevolu } from '@/lib/domain/age';
+import { dateDuJour } from '@/lib/domain/validation';
+import { configurationAges } from '@/lib/serveur/ages';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { connecter, creerCompte, fermerSession, modifierProfil, supprimerCompte } from '@/lib/serveur/comptes';
 import { poserSession } from '@/lib/serveur/cookie-session';
@@ -24,22 +27,38 @@ const UNE_HEURE = 60 * 60 * 1000;
 const QUART_D_HEURE = 15 * 60 * 1000;
 
 export async function inscrire(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
-  const valeurs = valeursDe(formData, ['pseudo', 'courriel', 'ageConfirme', 'politique']);
+  // La date de naissance est renvoyée à la page avec les autres champs (pour ne pas la faire retaper), jamais gardée,
+  // sauf quand elle donne un âge sous le minimum : le champ revient vide.
+  const valeurs = valeursDe(formData, ['pseudo', 'courriel', 'pays', 'naissance', 'politique']);
   if (!autoriser(`inscription:${await adresseClient()}`, 20, UNE_HEURE)) {
     return {
       message: 'Trop de créations de compte depuis cette connexion. Réessayez dans une heure.',
       valeurs,
     };
   }
-  const validation = validerInscription({
-    pseudo: texteDe(formData, 'pseudo'),
-    courriel: texteDe(formData, 'courriel'),
-    motDePasse: texteDe(formData, 'motDePasse'),
-    ageConfirme: caseCochee(formData, 'ageConfirme'),
-    politiqueAcceptee: caseCochee(formData, 'politique'),
-  });
+  const aujourdhui = dateDuJour(new Date());
+  const validation = validerInscription(
+    {
+      pseudo: texteDe(formData, 'pseudo'),
+      courriel: texteDe(formData, 'courriel'),
+      motDePasse: texteDe(formData, 'motDePasse'),
+      pays: texteDe(formData, 'pays'),
+      naissance: texteDe(formData, 'naissance'),
+      politiqueAcceptee: caseCochee(formData, 'politique'),
+    },
+    configurationAges(),
+    aujourdhui,
+  );
   if (!validation.ok) {
-    return { erreurs: erreursPar(validation.erreurs), message: MESSAGE_CORRIGER, valeurs };
+    // Âge sous le minimum : la date lue n'est pas renvoyée, pour ne pas inviter à la corriger (filtre d'âge neutre).
+    const ageRefuse =
+      validation.erreurs.some((e) => e.champ === 'naissance') &&
+      ageRevolu(texteDe(formData, 'naissance'), aujourdhui) !== null;
+    return {
+      erreurs: erreursPar(validation.erreurs),
+      message: MESSAGE_CORRIGER,
+      valeurs: ageRefuse ? { ...valeurs, naissance: '' } : valeurs,
+    };
   }
   try {
     const { jeton } = await creerCompte(validation.valeur);

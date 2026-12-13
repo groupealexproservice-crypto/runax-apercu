@@ -12,8 +12,8 @@ decrireSiPostgres('contraintes du schéma PostgreSQL', () => {
   async function usager(id: string, pseudo = `test-${id}`, courriel = `${id}@example.test`): Promise<void> {
     await executer(
       `INSERT INTO usagers (id, pseudo, pseudo_normalise, courriel, mot_de_passe, profil_public, biographie, cree_le,
-         politique_version, consentement_le)
-       VALUES ($1, $2, lower($2), $3, 'non-utilisé', false, '', $4, '2026-12-12', $4)`,
+         politique_version, consentement_le, pays, age_minimum)
+       VALUES ($1, $2, lower($2), $3, 'non-utilisé', false, '', $4, '2026-12-12', $4, 'CA-QC', 14)`,
       [id, pseudo, courriel, INSTANT],
     );
   }
@@ -138,6 +138,11 @@ decrireSiPostgres('contraintes du schéma PostgreSQL', () => {
     );
     await signalement('s1', 'athlete');
     await executer(
+      `INSERT INTO consentements (id, usager_id, type_consentement, version, accorde_le)
+       VALUES ('k1', 'athlete', 'sante', '2026-12-13', $1)`,
+      [INSTANT],
+    );
+    await executer(
       `INSERT INTO evenements_audit (id, cree_le, action, acteur_id, acteur_role, cible_type, cible_id)
        VALUES ('e1', $1, 'compte.supprimer', 'athlete', 'membre', 'compte', 'athlete')`,
       [INSTANT],
@@ -154,8 +159,61 @@ decrireSiPostgres('contraintes du schéma PostgreSQL', () => {
     expect(await compter('affectations')).toBe(0);
     expect(await compter('programmes')).toBe(0);
     expect(await compter('signalements')).toBe(0);
+    expect(await compter('consentements')).toBe(0);
     expect(await compter('coachs')).toBe(1);
     expect(await compter('evenements_audit')).toBe(1);
+  });
+
+  it('conformité : pays, âge minimal, accords et fréquence cardiaque restent dans leurs bornes', async () => {
+    const pays = (valeur: string | null, id = 'athlete') =>
+      executer(`UPDATE usagers SET pays = $1 WHERE id = $2`, [valeur, id]);
+    await pays('FR');
+    await pays('AUTRE');
+    await pays(null);
+    await expect(pays('fr')).rejects.toMatchObject({ code: '23514' });
+    await expect(pays('France')).rejects.toMatchObject({ code: '23514' });
+
+    const age = (valeur: number | null) =>
+      executer(`UPDATE usagers SET age_minimum = $1 WHERE id = 'athlete'`, [valeur]);
+    await age(13);
+    await age(16);
+    await expect(age(12)).rejects.toMatchObject({ code: '23514' });
+    await expect(age(17)).rejects.toMatchObject({ code: '23514' });
+    await expect(age(null)).rejects.toMatchObject({ code: '23502' });
+
+    const accord = (id: string, type = 'sante', retireLe: string | null = null) =>
+      executer(
+        `INSERT INTO consentements (id, usager_id, type_consentement, version, accorde_le, retire_le)
+         VALUES ($1, 'athlete', $2, '2026-12-13', $3, $4)`,
+        [id, type, INSTANT, retireLe],
+      );
+    await accord('k1');
+    await accord('k2', 'avertissement-coaching');
+    await expect(accord('k3')).rejects.toMatchObject({ code: '23505', constraint: 'consentements_actif_unique' });
+    await accord('k4', 'sante', '2026-12-13T10:00:00.000Z');
+    await expect(accord('k5', 'sante', '2026-12-01T10:00:00.000Z')).rejects.toMatchObject({
+      code: '23514',
+      constraint: 'consentements_retrait_apres_accord',
+    });
+    await expect(accord('k6', 'publicite')).rejects.toMatchObject({ code: '23514' });
+
+    const sortie = (id: string, moyenne: number | null, max: number | null) =>
+      executer(
+        `INSERT INTO sorties (id, auteur_id, date_sortie, type_sortie, titre, distance_m, duree_s, denivele_m, notes,
+           fc_moyenne, fc_max, origine, partage, partage_le, masquee, cree_le, modifie_le)
+         VALUES ($1, 'athlete', '2026-12-12', 'facile', 'Sortie de test', 5000, 1500, NULL, '', $2, $3, 'fichier',
+           'prive', NULL, false, $4, $4)`,
+        [id, moyenne, max, INSTANT],
+      );
+    await sortie('s-ok', 150, 180);
+    await sortie('s-vide', null, null);
+    await sortie('s-moyenne', 150, null);
+    await expect(sortie('s-bas', 24, null)).rejects.toMatchObject({ code: '23514' });
+    await expect(sortie('s-haut', null, 251)).rejects.toMatchObject({ code: '23514' });
+    await expect(sortie('s-inverse', 170, 160)).rejects.toMatchObject({
+      code: '23514',
+      constraint: 'sorties_fc_max_au_moins_moyenne',
+    });
   });
 
   it('le plan garde son texte JSON tel quel, ordre des clés compris', async () => {

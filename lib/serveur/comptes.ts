@@ -5,6 +5,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
+import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { mettreEnFile } from './securite-compte';
 import { DUREE_SESSION_MS, empreinteJeton, nouveauJeton } from './sessions';
 import { noterEvenement } from './audit';
@@ -47,7 +48,15 @@ function refusCreation(): ErreurMetier {
  * transaction (A1, 2e partie).
  */
 export async function creerCompte(
-  entree: { pseudo: string; courriel: string; motDePasse: string; langue?: LangueCourriel },
+  entree: {
+    pseudo: string;
+    courriel: string;
+    motDePasse: string;
+    /** Pays déclaré et âge minimal vérifié à l'inscription (lib/domain/age.ts). */
+    pays: string;
+    ageMinimum: number;
+    langue?: LangueCourriel;
+  },
   options?: OptionsStockage,
 ): Promise<{ usagerId: string; jeton: string }> {
   const motDePasseHache = await hacherMotDePasse(entree.motDePasse);
@@ -73,6 +82,8 @@ export async function creerCompte(
       consentementLe: maintenant.toISOString(),
       courrielVerifieLe: null,
       langue: entree.langue ?? 'fr',
+      pays: entree.pays,
+      ageMinimum: entree.ageMinimum,
     };
     try {
       await d.usagers.inserer(usager);
@@ -207,6 +218,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
     const plans = await d.plans.de(usagerId);
     const coaching = await coachingPourExport(d, usagerId);
     const courriels = await d.courriels.de(usagerId);
+    const consentements = await d.consentements.de(usagerId);
     const pseudoDe = await pseudosDe(
       d,
       [
@@ -232,7 +244,22 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         consentementLe: usager.consentementLe,
         courrielVerifieLe: usager.courrielVerifieLe,
         langueDesCourriels: usager.langue,
+        // Pays déclaré et âge minimal vérifié à l'inscription. La date de naissance n'est jamais conservée.
+        paysDeResidence: usager.pays,
+        ageMinimumApplique: usager.ageMinimum,
       },
+      // Accords particuliers, actifs ou retirés, avec la version du texte lu.
+      consentements: consentements.map((c) => {
+        const texte = TEXTES_CONSENTEMENT[c.type];
+        return {
+          type: c.type,
+          titre: texte.titre,
+          version: c.version,
+          accordeLe: c.accordeLe,
+          retireLe: c.retireLe,
+          texteLu: c.version === texte.version ? texte.texte : null,
+        };
+      }),
       // Courriels de service envoyés ou prévus : nature, dates et état ; ni texte ni lien.
       courrielsDeService: courriels.map((c) => ({
         modele: c.modele,
@@ -248,6 +275,9 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         dureeS: s.dureeS,
         deniveleM: s.deniveleM,
         notes: s.notes,
+        // Fréquence cardiaque (battements par minute) : présente seulement avec l'accord « sante ».
+        fcMoyenne: s.fcMoyenne,
+        fcMax: s.fcMax,
         origine: s.origine,
         partage: s.partage,
         partageLe: s.partageLe,
@@ -285,7 +315,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
 
 /**
  * Suppression du compte et de ce qui en découle : sorties, commentaires, bravos, blocages, sessions, liens envoyés par
- * courriel et messages en file.
+ * courriel, messages en file et historique des consentements.
  * Les signalements envoyés par la personne sont retirés ; ceux qui visaient ses contenus sont marqués comme sans objet.
  */
 export async function supprimerCompte(usagerId: string, options?: OptionsStockage): Promise<void> {
@@ -309,6 +339,7 @@ export async function supprimerCompte(usagerId: string, options?: OptionsStockag
     await d.sessions.supprimerDe(usagerId);
     await d.jetons.supprimerDe(usagerId);
     await d.courriels.supprimerDe(usagerId);
+    await d.consentements.supprimerDe(usagerId);
     await retirerPlansDe(d, usagerId);
     await retirerCoachingDe(d, usagerId);
     await d.usagers.supprimer(usagerId);

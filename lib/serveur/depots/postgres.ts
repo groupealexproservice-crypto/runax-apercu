@@ -18,6 +18,7 @@ import type {
   BlocageStocke,
   CoachStocke,
   CommentaireStocke,
+  ConsentementStocke,
   CourrielStocke,
   Donnees,
   JetonStocke,
@@ -33,7 +34,7 @@ import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0002';
+export const VERSION_SCHEMA = '0003';
 
 const OID_DATE = 1082;
 const OID_TIMESTAMPTZ = 1184;
@@ -94,7 +95,8 @@ function champsAMettreAJour(champs: Record<string, unknown>, colonnes: Record<st
 
 const COLONNES_USAGER = `id, pseudo, pseudo_normalise AS "pseudoNormalise", courriel, mot_de_passe AS "motDePasse",
   profil_public AS "profilPublic", biographie, cree_le AS "creeLe", politique_version AS "politiqueVersion",
-  consentement_le AS "consentementLe", courriel_verifie_le AS "courrielVerifieLe", langue`;
+  consentement_le AS "consentementLe", courriel_verifie_le AS "courrielVerifieLe", langue, pays,
+  age_minimum AS "ageMinimum"`;
 
 const COLONNES_JETON = `empreinte, type_jeton AS "type", usager_id AS "usagerId", cree_le AS "creeLe",
   expire_le AS "expireLe", utilise_le AS "utiliseLe"`;
@@ -105,8 +107,9 @@ const COLONNES_COURRIEL = `id, modele, usager_id AS "usagerId", cree_le AS "cree
 const COLONNES_SESSION = `empreinte, usager_id AS "usagerId", cree_le AS "creeLe", expire_le AS "expireLe"`;
 
 const COLONNES_SORTIE = `id, auteur_id AS "auteurId", date_sortie AS "date", type_sortie AS "type", titre,
-  distance_m AS "distanceM", duree_s AS "dureeS", denivele_m AS "deniveleM", notes, origine, partage,
-  partage_le AS "partageLe", masquee, cree_le AS "creeLe", modifie_le AS "modifieLe"`;
+  distance_m AS "distanceM", duree_s AS "dureeS", denivele_m AS "deniveleM", notes, fc_moyenne AS "fcMoyenne",
+  fc_max AS "fcMax", origine, partage, partage_le AS "partageLe", masquee, cree_le AS "creeLe",
+  modifie_le AS "modifieLe"`;
 
 const COLONNES_BLOCAGE = `auteur_id AS "auteurId", cible_id AS "cibleId", cree_le AS "creeLe"`;
 
@@ -126,6 +129,9 @@ const COLONNES_AFFECTATION = `id, coach_id AS "coachId", athlete_id AS "athleteI
 
 const COLONNES_PROGRAMME = `id, coach_id AS "coachId", athlete_id AS "athleteId", titre, contenu, statut,
   cree_le AS "creeLe", modifie_le AS "modifieLe", publie_le AS "publieLe"`;
+
+const COLONNES_CONSENTEMENT = `id, usager_id AS "usagerId", type_consentement AS "type", version,
+  accorde_le AS "accordeLe", retire_le AS "retireLe"`;
 
 type LigneSortie = Omit<SortieStockee, 'bravos' | 'commentaires'>;
 
@@ -205,6 +211,7 @@ export async function lireToutesLesDonnees(client: Client): Promise<Donnees> {
     programmes: await tout<ProgrammeStocke>(COLONNES_PROGRAMME, 'programmes'),
     jetons: await tout<JetonStocke>(COLONNES_JETON, 'jetons'),
     courriels: await tout<CourrielStocke>(COLONNES_COURRIEL, 'courriels'),
+    consentements: await tout<ConsentementStocke>(COLONNES_CONSENTEMENT, 'consentements'),
   };
 }
 
@@ -260,8 +267,8 @@ export function depotsSurClient(client: Client): Depots {
         await requete(
           client,
           `INSERT INTO usagers (id, pseudo, pseudo_normalise, courriel, mot_de_passe, profil_public, biographie, cree_le,
-             politique_version, consentement_le, courriel_verifie_le, langue)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+             politique_version, consentement_le, courriel_verifie_le, langue, pays, age_minimum)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
           [
             u.id,
             u.pseudo,
@@ -275,6 +282,8 @@ export function depotsSurClient(client: Client): Depots {
             u.consentementLe,
             u.courrielVerifieLe,
             u.langue,
+            u.pays,
+            u.ageMinimum,
           ],
         );
       },
@@ -340,8 +349,8 @@ export function depotsSurClient(client: Client): Depots {
         await requete(
           client,
           `INSERT INTO sorties (id, auteur_id, date_sortie, type_sortie, titre, distance_m, duree_s, denivele_m, notes,
-             origine, partage, partage_le, masquee, cree_le, modifie_le)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+             fc_moyenne, fc_max, origine, partage, partage_le, masquee, cree_le, modifie_le)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
           [
             s.id,
             s.auteurId,
@@ -352,6 +361,8 @@ export function depotsSurClient(client: Client): Depots {
             s.dureeS,
             s.deniveleM,
             s.notes,
+            s.fcMoyenne,
+            s.fcMax,
             s.origine,
             s.partage,
             s.partageLe,
@@ -406,6 +417,14 @@ export function depotsSurClient(client: Client): Depots {
       async retirerReactionsDe(usagerId) {
         await requete(client, 'DELETE FROM bravos WHERE usager_id = $1', [usagerId]);
         await requete(client, 'DELETE FROM commentaires WHERE auteur_id = $1', [usagerId]);
+      },
+      async effacerDonneesSante(auteurId) {
+        await requete(
+          client,
+          `UPDATE sorties SET fc_moyenne = NULL, fc_max = NULL
+           WHERE auteur_id = $1 AND (fc_moyenne IS NOT NULL OR fc_max IS NOT NULL)`,
+          [auteurId],
+        );
       },
     },
 
@@ -817,6 +836,38 @@ export function depotsSurClient(client: Client): Depots {
             )
           ).rowCount ?? 0
         );
+      },
+    },
+
+    consentements: {
+      de: (usagerId) =>
+        lignes<ConsentementStocke>(
+          client,
+          `SELECT ${COLONNES_CONSENTEMENT} FROM consentements WHERE usager_id = $1 ORDER BY ordre`,
+          [usagerId],
+        ),
+      async inserer(c) {
+        await requete(
+          client,
+          `INSERT INTO consentements (id, usager_id, type_consentement, version, accorde_le, retire_le)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [c.id, c.usagerId, c.type, c.version, c.accordeLe, c.retireLe],
+        );
+      },
+      async retirer(usagerId, type, retireLe) {
+        return (
+          (
+            await requete(
+              client,
+              `UPDATE consentements SET retire_le = $3
+               WHERE usager_id = $1 AND type_consentement = $2 AND retire_le IS NULL`,
+              [usagerId, type, retireLe],
+            )
+          ).rowCount ?? 0
+        );
+      },
+      async supprimerDe(usagerId) {
+        await requete(client, 'DELETE FROM consentements WHERE usager_id = $1', [usagerId]);
       },
     },
   };

@@ -1,14 +1,17 @@
 /**
  * Description des données du fichier JSON pour l'outil de migration (A2.5) : pour chaque collection, ses champs et leur
  * nature, ses clés uniques et ses références vers les comptes. Elle sert à l'analyse avant import et au calcul des
- * empreintes. Elle suit lib/serveur/modele.ts et db/migrations/0001_schema_initial.sql ; un test vérifie qu'elle
- * correspond exactement aux champs relus dans PostgreSQL.
+ * empreintes. Elle suit lib/serveur/modele.ts et db/migrations (0001 à 0003) ; un test vérifie qu'elle correspond
+ * exactement aux champs relus dans PostgreSQL.
  *
  * Les contraintes partielles de la base (une seule affectation proposée ou active par athlète, un seul signalement
- * ouvert par personne et par cible) et la règle coach ≠ athlète sont vérifiées à part, dans analyse.ts.
+ * ouvert par personne et par cible, un seul accord actif par personne et par type), la règle coach ≠ athlète et les
+ * bornes (âge minimal, fréquence cardiaque, code de pays, retrait après l'accord) sont vérifiées à part, dans
+ * analyse.ts.
  */
 import { ACTIONS_AUDIT, ROLES_ACTEUR, TYPES_CIBLE_AUDIT } from './valeurs';
 import { STATUTS_AFFECTATION, STATUTS_PROGRAMME } from '@/lib/domain/coaching';
+import { TYPES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { LANGUES_COURRIEL, MODELES_COURRIEL, STATUTS_COURRIEL, TYPES_JETON } from '../modele';
 
 export type Nature =
@@ -71,6 +74,8 @@ export const COLLECTIONS = {
       consentementLe: horodatage,
       courrielVerifieLe: horodatageOuNul,
       langue: liste(LANGUES_COURRIEL),
+      pays: texteOuNul,
+      ageMinimum: nombre,
     },
     uniques: [['id'], ['courriel'], ['pseudoNormalise']],
     comptes: [],
@@ -93,6 +98,8 @@ export const COLLECTIONS = {
       dureeS: nombre,
       deniveleM: nombreOuNul,
       notes: texte,
+      fcMoyenne: nombreOuNul,
+      fcMax: nombreOuNul,
       origine: liste(['saisie', 'fichier', 'strava']),
       partage: liste(['prive', 'membres']),
       partageLe: horodatageOuNul,
@@ -221,6 +228,20 @@ export const COLLECTIONS = {
       verrouilleLe: horodatageOuNul,
       traiteLe: horodatageOuNul,
       erreur: texteOuNul,
+    },
+    uniques: [['id']],
+    comptes: ['usagerId'],
+    identifiant: 'id',
+    facultative: true,
+  },
+  consentements: {
+    champs: {
+      id: texte,
+      usagerId: texte,
+      type: liste(TYPES_CONSENTEMENT),
+      version: texte,
+      accordeLe: horodatage,
+      retireLe: horodatageOuNul,
     },
     uniques: [['id']],
     comptes: ['usagerId'],

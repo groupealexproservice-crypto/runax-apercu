@@ -7,8 +7,9 @@ import { parserGpx, parserTcx, resumer, type ResumeSortie } from '@/lib/domain/t
 import Link from 'next/link';
 import { FormulaireSortie, type ValeursSortie } from '@/components/journal/FormulaireSortie';
 import { enregistrerImport } from '@/lib/actions/journal';
+import { frequencesGardables } from '@/lib/domain/consentements';
 import { TITRE_MAX } from '@/lib/domain/sorties';
-import { dateDuJour } from '@/lib/domain/validation';
+import { dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
 
 interface Resultat {
   nom: string;
@@ -68,7 +69,20 @@ function valeursPourJournal(r: Resultat): ValeursSortie | null {
   };
 }
 
-export function ImportSortie({ connecte }: { connecte: boolean }) {
+/**
+ * Fréquences à joindre à l'enregistrement : seulement avec l'accord « sante » en cours. Le serveur relit l'accord
+ * avant de les garder ; sans accord, elles ne sont même pas envoyées.
+ */
+function champsFrequences(resume: ResumeSortie | null, accordSante: string | null): Record<string, string> {
+  if (!resume || accordSante === null) return {};
+  const { fcMoyenne, fcMax } = frequencesGardables(resume.fcMoyenne, resume.fcMax);
+  return {
+    ...(fcMoyenne !== null ? { fcMoyenne: String(fcMoyenne) } : {}),
+    ...(fcMax !== null ? { fcMax: String(fcMax) } : {}),
+  };
+}
+
+export function ImportSortie({ connecte, accordSante }: { connecte: boolean; accordSante: string | null }) {
   const idFichier = useId();
   const [resultat, setResultat] = useState<Resultat | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -118,6 +132,8 @@ export function ImportSortie({ connecte }: { connecte: boolean }) {
   const resume = resultat?.resume ?? null;
   const profil = resume ? profilSvg(resume) : null;
   const valeursJournal = resultat ? valeursPourJournal(resultat) : null;
+  const frequences = champsFrequences(resume, accordSante);
+  const fichierAvecFrequence = resume !== null && (resume.fcMoyenne !== null || resume.fcMax !== null);
 
   return (
     <div className="outil">
@@ -186,6 +202,10 @@ export function ImportSortie({ connecte }: { connecte: boolean }) {
             <li>
               <strong>{resume?.fcMoyenne ? `${nf0.format(resume.fcMoyenne)} bpm` : '—'}</strong>
               <span>Fréquence cardiaque moyenne</span>
+            </li>
+            <li>
+              <strong>{resume?.fcMax ? `${nf0.format(resume.fcMax)} bpm` : '—'}</strong>
+              <span>Fréquence cardiaque maximale</span>
             </li>
           </ul>
 
@@ -261,10 +281,26 @@ export function ImportSortie({ connecte }: { connecte: boolean }) {
                   Seuls la date, les chiffres et le titre sont enregistrés. La trace GPS n’est pas conservée, et la
                   sortie reste privée jusqu’à ce que vous la partagiez.
                 </p>
+                {fichierAvecFrequence && Object.keys(frequences).length > 0 && accordSante ? (
+                  <p className="outil__etiquette">
+                    La fréquence cardiaque sera gardée avec la sortie, visible uniquement par vous, selon votre accord
+                    du {formaterDateLongue(accordSante.slice(0, 10))}.{' '}
+                    <Link href="/mon-espace/confidentialite#sante-titre">Gérer mon accord</Link>
+                  </p>
+                ) : null}
+                {fichierAvecFrequence && !accordSante ? (
+                  <p className="callout">
+                    La fréquence cardiaque n’est pas gardée : c’est une donnée de santé. Pour la garder dans votre
+                    journal, donnez d’abord votre accord dans{' '}
+                    <Link href="/mon-espace/confidentialite#sante-titre">Confidentialité et données</Link>, puis
+                    importez de nouveau le fichier.
+                  </p>
+                ) : null}
                 <FormulaireSortie
                   key={`${resultat.nom}-${resultat.nbPoints}`}
                   action={enregistrerImport}
                   valeurs={valeursJournal}
+                  champsCaches={frequences}
                   libelleBouton="Enregistrer dans mon journal"
                 />
               </>

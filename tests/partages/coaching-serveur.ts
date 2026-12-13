@@ -44,7 +44,7 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
   /** Un suivi actif : le rôle est accordé, la proposition est faite et l'athlète l'accepte. Renvoie son identifiant. */
   async function suiviActif(): Promise<string> {
     const affectationId = await proposerEtRecuperer();
-    await repondreAProposition('athlete', affectationId, true, options());
+    await repondreAProposition('athlete', affectationId, true, { ...options(), avertissementLu: true });
     return affectationId;
   }
 
@@ -143,7 +143,7 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
         actifs: [],
       });
 
-      await repondreAProposition('athlete', affectationId, true, options());
+      await repondreAProposition('athlete', affectationId, true, { ...options(), avertissementLu: true });
       const programmeId = await enregistrerProgramme('coach', affectationId, CHAMPS, options());
 
       // Un brouillon n'est visible de personne d'autre que le coach.
@@ -165,9 +165,9 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
 
     it('un refus n’ouvre aucun accès, et une réponse ne peut pas être donnée deux fois', async () => {
       const affectationId = await proposerEtRecuperer();
-      await expect(repondreAProposition('tiers', affectationId, true, options())).rejects.toThrow(
-        'Cette proposition est introuvable ou n’est plus en attente.',
-      );
+      await expect(
+        repondreAProposition('tiers', affectationId, true, { ...options(), avertissementLu: true }),
+      ).rejects.toThrow('Cette proposition est introuvable ou n’est plus en attente.');
 
       await repondreAProposition('athlete', affectationId, false, options());
 
@@ -176,9 +176,9 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
       );
       expect(await coachingDeAthlete('athlete', options())).toEqual({ propositions: [], actifs: [] });
       expect(await athletesDeCoach('coach', options())).toEqual([]);
-      await expect(repondreAProposition('athlete', affectationId, true, options())).rejects.toThrow(
-        'Cette proposition est introuvable ou n’est plus en attente.',
-      );
+      await expect(
+        repondreAProposition('athlete', affectationId, true, { ...options(), avertissementLu: true }),
+      ).rejects.toThrow('Cette proposition est introuvable ou n’est plus en attente.');
     });
 
     it('mettre fin au suivi archive les programmes publiés et laisse les brouillons', async () => {

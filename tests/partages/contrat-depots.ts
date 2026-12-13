@@ -7,6 +7,7 @@ import type { EvenementAudit } from '@/lib/domain/audit';
 import { ErreurConflit, type Stockage } from '@/lib/serveur/depots';
 import type {
   AffectationStockee,
+  ConsentementStocke,
   CourrielStocke,
   JetonStocke,
   ProgrammeStocke,
@@ -29,6 +30,8 @@ function sortie(id: string, auteurId: string, champs: Partial<SortieStockee> = {
     dureeS: 1500,
     deniveleM: null,
     notes: '',
+    fcMoyenne: null,
+    fcMax: null,
     origine: 'saisie',
     partage: 'membres',
     partageLe: T0,
@@ -546,6 +549,69 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
         motDePasse: 'empreinte-de-test',
         langue: 'en',
       });
+    });
+  });
+
+  describe('contrat des dépôts : conformité (pays, âge, consentements, fréquence cardiaque)', () => {
+    function consentement(id: string, champs: Partial<ConsentementStocke> = {}): ConsentementStocke {
+      return {
+        id,
+        usagerId: 'athlete',
+        type: 'sante',
+        version: '2026-12-13',
+        accordeLe: T0,
+        retireLe: null,
+        ...champs,
+      };
+    }
+
+    it('relit le pays et l’âge minimal du compte, et un compte antérieur sans pays', async () => {
+      await stockage.transaction(async (d) => {
+        await d.usagers.inserer({ ...usagerDeTest('france'), pays: 'FR', ageMinimum: 15 });
+        await d.usagers.inserer({ ...usagerDeTest('ancien'), pays: null, ageMinimum: 14 });
+      });
+      expect(await stockage.lire((d) => d.usagers.parId('france'))).toMatchObject({ pays: 'FR', ageMinimum: 15 });
+      expect(await stockage.lire((d) => d.usagers.parId('ancien'))).toMatchObject({ pays: null, ageMinimum: 14 });
+    });
+
+    it('garde l’historique des accords, n’admet qu’un accord actif par type et retire sans effacer', async () => {
+      await stockage.transaction(async (d) => {
+        await d.consentements.inserer(consentement('k1'));
+        await d.consentements.inserer(consentement('k2', { type: 'avertissement-coaching' }));
+        await d.consentements.inserer(consentement('k0', { usagerId: 'autre' }));
+      });
+      await expect(stockage.transaction((d) => d.consentements.inserer(consentement('k3')))).rejects.toMatchObject({
+        name: 'ErreurConflit',
+        contrainte: 'consentements_actif_unique',
+      });
+      expect(await stockage.transaction((d) => d.consentements.retirer('athlete', 'sante', T1))).toBe(1);
+      expect(await stockage.transaction((d) => d.consentements.retirer('athlete', 'sante', T1))).toBe(0);
+      // Après le retrait, un nouvel accord est admis : l'ancien reste, daté de son retrait.
+      await stockage.transaction((d) => d.consentements.inserer(consentement('k4', { accordeLe: T1 })));
+      expect(await stockage.lire((d) => d.consentements.de('athlete'))).toEqual([
+        consentement('k1', { retireLe: T1 }),
+        consentement('k2', { type: 'avertissement-coaching' }),
+        consentement('k4', { accordeLe: T1 }),
+      ]);
+      await stockage.transaction((d) => d.consentements.supprimerDe('athlete'));
+      expect(await stockage.lire((d) => d.consentements.de('athlete'))).toEqual([]);
+      expect(await stockage.lire((d) => d.consentements.de('autre'))).toHaveLength(1);
+    });
+
+    it('relit la fréquence cardiaque d’une sortie et l’efface pour une seule autrice', async () => {
+      await stockage.transaction(async (d) => {
+        await d.sorties.inserer(sortie('s1', 'athlete', { fcMoyenne: 148, fcMax: 181, origine: 'fichier' }));
+        await d.sorties.inserer(sortie('s2', 'athlete', { fcMoyenne: 139, fcMax: null, origine: 'fichier' }));
+        await d.sorties.inserer(sortie('s3', 'autre', { fcMoyenne: 150, fcMax: 170, origine: 'fichier' }));
+      });
+      expect(await stockage.lire((d) => d.sorties.parId('s1'))).toMatchObject({ fcMoyenne: 148, fcMax: 181 });
+      await stockage.transaction((d) => d.sorties.effacerDonneesSante('athlete'));
+      const apres = await stockage.lire((d) => d.sorties.parIds(['s1', 's2', 's3']));
+      expect(apres.map((s) => [s.id, s.fcMoyenne, s.fcMax])).toEqual([
+        ['s1', null, null],
+        ['s2', null, null],
+        ['s3', 150, 170],
+      ]);
     });
   });
 }

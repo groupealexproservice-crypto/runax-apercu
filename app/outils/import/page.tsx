@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { ImportSortie } from '@/components/outils/ImportSortie';
 import { PageOutil } from '@/components/outils/PageOutil';
+import { accordEnCours } from '@/lib/domain/consentements';
+import { consentementsDe } from '@/lib/serveur/consentements';
 import { usagerCourant } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -12,12 +14,13 @@ export const metadata: Metadata = {
 
 export default async function Page() {
   const usager = await usagerCourant();
+  const accordSante = usager ? (accordEnCours(await consentementsDe(usager.id), 'sante')?.accordeLe ?? null) : null;
   return (
     <PageOutil
       titre="Importer une sortie"
       lead="Résumé d'une sortie enregistrée sur votre montre ou votre téléphone. Le fichier est lu dans votre navigateur uniquement."
     >
-      <ImportSortie connecte={usager !== null} />
+      <ImportSortie connecte={usager !== null} accordSante={accordSante} />
     </PageOutil>
   );
 }

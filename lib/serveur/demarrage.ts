@@ -5,12 +5,15 @@
  * - une configuration de courriel invalide arrête le serveur : mieux vaut ne pas démarrer que d'envoyer au mauvais
  *   endroit, ou de croire envoyer ;
  * - une configuration de stockage invalide l'arrête aussi ; avec PostgreSQL, la base doit répondre et son schéma doit
- *   être à la version attendue par le code (npm run db:migrer).
+ *   être à la version attendue par le code (npm run db:migrer) ;
+ * - des âges minimaux invalides (hors de 13 à 16 ans, pays inconnu) l'arrêtent aussi : l'inscription ne doit jamais
+ *   appliquer un âge non permis (lib/domain/age.ts).
  *
  * Aucune variable ne permet de sauter ces contrôles. Next.js 16.5.1 n'appelle pas register() pendant `next build`
  * (vérifié le 12 décembre 2026) : la compilation n'est donc pas concernée.
  */
 import pg from 'pg';
+import { ErreurConfigurationAge, lireConfigurationAges } from '@/lib/domain/age';
 import { ErreurConfigurationPlateforme, lireIdentitePlateforme } from '@/lib/plateforme';
 import { ErreurConfigurationCourriel, lireConfigurationCourriel, lireEnvironnement } from './courriel/configuration';
 import { ErreurConfigurationStockage, lireConfigurationStockage } from './depots/configuration';
@@ -54,6 +57,13 @@ export function verifierDemarrage(
   } catch (erreur) {
     if (!(erreur instanceof ErreurConfigurationStockage)) throw erreur;
     journal.error(`[démarrage] Configuration du stockage refusée : ${erreur.message}`);
+    refuse = true;
+  }
+  try {
+    lireConfigurationAges(env);
+  } catch (erreur) {
+    if (!(erreur instanceof ErreurConfigurationAge)) throw erreur;
+    journal.error(`[démarrage] Âges minimaux refusés : ${erreur.message}`);
     refuse = true;
   }
   if (refuse) arreter(1);

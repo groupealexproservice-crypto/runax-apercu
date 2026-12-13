@@ -3,15 +3,15 @@
  * Fonctions pures. Le hachage du mot de passe est dans lib/serveur, jamais ici.
  */
 
+import { ageRevolu, paysChoisi, type ConfigurationAges } from './age';
 import { echec, nettoyerTexte, reussi, type ErreurChamp, type Resultat } from './validation';
 
-export const AGE_MINIMUM = 14;
 export const MOT_DE_PASSE_MIN = 12;
 export const MOT_DE_PASSE_MAX = 200;
 export const COURRIEL_MAX = 254;
 export const BIOGRAPHIE_MAX = 300;
 /** Version de la politique de confidentialité acceptée à l'inscription. */
-export const POLITIQUE_VERSION = '2026-12-12';
+export const POLITIQUE_VERSION = '2026-12-13';
 export const MOT_CONFIRMATION_SUPPRESSION = 'SUPPRIMER';
 
 /** 3 à 24 caractères ASCII : lettres, chiffres, tiret et tiret bas ; début par une lettre ou un chiffre. */
@@ -86,7 +86,10 @@ export interface EntreeInscription {
   pseudo: string;
   courriel: string;
   motDePasse: string;
-  ageConfirme: boolean;
+  /** Code du pays ou de la région de résidence (lib/domain/age.ts). */
+  pays: string;
+  /** Date de naissance « AAAA-MM-JJ » : sert seulement à vérifier l'âge minimal, jamais conservée. */
+  naissance: string;
   politiqueAcceptee: boolean;
 }
 
@@ -94,9 +97,20 @@ export interface InscriptionValidee {
   pseudo: string;
   courriel: string;
   motDePasse: string;
+  pays: string;
+  /** Âge minimal appliqué (13 à 16 ans), gardé avec le compte comme trace de la vérification. */
+  ageMinimum: number;
 }
 
-export function validerInscription(entree: EntreeInscription): Resultat<InscriptionValidee> {
+/**
+ * Inscription. L'âge est vérifié selon le pays choisi, à la date du jour `aujourdhui` (« AAAA-MM-JJ ») ; la date de
+ * naissance n'est pas rendue dans la valeur validée, donc jamais conservée.
+ */
+export function validerInscription(
+  entree: EntreeInscription,
+  ages: ConfigurationAges,
+  aujourdhui: string,
+): Resultat<InscriptionValidee> {
   const erreurs: ErreurChamp[] = [];
   const pseudo = validerPseudo(entree.pseudo);
   if (!pseudo.ok) erreurs.push(...pseudo.erreurs);
@@ -106,8 +120,18 @@ export function validerInscription(entree: EntreeInscription): Resultat<Inscript
   }
   const motDePasse = validerMotDePasse(entree.motDePasse);
   if (!motDePasse.ok) erreurs.push(...motDePasse.erreurs);
-  if (!entree.ageConfirme) {
-    erreurs.push({ champ: 'age', message: `Vous devez avoir au moins ${AGE_MINIMUM} ans pour créer un compte.` });
+  const pays = paysChoisi(entree.pays, ages);
+  if (!pays) {
+    erreurs.push({ champ: 'pays', message: 'Choisissez votre pays ou votre région de résidence.' });
+  }
+  const age = ageRevolu(entree.naissance, aujourdhui);
+  if (age === null) {
+    erreurs.push({ champ: 'naissance', message: 'Entrez votre date de naissance (jour, mois et année).' });
+  } else if (pays && age < pays.age) {
+    erreurs.push({
+      champ: 'naissance',
+      message: `RUNAX est ouvert à partir de ${pays.age} ans pour ${pays.nom}. Vous ne pouvez pas encore créer de compte.`,
+    });
   }
   if (!entree.politiqueAcceptee) {
     erreurs.push({
@@ -115,8 +139,14 @@ export function validerInscription(entree: EntreeInscription): Resultat<Inscript
       message: 'Lisez la politique de confidentialité, puis cochez la case pour continuer.',
     });
   }
-  if (!pseudo.ok || !motDePasse.ok || erreurs.length > 0) return echec(erreurs);
-  return reussi({ pseudo: pseudo.valeur, courriel, motDePasse: motDePasse.valeur });
+  if (!pseudo.ok || !motDePasse.ok || !pays || erreurs.length > 0) return echec(erreurs);
+  return reussi({
+    pseudo: pseudo.valeur,
+    courriel,
+    motDePasse: motDePasse.valeur,
+    pays: pays.code,
+    ageMinimum: pays.age,
+  });
 }
 
 export interface ConnexionValidee {

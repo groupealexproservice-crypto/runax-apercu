@@ -4,6 +4,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import { accordEnCours, frequencesGardables, type Frequences } from '@/lib/domain/consentements';
 import { indicateurs, libelleType, peutPartager, type OrigineSortie, type SortieValidee } from '@/lib/domain/sorties';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
@@ -22,6 +23,9 @@ export interface SortieJournal {
   dureeS: number;
   deniveleM: number | null;
   notes: string;
+  /** Fréquence cardiaque : vue de l'autrice seulement (ce journal n'est jamais montré à quelqu'un d'autre). */
+  fcMoyenne: number | null;
+  fcMax: number | null;
   origine: OrigineSortie;
   partage: Partage;
   partageLe: string | null;
@@ -44,6 +48,8 @@ function versJournal(s: SortieStockee): SortieJournal {
     dureeS: s.dureeS,
     deniveleM: s.deniveleM,
     notes: s.notes,
+    fcMoyenne: s.fcMoyenne,
+    fcMax: s.fcMax,
     origine: s.origine,
     partage: s.partage,
     partageLe: s.partageLe,
@@ -80,15 +86,26 @@ export async function sortieDeJournal(
   return sortie && sortie.auteurId === usagerId ? versJournal(sortie) : null;
 }
 
+/**
+ * Crée une sortie privée. La fréquence cardiaque d'un fichier importé n'est gardée qu'avec l'accord « sante » en
+ * cours, relu dans la transaction : sans accord, elle est ignorée sans message (le formulaire ne l'envoie pas).
+ */
 export async function creerSortie(
   usagerId: string,
   valeur: SortieValidee,
   origine: OrigineSortie,
   options?: OptionsStockage,
+  frequences?: Frequences,
 ): Promise<string> {
   const id = randomUUID();
   const maintenant = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
+    let fc: Frequences = { fcMoyenne: null, fcMax: null };
+    if (origine === 'fichier' && frequences && (frequences.fcMoyenne !== null || frequences.fcMax !== null)) {
+      if (accordEnCours(await d.consentements.de(usagerId), 'sante')) {
+        fc = frequencesGardables(frequences.fcMoyenne, frequences.fcMax);
+      }
+    }
     await d.sorties.inserer({
       id,
       auteurId: usagerId,
@@ -99,6 +116,7 @@ export async function creerSortie(
       dureeS: valeur.dureeS,
       deniveleM: valeur.deniveleM,
       notes: valeur.notes,
+      ...fc,
       origine,
       partage: 'prive',
       partageLe: null,

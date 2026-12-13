@@ -55,7 +55,8 @@ CSP : un nonce n'existe qu'au rendu dynamique.
 - **Schéma PostgreSQL** (`db/migrations/`) : une table par ensemble du fichier, identifiants en texte, colonne `ordre`
   pour garder l'ordre d'insertion, suppression en cascade des données d'un compte (la trace d'équipe reste). Les
   unicités sont des contraintes : courriel, pseudo normalisé, une affectation ouverte par athlète, un signalement ouvert
-  par personne et par contenu. `scripts/db-migrer.mjs` applique chaque migration une seule fois, dans une transaction,
+  par personne et par contenu, un accord actif par personne et par type (`consentements`, migration 0003). Les bornes
+  de conformité aussi : pays, âge minimal de 13 à 16 ans, fréquence cardiaque de 25 à 250 bpm, retrait après l'accord. `scripts/db-migrer.mjs` applique chaque migration une seule fois, dans une transaction,
   sous verrou consultatif, et refuse une migration modifiée après son application. Il ne sert qu'en local et dans
   l'intégration continue : aucune base hébergée n'existe.
 - **Retour au fichier** : tant que la porte G5 n'est pas franchie, le fichier JSON reste le stockage par défaut ; revenir
@@ -213,7 +214,10 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 | `videotheque.ts`              | Filtres, recherche et tri, sans accents ni casse                       |
 | `traces.ts`, `fit.ts`         | Lecture GPX, TCX et FIT, résumé de sortie, profil d'altitude           |
 | `validation.ts`               | Champs de formulaire, dates du jour à Montréal                         |
-| `comptes.ts`                  | Pseudo, courriel, mot de passe, âge minimal, version de la politique   |
+| `comptes.ts`                  | Pseudo, courriel, mot de passe, pays et âge à l'inscription, politique |
+| `age.ts`                      | Âge minimal par pays (13 à 16 ans), réglable ; âge révolu calculé      |
+| `consentements.ts`            | Textes d'accord versionnés, accord en cours, bornes de la fréquence    |
+| `temoins.ts`                  | Choix des témoins daté et versionné, échéance de six mois              |
 | `sorties.ts`                  | Types de sortie, saisie validée, allure et vitesse calculées           |
 | `coaching.ts`                 | Rôle coach, affectations, statuts et visibilité des programmes         |
 | `communaute.ts`               | Visibilité, bravos, commentaires, signalements, pagination             |

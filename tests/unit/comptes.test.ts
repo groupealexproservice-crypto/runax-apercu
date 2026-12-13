@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lireConfigurationAges } from '@/lib/domain/age';
 import {
   confirmationSuppressionValide,
   courrielValide,
@@ -10,11 +11,15 @@ import {
   validerPseudo,
 } from '@/lib/domain/comptes';
 
+const AGES = lireConfigurationAges({});
+const AUJOURDHUI = '2026-12-13';
+
 const inscriptionValide = {
   pseudo: 'coureur_01',
   courriel: 'coureur@example.test',
   motDePasse: 'une-phrase-assez-longue',
-  ageConfirme: true,
+  pays: 'CA-QC',
+  naissance: '1990-05-20',
   politiqueAcceptee: true,
 };
 
@@ -64,28 +69,79 @@ describe('mot de passe', () => {
 });
 
 describe('inscription', () => {
-  it('accepte une inscription complète et normalise le courriel', () => {
-    const resultat = validerInscription({ ...inscriptionValide, courriel: ' Coureur@Example.TEST ' });
+  it('accepte une inscription complète, normalise le courriel et ne rend pas la date de naissance', () => {
+    const resultat = validerInscription({ ...inscriptionValide, courriel: ' Coureur@Example.TEST ' }, AGES, AUJOURDHUI);
     expect(resultat.ok).toBe(true);
-    if (resultat.ok) expect(resultat.valeur.courriel).toBe('coureur@example.test');
-  });
-
-  it("refuse sans la confirmation d'âge ni l'acceptation de la politique", () => {
-    const resultat = validerInscription({ ...inscriptionValide, ageConfirme: false, politiqueAcceptee: false });
-    expect(resultat.ok).toBe(false);
-    if (!resultat.ok) {
-      expect(resultat.erreurs.map((e) => e.champ)).toEqual(['age', 'politique']);
+    if (resultat.ok) {
+      expect(resultat.valeur).toEqual({
+        pseudo: 'coureur_01',
+        courriel: 'coureur@example.test',
+        motDePasse: 'une-phrase-assez-longue',
+        pays: 'CA-QC',
+        ageMinimum: 14,
+      });
+      expect(JSON.stringify(resultat.valeur)).not.toContain('1990');
     }
   });
 
+  it("refuse sans pays, sans date de naissance valable ni l'acceptation de la politique", () => {
+    const resultat = validerInscription(
+      { ...inscriptionValide, pays: '', naissance: '2026-02-30', politiqueAcceptee: false },
+      AGES,
+      AUJOURDHUI,
+    );
+    expect(resultat.ok).toBe(false);
+    if (!resultat.ok) {
+      expect(resultat.erreurs.map((e) => e.champ)).toEqual(['pays', 'naissance', 'politique']);
+    }
+  });
+
+  it('refuse une personne plus jeune que l’âge de son pays, et accepte le jour de son anniversaire', () => {
+    // France : 15 ans. Née le 13 décembre 2011 : 15 ans le 13 décembre 2026.
+    const veille = validerInscription({ ...inscriptionValide, pays: 'FR', naissance: '2011-12-14' }, AGES, AUJOURDHUI);
+    expect(veille.ok).toBe(false);
+    if (!veille.ok) {
+      expect(veille.erreurs).toEqual([
+        {
+          champ: 'naissance',
+          message: 'RUNAX est ouvert à partir de 15 ans pour France. Vous ne pouvez pas encore créer de compte.',
+        },
+      ]);
+    }
+    const jour = validerInscription({ ...inscriptionValide, pays: 'FR', naissance: '2011-12-13' }, AGES, AUJOURDHUI);
+    expect(jour.ok && jour.valeur.ageMinimum).toBe(15);
+    // Le même âge suffit au Québec (14 ans) mais pas pour un pays hors liste (16 ans par défaut).
+    const quebec = validerInscription({ ...inscriptionValide, naissance: '2012-06-01' }, AGES, AUJOURDHUI);
+    expect(quebec.ok).toBe(true);
+    const autre = validerInscription(
+      { ...inscriptionValide, pays: 'AUTRE', naissance: '2011-06-01' },
+      AGES,
+      AUJOURDHUI,
+    );
+    expect(autre.ok).toBe(false);
+  });
+
+  it('applique les âges configurés par pays', () => {
+    const ages = lireConfigurationAges({ RUNAX_AGE_MINIMUM_PAR_PAYS: 'CA-QC=16' });
+    const resultat = validerInscription({ ...inscriptionValide, naissance: '2011-06-01' }, ages, AUJOURDHUI);
+    expect(resultat.ok).toBe(false);
+    const adulte = validerInscription(inscriptionValide, ages, AUJOURDHUI);
+    expect(adulte.ok && adulte.valeur.ageMinimum).toBe(16);
+  });
+
   it('signale chaque champ fautif à la fois', () => {
-    const resultat = validerInscription({
-      pseudo: '',
-      courriel: 'x',
-      motDePasse: 'court',
-      ageConfirme: true,
-      politiqueAcceptee: true,
-    });
+    const resultat = validerInscription(
+      {
+        pseudo: '',
+        courriel: 'x',
+        motDePasse: 'court',
+        pays: 'CA-QC',
+        naissance: '1990-05-20',
+        politiqueAcceptee: true,
+      },
+      AGES,
+      AUJOURDHUI,
+    );
     expect(resultat.ok).toBe(false);
     if (!resultat.ok) {
       expect(new Set(resultat.erreurs.map((e) => e.champ))).toEqual(new Set(['pseudo', 'courriel', 'motDePasse']));

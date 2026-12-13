@@ -8,6 +8,7 @@ import {
   accorderRoleCoach,
   changerStatutProgramme,
   enregistrerProgramme,
+  MESSAGE_AVERTISSEMENT,
   modifierProgramme,
   proposerAffectation,
   repondreAProposition,
@@ -16,7 +17,7 @@ import {
   terminerMonCoaching,
 } from '@/lib/serveur/coaching';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
-import { texteDe, type EtatForm } from './formulaire';
+import { caseCochee, texteDe, type EtatForm } from './formulaire';
 
 const MESSAGE_CONNEXION = 'Connectez-vous pour continuer.';
 const MESSAGE_EQUIPE = 'Action réservée à l’équipe RUNAX.';
@@ -118,8 +119,13 @@ export async function repondreProposition(_etat: EtatForm, formData: FormData): 
   const reponse = texteDe(formData, 'reponse');
   if (reponse !== 'accepter' && reponse !== 'refuser') return { message: 'Réponse inconnue.' };
   const accepte = reponse === 'accepter';
+  if (accepte && !caseCochee(formData, 'avertissement')) {
+    return { erreurs: { avertissement: MESSAGE_AVERTISSEMENT }, message: MESSAGE_AVERTISSEMENT };
+  }
   const etat = await executer(async () => {
-    await repondreAProposition(usager.id, texteDe(formData, 'affectationId'), accepte);
+    await repondreAProposition(usager.id, texteDe(formData, 'affectationId'), accepte, {
+      avertissementLu: caseCochee(formData, 'avertissement'),
+    });
     rafraichir('/mon-espace/coaching');
     return { reussi: true };
   });

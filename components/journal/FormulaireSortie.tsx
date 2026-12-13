@@ -18,11 +18,14 @@ export function FormulaireSortie({
   valeurs,
   libelleBouton,
   annulerHref,
+  champsCaches,
 }: {
   action: ActionSortie;
   valeurs?: ValeursSortie;
   libelleBouton: string;
   annulerHref?: string;
+  /** Valeurs envoyées sans saisie (fréquence cardiaque d'un fichier importé, avec l'accord « sante »). */
+  champsCaches?: Readonly<Record<string, string>>;
 }) {
   const [etat, formAction, enCours] = useActionState(action, {});
   const id = useId();
@@ -33,6 +36,9 @@ export function FormulaireSortie({
   return (
     <form action={formAction} className="form" noValidate>
       {sortieId ? <input type="hidden" name="sortieId" value={sortieId} /> : null}
+      {Object.entries(champsCaches ?? {}).map(([nom, valeur]) => (
+        <input key={nom} type="hidden" name={nom} value={valeur} />
+      ))}
       <MessageForm etat={etat} id={`${id}-message`} />
       <ChampTexte
         id={`${id}-date`}

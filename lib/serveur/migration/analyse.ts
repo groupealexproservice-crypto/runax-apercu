@@ -11,6 +11,8 @@
  * Un rapport ne contient aucune valeur lue dans les données : ni courriel, ni pseudo, ni texte, ni empreinte de session.
  * Il désigne un enregistrement par sa collection, sa position et, quand c'est un identifiant technique, son identifiant.
  */
+import { AGE_MAX_PERMIS, AGE_MIN_PERMIS, CODE_PAYS } from '@/lib/domain/age';
+import { FC_MAX, FC_MIN } from '@/lib/domain/consentements';
 import {
   CHAMPS_COMMENTAIRE,
   COLLECTIONS,
@@ -35,7 +37,9 @@ export type RegleProbleme =
   | 'valeur-hors-liste'
   | 'doublon'
   | 'reference-absente'
-  | 'meme-compte';
+  | 'meme-compte'
+  | 'hors-bornes'
+  | 'sans-accord';
 
 export interface Probleme {
   collection: string;
@@ -548,5 +552,94 @@ function verifierContraintesPartielles(
       signalement.cibleType,
       signalement.cibleId,
     ]);
+  });
+
+  verifierConformite(analyse, collections);
+}
+
+/**
+ * Règles de conformité (C1). Les bornes (« hors-bornes ») sont celles de la migration 0003 : la base refuserait
+ * chacune de ces valeurs. « sans-accord » vient des règles de l'application : une fréquence cardiaque ne se garde que
+ * sur un fichier importé, par une personne dont l'accord « sante » est actif ; l'importer sans cet accord ferait
+ * entrer dans la base une donnée de santé que l'application n'aurait jamais gardée.
+ */
+function verifierConformite(analyse: Analyse, collections: Record<NomCollection, Record<string, unknown>[]>) {
+  const horsBornes = (contexte: Contexte, champ: string, message: string) =>
+    analyse.probleme(contexte, contexte.collection, champ, 'hors-bornes', message);
+  const accordSanteActif = new Set(
+    collections.consentements
+      .filter((c) => c.type === 'sante' && c.retireLe === null && typeof c.usagerId === 'string')
+      .map((c) => c.usagerId as string),
+  );
+
+  collections.usagers.forEach((usager, position) => {
+    const contexte = contexteDe('usagers', position, usager);
+    const age = usager.ageMinimum;
+    if (typeof age === 'number' && !(Number.isInteger(age) && age >= AGE_MIN_PERMIS && age <= AGE_MAX_PERMIS)) {
+      horsBornes(
+        contexte,
+        'ageMinimum',
+        `Âge minimal attendu : un entier de ${AGE_MIN_PERMIS} à ${AGE_MAX_PERMIS} ans.`,
+      );
+    }
+    if (typeof usager.pays === 'string' && !CODE_PAYS.test(usager.pays)) {
+      horsBornes(
+        contexte,
+        'pays',
+        'Code de pays non conforme (attendu : code ISO à deux lettres, subdivision ou AUTRE).',
+      );
+    }
+  });
+
+  collections.sorties.forEach((sortie, position) => {
+    const contexte = contexteDe('sorties', position, sortie);
+    for (const champ of ['fcMoyenne', 'fcMax'] as const) {
+      const valeur = sortie[champ];
+      if (typeof valeur === 'number' && !(Number.isInteger(valeur) && valeur >= FC_MIN && valeur <= FC_MAX)) {
+        horsBornes(
+          contexte,
+          champ,
+          `Fréquence cardiaque attendue : un entier de ${FC_MIN} à ${FC_MAX} battements par minute.`,
+        );
+      }
+    }
+    if (typeof sortie.fcMoyenne === 'number' && typeof sortie.fcMax === 'number' && sortie.fcMax < sortie.fcMoyenne) {
+      horsBornes(contexte, 'fcMax', 'Fréquence cardiaque maximale inférieure à la moyenne.');
+    }
+    const champFc =
+      typeof sortie.fcMoyenne === 'number' ? 'fcMoyenne' : typeof sortie.fcMax === 'number' ? 'fcMax' : null;
+    if (champFc === null) return;
+    if (sortie.origine !== 'fichier') {
+      analyse.probleme(
+        contexte,
+        'sorties',
+        champFc,
+        'sans-accord',
+        'Fréquence cardiaque sur une sortie qui ne vient pas d’un fichier importé.',
+      );
+    } else if (typeof sortie.auteurId === 'string' && !accordSanteActif.has(sortie.auteurId)) {
+      analyse.probleme(
+        contexte,
+        'sorties',
+        champFc,
+        'sans-accord',
+        'Fréquence cardiaque gardée sans accord « sante » actif de la personne.',
+      );
+    }
+  });
+
+  const accordsActifs = new Unicite(
+    analyse,
+    'usagerId+type',
+    (premiere) =>
+      `Deuxième accord actif du même type pour le même compte (premier en position ${premiere}) : la base n'en admet qu'un.`,
+  );
+  collections.consentements.forEach((consentement, position) => {
+    const contexte = contexteDe('consentements', position, consentement);
+    const { accordeLe, retireLe } = consentement;
+    if (typeof accordeLe === 'string' && typeof retireLe === 'string' && Date.parse(retireLe) < Date.parse(accordeLe)) {
+      horsBornes(contexte, 'retireLe', "Retrait antérieur à l'accord.");
+    }
+    if (retireLe === null) accordsActifs.verifier(contexte, [consentement.usagerId, consentement.type]);
   });
 }

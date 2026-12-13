@@ -9,10 +9,13 @@
  * - Les données respectent les règles de l'application (longueurs, statuts, une seule affectation ouverte par
  *   athlète, sorties Strava jamais partagées) et couvrent les cas limites du stockage : accents, émojis, retours
  *   chariot, texte long, valeurs vides, nombres décimaux, horodatages égaux, tous les statuts.
+ * - Conformité (C1) : pays et âge minimal déclarés, consentements actifs et retirés ; la fréquence cardiaque n'est
+ *   présente que sur des sorties importées de comptes qui ont un accord « sante » actif.
  */
 import { createHash } from 'node:crypto';
 import type { ActionAudit, EvenementAudit, RoleActeur, TypeCibleAudit } from '@/lib/domain/audit';
 import { MOTIFS_SIGNALEMENT } from '@/lib/domain/communaute';
+import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { genererPlan, type Discipline, type Jour, type Niveau } from '@/lib/domain/plan';
 import { titreDuPlan } from '@/lib/domain/plans-enregistres';
@@ -22,6 +25,7 @@ import type {
   BlocageStocke,
   CoachStocke,
   CommentaireStocke,
+  ConsentementStocke,
   CourrielStocke,
   Donnees,
   JetonStocke,
@@ -55,6 +59,18 @@ export const TEXTES_FICTIFS = [
   'Texte fictif hors du plan de base : 𝔘𝔫𝔦𝔠𝔬𝔡𝔢 𝟙𝟚𝟛.',
   '',
 ] as const;
+
+/** Pays déclarés à l'inscription, avec l'âge minimal appliqué ; null : compte antérieur à ce choix (14 ans). */
+const PAYS_FICTIFS = [
+  { pays: null, ageMinimum: 14 },
+  { pays: 'CA-QC', ageMinimum: 14 },
+  { pays: 'FR', ageMinimum: 15 },
+  { pays: 'US', ageMinimum: 13 },
+  { pays: 'AUTRE', ageMinimum: 16 },
+] as const;
+
+/** Comptes (par rang) qui ont un accord « sante » actif : seules leurs sorties importées portent une fréquence. */
+const RANGS_ACCORD_SANTE = new Set([3, 5]);
 
 /** Générateur pseudo-aléatoire déterministe (mulberry32). */
 function aleatoire(graine: number): () => number {
@@ -102,6 +118,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
       // Une adresse sur trois reste à confirmer ; un compte sur quatre reçoit ses courriels en anglais.
       courrielVerifieLe: i % 3 === 2 ? null : instant(i * JOUR + i * 7 * MINUTE + 5 * MINUTE),
       langue: i % 4 === 1 ? 'en' : 'fr',
+      ...(PAYS_FICTIFS[i % PAYS_FICTIFS.length] as (typeof PAYS_FICTIFS)[number]),
     };
   });
   const u = (i: number) => (usagers[i] as UsagerStocke).id;
@@ -146,6 +163,9 @@ export function genererDonneesFictives(graine = 1): Donnees {
       dureeS: durees[i % durees.length] as number,
       deniveleM: i % 4 === 0 ? null : ([0, 12.5, 1_234.5, 10_000][i % 4] ?? null),
       notes: i === 1 ? `${'Notes fictives longues. '.repeat(42)}`.slice(0, 1_000) : texte(1_000),
+      // Fréquence cardiaque : seulement sur un fichier importé, et seulement avec un accord « sante » actif.
+      fcMoyenne: origine === 'fichier' && RANGS_ACCORD_SANTE.has(auteur) ? 128 + (i % 23) : null,
+      fcMax: origine === 'fichier' && RANGS_ACCORD_SANTE.has(auteur) ? 128 + (i % 23) + 31 : null,
       origine,
       partage: partagee ? 'membres' : 'prive',
       partageLe: partagee ? new Date(creeLe + 5 * MINUTE).toISOString() : null,
@@ -413,6 +433,29 @@ export function genererDonneesFictives(graine = 1): Donnees {
     courriel(5, 'reinitialisation', 'annule', 6, 2),
   ];
 
+  // Consentements : accord santé actif, retiré, retiré puis redonné ; avertissement du coaching lu par l'athlète
+  // qui a accepté ses coachs (une seule ligne active par type, même après deux acceptations).
+  const consentement = (
+    usager: number,
+    type: ConsentementStocke['type'],
+    accorde: number,
+    retire: number | null,
+  ): ConsentementStocke => ({
+    id: identifiant(),
+    usagerId: u(usager),
+    type,
+    version: TEXTES_CONSENTEMENT[type].version,
+    accordeLe: instant(accorde * JOUR),
+    retireLe: retire === null ? null : instant(retire * JOUR),
+  });
+  const consentements: ConsentementStocke[] = [
+    consentement(3, 'avertissement-coaching', 11, null),
+    consentement(3, 'sante', 25, null),
+    consentement(4, 'sante', 27, 28),
+    consentement(5, 'sante', 26, 40),
+    consentement(5, 'sante', 41, null),
+  ];
+
   return {
     version: 1,
     usagers,
@@ -427,5 +470,6 @@ export function genererDonneesFictives(graine = 1): Donnees {
     programmes,
     jetons,
     courriels,
+    consentements,
   };
 }

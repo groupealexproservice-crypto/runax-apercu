@@ -13,11 +13,13 @@
  */
 
 import type { EvenementAudit } from '@/lib/domain/audit';
+import type { TypeConsentement } from '@/lib/domain/consentements';
 import type {
   AffectationStockee,
   BlocageStocke,
   CoachStocke,
   CommentaireStocke,
+  ConsentementStocke,
   CourrielStocke,
   JetonStocke,
   LangueCourriel,
@@ -143,6 +145,23 @@ export interface DepotSorties {
   definirCommentaireMasque(sortieId: string, commentaireId: string, masque: boolean): Promise<void>;
   /** Retire les bravos et les commentaires de cette personne, sur toutes les sorties. */
   retirerReactionsDe(usagerId: string): Promise<void>;
+  /** Efface la fréquence cardiaque de toutes les sorties de cette personne (retrait de l'accord « sante »). */
+  effacerDonneesSante(auteurId: string): Promise<void>;
+}
+
+/**
+ * Registre des consentements particuliers (conformité, C1). Une ligne par accord ; le retrait garde la ligne et la
+ * date de retrait, comme preuve de l'accord passé.
+ */
+export interface DepotConsentements {
+  /** Historique de cette personne, dans l'ordre d'ajout. */
+  de(usagerId: string): Promise<ConsentementStocke[]>;
+  /** Lève ErreurConflit si un accord du même type est déjà actif pour cette personne. */
+  inserer(consentement: ConsentementStocke): Promise<void>;
+  /** Met fin aux accords actifs de ce type, à cet instant. Renvoie leur nombre. */
+  retirer(usagerId: string, type: TypeConsentement, retireLe: string): Promise<number>;
+  /** Retire tout l'historique (suppression du compte). */
+  supprimerDe(usagerId: string): Promise<void>;
 }
 
 export interface DepotBlocages {
@@ -234,6 +253,7 @@ export interface Depots {
   programmes: DepotProgrammes;
   jetons: DepotJetons;
   courriels: DepotCourriels;
+  consentements: DepotConsentements;
 }
 
 export interface Stockage {

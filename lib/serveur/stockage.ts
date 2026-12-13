@@ -36,8 +36,8 @@ function formeValide(valeur: unknown): valeur is Donnees {
   if (objet.audit !== undefined && !Array.isArray(objet.audit)) return false;
   if (objet.plans !== undefined && !Array.isArray(objet.plans)) return false;
   // Coachs, affectations et programmes : facultatifs, comme le journal et les plans.
-  // Jetons et file des courriels (A1, 2e partie) : facultatifs aussi.
-  for (const cle of ['coachs', 'affectations', 'programmes', 'jetons', 'courriels'] as const) {
+  // Jetons et file des courriels (A1, 2e partie), consentements (conformité, C1) : facultatifs aussi.
+  for (const cle of ['coachs', 'affectations', 'programmes', 'jetons', 'courriels', 'consentements'] as const) {
     if (objet[cle] !== undefined && !Array.isArray(objet[cle])) return false;
   }
   return CLES_REQUISES.every((cle) => Array.isArray(objet[cle]));

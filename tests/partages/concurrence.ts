@@ -25,7 +25,7 @@ import { traiterFileCourriels } from '@/lib/serveur/file-courriels';
 import { dupliquerPlanDe, enregistrerPlanPour, plansDe } from '@/lib/serveur/plans-enregistres';
 import { demanderReinitialisation, LIMITE_PAR_HEURE } from '@/lib/serveur/securite-compte';
 import { PARAMETRES } from './plans-enregistres';
-import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
+import { insererUsagers, QUEBEC, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const MAINTENANT = new Date('2026-12-12T15:00:00Z');
 const EQUIPE: Vue = { usagerId: 'equipe', estAdmin: true };
@@ -63,6 +63,8 @@ function sortiePartagee(id: string, auteurId: string): SortieStockee {
     dureeS: 1500,
     deniveleM: null,
     notes: '',
+    fcMoyenne: null,
+    fcMax: null,
     origine: 'saisie',
     partage: 'membres',
     partageLe: instant,
@@ -144,7 +146,12 @@ export function suiteConcurrence(fabrique: FabriqueStockage): void {
       await prechauffer(3);
       const { reussis, refus } = await enParallele(3, (i) =>
         creerCompte(
-          { pseudo: `test-inscription-${i}`, courriel: 'inscription@example.test', motDePasse: MOT_DE_PASSE_TEST },
+          {
+            pseudo: `test-inscription-${i}`,
+            courriel: 'inscription@example.test',
+            motDePasse: MOT_DE_PASSE_TEST,
+            ...QUEBEC,
+          },
           options(),
         ),
       );
@@ -160,7 +167,7 @@ export function suiteConcurrence(fabrique: FabriqueStockage): void {
       await prechauffer(pseudos.length);
       const { reussis, refus } = await enParallele(pseudos.length, (i) =>
         creerCompte(
-          { pseudo: pseudos[i] ?? '', courriel: `pareil-${i}@example.test`, motDePasse: MOT_DE_PASSE_TEST },
+          { pseudo: pseudos[i] ?? '', courriel: `pareil-${i}@example.test`, motDePasse: MOT_DE_PASSE_TEST, ...QUEBEC },
           options(),
         ),
       );
@@ -175,7 +182,7 @@ export function suiteConcurrence(fabrique: FabriqueStockage): void {
       await accorderRoleCoach(EQUIPE, 'test-coach', options());
       await proposerAffectation(EQUIPE, { coachPseudo: 'test-coach', athletePseudo: 'test-athlete' }, options());
       const affectationId = (await stockage.lire((d) => d.affectations.toutes()))[0]?.id ?? '';
-      await repondreAProposition('athlete', affectationId, true, options());
+      await repondreAProposition('athlete', affectationId, true, { ...options(), avertissementLu: true });
       const champs = { titre: 'Programme de test', contenu: 'Texte de test, sans valeur réelle.' };
       const programmeId = await enregistrerProgramme('coach', affectationId, champs, options());
       const versionLue = (await stockage.lire((d) => d.programmes.parId(programmeId)))?.modifieLe ?? '';
@@ -211,7 +218,7 @@ export function suiteConcurrence(fabrique: FabriqueStockage): void {
       const nombre = 6;
       for (let i = 0; i < nombre; i++) {
         await creerCompte(
-          { pseudo: `test-file-${i}`, courriel: `file-${i}@example.test`, motDePasse: MOT_DE_PASSE_TEST },
+          { pseudo: `test-file-${i}`, courriel: `file-${i}@example.test`, motDePasse: MOT_DE_PASSE_TEST, ...QUEBEC },
           options(),
         );
       }
@@ -238,7 +245,7 @@ export function suiteConcurrence(fabrique: FabriqueStockage): void {
 
     it('des demandes de lien simultanées respectent la limite par compte', async () => {
       await creerCompte(
-        { pseudo: 'test-rafale', courriel: 'rafale@example.test', motDePasse: MOT_DE_PASSE_TEST },
+        { pseudo: 'test-rafale', courriel: 'rafale@example.test', motDePasse: MOT_DE_PASSE_TEST, ...QUEBEC },
         options(),
       );
       await prechauffer(6);

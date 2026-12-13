@@ -54,6 +54,18 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               <strong>{sortie.deniveleM === null ? '—' : `+${sortie.deniveleM} m`}</strong>
               <span>Dénivelé positif</span>
             </li>
+            {sortie.fcMoyenne !== null ? (
+              <li>
+                <strong>{sortie.fcMoyenne} bpm</strong>
+                <span>Fréquence cardiaque moyenne</span>
+              </li>
+            ) : null}
+            {sortie.fcMax !== null ? (
+              <li>
+                <strong>{sortie.fcMax} bpm</strong>
+                <span>Fréquence cardiaque maximale</span>
+              </li>
+            ) : null}
             <li>
               <strong>{sortie.nbBravos}</strong>
               <span>Bravos reçus</span>
@@ -67,6 +79,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <p className="small">
             Origine : {sortie.origine === 'fichier' ? 'fichier de montre importé' : 'saisie à la main'}.
           </p>
+          {sortie.fcMoyenne !== null || sortie.fcMax !== null ? (
+            <p className="small">
+              La fréquence cardiaque est une donnée de santé : elle n’est visible que par vous, même si la sortie est
+              partagée. Elle est gardée selon votre accord, que vous pouvez retirer dans{' '}
+              <Link href="/mon-espace/confidentialite#sante-titre">Confidentialité et données</Link>.
+            </p>
+          ) : null}
 
           {sortie.notes ? (
             <section aria-labelledby="notes-titre">

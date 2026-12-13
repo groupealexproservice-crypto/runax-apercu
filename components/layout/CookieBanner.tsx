@@ -2,25 +2,26 @@
 
 import Link from 'next/link';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { CLE_TEMOINS, lireChoixTemoins, nouveauChoix, type ValeurChoix } from '@/lib/domain/temoins';
 
-const CLE = 'runax-temoins';
 const OUVRIR = 'runax:temoins-ouvrir';
 const CHANGER = 'runax:temoins-changement';
 
-type Choix = 'accepte' | 'refuse';
+type Choix = ValeurChoix;
 
+/** Choix encore valable (même version du bandeau, moins de six mois) ; sinon le bandeau redemande. */
 function lireChoix(): Choix | null {
   try {
-    const v = window.localStorage.getItem(CLE);
-    return v === 'accepte' || v === 'refuse' ? v : null;
+    return lireChoixTemoins(window.localStorage.getItem(CLE_TEMOINS), new Date())?.choix ?? null;
   } catch {
     return null;
   }
 }
 
+/** Garde le choix avec sa date et la version du bandeau : c'est la preuve du choix, dans ce navigateur seulement. */
 function enregistrer(choix: Choix): void {
   try {
-    window.localStorage.setItem(CLE, choix);
+    window.localStorage.setItem(CLE_TEMOINS, JSON.stringify(nouveauChoix(choix, new Date())));
   } catch {
     // Stockage indisponible (navigation privée, données bloquées) : le choix vaut pour cette page seulement.
   }
@@ -50,7 +51,8 @@ export function CookieSettingsButton() {
 
 /**
  * Bandeau de témoins. Refuser est aussi simple qu'accepter. Aucun témoin non essentiel n'est installé :
- * le choix est mémorisé seulement pour ne pas redemander.
+ * le choix est mémorisé seulement pour ne pas redemander, et redemandé après six mois ou si le bandeau change
+ * (lib/domain/temoins.ts).
  */
 export function CookieBanner() {
   const choixMemorise = useSyncExternalStore(abonner, lireChoix, choixServeur);
@@ -82,7 +84,7 @@ export function CookieBanner() {
       <p>
         RUNAX utilise seulement les témoins nécessaires au fonctionnement du site. Aucun outil de mesure d&apos;audience
         ni de publicité n&apos;est installé. Si un tel outil est ajouté plus tard, il ne se chargera qu&apos;avec votre
-        accord.
+        accord. Votre choix est gardé dans ce navigateur pendant six mois, puis redemandé.
       </p>
 
       {detail ? (

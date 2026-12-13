@@ -96,9 +96,13 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
     const source = await baseSource();
     const manifeste = await sauvegarderPostgres({ url: source.url, dossier, cle, raison: 'manuelle' });
     expect(manifeste.base).toBe(source.nom);
-    expect(manifeste.migrations).toEqual(['0001_schema_initial.sql', '0002_comptes_autonomes.sql']);
+    expect(manifeste.migrations).toEqual([
+      '0001_schema_initial.sql',
+      '0002_comptes_autonomes.sql',
+      '0003_conformite.sql',
+    ]);
     expect(manifeste.tables['public.usagers']?.lignes).toBeGreaterThan(0);
-    expect(manifeste.tables['public.schema_migrations']?.lignes).toBe(2);
+    expect(manifeste.tables['public.schema_migrations']?.lignes).toBe(3);
     const cible = await nouvelleBase();
     const rapport = await restaurerPostgres({
       fichier: cheminSauvegarde(dossier, manifeste.nom),
@@ -297,7 +301,7 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
     const avecCle = migrer({ RUNAX_SAUVEGARDE_DOSSIER: dossier, RUNAX_SAUVEGARDE_CLE: cleTexte });
     expect(avecCle.code).toBe(0);
     expect(avecCle.sortie).not.toContain(cleTexte);
-    expect(await versions()).toEqual(['0001', '0002']);
+    expect(await versions()).toEqual(['0001', '0002', '0003']);
     const { sauvegardes } = await listerSauvegardes(dossier);
     expect(sauvegardes).toHaveLength(1);
     expect(sauvegardes[0]?.raison).toBe('avant-migration');

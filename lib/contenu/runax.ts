@@ -150,10 +150,13 @@ export const legal: ContenuPage[] = [
         titre: 'Données recueillies',
         paragraphes: [
           'Pour créer un compte : un pseudo public, un courriel et un mot de passe. Le mot de passe n’est jamais conservé en clair : seule une empreinte calculée avec un algorithme de dérivation (scrypt) est gardée.',
+          'Pour vérifier l’âge minimal, qui dépend du pays (de 13 à 16 ans) : votre pays ou votre région de résidence et votre date de naissance. Seuls le pays et l’âge minimal appliqué sont gardés ; la date de naissance n’est pas conservée.',
           'Votre courriel sert à vous connecter et à recevoir les messages liés à la sécurité de votre compte : lien de confirmation de l’adresse, lien pour choisir un nouveau mot de passe, avis de changement du mot de passe. Vous choisissez leur langue (français ou anglais). Aucune lettre d’information ni publicité n’est envoyée.',
           'Si vous enregistrez des sorties : la date, le type, le titre, la distance, la durée, le dénivelé et les notes que vous saisissez. Une sortie est privée par défaut.',
           'Si vous participez à la communauté : votre pseudo, votre présentation, le caractère public ou non de votre profil, les sorties que vous partagez, les bravos, vos commentaires et vos signalements.',
           'Les fichiers GPX, TCX et FIT importés dans l’outil Importer une sortie sont analysés dans votre navigateur. La trace GPS n’est ni envoyée à RUNAX ni conservée : seuls les chiffres et la date que vous choisissez d’enregistrer le sont.',
+          'Données de santé : la fréquence cardiaque (moyenne et maximale) d’un fichier importé n’est gardée qu’avec votre accord exprès, donné dans Mon espace › Confidentialité et données. Sans cet accord, elle n’est jamais envoyée à RUNAX. Vous pouvez retirer l’accord à tout moment : les valeurs gardées sont alors effacées.',
+          'Accords : chaque accord particulier (données de santé, avertissement de responsabilité du coaching) est gardé avec sa date et la version du texte lu, même après son retrait, pour en garder la preuve tant que le compte existe.',
           'Aucune position GPS n’est enregistrée sur votre compte, et aucune position n’est partagée.',
         ],
       },
@@ -161,7 +164,7 @@ export const legal: ContenuPage[] = [
         titre: 'Témoins et session',
         paragraphes: [
           'Un témoin de session (runax-session) garde votre connexion pendant 30 jours. Il est nécessaire au fonctionnement du compte ; il ne sert ni à la publicité ni à la mesure d’audience. Côté serveur, seule une empreinte de la session est conservée.',
-          'Aucun outil de mesure d’audience ni de publicité n’est installé. Le bandeau de témoins vous permet de refuser les témoins non essentiels, et votre choix est mémorisé dans votre navigateur.',
+          'Aucun outil de mesure d’audience ni de publicité n’est installé. Le bandeau de témoins vous permet de refuser les témoins non essentiels. Votre choix est mémorisé dans votre navigateur, avec sa date, pendant six mois ; il vous est ensuite redemandé.',
           'Pour que RUNAX puisse s’installer comme une application et afficher une page quand la connexion manque, votre navigateur garde une copie de cette page hors ligne et des fichiers techniques du site (scripts, styles, polices). Ces fichiers sont les mêmes pour tout le monde et ne contiennent aucun renseignement sur vous : aucune page de votre espace ni de la communauté n’est gardée sur votre appareil. Vous pouvez les effacer en supprimant les données du site dans votre navigateur.',
         ],
       },
@@ -171,13 +174,14 @@ export const legal: ContenuPage[] = [
           'Une sortie privée n’est visible que de vous. Une sortie partagée est visible des membres connectés, dans le fil de la communauté. Les personnes non connectées ne voient aucune sortie de membre.',
           'L’équipe RUNAX ne consulte une sortie privée que lorsqu’elle fait l’objet d’un signalement ouvert. Une sortie signalée peut être masquée par l’équipe.',
           'Vous pouvez bloquer un membre : il ne voit plus vos sorties, vos commentaires ni votre profil, et réciproquement.',
+          'La fréquence cardiaque n’est visible que par vous, même sur une sortie partagée : ni les membres, ni les coachs, ni l’équipe RUNAX ne la voient.',
         ],
       },
       {
         titre: 'Export et suppression',
         paragraphes: [
-          'Depuis Mon espace, vous pouvez télécharger vos données dans un fichier JSON. L’export ne contient ni votre mot de passe ni l’empreinte de vos sessions.',
-          'Vous pouvez modifier votre profil et vos sorties à tout moment. La suppression de votre compte retire vos sessions, vos sorties, leurs commentaires et bravos, vos blocages, vos propres signalements, ainsi que les liens et courriels en attente.',
+          'Depuis Mon espace, vous pouvez télécharger vos données dans un fichier JSON, y compris l’historique de vos accords et la fréquence cardiaque gardée. L’export ne contient ni votre mot de passe ni l’empreinte de vos sessions.',
+          'Vous pouvez modifier votre profil et vos sorties à tout moment. La suppression de votre compte retire vos sessions, vos sorties, leurs commentaires et bravos, vos blocages, vos propres signalements, l’historique de vos accords, ainsi que les liens et courriels en attente.',
         ],
       },
       {

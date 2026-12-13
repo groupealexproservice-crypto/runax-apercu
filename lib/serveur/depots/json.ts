@@ -32,6 +32,7 @@ export function depotsSurDonnees(d: Donnees): Depots {
   d.programmes ??= [];
   d.jetons ??= [];
   d.courriels ??= [];
+  d.consentements ??= [];
   const audit = d.audit;
   const plans = d.plans;
   const coachs = d.coachs;
@@ -39,6 +40,7 @@ export function depotsSurDonnees(d: Donnees): Depots {
   const programmes = d.programmes;
   const jetons = d.jetons;
   const courriels = d.courriels;
+  const consentements = d.consentements;
   const remplacer = <T>(liste: T[], gardes: T[]): number => {
     const retires = liste.length - gardes.length;
     liste.length = 0;
@@ -180,6 +182,13 @@ export function depotsSurDonnees(d: Donnees): Depots {
         for (const s of d.sorties) {
           s.bravos = s.bravos.filter((id) => id !== usagerId);
           s.commentaires = s.commentaires.filter((c) => c.auteurId !== usagerId);
+        }
+      },
+      async effacerDonneesSante(auteurId) {
+        for (const s of d.sorties) {
+          if (s.auteurId !== auteurId) continue;
+          s.fcMoyenne = null;
+          s.fcMax = null;
         }
       },
     },
@@ -490,6 +499,40 @@ export function depotsSurDonnees(d: Donnees): Depots {
               c.statut === 'en-cours' ||
               Date.parse(c.traiteLe ?? c.creeLe) >= avant.getTime(),
           ),
+        );
+      },
+    },
+
+    consentements: {
+      async de(usagerId) {
+        return consentements.filter((c) => c.usagerId === usagerId).map(copie);
+      },
+      async inserer(consentement) {
+        if (consentements.some((c) => c.id === consentement.id)) throw new ErreurConflit('consentements_pkey');
+        // Même règle que l'index unique partiel de la base : un seul accord actif par personne et par type.
+        if (
+          consentement.retireLe === null &&
+          consentements.some(
+            (c) => c.usagerId === consentement.usagerId && c.type === consentement.type && c.retireLe === null,
+          )
+        ) {
+          throw new ErreurConflit('consentements_actif_unique');
+        }
+        consentements.push(copie(consentement));
+      },
+      async retirer(usagerId, type, retireLe) {
+        let nombre = 0;
+        for (const c of consentements) {
+          if (c.usagerId !== usagerId || c.type !== type || c.retireLe !== null) continue;
+          c.retireLe = retireLe;
+          nombre++;
+        }
+        return nombre;
+      },
+      async supprimerDe(usagerId) {
+        remplacer(
+          consentements,
+          consentements.filter((c) => c.usagerId !== usagerId),
         );
       },
     },

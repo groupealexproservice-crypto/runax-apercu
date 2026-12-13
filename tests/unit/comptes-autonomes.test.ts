@@ -31,6 +31,7 @@ import {
 } from '@/lib/serveur/securite-compte';
 import { empreinteJeton } from '@/lib/serveur/sessions';
 import { creerMagasin, NOM_FICHIER } from '@/lib/serveur/stockage';
+import { QUEBEC } from '../partages/stockages';
 import { intervalleTaches, purgerDonneesExpirees, tourDeTaches } from '@/lib/serveur/taches';
 
 const ADRESSE_SITE = 'https://www.runax.example';
@@ -77,7 +78,7 @@ afterEach(async () => {
 
 async function inscrire(nom: string, langue?: LangueCourriel) {
   return creerCompte(
-    { pseudo: `test-${nom}`, courriel: `${nom}@example.test`, motDePasse: MOT_DE_PASSE, langue },
+    { pseudo: `test-${nom}`, courriel: `${nom}@example.test`, motDePasse: MOT_DE_PASSE, langue, ...QUEBEC },
     options(),
   );
 }

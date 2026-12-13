@@ -26,6 +26,9 @@ export async function stockageJsonDeTest(): Promise<StockageDeTest> {
   };
 }
 
+/** Pays déclaré et âge minimal vérifié d'un compte de test (inscription au Québec). */
+export const QUEBEC = { pays: 'CA-QC', ageMinimum: 14 } as const;
+
 /** Compte de test : pseudo « test-… », adresse en example.test, mot de passe jamais utilisé. */
 export function usagerDeTest(id: string, pseudo = `test-${id}`, creeLe = '2026-12-12T15:00:00.000Z'): UsagerStocke {
   return {
@@ -41,6 +44,7 @@ export function usagerDeTest(id: string, pseudo = `test-${id}`, creeLe = '2026-1
     consentementLe: creeLe,
     courrielVerifieLe: creeLe,
     langue: 'fr',
+    ...QUEBEC,
   };
 }
 

@@ -76,7 +76,8 @@ async function inscrire(page: Page, compte: CompteTest): Promise<void> {
   await page.getByLabel('Pseudo public').fill(compte.pseudo);
   await page.getByLabel('Courriel').fill(compte.courriel);
   await page.getByLabel('Mot de passe').fill(compte.motDePasse);
-  await page.getByLabel(/ai 14 ans ou plus/).check();
+  await page.getByLabel('Pays ou région de résidence').selectOption('CA-QC');
+  await page.getByLabel('Date de naissance').fill('1990-05-20');
   await page.getByLabel(/politique de confidentialité/).check();
   await page.getByRole('button', { name: 'Créer mon compte' }).click();
   await expect(page).toHaveURL(/\/mon-espace$/);

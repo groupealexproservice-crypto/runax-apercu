@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { FormulaireInscription } from '@/components/compte/FormulaireInscription';
 import { PageHero } from '@/components/ui/PageHero';
+import { paysProposes } from '@/lib/serveur/ages';
 import { usagerCourant } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -27,7 +28,7 @@ export default async function Page() {
       />
       <section className="sec">
         <div className="wrap--narrow">
-          <FormulaireInscription />
+          <FormulaireInscription pays={paysProposes()} />
           <p className="small">
             Déjà membre ? <Link href="/compte/connexion">Se connecter</Link>
           </p>

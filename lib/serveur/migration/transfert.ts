@@ -14,6 +14,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import pg from 'pg';
+import { AGE_COMPTES_ANTERIEURS } from '@/lib/domain/age';
 import { etatBasePostgres } from '../demarrage';
 import { depotsSurDonnees } from '../depots/json';
 import { depotsSurClient, lireToutesLesDonnees } from '../depots/postgres';
@@ -50,6 +51,7 @@ export const TABLES = [
   'programmes',
   'jetons',
   'courriels',
+  'consentements',
 ] as const;
 
 export type Table = (typeof TABLES)[number];
@@ -93,6 +95,7 @@ export async function importerDonnees(d: Depots, donnees: Donnees): Promise<void
   for (const programme of donnees.programmes ?? []) await d.programmes.inserer(programme);
   for (const jeton of donnees.jetons ?? []) await d.jetons.inserer(jeton);
   for (const courriel of donnees.courriels ?? []) await d.courriels.inserer(courriel);
+  for (const consentement of donnees.consentements ?? []) await d.consentements.inserer(consentement);
 }
 
 function exigerAnalysePropre(donnees: unknown): { analyse: RapportAnalyse; source: Donnees } {
@@ -255,17 +258,24 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   } catch {
     throw new ErreurMigration(`Le fichier ${NOM_FICHIER} n'est pas un JSON lisible.`);
   }
-  // Fichier antérieur à l'A1 (2e partie) : mêmes valeurs par défaut que l'application (adresse non vérifiée, courriels
-  // en français). Une entrée qui n'est pas un objet reste telle quelle : l'analyse la signalera.
-  const usagers = (brut as { usagers?: unknown } | null)?.usagers;
-  if (Array.isArray(usagers)) {
-    for (const usager of usagers) {
-      if (usager !== null && typeof usager === 'object' && !Array.isArray(usager)) {
-        const champs = usager as Record<string, unknown>;
-        if (!('courrielVerifieLe' in champs)) champs.courrielVerifieLe = null;
-        if (!('langue' in champs)) champs.langue = 'fr';
-      }
-    }
+  // Fichier antérieur à l'A1 (2e partie) ou à la conformité (C1) : mêmes valeurs par défaut que l'application
+  // (completerDonnees) : adresse non vérifiée, courriels en français, pays inconnu, âge minimal de 14 ans, aucune
+  // fréquence cardiaque. Une entrée qui n'est pas un objet reste telle quelle : l'analyse la signalera.
+  const objets = (cle: 'usagers' | 'sorties'): Record<string, unknown>[] => {
+    const liste = (brut as Record<string, unknown> | null)?.[cle];
+    return Array.isArray(liste)
+      ? liste.filter((e): e is Record<string, unknown> => e !== null && typeof e === 'object' && !Array.isArray(e))
+      : [];
+  };
+  for (const champs of objets('usagers')) {
+    if (!('courrielVerifieLe' in champs)) champs.courrielVerifieLe = null;
+    if (!('langue' in champs)) champs.langue = 'fr';
+    if (!('pays' in champs)) champs.pays = null;
+    if (!('ageMinimum' in champs)) champs.ageMinimum = AGE_COMPTES_ANTERIEURS;
+  }
+  for (const champs of objets('sorties')) {
+    if (!('fcMoyenne' in champs)) champs.fcMoyenne = null;
+    if (!('fcMax' in champs)) champs.fcMax = null;
   }
   return brut;
 }

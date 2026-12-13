@@ -6,6 +6,8 @@
 import type { StatutAffectation, StatutProgramme } from '@/lib/domain/coaching';
 import type { EvenementAudit } from '@/lib/domain/audit';
 import type { PlanEnregistre } from '@/lib/domain/plans-enregistres';
+import type { TypeConsentement } from '@/lib/domain/consentements';
+import { AGE_COMPTES_ANTERIEURS } from '@/lib/domain/age';
 
 /** Plan enregistré dans Mon espace, rattaché à sa propriétaire. */
 export interface PlanStocke extends PlanEnregistre {
@@ -27,6 +29,25 @@ export interface UsagerStocke {
   courrielVerifieLe: string | null;
   /** Langue des courriels envoyés à ce compte. */
   langue: LangueCourriel;
+  /**
+   * Pays ou région de résidence déclaré à l'inscription (lib/domain/age.ts) ; null pour un compte créé avant ce choix.
+   */
+  pays: string | null;
+  /** Âge minimal appliqué à l'inscription (13 à 16 ans) ; 14 pour les comptes créés avant le choix du pays. */
+  ageMinimum: number;
+}
+
+/**
+ * Consentement particulier (lib/domain/consentements.ts) : un accord par ligne, avec la version du texte lu. Le
+ * retrait garde la ligne (preuve de l'accord passé) et met fin à l'accord.
+ */
+export interface ConsentementStocke {
+  id: string;
+  usagerId: string;
+  type: TypeConsentement;
+  version: string;
+  accordeLe: string;
+  retireLe: string | null;
 }
 
 /** Langues des courriels (gabarits français et anglais). */
@@ -101,6 +122,12 @@ export interface SortieStockee {
   dureeS: number;
   deniveleM: number | null;
   notes: string;
+  /**
+   * Fréquence cardiaque moyenne et maximale d'un fichier importé (battements par minute). Données de santé : gardées
+   * seulement avec l'accord « sante », visibles de l'autrice seulement, effacées au retrait de l'accord.
+   */
+  fcMoyenne: number | null;
+  fcMax: number | null;
   origine: 'saisie' | 'fichier' | 'strava';
   partage: 'prive' | 'membres';
   partageLe: string | null;
@@ -182,17 +209,28 @@ export interface Donnees {
   /** Jetons à usage unique et file d'envoi des courriels (A1, 2e partie). Absents des fichiers plus anciens. */
   jetons?: JetonStocke[];
   courriels?: CourrielStocke[];
+  /** Consentements particuliers (conformité, C1). Absents des fichiers plus anciens. */
+  consentements?: ConsentementStocke[];
 }
 
 /**
- * Complète un fichier écrit avant l'ajout de champs : adresse non vérifiée, courriels en français. L'application et
- * l'outil de migration lisent ainsi les mêmes valeurs.
+ * Complète un fichier écrit avant l'ajout de champs : adresse non vérifiée, courriels en français, pays inconnu et
+ * âge minimal de 14 ans, aucune fréquence cardiaque. L'application et l'outil de migration lisent ainsi les mêmes
+ * valeurs.
  */
 export function completerDonnees(d: Donnees): Donnees {
   for (const usager of d.usagers) {
     const brut = usager as Partial<UsagerStocke> & UsagerStocke;
     brut.courrielVerifieLe ??= null;
     brut.langue ??= 'fr';
+    // Conformité (C1) : un compte créé avant le choix du pays a confirmé avoir 14 ans ou plus.
+    brut.pays ??= null;
+    brut.ageMinimum ??= AGE_COMPTES_ANTERIEURS;
+  }
+  for (const sortie of d.sorties) {
+    const brut = sortie as Partial<SortieStockee> & SortieStockee;
+    brut.fcMoyenne ??= null;
+    brut.fcMax ??= null;
   }
   return d;
 }
@@ -212,5 +250,6 @@ export function donneesVides(): Donnees {
     programmes: [],
     jetons: [],
     courriels: [],
+    consentements: [],
   };
 }

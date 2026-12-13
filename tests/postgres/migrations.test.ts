@@ -16,6 +16,7 @@ const TABLES = [
   'bravos',
   'coachs',
   'commentaires',
+  'consentements',
   'courriels',
   'evenements_audit',
   'jetons',
@@ -28,8 +29,11 @@ const TABLES = [
   'usagers',
 ];
 
-const MIGRATIONS_DU_DEPOT = ['0001_schema_initial.sql', '0002_comptes_autonomes.sql'];
-const VERSIONS_DU_DEPOT = [{ version: '0001' }, { version: '0002' }];
+const MIGRATIONS_DU_DEPOT = ['0001_schema_initial.sql', '0002_comptes_autonomes.sql', '0003_conformite.sql'];
+const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
+/** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */
+const SUIVANTE = String(MIGRATIONS_DU_DEPOT.length + 1).padStart(4, '0');
+const APRES_LA_SUIVANTE = String(MIGRATIONS_DU_DEPOT.length + 2).padStart(4, '0');
 
 let dossierEssai = '';
 
@@ -57,15 +61,15 @@ it('lit les migrations du dépôt dans l’ordre, avec leur somme de contrôle',
 });
 
 it('refuse un nom non conforme, une numérotation interrompue ou une transaction écrite dans la migration', async () => {
-  await writeFile(path.join(dossierEssai, '0004_saut.sql'), 'SELECT 1;');
+  await writeFile(path.join(dossierEssai, `${APRES_LA_SUIVANTE}_saut.sql`), 'SELECT 1;');
   await expect(lireMigrations(dossierEssai)).rejects.toThrow('Numérotation des migrations interrompue');
-  await rm(path.join(dossierEssai, '0004_saut.sql'));
+  await rm(path.join(dossierEssai, `${APRES_LA_SUIVANTE}_saut.sql`));
 
-  await writeFile(path.join(dossierEssai, '0003 Majuscules.sql'), 'SELECT 1;');
+  await writeFile(path.join(dossierEssai, `${SUIVANTE} Majuscules.sql`), 'SELECT 1;');
   await expect(lireMigrations(dossierEssai)).rejects.toThrow('Nom de migration non conforme');
-  await rm(path.join(dossierEssai, '0003 Majuscules.sql'));
+  await rm(path.join(dossierEssai, `${SUIVANTE} Majuscules.sql`));
 
-  await writeFile(path.join(dossierEssai, '0003_transaction.sql'), 'BEGIN;\nSELECT 1;\nCOMMIT;\n');
+  await writeFile(path.join(dossierEssai, `${SUIVANTE}_transaction.sql`), 'BEGIN;\nSELECT 1;\nCOMMIT;\n');
   await expect(lireMigrations(dossierEssai)).rejects.toThrow('gère elle-même une transaction');
 });
 
@@ -131,7 +135,7 @@ decrireSiPostgres('migrations sur PostgreSQL', () => {
     try {
       await appliquerMigrations(client, { dossier: dossierEssai });
       await writeFile(path.join(dossierEssai, '0001_schema_initial.sql'), '-- modifiée\nSELECT 1;\n');
-      await writeFile(path.join(dossierEssai, '0003_suite.sql'), 'CREATE TABLE suite (id integer);\n');
+      await writeFile(path.join(dossierEssai, `${SUIVANTE}_suite.sql`), 'CREATE TABLE suite (id integer);\n');
       await expect(appliquerMigrations(client, { dossier: dossierEssai })).rejects.toThrow(
         'La migration 0001_schema_initial.sql a été modifiée après son application',
       );
@@ -146,10 +150,10 @@ decrireSiPostgres('migrations sur PostgreSQL', () => {
   it('refuse une base qui contient une migration absente du dépôt', async () => {
     const client = await base.pool.connect();
     try {
-      await writeFile(path.join(dossierEssai, '0003_suite.sql'), 'CREATE TABLE suite (id integer);\n');
+      await writeFile(path.join(dossierEssai, `${SUIVANTE}_suite.sql`), 'CREATE TABLE suite (id integer);\n');
       await appliquerMigrations(client, { dossier: dossierEssai });
       await expect(appliquerMigrations(client)).rejects.toThrow(
-        'La base contient la migration 0003_suite.sql, absente du dépôt',
+        `La base contient la migration ${SUIVANTE}_suite.sql, absente du dépôt`,
       );
     } finally {
       client.release();
@@ -160,18 +164,18 @@ decrireSiPostgres('migrations sur PostgreSQL', () => {
     const client = await base.pool.connect();
     try {
       await writeFile(
-        path.join(dossierEssai, '0003_echec.sql'),
+        path.join(dossierEssai, `${SUIVANTE}_echec.sql`),
         'CREATE TABLE a_moitie (id integer);\nSELECT 1 / 0;\n',
       );
       await expect(appliquerMigrations(client, { dossier: dossierEssai })).rejects.toThrow(
-        'La migration 0003_echec.sql a échoué et a été annulée',
+        `La migration ${SUIVANTE}_echec.sql a échoué et a été annulée`,
       );
       const moitie = await client.query("SELECT to_regclass('a_moitie') AS table");
       expect(moitie.rows[0]?.table).toBeNull();
       const suivi = await client.query('SELECT version FROM schema_migrations ORDER BY version');
       expect(suivi.rows).toEqual(VERSIONS_DU_DEPOT);
       // Le verrou a été rendu : une nouvelle exécution sans la migration fautive passe.
-      await rm(path.join(dossierEssai, '0003_echec.sql'));
+      await rm(path.join(dossierEssai, `${SUIVANTE}_echec.sql`));
       expect(await appliquerMigrations(client, { dossier: dossierEssai })).toMatchObject({ appliquees: [] });
     } finally {
       client.release();

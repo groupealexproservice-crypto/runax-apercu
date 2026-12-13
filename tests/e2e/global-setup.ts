@@ -19,6 +19,7 @@ const TABLES = [
   'programmes',
   'jetons',
   'courriels',
+  'consentements',
 ];
 
 /**

@@ -1,6 +1,6 @@
 # Passation de la plateforme
 
-_Mise à jour : 13 décembre 2026, 11 h 15 UTC, après l'étape A5. Ce document se suffit à lui-même : il
+_Mise à jour : 13 décembre 2026, vers 11 h 35 UTC, après l'étape C1 (conformité, première partie). Ce document se suffit à lui-même : il
 permet de reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
@@ -80,34 +80,39 @@ dans `docs/decisions.md`.
 
 ## 4. Travail fait et à faire (lot A et suite)
 
-| Étape                                        | État                                                          | Commits                                                          |
-| -------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------- |
-| A4 · Parcours navigateur dans la CI          | Fait                                                          | `3281a7c` (essai d'échec `fbc7d54`, annulé par `8a8c841`)        |
-| A1 (1re partie) · Couche d'envoi testable    | Fait                                                          | `4e60638`                                                        |
-| A2 · PostgreSQL local et en CI               | Fait (A2.1 à A2.6)                                            | `a0122f3`, `aec0cfe`, `b41c678`, `8b75484`, `35a6680`, `de3d77e` |
-| Domaine réglable (le nom reste RUNAX)        | Fait                                                          | voir `git log` (commit « Domaine réglable »)                     |
-| A1 (2e partie) · Mot de passe, adresse, file | Fait                                                          | voir `git log` (commit « A1 (2e partie) »)                       |
-| A3 · Sauvegarde chiffrée et restauration     | Fait (planification et stockage externe : à la mise en ligne) | voir `git log` (commit « A3 »)                                   |
-| A5 · Application installable (PWA)           | Fait (essais sur vrais téléphones : à faire par une personne) | voir `git log` (commit « A5 »)                                   |
-| Conformité dans le code                      | À faire (suivante ; une partie existe, `docs/conformite.md`)  |                                                                  |
-| Brouillons juridiques FR et EN               | À faire                                                       |                                                                  |
-| Préparation à la mise en ligne               | À faire, avec la liste de contrôle ordonnée                   |                                                                  |
-| Plan de fusion dans `main`                   | À proposer (aucune fusion sans accord écrit)                  |                                                                  |
+| Étape                                         | État                                                          | Commits                                                          |
+| --------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------- |
+| A4 · Parcours navigateur dans la CI           | Fait                                                          | `3281a7c` (essai d'échec `fbc7d54`, annulé par `8a8c841`)        |
+| A1 (1re partie) · Couche d'envoi testable     | Fait                                                          | `4e60638`                                                        |
+| A2 · PostgreSQL local et en CI                | Fait (A2.1 à A2.6)                                            | `a0122f3`, `aec0cfe`, `b41c678`, `8b75484`, `35a6680`, `de3d77e` |
+| Domaine réglable (le nom reste RUNAX)         | Fait                                                          | voir `git log` (commit « Domaine réglable »)                     |
+| A1 (2e partie) · Mot de passe, adresse, file  | Fait                                                          | voir `git log` (commit « A1 (2e partie) »)                       |
+| A3 · Sauvegarde chiffrée et restauration      | Fait (planification et stockage externe : à la mise en ligne) | voir `git log` (commit « A3 »)                                   |
+| A5 · Application installable (PWA)            | Fait (essais sur vrais téléphones : à faire par une personne) | voir `git log` (commit « A5 »)                                   |
+| Conformité C1 · âge, accords, santé, témoins  | Fait                                                          | voir `git log` (commit « C1 »)                                   |
+| Conformité C2 · modération, conservation, GPS | À faire (suivante)                                            |                                                                  |
+| Brouillons juridiques FR et EN                | À faire                                                       |                                                                  |
+| Préparation à la mise en ligne                | À faire, avec la liste de contrôle ordonnée                   |                                                                  |
+| Plan de fusion dans `main`                    | À proposer (aucune fusion sans accord écrit)                  |                                                                  |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 13 décembre 2026, étape A5)
+## 5. Tests et résultats (dernière mesure : 13 décembre 2026, étape C1)
 
-| Suite                                                    | Résultat                                                                          |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Lint, typage, formatage, vérification de marque          | Conformes                                                                         |
-| Tests unitaires (`npm test`)                             | 430 réussis, 27 fichiers                                                          |
-| Tests PostgreSQL (`npm run test:postgres`)               | 89 réussis, 10 fichiers (PostgreSQL 16 local)                                     |
-| Contrôle de démarrage (`npm run verif:demarrage`)        | 15 cas sur 15 conformes, base migrée comprise                                     |
-| Parcours navigateur (`npm run e2e`)                      | 108 réussis sur le fichier JSON, 108 sur PostgreSQL, service worker actif         |
-| Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune (A1)                               |
-| Exercice de restauration (`npm run sauvegarde:exercice`) | 50 173 lignes : sauvegarde 0,50 s, restauration vérifiée 0,71 s, 3 refus attendus |
+| Suite                                                    | Résultat                                                                                     |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Lint, typage, formatage, vérification de marque          | Conformes                                                                                    |
+| Tests unitaires (`npm test`)                             | 477 réussis, 31 fichiers                                                                     |
+| Tests PostgreSQL (`npm run test:postgres`)               | 105 réussis, 11 fichiers (PostgreSQL 16 local)                                               |
+| Contrôle de démarrage (`npm run verif:demarrage`)        | 17 cas sur 17 conformes, base migrée comprise (deux cas d'âge minimal refusé ajoutés)        |
+| Parcours navigateur (`npm run e2e`)                      | 114 réussis sur le fichier JSON, 114 sur PostgreSQL (trois parcours de conformité ajoutés)   |
+| Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, consentements compris (C1)                   |
+| Exercice de restauration (`npm run sauvegarde:exercice`) | 16 tables, 50 179 lignes : sauvegarde 0,66 s, restauration vérifiée 0,72 s, 3 refus attendus |
+
+Pendant C1, une première série navigateur sur le fichier JSON a donné 113 réussites sur 114 : le parcours du coaching
+sur Chromium a dépassé 180 s alors que le contrôle de démarrage tournait en même temps. Relancé seul, puis dans la
+série complète sur la version finale, il réussit (114 sur 114).
 
 Dernières CI vertes : `145e512` (exécution 49072140621) et `302783e` (exécution 49098962739, avec l'exercice de
 restauration : 50 173 lignes, sauvegarde 0,49 s, restauration vérifiée 0,93 s). La CI de chaque commit
@@ -166,23 +171,20 @@ dédié, jamais depuis le domaine principal.
 
 ## 8. Tâche suivante exacte
 
-**Conformité dans le code** (tâche #86), en visant le RGPD, qui couvre aussi la Loi 25. Partir de l'existant
-(`docs/conformite.md` : consentement à l'inscription, export JSON, suppression, bandeau, signalement et masquage) et
-compléter :
+**Conformité, deuxième partie (C2)** (tâche #86), en visant le RGPD, qui couvre aussi la Loi 25. Fait en C1 (voir
+`docs/conformite.md`, section « Âge minimal, données de santé et accords », et `docs/decisions.md`) : âge minimal par
+pays (13 à 16 ans, réglable, vérifié au démarrage), date de naissance jamais gardée ; registre des accords versionnés ;
+fréquence cardiaque gardée seulement avec l'accord « sante », effacée au retrait, invisible des autres ; avertissement
+du coaching accepté avec le suivi ; choix des témoins daté, redemandé après six mois ; export et suppression complétés.
 
-1. âge minimal réglable par pays, entre 13 et 16 ans (aujourd'hui 14 ans pour tous), pays choisi à l'inscription,
-   valeurs par défaut documentées et bornes vérifiées au démarrage ;
-2. consentements distincts, libres et retirables pour les données de santé déclarées et pour le GPS (import de
-   traces), horodatés et liés à la version du texte, avec leur historique dans l'export ;
-3. zones de confidentialité GPS : masquage des points proches du domicile avant tout affichage ou partage d'une trace,
-   par une fonction pure testée ;
-4. export complet et lisible par une machine (consentements, signalements, coaching compris) ; suppression complète,
-   y compris la file des courriels, avec la réapplication des suppressions après une restauration (tâche #90) ;
-5. bandeau de témoins : preuve du choix (version, date), refus aussi simple que l'accord, choix modifiable à tout
-   moment, nouvelle demande à échéance ;
-6. signalement et retrait : motif, décision motivée, information de l'auteur, possibilité de contester, journal ;
-7. avertissement de responsabilité du coaching, accepté avant tout suivi ;
-8. durées de conservation centralisées, avec purge planifiée et documentée.
+Reste à faire, dans cet ordre :
+
+1. signalement et retrait : décision motivée de l'équipe, auteur informé de la décision (dans Mon espace, sans
+   courriel réel), contestation possible, statut visible de la personne qui a signalé, journal (tâche #94) ;
+2. durées de conservation centralisées dans un seul module, purges planifiées et documentées ; réapplication des
+   suppressions de comptes après une restauration (tâches #96 et #90) ;
+3. GPS à l'import : choix exprès avant de lire les positions d'un fichier, zones de confidentialité gardées sur
+   l'appareil (fonction pure de masquage testée), aucune position envoyée au serveur (tâche #97).
 
 Ensuite : brouillons juridiques en français et en anglais (politique de confidentialité, conditions d'utilisation,
 règles pour les mineurs, registre des traitements), puis la préparation à la mise en ligne et sa liste de contrôle.

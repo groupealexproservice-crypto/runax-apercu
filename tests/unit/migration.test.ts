@@ -2,7 +2,7 @@
  * Outil de migration (A2.5), partie sans base : générateur de données fictives, analyse, empreintes, écriture
  * vers un fichier JSON. Les essais sur PostgreSQL sont dans tests/postgres/migration.test.ts.
  */
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -86,6 +86,18 @@ describe('schéma de migration', () => {
     const ancien = copie() as Brutes;
     for (const nom of ['audit', 'plans', 'coachs', 'affectations', 'programmes']) delete ancien[nom];
     expect(analyserDonnees(ancien).problemes).toEqual([]);
+  });
+
+  it('les données fictives couvrent la conformité : pays, âges, accords actifs et retirés, fréquences avec accord', () => {
+    const d = genererDonneesFictives(1);
+    expect(new Set(d.usagers.map((u) => u.pays))).toEqual(new Set([null, 'CA-QC', 'FR', 'US', 'AUTRE']));
+    expect(new Set(d.usagers.map((u) => u.ageMinimum))).toEqual(new Set([13, 14, 15, 16]));
+    const consentements = d.consentements ?? [];
+    expect(new Set(consentements.map((c) => c.type))).toEqual(new Set(['sante', 'avertissement-coaching']));
+    expect(consentements.some((c) => c.retireLe !== null)).toBe(true);
+    const avecFc = d.sorties.filter((s) => s.fcMoyenne !== null);
+    expect(avecFc.length).toBeGreaterThan(0);
+    expect(avecFc.every((s) => s.origine === 'fichier')).toBe(true);
   });
 });
 
@@ -231,6 +243,60 @@ describe('analyse avant import', () => {
       (d) => d.signalements.push({ ...d.signalements[0], id: 'signalement-en-plus' }),
       { regle: 'doublon', champ: 'signaleParId+cibleType+cibleId' },
     ],
+    ['âge minimal sous 13 ans', (d) => (d.usagers[0].ageMinimum = 12), { regle: 'hors-bornes', champ: 'ageMinimum' }],
+    ['âge minimal non entier', (d) => (d.usagers[0].ageMinimum = 14.5), { regle: 'hors-bornes', champ: 'ageMinimum' }],
+    ['pays en toutes lettres', (d) => (d.usagers[1].pays = 'France'), { regle: 'hors-bornes', champ: 'pays' }],
+    ['âge minimal absent', (d) => delete d.usagers[0].ageMinimum, { regle: 'champ-manquant', champ: 'ageMinimum' }],
+    [
+      'fréquence cardiaque hors bornes',
+      (d) => (sortieAvec(d, (s) => s.fcMax !== null).sortie.fcMax = 251),
+      { regle: 'hors-bornes', champ: 'fcMax' },
+    ],
+    [
+      'fréquence maximale sous la moyenne',
+      (d) => {
+        const { sortie } = sortieAvec(d, (s) => s.fcMoyenne !== null);
+        sortie.fcMax = sortie.fcMoyenne - 1;
+      },
+      { regle: 'hors-bornes', champ: 'fcMax' },
+    ],
+    [
+      'fréquence cardiaque sur une saisie à la main',
+      (d) => (sortieAvec(d, (s) => s.origine === 'saisie').sortie.fcMoyenne = 140),
+      { regle: 'sans-accord', champ: 'fcMoyenne' },
+    ],
+    [
+      'fréquence cardiaque sans accord actif',
+      (d) => {
+        const { sortie } = sortieAvec(d, (s) => s.fcMoyenne !== null);
+        for (const c of d.consentements)
+          if (c.usagerId === sortie.auteurId && c.type === 'sante') c.retireLe = c.accordeLe;
+      },
+      { regle: 'sans-accord', collection: 'sorties' },
+    ],
+    [
+      'consentement d’un type inconnu',
+      (d) => (d.consentements[0].type = 'publicite'),
+      { regle: 'valeur-hors-liste', champ: 'type' },
+    ],
+    [
+      'retrait avant l’accord',
+      (d) => {
+        const retire = d.consentements.find((c: Brutes) => c.retireLe !== null);
+        retire.retireLe = '2020-01-01T00:00:00.000Z';
+      },
+      { regle: 'hors-bornes', champ: 'retireLe' },
+    ],
+    [
+      'deux accords actifs du même type',
+      (d) => d.consentements.push({ ...d.consentements[0], id: 'accord-en-plus' }),
+      { regle: 'doublon', champ: 'usagerId+type' },
+    ],
+    [
+      'accord d’un compte absent',
+      (d) => (d.consentements[0].usagerId = 'compte-absent'),
+      { regle: 'reference-absente', champ: 'usagerId' },
+    ],
   ];
 
   it.each(cas)('relève : %s', (_nom, alterer, attendu) => {
@@ -333,6 +399,24 @@ describe('écriture vers un fichier JSON', () => {
 
     await expect(ecrireDonneesJson(genererDonneesFictives(3), dossier)).rejects.toThrow(/aucun écrasement/);
     expect(calculerEmpreintes(await creerMagasin(dossier).lire())).toEqual(attendues);
+  });
+
+  it('lit un fichier d’avant la conformité avec les mêmes valeurs par défaut que l’application', async () => {
+    const ancien = copie();
+    for (const u of ancien.usagers) {
+      delete u.pays;
+      delete u.ageMinimum;
+    }
+    for (const s of ancien.sorties) {
+      delete s.fcMoyenne;
+      delete s.fcMax;
+    }
+    delete ancien.consentements;
+    await writeFile(path.join(dossier, 'donnees.json'), JSON.stringify(ancien));
+    const lu = (await lireFichierDonnees(dossier)) as Brutes;
+    expect(lu.usagers.every((u: Brutes) => u.pays === null && u.ageMinimum === 14)).toBe(true);
+    expect(lu.sorties.every((s: Brutes) => s.fcMoyenne === null && s.fcMax === null)).toBe(true);
+    expect(analyserDonnees(lu).problemes).toEqual([]);
   });
 
   it('refuse des données à problème ou des comptes non fictifs, sans créer de fichier', async () => {

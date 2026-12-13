@@ -9,6 +9,7 @@
  * - une configuration de production complète démarre et la page d'accueil répond ;
  * - hors production, le mode console démarre et l'avertissement « aucun message ne part » s'affiche ;
  * - un stockage inconnu, PostgreSQL sans chaîne de connexion, ou une base qui ne répond pas arrêtent le serveur ;
+ * - un âge minimal hors de 13 à 16 ans, ou un pays inconnu, arrête le serveur (conformité, C1) ;
  * - avec RUNAX_VERIF_DATABASE_URL (base locale ou service de la CI) : une base migrée démarre, une base sans
  *   migration arrête le serveur. Sans cette variable, ces deux cas sont sautés, sauf si RUNAX_EXIGER_POSTGRES=1 :
  *   l'absence de base est alors une erreur ;
@@ -50,6 +51,8 @@ const NEUTRES = Object.fromEntries(
     'RUNAX_SMTP_MOT_DE_PASSE',
     'RUNAX_STOCKAGE',
     'RUNAX_DATABASE_URL',
+    'RUNAX_AGE_MINIMUM_PAR_PAYS',
+    'RUNAX_AGE_MINIMUM_AUTRES',
   ].map((nom) => [nom, '']),
 );
 // Tâches planifiées arrêtées (file des courriels, purges) : aucun cas n'écrit dans la base ni n'envoie de message.
@@ -69,7 +72,8 @@ const REFUS_IDENTITE = 'Identité de la plateforme refusée';
 const REFUS_COURRIEL = 'Configuration des courriels refusée';
 const REFUS_STOCKAGE = 'Configuration du stockage refusée';
 const REFUS_BASE = 'Base PostgreSQL refusée';
-const REFUS = [REFUS_IDENTITE, REFUS_COURRIEL, REFUS_STOCKAGE, REFUS_BASE];
+const REFUS_AGES = 'Âges minimaux refusés';
+const REFUS = [REFUS_IDENTITE, REFUS_COURRIEL, REFUS_STOCKAGE, REFUS_BASE, REFUS_AGES];
 
 const URL_VERIF = process.env.RUNAX_VERIF_DATABASE_URL?.trim() || null;
 if (URL_VERIF === null && process.env.RUNAX_EXIGER_POSTGRES === '1') {
@@ -135,6 +139,18 @@ const CAS = [
     sortieAttendue: 'Courriels en mode console',
   },
   { nom: 'stockage inconnu', env: { RUNAX_STOCKAGE: 'mysql' }, attendu: 'refus', refus: REFUS_STOCKAGE },
+  {
+    nom: 'âge minimal hors des bornes (12 ans)',
+    env: { RUNAX_AGE_MINIMUM_PAR_PAYS: 'FR=12' },
+    attendu: 'refus',
+    refus: REFUS_AGES,
+  },
+  {
+    nom: 'âge minimal pour un pays inconnu',
+    env: { RUNAX_AGE_MINIMUM_PAR_PAYS: 'ZZ=16' },
+    attendu: 'refus',
+    refus: REFUS_AGES,
+  },
   {
     nom: 'PostgreSQL sans chaîne de connexion',
     env: { RUNAX_STOCKAGE: 'postgres' },

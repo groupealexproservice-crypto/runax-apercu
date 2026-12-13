@@ -66,7 +66,8 @@ async function inscrire(page: Page, compte: CompteTest): Promise<void> {
   await page.getByLabel('Pseudo public').fill(compte.pseudo);
   await page.getByLabel('Courriel').fill(compte.courriel);
   await page.getByLabel('Mot de passe').fill(compte.motDePasse);
-  await page.getByLabel(/ai 14 ans ou plus/).check();
+  await page.getByLabel('Pays ou région de résidence').selectOption('CA-QC');
+  await page.getByLabel('Date de naissance').fill('1990-05-20');
   await page.getByLabel(/politique de confidentialité/).check();
   await page.getByRole('button', { name: 'Créer mon compte' }).click();
   await expect(page).toHaveURL(/\/mon-espace$/);
@@ -131,6 +132,10 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     // 3. L'athlète voit la proposition et l'accepte. Avant cela, rien n'est partagé avec le coach.
     await athleteSession.page.goto('/mon-espace/coaching');
     await expect(athleteSession.page.getByRole('heading', { name: `Coach proposé : ${coach.pseudo}` })).toBeVisible();
+    // Accepter sans cocher l'avertissement de responsabilité est refusé ; une fois coché, le suivi commence.
+    await athleteSession.page.getByRole('button', { name: 'Accepter' }).click();
+    await expect(athleteSession.page.getByText('Lisez l’avertissement de responsabilité').first()).toBeVisible();
+    await athleteSession.page.getByLabel('J’ai lu cet avertissement et je l’accepte.').check();
     await athleteSession.page.getByRole('button', { name: 'Accepter' }).click();
     await expect(athleteSession.page.getByRole('status').filter({ hasText: 'Coaching accepté' })).toBeVisible();
     await verifierAccessibilite(athleteSession.page);
