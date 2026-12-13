@@ -1,0 +1,240 @@
+# RUNAX Privacy Policy — draft
+
+> **Draft for review by a lawyer. Do not publish as is.**
+> Working version of December 13, 2026, written from what the code does (see "Sources in the code" at the end).
+> Passages marked `[TO BE COMPLETED: …]` are for RUNAX to fill in; "Note for the lawyer" flags a choice to be made.
+> The page published on the site (`/legal/confidentialite`, French only) remains the current short version until this
+> text is adopted. French version: `politique-confidentialite.fr.md`, which prevails. Screen names are translated; the
+> site is currently in French only.
+
+## 1. Who is responsible for your data
+
+RUNAX is a running platform: learning, tools, training log, community and coaching.
+
+- Controller: `[TO BE COMPLETED: legal name of the business that operates RUNAX, legal form, address, Quebec
+enterprise number (NEQ)]`.
+- Person in charge of the protection of personal information: `[TO BE COMPLETED: name and title]`, reachable at
+  `[TO BE COMPLETED: email address]`. On the site, these two values come from the `PRIVACY_OFFICER_NAME` and
+  `PRIVACY_OFFICER_EMAIL` variables; while they are empty, the page says "to be appointed".
+- General contact address: `[TO BE COMPLETED: CONTACT_EMAIL]`.
+
+> **Note for the lawyer**: if RUNAX targets people in the European Union or the United Kingdom, state whether a
+> representative is required (GDPR, Article 27; UK GDPR, Article 27) and name them here.
+
+## 2. Who this policy applies to
+
+It applies to the RUNAX site and its installable app (the same thing, opened from the home screen of a phone or a
+computer), whether or not you have an account. It does not apply to other businesses' sites that RUNAX links to.
+
+No RUNAX app is published on the App Store or Google Play.
+
+## 3. What we collect, why, and on what basis
+
+We only collect what serves a feature you use. The table says why, and on what legal basis.
+
+| To…                             | We process                                                                                                                                                                                                                                           | Legal basis (GDPR; Quebec Law 25)                                                                                 |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Create and secure your account  | Public username, email, password hash (never the password in clear), country or region of residence, minimum age applied, email language (French or English), creation date, date and version of the accepted policy, date the address was confirmed | Performance of the contract (Art. 6(1)(b)); consent at sign-up and necessity for the service                      |
+| Check the minimum age           | Date of birth and country entered at sign-up. The date is used once, to compute the age, and **is not kept**                                                                                                                                         | Legal obligation (GDPR Art. 8; Law 25, s. 4.1)                                                                    |
+| Keep you signed in              | Session cookie; on the server, the token hash and its expiry date                                                                                                                                                                                    | Performance of the contract                                                                                       |
+| Write to you about your account | Email, chosen language: address confirmation link, link to choose a new password, notice that the password changed, notice of a moderation decision                                                                                                  | Performance of the contract; legal obligation for the moderation notice (EU Digital Services Act, Art. 17)        |
+| Keep your training log          | Activities (your runs and other sessions): date, type, title, distance, duration, elevation gain, notes you type                                                                                                                                     | Performance of the contract                                                                                       |
+| Keep your plans                 | Settings and example plan you save (10 at most)                                                                                                                                                                                                      | Performance of the contract                                                                                       |
+| Show your heart rate            | Average and maximum heart rate from an imported file, **only with your express consent**                                                                                                                                                             | Explicit consent (Art. 9(2)(a)); express consent for sensitive information (Law 25, s. 12)                        |
+| Run the community               | Profile (bio, public or not), activities you share, kudos ("bravos"), comments, blocks                                                                                                                                                               | Performance of the contract (features you choose to use)                                                          |
+| Moderate the community          | Reports (reason, details), removal decisions (content concerned, rule, explanation), appeals and answers, team log                                                                                                                                   | Legal obligation (Digital Services Act, Arts. 16, 17 and 20); legitimate interest: members' safety (Art. 6(1)(f)) |
+| Organise coaching               | Coach role, assignments (proposed by the team, accepted by the athlete), programmes written by the coach, acceptance of the liability notice                                                                                                         | Performance of the contract                                                                                       |
+| Prove your consents             | For each specific consent: type, version of the text read, date given, date withdrawn                                                                                                                                                                | Legal obligation to demonstrate consent (Art. 7(1))                                                               |
+| Protect the service             | IP address, email and account identifier, kept in memory for one hour at most to limit attempts (sign-in, sign-up, links, reports, comments); never written to disk by RUNAX                                                                         | Legitimate interest: account security (Art. 6(1)(f); Art. 32)                                                     |
+| Be able to restore the service  | Encrypted backup copies of the database                                                                                                                                                                                                              | Legitimate interest and security obligation (Art. 32)                                                             |
+| Answer you                      | What you write to the contact address                                                                                                                                                                                                                | Legitimate interest: answering your request; legal obligation for a request to exercise your rights               |
+
+> **Note for the lawyer**: validate each legal basis, in particular legitimate interest for moderation and security,
+> and the wording of consent at sign-up within the meaning of Law 25 (manifest, free and enlightened consent, given for
+> specific purposes).
+
+## 4. What we do not do
+
+- No advertising, no audience measurement tool, no tracking pixel.
+- No sale, rental or exchange of your data.
+- No profiling, no automatic recommendation of content or people.
+- No automated decision: every content removal is decided by a person on the RUNAX team.
+- No artificial intelligence is applied to your data. The Alex assistant, when shown, only searches the site's pages,
+  in your browser; it receives no data from your account.
+- No GPS position is collected: the site cannot ask for your device's location, and there is no live tracking.
+- No payment data: payment is not enabled.
+- No watch or third-party app is connected (Strava, Garmin or other). If a Strava connection is ever opened, its data
+  will neither be shown to other members nor used by artificial intelligence, including data derived from it.
+- No photo or file is uploaded to RUNAX.
+
+## 5. Watch files and GPS positions
+
+GPX, TCX and FIT files you open in the "Import an activity" tool are read **in your browser**. Neither the file, nor
+the track, nor any position is sent to RUNAX.
+
+- Before the first import, you choose whether the file's GPS positions may be used for the calculation (distance, pace
+  per kilometre, elevation profile, outline). Nothing is ticked in advance. Without your consent, no position goes into
+  a calculation or a display: the distance then comes from the totals recorded by the watch, or you type it.
+- The outline shown, without a background map, hides the start and end of the track (200 m by default; you can choose
+  nothing, 500 m or 1 km) and the privacy zones you create around the start or end of a file (your home, for
+  example). The centre of a zone is shifted at random so as not to reveal the exact place.
+- Your choice and your zones stay in this browser; you erase them from the tool.
+- If you save the activity, only the date, title, distance, duration and elevation gain are sent, plus the heart rate
+  if your "health data" consent is active.
+
+Zones only protect what RUNAX displays: a file you share elsewhere keeps all its positions.
+
+## 6. Cookies and storage in your browser
+
+| Name                        | Where                                               | What it is for                                                                                                                                                     | Duration                                               |
+| --------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| `runax-session`             | HttpOnly cookie, SameSite=Lax, secure in production | Keep you signed in. Necessary for the account                                                                                                                      | 30 days                                                |
+| `runax-temoins`             | Browser local storage                               | Keep your cookie choice, with its date and the banner version                                                                                                      | 6 months, then asked again                             |
+| `runax-confidentialite-gps` | Browser local storage                               | Keep, at your request, your GPS position choice and your privacy zones                                                                                             | Until you erase them                                   |
+| `runax-statique-v…`         | Browser cache (service worker)                      | Allow installation and show a page when the connection drops. Public files identical for everyone, with no personal data; no page from your space or the community | Until the next site version or erasing the site's data |
+
+No other cookie is set. The cookie banner lets you refuse everything as simply as accepting everything; any future
+non-essential tool will only load after your consent.
+
+> **Note for the lawyer**: we treat the storage of GPS settings and the installable app's cache as strictly necessary
+> (requested by the person, with no identifier), so they do not go through the banner. To be confirmed (ePrivacy
+> Directive, Art. 5(3); Law 25).
+
+## 7. Who sees your data
+
+| Who                             | What they see                                                                                                                                 |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Someone without an account      | No member activity, no profile, no comment                                                                                                    |
+| Signed-in members               | The activities you share, your comments and kudos, and your profile if it is public. Nothing, either way, if one of you has blocked the other |
+| A coach who follows you         | Your username and the programmes they wrote for you. Not your profile, your activities or your email                                          |
+| The RUNAX team (administration) | Reports, shared activities and comments; a private activity only if it is the subject of an open report                                       |
+| Nobody but you                  | Your heart rate, your private activities, your plans, your email, your consents                                                               |
+| Our processors (section 8)      | The data they host or transmit for us, with no right to use it for themselves                                                                 |
+
+An activity is private by default, and so is your profile. Sharing an activity requires an action on your part, and
+your address must be confirmed to share or comment. Community pages are not offered to search engines.
+
+When the team hides one of your contents, you read in My space › Moderation the rule applied and the explanation, and
+you can appeal. The person who reported is never named; they only see what happened to their report.
+
+## 8. Processors and hosting location
+
+RUNAX has no provider yet: the service is not online. What is planned:
+
+| Service             | Planned provider                      | Planned location    |
+| ------------------- | ------------------------------------- | ------------------- |
+| Application hosting | `[TO BE COMPLETED]`                   | `[TO BE COMPLETED]` |
+| PostgreSQL database | `[TO BE COMPLETED: managed provider]` | Montreal (Canada)   |
+| Sending emails      | Amazon SES, Canada (Central) region   | Montreal (Canada)   |
+| Backup copies       | `[TO BE COMPLETED]`                   | Montreal (Canada)   |
+
+Each provider will be bound by a contract that requires it to protect your data and use it only for RUNAX.
+
+> **Note for the lawyer**: before any communication of personal information outside Quebec, Law 25 (s. 17) requires a
+> privacy impact assessment; to be done for each provider. For people in the European Union, check the basis for
+> transfers to Canada (adequacy decision and its scope).
+
+## 9. How long we keep your data
+
+Each piece of data is kept only as long as its purpose requires. What belongs to your account goes with it; the rest
+has a fixed duration, at the end of which the server deletes it automatically. A moderation decision stays in force as
+long as its author's account exists, to allow an appeal and an answer to an access request.
+
+- Account, profile, activities, plans, consents and their history, moderation decisions about your content: as long as the account exists; deleted with it.
+- Sign-in sessions (hash only): 30 days at most.
+- Links sent by email (hash only): 60 minutes to choose a password, 48 hours to confirm the address, then removed.
+- Record of processed emails, without address or text: 30 days.
+- Closed reports: 1 year after they are closed.
+- Lifted moderation decisions (content restored): 1 year after they are lifted.
+- Log of team decisions and account deletions, without typed text: 2 years.
+- Cookie choice, in your browser: 6 months, then asked again.
+- Encrypted backup copies: 30 days, then removed by rotation; the 7 most recent are always kept.
+
+**After your account is deleted**:
+
+- reports other members made about your content are kept, without that content, until the end of their duration, for
+  moderation;
+- the team log keeps a record of the deletion (internal identifier and date, without username or email), to be able
+  to prove it was done;
+- your data may remain in the encrypted backup copies until their rotation. If a copy is restored, the deletion of
+  your account is applied again before the service resumes.
+
+> **Note for the lawyer**: these durations are proposals. No inactive account is deleted today; RUNAX must decide
+> whether to do so, after what delay and with what notice.
+
+## 10. How we protect your data
+
+- Passwords: at least 12 characters, kept as a hash (scrypt, with a random salt).
+- Session tokens and links sent by email: only their hash (SHA-256) is kept; a link works once and expires.
+- Encrypted connections (HTTPS); the database is reached over an encrypted connection whose certificate is verified.
+- Encrypted backup copies (AES-256-GCM); the key is kept separately.
+- Limited attempts (sign-in, sign-up, links, reports); the answer does not reveal whether an email has an account.
+- Team access restricted to a closed list of addresses; every sensitive decision is written to a log that contains no
+  typed text.
+
+In the event of a confidentiality incident that presents a risk of serious injury, we notify the Commission d'accès à
+l'information and the people concerned (Law 25, s. 3.5) and, for people in the European Union, the competent
+authority within 72 hours (GDPR, Arts. 33 and 34). Each incident is recorded in a register.
+
+> **Note for the lawyer**: the incident procedure and its register are to be written before opening
+> (`docs/conformite.md`).
+
+## 11. Your rights
+
+At any time, you can:
+
+- **see and download your data**: My space › Privacy and data › Export my data, a JSON file that contains your
+  account, your activities, your plans, your comments and kudos, your blocks, your reports and what happened to them,
+  decisions about your content, the history of your consents and the heart rate kept. It contains neither your
+  password, nor your session tokens, nor the names of people who reported your content;
+- **correct** your profile and your activities;
+- **withdraw your consent** for heart rate: the values kept are erased immediately;
+- **delete your account** from the same page, by typing a confirmation word;
+- **object** to processing based on legitimate interest, ask for it to be **restricted**, or ask for the
+  **portability** of your data;
+- write to us for any other request: `[TO BE COMPLETED: address of the person in charge of the protection of personal
+information]`. We answer within 30 days. We may ask you to confirm your identity, without asking for more than
+  necessary.
+
+You can also complain to the Commission d'accès à l'information du Québec or, if you live in the European Union or the
+United Kingdom, to the data protection authority of your country.
+
+> **Note for the lawyer**: the procedure for handling requests (time limits, identity check, answer) is to be written
+> before opening.
+
+## 12. Minimum age
+
+RUNAX is not intended for children. The minimum age to create an account depends on your country or region of
+residence, from 13 to 16 (14 in Quebec). No parental consent is provided for: a person under the minimum age cannot
+create an account. Details are in the rules for minors (`minors-policy.en.md`).
+
+## 13. Changes to this policy
+
+Each account keeps the version of the policy accepted and its date. Before a new version that changes the use of your
+data applies, we inform you and, where the law requires it, ask for your consent again.
+
+> **Note for the lawyer**: asking existing accounts for a new consent is not built yet; it will be before any new
+> version adopted after opening.
+
+## 14. Contact us
+
+Person in charge of the protection of personal information: `[TO BE COMPLETED: name, email]`. Postal address:
+`[TO BE COMPLETED]`.
+
+## Sources in the code
+
+These facts can be checked in the repository:
+
+- accounts, password hash, policy version: `lib/serveur/comptes.ts`, `lib/domain/comptes.ts`;
+- minimum age by country: `lib/domain/age.ts`;
+- consents and their texts: `lib/domain/consentements.ts`;
+- retention periods (list in section 9, reused word for word): `lib/domain/conservation.ts`, purge in
+  `lib/serveur/taches.ts`;
+- who sees what: `lib/domain/communaute.ts`, `lib/serveur/coaching.ts`;
+- moderation: `lib/domain/moderation.ts`, `lib/serveur/moderation.ts`;
+- import and GPS positions: `lib/domain/confidentialite-gps.ts`, `components/outils/ImportSortie.tsx`;
+- cookies: `lib/domain/temoins.ts`, `lib/serveur/cookie-session.ts`; installable app: `public/sw.js`;
+- attempt limits: `lib/serveur/limitation.ts`;
+- emails: `lib/serveur/courriel/configuration.ts`;
+- backups: `docs/sauvegardes.md`, `lib/serveur/sauvegarde/manifeste.ts`;
+- everything, point by point: `docs/conformite.md`.

@@ -9,6 +9,7 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
 3. **Ancienne application** : garder seulement l'archive, ou restaurer certaines fonctions de l'ancienne version (défis, messages privés, connexions) ?
 4. **Hébergement d'un aperçu** : quel sous-domaine de test ? Un site Hostinger existant serait écrasé à chaque déploiement.
 5. **Contenus** : détails de la sortie gratuite de Montréal, nom et courriel du responsable de la protection des renseignements personnels, relecture juridique, relecture par un physiothérapeute.
+6. **Choix soulevés par les brouillons juridiques** (`docs/juridique/README.md`) : identité légale de l'entreprise (dénomination, adresse, NEQ) ; suspension ou fermeture d'un compte par l'équipe (aucune fonction aujourd'hui) ; mineurs : demander ou non « 18 ans ou plus ? » à l'inscription, coaching et offres payantes pour un mineur, sorties en groupe ; suppression par l'équipe du compte d'un enfant sous l'âge minimal (fonction à construire) ; durée de conservation des demandes reçues à l'adresse de contact.
 
 ## Coach et palmarès
 
@@ -54,7 +55,8 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
 
 ## Légal et conformité
 
-- Politique de confidentialité et conditions : relecture par un juriste.
+- **Brouillons juridiques** (`docs/juridique/`, 13 décembre 2026) : politique de confidentialité, conditions d'utilisation, règles pour les mineurs et registre des traitements, en français et en anglais, écrits à partir du code. À faire relire par un juriste, avec leurs « Notes pour le juriste » : bases juridiques, représentant dans l'Union européenne, transferts hors Québec, clauses de responsabilité et de compétence, âge par pays, suffisance de la déclaration d'âge, règles propres aux mineurs. Tant qu'ils ne sont pas adoptés, les pages `/legal/confidentialite` et `/legal/conditions` gardent leur version courte.
+- **Texte de l'avertissement du coaching** : « Je reste seul juge de mon effort » est à rendre épicène (« Je reste juge de mon effort ») ; le changement créera une nouvelle version et redemandera l'accord, à faire avec la relecture des textes.
 - Responsable de la protection des renseignements personnels : à désigner, avec une adresse courriel publique (`PRIVACY_OFFICER_NAME`, `PRIVACY_OFFICER_EMAIL`).
 - Adresse de contact publique (`CONTACT_EMAIL`).
 - Lieu d'hébergement des données et transferts hors Québec.

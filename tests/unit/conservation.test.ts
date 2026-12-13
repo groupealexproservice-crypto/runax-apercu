@@ -62,4 +62,25 @@ describe('durées de conservation', () => {
     const section = politique?.sections.find((s) => s.titre === 'Conservation');
     expect(section?.liste).toEqual(lignes);
   });
+
+  it('la version anglaise dit les mêmes durées, catégorie par catégorie', () => {
+    const lignes = lignesConservation('en');
+    expect(lignes).toHaveLength(CATEGORIES_CONSERVATION.length);
+    for (const ligne of lignes) expect(ligne).toMatch(/^[^:]+: .+\.$/);
+    const en = (c: (typeof CATEGORIES_CONSERVATION)[number]) => CONSERVATION[c].en.duree;
+    expect(en('sessions')).toContain(`${CONSERVATION.sessions.jours} days`);
+    expect(en('liens')).toContain(`${VALIDITE_LIEN_MINUTES.reinitialisation} minutes`);
+    expect(en('liens')).toContain(`${VALIDITE_LIEN_MINUTES.verification / 60} hours`);
+    expect(en('courriels')).toContain(`${CONSERVATION.courriels.jours} days`);
+    expect(en('signalements')).toContain(`${CONSERVATION.signalements.jours / 365} year`);
+    expect(en('decisionsLevees')).toContain(`${CONSERVATION.decisionsLevees.jours / 365} year`);
+    expect(en('journal')).toContain(`${CONSERVATION.journal.jours / 365} years`);
+    expect(en('temoins')).toContain(`${DUREE_CHOIX_MOIS} months`);
+    expect(en('sauvegardes')).toContain(`${RETENTION_JOURS_PAR_DEFAUT} days`);
+    expect(en('sauvegardes')).toContain(`the ${GARDER_AU_MOINS} most recent`);
+    // Les mêmes nombres en français : une durée changée d'un côté seulement fait échouer l'un des deux tests.
+    expect(CONSERVATION.signalements.duree).toContain(`${CONSERVATION.signalements.jours / 365} an`);
+    expect(CONSERVATION.journal.duree).toContain(`${CONSERVATION.journal.jours / 365} ans`);
+    expect(CONSERVATION.courriels.duree).toContain(`${CONSERVATION.courriels.jours} jours`);
+  });
 });

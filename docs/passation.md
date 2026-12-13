@@ -1,6 +1,6 @@
 # Passation de la plateforme
 
-_Mise à jour : 13 décembre 2026, vers 16 h 30 UTC, après l'étape C4 (positions GPS à l'import et zones de confidentialité). Ce document se suffit à lui-même : il
+_Mise à jour : 13 décembre 2026, vers 16 h 50 UTC, après les brouillons juridiques en français et en anglais. Ce document se suffit à lui-même : il
 permet de reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
@@ -93,19 +93,19 @@ dans `docs/decisions.md`.
 | Conformité C2 · modération motivée           | Fait                                                            | voir `git log` (commit « C2 »)                                   |
 | Conformité C3 · conservation, suppressions   | Fait (garde des journaux chez l'hébergeur : à la mise en ligne) | voir `git log` (commit « C3 »)                                   |
 | Conformité C4 · GPS à l'import               | Fait (essai sur un vrai téléphone : à faire par une personne)   | voir `git log` (commit « C4 »)                                   |
-| Brouillons juridiques FR et EN               | À faire (suivante)                                              |                                                                  |
-| Préparation à la mise en ligne               | À faire, avec la liste de contrôle ordonnée                     |                                                                  |
+| Brouillons juridiques FR et EN               | Fait (relecture par un juriste : à faire)                       | voir `git log` (commit « Brouillons juridiques »)                |
+| Préparation à la mise en ligne               | À faire (suivante), avec la liste de contrôle ordonnée          |                                                                  |
 | Plan de fusion dans `main`                   | À proposer (aucune fusion sans accord écrit)                    |                                                                  |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 13 décembre 2026, étape C4, GPS à l'import)
+## 5. Tests et résultats (dernière mesure : 13 décembre 2026, après les brouillons juridiques)
 
 | Suite                                                    | Résultat                                                                                                                                       |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                      |
-| Tests unitaires (`npm test`)                             | 565 réussis, 35 fichiers                                                                                                                       |
+| Tests unitaires (`npm test`)                             | 573 réussis, 36 fichiers                                                                                                                       |
 | Tests PostgreSQL (`npm run test:postgres`)               | 133 réussis, 13 fichiers (PostgreSQL 16 local), dont une vraie restauration suivie de la réapplication des suppressions                        |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 17 cas sur 17 conformes, base migrée comprise (migration 0004)                                                                                 |
 | Parcours navigateur (`npm run e2e`)                      | 116 réussis sur le fichier JSON, 116 sur PostgreSQL                                                                                            |
@@ -123,7 +123,10 @@ l'autre. Avant le commit, des erreurs volontaires (limite de purge décalée, co
 d'origine non réinscrite) ont fait échouer les nouveaux tests, qui détectent donc bien ces erreurs. En C4, les premiers
 tests du masquage ont révélé qu'un masque de 0 m cachait quand même le premier et le dernier point : corrigé avant le
 commit. Cinq erreurs volontaires (décalage du centre jusqu'au rayon entier, masque de 0 m actif, positions utilisées
-sans accord, zones ignorées, nombre de zones non borné) font chacune échouer au moins un test.
+sans accord, zones ignorées, nombre de zones non borné) font chacune échouer au moins un test. Pour les brouillons
+juridiques, neuf écarts volontaires entre le code et les textes (durée, âge, code de pays, règle, texte d'accord, règle
+en trop, mention de brouillon retirée, fichier cité absent, durée anglaise) font chacun échouer
+`tests/unit/juridique.test.ts`, et `npm run verif` refuse un brouillon qui contient « founder ».
 
 Dernières CI vertes : `145e512` (exécution 49072140621) et `302783e` (exécution 49098962739, avec l'exercice de
 restauration : 50 173 lignes, sauvegarde 0,49 s, restauration vérifiée 0,93 s). La CI de chaque commit
@@ -181,19 +184,27 @@ dédié, jamais depuis le domaine principal.
   hors ligne n'ont été vérifiées qu'en mode avion simulé (`docs/liste-controle-manuelle.md`, section 5).
 - **Application installable** : le stockage de fichiers techniques sans consentement préalable reste à confirmer par
   le juriste ; en cas de problème de cache chez les visiteurs, `RUNAX_PWA_DESACTIVEE=true` puis un redémarrage.
-- **Brouillons juridiques non relus** : ils ne valent pas avis juridique.
+- **Brouillons juridiques non relus** : ils ne valent pas avis juridique. Ils révèlent des manques à trancher avant
+  l'ouverture (suspension d'un compte, suppression du compte d'un enfant par l'équipe, règles propres aux mineurs,
+  signalement par une personne sans compte) : `docs/a-confirmer.md`, point 6.
 - **Conflit de prix non tranché** (35 $ CA contre 109 et 199 $ CA).
 - **Dossier du lot A** : la ligne de risque d'A4 « quota de minutes GitHub Actions à surveiller » est inexacte : le
   dépôt est public, les exécuteurs standard y sont gratuits.
 
 ## 8. Tâche suivante exacte
 
-**Brouillons juridiques en français et en anglais** (tâche #87), à faire relire par un juriste : politique de
-confidentialité, conditions d'utilisation, règles pour les mineurs et registre des traitements, dans `docs/juridique/`.
-Ils reprennent ce que le code fait vraiment (sections C1 à C4 de `docs/conformite.md`) ; le registre reprend les durées
-de `lib/domain/conservation.ts`. Ensuite : la préparation à la mise en ligne et sa liste de contrôle ordonnée (ce qu'il
-faut vérifier, acheter et configurer), puis le plan de fusion dans `main` (proposé seulement, aucune fusion sans accord
-écrit).
+**Préparation à la mise en ligne** (tâche #89) : `docs/mise-en-ligne.md`, avec la liste de contrôle ordonnée de ce
+qu'il faut vérifier, acheter et configurer, puis la procédure des demandes d'accès et celle des incidents de
+confidentialité, signalées « à écrire » par les brouillons. Ensuite : le plan de fusion dans `main` (proposé seulement,
+aucune fusion sans accord écrit).
+
+Les **brouillons juridiques** (tâche #87) sont faits, dans `docs/juridique/`, en français et en anglais : politique de
+confidentialité, conditions d'utilisation, règles pour les mineurs et registre des traitements (15 traitements, plus
+ce qui se passe seulement dans le navigateur). Ils sont écrits à partir du code ; ce qui manque est marqué « à
+compléter », « à décider » ou « à construire », avec des notes pour le juriste. Les durées de conservation (qui ont
+maintenant une version anglaise dans `lib/domain/conservation.ts`), l'âge par pays, les règles de la communauté, les
+textes des accords et le prix sont repris mot pour mot, et `tests/unit/juridique.test.ts` le vérifie. Les pages
+`/legal/…` du site gardent leur version courte jusqu'à l'adoption des textes relus (`docs/juridique/README.md`).
 
 La conformité dans le code (tâche #86) est faite, en visant le RGPD, qui couvre aussi la Loi 25 :
 

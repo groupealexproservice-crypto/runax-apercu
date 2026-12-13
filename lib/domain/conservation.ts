@@ -1,8 +1,10 @@
 /**
  * Durées de conservation (conformité, C3) : une seule source pour la purge planifiée (lib/serveur/taches.ts), la
- * politique de confidentialité (lib/contenu/runax.ts) et le registre des traitements (docs/juridique). Changer une
- * durée ici la change partout ; les tests vérifient qu'elle reste cohérente avec les durées techniques (session,
- * liens, sauvegardes, témoins). Les durées sont à relire par un juriste (docs/a-confirmer.md).
+ * politique de confidentialité (lib/contenu/runax.ts) et les brouillons juridiques en français et en anglais
+ * (docs/juridique : politique et registre des traitements). Changer une durée ici la change partout ; les tests
+ * vérifient qu'elle reste cohérente avec les durées techniques (session, liens, sauvegardes, témoins) et que les
+ * brouillons la reprennent mot pour mot (tests/unit/juridique.test.ts). Les durées sont à relire par un juriste
+ * (docs/a-confirmer.md).
  *
  * Principe (RGPD, art. 5.1.e ; Loi 25, art. 23) : une donnée n'est gardée que le temps nécessaire à sa finalité, puis
  * détruite. Ce qui appartient au compte part avec lui ; le reste a une durée fixe, appliquée par le serveur.
@@ -21,11 +23,16 @@ export type ApplicationConservation =
   /** Retiré par la rotation des sauvegardes (npm run sauvegarde:creer). */
   | 'rotation-des-sauvegardes';
 
+/** Langues des textes de conservation : le site est en français ; l'anglais sert aux brouillons (docs/juridique). */
+export type LangueConservation = 'fr' | 'en';
+
 export interface RegleConservation {
   /** Données visées, telles que la politique de confidentialité les nomme. */
   donnees: string;
   /** Durée, telle que la politique l'écrit. */
   duree: string;
+  /** Les mêmes, en anglais, pour la version anglaise de la politique et du registre. */
+  en: { donnees: string; duree: string };
   /** Durée en jours après le point de départ de la règle ; null quand elle suit la vie du compte. */
   jours: number | null;
   application: ApplicationConservation;
@@ -36,54 +43,73 @@ export const CONSERVATION = {
     donnees:
       'Compte, profil, sorties, plans, accords et leur historique, décisions de modération qui visent vos contenus',
     duree: 'tant que le compte existe ; supprimés avec lui',
+    en: {
+      donnees:
+        'Account, profile, activities, plans, consents and their history, moderation decisions about your content',
+      duree: 'as long as the account exists; deleted with it',
+    },
     jours: null,
     application: 'avec-le-compte',
   },
   sessions: {
     donnees: 'Sessions de connexion (empreinte seulement)',
     duree: '30 jours au plus',
+    en: { donnees: 'Sign-in sessions (hash only)', duree: '30 days at most' },
     jours: 30,
     application: 'purge-planifiee',
   },
   liens: {
     donnees: 'Liens envoyés par courriel (empreinte seulement)',
     duree: '60 minutes pour choisir un mot de passe, 48 heures pour confirmer l’adresse, puis retirés',
+    en: {
+      donnees: 'Links sent by email (hash only)',
+      duree: '60 minutes to choose a password, 48 hours to confirm the address, then removed',
+    },
     jours: 2,
     application: 'purge-planifiee',
   },
   courriels: {
     donnees: 'Trace des courriels traités, sans adresse ni texte',
     duree: '30 jours',
+    en: { donnees: 'Record of processed emails, without address or text', duree: '30 days' },
     jours: 30,
     application: 'purge-planifiee',
   },
   signalements: {
     donnees: 'Signalements fermés',
     duree: '1 an après leur fermeture',
+    en: { donnees: 'Closed reports', duree: '1 year after they are closed' },
     jours: 365,
     application: 'purge-planifiee',
   },
   decisionsLevees: {
     donnees: 'Décisions de modération levées (contenu rétabli)',
     duree: '1 an après leur levée',
+    en: { donnees: 'Lifted moderation decisions (content restored)', duree: '1 year after they are lifted' },
     jours: 365,
     application: 'purge-planifiee',
   },
   journal: {
     donnees: 'Journal des décisions de l’équipe et des suppressions de compte, sans texte saisi',
     duree: '2 ans',
+    en: { donnees: 'Log of team decisions and account deletions, without typed text', duree: '2 years' },
     jours: 730,
     application: 'purge-planifiee',
   },
   temoins: {
     donnees: 'Choix des témoins, dans votre navigateur',
     duree: '6 mois, puis redemandé',
+    en: { donnees: 'Cookie choice, in your browser', duree: '6 months, then asked again' },
     jours: null,
     application: 'navigateur',
   },
   sauvegardes: {
     donnees: 'Copies de sauvegarde chiffrées',
     duree: '30 jours, puis retirées par rotation ; les 7 plus récentes sont toujours gardées',
+    en: {
+      donnees: 'Encrypted backup copies',
+      duree: '30 days, then removed by rotation; the 7 most recent are always kept',
+    },
     jours: 30,
     application: 'rotation-des-sauvegardes',
   },
@@ -99,7 +125,10 @@ export function limiteConservation(jours: number, maintenant: Date): Date {
   return new Date(maintenant.getTime() - jours * JOUR_MS);
 }
 
-/** Une ligne par catégorie, pour la politique de confidentialité. */
-export function lignesConservation(): string[] {
-  return CATEGORIES_CONSERVATION.map((c) => `${CONSERVATION[c].donnees} : ${CONSERVATION[c].duree}.`);
+/** Une ligne par catégorie, pour la politique de confidentialité (français : « données : durée. »). */
+export function lignesConservation(langue: LangueConservation = 'fr'): string[] {
+  return CATEGORIES_CONSERVATION.map((c) => {
+    const regle: RegleConservation = CONSERVATION[c];
+    return langue === 'en' ? `${regle.en.donnees}: ${regle.en.duree}.` : `${regle.donnees} : ${regle.duree}.`;
+  });
 }

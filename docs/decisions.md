@@ -482,3 +482,45 @@ Ce qui est en place et ce qui reste à valider : `docs/conformite.md` et `docs/a
 - **Choix** : le profil d'altitude de l'import est affiché en 3:1 (il était carré, sur toute la largeur).
 - **Raison** : sur ordinateur, il occupait plus de 700 pixels de haut pour une courbe lisible sur 250 ; vu en vérifiant
   l'écran de C4.
+
+## Brouillons juridiques (13 décembre 2026)
+
+### Écrits à partir du code, pas d'un modèle
+
+- **Choix** : chaque phrase des brouillons (`docs/juridique/`) décrit ce que fait le code, vérifié dans les fichiers
+  cités en fin de document. Ce qui n'existe pas est marqué « à compléter », « à décider » ou « à construire », et les
+  points de droit portent une « Note pour le juriste ».
+- **Raison** : une politique générique promettrait des fonctions absentes (suspension de compte, formulaire de
+  contact, droits « en un clic » qui n'existent pas) ou en tairait d'autres ; le juriste doit relire ce que le service
+  fait vraiment.
+
+### Les éléments chiffrés viennent du code et sont vérifiés par un test
+
+- **Choix** : durées de conservation, âge par pays, règles de la communauté, textes et versions des accords et prix de
+  l'abonnement sont repris mot pour mot ; `tests/unit/juridique.test.ts` le vérifie, ainsi que l'existence des fichiers
+  cités. Les durées ont une version anglaise dans `lib/domain/conservation.ts` (`lignesConservation('en')`).
+- **Raison** : une durée changée dans le code sans changer les textes, ou l'inverse, rendrait la politique fausse sans
+  que personne le voie. La version anglaise vit à côté de la française pour la même raison, et servira au site anglais.
+- **Limite** : les règles de la communauté et les textes des accords n'existent qu'en français dans le code ; pour
+  l'anglais, le test vérifie le nombre de règles et les versions des accords, pas leur traduction.
+
+### Français d'abord, anglais traduit
+
+- **Choix** : les deux langues ont la même structure, section par section ; la version française prévaut (Charte de la
+  langue française pour le Québec), l'anglais est une traduction pour la relecture et le futur site en anglais.
+- **Raison** : le site est en français ; le juriste relit une seule version de référence.
+
+### Termes interdits vérifiés aussi dans les brouillons, en anglais compris
+
+- **Choix** : `npm run verif` analyse `docs/juridique` (fichiers `.md`) et cherche aussi « founder », « olympic »,
+  « mediterranean » et « 20 times champion ».
+- **Raison** : ces textes seront publiés ; la consigne éditoriale (« athlète et coach », jamais « fondateur ») vaut dans
+  les deux langues.
+
+### Les manques sont dits plutôt que comblés à la hâte
+
+- **Choix** : les brouillons signalent, sans les construire dans cette étape, la suspension d'un compte, la
+  suppression par l'équipe du compte d'un enfant, le signalement ouvert aux personnes sans compte, et une règle propre
+  aux mineurs (« 18 ans ou plus ? »).
+- **Raison** : ce sont des choix de RUNAX et du juriste (motifs, préavis, contestation, données gardées) ; les
+  construire avant la décision risquerait de les construire mal. Ils sont listés dans `docs/a-confirmer.md`.

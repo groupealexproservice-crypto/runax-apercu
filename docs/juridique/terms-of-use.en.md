@@ -1,0 +1,190 @@
+# RUNAX Terms of Use — draft
+
+> **Draft for review by a lawyer. Do not publish as is.**
+> Working version of December 13, 2026, written from what the code does. Passages marked `[TO BE COMPLETED: …]` are
+> for RUNAX to fill in; "Note for the lawyer" flags a choice to be made. The page published on the site
+> (`/legal/conditions`, French only) remains the current short version until this text is adopted. French version:
+> `conditions-utilisation.fr.md`, which prevails. Screen names are translated; the site is currently in French only.
+
+## 1. Purpose
+
+These terms govern access to the RUNAX site, its installable app and its content, with or without an account. RUNAX
+is operated by `[TO BE COMPLETED: legal name, address, NEQ]` ("RUNAX", "we").
+
+By creating an account, you accept these terms and the privacy policy; the date and version accepted are kept with
+your account. Without an account, using the site means accepting the sections that concern you (sections 5, 9 and 11
+to 14).
+
+## 2. Who can create an account
+
+- You must have reached the minimum age set for your country or region of residence, from 13 to 16 (14 in Quebec). No
+  parental consent is provided for: a person under that age cannot create an account. Details are in the rules for
+  minors.
+- You state your country or region of residence and your date of birth in good faith. The date is used to compute
+  your age and is not kept.
+- An account is personal. You may not transfer or share it.
+
+## 3. Your account
+
+- Choose a password of at least 12 characters that you do not use elsewhere, and keep it secret.
+- Confirm your email address: without confirmation, you can neither share an activity nor comment.
+- Your username is visible to signed-in members. It must not reuse another person's name or break the community
+  rules.
+- You can download your data and delete your account at any time, from My space › Privacy and data. Deletion is
+  final.
+
+## 4. What RUNAX offers today
+
+- **Learn**: courses, methods, injury prevention and a video library. Video entries are marked "to be produced" as
+  long as no video is published.
+- **Tools**: pace calculator, intervals, stopwatch and import of watch files (GPX, TCX, FIT), read in your browser.
+- **Log**: your activities, private by default, and example plans you save.
+- **Community**: sharing activities with signed-in members, kudos ("bravos"), comments, profiles, blocking and
+  reporting.
+- **Coaching**: a coach appointed by the RUNAX team may propose to follow you; it only starts after your agreement and
+  your acceptance of the coaching liability notice (section 6).
+
+**Not** offered today: payment and subscription, automatic connection of a watch or an app (Strava, Garmin or
+other), live tracking and location sharing, an app on the App Store or Google Play. A feature announced as "coming
+soon" or "to be confirmed" is not a commitment.
+
+## 5. Subscription and prices
+
+The monthly subscription is offered at CA$35 per month before taxes, taxes extra (GST and QST in Quebec). It is not
+enabled yet. Cancellation terms will be published before payments open.
+
+No payment is requested today, and no card is stored.
+
+> **Note for the lawyer**: RUNAX has defined coaching offers at CA$109 and CA$199 per month and courses at CA$129 at
+> most. They are not sold on the platform. Before payments open, their terms of sale must be written: content of each
+> offer, duration, renewal, cancellation and refund (Quebec Consumer Protection Act, contracts involving sequential
+> performance and distance contracts; right of withdrawal for people in the European Union), taxes outside Quebec, and
+> the case of minor members.
+
+## 6. Health, training and coaching
+
+- Health, injury prevention and recovery content is general information. It makes no diagnosis and replaces neither
+  medical advice nor treatment.
+- Plans are examples of structure, generated from your answers, until a coach has validated them. They do not take
+  your medical history into account. A target pace is shown as confirmed only if the RUNAX coach has validated it.
+- In case of pain, injury, unusual shortness of breath, feeling unwell, palpitations or any worrying sign, stop
+  exercising and see a health professional. Before starting or resuming training, if you have a heart, respiratory or
+  metabolic condition or are pregnant, ask your doctor.
+- Before coaching starts, you read and accept the coaching liability notice. Its current text (version 2026-12-13)
+  says in particular that coaching is sports guidance, that it replaces neither medical advice, nor a diagnosis, nor a
+  treatment, and that the paces and plans proposed are benchmarks to be validated with your coach. Your acceptance is
+  kept with its date and the version of the text.
+- A coach sees your username and the programmes they write for you. They see neither your profile, nor your
+  activities, nor your email, nor your heart rate. You can end the coaching at any time.
+
+> **Note for the lawyer**: check the scope of the notice regarding a coach's liability for a fault in their
+> instructions, and what RUNAX must require from coaches (qualifications, insurance).
+
+## 7. Your content
+
+- You keep all your rights to what you publish: activities, titles, notes, comments, bio.
+- By sharing an activity or commenting, you allow RUNAX to host that content and show it to signed-in members, free
+  of charge, for as long as it is shared. This permission is non-exclusive and allows no other use (no advertising, no
+  resale, no training of artificial intelligence).
+- You can remove an activity from the feed, delete your comments or delete your account: the content is then no
+  longer shown. Backup copies follow the privacy policy.
+- You only publish what you have the right to publish, and no personal information about another person without their
+  consent.
+
+## 8. Community rules
+
+Shared activities, comments and profiles follow these rules. A removal decision always cites one of them.
+
+- Respect for people: no insults, hateful or discriminatory remarks, and no sexual or violent content.
+- No harassment or threats: no harassment, intimidation or threats towards anyone, member or not.
+- Other people's privacy: no personal information about another person (address, phone number, photo, location)
+  published without their consent.
+- No spam or advertising: no repeated messages, commercial links or unsolicited promotion.
+- Health and safety: no encouragement of doping or of practices that endanger health or safety.
+- Illegal content: no content contrary to the law, for example counterfeiting or incitement to commit an offence.
+
+You can block a member: they no longer see your activities, your comments or your profile, and vice versa.
+
+## 9. Reporting, removal and appeal
+
+- Any signed-in member can report an activity, a comment or a profile from the page concerned. For illegal content,
+  anyone can also write to `[TO BE COMPLETED: contact address]` stating the content, the reason and their contact
+  details.
+- Each report is reviewed by a person on the RUNAX team: no automated tool detects or removes content.
+- If content breaks a rule, the team hides it. Its author receives a notice email, without details, and reads the
+  statement of reasons in My space › Moderation: the content concerned, the rule applied and the team's explanation.
+  The name of the person who reported is never disclosed.
+- The author can appeal the decision once, free of charge, from My space, for six months after the decision. A person
+  on the team reviews the content again and answers on the same page; if the appeal is upheld, the content is
+  restored.
+- The person who reported follows the status of their report in My space › Moderation: under review, content removed,
+  reviewed without removal, or restored after review. To contest a decision not to remove content, they can write to
+  RUNAX from the contact page.
+- These internal channels do not deprive anyone of their other remedies, in particular before the courts or, in the
+  European Union, before a certified out-of-court dispute settlement body.
+
+> **Note for the lawyer**: online reporting is limited to signed-in members; a person without an account uses the
+> contact address (the Digital Services Act, Art. 16, requires a mechanism open to anyone). A profile can be reported,
+> but only an activity or a comment can be hidden. There is currently no suspension or closure of accounts by the
+> team: to be decided (section 10). The time limit for handling reports and the people allowed to moderate are still
+> to be written.
+
+## 10. Suspension and closure
+
+You can close your account at any time (section 3).
+
+`[TO BE DECIDED: may RUNAX suspend or close the account of a member who seriously or repeatedly breaches these terms?
+If so: grounds, prior notice, duration, appeal.]` This feature does not exist today.
+
+## 11. Intellectual property
+
+RUNAX content (texts, courses, plans, logo, brand) belongs to RUNAX. You may view it for your personal use; any other
+reproduction requires our written consent. Third-party elements (fonts, open-source software) and their licences are
+listed on the site's licences page.
+
+## 12. Acceptable use
+
+It is forbidden to: sign in to another person's account; bypass attempt limits or security measures; create accounts
+automatically; extract community content in bulk; disrupt the service.
+
+## 13. Availability and liability
+
+- The service is being opened. It may be interrupted for maintenance or in case of failure; we make encrypted backup
+  copies and can restore the service.
+- RUNAX is not liable for an injury or damage resulting from training done without following the health warnings
+  (section 6), subject to what the law does not allow to be excluded.
+
+> **Note for the lawyer**: the Quebec Consumer Protection Act, the Civil Code of Québec (art. 1474) and European Union
+> law limit exclusions of liability towards a consumer: clause to be adapted or removed.
+
+## 14. Governing law and courts
+
+`[TO BE COMPLETED: laws of Quebec and the federal laws of Canada applicable therein; courts of the judicial district
+of Montreal.]` If you are a consumer, you keep the protection of the mandatory laws of your place of residence and may
+bring proceedings before the courts of that place.
+
+> **Note for the lawyer**: no mandatory arbitration clause for Quebec consumers (CPA, s. 11.1); check jurisdiction
+> rules for consumers in the European Union.
+
+## 15. Changes to these terms
+
+We inform you before a new version applies; the version accepted is kept with your account. If you refuse the new
+version, you can delete your account.
+
+## 16. Language
+
+These terms are written in French and translated into English. In case of difference, the French version prevails.
+
+## 17. Contact us
+
+`[TO BE COMPLETED: contact address and postal address]`.
+
+## Sources in the code
+
+- minimum age: `lib/domain/age.ts`;
+- subscription price: `lib/domain/taxes.ts`, page `app/abonnement/page.tsx`;
+- community rules (list in section 8, translated from the French list): `lib/domain/moderation.ts`;
+- reporting, removal, appeal: `lib/serveur/moderation.ts`, `docs/conformite.md`;
+- visibility: `lib/domain/communaute.ts`;
+- coaching liability notice: `lib/domain/consentements.ts`, `lib/serveur/coaching.ts`;
+- health warning: page `/legal/avertissement-sante` (`lib/contenu/runax.ts`).

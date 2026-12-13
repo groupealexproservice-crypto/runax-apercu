@@ -2,7 +2,8 @@
 /**
  * Vérifications de marque et de contenu, exécutées par `npm run verif` (et par `npm run qualite`).
  * 1. Le logo officiel est identique au fichier fourni (empreinte SHA-256).
- * 2. Aucun terme interdit par la consigne éditoriale n'apparaît dans le code publié.
+ * 2. Aucun terme interdit par la consigne éditoriale n'apparaît dans le code publié ni dans les brouillons juridiques
+ *    (docs/juridique, en français et en anglais), qui seront publiés après relecture.
  * 3. Le prix de l'abonnement reste 35 $ CA HT.
  * 4. public/ ne contient que les fichiers permis (scripts/marque.mjs), et les icônes de l'application installable sont
  *    des PNG aux dimensions attendues (produites par `npm run icones` à partir du logo officiel).
@@ -16,7 +17,7 @@ import { EMPREINTE_LOGO, FICHIERS_PUBLICS, ICONES, LOGO, dimensionsPng } from '.
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Termes interdits dans le site publié (comparaison sans accents ni casse). */
+/** Termes interdits dans le site publié (comparaison sans accents ni casse), avec leurs équivalents anglais. */
 const TERMES_INTERDITS = [
   'olympique',
   'mediterranee',
@@ -24,10 +25,14 @@ const TERMES_INTERDITS = [
   'fondateur',
   '20 fois champion',
   'champion de la mediterranee',
+  'olympic',
+  'mediterranean',
+  'founder',
+  '20 times champion',
 ];
 
-const DOSSIERS = ['app', 'components', 'lib', 'messages', 'public'];
-const EXTENSIONS = new Set(['.ts', '.tsx', '.json', '.css', '.mjs', '.html', '.js']);
+const DOSSIERS = ['app', 'components', 'lib', 'messages', 'public', 'docs/juridique'];
+const EXTENSIONS = new Set(['.ts', '.tsx', '.json', '.css', '.mjs', '.html', '.js', '.md']);
 const IGNORES = new Set(['verif-marque.mjs']);
 
 const erreurs = [];

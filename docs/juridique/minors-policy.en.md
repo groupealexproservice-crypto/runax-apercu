@@ -1,0 +1,136 @@
+# Rules for minors — draft
+
+> **Draft for review by a lawyer. Do not publish as is.**
+> Working version of December 13, 2026, written from what the code does. Passages marked `[TO BE COMPLETED: …]` or
+> `[TO BE DECIDED: …]` are for RUNAX to settle; "Note for the lawyer" flags a point to check. French version:
+> `regles-mineurs.fr.md`, which prevails. Screen names and messages are translated; the site is currently in French
+> only.
+
+## 1. Principle
+
+RUNAX is not intended for children. To create an account, you must have reached the minimum age set for your country
+or region of residence, between 13 and 16. **No parental consent is provided for**: a person under that age cannot
+create an account, even with a parent's agreement.
+
+Without an account, the site can be read by anyone: courses, tools and public pages ask for no data. No member
+activity, profile or comment is visible without signing in.
+
+## 2. Minimum age by country or region
+
+| Code  | Country or region                    | Minimum age |
+| ----- | ------------------------------------ | ----------- |
+| CA-QC | Canada — Quebec                      | 14          |
+| CA    | Canada — other province or territory | 13          |
+| DE    | Germany                              | 16          |
+| AT    | Austria                              | 14          |
+| BE    | Belgium                              | 13          |
+| BG    | Bulgaria                             | 14          |
+| CY    | Cyprus                               | 14          |
+| HR    | Croatia                              | 16          |
+| DK    | Denmark                              | 13          |
+| ES    | Spain                                | 14          |
+| EE    | Estonia                              | 13          |
+| US    | United States                        | 13          |
+| FI    | Finland                              | 13          |
+| FR    | France                               | 15          |
+| GR    | Greece                               | 15          |
+| HU    | Hungary                              | 16          |
+| IE    | Ireland                              | 16          |
+| IS    | Iceland                              | 13          |
+| IT    | Italy                                | 14          |
+| LV    | Latvia                               | 13          |
+| LI    | Liechtenstein                        | 16          |
+| LT    | Lithuania                            | 14          |
+| LU    | Luxembourg                           | 16          |
+| MT    | Malta                                | 13          |
+| NO    | Norway                               | 13          |
+| NL    | Netherlands                          | 16          |
+| PL    | Poland                               | 16          |
+| PT    | Portugal                             | 13          |
+| RO    | Romania                              | 16          |
+| GB    | United Kingdom                       | 13          |
+| SK    | Slovakia                             | 16          |
+| SI    | Slovenia                             | 15          |
+| SE    | Sweden                               | 13          |
+| CH    | Switzerland                          | 16          |
+| CZ    | Czechia                              | 15          |
+| AUTRE | Other country                        | 16          |
+
+This table is the one in the code (`lib/domain/age.ts`). It follows the age of digital consent under Article 8 of the
+GDPR in each country of the European Union, the European Economic Area, Switzerland and the United Kingdom; 14 in
+Quebec (section 4.1 of the Act respecting the protection of personal information in the private sector); 13 elsewhere
+in Canada and in the United States (COPPA). For a country not on the list, the most protective age applies: 16.
+
+Ages can be set without changing the code, per country (`RUNAX_AGE_MINIMUM_PAR_PAYS`, for example "FR=15,US=16") and
+for other countries (`RUNAX_AGE_MINIMUM_AUTRES`). The server refuses to start if a value is outside the 13 to 16 range
+or names an unknown country.
+
+> **Note for the lawyer**: confirm each age and the list of countries offered. In Canada outside Quebec, no statute
+> sets an age: 13 follows the position of the Office of the Privacy Commissioner on children's consent; to be
+> confirmed.
+
+## 3. Age check
+
+- At sign-up, the person chooses their country or region of residence and enters their date of birth. The server
+  computes the age in completed years and compares it with the country's minimum.
+- The form does not say in advance which age is required. After a refusal, the date entered is not sent back into the
+  form, and the message states the required age: "RUNAX is open from 14 for Canada — Quebec. You cannot create an
+  account yet."
+- **The date of birth is never kept.** The account only keeps the country and the minimum age applied.
+- No identity document is requested. It is a declaration: nothing technically prevents a new attempt with another
+  date.
+
+> **Note for the lawyer**: say whether this declaration is enough given the risk (no sensitive data is required,
+> everything is private by default) or whether another brake is needed, for example blocking sign-up for 24 hours in
+> the browser after a refusal.
+
+## 4. Protections that apply to everyone
+
+RUNAX does not keep the date of birth: it therefore does not know which members are minors. The default settings are
+the most protective for everyone:
+
+- profile and activities private by default; sharing requires an express action and a confirmed address;
+- nothing is visible without signing in, and community pages are not offered to search engines;
+- no GPS position is collected or shared, no live tracking; watch files are read in the browser, and the outline shown
+  hides the start and end of the track;
+- no private messaging: exchanges are limited to comments on shared activities, visible to signed-in members;
+- blocking and reporting on every activity, comment and profile; moderation is done by people;
+- no advertising, no audience measurement, no profiling, no automatic recommendation;
+- heart rate is only kept with express consent, and it is only visible to the person;
+- a coach only sees the athlete's username and the programmes they write; coaching only starts after the athlete
+  agrees.
+
+## 5. Still to be decided
+
+- `[TO BE DECIDED: should sign-up ask "Are you 18 or older?" and keep only that answer, to apply rules specific to
+minors?]` Without this information, a rule reserved for minors cannot be applied.
+- **Coaching**: `[TO BE DECIDED: may a minor be followed by a coach? Is a parent's agreement required?]` Today,
+  nothing distinguishes them from an adult.
+- **Paid offers**: before payments open, decide whether a minor may subscribe or buy an offer, and on what terms.
+- **Group runs** (for example the free run in Montreal, still "to be confirmed"): `[TO BE DECIDED: minimum age,
+presence or agreement of a parent, waiver.]`
+- **Accounts created before December 13, 2026**: they declared they were 14 by ticking a box, without a country. No
+  real account exists: to be decided only if accounts are migrated.
+
+> **Note for the lawyer**: check, for the countries targeted, the rules specific to services used by minors (for
+> example the United Kingdom's Age Appropriate Design Code, or Article 28 of the EU Digital Services Act and its
+> exemption for small enterprises).
+
+## 6. If a child has created an account
+
+If RUNAX learns that an account belongs to a person under the minimum age (report from a parent or a member, or
+finding by the team), the account is deleted and the person or their parent is informed.
+
+`[TO BE BUILT: the team has no feature today to delete another person's account; only the person can delete their own
+account. A written procedure and an administration feature recorded in the team log are needed.]`
+
+A parent can write to the person in charge of the protection of personal information: `[TO BE COMPLETED: address]`.
+
+## Sources in the code
+
+- ages, bounds and settings: `lib/domain/age.ts`;
+- sign-up validation and refusal message: `lib/domain/comptes.ts`;
+- visibility: `lib/domain/communaute.ts`;
+- GPS positions: `lib/domain/confidentialite-gps.ts`;
+- coaching: `lib/serveur/coaching.ts`;
+- point by point: `docs/conformite.md`, section "Âge minimal, données de santé et accords".
