@@ -116,8 +116,13 @@ jobs:
           npm run db:migrer
           npm run db:migrer
           npm run db:migrer -- --verifier
-      - name: Tests PostgreSQL (migrations, contraintes, dépôts, démarrage)
+      - name: Tests PostgreSQL (migrations, contraintes, dépôts, démarrage, migration des données)
         run: npm run test:postgres
+      # Deux répétitions complètes, par les commandes de docs/migration-donnees.md, sur des données fictives seulement.
+      - name: Répétition de la migration des données (fictives, deux fois)
+        env:
+          RUNAX_REPETITION_DATABASE_URL: postgres://postgres@localhost:5432/postgres
+        run: npm run donnees:repetition
       # Base séparée pour la plateforme construite : les tests ci-dessus travaillent dans des schémas jetables.
       - name: Base des parcours (création et migrations)
         env:

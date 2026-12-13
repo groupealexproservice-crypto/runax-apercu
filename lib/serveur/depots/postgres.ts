@@ -18,6 +18,7 @@ import type {
   BlocageStocke,
   CoachStocke,
   CommentaireStocke,
+  Donnees,
   PlanStocke,
   ProgrammeStocke,
   SessionStockee,
@@ -133,13 +134,66 @@ async function completerSorties(client: Client, sorties: LigneSortie[]): Promise
      FROM commentaires WHERE sortie_id = ANY($1) ORDER BY ordre`,
     [ids],
   );
+  return assemblerSorties(sorties, bravos, commentaires);
+}
+
+/** Range bravos et commentaires sous leur sortie, en gardant leur ordre (un seul passage sur chaque liste). */
+function assemblerSorties(
+  sorties: LigneSortie[],
+  bravos: { sortieId: string; usagerId: string }[],
+  commentaires: (CommentaireStocke & { sortieId: string })[],
+): SortieStockee[] {
+  const bravosParSortie = new Map<string, string[]>();
+  for (const b of bravos) {
+    const liste = bravosParSortie.get(b.sortieId);
+    if (liste) liste.push(b.usagerId);
+    else bravosParSortie.set(b.sortieId, [b.usagerId]);
+  }
+  const commentairesParSortie = new Map<string, CommentaireStocke[]>();
+  for (const { sortieId, id, auteurId, texte, creeLe, masque } of commentaires) {
+    const commentaire = { id, auteurId, texte, creeLe, masque };
+    const liste = commentairesParSortie.get(sortieId);
+    if (liste) liste.push(commentaire);
+    else commentairesParSortie.set(sortieId, [commentaire]);
+  }
   return sorties.map((s) => ({
     ...s,
-    bravos: bravos.filter((b) => b.sortieId === s.id).map((b) => b.usagerId),
-    commentaires: commentaires
-      .filter((c) => c.sortieId === s.id)
-      .map(({ id, auteurId, texte, creeLe, masque }) => ({ id, auteurId, texte, creeLe, masque })),
+    bravos: bravosParSortie.get(s.id) ?? [],
+    commentaires: commentairesParSortie.get(s.id) ?? [],
   }));
+}
+
+/**
+ * Toutes les données, dans l'ordre d'insertion et sous la forme du fichier JSON : sert à l'outil de migration (A2.5),
+ * pour vérifier un import par relecture et pour revenir au fichier. À appeler dans une transaction (lecture cohérente).
+ */
+export async function lireToutesLesDonnees(client: Client): Promise<Donnees> {
+  const tout = <T extends object>(colonnes: string, table: string) =>
+    lignes<T>(client, `SELECT ${colonnes} FROM ${table} ORDER BY ordre`);
+  const usagers = await tout<UsagerStocke>(COLONNES_USAGER, 'usagers');
+  const sessions = await tout<SessionStockee>(COLONNES_SESSION, 'sessions');
+  const lignesSorties = await tout<LigneSortie>(COLONNES_SORTIE, 'sorties');
+  const bravos = await tout<{ sortieId: string; usagerId: string }>(
+    'sortie_id AS "sortieId", usager_id AS "usagerId"',
+    'bravos',
+  );
+  const commentaires = await tout<CommentaireStocke & { sortieId: string }>(
+    'sortie_id AS "sortieId", id, auteur_id AS "auteurId", texte, cree_le AS "creeLe", masque',
+    'commentaires',
+  );
+  return {
+    version: 1,
+    usagers,
+    sessions,
+    sorties: assemblerSorties(lignesSorties, bravos, commentaires),
+    blocages: await tout<BlocageStocke>(COLONNES_BLOCAGE, 'blocages'),
+    signalements: await tout<SignalementStocke>(COLONNES_SIGNALEMENT, 'signalements'),
+    audit: await tout<EvenementAudit>(COLONNES_AUDIT, 'evenements_audit'),
+    plans: await tout<PlanStocke>(COLONNES_PLAN, 'plans_enregistres'),
+    coachs: await tout<CoachStocke>(COLONNES_COACH, 'coachs'),
+    affectations: await tout<AffectationStockee>(COLONNES_AFFECTATION, 'affectations'),
+    programmes: await tout<ProgrammeStocke>(COLONNES_PROGRAMME, 'programmes'),
+  };
 }
 
 async function sortiesOu(client: Client, condition: string, valeurs: unknown[]): Promise<SortieStockee[]> {

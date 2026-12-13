@@ -1,0 +1,351 @@
+/**
+ * Outil de migration (A2.5), partie sans base : générateur de données fictives, analyse, empreintes, écriture
+ * vers un fichier JSON. Les essais sur PostgreSQL sont dans tests/postgres/migration.test.ts.
+ */
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { analyserDonnees, examinerHorodatage, type Probleme } from '@/lib/serveur/migration/analyse';
+import { calculerEmpreintes, collectionsDifferentes } from '@/lib/serveur/migration/empreinte';
+import { CHAMPS_COMMENTAIRE, COLLECTIONS, NOMS_COLLECTIONS } from '@/lib/serveur/migration/schema';
+import {
+  comptesTousFictifs,
+  ecrireDonneesJson,
+  ErreurMigration,
+  lireFichierDonnees,
+  MESSAGE_DONNEES_REELLES,
+} from '@/lib/serveur/migration/transfert';
+import { donneesVides, type Donnees, type SortieStockee } from '@/lib/serveur/modele';
+import { creerMagasin } from '@/lib/serveur/stockage';
+import { genererDonneesFictives, MOT_DE_PASSE_INUTILISABLE } from '../../scripts/donnees-fictives';
+
+type Brutes = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+function copie(graine = 1): Brutes {
+  return structuredClone(genererDonneesFictives(graine)) as unknown as Brutes;
+}
+
+function sortieAvec(d: Brutes, critere: (s: SortieStockee) => boolean): { sortie: Brutes; position: number } {
+  const position = (d.sorties as SortieStockee[]).findIndex(critere);
+  if (position < 0) throw new Error('Aucune sortie ne correspond dans les données fictives.');
+  return { sortie: d.sorties[position], position };
+}
+
+describe('données fictives', () => {
+  it('sont déterministes, marquées comme fictives et sans problème', () => {
+    const a = genererDonneesFictives(1);
+    expect(genererDonneesFictives(1)).toEqual(a);
+    expect(calculerEmpreintes(genererDonneesFictives(2)).globale).not.toBe(calculerEmpreintes(a).globale);
+    expect(comptesTousFictifs(a)).toBe(true);
+    expect(a.usagers.every((u) => u.motDePasse === MOT_DE_PASSE_INUTILISABLE)).toBe(true);
+    const rapport = analyserDonnees(a);
+    expect(rapport.problemes).toEqual([]);
+    expect(rapport.remarques).toEqual([]);
+    expect(rapport.effectifs).toMatchObject({ usagers: 12, sorties: 30, signalements: 7, affectations: 4 });
+    expect(rapport.effectifs.commentaires).toBeGreaterThan(0);
+    expect(rapport.effectifs.bravos).toBeGreaterThan(0);
+  });
+
+  it('ne partagent jamais une sortie importée de Strava', () => {
+    const a = genererDonneesFictives(4);
+    expect(a.sorties.filter((s) => s.origine === 'strava').every((s) => s.partage === 'prive')).toBe(true);
+  });
+
+  it('couvrent tous les statuts', () => {
+    const a = genererDonneesFictives(1);
+    expect(new Set(a.affectations?.map((x) => x.statut))).toEqual(
+      new Set(['proposee', 'active', 'refusee', 'terminee']),
+    );
+    expect(new Set(a.programmes?.map((x) => x.statut))).toEqual(new Set(['brouillon', 'publie', 'archive']));
+    expect(new Set(a.signalements.map((x) => x.statut))).toEqual(new Set(['ouvert', 'traite', 'classe']));
+    expect(new Set(a.sorties.map((x) => x.origine))).toEqual(new Set(['saisie', 'fichier', 'strava']));
+  });
+});
+
+describe('schéma de migration', () => {
+  it('couvre exactement les collections du fichier', () => {
+    expect(Object.keys(donneesVides()).sort()).toEqual(['version', ...NOMS_COLLECTIONS].sort());
+  });
+
+  it('décrit exactement les champs des données fictives, écrites avec les types du modèle', () => {
+    const donnees = genererDonneesFictives(1);
+    for (const collection of NOMS_COLLECTIONS) {
+      const lus: object[] = donnees[collection] ?? [];
+      expect(lus.length, collection).toBeGreaterThan(0);
+      const champs = Object.keys(COLLECTIONS[collection].champs).sort();
+      for (const enregistrement of lus) expect(Object.keys(enregistrement).sort(), collection).toEqual(champs);
+    }
+    const commentaires = donnees.sorties.flatMap((sortie) => sortie.commentaires);
+    expect(commentaires.length).toBeGreaterThan(0);
+    for (const c of commentaires) expect(Object.keys(c).sort()).toEqual(Object.keys(CHAMPS_COMMENTAIRE).sort());
+  });
+
+  it('accepte un fichier vide et un fichier sans les collections facultatives', () => {
+    expect(analyserDonnees(donneesVides()).problemes).toEqual([]);
+    const ancien = copie() as Brutes;
+    for (const nom of ['audit', 'plans', 'coachs', 'affectations', 'programmes']) delete ancien[nom];
+    expect(analyserDonnees(ancien).problemes).toEqual([]);
+  });
+});
+
+describe('horodatages', () => {
+  it.each([
+    ['2026-01-05T08:00:00.000Z', 'canonique'],
+    ['2024-02-29T00:00:00.000Z', 'canonique'],
+    ['2026-01-05T09:00:00+01:00', 'reecrit'],
+    ['2026-01-05T08:00Z', 'reecrit'],
+    ['2026-01-05T08:00:00.1Z', 'reecrit'],
+    ['2026-01-05T08:00:00.123000Z', 'reecrit'],
+    ['2026-01-05T08:00:00.1234Z', 'precision'],
+    ['2026-02-29T00:00:00.000Z', 'invalide'],
+    ['2026-13-01T00:00:00.000Z', 'invalide'],
+    ['2026-01-01T24:00:00.000Z', 'invalide'],
+    ['2026-01-01 08:00:00Z', 'invalide'],
+    ['2026-01-01T08:00:00', 'invalide'],
+    ['2026-01-01T08:00:00+16:00', 'invalide'],
+    ['0000-01-01T00:00:00.000Z', 'invalide'],
+    ['5 janvier 2026', 'invalide'],
+  ])('%s → %s', (valeur, attendu) => {
+    expect(examinerHorodatage(valeur)).toBe(attendu);
+  });
+});
+
+describe('analyse avant import', () => {
+  const premiereCommentee = (d: Brutes) => sortieAvec(d, (s) => s.commentaires.length > 0);
+  const premiereSaluee = (d: Brutes) => sortieAvec(d, (s) => s.bravos.length > 0);
+
+  const cas: [string, (d: Brutes) => void, Partial<Probleme>][] = [
+    ['version absente', (d) => delete d.version, { regle: 'forme', champ: 'version' }],
+    ['collection inconnue', (d) => (d.messages = []), { regle: 'forme', champ: 'messages' }],
+    ['collection obligatoire absente', (d) => delete d.sessions, { regle: 'forme', collection: 'sessions' }],
+    ['collection facultative qui n’est pas une liste', (d) => (d.plans = {}), { regle: 'forme', collection: 'plans' }],
+    ['enregistrement qui n’est pas un objet', (d) => (d.sessions[0] = 'x'), { regle: 'enregistrement', position: 0 }],
+    [
+      'champ obligatoire absent',
+      (d) => delete d.usagers[2].courriel,
+      { regle: 'champ-manquant', champ: 'courriel', position: 2 },
+    ],
+    ['champ inconnu', (d) => (d.sorties[1].photo = 'x'), { regle: 'champ-inconnu', champ: 'photo', position: 1 }],
+    [
+      'champ inconnu dans un commentaire',
+      (d) => (premiereCommentee(d).sortie.commentaires[0].reaction = 'x'),
+      { regle: 'champ-inconnu', champ: 'commentaires[0].reaction' },
+    ],
+    ['booléen attendu', (d) => (d.usagers[0].profilPublic = 'oui'), { regle: 'type', champ: 'profilPublic' }],
+    ['nombre attendu', (d) => (d.sorties[0].distanceM = '10'), { regle: 'type', champ: 'distanceM' }],
+    ['caractère nul', (d) => (d.sorties[0].notes = 'a\u0000b'), { regle: 'caractere-nul', champ: 'notes' }],
+    [
+      'moitié haute isolée',
+      (d) => (d.usagers[1].biographie = 'x\ud800'),
+      { regle: 'substitut-isole', champ: 'biographie' },
+    ],
+    [
+      'moitié basse isolée',
+      (d) => (d.usagers[1].biographie = '\udc00x'),
+      { regle: 'substitut-isole', champ: 'biographie' },
+    ],
+    ['30 février', (d) => (d.usagers[0].creeLe = '2026-02-30T00:00:00.000Z'), { regle: 'horodatage-invalide' }],
+    ['horodatage sans fuseau', (d) => (d.usagers[0].creeLe = '2026-01-05T08:00:00'), { regle: 'horodatage-invalide' }],
+    ['précision perdue', (d) => (d.usagers[0].creeLe = '2026-01-05T08:00:00.1234Z'), { regle: 'precision-perdue' }],
+    ['29 février d’une année commune', (d) => (d.sorties[3].date = '2025-02-29'), { regle: 'date-invalide' }],
+    ['an 0', (d) => (d.sorties[3].date = '0000-01-01'), { regle: 'date-invalide' }],
+    ['nombre infini', (d) => (d.sorties[0].dureeS = Infinity), { regle: 'nombre-non-fini', champ: 'dureeS' }],
+    ['valeur hors liste', (d) => (d.sorties[0].origine = 'garmin'), { regle: 'valeur-hors-liste', champ: 'origine' }],
+    [
+      'action d’audit inconnue',
+      (d) => (d.audit[0].action = 'compte.vendre'),
+      { regle: 'valeur-hors-liste', champ: 'action' },
+    ],
+    ['plan qui n’est pas un objet', (d) => (d.plans[0].plan = []), { regle: 'type', champ: 'plan' }],
+    ['bravos qui ne sont pas une liste', (d) => (d.sorties[0].bravos = 'a'), { regle: 'type', champ: 'bravos' }],
+    [
+      'identifiant en double',
+      (d) => (d.sorties[2].id = d.sorties[1].id),
+      { regle: 'doublon', champ: 'id', position: 2 },
+    ],
+    [
+      'courriel en double',
+      (d) => (d.usagers[4].courriel = d.usagers[3].courriel),
+      { regle: 'doublon', champ: 'courriel' },
+    ],
+    [
+      'pseudo normalisé en double',
+      (d) => (d.usagers[5].pseudoNormalise = d.usagers[6].pseudoNormalise),
+      { regle: 'doublon', champ: 'pseudoNormalise' },
+    ],
+    [
+      'blocage en double',
+      (d) => d.blocages.push({ ...d.blocages[0] }),
+      { regle: 'doublon', champ: 'auteurId+cibleId' },
+    ],
+    ['rôle coach en double', (d) => d.coachs.push({ ...d.coachs[0] }), { regle: 'doublon', champ: 'usagerId' }],
+    [
+      'session en double',
+      (d) => (d.sessions[1].empreinte = d.sessions[0].empreinte),
+      { regle: 'doublon', champ: 'empreinte', position: 1 },
+    ],
+    [
+      'bravo en double',
+      (d) => {
+        const { sortie } = premiereSaluee(d);
+        sortie.bravos.push(sortie.bravos[0]);
+      },
+      { regle: 'doublon', collection: 'sorties' },
+    ],
+    [
+      'identifiant de commentaire en double',
+      (d) => {
+        const { sortie } = premiereCommentee(d);
+        sortie.commentaires.push({ ...sortie.commentaires[0] });
+      },
+      { regle: 'doublon', collection: 'sorties' },
+    ],
+    [
+      'compte absent',
+      (d) => (d.sorties[0].auteurId = 'compte-absent'),
+      { regle: 'reference-absente', champ: 'auteurId' },
+    ],
+    [
+      'bravo d’un compte absent',
+      (d) => premiereSaluee(d).sortie.bravos.push('compte-absent'),
+      { regle: 'reference-absente', collection: 'sorties' },
+    ],
+    [
+      'commentaire d’un compte absent',
+      (d) => (premiereCommentee(d).sortie.commentaires[0].auteurId = 'compte-absent'),
+      { regle: 'reference-absente', champ: 'commentaires[0].auteurId' },
+    ],
+    [
+      'deux affectations ouvertes pour le même compte athlète',
+      (d) => d.affectations.push({ ...d.affectations[1], id: 'affectation-en-plus', statut: 'proposee' }),
+      { regle: 'doublon', champ: 'athleteId' },
+    ],
+    [
+      'coach et athlète identiques',
+      (d) => (d.affectations[0].athleteId = d.affectations[0].coachId),
+      { regle: 'meme-compte' },
+    ],
+    [
+      'deux signalements ouverts de la même personne sur la même cible',
+      (d) => d.signalements.push({ ...d.signalements[0], id: 'signalement-en-plus' }),
+      { regle: 'doublon', champ: 'signaleParId+cibleType+cibleId' },
+    ],
+  ];
+
+  it.each(cas)('relève : %s', (_nom, alterer, attendu) => {
+    const d = copie();
+    alterer(d);
+    expect(analyserDonnees(d).problemes).toContainEqual(expect.objectContaining(attendu));
+  });
+
+  it('compte sans les bloquer les horodatages réécrits et les champs facultatifs absents', () => {
+    const d = copie();
+    d.usagers[0].creeLe = '2026-01-05T09:00:00+01:00';
+    delete d.sorties[0].deniveleM;
+    const rapport = analyserDonnees(d);
+    expect(rapport.problemes).toEqual([]);
+    expect(rapport.remarques).toContainEqual(
+      expect.objectContaining({ collection: 'usagers', champ: 'creeLe', regle: 'horodatage-reecrit', nombre: 1 }),
+    );
+    expect(rapport.remarques).toContainEqual(
+      expect.objectContaining({ collection: 'sorties', champ: 'deniveleM', regle: 'champ-absent', nombre: 1 }),
+    );
+  });
+
+  it('ne cite aucune valeur lue dans les données', () => {
+    const d = copie();
+    const premier = d.usagers[0];
+    d.usagers[1].courriel = premier.courriel;
+    d.usagers[2].pseudo = `${premier.pseudo}\u0000`;
+    d.usagers[3].biographie = 'Biographie fictive à ne pas citer \ud800';
+    const { sortie } = premiereCommentee(d);
+    sortie.commentaires[0].texte = 'Commentaire fictif à ne pas citer\u0000';
+    d.sessions[1].empreinte = d.sessions[0].empreinte;
+    d.signalements[0].precision = 'Précision fictive à ne pas citer \udc00';
+    const rapport = analyserDonnees(d);
+    expect(rapport.problemes.length).toBeGreaterThanOrEqual(6);
+    const texte = JSON.stringify(rapport);
+    const valeurs = [
+      ...d.usagers.flatMap((u: Brutes) => [u.courriel, u.pseudo, u.biographie]),
+      ...d.sessions.map((s: Brutes) => s.empreinte),
+      ...d.sorties.flatMap((s: Brutes) => [s.titre, s.notes, ...s.commentaires.map((c: Brutes) => c.texte)]),
+      ...d.signalements.map((s: Brutes) => s.precision),
+    ].filter((v: string) => v.length >= 8);
+    for (const valeur of valeurs) expect(texte).not.toContain(JSON.stringify(valeur).slice(1, -1));
+  });
+});
+
+describe('empreintes', () => {
+  it('ne dépendent ni de la version ni de l’écriture d’un même instant', () => {
+    const d = copie();
+    const avant = calculerEmpreintes(d as Donnees);
+    d.version = 99;
+    d.usagers[0].creeLe = new Date(Date.parse(d.usagers[0].creeLe)).toISOString().replace('Z', '+00:00');
+    expect(calculerEmpreintes(d as Donnees)).toEqual(avant);
+  });
+
+  it('traitent une collection facultative absente comme vide', () => {
+    const d = copie();
+    d.coachs = [];
+    const vide = calculerEmpreintes(d as Donnees);
+    delete d.coachs;
+    expect(calculerEmpreintes(d as Donnees)).toEqual(vide);
+  });
+
+  it('changent avec un texte, l’ordre des sorties ou l’ordre des clés d’un plan, collection par collection', () => {
+    const d = copie();
+    const avant = calculerEmpreintes(d as Donnees);
+
+    const texte = structuredClone(d);
+    const { position } = sortieAvec(texte, (s) => s.commentaires.length > 0);
+    texte.sorties[position].commentaires[0].texte += ' (modifié)';
+    expect(collectionsDifferentes(avant, calculerEmpreintes(texte as Donnees))).toEqual(['sorties']);
+
+    const ordre = structuredClone(d);
+    [ordre.sorties[0], ordre.sorties[1]] = [ordre.sorties[1], ordre.sorties[0]];
+    expect(collectionsDifferentes(avant, calculerEmpreintes(ordre as Donnees))).toEqual(['sorties']);
+
+    const cles = structuredClone(d);
+    cles.plans[0].plan = Object.fromEntries(Object.entries(cles.plans[0].plan).reverse());
+    expect(collectionsDifferentes(avant, calculerEmpreintes(cles as Donnees))).toEqual(['plans']);
+  });
+});
+
+describe('écriture vers un fichier JSON', () => {
+  let dossier: string;
+
+  beforeEach(async () => {
+    dossier = await mkdtemp(path.join(tmpdir(), 'runax-migration-'));
+  });
+
+  afterEach(async () => {
+    await rm(dossier, { recursive: true, force: true });
+  });
+
+  it('écrit, relit à l’identique et refuse d’écraser', async () => {
+    const donnees = genererDonneesFictives(2);
+    const attendues = calculerEmpreintes(donnees);
+    const resultat = await ecrireDonneesJson(donnees, dossier);
+    expect(resultat.empreintes).toEqual(attendues);
+    expect(calculerEmpreintes(await creerMagasin(dossier).lire())).toEqual(attendues);
+    expect(calculerEmpreintes((await lireFichierDonnees(dossier)) as Donnees)).toEqual(attendues);
+
+    await expect(ecrireDonneesJson(genererDonneesFictives(3), dossier)).rejects.toThrow(/aucun écrasement/);
+    expect(calculerEmpreintes(await creerMagasin(dossier).lire())).toEqual(attendues);
+  });
+
+  it('refuse des données à problème ou des comptes non fictifs, sans créer de fichier', async () => {
+    const aProbleme = copie();
+    aProbleme.sorties[0].auteurId = 'compte-absent';
+    const erreur = await ecrireDonneesJson(aProbleme, dossier).catch((e: unknown) => e);
+    expect(erreur).toBeInstanceOf(ErreurMigration);
+    expect((erreur as ErreurMigration).rapport?.problemes).toHaveLength(1);
+
+    const reelles = copie();
+    reelles.usagers[0].courriel = 'quelqu-un@exemple.org';
+    await expect(ecrireDonneesJson(reelles, dossier)).rejects.toThrow(MESSAGE_DONNEES_REELLES);
+
+    await expect(lireFichierDonnees(dossier)).rejects.toThrow(/Aucun fichier/);
+  });
+});

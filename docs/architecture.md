@@ -56,7 +56,14 @@ CSP : un nonce n'existe qu'au rendu dynamique.
   sous verrou consultatif, et refuse une migration modifiée après son application. Il ne sert qu'en local et dans
   l'intégration continue : aucune base hébergée n'existe.
 - **Retour au fichier** : tant que la porte G5 n'est pas franchie, le fichier JSON reste le stockage par défaut ; revenir
-  en arrière consiste à retirer `RUNAX_STOCKAGE=postgres`. L'outil de migration des données (A2.5) n'est pas encore écrit.
+  en arrière consiste à retirer `RUNAX_STOCKAGE=postgres`, ou, après de nouvelles écritures dans la base, à exporter la
+  base vers un nouveau fichier (`docs/migration-donnees.md`).
+- **Migration des données** (`lib/serveur/migration/`, `scripts/migrer-donnees.ts`) : analyse du fichier (forme, types,
+  textes et dates que PostgreSQL refuserait ou altérerait, unicités, références, contraintes partielles), import tout
+  ou rien dans une base migrée et vide, relecture et comparaison des empreintes SHA-256 avant validation, export vers
+  un nouveau fichier sans écrasement. Les rapports ne citent aucune valeur. Seules les données fictives passent
+  (comptes `test-…@example.test`) : lever ce garde-fou demande l'accord écrit de la porte G5 et une modification du
+  code. La CI répète la migration complète deux fois (`npm run donnees:repetition`).
 - **Limite assumée** : un seul processus, un dossier local persistant. Ce stockage ne convient pas à un hébergement sans
   état (fonctions serverless) ni à plusieurs instances. La cible décidée (D4) est un PostgreSQL géré, hébergé à Montréal ;
   le fournisseur sera choisi après l'évaluation des facteurs relatifs à la vie privée (EFVP). Aucune base hébergée n'existe

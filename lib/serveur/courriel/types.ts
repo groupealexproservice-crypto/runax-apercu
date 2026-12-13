@@ -29,11 +29,11 @@ export interface EnvoiCourriel {
 
 /** Envoi refusé ou échoué. Le message d'erreur ne contient ni adresse, ni contenu, ni réponse brute du serveur. */
 export class ErreurEnvoiCourriel extends Error {
-  constructor(
-    message: string,
-    readonly code?: string,
-  ) {
+  readonly code?: string;
+
+  constructor(message: string, code?: string) {
     super(message);
     this.name = 'ErreurEnvoiCourriel';
+    this.code = code;
   }
 }

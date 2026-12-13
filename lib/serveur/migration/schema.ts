@@ -1,0 +1,197 @@
+/**
+ * Description des données du fichier JSON pour l'outil de migration (A2.5) : pour chaque collection, ses champs et leur
+ * nature, ses clés uniques et ses références vers les comptes. Elle sert à l'analyse avant import et au calcul des
+ * empreintes. Elle suit lib/serveur/modele.ts et db/migrations/0001_schema_initial.sql ; un test vérifie qu'elle
+ * correspond exactement aux champs relus dans PostgreSQL.
+ *
+ * Les contraintes partielles de la base (une seule affectation proposée ou active par athlète, un seul signalement
+ * ouvert par personne et par cible) et la règle coach ≠ athlète sont vérifiées à part, dans analyse.ts.
+ */
+import { ACTIONS_AUDIT, ROLES_ACTEUR, TYPES_CIBLE_AUDIT } from './valeurs';
+import { STATUTS_AFFECTATION, STATUTS_PROGRAMME } from '@/lib/domain/coaching';
+
+export type Nature =
+  | { type: 'texte'; nul?: true }
+  | { type: 'booleen' }
+  | { type: 'nombre'; nul?: true }
+  | { type: 'horodatage'; nul?: true }
+  | { type: 'date' }
+  | { type: 'liste'; valeurs: readonly string[] }
+  /** Objet JSON (plan enregistré) : colonne json, relue telle quelle. */
+  | { type: 'objet' }
+  | { type: 'identifiants' }
+  | { type: 'commentaires' };
+
+const texte: Nature = { type: 'texte' };
+const texteOuNul: Nature = { type: 'texte', nul: true };
+const booleen: Nature = { type: 'booleen' };
+const nombre: Nature = { type: 'nombre' };
+const nombreOuNul: Nature = { type: 'nombre', nul: true };
+const horodatage: Nature = { type: 'horodatage' };
+const horodatageOuNul: Nature = { type: 'horodatage', nul: true };
+const liste = (valeurs: readonly string[]): Nature => ({ type: 'liste', valeurs });
+
+export type Champs = Readonly<Record<string, Nature>>;
+
+/** Champs d'un commentaire, rangé dans sa sortie. */
+export const CHAMPS_COMMENTAIRE: Champs = {
+  id: texte,
+  auteurId: texte,
+  texte,
+  creeLe: horodatage,
+  masque: booleen,
+};
+
+export interface DescriptionCollection {
+  champs: Champs;
+  /** Groupes de champs uniques dans la collection (clé primaire et contraintes d'unicité). */
+  uniques: readonly (readonly string[])[];
+  /** Champs qui désignent un compte (clé étrangère vers usagers). */
+  comptes: readonly string[];
+  /** Champ d'identification affiché dans les rapports, sans donnée personnelle ; null : seulement la position. */
+  identifiant: string | null;
+  /** Absente des fichiers créés avant son ajout : elle est alors lue comme vide. */
+  facultative?: true;
+}
+
+/** Collections dans l'ordre d'import : chacune ne désigne que des comptes ou des sorties déjà importés. */
+export const COLLECTIONS = {
+  usagers: {
+    champs: {
+      id: texte,
+      pseudo: texte,
+      pseudoNormalise: texte,
+      courriel: texte,
+      motDePasse: texte,
+      profilPublic: booleen,
+      biographie: texte,
+      creeLe: horodatage,
+      politiqueVersion: texte,
+      consentementLe: horodatage,
+    },
+    uniques: [['id'], ['courriel'], ['pseudoNormalise']],
+    comptes: [],
+    identifiant: 'id',
+  },
+  sessions: {
+    champs: { empreinte: texte, usagerId: texte, creeLe: horodatage, expireLe: horodatage },
+    uniques: [['empreinte']],
+    comptes: ['usagerId'],
+    identifiant: null,
+  },
+  sorties: {
+    champs: {
+      id: texte,
+      auteurId: texte,
+      date: { type: 'date' },
+      type: texte,
+      titre: texte,
+      distanceM: nombre,
+      dureeS: nombre,
+      deniveleM: nombreOuNul,
+      notes: texte,
+      origine: liste(['saisie', 'fichier', 'strava']),
+      partage: liste(['prive', 'membres']),
+      partageLe: horodatageOuNul,
+      bravos: { type: 'identifiants' },
+      commentaires: { type: 'commentaires' },
+      masquee: booleen,
+      creeLe: horodatage,
+      modifieLe: horodatage,
+    },
+    uniques: [['id']],
+    comptes: ['auteurId'],
+    identifiant: 'id',
+  },
+  blocages: {
+    champs: { auteurId: texte, cibleId: texte, creeLe: horodatage },
+    uniques: [['auteurId', 'cibleId']],
+    comptes: ['auteurId', 'cibleId'],
+    identifiant: null,
+  },
+  signalements: {
+    champs: {
+      id: texte,
+      signaleParId: texteOuNul,
+      cibleType: liste(['sortie', 'commentaire', 'membre']),
+      cibleId: texte,
+      sortieId: texteOuNul,
+      motif: texte,
+      precision: texte,
+      creeLe: horodatage,
+      statut: liste(['ouvert', 'traite', 'classe']),
+      cibleSupprimee: booleen,
+    },
+    uniques: [['id']],
+    comptes: ['signaleParId'],
+    identifiant: 'id',
+  },
+  audit: {
+    champs: {
+      id: texte,
+      creeLe: horodatage,
+      action: liste(ACTIONS_AUDIT),
+      acteurId: texte,
+      acteurRole: liste(ROLES_ACTEUR),
+      cibleType: liste(TYPES_CIBLE_AUDIT),
+      cibleId: texte,
+      signalementId: texteOuNul,
+    },
+    uniques: [['id']],
+    // La trace d'équipe garde l'identifiant de l'acteur même après la suppression de son compte : pas de référence.
+    comptes: [],
+    identifiant: 'id',
+    facultative: true,
+  },
+  plans: {
+    champs: { id: texte, usagerId: texte, creeLe: horodatage, titre: texte, plan: { type: 'objet' } },
+    uniques: [['id']],
+    comptes: ['usagerId'],
+    identifiant: 'id',
+    facultative: true,
+  },
+  coachs: {
+    champs: { usagerId: texte, accordeLe: horodatage, accordeParId: texte },
+    uniques: [['usagerId']],
+    comptes: ['usagerId'],
+    identifiant: 'usagerId',
+    facultative: true,
+  },
+  affectations: {
+    champs: {
+      id: texte,
+      coachId: texte,
+      athleteId: texte,
+      statut: liste(STATUTS_AFFECTATION),
+      proposeeLe: horodatage,
+      proposeeParId: texte,
+      repondueLe: horodatageOuNul,
+      termineeLe: horodatageOuNul,
+    },
+    uniques: [['id']],
+    comptes: ['coachId', 'athleteId'],
+    identifiant: 'id',
+    facultative: true,
+  },
+  programmes: {
+    champs: {
+      id: texte,
+      coachId: texte,
+      athleteId: texte,
+      titre: texte,
+      contenu: texte,
+      statut: liste(STATUTS_PROGRAMME),
+      creeLe: horodatage,
+      modifieLe: horodatage,
+      publieLe: horodatageOuNul,
+    },
+    uniques: [['id']],
+    comptes: ['coachId', 'athleteId'],
+    identifiant: 'id',
+    facultative: true,
+  },
+} as const satisfies Record<string, DescriptionCollection>;
+
+export type NomCollection = keyof typeof COLLECTIONS;
+
+export const NOMS_COLLECTIONS = Object.keys(COLLECTIONS) as NomCollection[];

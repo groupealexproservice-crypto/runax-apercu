@@ -22,6 +22,8 @@
     "verif": "node scripts/verif-marque.mjs",
     "verif:demarrage": "node scripts/verifier-demarrage.mjs",
     "db:migrer": "node scripts/db-migrer.mjs",
+    "donnees:migrer": "node --import ./scripts/chargeur-ts.mjs scripts/migrer-donnees.ts",
+    "donnees:repetition": "node scripts/repeter-migration.mjs",
     "qualite": "npm run lint && npm run typecheck && npm run test && npm run verif && npm run build"
   },
   "dependencies": {

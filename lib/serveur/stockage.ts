@@ -20,7 +20,8 @@ export interface Magasin {
   transaction<T>(action: (donnees: Donnees) => T | Promise<T>): Promise<T>;
 }
 
-const NOM_FICHIER = 'donnees.json';
+/** Nom du fichier de données dans RUNAX_DATA_DIR (lu aussi par l'outil de migration). */
+export const NOM_FICHIER = 'donnees.json';
 const CLES_REQUISES = ['usagers', 'sessions', 'sorties', 'blocages', 'signalements'] as const;
 
 function formeValide(valeur: unknown): valeur is Donnees {

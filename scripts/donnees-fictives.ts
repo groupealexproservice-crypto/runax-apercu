@@ -1,0 +1,367 @@
+/**
+ * Données fictives pour répéter la migration (A2.5) et pour les tests : aucune personne réelle, aucune donnée réelle.
+ *
+ * - Chaque compte est identifiable comme fictif : pseudo en « test- », courriel en @example.test (domaine réservé aux
+ *   tests, RFC 6761), mot de passe inutilisable (aucun hachage scrypt valide).
+ * - Chaque texte libre dit qu'il est fictif. Aucun témoignage, aucune performance ni aucun titre n'est attribué à
+ *   une personne réelle.
+ * - Le générateur est déterministe : la même graine donne exactement les mêmes données, donc la même empreinte.
+ * - Les données respectent les règles de l'application (longueurs, statuts, une seule affectation ouverte par
+ *   athlète, sorties Strava jamais partagées) et couvrent les cas limites du stockage : accents, émojis, retours
+ *   chariot, texte long, valeurs vides, nombres décimaux, horodatages égaux, tous les statuts.
+ */
+import { createHash } from 'node:crypto';
+import type { ActionAudit, EvenementAudit, RoleActeur, TypeCibleAudit } from '@/lib/domain/audit';
+import { MOTIFS_SIGNALEMENT } from '@/lib/domain/communaute';
+import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
+import { genererPlan, type Discipline, type Jour, type Niveau } from '@/lib/domain/plan';
+import { titreDuPlan } from '@/lib/domain/plans-enregistres';
+import { TYPES_SORTIE } from '@/lib/domain/sorties';
+import type {
+  AffectationStockee,
+  BlocageStocke,
+  CoachStocke,
+  CommentaireStocke,
+  Donnees,
+  PlanStocke,
+  ProgrammeStocke,
+  SessionStockee,
+  SignalementStocke,
+  SortieStockee,
+  UsagerStocke,
+} from '@/lib/serveur/modele';
+
+/** Valeur de mot de passe qui ne correspond à aucun hachage : aucune connexion n'est possible avec ces comptes. */
+export const MOT_DE_PASSE_INUTILISABLE = 'fictif$aucun-mot-de-passe-utilisable';
+
+const DEBUT = Date.parse('2026-01-05T08:00:00.000Z');
+const MINUTE = 60_000;
+const JOUR = 24 * 60 * MINUTE;
+
+/** Textes libres : chacun se déclare fictif et couvre un cas limite du stockage. */
+export const TEXTES_FICTIFS = [
+  'Texte fictif : accents éèêëàâîïôöùûüç, ligatures œ Œ æ.',
+  'Texte fictif avec émojis 🏃‍♀️🏃🏽‍♂️ 🇨🇦 ❤️‍🔥.',
+  'Texte fictif sur trois lignes\r\ndeuxième ligne (CRLF)\r\ntroisième ligne.',
+  'Texte fictif\nsur plusieurs lignes\n\navec une ligne vide.',
+  'Texte fictif : tabulation\tet espaces insécables : 10 km — 42,195 km.',
+  'Texte fictif : guillemets « français » "droits" \'simples\' et barre oblique inverse \\.',
+  "Texte fictif qui ressemble à du SQL : '; DROP TABLE usagers; --",
+  'Texte fictif qui ressemble à du HTML : <script>alert(1)</script> &amp;',
+  'Texte fictif multilingue : 日本語 · العربية · עברית · Ελληνικά.',
+  'Texte fictif à caractères combinés : é à (forme décomposée).',
+  'Texte fictif hors du plan de base : 𝔘𝔫𝔦𝔠𝔬𝔡𝔢 𝟙𝟚𝟛.',
+  '',
+] as const;
+
+/** Générateur pseudo-aléatoire déterministe (mulberry32). */
+function aleatoire(graine: number): () => number {
+  let etat = graine >>> 0;
+  return () => {
+    etat = (etat + 0x6d2b79f5) >>> 0;
+    let t = etat;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+/**
+ * Données fictives complètes. `graine` change les choix (auteurs, bravos, textes) sans changer les marques
+ * de test ni le respect des règles.
+ */
+export function genererDonneesFictives(graine = 1): Donnees {
+  const hasard = aleatoire(graine);
+  const entier = (max: number) => Math.floor(hasard() * max);
+  const choisir = <T>(liste: readonly T[]): T => liste[entier(liste.length)] as T;
+  const identifiant = () => {
+    const hex = Array.from({ length: 32 }, () => entier(16).toString(16)).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+  };
+  const instant = (decalage: number) => new Date(DEBUT + decalage).toISOString();
+  const texte = (max: number) => choisir(TEXTES_FICTIFS).slice(0, max);
+
+  const usagers: UsagerStocke[] = Array.from({ length: 12 }, (_, i) => {
+    const numero = String(i + 1).padStart(2, '0');
+    // Quelques pseudos en majuscules : le pseudo normalisé diffère alors du pseudo affiché.
+    const pseudo = i % 4 === 3 ? `test-Coureur-${numero}` : `test-coureur-${numero}`;
+    const creeLe = instant(i * JOUR + i * 7 * MINUTE);
+    return {
+      id: identifiant(),
+      pseudo,
+      pseudoNormalise: normaliserPseudo(pseudo),
+      courriel: `${pseudo.toLowerCase()}@example.test`,
+      motDePasse: MOT_DE_PASSE_INUTILISABLE,
+      profilPublic: i % 2 === 0,
+      biographie: i % 3 === 0 ? '' : texte(300),
+      creeLe,
+      politiqueVersion: POLITIQUE_VERSION,
+      consentementLe: creeLe,
+    };
+  });
+  const u = (i: number) => (usagers[i] as UsagerStocke).id;
+
+  const sessions: SessionStockee[] = Array.from({ length: 8 }, (_, i) => {
+    const creeLe = DEBUT + (20 + i) * JOUR;
+    return {
+      empreinte: createHash('sha256').update(`jeton-fictif-${graine}-${i}`).digest('hex'),
+      usagerId: u(3 + (i % 9)),
+      creeLe: new Date(creeLe).toISOString(),
+      // Une session sur trois est déjà expirée.
+      expireLe: new Date(creeLe + (i % 3 === 0 ? -JOUR : 30 * JOUR)).toISOString(),
+    };
+  });
+
+  const distances = [10_234.5, 42_195, 0.1 + 0.2, 5_000, 21_097.5, 300_000, 1, 15_000.25];
+  const durees = [3_600, 5_400.25, 1, 72 * 3_600, 1_234.5, 2_700];
+  const sorties: SortieStockee[] = Array.from({ length: 30 }, (_, i) => {
+    const auteur = 3 + entier(9);
+    const origine = (['saisie', 'fichier', 'strava'] as const)[i % 3] as SortieStockee['origine'];
+    // Une sortie importée de Strava n'est jamais partagée avec les membres (docs/conformite.md).
+    const partagee = origine !== 'strava' && i % 5 !== 4;
+    const creeLe = DEBUT + (30 + i) * JOUR + entier(600) * MINUTE;
+    const autres = usagers.map((x) => x.id).filter((id) => id !== u(auteur));
+    const bravos = partagee ? autres.filter(() => hasard() < 0.3) : [];
+    const commentaires: CommentaireStocke[] = partagee
+      ? Array.from({ length: entier(4) }, (_, rang) => ({
+          id: identifiant(),
+          auteurId: choisir(autres),
+          texte: texte(500) || 'Commentaire fictif.',
+          creeLe: new Date(creeLe + (rang + 1) * 30 * MINUTE).toISOString(),
+          masque: i === 6 && rang === 0,
+        }))
+      : [];
+    return {
+      id: identifiant(),
+      auteurId: u(auteur),
+      date: i === 0 ? '2024-02-29' : new Date(creeLe).toISOString().slice(0, 10),
+      type: choisir(TYPES_SORTIE).id,
+      titre: `Sortie fictive ${i + 1}`,
+      distanceM: distances[i % distances.length] as number,
+      dureeS: durees[i % durees.length] as number,
+      deniveleM: i % 4 === 0 ? null : ([0, 12.5, 1_234.5, 10_000][i % 4] ?? null),
+      notes: i === 1 ? `${'Notes fictives longues. '.repeat(42)}`.slice(0, 1_000) : texte(1_000),
+      origine,
+      partage: partagee ? 'membres' : 'prive',
+      partageLe: partagee ? new Date(creeLe + 5 * MINUTE).toISOString() : null,
+      bravos,
+      commentaires,
+      masquee: partagee && (i === 7 || i === 12),
+      creeLe: new Date(creeLe).toISOString(),
+      modifieLe: new Date(creeLe + (i % 2) * 90 * MINUTE).toISOString(),
+    };
+  });
+  const partagees = sorties.filter((s) => s.partage === 'membres');
+  const sortieCommentee = partagees.find((s) => s.commentaires.length > 0);
+  const sortieSignalee = partagees[0] as SortieStockee;
+
+  const blocages: BlocageStocke[] = [
+    [6, 7],
+    [7, 6],
+    [8, 5],
+    [10, 6],
+  ].map(([auteur, cible], i) => ({
+    auteurId: u(auteur as number),
+    cibleId: u(cible as number),
+    creeLe: instant((50 + i) * JOUR),
+  }));
+
+  const motif = () => choisir(MOTIFS_SIGNALEMENT).id;
+  const sortieSupprimee = identifiant();
+  const signalement = (
+    signaleParId: string | null,
+    cibleType: SignalementStocke['cibleType'],
+    cibleId: string,
+    sortieId: string | null,
+    statut: SignalementStocke['statut'],
+    rang: number,
+    cibleSupprimee = false,
+  ): SignalementStocke => ({
+    id: identifiant(),
+    signaleParId,
+    cibleType,
+    cibleId,
+    sortieId,
+    motif: motif(),
+    precision: texte(500),
+    creeLe: instant((60 + rang) * JOUR),
+    statut,
+    cibleSupprimee,
+  });
+  const commentaireSignale = sortieCommentee?.commentaires[0];
+  const signalements: SignalementStocke[] = [
+    signalement(u(5), 'sortie', sortieSignalee.id, sortieSignalee.id, 'ouvert', 0),
+    signalement(u(7), 'sortie', sortieSignalee.id, sortieSignalee.id, 'ouvert', 1),
+    ...(commentaireSignale && sortieCommentee
+      ? [
+          signalement(u(5), 'commentaire', commentaireSignale.id, sortieCommentee.id, 'classe', 2),
+          // Un nouveau signalement ouvert sur la même cible reste admis : l'ancien est classé.
+          signalement(u(5), 'commentaire', commentaireSignale.id, sortieCommentee.id, 'ouvert', 3),
+        ]
+      : []),
+    // Auteur supprimé (null) : deux signalements ouverts sur la même cible restent admis, comme dans la base.
+    signalement(null, 'membre', u(8), null, 'ouvert', 4),
+    signalement(null, 'membre', u(8), null, 'ouvert', 5),
+    signalement(u(9), 'sortie', sortieSupprimee, sortieSupprimee, 'traite', 6, true),
+  ];
+
+  const parametres: { discipline: Discipline; objectif: string; niveau: Niveau; semaines: number; jours: Jour[] }[] = [
+    { discipline: 'route', objectif: '10km', niveau: 'debutant', semaines: 8, jours: [1, 3, 6] },
+    { discipline: 'route', objectif: 'marathon', niveau: 'avance', semaines: 24, jours: [0, 1, 3, 4, 5, 6] },
+    { discipline: 'trail', objectif: 'trail', niveau: 'intermediaire', semaines: 12, jours: [2, 5] },
+    { discipline: 'piste', objectif: '1500m', niveau: 'intermediaire', semaines: 4, jours: [0, 2, 4, 6] },
+    { discipline: 'route', objectif: 'semi', niveau: 'debutant', semaines: 10, jours: [1, 4, 6] },
+  ];
+  const plans: PlanStocke[] = parametres.map((p, i) => {
+    const parametresPlan = {
+      discipline: p.discipline,
+      objectif: p.objectif,
+      niveau: p.niveau,
+      semaines: p.semaines,
+      joursDisponibles: p.jours,
+    };
+    return {
+      id: identifiant(),
+      usagerId: u(3 + (i % 3)),
+      creeLe: instant((70 + i) * JOUR),
+      titre: titreDuPlan(parametresPlan),
+      plan: genererPlan(parametresPlan),
+    };
+  });
+
+  const coachs: CoachStocke[] = [1, 2].map((i) => ({
+    usagerId: u(i),
+    accordeLe: instant((5 + i) * JOUR),
+    accordeParId: u(0),
+  }));
+
+  const affectation = (
+    coach: number,
+    athlete: number,
+    statut: AffectationStockee['statut'],
+    rang: number,
+  ): AffectationStockee => ({
+    id: identifiant(),
+    coachId: u(coach),
+    athleteId: u(athlete),
+    statut,
+    proposeeLe: instant((10 + rang) * JOUR),
+    proposeeParId: u(0),
+    repondueLe: statut === 'proposee' ? null : instant((11 + rang) * JOUR),
+    termineeLe: statut === 'terminee' ? instant((40 + rang) * JOUR) : null,
+  });
+  const affectations: AffectationStockee[] = [
+    affectation(1, 3, 'terminee', 0),
+    affectation(2, 3, 'active', 1),
+    affectation(1, 4, 'proposee', 2),
+    affectation(2, 5, 'refusee', 3),
+  ];
+
+  const programme = (
+    coach: number,
+    athlete: number,
+    statut: ProgrammeStocke['statut'],
+    rang: number,
+    contenu: string,
+  ): ProgrammeStocke => ({
+    id: identifiant(),
+    coachId: u(coach),
+    athleteId: u(athlete),
+    titre: `Programme fictif ${rang + 1}`,
+    contenu,
+    statut,
+    creeLe: instant((80 + rang) * JOUR),
+    modifieLe: instant((81 + rang) * JOUR),
+    publieLe: statut === 'brouillon' ? null : instant((81 + rang) * JOUR),
+  });
+  const programmes: ProgrammeStocke[] = [
+    programme(1, 3, 'archive', 0, 'Programme fictif archivé.\nAucune allure cible.'),
+    programme(2, 3, 'publie', 1, `${'Consigne fictive. '.repeat(220)}`.slice(0, 4_000)),
+    programme(2, 3, 'brouillon', 2, texte(4_000) || 'Brouillon fictif.'),
+  ];
+
+  const evenement = (
+    action: ActionAudit,
+    acteurId: string,
+    acteurRole: RoleActeur,
+    cibleType: TypeCibleAudit,
+    cibleId: string,
+    decalage: number,
+    signalementId: string | null = null,
+  ): EvenementAudit => ({
+    id: identifiant(),
+    creeLe: instant(decalage),
+    action,
+    acteurId,
+    acteurRole,
+    cibleType,
+    cibleId,
+    signalementId,
+  });
+  const compteSupprime = identifiant();
+  const ancienCoach = identifiant();
+  const egal = 90 * JOUR;
+  const audit: EvenementAudit[] = [
+    evenement('coach.accorder', u(0), 'administrateur', 'membre', u(1), 6 * JOUR),
+    evenement('coach.accorder', u(0), 'administrateur', 'membre', u(2), 7 * JOUR),
+    evenement(
+      'affectation.proposer',
+      u(0),
+      'administrateur',
+      'affectation',
+      (affectations[0] as AffectationStockee).id,
+      10 * JOUR,
+    ),
+    evenement(
+      'affectation.terminer',
+      u(3),
+      'membre',
+      'affectation',
+      (affectations[0] as AffectationStockee).id,
+      40 * JOUR,
+    ),
+    // Deux décisions au même instant : l'ordre d'ajout les départage, dans les deux stockages.
+    evenement(
+      'contenu.masquer',
+      u(0),
+      'administrateur',
+      'sortie',
+      (sorties[7] as SortieStockee).id,
+      egal,
+      (signalements[0] as SignalementStocke).id,
+    ),
+    evenement(
+      'signalement.classer',
+      u(0),
+      'administrateur',
+      'sortie',
+      (sorties[7] as SortieStockee).id,
+      egal,
+      (signalements[1] as SignalementStocke).id,
+    ),
+    evenement(
+      'contenu.retablir',
+      u(0),
+      'administrateur',
+      'commentaire',
+      commentaireSignale?.id ?? identifiant(),
+      91 * JOUR,
+    ),
+    evenement('coach.retirer', u(0), 'administrateur', 'membre', ancienCoach, 92 * JOUR),
+    evenement('compte.supprimer', compteSupprime, 'membre', 'compte', compteSupprime, 93 * JOUR),
+  ];
+
+  return {
+    version: 1,
+    usagers,
+    sessions,
+    sorties,
+    blocages,
+    signalements,
+    audit,
+    plans,
+    coachs,
+    affectations,
+    programmes,
+  };
+}

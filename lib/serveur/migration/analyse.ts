@@ -1,0 +1,552 @@
+/**
+ * Analyse des données du fichier JSON avant leur import dans PostgreSQL (A2.5).
+ *
+ * Elle relève tout ce que la base refuserait (contrainte, type, clé étrangère) et tout ce qui serait perdu ou modifié
+ * sans erreur visible : champ inconnu du schéma, doublon qu'une insertion « sans effet si déjà présent » écarterait,
+ * caractère que l'écriture remplacerait, précision qu'une relecture tronquerait. Un seul problème bloque l'import.
+ *
+ * Les transformations sans perte (horodatage réécrit au format UTC, champ facultatif absent lu comme vide) ne bloquent
+ * pas : elles sont comptées dans les remarques, pour que la personne qui migre les voie.
+ *
+ * Un rapport ne contient aucune valeur lue dans les données : ni courriel, ni pseudo, ni texte, ni empreinte de session.
+ * Il désigne un enregistrement par sa collection, sa position et, quand c'est un identifiant technique, son identifiant.
+ */
+import {
+  CHAMPS_COMMENTAIRE,
+  COLLECTIONS,
+  NOMS_COLLECTIONS,
+  type Champs,
+  type Nature,
+  type NomCollection,
+} from './schema';
+
+export type RegleProbleme =
+  | 'forme'
+  | 'enregistrement'
+  | 'champ-manquant'
+  | 'champ-inconnu'
+  | 'type'
+  | 'caractere-nul'
+  | 'substitut-isole'
+  | 'horodatage-invalide'
+  | 'precision-perdue'
+  | 'date-invalide'
+  | 'nombre-non-fini'
+  | 'valeur-hors-liste'
+  | 'doublon'
+  | 'reference-absente'
+  | 'meme-compte';
+
+export interface Probleme {
+  collection: string;
+  /** Position dans la collection (à partir de 0), ou null pour un problème de forme générale. */
+  position: number | null;
+  /** Identifiant technique de l'enregistrement, quand la collection en a un et qu'il est lisible. */
+  id: string | null;
+  champ: string | null;
+  regle: RegleProbleme;
+  message: string;
+}
+
+export type RegleRemarque = 'horodatage-reecrit' | 'champ-absent';
+
+export interface Remarque {
+  collection: string;
+  champ: string;
+  regle: RegleRemarque;
+  nombre: number;
+  message: string;
+}
+
+export type Effectifs = Record<NomCollection | 'commentaires' | 'bravos', number>;
+
+export interface RapportAnalyse {
+  effectifs: Effectifs;
+  problemes: Probleme[];
+  remarques: Remarque[];
+}
+
+const ISO_8601 = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(?:Z|[+-](\d{2}):(\d{2}))$/;
+const DATE_CALENDAIRE = /^(\d{4})-(\d{2})-(\d{2})$/;
+/** Moitié de paire UTF-16 sans l'autre : l'écriture en UTF-8 la remplacerait par U+FFFD sans erreur. */
+const SUBSTITUT_ISOLE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+const LIBELLES_TYPE: Record<Nature['type'], string> = {
+  texte: 'un texte',
+  booleen: 'vrai ou faux',
+  nombre: 'un nombre',
+  horodatage: 'un horodatage ISO 8601 (texte)',
+  date: 'une date AAAA-MM-JJ (texte)',
+  liste: 'une valeur de la liste admise (texte)',
+  objet: 'un objet JSON',
+  identifiants: 'une liste de textes',
+  commentaires: 'une liste de commentaires',
+};
+
+/** Calendrier grégorien proleptique, comme PostgreSQL ; l'an 0 n'existe pas. */
+function dateReelle(annee: number, mois: number, jour: number): boolean {
+  if (annee < 1 || mois < 1 || mois > 12 || jour < 1) return false;
+  const bissextile = (annee % 4 === 0 && annee % 100 !== 0) || annee % 400 === 0;
+  const jours = [31, bissextile ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mois - 1] ?? 0;
+  return jour <= jours;
+}
+
+type Examen = 'invalide' | 'precision' | 'canonique' | 'reecrit';
+
+/**
+ * Un horodatage doit avoir un fuseau explicite et désigner une date et une heure réelles (le moteur JavaScript accepte
+ * le 30 février, pas PostgreSQL). Il est relu au format de toISOString() : s'il est écrit autrement, il est réécrit,
+ * à instant égal ; une fraction plus fine que la milliseconde serait perdue.
+ */
+export function examinerHorodatage(valeur: string): Examen {
+  const morceaux = ISO_8601.exec(valeur);
+  if (!morceaux) return 'invalide';
+  const [, annee, mois, jour, heure, minute, seconde = '00', fraction = '', heureFuseau, minuteFuseau] = morceaux;
+  if (!dateReelle(Number(annee), Number(mois), Number(jour))) return 'invalide';
+  if (Number(heure) > 23 || Number(minute) > 59 || Number(seconde) > 59) return 'invalide';
+  if (heureFuseau !== undefined && (Number(heureFuseau) > 15 || Number(minuteFuseau) > 59)) return 'invalide';
+  const instant = Date.parse(valeur);
+  if (!Number.isFinite(instant)) return 'invalide';
+  if (/[1-9]/.test(fraction.slice(3))) return 'precision';
+  return new Date(instant).toISOString() === valeur ? 'canonique' : 'reecrit';
+}
+
+function dateValide(valeur: string): boolean {
+  const morceaux = DATE_CALENDAIRE.exec(valeur);
+  return morceaux !== null && dateReelle(Number(morceaux[1]), Number(morceaux[2]), Number(morceaux[3]));
+}
+
+function estObjet(valeur: unknown): valeur is Record<string, unknown> {
+  return typeof valeur === 'object' && valeur !== null && !Array.isArray(valeur);
+}
+
+interface Contexte {
+  collection: NomCollection;
+  position: number;
+  id: string | null;
+}
+
+class Analyse {
+  readonly problemes: Probleme[] = [];
+  private readonly remarques = new Map<string, Remarque>();
+
+  probleme(contexte: Contexte | null, collection: string, champ: string | null, regle: RegleProbleme, message: string) {
+    this.problemes.push({
+      collection,
+      position: contexte?.position ?? null,
+      id: contexte?.id ?? null,
+      champ,
+      regle,
+      message,
+    });
+  }
+
+  remarque(collection: string, champ: string, regle: RegleRemarque) {
+    const cle = `${collection}|${champ}|${regle}`;
+    const existante = this.remarques.get(cle);
+    if (existante) {
+      existante.nombre += 1;
+      return;
+    }
+    this.remarques.set(cle, {
+      collection,
+      champ,
+      regle,
+      nombre: 1,
+      message:
+        regle === 'horodatage-reecrit'
+          ? 'Horodatage écrit autrement que toISOString() : il sera relu au format UTC canonique, au même instant.'
+          : 'Champ facultatif absent : il sera importé vide (null).',
+    });
+  }
+
+  listeRemarques(): Remarque[] {
+    return [...this.remarques.values()];
+  }
+
+  /** Vérifie un texte destiné à une colonne text de PostgreSQL. */
+  texte(contexte: Contexte, champ: string, valeur: string) {
+    if (valeur.includes('\u0000')) {
+      this.probleme(
+        contexte,
+        contexte.collection,
+        champ,
+        'caractere-nul',
+        'Contient le caractère nul (U+0000), que PostgreSQL refuse dans un texte.',
+      );
+    }
+    if (SUBSTITUT_ISOLE.test(valeur)) {
+      this.probleme(
+        contexte,
+        contexte.collection,
+        champ,
+        'substitut-isole',
+        "Contient une moitié de paire UTF-16 isolée : l'écriture la remplacerait par « � » sans erreur.",
+      );
+    }
+  }
+
+  valeur(contexte: Contexte, champ: string, nature: Nature, valeur: unknown) {
+    const nul = 'nul' in nature && nature.nul === true;
+    if (valeur === null && nul) return;
+    const type = (attendu: string) =>
+      this.probleme(
+        contexte,
+        contexte.collection,
+        champ,
+        'type',
+        `Valeur attendue : ${attendu}${nul ? ' ou vide (null)' : ''}.`,
+      );
+    switch (nature.type) {
+      case 'texte':
+        if (typeof valeur !== 'string') return type(LIBELLES_TYPE.texte);
+        return this.texte(contexte, champ, valeur);
+      case 'booleen':
+        if (typeof valeur !== 'boolean') type(LIBELLES_TYPE.booleen);
+        return;
+      case 'nombre':
+        if (typeof valeur !== 'number') return type(LIBELLES_TYPE.nombre);
+        if (!Number.isFinite(valeur)) {
+          this.probleme(contexte, contexte.collection, champ, 'nombre-non-fini', 'Nombre infini ou indéfini.');
+        }
+        return;
+      case 'horodatage': {
+        if (typeof valeur !== 'string') return type(LIBELLES_TYPE.horodatage);
+        const examen = examinerHorodatage(valeur);
+        if (examen === 'invalide') {
+          this.probleme(
+            contexte,
+            contexte.collection,
+            champ,
+            'horodatage-invalide',
+            'Horodatage invalide : ISO 8601 avec fuseau attendu (par exemple 2026-12-13T00:49:24.123Z), à une date et une heure réelles.',
+          );
+        } else if (examen === 'precision') {
+          this.probleme(
+            contexte,
+            contexte.collection,
+            champ,
+            'precision-perdue',
+            'Horodatage plus précis que la milliseconde : la fraction serait perdue à la relecture.',
+          );
+        } else if (examen === 'reecrit') {
+          this.remarque(contexte.collection, champ.replace(/\[\d+\]/g, '[]'), 'horodatage-reecrit');
+        }
+        return;
+      }
+      case 'date':
+        if (typeof valeur !== 'string') return type(LIBELLES_TYPE.date);
+        if (!dateValide(valeur)) {
+          this.probleme(
+            contexte,
+            contexte.collection,
+            champ,
+            'date-invalide',
+            'Date invalide : AAAA-MM-JJ attendu, à une date réelle (an 1 à 9999).',
+          );
+        }
+        return;
+      case 'liste':
+        if (typeof valeur !== 'string') return type(LIBELLES_TYPE.liste);
+        if (!nature.valeurs.includes(valeur)) {
+          this.probleme(
+            contexte,
+            contexte.collection,
+            champ,
+            'valeur-hors-liste',
+            `Valeur hors de la liste admise par la base : ${nature.valeurs.join(', ')}.`,
+          );
+        }
+        return;
+      case 'objet':
+        // Colonne json : le texte JSON est gardé tel quel (y compris \u0000 et les moitiés de paire échappées).
+        if (!estObjet(valeur)) type(LIBELLES_TYPE.objet);
+        return;
+      case 'identifiants':
+        if (!Array.isArray(valeur) || !valeur.every((v) => typeof v === 'string')) {
+          return type(LIBELLES_TYPE.identifiants);
+        }
+        valeur.forEach((v: string, rang) => this.texte(contexte, `${champ}[${rang}]`, v));
+        return;
+      case 'commentaires':
+        if (!Array.isArray(valeur)) return type(LIBELLES_TYPE.commentaires);
+        valeur.forEach((commentaire: unknown, rang) =>
+          this.enregistrement(contexte, CHAMPS_COMMENTAIRE, commentaire, `${champ}[${rang}].`),
+        );
+        return;
+    }
+  }
+
+  /** Champs présents, manquants et inconnus d'un enregistrement ; renvoie faux s'il n'est pas un objet. */
+  enregistrement(contexte: Contexte, champs: Champs, brut: unknown, prefixe = ''): brut is Record<string, unknown> {
+    if (!estObjet(brut)) {
+      this.probleme(
+        contexte,
+        contexte.collection,
+        prefixe === '' ? null : prefixe.slice(0, -1),
+        'enregistrement',
+        "L'enregistrement n'est pas un objet.",
+      );
+      return false;
+    }
+    for (const [nom, nature] of Object.entries(champs)) {
+      if (!(nom in brut) || brut[nom] === undefined) {
+        if ('nul' in nature && nature.nul === true) {
+          this.remarque(contexte.collection, `${prefixe.replace(/\[\d+\]/g, '[]')}${nom}`, 'champ-absent');
+        } else {
+          this.probleme(
+            contexte,
+            contexte.collection,
+            `${prefixe}${nom}`,
+            'champ-manquant',
+            'Champ obligatoire absent.',
+          );
+        }
+        continue;
+      }
+      this.valeur(contexte, `${prefixe}${nom}`, nature, brut[nom]);
+    }
+    for (const nom of Object.keys(brut)) {
+      if (!(nom in champs)) {
+        this.probleme(
+          contexte,
+          contexte.collection,
+          `${prefixe}${nom}`,
+          'champ-inconnu',
+          "Champ inconnu du schéma : il serait perdu à l'import.",
+        );
+      }
+    }
+    return true;
+  }
+}
+
+function texteOuNull(valeur: unknown): string | null {
+  return typeof valeur === 'string' ? valeur : null;
+}
+
+/** Relève les doublons d'une clé : la première occurrence garde sa place, les suivantes sont signalées. */
+class Unicite {
+  private readonly vues = new Map<string, number>();
+  private readonly analyse: Analyse;
+  private readonly champ: string;
+  private readonly message: (premiere: number) => string;
+
+  // Champs déclarés à part : Node retire les types sans compiler, et refuse les propriétés de paramètre.
+  constructor(analyse: Analyse, champ: string, message: (premiere: number) => string) {
+    this.analyse = analyse;
+    this.champ = champ;
+    this.message = message;
+  }
+
+  verifier(contexte: Contexte, valeurs: readonly unknown[]) {
+    if (!valeurs.every((v) => typeof v === 'string')) return;
+    const cle = JSON.stringify(valeurs);
+    const premiere = this.vues.get(cle);
+    if (premiere === undefined) {
+      this.vues.set(cle, contexte.position);
+      return;
+    }
+    this.analyse.probleme(contexte, contexte.collection, this.champ, 'doublon', this.message(premiere));
+  }
+}
+
+/**
+ * Analyse un contenu lu dans donnees.json. Le résultat ne bloque rien par lui-même : migrerVersPostgres et
+ * ecrireDonneesJson refusent d'écrire tant qu'il reste un problème.
+ */
+export function analyserDonnees(donnees: unknown): RapportAnalyse {
+  const analyse = new Analyse();
+  const effectifs = Object.fromEntries([...NOMS_COLLECTIONS, 'commentaires', 'bravos'].map((n) => [n, 0])) as Effectifs;
+
+  if (!estObjet(donnees) || donnees.version !== 1) {
+    analyse.probleme(null, 'donnees', 'version', 'forme', 'Les données doivent être un objet de version 1.');
+    return { effectifs, problemes: analyse.problemes, remarques: [] };
+  }
+  for (const cle of Object.keys(donnees)) {
+    if (cle !== 'version' && !(NOMS_COLLECTIONS as string[]).includes(cle)) {
+      analyse.probleme(null, 'donnees', cle, 'forme', "Collection inconnue du schéma : elle serait perdue à l'import.");
+    }
+  }
+
+  const collections = {} as Record<NomCollection, Record<string, unknown>[]>;
+  for (const nom of NOMS_COLLECTIONS) {
+    const description = COLLECTIONS[nom];
+    const brute = donnees[nom];
+    collections[nom] = [];
+    if (brute === undefined && 'facultative' in description) continue;
+    if (!Array.isArray(brute)) {
+      analyse.probleme(null, nom, null, 'forme', 'La collection doit être une liste.');
+      continue;
+    }
+    effectifs[nom] = brute.length;
+    brute.forEach((enregistrement: unknown, position) => {
+      const id =
+        description.identifiant && estObjet(enregistrement)
+          ? texteOuNull(enregistrement[description.identifiant])
+          : null;
+      const contexte: Contexte = { collection: nom, position, id };
+      if (analyse.enregistrement(contexte, description.champs, enregistrement)) {
+        collections[nom].push(enregistrement);
+      } else {
+        collections[nom].push({});
+      }
+    });
+  }
+
+  verifierUnicites(analyse, collections);
+  verifierReferences(analyse, collections, effectifs);
+  verifierContraintesPartielles(analyse, collections);
+
+  return { effectifs, problemes: analyse.problemes, remarques: analyse.listeRemarques() };
+}
+
+function contexteDe(nom: NomCollection, position: number, enregistrement: Record<string, unknown>): Contexte {
+  const identifiant = COLLECTIONS[nom].identifiant;
+  return { collection: nom, position, id: identifiant ? texteOuNull(enregistrement[identifiant]) : null };
+}
+
+function verifierUnicites(analyse: Analyse, collections: Record<NomCollection, Record<string, unknown>[]>) {
+  for (const nom of NOMS_COLLECTIONS) {
+    for (const groupe of COLLECTIONS[nom].uniques) {
+      const unicite = new Unicite(
+        analyse,
+        groupe.join('+'),
+        (premiere) => `Déjà présent à la position ${premiere} (unicité de ${groupe.join(' + ')} dans la base).`,
+      );
+      collections[nom].forEach((enregistrement, position) =>
+        unicite.verifier(
+          contexteDe(nom, position, enregistrement),
+          groupe.map((champ) => enregistrement[champ]),
+        ),
+      );
+    }
+  }
+
+  // Les commentaires ont un identifiant unique dans toute la base ; un bravo est unique par sortie.
+  const commentaires = new Map<string, string>();
+  collections.sorties.forEach((sortie, position) => {
+    const contexte = contexteDe('sorties', position, sortie);
+    if (Array.isArray(sortie.commentaires)) {
+      sortie.commentaires.forEach((commentaire: unknown, rang) => {
+        const id = estObjet(commentaire) ? texteOuNull(commentaire.id) : null;
+        if (id === null) return;
+        const premier = commentaires.get(id);
+        if (premier === undefined) {
+          commentaires.set(id, `sortie en position ${position}, commentaire ${rang}`);
+          return;
+        }
+        analyse.probleme(
+          contexte,
+          'sorties',
+          `commentaires[${rang}].id`,
+          'doublon',
+          `Identifiant de commentaire déjà utilisé (${premier}) : il est unique dans toute la base.`,
+        );
+      });
+    }
+    if (Array.isArray(sortie.bravos)) {
+      const vus = new Map<unknown, number>();
+      sortie.bravos.forEach((usagerId: unknown, rang) => {
+        const premier = vus.get(usagerId);
+        if (premier === undefined) {
+          vus.set(usagerId, rang);
+          return;
+        }
+        analyse.probleme(
+          contexte,
+          'sorties',
+          `bravos[${rang}]`,
+          'doublon',
+          `Bravo déjà donné par le même compte (rang ${premier}) : la base l'écarterait sans erreur.`,
+        );
+      });
+    }
+  });
+}
+
+function verifierReferences(
+  analyse: Analyse,
+  collections: Record<NomCollection, Record<string, unknown>[]>,
+  effectifs: Effectifs,
+) {
+  const comptes = new Set(collections.usagers.map((u) => u.id).filter((id) => typeof id === 'string'));
+  const absent = (contexte: Contexte, champ: string) =>
+    analyse.probleme(
+      contexte,
+      contexte.collection,
+      champ,
+      'reference-absente',
+      'Désigne un compte absent des données : la base refuserait cette référence.',
+    );
+
+  for (const nom of NOMS_COLLECTIONS) {
+    collections[nom].forEach((enregistrement, position) => {
+      const contexte = contexteDe(nom, position, enregistrement);
+      for (const champ of COLLECTIONS[nom].comptes) {
+        const valeur = enregistrement[champ];
+        if (typeof valeur === 'string' && !comptes.has(valeur)) absent(contexte, champ);
+      }
+    });
+  }
+
+  collections.sorties.forEach((sortie, position) => {
+    const contexte = contexteDe('sorties', position, sortie);
+    if (Array.isArray(sortie.bravos)) {
+      effectifs.bravos += sortie.bravos.length;
+      sortie.bravos.forEach((usagerId: unknown, rang) => {
+        if (typeof usagerId === 'string' && !comptes.has(usagerId)) absent(contexte, `bravos[${rang}]`);
+      });
+    }
+    if (Array.isArray(sortie.commentaires)) {
+      effectifs.commentaires += sortie.commentaires.length;
+      sortie.commentaires.forEach((commentaire: unknown, rang) => {
+        const auteurId = estObjet(commentaire) ? commentaire.auteurId : undefined;
+        if (typeof auteurId === 'string' && !comptes.has(auteurId)) absent(contexte, `commentaires[${rang}].auteurId`);
+      });
+    }
+  });
+}
+
+function verifierContraintesPartielles(
+  analyse: Analyse,
+  collections: Record<NomCollection, Record<string, unknown>[]>,
+) {
+  const ouvertes = new Unicite(
+    analyse,
+    'athleteId',
+    (premiere) =>
+      `Deuxième affectation proposée ou active pour le même compte athlète (première en position ${premiere}) : la base n'en admet qu'une.`,
+  );
+  collections.affectations.forEach((affectation, position) => {
+    const contexte = contexteDe('affectations', position, affectation);
+    if (typeof affectation.coachId === 'string' && affectation.coachId === affectation.athleteId) {
+      analyse.probleme(
+        contexte,
+        'affectations',
+        'coachId+athleteId',
+        'meme-compte',
+        'Le coach et le compte athlète sont le même compte : la base le refuse.',
+      );
+    }
+    if (affectation.statut === 'proposee' || affectation.statut === 'active') {
+      ouvertes.verifier(contexte, [affectation.athleteId]);
+    }
+  });
+
+  const signalementsOuverts = new Unicite(
+    analyse,
+    'signaleParId+cibleType+cibleId',
+    (premiere) =>
+      `Deuxième signalement ouvert de la même personne sur la même cible (premier en position ${premiere}) : la base n'en admet qu'un.`,
+  );
+  collections.signalements.forEach((signalement, position) => {
+    // Comme dans la base : un signalement sans auteur (compte supprimé) n'entre pas dans cette contrainte.
+    if (signalement.statut !== 'ouvert' || signalement.signaleParId === null) return;
+    signalementsOuverts.verifier(contexteDe('signalements', position, signalement), [
+      signalement.signaleParId,
+      signalement.cibleType,
+      signalement.cibleId,
+    ]);
+  });
+}
