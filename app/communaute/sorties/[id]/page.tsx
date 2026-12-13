@@ -41,7 +41,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <div className="wrap--narrow">
           {sortie.masquee && sortie.estAuteur ? (
             <p className="callout callout--warn">
-              Cette sortie a été masquée par l’équipe RUNAX. Elle n’est plus visible des autres membres.
+              Cette sortie a été masquée par l’équipe RUNAX. Elle n’est plus visible des autres membres.{' '}
+              <Link href="/mon-espace/moderation">Lire la décision et la contester</Link>
             </p>
           ) : null}
 
@@ -103,6 +104,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                     <strong>{c.auteur.pseudo}</strong> ·{' '}
                     <time dateTime={c.creeLe}>{formaterDateLongue(c.creeLe.slice(0, 10))}</time>
                     {c.masque ? <span className="badge badge--neutral">Masqué par RUNAX</span> : null}
+                    {c.masque && c.estMoi ? (
+                      <>
+                        {' '}
+                        <Link href="/mon-espace/moderation">Lire la décision</Link>
+                      </>
+                    ) : null}
                   </p>
                   <p className="texte-libre">{c.texte}</p>
                   <div className="commentaire__actions">

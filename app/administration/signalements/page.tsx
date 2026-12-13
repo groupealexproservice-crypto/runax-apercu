@@ -15,6 +15,10 @@ export const metadata: Metadata = {
 
 const STATUTS = { ouvert: 'Ouvert', traite: 'Contenu masqué', classe: 'Classé' } as const;
 
+function dateCourte(iso: string): string {
+  return formaterDateLongue(iso.slice(0, 10));
+}
+
 /** Décisions proposées selon l'état du contenu. Un profil ne se masque pas : on le classe. */
 function decisionsPour(s: SignalementEquipe): DecisionSignalement[] {
   if (!s.cible.disponible || s.cible.type === 'membre') return ['classer'];
@@ -41,6 +45,7 @@ export default async function Page() {
       <section className="sec">
         <div className="wrap">
           <p className="small">
+            <Link href="/administration/contestations">Contestations</Link> ·{' '}
             <Link href="/administration/journal">Journal des décisions</Link> ·{' '}
             <Link href="/administration/coachs">Coachs et affectations</Link>
           </p>
@@ -52,7 +57,8 @@ export default async function Page() {
                 <li key={s.id}>
                   <article className="carte-sortie">
                     <p className="carte-sortie__meta">
-                      {s.motif} · {formaterDateLongue(s.creeLe.slice(0, 10))} · {STATUTS[s.statut]}
+                      {s.motif} · {dateCourte(s.creeLe)} · {STATUTS[s.statut]}
+                      {s.fermeLe ? ` le ${dateCourte(s.fermeLe)}` : ''}
                     </p>
                     <h2 className="carte-sortie__titre">{s.cible.titre}</h2>
                     {s.cible.disponible ? (

@@ -20,6 +20,7 @@ const TABLES = [
   'jetons',
   'courriels',
   'consentements',
+  'decisions_moderation',
 ];
 
 /**

@@ -7,6 +7,7 @@ import type { StatutAffectation, StatutProgramme } from '@/lib/domain/coaching';
 import type { EvenementAudit } from '@/lib/domain/audit';
 import type { PlanEnregistre } from '@/lib/domain/plans-enregistres';
 import type { TypeConsentement } from '@/lib/domain/consentements';
+import type { EtatDecision, RegleCommunaute, StatutContestation, TypeCibleDecision } from '@/lib/domain/moderation';
 import { AGE_COMPTES_ANTERIEURS } from '@/lib/domain/age';
 
 /** Plan enregistré dans Mon espace, rattaché à sa propriétaire. */
@@ -74,7 +75,7 @@ export interface JetonStocke {
  * Courriel en file d'envoi. La file ne garde ni l'adresse, ni le texte, ni le jeton : au moment de l'envoi, la tâche
  * planifiée relit l'adresse et la langue du compte, crée le jeton s'il en faut un et compose le message.
  */
-export const MODELES_COURRIEL = ['verification', 'reinitialisation', 'mot-de-passe-modifie'] as const;
+export const MODELES_COURRIEL = ['verification', 'reinitialisation', 'mot-de-passe-modifie', 'moderation'] as const;
 export type ModeleCourriel = (typeof MODELES_COURRIEL)[number];
 export const STATUTS_COURRIEL = ['en-attente', 'en-cours', 'envoye', 'echec', 'annule'] as const;
 export type StatutCourriel = (typeof STATUTS_COURRIEL)[number];
@@ -157,6 +158,37 @@ export interface SignalementStocke {
   creeLe: string;
   statut: 'ouvert' | 'traite' | 'classe';
   cibleSupprimee: boolean;
+  /** Fermeture par l'équipe (C2) ; null tant que le signalement est ouvert. */
+  fermeLe: string | null;
+}
+
+/**
+ * Décision de retrait d'une sortie ou d'un commentaire (conformité, C2) : règle enfreinte et explication écrites pour
+ * l'auteur, puis sa contestation éventuelle et la réponse de l'équipe. Le nom de la personne de l'équipe n'y figure
+ * pas : le journal d'audit garde qui a agi.
+ */
+export interface DecisionStockee {
+  id: string;
+  /** Signalement d'origine : simple référence, gardée si la personne qui a signalé supprime son compte. */
+  signalementId: string | null;
+  cibleType: TypeCibleDecision;
+  cibleId: string;
+  /** La sortie elle-même, ou celle qui porte le commentaire. */
+  sortieId: string;
+  auteurId: string;
+  regle: RegleCommunaute;
+  explication: string;
+  decideLe: string;
+  /** « en-vigueur » tant que le contenu reste masqué par cette décision. */
+  etat: EtatDecision;
+  leveeLe: string | null;
+  contestation: StatutContestation;
+  /** Texte de l'auteur ; vide sans contestation. */
+  contestationTexte: string;
+  contesteLe: string | null;
+  /** Réponse de l'équipe à la contestation ; vide tant qu'elle n'est pas donnée. */
+  reponse: string;
+  reponduLe: string | null;
 }
 
 /** Rôle coach accordé par l'équipe RUNAX. Un compte n'obtient jamais ce rôle à l'inscription. */
@@ -211,12 +243,14 @@ export interface Donnees {
   courriels?: CourrielStocke[];
   /** Consentements particuliers (conformité, C1). Absents des fichiers plus anciens. */
   consentements?: ConsentementStocke[];
+  /** Décisions de modération motivées (conformité, C2). Absentes des fichiers plus anciens. */
+  decisions?: DecisionStockee[];
 }
 
 /**
  * Complète un fichier écrit avant l'ajout de champs : adresse non vérifiée, courriels en français, pays inconnu et
- * âge minimal de 14 ans, aucune fréquence cardiaque. L'application et l'outil de migration lisent ainsi les mêmes
- * valeurs.
+ * âge minimal de 14 ans, aucune fréquence cardiaque, signalement fermé à sa date de création. L'application et l'outil
+ * de migration lisent ainsi les mêmes valeurs.
  */
 export function completerDonnees(d: Donnees): Donnees {
   for (const usager of d.usagers) {
@@ -231,6 +265,12 @@ export function completerDonnees(d: Donnees): Donnees {
     const brut = sortie as Partial<SortieStockee> & SortieStockee;
     brut.fcMoyenne ??= null;
     brut.fcMax ??= null;
+  }
+  for (const signalement of d.signalements) {
+    // Modération (C2) : la date de fermeture n'était pas gardée ; la date du signalement la remplace, comme dans la
+    // migration 0004.
+    const brut = signalement as Partial<SignalementStocke> & SignalementStocke;
+    brut.fermeLe ??= brut.statut === 'ouvert' ? null : brut.creeLe;
   }
   return d;
 }
@@ -251,5 +291,6 @@ export function donneesVides(): Donnees {
     jetons: [],
     courriels: [],
     consentements: [],
+    decisions: [],
   };
 }

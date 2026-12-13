@@ -57,6 +57,9 @@ interface Reservation {
   jeton: string | null;
 }
 
+/** Avis de modération : la page de Mon espace qui donne la décision, ses motifs et la façon de la contester. */
+const PAGE_MODERATION = '/mon-espace/moderation';
+
 const PAGES_JETON: Record<TypeJeton, string> = {
   reinitialisation: '/compte/reinitialiser',
   verification: '/compte/verifier',
@@ -135,9 +138,11 @@ async function traiterUnMessage(options: OptionsFile): Promise<Issue | null> {
   const { courriel, jeton } = reservation;
   const adresseSite = (options.adresseSite ?? config.siteUrl).replace(/\/$/, '');
   const lien =
-    jeton !== null && courriel.modele !== 'mot-de-passe-modifie'
-      ? `${adresseSite}${PAGES_JETON[courriel.modele]}#jeton=${jeton}`
-      : undefined;
+    courriel.modele === 'moderation'
+      ? `${adresseSite}${PAGE_MODERATION}`
+      : jeton !== null && (courriel.modele === 'verification' || courriel.modele === 'reinitialisation')
+        ? `${adresseSite}${PAGES_JETON[courriel.modele]}#jeton=${jeton}`
+        : undefined;
   const tentatives = courriel.tentatives + 1;
   try {
     const contenu = composerCourriel(courriel.modele, reservation.langue, {

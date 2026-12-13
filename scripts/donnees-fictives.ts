@@ -11,11 +11,14 @@
  *   chariot, texte long, valeurs vides, nombres décimaux, horodatages égaux, tous les statuts.
  * - Conformité (C1) : pays et âge minimal déclarés, consentements actifs et retirés ; la fréquence cardiaque n'est
  *   présente que sur des sorties importées de comptes qui ont un accord « sante » actif.
+ * - Modération (C2) : une décision motivée par contenu masqué, chaque état de contestation, une décision levée après
+ *   une contestation acceptée et une décision dont la sortie a été supprimée depuis.
  */
 import { createHash } from 'node:crypto';
 import type { ActionAudit, EvenementAudit, RoleActeur, TypeCibleAudit } from '@/lib/domain/audit';
 import { MOTIFS_SIGNALEMENT } from '@/lib/domain/communaute';
 import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
+import { REGLES_COMMUNAUTE } from '@/lib/domain/moderation';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { genererPlan, type Discipline, type Jour, type Niveau } from '@/lib/domain/plan';
 import { titreDuPlan } from '@/lib/domain/plans-enregistres';
@@ -27,6 +30,7 @@ import type {
   CommentaireStocke,
   ConsentementStocke,
   CourrielStocke,
+  DecisionStockee,
   Donnees,
   JetonStocke,
   PlanStocke,
@@ -212,6 +216,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
     creeLe: instant((60 + rang) * JOUR),
     statut,
     cibleSupprimee,
+    fermeLe: statut === 'ouvert' ? null : instant((60 + rang) * JOUR + 90 * MINUTE),
   });
   const commentaireSignale = sortieCommentee?.commentaires[0];
   const signalements: SignalementStocke[] = [
@@ -374,6 +379,10 @@ export function genererDonneesFictives(graine = 1): Donnees {
     ),
     evenement('coach.retirer', u(0), 'administrateur', 'membre', ancienCoach, 92 * JOUR),
     evenement('compte.supprimer', compteSupprime, 'membre', 'compte', compteSupprime, 93 * JOUR),
+    // Contestations (C2) : la trace vise la décision, par identifiant, sans aucun texte.
+    evenement('decision.contester', u(4), 'membre', 'decision', identifiant(), 94 * JOUR),
+    evenement('contestation.accepter', u(0), 'administrateur', 'decision', identifiant(), 94 * JOUR + 60 * MINUTE),
+    evenement('contestation.rejeter', u(0), 'administrateur', 'decision', identifiant(), 94 * JOUR + 90 * MINUTE),
   ];
 
   // Jetons : empreintes fictives (aucun jeton réel ne leur correspond), un de chaque état.
@@ -431,6 +440,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
     courriel(3, 'mot-de-passe-modifie', 'en-cours', 3, 1),
     courriel(4, 'verification', 'echec', 5, 5),
     courriel(5, 'reinitialisation', 'annule', 6, 2),
+    courriel(6, 'moderation', 'envoye', 4, 1),
   ];
 
   // Consentements : accord santé actif, retiré, retiré puis redonné ; avertissement du coaching lu par l'athlète
@@ -456,6 +466,57 @@ export function genererDonneesFictives(graine = 1): Donnees {
     consentement(5, 'sante', 41, null),
   ];
 
+  // Décisions de modération (C2) : une par contenu masqué, avec chaque état de contestation ; une décision levée après
+  // une contestation acceptée ; une décision dont la sortie a été supprimée depuis. Textes fictifs.
+  const decision = (
+    cibleType: DecisionStockee['cibleType'],
+    cibleId: string,
+    sortieId: string,
+    auteurId: string,
+    rang: number,
+    contestation: DecisionStockee['contestation'],
+    signalementId: string | null = null,
+  ): DecisionStockee => {
+    const decideLe = (100 + rang) * JOUR;
+    const contestee = contestation !== 'aucune';
+    const repondue = contestation === 'acceptee' || contestation === 'rejetee';
+    return {
+      id: identifiant(),
+      signalementId,
+      cibleType,
+      cibleId,
+      sortieId,
+      auteurId,
+      regle: (REGLES_COMMUNAUTE[rang % REGLES_COMMUNAUTE.length] as (typeof REGLES_COMMUNAUTE)[number]).id,
+      explication: `Explication fictive ${rang + 1} : ce contenu enfreint la règle citée.`,
+      decideLe: instant(decideLe),
+      etat: contestation === 'acceptee' ? 'levee' : 'en-vigueur',
+      leveeLe: contestation === 'acceptee' ? instant(decideLe + 2 * JOUR) : null,
+      contestation,
+      contestationTexte: contestee ? `Contestation fictive ${rang + 1} : ce contenu respecte les règles.` : '',
+      contesteLe: contestee ? instant(decideLe + JOUR) : null,
+      reponse: repondue ? `Réponse fictive ${rang + 1} de l’équipe.` : '',
+      reponduLe: repondue ? instant(decideLe + 2 * JOUR) : null,
+    };
+  };
+  const contestations: DecisionStockee['contestation'][] = ['ouverte', 'rejetee', 'aucune'];
+  const decisions: DecisionStockee[] = sorties
+    .filter((s) => s.masquee)
+    .map((s, i) => decision('sortie', s.id, s.id, s.auteurId, i, contestations[i % 3] ?? 'aucune'));
+  for (const s of sorties) {
+    for (const c of s.commentaires) {
+      if (c.masque) decisions.push(decision('commentaire', c.id, s.id, c.auteurId, decisions.length, 'aucune'));
+    }
+  }
+  const retablie = partagees.find((s) => !s.masquee && s.id !== sortieSignalee.id);
+  if (retablie) {
+    decisions.push(decision('sortie', retablie.id, retablie.id, retablie.auteurId, decisions.length, 'acceptee'));
+  }
+  const signalementTraite = signalements[signalements.length - 1] as SignalementStocke;
+  decisions.push(
+    decision('sortie', sortieSupprimee, sortieSupprimee, u(10), decisions.length, 'aucune', signalementTraite.id),
+  );
+
   return {
     version: 1,
     usagers,
@@ -471,5 +532,6 @@ export function genererDonneesFictives(graine = 1): Donnees {
     jetons,
     courriels,
     consentements,
+    decisions,
   };
 }

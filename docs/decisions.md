@@ -337,3 +337,52 @@ Ce qui est en place et ce qui reste à valider : `docs/conformite.md` et `docs/a
   quand la version du bandeau change. Il n'est jamais envoyé au serveur.
 - **Raison** : RUNAX n'a aujourd'hui aucun témoin soumis à consentement ; la date et la version suffisent à prouver le
   choix et à le redemander quand un outil s'ajoute. Six mois suit la recommandation de la CNIL, à confirmer.
+
+## Modération motivée (C2, 13 décembre 2026)
+
+### Une décision de retrait gardée à part, avec son exposé des motifs
+
+- **Choix** : une table `decisions_moderation` (migration `0004_moderation.sql`) plutôt que des colonnes sur le
+  signalement. Une ligne par retrait d'une sortie ou d'un commentaire : règle, explication, date, état, puis
+  contestation et réponse. Le signalement d'origine est une simple référence, sans clé étrangère.
+- **Raison** : plusieurs signalements peuvent viser le même contenu, et un seul retrait les ferme tous. La décision
+  appartient à l'auteur du contenu : elle doit rester lisible si la personne qui a signalé supprime son compte, et
+  disparaître avec le compte de l'auteur (suppression en cascade).
+
+### Règle et explication exigées pour masquer, et seulement pour masquer
+
+- **Choix** : « Masquer le contenu » exige l'une des six règles de la communauté et une explication de 10 à 1000
+  caractères. « Classer sans suite » et « Rétablir » n'en demandent pas. Le serveur valide, pas seulement le formulaire.
+- **Raison** : c'est le contenu minimal d'un exposé des motifs (DSA, article 17). Classer ne restreint rien ; rétablir
+  lève la décision existante.
+
+### Une contestation par décision, pendant 183 jours
+
+- **Choix** : l'auteur conteste une fois, tant que la décision est en vigueur, que le contenu existe et dans les
+  183 jours qui suivent la décision. L'équipe accepte (le contenu revient, la décision est levée) ou rejette, avec une
+  réponse écrite obligatoire. La page de l'équipe conseille de confier la contestation à une autre personne que celle
+  qui a décidé ; le code ne l'impose pas, faute de savoir combien de personnes composeront l'équipe.
+- **Raison** : six mois est le minimum de l'article 20 du DSA, que RUNAX applique sans y être tenue (article 19). Une
+  seule contestation évite une boucle sans fin ; la réponse écrite sert de motif à son tour.
+
+### Un avis par courriel sans détail, la décision dans Mon espace
+
+- **Choix** : le modèle de courriel « moderation » dit seulement qu'une décision concerne le compte et renvoie à
+  Mon espace › Modération. Au plus un avis par heure et par personne (limite de la file) ; le lien expire après
+  30 jours.
+- **Raison** : un courriel peut être lu par d'autres ou transféré ; le détail reste derrière la connexion. Tant que
+  l'envoi réel n'est pas autorisé, la page suffit à informer l'auteur.
+
+### La personne qui a signalé voit la suite, pas les motifs
+
+- **Choix** : un libellé par état du signalement, plus « rétabli après réexamen » quand le contenu retiré revient. Ni
+  l'explication adressée à l'auteur, ni la contestation, ni la réponse ne lui sont montrées.
+- **Raison** : l'article 16 du DSA demande d'informer la personne qui signale de la décision ; l'exposé des motifs
+  est destiné à l'auteur et peut le concerner personnellement.
+
+### Date de fermeture des signalements
+
+- **Choix** : colonne `ferme_le`, remplie à la fermeture ; la base exige qu'un signalement soit fermé si et seulement
+  s'il a cette date. Les signalements déjà fermés prennent leur date de création.
+- **Raison** : sans date, impossible de mesurer les délais de traitement ni de fixer une durée de conservation. La date
+  réelle des anciens signalements n'a pas été gardée ; aucune donnée réelle n'existe encore.

@@ -1,4 +1,5 @@
 import { config } from '@/lib/config';
+import { REGLES_COMMUNAUTE } from '@/lib/domain/moderation';
 import type { ContenuPage } from './types';
 
 export const athleteEtCoach: ContenuPage = {
@@ -154,6 +155,7 @@ export const legal: ContenuPage[] = [
           'Votre courriel sert à vous connecter et à recevoir les messages liés à la sécurité de votre compte : lien de confirmation de l’adresse, lien pour choisir un nouveau mot de passe, avis de changement du mot de passe. Vous choisissez leur langue (français ou anglais). Aucune lettre d’information ni publicité n’est envoyée.',
           'Si vous enregistrez des sorties : la date, le type, le titre, la distance, la durée, le dénivelé et les notes que vous saisissez. Une sortie est privée par défaut.',
           'Si vous participez à la communauté : votre pseudo, votre présentation, le caractère public ou non de votre profil, les sorties que vous partagez, les bravos, vos commentaires et vos signalements.',
+          'Si l’équipe masque un de vos contenus : la décision de modération (contenu visé, règle appliquée, explication de l’équipe, dates), puis votre contestation éventuelle et la réponse de l’équipe.',
           'Les fichiers GPX, TCX et FIT importés dans l’outil Importer une sortie sont analysés dans votre navigateur. La trace GPS n’est ni envoyée à RUNAX ni conservée : seuls les chiffres et la date que vous choisissez d’enregistrer le sont.',
           'Données de santé : la fréquence cardiaque (moyenne et maximale) d’un fichier importé n’est gardée qu’avec votre accord exprès, donné dans Mon espace › Confidentialité et données. Sans cet accord, elle n’est jamais envoyée à RUNAX. Vous pouvez retirer l’accord à tout moment : les valeurs gardées sont alors effacées.',
           'Accords : chaque accord particulier (données de santé, avertissement de responsabilité du coaching) est gardé avec sa date et la version du texte lu, même après son retrait, pour en garder la preuve tant que le compte existe.',
@@ -172,7 +174,8 @@ export const legal: ContenuPage[] = [
         titre: 'Qui voit quoi',
         paragraphes: [
           'Une sortie privée n’est visible que de vous. Une sortie partagée est visible des membres connectés, dans le fil de la communauté. Les personnes non connectées ne voient aucune sortie de membre.',
-          'L’équipe RUNAX ne consulte une sortie privée que lorsqu’elle fait l’objet d’un signalement ouvert. Une sortie signalée peut être masquée par l’équipe.',
+          'L’équipe RUNAX ne consulte une sortie privée que lorsqu’elle fait l’objet d’un signalement ouvert. Une sortie ou un commentaire signalé peut être masqué par l’équipe.',
+          'Quand un contenu est masqué, son auteur lit dans Mon espace › Modération la règle appliquée et l’explication de l’équipe, et peut contester. La personne qui a signalé n’est jamais nommée à l’auteur ; elle voit seulement la suite donnée à son signalement, sans l’explication adressée à l’auteur.',
           'Vous pouvez bloquer un membre : il ne voit plus vos sorties, vos commentaires ni votre profil, et réciproquement.',
           'La fréquence cardiaque n’est visible que par vous, même sur une sortie partagée : ni les membres, ni les coachs, ni l’équipe RUNAX ne la voient.',
         ],
@@ -180,14 +183,14 @@ export const legal: ContenuPage[] = [
       {
         titre: 'Export et suppression',
         paragraphes: [
-          'Depuis Mon espace, vous pouvez télécharger vos données dans un fichier JSON, y compris l’historique de vos accords et la fréquence cardiaque gardée. L’export ne contient ni votre mot de passe ni l’empreinte de vos sessions.',
-          'Vous pouvez modifier votre profil et vos sorties à tout moment. La suppression de votre compte retire vos sessions, vos sorties, leurs commentaires et bravos, vos blocages, vos propres signalements, l’historique de vos accords, ainsi que les liens et courriels en attente.',
+          'Depuis Mon espace, vous pouvez télécharger vos données dans un fichier JSON, y compris l’historique de vos accords, la fréquence cardiaque gardée, vos signalements avec la suite donnée et les décisions de modération qui visent vos contenus. L’export ne contient ni votre mot de passe ni l’empreinte de vos sessions, ni le nom des personnes qui ont signalé vos contenus.',
+          'Vous pouvez modifier votre profil et vos sorties à tout moment. La suppression de votre compte retire vos sessions, vos sorties, leurs commentaires et bravos, vos blocages, vos propres signalements, les décisions de modération qui visent vos contenus, l’historique de vos accords, ainsi que les liens et courriels en attente.',
         ],
       },
       {
         titre: 'Conservation',
         paragraphes: [
-          'Les données de votre compte sont conservées tant que le compte existe. Les signalements visant un contenu supprimé sont gardés, sans ce contenu, pour la modération. Les durées exactes de conservation et des sauvegardes restent à confirmer avant l’ouverture.',
+          'Les données de votre compte sont conservées tant que le compte existe. Les signalements visant un contenu supprimé sont gardés, sans ce contenu, pour la modération. Une décision de modération est gardée tant que le compte de son auteur existe, pour permettre la contestation et la réponse à une demande d’accès. Les durées exactes de conservation et des sauvegardes restent à confirmer avant l’ouverture.',
           'Les liens envoyés par courriel expirent : 60 minutes pour choisir un nouveau mot de passe, 48 heures pour confirmer l’adresse. La trace d’un courriel envoyé est gardée 30 jours, sans votre adresse ni le texte du message, puis supprimée automatiquement.',
           'Aucune connexion à Strava n’est active. Si une telle connexion est ouverte, ses données ne seront ni partagées à d’autres membres ni utilisées par l’intelligence artificielle.',
         ],
@@ -226,6 +229,23 @@ export const legal: ContenuPage[] = [
         titre: 'Contenus',
         paragraphes: [
           "Les contenus sont informatifs. Ils ne remplacent ni un coach, ni un professionnel de la santé. Les plans sont des exemples tant qu'ils ne sont pas validés.",
+        ],
+      },
+      {
+        titre: 'Règles de la communauté',
+        paragraphes: [
+          'Les sorties partagées, les commentaires et les profils respectent ces règles. Une décision de retrait cite toujours l’une d’elles.',
+        ],
+        liste: REGLES_COMMUNAUTE.map((r) => `${r.libelle} : ${r.description}`),
+      },
+      {
+        titre: 'Signalement, retrait et contestation',
+        paragraphes: [
+          'Tout membre connecté peut signaler une sortie, un commentaire ou un profil depuis la page concernée. Chaque signalement est examiné par une personne de l’équipe RUNAX : aucun outil automatisé ne décide d’un retrait.',
+          'Si un contenu enfreint une règle, l’équipe le masque. Son auteur reçoit un courriel d’avis, sans détail, et lit dans Mon espace › Modération l’exposé des motifs : le contenu visé, la règle appliquée et l’explication de l’équipe. Le nom de la personne qui a signalé n’est jamais communiqué.',
+          'L’auteur peut contester la décision une fois, gratuitement, depuis Mon espace, pendant six mois après la décision. Une personne de l’équipe réexamine le contenu et répond sur la même page ; si la contestation est acceptée, le contenu est rétabli.',
+          'La personne qui a signalé suit l’état de son signalement dans Mon espace › Modération : en cours d’examen, contenu retiré, examiné sans retrait, ou rétabli après réexamen. Pour contester une décision de ne pas retirer un contenu, elle peut écrire à RUNAX depuis la page de contact.',
+          'Ces voies internes ne privent personne de ses autres recours, notamment devant les tribunaux ou, dans l’Union européenne, auprès d’un organisme de règlement extrajudiciaire des litiges certifié.',
         ],
       },
       {

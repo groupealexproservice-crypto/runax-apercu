@@ -20,6 +20,7 @@ import type {
   CommentaireStocke,
   ConsentementStocke,
   CourrielStocke,
+  DecisionStockee,
   Donnees,
   JetonStocke,
   PlanStocke,
@@ -34,7 +35,7 @@ import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0003';
+export const VERSION_SCHEMA = '0004';
 
 const OID_DATE = 1082;
 const OID_TIMESTAMPTZ = 1184;
@@ -115,7 +116,7 @@ const COLONNES_BLOCAGE = `auteur_id AS "auteurId", cible_id AS "cibleId", cree_l
 
 const COLONNES_SIGNALEMENT = `id, signale_par_id AS "signaleParId", cible_type AS "cibleType", cible_id AS "cibleId",
   sortie_id AS "sortieId", motif, precision_saisie AS "precision", cree_le AS "creeLe", statut,
-  cible_supprimee AS "cibleSupprimee"`;
+  cible_supprimee AS "cibleSupprimee", ferme_le AS "fermeLe"`;
 
 const COLONNES_AUDIT = `id, cree_le AS "creeLe", action, acteur_id AS "acteurId", acteur_role AS "acteurRole",
   cible_type AS "cibleType", cible_id AS "cibleId", signalement_id AS "signalementId"`;
@@ -132,6 +133,11 @@ const COLONNES_PROGRAMME = `id, coach_id AS "coachId", athlete_id AS "athleteId"
 
 const COLONNES_CONSENTEMENT = `id, usager_id AS "usagerId", type_consentement AS "type", version,
   accorde_le AS "accordeLe", retire_le AS "retireLe"`;
+
+const COLONNES_DECISION = `id, signalement_id AS "signalementId", cible_type AS "cibleType", cible_id AS "cibleId",
+  sortie_id AS "sortieId", auteur_id AS "auteurId", regle, explication, decide_le AS "decideLe", etat,
+  levee_le AS "leveeLe", contestation, contestation_texte AS "contestationTexte", conteste_le AS "contesteLe", reponse,
+  repondu_le AS "reponduLe"`;
 
 type LigneSortie = Omit<SortieStockee, 'bravos' | 'commentaires'>;
 
@@ -212,6 +218,7 @@ export async function lireToutesLesDonnees(client: Client): Promise<Donnees> {
     jetons: await tout<JetonStocke>(COLONNES_JETON, 'jetons'),
     courriels: await tout<CourrielStocke>(COLONNES_COURRIEL, 'courriels'),
     consentements: await tout<ConsentementStocke>(COLONNES_CONSENTEMENT, 'consentements'),
+    decisions: await tout<DecisionStockee>(COLONNES_DECISION, 'decisions_moderation'),
   };
 }
 
@@ -491,8 +498,8 @@ export function depotsSurClient(client: Client): Depots {
         const resultat = await requete(
           client,
           `INSERT INTO signalements (id, signale_par_id, cible_type, cible_id, sortie_id, motif, precision_saisie,
-             cree_le, statut, cible_supprimee)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+             cree_le, statut, cible_supprimee, ferme_le)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
            ON CONFLICT (signale_par_id, cible_type, cible_id) WHERE statut = 'ouvert' DO NOTHING`,
           [
             g.id,
@@ -505,12 +512,29 @@ export function depotsSurClient(client: Client): Depots {
             g.creeLe,
             g.statut,
             g.cibleSupprimee,
+            g.fermeLe,
           ],
         );
         return resultat.rowCount === 1;
       },
-      async definirStatut(id, statut) {
-        await requete(client, 'UPDATE signalements SET statut = $2 WHERE id = $1', [id, statut]);
+      async fermer(id, statut, fermeLe) {
+        await requete(
+          client,
+          `UPDATE signalements SET statut = $2, ferme_le = $3 WHERE id = $1 AND statut = 'ouvert'`,
+          [id, statut, fermeLe],
+        );
+      },
+      async fermerOuvertsSur(cibleType, cibleId, statut, fermeLe) {
+        return (
+          (
+            await requete(
+              client,
+              `UPDATE signalements SET statut = $3, ferme_le = $4
+               WHERE cible_type = $1 AND cible_id = $2 AND statut = 'ouvert'`,
+              [cibleType, cibleId, statut, fermeLe],
+            )
+          ).rowCount ?? 0
+        );
       },
       async marquerCiblesSupprimees(cibles) {
         await requete(
@@ -868,6 +892,76 @@ export function depotsSurClient(client: Client): Depots {
       },
       async supprimerDe(usagerId) {
         await requete(client, 'DELETE FROM consentements WHERE usager_id = $1', [usagerId]);
+      },
+    },
+
+    decisions: {
+      parId: (id, options) =>
+        ligne<DecisionStockee>(
+          client,
+          `SELECT ${COLONNES_DECISION} FROM decisions_moderation WHERE id = $1${verrou(options)}`,
+          [id],
+        ),
+      deAuteur: (auteurId) =>
+        lignes<DecisionStockee>(
+          client,
+          `SELECT ${COLONNES_DECISION} FROM decisions_moderation WHERE auteur_id = $1 ORDER BY ordre`,
+          [auteurId],
+        ),
+      enVigueurSur: (cibleType, cibleId) =>
+        ligne<DecisionStockee>(
+          client,
+          `SELECT ${COLONNES_DECISION} FROM decisions_moderation
+           WHERE cible_type = $1 AND cible_id = $2 AND etat = 'en-vigueur'`,
+          [cibleType, cibleId],
+        ),
+      contestationsOuvertes: () =>
+        lignes<DecisionStockee>(
+          client,
+          `SELECT ${COLONNES_DECISION} FROM decisions_moderation
+           WHERE contestation = 'ouverte' ORDER BY conteste_le, ordre`,
+        ),
+      async inserer(x) {
+        await requete(
+          client,
+          `INSERT INTO decisions_moderation (id, signalement_id, cible_type, cible_id, sortie_id, auteur_id, regle,
+             explication, decide_le, etat, levee_le, contestation, contestation_texte, conteste_le, reponse, repondu_le)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+          [
+            x.id,
+            x.signalementId,
+            x.cibleType,
+            x.cibleId,
+            x.sortieId,
+            x.auteurId,
+            x.regle,
+            x.explication,
+            x.decideLe,
+            x.etat,
+            x.leveeLe,
+            x.contestation,
+            x.contestationTexte,
+            x.contesteLe,
+            x.reponse,
+            x.reponduLe,
+          ],
+        );
+      },
+      async modifier(id, champs) {
+        const [ensemble, valeurs] = champsAMettreAJour(champs, {
+          etat: 'etat',
+          leveeLe: 'levee_le',
+          contestation: 'contestation',
+          contestationTexte: 'contestation_texte',
+          contesteLe: 'conteste_le',
+          reponse: 'reponse',
+          reponduLe: 'repondu_le',
+        });
+        if (ensemble === '') return;
+        await requete(client, `UPDATE decisions_moderation SET ${ensemble} WHERE id = $1`, [id, ...valeurs]);
+      },
+      async supprimerDeAuteur(auteurId) {
+        await requete(client, 'DELETE FROM decisions_moderation WHERE auteur_id = $1', [auteurId]);
       },
     },
   };

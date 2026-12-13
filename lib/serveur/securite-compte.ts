@@ -34,10 +34,17 @@ export const PEREMPTION_MS: Record<ModeleCourriel, number> = {
   reinitialisation: HEURE,
   verification: 7 * JOUR,
   'mot-de-passe-modifie': JOUR,
+  // Avis de modération (C2) : la décision reste consultable longtemps ; l'avis garde son sens un mois.
+  moderation: 30 * JOUR,
 };
 
 /** Messages permis par compte et par heure ; au-delà, la demande est ignorée sans le dire. */
-export const LIMITE_PAR_HEURE: Partial<Record<ModeleCourriel, number>> = { reinitialisation: 3, verification: 3 };
+export const LIMITE_PAR_HEURE: Partial<Record<ModeleCourriel, number>> = {
+  reinitialisation: 3,
+  verification: 3,
+  // Un seul avis de modération par heure : son texte ne détaille rien et renvoie à Mon espace, qui montre tout.
+  moderation: 1,
+};
 
 export const MESSAGE_LIEN_INVALIDE =
   'Ce lien n’est plus valable : il a déjà servi, il a expiré ou il est incomplet. Demandez un nouveau lien.';

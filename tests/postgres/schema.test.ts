@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import { IDS_REGLES } from '@/lib/domain/moderation';
 import { creerSchemaDeTest, decrireSiPostgres, type SchemaDeTest } from './aide';
 
 const INSTANT = '2026-12-12T15:00:00.000Z';
@@ -87,7 +88,7 @@ decrireSiPostgres('contraintes du schéma PostgreSQL', () => {
       code: '23505',
       constraint: 'signalements_un_ouvert_par_auteur_et_cible',
     });
-    await executer("UPDATE signalements SET statut = 'classe' WHERE id = 's1'");
+    await executer("UPDATE signalements SET statut = 'classe', ferme_le = cree_le WHERE id = 's1'");
     await signalement('s3', 'athlete');
     expect(await compter('signalements')).toBe(2);
   });
@@ -214,6 +215,114 @@ decrireSiPostgres('contraintes du schéma PostgreSQL', () => {
       code: '23514',
       constraint: 'sorties_fc_max_au_moins_moyenne',
     });
+  });
+
+  it('modération : un signalement fermé est daté ; une décision garde des dates et des textes cohérents', async () => {
+    await signalement('g1', 'athlete');
+    const fermer = (statut: string, fermeLe: string | null) =>
+      executer(`UPDATE signalements SET statut = $1, ferme_le = $2 WHERE id = 'g1'`, [statut, fermeLe]);
+    await expect(fermer('traite', null)).rejects.toMatchObject({ constraint: 'signalements_ferme_si_traite' });
+    await expect(fermer('ouvert', INSTANT)).rejects.toMatchObject({ constraint: 'signalements_ferme_si_traite' });
+    await expect(fermer('traite', '2026-12-01T00:00:00.000Z')).rejects.toMatchObject({
+      constraint: 'signalements_fermeture_apres_creation',
+    });
+    await fermer('traite', INSTANT);
+
+    const PLUS_TARD = '2026-12-12T18:00:00.000Z';
+    const valide = {
+      id: 'd1',
+      signalement_id: 'g1',
+      cible_type: 'sortie',
+      cible_id: 'sortie-1',
+      sortie_id: 'sortie-1',
+      auteur_id: 'athlete',
+      regle: 'spam',
+      explication: 'Texte de test.',
+      decide_le: INSTANT,
+      etat: 'en-vigueur',
+      levee_le: null as string | null,
+      contestation: 'aucune',
+      contestation_texte: '',
+      conteste_le: null as string | null,
+      reponse: '',
+      repondu_le: null as string | null,
+    };
+    const decision = (champs: Partial<typeof valide> = {}) => {
+      const ligne = { ...valide, ...champs };
+      const colonnes = Object.keys(ligne);
+      return executer(
+        `INSERT INTO decisions_moderation (${colonnes.join(', ')})
+         VALUES (${colonnes.map((_, i) => `$${i + 1}`).join(', ')})`,
+        Object.values(ligne),
+      );
+    };
+    const contestee = { contestation_texte: 'Texte de test.', conteste_le: PLUS_TARD };
+    const refus: [Partial<typeof valide>, string][] = [
+      [{ sortie_id: 'autre' }, 'decisions_sortie_de_la_cible'],
+      [{ etat: 'levee' }, 'decisions_levee_datee'],
+      [{ levee_le: PLUS_TARD }, 'decisions_levee_datee'],
+      [{ etat: 'levee', levee_le: '2026-12-01T00:00:00.000Z' }, 'decisions_levee_apres_decision'],
+      [{ contestation: 'ouverte', conteste_le: PLUS_TARD }, 'decisions_contestation_coherente'],
+      [{ contestation_texte: 'Texte de test.' }, 'decisions_contestation_coherente'],
+      [
+        { ...contestee, contestation: 'ouverte', conteste_le: '2026-12-01T00:00:00.000Z' },
+        'decisions_contestation_apres_decision',
+      ],
+      [{ ...contestee, contestation: 'rejetee', repondu_le: PLUS_TARD }, 'decisions_reponse_coherente'],
+      [{ ...contestee, contestation: 'ouverte', reponse: 'Réponse de test.' }, 'decisions_reponse_coherente'],
+      [
+        { ...contestee, contestation: 'rejetee', reponse: 'Réponse de test.', repondu_le: INSTANT },
+        'decisions_reponse_apres_contestation',
+      ],
+      [
+        { ...contestee, contestation: 'acceptee', reponse: 'Réponse de test.', repondu_le: PLUS_TARD },
+        'decisions_acceptee_levee',
+      ],
+    ];
+    for (const [champs, contrainte] of refus) {
+      await expect(decision(champs), contrainte).rejects.toMatchObject({ code: '23514', constraint: contrainte });
+    }
+    await expect(decision({ regle: 'autre' })).rejects.toMatchObject({ code: '23514' });
+    await expect(decision({ explication: '' })).rejects.toMatchObject({ code: '23514' });
+    await expect(decision({ cible_type: 'membre' })).rejects.toMatchObject({ code: '23514' });
+
+    // Une seule décision en vigueur par contenu ; une décision levée n'en bloque pas une nouvelle.
+    await decision();
+    await expect(decision({ id: 'd2' })).rejects.toMatchObject({
+      code: '23505',
+      constraint: 'decisions_une_en_vigueur_par_cible',
+    });
+    await decision({ id: 'd3', cible_type: 'commentaire', cible_id: 'commentaire-1' });
+    await executer(`UPDATE decisions_moderation SET etat = 'levee', levee_le = $1 WHERE id = 'd1'`, [PLUS_TARD]);
+    await decision({ id: 'd4' });
+    await decision({
+      ...contestee,
+      id: 'd5',
+      cible_id: 'sortie-2',
+      sortie_id: 'sortie-2',
+      etat: 'levee',
+      levee_le: PLUS_TARD,
+      contestation: 'acceptee',
+      reponse: 'Réponse de test.',
+      repondu_le: PLUS_TARD,
+    });
+    expect(await compter('decisions_moderation')).toBe(4);
+
+    // Le signalement d'origine peut disparaître ; la décision part avec le compte de l'auteur.
+    await executer(`DELETE FROM signalements WHERE id = 'g1'`);
+    expect(await compter('decisions_moderation')).toBe(4);
+    await executer(`DELETE FROM usagers WHERE id = 'athlete'`);
+    expect(await compter('decisions_moderation')).toBe(0);
+  });
+
+  it('la liste des règles de la base suit celle de l’application', async () => {
+    const lu = await executer(
+      `SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
+       WHERE conrelid = 'decisions_moderation'::regclass AND conname = 'decisions_moderation_regle_check'`,
+    );
+    const definition = (lu.rows[0] as { definition: string }).definition;
+    const enBase = [...definition.matchAll(/'([^']+)'::text/g)].map((m) => m[1]).sort();
+    expect(enBase).toEqual([...IDS_REGLES].sort());
   });
 
   it('le plan garde son texte JSON tel quel, ordre des clés compris', async () => {

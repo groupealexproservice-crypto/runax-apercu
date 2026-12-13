@@ -18,7 +18,7 @@ import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { DELAIS_ESSAIS_MS, ESSAIS_MAX, REPRISE_MS, traiterFileCourriels } from '@/lib/serveur/file-courriels';
 import { creerSortie, definirPartage } from '@/lib/serveur/journal';
 import { avecDureeMinimale } from '@/lib/serveur/limitation';
-import type { CourrielStocke, LangueCourriel, ModeleCourriel } from '@/lib/serveur/modele';
+import { MODELES_COURRIEL, type CourrielStocke, type LangueCourriel } from '@/lib/serveur/modele';
 import {
   changerLangueCourriels,
   changerMotDePasse,
@@ -122,7 +122,7 @@ describe('gabarits des courriels', () => {
     lienOubli: `${ADRESSE_SITE}/compte/mot-de-passe-oublie`,
     instant: DEBUT,
   };
-  const modeles: ModeleCourriel[] = ['verification', 'reinitialisation', 'mot-de-passe-modifie'];
+  const modeles = [...MODELES_COURRIEL];
 
   it.each(modeles)('compose « %s » en français et en anglais, avec des sujets différents', (modele) => {
     const fr = composerCourriel(modele, 'fr', variables);
@@ -150,8 +150,21 @@ describe('gabarits des courriels', () => {
     expect(contenu.texte).not.toContain('#jeton=');
   });
 
+  it('l’avis de modération renvoie à Mon espace sans dire quel contenu ni pourquoi', () => {
+    const lien = `${ADRESSE_SITE}/mon-espace/moderation`;
+    for (const langue of ['fr', 'en'] as const) {
+      const contenu = composerCourriel('moderation', langue, { pseudo: 'test-gabarit', lien });
+      expect(contenu.texte).toContain(lien);
+      expect(contenu.texte).not.toContain('#jeton=');
+    }
+    expect(composerCourriel('moderation', 'fr', { pseudo: 'test-gabarit', lien }).texte).toContain(
+      'ne dit pas de quel contenu',
+    );
+  });
+
   it('refuse de composer un courriel sans sa variable obligatoire', () => {
     expect(() => composerCourriel('verification', 'fr', { pseudo: 'test-x' })).toThrow(/lien/);
+    expect(() => composerCourriel('moderation', 'en', { pseudo: 'test-x' })).toThrow(/lien/);
     expect(() => composerCourriel('mot-de-passe-modifie', 'en', { pseudo: 'test-x', lienOubli: 'x' })).toThrow(
       /instant/,
     );

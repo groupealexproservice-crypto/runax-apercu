@@ -6,6 +6,7 @@ import { formaterDateLongue } from '@/lib/domain/validation';
 import { estCoach } from '@/lib/serveur/coaching';
 import { profilDe } from '@/lib/serveur/comptes';
 import { journalDe } from '@/lib/serveur/journal';
+import { decisionsPourAuteur } from '@/lib/serveur/moderation';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -21,6 +22,7 @@ export default async function Page() {
   const derniere = sorties[0];
   const coach = await estCoach(usager.id);
   const profil = await profilDe(usager.id);
+  const masques = (await decisionsPourAuteur(usager.id)).filter((x) => x.etat === 'en-vigueur').length;
 
   return (
     <>
@@ -37,6 +39,14 @@ export default async function Page() {
               <strong>Confirmez votre adresse courriel</strong> pour partager vos sorties et commenter dans la
               communauté : ouvrez le lien reçu à l’inscription.{' '}
               <Link href="/mon-espace/securite">Recevoir un nouveau lien</Link>
+            </p>
+          ) : null}
+          {masques > 0 ? (
+            <p className="callout callout--warn" role="note">
+              <strong>
+                {masques === 1 ? 'Un de vos contenus est masqué' : `${masques} de vos contenus sont masqués`}
+              </strong>{' '}
+              par l’équipe RUNAX. <Link href="/mon-espace/moderation">Lire la décision et la contester</Link>
             </p>
           ) : null}
           <div className="grid grid--3">

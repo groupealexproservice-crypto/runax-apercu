@@ -3,7 +3,8 @@
  * tous les logiciels de courriel et par les lecteurs d'écran.
  *
  * Règles : un lien à usage unique n'apparaît que dans le courriel qui le porte ; aucun courriel ne contient de mot de
- * passe ; chaque courriel dit ce qu'il faut faire si la personne n'est pas à l'origine de la demande.
+ * passe ; chaque courriel dit ce qu'il faut faire si la personne n'est pas à l'origine de la demande. L'avis de
+ * modération (C2) ne dit ni quel contenu, ni pourquoi : il renvoie à Mon espace, où la personne connectée lit tout.
  */
 import type { LangueCourriel, ModeleCourriel } from '../modele';
 
@@ -12,7 +13,10 @@ export const VALIDITE_LIEN_MINUTES = { reinitialisation: 60, verification: 48 * 
 
 export interface VariablesGabarit {
   pseudo: string;
-  /** Lien à usage unique : vérification de l'adresse ou réinitialisation du mot de passe. */
+  /**
+   * Lien à usage unique (vérification de l'adresse, réinitialisation du mot de passe), ou page de Mon espace pour
+   * l'avis de modération.
+   */
   lien?: string;
   /** Page « mot de passe oublié », proposée dans la notification de changement. */
   lienOubli?: string;
@@ -136,6 +140,30 @@ export function composerCourriel(
               'If this was you, there is nothing else to do.',
               `If it wasn’t you, choose a new password right away from this page:\n${lienOubli}`,
               'For your security, this message never contains your password.',
+              SIGNATURE.en,
+            ].join('\n\n'),
+          };
+    }
+    case 'moderation': {
+      const lien = exiger(variables.lien, 'lien');
+      return langue === 'fr'
+        ? {
+            sujet: 'Une décision de modération concerne votre compte RUNAX',
+            texte: [
+              `Bonjour ${pseudo},`,
+              'L’équipe RUNAX a pris une décision de modération sur l’un de vos contenus, ou a répondu à votre contestation.',
+              `Pour lire la décision, ses motifs et la façon de la contester, connectez-vous puis ouvrez cette page :\n${lien}`,
+              'Pour protéger votre vie privée, ce message ne dit pas de quel contenu il s’agit.',
+              SIGNATURE.fr,
+            ].join('\n\n'),
+          }
+        : {
+            sujet: 'A moderation decision concerns your RUNAX account',
+            texte: [
+              `Hello ${pseudo},`,
+              'The RUNAX team made a moderation decision about one of your posts, or answered your appeal.',
+              `To read the decision, its reasons and how to appeal it, sign in and open this page:\n${lien}`,
+              'To protect your privacy, this message does not say which post it is about.',
               SIGNATURE.en,
             ].join('\n\n'),
           };

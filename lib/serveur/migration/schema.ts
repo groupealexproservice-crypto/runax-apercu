@@ -1,17 +1,19 @@
 /**
  * Description des données du fichier JSON pour l'outil de migration (A2.5) : pour chaque collection, ses champs et leur
  * nature, ses clés uniques et ses références vers les comptes. Elle sert à l'analyse avant import et au calcul des
- * empreintes. Elle suit lib/serveur/modele.ts et db/migrations (0001 à 0003) ; un test vérifie qu'elle correspond
+ * empreintes. Elle suit lib/serveur/modele.ts et db/migrations (0001 à 0004) ; un test vérifie qu'elle correspond
  * exactement aux champs relus dans PostgreSQL.
  *
  * Les contraintes partielles de la base (une seule affectation proposée ou active par athlète, un seul signalement
- * ouvert par personne et par cible, un seul accord actif par personne et par type), la règle coach ≠ athlète et les
- * bornes (âge minimal, fréquence cardiaque, code de pays, retrait après l'accord) sont vérifiées à part, dans
+ * ouvert par personne et par cible, un seul accord actif par personne et par type, une seule décision de modération
+ * en vigueur par contenu), la règle coach ≠ athlète, les bornes (âge minimal, fréquence cardiaque, code de pays,
+ * retrait après l'accord) et la cohérence des dates de fermeture et de contestation sont vérifiées à part, dans
  * analyse.ts.
  */
 import { ACTIONS_AUDIT, ROLES_ACTEUR, TYPES_CIBLE_AUDIT } from './valeurs';
 import { STATUTS_AFFECTATION, STATUTS_PROGRAMME } from '@/lib/domain/coaching';
 import { TYPES_CONSENTEMENT } from '@/lib/domain/consentements';
+import { ETATS_DECISION, IDS_REGLES, STATUTS_CONTESTATION, TYPES_CIBLE_DECISION } from '@/lib/domain/moderation';
 import { LANGUES_COURRIEL, MODELES_COURRIEL, STATUTS_COURRIEL, TYPES_JETON } from '../modele';
 
 export type Nature =
@@ -131,6 +133,7 @@ export const COLLECTIONS = {
       creeLe: horodatage,
       statut: liste(['ouvert', 'traite', 'classe']),
       cibleSupprimee: booleen,
+      fermeLe: horodatageOuNul,
     },
     uniques: [['id']],
     comptes: ['signaleParId'],
@@ -245,6 +248,31 @@ export const COLLECTIONS = {
     },
     uniques: [['id']],
     comptes: ['usagerId'],
+    identifiant: 'id',
+    facultative: true,
+  },
+  decisions: {
+    champs: {
+      id: texte,
+      // Simple référence au signalement d'origine, sans clé étrangère : il peut avoir disparu avec son auteur.
+      signalementId: texteOuNul,
+      cibleType: liste(TYPES_CIBLE_DECISION),
+      cibleId: texte,
+      sortieId: texte,
+      auteurId: texte,
+      regle: liste(IDS_REGLES),
+      explication: texte,
+      decideLe: horodatage,
+      etat: liste(ETATS_DECISION),
+      leveeLe: horodatageOuNul,
+      contestation: liste(STATUTS_CONTESTATION),
+      contestationTexte: texte,
+      contesteLe: horodatageOuNul,
+      reponse: texte,
+      reponduLe: horodatageOuNul,
+    },
+    uniques: [['id']],
+    comptes: ['auteurId'],
     identifiant: 'id',
     facultative: true,
   },

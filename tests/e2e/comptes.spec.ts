@@ -135,7 +135,7 @@ test.describe('Comptes : pages publiques', () => {
   });
 });
 
-test('une sortie se partage avec consentement, la communauté réagit, l’administration masque, puis le compte est supprimé', async ({
+test('une sortie se partage avec consentement, la communauté réagit, l’administration masque avec motifs, l’auteur conteste, puis le compte est supprimé', async ({
   browser,
 }, testInfo) => {
   const suffixe = randomBytes(3).toString('hex');
@@ -157,6 +157,9 @@ test('une sortie se partage avec consentement, la communauté réagit, l’admin
   };
   const titre = `Sortie de test ${suffixe}`;
   const commentaire = `Bravo, test ${suffixe}.`;
+  const explication = `Texte de test ${suffixe} : lien commercial répété.`;
+  const contestation = `Texte de test ${suffixe} : ce lien mène au site du club, sans vente.`;
+  const reponse = `Texte de test ${suffixe} : contenu rétabli après relecture.`;
 
   const membreSession = await ouvrir(browser, testInfo);
   const autreSession = await ouvrir(browser, testInfo);
@@ -213,12 +216,20 @@ test('une sortie se partage avec consentement, la communauté réagit, l’admin
     const reponseJournal = await autreSession.page.goto('/administration/journal');
     expect(reponseJournal?.status()).toBe(404);
 
-    // 5. L'administration voit le signalement et masque le contenu.
+    // 5. L'administration voit le signalement et masque le contenu : la règle enfreinte et l'explication sont exigées.
     await inscrire(adminSession.page, admin);
     await adminSession.page.goto('/administration/signalements');
     const carte = adminSession.page.locator('article.carte-sortie', { hasText: titre });
     await expect(carte).toBeVisible();
     await carte.getByRole('button', { name: 'Masquer le contenu' }).click();
+    await expect(carte.getByRole('alert')).toBeVisible();
+    await expect(carte.getByText('Choisissez la règle enfreinte.')).toBeVisible();
+    await carte.getByLabel('Règle enfreinte (pour masquer)').selectOption('spam');
+    await carte.getByLabel('Explication pour l’auteur (pour masquer)').fill(explication);
+    await carte.getByRole('button', { name: 'Masquer le contenu' }).click();
+    // Le signalement est fermé : la carte l'indique et n'offre plus de décision.
+    await expect(carte.getByText(/Contenu masqué le/)).toBeVisible();
+    await expect(carte.getByRole('button', { name: 'Masquer le contenu' })).toHaveCount(0);
 
     await expect
       .poll(async () => {
@@ -228,6 +239,56 @@ test('une sortie se partage avec consentement, la communauté réagit, l’admin
       .toBe(0);
     const reponseMasquee = await autreSession.page.goto(`/communaute/sorties/${sortieId}`);
     expect(reponseMasquee?.status()).toBe(404);
+
+    // La personne qui a signalé suit son signalement dans Mon espace, sans lire l'explication adressée à l'auteur.
+    await autreSession.page.goto('/mon-espace/moderation');
+    const signalements = autreSession.page.locator('section[aria-labelledby="signalements-titre"]');
+    await expect(signalements.getByRole('cell', { name: 'Contenu retiré par l’équipe' })).toBeVisible();
+    expect(await autreSession.page.innerText('body')).not.toContain(explication);
+    await verifierAccessibilite(autreSession.page);
+
+    // 5 bis. L'auteur lit l'exposé des motifs (règle, explication, décision humaine) et conteste.
+    await membreSession.page.goto('/mon-espace');
+    await membreSession.page.getByRole('link', { name: 'Lire la décision et la contester' }).click();
+    await expect(membreSession.page).toHaveURL(/\/mon-espace\/moderation$/);
+    const decision = membreSession.page.locator('section[aria-labelledby="decisions-titre"] article.carte-sortie', {
+      hasText: titre,
+    });
+    await expect(decision.getByText('Ni spam ni publicité')).toBeVisible();
+    await expect(decision.getByText(explication)).toBeVisible();
+    await expect(decision.getByText(/sans outil automatisé/)).toBeVisible();
+    expect(await membreSession.page.innerText('body')).not.toContain(autre.pseudo);
+    await verifierAccessibilite(membreSession.page);
+    await decision.getByText('Contester cette décision', { exact: true }).click();
+    await decision.getByLabel('Pourquoi contestez-vous cette décision ?').fill(contestation);
+    await decision.getByRole('button', { name: 'Envoyer la contestation' }).click();
+    await expect(decision.getByText('Contestation en cours d’examen')).toBeVisible();
+    await expect(decision.getByText(contestation)).toBeVisible();
+    await expect(decision.getByRole('button', { name: 'Envoyer la contestation' })).toHaveCount(0);
+
+    // L'équipe accepte la contestation : la décision est levée et la sortie revient dans le fil.
+    await adminSession.page.goto('/administration/contestations');
+    const aExaminer = adminSession.page.locator('article.carte-sortie', { hasText: titre });
+    await expect(aExaminer.getByText(contestation)).toBeVisible();
+    await verifierAccessibilite(adminSession.page);
+    await aExaminer.getByLabel('Accepter : lever la décision et rétablir le contenu').check();
+    await aExaminer.getByLabel('Réponse à l’auteur').fill(reponse);
+    await aExaminer.getByRole('button', { name: 'Enregistrer la réponse' }).click();
+    // La contestation a reçu sa réponse : elle quitte la liste à examiner.
+    await expect(aExaminer).toHaveCount(0);
+
+    await expect
+      .poll(async () => {
+        await autreSession.page.goto('/communaute');
+        return autreSession.page.getByRole('link', { name: titre }).count();
+      })
+      .toBe(1);
+    await membreSession.page.reload();
+    await expect(decision.getByText('Contestation acceptée : décision levée')).toBeVisible();
+    await expect(decision.getByText(reponse)).toBeVisible();
+    await autreSession.page.goto('/mon-espace/moderation');
+    await expect(signalements.getByRole('cell', { name: 'Contenu retiré, puis rétabli après réexamen' })).toBeVisible();
+    expect(await autreSession.page.innerText('body')).not.toContain(contestation);
 
     // Le journal des décisions garde la trace du masquage, sans le titre ni le texte de la sortie.
     await adminSession.page.goto('/administration/journal');

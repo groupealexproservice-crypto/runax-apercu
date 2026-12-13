@@ -48,6 +48,39 @@ Ce document liste ce qui est en place et ce qui reste à faire. Il ne remplace p
 - **Analyse avant migration** : l'outil de migration refuse des données hors bornes (âge, pays, fréquence) et une
   fréquence cardiaque sans accord actif ou hors d'un fichier importé (règles `hors-bornes` et `sans-accord`).
 
+## Modération motivée (C2, 13 décembre 2026)
+
+Repères suivis, à relire par un juriste : règlement européen sur les services numériques (DSA), articles 16, 17 et 20.
+RUNAX, petite entreprise, serait dispensée de l'article 20 (article 19) ; la contestation est offerte quand même.
+
+- **Règles publiées** : six règles de la communauté (`REGLES_COMMUNAUTE`, `lib/domain/moderation.ts`), publiées dans
+  les conditions d'utilisation, qui sont générées à partir de la même liste. La base n'accepte que ces six règles ; un
+  test compare la liste de la base à celle du code.
+- **Décision motivée** : masquer une sortie ou un commentaire exige la règle enfreinte et une explication de 10 à
+  1000 caractères écrite pour l'auteur. La décision est gardée à part (`decisions_moderation`, migration 0004) :
+  contenu visé, règle, explication, date, état (en vigueur ou levée). Le nom de la personne de l'équipe n'y figure
+  pas ; le journal d'audit garde qui a agi. Un même contenu n'a qu'une décision en vigueur.
+- **Auteur informé** : un courriel d'avis, sans détail sur le contenu (modèle « moderation »), renvoie à
+  Mon espace › Modération. L'exposé des motifs y donne le contenu visé, la règle appliquée, l'explication, la date,
+  la mention « Décision prise par une personne de l'équipe RUNAX, sans outil automatisé » et la voie de contestation.
+  L'auteur ne voit jamais qui a signalé. Tant que l'envoi réel n'est pas autorisé (D3-b), le courriel reste dans la
+  file : la page de Mon espace suffit à informer.
+- **Contestation** : une fois par décision, gratuite, pendant 183 jours (six mois au moins), tant que le contenu
+  existe et que la décision est en vigueur. Une personne de l'équipe accepte (le contenu est rétabli et la décision
+  levée) ou rejette, avec une réponse écrite que l'auteur lit dans Mon espace. Chaque étape est inscrite au journal.
+- **Personne qui a signalé** : Mon espace › Modération liste ses signalements avec la suite donnée (en cours
+  d'examen, contenu retiré, examiné sans retrait, rétabli après réexamen, contenu supprimé depuis) et la date de
+  fermeture. Elle ne lit jamais l'explication adressée à l'auteur, la contestation ni la réponse.
+- **Signalements fermés datés** : `ferme_le` est rempli à la fermeture. Masquer un contenu ferme tous les signalements
+  ouverts sur ce contenu. Les signalements fermés avant la migration 0004 prennent leur date de création, faute de
+  mieux.
+- **Export et suppression** : l'export de l'auteur contient ses décisions (sans la personne qui a signalé) ; celui
+  de la personne qui a signalé contient ses signalements avec leur statut. La décision disparaît avec le compte de
+  l'auteur ; elle reste lisible par l'auteur si la personne qui a signalé supprime son compte.
+- **Hors champ** : la personne qui a signalé ne peut pas contester en ligne une décision de ne pas retirer un contenu
+  (article 20 du DSA) ; les conditions l'invitent à écrire à RUNAX. Aucun outil automatisé ne détecte ni ne retire de
+  contenu.
+
 ## Sauvegardes
 
 - Copies chiffrées en AES-256-GCM ; la clé reste hors du dépôt et hors du stockage des sauvegardes. Le manifeste en clair
@@ -80,7 +113,7 @@ Ce document liste ce qui est en place et ce qui reste à faire. Il ne remplace p
 - Une sortie est privée par défaut. Le partage vers les membres exige une case de consentement. Retirer une sortie du fil la retire de la vue des autres ; elle reste dans le journal de son auteur.
 - Le profil est privé par défaut : la case « profil public » doit être cochée.
 - Aucune position GPS n'est partagée et aucun suivi en direct n'existe.
-- Signalement (cinq motifs) et blocage existent en aperçu. Les décisions de modération et les suppressions de compte sont inscrites dans un journal qui ne contient aucun texte saisi (`lib/serveur/audit.ts`). **Le processus de modération reste à écrire** : délais de traitement, décisions motivées, personnes autorisées, durée de conservation du journal.
+- Signalement (cinq motifs) et blocage existent. Les décisions de modération, les contestations et les suppressions de compte sont inscrites dans un journal qui ne contient aucun texte saisi (`lib/serveur/audit.ts`). Les décisions motivées, la contestation et le suivi du signalement sont décrits plus bas (« Modération motivée »). **Restent à écrire par RUNAX** : délais de traitement, personnes autorisées, durée de conservation du journal.
 - Équipe : seules les adresses listées dans `RUNAX_ADMIN_EMAILS` accèdent à l'administration (signalements et journal des décisions).
 - **Règle d'accès de l'équipe** : une sortie privée n'est visible de l'équipe que si elle fait l'objet d'un signalement ouvert (`sortieVisible`, `lib/domain/communaute.ts`). Une sortie signalée peut être masquée. Tout autre accès supposerait une décision écrite de RUNAX.
 - **Données Strava** : le brief exige qu'elles restent exclues des usages IA couverts par la politique Strava, y compris les données dérivées. Le modèle de données réserve l'origine « strava » : ces sorties ne peuvent ni être partagées (`peutPartager`) ni servir à l'IA (`usageIaAutorise`). Aucune connexion à Strava n'est active.

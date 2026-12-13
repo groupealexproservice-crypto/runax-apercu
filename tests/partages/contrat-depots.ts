@@ -9,6 +9,7 @@ import type {
   AffectationStockee,
   ConsentementStocke,
   CourrielStocke,
+  DecisionStockee,
   JetonStocke,
   ProgrammeStocke,
   SignalementStocke,
@@ -45,6 +46,7 @@ function sortie(id: string, auteurId: string, champs: Partial<SortieStockee> = {
 }
 
 function signalement(id: string, parId: string | null, champs: Partial<SignalementStocke> = {}): SignalementStocke {
+  const statut = champs.statut ?? 'ouvert';
   return {
     id,
     signaleParId: parId,
@@ -54,8 +56,31 @@ function signalement(id: string, parId: string | null, champs: Partial<Signaleme
     motif: 'autre',
     precision: '',
     creeLe: T0,
-    statut: 'ouvert',
+    statut,
     cibleSupprimee: false,
+    fermeLe: statut === 'ouvert' ? null : T1,
+    ...champs,
+  };
+}
+
+function decision(id: string, champs: Partial<DecisionStockee> = {}): DecisionStockee {
+  return {
+    id,
+    signalementId: 'g1',
+    cibleType: 'sortie',
+    cibleId: 's1',
+    sortieId: 's1',
+    auteurId: 'athlete',
+    regle: 'spam',
+    explication: 'Explication de test.',
+    decideLe: T0,
+    etat: 'en-vigueur',
+    leveeLe: null,
+    contestation: 'aucune',
+    contestationTexte: '',
+    contesteLe: null,
+    reponse: '',
+    reponduLe: null,
     ...champs,
   };
 }
@@ -340,11 +365,38 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
         await d.signalements.insererSiNouveau(signalement('g4', null)),
       ]);
       expect(resultats).toEqual([true, false, true, true]);
-      await stockage.transaction((d) => d.signalements.definirStatut('g1', 'classe'));
+      await stockage.transaction((d) => d.signalements.fermer('g1', 'classe', T1));
       expect(await stockage.transaction((d) => d.signalements.insererSiNouveau(signalement('g5', 'athlete')))).toBe(
         true,
       );
       expect((await stockage.lire((d) => d.signalements.tous())).map((g) => g.id)).toEqual(['g1', 'g3', 'g4', 'g5']);
+      expect(await stockage.lire((d) => d.signalements.parId('g1'))).toMatchObject({ statut: 'classe', fermeLe: T1 });
+    });
+
+    it('ferme un signalement une seule fois, et tous les signalements ouverts d’un même contenu', async () => {
+      const T2 = '2026-12-12T17:00:00.000Z';
+      await stockage.transaction(async (d) => {
+        await d.signalements.insererSiNouveau(signalement('g1', 'athlete'));
+        await d.signalements.insererSiNouveau(signalement('g2', 'autre'));
+        await d.signalements.insererSiNouveau(signalement('g3', 'coach', { statut: 'classe' }));
+        await d.signalements.insererSiNouveau(signalement('g4', 'coach', { cibleId: 's2', sortieId: 's2' }));
+        await d.signalements.insererSiNouveau(
+          signalement('g5', 'coach', { cibleType: 'commentaire', cibleId: 's1', sortieId: 's9' }),
+        );
+      });
+      await stockage.transaction((d) => d.signalements.fermer('g1', 'classe', T1));
+      // Déjà fermé : ni l'état ni la date ne changent.
+      await stockage.transaction((d) => d.signalements.fermer('g1', 'traite', T2));
+      expect(await stockage.lire((d) => d.signalements.parId('g1'))).toMatchObject({ statut: 'classe', fermeLe: T1 });
+      expect(await stockage.transaction((d) => d.signalements.fermerOuvertsSur('sortie', 's1', 'traite', T2))).toBe(1);
+      const apres = await stockage.lire((d) => d.signalements.tous());
+      expect(apres.map((g) => [g.id, g.statut, g.fermeLe])).toEqual([
+        ['g1', 'classe', T1],
+        ['g2', 'traite', T2],
+        ['g3', 'classe', T1],
+        ['g4', 'ouvert', null],
+        ['g5', 'ouvert', null],
+      ]);
     });
 
     it('repère les sorties signalées, par elles-mêmes ou par un commentaire, et marque les cibles disparues', async () => {
@@ -612,6 +664,77 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
         ['s2', null, null],
         ['s3', 150, 170],
       ]);
+    });
+  });
+
+  describe('contrat des dépôts : décisions de modération (C2)', () => {
+    it('relit une décision, n’en admet qu’une en vigueur par contenu et suit sa contestation', async () => {
+      await stockage.transaction(async (d) => {
+        await d.decisions.inserer(decision('x1'));
+        await d.decisions.inserer(decision('x2', { cibleType: 'commentaire', cibleId: 'c1', auteurId: 'autre' }));
+        // Une décision levée sur le même contenu reste admise.
+        await d.decisions.inserer(decision('x0', { etat: 'levee', leveeLe: T1 }));
+      });
+      await expect(stockage.transaction((d) => d.decisions.inserer(decision('x3')))).rejects.toMatchObject({
+        name: 'ErreurConflit',
+        contrainte: 'decisions_une_en_vigueur_par_cible',
+      });
+      expect(await stockage.lire((d) => d.decisions.parId('x1'))).toEqual(decision('x1'));
+      expect(await stockage.lire((d) => d.decisions.parId('absente'))).toBeNull();
+      expect((await stockage.lire((d) => d.decisions.deAuteur('athlete'))).map((x) => x.id)).toEqual(['x1', 'x0']);
+      expect((await stockage.lire((d) => d.decisions.enVigueurSur('sortie', 's1')))?.id).toBe('x1');
+      expect(await stockage.lire((d) => d.decisions.enVigueurSur('sortie', 's2'))).toBeNull();
+
+      await stockage.transaction((d) =>
+        d.decisions.modifier('x1', {
+          contestation: 'ouverte',
+          contestationTexte: 'Contestation de test.',
+          contesteLe: T1,
+        }),
+      );
+      expect(await stockage.lire((d) => d.decisions.parId('x1'))).toEqual(
+        decision('x1', { contestation: 'ouverte', contestationTexte: 'Contestation de test.', contesteLe: T1 }),
+      );
+      await stockage.transaction((d) =>
+        d.decisions.modifier('x1', {
+          contestation: 'acceptee',
+          reponse: 'Réponse de test.',
+          reponduLe: T1,
+          etat: 'levee',
+          leveeLe: T1,
+        }),
+      );
+      expect(await stockage.lire((d) => d.decisions.enVigueurSur('sortie', 's1'))).toBeNull();
+      // Le contenu rétabli peut faire l'objet d'une nouvelle décision.
+      await stockage.transaction((d) => d.decisions.inserer(decision('x4', { decideLe: T1 })));
+      expect((await stockage.lire((d) => d.decisions.enVigueurSur('sortie', 's1')))?.id).toBe('x4');
+    });
+
+    it('rend les contestations ouvertes de la plus ancienne à la plus récente, et retire celles d’une autrice', async () => {
+      const T2 = '2026-12-12T17:00:00.000Z';
+      const ouverte = (id: string, cibleId: string, contesteLe: string, auteurId = 'athlete') =>
+        decision(id, {
+          cibleId,
+          sortieId: cibleId,
+          auteurId,
+          contestation: 'ouverte',
+          contestationTexte: 'Contestation de test.',
+          contesteLe,
+        });
+      await stockage.transaction(async (d) => {
+        await d.decisions.inserer(ouverte('x1', 's1', T2));
+        await d.decisions.inserer(ouverte('x2', 's2', T1, 'autre'));
+        await d.decisions.inserer(ouverte('x3', 's3', T1));
+        await d.decisions.inserer(decision('x4', { cibleId: 's4', sortieId: 's4' }));
+      });
+      expect((await stockage.lire((d) => d.decisions.contestationsOuvertes())).map((x) => x.id)).toEqual([
+        'x2',
+        'x3',
+        'x1',
+      ]);
+      await stockage.transaction((d) => d.decisions.supprimerDeAuteur('athlete'));
+      expect(await stockage.lire((d) => d.decisions.deAuteur('athlete'))).toEqual([]);
+      expect((await stockage.lire((d) => d.decisions.deAuteur('autre'))).map((x) => x.id)).toEqual(['x2']);
     });
   });
 }

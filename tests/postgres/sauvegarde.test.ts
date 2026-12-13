@@ -21,6 +21,11 @@ import { appliquerMigrations, DOSSIER_MIGRATIONS } from '../../scripts/db-migrer
 import { genererDonneesFictives } from '../../scripts/donnees-fictives';
 import { decrireSiPostgres, URL_TEST } from './aide';
 
+/** Migrations du dépôt, dans l'ordre : la sauvegarde doit toutes les nommer. */
+async function migrationsDuDepot(): Promise<string[]> {
+  return (await readdir(DOSSIER_MIGRATIONS)).filter((f) => /^\d{4}_[a-z0-9_]+\.sql$/.test(f)).sort();
+}
+
 function urlDeBase(url: string, nom: string): string {
   const morceaux = /^(postgres(?:ql)?:\/\/[^/]*\/)([^?]*)(.*)$/.exec(url);
   if (!morceaux) throw new Error('Chaîne de connexion non reconnue.');
@@ -96,13 +101,16 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
     const source = await baseSource();
     const manifeste = await sauvegarderPostgres({ url: source.url, dossier, cle, raison: 'manuelle' });
     expect(manifeste.base).toBe(source.nom);
-    expect(manifeste.migrations).toEqual([
+    const migrations = await migrationsDuDepot();
+    expect(migrations.slice(0, 4)).toEqual([
       '0001_schema_initial.sql',
       '0002_comptes_autonomes.sql',
       '0003_conformite.sql',
+      '0004_moderation.sql',
     ]);
+    expect(manifeste.migrations).toEqual(migrations);
     expect(manifeste.tables['public.usagers']?.lignes).toBeGreaterThan(0);
-    expect(manifeste.tables['public.schema_migrations']?.lignes).toBe(3);
+    expect(manifeste.tables['public.schema_migrations']?.lignes).toBe(migrations.length);
     const cible = await nouvelleBase();
     const rapport = await restaurerPostgres({
       fichier: cheminSauvegarde(dossier, manifeste.nom),
@@ -301,7 +309,7 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
     const avecCle = migrer({ RUNAX_SAUVEGARDE_DOSSIER: dossier, RUNAX_SAUVEGARDE_CLE: cleTexte });
     expect(avecCle.code).toBe(0);
     expect(avecCle.sortie).not.toContain(cleTexte);
-    expect(await versions()).toEqual(['0001', '0002', '0003']);
+    expect(await versions()).toEqual((await migrationsDuDepot()).map((f) => f.slice(0, 4)));
     const { sauvegardes } = await listerSauvegardes(dossier);
     expect(sauvegardes).toHaveLength(1);
     expect(sauvegardes[0]?.raison).toBe('avant-migration');

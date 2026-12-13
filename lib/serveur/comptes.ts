@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
+import { libelleRegle } from '@/lib/domain/moderation';
 import { mettreEnFile } from './securite-compte';
 import { DUREE_SESSION_MS, empreinteJeton, nouveauJeton } from './sessions';
 import { noterEvenement } from './audit';
@@ -219,6 +220,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
     const coaching = await coachingPourExport(d, usagerId);
     const courriels = await d.courriels.de(usagerId);
     const consentements = await d.consentements.de(usagerId);
+    const decisions = await d.decisions.deAuteur(usagerId);
     const pseudoDe = await pseudosDe(
       d,
       [
@@ -306,6 +308,22 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         precision: g.precision,
         creeLe: g.creeLe,
         statut: g.statut,
+        fermeLe: g.fermeLe,
+      })),
+      // Décisions de modération sur vos contenus : exposé des motifs, contestation et réponse. Ni la personne qui a
+      // signalé, ni la personne de l'équipe qui a décidé n'y figurent.
+      decisionsDeModeration: decisions.map((x) => ({
+        contenu: x.cibleType,
+        regle: libelleRegle(x.regle),
+        explication: x.explication,
+        decideLe: x.decideLe,
+        etat: x.etat,
+        leveeLe: x.leveeLe,
+        contestation: x.contestation,
+        contestationTexte: x.contestationTexte,
+        contesteLe: x.contesteLe,
+        reponse: x.reponse,
+        reponduLe: x.reponduLe,
       })),
       plansEnregistres: plans.map((p) => ({ creeLe: p.creeLe, titre: p.titre, plan: p.plan })),
       coaching,
@@ -315,7 +333,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
 
 /**
  * Suppression du compte et de ce qui en découle : sorties, commentaires, bravos, blocages, sessions, liens envoyés par
- * courriel, messages en file et historique des consentements.
+ * courriel, messages en file, historique des consentements et décisions de modération visant ses contenus.
  * Les signalements envoyés par la personne sont retirés ; ceux qui visaient ses contenus sont marqués comme sans objet.
  */
 export async function supprimerCompte(usagerId: string, options?: OptionsStockage): Promise<void> {
@@ -340,6 +358,7 @@ export async function supprimerCompte(usagerId: string, options?: OptionsStockag
     await d.jetons.supprimerDe(usagerId);
     await d.courriels.supprimerDe(usagerId);
     await d.consentements.supprimerDe(usagerId);
+    await d.decisions.supprimerDeAuteur(usagerId);
     await retirerPlansDe(d, usagerId);
     await retirerCoachingDe(d, usagerId);
     await d.usagers.supprimer(usagerId);

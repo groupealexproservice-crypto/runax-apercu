@@ -39,7 +39,8 @@ export type RegleProbleme =
   | 'reference-absente'
   | 'meme-compte'
   | 'hors-bornes'
-  | 'sans-accord';
+  | 'sans-accord'
+  | 'incoherent';
 
 export interface Probleme {
   collection: string;
@@ -555,6 +556,7 @@ function verifierContraintesPartielles(
   });
 
   verifierConformite(analyse, collections);
+  verifierModeration(analyse, collections);
 }
 
 /**
@@ -641,5 +643,94 @@ function verifierConformite(analyse: Analyse, collections: Record<NomCollection,
       horsBornes(contexte, 'retireLe', "Retrait antérieur à l'accord.");
     }
     if (retireLe === null) accordsActifs.verifier(contexte, [consentement.usagerId, consentement.type]);
+  });
+}
+
+/**
+ * Modération motivée (C2) : contraintes de la migration 0004. Un signalement porte une date de fermeture si et
+ * seulement s'il est fermé, et jamais avant sa création ; une décision a des dates et des textes cohérents avec son
+ * état et sa contestation ; un seul contenu n'a qu'une décision en vigueur. Un champ absent ou mal typé est déjà
+ * signalé par la vérification des champs : il n'est pas compté deux fois ici.
+ */
+function verifierModeration(analyse: Analyse, collections: Record<NomCollection, Record<string, unknown>[]>) {
+  const signaler = (contexte: Contexte, champ: string, regle: RegleProbleme, message: string) =>
+    analyse.probleme(contexte, contexte.collection, champ, regle, message);
+  const avant = (a: unknown, b: unknown) =>
+    typeof a === 'string' && typeof b === 'string' && Date.parse(a) < Date.parse(b);
+  const datesLisibles = (...valeurs: unknown[]) => valeurs.every((v) => v === null || typeof v === 'string');
+  const textesLisibles = (...valeurs: unknown[]) => valeurs.every((v) => typeof v === 'string');
+
+  collections.signalements.forEach((g, position) => {
+    const contexte = contexteDe('signalements', position, g);
+    if (!datesLisibles(g.fermeLe) || typeof g.statut !== 'string') return;
+    if ((g.statut === 'ouvert') !== (g.fermeLe === null)) {
+      signaler(
+        contexte,
+        'fermeLe',
+        'incoherent',
+        'Un signalement ouvert n’a pas de date de fermeture ; un signalement fermé en a une.',
+      );
+    }
+    if (avant(g.fermeLe, g.creeLe))
+      signaler(contexte, 'fermeLe', 'hors-bornes', 'Fermeture antérieure au signalement.');
+  });
+
+  const enVigueur = new Unicite(
+    analyse,
+    'cibleType+cibleId',
+    (premiere) =>
+      `Deuxième décision en vigueur sur le même contenu (première en position ${premiere}) : la base n'en admet qu'une.`,
+  );
+  collections.decisions.forEach((x, position) => {
+    const contexte = contexteDe('decisions', position, x);
+    if (x.cibleType === 'sortie' && typeof x.sortieId === 'string' && x.sortieId !== x.cibleId) {
+      signaler(contexte, 'sortieId', 'incoherent', 'Décision sur une sortie : sortieId doit désigner cette sortie.');
+    }
+    if (x.explication === '') {
+      signaler(contexte, 'explication', 'hors-bornes', 'Explication vide : la base exige un exposé des motifs.');
+    }
+    if (datesLisibles(x.leveeLe) && typeof x.etat === 'string') {
+      if ((x.etat === 'levee') !== (x.leveeLe !== null)) {
+        signaler(
+          contexte,
+          'leveeLe',
+          'incoherent',
+          'Une décision levée a une date de levée ; une décision en vigueur n’en a pas.',
+        );
+      }
+      if (avant(x.leveeLe, x.decideLe)) signaler(contexte, 'leveeLe', 'hors-bornes', 'Levée antérieure à la décision.');
+    }
+    if (datesLisibles(x.contesteLe) && textesLisibles(x.contestation, x.contestationTexte)) {
+      const contestee = x.contestation !== 'aucune';
+      if (contestee !== (x.contesteLe !== null) || contestee !== (x.contestationTexte !== '')) {
+        signaler(
+          contexte,
+          'contestation',
+          'incoherent',
+          'Une contestation a une date et un texte ; sans contestation, ni date ni texte.',
+        );
+      }
+      if (avant(x.contesteLe, x.decideLe)) {
+        signaler(contexte, 'contesteLe', 'hors-bornes', 'Contestation antérieure à la décision.');
+      }
+    }
+    if (datesLisibles(x.reponduLe) && textesLisibles(x.contestation, x.reponse)) {
+      const repondue = x.contestation === 'acceptee' || x.contestation === 'rejetee';
+      if (repondue !== (x.reponduLe !== null) || repondue !== (x.reponse !== '')) {
+        signaler(
+          contexte,
+          'reponse',
+          'incoherent',
+          'Une contestation acceptée ou rejetée a une réponse datée ; sinon, ni réponse ni date.',
+        );
+      }
+      if (avant(x.reponduLe, x.contesteLe)) {
+        signaler(contexte, 'reponduLe', 'hors-bornes', 'Réponse antérieure à la contestation.');
+      }
+    }
+    if (x.contestation === 'acceptee' && x.etat === 'en-vigueur') {
+      signaler(contexte, 'etat', 'incoherent', 'Contestation acceptée : la décision doit être levée.');
+    }
+    if (x.etat === 'en-vigueur') enVigueur.verifier(contexte, [x.cibleType, x.cibleId]);
   });
 }

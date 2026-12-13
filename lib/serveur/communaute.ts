@@ -23,12 +23,13 @@ import {
   type Vue,
 } from '@/lib/domain/communaute';
 import { normaliserPseudo } from '@/lib/domain/comptes';
+import { validerDecision } from '@/lib/domain/moderation';
 import { indicateurs, libelleType } from '@/lib/domain/sorties';
 import { noterEvenement } from './audit';
-import { pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
+import { maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { SignalementStocke, SortieStockee, TypeCible, UsagerStocke } from './modele';
-import { exigerAdresseConfirmee } from './securite-compte';
+import { exigerAdresseConfirmee, mettreEnFile } from './securite-compte';
 
 export interface Auteur {
   id: string;
@@ -100,6 +101,8 @@ export interface SignalementEquipe {
   precision: string;
   creeLe: string;
   statut: 'ouvert' | 'traite' | 'classe';
+  /** Fermeture par l'équipe ; null tant que le signalement est ouvert. */
+  fermeLe: string | null;
   cible: CibleEquipe;
 }
 
@@ -291,6 +294,7 @@ export async function signaler(
       creeLe,
       statut: 'ouvert',
       cibleSupprimee: false,
+      fermeLe: null,
     });
     return ajoute ? 'envoye' : 'deja';
   });
@@ -414,53 +418,100 @@ export async function signalementsPourEquipe(vue: Vue, options?: OptionsStockage
         precision: g.precision,
         creeLe: g.creeLe,
         statut: g.statut,
+        fermeLe: g.fermeLe,
         cible: cibleEquipe(contexte, vue, g),
       }));
   });
 }
 
+/** Raisons d'un retrait, exigées pour masquer : règle enfreinte et explication pour l'auteur (lib/domain/moderation.ts). */
+export interface MotifsRetrait {
+  regle?: string;
+  explication?: string;
+}
+
 /**
- * Décision de l'équipe. « masquer » retire le contenu du fil sans le supprimer ; « retablir » le remet ;
- * « classer » ferme le signalement sans changer le contenu.
+ * Décision de l'équipe sur un signalement ouvert.
+ * - « masquer » retire le contenu du fil sans le supprimer. La règle enfreinte et une explication sont exigées : elles
+ *   forment l'exposé des motifs que l'auteur lit dans Mon espace › Modération, où il peut contester. Un avis sans
+ *   détail lui est envoyé par courriel. Tous les signalements encore ouverts sur ce contenu sont fermés comme traités.
+ * - « retablir » remet un contenu masqué et lève la décision qui le masquait ; le signalement est classé.
+ * - « classer » ferme le signalement sans changer le contenu.
  */
 export async function traiterSignalement(
   vue: Vue,
   signalementId: string,
   decision: DecisionSignalement,
+  motifs: MotifsRetrait = {},
   options?: OptionsStockage,
 ): Promise<void> {
   if (!vue.estAdmin || vue.usagerId === null) throw new ErreurMetier('Accès réservé à l’équipe RUNAX.');
   const acteurId = vue.usagerId;
+  const raisons = decision === 'masquer' ? validerDecision(motifs.regle ?? '', motifs.explication ?? '') : null;
+  if (raisons && !raisons.ok) throw new ErreurMetier(raisons.erreurs[0]?.message ?? 'Décision incomplète.');
+  const maintenant = maintenantDe(options);
+  const instant = maintenant.toISOString();
   await stockageDe(options).transaction(async (d) => {
     const g = await d.signalements.parId(signalementId, { verrouiller: true });
     if (!g) throw new ErreurMetier('Ce signalement est introuvable.');
-    const cible = { cibleType: g.cibleType, cibleId: g.cibleId, signalementId: g.id };
+    if (g.statut !== 'ouvert')
+      throw new ErreurMetier('Ce signalement est déjà traité : rouvrez la page pour voir son état.');
+    const trace = { cibleType: g.cibleType, cibleId: g.cibleId, signalementId: g.id, acteurId } as const;
     if (decision === 'classer') {
-      await d.signalements.definirStatut(g.id, 'classe');
-      await noterEvenement(d, { ...cible, action: 'signalement.classer', acteurId, acteurRole: 'administrateur' });
+      await d.signalements.fermer(g.id, 'classe', instant);
+      await noterEvenement(d, { ...trace, action: 'signalement.classer', acteurRole: 'administrateur' }, maintenant);
       return;
     }
     if (g.cibleType === 'membre') {
       throw new ErreurMetier('Un profil se traite seulement en classant le signalement.');
     }
-    const masquee = decision === 'masquer';
+    const cibleType = g.cibleType;
     const disparu = new ErreurMetier('Ce contenu n’existe plus.');
-    if (g.cibleType === 'sortie') {
-      const s = await d.sorties.parId(g.cibleId, { verrouiller: true });
-      if (!s) throw disparu;
-      await d.sorties.definirMasquee(s.id, masquee);
-    } else {
-      const s = g.sortieId === null ? null : await d.sorties.parId(g.sortieId, { verrouiller: true });
-      const c = s?.commentaires.find((x) => x.id === g.cibleId);
-      if (!s || !c) throw disparu;
-      await d.sorties.definirCommentaireMasque(s.id, c.id, masquee);
+    const s = await d.sorties.parId(cibleType === 'sortie' ? g.cibleId : (g.sortieId ?? ''), { verrouiller: true });
+    if (!s) throw disparu;
+    const commentaire = cibleType === 'commentaire' ? s.commentaires.find((x) => x.id === g.cibleId) : undefined;
+    if (cibleType === 'commentaire' && !commentaire) throw disparu;
+    const auteurId = commentaire?.auteurId ?? s.auteurId;
+    const dejaMasque = commentaire ? commentaire.masque : s.masquee;
+    const definirMasque = (masque: boolean) =>
+      commentaire
+        ? d.sorties.definirCommentaireMasque(s.id, commentaire.id, masque)
+        : d.sorties.definirMasquee(s.id, masque);
+
+    if (raisons?.ok) {
+      if (dejaMasque) throw new ErreurMetier('Ce contenu est déjà masqué : rouvrez la page pour voir son état.');
+      await definirMasque(true);
+      await d.decisions.inserer({
+        id: randomUUID(),
+        signalementId: g.id,
+        cibleType,
+        cibleId: g.cibleId,
+        sortieId: s.id,
+        auteurId,
+        regle: raisons.valeur.regle,
+        explication: raisons.valeur.explication,
+        decideLe: instant,
+        etat: 'en-vigueur',
+        leveeLe: null,
+        contestation: 'aucune',
+        contestationTexte: '',
+        contesteLe: null,
+        reponse: '',
+        reponduLe: null,
+      });
+      await d.signalements.fermerOuvertsSur(cibleType, g.cibleId, 'traite', instant);
+      await mettreEnFile(d, auteurId, 'moderation', maintenant);
+      await noterEvenement(d, { ...trace, action: 'contenu.masquer', acteurRole: 'administrateur' }, maintenant);
+      return;
     }
-    await d.signalements.definirStatut(g.id, masquee ? 'traite' : 'classe');
-    await noterEvenement(d, {
-      ...cible,
-      action: masquee ? 'contenu.masquer' : 'contenu.retablir',
-      acteurId,
-      acteurRole: 'administrateur',
-    });
+
+    await definirMasque(false);
+    const enVigueur = await d.decisions.enVigueurSur(cibleType, g.cibleId);
+    if (enVigueur) {
+      await d.decisions.modifier(enVigueur.id, { etat: 'levee', leveeLe: instant });
+      await mettreEnFile(d, enVigueur.auteurId, 'moderation', maintenant);
+    }
+    await d.signalements.fermer(g.id, 'classe', instant);
+    await noterEvenement(d, { ...trace, action: 'contenu.retablir', acteurRole: 'administrateur' }, maintenant);
   });
 }

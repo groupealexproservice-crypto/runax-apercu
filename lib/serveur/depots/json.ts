@@ -33,6 +33,7 @@ export function depotsSurDonnees(d: Donnees): Depots {
   d.jetons ??= [];
   d.courriels ??= [];
   d.consentements ??= [];
+  d.decisions ??= [];
   const audit = d.audit;
   const plans = d.plans;
   const coachs = d.coachs;
@@ -41,6 +42,7 @@ export function depotsSurDonnees(d: Donnees): Depots {
   const jetons = d.jetons;
   const courriels = d.courriels;
   const consentements = d.consentements;
+  const decisions = d.decisions;
   const remplacer = <T>(liste: T[], gardes: T[]): number => {
     const retires = liste.length - gardes.length;
     liste.length = 0;
@@ -248,9 +250,21 @@ export function depotsSurDonnees(d: Donnees): Depots {
         d.signalements.push(copie(signalement));
         return true;
       },
-      async definirStatut(id, statut) {
+      async fermer(id, statut, fermeLe) {
         const g = d.signalements.find((x) => x.id === id);
-        if (g) g.statut = statut;
+        if (!g || g.statut !== 'ouvert') return;
+        g.statut = statut;
+        g.fermeLe = fermeLe;
+      },
+      async fermerOuvertsSur(cibleType, cibleId, statut, fermeLe) {
+        let nombre = 0;
+        for (const g of d.signalements) {
+          if (g.statut !== 'ouvert' || g.cibleType !== cibleType || g.cibleId !== cibleId) continue;
+          g.statut = statut;
+          g.fermeLe = fermeLe;
+          nombre++;
+        }
+        return nombre;
       },
       async marquerCiblesSupprimees(cibles) {
         const membres = new Set(cibles.membres ?? []);
@@ -533,6 +547,53 @@ export function depotsSurDonnees(d: Donnees): Depots {
         remplacer(
           consentements,
           consentements.filter((c) => c.usagerId !== usagerId),
+        );
+      },
+    },
+
+    decisions: {
+      async parId(id) {
+        return copieOuNull(decisions.find((x) => x.id === id));
+      },
+      async deAuteur(auteurId) {
+        return decisions.filter((x) => x.auteurId === auteurId).map(copie);
+      },
+      async enVigueurSur(cibleType, cibleId) {
+        return copieOuNull(
+          decisions.find((x) => x.cibleType === cibleType && x.cibleId === cibleId && x.etat === 'en-vigueur'),
+        );
+      },
+      async contestationsOuvertes() {
+        return decisions
+          .map((decision, rang) => ({ decision, rang }))
+          .filter(({ decision }) => decision.contestation === 'ouverte')
+          .sort((a, b) => (a.decision.contesteLe ?? '').localeCompare(b.decision.contesteLe ?? '') || a.rang - b.rang)
+          .map(({ decision }) => copie(decision));
+      },
+      async inserer(decision) {
+        if (decisions.some((x) => x.id === decision.id)) throw new ErreurConflit('decisions_moderation_pkey');
+        // Même règle que l'index unique partiel de la base : une seule décision en vigueur par contenu.
+        if (
+          decision.etat === 'en-vigueur' &&
+          decisions.some(
+            (x) => x.cibleType === decision.cibleType && x.cibleId === decision.cibleId && x.etat === 'en-vigueur',
+          )
+        ) {
+          throw new ErreurConflit('decisions_une_en_vigueur_par_cible');
+        }
+        decisions.push(copie(decision));
+      },
+      async modifier(id, champs) {
+        const decision = decisions.find((x) => x.id === id);
+        if (!decision) return;
+        for (const [cle, valeur] of Object.entries(champs)) {
+          if (valeur !== undefined) Object.assign(decision, { [cle]: valeur });
+        }
+      },
+      async supprimerDeAuteur(auteurId) {
+        remplacer(
+          decisions,
+          decisions.filter((x) => x.auteurId !== auteurId),
         );
       },
     },

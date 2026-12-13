@@ -39,7 +39,7 @@ CSP : un nonce n'existe qu'au rendu dynamique.
   signalée.
 - **Dépôts** (`lib/serveur/depots/`) : les règles métier ne lisent plus le fichier directement. Elles passent par une
   interface de dépôts, un par ensemble de données (comptes, sessions, sorties, blocages, signalements, journal d'équipe,
-  plans, coachs, affectations, programmes, jetons des liens, file des courriels), dans une lecture (`lire`) ou une transaction (`transaction`). Les règles sont
+  plans, coachs, affectations, programmes, jetons des liens, file des courriels, accords, décisions de modération), dans une lecture (`lire`) ou une transaction (`transaction`). Les règles sont
   écrites une seule fois. Deux adaptateurs : le fichier JSON (`depots/json.ts`, par défaut), qui applique les mêmes refus
   d'unicité que les contraintes de la base, et PostgreSQL (`depots/postgres.ts`), choisi par `RUNAX_STOCKAGE=postgres`
   (`depots/configuration.ts`). Avec PostgreSQL, une écriture est une transaction READ COMMITTED avec verrous de ligne
@@ -55,7 +55,8 @@ CSP : un nonce n'existe qu'au rendu dynamique.
 - **Schéma PostgreSQL** (`db/migrations/`) : une table par ensemble du fichier, identifiants en texte, colonne `ordre`
   pour garder l'ordre d'insertion, suppression en cascade des données d'un compte (la trace d'équipe reste). Les
   unicités sont des contraintes : courriel, pseudo normalisé, une affectation ouverte par athlète, un signalement ouvert
-  par personne et par contenu, un accord actif par personne et par type (`consentements`, migration 0003). Les bornes
+  par personne et par contenu, un accord actif par personne et par type (`consentements`, migration 0003), une décision
+  de modération en vigueur par contenu (`decisions_moderation`, migration 0004). Les bornes
   de conformité aussi : pays, âge minimal de 13 à 16 ans, fréquence cardiaque de 25 à 250 bpm, retrait après l'accord. `scripts/db-migrer.mjs` applique chaque migration une seule fois, dans une transaction,
   sous verrou consultatif, et refuse une migration modifiée après son application. Il ne sert qu'en local et dans
   l'intégration continue : aucune base hébergée n'existe.
@@ -79,6 +80,10 @@ CSP : un nonce n'existe qu'au rendu dynamique.
   empreinte de session ni jeton. La suppression retire le compte, ses sessions, ses sorties avec leurs commentaires et
   bravos, ses blocages, ses plans enregistrés, ses signalements, ses jetons et ses messages en file ; les signalements visant son
   contenu sont conservés sans ce contenu. La suppression laisse une entrée « compte supprimé » dans le journal d'audit, sans courriel ni pseudo.
+- **Modération motivée** (`lib/serveur/moderation.ts`, `lib/serveur/communaute.ts`) : masquer exige une règle et une
+  explication, gardées dans une décision ; l'auteur la lit et la conteste dans `/mon-espace/moderation`, l'équipe
+  répond dans `/administration/contestations`, la personne qui a signalé suit son signalement sur la même page de
+  Mon espace. Voir `docs/conformite.md`.
 - **Journal d'audit** (`lib/serveur/audit.ts`) : trace des décisions de modération et des suppressions de compte. Chaque entrée est écrite dans la même transaction que l'action, et ne contient aucun texte saisi. La page `/administration/journal` le présente à l'équipe.
 - **Plans enregistrés** (`lib/serveur/plans-enregistres.ts`) : une liste par compte, au plus 10. Le serveur régénère chaque plan à partir de paramètres vérifiés ; le navigateur ne fournit jamais les séances. Une personne ne voit et ne supprime que ses plans (`/mon-espace/plans`). Elle peut modifier les paramètres d'un plan (le contenu est régénéré, l'identifiant et la date de création sont gardés), en copier un (la copie compte dans la limite) et le placer dans un calendrier (`/mon-espace/plans/[id]/calendrier`) : le calendrier ne stocke aucune date et n'envoie aucun rappel.
 - **Rôle coach et suivi** (`lib/serveur/coaching.ts`, `lib/actions/coaching.ts`) : l'équipe accorde le rôle et propose une affectation ; l'athlète accepte ou refuse ; le coach rédige, puis publie. Les règles sont vérifiées côté serveur à chaque action, à partir de la session. Les décisions de l'équipe sont inscrites dans le journal d'audit. Les avis affichés après une décision viennent d'une liste fixe (`lib/domain/coaching.ts`), jamais d'un texte présent dans l'adresse.
@@ -221,6 +226,7 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 | `sorties.ts`                  | Types de sortie, saisie validée, allure et vitesse calculées           |
 | `coaching.ts`                 | Rôle coach, affectations, statuts et visibilité des programmes         |
 | `communaute.ts`               | Visibilité, bravos, commentaires, signalements, pagination             |
+| `moderation.ts`               | Règles de la communauté, décision motivée, délai de contestation       |
 
 ## Contenu
 

@@ -14,6 +14,7 @@
 
 import type { EvenementAudit } from '@/lib/domain/audit';
 import type { TypeConsentement } from '@/lib/domain/consentements';
+import type { TypeCibleDecision } from '@/lib/domain/moderation';
 import type {
   AffectationStockee,
   BlocageStocke,
@@ -21,6 +22,7 @@ import type {
   CommentaireStocke,
   ConsentementStocke,
   CourrielStocke,
+  DecisionStockee,
   JetonStocke,
   LangueCourriel,
   ModeleCourriel,
@@ -47,6 +49,12 @@ export type ChampsSortie = Pick<
 export type ChampsAffectation = Partial<Pick<AffectationStockee, 'statut' | 'repondueLe' | 'termineeLe'>>;
 export type ChampsProgrammeStocke = Partial<
   Pick<ProgrammeStocke, 'titre' | 'contenu' | 'statut' | 'modifieLe' | 'publieLe'>
+>;
+export type ChampsDecision = Partial<
+  Pick<
+    DecisionStockee,
+    'etat' | 'leveeLe' | 'contestation' | 'contestationTexte' | 'contesteLe' | 'reponse' | 'reponduLe'
+  >
 >;
 
 export interface CiblesSupprimees {
@@ -186,9 +194,33 @@ export interface DepotSignalements {
    * Renvoie faux dans ce cas, sans rien écrire.
    */
   insererSiNouveau(signalement: SignalementStocke): Promise<boolean>;
-  definirStatut(id: string, statut: SignalementStocke['statut']): Promise<void>;
+  /** Ferme ce signalement s'il est encore ouvert. */
+  fermer(id: string, statut: 'traite' | 'classe', fermeLe: string): Promise<void>;
+  /** Ferme tous les signalements encore ouverts sur ce contenu. Renvoie leur nombre. */
+  fermerOuvertsSur(
+    cibleType: TypeCibleDecision,
+    cibleId: string,
+    statut: 'traite' | 'classe',
+    fermeLe: string,
+  ): Promise<number>;
   marquerCiblesSupprimees(cibles: CiblesSupprimees): Promise<void>;
   supprimerEnvoyesPar(usagerId: string): Promise<void>;
+}
+
+/** Décisions de modération motivées (conformité, C2). */
+export interface DepotDecisions {
+  parId(id: string, options?: OptionsLecture): Promise<DecisionStockee | null>;
+  /** Décisions qui visent les contenus de cette personne, dans l'ordre d'ajout. */
+  deAuteur(auteurId: string): Promise<DecisionStockee[]>;
+  /** Décision qui masque ce contenu, s'il y en a une. */
+  enVigueurSur(cibleType: TypeCibleDecision, cibleId: string): Promise<DecisionStockee | null>;
+  /** Contestations à examiner, de la plus ancienne à la plus récente. */
+  contestationsOuvertes(): Promise<DecisionStockee[]>;
+  /** Lève ErreurConflit si une décision est déjà en vigueur sur ce contenu. */
+  inserer(decision: DecisionStockee): Promise<void>;
+  modifier(id: string, champs: ChampsDecision): Promise<void>;
+  /** Retire les décisions qui visent les contenus de cette personne (suppression du compte). */
+  supprimerDeAuteur(auteurId: string): Promise<void>;
 }
 
 export interface DepotAudit {
@@ -254,6 +286,7 @@ export interface Depots {
   jetons: DepotJetons;
   courriels: DepotCourriels;
   consentements: DepotConsentements;
+  decisions: DepotDecisions;
 }
 
 export interface Stockage {

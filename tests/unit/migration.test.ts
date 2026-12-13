@@ -16,7 +16,7 @@ import {
   lireFichierDonnees,
   MESSAGE_DONNEES_REELLES,
 } from '@/lib/serveur/migration/transfert';
-import { donneesVides, type Donnees, type SortieStockee } from '@/lib/serveur/modele';
+import { donneesVides, type DecisionStockee, type Donnees, type SortieStockee } from '@/lib/serveur/modele';
 import { creerMagasin } from '@/lib/serveur/stockage';
 import { genererDonneesFictives, MOT_DE_PASSE_INUTILISABLE } from '../../scripts/donnees-fictives';
 
@@ -24,6 +24,12 @@ type Brutes = Record<string, any>; // eslint-disable-line @typescript-eslint/no-
 
 function copie(graine = 1): Brutes {
   return structuredClone(genererDonneesFictives(graine)) as unknown as Brutes;
+}
+
+function decisionAvec(d: Brutes, critere: (x: DecisionStockee) => boolean): Brutes {
+  const decision = (d.decisions as DecisionStockee[]).find(critere);
+  if (!decision) throw new Error('Aucune décision ne correspond dans les données fictives.');
+  return decision;
 }
 
 function sortieAvec(d: Brutes, critere: (s: SortieStockee) => boolean): { sortie: Brutes; position: number } {
@@ -98,6 +104,30 @@ describe('schéma de migration', () => {
     const avecFc = d.sorties.filter((s) => s.fcMoyenne !== null);
     expect(avecFc.length).toBeGreaterThan(0);
     expect(avecFc.every((s) => s.origine === 'fichier')).toBe(true);
+  });
+
+  it('les données fictives couvrent la modération : décisions de chaque état et de chaque suite de contestation', () => {
+    const d = genererDonneesFictives(1);
+    const decisions = d.decisions ?? [];
+    expect(new Set(decisions.map((x) => x.cibleType))).toEqual(new Set(['sortie', 'commentaire']));
+    expect(new Set(decisions.map((x) => x.etat))).toEqual(new Set(['en-vigueur', 'levee']));
+    expect(new Set(decisions.map((x) => x.contestation))).toEqual(
+      new Set(['aucune', 'ouverte', 'acceptee', 'rejetee']),
+    );
+    // Chaque contenu masqué porte sa décision en vigueur ; un contenu visible n'en a aucune.
+    for (const sortie of d.sorties) {
+      const enVigueur = decisions.filter(
+        (x) => x.cibleType === 'sortie' && x.cibleId === sortie.id && x.etat === 'en-vigueur',
+      );
+      expect(enVigueur).toHaveLength(sortie.masquee ? 1 : 0);
+      for (const c of sortie.commentaires) {
+        const surCommentaire = decisions.filter(
+          (x) => x.cibleType === 'commentaire' && x.cibleId === c.id && x.etat === 'en-vigueur',
+        );
+        expect(surCommentaire).toHaveLength(c.masque ? 1 : 0);
+      }
+    }
+    expect(d.signalements.every((g) => (g.statut === 'ouvert') === (g.fermeLe === null))).toBe(true);
   });
 });
 
@@ -296,6 +326,92 @@ describe('analyse avant import', () => {
       'accord d’un compte absent',
       (d) => (d.consentements[0].usagerId = 'compte-absent'),
       { regle: 'reference-absente', champ: 'usagerId' },
+    ],
+    [
+      'signalement ouvert avec une date de fermeture',
+      (d) => {
+        const g = d.signalements.find((x: Brutes) => x.statut === 'ouvert');
+        g.fermeLe = g.creeLe;
+      },
+      { regle: 'incoherent', collection: 'signalements', champ: 'fermeLe' },
+    ],
+    [
+      'signalement fermé sans date de fermeture',
+      (d) => (d.signalements.find((x: Brutes) => x.statut !== 'ouvert').fermeLe = null),
+      { regle: 'incoherent', collection: 'signalements', champ: 'fermeLe' },
+    ],
+    [
+      'fermeture antérieure au signalement',
+      (d) => (d.signalements.find((x: Brutes) => x.statut !== 'ouvert').fermeLe = '2020-01-01T00:00:00.000Z'),
+      { regle: 'hors-bornes', collection: 'signalements', champ: 'fermeLe' },
+    ],
+    [
+      'décision sur une sortie rattachée à une autre sortie',
+      (d) => (decisionAvec(d, (x) => x.cibleType === 'sortie').sortieId = 'autre-sortie'),
+      { regle: 'incoherent', champ: 'sortieId' },
+    ],
+    [
+      'décision sans explication',
+      (d) => (d.decisions[0].explication = ''),
+      { regle: 'hors-bornes', collection: 'decisions', champ: 'explication' },
+    ],
+    [
+      'règle de la communauté inconnue',
+      (d) => (d.decisions[0].regle = 'autre'),
+      { regle: 'valeur-hors-liste', collection: 'decisions', champ: 'regle' },
+    ],
+    [
+      'décision levée sans date de levée',
+      (d) => (decisionAvec(d, (x) => x.etat === 'en-vigueur').etat = 'levee'),
+      { regle: 'incoherent', champ: 'leveeLe' },
+    ],
+    [
+      'levée antérieure à la décision',
+      (d) => (decisionAvec(d, (x) => x.etat === 'levee').leveeLe = '2020-01-01T00:00:00.000Z'),
+      { regle: 'hors-bornes', champ: 'leveeLe' },
+    ],
+    [
+      'contestation sans texte',
+      (d) => (decisionAvec(d, (x) => x.contestation === 'ouverte').contestationTexte = ''),
+      { regle: 'incoherent', champ: 'contestation' },
+    ],
+    [
+      'contestation antérieure à la décision',
+      (d) => (decisionAvec(d, (x) => x.contestation === 'ouverte').contesteLe = '2020-01-01T00:00:00.000Z'),
+      { regle: 'hors-bornes', champ: 'contesteLe' },
+    ],
+    [
+      'réponse à une contestation encore ouverte',
+      (d) => {
+        const x = decisionAvec(d, (y) => y.contestation === 'ouverte');
+        x.reponse = 'Texte de test.';
+        x.reponduLe = x.contesteLe;
+      },
+      { regle: 'incoherent', champ: 'reponse' },
+    ],
+    [
+      'réponse antérieure à la contestation',
+      (d) => (decisionAvec(d, (x) => x.contestation === 'rejetee').reponduLe = '2020-01-01T00:00:00.000Z'),
+      { regle: 'hors-bornes', champ: 'reponduLe' },
+    ],
+    [
+      'contestation acceptée sur une décision encore en vigueur',
+      (d) => {
+        const x = decisionAvec(d, (y) => y.contestation === 'acceptee');
+        x.etat = 'en-vigueur';
+        x.leveeLe = null;
+      },
+      { regle: 'incoherent', champ: 'etat' },
+    ],
+    [
+      'deux décisions en vigueur sur le même contenu',
+      (d) => d.decisions.push({ ...decisionAvec(d, (x) => x.etat === 'en-vigueur'), id: 'decision-en-plus' }),
+      { regle: 'doublon', champ: 'cibleType+cibleId' },
+    ],
+    [
+      'décision visant un compte absent',
+      (d) => (d.decisions[0].auteurId = 'compte-absent'),
+      { regle: 'reference-absente', collection: 'decisions', champ: 'auteurId' },
     ],
   ];
 

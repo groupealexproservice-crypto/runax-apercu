@@ -1,0 +1,182 @@
+/**
+ * Modération motivée (conformité, C2) : règles de la communauté, décision de l'équipe, contestation par l'auteur du
+ * contenu et statut visible de la personne qui a signalé. Fonctions pures : aucune lecture de l'horloge.
+ *
+ * Repères suivis, à relire par un juriste (docs/a-confirmer.md) :
+ * - Règlement européen sur les services numériques (DSA), art. 16 : la personne qui signale est informée de la suite ;
+ * - art. 17 : l'auteur reçoit un exposé des motifs (mesure prise, faits, règle appliquée, décision humaine sans outil
+ *   automatisé, voie de contestation) ;
+ * - art. 20 : contestation possible pendant au moins six mois. Les micro et petites entreprises en sont dispensées
+ *   (art. 19), mais RUNAX l'offre quand même.
+ */
+import { echec, nettoyerTexte, reussi, type ErreurChamp, type Resultat } from './validation';
+
+/**
+ * Règles de la communauté. Elles sont publiées dans les conditions d'utilisation (lib/contenu/runax.ts) et une
+ * décision de retrait cite toujours l'une d'elles.
+ */
+export const REGLES_COMMUNAUTE = [
+  {
+    id: 'respect',
+    libelle: 'Respect des personnes',
+    description: 'Pas d’insulte, de propos haineux ou discriminatoires, ni de contenu sexuel ou violent.',
+  },
+  {
+    id: 'harcelement',
+    libelle: 'Ni harcèlement ni menace',
+    description: 'Pas de harcèlement, d’intimidation ni de menace envers une personne, membre ou non.',
+  },
+  {
+    id: 'vie-privee',
+    libelle: 'Vie privée d’autrui',
+    description:
+      'Pas de renseignements personnels d’une autre personne (adresse, téléphone, photo, position) publiés sans son accord.',
+  },
+  {
+    id: 'spam',
+    libelle: 'Ni spam ni publicité',
+    description: 'Pas de messages répétés, de liens commerciaux ni de promotion non sollicitée.',
+  },
+  {
+    id: 'securite',
+    libelle: 'Santé et sécurité',
+    description: 'Pas d’incitation au dopage ni à une pratique qui met en danger la santé ou la sécurité.',
+  },
+  {
+    id: 'illegal',
+    libelle: 'Contenu illégal',
+    description: 'Pas de contenu contraire à la loi, par exemple une contrefaçon ou une incitation à une infraction.',
+  },
+] as const;
+
+export type RegleCommunaute = (typeof REGLES_COMMUNAUTE)[number]['id'];
+
+export const IDS_REGLES: readonly RegleCommunaute[] = REGLES_COMMUNAUTE.map((r) => r.id);
+
+export const EXPLICATION_MIN = 10;
+export const EXPLICATION_MAX = 1000;
+export const CONTESTATION_MIN = 10;
+export const CONTESTATION_MAX = 2000;
+export const REPONSE_MIN = 10;
+export const REPONSE_MAX = 1000;
+
+/** Délai pour contester, compté depuis la décision : six mois au moins (DSA, art. 20). */
+export const DELAI_CONTESTATION_JOURS = 183;
+
+/** Une décision masque le contenu tant qu'elle est « en vigueur » ; « levee » quand le contenu est rétabli. */
+export const ETATS_DECISION = ['en-vigueur', 'levee'] as const;
+export type EtatDecision = (typeof ETATS_DECISION)[number];
+
+export const STATUTS_CONTESTATION = ['aucune', 'ouverte', 'acceptee', 'rejetee'] as const;
+export type StatutContestation = (typeof STATUTS_CONTESTATION)[number];
+
+/** Un profil ne se masque pas : seules une sortie ou un commentaire font l'objet d'une décision de retrait. */
+export const TYPES_CIBLE_DECISION = ['sortie', 'commentaire'] as const;
+export type TypeCibleDecision = (typeof TYPES_CIBLE_DECISION)[number];
+
+/** Phrase de l'exposé des motifs sur la façon dont la décision a été prise. */
+export const DECISION_HUMAINE = 'Décision prise par une personne de l’équipe RUNAX, sans outil automatisé.';
+
+export function estRegle(id: string): id is RegleCommunaute {
+  return (IDS_REGLES as readonly string[]).includes(id);
+}
+
+export function libelleRegle(id: string): string {
+  return REGLES_COMMUNAUTE.find((r) => r.id === id)?.libelle ?? 'Règle inconnue';
+}
+
+export function descriptionRegle(id: string): string {
+  return REGLES_COMMUNAUTE.find((r) => r.id === id)?.description ?? '';
+}
+
+function longueur(texte: string): number {
+  return [...texte].length;
+}
+
+/** Texte libre borné : nettoyé, au moins `min` et au plus `max` caractères. */
+function texteBorne(
+  brut: string,
+  champ: string,
+  min: number,
+  max: number,
+  messages: { vide: string; court: string },
+): Resultat<string> {
+  const texte = nettoyerTexte(brut, true);
+  if (texte.length === 0) return echec([{ champ, message: messages.vide }]);
+  if (longueur(texte) < min) return echec([{ champ, message: messages.court }]);
+  if (longueur(texte) > max) return echec([{ champ, message: `Ce texte ne doit pas dépasser ${max} caractères.` }]);
+  return reussi(texte);
+}
+
+/** Décision de retrait : la règle enfreinte et l'explication écrite pour l'auteur du contenu. */
+export function validerDecision(
+  regle: string,
+  explication: string,
+): Resultat<{ regle: RegleCommunaute; explication: string }> {
+  const erreurs: ErreurChamp[] = [];
+  if (!estRegle(regle)) erreurs.push({ champ: 'regle', message: 'Choisissez la règle enfreinte.' });
+  const texte = texteBorne(explication, 'explication', EXPLICATION_MIN, EXPLICATION_MAX, {
+    vide: 'Expliquez la décision à l’auteur : ce qui pose problème dans ce contenu.',
+    court: `L’explication doit compter au moins ${EXPLICATION_MIN} caractères.`,
+  });
+  if (!texte.ok) erreurs.push(...texte.erreurs);
+  if (erreurs.length > 0 || !texte.ok || !estRegle(regle)) return echec(erreurs);
+  return reussi({ regle, explication: texte.valeur });
+}
+
+export function validerContestation(brut: string): Resultat<string> {
+  return texteBorne(brut, 'texte', CONTESTATION_MIN, CONTESTATION_MAX, {
+    vide: 'Expliquez pourquoi vous contestez cette décision.',
+    court: `Votre explication doit compter au moins ${CONTESTATION_MIN} caractères.`,
+  });
+}
+
+export function validerReponse(brut: string): Resultat<string> {
+  return texteBorne(brut, 'reponse', REPONSE_MIN, REPONSE_MAX, {
+    vide: 'Écrivez la réponse destinée à l’auteur.',
+    court: `La réponse doit compter au moins ${REPONSE_MIN} caractères.`,
+  });
+}
+
+/** Dernier instant pour contester (ISO 8601 UTC). */
+export function finDelaiContestation(decideLe: string): string {
+  return new Date(Date.parse(decideLe) + DELAI_CONTESTATION_JOURS * 24 * 60 * 60 * 1000).toISOString();
+}
+
+export interface DecisionContestable {
+  etat: EtatDecision;
+  contestation: StatutContestation;
+  decideLe: string;
+}
+
+/** Une décision se conteste une fois, tant qu'elle est en vigueur et dans le délai. */
+export function peutContester(decision: DecisionContestable, maintenant: Date): boolean {
+  return (
+    decision.etat === 'en-vigueur' &&
+    decision.contestation === 'aucune' &&
+    maintenant.getTime() <= Date.parse(finDelaiContestation(decision.decideLe))
+  );
+}
+
+export type StatutSignalement = 'ouvert' | 'traite' | 'classe';
+
+/**
+ * Ce que voit la personne qui a signalé : l'état de son signalement, sans rien sur l'auteur ni sur la décision
+ * adressée à l'auteur. `retraitLeve` : le contenu retiré a été rétabli depuis (contestation acceptée ou réexamen).
+ */
+export function statutPourSignaleur(statut: StatutSignalement, cibleSupprimee: boolean, retraitLeve = false): string {
+  if (statut === 'ouvert') return cibleSupprimee ? 'Contenu supprimé depuis le signalement' : 'En cours d’examen';
+  if (statut === 'traite') {
+    return retraitLeve && !cibleSupprimee
+      ? 'Contenu retiré, puis rétabli après réexamen'
+      : 'Contenu retiré par l’équipe';
+  }
+  return 'Examiné : aucun retrait';
+}
+
+export const LIBELLES_CONTESTATION: Record<StatutContestation, string> = {
+  aucune: 'Pas de contestation',
+  ouverte: 'Contestation en cours d’examen',
+  acceptee: 'Contestation acceptée : décision levée',
+  rejetee: 'Contestation examinée : décision maintenue',
+};

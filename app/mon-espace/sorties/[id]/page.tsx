@@ -96,7 +96,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
           {sortie.masquee ? (
             <p className="callout callout--warn">
-              Cette sortie a été masquée par l’équipe RUNAX et n’est plus visible des membres. Vous seul la voyez.
+              Cette sortie a été masquée par l’équipe RUNAX et n’est plus visible des autres membres. Elle reste dans
+              votre journal. <Link href="/mon-espace/moderation">Lire la décision et la contester</Link>
             </p>
           ) : null}
 

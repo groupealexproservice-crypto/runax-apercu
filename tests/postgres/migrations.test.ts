@@ -18,6 +18,7 @@ const TABLES = [
   'commentaires',
   'consentements',
   'courriels',
+  'decisions_moderation',
   'evenements_audit',
   'jetons',
   'plans_enregistres',
@@ -29,7 +30,12 @@ const TABLES = [
   'usagers',
 ];
 
-const MIGRATIONS_DU_DEPOT = ['0001_schema_initial.sql', '0002_comptes_autonomes.sql', '0003_conformite.sql'];
+const MIGRATIONS_DU_DEPOT = [
+  '0001_schema_initial.sql',
+  '0002_comptes_autonomes.sql',
+  '0003_conformite.sql',
+  '0004_moderation.sql',
+];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */
 const SUIVANTE = String(MIGRATIONS_DU_DEPOT.length + 1).padStart(4, '0');
