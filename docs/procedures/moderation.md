@@ -76,7 +76,8 @@ Dans `/administration/contestations` :
   comme un incident de confidentialité possible si des renseignements sensibles ont été exposés
   (`docs/procedures/incidents-confidentialite.md`).
 - **Membre qui semble avoir moins que l'âge minimal** : ne pas l'interroger dans la communauté ; suivre la section 6 de
-  `docs/juridique/regles-mineurs.fr.md`. La suppression par l'équipe n'existe pas encore. `[À CONSTRUIRE]`
+  `docs/juridique/regles-mineurs.fr.md`, puis la section 9 de `docs/procedures/demandes-droits.md` pour supprimer le
+  compte.
 
 ## 7. Traces et durées
 

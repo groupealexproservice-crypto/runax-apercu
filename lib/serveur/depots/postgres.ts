@@ -334,6 +334,9 @@ export function depotsSurClient(client: Client): Depots {
       async supprimerDe(usagerId) {
         await requete(client, 'DELETE FROM sessions WHERE usager_id = $1', [usagerId]);
       },
+      async supprimerToutes() {
+        return (await requete(client, 'DELETE FROM sessions')).rowCount ?? 0;
+      },
     },
 
     sorties: {

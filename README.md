@@ -34,7 +34,8 @@ npm run dev                     # http://localhost:3000
 ```
 
 Les comptes et les sorties sont enregistrés dans `.donnees/` (ignoré par git). `RUNAX_DATA_DIR` change cet emplacement ;
-`RUNAX_ADMIN_EMAILS` liste les adresses qui accèdent à l'administration des signalements.
+`RUNAX_ADMIN_EMAILS` liste les adresses qui accèdent à l'administration (signalements, contestations, coachs, comptes,
+journal des décisions).
 
 ## Commandes
 
@@ -59,6 +60,7 @@ Les comptes et les sorties sont enregistrés dans `.donnees/` (ignoré par git).
 | `npm run sauvegarde:lister`       | Sauvegardes présentes dans `RUNAX_SAUVEGARDE_DOSSIER`                                           |
 | `npm run sauvegarde:suppressions` | Après une restauration, supprime à nouveau les comptes supprimés depuis la sauvegarde           |
 | `npm run sauvegarde:exercice`     | Exercice de restauration chronométré, données fictives, bases jetables                          |
+| `npm run sessions:revoquer`       | Avec `-- --toutes`, ferme toutes les sessions (`docs/procedures/incidents-confidentialite.md`)  |
 | `npm run icones`                  | Produit les icônes de l'application depuis le logo officiel (`docs/application-installable.md`) |
 | `npm run qualite`                 | Lint, typecheck, tests, vérification de marque et build                                         |
 

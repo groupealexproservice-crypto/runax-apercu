@@ -123,9 +123,12 @@ minimal, présence ou accord d'un parent, décharge.]`
 Si RUNAX apprend qu'un compte appartient à une personne sous l'âge minimal (signalement d'un parent, d'un membre ou
 constat de l'équipe), le compte est supprimé et la personne ou son parent en est informé.
 
-`[À CONSTRUIRE : l'équipe n'a aujourd'hui aucune fonction pour supprimer le compte d'une autre personne ; seule la
-personne peut supprimer son propre compte. Il faut une procédure écrite et une fonction d'administration inscrite au
-journal de l'équipe.]`
+L'équipe supprime le compte depuis la page d'administration « Comptes » (`app/administration/comptes/page.tsx`). Elle
+cherche le compte par son pseudo ou son adresse courriel exacts et retape le pseudo pour confirmer. Les données
+supprimées sont les mêmes que lorsque la personne supprime elle-même son compte. La suppression est inscrite au
+journal des décisions de l'équipe, sans pseudo ni adresse ; le motif est consigné dans le registre des demandes, tenu
+hors de la plateforme. La plateforme n'envoie aucun avis, puisque l'adresse disparaît avec le compte : l'équipe répond
+elle-même à la personne ou à son parent. Marche à suivre : section 9 de `docs/procedures/demandes-droits.md`.
 
 Un parent peut écrire au responsable de la protection des renseignements personnels : `[À COMPLÉTER : adresse]`.
 

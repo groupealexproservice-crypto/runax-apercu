@@ -524,3 +524,53 @@ Ce qui est en place et ce qui reste à valider : `docs/conformite.md` et `docs/a
   aux mineurs (« 18 ans ou plus ? »).
 - **Raison** : ce sont des choix de RUNAX et du juriste (motifs, préavis, contestation, données gardées) ; les
   construire avant la décision risquerait de les construire mal. Ils sont listés dans `docs/a-confirmer.md`.
+
+## Outils de l'équipe (13 décembre 2026)
+
+Les procédures écrites ont montré deux manques que l'équipe ne pouvait pas contourner : supprimer le compte d'un enfant
+sous l'âge minimal, ou d'une personne qui ne peut plus se connecter, et fermer toutes les sessions après une fuite
+possible. Les deux sont construits ; la suspension d'un compte reste une décision de RUNAX.
+
+### Recherche exacte, sans adresse affichée
+
+- **Choix** : `/administration/comptes` cherche un compte par son pseudo ou son adresse courriel complets (majuscules
+  ignorées). La page ne liste jamais les comptes et n'affiche jamais l'adresse.
+- **Raison** : l'équipe part d'une demande précise ; une recherche partielle ou une liste exposerait les comptes des
+  autres, et la personne qui écrit connaît déjà l'adresse.
+
+### Même suppression que celle de la personne, au nom de l'équipe
+
+- **Choix** : la suppression appelle `retirerCompte`, comme celle que fait la personne, et laisse la même trace : une
+  entrée « Compte supprimé » au journal des décisions, au nom de « Équipe RUNAX », et la ligne
+  `runax:suppression-compte` du journal du serveur.
+- **Raison** : une seule liste de données à effacer, déjà testée sur les deux stockages ; la réapplication après une
+  restauration (`npm run sauvegarde:suppressions`) reprend ces suppressions sans changement.
+
+### Pseudo retapé et registre coché ; le motif reste hors de la plateforme
+
+- **Choix** : il faut retaper le pseudo et cocher « La demande et son motif … sont consignés dans le registre des
+  demandes ». Le motif n'est pas enregistré dans la plateforme.
+- **Raison** : l'effet est immédiat et définitif ; retaper le pseudo évite de supprimer le mauvais compte. Le journal
+  des décisions ne contient aucun texte saisi, et un motif comme l'âge d'un enfant est un renseignement sur la personne
+  dont le compte vient d'être supprimé : il reste dans le registre, à accès limité.
+
+### Ni son propre compte, ni un compte de l'équipe
+
+- **Choix** : la suppression est refusée pour le compte connecté et pour tout compte dont l'adresse figure dans
+  `RUNAX_ADMIN_EMAILS`.
+- **Raison** : son propre compte se supprime depuis Mon espace, avec son mot de confirmation ; un membre de l'équipe ne
+  doit pas pouvoir en écarter un autre sans changer la configuration du serveur.
+
+### Aucun avis envoyé par la plateforme
+
+- **Choix** : aucun courriel n'est envoyé après la suppression ; l'équipe répond elle-même à la personne ou au parent.
+- **Raison** : l'adresse disparaît avec le compte ; la garder pour envoyer un avis contredirait la suppression, et la
+  réponse dépend du cas (enfant, parent, personne sans accès).
+
+### Révocation de toutes les sessions en ligne de commande
+
+- **Choix** : `npm run sessions:revoquer -- --toutes`, lancée sur le serveur ; sans `--toutes`, la commande refuse
+  d'agir. Aucun bouton dans l'administration.
+- **Raison** : elle sert pendant un incident, quand l'administration elle-même peut être en cause, et déconnecte tout
+  le monde, équipe comprise. Avec le fichier JSON, le serveur doit être arrêté pendant la commande, faute de verrou
+  entre processus.

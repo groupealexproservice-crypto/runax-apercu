@@ -165,7 +165,7 @@ décider » ou « à construire », et chaque point de droit porte une « Note p
 - **Termes interdits** : `npm run verif` analyse aussi les brouillons, avec les équivalents anglais des termes interdits
   (par exemple « founder »).
 - **Ce que les brouillons révèlent** (repris dans `docs/a-confirmer.md`) : aucune suspension de compte par l'équipe ;
-  aucune fonction d'administration pour supprimer le compte d'un enfant sous l'âge minimal ; le signalement en ligne
+  aucune fonction d'administration pour supprimer le compte d'un enfant sous l'âge minimal (construite depuis : voir « Suppression d'un compte par l'équipe ») ; le signalement en ligne
   est réservé aux membres connectés (les autres passent par l'adresse de contact) ; aucune règle propre aux mineurs ne
   peut s'appliquer, faute de savoir qui est mineur (la date de naissance n'est pas gardée).
 - **Publication** : après relecture, la version adoptée remplace les pages `/legal/…` ; la version de la politique
@@ -204,7 +204,9 @@ décider » ou « à construire », et chaque point de droit porte une « Note p
 - Le profil est privé par défaut : la case « profil public » doit être cochée.
 - Aucune position GPS n'est partagée et aucun suivi en direct n'existe.
 - Signalement (cinq motifs) et blocage existent. Les décisions de modération, les contestations et les suppressions de compte sont inscrites dans un journal qui ne contient aucun texte saisi (`lib/serveur/audit.ts`). Les décisions motivées, la contestation et le suivi du signalement sont décrits plus bas (« Modération motivée »). **Restent à écrire par RUNAX** : délais de traitement, personnes autorisées. La durée de conservation du journal (2 ans) est fixée par C3, à confirmer.
-- Équipe : seules les adresses listées dans `RUNAX_ADMIN_EMAILS` accèdent à l'administration (signalements et journal des décisions).
+- Équipe : seules les adresses listées dans `RUNAX_ADMIN_EMAILS` accèdent à l'administration (signalements, contestations, coachs, comptes et journal des décisions).
+- **Suppression d'un compte par l'équipe** (`lib/serveur/equipe.ts`, `/administration/comptes`) : pour le compte d'un enfant sous l'âge minimal ou d'une personne qui ne peut plus se connecter et dont l'identité a été vérifiée. Recherche exacte par pseudo ou adresse, sans afficher l'adresse ; pseudo retapé et case « consigné dans le registre des demandes » obligatoires ; mêmes données effacées et même trace que la suppression faite par la personne, au nom de l'équipe ; refus pour son propre compte et pour un compte de l'équipe. Le motif reste dans le registre, hors de la plateforme. Marche à suivre : `docs/procedures/demandes-droits.md`, section 9.
+- **Révocation de toutes les sessions** (`npm run sessions:revoquer -- --toutes`, `scripts/sessions.ts`) : après une fuite possible des sessions, chaque personne doit se reconnecter (`docs/procedures/incidents-confidentialite.md`). Sans `--toutes`, la commande refuse d'agir.
 - **Règle d'accès de l'équipe** : une sortie privée n'est visible de l'équipe que si elle fait l'objet d'un signalement ouvert (`sortieVisible`, `lib/domain/communaute.ts`). Une sortie signalée peut être masquée. Tout autre accès supposerait une décision écrite de RUNAX.
 - **Données Strava** : le brief exige qu'elles restent exclues des usages IA couverts par la politique Strava, y compris les données dérivées. Le modèle de données réserve l'origine « strava » : ces sorties ne peuvent ni être partagées (`peutPartager`) ni servir à l'IA (`usageIaAutorise`). Aucune connexion à Strava n'est active.
 

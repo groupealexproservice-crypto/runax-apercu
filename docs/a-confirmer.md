@@ -9,7 +9,7 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
 3. **Ancienne application** : garder seulement l'archive, ou restaurer certaines fonctions de l'ancienne version (défis, messages privés, connexions) ?
 4. **Hébergement d'un aperçu** : quel sous-domaine de test ? Un site Hostinger existant serait écrasé à chaque déploiement.
 5. **Contenus** : détails de la sortie gratuite de Montréal, nom et courriel du responsable de la protection des renseignements personnels, relecture juridique, relecture par un physiothérapeute.
-6. **Choix soulevés par les brouillons juridiques** (`docs/juridique/README.md`) : identité légale de l'entreprise (dénomination, adresse, NEQ) ; suspension ou fermeture d'un compte par l'équipe (aucune fonction aujourd'hui) ; mineurs : demander ou non « 18 ans ou plus ? » à l'inscription, coaching et offres payantes pour un mineur, sorties en groupe ; suppression par l'équipe du compte d'un enfant sous l'âge minimal (fonction à construire) ; durée de conservation des demandes reçues à l'adresse de contact.
+6. **Choix soulevés par les brouillons juridiques** (`docs/juridique/README.md`) : identité légale de l'entreprise (dénomination, adresse, NEQ) ; suspension ou fermeture d'un compte par l'équipe (aucune fonction aujourd'hui) ; mineurs : demander ou non « 18 ans ou plus ? » à l'inscription, coaching et offres payantes pour un mineur, sorties en groupe ; suppression par l'équipe du compte d'un enfant sous l'âge minimal (construite dans `/administration/comptes` ; marche à suivre à valider : `docs/procedures/demandes-droits.md`, section 9) ; durée de conservation des demandes reçues à l'adresse de contact.
 
 ## Coach et palmarès
 

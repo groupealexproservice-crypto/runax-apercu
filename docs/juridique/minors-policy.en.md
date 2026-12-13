@@ -121,8 +121,12 @@ presence or agreement of a parent, waiver.]`
 If RUNAX learns that an account belongs to a person under the minimum age (report from a parent or a member, or
 finding by the team), the account is deleted and the person or their parent is informed.
 
-`[TO BE BUILT: the team has no feature today to delete another person's account; only the person can delete their own
-account. A written procedure and an administration feature recorded in the team log are needed.]`
+The team deletes the account from the « Comptes » administration page (`app/administration/comptes/page.tsx`). It
+looks the account up by its exact username or email address and types the username again to confirm. The data deleted
+is the same as when the person deletes their own account. The deletion is recorded in the team's decision log,
+without username or address; the reason is kept in the register of requests, held outside the platform. The platform
+sends no notice, since the address disappears with the account: the team answers the person or their parent itself.
+Steps to follow: section 9 of `docs/procedures/demandes-droits.md`.
 
 A parent can write to the person in charge of the protection of personal information: `[TO BE COMPLETED: address]`.
 

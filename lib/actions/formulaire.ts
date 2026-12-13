@@ -2,6 +2,8 @@
  * Outils communs aux actions de formulaire. Ce module n'est pas une action serveur : il peut exporter des types et des constantes.
  */
 
+import type { CompteTrouve } from '@/lib/serveur/equipe';
+
 export interface EtatForm {
   message?: string;
   erreurs?: Record<string, string>;
@@ -38,4 +40,9 @@ export function erreursPar(erreurs: { champ: string; message: string }[]): Recor
     if (!(erreur.champ in resultat)) resultat[erreur.champ] = erreur.message;
   }
   return resultat;
+}
+
+/** Recherche d'un compte par l'équipe (/administration/comptes) : le compte trouvé, sans son adresse. */
+export interface EtatRechercheCompte extends EtatForm {
+  compte?: CompteTrouve;
 }

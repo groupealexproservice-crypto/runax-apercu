@@ -526,3 +526,94 @@ test('un plan d’exemple se garde dans Mon espace, puis se supprime', async ({ 
     await membreSession.contexte.close();
   }
 });
+
+test('l’équipe supprime un compte à la place de la personne : recherche exacte, pseudo retapé, trace au journal', async ({
+  browser,
+}, testInfo) => {
+  const suffixe = randomBytes(3).toString('hex');
+  const admin: CompteTest = {
+    pseudo: `test-equipe-${suffixe}`,
+    courriel: `admin-comptes-${testInfo.project.name}-r${testInfo.retry}@example.test`,
+    motDePasse: nouveauMotDePasse(),
+  };
+  const membre: CompteTest = {
+    pseudo: `test-cible-${suffixe}`,
+    courriel: `test-cible-${suffixe}@example.test`,
+    motDePasse: nouveauMotDePasse(),
+  };
+
+  const adminSession = await ouvrir(browser, testInfo);
+  const membreSession = await ouvrir(browser, testInfo);
+  try {
+    await inscrire(membreSession.page, membre);
+    await inscrire(adminSession.page, admin);
+
+    // 1. Hors de l'équipe, la page n'existe pas.
+    const reponse = await membreSession.page.goto('/administration/comptes');
+    expect(reponse?.status()).toBe(404);
+    await expect(membreSession.page.getByLabel('Pseudo ou adresse courriel du compte')).toHaveCount(0);
+
+    // 2. Recherche exacte : une saisie partielle ne trouve rien ; l'adresse entière trouve le compte, sans l'afficher.
+    const page = adminSession.page;
+    await page.goto('/administration/comptes');
+    await verifierAccessibilite(page);
+    await page.getByLabel('Pseudo ou adresse courriel du compte').fill(membre.pseudo.slice(0, -2));
+    await page.getByRole('button', { name: 'Chercher le compte' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Aucun compte ne correspond exactement' })).toBeVisible();
+    await page.getByLabel('Pseudo ou adresse courriel du compte').fill(membre.courriel.toUpperCase());
+    await page.getByRole('button', { name: 'Chercher le compte' }).click();
+    const fiche = page.locator('section.carte-sortie');
+    await expect(fiche.getByRole('heading', { name: `Compte trouvé : ${membre.pseudo}` })).toBeVisible();
+    await expect(fiche).toContainText('Pays déclaré : CA-QC');
+    expect(await fiche.innerText()).not.toContain('example.test');
+    await verifierAccessibilite(page);
+
+    // 3. Un pseudo retapé qui ne correspond pas, ou la case du registre non cochée : rien n'est supprimé.
+    await page.getByLabel('Retapez le pseudo du compte pour confirmer').fill('test-autre-compte');
+    await page.getByLabel(/consignés dans le registre des demandes/).check();
+    await page.getByRole('button', { name: 'Supprimer ce compte' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Le pseudo retapé ne correspond pas' })).toBeVisible();
+    await page.getByLabel('Retapez le pseudo du compte pour confirmer').fill(membre.pseudo);
+    await page.getByLabel(/consignés dans le registre des demandes/).uncheck();
+    await page.getByRole('button', { name: 'Supprimer ce compte' }).click();
+    await expect(page.getByText('Confirmez que la demande et son motif sont consignés')).toBeVisible();
+    await membreSession.page.goto('/mon-espace');
+    await expect(membreSession.page).toHaveURL(/\/mon-espace$/);
+
+    // 4. Pseudo retapé et case cochée : le compte est supprimé.
+    await page.getByLabel('Retapez le pseudo du compte pour confirmer').fill(membre.pseudo);
+    await page.getByLabel(/consignés dans le registre des demandes/).check();
+    await page.getByRole('button', { name: 'Supprimer ce compte' }).click();
+    await expect(page).toHaveURL(/\/administration\/comptes\?avis=compte-supprime$/);
+    await expect(page.getByRole('status').filter({ hasText: 'Compte supprimé.' })).toBeVisible();
+    await verifierAccessibilite(page);
+
+    // 5. La session de la personne est fermée et la connexion échoue.
+    await membreSession.page.goto('/mon-espace');
+    await expect(membreSession.page).toHaveURL(/\/compte\/connexion/);
+    await membreSession.page.getByLabel('Courriel').fill(membre.courriel);
+    await membreSession.page.getByLabel('Mot de passe').fill(membre.motDePasse);
+    await membreSession.page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(membreSession.page.getByRole('alert')).toBeVisible();
+    await expect(membreSession.page).toHaveURL(/\/compte\/connexion/);
+
+    // 6. Le journal garde la suppression au nom de l'équipe, sans le courriel ni le pseudo de la personne.
+    await page.goto('/administration/journal');
+    await expect(
+      page.locator('article.carte-sortie', { hasText: 'Compte supprimé' }).filter({ hasText: 'Équipe RUNAX' }).first(),
+    ).toBeVisible();
+    const journal = await page.innerText('body');
+    expect(journal).not.toContain(membre.courriel);
+    expect(journal).not.toContain(membre.pseudo);
+
+    // 7. Un compte de l'équipe ne se supprime pas depuis cette page.
+    await page.goto('/administration/comptes');
+    await page.getByLabel('Pseudo ou adresse courriel du compte').fill(admin.pseudo);
+    await page.getByRole('button', { name: 'Chercher le compte' }).click();
+    await expect(page.getByText('Ce compte fait partie de l’équipe.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Supprimer ce compte' })).toHaveCount(0);
+  } finally {
+    await adminSession.contexte.close();
+    await membreSession.contexte.close();
+  }
+});

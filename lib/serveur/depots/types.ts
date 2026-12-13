@@ -127,6 +127,8 @@ export interface DepotSessions {
   /** Retire les sessions dont l'expiration est passée (expireLe <= maintenant). */
   supprimerExpirees(maintenant: Date): Promise<void>;
   supprimerDe(usagerId: string): Promise<void>;
+  /** Retire toutes les sessions de tous les comptes (incident de confidentialité). Renvoie leur nombre. */
+  supprimerToutes(): Promise<number>;
 }
 
 /** Les sorties sont rendues complètes : bravos (identifiants) et commentaires, dans l'ordre d'ajout. */

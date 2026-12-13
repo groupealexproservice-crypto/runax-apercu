@@ -51,8 +51,10 @@ Choisir les mesures selon le cas ; noter chacune avec son heure.
 
 - **Sessions volées ou appareil perdu par un membre** : supprimer toutes les sessions de ce compte. La réinitialisation
   du mot de passe le fait déjà (toutes les sessions du compte sont révoquées).
-- **Fuite possible des sessions de tout le monde** (base ou journaux exposés) : révoquer toutes les sessions ; chaque
-  personne devra se reconnecter. `[À CONSTRUIRE : commande de révocation de toutes les sessions]`
+- **Fuite possible des sessions de tout le monde** (base ou journaux exposés) : révoquer toutes les sessions avec
+  `npm run sessions:revoquer -- --toutes`, lancée sur le serveur avec les mêmes variables que l'application. La
+  commande affiche le nombre de sessions fermées ; chaque personne devra se reconnecter. Avec le stockage en fichier
+  JSON, arrêter le serveur avant la commande et le redémarrer après ; avec PostgreSQL, ce n'est pas nécessaire.
 - **Clé ou mot de passe d'un service divulgué** : le remplacer chez le fournisseur, mettre la nouvelle valeur dans les
   variables de l'hébergeur, redémarrer, puis supprimer l'ancienne valeur :
   - base PostgreSQL : nouveau mot de passe du rôle de l'application, puis `RUNAX_DATABASE_URL` ;

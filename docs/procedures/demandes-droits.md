@@ -71,7 +71,7 @@ continue de courir pendant ce temps. `[À CONFIRMER]`
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Accès, copie, portabilité                                 | Confidentialité et données › Exporter mes données : fichier JSON (compte, sorties, commentaires, bravos, blocages, accords, signalements envoyés, décisions de modération, plans, courriels de service sans texte)             | Orienter vers l'export. Répondre par écrit aux questions sur les traitements (finalités, durées, destinataires) à partir de la politique et du registre. L'équipe n'a pas d'outil pour produire l'export à la place de la personne. |
 | Rectification                                             | Mon profil (pseudo, présentation, visibilité) ; Mes sorties (modifier ou supprimer) ; Sécurité (langue des courriels, mot de passe)                                                                                            | Adresse courriel et pays de résidence : aucun outil, ni pour la personne ni pour l'équipe. `[À CONSTRUIRE : changement d'adresse confirmé par un lien]`                                                                             |
-| Suppression                                               | Confidentialité et données › Supprimer mon compte (en écrivant le mot de confirmation) : effet immédiat                                                                                                                        | Si la personne ne peut pas se connecter : aucun outil aujourd'hui. `[À CONSTRUIRE : suppression d'un compte par l'équipe, inscrite au journal]`                                                                                     |
+| Suppression                                               | Confidentialité et données › Supprimer mon compte (en écrivant le mot de confirmation) : effet immédiat                                                                                                                        | Si la personne ne peut pas se connecter : Administration › Comptes, une fois son identité vérifiée (sections 4 et 9)                                                                                                                |
 | Retrait d'un accord                                       | Données de santé : « Retirer mon accord » (la fréquence cardiaque est effacée) ; coaching : « Mettre fin au suivi » ; témoins : « Gérer les témoins » en bas de page ; positions GPS : réglage de l'import, dans le navigateur | Expliquer où se trouve le réglage. Rien à faire côté serveur pour les positions GPS : RUNAX ne les reçoit jamais.                                                                                                                   |
 | Opposition, limitation                                    | Profil privé par défaut ; chaque sortie reste privée tant qu'elle n'est pas partagée ; blocage d'un membre                                                                                                                     | RUNAX ne fait ni publicité, ni profilage, ni prospection. Répondre au cas par cas, avec le juriste si la demande vise un traitement nécessaire au service.                                                                          |
 | Cessation de diffusion, désindexation (Loi 25, art. 28.1) | Rendre le profil privé ; retirer le partage d'une sortie                                                                                                                                                                       | Les pages de la communauté sont exclues de l'indexation (`app/robots.ts`, `app/sitemap.ts`). Pour un contenu publié par une autre personne : procédure de modération (`docs/procedures/moderation.md`).                             |
@@ -114,8 +114,8 @@ et du registre : `[À DÉCIDER]` (`docs/a-confirmer.md`, point 6).
 
 ## 8. Cas particuliers
 
-- **Compte d'un enfant sous l'âge minimal** : appliquer la section 6 de `docs/juridique/regles-mineurs.fr.md`. La
-  suppression par l'équipe n'existe pas encore. `[À CONSTRUIRE]`
+- **Compte d'un enfant sous l'âge minimal** : appliquer la section 6 de `docs/juridique/regles-mineurs.fr.md`, puis
+  supprimer le compte comme indiqué à la section 9.
 - **Renseignements sur une personne publiés par une autre** (dans un commentaire ou une note partagée) : procédure de
   modération, règle « Vie privée d'autrui ».
 - **Demande d'une autorité** (police, tribunal) : ce n'est pas une demande de droits. Ne rien transmettre sans l'avis
@@ -125,9 +125,31 @@ et du registre : `[À DÉCIDER]` (`docs/a-confirmer.md`, point 6).
 - **Données Strava** : aucune n'est importée aujourd'hui. Si l'import est un jour activé, elles restent exclues de
   tout usage par l'IA (`docs/conformite.md`).
 
-## 9. Ce qui manque dans la plateforme
+## 9. Supprimer un compte à la place de la personne
+
+Seulement dans deux cas : le compte appartient à un enfant sous l'âge minimal, ou la personne ne peut plus se connecter
+et son identité a été vérifiée (section 4). Dans tous les autres cas, la personne supprime elle-même son compte.
+
+1. Consigner d'abord la demande et son motif dans le registre (section 7).
+2. Ouvrir Administration › Comptes (`/administration/comptes`), réservé aux adresses listées dans
+   `RUNAX_ADMIN_EMAILS`.
+3. Chercher le compte par son pseudo ou son adresse courriel, en entier : seule une correspondance exacte est trouvée
+   (majuscules ignorées). La fiche montre la date de création, le pays déclaré, le nombre de sorties et le rôle de
+   coach, jamais l'adresse.
+4. Retaper le pseudo, cocher la case du registre, puis « Supprimer ce compte ». L'effet est immédiat et définitif : les
+   mêmes données disparaissent que lorsque la personne supprime elle-même son compte, sessions comprises.
+5. Répondre à la personne, ou au parent, depuis l'adresse de l'équipe : la plateforme n'envoie aucun avis, puisque
+   l'adresse disparaît avec le compte. Inscrire la date de suppression dans le registre.
+
+Traces : une ligne « Compte supprimé » au journal des décisions, au nom de « Équipe RUNAX », et une ligne dans le
+journal du serveur, toutes deux sans pseudo ni adresse. Elles servent à réappliquer la suppression si une sauvegarde
+plus ancienne est restaurée (`docs/sauvegardes.md`, étape 6). Le motif ne figure que dans le registre.
+
+Un compte de l'équipe ne peut pas être supprimé ainsi : retirer d'abord son adresse de `RUNAX_ADMIN_EMAILS`, puis
+redémarrer le serveur. Pour son propre compte, chaque membre de l'équipe passe par Mon espace › Confidentialité et
+données.
+
+## 10. Ce qui manque dans la plateforme
 
 - Changement de l'adresse courriel, par la personne, confirmé par un lien envoyé à la nouvelle adresse. `[À CONSTRUIRE]`
-- Suppression d'un compte par l'équipe (enfant sous l'âge minimal, personne qui ne peut plus se connecter), inscrite
-  au journal de l'équipe et dans le journal du serveur pour être réappliquée après une restauration. `[À CONSTRUIRE]`
 - Formulaire de demande sur le site : non prévu ; les adresses suffisent pour commencer. `[À DÉCIDER]`

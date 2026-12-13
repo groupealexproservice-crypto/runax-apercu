@@ -118,6 +118,11 @@ export function depotsSurDonnees(d: Donnees): Depots {
       async supprimerDe(usagerId) {
         d.sessions = d.sessions.filter((s) => s.usagerId !== usagerId);
       },
+      async supprimerToutes() {
+        const nombre = d.sessions.length;
+        d.sessions = [];
+        return nombre;
+      },
     },
 
     sorties: {
