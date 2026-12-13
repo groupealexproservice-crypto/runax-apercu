@@ -2,8 +2,9 @@
 /**
  * Vérifications de marque et de contenu, exécutées par `npm run verif` (et par `npm run qualite`).
  * 1. Le logo officiel est identique au fichier fourni (empreinte SHA-256).
- * 2. Aucun terme interdit par la consigne éditoriale n'apparaît dans le code publié ni dans les brouillons juridiques
- *    (docs/juridique, en français et en anglais), qui seront publiés après relecture.
+ * 2. Aucun terme interdit par la consigne éditoriale n'apparaît dans le code publié, ni dans les brouillons juridiques
+ *    (docs/juridique, en français et en anglais), qui seront publiés après relecture, ni dans les procédures de
+ *    l'équipe (docs/procedures).
  * 3. Le prix de l'abonnement reste 35 $ CA HT.
  * 4. public/ ne contient que les fichiers permis (scripts/marque.mjs), et les icônes de l'application installable sont
  *    des PNG aux dimensions attendues (produites par `npm run icones` à partir du logo officiel).
@@ -31,7 +32,7 @@ const TERMES_INTERDITS = [
   '20 times champion',
 ];
 
-const DOSSIERS = ['app', 'components', 'lib', 'messages', 'public', 'docs/juridique'];
+const DOSSIERS = ['app', 'components', 'lib', 'messages', 'public', 'docs/juridique', 'docs/procedures'];
 const EXTENSIONS = new Set(['.ts', '.tsx', '.json', '.css', '.mjs', '.html', '.js', '.md']);
 const IGNORES = new Set(['verif-marque.mjs']);
 
