@@ -6,11 +6,12 @@ Cette page distingue ce qui est construit en aperçu, ce qui reste à faire avan
 
 - Contenus, vidéothèque (catalogue de 9 fiches, toutes « à produire »), outils, générateur de plan d'exemple, abonnement affiché sans paiement, bandeau de témoins, Alex désactivé par défaut, carte du site, tests automatisés, intégration continue (`.github/workflows/plateforme-ci.yml`).
 - Import de fichiers GPX, TCX et FIT, lus dans le navigateur ; enregistrement d'une sortie importée dans le journal.
-- Comptes : inscription (âge minimal par pays), connexion, mot de passe oublié, confirmation de l'adresse, profil, suppression, export JSON.
+- Comptes : inscription (âge minimal par pays), connexion, mot de passe oublié, confirmation de l'adresse, profil, suppression, export JSON, nouvel accord demandé quand la politique de confidentialité change.
 - Journal de sorties : saisie, modification, suppression, partage consenti.
 - Communauté : fil des sorties partagées, bravos, commentaires, signalement, blocage, profils publics choisis.
 - Administration réservée à l'équipe : signalements, contestations, coachs, comptes (suppression à la place de la personne) et journal des décisions.
 - Écran des connexions aux montres : état de chaque service, aucune connexion active.
+- Route de santé `/api/sante` pour la surveillance de l'hébergeur (« ok » ou « indisponible », sans donnée).
 
 ## Avant toute ouverture au public
 

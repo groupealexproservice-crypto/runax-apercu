@@ -100,7 +100,7 @@ dans `docs/decisions.md`.
 | Liste de contrôle de mise en ligne                     | Fait : `docs/mise-en-ligne.md`                                       | `1459957`                                                        |
 | Plan de fusion dans `main`                             | Proposé : `docs/plan-de-fusion.md` (aucune fusion sans accord écrit) | `8ca6653`                                                        |
 | Route de santé (`/api/sante`)                          | Fait                                                                 | `f994121`                                                        |
-| Nouvel accord à la politique                           | Fait                                                                 | voir `git log` (commit « Nouvel accord demandé… »)               |
+| Nouvel accord à la politique                           | Fait                                                                 | `35e407e`                                                        |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
@@ -139,9 +139,9 @@ déclaré « ok », code recopié sans filtre) sont détectées. Pour le nouvel 
 volontaires (renvoi supprimé, export fermé, page Confidentialité fermée, disposition non recalculée après l'accord)
 font chacune échouer le parcours navigateur.
 
-Dernière CI verte mesurée : `f994121` (exécution 49167979117 : 585 unitaires, 141 PostgreSQL, 120 + 120 parcours,
-démarrage 15 sur 15 et 17 sur 17, exercice de restauration de 50 189 lignes : sauvegarde 0,58 s, restauration vérifiée
-0,89 s). La CI de chaque commit poussé est visible dans l'onglet Actions du dépôt.
+Dernière CI verte mesurée : `35e407e` (exécution 49169858064 : 590 unitaires, 143 PostgreSQL, parcours 120 sur le
+fichier JSON et 122 sur PostgreSQL, démarrage 15 sur 15 et 17 sur 17, exercice de restauration de 50 189 lignes :
+sauvegarde 0,38 s, restauration vérifiée 0,57 s). La CI de chaque commit poussé est visible dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
 port 2525, rien ne sort de la machine) : confirmation de l'adresse, mot de passe oublié, lien déjà servi, courriel en
@@ -217,6 +217,21 @@ production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans
 l'ordre proposé : changement de l'adresse courriel par la personne ; suite donnée à un profil signalé (à décider) ;
 interface en anglais.
+
+Conception proposée pour le changement de l'adresse (non construit ; à valider avant de l'écrire) :
+
+- migration 0005 : deux colonnes sur `usagers`, `courriel_nouveau` (adresse demandée, en attente) et
+  `courriel_precedent` (ancienne adresse, gardée seulement le temps de lui envoyer l'avis) ; type de jeton
+  `changement-courriel` et gabarits `changement-courriel` (lien vers la nouvelle adresse) et `courriel-modifie` (avis à
+  l'ancienne) ajoutés aux contraintes ;
+- demande depuis Mon espace › Sécurité, avec le mot de passe actuel ; même réponse que l'adresse soit libre ou non,
+  pour ne pas révéler les adresses inscrites ;
+- la tâche d'envoi choisit le destinataire selon le gabarit (`courriel_nouveau` ou `courriel_precedent`) : la file
+  continue de ne garder aucune adresse ;
+- au clic sur le lien : l'adresse change, la date de confirmation est mise à jour, l'avis part vers l'ancienne adresse,
+  effacée après l'envoi ;
+- à suivre aussi : export, outil de migration JSON → PostgreSQL, sauvegarde, registre des traitements et politique
+  (durée de garde de l'ancienne adresse), tests sur les deux stockages et parcours avec le faux serveur SMTP.
 
 Fait depuis la mise à jour précédente :
 
