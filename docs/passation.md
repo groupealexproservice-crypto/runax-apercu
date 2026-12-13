@@ -1,6 +1,7 @@
 # Passation de la plateforme
 
-_Mise à jour : 13 décembre 2026, vers 16 h 50 UTC, après les brouillons juridiques en français et en anglais. Ce document se suffit à lui-même : il
+_Mise à jour : 13 décembre 2026, vers 21 h 40 UTC, après les outils de l'équipe, la liste de contrôle de mise en ligne
+et le plan de fusion. Ce document se suffit à lui-même : il
 permet de reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
@@ -13,7 +14,7 @@ changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`
 | --------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Dépôt                             | `groupealexproservice-crypto/runax-apercu` (public : tout ce qui est poussé est lisible par tous) |
 | Branche de travail                | `claude/runax-audit-dev-8k40nr`, la seule branche modifiée                                        |
-| `main`                            | Non modifiée ; aucune demande de fusion ouverte                                                   |
+| `main`                            | Non modifiée ; aucune demande de fusion ouverte ; plan proposé dans `docs/plan-de-fusion.md`      |
 | Dernier commit                    | `git log -1` (les commits de chaque étape sont listés à la section 4)                             |
 | Intégration continue              | `.github/workflows/plateforme-ci.yml`, jobs `qualite`, `parcours` et `postgres`, à chaque envoi   |
 | Archive de l'ancienne application | Branche `archive-avant-refonte-application` (`36ebab7`), étiquette `archive-avant-refonte`        |
@@ -80,35 +81,37 @@ dans `docs/decisions.md`.
 
 ## 4. Travail fait et à faire (lot A et suite)
 
-| Étape                                        | État                                                            | Commits                                                          |
-| -------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------- |
-| A4 · Parcours navigateur dans la CI          | Fait                                                            | `3281a7c` (essai d'échec `fbc7d54`, annulé par `8a8c841`)        |
-| A1 (1re partie) · Couche d'envoi testable    | Fait                                                            | `4e60638`                                                        |
-| A2 · PostgreSQL local et en CI               | Fait (A2.1 à A2.6)                                              | `a0122f3`, `aec0cfe`, `b41c678`, `8b75484`, `35a6680`, `de3d77e` |
-| Domaine réglable (le nom reste RUNAX)        | Fait                                                            | voir `git log` (commit « Domaine réglable »)                     |
-| A1 (2e partie) · Mot de passe, adresse, file | Fait                                                            | voir `git log` (commit « A1 (2e partie) »)                       |
-| A3 · Sauvegarde chiffrée et restauration     | Fait (planification et stockage externe : à la mise en ligne)   | voir `git log` (commit « A3 »)                                   |
-| A5 · Application installable (PWA)           | Fait (essais sur vrais téléphones : à faire par une personne)   | voir `git log` (commit « A5 »)                                   |
-| Conformité C1 · âge, accords, santé, témoins | Fait                                                            | voir `git log` (commit « C1 »)                                   |
-| Conformité C2 · modération motivée           | Fait                                                            | voir `git log` (commit « C2 »)                                   |
-| Conformité C3 · conservation, suppressions   | Fait (garde des journaux chez l'hébergeur : à la mise en ligne) | voir `git log` (commit « C3 »)                                   |
-| Conformité C4 · GPS à l'import               | Fait (essai sur un vrai téléphone : à faire par une personne)   | voir `git log` (commit « C4 »)                                   |
-| Brouillons juridiques FR et EN               | Fait (relecture par un juriste : à faire)                       | voir `git log` (commit « Brouillons juridiques »)                |
-| Préparation à la mise en ligne               | À faire (suivante), avec la liste de contrôle ordonnée          |                                                                  |
-| Plan de fusion dans `main`                   | À proposer (aucune fusion sans accord écrit)                    |                                                                  |
+| Étape                                                  | État                                                                 | Commits                                                          |
+| ------------------------------------------------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| A4 · Parcours navigateur dans la CI                    | Fait                                                                 | `3281a7c` (essai d'échec `fbc7d54`, annulé par `8a8c841`)        |
+| A1 (1re partie) · Couche d'envoi testable              | Fait                                                                 | `4e60638`                                                        |
+| A2 · PostgreSQL local et en CI                         | Fait (A2.1 à A2.6)                                                   | `a0122f3`, `aec0cfe`, `b41c678`, `8b75484`, `35a6680`, `de3d77e` |
+| Domaine réglable (le nom reste RUNAX)                  | Fait                                                                 | voir `git log` (commit « Domaine réglable »)                     |
+| A1 (2e partie) · Mot de passe, adresse, file           | Fait                                                                 | voir `git log` (commit « A1 (2e partie) »)                       |
+| A3 · Sauvegarde chiffrée et restauration               | Fait (planification et stockage externe : à la mise en ligne)        | voir `git log` (commit « A3 »)                                   |
+| A5 · Application installable (PWA)                     | Fait (essais sur vrais téléphones : à faire par une personne)        | voir `git log` (commit « A5 »)                                   |
+| Conformité C1 · âge, accords, santé, témoins           | Fait                                                                 | voir `git log` (commit « C1 »)                                   |
+| Conformité C2 · modération motivée                     | Fait                                                                 | voir `git log` (commit « C2 »)                                   |
+| Conformité C3 · conservation, suppressions             | Fait (garde des journaux chez l'hébergeur : à la mise en ligne)      | voir `git log` (commit « C3 »)                                   |
+| Conformité C4 · GPS à l'import                         | Fait (essai sur un vrai téléphone : à faire par une personne)        | voir `git log` (commit « C4 »)                                   |
+| Brouillons juridiques FR et EN                         | Fait (relecture par un juriste : à faire)                            | `f788e7f`                                                        |
+| Procédures de l'équipe (droits, incidents, modération) | Fait, en brouillon (validation et noms : à faire)                    | `9f6015c`                                                        |
+| Outils de l'équipe (suppression d'un compte, sessions) | Fait                                                                 | `69b7f1d`                                                        |
+| Liste de contrôle de mise en ligne                     | Fait : `docs/mise-en-ligne.md`                                       | `1459957`                                                        |
+| Plan de fusion dans `main`                             | Proposé : `docs/plan-de-fusion.md` (aucune fusion sans accord écrit) | voir `git log` (commit « Plan de fusion »)                       |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 13 décembre 2026, après les brouillons juridiques)
+## 5. Tests et résultats (dernière mesure : 13 décembre 2026, après les outils de l'équipe)
 
 | Suite                                                    | Résultat                                                                                                                                       |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                      |
-| Tests unitaires (`npm test`)                             | 573 réussis, 36 fichiers                                                                                                                       |
-| Tests PostgreSQL (`npm run test:postgres`)               | 133 réussis, 13 fichiers (PostgreSQL 16 local), dont une vraie restauration suivie de la réapplication des suppressions                        |
+| Tests unitaires (`npm test`)                             | 579 réussis, 37 fichiers                                                                                                                       |
+| Tests PostgreSQL (`npm run test:postgres`)               | 139 réussis, 14 fichiers (PostgreSQL 16 local), dont une vraie restauration suivie de la réapplication des suppressions                        |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 17 cas sur 17 conformes, base migrée comprise (migration 0004)                                                                                 |
-| Parcours navigateur (`npm run e2e`)                      | 116 réussis sur le fichier JSON, 116 sur PostgreSQL                                                                                            |
+| Parcours navigateur (`npm run e2e`)                      | 118 réussis sur le fichier JSON, 118 sur PostgreSQL                                                                                            |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, décisions de modération comprises (mesure de C3 ; C4 ne touche pas au stockage)                |
 | Exercice de restauration (`npm run sauvegarde:exercice`) | 17 tables, 50 189 lignes : sauvegarde 0,62 s, restauration vérifiée 0,83 s, 3 refus attendus (mesure de C3 ; refaite par la CI à chaque envoi) |
 
@@ -126,11 +129,13 @@ commit. Cinq erreurs volontaires (décalage du centre jusqu'au rayon entier, mas
 sans accord, zones ignorées, nombre de zones non borné) font chacune échouer au moins un test. Pour les brouillons
 juridiques, neuf écarts volontaires entre le code et les textes (durée, âge, code de pays, règle, texte d'accord, règle
 en trop, mention de brouillon retirée, fichier cité absent, durée anglaise) font chacun échouer
-`tests/unit/juridique.test.ts`, et `npm run verif` refuse un brouillon qui contient « founder ».
+`tests/unit/juridique.test.ts`, et `npm run verif` refuse un brouillon qui contient « founder ». Pour les outils de
+l'équipe, cinq erreurs volontaires dans `lib/serveur/equipe.ts` (pseudo non vérifié, mauvais rôle au journal, compte de
+l'équipe accepté, adresse renvoyée par la recherche, ligne du journal du serveur oubliée) font chacune échouer un test.
 
-Dernières CI vertes : `145e512` (exécution 49072140621) et `302783e` (exécution 49098962739, avec l'exercice de
-restauration : 50 173 lignes, sauvegarde 0,49 s, restauration vérifiée 0,93 s). La CI de chaque commit
-poussé est visible dans l'onglet Actions du dépôt.
+Dernière CI verte mesurée : `69b7f1d` (exécution 49165742437 : 579 unitaires, 139 PostgreSQL, 118 + 118 parcours,
+démarrage 15 sur 15 et 17 sur 17, exercice de restauration de 50 189 lignes : sauvegarde 0,36 s, restauration vérifiée
+0,67 s). La CI de chaque commit poussé est visible dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
 port 2525, rien ne sort de la machine) : confirmation de l'adresse, mot de passe oublié, lien déjà servi, courriel en
@@ -155,7 +160,9 @@ dédié, jamais depuis le domaine principal.
 - responsable de la protection des renseignements personnels (nom et courriel), adresse de contact publique ;
 - relecture juridique des politiques ; relecture des contenus de santé par un physiothérapeute ; validation du
   palmarès par le coach ;
-- paiements (Stripe, mode test d'abord), fournisseur de vidéo, connecteurs de montres, application mobile.
+- paiements (Stripe, mode test d'abord), fournisseur de vidéo, connecteurs de montres, application mobile ;
+- fusion dans `main` (`docs/plan-de-fusion.md`) et sort de l'aperçu publié sur GitHub Pages ;
+- les choix de `docs/mise-en-ligne.md`, section 1, dans l'ordre où la liste les présente.
 
 ## 7. Risques
 
@@ -184,19 +191,39 @@ dédié, jamais depuis le domaine principal.
   hors ligne n'ont été vérifiées qu'en mode avion simulé (`docs/liste-controle-manuelle.md`, section 5).
 - **Application installable** : le stockage de fichiers techniques sans consentement préalable reste à confirmer par
   le juriste ; en cas de problème de cache chez les visiteurs, `RUNAX_PWA_DESACTIVEE=true` puis un redémarrage.
-- **Brouillons juridiques non relus** : ils ne valent pas avis juridique. Ils révèlent des manques à trancher avant
-  l'ouverture (suspension d'un compte, suppression du compte d'un enfant par l'équipe, règles propres aux mineurs,
-  signalement par une personne sans compte) : `docs/a-confirmer.md`, point 6.
+- **Brouillons juridiques et procédures non relus** : ils ne valent pas avis juridique. Ils révèlent des manques à
+  trancher avant l'ouverture (suspension d'un compte, règles propres aux mineurs, signalement par une personne sans
+  compte) : `docs/a-confirmer.md`, point 6. La suppression du compte d'un enfant par l'équipe est construite.
+- **Suppression par l'équipe** : immédiate et définitive, sans corbeille. Seule la procédure (pseudo retapé, registre,
+  identité vérifiée) protège d'une erreur ; une sauvegarde restaurée la réappliquerait.
+- **GitHub Pages** : un aperçu reste publié sur `gh-pages` (dernière publication le 12 décembre 2026). La fusion dans
+  `main` arrêterait sa republication automatique sans le retirer (`docs/plan-de-fusion.md`).
 - **Conflit de prix non tranché** (35 $ CA contre 109 et 199 $ CA).
 - **Dossier du lot A** : la ligne de risque d'A4 « quota de minutes GitHub Actions à surveiller » est inexacte : le
   dépôt est public, les exécuteurs standard y sont gratuits.
 
 ## 8. Tâche suivante exacte
 
-**Préparation à la mise en ligne** (tâche #89) : `docs/mise-en-ligne.md`, avec la liste de contrôle ordonnée de ce
-qu'il faut vérifier, acheter et configurer, puis la procédure des demandes d'accès et celle des incidents de
-confidentialité, signalées « à écrire » par les brouillons. Ensuite : le plan de fusion dans `main` (proposé seulement,
-aucune fusion sans accord écrit).
+**Côté RUNAX** : suivre `docs/mise-en-ligne.md` dans l'ordre (décider, faire relire, acheter, configurer, vérifier,
+ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration de données réelles et la mise en
+production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-fusion.md`, après accord écrit.
+
+**Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans
+l'ordre proposé : changement de l'adresse courriel par la personne ; nouvel accord demandé après un changement de la
+politique ; suite donnée à un profil signalé (à décider) ; route de santé qui vérifie la base ; interface en anglais.
+
+Fait depuis la mise à jour précédente :
+
+- **Procédures de l'équipe** (`docs/procedures/`, en brouillon) : demandes d'exercice des droits (délais Loi 25 et
+  RGPD, vérification de l'identité, tableau des droits, refus, registre), incidents de confidentialité (signaler,
+  contenir, évaluer, aviser, clore, registre, exercice annuel) et modération (délais proposés, décisions,
+  contestations, cas urgents, revue trimestrielle).
+- **Outils de l'équipe** : `/administration/comptes` supprime un compte à la place de la personne (enfant sous l'âge
+  minimal, personne qui ne peut plus se connecter), après une recherche exacte, le pseudo retapé et le registre coché,
+  avec la même trace que la suppression faite par la personne ; `npm run sessions:revoquer -- --toutes` ferme toutes
+  les sessions après une fuite possible.
+- **Liste de contrôle de mise en ligne** (`docs/mise-en-ligne.md`) et **plan de fusion** (`docs/plan-de-fusion.md`,
+  simulation sans conflit : la fusion donnerait exactement le contenu de la branche).
 
 Les **brouillons juridiques** (tâche #87) sont faits, dans `docs/juridique/`, en français et en anglais : politique de
 confidentialité, conditions d'utilisation, règles pour les mineurs et registre des traitements (15 traitements, plus
@@ -228,7 +255,8 @@ La conformité dans le code (tâche #86) est faite, en visant le RGPD, qui couvr
   mois ; export et suppression complétés.
 
 Points laissés au juriste ou à RUNAX : `docs/a-confirmer.md` (durées, comptes inactifs, stockage local du choix GPS et
-des fichiers de l'application installable, procédure des demandes d'accès, registre des incidents, EFVP).
+des fichiers de l'application installable, validation des procédures de `docs/procedures/` et tenue des registres,
+EFVP).
 
 ## 9. Reprendre le travail
 
