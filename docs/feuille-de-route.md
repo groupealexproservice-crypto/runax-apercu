@@ -14,7 +14,7 @@ Cette page distingue ce qui est construit en aperçu, ce qui reste à faire avan
 
 ## Avant toute ouverture au public
 
-- **Stockage** : migrer le fichier local vers une base partagée avec politiques d'accès (par exemple Supabase avec RLS), avec sauvegardes testées. Supabase n'est pas connecté.
+- **Stockage** : PostgreSQL géré, hébergé à Montréal (décision D4 du dossier du lot A). Construit et testé en local et en intégration continue (A2) : adaptateur, schéma et migrations, mêmes tests que sur le fichier, outil de migration des données vérifié par empreintes (`docs/migration-donnees.md`). Restent : le choix du fournisseur après l'EFVP, la base hébergée, les sauvegardes chiffrées et la restauration testée (A3), puis la migration des données réelles (porte G5). Aucune base hébergée n'existe ; Supabase n'est pas utilisé.
 - **Courriels** : vérification de l'adresse, réinitialisation du mot de passe, avis de traitement. Aucun envoi n'est configuré.
 - **Modération** : processus écrit (délais, décisions motivées, journal) et procédure de traitement des demandes de droits (Loi 25).
 - **Juridique** : EFVP, validation de la politique et des conditions, âge minimal et consentement, durées de conservation.

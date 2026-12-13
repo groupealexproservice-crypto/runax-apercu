@@ -117,6 +117,8 @@ migrée.
 - [Conformité (Loi 25, santé, données)](docs/conformite.md)
 - [Points à confirmer et décisions à prendre](docs/a-confirmer.md)
 - [Feuille de route](docs/feuille-de-route.md)
+- [Journal des choix techniques](docs/decisions.md)
+- [Passation : état, décisions, risques, tâche suivante](docs/passation.md)
 
 ## Archive
 

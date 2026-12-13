@@ -25,6 +25,20 @@
 - **Courriels** : la couche d'envoi existe (`lib/serveur/courriel/`), mais aucune fonction ne l'utilise encore. Il n'y a donc ni réinitialisation de mot de passe, ni vérification de l'adresse, ni notification. Ces fonctions sont à construire avant l'ouverture au public (A1, 2e partie).
 - **Courriels en production** : avec `RUNAX_ENVIRONNEMENT=production`, le serveur ne démarre que si `RUNAX_COURRIEL_MODE=smtp`, `RUNAX_SMTP_HOTE=email-smtp.ca-central-1.amazonaws.com` (Amazon SES, Montréal), une connexion chiffrée, des identifiants (`RUNAX_SMTP_UTILISATEUR`, `RUNAX_SMTP_MOT_DE_PASSE`, saisis chez l'hébergeur) et un expéditeur sur `courriel.runax.ca` ; la liste blanche doit être vide. Sinon il s'arrête et nomme la variable en cause. Le compte SES et les enregistrements DNS de `courriel.runax.ca` (SPF, DKIM, DMARC) ne sont pas créés : ils demandent une autorisation.
 
+## Base PostgreSQL (cible D4, après l'EFVP)
+
+Aucune base hébergée n'existe. Le jour où elle existera, avec l'accord écrit :
+
+1. Déclarer `RUNAX_STOCKAGE=postgres` et `RUNAX_DATABASE_URL` chez l'hébergeur, jamais dans le code. La chaîne doit
+   exiger le chiffrement avec vérification du certificat : `sslmode=verify-full` (et `sslrootcert=` si le fournisseur
+   publie sa propre autorité). Les autres valeurs de `sslmode` sont traitées comme `verify-full` par le pilote, avec un
+   avertissement.
+2. Appliquer le schéma : `npm run db:migrer`, puis `npm run db:migrer -- --verifier`. Le serveur refuse de démarrer si la
+   base ne répond pas ou si son schéma n'est pas à la version du code.
+3. Avant chaque migration de schéma en production : un instantané de la base, étape bloquante (A3).
+4. Migrer les données seulement après la porte G5, selon `docs/migration-donnees.md` (l'outil refuse aujourd'hui toute
+   donnée qui n'est pas fictive).
+
 ## Options d'hébergement
 
 - **Aperçu** : une plateforme de prévisualisation pour Next.js, sur une adresse de test, qui n'écrase aucun site existant. C'est l'option à privilégier pour commencer. Vérifier qu'un dossier persistant est disponible pour `RUNAX_DATA_DIR` ; sinon les comptes de test disparaîtront à chaque mise en ligne.

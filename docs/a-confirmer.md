@@ -61,4 +61,4 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
 - Lighthouse n'a pas encore été mesuré sur cette version. Un objectif de score reste à fixer.
 - Les tests sur téléphone réel (GPS, écran, vibrations) n'ont pas été faits. Un GPS simulé ne vaut pas un test terrain.
 - L'accessibilité est mesurée automatiquement seulement. Un test manuel au clavier et au lecteur d'écran reste à faire.
-- Supabase n'est pas connecté : les données restent dans un fichier local (voir `docs/deploiement.md`).
+- Les données restent dans un fichier local par défaut. PostgreSQL fonctionne en local et en intégration continue (A2), mais aucune base hébergée n'existe : le fournisseur sera choisi après l'EFVP (D4). Supabase n'est pas utilisé (voir `docs/deploiement.md`).
