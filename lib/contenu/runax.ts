@@ -162,6 +162,7 @@ export const legal: ContenuPage[] = [
         paragraphes: [
           'Un témoin de session (runax-session) garde votre connexion pendant 30 jours. Il est nécessaire au fonctionnement du compte ; il ne sert ni à la publicité ni à la mesure d’audience. Côté serveur, seule une empreinte de la session est conservée.',
           'Aucun outil de mesure d’audience ni de publicité n’est installé. Le bandeau de témoins vous permet de refuser les témoins non essentiels, et votre choix est mémorisé dans votre navigateur.',
+          'Pour que RUNAX puisse s’installer comme une application et afficher une page quand la connexion manque, votre navigateur garde une copie de cette page hors ligne et des fichiers techniques du site (scripts, styles, polices). Ces fichiers sont les mêmes pour tout le monde et ne contiennent aucun renseignement sur vous : aucune page de votre espace ni de la communauté n’est gardée sur votre appareil. Vous pouvez les effacer en supprimant les données du site dans votre navigateur.',
         ],
       },
       {

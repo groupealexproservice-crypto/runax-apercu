@@ -11,6 +11,7 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { AlexPanel } from '@/components/layout/AlexPanel';
 import { CookieBanner } from '@/components/layout/CookieBanner';
+import { ServiceWorker } from '@/components/layout/ServiceWorker';
 import { config } from '@/lib/config';
 import { DESCRIPTION_SITE } from '@/lib/seo';
 import { usagerCourant } from '@/lib/serveur/vue';
@@ -73,6 +74,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <SiteFooter />
         <AlexPanel enabled={config.alexEnabled} />
         <CookieBanner />
+        {/* Application installable (A5) : en production seulement ; jamais en développement, où les fichiers changent. */}
+        <ServiceWorker actif={process.env.NODE_ENV === 'production' && !config.pwaDesactivee} />
       </body>
     </html>
   );

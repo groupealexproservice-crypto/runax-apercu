@@ -244,3 +244,38 @@ Politique, procédure et mesures : `docs/sauvegardes.md`.
   le code 1 ; un échec de `creer` est noté dans `etat.json` et alerte aussi.
 - **Raison** : aucun service de surveillance à créer. Le code de sortie reste un signal si le courriel ne peut pas
   partir (mode console, fournisseur indisponible).
+
+## Application installable (A5, 13 décembre 2026)
+
+Règles et procédure : `docs/application-installable.md`.
+
+### Aucune page dans les caches
+
+- **Choix** : le service worker laisse toutes les navigations au réseau et ne garde que la page hors ligne, sa feuille
+  de style, le logo officiel et les fichiers construits de Next.js (`/_next/static/`).
+- **Raison** : les pages sont personnalisées (connexion, Mon espace, communauté, données de santé déclarées). Garder des
+  pages exposerait des renseignements personnels sur un appareil partagé ou perdu, et obligerait à vider les caches à
+  la déconnexion sans garantie. Le prix : aucune page n'est lisible hors ligne.
+- **Retour en arrière** : `RUNAX_PWA_DESACTIVEE=true` retire le service worker et ses caches chez les visiteurs, sans
+  nouveau build.
+
+### Service worker écrit à la main, sans bibliothèque
+
+- **Choix** : `public/sw.js`, une centaine de lignes, testé tel quel dans un contexte isolé (`tests/unit/service-worker.test.ts`).
+- **Raison** : les règles tiennent en quatre cas ; une bibliothèque (Workbox, Serwist) ajouterait une dépendance, une
+  étape de build et des stratégies de cache que nous n'utilisons pas. Le fichier reste lisible par un relecteur.
+- **Retour en arrière** : remplacer `public/sw.js` ; le composant d'enregistrement ne change pas.
+
+### Icônes produites depuis le logo officiel
+
+- **Choix** : `npm run icones` (`scripts/generer-icones.mjs`, avec `sharp`, déjà installé par Next.js) extrait le
+  symbole du logo officiel après en avoir vérifié l'empreinte, puis écrit les PNG ; `npm run verif` contrôle leurs
+  tailles et la liste fermée des fichiers de `public/`.
+- **Raison** : aucune image dessinée à la main ni inventée ; la règle « `public/` ne contient que des fichiers
+  approuvés » reste vérifiée automatiquement.
+
+### Interrupteur de secours lu au démarrage
+
+- **Choix** : `RUNAX_PWA_DESACTIVEE` est lu à l'exécution (toutes les pages sont rendues à la demande), comme
+  l'adresse publique.
+- **Raison** : un problème de cache chez les visiteurs doit pouvoir être coupé par un simple redémarrage.

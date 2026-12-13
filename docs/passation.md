@@ -1,6 +1,6 @@
 # Passation de la plateforme
 
-_Mise à jour : 13 décembre 2026, 10 h 45 UTC, après l'étape A3. Ce document se suffit à lui-même : il
+_Mise à jour : 13 décembre 2026, 11 h 15 UTC, après l'étape A5. Ce document se suffit à lui-même : il
 permet de reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
@@ -69,6 +69,10 @@ dans `docs/decisions.md`.
   manifeste et empreintes, rotation (30 jours, 7 au moins), contrôle horaire avec alerte, restauration vérifiée dans une
   base vierge, sauvegarde obligatoire avant une migration en production. Rien n'est planifié chez un hébergeur
   (`docs/sauvegardes.md`).
+- **Application installable** : manifeste, icônes produites depuis le logo officiel, service worker (`public/sw.js`)
+  qui laisse toutes les pages au réseau et n'affiche que la page hors ligne quand la connexion manque. Aucune page,
+  aucune donnée de compte n'est gardée sur l'appareil. Interrupteur de secours : `RUNAX_PWA_DESACTIVEE=true`
+  (`docs/application-installable.md`).
 - **Sécurité** : CSP stricte avec nonce, en-têtes de sécurité, mots de passe scrypt, sessions dont seule l'empreinte
   est gardée (toutes révoquées après une réinitialisation), limitation des tentatives, contrôle des droits dans chaque
   action serveur.
@@ -84,8 +88,8 @@ dans `docs/decisions.md`.
 | Domaine réglable (le nom reste RUNAX)        | Fait                                                          | voir `git log` (commit « Domaine réglable »)                     |
 | A1 (2e partie) · Mot de passe, adresse, file | Fait                                                          | voir `git log` (commit « A1 (2e partie) »)                       |
 | A3 · Sauvegarde chiffrée et restauration     | Fait (planification et stockage externe : à la mise en ligne) | voir `git log` (commit « A3 »)                                   |
-| A5 · Application installable (PWA)           | À faire (suivante)                                            |                                                                  |
-| Conformité dans le code                      | À faire (une partie existe déjà, voir `docs/conformite.md`)   |                                                                  |
+| A5 · Application installable (PWA)           | Fait (essais sur vrais téléphones : à faire par une personne) | voir `git log` (commit « A5 »)                                   |
+| Conformité dans le code                      | À faire (suivante ; une partie existe, `docs/conformite.md`)  |                                                                  |
 | Brouillons juridiques FR et EN               | À faire                                                       |                                                                  |
 | Préparation à la mise en ligne               | À faire, avec la liste de contrôle ordonnée                   |                                                                  |
 | Plan de fusion dans `main`                   | À proposer (aucune fusion sans accord écrit)                  |                                                                  |
@@ -93,19 +97,20 @@ dans `docs/decisions.md`.
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 13 décembre 2026, étape A3)
+## 5. Tests et résultats (dernière mesure : 13 décembre 2026, étape A5)
 
 | Suite                                                    | Résultat                                                                          |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                         |
-| Tests unitaires (`npm test`)                             | 408 réussis, 25 fichiers                                                          |
+| Tests unitaires (`npm test`)                             | 430 réussis, 27 fichiers                                                          |
 | Tests PostgreSQL (`npm run test:postgres`)               | 89 réussis, 10 fichiers (PostgreSQL 16 local)                                     |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 15 cas sur 15 conformes, base migrée comprise                                     |
-| Parcours navigateur (`npm run e2e`)                      | 100 réussis sur le fichier JSON, 100 sur PostgreSQL                               |
+| Parcours navigateur (`npm run e2e`)                      | 108 réussis sur le fichier JSON, 108 sur PostgreSQL, service worker actif         |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune (A1)                               |
 | Exercice de restauration (`npm run sauvegarde:exercice`) | 50 173 lignes : sauvegarde 0,50 s, restauration vérifiée 0,71 s, 3 refus attendus |
 
-Dernières CI vertes : `4f4f66b` (exécution 49069192167) et `145e512` (exécution 49072140621). La CI de chaque commit
+Dernières CI vertes : `145e512` (exécution 49072140621) et `302783e` (exécution 49098962739, avec l'exercice de
+restauration : 50 173 lignes, sauvegarde 0,49 s, restauration vérifiée 0,93 s). La CI de chaque commit
 poussé est visible dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
@@ -150,7 +155,10 @@ dédié, jamais depuis le domaine principal.
   de la clé rend les sauvegardes illisibles (la garder dans deux endroits séparés). Les durées mesurées portent sur des
   données fictives et un serveur local : le RTO de 4 h reste à mesurer sur la plateforme hébergée. Après une
   restauration, la réapplication des suppressions de comptes faites depuis la sauvegarde n'est pas encore outillée.
-- **Aucun test sur téléphone réel** (GPS, installation de l'application, écran verrouillé).
+- **Aucun test sur téléphone réel** (GPS, installation de l'application, écran verrouillé). L'installation et la page
+  hors ligne n'ont été vérifiées qu'en mode avion simulé (`docs/liste-controle-manuelle.md`, section 5).
+- **Application installable** : le stockage de fichiers techniques sans consentement préalable reste à confirmer par
+  le juriste ; en cas de problème de cache chez les visiteurs, `RUNAX_PWA_DESACTIVEE=true` puis un redémarrage.
 - **Brouillons juridiques non relus** : ils ne valent pas avis juridique.
 - **Conflit de prix non tranché** (35 $ CA contre 109 et 199 $ CA).
 - **Dossier du lot A** : la ligne de risque d'A4 « quota de minutes GitHub Actions à surveiller » est inexacte : le
@@ -158,22 +166,26 @@ dédié, jamais depuis le domaine principal.
 
 ## 8. Tâche suivante exacte
 
-**A5** (tâche #85) : application installable (PWA) et page hors ligne, sans publication dans un magasin d'applications.
+**Conformité dans le code** (tâche #86), en visant le RGPD, qui couvre aussi la Loi 25. Partir de l'existant
+(`docs/conformite.md` : consentement à l'inscription, export JSON, suppression, bandeau, signalement et masquage) et
+compléter :
 
-1. manifeste (`app/manifest.ts`) : nom RUNAX, langue `fr`, affichage autonome, couleurs de la charte ; icônes PNG
-   (192, 512, 512 « maskable », 180 pour iOS) produites à partir du logo officiel, avec leur provenance documentée et
-   vérifiée par `npm run verif` ;
-2. service worker servi depuis `/sw.js`, enregistré en production seulement : navigations par le réseau seulement, page
-   hors ligne précachée en cas d'échec ; cache des seuls fichiers statiques immuables (`/_next/static/`, polices,
-   icônes) ; aucune page HTML, aucune réponse privée ou avec témoin, aucune requête autre que GET mise en cache ;
-3. CSP : autoriser le service worker (`worker-src 'self'`) sans affaiblir le reste ; l'en-tête `Permissions-Policy`
-   (géolocalisation bloquée) reste inchangé, vérifié par un test ;
-4. tests : règles de cache en tests unitaires ; parcours navigateur (manifeste, icônes, page hors ligne en mode
-   avion simulé, aucune page privée dans les caches après connexion et visite de Mon espace) ;
-5. vérification sur un vrai téléphone (installation, hors ligne, mise à jour) : à faire par une personne, liste dans
-   `docs/liste-controle-manuelle.md`.
+1. âge minimal réglable par pays, entre 13 et 16 ans (aujourd'hui 14 ans pour tous), pays choisi à l'inscription,
+   valeurs par défaut documentées et bornes vérifiées au démarrage ;
+2. consentements distincts, libres et retirables pour les données de santé déclarées et pour le GPS (import de
+   traces), horodatés et liés à la version du texte, avec leur historique dans l'export ;
+3. zones de confidentialité GPS : masquage des points proches du domicile avant tout affichage ou partage d'une trace,
+   par une fonction pure testée ;
+4. export complet et lisible par une machine (consentements, signalements, coaching compris) ; suppression complète,
+   y compris la file des courriels, avec la réapplication des suppressions après une restauration (tâche #90) ;
+5. bandeau de témoins : preuve du choix (version, date), refus aussi simple que l'accord, choix modifiable à tout
+   moment, nouvelle demande à échéance ;
+6. signalement et retrait : motif, décision motivée, information de l'auteur, possibilité de contester, journal ;
+7. avertissement de responsabilité du coaching, accepté avant tout suivi ;
+8. durées de conservation centralisées, avec purge planifiée et documentée.
 
-Ensuite : conformité dans le code, brouillons juridiques, puis la préparation à la mise en ligne.
+Ensuite : brouillons juridiques en français et en anglais (politique de confidentialité, conditions d'utilisation,
+règles pour les mineurs, registre des traitements), puis la préparation à la mise en ligne et sa liste de contrôle.
 
 ## 9. Reprendre le travail
 
@@ -187,6 +199,7 @@ npm run e2e                              # parcours sur le fichier JSON
 RUNAX_STOCKAGE=postgres RUNAX_DATABASE_URL='postgresql://…/runax_e2e' npm run e2e
 RUNAX_REPETITION_DATABASE_URL='postgresql://…/postgres' npm run donnees:repetition
 RUNAX_EXERCICE_DATABASE_URL='postgresql://…/postgres' npm run sauvegarde:exercice -- --sorties 50000
+npm run icones                           # seulement si le logo officiel change (icônes de l'application)
 ```
 
 Les bases de test locales doivent avoir un nom qui finit par `_test` ou `_e2e` : elles sont vidées à chaque série.

@@ -37,6 +37,7 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
 - Adresse de contact publique (`CONTACT_EMAIL`).
 - Lieu d'hébergement des données et transferts hors Québec.
 - Mentions santé : relecture par un physiothérapeute.
+- Application installable, à faire confirmer par le juriste : le service worker garde des fichiers techniques publics (page hors ligne, scripts, styles), sans donnée personnelle ni identifiant, et sans consentement préalable, comme stockage strictement nécessaire (Loi 25, RGPD, directive ePrivacy). Si un consentement est exigé, il ne sera enregistré qu'après accord ou une fois l'application installée (`docs/application-installable.md`).
 
 ## Abonnement
 
@@ -60,5 +61,6 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
 
 - Lighthouse n'a pas encore été mesuré sur cette version. Un objectif de score reste à fixer.
 - Les tests sur téléphone réel (GPS, écran, vibrations) n'ont pas été faits. Un GPS simulé ne vaut pas un test terrain.
+- L'installation de l'application (Android, iPhone), son ouverture depuis l'écran d'accueil et la page hors ligne n'ont été vérifiées que dans un navigateur de test, en mode avion simulé : l'essai sur de vrais téléphones reste à faire (`docs/liste-controle-manuelle.md`, section 5).
 - L'accessibilité est mesurée automatiquement seulement. Un test manuel au clavier et au lecteur d'écran reste à faire.
 - Les données restent dans un fichier local par défaut. PostgreSQL fonctionne en local et en intégration continue (A2), mais aucune base hébergée n'existe : le fournisseur sera choisi après l'EFVP (D4). Supabase n'est pas utilisé (voir `docs/deploiement.md`).

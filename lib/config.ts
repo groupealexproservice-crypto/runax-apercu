@@ -21,6 +21,12 @@ export const config = {
   paymentsEnabled: flag('STRIPE_PAYMENTS_ENABLED'),
   alexEnabled: flag('ALEX_ENABLED'),
   gpsEnabled: flag('GPS_FEATURE_ENABLED'),
+  /**
+   * Interrupteur de secours de l'application installable (A5) : à true, le service worker n'est plus enregistré et
+   * celui déjà installé chez les visiteurs est retiré à leur prochaine visite. Faux par défaut : l'application est
+   * installable en production.
+   */
+  pwaDesactivee: flag('RUNAX_PWA_DESACTIVEE'),
   privacyOfficer: {
     name: text('PRIVACY_OFFICER_NAME'),
     email: text('PRIVACY_OFFICER_EMAIL'),

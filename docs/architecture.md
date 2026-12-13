@@ -177,6 +177,17 @@ l'application n'importe aucun de ces modules. Politique et procédure : `docs/sa
 en production). `scripts/exercice-restauration.ts` chronomètre une sauvegarde et une restauration complètes sur des
 données fictives ; la CI le lance à chaque envoi.
 
+## Application installable (A5)
+
+Le site s'installe depuis le navigateur. `app/manifest.ts` sert le manifeste (`/manifest.webmanifest`, adresses
+relatives) ; les icônes viennent du logo officiel (`npm run icones`). En production, `components/layout/ServiceWorker.tsx`
+enregistre `public/sw.js`, sauf si `RUNAX_PWA_DESACTIVEE=true` : il le retire alors, avec ses caches.
+
+Le service worker laisse toutes les navigations au réseau et affiche `public/hors-ligne.html` si le réseau manque. Il
+ne garde que cette page, sa feuille de style, le logo et les fichiers construits (`/_next/static/`, 150 au plus).
+Aucune page, aucune donnée de compte et aucune réponse d'API n'est gardée. Règles, mises à jour et essais :
+`docs/application-installable.md`.
+
 ## Domaine du site
 
 Le nom reste RUNAX ; seule l'extension du domaine changera, choisie à la mise en ligne. `lib/plateforme.ts` lit

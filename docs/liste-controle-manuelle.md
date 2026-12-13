@@ -75,6 +75,38 @@ Pour chaque appareil :
 - [ ] Avec « réduire les animations » activé dans le système, aucun mouvement gênant.
 - [ ] Le texte et les badges respectent un contraste suffisant (vérifier au moins les badges « Exemple » et « À valider »).
 
+## 5. Application installable et hors ligne
+
+À faire sur de vrais téléphones, sur le site publié en https (l'installation n'est pas proposée sur une adresse en
+http, sauf localhost). Le mode avion simulé des tests automatiques ne remplace pas cet essai.
+
+Android, Chrome :
+
+- [ ] Le menu propose « Installer l'application » (ou « Ajouter à l'écran d'accueil ») ; l'icône RUNAX apparaît, bien
+      centrée, sans bord blanc ni symbole coupé (icône adaptable).
+- [ ] Ouverte depuis l'écran d'accueil, l'application s'affiche en plein écran, sans barre d'adresse, sur fond sombre.
+- [ ] Mode avion activé : ouvrir l'application, puis une page jamais visitée, puis Mon espace. La page « Vous êtes hors
+      ligne » s'affiche, lisible, sans données personnelles. Le bouton « Réessayer » recharge la page une fois le réseau
+      revenu.
+- [ ] Après déconnexion, en mode avion : Mon espace n'affiche que la page hors ligne.
+- [ ] Désinstallation : l'icône disparaît ; « Effacer les données du site » dans Chrome vide aussi les caches.
+
+iPhone, Safari :
+
+- [ ] Partager, puis « Sur l'écran d'accueil » : l'icône RUNAX est nette, sans fond blanc.
+- [ ] Ouverte depuis l'écran d'accueil : plein écran, fond sombre.
+- [ ] Mode avion : la page hors ligne s'affiche pour une page non visitée et pour Mon espace.
+
+Ordinateur, Chrome ou Edge :
+
+- [ ] L'icône d'installation apparaît dans la barre d'adresse ; l'application s'ouvre dans sa propre fenêtre.
+
+Mise à jour et interrupteur de secours (sur un site d'essai, jamais en production sans accord) :
+
+- [ ] Après un nouveau déploiement, la version suivante du site s'affiche au plus tard au deuxième chargement.
+- [ ] Avec `RUNAX_PWA_DESACTIVEE=true` et un redémarrage, le service worker disparaît à la visite suivante (outils de
+      développement du navigateur, onglet Application).
+
 ## Relevé
 
 Copier ce tableau dans le suivi d'équipe, une ligne par test.
@@ -87,4 +119,5 @@ Copier ce tableau dans le suivi d'équipe, une ligne par test.
 
 - Aucun test sur téléphone réel n'a encore été consigné pour cette version.
 - Le GPS sur téléphone n'a pas été vérifié sur le terrain : un GPS simulé ne valide pas ce point.
+- L'installation de l'application et la page hors ligne n'ont été vérifiées que dans un navigateur de test, en mode avion simulé (section 5).
 - Les tests automatiques (`npm run e2e`) ne remplacent pas cette liste.

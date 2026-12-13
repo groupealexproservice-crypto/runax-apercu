@@ -4,16 +4,17 @@
  * 1. Le logo officiel est identique au fichier fourni (empreinte SHA-256).
  * 2. Aucun terme interdit par la consigne éditoriale n'apparaît dans le code publié.
  * 3. Le prix de l'abonnement reste 35 $ CA HT.
+ * 4. public/ ne contient que les fichiers permis (scripts/marque.mjs), et les icônes de l'application installable sont
+ *    des PNG aux dimensions attendues (produites par `npm run icones` à partir du logo officiel).
  * Le script ne lit que le dépôt ; il ne contacte aucun service.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { EMPREINTE_LOGO, FICHIERS_PUBLICS, ICONES, LOGO, dimensionsPng } from './marque.mjs';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
-const LOGO = 'public/marque/runax-logo-officiel.svg';
-const EMPREINTE_LOGO = 'b039b1132ffd9dc38e2afbf73b2b5ec1c94ebd87a5f2919ccb18132fbe80e884';
 
 /** Termes interdits dans le site publié (comparaison sans accents ni casse). */
 const TERMES_INTERDITS = [
@@ -25,8 +26,8 @@ const TERMES_INTERDITS = [
   'champion de la mediterranee',
 ];
 
-const DOSSIERS = ['app', 'components', 'lib', 'messages'];
-const EXTENSIONS = new Set(['.ts', '.tsx', '.json', '.css', '.mjs']);
+const DOSSIERS = ['app', 'components', 'lib', 'messages', 'public'];
+const EXTENSIONS = new Set(['.ts', '.tsx', '.json', '.css', '.mjs', '.html', '.js']);
 const IGNORES = new Set(['verif-marque.mjs']);
 
 const erreurs = [];
@@ -81,6 +82,38 @@ if (!/PRIX_ABONNEMENT_HT_CENTS\s*=\s*3500\b/.test(taxes)) {
 } else {
   console.log('Prix : 35 $ CA HT conforme.');
 }
+
+// 4. Fichiers publics et icônes de l'application installable
+function tousLesFichiers(dossier) {
+  return readdirSync(dossier).flatMap((nom) => {
+    const chemin = join(dossier, nom);
+    return statSync(chemin).isDirectory() ? tousLesFichiers(chemin) : [chemin];
+  });
+}
+const permis = new Set(FICHIERS_PUBLICS);
+const publics = tousLesFichiers(join(racine, 'public')).map((chemin) => relative(racine, chemin).split(sep).join('/'));
+for (const fichier of publics) {
+  if (!permis.has(fichier)) {
+    erreurs.push(`Fichier non prévu dans public/ : ${fichier} (liste des fichiers permis : scripts/marque.mjs).`);
+  }
+}
+for (const fichier of FICHIERS_PUBLICS) {
+  if (!publics.includes(fichier)) erreurs.push(`Fichier attendu absent : ${fichier}.`);
+}
+for (const icone of ICONES) {
+  let dimensions = null;
+  try {
+    dimensions = dimensionsPng(readFileSync(join(racine, icone.chemin)));
+  } catch {
+    // Fichier absent : signalé ci-dessous.
+  }
+  if (dimensions?.largeur !== icone.taille || dimensions.hauteur !== icone.taille) {
+    erreurs.push(
+      `Icône absente ou de mauvaise taille : ${icone.chemin} (${icone.taille} × ${icone.taille} attendu ; npm run icones).`,
+    );
+  }
+}
+console.log(`Fichiers publics : ${publics.length} fichiers permis ; icônes : ${ICONES.length} contrôlées.`);
 
 if (erreurs.length > 0) {
   console.error('\nÉchec des vérifications de marque :');
