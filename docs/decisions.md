@@ -643,3 +643,20 @@ possible. Les deux sont construits ; la suspension d'un compte reste une décisi
 - **Raison** : le fichier JSON est partagé par les parcours qui tournent en parallèle : une écriture extérieure au
   serveur pourrait effacer celle d'un autre parcours. Aucune porte dérobée de test n'est ajoutée au code de la
   plateforme. La règle elle-même est testée sur les deux stockages (tests unitaires et PostgreSQL).
+
+## Fiche des codes visuels (13 décembre 2026)
+
+### Fiche hors du dépôt public
+
+- **Choix** : la fiche des codes visuels préparée pour le passage de design et d'animation est un document privé, que
+  RUNAX transmet. Le dépôt n'en garde que le résumé public de `docs/directive-internationale.md` (section 9 bis).
+- **Raison** : la fiche cite des brouillons internes non validés et des points encore à l'étude. Le dépôt est public :
+  un brouillon publié ici pourrait passer pour une décision.
+
+### Ce qui fait foi
+
+- **Choix** : les consignes de construction priment, puis la maquette validée (branche `plateforme-v1-theme`, dossier
+  `reference/`). Le code suit ces deux sources ; un écart est corrigé ou justifié par écrit, comme `--muted-2` à
+  `#8e8c86` au lieu de `#77756f`, pour tenir le contraste de 4,5:1.
+- **Raison** : c'est l'ordre que fixent les consignes elles-mêmes. Les brouillons marketing restent des propositions
+  tant que RUNAX ne les a pas validés par écrit.
