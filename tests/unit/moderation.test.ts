@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { validerPseudo } from '@/lib/domain/comptes';
 import {
   CONTESTATION_MAX,
   DECISION_HUMAINE,
@@ -6,16 +7,22 @@ import {
   EXPLICATION_MAX,
   IDS_REGLES,
   LIBELLES_CONTESTATION,
+  PREFIXE_PSEUDO_NEUTRE,
+  PSEUDO_NEUTRE_REGLE,
   REGLES_COMMUNAUTE,
   STATUTS_CONTESTATION,
+  TYPES_CIBLE_DECISION,
+  avisMesuresProfil,
   descriptionRegle,
   estRegle,
   finDelaiContestation,
   libelleRegle,
   peutContester,
+  pseudoNeutre,
   statutPourSignaleur,
   validerContestation,
   validerDecision,
+  validerMesuresProfil,
   validerReponse,
 } from '@/lib/domain/moderation';
 import { suiteModeration } from '../partages/moderation';
@@ -115,5 +122,76 @@ describe('ce que voit la personne qui a signalé', () => {
 
   it('chaque statut de contestation a son libellé', () => {
     for (const statut of STATUTS_CONTESTATION) expect(LIBELLES_CONTESTATION[statut].length).toBeGreaterThan(5);
+  });
+});
+
+describe('mesures sur un profil', () => {
+  it('une décision vise une sortie, un commentaire ou un profil', () => {
+    expect([...TYPES_CIBLE_DECISION]).toEqual(['sortie', 'commentaire', 'membre']);
+  });
+
+  it('le pseudo neutre se forme de 3 octets et respecte la règle des pseudos', () => {
+    expect(pseudoNeutre(Uint8Array.from([0, 0x0a, 0xff]))).toBe('membre-000aff');
+    // Seuls les 3 premiers octets comptent.
+    expect(pseudoNeutre(Uint8Array.from([0xab, 0xcd, 0xef, 0x12]))).toBe('membre-abcdef');
+    for (const octets of [
+      [0, 0, 0],
+      [255, 255, 255],
+      [1, 2, 3],
+    ]) {
+      const pseudo = pseudoNeutre(Uint8Array.from(octets));
+      expect(pseudo).toMatch(PSEUDO_NEUTRE_REGLE);
+      expect(pseudo.startsWith(PREFIXE_PSEUDO_NEUTRE)).toBe(true);
+      expect(validerPseudo(pseudo)).toEqual({ ok: true, valeur: pseudo });
+    }
+  });
+
+  it('il faut au moins une mesure, et une présentation pour la retirer', () => {
+    const aucune = validerMesuresProfil({ pseudo: false, presentation: false }, 'Présentation de test.');
+    expect(aucune.ok).toBe(false);
+    if (!aucune.ok) {
+      expect(aucune.erreurs).toEqual([{ champ: 'mesures', message: expect.stringContaining('au moins une mesure') }]);
+    }
+    const vide = validerMesuresProfil({ pseudo: true, presentation: true }, '');
+    expect(vide.ok).toBe(false);
+    if (!vide.ok)
+      expect(vide.erreurs).toEqual([{ champ: 'mesures', message: 'Ce profil n’a pas de présentation à retirer.' }]);
+    expect(validerMesuresProfil({ pseudo: true, presentation: false }, '')).toEqual({
+      ok: true,
+      valeur: { pseudo: true, presentation: false },
+    });
+    expect(validerMesuresProfil({ pseudo: false, presentation: true }, 'Présentation de test.')).toEqual({
+      ok: true,
+      valeur: { pseudo: false, presentation: true },
+    });
+  });
+
+  it('l’avis dans Mon profil nomme les mesures prises, et ne parle du pseudo retiré que s’il a été remplacé', () => {
+    const suite =
+      ', après un signalement. Vous pouvez choisir un autre pseudo ou écrire une autre présentation, dans le respect des règles de la communauté';
+    expect(avisMesuresProfil({ pseudoRemplace: true, presentationRetiree: true })).toBe(
+      'L’équipe RUNAX a remplacé votre pseudo par un pseudo neutre et retiré votre présentation' +
+        suite +
+        ' ; le pseudo retiré ne peut pas être repris.',
+    );
+    expect(avisMesuresProfil({ pseudoRemplace: true, presentationRetiree: false })).toBe(
+      'L’équipe RUNAX a remplacé votre pseudo par un pseudo neutre' +
+        suite +
+        ' ; le pseudo retiré ne peut pas être repris.',
+    );
+    expect(avisMesuresProfil({ pseudoRemplace: false, presentationRetiree: true })).toBe(
+      'L’équipe RUNAX a retiré votre présentation' + suite + '.',
+    );
+  });
+
+  it('la personne qui a signalé un profil apprend qu’une mesure a été prise, sans savoir laquelle', () => {
+    expect(statutPourSignaleur('ouvert', false, false, true)).toBe('En cours d’examen');
+    expect(statutPourSignaleur('ouvert', true, false, true)).toBe('Compte supprimé depuis le signalement');
+    expect(statutPourSignaleur('traite', false, false, true)).toBe('Mesure prise sur le profil par l’équipe');
+    expect(statutPourSignaleur('traite', false, true, true)).toBe(
+      'Mesure prise sur le profil, puis levée après réexamen',
+    );
+    expect(statutPourSignaleur('traite', true, true, true)).toBe('Mesure prise sur le profil par l’équipe');
+    expect(statutPourSignaleur('classe', false, false, true)).toBe('Examiné : aucun retrait');
   });
 });

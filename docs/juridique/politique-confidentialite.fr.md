@@ -43,7 +43,7 @@ juridique.
 | Garder vos plans                     | Paramètres et plan d'exemple que vous enregistrez (10 au plus)                                                                                                                                                                                                                                                                         | Exécution du contrat                                                                                                         |
 | Afficher votre fréquence cardiaque   | Fréquence cardiaque moyenne et maximale d'un fichier importé, **seulement avec votre accord exprès**                                                                                                                                                                                                                                   | Consentement explicite (art. 9.2.a) ; consentement exprès pour un renseignement sensible (art. 12 Loi 25)                    |
 | Faire vivre la communauté            | Profil (présentation, public ou non), sorties que vous partagez, bravos, commentaires, blocages                                                                                                                                                                                                                                        | Exécution du contrat (fonctions que vous choisissez d'utiliser)                                                              |
-| Modérer la communauté                | Signalements (motif, précision), décisions de retrait (contenu visé, règle, explication), contestations et réponses, journal de l'équipe                                                                                                                                                                                               | Obligation légale (services numériques, art. 16, 17 et 20) ; intérêt légitime : la sécurité des membres (art. 6.1.f)         |
+| Modérer la communauté                | Signalements (motif, précision), décisions de retrait (contenu visé, règle, explication) ou de mesure sur un profil (pseudo retiré et pseudo neutre attribué, présentation retirée), contestations et réponses, journal de l'équipe                                                                                                    | Obligation légale (services numériques, art. 16, 17 et 20) ; intérêt légitime : la sécurité des membres (art. 6.1.f)         |
 | Organiser un suivi de coaching       | Rôle de coach, affectations (proposées par l'équipe, acceptées par l'athlète), programmes rédigés par le coach, acceptation de l'avertissement de responsabilité                                                                                                                                                                       | Exécution du contrat                                                                                                         |
 | Prouver vos accords                  | Pour chaque accord particulier : type, version du texte lu, date d'accord, date de retrait                                                                                                                                                                                                                                             | Obligation légale de prouver le consentement (art. 7.1)                                                                      |
 | Protéger le service                  | Adresse IP, courriel et identifiant du compte, gardés en mémoire une heure au plus pour limiter les tentatives (connexion, inscription, liens, signalements, commentaires) ; jamais écrits sur disque par RUNAX                                                                                                                        | Intérêt légitime : la sécurité des comptes (art. 6.1.f ; art. 32)                                                            |
@@ -118,8 +118,10 @@ Une sortie est privée par défaut, et votre profil aussi. Partager une sortie d
 votre adresse doit être confirmée pour partager ou commenter. Les pages de la communauté ne sont pas proposées aux
 moteurs de recherche.
 
-Quand l'équipe masque un de vos contenus, vous lisez dans Mon espace › Modération la règle appliquée et l'explication,
-et vous pouvez contester. La personne qui a signalé n'est jamais nommée ; elle voit seulement la suite donnée à son
+Quand l'équipe masque un de vos contenus ou prend une mesure sur votre profil (pseudo remplacé par un pseudo neutre,
+présentation retirée), vous lisez dans Mon espace › Modération la règle appliquée et l'explication, et vous pouvez
+contester. Le pseudo retiré est gardé tant que la décision est en vigueur, pour que personne ne le reprenne ; la
+présentation retirée, le temps de la contestation, pour pouvoir vous la rendre. La personne qui a signalé n'est jamais nommée ; elle voit seulement la suite donnée à son
 signalement.
 
 ## 8. Sous-traitants et lieu d'hébergement
@@ -146,14 +148,15 @@ reste a une durée fixe, au terme de laquelle le serveur le supprime automatique
 en vigueur tant que le compte de son auteur existe, pour permettre la contestation et la réponse à une demande
 d'accès.
 
-- Compte, profil, sorties, plans, accords et leur historique, décisions de modération qui visent vos contenus : tant que le compte existe ; supprimés avec lui.
+- Compte, profil, sorties, plans, accords et leur historique, décisions de modération qui visent vos contenus ou votre profil : tant que le compte existe ; supprimés avec lui.
 - Sessions de connexion (empreinte seulement) : 30 jours au plus.
 - Liens envoyés par courriel (empreinte seulement) : 60 minutes pour choisir un mot de passe, 48 heures pour confirmer l’adresse, 24 heures pour confirmer une nouvelle adresse, 7 jours pour rétablir l’ancienne, puis retirés.
 - Nouvelle adresse courriel demandée, pas encore confirmée : 2 jours au plus, puis retirée ; l’adresse du compte ne change qu’à la confirmation.
 - Adresse courriel que le compte a quittée (changement ou rétablissement) : jusqu’à l’envoi de l’avis qui lui est adressé ; après un changement, 7 jours de plus, le temps que le lien « Ce n’était pas moi » permette de la rétablir, puis retirée.
 - Trace des courriels traités, sans adresse ni texte : 30 jours.
 - Signalements fermés : 1 an après leur fermeture.
-- Décisions de modération levées (contenu rétabli) : 1 an après leur levée.
+- Décisions de modération levées (contenu rétabli ou mesure sur le profil levée) : 1 an après leur levée.
+- Pseudo et présentation retirés d’un profil par une décision de modération : la présentation, le temps de la contestation : 6 mois sans contestation, ou jusqu’à la réponse de l’équipe ; le pseudo, tant que la décision est en vigueur, pour que personne ne le reprenne.
 - Journal des décisions de l’équipe et des suppressions de compte, sans texte saisi : 2 ans.
 - Texte des avis d’incident de confidentialité, le même pour toutes les personnes avisées : 60 jours après l’envoi ; une version préparée mais jamais envoyée, 7 jours.
 - Choix des témoins, dans votre navigateur : 6 mois, puis redemandé.
@@ -195,7 +198,7 @@ Vous pouvez à tout moment :
 
 - **consulter et télécharger vos données** : Mon espace › Confidentialité et données › Exporter mes données, un fichier JSON
   qui contient votre compte, vos sorties, vos plans, vos commentaires et bravos, vos blocages, vos signalements avec la
-  suite donnée, les décisions qui visent vos contenus, l'historique de vos accords et la fréquence cardiaque gardée. Il
+  suite donnée, les décisions qui visent vos contenus ou votre profil, l'historique de vos accords et la fréquence cardiaque gardée. Il
   ne contient ni votre mot de passe, ni vos jetons de session, ni le nom des personnes qui ont signalé vos contenus ;
 - **corriger** votre profil et vos sorties ;
 - **retirer votre accord** pour la fréquence cardiaque : les valeurs gardées sont effacées tout de suite ;

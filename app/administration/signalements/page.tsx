@@ -13,15 +13,23 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const STATUTS = { ouvert: 'Ouvert', traite: 'Contenu masqué', classe: 'Classé' } as const;
+function statut(s: SignalementEquipe): string {
+  if (s.statut === 'ouvert') return 'Ouvert';
+  if (s.statut === 'classe') return 'Classé';
+  return s.cible.type === 'membre' ? 'Mesure prise sur le profil' : 'Contenu masqué';
+}
 
 function dateCourte(iso: string): string {
   return formaterDateLongue(iso.slice(0, 10));
 }
 
-/** Décisions proposées selon l'état du contenu. Un profil ne se masque pas : on le classe. */
+/**
+ * Décisions proposées selon l'état du contenu. Un profil ne se masque pas : l'équipe y applique des mesures (pseudo
+ * remplacé, présentation retirée) ou classe le signalement.
+ */
 function decisionsPour(s: SignalementEquipe): DecisionSignalement[] {
-  if (!s.cible.disponible || s.cible.type === 'membre') return ['classer'];
+  if (!s.cible.disponible) return ['classer'];
+  if (s.cible.type === 'membre') return ['masquer', 'classer'];
   return s.cible.masquee ? ['retablir', 'classer'] : ['masquer', 'classer'];
 }
 
@@ -59,7 +67,7 @@ export default async function Page() {
                 <li key={s.id}>
                   <article className="carte-sortie">
                     <p className="carte-sortie__meta">
-                      {s.motif} · {dateCourte(s.creeLe)} · {STATUTS[s.statut]}
+                      {s.motif} · {dateCourte(s.creeLe)} · {statut(s)}
                       {s.fermeLe ? ` le ${dateCourte(s.fermeLe)}` : ''}
                     </p>
                     <h2 className="carte-sortie__titre">{s.cible.titre}</h2>
@@ -76,7 +84,15 @@ export default async function Page() {
                     )}
                     {s.precision ? <p className="small">Précisions de la personne : {s.precision}</p> : null}
                     {s.statut === 'ouvert' ? (
-                      <FormulaireDecision signalementId={s.id} decisions={decisionsPour(s)} />
+                      <FormulaireDecision
+                        signalementId={s.id}
+                        decisions={decisionsPour(s)}
+                        profil={
+                          s.cible.type === 'membre' && s.cible.disponible
+                            ? { presentation: s.cible.detail !== '' }
+                            : undefined
+                        }
+                      />
                     ) : null}
                   </article>
                 </li>

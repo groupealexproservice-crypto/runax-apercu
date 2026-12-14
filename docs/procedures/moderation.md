@@ -48,12 +48,28 @@ Dans `/administration/signalements` :
    - **Masquer** (sortie ou commentaire) : choisir la règle et écrire une explication de 10 à 1 000 caractères, lue par
      l'auteur. Écrire des faits (« le commentaire publie le numéro de téléphone d'une autre personne »), sans jugement
      sur la personne et sans recopier le renseignement en cause.
-4. L'auteur reçoit un courriel sans détail qui l'invite à se connecter ; il trouve dans Mon espace › Modération la
-   règle, l'explication et le bouton pour contester pendant **183 jours**.
+   - **Appliquer les mesures** (profil) : cocher au moins une mesure, choisir la règle et écrire l'explication, comme
+     pour un contenu. Voir ci-dessous.
+4. La personne visée reçoit un courriel sans détail qui l'invite à se connecter ; elle trouve dans Mon espace ›
+   Modération la règle, l'explication et le bouton pour contester pendant **183 jours**.
 
-**Profil signalé** : il ne peut aujourd'hui qu'être classé. Si le pseudo ou la présentation enfreint une règle, aucune
-action n'existe dans l'administration. `[À CONSTRUIRE ou à décider : effacer la présentation, exiger un nouveau
-pseudo, ou suspendre le compte ; voir docs/a-confirmer.md, point 6]`
+**Profil signalé** : l'équipe ne masque pas un compte. Si le pseudo ou la présentation enfreint une règle, elle choisit
+une mesure ou les deux :
+
+- **Remplacer le pseudo par un pseudo neutre** : le serveur tire un pseudo de la forme `membre-` suivi de 6 caractères
+  (`membre-3f2a1c`), libre et jamais retiré. Le pseudo retiré est gardé tant que la décision est en vigueur : personne
+  ne peut le prendre, ni à l'inscription ni dans son profil, pas même la personne visée (le message ne dit pas
+  pourquoi).
+- **Retirer la présentation** : elle est effacée du profil et gardée dans la décision le temps de la contestation, pour
+  pouvoir la rendre. Elle est effacée à la réponse de l'équipe, ou par la purge planifiée après 183 jours sans
+  contestation.
+
+Le reste du profil (visibilité, sorties, commentaires) ne change pas. La personne peut aussitôt choisir un autre pseudo
+ou écrire une autre présentation, dans le respect des règles ; Mon profil le lui dit. Un profil peut porter plusieurs
+décisions à la fois (par exemple, une nouvelle présentation retirée à son tour). Le lien de l'ancien pseudo ne mène plus
+au profil. La liste des signalements affiche le profil sous son pseudo actuel ; la page des contestations montre le
+pseudo retiré et la présentation gardée. « Rétablir » n'existe pas pour un profil : la mesure se lève par la
+contestation de la personne. Suspendre ou fermer un compte reste à décider (`docs/a-confirmer.md`, point 6).
 
 ## 5. Contestations
 
@@ -61,8 +77,10 @@ Dans `/administration/contestations` :
 
 - Dans les deux cas, écrire une réponse de 10 à 1 000 caractères qui répond aux arguments de l'auteur. L'auteur
   reçoit un courriel sans détail et lit la réponse dans Mon espace › Modération.
-- **Accepter** : le contenu est rétabli et la décision est levée.
-- **Rejeter** : le contenu reste masqué.
+- **Accepter** : le contenu est rétabli et la décision est levée. Pour un profil, le pseudo d'origine et la
+  présentation sont rendus, sauf ce que la personne a remplacé entre-temps (un autre pseudo, une nouvelle
+  présentation) ; le pseudo d'origine n'est plus retiré, la personne peut le reprendre elle-même.
+- **Rejeter** : le contenu reste masqué. Pour un profil, la présentation gardée est effacée et le pseudo reste retiré.
 - La personne qui décide de la contestation n'est pas, si possible, celle qui a masqué le contenu.
 - La réponse rappelle les autres recours (tribunaux ; dans l'Union européenne, un organisme de règlement
   extrajudiciaire certifié), tels que publiés dans les conditions d'utilisation. `[À CONFIRMER]`
@@ -82,10 +100,14 @@ Dans `/administration/contestations` :
 
 ## 7. Traces et durées
 
-- Chaque décision (masquer, rétablir, classer, contester, accepter, rejeter) est inscrite dans le journal de l'équipe
-  (`/administration/journal`), sans texte saisi : qui, quand, quelle action, sur quel objet.
+- Chaque décision (masquer, rétablir, mesure sur un profil, classer, contester, accepter, rejeter) est inscrite dans
+  le journal de l'équipe (`/administration/journal`), sans texte saisi : qui, quand, quelle action, sur quel objet. Le
+  journal ne garde ni le pseudo retiré ni la présentation.
 - Durées (`lib/domain/conservation.ts`) : signalements fermés, 1 an après leur fermeture ; décisions levées, 1 an
-  après leur levée ; journal de l'équipe, 2 ans. Elles sont appliquées par la purge planifiée.
+  après leur levée ; présentation retirée d'un profil, le temps de la contestation (183 jours sans contestation, ou
+  jusqu'à la réponse) ; pseudo retiré, tant que la décision est en vigueur ; journal de l'équipe, 2 ans. Elles sont
+  appliquées par la purge planifiée. Une décision part avec le compte de la personne visée : son pseudo retiré redevient
+  alors libre. `[À CONFIRMER : garder ou non une liste de pseudos interdits]`
 - Rapport de transparence et base de données de transparence de l'Union : à vérifier selon la taille de RUNAX
   (dispense des petites entreprises). `[À CONFIRMER]`
 

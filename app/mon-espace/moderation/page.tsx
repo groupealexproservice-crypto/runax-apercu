@@ -18,9 +18,20 @@ function date(iso: string): string {
 
 /** Suite possible quand la décision n'a pas été contestée. */
 function sansContestation(x: DecisionPourAuteur): string {
-  if (x.etat === 'levee') return 'La décision a été levée : le contenu est de nouveau visible.';
+  if (x.etat === 'levee') {
+    return x.contenu.type === 'membre'
+      ? 'La décision a été levée.'
+      : 'La décision a été levée : le contenu est de nouveau visible.';
+  }
   if (!x.contenu.disponible) return 'Le contenu a été supprimé : il n’y a plus rien à contester.';
   return 'Le délai pour contester cette décision est passé.';
+}
+
+/** État de la décision, dans l'en-tête de sa carte. */
+function etatDecision(x: DecisionPourAuteur): string {
+  const profil = x.contenu.type === 'membre';
+  if (x.etat === 'en-vigueur') return profil ? 'Mesure en vigueur sur votre profil' : 'Contenu masqué';
+  return `${profil ? 'Mesure levée' : 'Contenu rétabli'} le ${date(x.leveeLe ?? x.decideLe)}`;
 }
 
 export default async function Page() {
@@ -43,10 +54,12 @@ export default async function Page() {
         <div className="wrap--narrow">
           <h2 id="decisions-titre">Décisions sur vos contenus</h2>
           <p className="small">
-            Un contenu masqué n’est plus visible des autres membres, mais il n’est pas supprimé. Vous pouvez contester
-            une décision pendant six mois : une personne de l’équipe la réexamine et vous répond ici. Vous gardez aussi
-            la possibilité de vous adresser aux tribunaux ou, dans l’Union européenne, à un organisme certifié de
-            règlement extrajudiciaire des litiges.
+            Un contenu masqué n’est plus visible des autres membres, mais il n’est pas supprimé. Sur un profil, l’équipe
+            peut remplacer le pseudo par un pseudo neutre ou retirer la présentation ; vous pouvez en choisir de
+            nouveaux dans <Link href="/mon-espace/profil">Mon profil</Link>. Vous pouvez contester une décision pendant
+            six mois : une personne de l’équipe la réexamine et vous répond ici. Vous gardez aussi la possibilité de
+            vous adresser aux tribunaux ou, dans l’Union européenne, à un organisme certifié de règlement
+            extrajudiciaire des litiges.
           </p>
           {decisions.length === 0 ? (
             <p className="callout">Aucune décision ne concerne vos contenus.</p>
@@ -56,14 +69,35 @@ export default async function Page() {
                 <li key={x.id}>
                   <article className="carte-sortie" aria-labelledby={`decision-${x.id}`}>
                     <p className="carte-sortie__meta">
-                      Décision du {date(x.decideLe)} ·{' '}
-                      {x.etat === 'en-vigueur'
-                        ? 'Contenu masqué'
-                        : `Contenu rétabli le ${date(x.leveeLe ?? x.decideLe)}`}
+                      Décision du {date(x.decideLe)} · {etatDecision(x)}
                     </p>
                     <h3 id={`decision-${x.id}`} className="carte-sortie__titre">
-                      {x.lienSortie ? <Link href={x.lienSortie}>{x.contenu.titre}</Link> : x.contenu.titre}
+                      {x.lienSortie ? (
+                        <Link href={x.lienSortie}>{x.contenu.titre}</Link>
+                      ) : x.contenu.type === 'membre' ? (
+                        <Link href="/mon-espace/profil">{x.contenu.titre}</Link>
+                      ) : (
+                        x.contenu.titre
+                      )}
                     </h3>
+                    {x.contenu.profil ? (
+                      <ul>
+                        {x.contenu.profil.pseudoRemplace ? (
+                          <li>
+                            {x.contenu.profil.ancienPseudo
+                              ? `Pseudo « ${x.contenu.profil.ancienPseudo} » remplacé par « ${x.contenu.profil.pseudoAttribue} ».`
+                              : `Pseudo remplacé par « ${x.contenu.profil.pseudoAttribue} ».`}
+                          </li>
+                        ) : null}
+                        {x.contenu.profil.presentationRetiree ? (
+                          <li>
+                            {x.contenu.extrait
+                              ? 'Présentation retirée du profil ; la voici, gardée le temps de la contestation :'
+                              : 'Présentation retirée du profil.'}
+                          </li>
+                        ) : null}
+                      </ul>
+                    ) : null}
                     {x.contenu.extrait ? <p className="texte-libre">{x.contenu.extrait}</p> : null}
                     <p>
                       <strong>Règle appliquée :</strong> {x.regle}. {x.regleDescription}
@@ -91,6 +125,13 @@ export default async function Page() {
                         <p>
                           <strong>{LIBELLES_CONTESTATION[x.contestation]}</strong>
                         </p>
+                        {x.contestation === 'acceptee' && x.contenu.type === 'membre' ? (
+                          <p className="small">
+                            Ce qui avait été retiré vous a été rendu, sauf si vous l’aviez remplacé entre-temps : votre
+                            nouveau choix a été gardé, et votre ancien pseudo peut de nouveau être choisi dans Mon
+                            profil.
+                          </p>
+                        ) : null}
                         {x.reponse ? (
                           <>
                             <p>

@@ -56,6 +56,17 @@ export default async function Page() {
                       {x.contenu.titre}
                     </h2>
                     <p className="small">Auteur : {x.auteur}</p>
+                    {x.contenu.profil ? (
+                      <ul className="small">
+                        {x.contenu.profil.pseudoRemplace ? (
+                          <li>
+                            Pseudo retiré : {x.contenu.profil.ancienPseudo || '(plus gardé)'}, remplacé par{' '}
+                            {x.contenu.profil.pseudoAttribue}
+                          </li>
+                        ) : null}
+                        {x.contenu.profil.presentationRetiree ? <li>Présentation retirée :</li> : null}
+                      </ul>
+                    ) : null}
                     {x.contenu.extrait ? <p className="texte-libre">{x.contenu.extrait}</p> : null}
                     <p>
                       <strong>Règle appliquée :</strong> {x.regle}
@@ -68,7 +79,7 @@ export default async function Page() {
                       <strong>Contestation de l’auteur :</strong>
                     </p>
                     <p className="texte-libre">{x.contestationTexte}</p>
-                    <FormulaireReponseContestation decisionId={x.decisionId} />
+                    <FormulaireReponseContestation decisionId={x.decisionId} profil={x.contenu.type === 'membre'} />
                   </article>
                 </li>
               ))}

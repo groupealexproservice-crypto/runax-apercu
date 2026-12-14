@@ -391,6 +391,8 @@ export function genererDonneesFictives(graine = 1): Donnees {
     evenement('decision.contester', u(4), 'membre', 'decision', identifiant(), 94 * JOUR),
     evenement('contestation.accepter', u(0), 'administrateur', 'decision', identifiant(), 94 * JOUR + 60 * MINUTE),
     evenement('contestation.rejeter', u(0), 'administrateur', 'decision', identifiant(), 94 * JOUR + 90 * MINUTE),
+    // Mesure sur un profil (migration 0007) : la trace vise le compte, par identifiant.
+    evenement('profil.moderer', u(0), 'administrateur', 'membre', u(2), 95 * JOUR),
   ];
 
   // Jetons : empreintes fictives (aucun jeton réel ne leur correspond), un de chaque état.
@@ -561,15 +563,28 @@ export function genererDonneesFictives(graine = 1): Donnees {
   ];
 
   // Décisions de modération (C2) : une par contenu masqué, avec chaque état de contestation ; une décision levée après
-  // une contestation acceptée ; une décision dont la sortie a été supprimée depuis. Textes fictifs.
+  // une contestation acceptée ; une décision dont la sortie a été supprimée depuis ; des mesures sur des profils
+  // (migration 0007). Textes fictifs.
+  type MesuresFictives = Pick<
+    DecisionStockee,
+    'pseudoRemplace' | 'ancienPseudo' | 'pseudoAttribue' | 'presentationRetiree' | 'anciennePresentation'
+  >;
+  const SANS_MESURE: MesuresFictives = {
+    pseudoRemplace: false,
+    ancienPseudo: '',
+    pseudoAttribue: '',
+    presentationRetiree: false,
+    anciennePresentation: '',
+  };
   const decision = (
     cibleType: DecisionStockee['cibleType'],
     cibleId: string,
-    sortieId: string,
+    sortieId: string | null,
     auteurId: string,
     rang: number,
     contestation: DecisionStockee['contestation'],
     signalementId: string | null = null,
+    mesures: MesuresFictives = SANS_MESURE,
   ): DecisionStockee => {
     const decideLe = (100 + rang) * JOUR;
     const contestee = contestation !== 'aucune';
@@ -591,6 +606,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
       contesteLe: contestee ? instant(decideLe + JOUR) : null,
       reponse: repondue ? `Réponse fictive ${rang + 1} de l’équipe.` : '',
       reponduLe: repondue ? instant(decideLe + 2 * JOUR) : null,
+      ...mesures,
     };
   };
   const contestations: DecisionStockee['contestation'][] = ['ouverte', 'rejetee', 'aucune'];
@@ -609,6 +625,55 @@ export function genererDonneesFictives(graine = 1): Donnees {
   const signalementTraite = signalements[signalements.length - 1] as SignalementStocke;
   decisions.push(
     decision('sortie', sortieSupprimee, sortieSupprimee, u(10), decisions.length, 'aucune', signalementTraite.id),
+  );
+  // Profils (migration 0007). Le pseudo attribué garde ici la marque « test- » des comptes fictifs, que l'outil de
+  // migration exige ; l'application attribue « membre- » suivi de 6 chiffres hexadécimaux.
+  const profil = (i: number) => usagers[i] as UsagerStocke;
+  const retirerPseudo = (i: number, attribue: string): string => {
+    const ancien = profil(i).pseudo;
+    profil(i).pseudo = attribue;
+    profil(i).pseudoNormalise = normaliserPseudo(attribue);
+    return ancien;
+  };
+  const retirerPresentation = (i: number): string => {
+    const ancienne = profil(i).biographie;
+    profil(i).biographie = '';
+    return ancienne;
+  };
+  // Pseudo remplacé et présentation retirée, sans contestation : les deux sont gardés.
+  const attribue2 = 'test-membre-0a1b2c';
+  decisions.push(
+    decision('membre', u(2), null, u(2), decisions.length, 'aucune', null, {
+      pseudoRemplace: true,
+      ancienPseudo: retirerPseudo(2, attribue2),
+      pseudoAttribue: attribue2,
+      presentationRetiree: true,
+      anciennePresentation: retirerPresentation(2),
+    }),
+  );
+  // Présentation retirée, contestation ouverte : la présentation est gardée jusqu'à la réponse.
+  decisions.push(
+    decision('membre', u(1), null, u(1), decisions.length, 'ouverte', null, {
+      ...SANS_MESURE,
+      presentationRetiree: true,
+      anciennePresentation: retirerPresentation(1),
+    }),
+  );
+  // Pseudo remplacé, contestation acceptée : le pseudo d'origine a été rendu, la décision ne le garde plus.
+  decisions.push(
+    decision('membre', u(11), null, u(11), decisions.length, 'acceptee', null, {
+      ...SANS_MESURE,
+      pseudoRemplace: true,
+      pseudoAttribue: 'test-membre-3d4e5f',
+    }),
+  );
+  // Présentation retirée, contestation rejetée : le texte retiré n'est plus gardé ; une nouvelle présentation a été
+  // écrite depuis.
+  decisions.push(
+    decision('membre', u(4), null, u(4), decisions.length, 'rejetee', null, {
+      ...SANS_MESURE,
+      presentationRetiree: true,
+    }),
   );
 
   return {

@@ -70,9 +70,64 @@ export type EtatDecision = (typeof ETATS_DECISION)[number];
 export const STATUTS_CONTESTATION = ['aucune', 'ouverte', 'acceptee', 'rejetee'] as const;
 export type StatutContestation = (typeof STATUTS_CONTESTATION)[number];
 
-/** Un profil ne se masque pas : seules une sortie ou un commentaire font l'objet d'une décision de retrait. */
-export const TYPES_CIBLE_DECISION = ['sortie', 'commentaire'] as const;
+/**
+ * Ce qu'une décision vise : une sortie ou un commentaire, qu'elle masque, ou un profil (« membre »), dont elle remplace
+ * le pseudo ou retire la présentation (mesures ci-dessous).
+ */
+export const TYPES_CIBLE_DECISION = ['sortie', 'commentaire', 'membre'] as const;
 export type TypeCibleDecision = (typeof TYPES_CIBLE_DECISION)[number];
+
+/**
+ * Mesures sur un profil signalé. Le profil reste en ligne : seul ce qui enfreint une règle est retiré, et la personne
+ * peut choisir aussitôt un autre pseudo ou une autre présentation (Mon espace › Profil). La suspension d'un compte est
+ * une autre décision, qui reste à prendre par RUNAX (docs/mise-en-ligne.md).
+ */
+export interface MesuresProfil {
+  /** Remplacer le pseudo par un pseudo neutre attribué par le serveur. */
+  pseudo: boolean;
+  /** Retirer la présentation du profil. */
+  presentation: boolean;
+}
+
+/** Pseudo neutre attribué à la place d'un pseudo retiré : « membre- » suivi de 6 chiffres hexadécimaux. */
+export const PREFIXE_PSEUDO_NEUTRE = 'membre-';
+export const PSEUDO_NEUTRE_REGLE = /^membre-[0-9a-f]{6}$/;
+
+/** Pseudo neutre formé à partir de 3 octets tirés au hasard par le serveur. Il respecte la règle des pseudos. */
+export function pseudoNeutre(octets: Uint8Array): string {
+  return PREFIXE_PSEUDO_NEUTRE + [...octets.slice(0, 3)].map((o) => o.toString(16).padStart(2, '0')).join('');
+}
+
+/** Au moins une mesure, et chacune applicable au profil tel qu'il est : on ne retire pas une présentation vide. */
+export function validerMesuresProfil(mesures: MesuresProfil, biographie: string): Resultat<MesuresProfil> {
+  if (!mesures.pseudo && !mesures.presentation) {
+    return echec([
+      { champ: 'mesures', message: 'Choisissez au moins une mesure : remplacer le pseudo ou retirer la présentation.' },
+    ]);
+  }
+  if (mesures.presentation && biographie === '') {
+    return echec([{ champ: 'mesures', message: 'Ce profil n’a pas de présentation à retirer.' }]);
+  }
+  return reussi({ pseudo: mesures.pseudo, presentation: mesures.presentation });
+}
+
+/**
+ * Avis montré dans Mon espace › Profil tant qu'une mesure est en vigueur. Il ne parle du pseudo retiré que si le pseudo
+ * a été remplacé : une présentation retirée seule ne rend aucun pseudo indisponible.
+ */
+export function avisMesuresProfil(mesures: { pseudoRemplace: boolean; presentationRetiree: boolean }): string {
+  const fait =
+    mesures.pseudoRemplace && mesures.presentationRetiree
+      ? 'remplacé votre pseudo par un pseudo neutre et retiré votre présentation'
+      : mesures.pseudoRemplace
+        ? 'remplacé votre pseudo par un pseudo neutre'
+        : 'retiré votre présentation';
+  return (
+    `L’équipe RUNAX a ${fait}, après un signalement. Vous pouvez choisir un autre pseudo ou écrire une autre ` +
+    'présentation, dans le respect des règles de la communauté' +
+    (mesures.pseudoRemplace ? ' ; le pseudo retiré ne peut pas être repris.' : '.')
+  );
+}
 
 /** Phrase de l'exposé des motifs sur la façon dont la décision a été prise. */
 export const DECISION_HUMAINE = 'Décision prise par une personne de l’équipe RUNAX, sans outil automatisé.';
@@ -163,10 +218,24 @@ export type StatutSignalement = 'ouvert' | 'traite' | 'classe';
 /**
  * Ce que voit la personne qui a signalé : l'état de son signalement, sans rien sur l'auteur ni sur la décision
  * adressée à l'auteur. `retraitLeve` : le contenu retiré a été rétabli depuis (contestation acceptée ou réexamen).
+ * Pour un profil (`profil`), elle apprend qu'une mesure a été prise, sans savoir laquelle.
  */
-export function statutPourSignaleur(statut: StatutSignalement, cibleSupprimee: boolean, retraitLeve = false): string {
-  if (statut === 'ouvert') return cibleSupprimee ? 'Contenu supprimé depuis le signalement' : 'En cours d’examen';
+export function statutPourSignaleur(
+  statut: StatutSignalement,
+  cibleSupprimee: boolean,
+  retraitLeve = false,
+  profil = false,
+): string {
+  if (statut === 'ouvert') {
+    if (!cibleSupprimee) return 'En cours d’examen';
+    return profil ? 'Compte supprimé depuis le signalement' : 'Contenu supprimé depuis le signalement';
+  }
   if (statut === 'traite') {
+    if (profil) {
+      return retraitLeve && !cibleSupprimee
+        ? 'Mesure prise sur le profil, puis levée après réexamen'
+        : 'Mesure prise sur le profil par l’équipe';
+    }
     return retraitLeve && !cibleSupprimee
       ? 'Contenu retiré, puis rétabli après réexamen'
       : 'Contenu retiré par l’équipe';

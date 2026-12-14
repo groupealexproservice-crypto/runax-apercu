@@ -165,7 +165,6 @@ Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit êt
 
 | Manque                                                                                                                                                        | Avant                                               |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Suite donnée à un profil signalé (seul « classer » existe)                                                                                                    | l'ouverture de la communauté                        |
 | Suspension d'un compte                                                                                                                                        | selon la décision du point 1.5                      |
 | Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte) | à décider : cas rare, l'avis part dès le changement |
 | Interface en anglais (les courriels existent en anglais, les pages non)                                                                                       | l'ouverture hors des pays francophones              |

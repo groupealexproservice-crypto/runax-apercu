@@ -110,6 +110,9 @@ test('l’inscription refuse un âge sous le minimum du pays choisi et ne renvoi
     ).toBeVisible();
     await expect(page).toHaveURL(/\/compte\/inscription$/);
     await expect(page.getByLabel('Date de naissance')).toHaveValue('');
+    // Seule la date est effacée : le pays choisi reste affiché, comme les autres champs.
+    await expect(page.getByLabel('Pays ou région de résidence')).toHaveValue('FR');
+    await expect(page.getByLabel('Pseudo public')).toHaveValue(pseudo);
     await verifierAccessibilite(page);
   } finally {
     await contexte.close();

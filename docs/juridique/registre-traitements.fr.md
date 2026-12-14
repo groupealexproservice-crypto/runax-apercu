@@ -134,16 +134,16 @@
 
 ### T10 — Signalements et modération
 
-| Rubrique             | Contenu                                                                                                                                                                                                         |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Finalité             | Recevoir les signalements, retirer un contenu contraire aux règles avec une décision motivée, permettre la contestation, informer la personne qui a signalé                                                     |
-| Base juridique       | Règlement européen sur les services numériques (art. 16, 17, 20) ; intérêt légitime : la sécurité des membres                                                                                                   |
-| Personnes concernées | Auteurs des contenus, personnes qui signalent                                                                                                                                                                   |
-| Données              | Signalement : motif, précision, contenu visé, dates d'ouverture et de fermeture. Décision : contenu visé, règle, explication, date, état. Contestation : texte, réponse, dates                                  |
-| Destinataires        | L'équipe ; l'auteur lit la décision qui le vise, jamais le nom de la personne qui a signalé ; la personne qui a signalé voit seulement la suite donnée                                                          |
-| Durée                | Signalement fermé : 1 an après sa fermeture. Décision en vigueur : tant que le compte de l'auteur existe. Décision levée : 1 an après sa levée, sauf contestation en attente. Signalement ouvert : jamais purgé |
-| Décision automatisée | Aucune : chaque décision est prise par une personne                                                                                                                                                             |
-| Code                 | `lib/domain/moderation.ts`, `lib/serveur/moderation.ts`                                                                                                                                                         |
+| Rubrique             | Contenu                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité             | Recevoir les signalements, retirer un contenu contraire aux règles ou prendre une mesure sur un profil (pseudo remplacé, présentation retirée) avec une décision motivée, permettre la contestation, informer la personne qui a signalé                                                                                                                        |
+| Base juridique       | Règlement européen sur les services numériques (art. 16, 17, 20) ; intérêt légitime : la sécurité des membres                                                                                                                                                                                                                                                  |
+| Personnes concernées | Auteurs des contenus, membres dont le profil est visé, personnes qui signalent                                                                                                                                                                                                                                                                                 |
+| Données              | Signalement : motif, précision, contenu visé, dates d'ouverture et de fermeture. Décision : contenu visé, règle, explication, date, état ; pour un profil, pseudo retiré et pseudo attribué, présentation retirée. Contestation : texte, réponse, dates                                                                                                        |
+| Destinataires        | L'équipe ; la personne visée lit la décision, jamais le nom de la personne qui a signalé ; la personne qui a signalé voit seulement la suite donnée                                                                                                                                                                                                            |
+| Durée                | Signalement fermé : 1 an après sa fermeture. Décision en vigueur : tant que le compte de l'auteur existe. Décision levée : 1 an après sa levée, sauf contestation en attente. Pseudo retiré : tant que la décision est en vigueur. Présentation retirée : jusqu'à la réponse à la contestation, ou 6 mois sans contestation. Signalement ouvert : jamais purgé |
+| Décision automatisée | Aucune : chaque décision est prise par une personne                                                                                                                                                                                                                                                                                                            |
+| Code                 | `lib/domain/moderation.ts`, `lib/serveur/moderation.ts`                                                                                                                                                                                                                                                                                                        |
 
 ### T11 — Journal de l'équipe et des suppressions
 
@@ -241,14 +241,15 @@ Aucun contrat n'est signé et aucun compte n'est créé à ce jour.
 
 ## Annexe A — Durées de conservation (source unique : `lib/domain/conservation.ts`)
 
-- Compte, profil, sorties, plans, accords et leur historique, décisions de modération qui visent vos contenus : tant que le compte existe ; supprimés avec lui.
+- Compte, profil, sorties, plans, accords et leur historique, décisions de modération qui visent vos contenus ou votre profil : tant que le compte existe ; supprimés avec lui.
 - Sessions de connexion (empreinte seulement) : 30 jours au plus.
 - Liens envoyés par courriel (empreinte seulement) : 60 minutes pour choisir un mot de passe, 48 heures pour confirmer l’adresse, 24 heures pour confirmer une nouvelle adresse, 7 jours pour rétablir l’ancienne, puis retirés.
 - Nouvelle adresse courriel demandée, pas encore confirmée : 2 jours au plus, puis retirée ; l’adresse du compte ne change qu’à la confirmation.
 - Adresse courriel que le compte a quittée (changement ou rétablissement) : jusqu’à l’envoi de l’avis qui lui est adressé ; après un changement, 7 jours de plus, le temps que le lien « Ce n’était pas moi » permette de la rétablir, puis retirée.
 - Trace des courriels traités, sans adresse ni texte : 30 jours.
 - Signalements fermés : 1 an après leur fermeture.
-- Décisions de modération levées (contenu rétabli) : 1 an après leur levée.
+- Décisions de modération levées (contenu rétabli ou mesure sur le profil levée) : 1 an après leur levée.
+- Pseudo et présentation retirés d’un profil par une décision de modération : la présentation, le temps de la contestation : 6 mois sans contestation, ou jusqu’à la réponse de l’équipe ; le pseudo, tant que la décision est en vigueur, pour que personne ne le reprenne.
 - Journal des décisions de l’équipe et des suppressions de compte, sans texte saisi : 2 ans.
 - Texte des avis d’incident de confidentialité, le même pour toutes les personnes avisées : 60 jours après l’envoi ; une version préparée mais jamais envoyée, 7 jours.
 - Choix des témoins, dans votre navigateur : 6 mois, puis redemandé.

@@ -13,6 +13,7 @@ import {
   lignesConservation,
   limiteConservation,
 } from '@/lib/domain/conservation';
+import { DELAI_CONTESTATION_JOURS } from '@/lib/domain/moderation';
 import { DUREE_CHOIX_MOIS } from '@/lib/domain/temoins';
 import { VALIDITE_LIEN_MINUTES } from '@/lib/serveur/courriel/gabarits';
 import { GARDER_AU_MOINS, RETENTION_JOURS_PAR_DEFAUT } from '@/lib/serveur/sauvegarde/manifeste';
@@ -64,6 +65,13 @@ describe('durées de conservation', () => {
     expect(CONSERVATION.avisIncidents.duree).toContain(`${CONSERVATION.avisIncidents.jours} jours après l’envoi`);
     expect(CONSERVATION.avisIncidents.duree).toContain(`jamais envoyée, ${VALIDITE_BROUILLON_JOURS} jours`);
     expect(CONSERVATION.avisIncidents.en.duree).toContain(`never sent, ${VALIDITE_BROUILLON_JOURS} days`);
+  });
+
+  it('la présentation retirée d’un profil reste le temps de la contestation : six mois, comme le délai', () => {
+    // Le texte est gardé jusqu'au terme du délai de contestation affiché à la personne, ni plus ni moins.
+    expect(CONSERVATION.profilRetire.jours).toBe(DELAI_CONTESTATION_JOURS);
+    expect(CONSERVATION.profilRetire.duree).toContain('6 mois sans contestation');
+    expect(CONSERVATION.profilRetire.en.duree).toContain('6 months without an appeal');
   });
 
   it('le journal de l’équipe survit aux sauvegardes : une restauration peut toujours être corrigée', () => {

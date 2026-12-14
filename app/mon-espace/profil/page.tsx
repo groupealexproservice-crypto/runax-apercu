@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { debloquerMembre } from '@/lib/actions/communaute';
 import { FormulaireProfil } from '@/components/compte/FormulaireProfil';
 import { PageHero } from '@/components/ui/PageHero';
+import { avisMesuresProfil } from '@/lib/domain/moderation';
 import { blocagesDe, profilDe } from '@/lib/serveur/comptes';
+import { mesuresSurMonProfil } from '@/lib/serveur/moderation';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -13,8 +15,11 @@ export const metadata: Metadata = {
 
 export default async function Page() {
   const usager = await exigerUsager('/mon-espace/profil');
-  const profil = await profilDe(usager.id);
-  const bloques = await blocagesDe(usager.id);
+  const [profil, bloques, mesures] = await Promise.all([
+    profilDe(usager.id),
+    blocagesDe(usager.id),
+    mesuresSurMonProfil(usager.id),
+  ]);
 
   return (
     <>
@@ -30,6 +35,14 @@ export default async function Page() {
       />
       <section className="sec">
         <div className="wrap--narrow">
+          {mesures ? (
+            <div className="callout" role="note">
+              <p>{avisMesuresProfil(mesures)}</p>
+              <p>
+                <Link href="/mon-espace/moderation">Lire la décision et la contester</Link>
+              </p>
+            </div>
+          ) : null}
           {profil ? (
             <FormulaireProfil
               pseudo={profil.pseudo}

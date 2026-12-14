@@ -42,7 +42,7 @@ We only collect what serves a feature you use. The table says why, and on what l
 | Keep your plans                 | Settings and example plan you save (10 at most)                                                                                                                                                                                                                                                     | Performance of the contract                                                                                       |
 | Show your heart rate            | Average and maximum heart rate from an imported file, **only with your express consent**                                                                                                                                                                                                            | Explicit consent (Art. 9(2)(a)); express consent for sensitive information (Law 25, s. 12)                        |
 | Run the community               | Profile (bio, public or not), activities you share, kudos ("bravos"), comments, blocks                                                                                                                                                                                                              | Performance of the contract (features you choose to use)                                                          |
-| Moderate the community          | Reports (reason, details), removal decisions (content concerned, rule, explanation), appeals and answers, team log                                                                                                                                                                                  | Legal obligation (Digital Services Act, Arts. 16, 17 and 20); legitimate interest: members' safety (Art. 6(1)(f)) |
+| Moderate the community          | Reports (reason, details), removal decisions (content concerned, rule, explanation) or decisions taking a measure on a profile (removed username and neutral username given, removed description), appeals and answers, team log                                                                    | Legal obligation (Digital Services Act, Arts. 16, 17 and 20); legitimate interest: members' safety (Art. 6(1)(f)) |
 | Organise coaching               | Coach role, assignments (proposed by the team, accepted by the athlete), programmes written by the coach, acceptance of the liability notice                                                                                                                                                        | Performance of the contract                                                                                       |
 | Prove your consents             | For each specific consent: type, version of the text read, date given, date withdrawn                                                                                                                                                                                                               | Legal obligation to demonstrate consent (Art. 7(1))                                                               |
 | Protect the service             | IP address, email and account identifier, kept in memory for one hour at most to limit attempts (sign-in, sign-up, links, reports, comments); never written to disk by RUNAX                                                                                                                        | Legitimate interest: account security (Art. 6(1)(f); Art. 32)                                                     |
@@ -114,8 +114,10 @@ non-essential tool will only load after your consent.
 An activity is private by default, and so is your profile. Sharing an activity requires an action on your part, and
 your address must be confirmed to share or comment. Community pages are not offered to search engines.
 
-When the team hides one of your contents, you read in My space › Moderation the rule applied and the explanation, and
-you can appeal. The person who reported is never named; they only see what happened to their report.
+When the team hides one of your contents or takes a measure on your profile (username replaced with a neutral one,
+description removed), you read in My space › Moderation the rule applied and the explanation, and you can appeal. The
+removed username is kept while the decision is in force, so that nobody takes it again; the removed description, for
+the time allowed to appeal, so that it can be given back to you. The person who reported is never named; they only see what happened to their report.
 
 ## 8. Processors and hosting location
 
@@ -140,14 +142,15 @@ Each piece of data is kept only as long as its purpose requires. What belongs to
 has a fixed duration, at the end of which the server deletes it automatically. A moderation decision stays in force as
 long as its author's account exists, to allow an appeal and an answer to an access request.
 
-- Account, profile, activities, plans, consents and their history, moderation decisions about your content: as long as the account exists; deleted with it.
+- Account, profile, activities, plans, consents and their history, moderation decisions about your content or your profile: as long as the account exists; deleted with it.
 - Sign-in sessions (hash only): 30 days at most.
 - Links sent by email (hash only): 60 minutes to choose a password, 48 hours to confirm the address, 24 hours to confirm a new address, 7 days to restore the previous one, then removed.
 - New email address requested, not yet confirmed: 2 days at most, then removed; the account address changes only once it is confirmed.
 - Email address the account left (change or restoration): until the notice addressed to it is sent; after a change, 7 more days, while the “This wasn’t me” link can restore it, then removed.
 - Record of processed emails, without address or text: 30 days.
 - Closed reports: 1 year after they are closed.
-- Lifted moderation decisions (content restored): 1 year after they are lifted.
+- Lifted moderation decisions (content restored or profile measure lifted): 1 year after they are lifted.
+- Username and profile description removed by a moderation decision: the description, for the time allowed to appeal: 6 months without an appeal, or until the team answers it; the username, as long as the decision is in force, so that nobody can take it again.
 - Log of team decisions and account deletions, without typed text: 2 years.
 - Text of privacy incident notices, the same for everyone notified: 60 days after sending; a version prepared but never sent, 7 days.
 - Cookie choice, in your browser: 6 months, then asked again.
@@ -189,7 +192,7 @@ At any time, you can:
 
 - **see and download your data**: My space › Privacy and data › Export my data, a JSON file that contains your
   account, your activities, your plans, your comments and kudos, your blocks, your reports and what happened to them,
-  decisions about your content, the history of your consents and the heart rate kept. It contains neither your
+  decisions about your content or your profile, the history of your consents and the heart rate kept. It contains neither your
   password, nor your session tokens, nor the names of people who reported your content;
 - **correct** your profile and your activities;
 - **withdraw your consent** for heart rate: the values kept are erased immediately;

@@ -41,11 +41,11 @@ export interface RegleConservation {
 export const CONSERVATION = {
   compte: {
     donnees:
-      'Compte, profil, sorties, plans, accords et leur historique, décisions de modération qui visent vos contenus',
+      'Compte, profil, sorties, plans, accords et leur historique, décisions de modération qui visent vos contenus ou votre profil',
     duree: 'tant que le compte existe ; supprimés avec lui',
     en: {
       donnees:
-        'Account, profile, activities, plans, consents and their history, moderation decisions about your content',
+        'Account, profile, activities, plans, consents and their history, moderation decisions about your content or your profile',
       duree: 'as long as the account exists; deleted with it',
     },
     jours: null,
@@ -107,10 +107,26 @@ export const CONSERVATION = {
     application: 'purge-planifiee',
   },
   decisionsLevees: {
-    donnees: 'Décisions de modération levées (contenu rétabli)',
+    donnees: 'Décisions de modération levées (contenu rétabli ou mesure sur le profil levée)',
     duree: '1 an après leur levée',
-    en: { donnees: 'Lifted moderation decisions (content restored)', duree: '1 year after they are lifted' },
+    en: {
+      donnees: 'Lifted moderation decisions (content restored or profile measure lifted)',
+      duree: '1 year after they are lifted',
+    },
     jours: 365,
+    application: 'purge-planifiee',
+  },
+  profilRetire: {
+    donnees: 'Pseudo et présentation retirés d’un profil par une décision de modération',
+    duree:
+      'la présentation, le temps de la contestation : 6 mois sans contestation, ou jusqu’à la réponse de l’équipe ; le pseudo, tant que la décision est en vigueur, pour que personne ne le reprenne',
+    en: {
+      donnees: 'Username and profile description removed by a moderation decision',
+      duree:
+        'the description, for the time allowed to appeal: 6 months without an appeal, or until the team answers it; the username, as long as the decision is in force, so that nobody can take it again',
+    },
+    // Délai de contestation (lib/domain/moderation.ts, DELAI_CONTESTATION_JOURS) : un test vérifie qu'ils restent égaux.
+    jours: 183,
     application: 'purge-planifiee',
   },
   journal: {

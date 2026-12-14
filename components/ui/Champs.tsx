@@ -125,6 +125,10 @@ export function ChampChoix({
         </p>
       ) : null}
       <select
+        // Après un envoi, React remet le formulaire à ses valeurs par défaut ; une liste reprend alors le choix
+        // présélectionné à son premier affichage, pas la nouvelle valeur renvoyée par le serveur. La clé la recrée
+        // avec cette valeur, pour que le choix fait avant une erreur reste affiché.
+        key={defaut ?? ''}
         id={id}
         name={nom}
         className="select"

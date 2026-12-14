@@ -5,14 +5,15 @@ const PORT = 3100;
 // Données de test, séparées de l'aperçu (.donnees). Le dossier est vidé avant chaque série (global-setup).
 const DOSSIER_DONNEES_TEST = '.donnees-e2e';
 // Administrateurs de test : un par gabarit, par essai (la CI relance un essai au plus) et par série (comptes,
-// coaching, suppression d'un compte par l'équipe, avis d'incident : chaque série crée son propre compte, un même
-// courriel ne peut pas servir deux fois). Domaine .test réservé.
+// coaching, suppression d'un compte par l'équipe, avis d'incident, mesures sur un profil : chaque série crée son propre
+// compte, un même courriel ne peut pas servir deux fois). Domaine .test réservé.
 const ADMINISTRATEURS_TEST = ['chromium', 'mobile'].flatMap((gabarit) =>
   [0, 1, 2].flatMap((essai) => [
     `admin-${gabarit}-r${essai}@example.test`,
     `admin-coaching-${gabarit}-r${essai}@example.test`,
     `admin-comptes-${gabarit}-r${essai}@example.test`,
     `admin-avis-${gabarit}-r${essai}@example.test`,
+    `admin-profils-${gabarit}-r${essai}@example.test`,
   ]),
 );
 

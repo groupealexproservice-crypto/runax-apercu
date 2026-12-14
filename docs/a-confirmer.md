@@ -49,7 +49,16 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
   a signalé quand le contenu n'est pas retiré (elle peut écrire à RUNAX). À trancher par RUNAX : confier chaque
   contestation à une autre personne que celle qui a décidé (conseillé à l'écran, non imposé) ; la durée de conservation
   des décisions après leur levée. Les signalements fermés avant la migration 0004 prennent leur date de création comme
-  date de fermeture (aucune donnée réelle n'est concernée aujourd'hui).
+  date de fermeture (aucune donnée réelle n'est concernée aujourd'hui). Six mois de calendrier comptent de 181 à
+  184 jours : 183 jours peuvent donc être plus courts d'un jour que les six mois de l'article 20 du DSA ; passer à
+  184 jours couvrirait tous les cas (à confirmer par le juriste).
+- **Mesures sur un profil signalé (C2)** : l'équipe peut remplacer le pseudo par un pseudo neutre (« membre- » et six
+  caractères tirés au hasard) et retirer la présentation ; le compte, les sorties et les commentaires ne changent pas.
+  À relire par le juriste : la garde du pseudo retiré tant que la décision est en vigueur (personne ne peut le
+  reprendre, pas même la personne visée) et celle de la présentation retirée jusqu'à la réponse à la contestation, ou
+  183 jours sans contestation. À trancher par RUNAX : garder ou non une liste de pseudos interdits (aujourd'hui, le
+  pseudo retiré redevient libre quand le compte est supprimé) ; la suspension ou la fermeture d'un compte par l'équipe
+  (point 6, aucune fonction aujourd'hui).
 - **Version de la politique** (`2026-12-13`, `POLITIQUE_VERSION`, changée en C1 : pays, date de naissance non gardée, fréquence cardiaque avec accord, registre des accords) : à confirmer avant ouverture. Une nouvelle version est enregistrée sur les nouveaux comptes, et les comptes existants doivent l'accepter à leur prochaine visite (`/compte/politique`, avec `POLITIQUE_CHANGEMENTS`). À trancher avec le juriste : prévenir aussi par courriel les comptes qui ne reviennent pas (aucun gabarit n'existe) et garder ou non l'historique des versions acceptées (seule la dernière est gardée).
 - **Profils publics** : privés par défaut. Les moteurs de recherche ne doivent pas indexer les pages de communauté (`/communaute/sorties`, `/communaute/membres`) ; `app/robots.ts` le demande et `app/sitemap.ts` les exclut.
 

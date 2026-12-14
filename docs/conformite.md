@@ -63,7 +63,8 @@ RUNAX, petite entreprise, serait dispensée de l'article 20 (article 19) ; la co
 - **Décision motivée** : masquer une sortie ou un commentaire exige la règle enfreinte et une explication de 10 à
   1000 caractères écrite pour l'auteur. La décision est gardée à part (`decisions_moderation`, migration 0004) :
   contenu visé, règle, explication, date, état (en vigueur ou levée). Le nom de la personne de l'équipe n'y figure
-  pas ; le journal d'audit garde qui a agi. Un même contenu n'a qu'une décision en vigueur.
+  pas ; le journal d'audit garde qui a agi. Un même contenu n'a qu'une décision en vigueur ; un profil peut en porter
+  plusieurs (voir « Profil signalé »).
 - **Auteur informé** : un courriel d'avis, sans détail sur le contenu (modèle « moderation »), renvoie à
   Mon espace › Modération. L'exposé des motifs y donne le contenu visé, la règle appliquée, l'explication, la date,
   la mention « Décision prise par une personne de l'équipe RUNAX, sans outil automatisé » et la voie de contestation.
@@ -73,12 +74,22 @@ RUNAX, petite entreprise, serait dispensée de l'article 20 (article 19) ; la co
   existe et que la décision est en vigueur. Une personne de l'équipe accepte (le contenu est rétabli et la décision
   levée) ou rejette, avec une réponse écrite que l'auteur lit dans Mon espace. Chaque étape est inscrite au journal.
 - **Personne qui a signalé** : Mon espace › Modération liste ses signalements avec la suite donnée (en cours
-  d'examen, contenu retiré, examiné sans retrait, rétabli après réexamen, contenu supprimé depuis) et la date de
-  fermeture. Elle ne lit jamais l'explication adressée à l'auteur, la contestation ni la réponse.
+  d'examen, contenu retiré ou mesure prise sur le profil, examiné sans retrait, rétabli ou levée après réexamen,
+  contenu ou compte supprimé depuis) et la date de fermeture. Elle ne lit jamais l'explication adressée à l'auteur, la contestation ni la réponse.
 - **Signalements fermés datés** : `ferme_le` est rempli à la fermeture. Masquer un contenu ferme tous les signalements
   ouverts sur ce contenu. Les signalements fermés avant la migration 0004 prennent leur date de création, faute de
   mieux.
-- **Export et suppression** : l'export de l'auteur contient ses décisions (sans la personne qui a signalé) ; celui
+- **Profil signalé (migration 0007, 14 décembre 2026)** : l'équipe peut remplacer le pseudo par un pseudo neutre
+  (`membre-` et six caractères tirés au hasard) et retirer la présentation, avec la même règle, la même explication,
+  le même avis et la même contestation. Le compte, la visibilité du profil, les sorties et les commentaires ne
+  changent pas. Le pseudo retiré reste dans la décision tant qu'elle est en vigueur : personne ne peut le prendre,
+  même la personne visée. La présentation retirée y reste jusqu'à la réponse à la contestation, ou 183 jours sans
+  contestation. Acceptée, la contestation rend le pseudo et la présentation, sauf ceux que la personne a remplacés
+  entre-temps et un pseudo pris depuis par un autre membre ; rejetée, elle efface la présentation retirée. Un profil
+  peut porter plusieurs décisions en vigueur. Choix et raisons : `docs/decisions.md`, « Mesures sur un profil
+  signalé ».
+- **Export et suppression** : l'export de l'auteur contient ses décisions, avec le pseudo et la présentation retirés
+  tant qu'ils sont gardés (sans la personne qui a signalé) ; celui
   de la personne qui a signalé contient ses signalements avec leur statut. La décision disparaît avec le compte de
   l'auteur ; elle reste lisible par l'auteur si la personne qui a signalé supprime son compte.
 - **Hors champ** : la personne qui a signalé ne peut pas contester en ligne une décision de ne pas retirer un contenu
@@ -96,24 +107,27 @@ Loi 25, article 23 (destruction quand la finalité est accomplie).
   registre des traitements la reprendra. Un test vérifie la cohérence avec les durées techniques : session (30 jours),
   liens (60 minutes, 24 heures, 48 heures et 7 jours), sauvegardes (30 jours, les 7 plus récentes gardées), choix des témoins (6 mois).
 
-  | Données                                                                | Durée                                                                                           | Application              |
-  | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------ |
-  | Compte, profil, sorties, plans, accords, décisions visant ses contenus | tant que le compte existe                                                                       | supprimés avec le compte |
-  | Sessions (empreinte)                                                   | 30 jours au plus                                                                                | purge planifiée          |
-  | Liens envoyés par courriel (empreinte)                                 | 60 minutes, 48 heures, 24 heures ou 7 jours, puis retirés                                       | purge planifiée          |
-  | Nouvelle adresse courriel demandée, pas encore confirmée               | 2 jours au plus                                                                                 | purge planifiée          |
-  | Adresse quittée (changement ou rétablissement)                         | jusqu'à l'envoi de son avis ; 7 jours de plus après un changement (lien « Ce n'était pas moi ») | purge planifiée          |
-  | Trace des courriels traités, sans adresse ni texte                     | 30 jours                                                                                        | purge planifiée          |
-  | Signalements fermés                                                    | 1 an après leur fermeture                                                                       | purge planifiée          |
-  | Décisions de modération levées                                         | 1 an après leur levée                                                                           | purge planifiée          |
-  | Journal de l'équipe (décisions, suppressions de compte)                | 2 ans                                                                                           | purge planifiée          |
-  | Texte des avis d'incident de confidentialité (le même pour tous)       | 60 jours après l'envoi ; une version préparée mais jamais envoyée, 7 jours                      | purge planifiée          |
-  | Choix des témoins                                                      | 6 mois, puis redemandé                                                                          | navigateur seulement     |
-  | Copies de sauvegarde chiffrées                                         | 30 jours ; les 7 plus récentes gardées                                                          | rotation des sauvegardes |
+  | Données                                                                              | Durée                                                                                           | Application              |
+  | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ------------------------ |
+  | Compte, profil, sorties, plans, accords, décisions visant ses contenus ou son profil | tant que le compte existe                                                                       | supprimés avec le compte |
+  | Sessions (empreinte)                                                                 | 30 jours au plus                                                                                | purge planifiée          |
+  | Liens envoyés par courriel (empreinte)                                               | 60 minutes, 48 heures, 24 heures ou 7 jours, puis retirés                                       | purge planifiée          |
+  | Nouvelle adresse courriel demandée, pas encore confirmée                             | 2 jours au plus                                                                                 | purge planifiée          |
+  | Adresse quittée (changement ou rétablissement)                                       | jusqu'à l'envoi de son avis ; 7 jours de plus après un changement (lien « Ce n'était pas moi ») | purge planifiée          |
+  | Trace des courriels traités, sans adresse ni texte                                   | 30 jours                                                                                        | purge planifiée          |
+  | Signalements fermés                                                                  | 1 an après leur fermeture                                                                       | purge planifiée          |
+  | Décisions de modération levées                                                       | 1 an après leur levée                                                                           | purge planifiée          |
+  | Présentation retirée d'un profil par une décision                                    | jusqu'à la réponse à la contestation, ou 183 jours sans contestation                            | purge planifiée          |
+  | Pseudo retiré d'un profil par une décision                                           | tant que la décision est en vigueur                                                             | avec la décision         |
+  | Journal de l'équipe (décisions, suppressions de compte)                              | 2 ans                                                                                           | purge planifiée          |
+  | Texte des avis d'incident de confidentialité (le même pour tous)                     | 60 jours après l'envoi ; une version préparée mais jamais envoyée, 7 jours                      | purge planifiée          |
+  | Choix des témoins                                                                    | 6 mois, puis redemandé                                                                          | navigateur seulement     |
+  | Copies de sauvegarde chiffrées                                                       | 30 jours ; les 7 plus récentes gardées                                                          | rotation des sauvegardes |
 
 - **Purge planifiée** : à chaque tour des tâches du serveur (toutes les 60 s par défaut), dans une transaction. Un
   signalement ouvert n'est jamais purgé, quel que soit son âge. Une décision levée dont la contestation attend encore une
-  réponse est gardée jusqu'à la réponse. Une décision en vigueur reste tant que le compte de son auteur existe.
+  réponse est gardée jusqu'à la réponse. Une décision en vigueur reste tant que le compte de son auteur existe ; la
+  présentation retirée d'un profil en est effacée 183 jours après la décision si elle n'a pas été contestée.
 - **Preuve de la suppression** : le journal de l'équipe garde 2 ans l'entrée « compte supprimé » (identifiant interne
   et date, sans pseudo ni courriel), plus longtemps que toute sauvegarde, pour prouver l'effacement et le réappliquer.
 - **Suppression et sauvegardes** : les données d'un compte supprimé peuvent subsister dans les copies chiffrées jusqu'à

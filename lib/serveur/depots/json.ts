@@ -700,11 +700,16 @@ export function depotsSurDonnees(d: Donnees): Depots {
           .sort((a, b) => (a.decision.contesteLe ?? '').localeCompare(b.decision.contesteLe ?? '') || a.rang - b.rang)
           .map(({ decision }) => copie(decision));
       },
+      async pseudosRetires() {
+        return decisions.filter((x) => x.pseudoRemplace && x.etat === 'en-vigueur').map((x) => x.ancienPseudo);
+      },
       async inserer(decision) {
         if (decisions.some((x) => x.id === decision.id)) throw new ErreurConflit('decisions_moderation_pkey');
-        // Même règle que l'index unique partiel de la base : une seule décision en vigueur par contenu.
+        // Même règle que l'index unique partiel de la base : une seule décision en vigueur par contenu. Un profil peut
+        // en porter plusieurs (migration 0007).
         if (
           decision.etat === 'en-vigueur' &&
+          decision.cibleType !== 'membre' &&
           decisions.some(
             (x) => x.cibleType === decision.cibleType && x.cibleId === decision.cibleId && x.etat === 'en-vigueur',
           )
@@ -737,6 +742,21 @@ export function depotsSurDonnees(d: Donnees): Depots {
               Date.parse(x.leveeLe) >= avant.getTime(),
           ),
         );
+      },
+      async effacerPresentationsNonContesteesAvant(avant) {
+        let nombre = 0;
+        for (const x of decisions) {
+          if (
+            x.presentationRetiree &&
+            x.contestation === 'aucune' &&
+            x.anciennePresentation !== '' &&
+            Date.parse(x.decideLe) < avant.getTime()
+          ) {
+            x.anciennePresentation = '';
+            nombre++;
+          }
+        }
+        return nombre;
       },
     },
 

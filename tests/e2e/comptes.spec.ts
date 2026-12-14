@@ -436,6 +436,8 @@ test('l’adresse se confirme par courriel, le mot de passe oublié se réinitia
     await secondeSession.page.getByLabel('Langue des courriels du compte').selectOption('en');
     await secondeSession.page.getByRole('button', { name: 'Enregistrer la langue' }).click();
     await expect(secondeSession.page.getByRole('status').filter({ hasText: 'Langue des courriels' })).toBeVisible();
+    // La liste montre la langue enregistrée, pas celle du premier affichage.
+    await expect(secondeSession.page.getByLabel('Langue des courriels du compte')).toHaveValue('en');
     await secondeSession.page.goto('/compte/mot-de-passe-oublie');
     await secondeSession.page.getByLabel('Courriel du compte').fill(membre.courriel);
     await secondeSession.page.getByRole('button', { name: 'Recevoir un lien' }).click();
@@ -837,5 +839,161 @@ test('l’équipe prépare un avis d’incident, le relit, puis l’envoie : la 
   } finally {
     await adminSession.contexte.close();
     await membreSession.contexte.close();
+  }
+});
+
+test('un profil signalé : l’équipe remplace le pseudo et retire la présentation, la personne conteste et retrouve son profil', async ({
+  browser,
+}, testInfo) => {
+  const suffixe = randomBytes(3).toString('hex');
+  const admin: CompteTest = {
+    pseudo: `test-moderation-${suffixe}`,
+    courriel: `admin-profils-${testInfo.project.name}-r${testInfo.retry}@example.test`,
+    motDePasse: nouveauMotDePasse(),
+  };
+  const vise: CompteTest = {
+    pseudo: `test-p-${suffixe}`,
+    courriel: `test-p-${suffixe}@example.test`,
+    motDePasse: nouveauMotDePasse(),
+  };
+  const signaleur: CompteTest = {
+    pseudo: `test-s-${suffixe}`,
+    courriel: `test-s-${suffixe}@example.test`,
+    motDePasse: nouveauMotDePasse(),
+  };
+  const presentation = `Présentation de test ${suffixe}, à retirer.`;
+  const explication = `Texte de test ${suffixe} : le pseudo et la présentation visent un autre membre.`;
+  const contestation = `Texte de test ${suffixe} : ce pseudo est un surnom, il ne vise personne.`;
+  const reponse = `Texte de test ${suffixe} : profil rendu après relecture.`;
+
+  const viseSession = await ouvrir(browser, testInfo);
+  const signaleurSession = await ouvrir(browser, testInfo);
+  const adminSession = await ouvrir(browser, testInfo);
+  try {
+    // 1. La personne rend son profil visible aux membres, avec une présentation.
+    await inscrire(viseSession.page, vise);
+    await viseSession.page.goto('/mon-espace/profil');
+    await viseSession.page.getByLabel('Présentation').fill(presentation);
+    await viseSession.page.getByLabel('Rendre mon profil visible aux membres connectés').check();
+    await viseSession.page.getByRole('button', { name: 'Enregistrer le profil' }).click();
+    await expect(viseSession.page.getByText('Profil enregistré.')).toBeVisible();
+
+    // 2. Un autre membre signale le profil depuis sa page.
+    await inscrire(signaleurSession.page, signaleur);
+    await signaleurSession.page.goto(`/communaute/membres/${vise.pseudo}`);
+    await expect(signaleurSession.page.getByText(presentation)).toBeVisible();
+    const signalement = signaleurSession.page.locator('section[aria-labelledby="actions-titre"] details.signalement');
+    await signalement.locator('summary').click();
+    await signalement.getByLabel('Raison du signalement').selectOption('harcelement');
+    await signalement.getByRole('button', { name: 'Envoyer le signalement' }).click();
+    await expect(signalement.getByRole('status')).toBeVisible();
+
+    // 3. L'équipe applique les mesures : au moins une mesure, la règle et l'explication sont exigées.
+    await inscrire(adminSession.page, admin);
+    await confirmerAdresse(adminSession.page, admin);
+    await adminSession.page.goto('/administration/signalements');
+    const carte = adminSession.page.locator('article.carte-sortie', { hasText: `Profil de ${vise.pseudo}` });
+    await expect(carte.getByText(presentation)).toBeVisible();
+    await carte.getByLabel('Règle enfreinte (pour une mesure)').selectOption('respect');
+    await carte.getByLabel('Explication pour l’auteur (pour une mesure)').fill(explication);
+    await carte.getByRole('button', { name: 'Appliquer les mesures' }).click();
+    await expect(carte.getByText(/Choisissez au moins une mesure/)).toBeVisible();
+    // Ce qui a été saisi avant l'erreur reste affiché, la règle choisie comprise.
+    await expect(carte.getByLabel('Règle enfreinte (pour une mesure)')).toHaveValue('respect');
+    await expect(carte.getByLabel('Explication pour l’auteur (pour une mesure)')).toHaveValue(explication);
+    await verifierAccessibilite(adminSession.page);
+    await carte.getByLabel('Remplacer le pseudo par un pseudo neutre').check();
+    await carte.getByLabel('Retirer la présentation').check();
+    await carte.getByRole('button', { name: 'Appliquer les mesures' }).click();
+    // La carte suit le compte sous son nouveau pseudo : celle de l'ancien pseudo disparaît.
+    await expect(carte).toHaveCount(0);
+
+    // 4. La personne voit l'avis dans Mon espace et dans Mon profil ; le pseudo retiré ne se reprend pas.
+    await viseSession.page.goto('/mon-espace');
+    await expect(viseSession.page.getByText('Une mesure s’applique à votre profil')).toBeVisible();
+    await viseSession.page.goto('/mon-espace/profil');
+    const neutre = await viseSession.page.getByLabel('Pseudo public').inputValue();
+    expect(neutre).toMatch(/^membre-[0-9a-f]{6}$/);
+    await expect(viseSession.page.getByLabel('Présentation')).toHaveValue('');
+    const avisProfil = viseSession.page.getByRole('note').filter({ hasText: 'L’équipe RUNAX a remplacé votre pseudo' });
+    await expect(avisProfil).toContainText('retiré votre présentation');
+    await expect(avisProfil).toContainText('règles de la communauté ; le pseudo retiré ne peut pas être repris.');
+    await verifierAccessibilite(viseSession.page);
+    await viseSession.page.getByLabel('Pseudo public').fill(vise.pseudo);
+    await viseSession.page.getByRole('button', { name: 'Enregistrer le profil' }).click();
+    await expect(
+      viseSession.page
+        .getByRole('alert')
+        .filter({ hasText: 'Ce pseudo n’est pas disponible : choisissez-en un autre.' }),
+    ).toBeVisible();
+
+    await adminSession.page.goto('/administration/signalements');
+    const traitee = adminSession.page.locator('article.carte-sortie', { hasText: `Profil de ${neutre}` });
+    await expect(traitee.getByText(/Mesure prise sur le profil le/)).toBeVisible();
+    await expect(traitee.getByRole('button', { name: 'Appliquer les mesures' })).toHaveCount(0);
+
+    // 5. Les membres voient le pseudo neutre, sans présentation ; l'ancien pseudo ne mène plus au profil.
+    expect((await signaleurSession.page.goto(`/communaute/membres/${vise.pseudo}`))?.status()).toBe(404);
+    await signaleurSession.page.goto(`/communaute/membres/${neutre}`);
+    await expect(signaleurSession.page.getByRole('heading', { name: neutre })).toBeVisible();
+    expect(await signaleurSession.page.innerText('body')).not.toContain(presentation);
+    // La personne qui a signalé apprend qu'une mesure a été prise, sans savoir laquelle ni pourquoi.
+    await signaleurSession.page.goto('/mon-espace/moderation');
+    const suivis = signaleurSession.page.locator('section[aria-labelledby="signalements-titre"]');
+    await expect(suivis.getByRole('cell', { name: 'Mesure prise sur le profil par l’équipe' })).toBeVisible();
+    expect(await signaleurSession.page.innerText('body')).not.toContain(explication);
+    await verifierAccessibilite(signaleurSession.page);
+
+    // 6. La personne lit la décision et ce qui a été retiré, sans savoir qui a signalé, puis la conteste.
+    await avisProfil.getByRole('link', { name: 'Lire la décision et la contester' }).click();
+    await expect(viseSession.page).toHaveURL(/\/mon-espace\/moderation$/);
+    const decision = viseSession.page.locator('section[aria-labelledby="decisions-titre"] article.carte-sortie', {
+      hasText: 'Votre profil',
+    });
+    await expect(decision.getByText(`Pseudo « ${vise.pseudo} » remplacé par « ${neutre} ».`)).toBeVisible();
+    await expect(decision.getByText(presentation)).toBeVisible();
+    await expect(decision.getByText(explication)).toBeVisible();
+    await expect(decision.getByText('Respect des personnes')).toBeVisible();
+    expect(await viseSession.page.innerText('body')).not.toContain(signaleur.pseudo);
+    await verifierAccessibilite(viseSession.page);
+    await decision.getByText('Contester cette décision', { exact: true }).click();
+    await decision.getByLabel('Pourquoi contestez-vous cette décision ?').fill(contestation);
+    await decision.getByRole('button', { name: 'Envoyer la contestation' }).click();
+    await expect(decision.getByText('Contestation en cours d’examen')).toBeVisible();
+
+    // 7. L'équipe lit ce qui a été retiré et accepte : la décision est levée, le profil est rendu.
+    await adminSession.page.goto('/administration/contestations');
+    const aExaminer = adminSession.page.locator('article.carte-sortie', { hasText: contestation });
+    await expect(aExaminer.getByText(`Pseudo retiré : ${vise.pseudo}, remplacé par ${neutre}`)).toBeVisible();
+    await expect(aExaminer.getByText(presentation)).toBeVisible();
+    await verifierAccessibilite(adminSession.page);
+    await aExaminer.getByLabel('Accepter : lever la décision et rendre ce qui a été retiré du profil').check();
+    await aExaminer.getByLabel('Réponse à l’auteur').fill(reponse);
+    await aExaminer.getByRole('button', { name: 'Enregistrer la réponse' }).click();
+    await expect(aExaminer).toHaveCount(0);
+
+    await viseSession.page.goto('/mon-espace/profil');
+    await expect(viseSession.page.getByLabel('Pseudo public')).toHaveValue(vise.pseudo);
+    await expect(viseSession.page.getByLabel('Présentation')).toHaveValue(presentation);
+    await expect(viseSession.page.getByRole('note').filter({ hasText: 'L’équipe RUNAX a' })).toHaveCount(0);
+    await viseSession.page.goto('/mon-espace/moderation');
+    await expect(decision.getByText('Contestation acceptée : décision levée')).toBeVisible();
+    await expect(decision.getByText(reponse)).toBeVisible();
+    await signaleurSession.page.goto('/mon-espace/moderation');
+    await expect(
+      suivis.getByRole('cell', { name: 'Mesure prise sur le profil, puis levée après réexamen' }),
+    ).toBeVisible();
+    expect(await signaleurSession.page.innerText('body')).not.toContain(contestation);
+
+    // Le journal des décisions garde la mesure, sans le pseudo retiré ni la présentation.
+    await adminSession.page.goto('/administration/journal');
+    await expect(
+      adminSession.page.locator('article.carte-sortie', { hasText: 'Mesure prise sur un profil' }).first(),
+    ).toBeVisible();
+    expect(await adminSession.page.innerText('body')).not.toContain(presentation);
+  } finally {
+    await viseSession.contexte.close();
+    await signaleurSession.contexte.close();
+    await adminSession.contexte.close();
   }
 });

@@ -1,6 +1,6 @@
 # Passation de la plateforme
 
-_Mise à jour : 14 décembre 2026, vers 3 h 30 UTC, après le passage de design et le changement de l'adresse courriel.
+_Mise à jour : 14 décembre 2026, vers 16 h 45 UTC, après la suite donnée à un profil signalé.
 Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique des conversations. Il est mis à
 jour à la fin de chaque étape._
 
@@ -104,22 +104,23 @@ dans `docs/decisions.md`.
 | Nouvel accord à la politique                           | Fait                                                                 | `35e407e`                                                        |
 | Passage de design (partie décidée)                     | Fait (le reste attend des décisions de RUNAX)                        | `8631da7`                                                        |
 | Changement de l'adresse courriel                       | Fait                                                                 | `f7da3cc`                                                        |
-| Avis d'incident de confidentialité (outil de l'équipe) | Fait                                                                 | voir `git log` (commit « Avis d'incident de confidentialité »)   |
+| Avis d'incident de confidentialité (outil de l'équipe) | Fait                                                                 | `ddf2582`                                                        |
+| Suite donnée à un profil signalé                       | Fait                                                                 | voir `git log` (commit « Profil signalé »)                       |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 14 décembre 2026, après l'avis d'incident de confidentialité)
+## 5. Tests et résultats (dernière mesure : 14 décembre 2026, après la suite donnée à un profil signalé)
 
 | Suite                                                    | Résultat                                                                                                                                       |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                      |
-| Tests unitaires (`npm test`)                             | 661 réussis, 39 fichiers                                                                                                                       |
-| Tests PostgreSQL (`npm run test:postgres`)               | 169 réussis, 16 fichiers (PostgreSQL 16 local), dont une vraie restauration suivie de la réapplication des suppressions                        |
-| Contrôle de démarrage (`npm run verif:demarrage`)        | 17 cas sur 17 conformes, base migrée comprise (migration 0006)                                                                                 |
-| Parcours navigateur (`npm run e2e`)                      | 130 sur PostgreSQL ; 128 sur le fichier JSON, où le parcours du nouvel accord (2 essais) est sauté                                             |
-| Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, avis d'incident compris (un avis envoyé et ses messages, deux versions préparées)              |
-| Exercice de restauration (`npm run sauvegarde:exercice`) | 17 tables, 50 189 lignes : sauvegarde 0,62 s, restauration vérifiée 0,83 s, 3 refus attendus (mesure de C3 ; refaite par la CI à chaque envoi) |
+| Tests unitaires (`npm test`)                             | 696 réussis, 40 fichiers                                                                                                                       |
+| Tests PostgreSQL (`npm run test:postgres`)               | 190 réussis, 17 fichiers (PostgreSQL 16 local), dont une vraie restauration suivie de la réapplication des suppressions                        |
+| Contrôle de démarrage (`npm run verif:demarrage`)        | 17 cas sur 17 conformes, base migrée comprise (migration 0007)                                                                                 |
+| Parcours navigateur (`npm run e2e`)                      | 132 sur PostgreSQL ; 130 sur le fichier JSON, où le parcours du nouvel accord (2 essais) est sauté                                             |
+| Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée) |
+| Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 208 lignes : sauvegarde 0,63 s, restauration vérifiée 0,83 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)   |
 
 Pendant C1, une première série navigateur sur le fichier JSON a donné 113 réussites sur 114 : le parcours du coaching
 sur Chromium a dépassé 180 s alors que le contrôle de démarrage tournait en même temps. Relancé seul, puis dans la
@@ -147,12 +148,23 @@ l'attente portait sur deux lignes ; le décodeur de test (`tests/e2e/courriels.t
 qu'il a été composé, et les deux séries passent. Huit erreurs volontaires (`ENVOYER` accepté en minuscules, version de
 7 jours pile acceptée, avis envoyé à tous au lieu des comptes choisis, version préparée envoyée par la file, langue du
 compte ignorée, texte gardé 30 jours au lieu de 60, liste des comptes gardée après l'envoi, ligne sans compte ignorée)
-font chacune échouer au moins un test.
+font chacune échouer au moins un test. Pour le profil signalé, la première série navigateur a échoué sur un défaut
+ancien, commun à tous les formulaires : après un envoi refusé, une liste déroulante revenait à son premier choix (la
+remise à zéro du formulaire par React reprend le choix présélectionné au premier affichage, pas la valeur renvoyée par
+le serveur) ; après un enregistrement réussi, la liste de la langue des courriels montrait l'ancienne langue.
+`ChampChoix` recrée maintenant la liste avec la valeur renvoyée, et trois parcours le vérifient (règle choisie par
+l'équipe, pays à l'inscription, langue des courriels). Seize erreurs volontaires (pseudo retiré repris par le profil ou
+à l'inscription, présentation écrasée à l'acceptation, pseudo rendu malgré un remplacement ou malgré un pseudo pris,
+pseudo retiré gardé après l'acceptation, présentation gardée après le rejet, pseudo neutre déjà retiré attribué, une
+seule décision par profil, purge des présentations contestées, signalements laissés ouverts, courriel d'avis non mis en
+file, présentation non gardée, « Rétablir » accepté sur un profil, signalement déjà traité accepté, avis de Mon profil
+qui parle du pseudo retiré quand seule la présentation l'a été) font chacune échouer au moins un test, et retirer la
+correction des listes fait échouer les trois parcours.
 
-Dernière CI verte mesurée : `f7da3cc`, changement de l'adresse courriel (exécution 49204967125 : 620 unitaires, 150
-PostgreSQL, parcours 126 sur le fichier JSON, 2 sautés, et 128 sur PostgreSQL, démarrage 15 sur 15 et 17 sur 17,
-exercice de restauration de 17 tables et 50 195 lignes : sauvegarde 0,36 s, restauration vérifiée 0,79 s). La CI de
-chaque commit poussé est visible dans l'onglet Actions du dépôt.
+Dernière CI verte mesurée avant ce commit : `ddf2582`, avis d'incident de confidentialité (exécution 49323352479 :
+661 unitaires, 169 PostgreSQL, parcours 128 sur le fichier JSON, 2 sautés, et 130 sur PostgreSQL, démarrage 15 sur
+15 et 17 sur 17, exercice de restauration sur 50 202 lignes : restauration vérifiée 0,84 s). La CI de chaque commit
+poussé est visible dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
 port 2525, rien ne sort de la machine) : confirmation de l'adresse, mot de passe oublié, lien déjà servi, courriel en
@@ -226,10 +238,19 @@ ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration
 production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-fusion.md`, après accord écrit.
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans
-l'ordre proposé : suite donnée à un profil signalé (à décider) ; interface en anglais. Les choix de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, section 9 bis.
+l'ordre proposé : limitation des tentatives partagée entre plusieurs instances ; interface en anglais ; suspension d'un compte, selon la décision du point 1.5. Les choix de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, section 9 bis.
 
 Fait depuis la mise à jour précédente :
 
+- **Suite donnée à un profil signalé** (Administration › Signalements, migration 0007) : l'équipe remplace le pseudo
+  par un pseudo neutre (`membre-` et six caractères tirés au hasard) ou retire la présentation, avec la règle et
+  l'explication exigées pour tout retrait. Le compte, les sorties et les commentaires ne changent pas. La personne lit
+  la décision dans Mon espace › Modération et peut la contester ; acceptée, la contestation rend le pseudo et la
+  présentation, sauf ce qu'elle a remplacé entre-temps. Le pseudo retiré ne peut être repris par personne tant que la
+  décision est en vigueur ; la présentation retirée est gardée jusqu'à la réponse à la contestation, ou 183 jours. La
+  politique, les conditions, les brouillons juridiques, le registre (T10) et la procédure de modération suivent. À
+  trancher : liste de pseudos interdits, suspension d'un compte (`docs/a-confirmer.md`). Choix et raisons :
+  `docs/decisions.md`, « Mesures sur un profil signalé ».
 - **Avis d'incident de confidentialité** (Administration › Avis d'incident, migration 0006) : l'équipe écrit le texte
   une fois, en français et en anglais, en six rubriques (ce que la loi demande dans l'avis), choisit tous les comptes
   ou une liste exacte, relit le courriel tel qu'il partira, puis confirme (case du registre et mot `ENVOYER`). Un

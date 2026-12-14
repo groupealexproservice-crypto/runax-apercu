@@ -134,16 +134,16 @@
 
 ### T10 — Reports and moderation
 
-| Heading            | Content                                                                                                                                                                                            |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose            | Receive reports, remove content that breaks the rules with a reasoned decision, allow appeals, inform the person who reported                                                                      |
-| Legal basis        | EU Digital Services Act (Arts. 16, 17, 20); legitimate interest: members' safety                                                                                                                   |
-| Data subjects      | Content authors, people who report                                                                                                                                                                 |
-| Data               | Report: reason, details, content concerned, opening and closing dates. Decision: content concerned, rule, explanation, date, status. Appeal: text, answer, dates                                   |
-| Recipients         | The team; the author reads the decision about them, never the name of the person who reported; the person who reported only sees what happened                                                     |
-| Retention          | Closed report: 1 year after closure. Decision in force: as long as the author's account exists. Lifted decision: 1 year after being lifted, unless an appeal is pending. Open report: never purged |
-| Automated decision | None: every decision is made by a person                                                                                                                                                           |
-| Code               | `lib/domain/moderation.ts`, `lib/serveur/moderation.ts`                                                                                                                                            |
+| Heading            | Content                                                                                                                                                                                                                                                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose            | Receive reports, remove content that breaks the rules or take a measure on a profile (username replaced, description removed) with a reasoned decision, allow appeals, inform the person who reported                                                                                                                                       |
+| Legal basis        | EU Digital Services Act (Arts. 16, 17, 20); legitimate interest: members' safety                                                                                                                                                                                                                                                            |
+| Data subjects      | Content authors, members whose profile is concerned, people who report                                                                                                                                                                                                                                                                      |
+| Data               | Report: reason, details, content concerned, opening and closing dates. Decision: content concerned, rule, explanation, date, status; for a profile, removed username and username given, removed description. Appeal: text, answer, dates                                                                                                   |
+| Recipients         | The team; the person concerned reads the decision, never the name of the person who reported; the person who reported only sees what happened                                                                                                                                                                                               |
+| Retention          | Closed report: 1 year after closure. Decision in force: as long as the author's account exists. Lifted decision: 1 year after being lifted, unless an appeal is pending. Removed username: as long as the decision is in force. Removed description: until the appeal is answered, or 6 months without an appeal. Open report: never purged |
+| Automated decision | None: every decision is made by a person                                                                                                                                                                                                                                                                                                    |
+| Code               | `lib/domain/moderation.ts`, `lib/serveur/moderation.ts`                                                                                                                                                                                                                                                                                     |
 
 ### T11 — Team log and deletion log
 
@@ -241,14 +241,15 @@ No contract is signed and no account has been created to date.
 
 ## Annex A — Retention periods (single source: `lib/domain/conservation.ts`)
 
-- Account, profile, activities, plans, consents and their history, moderation decisions about your content: as long as the account exists; deleted with it.
+- Account, profile, activities, plans, consents and their history, moderation decisions about your content or your profile: as long as the account exists; deleted with it.
 - Sign-in sessions (hash only): 30 days at most.
 - Links sent by email (hash only): 60 minutes to choose a password, 48 hours to confirm the address, 24 hours to confirm a new address, 7 days to restore the previous one, then removed.
 - New email address requested, not yet confirmed: 2 days at most, then removed; the account address changes only once it is confirmed.
 - Email address the account left (change or restoration): until the notice addressed to it is sent; after a change, 7 more days, while the “This wasn’t me” link can restore it, then removed.
 - Record of processed emails, without address or text: 30 days.
 - Closed reports: 1 year after they are closed.
-- Lifted moderation decisions (content restored): 1 year after they are lifted.
+- Lifted moderation decisions (content restored or profile measure lifted): 1 year after they are lifted.
+- Username and profile description removed by a moderation decision: the description, for the time allowed to appeal: 6 months without an appeal, or until the team answers it; the username, as long as the decision is in force, so that nobody can take it again.
 - Log of team decisions and account deletions, without typed text: 2 years.
 - Text of privacy incident notices, the same for everyone notified: 60 days after sending; a version prepared but never sent, 7 days.
 - Cookie choice, in your browser: 6 months, then asked again.

@@ -36,7 +36,7 @@ import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0006';
+export const VERSION_SCHEMA = '0007';
 
 const OID_DATE = 1082;
 const OID_TIMESTAMPTZ = 1184;
@@ -142,7 +142,9 @@ const COLONNES_CONSENTEMENT = `id, usager_id AS "usagerId", type_consentement AS
 const COLONNES_DECISION = `id, signalement_id AS "signalementId", cible_type AS "cibleType", cible_id AS "cibleId",
   sortie_id AS "sortieId", auteur_id AS "auteurId", regle, explication, decide_le AS "decideLe", etat,
   levee_le AS "leveeLe", contestation, contestation_texte AS "contestationTexte", conteste_le AS "contesteLe", reponse,
-  repondu_le AS "reponduLe"`;
+  repondu_le AS "reponduLe", pseudo_remplace AS "pseudoRemplace", ancien_pseudo AS "ancienPseudo",
+  pseudo_attribue AS "pseudoAttribue", presentation_retiree AS "presentationRetiree",
+  ancienne_presentation AS "anciennePresentation"`;
 
 type LigneSortie = Omit<SortieStockee, 'bravos' | 'commentaires'>;
 
@@ -1032,7 +1034,7 @@ export function depotsSurClient(client: Client): Depots {
         ligne<DecisionStockee>(
           client,
           `SELECT ${COLONNES_DECISION} FROM decisions_moderation
-           WHERE cible_type = $1 AND cible_id = $2 AND etat = 'en-vigueur'`,
+           WHERE cible_type = $1 AND cible_id = $2 AND etat = 'en-vigueur' ORDER BY ordre LIMIT 1`,
           [cibleType, cibleId],
         ),
       contestationsOuvertes: () =>
@@ -1041,12 +1043,21 @@ export function depotsSurClient(client: Client): Depots {
           `SELECT ${COLONNES_DECISION} FROM decisions_moderation
            WHERE contestation = 'ouverte' ORDER BY conteste_le, ordre`,
         ),
+      pseudosRetires: async () =>
+        (
+          await lignes<{ ancienPseudo: string }>(
+            client,
+            `SELECT ancien_pseudo AS "ancienPseudo" FROM decisions_moderation
+             WHERE pseudo_remplace AND etat = 'en-vigueur' ORDER BY ordre`,
+          )
+        ).map((x) => x.ancienPseudo),
       async inserer(x) {
         await requete(
           client,
           `INSERT INTO decisions_moderation (id, signalement_id, cible_type, cible_id, sortie_id, auteur_id, regle,
-             explication, decide_le, etat, levee_le, contestation, contestation_texte, conteste_le, reponse, repondu_le)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+             explication, decide_le, etat, levee_le, contestation, contestation_texte, conteste_le, reponse, repondu_le,
+             pseudo_remplace, ancien_pseudo, pseudo_attribue, presentation_retiree, ancienne_presentation)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
           [
             x.id,
             x.signalementId,
@@ -1064,6 +1075,11 @@ export function depotsSurClient(client: Client): Depots {
             x.contesteLe,
             x.reponse,
             x.reponduLe,
+            x.pseudoRemplace,
+            x.ancienPseudo,
+            x.pseudoAttribue,
+            x.presentationRetiree,
+            x.anciennePresentation,
           ],
         );
       },
@@ -1076,6 +1092,8 @@ export function depotsSurClient(client: Client): Depots {
           contesteLe: 'conteste_le',
           reponse: 'reponse',
           reponduLe: 'repondu_le',
+          ancienPseudo: 'ancien_pseudo',
+          anciennePresentation: 'ancienne_presentation',
         });
         if (ensemble === '') return;
         await requete(client, `UPDATE decisions_moderation SET ${ensemble} WHERE id = $1`, [id, ...valeurs]);
@@ -1088,6 +1106,15 @@ export function depotsSurClient(client: Client): Depots {
           client,
           `DELETE FROM decisions_moderation
            WHERE etat = 'levee' AND contestation <> 'ouverte' AND levee_le < $1`,
+          [avant.toISOString()],
+        );
+        return resultat.rowCount ?? 0;
+      },
+      async effacerPresentationsNonContesteesAvant(avant) {
+        const resultat = await requete(
+          client,
+          `UPDATE decisions_moderation SET ancienne_presentation = ''
+           WHERE presentation_retiree AND contestation = 'aucune' AND ancienne_presentation <> '' AND decide_le < $1`,
           [avant.toISOString()],
         );
         return resultat.rowCount ?? 0;

@@ -26,21 +26,33 @@ const MESSAGES: Record<DecisionSignalement, string> = {
   classer: 'Signalement classé sans suite.',
 };
 
+const MESSAGE_PROFIL =
+  'Mesures appliquées au profil. La personne lit la décision dans Mon espace et peut la contester.';
+
 export async function appliquerDecision(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const usager = await usagerCourant();
   if (!usager?.estAdmin) return { message: 'Action réservée à l’équipe RUNAX.' };
   const decision = texteDe(formData, 'decision') as DecisionSignalement;
   if (!DECISIONS.includes(decision)) return { message: 'Décision inconnue.' };
-  const valeurs = valeursDe(formData, ['regle', 'explication']);
-  // Retirer un contenu exige la règle enfreinte et l'explication destinée à l'auteur.
+  const valeurs = valeursDe(formData, ['regle', 'explication', 'pseudo', 'presentation']);
+  // Les cases des mesures n'existent que dans le formulaire d'un profil signalé.
+  const profil = formData.has('profil');
+  const mesures = { pseudo: caseCochee(formData, 'pseudo'), presentation: caseCochee(formData, 'presentation') };
+  // Retirer un contenu, ou prendre une mesure sur un profil, exige la règle enfreinte et l'explication destinée à
+  // l'auteur ; pour un profil, au moins une mesure.
   if (decision === 'masquer') {
     const validation = validerDecision(valeurs.regle ?? '', valeurs.explication ?? '');
-    if (!validation.ok) return { message: MESSAGE_CORRIGER, erreurs: erreursPar(validation.erreurs), valeurs };
+    const erreurs = validation.ok ? {} : erreursPar(validation.erreurs);
+    if (profil && !mesures.pseudo && !mesures.presentation) {
+      erreurs.mesures = 'Choisissez au moins une mesure : remplacer le pseudo ou retirer la présentation.';
+    }
+    if (Object.keys(erreurs).length > 0) return { message: MESSAGE_CORRIGER, erreurs, valeurs };
   }
   try {
     await traiterSignalement(vueDe(usager), texteDe(formData, 'signalementId'), decision, {
       regle: valeurs.regle,
       explication: valeurs.explication,
+      mesures,
     });
   } catch (erreur) {
     if (erreur instanceof ErreurMetier) return { message: erreur.message, valeurs };
@@ -48,7 +60,7 @@ export async function appliquerDecision(_etat: EtatForm, formData: FormData): Pr
   }
   revalidatePath('/administration/signalements');
   revalidatePath('/communaute');
-  return { reussi: true, message: MESSAGES[decision] };
+  return { reussi: true, message: profil && decision === 'masquer' ? MESSAGE_PROFIL : MESSAGES[decision] };
 }
 
 export async function repondreAContestation(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
@@ -80,7 +92,7 @@ export async function repondreAContestation(_etat: EtatForm, formData: FormData)
     reussi: true,
     message:
       choix === 'accepter'
-        ? 'Contestation acceptée : la décision est levée et le contenu rétabli.'
+        ? 'Contestation acceptée : la décision est levée et ce qui avait été retiré est rétabli.'
         : 'Contestation rejetée : la décision est maintenue.',
   };
 }

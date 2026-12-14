@@ -833,3 +833,63 @@ règlement sur les incidents de confidentialité (contenu de l'avis à la person
   test vérifie cette cohérence (`tests/unit/conservation.test.ts`).
 - **Retour arrière** : retirer les pages `/administration/avis` ; la migration 0006 ajoute une table, une colonne, des
   index et des contraintes, qui peuvent rester.
+
+## Mesures sur un profil signalé (14 décembre 2026)
+
+Suite donnée à un profil signalé, qui manquait à la liste de mise en ligne (section 8) : jusqu'ici, l'équipe pouvait
+seulement classer le signalement d'un profil. Même cadre que les contenus masqués (décision motivée, avis, contestation,
+articles 16, 17 et 20 du DSA), à relire par un juriste (`docs/a-confirmer.md`).
+
+### Deux mesures, sans toucher au compte
+
+- **Choix** : l'équipe choisit une mesure ou les deux : remplacer le pseudo par un pseudo neutre (`membre-` et six
+  caractères hexadécimaux tirés au hasard, parmi les pseudos libres et non retirés, en 8 essais au plus), retirer la
+  présentation. La visibilité du profil, les sorties, les commentaires et le compte ne changent pas. La décision cite
+  une règle et une explication, comme pour un contenu ; une case vide ou aucune mesure cochée bloque la décision. La
+  personne visée lit la décision dans Mon espace › Modération et reçoit un avis sans détail par courriel. La personne
+  qui a signalé lit « mesure prise sur le profil ».
+- **Raison** : le pseudo et la présentation sont les seuls textes libres d'un profil, donc ce qu'un signalement de
+  profil vise. Masquer tout le profil ou fermer le compte reviendrait à une suspension, que RUNAX n'a pas encore décidée
+  (`docs/a-confirmer.md`, point 6). Le pseudo neutre ne dit rien de la décision ni de la personne, et chaque pseudo
+  reste unique.
+
+### Le pseudo retiré reste indisponible tant que la décision est en vigueur
+
+- **Choix** : la décision garde le pseudo retiré, et personne ne peut le prendre, même la personne visée : l'inscription
+  refuse avec le message habituel, Mon espace › Profil répond « Ce pseudo n'est pas disponible ». La personne peut
+  aussitôt choisir un autre pseudo ou écrire une autre présentation. Le pseudo retiré redevient libre quand la décision
+  est levée ou quand le compte est supprimé : la décision part avec le compte.
+- **Raison** : sans ce blocage, la personne reprendrait le pseudo aussitôt, ou un autre compte le prendrait pour se
+  faire passer pour elle. Garder une liste de pseudos interdits après la suppression du compte garderait une donnée
+  d'une personne partie : à trancher par RUNAX avec le juriste.
+
+### La présentation retirée est gardée le temps de la contestation
+
+- **Choix** : le texte retiré reste dans la décision pour pouvoir le rendre. Il est effacé quand l'équipe rejette la
+  contestation, rendu quand elle l'accepte, ou effacé par la purge planifiée 183 jours après la décision s'il n'y a pas
+  eu de contestation (`CONSERVATION.profilRetire`). L'export des données de la personne contient le pseudo et la
+  présentation retirés tant qu'ils sont gardés ; le journal de l'équipe note « Mesure prise sur un profil »
+  (`profil.moderer`) sans aucun des deux.
+- **Raison** : une décision annulée ne doit pas obliger la personne à réécrire sa présentation ; au-delà du délai de
+  contestation, rien ne justifie de garder le texte.
+
+### Contestation acceptée : ce qui est rendu
+
+- **Choix** : le pseudo d'origine revient seulement si la personne porte encore le pseudo neutre et que personne n'a
+  pris l'ancien entre-temps ; la présentation revient seulement si la personne n'en a pas écrit une autre. La décision
+  est levée et ne garde plus aucun des deux textes. « Rétablir » ne s'applique pas à un profil : la mesure se lève par
+  la contestation.
+- **Raison** : la contestation ne doit ni écraser ce que la personne a choisi pendant la mesure, ni prendre le pseudo
+  d'un autre membre.
+
+### Plusieurs décisions sur un même profil
+
+- **Choix** : un profil peut porter plusieurs décisions en vigueur, par exemple une présentation retirée, puis un
+  nouveau pseudo remplacé. L'index « une décision en vigueur par contenu » ne vaut plus que pour les sorties et les
+  commentaires. Chaque décision se lit et se conteste séparément ; Mon espace compte les mesures sur le profil à part
+  des contenus masqués.
+- **Raison** : chaque décision vise ce que le profil montrait à un moment donné ; les fusionner ferait perdre le motif
+  de chacune.
+- **Retour arrière** : retirer les mesures du formulaire de décision des signalements de profil ; la migration 0007
+  ajoute des colonnes, un index et des contraintes, qui peuvent rester. Le code antérieur ne sait pas lire une décision
+  sur un profil : un retour arrière se fait avant la première.

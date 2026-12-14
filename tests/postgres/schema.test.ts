@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { IDS_REGLES } from '@/lib/domain/moderation';
+import { IDS_REGLES, TYPES_CIBLE_DECISION } from '@/lib/domain/moderation';
+import { ACTIONS_AUDIT, TYPES_CIBLE_AUDIT } from '@/lib/serveur/migration/valeurs';
 import { creerSchemaDeTest, decrireSiPostgres, type SchemaDeTest } from './aide';
 
 const INSTANT = '2026-12-12T15:00:00.000Z';
@@ -246,6 +247,11 @@ decrireSiPostgres('contraintes du schéma PostgreSQL', () => {
       conteste_le: null as string | null,
       reponse: '',
       repondu_le: null as string | null,
+      pseudo_remplace: false,
+      ancien_pseudo: '',
+      pseudo_attribue: '',
+      presentation_retiree: false,
+      ancienne_presentation: '',
     };
     const decision = (champs: Partial<typeof valide> = {}) => {
       const ligne = { ...valide, ...champs };
@@ -284,7 +290,14 @@ decrireSiPostgres('contraintes du schéma PostgreSQL', () => {
     }
     await expect(decision({ regle: 'autre' })).rejects.toMatchObject({ code: '23514' });
     await expect(decision({ explication: '' })).rejects.toMatchObject({ code: '23514' });
-    await expect(decision({ cible_type: 'membre' })).rejects.toMatchObject({ code: '23514' });
+    await expect(decision({ cible_type: 'autre' })).rejects.toMatchObject({
+      code: '23514',
+      constraint: 'decisions_moderation_cible_type_check',
+    });
+    // Une décision sur une sortie ou un commentaire ne porte aucune mesure de profil.
+    await expect(
+      decision({ pseudo_remplace: true, ancien_pseudo: 'test-ancien', pseudo_attribue: 'membre-0a1b2c' }),
+    ).rejects.toMatchObject({ code: '23514', constraint: 'decisions_mesures_de_profil' });
 
     // Une seule décision en vigueur par contenu ; une décision levée n'en bloque pas une nouvelle.
     await decision();
@@ -313,6 +326,107 @@ decrireSiPostgres('contraintes du schéma PostgreSQL', () => {
     expect(await compter('decisions_moderation')).toBe(4);
     await executer(`DELETE FROM usagers WHERE id = 'athlete'`);
     expect(await compter('decisions_moderation')).toBe(0);
+  });
+
+  it('modération des profils : la décision vise le compte de son auteur, sans sortie, avec des mesures cohérentes', async () => {
+    await signalement('g1', 'equipe');
+    const valide = {
+      id: 'p1',
+      signalement_id: 'g1',
+      cible_type: 'membre',
+      cible_id: 'athlete',
+      sortie_id: null as string | null,
+      auteur_id: 'athlete',
+      regle: 'respect',
+      explication: 'Texte de test.',
+      decide_le: INSTANT,
+      etat: 'en-vigueur',
+      levee_le: null as string | null,
+      pseudo_remplace: true,
+      ancien_pseudo: 'test-ancien',
+      pseudo_attribue: 'membre-0a1b2c',
+      presentation_retiree: true,
+      ancienne_presentation: 'Présentation de test.',
+    };
+    const decision = (champs: Partial<typeof valide> = {}) => {
+      const ligne = { ...valide, ...champs };
+      const colonnes = Object.keys(ligne);
+      return executer(
+        `INSERT INTO decisions_moderation (${colonnes.join(', ')}, contestation, contestation_texte, reponse)
+         VALUES (${colonnes.map((_, i) => `$${i + 1}`).join(', ')}, 'aucune', '', '')`,
+        Object.values(ligne),
+      );
+    };
+    const sansMesure = {
+      pseudo_remplace: false,
+      ancien_pseudo: '',
+      pseudo_attribue: '',
+      presentation_retiree: false,
+      ancienne_presentation: '',
+    };
+    const refus: [Partial<typeof valide>, string][] = [
+      [{ sortie_id: 'sortie-1' }, 'decisions_sortie_selon_cible'],
+      [{ cible_id: 'coach' }, 'decisions_profil_de_l_auteur'],
+      [sansMesure, 'decisions_mesures_de_profil'],
+      // Pseudo remplacé sans pseudo attribué, ou pseudo gardé sans remplacement.
+      [{ pseudo_attribue: '' }, 'decisions_pseudo_coherent'],
+      [{ pseudo_remplace: false, pseudo_attribue: '' }, 'decisions_pseudo_coherent'],
+      // Tant que la décision est en vigueur, le pseudo retiré est gardé pour que personne ne le reprenne.
+      [{ ancien_pseudo: '' }, 'decisions_pseudo_garde_en_vigueur'],
+      [{ presentation_retiree: false }, 'decisions_presentation_coherente'],
+    ];
+    for (const [champs, contrainte] of refus) {
+      await expect(decision(champs), contrainte).rejects.toMatchObject({ code: '23514', constraint: contrainte });
+    }
+
+    // Plusieurs décisions peuvent viser le même profil en même temps.
+    await decision();
+    await decision({ id: 'p2', ...sansMesure, presentation_retiree: true });
+    await decision({
+      id: 'p3',
+      ...sansMesure,
+      pseudo_remplace: true,
+      ancien_pseudo: 'test-autre',
+      pseudo_attribue: 'membre-3d4e5f',
+    });
+    // Levée après une contestation acceptée : le pseudo n'est plus gardé ; la présentation peut avoir été effacée.
+    await decision({ id: 'p4', etat: 'levee', levee_le: INSTANT, ancien_pseudo: '', ancienne_presentation: '' });
+    expect(await compter('decisions_moderation')).toBe(4);
+    await expect(executer(`UPDATE decisions_moderation SET ancien_pseudo = '' WHERE id = 'p1'`)).rejects.toMatchObject({
+      constraint: 'decisions_pseudo_garde_en_vigueur',
+    });
+    await executer(`UPDATE decisions_moderation SET ancienne_presentation = '' WHERE id = 'p1'`);
+
+    // Les pseudos retirés en vigueur, dans l'ordre des décisions, avec leur index partiel.
+    const retires = await executer(
+      `SELECT ancien_pseudo FROM decisions_moderation WHERE pseudo_remplace AND etat = 'en-vigueur' ORDER BY ordre`,
+    );
+    expect(retires.rows.map((r: { ancien_pseudo: string }) => r.ancien_pseudo)).toEqual(['test-ancien', 'test-autre']);
+    const index = await executer(`SELECT indexname FROM pg_indexes WHERE tablename = 'decisions_moderation'`);
+    expect(index.rows.map((r: { indexname: string }) => r.indexname)).toContain('decisions_pseudos_retires_idx');
+
+    // La décision part avec le compte de la personne visée.
+    await executer(`DELETE FROM usagers WHERE id = 'athlete'`);
+    expect(await compter('decisions_moderation')).toBe(0);
+  });
+
+  it('les listes du journal et des décisions suivent celles de l’application', async () => {
+    const valeurs = async (table: string, contrainte: string) => {
+      const lu = await executer(
+        `SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
+         WHERE conrelid = $1::regclass AND conname = $2`,
+        [table, contrainte],
+      );
+      const definition = (lu.rows[0] as { definition: string }).definition;
+      return [...definition.matchAll(/'([^']+)'::text/g)].map((m) => m[1]).sort();
+    };
+    expect(await valeurs('evenements_audit', 'evenements_audit_action_check')).toEqual([...ACTIONS_AUDIT].sort());
+    expect(await valeurs('evenements_audit', 'evenements_audit_cible_type_check')).toEqual(
+      [...TYPES_CIBLE_AUDIT].sort(),
+    );
+    expect(await valeurs('decisions_moderation', 'decisions_moderation_cible_type_check')).toEqual(
+      [...TYPES_CIBLE_DECISION].sort(),
+    );
   });
 
   it('avis d’incident : envoi daté et compté, comptes choisis cohérents, messages rattachés à leur avis', async () => {

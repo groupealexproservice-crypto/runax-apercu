@@ -54,7 +54,15 @@ export type ChampsProgrammeStocke = Partial<
 export type ChampsDecision = Partial<
   Pick<
     DecisionStockee,
-    'etat' | 'leveeLe' | 'contestation' | 'contestationTexte' | 'contesteLe' | 'reponse' | 'reponduLe'
+    | 'etat'
+    | 'leveeLe'
+    | 'contestation'
+    | 'contestationTexte'
+    | 'contesteLe'
+    | 'reponse'
+    | 'reponduLe'
+    | 'ancienPseudo'
+    | 'anciennePresentation'
   >
 >;
 
@@ -277,11 +285,16 @@ export interface DepotDecisions {
   parId(id: string, options?: OptionsLecture): Promise<DecisionStockee | null>;
   /** Décisions qui visent les contenus de cette personne, dans l'ordre d'ajout. */
   deAuteur(auteurId: string): Promise<DecisionStockee[]>;
-  /** Décision qui masque ce contenu, s'il y en a une. */
+  /**
+   * Décision qui masque ce contenu, s'il y en a une. Un profil peut porter plusieurs décisions en vigueur (une par
+   * mesure prise à des moments différents) : la plus ancienne est rendue.
+   */
   enVigueurSur(cibleType: TypeCibleDecision, cibleId: string): Promise<DecisionStockee | null>;
   /** Contestations à examiner, de la plus ancienne à la plus récente. */
   contestationsOuvertes(): Promise<DecisionStockee[]>;
-  /** Lève ErreurConflit si une décision est déjà en vigueur sur ce contenu. */
+  /** Pseudos retirés par une décision encore en vigueur : personne ne peut les reprendre (migration 0007). */
+  pseudosRetires(): Promise<string[]>;
+  /** Lève ErreurConflit si une décision est déjà en vigueur sur ce contenu (sauf pour un profil). */
   inserer(decision: DecisionStockee): Promise<void>;
   modifier(id: string, champs: ChampsDecision): Promise<void>;
   /** Retire les décisions qui visent les contenus de cette personne (suppression du compte). */
@@ -291,6 +304,11 @@ export interface DepotDecisions {
    * (durée de conservation, C3). Renvoie leur nombre.
    */
   purgerLeveesAvant(avant: Date): Promise<number>;
+  /**
+   * Efface la présentation retirée d'un profil quand la décision, prise avant cet instant, n'a pas été contestée :
+   * le délai de contestation est passé (durée de conservation, C3). La mesure reste inscrite. Renvoie leur nombre.
+   */
+  effacerPresentationsNonContesteesAvant(avant: Date): Promise<number>;
 }
 
 export interface DepotAudit {

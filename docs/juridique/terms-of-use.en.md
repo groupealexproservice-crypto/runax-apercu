@@ -111,21 +111,29 @@ You can block a member: they no longer see your activities, your comments or you
   anyone can also write to `[TO BE COMPLETED: contact address]` stating the content, the reason and their contact
   details.
 - Each report is reviewed by a person on the RUNAX team: no automated tool detects or removes content.
-- If content breaks a rule, the team hides it. Its author receives a notice email, without details, and reads the
-  statement of reasons in My space › Moderation: the content concerned, the rule applied and the team's explanation.
-  The name of the person who reported is never disclosed.
-- The author can appeal the decision once, free of charge, from My space, for six months after the decision. A person
-  on the team reviews the content again and answers on the same page; if the appeal is upheld, the content is
-  restored.
-- The person who reported follows the status of their report in My space › Moderation: under review, content removed,
-  reviewed without removal, or restored after review. To contest a decision not to remove content, they can write to
-  RUNAX from the contact page.
+- If content breaks a rule, the team hides it. If a profile breaks a rule through its username or its description,
+  the team replaces the username with a neutral one, removes the description, or both; the rest of the profile and the
+  activities do not change. Nobody, including the person concerned, can take the removed username again while the
+  decision is in force.
+- The person concerned receives a notice email, without details, and reads the statement of reasons in My space ›
+  Moderation: the content or measure concerned, the rule applied and the team's explanation. The name of the person
+  who reported is never disclosed.
+- The person concerned can appeal the decision once, free of charge, from My space, for six months after the
+  decision. A person on the team reviews the content or the profile again and answers on the same page; if the appeal
+  is upheld, the content is restored, or the original username and description are given back, except those the
+  person has replaced in the meantime. If it is rejected, the removed description is erased.
+- The person who reported follows the status of their report in My space › Moderation: under review, content removed
+  or measure taken on the profile, reviewed without removal, or decision lifted after review. To contest a decision
+  not to remove content, they can write to RUNAX from the contact page.
 - These internal channels do not deprive anyone of their other remedies, in particular before the courts or, in the
   European Union, before a certified out-of-court dispute settlement body.
 
 > **Note for the lawyer**: online reporting is limited to signed-in members; a person without an account uses the
-> contact address (the Digital Services Act, Art. 16, requires a mechanism open to anyone). A profile can be reported,
-> but only an activity or a comment can be hidden. There is currently no suspension or closure of accounts by the
+> contact address (the Digital Services Act, Art. 16, requires a mechanism open to anyone). On a profile, the team does
+> not hide the account: it replaces the username or removes the description. The removed username is kept while the
+> decision is in force, so that nobody takes it again; it becomes free again if the account is deleted, since the
+> decision goes with the account (to be confirmed: whether to keep a list of forbidden usernames). There is currently
+> no suspension or closure of accounts by the
 > team: to be decided (section 10). The time limits for handling reports are proposed in `docs/procedures/moderation.md`
 > (draft, in French); the people allowed to moderate are still to be named.
 

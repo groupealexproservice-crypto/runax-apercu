@@ -115,7 +115,7 @@ describe('schéma de migration', () => {
   it('les données fictives couvrent la modération : décisions de chaque état et de chaque suite de contestation', () => {
     const d = genererDonneesFictives(1);
     const decisions = d.decisions ?? [];
-    expect(new Set(decisions.map((x) => x.cibleType))).toEqual(new Set(['sortie', 'commentaire']));
+    expect(new Set(decisions.map((x) => x.cibleType))).toEqual(new Set(['sortie', 'commentaire', 'membre']));
     expect(new Set(decisions.map((x) => x.etat))).toEqual(new Set(['en-vigueur', 'levee']));
     expect(new Set(decisions.map((x) => x.contestation))).toEqual(
       new Set(['aucune', 'ouverte', 'acceptee', 'rejetee']),
@@ -134,6 +134,29 @@ describe('schéma de migration', () => {
       }
     }
     expect(d.signalements.every((g) => (g.statut === 'ouvert') === (g.fermeLe === null))).toBe(true);
+  });
+
+  it('les données fictives couvrent les mesures sur un profil : pseudo remplacé, présentation retirée, chaque suite', () => {
+    const d = genererDonneesFictives(1);
+    const profils = (d.decisions ?? []).filter((x) => x.cibleType === 'membre');
+    expect(new Set(profils.map((x) => x.contestation))).toEqual(new Set(['aucune', 'ouverte', 'acceptee', 'rejetee']));
+    expect(profils.some((x) => x.pseudoRemplace && x.presentationRetiree)).toBe(true);
+    const comptes = new Map(d.usagers.map((u) => [u.id, u]));
+    for (const x of profils) {
+      expect(x.sortieId).toBeNull();
+      expect(x.cibleId).toBe(x.auteurId);
+      // En vigueur, le compte porte le pseudo attribué et le pseudo retiré est gardé ; levée, il ne l'est plus.
+      if (x.pseudoRemplace && x.etat === 'en-vigueur') {
+        expect(comptes.get(x.auteurId)?.pseudo).toBe(x.pseudoAttribue);
+        expect(x.ancienPseudo).not.toBe('');
+      }
+      if (x.etat === 'levee') expect(x.ancienPseudo).toBe('');
+      // La présentation retirée n'est gardée que tant qu'une contestation est possible ou attend sa réponse.
+      if (x.contestation === 'acceptee' || x.contestation === 'rejetee') expect(x.anciennePresentation).toBe('');
+      // Le compte reste marqué comme fictif, pseudo attribué compris : l'outil de migration l'exige.
+      expect(comptes.get(x.auteurId)?.pseudo.startsWith('test-')).toBe(true);
+    }
+    expect((d.audit ?? []).some((e) => e.action === 'profil.moderer')).toBe(true);
   });
 
   it('les données fictives couvrent les avis d’incident : envoyé avec ses messages, préparés pour tous ou pour des comptes choisis', () => {
@@ -429,13 +452,66 @@ describe('analyse avant import', () => {
     ],
     [
       'deux décisions en vigueur sur le même contenu',
-      (d) => d.decisions.push({ ...decisionAvec(d, (x) => x.etat === 'en-vigueur'), id: 'decision-en-plus' }),
+      (d) =>
+        d.decisions.push({
+          ...decisionAvec(d, (x) => x.etat === 'en-vigueur' && x.cibleType !== 'membre'),
+          id: 'decision-en-plus',
+        }),
       { regle: 'doublon', champ: 'cibleType+cibleId' },
     ],
     [
       'décision visant un compte absent',
       (d) => (d.decisions[0].auteurId = 'compte-absent'),
       { regle: 'reference-absente', collection: 'decisions', champ: 'auteurId' },
+    ],
+    [
+      'décision sur un profil rattachée à une sortie',
+      (d) => (decisionAvec(d, (x) => x.cibleType === 'membre').sortieId = d.sorties[0].id),
+      { regle: 'incoherent', collection: 'decisions', champ: 'sortieId' },
+    ],
+    [
+      'décision sur un profil qui vise un autre compte',
+      (d) => (decisionAvec(d, (x) => x.cibleType === 'membre').cibleId = 'autre-compte'),
+      { regle: 'incoherent', collection: 'decisions', champ: 'cibleId' },
+    ],
+    [
+      'décision sur un profil sans mesure',
+      (d) => {
+        const x = decisionAvec(
+          d,
+          (y) => y.cibleType === 'membre' && !y.pseudoRemplace && y.anciennePresentation !== '',
+        );
+        x.presentationRetiree = false;
+        x.anciennePresentation = '';
+      },
+      { regle: 'incoherent', collection: 'decisions', champ: 'pseudoRemplace' },
+    ],
+    [
+      'décision sur un contenu qui prend une mesure de profil',
+      (d) => (decisionAvec(d, (x) => x.cibleType === 'sortie').presentationRetiree = true),
+      { regle: 'incoherent', collection: 'decisions', champ: 'pseudoRemplace' },
+    ],
+    [
+      'pseudo remplacé sans pseudo attribué',
+      (d) => (decisionAvec(d, (x) => x.pseudoRemplace).pseudoAttribue = ''),
+      { regle: 'incoherent', collection: 'decisions', champ: 'pseudoAttribue' },
+    ],
+    [
+      'pseudo retiré gardé sans remplacement',
+      (d) => (decisionAvec(d, (x) => x.cibleType === 'membre' && !x.pseudoRemplace).ancienPseudo = 'test-ancien'),
+      { regle: 'incoherent', collection: 'decisions', champ: 'pseudoAttribue' },
+    ],
+    [
+      'pseudo retiré oublié alors que la décision est en vigueur',
+      (d) => (decisionAvec(d, (x) => x.pseudoRemplace && x.etat === 'en-vigueur').ancienPseudo = ''),
+      { regle: 'incoherent', collection: 'decisions', champ: 'ancienPseudo' },
+    ],
+    [
+      'présentation gardée sans présentation retirée',
+      (d) =>
+        (decisionAvec(d, (x) => x.cibleType === 'membre' && !x.presentationRetiree).anciennePresentation =
+          'Texte de test.'),
+      { regle: 'incoherent', collection: 'decisions', champ: 'anciennePresentation' },
     ],
     [
       'avis envoyé sans date d’envoi',
@@ -503,6 +579,13 @@ describe('analyse avant import', () => {
     const d = copie();
     alterer(d);
     expect(analyserDonnees(d).problemes).toContainEqual(expect.objectContaining(attendu));
+  });
+
+  it('admet plusieurs décisions en vigueur sur un même profil', () => {
+    const d = copie();
+    const x = decisionAvec(d, (y) => y.cibleType === 'membre' && y.etat === 'en-vigueur');
+    d.decisions.push({ ...x, id: 'decision-en-plus' });
+    expect(analyserDonnees(d).problemes).toEqual([]);
   });
 
   it('compte sans les bloquer les horodatages réécrits et les champs facultatifs absents', () => {

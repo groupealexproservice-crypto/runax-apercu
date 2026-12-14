@@ -233,14 +233,15 @@ export interface DecisionStockee {
   /** Signalement d'origine : simple référence, gardée si la personne qui a signalé supprime son compte. */
   signalementId: string | null;
   cibleType: TypeCibleDecision;
+  /** La sortie, le commentaire, ou le compte dont le profil est visé (alors égal à auteurId). */
   cibleId: string;
-  /** La sortie elle-même, ou celle qui porte le commentaire. */
-  sortieId: string;
+  /** La sortie elle-même, ou celle qui porte le commentaire ; null pour un profil. */
+  sortieId: string | null;
   auteurId: string;
   regle: RegleCommunaute;
   explication: string;
   decideLe: string;
-  /** « en-vigueur » tant que le contenu reste masqué par cette décision. */
+  /** « en-vigueur » tant que le contenu reste masqué, ou la mesure sur le profil appliquée, par cette décision. */
   etat: EtatDecision;
   leveeLe: string | null;
   contestation: StatutContestation;
@@ -250,6 +251,18 @@ export interface DecisionStockee {
   /** Réponse de l'équipe à la contestation ; vide tant qu'elle n'est pas donnée. */
   reponse: string;
   reponduLe: string | null;
+  /**
+   * Mesures sur un profil (migration 0007) ; faux et vides pour une sortie ou un commentaire.
+   * - pseudoRemplace : le pseudo a été remplacé par pseudoAttribue, un pseudo neutre ;
+   * - ancienPseudo : le pseudo retiré, gardé tant que la décision est en vigueur pour qu'il ne soit pas repris ;
+   * - presentationRetiree : la présentation a été retirée du profil ;
+   * - anciennePresentation : la présentation retirée, gardée le temps de la contestation (lib/domain/conservation.ts).
+   */
+  pseudoRemplace: boolean;
+  ancienPseudo: string;
+  pseudoAttribue: string;
+  presentationRetiree: boolean;
+  anciennePresentation: string;
 }
 
 /** Rôle coach accordé par l'équipe RUNAX. Un compte n'obtient jamais ce rôle à l'inscription. */
@@ -313,7 +326,8 @@ export interface Donnees {
 /**
  * Complète un fichier écrit avant l'ajout de champs : adresse non vérifiée, courriels en français, pays inconnu et
  * âge minimal de 14 ans, aucun changement d'adresse en cours, aucune fréquence cardiaque, signalement fermé à sa date
- * de création. L'application et l'outil de migration lisent ainsi les mêmes valeurs.
+ * de création, décision de modération sans mesure sur un profil. L'application et l'outil de migration lisent ainsi
+ * les mêmes valeurs.
  */
 export function completerDonnees(d: Donnees): Donnees {
   for (const usager of d.usagers) {
@@ -346,6 +360,15 @@ export function completerDonnees(d: Donnees): Donnees {
     // migration 0004.
     const brut = signalement as Partial<SignalementStocke> & SignalementStocke;
     brut.fermeLe ??= brut.statut === 'ouvert' ? null : brut.creeLe;
+  }
+  for (const decision of d.decisions ?? []) {
+    // Mesures sur un profil (migration 0007) : une décision antérieure visait une sortie ou un commentaire.
+    const brut = decision as Partial<DecisionStockee> & DecisionStockee;
+    brut.pseudoRemplace ??= false;
+    brut.ancienPseudo ??= '';
+    brut.pseudoAttribue ??= '';
+    brut.presentationRetiree ??= false;
+    brut.anciennePresentation ??= '';
   }
   return d;
 }

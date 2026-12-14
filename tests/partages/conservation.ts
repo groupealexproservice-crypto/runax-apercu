@@ -3,7 +3,8 @@
  * fichier JSON dans tests/unit, PostgreSQL dans tests/postgres. Données fictives uniquement.
  *
  * - La purge planifiée retire ce qui a dépassé sa durée (lib/domain/conservation.ts), à la milliseconde près, et rien
- *   d'autre : un signalement ouvert, une décision en vigueur ou encore contestée restent.
+ *   d'autre : un signalement ouvert, une décision en vigueur ou encore contestée restent. La présentation retirée d'un
+ *   profil est effacée quand le délai de contestation est passé sans contestation ; le pseudo retiré reste.
  * - La suppression d'un compte écrit dans le journal du serveur une ligne qui reprend son entrée du journal de
  *   l'équipe, sans pseudo ni courriel ; rien n'est écrit si la suppression échoue.
  * - Après la restauration d'une sauvegarde plus ancienne, les comptes supprimés depuis disparaissent à nouveau, avec
@@ -66,12 +67,30 @@ function decision(id: string, champs: Partial<DecisionStockee> = {}): DecisionSt
     contesteLe: null,
     reponse: '',
     reponduLe: null,
+    pseudoRemplace: false,
+    ancienPseudo: '',
+    pseudoAttribue: '',
+    presentationRetiree: false,
+    anciennePresentation: '',
     ...champs,
   };
 }
 
 function levee(id: string, leveeLe: string, champs: Partial<DecisionStockee> = {}): DecisionStockee {
   return decision(id, { etat: 'levee', leveeLe, ...champs });
+}
+
+/** Décision sur le profil de l'autrice (migration 0007) : présentation retirée, gardée pour la contestation. */
+function surProfil(id: string, decideLe: string, champs: Partial<DecisionStockee> = {}): DecisionStockee {
+  return decision(id, {
+    cibleType: 'membre',
+    cibleId: 'autrice',
+    sortieId: null,
+    decideLe,
+    presentationRetiree: true,
+    anciennePresentation: `Présentation de test retirée (${id}).`,
+    ...champs,
+  });
 }
 
 function evenement(id: string, creeLe: string): EvenementAudit {
@@ -156,6 +175,7 @@ export function suiteConservation(fabrique: FabriqueStockage): void {
       const jours = {
         signalements: CONSERVATION.signalements.jours,
         decisions: CONSERVATION.decisionsLevees.jours,
+        profil: CONSERVATION.profilRetire.jours,
         journal: CONSERVATION.journal.jours,
       };
       const contestation = { contestationTexte: 'Contestation de test.', contesteLe: ilYa(900) };
@@ -181,6 +201,26 @@ export function suiteConservation(fabrique: FabriqueStockage): void {
           levee('x-contestee', ilYa(jours.decisions, -1), { ...contestation, contestation: 'ouverte' }),
         );
         await d.decisions.inserer(levee('x-limite', ilYa(jours.decisions)));
+        // Profil : la présentation retirée est effacée une fois le délai de contestation passé sans contestation ; à
+        // la limite, ou contestée, elle reste. Le pseudo retiré reste tant que la décision est en vigueur.
+        await d.decisions.inserer(surProfil('p-expiree', ilYa(jours.profil, -1)));
+        await d.decisions.inserer(surProfil('p-limite', ilYa(jours.profil)));
+        await d.decisions.inserer(
+          surProfil('p-contestee', ilYa(jours.profil, -1), {
+            contestationTexte: 'Contestation de test.',
+            contesteLe: ilYa(jours.profil - 10),
+            contestation: 'ouverte',
+          }),
+        );
+        await d.decisions.inserer(
+          surProfil('p-pseudo', ilYa(jours.profil, -1), {
+            presentationRetiree: false,
+            anciennePresentation: '',
+            pseudoRemplace: true,
+            ancienPseudo: 'test-pseudo-retire',
+            pseudoAttribue: 'membre-0a1b2c',
+          }),
+        );
         await d.audit.inserer(evenement('e-expire', ilYa(jours.journal, -1)));
         await d.audit.inserer(evenement('e-limite', ilYa(jours.journal)));
         await d.audit.inserer(evenement('e-recent', ilYa(1)));
@@ -193,15 +233,28 @@ export function suiteConservation(fabrique: FabriqueStockage): void {
         courriels: 0,
         signalements: 1,
         decisions: 2,
+        presentationsRetirees: 1,
         journal: 1,
         avisIncidents: 0,
       });
       expect(ids(await stockage.lire((d) => d.signalements.tous()))).toEqual(['g-ouvert', 'g-limite', 'g-recent']);
-      expect(ids(await stockage.lire((d) => d.decisions.deAuteur('autrice')))).toEqual([
+      const restantes = await stockage.lire((d) => d.decisions.deAuteur('autrice'));
+      expect(ids(restantes)).toEqual([
         'x-vigueur',
         'x-contestee',
         'x-limite',
+        'p-expiree',
+        'p-limite',
+        'p-contestee',
+        'p-pseudo',
       ]);
+      const textes = Object.fromEntries(
+        restantes.map((x) => [x.id, [x.presentationRetiree, x.anciennePresentation, x.ancienPseudo]]),
+      );
+      expect(textes['p-expiree']).toEqual([true, '', '']);
+      expect(textes['p-limite']).toEqual([true, 'Présentation de test retirée (p-limite).', '']);
+      expect(textes['p-contestee']).toEqual([true, 'Présentation de test retirée (p-contestee).', '']);
+      expect(textes['p-pseudo']).toEqual([false, '', 'test-pseudo-retire']);
       expect(ids(await stockage.lire((d) => d.audit.recents(10)))).toEqual(['e-recent', 'e-limite']);
       const demandes = await stockage.lire((d) => d.usagers.parIds(['demande-ancienne', 'demande-limite']));
       expect(demandes.map((u) => u.courrielEnAttente)).toEqual([null, 'demande-limite-nouvelle@example.test']);
@@ -211,6 +264,7 @@ export function suiteConservation(fabrique: FabriqueStockage): void {
         adressesEnAttente: 0,
         signalements: 0,
         decisions: 0,
+        presentationsRetirees: 0,
         journal: 0,
       });
     });

@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { libelleRegle } from '@/lib/domain/moderation';
+import { pseudoRetire } from './moderation';
 import { mettreEnFile, reservationsDe } from './securite-compte';
 import { DUREE_SESSION_MS, empreinteJeton, nouveauJeton } from './sessions';
 import { noterEvenement } from './audit';
@@ -71,11 +72,13 @@ export async function creerCompte(
   const pseudoNormalise = normaliserPseudo(entree.pseudo);
 
   await stockageDe(options).transaction(async (d) => {
-    // Une adresse qu'un compte vient de quitter lui reste réservée tant qu'il peut la rétablir (« Ce n'était pas moi ») :
-    // même refus que pour une adresse prise, sans dire laquelle des deux raisons s'applique.
+    // Une adresse qu'un compte vient de quitter lui reste réservée tant qu'il peut la rétablir (« Ce n'était pas moi »),
+    // et un pseudo retiré par une décision de modération en vigueur ne se reprend pas : même refus que pour une adresse
+    // ou un pseudo pris, sans dire laquelle des raisons s'applique.
     if (
       (await d.usagers.parCourriel(entree.courriel)) ||
       (await d.usagers.parPseudoNormalise(pseudoNormalise)) ||
+      (await pseudoRetire(d, pseudoNormalise)) ||
       (await reservationsDe(d, entree.courriel, maintenant)).length > 0
     ) {
       throw refusCreation();
@@ -182,6 +185,11 @@ export async function modifierProfil(
     if (!usager) throw new ErreurMetier('Compte introuvable.');
     if (pseudoNormalise !== usager.pseudoNormalise && (await d.usagers.parPseudoNormalise(pseudoNormalise))) {
       throw pseudoPris();
+    }
+    // Un pseudo retiré par une décision de modération en vigueur ne se reprend pas, ni par la personne visée ni par
+    // une autre (lib/serveur/moderation.ts). Le message ne dit pas pourquoi : il ne révèle aucune décision.
+    if (pseudoNormalise !== usager.pseudoNormalise && (await pseudoRetire(d, pseudoNormalise))) {
+      throw new ErreurMetier('Ce pseudo n’est pas disponible : choisissez-en un autre.');
     }
     try {
       await d.usagers.modifierProfil(usagerId, {
@@ -367,8 +375,9 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         statut: g.statut,
         fermeLe: g.fermeLe,
       })),
-      // Décisions de modération sur vos contenus : exposé des motifs, contestation et réponse. Ni la personne qui a
-      // signalé, ni la personne de l'équipe qui a décidé n'y figurent.
+      // Décisions de modération sur vos contenus ou votre profil : exposé des motifs, contestation et réponse ; pour un
+      // profil, les mesures et ce qui a été retiré, tant que c'est gardé. Ni la personne qui a signalé, ni la personne
+      // de l'équipe qui a décidé n'y figurent.
       decisionsDeModeration: decisions.map((x) => ({
         contenu: x.cibleType,
         regle: libelleRegle(x.regle),
@@ -381,6 +390,15 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         contesteLe: x.contesteLe,
         reponse: x.reponse,
         reponduLe: x.reponduLe,
+        ...(x.cibleType === 'membre'
+          ? {
+              pseudoRemplace: x.pseudoRemplace,
+              ancienPseudo: x.ancienPseudo,
+              pseudoAttribue: x.pseudoAttribue,
+              presentationRetiree: x.presentationRetiree,
+              anciennePresentation: x.anciennePresentation,
+            }
+          : {}),
       })),
       plansEnregistres: plans.map((p) => ({ creeLe: p.creeLe, titre: p.titre, plan: p.plan })),
       coaching,

@@ -5,8 +5,17 @@ import { ChampZone, MessageForm } from '@/components/ui/Champs';
 import { repondreAContestation } from '@/lib/actions/administration';
 import { REPONSE_MAX } from '@/lib/domain/moderation';
 
-/** Réponse de l'équipe à une contestation : accepter (le contenu est rétabli) ou rejeter, avec une réponse écrite. */
-export function FormulaireReponseContestation({ decisionId }: { decisionId: string }) {
+/**
+ * Réponse de l'équipe à une contestation : accepter (le contenu est rétabli ; pour un profil, ce qui a été retiré est
+ * rendu) ou rejeter, avec une réponse écrite.
+ */
+export function FormulaireReponseContestation({
+  decisionId,
+  profil = false,
+}: {
+  decisionId: string;
+  profil?: boolean;
+}) {
   const [etat, action, enCours] = useActionState(repondreAContestation, {});
   const id = useId();
   const e = etat.erreurs ?? {};
@@ -25,7 +34,9 @@ export function FormulaireReponseContestation({ decisionId }: { decisionId: stri
         <div className="checks">
           <label className="check">
             <input type="radio" name="choix" value="accepter" defaultChecked={etat.valeurs?.choix === 'accepter'} />
-            Accepter : lever la décision et rétablir le contenu
+            {profil
+              ? 'Accepter : lever la décision et rendre ce qui a été retiré du profil'
+              : 'Accepter : lever la décision et rétablir le contenu'}
           </label>
           <label className="check">
             <input type="radio" name="choix" value="rejeter" defaultChecked={etat.valeurs?.choix === 'rejeter'} />

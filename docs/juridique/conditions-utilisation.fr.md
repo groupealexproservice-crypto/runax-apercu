@@ -115,21 +115,29 @@ Vous pouvez bloquer un membre : il ne voit plus vos sorties, vos commentaires ni
   raison et ses coordonnées.
 - Chaque signalement est examiné par une personne de l'équipe RUNAX : aucun outil automatisé ne détecte ni ne retire
   de contenu.
-- Si un contenu enfreint une règle, l'équipe le masque. Son auteur reçoit un courriel d'avis, sans détail, et lit dans
-  Mon espace › Modération l'exposé des motifs : le contenu visé, la règle appliquée et l'explication de l'équipe. Le
-  nom de la personne qui a signalé n'est jamais communiqué.
-- L'auteur peut contester la décision une fois, gratuitement, depuis Mon espace, pendant six mois après la décision.
-  Une personne de l'équipe réexamine le contenu et répond sur la même page ; si la contestation est acceptée, le
-  contenu est rétabli.
+- Si un contenu enfreint une règle, l'équipe le masque. Si un profil enfreint une règle par son pseudo ou sa
+  présentation, l'équipe remplace le pseudo par un pseudo neutre, retire la présentation, ou les deux ; le reste du
+  profil et les sorties ne changent pas. Le pseudo retiré ne peut être repris par personne, y compris la personne
+  visée, tant que la décision est en vigueur.
+- La personne visée reçoit un courriel d'avis, sans détail, et lit dans Mon espace › Modération l'exposé des motifs :
+  le contenu ou la mesure visés, la règle appliquée et l'explication de l'équipe. Le nom de la personne qui a signalé
+  n'est jamais communiqué.
+- La personne visée peut contester la décision une fois, gratuitement, depuis Mon espace, pendant six mois après la
+  décision. Une personne de l'équipe réexamine le contenu ou le profil et répond sur la même page ; si la contestation
+  est acceptée, le contenu est rétabli, ou le pseudo et la présentation d'origine sont rendus, sauf ceux que la
+  personne a remplacés entre-temps. Si elle est rejetée, la présentation retirée est effacée.
 - La personne qui a signalé suit l'état de son signalement dans Mon espace › Modération : en cours d'examen, contenu
-  retiré, examiné sans retrait, ou rétabli après réexamen. Pour contester une décision de ne pas retirer un contenu,
-  elle peut écrire à RUNAX depuis la page de contact.
+  retiré ou mesure prise sur le profil, examiné sans retrait, ou décision levée après réexamen. Pour contester une
+  décision de ne pas retirer un contenu, elle peut écrire à RUNAX depuis la page de contact.
 - Ces voies internes ne privent personne de ses autres recours, notamment devant les tribunaux ou, dans l'Union
   européenne, auprès d'un organisme de règlement extrajudiciaire des litiges certifié.
 
 > **Note pour le juriste** : le signalement en ligne est réservé aux membres connectés ; une personne sans compte
 > passe par l'adresse de contact (le règlement sur les services numériques, art. 16, demande un mécanisme ouvert à
-> toute personne). Un profil peut être signalé, mais seule une sortie ou un commentaire peut être masqué. Il n'existe
+> toute personne). Sur un profil, l'équipe ne masque pas le compte : elle remplace le pseudo ou retire la
+> présentation. Le pseudo retiré est gardé tant que la décision est en vigueur, pour que personne ne le reprenne ; il
+> redevient libre si le compte est supprimé, car la décision part avec le compte (à confirmer : garder ou non une
+> liste de pseudos interdits). Il n'existe
 > aujourd'hui aucune suspension ni fermeture de compte par l'équipe : à décider (section 10). Les délais de traitement
 > des signalements sont proposés dans `docs/procedures/moderation.md` (brouillon) ; les personnes autorisées à
 > modérer restent à désigner.

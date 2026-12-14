@@ -664,10 +664,12 @@ function verifierConformite(analyse: Analyse, collections: Record<NomCollection,
 }
 
 /**
- * Modération motivée (C2) : contraintes de la migration 0004. Un signalement porte une date de fermeture si et
+ * Modération motivée (C2) : contraintes des migrations 0004 et 0007. Un signalement porte une date de fermeture si et
  * seulement s'il est fermé, et jamais avant sa création ; une décision a des dates et des textes cohérents avec son
- * état et sa contestation ; un seul contenu n'a qu'une décision en vigueur. Un champ absent ou mal typé est déjà
- * signalé par la vérification des champs : il n'est pas compté deux fois ici.
+ * état et sa contestation ; un seul contenu n'a qu'une décision en vigueur (un profil peut en avoir plusieurs) ; une
+ * décision sur un profil vise le compte de son auteur, sans sortie, avec au moins une mesure et des textes cohérents
+ * avec ses mesures. Un champ absent ou mal typé est déjà signalé par la vérification des champs : il n'est pas compté
+ * deux fois ici.
  */
 function verifierModeration(analyse: Analyse, collections: Record<NomCollection, Record<string, unknown>[]>) {
   const signaler = (contexte: Contexte, champ: string, regle: RegleProbleme, message: string) =>
@@ -703,6 +705,7 @@ function verifierModeration(analyse: Analyse, collections: Record<NomCollection,
     if (x.cibleType === 'sortie' && typeof x.sortieId === 'string' && x.sortieId !== x.cibleId) {
       signaler(contexte, 'sortieId', 'incoherent', 'Décision sur une sortie : sortieId doit désigner cette sortie.');
     }
+    verifierMesuresProfil(x, contexte, signaler);
     if (x.explication === '') {
       signaler(contexte, 'explication', 'hors-bornes', 'Explication vide : la base exige un exposé des motifs.');
     }
@@ -748,8 +751,65 @@ function verifierModeration(analyse: Analyse, collections: Record<NomCollection,
     if (x.contestation === 'acceptee' && x.etat === 'en-vigueur') {
       signaler(contexte, 'etat', 'incoherent', 'Contestation acceptée : la décision doit être levée.');
     }
-    if (x.etat === 'en-vigueur') enVigueur.verifier(contexte, [x.cibleType, x.cibleId]);
+    if (x.etat === 'en-vigueur' && x.cibleType !== 'membre') enVigueur.verifier(contexte, [x.cibleType, x.cibleId]);
   });
+}
+
+/** Décision sur un profil (migration 0007) : les contraintes de la base, une à une. */
+function verifierMesuresProfil(
+  x: Record<string, unknown>,
+  contexte: Contexte,
+  signaler: (contexte: Contexte, champ: string, regle: RegleProbleme, message: string) => void,
+) {
+  if (typeof x.cibleType !== 'string') return;
+  const profil = x.cibleType === 'membre';
+  if ((x.sortieId === null || typeof x.sortieId === 'string') && profil !== (x.sortieId === null)) {
+    signaler(
+      contexte,
+      'sortieId',
+      'incoherent',
+      'Une décision sur un profil ne vise aucune sortie ; une décision sur un contenu vise sa sortie.',
+    );
+  }
+  if (profil && typeof x.cibleId === 'string' && typeof x.auteurId === 'string' && x.cibleId !== x.auteurId) {
+    signaler(contexte, 'cibleId', 'incoherent', 'Une décision sur un profil vise le compte de son auteur.');
+  }
+  const { pseudoRemplace, ancienPseudo, pseudoAttribue, presentationRetiree, anciennePresentation } = x;
+  if (typeof pseudoRemplace !== 'boolean' || typeof presentationRetiree !== 'boolean') return;
+  if (profil !== (pseudoRemplace || presentationRetiree)) {
+    signaler(
+      contexte,
+      'pseudoRemplace',
+      'incoherent',
+      'Une décision sur un profil prend au moins une mesure ; une décision sur un contenu n’en prend aucune.',
+    );
+  }
+  if (typeof ancienPseudo === 'string' && typeof pseudoAttribue === 'string') {
+    if (pseudoRemplace !== (pseudoAttribue !== '') || (!pseudoRemplace && ancienPseudo !== '')) {
+      signaler(
+        contexte,
+        'pseudoAttribue',
+        'incoherent',
+        'Un pseudo remplacé a son pseudo attribué ; sans remplacement, ni pseudo attribué ni pseudo retiré.',
+      );
+    }
+    if (pseudoRemplace && x.etat === 'en-vigueur' && ancienPseudo === '') {
+      signaler(
+        contexte,
+        'ancienPseudo',
+        'incoherent',
+        'Le pseudo retiré reste connu tant que la décision est en vigueur.',
+      );
+    }
+  }
+  if (typeof anciennePresentation === 'string' && !presentationRetiree && anciennePresentation !== '') {
+    signaler(
+      contexte,
+      'anciennePresentation',
+      'incoherent',
+      'Sans présentation retirée, aucun texte de présentation n’est gardé.',
+    );
+  }
 }
 
 /**

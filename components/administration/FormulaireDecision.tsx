@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useId } from 'react';
-import { ChampChoix, ChampZone, MessageForm } from '@/components/ui/Champs';
+import { ChampCase, ChampChoix, ChampZone, MessageForm } from '@/components/ui/Champs';
 import { appliquerDecision } from '@/lib/actions/administration';
 import { EXPLICATION_MAX, REGLES_COMMUNAUTE } from '@/lib/domain/moderation';
 import type { DecisionSignalement } from '@/lib/serveur/communaute';
@@ -15,29 +15,71 @@ const LIBELLES: Record<DecisionSignalement, string> = {
 /**
  * Décisions de l'équipe sur un signalement. Le bouton cliqué transmet sa décision. Masquer exige la règle enfreinte
  * et l'explication que l'auteur lira dans Mon espace (exposé des motifs, conformité C2).
+ *
+ * Profil signalé (`profil`) : « masquer » devient « Appliquer les mesures » et demande, en plus, au moins une mesure :
+ * remplacer le pseudo par un pseudo neutre, retirer la présentation (proposé seulement si le profil en a une).
  */
 export function FormulaireDecision({
   signalementId,
   decisions,
+  profil,
 }: {
   signalementId: string;
   decisions: readonly DecisionSignalement[];
+  profil?: { presentation: boolean };
 }) {
   const [etat, action, enCours] = useActionState(appliquerDecision, {});
   const id = useId();
   const e = etat.erreurs ?? {};
   const avecMotifs = decisions.includes('masquer') && !etat.reussi;
+  const pour = profil ? 'pour une mesure' : 'pour masquer';
+  const erreurMesures = e.mesures;
 
   return (
     <form action={action} className="form" noValidate>
       <input type="hidden" name="signalementId" value={signalementId} />
+      {profil ? <input type="hidden" name="profil" value="1" /> : null}
       <MessageForm etat={etat} id={`${id}-message`} />
+      {avecMotifs && profil ? (
+        <fieldset
+          className="field"
+          style={{ border: 0, margin: 0, padding: 0 }}
+          aria-describedby={erreurMesures ? `${id}-mesures-indice ${id}-mesures-erreur` : `${id}-mesures-indice`}
+        >
+          <legend style={{ fontWeight: 700, marginBottom: 8 }}>Mesures sur le profil (au moins une)</legend>
+          <p id={`${id}-mesures-indice`} className="field__hint">
+            Le profil reste en ligne. La personne peut choisir aussitôt un autre pseudo ou une autre présentation ; le
+            pseudo retiré ne peut plus être pris tant que la décision est en vigueur.
+          </p>
+          {erreurMesures ? (
+            <p id={`${id}-mesures-erreur`} className="field__error">
+              {erreurMesures}
+            </p>
+          ) : null}
+          <ChampCase
+            id={`${id}-pseudo`}
+            nom="pseudo"
+            label="Remplacer le pseudo par un pseudo neutre"
+            defaut={etat.valeurs?.pseudo === 'on'}
+          />
+          {profil.presentation ? (
+            <ChampCase
+              id={`${id}-presentation`}
+              nom="presentation"
+              label="Retirer la présentation"
+              defaut={etat.valeurs?.presentation === 'on'}
+            />
+          ) : (
+            <p className="small">Ce profil n’a pas de présentation.</p>
+          )}
+        </fieldset>
+      ) : null}
       {avecMotifs ? (
         <>
           <ChampChoix
             id={`${id}-regle`}
             nom="regle"
-            label="Règle enfreinte (pour masquer)"
+            label={`Règle enfreinte (${pour})`}
             defaut={etat.valeurs?.regle ?? ''}
             erreur={e.regle}
             options={[
@@ -48,8 +90,12 @@ export function FormulaireDecision({
           <ChampZone
             id={`${id}-explication`}
             nom="explication"
-            label="Explication pour l’auteur (pour masquer)"
-            indice="L’auteur lit ce texte avec la règle citée et peut contester. Décrivez ce qui pose problème dans ce contenu, sans nommer la personne qui a signalé."
+            label={`Explication pour l’auteur (${pour})`}
+            indice={
+              profil
+                ? 'La personne lit ce texte avec la règle citée et peut contester. Décrivez ce qui pose problème dans le pseudo ou la présentation, sans nommer la personne qui a signalé.'
+                : 'L’auteur lit ce texte avec la règle citée et peut contester. Décrivez ce qui pose problème dans ce contenu, sans nommer la personne qui a signalé.'
+            }
             defaut={etat.valeurs?.explication ?? ''}
             erreur={e.explication}
             maxLength={EXPLICATION_MAX}
@@ -68,7 +114,7 @@ export function FormulaireDecision({
               className={`btn btn--sm ${d === 'masquer' ? 'btn--primary' : 'btn--ghost'}`}
               disabled={enCours}
             >
-              {LIBELLES[d]}
+              {profil && d === 'masquer' ? 'Appliquer les mesures' : LIBELLES[d]}
             </button>
           ))}
         </div>

@@ -83,6 +83,11 @@ function decision(id: string, champs: Partial<DecisionStockee> = {}): DecisionSt
     contesteLe: null,
     reponse: '',
     reponduLe: null,
+    pseudoRemplace: false,
+    ancienPseudo: '',
+    pseudoAttribue: '',
+    presentationRetiree: false,
+    anciennePresentation: '',
     ...champs,
   };
 }
@@ -936,6 +941,104 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
       await stockage.transaction((d) => d.decisions.supprimerDeAuteur('athlete'));
       expect(await stockage.lire((d) => d.decisions.deAuteur('athlete'))).toEqual([]);
       expect((await stockage.lire((d) => d.decisions.deAuteur('autre'))).map((x) => x.id)).toEqual(['x2']);
+    });
+
+    it('admet plusieurs décisions en vigueur sur un profil et rend les pseudos qu’elles retirent', async () => {
+      const surProfil = (id: string, champs: Partial<DecisionStockee> = {}) =>
+        decision(id, {
+          cibleType: 'membre',
+          cibleId: 'athlete',
+          sortieId: null,
+          pseudoRemplace: true,
+          ancienPseudo: `test-ancien-${id}`,
+          pseudoAttribue: `membre-00000${id.slice(-1)}`,
+          ...champs,
+        });
+      const presentationSeule = {
+        pseudoRemplace: false,
+        ancienPseudo: '',
+        pseudoAttribue: '',
+        presentationRetiree: true,
+        anciennePresentation: 'Présentation de test.',
+      };
+      await stockage.transaction(async (d) => {
+        await d.decisions.inserer(surProfil('p1'));
+        await d.decisions.inserer(surProfil('p2', { decideLe: T1 }));
+        await d.decisions.inserer(surProfil('p3', presentationSeule));
+        // Levée après une contestation acceptée : son pseudo n'est plus retiré.
+        await d.decisions.inserer(surProfil('p4', { etat: 'levee', leveeLe: T1, ancienPseudo: '' }));
+        await d.decisions.inserer(surProfil('p5', { auteurId: 'autre', cibleId: 'autre' }));
+      });
+      expect(await stockage.lire((d) => d.decisions.parId('p3'))).toEqual(surProfil('p3', presentationSeule));
+      expect((await stockage.lire((d) => d.decisions.pseudosRetires())).sort()).toEqual([
+        'test-ancien-p1',
+        'test-ancien-p2',
+        'test-ancien-p5',
+      ]);
+      // La plus ancienne des décisions en vigueur sur le profil.
+      expect((await stockage.lire((d) => d.decisions.enVigueurSur('membre', 'athlete')))?.id).toBe('p1');
+
+      // La réponse à une contestation efface ce qui était gardé : la présentation, et le pseudo si elle est acceptée.
+      await stockage.transaction(async (d) => {
+        await d.decisions.modifier('p3', { anciennePresentation: '' });
+        await d.decisions.modifier('p1', { etat: 'levee', leveeLe: T1, ancienPseudo: '' });
+      });
+      expect(await stockage.lire((d) => d.decisions.parId('p3'))).toEqual(
+        surProfil('p3', { ...presentationSeule, anciennePresentation: '' }),
+      );
+      expect((await stockage.lire((d) => d.decisions.pseudosRetires())).sort()).toEqual([
+        'test-ancien-p2',
+        'test-ancien-p5',
+      ]);
+      expect((await stockage.lire((d) => d.decisions.enVigueurSur('membre', 'athlete')))?.id).toBe('p2');
+      await stockage.transaction((d) => d.decisions.supprimerDeAuteur('athlete'));
+      expect(await stockage.lire((d) => d.decisions.pseudosRetires())).toEqual(['test-ancien-p5']);
+    });
+
+    it('efface les présentations retirées sans contestation avant la date donnée, et rend leur nombre', async () => {
+      const retiree = (id: string, decideLe: string, champs: Partial<DecisionStockee> = {}) =>
+        decision(id, {
+          cibleType: 'membre',
+          cibleId: id === 'q3' ? 'autre' : 'athlete',
+          auteurId: id === 'q3' ? 'autre' : 'athlete',
+          sortieId: null,
+          presentationRetiree: true,
+          anciennePresentation: `Présentation de test ${id}.`,
+          decideLe,
+          ...champs,
+        });
+      await stockage.transaction(async (d) => {
+        await d.decisions.inserer(retiree('q1', T0));
+        // Décidée à l'instant même de la limite : gardée.
+        await d.decisions.inserer(retiree('q2', T1));
+        await d.decisions.inserer(
+          retiree('q3', T0, { contestation: 'ouverte', contestationTexte: 'Contestation de test.', contesteLe: T1 }),
+        );
+        await d.decisions.inserer(retiree('q4', T0, { anciennePresentation: '' }));
+      });
+      expect(await stockage.transaction((d) => d.decisions.effacerPresentationsNonContesteesAvant(new Date(T1)))).toBe(
+        1,
+      );
+      const textes = async () =>
+        Object.fromEntries(
+          (await Promise.all(['q1', 'q2', 'q3', 'q4'].map((id) => stockage.lire((d) => d.decisions.parId(id))))).map(
+            (x) => [x?.id, x?.anciennePresentation],
+          ),
+        );
+      expect(await textes()).toEqual({
+        q1: '',
+        q2: 'Présentation de test q2.',
+        q3: 'Présentation de test q3.',
+        q4: '',
+      });
+      // Une seconde passe ne trouve plus rien ; la décision et son état restent.
+      expect(await stockage.transaction((d) => d.decisions.effacerPresentationsNonContesteesAvant(new Date(T1)))).toBe(
+        0,
+      );
+      expect(await stockage.lire((d) => d.decisions.parId('q1'))).toMatchObject({
+        etat: 'en-vigueur',
+        presentationRetiree: true,
+      });
     });
   });
 

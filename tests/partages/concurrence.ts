@@ -2,8 +2,8 @@
  * Écritures simultanées, jouées sur chaque adaptateur de stockage. Le fichier JSON sérialise ses transactions dans le
  * processus ; PostgreSQL les exécute vraiment en parallèle, sur plusieurs connexions. Dans les deux cas, chaque règle
  * doit tenir : limite de plans, une affectation ouverte par athlète, comptes uniques, versions de programme,
- * un signalement ouvert par personne et par contenu. Un refus est toujours le message habituel, jamais une erreur de
- * la base.
+ * un signalement ouvert par personne et par contenu, une seule mesure pour des signalements traités en même temps sur
+ * un profil. Un refus est toujours le message habituel, jamais une erreur de la base.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Vue } from '@/lib/domain/communaute';
@@ -15,7 +15,7 @@ import {
   proposerAffectation,
   repondreAProposition,
 } from '@/lib/serveur/coaching';
-import { signaler } from '@/lib/serveur/communaute';
+import { signaler, traiterSignalement } from '@/lib/serveur/communaute';
 import { creerCompte } from '@/lib/serveur/comptes';
 import { creerEnvoiMemoire } from '@/lib/serveur/courriel/memoire';
 import type { Stockage } from '@/lib/serveur/depots';
@@ -212,6 +212,44 @@ export function suiteConcurrence(fabrique: FabriqueStockage): void {
       expect(reussis.map((r) => r.value).sort()).toEqual(['deja', 'deja', 'deja', 'envoye']);
       const signalements = await stockage.lire((d) => d.signalements.envoyesPar('lecteur'));
       expect(signalements.filter((s) => s.statut === 'ouvert')).toHaveLength(1);
+    });
+
+    it('deux mesures simultanées sur deux signalements du même profil : une seule décision, l’autre est refusée', async () => {
+      const presentation = 'Présentation de test à retirer.';
+      await insererUsagers(
+        stockage,
+        usagerDeTest('equipe'),
+        { ...usagerDeTest('visee'), profilPublic: true, biographie: presentation },
+        usagerDeTest('lecteur-1'),
+        usagerDeTest('lecteur-2'),
+      );
+      for (const lecteur of ['lecteur-1', 'lecteur-2']) {
+        const vue: Vue = { usagerId: lecteur, estAdmin: false };
+        await signaler(vue, { type: 'membre', id: 'visee', sortieId: null }, 'harcelement', '', options());
+      }
+      const ids = (await stockage.lire((d) => d.signalements.tous())).map((g) => g.id);
+      expect(ids).toHaveLength(2);
+      const motifs = {
+        regle: 'respect',
+        explication: 'Texte de test : le pseudo et la présentation visent un autre membre.',
+        mesures: { pseudo: true, presentation: true },
+      };
+
+      await prechauffer(2);
+      const { reussis, refus } = await enParallele(2, (indice) =>
+        traiterSignalement(EQUIPE, ids[indice] ?? '', 'masquer', motifs, options()),
+      );
+
+      expect(reussis).toHaveLength(1);
+      verifierRefus(refus, 'Ce signalement est déjà traité');
+      const decisions = await stockage.lire((d) => d.decisions.deAuteur('visee'));
+      expect(decisions).toHaveLength(1);
+      // Le pseudo retiré est celui d'origine, jamais un pseudo neutre attribué par l'autre décision.
+      expect(decisions[0]).toMatchObject({ ancienPseudo: 'test-visee', anciennePresentation: presentation });
+      const visee = await stockage.lire((d) => d.usagers.parId('visee'));
+      expect(visee).toMatchObject({ pseudo: decisions[0]?.pseudoAttribue, biographie: '' });
+      const signalements = await stockage.lire((d) => d.signalements.tous());
+      expect(signalements.map((g) => g.statut)).toEqual(['traite', 'traite']);
     });
 
     it('deux tâches d’envoi simultanées n’envoient chaque message qu’une fois', async () => {

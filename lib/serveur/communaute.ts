@@ -23,12 +23,18 @@ import {
   type Vue,
 } from '@/lib/domain/communaute';
 import { normaliserPseudo } from '@/lib/domain/comptes';
-import { validerDecision } from '@/lib/domain/moderation';
+import {
+  validerDecision,
+  validerMesuresProfil,
+  type MesuresProfil,
+  type RegleCommunaute,
+} from '@/lib/domain/moderation';
 import { indicateurs, libelleType } from '@/lib/domain/sorties';
 import { noterEvenement } from './audit';
-import { maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
+import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { SignalementStocke, SortieStockee, TypeCible, UsagerStocke } from './modele';
+import { pseudoNeutreLibre } from './moderation';
 import { exigerAdresseConfirmee, mettreEnFile } from './securite-compte';
 
 export interface Auteur {
@@ -109,6 +115,15 @@ export interface SignalementEquipe {
 export type DecisionSignalement = 'masquer' | 'retablir' | 'classer';
 
 const COMPTE_SUPPRIME = 'Compte supprimé';
+
+/** Une décision sur une sortie ou un commentaire ne prend aucune mesure sur un profil. */
+const SANS_MESURE_DE_PROFIL = {
+  pseudoRemplace: false,
+  ancienPseudo: '',
+  pseudoAttribue: '',
+  presentationRetiree: false,
+  anciennePresentation: '',
+} as const;
 
 /** Blocages qui comptent pour ce que voit cette personne : ceux où elle est auteur ou cible. */
 async function blocagesVus(d: Depots, vue: Vue): Promise<Blocage[]> {
@@ -424,10 +439,14 @@ export async function signalementsPourEquipe(vue: Vue, options?: OptionsStockage
   });
 }
 
-/** Raisons d'un retrait, exigées pour masquer : règle enfreinte et explication pour l'auteur (lib/domain/moderation.ts). */
+/**
+ * Raisons d'un retrait, exigées pour masquer : règle enfreinte et explication pour l'auteur (lib/domain/moderation.ts).
+ * Pour un profil, les mesures à prendre : remplacer le pseudo, retirer la présentation, ou les deux.
+ */
 export interface MotifsRetrait {
   regle?: string;
   explication?: string;
+  mesures?: MesuresProfil;
 }
 
 /**
@@ -435,7 +454,9 @@ export interface MotifsRetrait {
  * - « masquer » retire le contenu du fil sans le supprimer. La règle enfreinte et une explication sont exigées : elles
  *   forment l'exposé des motifs que l'auteur lit dans Mon espace › Modération, où il peut contester. Un avis sans
  *   détail lui est envoyé par courriel. Tous les signalements encore ouverts sur ce contenu sont fermés comme traités.
- * - « retablir » remet un contenu masqué et lève la décision qui le masquait ; le signalement est classé.
+ *   Sur un profil, « masquer » prend les mesures choisies (modererProfil) avec les mêmes exigences.
+ * - « retablir » remet un contenu masqué et lève la décision qui le masquait ; le signalement est classé. Il ne
+ *   s'applique pas à un profil : la personne conteste la mesure dans Mon espace.
  * - « classer » ferme le signalement sans changer le contenu.
  */
 export async function traiterSignalement(
@@ -463,7 +484,12 @@ export async function traiterSignalement(
       return;
     }
     if (g.cibleType === 'membre') {
-      throw new ErreurMetier('Un profil se traite seulement en classant le signalement.');
+      if (!raisons?.ok) {
+        throw new ErreurMetier('Une mesure sur un profil se lève par la contestation de la personne, dans Mon espace.');
+      }
+      await modererProfil(d, g, raisons.valeur, motifs.mesures ?? { pseudo: false, presentation: false }, maintenant);
+      await noterEvenement(d, { ...trace, action: 'profil.moderer', acteurRole: 'administrateur' }, maintenant);
+      return;
     }
     const cibleType = g.cibleType;
     const disparu = new ErreurMetier('Ce contenu n’existe plus.');
@@ -498,6 +524,7 @@ export async function traiterSignalement(
         contesteLe: null,
         reponse: '',
         reponduLe: null,
+        ...SANS_MESURE_DE_PROFIL,
       });
       await d.signalements.fermerOuvertsSur(cibleType, g.cibleId, 'traite', instant);
       await mettreEnFile(d, auteurId, 'moderation', maintenant);
@@ -514,4 +541,64 @@ export async function traiterSignalement(
     await d.signalements.fermer(g.id, 'classe', instant);
     await noterEvenement(d, { ...trace, action: 'contenu.retablir', acteurRole: 'administrateur' }, maintenant);
   });
+}
+
+/**
+ * Mesures sur un profil signalé (migration 0007). Le pseudo est remplacé par un pseudo neutre libre (le pseudo retiré
+ * reste indisponible pour tous tant que la décision est en vigueur) ; la présentation est retirée du profil. La personne
+ * peut aussitôt choisir un autre pseudo ou écrire une autre présentation. La décision garde ce qui a été retiré pour la
+ * contestation, cite la règle et l'explication, et ferme les signalements ouverts sur ce profil ; un avis sans détail
+ * part par courriel.
+ */
+async function modererProfil(
+  d: Depots,
+  g: SignalementStocke,
+  raisons: { regle: RegleCommunaute; explication: string },
+  mesuresDemandees: MesuresProfil,
+  maintenant: Date,
+): Promise<void> {
+  const instant = maintenant.toISOString();
+  const u = await d.usagers.parId(g.cibleId, { verrouiller: true });
+  if (!u) throw new ErreurMetier('Ce compte n’existe plus.');
+  const mesures = validerMesuresProfil(mesuresDemandees, u.biographie);
+  if (!mesures.ok) throw new ErreurMetier(mesures.erreurs[0]?.message ?? 'Choisissez une mesure.');
+  const { pseudo: remplacer, presentation: retirer } = mesures.valeur;
+  const pseudoAttribue = remplacer ? await pseudoNeutreLibre(d) : '';
+  try {
+    await d.usagers.modifierProfil(u.id, {
+      pseudo: remplacer ? pseudoAttribue : u.pseudo,
+      pseudoNormalise: remplacer ? normaliserPseudo(pseudoAttribue) : u.pseudoNormalise,
+      biographie: retirer ? '' : u.biographie,
+      profilPublic: u.profilPublic,
+    });
+  } catch (erreur) {
+    // Pseudo neutre pris entre la vérification et l'écriture : rien n'est enregistré.
+    if (erreur instanceof ErreurConflit) throw new ErreurMetier('Le pseudo neutre tiré vient d’être pris : réessayez.');
+    throw erreur;
+  }
+  await d.decisions.inserer({
+    id: randomUUID(),
+    signalementId: g.id,
+    cibleType: 'membre',
+    cibleId: u.id,
+    sortieId: null,
+    auteurId: u.id,
+    regle: raisons.regle,
+    explication: raisons.explication,
+    decideLe: instant,
+    etat: 'en-vigueur',
+    leveeLe: null,
+    contestation: 'aucune',
+    contestationTexte: '',
+    contesteLe: null,
+    reponse: '',
+    reponduLe: null,
+    pseudoRemplace: remplacer,
+    ancienPseudo: remplacer ? u.pseudo : '',
+    pseudoAttribue,
+    presentationRetiree: retirer,
+    anciennePresentation: retirer ? u.biographie : '',
+  });
+  await d.signalements.fermerOuvertsSur('membre', u.id, 'traite', instant);
+  await mettreEnFile(d, u.id, 'moderation', maintenant);
 }

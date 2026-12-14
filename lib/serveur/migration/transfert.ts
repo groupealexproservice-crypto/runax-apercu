@@ -263,11 +263,12 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   } catch {
     throw new ErreurMigration(`Le fichier ${NOM_FICHIER} n'est pas un JSON lisible.`);
   }
-  // Fichier antérieur à l'A1 (2e partie), à la conformité (C1), au changement d'adresse ou aux avis d'incident : mêmes
-  // valeurs par défaut que l'application (completerDonnees) : adresse non vérifiée, courriels en français, pays
-  // inconnu, âge minimal de 14 ans, aucun changement d'adresse en cours, aucune fréquence cardiaque, aucun message lié
-  // à un avis. Une entrée qui n'est pas un objet reste telle quelle : l'analyse la signalera.
-  const objets = (cle: 'usagers' | 'sorties' | 'courriels' | 'jetons'): Record<string, unknown>[] => {
+  // Fichier antérieur à l'A1 (2e partie), à la conformité (C1), au changement d'adresse, aux avis d'incident ou aux
+  // mesures sur un profil : mêmes valeurs par défaut que l'application (completerDonnees) : adresse non vérifiée,
+  // courriels en français, pays inconnu, âge minimal de 14 ans, aucun changement d'adresse en cours, aucune fréquence
+  // cardiaque, aucun message lié à un avis, décision sans mesure sur un profil. Une entrée qui n'est pas un objet reste
+  // telle quelle : l'analyse la signalera.
+  const objets = (cle: 'usagers' | 'sorties' | 'courriels' | 'jetons' | 'decisions'): Record<string, unknown>[] => {
     const liste = (brut as Record<string, unknown> | null)?.[cle];
     return Array.isArray(liste)
       ? liste.filter((e): e is Record<string, unknown> => e !== null && typeof e === 'object' && !Array.isArray(e))
@@ -287,6 +288,13 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   }
   for (const champs of objets('jetons')) {
     if (!('courrielARetablir' in champs)) champs.courrielARetablir = null;
+  }
+  for (const champs of objets('decisions')) {
+    if (!('pseudoRemplace' in champs)) champs.pseudoRemplace = false;
+    if (!('ancienPseudo' in champs)) champs.ancienPseudo = '';
+    if (!('pseudoAttribue' in champs)) champs.pseudoAttribue = '';
+    if (!('presentationRetiree' in champs)) champs.presentationRetiree = false;
+    if (!('anciennePresentation' in champs)) champs.anciennePresentation = '';
   }
   for (const champs of objets('sorties')) {
     if (!('fcMoyenne' in champs)) champs.fcMoyenne = null;

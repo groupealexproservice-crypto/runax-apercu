@@ -56,7 +56,8 @@ CSP : un nonce n'existe qu'au rendu dynamique.
   pour garder l'ordre d'insertion, suppression en cascade des données d'un compte (la trace d'équipe reste). Les
   unicités sont des contraintes : courriel, pseudo normalisé, une affectation ouverte par athlète, un signalement ouvert
   par personne et par contenu, un accord actif par personne et par type (`consentements`, migration 0003), une décision
-  de modération en vigueur par contenu (`decisions_moderation`, migration 0004). Les bornes
+  de modération en vigueur par sortie ou par commentaire (`decisions_moderation`, migration 0004 ; un profil peut en
+  porter plusieurs depuis la migration 0007). Les bornes
   de conformité aussi : pays, âge minimal de 13 à 16 ans, fréquence cardiaque de 25 à 250 bpm, retrait après l'accord. `scripts/db-migrer.mjs` applique chaque migration une seule fois, dans une transaction,
   sous verrou consultatif, et refuse une migration modifiée après son application. Il ne sert qu'en local et dans
   l'intégration continue : aucune base hébergée n'existe.
@@ -84,6 +85,14 @@ CSP : un nonce n'existe qu'au rendu dynamique.
   explication, gardées dans une décision ; l'auteur la lit et la conteste dans `/mon-espace/moderation`, l'équipe
   répond dans `/administration/contestations`, la personne qui a signalé suit son signalement sur la même page de
   Mon espace. Voir `docs/conformite.md`.
+- **Mesures sur un profil signalé** (`modererProfil` dans `lib/serveur/communaute.ts`, `pseudoNeutreLibre` et
+  `rendreProfil` dans `lib/serveur/moderation.ts`, migration 0007) : la décision vise le profil (cible « membre »,
+  `cible_id = auteur_id`, sans sortie) et prend au moins une mesure : pseudo remplacé par un pseudo neutre
+  (`pseudoNeutre`, `lib/domain/moderation.ts`), présentation retirée. Elle garde le pseudo retiré tant qu'elle est en
+  vigueur (`DepotDecisions.pseudosRetires`, vérifié par `creerCompte` et `modifierProfil`) et la présentation retirée
+  jusqu'à la réponse à la contestation, ou 183 jours sans contestation
+  (`DepotDecisions.effacerPresentationsNonContesteesAvant`, purge planifiée). Une contestation acceptée rend ce que la
+  personne n'a pas remplacé entre-temps. Choix : `docs/decisions.md`.
 - **Journal d'audit** (`lib/serveur/audit.ts`) : trace des décisions de modération et des suppressions de compte. Chaque entrée est écrite dans la même transaction que l'action, et ne contient aucun texte saisi. La page `/administration/journal` le présente à l'équipe. Il est purgé après deux ans (C3).
 - **Suppression du compte** (`lib/serveur/comptes.ts`) : `retirerCompte` enchaîne le retrait de toutes les données du compte ; `supprimerCompte` l'appelle avec l'entrée du journal dans la même transaction, puis écrit une ligne `runax:suppression-compte` dans le journal du serveur (`lib/serveur/journal-suppressions.ts`, identifiants et date seulement). Cette ligne et le journal de l'ancienne base permettent de réappliquer les suppressions après une restauration (`lib/serveur/sauvegarde/suppressions.ts`, `npm run sauvegarde:suppressions`).
 - **Santé du serveur** (`lib/serveur/sante.ts`, `app/api/sante/route.ts`) : `/api/sante` fait une lecture minimale du stockage et répond « ok » (200) ou « indisponible » (503), sans donnée. Délai de 3 s, résultat gardé 5 s par stockage ; la cause va dans le journal du serveur, réduite au nom et au code de l'erreur. La base et son schéma restent vérifiés au démarrage (`lib/serveur/demarrage.ts`).
@@ -183,7 +192,7 @@ autorisés) ; hors production, le mode console n'envoie rien et le mode smtp n'a
 - **Tâches planifiées** (`lib/serveur/taches.ts`, démarrées par `instrumentation.ts`) : chaque minute
   (`RUNAX_TACHES_INTERVALLE_S`, 0 pour les arrêter sur une instance), la file est traitée, puis tout ce qui a atteint
   sa durée de conservation est purgé, dans une transaction : sessions et jetons expirés, nouvelles adresses jamais
-  confirmées (2 jours), messages traités depuis plus de 30 jours, signalements fermés et décisions levées depuis plus d'un an, entrées du journal de l'équipe de plus de
+  confirmées (2 jours), messages traités depuis plus de 30 jours, signalements fermés et décisions levées depuis plus d'un an, présentations retirées d'un profil sans contestation après 183 jours, entrées du journal de l'équipe de plus de
   deux ans, avis d'incident (versions jamais envoyées après 7 jours, avis envoyés après 60 jours, avec leurs messages). Les durées viennent de `lib/domain/conservation.ts` (C3). Un tour ne chevauche jamais le suivant ; une
   erreur est journalisée par son nom, sans son contenu.
 - **Journaux** : des nombres et des codes seulement ; ni adresse, ni jeton, ni texte (vérifié par les tests).

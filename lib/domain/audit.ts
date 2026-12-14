@@ -1,6 +1,6 @@
 /**
- * Journal d'audit : trace des décisions sensibles (modération et contestations, suppression de compte, rôle coach et
- * affectations, envoi d'un avis d'incident de confidentialité).
+ * Journal d'audit : trace des décisions sensibles (modération des contenus et des profils, contestations, suppression
+ * de compte, rôle coach et affectations, envoi d'un avis d'incident de confidentialité).
  *
  * Une entrée ne contient aucun texte saisi par une personne : ni courriel, ni pseudo, ni motif,
  * ni précision, ni contenu. Elle indique seulement qui a agi, quand, quelle action, et sur quel objet,
@@ -19,7 +19,8 @@ export type ActionAudit =
   | 'decision.contester'
   | 'contestation.accepter'
   | 'contestation.rejeter'
-  | 'avis.envoyer';
+  | 'avis.envoyer'
+  | 'profil.moderer';
 
 export type TypeCibleAudit = 'sortie' | 'commentaire' | 'membre' | 'compte' | 'affectation' | 'decision' | 'avis';
 
@@ -51,6 +52,7 @@ const LIBELLES_ACTION: Record<ActionAudit, string> = {
   'contestation.accepter': 'Contestation acceptée',
   'contestation.rejeter': 'Contestation rejetée',
   'avis.envoyer': 'Avis d’incident envoyé',
+  'profil.moderer': 'Mesure prise sur un profil',
 };
 
 const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {

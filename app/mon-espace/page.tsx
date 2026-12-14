@@ -22,7 +22,9 @@ export default async function Page() {
   const derniere = sorties[0];
   const coach = await estCoach(usager.id);
   const profil = await profilDe(usager.id);
-  const masques = (await decisionsPourAuteur(usager.id)).filter((x) => x.etat === 'en-vigueur').length;
+  const enVigueur = (await decisionsPourAuteur(usager.id)).filter((x) => x.etat === 'en-vigueur');
+  const masques = enVigueur.filter((x) => x.contenu.type !== 'membre').length;
+  const surProfil = enVigueur.length - masques;
 
   return (
     <>
@@ -41,12 +43,29 @@ export default async function Page() {
               <Link href="/mon-espace/securite">Recevoir un nouveau lien</Link>
             </p>
           ) : null}
-          {masques > 0 ? (
+          {enVigueur.length > 0 ? (
             <p className="callout callout--warn" role="note">
-              <strong>
-                {masques === 1 ? 'Un de vos contenus est masqué' : `${masques} de vos contenus sont masqués`}
-              </strong>{' '}
-              par l’équipe RUNAX. <Link href="/mon-espace/moderation">Lire la décision et la contester</Link>
+              {masques > 0 ? (
+                <>
+                  <strong>
+                    {masques === 1 ? 'Un de vos contenus est masqué' : `${masques} de vos contenus sont masqués`}
+                  </strong>{' '}
+                  par l’équipe RUNAX.{' '}
+                </>
+              ) : null}
+              {surProfil > 0 ? (
+                <>
+                  <strong>
+                    {surProfil === 1
+                      ? 'Une mesure s’applique à votre profil'
+                      : `${surProfil} mesures s’appliquent à votre profil`}
+                  </strong>{' '}
+                  par décision de l’équipe RUNAX.{' '}
+                </>
+              ) : null}
+              <Link href="/mon-espace/moderation">
+                {enVigueur.length === 1 ? 'Lire la décision et la contester' : 'Lire les décisions et les contester'}
+              </Link>
             </p>
           ) : null}
           <div className="grid grid--3">

@@ -32,15 +32,16 @@ export interface BilanPurge {
   courriels: number;
   signalements: number;
   decisions: number;
+  presentationsRetirees: number;
   journal: number;
   avisIncidents: number;
 }
 
 /**
  * Retire ce qui est arrivé au terme de sa conservation (lib/domain/conservation.ts) : sessions et liens expirés,
- * nouvelles adresses jamais confirmées, messages traités, signalements fermés, décisions levées, entrées anciennes du
- * journal de l'équipe, avis d'incident (versions jamais envoyées après 7 jours, avis envoyés après 60 jours, avec
- * leurs messages).
+ * nouvelles adresses jamais confirmées, messages traités, signalements fermés, décisions levées, présentations retirées
+ * d'un profil dont la décision n'a pas été contestée dans le délai, entrées anciennes du journal de l'équipe, avis
+ * d'incident (versions jamais envoyées après 7 jours, avis envoyés après 60 jours, avec leurs messages).
  */
 export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<BilanPurge> {
   const maintenant = options?.maintenant ?? new Date();
@@ -52,12 +53,25 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
     const courriels = await d.courriels.purgerTraites(limite(CONSERVATION.courriels.jours));
     const signalements = await d.signalements.purgerFermesAvant(limite(CONSERVATION.signalements.jours));
     const decisions = await d.decisions.purgerLeveesAvant(limite(CONSERVATION.decisionsLevees.jours));
+    const presentationsRetirees = await d.decisions.effacerPresentationsNonContesteesAvant(
+      limite(CONSERVATION.profilRetire.jours),
+    );
     const journal = await d.audit.purgerAvant(limite(CONSERVATION.journal.jours));
     const avisIncidents = await d.avisIncidents.purger(
       limite(VALIDITE_BROUILLON_JOURS),
       limite(CONSERVATION.avisIncidents.jours),
     );
-    return { sessions: 'faite', jetons, adressesEnAttente, courriels, signalements, decisions, journal, avisIncidents };
+    return {
+      sessions: 'faite',
+      jetons,
+      adressesEnAttente,
+      courriels,
+      signalements,
+      decisions,
+      presentationsRetirees,
+      journal,
+      avisIncidents,
+    };
   });
 }
 
