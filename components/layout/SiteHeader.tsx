@@ -33,7 +33,7 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
     <header className={connecte ? 'hdr hdr--connecte' : 'hdr'}>
       <div className="wrap hdr__in">
         <Link href="/" className="hdr__logo" aria-label={t('a11y.home')}>
-          <Logo width={140} alt="RUNAX" />
+          <Logo width={146} alt="RUNAX" />
         </Link>
 
         <nav className="hdr__nav" aria-label={t('a11y.mainNav')}>

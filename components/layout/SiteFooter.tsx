@@ -52,7 +52,7 @@ export function SiteFooter() {
       <div className="wrap">
         <div className="ftr__top">
           <div className="ftr__brand">
-            <Logo width={150} alt="RUNAX" />
+            <Logo width={170} alt="RUNAX" />
             <p className="ftr__tag">Beyond your limits</p>
             <p>{t('footer.pitch')}</p>
           </div>

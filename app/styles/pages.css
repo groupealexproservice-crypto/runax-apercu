@@ -2,7 +2,7 @@
 
 .h1-page {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   text-transform: uppercase;
   font-size: var(--display-md);
   line-height: 0.95;
@@ -42,23 +42,15 @@
   border-bottom: 1px solid var(--line);
   overflow: hidden;
 }
-.home-hero::after {
-  content: '';
-  position: absolute;
-  inset: auto -10% -40% auto;
-  width: min(720px, 90vw);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--accent-soft), transparent 65%);
-  pointer-events: none;
-}
 .home-hero > .wrap {
   position: relative;
   z-index: 1;
 }
 .home-hero h1 {
   font-size: var(--display-xl);
-  margin: 18px 0 22px;
+  font-weight: 800;
+  line-height: 0.86;
+  margin: 22px 0 26px;
   max-width: 13ch;
 }
 .home-hero .btn-row {
@@ -106,6 +98,9 @@
 .sections-contenu > * + * {
   margin-top: var(--sp-7);
 }
+.sections-contenu > section > * + * {
+  margin-top: 1em;
+}
 .sections-contenu .badge {
   margin-bottom: var(--sp-3);
 }
@@ -127,7 +122,7 @@
 }
 .outil__resultat {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--display-md);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -144,7 +139,7 @@
 }
 .chrono-affichage {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(3.5rem, 2rem + 9vw, 8rem);
   line-height: 0.9;
   font-variant-numeric: tabular-nums;
@@ -166,14 +161,14 @@
 }
 .phase__titre {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--display-sm);
   text-transform: uppercase;
   margin: 0;
 }
 .phase__temps {
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(3rem, 2rem + 6vw, 6rem);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -212,7 +207,7 @@
 .resume-grille strong {
   display: block;
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: var(--display-sm);
   font-variant-numeric: tabular-nums;
 }

@@ -20,7 +20,7 @@ Cette page distingue ce qui est construit en aperçu, ce qui reste à faire avan
 - **Modération et demandes de droits** : décisions motivées, contestation et journal construits (C2) ; procédures de modération, de demandes de droits et d'incidents rédigées en brouillon (`docs/procedures/`), à valider et à compléter avec les noms de l'équipe.
 - **Juridique** : EFVP, validation de la politique et des conditions, âge minimal et consentement, durées de conservation.
 - **Contenus** : validation par le coach du palmarès et des repères, vidéos produites, relecture des contenus de santé par un physiothérapeute.
-- **Design et marque** : passage de design et d'animation à partir de la fiche des codes visuels, après les réponses de RUNAX aux points encore ouverts (`docs/directive-internationale.md`, section 9 bis).
+- **Design et marque** : la partie déjà tranchée par la maquette est alignée (13 décembre 2026, `docs/decisions.md`). Restent, après les réponses de RUNAX aux points ouverts (`docs/directive-internationale.md`, section 9 bis) : l'animation, le titre de l'accueil, la composition de l'accueil et de l'abonnement, le bandeau de navigation mobile et les filtres de l'académie.
 - **Techniques** : Lighthouse mesuré en local, sur le build de production, quatre pages publiques, bureau et mobile simulé : performance de 94 à 100, accessibilité 100, bonnes pratiques 100. Le SEO reste à 66 ou 69 parce que l'aperçu n'est pas indexable : c'est voulu, et c'est le seul audit en échec. À refaire sur l'hébergement final, avec l'indexation prévue au lancement. Restent à faire : tests sur téléphone réel, limitation des tentatives vérifiée derrière le proxy de production, tests manuels au clavier et au lecteur d'écran.
 
 ## Étape suivante : connexions et mobile

@@ -660,3 +660,44 @@ possible. Les deux sont construits ; la suspension d'un compte reste une décisi
   `#8e8c86` au lieu de `#77756f`, pour tenir le contraste de 4,5:1.
 - **Raison** : c'est l'ordre que fixent les consignes elles-mêmes. Les brouillons marketing restent des propositions
   tant que RUNAX ne les a pas validés par écrit.
+
+## Passage de design, partie décidée (13 décembre 2026)
+
+### Ce qui est aligné sur la maquette
+
+- **Choix** : en-tête à 84 px (64 px sur mobile), logo à 146 px (118 px sur mobile), menu à 13,5 px avec 28 px
+  d'écart ; boutons de 52 px de haut à 14 px ; surtitres, chapô à 18 px et badges aux tailles de la maquette ; cartes
+  au rayon de 18 px, bordées d'orange au survol sans se soulever ; panneaux au rayon de 20 px ; puces qui passent en
+  craie au survol ; en-têtes de page sur fond graphite uni, sans halo orange ; titres en graisse 700, 800 pour le seul
+  titre de l'accueil ; pied de page avec le logo à 170 px et la signature à 24 px ; bouton du menu mobile sans contour.
+- **Raison** : la maquette validée tranche ces valeurs (`docs/directive-internationale.md`, section 9 bis). Sur
+  l'accueil, le surtitre était un badge qui sortait de l'écran sur mobile ; il devient un surtitre, comme dans la
+  maquette.
+
+### En-tête aux largeurs que la maquette ne montre pas
+
+- **Choix** : la maquette dessine l'en-tête à 1440 px et sur mobile seulement. Entre 1181 et 1439 px, et à toute
+  largeur pour une personne connectée (« Mon espace » et « Se déconnecter » à droite), le menu se resserre : texte à
+  13 px, écarts réduits, logo de 112 à 140 px. Mesuré de 320 à 1920 px, en visiteur et connecté : rien ne déborde de
+  l'écran, rien ne sort des marges, aucun lien ne passe sur deux lignes (46 cas sur 46).
+- **Raison** : aux tailles de la maquette, le menu débordait de l'écran de 84 px à 1181 px ; pour une personne
+  connectée, les liens de droite sortaient de la marge de 33 à 40 px, même à 1920 px. Garder la navigation visible
+  vaut mieux que la cacher plus tôt derrière le bouton du menu.
+
+### Espacements corrigés pendant la comparaison
+
+- **Choix** : la signature du pied de page prend sa taille (une règle plus précise la ramenait à 14 px en gris) ; 18 px
+  séparent le chapô des pages de leur badge d'état ; une ligne sépare les titres de section de leur contenu dans les
+  pages de contenu et sur l'abonnement.
+- **Raison** : défauts visibles sur les captures côte à côte, présents avant ce passage.
+
+### Ce qui reste volontairement en l'état
+
+- **Choix** : les durées et courbes d'animation (150, 260 et 520 ms) ; le titre de l'accueil ; la composition de
+  l'accueil (recherche, « À la une », rail de catégories, vidéo), la mise en page de l'abonnement (section claire, carte
+  de prix à onglets), le bandeau de navigation mobile et les filtres de l'académie ; le bouton du menu mobile à 44 px
+  et les puces à 40 px, au lieu de 40 et 38 px dans la maquette.
+- **Raison** : l'énergie du mouvement et le titre de l'accueil restent à décider par RUNAX (section 9 bis de la
+  directive) ; ces compositions demandent des contenus ou des fonctions qui n'existent pas encore, et les construire
+  vides ferait passer une maquette pour une fonction réelle. Les cibles tactiles restent un peu plus grandes que dans la
+  maquette pour le confort au toucher : WCAG 2.2 demande au moins 24 px (critère 2.5.8) et conseille 44 px (2.5.5).

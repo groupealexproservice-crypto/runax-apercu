@@ -30,13 +30,13 @@
   padding: 6px 0;
 }
 .hdr__logo img {
-  width: clamp(112px, 10vw, 140px);
+  width: 146px;
   height: auto;
 }
 .hdr__nav {
   display: flex;
-  gap: clamp(14px, 1.6vw, 26px);
-  font-size: 0.8125rem;
+  gap: clamp(14px, 1.9vw, 28px);
+  font-size: 0.84375rem;
   font-weight: 500;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -44,7 +44,7 @@
 }
 .hdr__nav a {
   display: inline-block;
-  padding: 10px 0;
+  padding: 6px 0;
   border-bottom: 2px solid transparent;
   white-space: nowrap;
 }
@@ -60,13 +60,13 @@
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 18px;
 }
 .lang-sw {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   letter-spacing: 0.08em;
   color: var(--muted-2);
   white-space: nowrap;
@@ -75,7 +75,7 @@
   color: var(--chalk);
 }
 .hdr__link {
-  font-size: 0.8125rem;
+  font-size: 0.84375rem;
   font-weight: 500;
   white-space: nowrap;
   padding: 10px 2px;
@@ -87,23 +87,92 @@
   display: none;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
-  border: 1px solid var(--line-2);
+  padding: 0 10px 0 0;
+  border: 0;
   background: transparent;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 .burger i {
   display: block;
-  width: 18px;
+  width: 24px;
   height: 2px;
   background: var(--chalk);
 }
 .burger i + i {
-  width: 12px;
-  margin-left: 6px;
+  width: 16px;
+}
+/* La maquette dessine l'en-tête à 1440 px pour un visiteur. En dessous, et quand la personne est
+   connectée (« Mon espace » et « Se déconnecter » à droite), il se resserre pour tenir sur une ligne
+   sans sortir des marges. Mesuré de 320 à 1920 px, visiteur et connecté. */
+@media (max-width: 1439px) {
+  .hdr__in {
+    gap: clamp(16px, 2vw, 28px);
+  }
+  .hdr__logo img {
+    width: clamp(112px, 10vw, 140px);
+  }
+  .hdr__nav {
+    gap: clamp(12px, 1.5vw, 22px);
+    font-size: 0.8125rem;
+    letter-spacing: 0.07em;
+  }
+  .hdr__act {
+    gap: 14px;
+  }
+  .lang-sw {
+    font-size: 0.75rem;
+  }
+  .hdr__link {
+    font-size: 0.8125rem;
+  }
+  .hdr .btn--sm {
+    padding: 0 16px;
+    font-size: 0.75rem;
+  }
+}
+@media (max-width: 1279px) {
+  .hdr__in {
+    gap: 16px;
+  }
+  .hdr__nav {
+    gap: 12px;
+    letter-spacing: 0.05em;
+  }
+}
+@media (min-width: 1321px) {
+  .hdr--connecte .hdr__in {
+    gap: clamp(16px, 2vw, 28px);
+  }
+  .hdr--connecte .hdr__nav {
+    gap: clamp(12px, 1.5vw, 22px);
+    font-size: 0.8125rem;
+    letter-spacing: 0.07em;
+  }
+  .hdr--connecte .hdr__act {
+    gap: 14px;
+  }
+  .hdr--connecte .lang-sw {
+    font-size: 0.75rem;
+  }
+  .hdr--connecte .hdr__link {
+    font-size: 0.8125rem;
+  }
+  .hdr--connecte .btn--sm {
+    padding: 0 16px;
+    font-size: 0.75rem;
+  }
+}
+@media (min-width: 1321px) and (max-width: 1439px) {
+  .hdr--connecte .hdr__in {
+    gap: 16px;
+  }
+  .hdr--connecte .hdr__nav {
+    gap: 12px;
+    letter-spacing: 0.05em;
+  }
 }
 @media (max-width: 1180px) {
   .hdr__nav,
@@ -124,10 +193,18 @@
     display: inline-flex;
   }
 }
-@media (max-width: 520px) {
+@media (max-width: 760px) {
   :root {
     --header-h: 64px;
   }
+  .hdr__logo img {
+    width: 118px;
+  }
+  .hdr__act {
+    gap: 12px;
+  }
+}
+@media (max-width: 520px) {
   .hdr__act .hide-sm {
     display: none;
   }
@@ -177,7 +254,7 @@
   align-items: baseline;
   padding: 16px 0;
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 700;
   font-size: clamp(2rem, 9vw, 3rem);
   text-transform: uppercase;
   line-height: 1;
@@ -211,18 +288,20 @@
   padding-bottom: 44px;
 }
 .ftr__brand img {
-  width: 150px;
+  width: 170px;
   margin-bottom: 18px;
 }
 .ftr__tag {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.375rem;
+  font-size: 1.5rem;
+  line-height: 1.1;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+  color: var(--chalk);
   margin-bottom: 10px;
 }
-.ftr__brand p {
+.ftr__brand p:not(.ftr__tag) {
   color: var(--muted);
   font-size: 0.875rem;
   max-width: 320px;

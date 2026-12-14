@@ -6,13 +6,13 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 48px;
-  padding: 0 24px;
+  min-height: 52px;
+  padding: 0 26px;
   border-radius: var(--r-pill);
   border: 1px solid transparent;
   font-weight: 600;
-  font-size: 0.8125rem;
-  letter-spacing: 0.08em;
+  font-size: 0.875rem;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: none;
   white-space: nowrap;
@@ -49,8 +49,8 @@
 }
 .btn--sm {
   min-height: 40px;
-  padding: 0 16px;
-  font-size: 0.75rem;
+  padding: 0 18px;
+  font-size: 0.78125rem;
 }
 .btn--block {
   width: 100%;
@@ -89,11 +89,11 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 11px;
+  padding: 5px 14px;
   border-radius: var(--r-pill);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   line-height: 1.4;
   white-space: nowrap;
@@ -101,8 +101,8 @@
 }
 .badge--example {
   color: var(--accent);
-  border-color: var(--accent-line);
-  background: var(--accent-soft);
+  border-color: rgba(255, 96, 56, 0.45);
+  background: rgba(255, 96, 56, 0.12);
 }
 .badge--confirm {
   color: var(--warn);
@@ -134,11 +134,17 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.75rem;
+  font-size: 0.78125rem;
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: #e7e5e0;
+}
+@media (max-width: 760px) {
+  .kicker {
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
+  }
 }
 .kicker::before {
   content: '';
@@ -189,9 +195,9 @@
   color: var(--ink-muted);
 }
 .lead {
-  font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
-  color: #d6d4cf;
-  max-width: 620px;
+  font-size: 1.125rem;
+  color: #d0cec9;
+  max-width: 560px;
 }
 .sec--light .lead,
 .on-light .lead {
@@ -214,15 +220,15 @@
 /* En-tête de page intérieure */
 .page-hero {
   position: relative;
-  padding: clamp(48px, 8vw, 104px) 0 clamp(36px, 5vw, 64px);
+  padding: clamp(48px, 6vw, 84px) 0 clamp(36px, 5vw, 64px);
   border-bottom: 1px solid var(--line);
-  background: radial-gradient(1200px 400px at 85% -10%, rgba(255, 96, 56, 0.08), transparent 60%), var(--graphite);
+  background: var(--graphite);
   overflow: hidden;
 }
 .page-hero h1 {
   font-size: var(--display-lg);
   margin: 16px 0 18px;
-  max-width: 14ch;
+  max-width: 900px;
 }
 .page-hero--wide h1 {
   max-width: 20ch;
@@ -247,6 +253,9 @@
 .page-hero > .wrap {
   position: relative;
   z-index: 1;
+}
+.page-hero .lead + * {
+  margin-top: 18px;
 }
 .crumbs {
   display: flex;
@@ -309,17 +318,14 @@
   border-radius: var(--r-md);
   padding: clamp(18px, 2.4vw, 26px);
   min-width: 0;
-  transition:
-    border-color var(--t-fast) var(--ease),
-    transform var(--t-med) var(--ease);
+  transition: border-color 0.2s;
 }
 a.card:hover,
 .card--link:hover {
-  border-color: var(--line-2);
-  transform: translateY(-2px);
+  border-color: var(--accent);
 }
 .card h3 {
-  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.875rem);
+  font-size: 1.625rem;
 }
 .card p {
   color: var(--muted);
@@ -354,7 +360,7 @@ a.card:hover,
   background: var(--graphite-2);
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  padding: clamp(20px, 3vw, 32px);
+  padding: clamp(20px, 3vw, 28px);
   min-width: 0;
 }
 .panel h2,
@@ -380,6 +386,8 @@ a.card:hover,
   letter-spacing: 0.02em;
 }
 .chip:hover {
+  background: var(--chalk);
+  color: var(--ink);
   border-color: var(--chalk);
 }
 .chip[aria-pressed='true'],

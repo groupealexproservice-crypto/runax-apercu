@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DonneesStructurees } from '@/components/seo/DonneesStructurees';
-import { Badge } from '@/components/ui/Badge';
 import { config } from '@/lib/config';
 import { siteEtOrganisationJsonLd } from '@/lib/donnees-structurees';
 
@@ -15,7 +14,7 @@ export default function Accueil() {
       <DonneesStructurees donnees={siteEtOrganisationJsonLd(config.siteUrl)} />
       <section className="home-hero">
         <div className="wrap">
-          <Badge variant="neutral">Piste · route · trail · Montréal, en français d&apos;abord</Badge>
+          <p className="kicker">Piste · route · trail · Montréal, en français d&apos;abord</p>
           <h1>Apprendre à courir mieux.</h1>
           <p className="lead">
             Cours, vidéos, plans d&apos;exemple, outils de calcul et repères santé pour la course à pied. Ce qui est
