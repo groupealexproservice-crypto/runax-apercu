@@ -78,6 +78,15 @@ export interface DepotUsagers {
   modifierMotDePasse(id: string, motDePasse: string): Promise<void>;
   /** Marque l'adresse comme confirmée à cet instant. */
   marquerCourrielVerifie(id: string, instant: string): Promise<void>;
+  /** Nouvelle adresse en attente de confirmation et instant de la demande ; (null, null) retire la demande en cours. */
+  definirCourrielEnAttente(id: string, courriel: string | null, instant: string | null): Promise<void>;
+  /**
+   * Remplace l'adresse du compte par celle-ci, confirmée à cet instant, et retire la demande en cours. Lève
+   * ErreurConflit si un autre compte a déjà cette adresse.
+   */
+  remplacerCourriel(id: string, courriel: string, verifieLe: string): Promise<void>;
+  /** Retire les demandes de changement d'adresse faites avant cet instant (durée de conservation). Renvoie leur nombre. */
+  purgerCourrielsEnAttente(avant: Date): Promise<number>;
   /** Langue des courriels du compte. */
   modifierLangue(id: string, langue: LangueCourriel): Promise<void>;
   /** Nouvel accord à la politique de confidentialité : cette version et cet instant remplacent les précédents. */
@@ -90,8 +99,18 @@ export interface DepotJetons {
   inserer(jeton: JetonStocke): Promise<void>;
   marquerUtilise(empreinte: string, instant: string): Promise<void>;
   supprimer(empreinte: string): Promise<void>;
-  /** Retire les jetons de ce type encore inutilisés : les liens déjà envoyés ne servent plus. */
-  supprimerNonUtilises(usagerId: string, type: TypeJeton): Promise<void>;
+  /**
+   * Retire les jetons de ce type encore inutilisés : les liens déjà envoyés ne servent plus. Avec `creesApres`,
+   * seulement ceux créés strictement après cet instant.
+   */
+  supprimerNonUtilises(usagerId: string, type: TypeJeton, creesApres?: string): Promise<void>;
+  /**
+   * Comptes auxquels cette adresse reste réservée : un lien de rétablissement inutilisé et pas encore expiré la porte
+   * (`courrielARetablir`).
+   */
+  reservations(courriel: string, maintenant: Date): Promise<string[]>;
+  /** Jetons d'un compte, dans l'ordre de création (export des données). */
+  de(usagerId: string): Promise<JetonStocke[]>;
   /** Retire tous les jetons du compte (suppression du compte). */
   supprimerDe(usagerId: string): Promise<void>;
   /** Retire les jetons expirés avant cette date, utilisés ou non. Renvoie leur nombre. */
@@ -99,7 +118,7 @@ export interface DepotJetons {
 }
 
 export type ChampsCourriel = Partial<
-  Pick<CourrielStocke, 'statut' | 'tentatives' | 'aEnvoyerLe' | 'verrouilleLe' | 'traiteLe' | 'erreur'>
+  Pick<CourrielStocke, 'statut' | 'tentatives' | 'aEnvoyerLe' | 'verrouilleLe' | 'traiteLe' | 'erreur' | 'destinataire'>
 >;
 
 export interface DepotCourriels {
@@ -116,6 +135,11 @@ export interface DepotCourriels {
   compterDepuis(usagerId: string, modele: ModeleCourriel, depuis: Date): Promise<number>;
   /** Messages d'un compte, dans l'ordre de création (export des données). */
   de(usagerId: string): Promise<CourrielStocke[]>;
+  /**
+   * Comptes dont l'avis de changement d'adresse attend encore son envoi vers cette adresse, leur ancienne : elle leur
+   * reste réservée jusqu'à l'envoi, puis par le lien de rétablissement (DepotJetons.reservations).
+   */
+  avisDeChangementVers(courriel: string): Promise<string[]>;
   compterParStatut(): Promise<Record<StatutCourriel, number>>;
   supprimerDe(usagerId: string): Promise<void>;
   /** Retire les messages traités (envoyés, en échec, annulés) avant cette date. Renvoie leur nombre. */

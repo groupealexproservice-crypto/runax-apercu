@@ -1,6 +1,6 @@
 /**
- * Comptes autonomes (A1, 2e partie) : vérification de l'adresse, mot de passe oublié, changement du mot de passe, file
- * d'envoi et purge. Stockage JSON temporaire et adaptateur d'envoi en mémoire : aucun courriel ne part.
+ * Comptes autonomes (A1, 2e partie) : vérification de l'adresse, mot de passe oublié, changement du mot de passe,
+ * changement de l'adresse, droits de l'équipe, file d'envoi et purge. Stockage JSON temporaire et adaptateur d'envoi en mémoire : aucun courriel ne part.
  * Comptes de test : pseudos « test-… », adresses en example.test.
  */
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -20,14 +20,20 @@ import { creerSortie, definirPartage } from '@/lib/serveur/journal';
 import { avecDureeMinimale } from '@/lib/serveur/limitation';
 import { MODELES_COURRIEL, type CourrielStocke, type LangueCourriel } from '@/lib/serveur/modele';
 import {
+  annulerChangementAdresse,
   changerLangueCourriels,
   changerMotDePasse,
   confirmerAdresse,
+  confirmerChangementAdresse,
+  demanderChangementAdresse,
   demanderReinitialisation,
   MESSAGE_ADRESSE_A_CONFIRMER,
+  MESSAGE_ADRESSE_PRISE,
   MESSAGE_LIEN_INVALIDE,
+  MESSAGE_RETABLISSEMENT_IMPOSSIBLE,
   reinitialiserMotDePasse,
   renvoyerConfirmation,
+  retablirAncienneAdresse,
 } from '@/lib/serveur/securite-compte';
 import { empreinteJeton } from '@/lib/serveur/sessions';
 import { creerMagasin, NOM_FICHIER } from '@/lib/serveur/stockage';
@@ -35,6 +41,7 @@ import { QUEBEC } from '../partages/stockages';
 import { intervalleTaches, purgerDonneesExpirees, tourDeTaches } from '@/lib/serveur/taches';
 
 const ADRESSE_SITE = 'https://www.runax.example';
+const CONTACT = 'equipe-runax@example.test';
 const MOT_DE_PASSE = 'une phrase de passe de test';
 const NOUVEAU = 'une autre phrase de passe de test';
 const DEBUT = new Date('2026-12-13T10:00:00.000Z');
@@ -56,6 +63,7 @@ const optionsFile = (autres: { envoi?: EnvoiCourriel; limite?: number } = {}) =>
   stockage,
   envoi,
   adresseSite: ADRESSE_SITE,
+  contact: CONTACT,
   horloge: () => horloge,
   journal,
   ...autres,
@@ -88,7 +96,7 @@ async function lireTout() {
   const brut = await readFile(path.join(dossier, NOM_FICHIER), 'utf8').catch(() => '{}');
   return JSON.parse(brut) as {
     courriels?: CourrielStocke[];
-    jetons?: { empreinte: string }[];
+    jetons?: { empreinte: string; type: string }[];
     sessions?: { empreinte: string; usagerId: string }[];
   };
 }
@@ -102,7 +110,9 @@ async function sessionsDe(usagerId: string) {
 }
 
 /** Jeton du dernier lien envoyé vers cette page. */
-function jetonDuDernierLien(page: '/compte/verifier' | '/compte/reinitialiser'): string {
+function jetonDuDernierLien(
+  page: '/compte/verifier' | '/compte/reinitialiser' | '/compte/changer-adresse' | '/compte/retablir-adresse',
+): string {
   const message = [...envoi.messages].reverse().find((m) => m.texte.includes(`${ADRESSE_SITE}${page}#jeton=`));
   const jeton = message ? new RegExp(`${page}#jeton=([A-Za-z0-9_-]+)`).exec(message.texte)?.[1] : undefined;
   if (!jeton) throw new Error(`Aucun lien vers ${page}.`);
@@ -121,6 +131,7 @@ describe('gabarits des courriels', () => {
     lien: `${ADRESSE_SITE}/compte/verifier#jeton=abc`,
     lienOubli: `${ADRESSE_SITE}/compte/mot-de-passe-oublie`,
     instant: DEBUT,
+    contact: CONTACT,
   };
   const modeles = [...MODELES_COURRIEL];
 
@@ -142,6 +153,37 @@ describe('gabarits des courriels', () => {
     expect(composerCourriel('verification', 'fr', variables).texte).toContain('48 heures');
     expect(composerCourriel('verification', 'en', variables).texte).toContain('48 hours');
     expect(composerCourriel('reinitialisation', 'fr', variables).texte).toContain('60 minutes');
+    expect(composerCourriel('changement-adresse', 'fr', variables).texte).toContain(variables.lien);
+    expect(composerCourriel('changement-adresse', 'fr', variables).texte).toContain('24 heures');
+    expect(composerCourriel('changement-adresse', 'en', variables).texte).toContain('24 hours');
+  });
+
+  it('l’avis envoyé à l’ancienne adresse donne la date, le lien qui la rétablit pendant 7 jours et le contact', () => {
+    const lien = `${ADRESSE_SITE}/compte/retablir-adresse#jeton=abc`;
+    const avis = (langue: LangueCourriel) =>
+      composerCourriel('adresse-modifiee', langue, { pseudo: 'test-gabarit', lien, instant: DEBUT, contact: CONTACT });
+    for (const langue of ['fr', 'en'] as const) {
+      expect(avis(langue).texte).toContain(lien);
+      expect(avis(langue).texte).toContain(CONTACT);
+      expect(avis(langue).texte).toContain('UTC');
+    }
+    expect(avis('fr').texte).toContain('valable 7 jours');
+    expect(avis('en').texte).toContain('valid for 7 days');
+    expect(avis('fr').texte).toContain('ne contient ni la nouvelle adresse');
+  });
+
+  it('l’avis envoyé à l’adresse remplacée par un rétablissement donne la date et le contact, sans lien', () => {
+    for (const langue of ['fr', 'en'] as const) {
+      const contenu = composerCourriel('adresse-retablie', langue, {
+        pseudo: 'test-gabarit',
+        instant: DEBUT,
+        contact: CONTACT,
+      });
+      expect(contenu.texte).toContain(CONTACT);
+      expect(contenu.texte).toContain('UTC');
+      expect(contenu.texte).not.toContain('#jeton=');
+    }
+    expect(composerCourriel('adresse-retablie', 'fr', variables).texte).toContain('ne contient ni l’adresse rétablie');
   });
 
   it('la notification de changement propose la page « mot de passe oublié » et ne porte aucun lien à usage unique', () => {
@@ -168,6 +210,18 @@ describe('gabarits des courriels', () => {
     expect(() => composerCourriel('mot-de-passe-modifie', 'en', { pseudo: 'test-x', lienOubli: 'x' })).toThrow(
       /instant/,
     );
+    expect(() => composerCourriel('changement-adresse', 'fr', { pseudo: 'test-x' })).toThrow(/lien/);
+    expect(() =>
+      composerCourriel('adresse-modifiee', 'fr', { pseudo: 'test-x', instant: DEBUT, contact: CONTACT }),
+    ).toThrow(/lien/);
+    expect(() => composerCourriel('adresse-modifiee', 'fr', { pseudo: 'test-x', lien: 'x', instant: DEBUT })).toThrow(
+      /contact/,
+    );
+    expect(() => composerCourriel('adresse-modifiee', 'en', { pseudo: 'test-x', lien: 'x', contact: CONTACT })).toThrow(
+      /instant/,
+    );
+    expect(() => composerCourriel('adresse-retablie', 'fr', { pseudo: 'test-x', instant: DEBUT })).toThrow(/contact/);
+    expect(() => composerCourriel('adresse-retablie', 'en', { pseudo: 'test-x', contact: CONTACT })).toThrow(/instant/);
   });
 });
 
@@ -403,6 +457,437 @@ describe('changement du mot de passe', () => {
   });
 });
 
+describe('changement de l’adresse courriel', () => {
+  const demander = (usagerId: string, nouvelle: string, motDePasse = MOT_DE_PASSE) =>
+    demanderChangementAdresse(usagerId, { nouvelle, motDePasse }, options());
+
+  it('exige une adresse valide, différente de l’actuelle, et le mot de passe actuel ; l’adresse du compte ne change pas encore', async () => {
+    const { usagerId } = await inscrire('demande');
+    await expect(demander(usagerId, 'pas-une-adresse')).rejects.toThrow('Entrez une adresse courriel valide.');
+    await expect(demander(usagerId, ' Demande@Example.TEST ')).rejects.toThrow('C’est déjà l’adresse de votre compte.');
+    await expect(demander(usagerId, 'nouvelle-demande@example.test', 'pas le bon du tout')).rejects.toThrow(
+      'Le mot de passe actuel est incorrect.',
+    );
+    expect((await usager(usagerId)).courrielEnAttente).toBeNull();
+
+    expect(await demander(usagerId, ' Nouvelle-Demande@Example.test ')).toBe('en-file');
+    const compte = await usager(usagerId);
+    expect(compte.courriel).toBe('demande@example.test');
+    expect(compte.courrielEnAttente).toBe('nouvelle-demande@example.test');
+    expect(compte.courrielEnAttenteLe).toBe(DEBUT.toISOString());
+    const message = (await courriels()).find((c) => c.modele === 'changement-adresse');
+    expect(message).toMatchObject({ statut: 'en-attente', usagerId, destinataire: null });
+  });
+
+  it('le lien part vers la nouvelle adresse ; l’ouvrir remplace l’adresse, la confirme, retire les autres liens et avertit l’ancienne', async () => {
+    const { usagerId } = await inscrire('ancienne');
+    const session = await connecter({ courriel: 'ancienne@example.test', motDePasse: MOT_DE_PASSE }, options());
+    await traiterFileCourriels(optionsFile());
+    const verification = jetonDuDernierLien('/compte/verifier');
+    await demanderReinitialisation('ancienne@example.test', options());
+    await traiterFileCourriels(optionsFile());
+    const reinitialisation = jetonDuDernierLien('/compte/reinitialiser');
+
+    await demander(usagerId, 'nouvelle@example.test');
+    await traiterFileCourriels(optionsFile());
+    const lien = envoi.messages.at(-1);
+    expect(lien?.a).toBe('nouvelle@example.test');
+    expect(lien?.sujet).toBe('Confirmez la nouvelle adresse de votre compte RUNAX');
+    const jeton = jetonDuDernierLien('/compte/changer-adresse');
+    // Le lien ne sert ni à confirmer l'adresse, ni à choisir un mot de passe.
+    await expect(confirmerAdresse(jeton, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
+    await expect(reinitialiserMotDePasse(jeton, NOUVEAU, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
+
+    avancer(10 * MINUTE);
+    await confirmerChangementAdresse(jeton, options());
+    const compte = await usager(usagerId);
+    expect(compte).toMatchObject({
+      courriel: 'nouvelle@example.test',
+      courrielVerifieLe: horloge.toISOString(),
+      courrielEnAttente: null,
+      courrielEnAttenteLe: null,
+    });
+    // Les liens partis vers l'ancienne adresse ne servent plus ; le lien utilisé non plus.
+    await expect(confirmerAdresse(verification, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
+    await expect(reinitialiserMotDePasse(reinitialisation, NOUVEAU, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
+    await expect(confirmerChangementAdresse(jeton, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
+    // La session reste ouverte : le mot de passe n'a pas changé. On se connecte désormais avec la nouvelle adresse.
+    expect((await sessionsDe(usagerId)).map((s) => s.empreinte)).toContain(empreinteJeton(session?.jeton ?? ''));
+    expect(await connecter({ courriel: 'ancienne@example.test', motDePasse: MOT_DE_PASSE }, options())).toBeNull();
+    expect(await connecter({ courriel: 'nouvelle@example.test', motDePasse: MOT_DE_PASSE }, options())).not.toBeNull();
+
+    // L'avis part vers l'ancienne adresse, la seule que la file garde, et l'oublie une fois envoyé ; seul le lien
+    // « Ce n'était pas moi » qu'il porte garde encore cette adresse, le temps qu'il vaut.
+    expect((await courriels()).find((c) => c.modele === 'adresse-modifiee')).toMatchObject({
+      statut: 'en-attente',
+      destinataire: 'ancienne@example.test',
+    });
+    await traiterFileCourriels(optionsFile());
+    const avis = envoi.messages.at(-1);
+    expect(avis?.a).toBe('ancienne@example.test');
+    expect(avis?.sujet).toBe('L’adresse courriel de votre compte RUNAX a été changée');
+    expect(avis?.texte).toContain(CONTACT);
+    expect(avis?.texte).toContain(`${ADRESSE_SITE}/compte/retablir-adresse#jeton=`);
+    expect(avis?.texte).not.toContain('nouvelle@example.test');
+    expect((await courriels()).find((c) => c.modele === 'adresse-modifiee')).toMatchObject({
+      statut: 'envoye',
+      destinataire: null,
+    });
+    const fichier = await lireTout();
+    expect(JSON.stringify(fichier.courriels)).not.toContain('ancienne@example.test');
+    expect(JSON.stringify(fichier.jetons)).not.toContain(jetonDuDernierLien('/compte/retablir-adresse'));
+    expect(
+      (fichier.jetons ?? []).filter((j) => JSON.stringify(j).includes('ancienne@example.test')).map((j) => j.type),
+    ).toEqual(['retablissement-adresse']);
+  });
+
+  it('une nouvelle demande remplace la précédente : ses liens cessent de servir, un message encore en file part vers la dernière adresse', async () => {
+    const { usagerId } = await inscrire('remplace');
+    await traiterFileCourriels(optionsFile());
+    await demander(usagerId, 'premiere@example.test');
+    await traiterFileCourriels(optionsFile());
+    const premier = jetonDuDernierLien('/compte/changer-adresse');
+
+    await demander(usagerId, 'seconde@example.test');
+    await expect(confirmerChangementAdresse(premier, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
+    // Deux demandes de suite, sans envoi entre elles : les deux messages partent vers la dernière adresse demandée.
+    await demander(usagerId, 'troisieme@example.test');
+    await traiterFileCourriels(optionsFile());
+    const destinataires = envoi.messages.filter((m) => m.sujet.includes('nouvelle adresse')).map((m) => m.a);
+    expect(destinataires).toEqual(['premiere@example.test', 'troisieme@example.test', 'troisieme@example.test']);
+    await confirmerChangementAdresse(jetonDuDernierLien('/compte/changer-adresse'), options());
+    expect((await usager(usagerId)).courriel).toBe('troisieme@example.test');
+  });
+
+  it('annuler la demande rend le lien inutilisable et annule un message encore en file', async () => {
+    const { usagerId } = await inscrire('annule');
+    await traiterFileCourriels(optionsFile());
+    await demander(usagerId, 'annulee@example.test');
+    await traiterFileCourriels(optionsFile());
+    const jeton = jetonDuDernierLien('/compte/changer-adresse');
+    await annulerChangementAdresse(usagerId, options());
+    expect((await usager(usagerId)).courrielEnAttente).toBeNull();
+    await expect(confirmerChangementAdresse(jeton, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
+
+    await demander(usagerId, 'annulee@example.test');
+    await annulerChangementAdresse(usagerId, options());
+    expect(await traiterFileCourriels(optionsFile())).toMatchObject({ envoyes: 0, annules: 1 });
+    // Sans demande en cours, annuler ne fait rien.
+    await annulerChangementAdresse(usagerId, options());
+    expect((await usager(usagerId)).courriel).toBe('annule@example.test');
+  });
+
+  it('une adresse déjà prise : même réponse à la demande ; seule la personne qui reçoit le lien l’apprend, et rien ne change', async () => {
+    await inscrire('titulaire');
+    const { usagerId } = await inscrire('demandeur');
+    await traiterFileCourriels(optionsFile());
+    expect(await demander(usagerId, 'titulaire@example.test')).toBe('en-file');
+    await traiterFileCourriels(optionsFile());
+    expect(envoi.messages.at(-1)?.a).toBe('titulaire@example.test');
+    await expect(confirmerChangementAdresse(jetonDuDernierLien('/compte/changer-adresse'), options())).rejects.toThrow(
+      MESSAGE_ADRESSE_PRISE,
+    );
+    expect(await usager(usagerId)).toMatchObject({ courriel: 'demandeur@example.test', courrielEnAttente: null });
+    expect((await courriels()).some((c) => c.modele === 'adresse-modifiee')).toBe(false);
+  });
+
+  it('l’adresse prise entre la demande et la confirmation n’est pas volée à son nouveau compte', async () => {
+    const { usagerId } = await inscrire('lent');
+    await traiterFileCourriels(optionsFile());
+    await demander(usagerId, 'convoitee@example.test');
+    await traiterFileCourriels(optionsFile());
+    const jeton = jetonDuDernierLien('/compte/changer-adresse');
+    await inscrire('convoitee');
+    await expect(confirmerChangementAdresse(jeton, options())).rejects.toThrow(MESSAGE_ADRESSE_PRISE);
+    expect((await usager(usagerId)).courriel).toBe('lent@example.test');
+  });
+
+  it('le lien expire après 24 heures ; la demande est retirée par la purge après 2 jours', async () => {
+    const { usagerId } = await inscrire('expire');
+    await traiterFileCourriels(optionsFile());
+    await demander(usagerId, 'expiree@example.test');
+    await traiterFileCourriels(optionsFile());
+    const jeton = jetonDuDernierLien('/compte/changer-adresse');
+    avancer(24 * 60 * MINUTE);
+    await expect(confirmerChangementAdresse(jeton, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
+
+    expect((await purgerDonneesExpirees(options())).adressesEnAttente).toBe(0);
+    avancer(24 * 60 * MINUTE + MINUTE);
+    expect((await purgerDonneesExpirees(options())).adressesEnAttente).toBe(1);
+    expect(await usager(usagerId)).toMatchObject({ courrielEnAttente: null, courrielEnAttenteLe: null });
+  });
+
+  it('trois demandes par heure au plus ; au-delà, la demande en cours ne change pas', async () => {
+    const { usagerId } = await inscrire('limite-adresse');
+    for (const n of [1, 2, 3]) expect(await demander(usagerId, `essai-${n}@example.test`)).toBe('en-file');
+    expect(await demander(usagerId, 'essai-4@example.test')).toBe('limite');
+    expect((await usager(usagerId)).courrielEnAttente).toBe('essai-3@example.test');
+    avancer(61 * MINUTE);
+    expect(await demander(usagerId, 'essai-4@example.test')).toBe('en-file');
+  });
+
+  it('un nouveau mot de passe choisi depuis le lien « oublié » annule le changement en cours', async () => {
+    const { usagerId } = await inscrire('reprise');
+    await traiterFileCourriels(optionsFile());
+    await demander(usagerId, 'tiers@example.test');
+    await traiterFileCourriels(optionsFile());
+    const lienTiers = jetonDuDernierLien('/compte/changer-adresse');
+    await demanderReinitialisation('reprise@example.test', options());
+    await traiterFileCourriels(optionsFile());
+    await reinitialiserMotDePasse(jetonDuDernierLien('/compte/reinitialiser'), NOUVEAU, options());
+    expect((await usager(usagerId)).courrielEnAttente).toBeNull();
+    await expect(confirmerChangementAdresse(lienTiers, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
+    expect((await usager(usagerId)).courriel).toBe('reprise@example.test');
+  });
+
+  it('l’export décrit la demande en cours et l’avis à envoyer, sans jeton', async () => {
+    const { usagerId } = await inscrire('export-adresse');
+    await traiterFileCourriels(optionsFile());
+    await demander(usagerId, 'export-nouvelle@example.test');
+    await traiterFileCourriels(optionsFile());
+    const jeton = jetonDuDernierLien('/compte/changer-adresse');
+    const avant = await exporterDonnees(usagerId, options());
+    expect(avant.compte).toMatchObject({
+      changementAdresseEnCours: { nouvelleAdresse: 'export-nouvelle@example.test', demandeLe: DEBUT.toISOString() },
+    });
+    expect(JSON.stringify(avant)).not.toContain(jeton);
+    await confirmerChangementAdresse(jeton, options());
+    const apres = await exporterDonnees(usagerId, options());
+    expect(apres.compte).toMatchObject({ courriel: 'export-nouvelle@example.test', changementAdresseEnCours: null });
+    expect(apres.courrielsDeService).toContainEqual(
+      expect.objectContaining({ modele: 'adresse-modifiee', destinataire: 'export-adresse@example.test' }),
+    );
+  });
+});
+
+describe('« Ce n’était pas moi » : rétablir l’ancienne adresse', () => {
+  /**
+   * Un tiers connaît le mot de passe : il change l'adresse pour la sienne, confirme depuis sa boîte, puis change le mot
+   * de passe. La personne reçoit l'avis à son adresse.
+   */
+  async function compteDetourne(nom: string, adresses: string[] = [`${nom}-tiers@example.test`]) {
+    const { usagerId } = await inscrire(nom);
+    await traiterFileCourriels(optionsFile());
+    for (const adresse of adresses) {
+      // Chaque changement demande d'ouvrir un lien reçu : quelques minutes au moins entre deux.
+      avancer(5 * MINUTE);
+      await demanderChangementAdresse(usagerId, { nouvelle: adresse, motDePasse: MOT_DE_PASSE }, options());
+      await traiterFileCourriels(optionsFile());
+      await confirmerChangementAdresse(jetonDuDernierLien('/compte/changer-adresse'), options());
+      await traiterFileCourriels(optionsFile());
+    }
+    return usagerId;
+  }
+
+  it('le lien de l’avis rétablit l’adresse, impose un nouveau mot de passe, ferme les sessions et avertit l’adresse remplacée', async () => {
+    const usagerId = await compteDetourne('victime');
+    const lien = jetonDuDernierLien('/compte/retablir-adresse');
+    expect(envoi.messages.at(-1)?.a).toBe('victime@example.test');
+    // Le tiers ouvre une session et change le mot de passe : le lien reste valable.
+    const sessionTiers = await connecter(
+      { courriel: 'victime-tiers@example.test', motDePasse: MOT_DE_PASSE },
+      options(),
+    );
+    expect(sessionTiers).not.toBeNull();
+    await changerMotDePasse(usagerId, { actuel: MOT_DE_PASSE, nouveau: 'le mot de passe du tiers' }, options());
+    await demanderChangementAdresse(
+      usagerId,
+      { nouvelle: 'victime-tiers-2@example.test', motDePasse: 'le mot de passe du tiers' },
+      options(),
+    );
+    await traiterFileCourriels(optionsFile());
+    const envoisAvant = envoi.messages.length;
+
+    avancer(3 * 24 * 60 * MINUTE);
+    await retablirAncienneAdresse(lien, NOUVEAU, options());
+    expect(await usager(usagerId)).toMatchObject({
+      courriel: 'victime@example.test',
+      courrielVerifieLe: horloge.toISOString(),
+      courrielEnAttente: null,
+    });
+    expect(await sessionsDe(usagerId)).toEqual([]);
+    expect(
+      await connecter({ courriel: 'victime@example.test', motDePasse: 'le mot de passe du tiers' }, options()),
+    ).toBeNull();
+    expect(await connecter({ courriel: 'victime-tiers@example.test', motDePasse: NOUVEAU }, options())).toBeNull();
+    expect(await connecter({ courriel: 'victime@example.test', motDePasse: NOUVEAU }, options())).not.toBeNull();
+    // Le lien ne sert qu'une fois ; le changement que le tiers avait demandé ne peut plus aboutir.
+    await expect(retablirAncienneAdresse(lien, NOUVEAU, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
+    await expect(confirmerChangementAdresse(jetonDuDernierLien('/compte/changer-adresse'), options())).rejects.toThrow(
+      MESSAGE_LIEN_INVALIDE,
+    );
+
+    // Un avis sans lien part vers l'adresse remplacée ; aucune notification de mot de passe vers la personne.
+    await traiterFileCourriels(optionsFile());
+    const nouveaux = envoi.messages.slice(envoisAvant);
+    expect(nouveaux.map((m) => [m.a, m.sujet])).toEqual([
+      ['victime-tiers@example.test', 'Votre compte RUNAX n’utilise plus cette adresse'],
+    ]);
+    expect(nouveaux[0]?.texte).not.toContain('#jeton=');
+    expect(nouveaux[0]?.texte).not.toContain('victime@example.test');
+    expect(nouveaux[0]?.texte).toContain(CONTACT);
+    expect(JSON.stringify((await lireTout()).courriels)).not.toContain('victime-tiers@example.test');
+  });
+
+  it('dès le changement, l’ancienne adresse reste réservée : ni inscription ni changement d’adresse ne la prennent', async () => {
+    const { usagerId } = await inscrire('reservee');
+    const { usagerId: autreId } = await inscrire('autre-compte');
+    await traiterFileCourriels(optionsFile());
+    const squat = () =>
+      creerCompte(
+        { pseudo: 'test-squat', courriel: 'reservee@example.test', motDePasse: MOT_DE_PASSE, ...QUEBEC },
+        options(),
+      );
+    const demandeAutre = () =>
+      demanderChangementAdresse(autreId, { nouvelle: 'reservee@example.test', motDePasse: MOT_DE_PASSE }, options());
+    // Un autre compte demande cette adresse pendant qu'elle est encore celle du compte : le lien part vers elle.
+    expect(await demandeAutre()).toBe('en-file');
+    await traiterFileCourriels(optionsFile());
+    const lienAutre = jetonDuDernierLien('/compte/changer-adresse');
+    await demanderChangementAdresse(
+      usagerId,
+      { nouvelle: 'reservee-tiers@example.test', motDePasse: MOT_DE_PASSE },
+      options(),
+    );
+    await traiterFileCourriels(optionsFile());
+    await confirmerChangementAdresse(jetonDuDernierLien('/compte/changer-adresse'), options());
+
+    // L'avis attend encore son envoi : la file garde l'adresse, qui reste réservée. Même refus qu'une adresse prise.
+    expect((await courriels()).find((c) => c.modele === 'adresse-modifiee')?.statut).toBe('en-attente');
+    await expect(squat()).rejects.toThrow('Impossible de créer ce compte.');
+    await expect(confirmerChangementAdresse(lienAutre, options())).rejects.toThrow(MESSAGE_ADRESSE_PRISE);
+
+    // Avis envoyé : le lien « Ce n'était pas moi » garde la réservation.
+    await traiterFileCourriels(optionsFile());
+    expect((await courriels()).find((c) => c.modele === 'adresse-modifiee')?.statut).toBe('envoye');
+    await expect(squat()).rejects.toThrow('Impossible de créer ce compte.');
+    expect(await demandeAutre()).toBe('en-file');
+    await traiterFileCourriels(optionsFile());
+    await expect(confirmerChangementAdresse(jetonDuDernierLien('/compte/changer-adresse'), options())).rejects.toThrow(
+      MESSAGE_ADRESSE_PRISE,
+    );
+    expect((await usager(autreId)).courriel).toBe('autre-compte@example.test');
+
+    // Le lien expiré, l'adresse se libère.
+    avancer(7 * 24 * 60 * MINUTE);
+    await squat();
+  });
+
+  it('l’adresse la plus ancienne garde le dernier mot : une suite de changements ne rend pas le compte à son auteur', async () => {
+    const usagerId = await compteDetourne('chaine', ['chaine-tiers-1@example.test', 'chaine-tiers-2@example.test']);
+    const liens = envoi.messages
+      .filter((m) => m.sujet === 'L’adresse courriel de votre compte RUNAX a été changée')
+      .map((m) => ({ a: m.a, jeton: /retablir-adresse#jeton=([A-Za-z0-9_-]+)/.exec(m.texte)?.[1] ?? '' }));
+    expect(liens.map((l) => l.a)).toEqual(['chaine@example.test', 'chaine-tiers-1@example.test']);
+    const [premier, second] = liens;
+
+    // Le lien reçu à la première adresse du tiers ne retire pas celui de la personne, envoyé avant.
+    await retablirAncienneAdresse(second?.jeton ?? '', 'le mot de passe du tiers', options());
+    expect((await usager(usagerId)).courriel).toBe('chaine-tiers-1@example.test');
+    await retablirAncienneAdresse(premier?.jeton ?? '', NOUVEAU, options());
+    expect((await usager(usagerId)).courriel).toBe('chaine@example.test');
+
+    // Dans l'autre ordre : le lien de la personne retire celui envoyé après lui.
+    const autre = await compteDetourne('chaine-b', ['chaine-b-tiers-1@example.test', 'chaine-b-tiers-2@example.test']);
+    const liensB = envoi.messages
+      .filter((m) => m.a.startsWith('chaine-b') && m.sujet.startsWith('L’adresse courriel'))
+      .map((m) => /retablir-adresse#jeton=([A-Za-z0-9_-]+)/.exec(m.texte)?.[1] ?? '');
+    await retablirAncienneAdresse(liensB[0] ?? '', NOUVEAU, options());
+    await expect(retablirAncienneAdresse(liensB[1] ?? '', 'le mot de passe du tiers', options())).rejects.toThrow(
+      MESSAGE_LIEN_INVALIDE,
+    );
+    expect((await usager(autre)).courriel).toBe('chaine-b@example.test');
+  });
+
+  it('une réinitialisation du mot de passe ne retire pas le lien ; il expire après 7 jours et la purge retire l’adresse', async () => {
+    const usagerId = await compteDetourne('delai');
+    const lien = jetonDuDernierLien('/compte/retablir-adresse');
+    // Le tiers reçoit désormais les courriels du compte et réinitialise le mot de passe : le lien vaut toujours.
+    await demanderReinitialisation('delai-tiers@example.test', options());
+    await traiterFileCourriels(optionsFile());
+    await reinitialiserMotDePasse(jetonDuDernierLien('/compte/reinitialiser'), 'le mot de passe du tiers', options());
+    expect(JSON.stringify((await lireTout()).jetons)).toContain('delai@example.test');
+
+    avancer(7 * 24 * 60 * MINUTE);
+    await expect(retablirAncienneAdresse(lien, NOUVEAU, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
+    expect((await usager(usagerId)).courriel).toBe('delai-tiers@example.test');
+    // La purge retire les liens expirés avant son passage : au tour suivant.
+    avancer(MINUTE);
+    await purgerDonneesExpirees(options());
+    expect(await readFile(path.join(dossier, NOM_FICHIER), 'utf8')).not.toContain('delai@example.test');
+  });
+
+  it('chaque lien ne sert qu’à sa propre règle', async () => {
+    const { usagerId } = await inscrire('types');
+    await traiterFileCourriels(optionsFile());
+    const verification = jetonDuDernierLien('/compte/verifier');
+    await expect(retablirAncienneAdresse(verification, NOUVEAU, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
+    await demanderChangementAdresse(
+      usagerId,
+      { nouvelle: 'types-2@example.test', motDePasse: MOT_DE_PASSE },
+      options(),
+    );
+    await traiterFileCourriels(optionsFile());
+    await confirmerChangementAdresse(jetonDuDernierLien('/compte/changer-adresse'), options());
+    await traiterFileCourriels(optionsFile());
+    const lien = jetonDuDernierLien('/compte/retablir-adresse');
+    await expect(confirmerAdresse(lien, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
+    await expect(reinitialiserMotDePasse(lien, NOUVEAU, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
+    await expect(confirmerChangementAdresse(lien, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
+    await expect(retablirAncienneAdresse('', NOUVEAU, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
+    expect((await usager(usagerId)).courriel).toBe('types-2@example.test');
+  });
+
+  it('l’export décrit l’adresse que le lien rétablit, sans le lien', async () => {
+    const usagerId = await compteDetourne('export-retablir');
+    const lien = jetonDuDernierLien('/compte/retablir-adresse');
+    const donnees = await exporterDonnees(usagerId, options());
+    expect(donnees.compte).toMatchObject({
+      courriel: 'export-retablir-tiers@example.test',
+      adressesARetablir: [expect.objectContaining({ adresse: 'export-retablir@example.test', utiliseLe: null })],
+    });
+    expect(JSON.stringify(donnees)).not.toContain(lien);
+    expect(JSON.stringify(donnees)).not.toContain(empreinteJeton(lien));
+  });
+
+  it('une adresse donnée à un autre compte (restauration d’une sauvegarde) : rien n’est écrit, le lien resservira', async () => {
+    const usagerId = await compteDetourne('restauree');
+    const lien = jetonDuDernierLien('/compte/retablir-adresse');
+    // Écriture directe, sans les règles : seule une restauration pourrait produire cet état.
+    const intrus = { ...(await usager(usagerId)), id: 'compte-restaure', pseudo: 'test-restaure' };
+    await stockage.transaction((d) =>
+      d.usagers.inserer({
+        ...intrus,
+        pseudoNormalise: 'test-restaure',
+        courriel: 'restauree@example.test',
+        courrielEnAttente: null,
+        courrielEnAttenteLe: null,
+      }),
+    );
+    await expect(retablirAncienneAdresse(lien, NOUVEAU, options())).rejects.toThrow(MESSAGE_RETABLISSEMENT_IMPOSSIBLE);
+    expect((await usager(usagerId)).courriel).toBe('restauree-tiers@example.test');
+    await stockage.transaction((d) => d.usagers.supprimer('compte-restaure'));
+    await retablirAncienneAdresse(lien, NOUVEAU, options());
+    expect((await usager(usagerId)).courriel).toBe('restauree@example.test');
+  });
+});
+
+describe('droits de l’équipe', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it('une adresse de l’équipe ne donne aucun droit tant qu’elle n’est pas confirmée', async () => {
+    vi.stubEnv('RUNAX_ADMIN_EMAILS', 'equipe@example.test, autre-equipe@example.test');
+    vi.resetModules();
+    const { estAdministrateur } = await import('@/lib/serveur/vue');
+    expect(estAdministrateur('equipe@example.test', null)).toBe(false);
+    expect(estAdministrateur(' Equipe@Example.test ', DEBUT.toISOString())).toBe(true);
+    expect(estAdministrateur('membre@example.test', DEBUT.toISOString())).toBe(false);
+  });
+});
+
 describe('file d’envoi', () => {
   const panneSmtp = (): EnvoiCourriel => ({
     mode: 'smtp',
@@ -499,6 +984,21 @@ describe('journaux', () => {
       await traiterFileCourriels(optionsFile({ envoi: panneSmtpAvecAdresse() }));
       await tourDeTaches({ ...optionsFile(), stockage: stockageEnPanne() });
       await changerMotDePasse(usagerId, { actuel: NOUVEAU, nouveau: MOT_DE_PASSE }, options());
+      // Changement d'adresse, puis rétablissement de l'ancienne : ni l'une ni l'autre adresse, ni les liens.
+      await demanderChangementAdresse(
+        usagerId,
+        { nouvelle: 'journaux-nouvelle@example.test', motDePasse: MOT_DE_PASSE },
+        options(),
+      );
+      await traiterFileCourriels(optionsFile());
+      const changement = jetonDuDernierLien('/compte/changer-adresse');
+      await confirmerChangementAdresse(changement, options());
+      await traiterFileCourriels(optionsFile({ envoi: panneSmtpAvecAdresse() }));
+      avancer(2 * MINUTE);
+      await traiterFileCourriels(optionsFile());
+      const retablissement = jetonDuDernierLien('/compte/retablir-adresse');
+      await retablirAncienneAdresse(retablissement, NOUVEAU, options());
+      await traiterFileCourriels(optionsFile({ envoi: panneSmtpAvecAdresse() }));
 
       const ecrit = [
         ...lignes,
@@ -507,6 +1007,9 @@ describe('journaux', () => {
       expect(lignes.length).toBeGreaterThan(0);
       for (const ligne of ecrit) {
         expect(ligne).not.toContain('journaux@example.test');
+        expect(ligne).not.toContain('journaux-nouvelle@example.test');
+        expect(ligne).not.toContain(changement);
+        expect(ligne).not.toContain(retablissement);
         expect(ligne).not.toContain(verification);
         expect(ligne).not.toContain(reinit);
         expect(ligne).not.toContain(empreinteJeton(reinit));

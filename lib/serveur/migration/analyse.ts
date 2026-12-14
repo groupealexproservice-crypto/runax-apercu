@@ -557,6 +557,7 @@ function verifierContraintesPartielles(
 
   verifierConformite(analyse, collections);
   verifierModeration(analyse, collections);
+  verifierChangementAdresse(analyse, collections);
 }
 
 /**
@@ -732,5 +733,53 @@ function verifierModeration(analyse: Analyse, collections: Record<NomCollection,
       signaler(contexte, 'etat', 'incoherent', 'Contestation acceptée : la décision doit être levée.');
     }
     if (x.etat === 'en-vigueur') enVigueur.verifier(contexte, [x.cibleType, x.cibleId]);
+  });
+}
+
+/**
+ * Changement d'adresse (migration 0005) : une demande en cours a une adresse et une date, ou ni l'une ni l'autre ; la
+ * nouvelle adresse diffère de celle du compte ; seul l'avis envoyé à l'ancienne adresse garde un destinataire dans la
+ * file. La base refuserait chacun de ces cas.
+ */
+function verifierChangementAdresse(analyse: Analyse, collections: Record<NomCollection, Record<string, unknown>[]>) {
+  const incoherent = (contexte: Contexte, champ: string, message: string) =>
+    analyse.probleme(contexte, contexte.collection, champ, 'incoherent', message);
+  collections.usagers.forEach((usager, position) => {
+    const contexte = contexteDe('usagers', position, usager);
+    const { courrielEnAttente, courrielEnAttenteLe } = usager;
+    if (courrielEnAttente === undefined || courrielEnAttenteLe === undefined) return;
+    if ((courrielEnAttente === null) !== (courrielEnAttenteLe === null)) {
+      incoherent(
+        contexte,
+        'courrielEnAttenteLe',
+        'Une demande de changement d’adresse a une adresse et une date ; sans demande, ni l’une ni l’autre.',
+      );
+    }
+    if (typeof courrielEnAttente === 'string' && courrielEnAttente === usager.courriel) {
+      incoherent(contexte, 'courrielEnAttente', 'La nouvelle adresse en attente est déjà celle du compte.');
+    }
+  });
+  collections.courriels.forEach((courriel, position) => {
+    if (
+      typeof courriel.destinataire === 'string' &&
+      courriel.modele !== 'adresse-modifiee' &&
+      courriel.modele !== 'adresse-retablie'
+    ) {
+      incoherent(
+        contexteDe('courriels', position, courriel),
+        'destinataire',
+        'Seuls les avis de changement (adresse-modifiee) et de rétablissement (adresse-retablie) gardent un destinataire.',
+      );
+    }
+  });
+  collections.jetons.forEach((jeton, position) => {
+    if (jeton.courrielARetablir === undefined) return;
+    if ((jeton.type === 'retablissement-adresse') !== (typeof jeton.courrielARetablir === 'string')) {
+      incoherent(
+        contexteDe('jetons', position, jeton),
+        'courrielARetablir',
+        'Un lien de rétablissement (retablissement-adresse) garde l’adresse qu’il rétablit ; aucun autre jeton n’en garde.',
+      );
+    }
   });
 }

@@ -60,12 +60,36 @@ export const CONSERVATION = {
   },
   liens: {
     donnees: 'Liens envoyés par courriel (empreinte seulement)',
-    duree: '60 minutes pour choisir un mot de passe, 48 heures pour confirmer l’adresse, puis retirés',
+    duree:
+      '60 minutes pour choisir un mot de passe, 48 heures pour confirmer l’adresse, 24 heures pour confirmer une nouvelle adresse, 7 jours pour rétablir l’ancienne, puis retirés',
     en: {
       donnees: 'Links sent by email (hash only)',
-      duree: '60 minutes to choose a password, 48 hours to confirm the address, then removed',
+      duree:
+        '60 minutes to choose a password, 48 hours to confirm the address, 24 hours to confirm a new address, 7 days to restore the previous one, then removed',
+    },
+    jours: 7,
+    application: 'purge-planifiee',
+  },
+  adresseEnAttente: {
+    donnees: 'Nouvelle adresse courriel demandée, pas encore confirmée',
+    duree: '2 jours au plus, puis retirée ; l’adresse du compte ne change qu’à la confirmation',
+    en: {
+      donnees: 'New email address requested, not yet confirmed',
+      duree: '2 days at most, then removed; the account address changes only once it is confirmed',
     },
     jours: 2,
+    application: 'purge-planifiee',
+  },
+  adresseQuittee: {
+    donnees: 'Adresse courriel que le compte a quittée (changement ou rétablissement)',
+    duree:
+      'jusqu’à l’envoi de l’avis qui lui est adressé ; après un changement, 7 jours de plus, le temps que le lien « Ce n’était pas moi » permette de la rétablir, puis retirée',
+    en: {
+      donnees: 'Email address the account left (change or restoration)',
+      duree:
+        'until the notice addressed to it is sent; after a change, 7 more days, while the “This wasn’t me” link can restore it, then removed',
+    },
+    jours: 7,
     application: 'purge-planifiee',
   },
   courriels: {

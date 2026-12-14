@@ -130,7 +130,10 @@ export async function attendreCourriel(
 }
 
 /** Chemin et fragment du lien à usage unique d'un courriel (« /compte/verifier#jeton=… »), sans l'adresse du site. */
-export function lienDe(message: CourrielCapte, page: '/compte/verifier' | '/compte/reinitialiser'): string {
+export function lienDe(
+  message: CourrielCapte,
+  page: '/compte/verifier' | '/compte/reinitialiser' | '/compte/changer-adresse' | '/compte/retablir-adresse',
+): string {
   const jeton = new RegExp(`${page}#jeton=([A-Za-z0-9_-]+)`).exec(message.texte)?.[1];
   if (!jeton) throw new Error(`Aucun lien vers ${page} dans le courriel.`);
   return `${page}#jeton=${jeton}`;

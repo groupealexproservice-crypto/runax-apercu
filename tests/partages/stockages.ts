@@ -45,6 +45,8 @@ export function usagerDeTest(id: string, pseudo = `test-${id}`, creeLe = '2026-1
     courrielVerifieLe: creeLe,
     langue: 'fr',
     ...QUEBEC,
+    courrielEnAttente: null,
+    courrielEnAttenteLe: null,
   };
 }
 

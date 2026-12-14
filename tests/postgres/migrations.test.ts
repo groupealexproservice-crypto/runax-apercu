@@ -35,6 +35,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0002_comptes_autonomes.sql',
   '0003_conformite.sql',
   '0004_moderation.sql',
+  '0005_changement_adresse.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

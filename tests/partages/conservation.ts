@@ -136,7 +136,23 @@ export function suiteConservation(fabrique: FabriqueStockage): void {
   describe('conservation : purge planifiée', () => {
     it('retire ce qui a dépassé sa durée, à la milliseconde près, et garde le reste', async () => {
       const stockage = await nouveauStockage();
-      await insererUsagers(stockage, usagerDeTest('equipe'), usagerDeTest('membre'), usagerDeTest('autrice'));
+      await insererUsagers(
+        stockage,
+        usagerDeTest('equipe'),
+        usagerDeTest('membre'),
+        usagerDeTest('autrice'),
+        // Nouvelles adresses jamais confirmées : l'une a dépassé sa durée, l'autre est pile à la limite.
+        {
+          ...usagerDeTest('demande-ancienne'),
+          courrielEnAttente: 'demande-ancienne-nouvelle@example.test',
+          courrielEnAttenteLe: ilYa(CONSERVATION.adresseEnAttente.jours, -1),
+        },
+        {
+          ...usagerDeTest('demande-limite'),
+          courrielEnAttente: 'demande-limite-nouvelle@example.test',
+          courrielEnAttenteLe: ilYa(CONSERVATION.adresseEnAttente.jours),
+        },
+      );
       const jours = {
         signalements: CONSERVATION.signalements.jours,
         decisions: CONSERVATION.decisionsLevees.jours,
@@ -173,6 +189,7 @@ export function suiteConservation(fabrique: FabriqueStockage): void {
       expect(await purgerDonneesExpirees({ stockage, maintenant: MAINTENANT })).toEqual({
         sessions: 'faite',
         jetons: 0,
+        adressesEnAttente: 1,
         courriels: 0,
         signalements: 1,
         decisions: 2,
@@ -185,9 +202,12 @@ export function suiteConservation(fabrique: FabriqueStockage): void {
         'x-limite',
       ]);
       expect(ids(await stockage.lire((d) => d.audit.recents(10)))).toEqual(['e-recent', 'e-limite']);
+      const demandes = await stockage.lire((d) => d.usagers.parIds(['demande-ancienne', 'demande-limite']));
+      expect(demandes.map((u) => u.courrielEnAttente)).toEqual([null, 'demande-limite-nouvelle@example.test']);
 
       // Un second tour, au même instant, ne retire rien de plus.
       expect(await purgerDonneesExpirees({ stockage, maintenant: MAINTENANT })).toMatchObject({
+        adressesEnAttente: 0,
         signalements: 0,
         decisions: 0,
         journal: 0,

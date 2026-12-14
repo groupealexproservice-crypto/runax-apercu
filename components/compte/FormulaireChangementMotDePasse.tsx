@@ -5,14 +5,15 @@ import { ChampTexte, MessageForm } from '@/components/ui/Champs';
 import { changerMonMotDePasse } from '@/lib/actions/securite';
 import { MOT_DE_PASSE_MIN } from '@/lib/domain/comptes';
 
-export function FormulaireChangementMotDePasse() {
+/** `titreId` nomme le formulaire par son titre : la page en compte un autre avec un champ « Mot de passe actuel ». */
+export function FormulaireChangementMotDePasse({ titreId }: { titreId: string }) {
   const [etat, action, enCours] = useActionState(changerMonMotDePasse, {});
   const id = useId();
   const e = etat.erreurs ?? {};
 
   return (
     // La clé change après un succès : les champs de mot de passe se vident.
-    <form key={etat.reussi ? 'fait' : 'saisie'} action={action} className="form" noValidate>
+    <form key={etat.reussi ? 'fait' : 'saisie'} action={action} className="form" aria-labelledby={titreId} noValidate>
       <MessageForm etat={etat} id={`${id}-message`} />
       <ChampTexte
         id={`${id}-actuel`}

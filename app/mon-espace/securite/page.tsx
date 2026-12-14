@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { FormulaireAnnulationChangementAdresse } from '@/components/compte/FormulaireAnnulationChangementAdresse';
+import { FormulaireChangementAdresse } from '@/components/compte/FormulaireChangementAdresse';
 import { FormulaireChangementMotDePasse } from '@/components/compte/FormulaireChangementMotDePasse';
 import { FormulaireLangueCourriels } from '@/components/compte/FormulaireLangueCourriels';
 import { FormulaireRenvoiConfirmation } from '@/components/compte/FormulaireRenvoiConfirmation';
@@ -28,7 +30,7 @@ export default async function Page() {
         <div className="wrap--narrow">
           <section aria-labelledby="adresse-titre">
             <h2 id="adresse-titre">Adresse courriel</h2>
-            <p>{usager.courriel}</p>
+            <p className="adresse-courriel">{usager.courriel}</p>
             {profil?.courrielVerifieLe ? (
               <p className="small">Adresse confirmée le {formaterDateLongue(profil.courrielVerifieLe.slice(0, 10))}.</p>
             ) : (
@@ -40,6 +42,19 @@ export default async function Page() {
                 <FormulaireRenvoiConfirmation />
               </>
             )}
+            {profil?.courrielEnAttente && profil.courrielEnAttenteLe ? (
+              <div className="callout" role="note">
+                <p>
+                  <strong>Changement d’adresse en attente.</strong> Le{' '}
+                  {formaterDateLongue(profil.courrielEnAttenteLe.slice(0, 10))}, vous avez demandé à utiliser{' '}
+                  <span className="adresse-courriel">{profil.courrielEnAttente}</span>. Ouvrez le lien envoyé à cette
+                  adresse pour confirmer ; d’ici là, votre compte garde l’adresse ci-dessus.
+                </p>
+                <FormulaireAnnulationChangementAdresse />
+              </div>
+            ) : null}
+            <h3 id="changer-adresse-titre">Changer d’adresse</h3>
+            <FormulaireChangementAdresse titreId="changer-adresse-titre" />
           </section>
 
           <section aria-labelledby="langue-titre">
@@ -49,7 +64,7 @@ export default async function Page() {
 
           <section aria-labelledby="mdp-titre">
             <h2 id="mdp-titre">Mot de passe</h2>
-            <FormulaireChangementMotDePasse />
+            <FormulaireChangementMotDePasse titreId="mdp-titre" />
           </section>
         </div>
       </section>

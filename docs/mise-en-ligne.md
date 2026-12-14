@@ -105,8 +105,10 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 1. **Refus de démarrer** : retirer une variable obligatoire (par exemple `RUNAX_SMTP_MOT_DE_PASSE`), redémarrer : le
    serveur doit s'arrêter en nommant la variable. La remettre et redémarrer.
 2. **Courriels réels** (après l'autorisation écrite de l'envoi réel, D3-b et D16-b) : confirmation de l'adresse et mot
-   de passe oublié vers une boîte de l'équipe ; dans l'en-tête reçu, SPF, DKIM et DMARC doivent être « pass ». Tester
-   aussi l'alerte des sauvegardes.
+   de passe oublié vers une boîte de l'équipe ; dans l'en-tête reçu, SPF, DKIM et DMARC doivent être « pass ». Changer
+   l'adresse d'un compte de test vers une seconde boîte de l'équipe : le lien arrive à la nouvelle, l'avis à l'ancienne
+   avec le lien « Ce n'était pas moi » et l'adresse de `CONTACT_EMAIL` ; rétablir ensuite l'ancienne depuis ce lien.
+   Tester aussi l'alerte des sauvegardes.
 3. **Restauration** : exercice complet sur la plateforme hébergée, avec le volume réel, chronométré jusqu'à la remise
    en service et comparé au RTO de 4 h ; réappliquer une suppression faite après la sauvegarde
    (`npm run sauvegarde:suppressions`). `docs/sauvegardes.md`, étapes 1 à 7.
@@ -122,7 +124,8 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 7. **Vérifications manuelles** : clavier, lecteur d'écran et vrais téléphones Android et iPhone, installation de
    l'application, page hors ligne, import d'un fichier GPS sur le téléphone (`docs/liste-controle-manuelle.md`). Un GPS
    simulé ne vaut pas cet essai.
-8. **Outils de l'équipe** : chaque adresse de `RUNAX_ADMIN_EMAILS` crée son compte et voit l'administration ; un compte
+8. **Outils de l'équipe** : chaque adresse de `RUNAX_ADMIN_EMAILS` crée son compte, confirme son adresse par le lien
+   reçu et voit alors l'administration (sans adresse confirmée, aucun droit d'équipe) ; un compte
    de test est supprimé depuis Administration › Comptes et l'entrée apparaît au journal des décisions ;
    `npm run sessions:revoquer -- --toutes` déconnecte bien tout le monde (`docs/procedures/`).
 9. **Dépendances** : `npm audit --omit=dev` juste avant l'ouverture ; mettre à jour toute dépendance touchée par une
@@ -160,11 +163,11 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 
 Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit être tranché avant le moment indiqué.
 
-| Manque                                                                                      | Avant                                           |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Changement de l'adresse courriel par la personne, confirmé à la nouvelle adresse            | l'ouverture (demande de rectification courante) |
-| Suite donnée à un profil signalé (seul « classer » existe)                                  | l'ouverture de la communauté                    |
-| Suspension d'un compte                                                                      | selon la décision du point 1.5                  |
-| Envoi d'un avis aux personnes touchées par un incident (la file n'a que des gabarits fixes) | l'ouverture, ou procédure manuelle validée      |
-| Interface en anglais (les courriels existent en anglais, les pages non)                     | l'ouverture hors des pays francophones          |
-| Limitation des tentatives partagée entre plusieurs instances (elle est en mémoire)          | le passage à plusieurs instances                |
+| Manque                                                                                                                                                        | Avant                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Suite donnée à un profil signalé (seul « classer » existe)                                                                                                    | l'ouverture de la communauté                        |
+| Suspension d'un compte                                                                                                                                        | selon la décision du point 1.5                      |
+| Envoi d'un avis aux personnes touchées par un incident (la file n'a que des gabarits fixes)                                                                   | l'ouverture, ou procédure manuelle validée          |
+| Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte) | à décider : cas rare, l'avis part dès le changement |
+| Interface en anglais (les courriels existent en anglais, les pages non)                                                                                       | l'ouverture hors des pays francophones              |
+| Limitation des tentatives partagée entre plusieurs instances (elle est en mémoire)                                                                            | le passage à plusieurs instances                    |

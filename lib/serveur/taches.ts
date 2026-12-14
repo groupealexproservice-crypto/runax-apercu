@@ -27,6 +27,7 @@ export function intervalleTaches(env: Record<string, string | undefined> = proce
 export interface BilanPurge {
   sessions: 'faite';
   jetons: number;
+  adressesEnAttente: number;
   courriels: number;
   signalements: number;
   decisions: number;
@@ -35,7 +36,8 @@ export interface BilanPurge {
 
 /**
  * Retire ce qui est arrivé au terme de sa conservation (lib/domain/conservation.ts) : sessions et liens expirés,
- * messages traités, signalements fermés, décisions levées, entrées anciennes du journal de l'équipe.
+ * nouvelles adresses jamais confirmées, messages traités, signalements fermés, décisions levées, entrées anciennes du
+ * journal de l'équipe.
  */
 export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<BilanPurge> {
   const maintenant = options?.maintenant ?? new Date();
@@ -43,11 +45,12 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
   return stockageDe(options).transaction(async (d) => {
     await d.sessions.supprimerExpirees(maintenant);
     const jetons = await d.jetons.purgerExpires(maintenant);
+    const adressesEnAttente = await d.usagers.purgerCourrielsEnAttente(limite(CONSERVATION.adresseEnAttente.jours));
     const courriels = await d.courriels.purgerTraites(limite(CONSERVATION.courriels.jours));
     const signalements = await d.signalements.purgerFermesAvant(limite(CONSERVATION.signalements.jours));
     const decisions = await d.decisions.purgerLeveesAvant(limite(CONSERVATION.decisionsLevees.jours));
     const journal = await d.audit.purgerAvant(limite(CONSERVATION.journal.jours));
-    return { sessions: 'faite', jetons, courriels, signalements, decisions, journal };
+    return { sessions: 'faite', jetons, adressesEnAttente, courriels, signalements, decisions, journal };
   });
 }
 

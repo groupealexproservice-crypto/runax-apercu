@@ -17,8 +17,9 @@
 
 ## 2. Qui modère
 
-- Seuls les comptes dont l'adresse figure dans `RUNAX_ADMIN_EMAILS` voient l'administration. Ajouter ou retirer une
-  personne demande de modifier cette variable chez l'hébergeur et de redémarrer. `[À DÉCIDER : liste des personnes]`
+- Seuls les comptes dont l'adresse figure dans `RUNAX_ADMIN_EMAILS`, et a été confirmée par le lien reçu, voient
+  l'administration. Ajouter ou retirer une personne demande de modifier cette variable chez l'hébergeur et de
+  redémarrer. Un compte de l'équipe qui change d'adresse perd l'administration tant que la nouvelle n'y figure pas. `[À DÉCIDER : liste des personnes]`
 - Au moins **deux personnes** sont prévues : une contestation est confiée à une autre personne que celle qui a décidé
   (conseillé à l'écran, non imposé par le code). `[À DÉCIDER]`
 - Chaque décision est prise par une personne, sans outil automatisé ; l'exposé des motifs le dit.

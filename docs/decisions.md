@@ -701,3 +701,72 @@ possible. Les deux sont construits ; la suspension d'un compte reste une décisi
   directive) ; ces compositions demandent des contenus ou des fonctions qui n'existent pas encore, et les construire
   vides ferait passer une maquette pour une fonction réelle. Les cibles tactiles restent un peu plus grandes que dans la
   maquette pour le confort au toucher : WCAG 2.2 demande au moins 24 px (critère 2.5.8) et conseille 44 px (2.5.5).
+
+## Changement de l'adresse courriel (14 décembre 2026)
+
+### Demande et confirmation
+
+- **Choix** : depuis Mon espace › Sécurité, la nouvelle adresse et le mot de passe actuel. La réponse est la même que
+  l'adresse soit libre ou non. Un lien valable 24 heures part vers la nouvelle adresse ; le compte ne la prend qu'au clic
+  sur « Confirmer ma nouvelle adresse ». La confirmation remplace et confirme l'adresse, rend inutilisables les liens de
+  mot de passe, de confirmation et de changement encore en attente, et met en file un avis vers l'ancienne adresse. Les
+  sessions restent ouvertes : le mot de passe n'a pas changé.
+- **Raison** : le mot de passe exigé empêche une session restée ouverte sur un appareil partagé de détourner le compte ;
+  la réponse uniforme ne révèle pas quelles adresses ont un compte ; le lien prouve que la personne reçoit la nouvelle
+  adresse, et le clic évite qu'un logiciel qui inspecte les liens d'un courriel confirme à sa place. Les liens en
+  attente ont pu partir vers l'ancienne adresse : ils ne doivent plus rien changer.
+
+### Pas de double confirmation : un lien « Ce n'était pas moi »
+
+- **Choix** : l'ancienne adresse n'a pas à approuver le changement. Elle reçoit un avis avec un lien valable 7 jours
+  qui la rétablit, avec un nouveau mot de passe, et ferme toutes les sessions. L'adresse remplacée reçoit alors un avis
+  sans lien, qui ne contient ni l'adresse rétablie ni aucun mot de passe.
+- **Raison** : sans double authentification, l'OWASP conseille de confirmer aussi le changement depuis l'ancienne
+  adresse. Mais perdre l'accès à l'ancienne boîte est l'une des premières raisons de changer d'adresse : la personne
+  serait bloquée. Le lien de rétablissement couvre le vol du mot de passe, que le seul avis ne couvrait pas : l'auteur
+  du changement aurait gardé le compte, puisque « mot de passe oublié » écrit à l'adresse du compte, devenue la sienne.
+  C'est la pratique des grands services, qui joignent un lien d'annulation à l'avis de changement.
+- **Risque accepté** : si l'ancienne boîte est elle-même compromise, la personne qui la lit peut rétablir l'ancienne
+  adresse pendant 7 jours. Le formulaire du changement annonce ce lien.
+
+### Réserve de l'ancienne adresse et ordre des liens
+
+- **Choix** : tant que l'avis attend son envoi ou que son lien vaut, l'ancienne adresse reste réservée au compte :
+  l'inscription la refuse avec le message habituel, et un autre compte ne peut pas la prendre par un changement. Après
+  plusieurs changements, l'adresse la plus ancienne a le dernier mot : son lien rend inutilisables les liens de
+  rétablissement plus récents, pas l'inverse. Une réinitialisation ou un changement du mot de passe ne retirent pas ce
+  lien.
+- **Raison** : sans réserve, l'auteur du changement pourrait créer un compte avec l'ancienne adresse pour bloquer le
+  rétablissement ; sans ordre, il pourrait enchaîner deux changements et reprendre le compte avec le lien reçu à sa
+  première adresse. Il connaît le mot de passe : le changer ne doit pas lui permettre d'annuler le lien.
+- **Cas restant** : si l'ancienne adresse appartient malgré tout à un autre compte (sauvegarde restaurée), le
+  rétablissement est refusé sans rien changer, et la page demande d'écrire à l'équipe. Passé les 7 jours, l'équipe n'a
+  pas d'outil pour rendre l'adresse (`docs/mise-en-ligne.md`, section 8).
+
+### Garde de l'ancienne adresse
+
+- **Choix** : l'ancienne adresse n'est pas une colonne du compte, comme le proposait la conception du 13 décembre. Elle
+  vit dans l'avis en file (`courriels.destinataire`), effacée dès l'envoi, puis dans le lien de rétablissement
+  (`jetons.courriel_a_retablir`), retiré 7 jours plus tard. La catégorie « Adresse quittée » de
+  `lib/domain/conservation.ts` le dit, dans la politique et le registre. Une nouvelle adresse jamais confirmée est
+  retirée après 2 jours. Les types et gabarits s'appellent `changement-adresse`, `adresse-modifiee`,
+  `retablissement-adresse` et `adresse-retablie` (migration 0005).
+- **Raison** : chaque adresse est gardée là où elle sert, pour la durée de ce qu'elle sert, et rien ne reste dans le
+  compte. Le lien a besoin de l'adresse qu'il rétablit.
+
+### Droits de l'équipe
+
+- **Choix** : l'administration exige une adresse de `RUNAX_ADMIN_EMAILS` **confirmée** (`estAdministrateur`,
+  `lib/serveur/vue.ts` ; `faitPartieDeLEquipe`, `lib/serveur/equipe.ts`).
+- **Raison** : défaut antérieur, trouvé pendant ce travail : quelqu'un qui créait un compte avec l'adresse d'une
+  personne de l'équipe, sans en recevoir les courriels, obtenait l'administration. Un compte de l'équipe qui change
+  d'adresse perd aussi l'administration tant que la nouvelle n'est pas dans la variable.
+
+### Verrous
+
+- **Choix** : chaque transaction verrouille le compte avant le lien.
+- **Raison** : le même ordre partout évite que la confirmation, le rétablissement et la file d'envoi s'attendent
+  mutuellement sur PostgreSQL.
+- **Retour arrière** : retirer le formulaire de Sécurité et les pages `/compte/changer-adresse` et
+  `/compte/retablir-adresse` ; la migration 0005 n'ajoute que des colonnes, des index et des contraintes, qui peuvent
+  rester.

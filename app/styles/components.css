@@ -510,6 +510,10 @@ fieldset {
   border-color: var(--warn);
   background: rgba(242, 193, 78, 0.08);
 }
+/* Adresse courriel affichée en entier : une longue adresse passe à la ligne au lieu de déborder sur mobile. */
+.adresse-courriel {
+  overflow-wrap: anywhere;
+}
 .sec--light .callout {
   color: var(--ink);
   background: rgba(255, 96, 56, 0.08);

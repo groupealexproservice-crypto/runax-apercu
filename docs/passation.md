@@ -1,8 +1,8 @@
 # Passation de la plateforme
 
-_Mise à jour : 13 décembre 2026, vers 22 h 05 UTC, après les outils de l'équipe, la liste de contrôle de mise en ligne,
-le plan de fusion, la route de santé et le nouvel accord à la politique. Ce document se suffit à lui-même : il
-permet de reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
+_Mise à jour : 14 décembre 2026, vers 3 h 30 UTC, après le passage de design et le changement de l'adresse courriel.
+Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique des conversations. Il est mis à
+jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
 changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`, sans modifier le code
@@ -64,7 +64,8 @@ dans `docs/decisions.md`.
   gabarits en français et en anglais. En production, seul Amazon SES région Canada (Centre) est permis, depuis un
   sous-domaine d'envoi dédié. Aucun envoi réel tant que D3-b et D16-b ne sont pas autorisés par écrit.
 - **Comptes autonomes** : mot de passe oublié (même réponse et même délai pour toute adresse), changement du mot de
-  passe, confirmation de l'adresse exigée pour partager et commenter. Liens à usage unique dont seule l'empreinte est
+  passe, confirmation de l'adresse exigée pour partager et commenter, changement de l'adresse confirmé à la nouvelle
+  adresse, avec un lien « Ce n'était pas moi » envoyé à l'ancienne. Liens à usage unique dont seule l'empreinte est
   gardée, jeton dans le fragment de l'adresse (`docs/architecture.md`, section « Comptes autonomes »).
 - **Sauvegardes** : commandes `npm run sauvegarde:*` (`lib/serveur/sauvegarde/`) : copie chiffrée AES-256-GCM avec
   manifeste et empreintes, rotation (30 jours, 7 au moins), contrôle horaire avec alerte, restauration vérifiée dans une
@@ -101,20 +102,22 @@ dans `docs/decisions.md`.
 | Plan de fusion dans `main`                             | Proposé : `docs/plan-de-fusion.md` (aucune fusion sans accord écrit) | `8ca6653`                                                        |
 | Route de santé (`/api/sante`)                          | Fait                                                                 | `f994121`                                                        |
 | Nouvel accord à la politique                           | Fait                                                                 | `35e407e`                                                        |
+| Passage de design (partie décidée)                     | Fait (le reste attend des décisions de RUNAX)                        | `8631da7`                                                        |
+| Changement de l'adresse courriel                       | Fait                                                                 | voir `git log` (commit « Changement de l'adresse courriel »)     |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 13 décembre 2026, après le nouvel accord à la politique)
+## 5. Tests et résultats (dernière mesure : 14 décembre 2026, après le changement de l'adresse courriel)
 
 | Suite                                                    | Résultat                                                                                                                                       |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                      |
-| Tests unitaires (`npm test`)                             | 590 réussis, 38 fichiers                                                                                                                       |
-| Tests PostgreSQL (`npm run test:postgres`)               | 143 réussis, 15 fichiers (PostgreSQL 16 local), dont une vraie restauration suivie de la réapplication des suppressions                        |
-| Contrôle de démarrage (`npm run verif:demarrage`)        | 17 cas sur 17 conformes, base migrée comprise (migration 0004)                                                                                 |
-| Parcours navigateur (`npm run e2e`)                      | 122 sur PostgreSQL ; 120 sur le fichier JSON, où le parcours du nouvel accord (2 essais) est sauté                                             |
-| Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, décisions de modération comprises (mesure de C3 ; C4 ne touche pas au stockage)                |
+| Tests unitaires (`npm test`)                             | 620 réussis, 38 fichiers                                                                                                                       |
+| Tests PostgreSQL (`npm run test:postgres`)               | 150 réussis, 15 fichiers (PostgreSQL 16 local), dont une vraie restauration suivie de la réapplication des suppressions                        |
+| Contrôle de démarrage (`npm run verif:demarrage`)        | 17 cas sur 17 conformes, base migrée comprise (migration 0005)                                                                                 |
+| Parcours navigateur (`npm run e2e`)                      | 128 sur PostgreSQL ; 126 sur le fichier JSON, où le parcours du nouvel accord (2 essais) est sauté                                             |
+| Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, liens de rétablissement et avis d'adresse compris                                              |
 | Exercice de restauration (`npm run sauvegarde:exercice`) | 17 tables, 50 189 lignes : sauvegarde 0,62 s, restauration vérifiée 0,83 s, 3 refus attendus (mesure de C3 ; refaite par la CI à chaque envoi) |
 
 Pendant C1, une première série navigateur sur le fichier JSON a donné 113 réussites sur 114 : le parcours du coaching
@@ -215,25 +218,24 @@ ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration
 production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-fusion.md`, après accord écrit.
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans
-l'ordre proposé : changement de l'adresse courriel par la personne ; suite donnée à un profil signalé (à décider) ;
-interface en anglais.
-
-Conception proposée pour le changement de l'adresse (non construit ; à valider avant de l'écrire) :
-
-- migration 0005 : deux colonnes sur `usagers`, `courriel_nouveau` (adresse demandée, en attente) et
-  `courriel_precedent` (ancienne adresse, gardée seulement le temps de lui envoyer l'avis) ; type de jeton
-  `changement-courriel` et gabarits `changement-courriel` (lien vers la nouvelle adresse) et `courriel-modifie` (avis à
-  l'ancienne) ajoutés aux contraintes ;
-- demande depuis Mon espace › Sécurité, avec le mot de passe actuel ; même réponse que l'adresse soit libre ou non,
-  pour ne pas révéler les adresses inscrites ;
-- la tâche d'envoi choisit le destinataire selon le gabarit (`courriel_nouveau` ou `courriel_precedent`) : la file
-  continue de ne garder aucune adresse ;
-- au clic sur le lien : l'adresse change, la date de confirmation est mise à jour, l'avis part vers l'ancienne adresse,
-  effacée après l'envoi ;
-- à suivre aussi : export, outil de migration JSON → PostgreSQL, sauvegarde, registre des traitements et politique
-  (durée de garde de l'ancienne adresse), tests sur les deux stockages et parcours avec le faux serveur SMTP.
+l'ordre proposé : suite donnée à un profil signalé (à décider) ; outil d'envoi d'un avis d'incident ; interface en
+anglais. Les choix de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, section 9 bis.
 
 Fait depuis la mise à jour précédente :
+
+- **Changement de l'adresse courriel** (Mon espace › Sécurité, migration 0005) : demande avec le mot de passe actuel,
+  lien valable 24 heures vers la nouvelle adresse, confirmation par un clic. L'ancienne adresse reçoit un avis avec un
+  lien « Ce n'était pas moi », valable 7 jours, qui la rétablit avec un nouveau mot de passe et ferme toutes les
+  sessions ; elle reste réservée au compte pendant ce temps. La conception proposée le 13 décembre a changé sur trois
+  points : le lien de rétablissement (sans lui, quelqu'un qui connaît le mot de passe gardait le compte), l'ancienne
+  adresse gardée dans l'avis puis dans le lien plutôt que dans une colonne du compte, et les noms
+  (`changement-adresse`, `adresse-modifiee`, `retablissement-adresse`, `adresse-retablie`). Défaut antérieur corrigé au
+  passage : l'administration exige maintenant une adresse confirmée. Choix et raisons : `docs/decisions.md`,
+  « Changement de l'adresse courriel ».
+- **Passage de design, partie décidée** : en-tête, boutons, cartes, panneaux et pied de page alignés sur la maquette
+  validée ; ce qui attend une décision de RUNAX reste en l'état (`docs/decisions.md`, « Passage de design »).
+
+Fait lors de la mise à jour du 13 décembre (22 h 05 UTC) :
 
 - **Procédures de l'équipe** (`docs/procedures/`, en brouillon) : demandes d'exercice des droits (délais Loi 25 et
   RGPD, vérification de l'identité, tableau des droits, refus, registre), incidents de confidentialité (signaler,

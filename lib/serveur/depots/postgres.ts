@@ -35,7 +35,7 @@ import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0004';
+export const VERSION_SCHEMA = '0005';
 
 const OID_DATE = 1082;
 const OID_TIMESTAMPTZ = 1184;
@@ -97,13 +97,15 @@ function champsAMettreAJour(champs: Record<string, unknown>, colonnes: Record<st
 const COLONNES_USAGER = `id, pseudo, pseudo_normalise AS "pseudoNormalise", courriel, mot_de_passe AS "motDePasse",
   profil_public AS "profilPublic", biographie, cree_le AS "creeLe", politique_version AS "politiqueVersion",
   consentement_le AS "consentementLe", courriel_verifie_le AS "courrielVerifieLe", langue, pays,
-  age_minimum AS "ageMinimum"`;
+  age_minimum AS "ageMinimum", courriel_en_attente AS "courrielEnAttente",
+  courriel_en_attente_le AS "courrielEnAttenteLe"`;
 
 const COLONNES_JETON = `empreinte, type_jeton AS "type", usager_id AS "usagerId", cree_le AS "creeLe",
-  expire_le AS "expireLe", utilise_le AS "utiliseLe"`;
+  expire_le AS "expireLe", utilise_le AS "utiliseLe", courriel_a_retablir AS "courrielARetablir"`;
 
 const COLONNES_COURRIEL = `id, modele, usager_id AS "usagerId", cree_le AS "creeLe", a_envoyer_le AS "aEnvoyerLe",
-  perime_le AS "perimeLe", statut, tentatives, verrouille_le AS "verrouilleLe", traite_le AS "traiteLe", erreur`;
+  perime_le AS "perimeLe", statut, tentatives, verrouille_le AS "verrouilleLe", traite_le AS "traiteLe", erreur,
+  destinataire`;
 
 const COLONNES_SESSION = `empreinte, usager_id AS "usagerId", cree_le AS "creeLe", expire_le AS "expireLe"`;
 
@@ -274,8 +276,9 @@ export function depotsSurClient(client: Client): Depots {
         await requete(
           client,
           `INSERT INTO usagers (id, pseudo, pseudo_normalise, courriel, mot_de_passe, profil_public, biographie, cree_le,
-             politique_version, consentement_le, courriel_verifie_le, langue, pays, age_minimum)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+             politique_version, consentement_le, courriel_verifie_le, langue, pays, age_minimum, courriel_en_attente,
+             courriel_en_attente_le)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
           [
             u.id,
             u.pseudo,
@@ -291,6 +294,8 @@ export function depotsSurClient(client: Client): Depots {
             u.langue,
             u.pays,
             u.ageMinimum,
+            u.courrielEnAttente,
+            u.courrielEnAttenteLe,
           ],
         );
       },
@@ -306,6 +311,34 @@ export function depotsSurClient(client: Client): Depots {
       },
       async marquerCourrielVerifie(id, instant) {
         await requete(client, 'UPDATE usagers SET courriel_verifie_le = $2 WHERE id = $1', [id, instant]);
+      },
+      async definirCourrielEnAttente(id, courriel, instant) {
+        await requete(
+          client,
+          'UPDATE usagers SET courriel_en_attente = $2, courriel_en_attente_le = $3 WHERE id = $1',
+          [id, courriel, instant],
+        );
+      },
+      async remplacerCourriel(id, courriel, verifieLe) {
+        await requete(
+          client,
+          `UPDATE usagers SET courriel = $2, courriel_verifie_le = $3, courriel_en_attente = NULL,
+             courriel_en_attente_le = NULL
+           WHERE id = $1`,
+          [id, courriel, verifieLe],
+        );
+      },
+      async purgerCourrielsEnAttente(avant) {
+        return (
+          (
+            await requete(
+              client,
+              `UPDATE usagers SET courriel_en_attente = NULL, courriel_en_attente_le = NULL
+               WHERE courriel_en_attente_le < $1`,
+              [avant.toISOString()],
+            )
+          ).rowCount ?? 0
+        );
       },
       async modifierLangue(id, langue) {
         await requete(client, 'UPDATE usagers SET langue = $2 WHERE id = $1', [id, langue]);
@@ -774,9 +807,9 @@ export function depotsSurClient(client: Client): Depots {
       async inserer(j) {
         await requete(
           client,
-          `INSERT INTO jetons (empreinte, type_jeton, usager_id, cree_le, expire_le, utilise_le)
-           VALUES ($1, $2, $3, $4, $5, $6)`,
-          [j.empreinte, j.type, j.usagerId, j.creeLe, j.expireLe, j.utiliseLe],
+          `INSERT INTO jetons (empreinte, type_jeton, usager_id, cree_le, expire_le, utilise_le, courriel_a_retablir)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          [j.empreinte, j.type, j.usagerId, j.creeLe, j.expireLe, j.utiliseLe, j.courrielARetablir],
         );
       },
       async marquerUtilise(empreinte, instant) {
@@ -785,12 +818,29 @@ export function depotsSurClient(client: Client): Depots {
       async supprimer(empreinte) {
         await requete(client, 'DELETE FROM jetons WHERE empreinte = $1', [empreinte]);
       },
-      async supprimerNonUtilises(usagerId, type) {
-        await requete(client, 'DELETE FROM jetons WHERE usager_id = $1 AND type_jeton = $2 AND utilise_le IS NULL', [
-          usagerId,
-          type,
-        ]);
+      async supprimerNonUtilises(usagerId, type, creesApres) {
+        await requete(
+          client,
+          `DELETE FROM jetons WHERE usager_id = $1 AND type_jeton = $2 AND utilise_le IS NULL
+             AND ($3::timestamptz IS NULL OR cree_le > $3)`,
+          [usagerId, type, creesApres ?? null],
+        );
       },
+      async reservations(courriel, maintenant) {
+        const trouvees = await lignes<{ usagerId: string }>(
+          client,
+          `SELECT DISTINCT usager_id AS "usagerId" FROM jetons
+           WHERE courriel_a_retablir = $1 AND utilise_le IS NULL AND expire_le > $2`,
+          [courriel, maintenant.toISOString()],
+        );
+        return trouvees.map((l) => l.usagerId);
+      },
+      de: (usagerId) =>
+        lignes<JetonStocke>(
+          client,
+          `SELECT ${COLONNES_JETON} FROM jetons WHERE usager_id = $1 ORDER BY cree_le, empreinte`,
+          [usagerId],
+        ),
       async supprimerDe(usagerId) {
         await requete(client, 'DELETE FROM jetons WHERE usager_id = $1', [usagerId]);
       },
@@ -808,8 +858,8 @@ export function depotsSurClient(client: Client): Depots {
         await requete(
           client,
           `INSERT INTO courriels (id, modele, usager_id, cree_le, a_envoyer_le, perime_le, statut, tentatives,
-             verrouille_le, traite_le, erreur)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+             verrouille_le, traite_le, erreur, destinataire)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
           [
             c.id,
             c.modele,
@@ -822,6 +872,7 @@ export function depotsSurClient(client: Client): Depots {
             c.verrouilleLe,
             c.traiteLe,
             c.erreur,
+            c.destinataire,
           ],
         );
       },
@@ -833,6 +884,7 @@ export function depotsSurClient(client: Client): Depots {
           verrouilleLe: 'verrouille_le',
           traiteLe: 'traite_le',
           erreur: 'erreur',
+          destinataire: 'destinataire',
         });
         if (ensemble === '') return;
         await requete(client, `UPDATE courriels SET ${ensemble} WHERE id = $1`, [id, ...valeurs]);
@@ -861,6 +913,15 @@ export function depotsSurClient(client: Client): Depots {
           `SELECT ${COLONNES_COURRIEL} FROM courriels WHERE usager_id = $1 ORDER BY ordre`,
           [usagerId],
         ),
+      async avisDeChangementVers(courriel) {
+        const trouves = await lignes<{ usagerId: string }>(
+          client,
+          `SELECT DISTINCT usager_id AS "usagerId" FROM courriels
+           WHERE modele = 'adresse-modifiee' AND destinataire = $1`,
+          [courriel],
+        );
+        return trouves.map((l) => l.usagerId);
+      },
       async compterParStatut() {
         const rangs = await lignes<{ statut: StatutCourriel; nombre: string }>(
           client,

@@ -130,17 +130,20 @@ autorisés) ; hors production, le mode console n'envoie rien et le mode smtp n'a
 ## Comptes autonomes : file d'envoi, mot de passe, adresse (A1, 2e partie)
 
 - **File d'envoi** (`lib/serveur/file-courriels.ts`, table `courriels`) : une règle qui doit prévenir quelqu'un écrit un
-  message en file dans la même transaction que la modification qui le motive. La file ne garde ni adresse, ni texte, ni
-  jeton : seulement le modèle, le compte, les dates, le statut, le nombre d'essais et un code d'erreur court. L'adresse,
-  la langue et le pseudo sont relus dans le compte au moment de l'envoi.
+  message en file dans la même transaction que la modification qui le motive. La file ne garde ni texte ni jeton :
+  seulement le modèle, le compte, les dates, le statut, le nombre d'essais et un code d'erreur court. L'adresse, la
+  langue et le pseudo sont relus dans le compte au moment de l'envoi. Seuls les deux avis d'un changement d'adresse
+  gardent leur destinataire, une adresse que le compte n'a plus, et l'effacent dès leur envoi.
 - **Trois temps par message**, pour ne jamais envoyer depuis une transaction (PostgreSQL peut en rejouer une) :
   réservation sous verrou (`FOR UPDATE SKIP LOCKED` : deux instances ne prennent jamais le même message), envoi hors
   transaction, puis bilan. Nouvel essai après 1, 5, 15 puis 60 minutes ; abandon au 5e échec, ou aussitôt pour un refus
   de nos propres contrôles. Un message resté « en-cours » plus de 10 minutes (processus arrêté pendant l'envoi) est
   repris : un courriel peut, rarement, partir deux fois ; aucun ne se perd en silence. Un message trop ancien n'est plus
-  envoyé (lien : 1 heure ; confirmation : 7 jours ; notification : 1 jour).
+  envoyé (lien de mot de passe : 1 heure ; confirmation : 7 jours ; lien vers une nouvelle adresse et notification :
+  1 jour ; avis de changement ou de rétablissement d'adresse : 7 jours ; avis de modération : 30 jours).
 - **Jetons** (`table jetons`) : créés à l'envoi seulement, 32 octets aléatoires ; la base ne garde que l'empreinte
-  SHA-256. Un lien sert une fois et expire (60 minutes pour un nouveau mot de passe, 48 heures pour l'adresse). Le jeton
+  SHA-256. Un lien sert une fois et expire (60 minutes pour un nouveau mot de passe, 48 heures pour confirmer
+  l'adresse, 24 heures pour une nouvelle adresse, 7 jours pour rétablir l'ancienne). Le jeton
   voyage dans le fragment de l'adresse (`/compte/reinitialiser#jeton=…`), que le navigateur n'envoie jamais au serveur :
   il n'apparaît ni dans les journaux d'accès ni dans l'en-tête Referer. La page le lit, le retire de la barre d'adresse,
   puis l'envoie dans le corps du formulaire. La confirmation de l'adresse demande un clic : un logiciel qui inspecte les
@@ -148,7 +151,8 @@ autorisés) ; hors production, le mode console n'envoie rien et le mode smtp n'a
 - **Mot de passe oublié** (`/compte/mot-de-passe-oublie`) : même réponse et même durée (une seconde au moins) que
   l'adresse ait un compte ou non ; limites par adresse IP (20 par heure) et par courriel (5 par heure) ; au plus trois
   liens par compte et par heure, au-delà la demande est ignorée sans le dire. Le nouveau mot de passe ferme toutes les
-  sessions, rend inutilisables les autres liens en attente et confirme l'adresse (le lien prouve la réception).
+  sessions, rend inutilisables les autres liens de réinitialisation, annule un changement d'adresse en cours et
+  confirme l'adresse (le lien prouve la réception).
 - **Changement du mot de passe** (`/mon-espace/securite`) : le mot de passe actuel est exigé ; toutes les sessions sont
   fermées puis une nouvelle est ouverte pour cet appareil ; les liens de réinitialisation en attente cessent de servir.
 - **Notification** : chaque changement de mot de passe envoie un avis, sans le mot de passe, avec le lien de la page
@@ -156,19 +160,36 @@ autorisés) ; hors production, le mode console n'envoie rien et le mode smtp n'a
 - **Vérification de l'adresse** : l'inscription met un lien en file ; « Mon espace » rappelle l'adresse à confirmer et
   permet d'en redemander un (trois par heure). Partager une sortie et commenter exigent une adresse confirmée ; le
   journal privé, l'export et la suppression restent accessibles.
+- **Changement d'adresse** (`/mon-espace/securite`, migration 0005) : la nouvelle adresse et le mot de passe actuel ;
+  même réponse que l'adresse soit libre ou non. Un lien valable 24 heures part vers la nouvelle adresse
+  (`/compte/changer-adresse`) ; l'adresse du compte ne change qu'au clic sur « Confirmer ma nouvelle adresse ». La
+  confirmation remplace et confirme l'adresse, rend inutilisables les liens de mot de passe et de confirmation en
+  attente (ils ont pu partir vers l'ancienne) et met en file un avis vers l'ancienne adresse ; les sessions restent
+  ouvertes. Une demande s'annule depuis Sécurité ou par une réinitialisation du mot de passe ; trois par heure au plus ;
+  sans confirmation, elle est retirée après 2 jours.
+- **« Ce n'était pas moi »** : l'avis à l'ancienne adresse porte un lien valable 7 jours (`/compte/retablir-adresse`)
+  qui la rétablit avec un nouveau mot de passe et ferme toutes les sessions ; l'adresse remplacée reçoit un avis sans
+  lien. Tant que l'avis attend son envoi ou que son lien vaut, l'ancienne adresse reste réservée au compte : ni une
+  inscription ni un autre changement ne peuvent la prendre, sans quoi l'auteur du changement pourrait bloquer le
+  rétablissement. Après plusieurs changements, l'adresse la plus ancienne a le dernier mot : son lien rend
+  inutilisables les liens de rétablissement plus récents, pas l'inverse. Une réinitialisation ou un changement du mot de
+  passe ne retirent pas ce lien : l'auteur du changement, qui connaît le mot de passe, ne peut pas l'annuler ainsi.
+- **Droits de l'équipe** : l'administration exige une adresse de `RUNAX_ADMIN_EMAILS` **confirmée** (`estAdministrateur`,
+  `lib/serveur/vue.ts`) : un compte créé avec l'adresse de l'équipe par quelqu'un qui n'en reçoit pas les courriels n'a
+  aucun droit.
 - **Gabarits** (`lib/serveur/courriel/gabarits.ts`) : texte brut, en français et en anglais selon la langue choisie dans
   « Sécurité ». Les pages du site restent en français pour l'instant.
 - **Tâches planifiées** (`lib/serveur/taches.ts`, démarrées par `instrumentation.ts`) : chaque minute
   (`RUNAX_TACHES_INTERVALLE_S`, 0 pour les arrêter sur une instance), la file est traitée, puis tout ce qui a atteint
-  sa durée de conservation est purgé, dans une transaction : sessions et jetons expirés, messages traités depuis plus
-  de 30 jours, signalements fermés et décisions levées depuis plus d'un an, entrées du journal de l'équipe de plus de
+  sa durée de conservation est purgé, dans une transaction : sessions et jetons expirés, nouvelles adresses jamais
+  confirmées (2 jours), messages traités depuis plus de 30 jours, signalements fermés et décisions levées depuis plus d'un an, entrées du journal de l'équipe de plus de
   deux ans. Les durées viennent de `lib/domain/conservation.ts` (C3). Un tour ne chevauche jamais le suivant ; une
   erreur est journalisée par son nom, sans son contenu.
 - **Journaux** : des nombres et des codes seulement ; ni adresse, ni jeton, ni texte (vérifié par les tests).
 - **Tests** : `tests/unit/comptes-autonomes.test.ts` (parcours complets, essais et abandon, reprise, purge, journaux),
   contrat des dépôts et écritures simultanées sur JSON et PostgreSQL (deux tâches simultanées n'envoient chaque message
-  qu'une fois ; des demandes en rafale respectent la limite), et un parcours navigateur complet vers un capteur SMTP
-  local (`tests/e2e/courriels.ts`).
+  qu'une fois ; des demandes en rafale respectent la limite), et des parcours navigateur complets vers un capteur SMTP
+  local (`tests/e2e/courriels.ts`) : confirmation, mot de passe oublié, changement d'adresse puis rétablissement.
 
 ## Sauvegardes chiffrées (A3)
 

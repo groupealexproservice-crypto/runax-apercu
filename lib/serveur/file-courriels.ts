@@ -3,11 +3,13 @@
  *
  * Chaque message passe en trois temps, pour ne jamais rien envoyer depuis une transaction (une transaction PostgreSQL
  * peut être rejouée) :
- * 1. réservation, dans une transaction : message marqué « en-cours », adresse et langue relues dans le compte, jeton
- *    créé s'il en faut un (seule son empreinte est écrite) ;
+ * 1. réservation, dans une transaction et sous le verrou du compte : message marqué « en-cours », adresse et langue
+ *    relues dans le compte (la nouvelle adresse en attente pour un changement d'adresse, l'adresse gardée par le
+ *    message pour les avis de changement et de rétablissement), jeton créé s'il en faut un (seule son empreinte est
+ *    écrite ; le jeton de rétablissement garde aussi l'adresse qu'il rétablit) ;
  * 2. envoi, hors transaction ;
  * 3. bilan, dans une transaction : « envoye », ou nouvel essai plus tard (jeton retiré), ou « echec » après le dernier
- *    essai.
+ *    essai. Un message envoyé, abandonné ou annulé ne garde plus d'adresse.
  *
  * Un message resté « en-cours » (processus arrêté pendant l'envoi) est repris après REPRISE_MS : un courriel peut donc,
  * rarement, partir deux fois ; aucun ne se perd en silence. Le journal ne reçoit que des nombres et des codes : ni
@@ -17,7 +19,7 @@ import { config } from '@/lib/config';
 import { composerCourriel } from './courriel/gabarits';
 import { envoiCourriel, ErreurEnvoiCourriel, type EnvoiCourriel } from './courriel';
 import { stockageDe, type OptionsStockage } from './depots';
-import type { CourrielStocke, LangueCourriel, TypeJeton } from './modele';
+import type { CourrielStocke, LangueCourriel, ModeleCourriel, TypeJeton, UsagerStocke } from './modele';
 import { DUREE_JETON_MS } from './securite-compte';
 import { empreinteJeton, nouveauJeton } from './sessions';
 
@@ -33,6 +35,11 @@ export interface OptionsFile extends Omit<OptionsStockage, 'maintenant'> {
   envoi?: EnvoiCourriel;
   /** Adresse publique du site, pour les liens ; par défaut celle de la configuration. */
   adresseSite?: string;
+  /**
+   * Contact cité dans les avis de changement et de rétablissement d'adresse ; par défaut CONTACT_EMAIL, sinon la page de
+   * contact.
+   */
+  contact?: string;
   /** Horloge ; par défaut l'heure courante. */
   horloge?: () => Date;
   journal?: Pick<Console, 'info' | 'warn'>;
@@ -63,7 +70,28 @@ const PAGE_MODERATION = '/mon-espace/moderation';
 const PAGES_JETON: Record<TypeJeton, string> = {
   reinitialisation: '/compte/reinitialiser',
   verification: '/compte/verifier',
+  'changement-adresse': '/compte/changer-adresse',
+  'retablissement-adresse': '/compte/retablir-adresse',
 };
+
+/** Modèles qui portent un lien à usage unique, et le type de leur jeton. */
+const JETON_DU_MODELE: Partial<Record<ModeleCourriel, TypeJeton>> = {
+  verification: 'verification',
+  reinitialisation: 'reinitialisation',
+  'changement-adresse': 'changement-adresse',
+  // « Ce n'était pas moi » : l'avis envoyé à l'ancienne adresse permet de la rétablir.
+  'adresse-modifiee': 'retablissement-adresse',
+};
+function typeJetonDe(modele: ModeleCourriel): TypeJeton | null {
+  return JETON_DU_MODELE[modele] ?? null;
+}
+
+/** Adresse où envoyer ce message, relue au moment de l'envoi ; null quand il n'a plus d'objet. */
+function destinataireDe(courriel: CourrielStocke, usager: UsagerStocke): string | null {
+  if (courriel.modele === 'changement-adresse') return usager.courrielEnAttente;
+  if (courriel.modele === 'adresse-modifiee' || courriel.modele === 'adresse-retablie') return courriel.destinataire;
+  return usager.courriel;
+}
 
 /** Code court d'un échec : jamais la réponse brute du serveur, qui peut citer l'adresse. */
 function codeErreur(erreur: unknown): { code: string; definitif: boolean } {
@@ -106,22 +134,33 @@ async function traiterUnMessage(options: OptionsFile): Promise<Issue | null> {
   const reservation = await stockage.transaction(async (d): Promise<Reservation | 'annule' | null> => {
     const courriel = await d.courriels.prochain(maintenant, new Date(maintenant.getTime() - REPRISE_MS));
     if (!courriel) return null;
-    const usager = await d.usagers.parId(courriel.usagerId);
+    // Verrou du compte : une règle qui change l'adresse attend la fin de cette réservation, puis retire le jeton créé
+    // ici ; elle ne peut pas changer l'adresse entre sa lecture et la création du jeton.
+    const usager = await d.usagers.parId(courriel.usagerId, { verrouiller: true });
     const sansObjet = courriel.modele === 'verification' && usager?.courrielVerifieLe !== null;
-    if (!usager || sansObjet || Date.parse(courriel.perimeLe) <= maintenant.getTime()) {
-      await d.courriels.modifier(courriel.id, { statut: 'annule', traiteLe: instant, verrouilleLe: null });
+    const destinataire = usager ? destinataireDe(courriel, usager) : null;
+    if (!usager || sansObjet || destinataire === null || Date.parse(courriel.perimeLe) <= maintenant.getTime()) {
+      await d.courriels.modifier(courriel.id, {
+        statut: 'annule',
+        traiteLe: instant,
+        verrouilleLe: null,
+        destinataire: null,
+      });
       return 'annule';
     }
     let jeton: string | null = null;
-    if (courriel.modele === 'verification' || courriel.modele === 'reinitialisation') {
+    const type = typeJetonDe(courriel.modele);
+    if (type !== null) {
       jeton = nouveauJeton();
       await d.jetons.inserer({
         empreinte: empreinteJeton(jeton),
-        type: courriel.modele,
+        type,
         usagerId: usager.id,
         creeLe: instant,
-        expireLe: new Date(maintenant.getTime() + DUREE_JETON_MS[courriel.modele]).toISOString(),
+        expireLe: new Date(maintenant.getTime() + DUREE_JETON_MS[type]).toISOString(),
         utiliseLe: null,
+        // Le lien de rétablissement part vers l'ancienne adresse et la rétablit : c'est le destinataire de l'avis.
+        courrielARetablir: type === 'retablissement-adresse' ? destinataire : null,
       });
     }
     await d.courriels.modifier(courriel.id, {
@@ -129,7 +168,7 @@ async function traiterUnMessage(options: OptionsFile): Promise<Issue | null> {
       verrouilleLe: instant,
       tentatives: courriel.tentatives + 1,
     });
-    return { courriel, destinataire: usager.courriel, pseudo: usager.pseudo, langue: usager.langue, jeton };
+    return { courriel, destinataire, pseudo: usager.pseudo, langue: usager.langue, jeton };
   });
   if (reservation === null) return null;
   if (reservation === 'annule') return 'annules';
@@ -137,11 +176,12 @@ async function traiterUnMessage(options: OptionsFile): Promise<Issue | null> {
   // 2. Envoi, hors transaction.
   const { courriel, jeton } = reservation;
   const adresseSite = (options.adresseSite ?? config.siteUrl).replace(/\/$/, '');
+  const typeJeton = typeJetonDe(courriel.modele);
   const lien =
     courriel.modele === 'moderation'
       ? `${adresseSite}${PAGE_MODERATION}`
-      : jeton !== null && (courriel.modele === 'verification' || courriel.modele === 'reinitialisation')
-        ? `${adresseSite}${PAGES_JETON[courriel.modele]}#jeton=${jeton}`
+      : jeton !== null && typeJeton !== null
+        ? `${adresseSite}${PAGES_JETON[typeJeton]}#jeton=${jeton}`
         : undefined;
   const tentatives = courriel.tentatives + 1;
   try {
@@ -150,6 +190,7 @@ async function traiterUnMessage(options: OptionsFile): Promise<Issue | null> {
       lien,
       lienOubli: `${adresseSite}/compte/mot-de-passe-oublie`,
       instant: new Date(courriel.creeLe),
+      contact: options.contact ?? config.contactEmail ?? `${adresseSite}/contact`,
     });
     await (options.envoi ?? envoiCourriel()).envoyer({ a: reservation.destinataire, ...contenu });
   } catch (erreur) {
@@ -163,7 +204,7 @@ async function traiterUnMessage(options: OptionsFile): Promise<Issue | null> {
       await d.courriels.modifier(
         courriel.id,
         abandon
-          ? { statut: 'echec', traiteLe: fin.toISOString(), verrouilleLe: null, erreur: code }
+          ? { statut: 'echec', traiteLe: fin.toISOString(), verrouilleLe: null, erreur: code, destinataire: null }
           : {
               statut: 'en-attente',
               aEnvoyerLe: new Date(fin.getTime() + delai).toISOString(),
@@ -182,7 +223,13 @@ async function traiterUnMessage(options: OptionsFile): Promise<Issue | null> {
   // 3b. Envoyé.
   const fin = horloge().toISOString();
   await stockage.transaction((d) =>
-    d.courriels.modifier(courriel.id, { statut: 'envoye', traiteLe: fin, verrouilleLe: null, erreur: null }),
+    d.courriels.modifier(courriel.id, {
+      statut: 'envoye',
+      traiteLe: fin,
+      verrouilleLe: null,
+      erreur: null,
+      destinataire: null,
+    }),
   );
   return 'envoyes';
 }

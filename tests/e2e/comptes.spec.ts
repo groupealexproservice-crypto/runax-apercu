@@ -26,6 +26,8 @@ const PAGES_PUBLIQUES_COMPTE = [
   '/compte/mot-de-passe-oublie',
   '/compte/reinitialiser',
   '/compte/verifier',
+  '/compte/changer-adresse',
+  '/compte/retablir-adresse',
 ] as const;
 
 function nouveauMotDePasse(): string {
@@ -218,6 +220,7 @@ test('une sortie se partage avec consentement, la communauté réagit, l’admin
 
     // 5. L'administration voit le signalement et masque le contenu : la règle enfreinte et l'explication sont exigées.
     await inscrire(adminSession.page, admin);
+    await confirmerAdresse(adminSession.page, admin);
     await adminSession.page.goto('/administration/signalements');
     const carte = adminSession.page.locator('article.carte-sortie', { hasText: titre });
     await expect(carte).toBeVisible();
@@ -416,10 +419,13 @@ test('l’adresse se confirme par courriel, le mot de passe oublié se réinitia
     await secondeSession.page.goto('/mon-espace/securite');
     await expect(secondeSession.page.getByText(/Adresse confirmée le/)).toBeVisible();
     await verifierAccessibilite(secondeSession.page);
-    await secondeSession.page.getByLabel('Mot de passe actuel').fill(nouveau);
-    await secondeSession.page.getByLabel('Nouveau mot de passe', { exact: true }).fill(dernier);
-    await secondeSession.page.getByLabel('Confirmez le nouveau mot de passe').fill(dernier);
-    await secondeSession.page.getByRole('button', { name: 'Changer le mot de passe' }).click();
+    // La page compte deux champs « Mot de passe actuel » (adresse et mot de passe) : chaque formulaire porte le nom
+    // de son titre.
+    const formulaireMotDePasse = secondeSession.page.getByRole('form', { name: 'Mot de passe', exact: true });
+    await formulaireMotDePasse.getByLabel('Mot de passe actuel').fill(nouveau);
+    await formulaireMotDePasse.getByLabel('Nouveau mot de passe', { exact: true }).fill(dernier);
+    await formulaireMotDePasse.getByLabel('Confirmez le nouveau mot de passe').fill(dernier);
+    await formulaireMotDePasse.getByRole('button', { name: 'Changer le mot de passe' }).click();
     await expect(secondeSession.page.getByRole('status').filter({ hasText: 'Mot de passe modifié' })).toBeVisible();
     await secondeSession.page.goto('/mon-espace');
     await expect(secondeSession.page).toHaveURL(/\/mon-espace$/);
@@ -438,6 +444,100 @@ test('l’adresse se confirme par courriel, le mot de passe oublié se réinitia
   } finally {
     await premiereSession.contexte.close();
     await secondeSession.contexte.close();
+  }
+});
+
+test('l’adresse se change depuis Mon espace et se confirme à la nouvelle adresse ; l’ancienne la rétablit par « Ce n’était pas moi »', async ({
+  browser,
+}, testInfo) => {
+  const suffixe = randomBytes(3).toString('hex');
+  const membre: CompteTest = {
+    pseudo: `test-adr-${suffixe}`,
+    courriel: `test-adr-${suffixe}@example.test`,
+    motDePasse: nouveauMotDePasse(),
+  };
+  const nouvelleAdresse = `test-adr-nouvelle-${suffixe}@example.test`;
+  const motDePasseRetabli = nouveauMotDePasse();
+
+  const session = await ouvrir(browser, testInfo);
+  const autreAppareil = await ouvrir(browser, testInfo);
+  try {
+    await inscrire(session.page, membre);
+    await confirmerAdresse(session.page, membre);
+
+    // 1. Demande depuis Sécurité, avec le mot de passe actuel : le compte garde son adresse jusqu'à la confirmation.
+    await session.page.goto('/mon-espace/securite');
+    const formulaireAdresse = session.page.getByRole('form', { name: 'Changer d’adresse' });
+    await formulaireAdresse.getByLabel('Nouvelle adresse courriel').fill(nouvelleAdresse);
+    await formulaireAdresse.getByLabel('Mot de passe actuel').fill(membre.motDePasse);
+    await formulaireAdresse.getByRole('button', { name: 'Recevoir un lien à cette adresse' }).click();
+    await expect(
+      session.page.getByRole('status').filter({ hasText: 'Un lien de confirmation part vers' }),
+    ).toBeVisible();
+    await session.page.goto('/mon-espace/securite');
+    await expect(session.page.locator('p.adresse-courriel')).toHaveText(membre.courriel);
+    await expect(session.page.getByText('Changement d’adresse en attente.')).toBeVisible();
+    await verifierAccessibilite(session.page);
+
+    // 2. Le lien arrive à la nouvelle adresse ; la confirmation se fait par un bouton, et cet appareil reste connecté.
+    const confirmation = await attendreCourriel(nouvelleAdresse, '/compte/changer-adresse#jeton=');
+    expect(confirmation.sujet).toBe('Confirmez la nouvelle adresse de votre compte RUNAX');
+    await session.page.goto(lienDe(confirmation, '/compte/changer-adresse'));
+    await expect(session.page).not.toHaveURL(/jeton=/);
+    await verifierAccessibilite(session.page);
+    await session.page.getByRole('button', { name: 'Confirmer ma nouvelle adresse' }).click();
+    await expect(session.page.getByRole('status').filter({ hasText: 'Nouvelle adresse confirmée' })).toBeVisible();
+    await session.page.goto('/mon-espace/securite');
+    await expect(session.page.locator('p.adresse-courriel')).toHaveText(nouvelleAdresse);
+    await expect(session.page.getByText('Changement d’adresse en attente.')).toHaveCount(0);
+
+    // 3. L'avis part vers l'ancienne adresse, sans la nouvelle, avec le lien « Ce n'était pas moi ».
+    const avis = await attendreCourriel(membre.courriel, '/compte/retablir-adresse#jeton=');
+    expect(avis.sujet).toBe('L’adresse courriel de votre compte RUNAX a été changée');
+    expect(avis.texte).not.toContain(nouvelleAdresse);
+    expect(avis.texte).toContain('valable 7 jours');
+
+    // 4. Depuis un autre appareil, l'ancienne adresse est rétablie avec un nouveau mot de passe ; toutes les sessions
+    //    sont fermées, y compris celle qui a fait le changement.
+    const lienRetablissement = lienDe(avis, '/compte/retablir-adresse');
+    await autreAppareil.page.goto(lienRetablissement);
+    await refuserTemoins(autreAppareil.page);
+    await expect(autreAppareil.page).not.toHaveURL(/jeton=/);
+    await verifierAccessibilite(autreAppareil.page);
+    await autreAppareil.page.getByLabel('Nouveau mot de passe', { exact: true }).fill(motDePasseRetabli);
+    await autreAppareil.page.getByLabel('Confirmez le nouveau mot de passe').fill(motDePasseRetabli);
+    await autreAppareil.page.getByRole('button', { name: 'Rétablir mon adresse' }).click();
+    await expect(autreAppareil.page).toHaveURL(/\/compte\/connexion\?retabli=1$/);
+    await expect(autreAppareil.page.getByRole('status').filter({ hasText: 'Adresse rétablie' })).toBeVisible();
+    await verifierAccessibilite(autreAppareil.page);
+    await session.page.goto('/mon-espace');
+    await expect(session.page).toHaveURL(/\/compte\/connexion/);
+
+    // 5. L'adresse remplacée reçoit un avis, sans lien, sans l'adresse rétablie ni aucun mot de passe.
+    const avisRemplacee = await attendreCourriel(nouvelleAdresse, 'n’utilise donc plus cette adresse-ci');
+    expect(avisRemplacee.sujet).toBe('Votre compte RUNAX n’utilise plus cette adresse');
+    expect(avisRemplacee.texte).not.toContain('#jeton=');
+    expect(avisRemplacee.texte).not.toContain(membre.courriel);
+    expect(avisRemplacee.texte).not.toContain(motDePasseRetabli);
+
+    // 6. Connexion avec l'adresse rétablie et le nouveau mot de passe : l'adresse reste confirmée.
+    await autreAppareil.page.getByLabel('Courriel').fill(membre.courriel);
+    await autreAppareil.page.getByLabel('Mot de passe').fill(motDePasseRetabli);
+    await autreAppareil.page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(autreAppareil.page).toHaveURL(/\/mon-espace$/);
+    await autreAppareil.page.goto('/mon-espace/securite');
+    await expect(autreAppareil.page.locator('p.adresse-courriel')).toHaveText(membre.courriel);
+    await expect(autreAppareil.page.getByText(/Adresse confirmée le/)).toBeVisible();
+
+    // 7. Le lien ne sert pas deux fois.
+    await session.page.goto(lienRetablissement);
+    await session.page.getByLabel('Nouveau mot de passe', { exact: true }).fill(membre.motDePasse);
+    await session.page.getByLabel('Confirmez le nouveau mot de passe').fill(membre.motDePasse);
+    await session.page.getByRole('button', { name: 'Rétablir mon adresse' }).click();
+    await expect(session.page.getByRole('alert').filter({ hasText: 'Ce lien n’est plus valable' })).toBeVisible();
+  } finally {
+    await session.contexte.close();
+    await autreAppareil.contexte.close();
   }
 });
 
@@ -548,10 +648,13 @@ test('l’équipe supprime un compte à la place de la personne : recherche exac
     await inscrire(membreSession.page, membre);
     await inscrire(adminSession.page, admin);
 
-    // 1. Hors de l'équipe, la page n'existe pas.
+    // 1. Hors de l'équipe, la page n'existe pas. L'adresse de l'équipe ne donne aucun droit tant qu'elle n'est pas
+    // confirmée : un compte créé avec cette adresse par quelqu'un d'autre n'aurait rien.
     const reponse = await membreSession.page.goto('/administration/comptes');
     expect(reponse?.status()).toBe(404);
     await expect(membreSession.page.getByLabel('Pseudo ou adresse courriel du compte')).toHaveCount(0);
+    expect((await adminSession.page.goto('/administration/comptes'))?.status()).toBe(404);
+    await confirmerAdresse(adminSession.page, admin);
 
     // 2. Recherche exacte : une saisie partielle ne trouve rien ; l'adresse entière trouve le compte, sans l'afficher.
     const page = adminSession.page;

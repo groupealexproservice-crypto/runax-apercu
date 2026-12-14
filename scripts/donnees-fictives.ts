@@ -123,6 +123,9 @@ export function genererDonneesFictives(graine = 1): Donnees {
       courrielVerifieLe: i % 3 === 2 ? null : instant(i * JOUR + i * 7 * MINUTE + 5 * MINUTE),
       langue: i % 4 === 1 ? 'en' : 'fr',
       ...(PAYS_FICTIFS[i % PAYS_FICTIFS.length] as (typeof PAYS_FICTIFS)[number]),
+      // Un compte a un changement d'adresse en cours : lien envoyé à la nouvelle adresse, pas encore ouvert.
+      courrielEnAttente: i === 7 ? `${pseudo.toLowerCase()}-nouvelle@example.test` : null,
+      courrielEnAttenteLe: i === 7 ? instant(96 * JOUR + 7 * MINUTE) : null,
     };
   });
   const u = (i: number) => (usagers[i] as UsagerStocke).id;
@@ -389,12 +392,22 @@ export function genererDonneesFictives(graine = 1): Donnees {
   const empreinte = (n: number) => createHash('sha256').update(`jeton-fictif-${graine}-${n}`).digest('hex');
   const jetons: JetonStocke[] = [
     {
+      empreinte: empreinte(4),
+      type: 'changement-adresse',
+      usagerId: u(7),
+      creeLe: instant(96 * JOUR + 8 * MINUTE),
+      expireLe: instant(97 * JOUR + 8 * MINUTE),
+      utiliseLe: null,
+      courrielARetablir: null,
+    },
+    {
       empreinte: empreinte(1),
       type: 'verification',
       usagerId: u(2),
       creeLe: instant(95 * JOUR),
       expireLe: instant(97 * JOUR),
       utiliseLe: null,
+      courrielARetablir: null,
     },
     {
       empreinte: empreinte(2),
@@ -403,6 +416,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
       creeLe: instant(95 * JOUR),
       expireLe: instant(95 * JOUR + 60 * MINUTE),
       utiliseLe: instant(95 * JOUR + 12 * MINUTE),
+      courrielARetablir: null,
     },
     {
       empreinte: empreinte(3),
@@ -411,10 +425,22 @@ export function genererDonneesFictives(graine = 1): Donnees {
       creeLe: instant(95 * JOUR),
       expireLe: instant(95 * JOUR + 60 * MINUTE),
       utiliseLe: null,
+      courrielARetablir: null,
+    },
+    // Lien « Ce n'était pas moi », envoyé à l'ancienne adresse du compte 9 : il la garde, jusqu'à sa purge.
+    {
+      empreinte: empreinte(5),
+      type: 'retablissement-adresse',
+      usagerId: u(9),
+      creeLe: instant(96 * JOUR + 2 * MINUTE),
+      expireLe: instant(103 * JOUR + 2 * MINUTE),
+      utiliseLe: null,
+      courrielARetablir: 'test-ancienne-adresse-9@example.test',
     },
   ];
 
-  // File d'envoi : tous les statuts, sans adresse ni texte (la file n'en garde jamais).
+  // File d'envoi : tous les statuts, sans texte ; seuls les avis de changement (à l'ancienne adresse) et de
+  // rétablissement (à l'adresse remplacée) gardent une adresse, jusqu'à leur envoi.
   const courriel = (
     n: number,
     modele: CourrielStocke['modele'],
@@ -433,6 +459,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
     verrouilleLe: statut === 'en-cours' ? instant(96 * JOUR + n * MINUTE + 30_000) : null,
     traiteLe: ['envoye', 'echec', 'annule'].includes(statut) ? instant(96 * JOUR + n * MINUTE + 45_000) : null,
     erreur: statut === 'echec' || tentatives > 0 ? 'smtp-421' : null,
+    destinataire: null,
   });
   const courriels: CourrielStocke[] = [
     courriel(1, 'verification', 'envoye', 0, 1),
@@ -441,6 +468,9 @@ export function genererDonneesFictives(graine = 1): Donnees {
     courriel(4, 'verification', 'echec', 5, 5),
     courriel(5, 'reinitialisation', 'annule', 6, 2),
     courriel(6, 'moderation', 'envoye', 4, 1),
+    courriel(7, 'changement-adresse', 'envoye', 7, 1),
+    { ...courriel(8, 'adresse-modifiee', 'en-attente', 9, 0), destinataire: 'test-ancienne-adresse-10@example.test' },
+    { ...courriel(9, 'adresse-retablie', 'en-attente', 8, 0), destinataire: 'test-adresse-remplacee-8@example.test' },
   ];
 
   // Consentements : accord santé actif, retiré, retiré puis redonné ; avertissement du coaching lu par l'athlète

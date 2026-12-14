@@ -36,6 +36,13 @@ export interface UsagerStocke {
   pays: string | null;
   /** Âge minimal appliqué à l'inscription (13 à 16 ans) ; 14 pour les comptes créés avant le choix du pays. */
   ageMinimum: number;
+  /**
+   * Nouvelle adresse demandée depuis Mon espace, pas encore confirmée par le lien qui lui est envoyé ; null sans demande
+   * en cours. Elle ne remplace l'adresse du compte qu'à la confirmation (lib/serveur/securite-compte.ts).
+   */
+  courrielEnAttente: string | null;
+  /** Instant de cette demande : un lien créé avant ne sert plus ; la purge planifiée retire la demande après 7 jours. */
+  courrielEnAttenteLe: string | null;
 }
 
 /**
@@ -56,10 +63,16 @@ export const LANGUES_COURRIEL = ['fr', 'en'] as const;
 export type LangueCourriel = (typeof LANGUES_COURRIEL)[number];
 
 /**
- * Jeton à usage unique envoyé par courriel (réinitialisation du mot de passe, vérification de l'adresse). Seule son
- * empreinte SHA-256 est gardée : le jeton lui-même n'existe que dans le courriel, et jamais dans la base.
+ * Jeton à usage unique envoyé par courriel (réinitialisation du mot de passe, vérification de l'adresse, nouvelle
+ * adresse, rétablissement de l'ancienne adresse). Seule son empreinte SHA-256 est gardée : le jeton lui-même n'existe
+ * que dans le courriel, et jamais dans la base.
  */
-export const TYPES_JETON = ['reinitialisation', 'verification'] as const;
+export const TYPES_JETON = [
+  'reinitialisation',
+  'verification',
+  'changement-adresse',
+  'retablissement-adresse',
+] as const;
 export type TypeJeton = (typeof TYPES_JETON)[number];
 
 export interface JetonStocke {
@@ -69,13 +82,29 @@ export interface JetonStocke {
   creeLe: string;
   expireLe: string;
   utiliseLe: string | null;
+  /**
+   * Adresse que le lien rétablit : seulement pour le type « retablissement-adresse », envoyé à cette adresse dans
+   * l'avis qui suit un changement. Tant que ce lien vaut, l'adresse reste réservée à ce compte ; elle part avec le
+   * jeton. Null pour tous les autres types.
+   */
+  courrielARetablir: string | null;
 }
 
 /**
- * Courriel en file d'envoi. La file ne garde ni l'adresse, ni le texte, ni le jeton : au moment de l'envoi, la tâche
- * planifiée relit l'adresse et la langue du compte, crée le jeton s'il en faut un et compose le message.
+ * Courriel en file d'envoi. La file ne garde ni le texte ni le jeton : au moment de l'envoi, la tâche planifiée relit
+ * l'adresse et la langue du compte, crée le jeton s'il en faut un et compose le message. Deux exceptions : l'avis envoyé
+ * à l'ancienne adresse après un changement, et celui envoyé à l'adresse remplacée par un rétablissement, gardent cette
+ * adresse (`destinataire`) jusqu'à leur traitement.
  */
-export const MODELES_COURRIEL = ['verification', 'reinitialisation', 'mot-de-passe-modifie', 'moderation'] as const;
+export const MODELES_COURRIEL = [
+  'verification',
+  'reinitialisation',
+  'mot-de-passe-modifie',
+  'moderation',
+  'changement-adresse',
+  'adresse-modifiee',
+  'adresse-retablie',
+] as const;
 export type ModeleCourriel = (typeof MODELES_COURRIEL)[number];
 export const STATUTS_COURRIEL = ['en-attente', 'en-cours', 'envoye', 'echec', 'annule'] as const;
 export type StatutCourriel = (typeof STATUTS_COURRIEL)[number];
@@ -96,6 +125,12 @@ export interface CourrielStocke {
   traiteLe: string | null;
   /** Code d'erreur du dernier essai (code SMTP ou catégorie), jamais l'adresse ni la réponse brute du serveur. */
   erreur: string | null;
+  /**
+   * Adresse à utiliser à la place de celle du compte : seulement pour l'avis « adresse-modifiee », envoyé à l'ancienne
+   * adresse, et pour l'avis « adresse-retablie », envoyé à l'adresse remplacée par un rétablissement. Effacée dès que
+   * le message est envoyé, abandonné ou annulé ; null pour tous les autres modèles.
+   */
+  destinataire: string | null;
 }
 
 export interface SessionStockee {
@@ -249,8 +284,8 @@ export interface Donnees {
 
 /**
  * Complète un fichier écrit avant l'ajout de champs : adresse non vérifiée, courriels en français, pays inconnu et
- * âge minimal de 14 ans, aucune fréquence cardiaque, signalement fermé à sa date de création. L'application et l'outil
- * de migration lisent ainsi les mêmes valeurs.
+ * âge minimal de 14 ans, aucun changement d'adresse en cours, aucune fréquence cardiaque, signalement fermé à sa date
+ * de création. L'application et l'outil de migration lisent ainsi les mêmes valeurs.
  */
 export function completerDonnees(d: Donnees): Donnees {
   for (const usager of d.usagers) {
@@ -260,6 +295,17 @@ export function completerDonnees(d: Donnees): Donnees {
     // Conformité (C1) : un compte créé avant le choix du pays a confirmé avoir 14 ans ou plus.
     brut.pays ??= null;
     brut.ageMinimum ??= AGE_COMPTES_ANTERIEURS;
+    // Changement d'adresse (migration 0005) : aucune demande en cours.
+    brut.courrielEnAttente ??= null;
+    brut.courrielEnAttenteLe ??= null;
+  }
+  for (const courriel of d.courriels ?? []) {
+    const brut = courriel as Partial<CourrielStocke> & CourrielStocke;
+    brut.destinataire ??= null;
+  }
+  for (const jeton of d.jetons ?? []) {
+    const brut = jeton as Partial<JetonStocke> & JetonStocke;
+    brut.courrielARetablir ??= null;
   }
   for (const sortie of d.sorties) {
     const brut = sortie as Partial<SortieStockee> & SortieStockee;

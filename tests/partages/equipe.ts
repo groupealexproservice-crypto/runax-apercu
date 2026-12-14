@@ -209,6 +209,26 @@ export function suiteEquipe(fabrique: FabriqueStockage): void {
       expect(etat.suppressions).toEqual([]);
       expect(lignes).toEqual([]);
     });
+
+    it('une adresse de l’équipe pas encore confirmée ne protège pas le compte qui la porte', async () => {
+      const stockage = await nouveauStockage();
+      // Quelqu'un a créé un compte avec l'adresse d'un futur membre de l'équipe, sans en recevoir les courriels.
+      await insererUsagers(stockage, {
+        ...usagerDeTest('intrus'),
+        courriel: 'future-equipe@example.test',
+        courrielVerifieLe: null,
+      });
+      const { journal } = journalDeTest();
+      const options = {
+        stockage,
+        maintenant: MAINTENANT,
+        journal,
+        administrateurs: [...ADMINISTRATEURS, 'future-equipe@example.test'],
+      };
+      expect((await chercherCompte(EQUIPE, 'future-equipe@example.test', options)).estAdministrateur).toBe(false);
+      expect(await supprimerCompteParEquipe(EQUIPE, 'intrus', 'test-intrus', options)).toBe('test-intrus');
+      expect(await stockage.lire((d) => d.usagers.parId('intrus'))).toBeNull();
+    });
   });
 
   describe('équipe : révocation de toutes les sessions', () => {

@@ -15,9 +15,9 @@ export const metadata: Metadata = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ suite?: string | string[]; reinitialise?: string | string[] }>;
+  searchParams: Promise<{ suite?: string | string[]; reinitialise?: string | string[]; retabli?: string | string[] }>;
 }) {
-  const { suite, reinitialise } = await searchParams;
+  const { suite, reinitialise, retabli } = await searchParams;
   const destination = suiteSure(typeof suite === 'string' ? suite : '');
   if (await usagerConnecte()) redirect(destination);
   return (
@@ -34,6 +34,12 @@ export default async function Page({
             <p className="form-status form-status--ok" role="status">
               Mot de passe enregistré. Toutes vos sessions ont été fermées : connectez-vous avec le nouveau mot de
               passe.
+            </p>
+          ) : null}
+          {retabli === '1' ? (
+            <p className="form-status form-status--ok" role="status">
+              Adresse rétablie et mot de passe enregistré. Toutes les sessions du compte ont été fermées :
+              connectez-vous avec l’adresse qui a reçu le lien et le nouveau mot de passe.
             </p>
           ) : null}
           <FormulaireConnexion suite={destination} />

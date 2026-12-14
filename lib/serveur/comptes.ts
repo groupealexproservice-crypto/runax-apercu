@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { libelleRegle } from '@/lib/domain/moderation';
-import { mettreEnFile } from './securite-compte';
+import { mettreEnFile, reservationsDe } from './securite-compte';
 import { DUREE_SESSION_MS, empreinteJeton, nouveauJeton } from './sessions';
 import { noterEvenement } from './audit';
 import { ligneSuppression } from './journal-suppressions';
@@ -27,6 +27,9 @@ export interface ProfilComplet {
   creeLe: string;
   courrielVerifieLe: string | null;
   langue: LangueCourriel;
+  /** Nouvelle adresse demandée, en attente de confirmation, et instant de la demande. */
+  courrielEnAttente: string | null;
+  courrielEnAttenteLe: string | null;
 }
 
 function nouvelleSession(usagerId: string, jeton: string, maintenant: Date): SessionStockee {
@@ -68,7 +71,13 @@ export async function creerCompte(
   const pseudoNormalise = normaliserPseudo(entree.pseudo);
 
   await stockageDe(options).transaction(async (d) => {
-    if ((await d.usagers.parCourriel(entree.courriel)) || (await d.usagers.parPseudoNormalise(pseudoNormalise))) {
+    // Une adresse qu'un compte vient de quitter lui reste réservée tant qu'il peut la rétablir (« Ce n'était pas moi ») :
+    // même refus que pour une adresse prise, sans dire laquelle des deux raisons s'applique.
+    if (
+      (await d.usagers.parCourriel(entree.courriel)) ||
+      (await d.usagers.parPseudoNormalise(pseudoNormalise)) ||
+      (await reservationsDe(d, entree.courriel, maintenant)).length > 0
+    ) {
       throw refusCreation();
     }
     const usager: UsagerStocke = {
@@ -86,6 +95,8 @@ export async function creerCompte(
       langue: entree.langue ?? 'fr',
       pays: entree.pays,
       ageMinimum: entree.ageMinimum,
+      courrielEnAttente: null,
+      courrielEnAttenteLe: null,
     };
     try {
       await d.usagers.inserer(usager);
@@ -154,6 +165,8 @@ export async function profilDe(usagerId: string, options?: OptionsStockage): Pro
     creeLe: u.creeLe,
     courrielVerifieLe: u.courrielVerifieLe,
     langue: u.langue,
+    courrielEnAttente: u.courrielEnAttente,
+    courrielEnAttenteLe: u.courrielEnAttenteLe,
   };
 }
 
@@ -229,6 +242,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
     const plans = await d.plans.de(usagerId);
     const coaching = await coachingPourExport(d, usagerId);
     const courriels = await d.courriels.de(usagerId);
+    const jetons = await d.jetons.de(usagerId);
     const consentements = await d.consentements.de(usagerId);
     const decisions = await d.decisions.deAuteur(usagerId);
     const pseudoDe = await pseudosDe(
@@ -259,6 +273,25 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         // Pays déclaré et âge minimal vérifié à l'inscription. La date de naissance n'est jamais conservée.
         paysDeResidence: usager.pays,
         ageMinimumApplique: usager.ageMinimum,
+        // Changement d'adresse demandé, pas encore confirmé ; null sans demande en cours.
+        changementAdresseEnCours:
+          usager.courrielEnAttente === null
+            ? null
+            : { nouvelleAdresse: usager.courrielEnAttente, demandeLe: usager.courrielEnAttenteLe },
+        // Anciennes adresses que le lien « Ce n'était pas moi », envoyé après un changement, rétablit ; le lien lui-même
+        // n'est jamais inclus. Retirées avec leur lien, une fois expiré.
+        adressesARetablir: jetons.flatMap((j) =>
+          j.courrielARetablir === null
+            ? []
+            : [
+                {
+                  adresse: j.courrielARetablir,
+                  lienEnvoyeLe: j.creeLe,
+                  valableJusquAu: j.expireLe,
+                  utiliseLe: j.utiliseLe,
+                },
+              ],
+        ),
       },
       // Accords particuliers, actifs ou retirés, avec la version du texte lu.
       consentements: consentements.map((c) => {
@@ -278,6 +311,9 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         creeLe: c.creeLe,
         statut: c.statut,
         traiteLe: c.traiteLe,
+        // Avis encore à envoyer à l'ancienne adresse après un changement, ou à l'adresse remplacée par un rétablissement :
+        // les seules adresses que la file garde.
+        ...(c.destinataire !== null ? { destinataire: c.destinataire } : {}),
       })),
       sorties: mesSorties.map((s) => ({
         date: s.date,

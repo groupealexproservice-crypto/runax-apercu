@@ -93,6 +93,34 @@ export function depotsSurDonnees(d: Donnees): Depots {
         const usager = d.usagers.find((u) => u.id === id);
         if (usager) usager.courrielVerifieLe = instant;
       },
+      async definirCourrielEnAttente(id, courriel, instant) {
+        const usager = d.usagers.find((u) => u.id === id);
+        if (usager) {
+          usager.courrielEnAttente = courriel;
+          usager.courrielEnAttenteLe = instant;
+        }
+      },
+      async remplacerCourriel(id, courriel, verifieLe) {
+        const usager = d.usagers.find((u) => u.id === id);
+        if (!usager) return;
+        if (d.usagers.some((u) => u.id !== id && u.courriel === courriel))
+          throw new ErreurConflit('usagers_courriel_key');
+        usager.courriel = courriel;
+        usager.courrielVerifieLe = verifieLe;
+        usager.courrielEnAttente = null;
+        usager.courrielEnAttenteLe = null;
+      },
+      async purgerCourrielsEnAttente(avant) {
+        let retires = 0;
+        for (const usager of d.usagers) {
+          if (usager.courrielEnAttenteLe !== null && Date.parse(usager.courrielEnAttenteLe) < avant.getTime()) {
+            usager.courrielEnAttente = null;
+            usager.courrielEnAttenteLe = null;
+            retires++;
+          }
+        }
+        return retires;
+      },
       async modifierLangue(id, langue) {
         const usager = d.usagers.find((u) => u.id === id);
         if (usager) usager.langue = langue;
@@ -465,11 +493,37 @@ export function depotsSurDonnees(d: Donnees): Depots {
           jetons.filter((j) => j.empreinte !== empreinte),
         );
       },
-      async supprimerNonUtilises(usagerId, type) {
+      async supprimerNonUtilises(usagerId, type, creesApres) {
+        const limite = creesApres === undefined ? null : Date.parse(creesApres);
         remplacer(
           jetons,
-          jetons.filter((j) => j.usagerId !== usagerId || j.type !== type || j.utiliseLe !== null),
+          jetons.filter(
+            (j) =>
+              j.usagerId !== usagerId ||
+              j.type !== type ||
+              j.utiliseLe !== null ||
+              (limite !== null && Date.parse(j.creeLe) <= limite),
+          ),
         );
+      },
+      async reservations(courriel, maintenant) {
+        const ids = jetons
+          .filter(
+            (j) =>
+              j.courrielARetablir === courriel && j.utiliseLe === null && Date.parse(j.expireLe) > maintenant.getTime(),
+          )
+          .map((j) => j.usagerId);
+        return [...new Set(ids)];
+      },
+      async de(usagerId) {
+        return jetons
+          .filter((j) => j.usagerId === usagerId)
+          .sort(
+            (a, b) =>
+              Date.parse(a.creeLe) - Date.parse(b.creeLe) ||
+              (a.empreinte < b.empreinte ? -1 : a.empreinte > b.empreinte ? 1 : 0),
+          )
+          .map(copie);
       },
       async supprimerDe(usagerId) {
         remplacer(
@@ -519,6 +573,15 @@ export function depotsSurDonnees(d: Donnees): Depots {
       },
       async de(usagerId) {
         return courriels.filter((c) => c.usagerId === usagerId).map(copie);
+      },
+      async avisDeChangementVers(courriel) {
+        return [
+          ...new Set(
+            courriels
+              .filter((c) => c.modele === 'adresse-modifiee' && c.destinataire === courriel)
+              .map((c) => c.usagerId),
+          ),
+        ];
       },
       async compterParStatut() {
         const compte = Object.fromEntries(STATUTS_COURRIEL.map((statut) => [statut, 0])) as Record<

@@ -26,9 +26,13 @@ export interface UsagerConnecte {
   politiqueAJour: boolean;
 }
 
-/** Les administrateurs sont désignés par RUNAX_ADMIN_EMAILS (adresses séparées par des virgules). */
-export function estAdministrateur(courriel: string): boolean {
-  return config.adminEmails.includes(courriel.trim().toLowerCase());
+/**
+ * Les administrateurs sont désignés par RUNAX_ADMIN_EMAILS (adresses séparées par des virgules), et seulement une fois
+ * l'adresse confirmée : un compte créé avec l'adresse de l'équipe par quelqu'un qui n'en reçoit pas les courriels n'a
+ * aucun droit.
+ */
+export function estAdministrateur(courriel: string, courrielVerifieLe: string | null): boolean {
+  return courrielVerifieLe !== null && config.adminEmails.includes(courriel.trim().toLowerCase());
 }
 
 export function vueDe(usager: UsagerConnecte | null): Vue {
@@ -54,7 +58,7 @@ export async function usagerConnecte(): Promise<UsagerConnecte | null> {
     pseudo: usager.pseudo,
     pseudoNormalise: usager.pseudoNormalise,
     courriel: usager.courriel,
-    estAdmin: estAdministrateur(usager.courriel),
+    estAdmin: estAdministrateur(usager.courriel, usager.courrielVerifieLe),
     politiqueAJour: !politiqueAAccepter(usager.politiqueVersion),
   };
 }

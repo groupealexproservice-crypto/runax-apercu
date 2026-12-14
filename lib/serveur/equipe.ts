@@ -48,9 +48,10 @@ function exigerEquipe(vue: Vue): string {
   return vue.usagerId;
 }
 
+/** Même règle que les droits d'administration (lib/serveur/vue.ts) : adresse de l'équipe, et confirmée. */
 function faitPartieDeLEquipe(usager: UsagerStocke, options?: OptionsEquipe): boolean {
   const liste = options?.administrateurs ?? config.adminEmails;
-  return liste.includes(normaliserCourriel(usager.courriel));
+  return usager.courrielVerifieLe !== null && liste.includes(normaliserCourriel(usager.courriel));
 }
 
 /**

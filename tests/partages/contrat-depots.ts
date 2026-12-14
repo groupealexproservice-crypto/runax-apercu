@@ -133,6 +133,7 @@ function jeton(empreinte: string, champs: Partial<JetonStocke> = {}): JetonStock
     creeLe: T0,
     expireLe: T1,
     utiliseLe: null,
+    courrielARetablir: null,
     ...champs,
   };
 }
@@ -150,6 +151,7 @@ function courriel(id: string, champs: Partial<CourrielStocke> = {}): CourrielSto
     verrouilleLe: null,
     traiteLe: null,
     erreur: null,
+    destinataire: null,
     ...champs,
   };
 }
@@ -543,6 +545,70 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
       expect(await stockage.lire((d) => d.jetons.parEmpreinte('a-l-instant'))).not.toBeNull();
     });
 
+    it('garde l’adresse d’un lien de rétablissement et ne retire, sur demande, que les liens inutilisés créés après un instant', async () => {
+      const T2 = '2026-12-12T17:00:00.000Z';
+      const retablissement = (empreinte: string, adresse: string, champs: Partial<JetonStocke> = {}) =>
+        jeton(empreinte, { type: 'retablissement-adresse', courrielARetablir: adresse, expireLe: T2, ...champs });
+      await stockage.transaction(async (d) => {
+        await d.jetons.inserer(retablissement('r1', 'coach-1@example.test'));
+        await d.jetons.inserer(retablissement('r2', 'coach-2@example.test', { creeLe: T1 }));
+        await d.jetons.inserer(
+          retablissement('r3', 'coach-3@example.test', { creeLe: '2026-12-12T16:30:00.000Z', utiliseLe: T2 }),
+        );
+        await d.jetons.inserer(jeton('autre-type', { creeLe: T1, expireLe: T2 }));
+      });
+      expect(await stockage.lire((d) => d.jetons.parEmpreinte('r1'))).toEqual(
+        retablissement('r1', 'coach-1@example.test'),
+      );
+      expect((await stockage.lire((d) => d.jetons.de('coach'))).map((j) => j.empreinte)).toEqual([
+        'r1',
+        'autre-type',
+        'r2',
+        'r3',
+      ]);
+      // r1 est créé à T0, pas après ; r3 a déjà servi ; le jeton d'un autre type reste.
+      await stockage.transaction((d) => d.jetons.supprimerNonUtilises('coach', 'retablissement-adresse', T0));
+      expect((await stockage.lire((d) => d.jetons.de('coach'))).map((j) => j.empreinte)).toEqual([
+        'r1',
+        'autre-type',
+        'r3',
+      ]);
+      expect(await stockage.lire((d) => d.jetons.de('athlete'))).toEqual([]);
+    });
+
+    it('réserve une adresse tant qu’un lien de rétablissement inutilisé et pas encore expiré la porte', async () => {
+      const T2 = '2026-12-12T17:00:00.000Z';
+      const adresse = 'ancienne@example.test';
+      await stockage.transaction(async (d) => {
+        await d.jetons.inserer(
+          jeton('valable', { type: 'retablissement-adresse', courrielARetablir: adresse, expireLe: T2 }),
+        );
+        await d.jetons.inserer(
+          jeton('deja-utilise', {
+            type: 'retablissement-adresse',
+            usagerId: 'athlete',
+            courrielARetablir: adresse,
+            expireLe: T2,
+            utiliseLe: T1,
+          }),
+        );
+        await d.jetons.inserer(
+          jeton('autre-adresse', {
+            type: 'retablissement-adresse',
+            usagerId: 'autre',
+            courrielARetablir: 'autre-ancienne@example.test',
+            expireLe: T2,
+          }),
+        );
+      });
+      const reservations = (courriel: string, instant: string) =>
+        stockage.lire((d) => d.jetons.reservations(courriel, new Date(instant)));
+      expect(await reservations(adresse, T1)).toEqual(['coach']);
+      // Expiré à l'instant même : plus de réservation.
+      expect(await reservations(adresse, T2)).toEqual([]);
+      expect(await reservations('inconnue@example.test', T1)).toEqual([]);
+    });
+
     it('rend le prochain message dû : en attente et échu, ou repris après interruption ; le plus ancien d’abord', async () => {
       await stockage.transaction(async (d) => {
         await d.courriels.inserer(courriel('futur', { aEnvoyerLe: T1 }));
@@ -633,6 +699,87 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
       // Un compte absent : rien ne se passe, aucune erreur.
       await stockage.transaction((d) => d.usagers.accepterPolitique('absent', '2026-12-13', T1));
       expect(await stockage.lire((d) => d.usagers.parId('absent'))).toBeNull();
+    });
+
+    it('garde une nouvelle adresse en attente, la retire, puis remplace l’adresse du compte et la confirme', async () => {
+      await stockage.transaction((d) => d.usagers.definirCourrielEnAttente('coach', 'coach-nouvelle@example.test', T0));
+      expect(await stockage.lire((d) => d.usagers.parId('coach'))).toMatchObject({
+        courriel: 'coach@example.test',
+        courrielEnAttente: 'coach-nouvelle@example.test',
+        courrielEnAttenteLe: T0,
+      });
+      // L'adresse en attente n'est pas l'adresse du compte : aucune recherche ne la trouve.
+      expect(await stockage.lire((d) => d.usagers.parCourriel('coach-nouvelle@example.test'))).toBeNull();
+      await stockage.transaction((d) => d.usagers.definirCourrielEnAttente('coach', null, null));
+      expect(await stockage.lire((d) => d.usagers.parId('coach'))).toMatchObject({
+        courrielEnAttente: null,
+        courrielEnAttenteLe: null,
+      });
+
+      await stockage.transaction(async (d) => {
+        await d.usagers.definirCourrielEnAttente('coach', 'coach-nouvelle@example.test', T0);
+        await d.usagers.remplacerCourriel('coach', 'coach-nouvelle@example.test', T1);
+      });
+      expect(await stockage.lire((d) => d.usagers.parId('coach'))).toMatchObject({
+        courriel: 'coach-nouvelle@example.test',
+        courrielVerifieLe: T1,
+        courrielEnAttente: null,
+        courrielEnAttenteLe: null,
+      });
+      expect(await stockage.lire((d) => d.usagers.parCourriel('coach-nouvelle@example.test'))).toMatchObject({
+        id: 'coach',
+      });
+    });
+
+    it('refuse de remplacer l’adresse par celle d’un autre compte, sans rien écrire', async () => {
+      await expect(
+        stockage.transaction((d) => d.usagers.remplacerCourriel('coach', 'athlete@example.test', T1)),
+      ).rejects.toMatchObject({ name: 'ErreurConflit', contrainte: 'usagers_courriel_key' });
+      expect(await stockage.lire((d) => d.usagers.parId('coach'))).toMatchObject({ courriel: 'coach@example.test' });
+    });
+
+    it('purge les nouvelles adresses demandées avant la date donnée et rend leur nombre', async () => {
+      await stockage.transaction(async (d) => {
+        await d.usagers.definirCourrielEnAttente('coach', 'coach-ancienne-demande@example.test', T0);
+        await d.usagers.definirCourrielEnAttente('athlete', 'athlete-recente@example.test', T1);
+      });
+      expect(await stockage.transaction((d) => d.usagers.purgerCourrielsEnAttente(new Date(T1)))).toBe(1);
+      expect(await stockage.lire((d) => d.usagers.parId('coach'))).toMatchObject({ courrielEnAttente: null });
+      expect(await stockage.lire((d) => d.usagers.parId('athlete'))).toMatchObject({
+        courrielEnAttente: 'athlete-recente@example.test',
+        courrielEnAttenteLe: T1,
+      });
+    });
+
+    it('garde l’ancienne adresse de l’avis de changement, et l’efface sur demande', async () => {
+      await stockage.transaction((d) =>
+        d.courriels.inserer(courriel('avis', { modele: 'adresse-modifiee', destinataire: 'coach-avant@example.test' })),
+      );
+      expect(await stockage.lire((d) => d.courriels.parId('avis'))).toEqual(
+        courriel('avis', { modele: 'adresse-modifiee', destinataire: 'coach-avant@example.test' }),
+      );
+      // Tant que l'avis attend son envoi, l'ancienne adresse reste réservée au compte ; pas l'adresse remplacée par un
+      // rétablissement, que garde l'autre avis.
+      await stockage.transaction((d) =>
+        d.courriels.inserer(
+          courriel('retablie', {
+            modele: 'adresse-retablie',
+            usagerId: 'athlete',
+            destinataire: 'athlete-remplacee@example.test',
+          }),
+        ),
+      );
+      const avis = (adresse: string) => stockage.lire((d) => d.courriels.avisDeChangementVers(adresse));
+      expect(await avis('coach-avant@example.test')).toEqual(['coach']);
+      expect(await avis('athlete-remplacee@example.test')).toEqual([]);
+      await stockage.transaction((d) =>
+        d.courriels.modifier('avis', { statut: 'envoye', traiteLe: T1, destinataire: null }),
+      );
+      expect(await stockage.lire((d) => d.courriels.parId('avis'))).toMatchObject({
+        statut: 'envoye',
+        destinataire: null,
+      });
+      expect(await avis('coach-avant@example.test')).toEqual([]);
     });
   });
 

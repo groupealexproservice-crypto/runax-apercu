@@ -51,6 +51,14 @@ Choisir les mesures selon le cas ; noter chacune avec son heure.
 
 - **Sessions volées ou appareil perdu par un membre** : supprimer toutes les sessions de ce compte. La réinitialisation
   du mot de passe le fait déjà (toutes les sessions du compte sont révoquées).
+- **Adresse d'un compte changée sans la personne** (elle a reçu l'avis « L'adresse courriel de votre compte RUNAX a
+  été changée » à son ancienne adresse) : elle rétablit elle-même cette adresse depuis le lien « Ce n'était pas moi »
+  de l'avis, valable 7 jours ; elle choisit un nouveau mot de passe et toutes les sessions du compte sont fermées. Le
+  changement supposait de connaître son mot de passe : lui conseiller de le changer partout où elle l'utilisait. Si la
+  page répond que l'adresse est désormais liée à un autre compte (cas d'une sauvegarde restaurée), ou si le lien a
+  expiré, l'équipe n'a pas d'outil pour rendre l'adresse : vérifier l'identité (`docs/procedures/demandes-droits.md`,
+  section 4), puis supprimer le compte si la personne le demande (section 9 de la même procédure), et traiter le cas
+  comme un incident. `[À DÉCIDER : outil de l'équipe pour rendre un compte à la personne]`
 - **Fuite possible des sessions de tout le monde** (base ou journaux exposés) : révoquer toutes les sessions avec
   `npm run sessions:revoquer -- --toutes`, lancée sur le serveur avec les mêmes variables que l'application. La
   commande affiche le nombre de sessions fermées ; chaque personne devra se reconnecter. Avec le stockage en fichier

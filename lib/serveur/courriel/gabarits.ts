@@ -5,23 +5,33 @@
  * Règles : un lien à usage unique n'apparaît que dans le courriel qui le porte ; aucun courriel ne contient de mot de
  * passe ; chaque courriel dit ce qu'il faut faire si la personne n'est pas à l'origine de la demande. L'avis de
  * modération (C2) ne dit ni quel contenu, ni pourquoi : il renvoie à Mon espace, où la personne connectée lit tout.
+ * L'avis envoyé à l'ancienne adresse après un changement ne cite pas la nouvelle : il porte un lien qui rétablit
+ * l'ancienne adresse (« Ce n'était pas moi »), puisque le lien « mot de passe oublié » partirait désormais vers la
+ * nouvelle. L'avis envoyé à l'adresse remplacée par un rétablissement ne porte aucun lien : il renvoie au contact.
  */
 import type { LangueCourriel, ModeleCourriel } from '../modele';
 
 /** Durées de validité des liens, en minutes : affichées dans les courriels et appliquées aux jetons. */
-export const VALIDITE_LIEN_MINUTES = { reinitialisation: 60, verification: 48 * 60 } as const;
+export const VALIDITE_LIEN_MINUTES = {
+  reinitialisation: 60,
+  verification: 48 * 60,
+  'changement-adresse': 24 * 60,
+  'retablissement-adresse': 7 * 24 * 60,
+} as const;
 
 export interface VariablesGabarit {
   pseudo: string;
   /**
-   * Lien à usage unique (vérification de l'adresse, réinitialisation du mot de passe), ou page de Mon espace pour
-   * l'avis de modération.
+   * Lien à usage unique (vérification de l'adresse, réinitialisation du mot de passe, nouvelle adresse, rétablissement
+   * de l'ancienne adresse), ou page de Mon espace pour l'avis de modération.
    */
   lien?: string;
   /** Page « mot de passe oublié », proposée dans la notification de changement. */
   lienOubli?: string;
-  /** Instant du changement de mot de passe. */
+  /** Instant du changement de mot de passe ou d'adresse, ou du rétablissement. */
   instant?: Date;
+  /** Adresse de contact de RUNAX, ou sa page de contact : avis de changement et de rétablissement d'adresse. */
+  contact?: string;
 }
 
 export interface ContenuCourriel {
@@ -29,9 +39,15 @@ export interface ContenuCourriel {
   texte: string;
 }
 
-/** « 60 minutes », « 48 heures » / « 48 hours ». */
+const JOUR_MINUTES = 24 * 60;
+
+/** « 60 minutes », « 48 heures » / « 48 hours » ; au-delà de 48 heures, en jours : « 7 jours » / « 7 days ». */
 function duree(minutes: number, langue: LangueCourriel): string {
   if (minutes <= 60 || minutes % 60 !== 0) return `${minutes} minutes`;
+  if (minutes > 2 * JOUR_MINUTES && minutes % JOUR_MINUTES === 0) {
+    const jours = minutes / JOUR_MINUTES;
+    return langue === 'fr' ? `${jours} jours` : `${jours} days`;
+  }
   const heures = minutes / 60;
   return langue === 'fr' ? `${heures} heures` : `${heures} hours`;
 }
@@ -140,6 +156,93 @@ export function composerCourriel(
               'If this was you, there is nothing else to do.',
               `If it wasn’t you, choose a new password right away from this page:\n${lienOubli}`,
               'For your security, this message never contains your password.',
+              SIGNATURE.en,
+            ].join('\n\n'),
+          };
+    }
+    case 'changement-adresse': {
+      const lien = exiger(variables.lien, 'lien');
+      const validite = duree(VALIDITE_LIEN_MINUTES['changement-adresse'], langue);
+      return langue === 'fr'
+        ? {
+            sujet: 'Confirmez la nouvelle adresse de votre compte RUNAX',
+            texte: [
+              `Bonjour ${pseudo},`,
+              'Vous avez demandé que votre compte RUNAX utilise désormais cette adresse courriel. Pour confirmer, ouvrez ce lien, puis appuyez sur « Confirmer ma nouvelle adresse » :',
+              lien,
+              `Le lien est valable ${validite} et ne sert qu’une fois. Tant que vous ne confirmez pas, le compte garde son adresse actuelle.`,
+              'Vous n’avez rien demandé ? Ignorez ce message : aucun compte n’utilisera cette adresse sans votre action.',
+              SIGNATURE.fr,
+            ].join('\n\n'),
+          }
+        : {
+            sujet: 'Confirm the new address of your RUNAX account',
+            texte: [
+              `Hello ${pseudo},`,
+              'You asked for your RUNAX account to use this email address from now on. To confirm, open this link, then select “Confirm my new address”:',
+              lien,
+              `The link is valid for ${validite} and can be used only once. Until you confirm, the account keeps its current address.`,
+              'Didn’t ask for this? Ignore this message: no account will use this address without your action.',
+              SIGNATURE.en,
+            ].join('\n\n'),
+          };
+    }
+    case 'adresse-modifiee': {
+      const lien = exiger(variables.lien, 'lien');
+      const contact = exiger(variables.contact, 'contact');
+      if (!variables.instant) throw new Error('Gabarit de courriel : variable instant manquante.');
+      const quand = dateUtc(variables.instant, langue);
+      const validite = duree(VALIDITE_LIEN_MINUTES['retablissement-adresse'], langue);
+      return langue === 'fr'
+        ? {
+            sujet: 'L’adresse courriel de votre compte RUNAX a été changée',
+            texte: [
+              `Bonjour ${pseudo},`,
+              `L’adresse courriel de votre compte RUNAX a été changée le ${quand} (heure UTC). Ce message est envoyé à l’ancienne adresse ; les prochains messages iront à la nouvelle.`,
+              'Si c’est bien vous, vous n’avez rien à faire.',
+              'Si ce n’est pas vous, rétablissez cette adresse sans tarder depuis ce lien. Vous choisirez un nouveau mot de passe, et toutes les sessions ouvertes seront fermées :',
+              lien,
+              `Le lien est valable ${validite} et ne sert qu’une fois. En cas de difficulté, écrivez à l’équipe RUNAX, depuis cette adresse :\n${contact}`,
+              'Pour votre sécurité, ce message ne contient ni la nouvelle adresse ni votre mot de passe.',
+              SIGNATURE.fr,
+            ].join('\n\n'),
+          }
+        : {
+            sujet: 'The email address of your RUNAX account was changed',
+            texte: [
+              `Hello ${pseudo},`,
+              `The email address of your RUNAX account was changed on ${quand} (UTC). This message is sent to the previous address; future messages will go to the new one.`,
+              'If this was you, there is nothing else to do.',
+              'If it wasn’t you, restore this address right away from this link. You will choose a new password, and all open sessions will be signed out:',
+              lien,
+              `The link is valid for ${validite} and can be used only once. If you have any trouble, write to the RUNAX team, from this address:\n${contact}`,
+              'For your security, this message contains neither the new address nor your password.',
+              SIGNATURE.en,
+            ].join('\n\n'),
+          };
+    }
+    case 'adresse-retablie': {
+      const contact = exiger(variables.contact, 'contact');
+      if (!variables.instant) throw new Error('Gabarit de courriel : variable instant manquante.');
+      const quand = dateUtc(variables.instant, langue);
+      return langue === 'fr'
+        ? {
+            sujet: 'Votre compte RUNAX n’utilise plus cette adresse',
+            texte: [
+              `Bonjour ${pseudo},`,
+              `Le ${quand} (heure UTC), l’adresse précédente de votre compte RUNAX a été rétablie, depuis le lien envoyé à cette adresse précédente après le changement. Le compte n’utilise donc plus cette adresse-ci : ses sessions ont été fermées et son mot de passe a changé.`,
+              `Si vous pensez qu’il s’agit d’une erreur, écrivez à l’équipe RUNAX, depuis cette adresse :\n${contact}`,
+              'Pour votre sécurité, ce message ne contient ni l’adresse rétablie ni aucun mot de passe.',
+              SIGNATURE.fr,
+            ].join('\n\n'),
+          }
+        : {
+            sujet: 'Your RUNAX account no longer uses this address',
+            texte: [
+              `Hello ${pseudo},`,
+              `On ${quand} (UTC), the previous address of your RUNAX account was restored, from the link sent to that previous address after the change. The account therefore no longer uses this address: its sessions were signed out and its password was changed.`,
+              `If you think this is a mistake, write to the RUNAX team, from this address:\n${contact}`,
+              'For your security, this message contains neither the restored address nor any password.',
               SIGNATURE.en,
             ].join('\n\n'),
           };

@@ -1,6 +1,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { devices, expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
+import { attendreCourriel, lienDe } from './courriels';
 
 /**
  * Parcours du rôle coach sans paiement : l'équipe accorde le rôle et propose l'affectation, l'athlète accepte,
@@ -73,6 +74,14 @@ async function inscrire(page: Page, compte: CompteTest): Promise<void> {
   await expect(page).toHaveURL(/\/mon-espace$/);
 }
 
+/** Les droits de l'équipe exigent une adresse confirmée : on ouvre le lien reçu à l'inscription (capteur SMTP local). */
+async function confirmerAdresse(page: Page, compte: CompteTest): Promise<void> {
+  const message = await attendreCourriel(compte.courriel, '/compte/verifier#jeton=');
+  await page.goto(lienDe(message, '/compte/verifier'));
+  await page.getByRole('button', { name: 'Confirmer mon adresse' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Adresse confirmée' })).toBeVisible();
+}
+
 test('le coach rattaché par l’équipe publie un programme que seule son athlète voit', async ({ browser }, testInfo) => {
   testInfo.setTimeout(180_000);
   const suffixe = randomBytes(3).toString('hex');
@@ -107,6 +116,7 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
 
   try {
     await inscrire(adminSession.page, admin);
+    await confirmerAdresse(adminSession.page, admin);
     await inscrire(coachSession.page, coach);
     await inscrire(athleteSession.page, athlete);
     await inscrire(tiersSession.page, tiers);

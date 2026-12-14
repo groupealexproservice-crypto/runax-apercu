@@ -1,14 +1,14 @@
 /**
  * Description des données du fichier JSON pour l'outil de migration (A2.5) : pour chaque collection, ses champs et leur
  * nature, ses clés uniques et ses références vers les comptes. Elle sert à l'analyse avant import et au calcul des
- * empreintes. Elle suit lib/serveur/modele.ts et db/migrations (0001 à 0004) ; un test vérifie qu'elle correspond
+ * empreintes. Elle suit lib/serveur/modele.ts et db/migrations (0001 à 0005) ; un test vérifie qu'elle correspond
  * exactement aux champs relus dans PostgreSQL.
  *
  * Les contraintes partielles de la base (une seule affectation proposée ou active par athlète, un seul signalement
  * ouvert par personne et par cible, un seul accord actif par personne et par type, une seule décision de modération
  * en vigueur par contenu), la règle coach ≠ athlète, les bornes (âge minimal, fréquence cardiaque, code de pays,
- * retrait après l'accord) et la cohérence des dates de fermeture et de contestation sont vérifiées à part, dans
- * analyse.ts.
+ * retrait après l'accord), la cohérence des dates de fermeture et de contestation, celle d'un changement d'adresse
+ * en cours et celle des adresses gardées pour un avis ou un rétablissement sont vérifiées à part, dans analyse.ts.
  */
 import { ACTIONS_AUDIT, ROLES_ACTEUR, TYPES_CIBLE_AUDIT } from './valeurs';
 import { STATUTS_AFFECTATION, STATUTS_PROGRAMME } from '@/lib/domain/coaching';
@@ -78,6 +78,8 @@ export const COLLECTIONS = {
       langue: liste(LANGUES_COURRIEL),
       pays: texteOuNul,
       ageMinimum: nombre,
+      courrielEnAttente: texteOuNul,
+      courrielEnAttenteLe: horodatageOuNul,
     },
     uniques: [['id'], ['courriel'], ['pseudoNormalise']],
     comptes: [],
@@ -211,6 +213,7 @@ export const COLLECTIONS = {
       creeLe: horodatage,
       expireLe: horodatage,
       utiliseLe: horodatageOuNul,
+      courrielARetablir: texteOuNul,
     },
     uniques: [['empreinte']],
     comptes: ['usagerId'],
@@ -231,6 +234,7 @@ export const COLLECTIONS = {
       verrouilleLe: horodatageOuNul,
       traiteLe: horodatageOuNul,
       erreur: texteOuNul,
+      destinataire: texteOuNul,
     },
     uniques: [['id']],
     comptes: ['usagerId'],
