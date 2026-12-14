@@ -7,8 +7,9 @@
  * se comportent de la même façon.
  */
 
+import { randomUUID } from 'node:crypto';
 import { trierEvenements, type EvenementAudit } from '@/lib/domain/audit';
-import { completerDonnees, STATUTS_COURRIEL, type Donnees, type StatutCourriel } from '../modele';
+import { completerDonnees, STATUTS_COURRIEL, type CourrielStocke, type Donnees, type StatutCourriel } from '../modele';
 import type { Magasin } from '../stockage';
 import { ErreurConflit, type Depots, type Stockage } from './types';
 
@@ -34,6 +35,7 @@ export function depotsSurDonnees(d: Donnees): Depots {
   d.courriels ??= [];
   d.consentements ??= [];
   d.decisions ??= [];
+  d.avisIncidents ??= [];
   const audit = d.audit;
   const plans = d.plans;
   const coachs = d.coachs;
@@ -43,6 +45,7 @@ export function depotsSurDonnees(d: Donnees): Depots {
   const courriels = d.courriels;
   const consentements = d.consentements;
   const decisions = d.decisions;
+  const avisIncidents = d.avisIncidents;
   const remplacer = <T>(liste: T[], gardes: T[]): number => {
     const retires = liste.length - gardes.length;
     liste.length = 0;
@@ -51,6 +54,11 @@ export function depotsSurDonnees(d: Donnees): Depots {
   };
 
   const sortie = (id: string) => d.sorties.find((s) => s.id === id);
+  const compterParStatut = (liste: readonly CourrielStocke[]): Record<StatutCourriel, number> => {
+    const compte = Object.fromEntries(STATUTS_COURRIEL.map((statut) => [statut, 0])) as Record<StatutCourriel, number>;
+    for (const c of liste) compte[c.statut]++;
+    return compte;
+  };
 
   return {
     usagers: {
@@ -124,6 +132,9 @@ export function depotsSurDonnees(d: Donnees): Depots {
       async modifierLangue(id, langue) {
         const usager = d.usagers.find((u) => u.id === id);
         if (usager) usager.langue = langue;
+      },
+      async compter() {
+        return d.usagers.length;
       },
       async accepterPolitique(id, version, instant) {
         const usager = d.usagers.find((u) => u.id === id);
@@ -584,12 +595,38 @@ export function depotsSurDonnees(d: Donnees): Depots {
         ];
       },
       async compterParStatut() {
-        const compte = Object.fromEntries(STATUTS_COURRIEL.map((statut) => [statut, 0])) as Record<
-          StatutCourriel,
-          number
-        >;
-        for (const c of courriels) compte[c.statut]++;
-        return compte;
+        return compterParStatut(courriels);
+      },
+      async mettreEnFileAvis({ avisId, usagerIds, creeLe, perimeLe }) {
+        // Même règle que la clé étrangère de la base : le message renvoie à un avis qui existe.
+        if (!avisIncidents.some((a) => a.id === avisId)) {
+          throw new Error('Avis d’incident absent : clé étrangère courriels_avis_id_fkey.');
+        }
+        const voulus = usagerIds === null ? null : new Set(usagerIds);
+        let nombre = 0;
+        for (const usager of d.usagers) {
+          if (voulus !== null && !voulus.has(usager.id)) continue;
+          courriels.push({
+            id: randomUUID(),
+            modele: 'avis-incident',
+            usagerId: usager.id,
+            creeLe,
+            aEnvoyerLe: creeLe,
+            perimeLe,
+            statut: 'en-attente',
+            tentatives: 0,
+            verrouilleLe: null,
+            traiteLe: null,
+            erreur: null,
+            destinataire: null,
+            avisId,
+          });
+          nombre++;
+        }
+        return nombre;
+      },
+      async bilanAvis(avisId) {
+        return compterParStatut(courriels.filter((c) => c.avisId === avisId));
       },
       async supprimerDe(usagerId) {
         remplacer(
@@ -699,6 +736,62 @@ export function depotsSurDonnees(d: Donnees): Depots {
               x.leveeLe === null ||
               Date.parse(x.leveeLe) >= avant.getTime(),
           ),
+        );
+      },
+    },
+
+    avisIncidents: {
+      async parId(id) {
+        return copieOuNull(avisIncidents.find((a) => a.id === id));
+      },
+      async inserer(avis) {
+        if (avisIncidents.some((a) => a.id === avis.id)) throw new ErreurConflit('avis_incidents_pkey');
+        avisIncidents.push(copie(avis));
+      },
+      async marquerEnvoye(id, envoyeLe, nombre) {
+        const avis = avisIncidents.find((a) => a.id === id);
+        if (!avis) return;
+        avis.statut = 'envoye';
+        avis.envoyeLe = envoyeLe;
+        avis.nombre = nombre;
+        avis.destinataires = [];
+      },
+      async supprimer(id) {
+        remplacer(
+          avisIncidents,
+          avisIncidents.filter((a) => a.id !== id),
+        );
+        // Comme la clé étrangère de la base (ON DELETE CASCADE) : les messages de l'avis partent avec lui.
+        remplacer(
+          courriels,
+          courriels.filter((c) => c.avisId !== id),
+        );
+      },
+      async recents(limite) {
+        return avisIncidents
+          .map((avis, rang) => ({ avis, rang }))
+          .sort((a, b) => b.avis.creeLe.localeCompare(a.avis.creeLe) || b.rang - a.rang)
+          .slice(0, limite)
+          .map(({ avis }) => copie(avis));
+      },
+      async purger(brouillonsAvant, envoyesAvant) {
+        const retires = new Set(
+          avisIncidents
+            .filter((a) =>
+              a.statut === 'brouillon'
+                ? Date.parse(a.creeLe) < brouillonsAvant.getTime()
+                : a.envoyeLe !== null && Date.parse(a.envoyeLe) < envoyesAvant.getTime(),
+            )
+            .map((a) => a.id),
+        );
+        if (retires.size === 0) return 0;
+        remplacer(
+          courriels,
+          courriels.filter((c) => c.avisId === null || !retires.has(c.avisId)),
+        );
+        return remplacer(
+          avisIncidents,
+          avisIncidents.filter((a) => !retires.has(a.id)),
         );
       },
     },

@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { legal } from '@/lib/contenu/runax';
+import { VALIDITE_BROUILLON_JOURS } from '@/lib/domain/avis-incident';
 import {
   CATEGORIES_CONSERVATION,
   CONSERVATION,
@@ -52,6 +53,17 @@ describe('durées de conservation', () => {
     expect(CONSERVATION.sauvegardes.jours).toBe(RETENTION_JOURS_PAR_DEFAUT);
     expect(CONSERVATION.sauvegardes.duree).toContain(`les ${GARDER_AU_MOINS} plus récentes`);
     expect(CONSERVATION.temoins.duree).toContain(`${DUREE_CHOIX_MOIS} mois`);
+  });
+
+  it('le texte d’un avis d’incident survit à ses messages, et la version préparée a la durée affichée', () => {
+    // Un message peut partir jusqu'à sa péremption, puis sa trace reste le temps des courriels traités : le texte de
+    // l'avis reste au moins jusque-là, pour l'export des données et le suivi de l'équipe.
+    expect(PEREMPTION_MS['avis-incident'] + CONSERVATION.courriels.jours * JOUR_MS).toBeLessThanOrEqual(
+      CONSERVATION.avisIncidents.jours * JOUR_MS,
+    );
+    expect(CONSERVATION.avisIncidents.duree).toContain(`${CONSERVATION.avisIncidents.jours} jours après l’envoi`);
+    expect(CONSERVATION.avisIncidents.duree).toContain(`jamais envoyée, ${VALIDITE_BROUILLON_JOURS} jours`);
+    expect(CONSERVATION.avisIncidents.en.duree).toContain(`never sent, ${VALIDITE_BROUILLON_JOURS} days`);
   });
 
   it('le journal de l’équipe survit aux sauvegardes : une restauration peut toujours être corrigée', () => {

@@ -7,6 +7,7 @@
  * RUNAX_TACHES_INTERVALLE_S : secondes entre deux tours (défaut 60) ; 0 arrête les tâches (par exemple sur une
  * instance réservée aux pages, si une autre instance s'en charge).
  */
+import { VALIDITE_BROUILLON_JOURS } from '@/lib/domain/avis-incident';
 import { CONSERVATION, limiteConservation } from '@/lib/domain/conservation';
 import { stockageDe, type OptionsStockage } from './depots';
 import { traiterFileCourriels, type OptionsFile } from './file-courriels';
@@ -32,12 +33,14 @@ export interface BilanPurge {
   signalements: number;
   decisions: number;
   journal: number;
+  avisIncidents: number;
 }
 
 /**
  * Retire ce qui est arrivé au terme de sa conservation (lib/domain/conservation.ts) : sessions et liens expirés,
  * nouvelles adresses jamais confirmées, messages traités, signalements fermés, décisions levées, entrées anciennes du
- * journal de l'équipe.
+ * journal de l'équipe, avis d'incident (versions jamais envoyées après 7 jours, avis envoyés après 60 jours, avec
+ * leurs messages).
  */
 export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<BilanPurge> {
   const maintenant = options?.maintenant ?? new Date();
@@ -50,7 +53,11 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
     const signalements = await d.signalements.purgerFermesAvant(limite(CONSERVATION.signalements.jours));
     const decisions = await d.decisions.purgerLeveesAvant(limite(CONSERVATION.decisionsLevees.jours));
     const journal = await d.audit.purgerAvant(limite(CONSERVATION.journal.jours));
-    return { sessions: 'faite', jetons, adressesEnAttente, courriels, signalements, decisions, journal };
+    const avisIncidents = await d.avisIncidents.purger(
+      limite(VALIDITE_BROUILLON_JOURS),
+      limite(CONSERVATION.avisIncidents.jours),
+    );
+    return { sessions: 'faite', jetons, adressesEnAttente, courriels, signalements, decisions, journal, avisIncidents };
   });
 }
 

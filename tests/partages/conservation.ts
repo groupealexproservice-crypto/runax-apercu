@@ -194,6 +194,7 @@ export function suiteConservation(fabrique: FabriqueStockage): void {
         signalements: 1,
         decisions: 2,
         journal: 1,
+        avisIncidents: 0,
       });
       expect(ids(await stockage.lire((d) => d.signalements.tous()))).toEqual(['g-ouvert', 'g-limite', 'g-recent']);
       expect(ids(await stockage.lire((d) => d.decisions.deAuteur('autrice')))).toEqual([

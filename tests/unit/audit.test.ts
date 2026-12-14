@@ -38,6 +38,8 @@ describe('journal d’audit : libellés', () => {
     expect(libelleAction('contenu.retablir')).toBe('Contenu rétabli');
     expect(libelleAction('signalement.classer')).toBe('Signalement classé');
     expect(libelleAction('compte.supprimer')).toBe('Compte supprimé');
+    expect(libelleAction('avis.envoyer')).toBe('Avis d’incident envoyé');
+    expect(libelleCible('avis')).toBe('un avis d’incident de confidentialité');
     expect(libelleCible('commentaire')).toBe('un commentaire');
     expect(libelleActeur('administrateur')).toBe('Équipe RUNAX');
     expect(libelleActeur('membre')).toBe('Membre');

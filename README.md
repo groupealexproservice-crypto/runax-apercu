@@ -20,7 +20,7 @@ cours, vidéothèque, plans d'exemple, outils de calcul, repères santé, journa
 | Comptes membres                                                               | Inscription (pays et âge minimal de 13 à 16 ans selon le pays ; date de naissance non gardée), connexion, profil, accords datés (santé, avertissement du coaching), nouvel accord demandé quand la politique change, export JSON, suppression. Mots de passe hachés. **Aperçu, non ouvert** |
 | Journal de sorties                                                            | Saisie, modification, suppression. Sortie **privée par défaut**, partage vers les membres sur choix                                                                                                                                                                                         |
 | Communauté                                                                    | Fil des sorties partagées, bravos, commentaires, signalement, blocage ; décision de retrait motivée, contestation et suivi du signalement dans Mon espace › Modération. **Aperçu, non ouverte**                                                                                             |
-| Administration des signalements                                               | Réservée à l'équipe (`RUNAX_ADMIN_EMAILS`) : signalements, contestations, journal des décisions                                                                                                                                                                                             |
+| Administration des signalements                                               | Réservée à l'équipe (`RUNAX_ADMIN_EMAILS`) : signalements, contestations, journal des décisions, avis aux personnes touchées par un incident de confidentialité                                                                                                                             |
 | Connexions aux montres (Garmin, COROS, Polar, Suunto, Strava)                 | **Non connectées** ; écran d'état seulement, aucune clé demandée                                                                                                                                                                                                                            |
 | Application mobile (App Store, Google Play)                                   | **Non publiée**                                                                                                                                                                                                                                                                             |
 | Application installable depuis le navigateur                                  | Manifeste, icônes, page hors ligne ; **aucune page gardée sur l'appareil**. Essais sur téléphone à faire                                                                                                                                                                                    |
@@ -35,7 +35,7 @@ npm run dev                     # http://localhost:3000
 
 Les comptes et les sorties sont enregistrés dans `.donnees/` (ignoré par git). `RUNAX_DATA_DIR` change cet emplacement ;
 `RUNAX_ADMIN_EMAILS` liste les adresses qui accèdent à l'administration (signalements, contestations, coachs, comptes,
-journal des décisions).
+avis d'incident, journal des décisions).
 
 ## Commandes
 

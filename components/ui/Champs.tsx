@@ -15,6 +15,8 @@ interface ChampBase {
   erreur?: string;
   indice?: ReactNode;
   requis?: boolean;
+  /** Langue du texte saisi, quand elle diffère de celle de la page (WCAG 3.1.2). */
+  lang?: string;
 }
 
 export function ChampTexte({
@@ -73,6 +75,7 @@ export function ChampZone({
   defaut,
   rows = 4,
   maxLength,
+  lang,
 }: ChampBase & { defaut?: string; rows?: number; maxLength?: number }) {
   return (
     <div className="field">
@@ -90,6 +93,7 @@ export function ChampZone({
         defaultValue={defaut}
         required={requis}
         maxLength={maxLength}
+        lang={lang}
         aria-invalid={erreur ? true : undefined}
         aria-describedby={decrire(id, erreur, indice)}
       />

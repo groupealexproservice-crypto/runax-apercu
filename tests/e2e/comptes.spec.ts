@@ -720,3 +720,122 @@ test('l’équipe supprime un compte à la place de la personne : recherche exac
     await membreSession.contexte.close();
   }
 });
+
+test('l’équipe prépare un avis d’incident, le relit, puis l’envoie : la personne visée le reçoit dans sa langue', async ({
+  browser,
+}, testInfo) => {
+  const suffixe = randomBytes(3).toString('hex');
+  const admin: CompteTest = {
+    pseudo: `test-equipe-avis-${suffixe}`,
+    courriel: `admin-avis-${testInfo.project.name}-r${testInfo.retry}@example.test`,
+    motDePasse: nouveauMotDePasse(),
+  };
+  const membre: CompteTest = {
+    pseudo: `test-avise-${suffixe}`,
+    courriel: `test-avise-${suffixe}@example.test`,
+    motDePasse: nouveauMotDePasse(),
+  };
+  // Texte fictif, reconnaissable à son suffixe : les séries des deux gabarits tournent en parallèle.
+  const francais: Record<string, string> = {
+    'Ce qui s’est passé': `Incident de test ${suffixe} : aucune donnée réelle.`,
+    'Date ou période de l’incident': 'Période de test',
+    'Renseignements touchés': 'Catégories de test.',
+    'Conséquences possibles': 'Aucune : avis de test.',
+    'Ce que RUNAX a fait ou va faire': 'Mesures de test.',
+    'Ce que vous pouvez faire': 'Rien : avis de test.',
+  };
+  const anglais: Record<string, string> = {
+    'What happened': `Test incident ${suffixe}: no real data.`,
+    'Date or period of the incident': 'Test period',
+    'Information involved': 'Test categories.',
+    'Possible consequences': 'None: test notice.',
+    'What RUNAX has done or will do': 'Test measures.',
+    'What you can do': 'Nothing: test notice.',
+  };
+  const circonstances = francais['Ce qui s’est passé'] ?? '';
+
+  const adminSession = await ouvrir(browser, testInfo);
+  const membreSession = await ouvrir(browser, testInfo);
+  try {
+    await inscrire(membreSession.page, membre);
+    await inscrire(adminSession.page, admin);
+
+    // 1. Hors de l'équipe, l'outil n'existe pas ; l'adresse de l'équipe ne donne aucun droit avant d'être confirmée.
+    expect((await membreSession.page.goto('/administration/avis'))?.status()).toBe(404);
+    expect((await adminSession.page.goto('/administration/avis'))?.status()).toBe(404);
+    await confirmerAdresse(adminSession.page, admin);
+    const page = adminSession.page;
+    await page.goto('/administration/avis');
+    await expect(page.getByRole('heading', { name: 'Avis d’incident', level: 1 })).toBeVisible();
+    await verifierAccessibilite(page);
+
+    // 2. Une ligne qui ne correspond à aucun compte bloque la préparation ; la saisie reste.
+    const formulaire = page.getByRole('form', { name: 'Préparer un avis' });
+    await formulaire.getByLabel('Seulement les comptes de la liste').check();
+    await formulaire.getByLabel('Liste des comptes').fill(`${membre.courriel.toUpperCase()}\ntest-absent-${suffixe}`);
+    for (const [libelle, valeur] of Object.entries({ ...francais, ...anglais })) {
+      await formulaire.getByLabel(libelle, { exact: true }).fill(valeur);
+    }
+    await formulaire.getByRole('button', { name: 'Préparer l’avis pour relecture' }).click();
+    await expect(page.getByText(`Aucun compte ne correspond à cette ligne : test-absent-${suffixe}.`)).toBeVisible();
+    await expect(formulaire.getByLabel('What happened', { exact: true })).toHaveValue(anglais['What happened'] ?? '');
+    await verifierAccessibilite(page);
+
+    // 3. Liste corrigée : la page de relecture montre le compte visé et le courriel tel qu'il partira.
+    await formulaire.getByLabel('Liste des comptes').fill(membre.pseudo);
+    await formulaire.getByRole('button', { name: 'Préparer l’avis pour relecture' }).click();
+    await expect(page).toHaveURL(/\/administration\/avis\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole('heading', { name: 'Relire l’avis', level: 1 })).toBeVisible();
+    await expect(page.getByText(`Comptes de la liste : ${membre.pseudo}.`)).toBeVisible();
+    const apercuFrancais = page.getByRole('region', { name: 'Courriel en français' });
+    await expect(apercuFrancais).toContainText('Bonjour [pseudo du compte],');
+    await expect(apercuFrancais).toContainText(circonstances);
+    await expect(page.getByRole('region', { name: 'Courriel en anglais' })).toContainText(
+      anglais['What happened'] ?? '',
+    );
+    await verifierAccessibilite(page);
+
+    // 4. Sans la case du registre, ou sans ENVOYER en majuscules : rien ne part.
+    const envoi = page.getByRole('form', { name: 'Envoyer l’avis' });
+    const bouton = envoi.getByRole('button', { name: 'Envoyer l’avis à 1 compte' });
+    await envoi.getByLabel('Écrivez ENVOYER pour confirmer').fill('ENVOYER');
+    await bouton.click();
+    await expect(page.getByText('Confirmez que l’incident est inscrit au registre des incidents')).toBeVisible();
+    await envoi.getByLabel(/inscrit au registre des incidents/).check();
+    await envoi.getByLabel('Écrivez ENVOYER pour confirmer').fill('envoyer');
+    await bouton.click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Écrivez ENVOYER, en majuscules' })).toBeVisible();
+
+    // 5. Case cochée et ENVOYER : l'avis part ; il ne peut plus être modifié ni renvoyé.
+    await envoi.getByLabel(/inscrit au registre des incidents/).check();
+    await envoi.getByLabel('Écrivez ENVOYER pour confirmer').fill('ENVOYER');
+    await bouton.click();
+    await expect(page).toHaveURL(/\/administration\/avis\/[0-9a-f-]{36}\?etat=envoye$/);
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Avis envoyé : 1 message est dans la file d’envoi.' }),
+    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Avis envoyé', level: 1 })).toBeVisible();
+    await expect(page.getByRole('form', { name: 'Envoyer l’avis' })).toHaveCount(0);
+    await verifierAccessibilite(page);
+
+    // 6. La personne reçoit l'avis dans la langue de ses courriels, avec le texte écrit par l'équipe.
+    const message = await attendreCourriel(membre.courriel, circonstances);
+    expect(message.sujet).toBe('Avis d’incident de confidentialité concernant votre compte RUNAX');
+    expect(message.texte).toContain(`Bonjour ${membre.pseudo},`);
+    expect(message.texte).toContain(`Ce que vous pouvez faire\n${francais['Ce que vous pouvez faire']}`);
+    expect(message.texte).not.toContain(anglais['What happened']);
+    expect(message.texte).toContain('RUNAX ne vous demandera jamais votre mot de passe.');
+
+    // 7. Le journal de l'équipe garde l'envoi, sans le texte ; la liste montre l'avis envoyé.
+    await page.goto('/administration/journal');
+    await expect(page.locator('article.carte-sortie', { hasText: 'Avis d’incident envoyé' }).first()).toBeVisible();
+    expect(await page.innerText('body')).not.toContain(circonstances);
+    await page.goto('/administration/avis');
+    const carte = page.locator('article.carte-sortie', { hasText: circonstances });
+    await expect(carte).toContainText('Comptes choisis');
+    await expect(carte).toContainText('1 message');
+  } finally {
+    await adminSession.contexte.close();
+    await membreSession.contexte.close();
+  }
+});

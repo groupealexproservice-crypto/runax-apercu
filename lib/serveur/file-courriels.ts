@@ -6,7 +6,8 @@
  * 1. réservation, dans une transaction et sous le verrou du compte : message marqué « en-cours », adresse et langue
  *    relues dans le compte (la nouvelle adresse en attente pour un changement d'adresse, l'adresse gardée par le
  *    message pour les avis de changement et de rétablissement), jeton créé s'il en faut un (seule son empreinte est
- *    écrite ; le jeton de rétablissement garde aussi l'adresse qu'il rétablit) ;
+ *    écrite ; le jeton de rétablissement garde aussi l'adresse qu'il rétablit), texte relu dans l'avis pour un avis
+ *    d'incident (message annulé si l'avis n'existe plus) ;
  * 2. envoi, hors transaction ;
  * 3. bilan, dans une transaction : « envoye », ou nouvel essai plus tard (jeton retiré), ou « echec » après le dernier
  *    essai. Un message envoyé, abandonné ou annulé ne garde plus d'adresse.
@@ -16,6 +17,8 @@
  * adresse, ni jeton, ni texte.
  */
 import { config } from '@/lib/config';
+import type { TexteAvis } from '@/lib/domain/avis-incident';
+import { coordonneesResponsable } from './avis-incident';
 import { composerCourriel } from './courriel/gabarits';
 import { envoiCourriel, ErreurEnvoiCourriel, type EnvoiCourriel } from './courriel';
 import { stockageDe, type OptionsStockage } from './depots';
@@ -36,10 +39,15 @@ export interface OptionsFile extends Omit<OptionsStockage, 'maintenant'> {
   /** Adresse publique du site, pour les liens ; par défaut celle de la configuration. */
   adresseSite?: string;
   /**
-   * Contact cité dans les avis de changement et de rétablissement d'adresse ; par défaut CONTACT_EMAIL, sinon la page de
-   * contact.
+   * Contact cité dans les avis de changement et de rétablissement d'adresse, et dans l'avis d'incident faute de personne
+   * responsable désignée ; par défaut CONTACT_EMAIL, sinon la page de contact.
    */
   contact?: string;
+  /**
+   * Coordonnées de la personne responsable de la protection des renseignements personnels, citées dans l'avis
+   * d'incident ; par défaut PRIVACY_OFFICER_NAME et PRIVACY_OFFICER_EMAIL. Vide : l'avis renvoie à `contact`.
+   */
+  responsable?: string;
   /** Horloge ; par défaut l'heure courante. */
   horloge?: () => Date;
   journal?: Pick<Console, 'info' | 'warn'>;
@@ -62,6 +70,8 @@ interface Reservation {
   pseudo: string;
   langue: LangueCourriel;
   jeton: string | null;
+  /** Avis d'incident : son texte dans la langue du compte. */
+  avis: TexteAvis | null;
 }
 
 /** Avis de modération : la page de Mon espace qui donne la décision, ses motifs et la façon de la contester. */
@@ -137,7 +147,14 @@ async function traiterUnMessage(options: OptionsFile): Promise<Issue | null> {
     // Verrou du compte : une règle qui change l'adresse attend la fin de cette réservation, puis retire le jeton créé
     // ici ; elle ne peut pas changer l'adresse entre sa lecture et la création du jeton.
     const usager = await d.usagers.parId(courriel.usagerId, { verrouiller: true });
-    const sansObjet = courriel.modele === 'verification' && usager?.courrielVerifieLe !== null;
+    let avis: TexteAvis | null = null;
+    if (usager && courriel.modele === 'avis-incident' && courriel.avisId !== null) {
+      const stocke = await d.avisIncidents.parId(courriel.avisId);
+      avis = stocke?.statut === 'envoye' ? stocke.contenu[usager.langue] : null;
+    }
+    const sansObjet =
+      (courriel.modele === 'verification' && usager?.courrielVerifieLe !== null) ||
+      (courriel.modele === 'avis-incident' && avis === null);
     const destinataire = usager ? destinataireDe(courriel, usager) : null;
     if (!usager || sansObjet || destinataire === null || Date.parse(courriel.perimeLe) <= maintenant.getTime()) {
       await d.courriels.modifier(courriel.id, {
@@ -168,7 +185,7 @@ async function traiterUnMessage(options: OptionsFile): Promise<Issue | null> {
       verrouilleLe: instant,
       tentatives: courriel.tentatives + 1,
     });
-    return { courriel, destinataire, pseudo: usager.pseudo, langue: usager.langue, jeton };
+    return { courriel, destinataire, pseudo: usager.pseudo, langue: usager.langue, jeton, avis };
   });
   if (reservation === null) return null;
   if (reservation === 'annule') return 'annules';
@@ -191,6 +208,8 @@ async function traiterUnMessage(options: OptionsFile): Promise<Issue | null> {
       lienOubli: `${adresseSite}/compte/mot-de-passe-oublie`,
       instant: new Date(courriel.creeLe),
       contact: options.contact ?? config.contactEmail ?? `${adresseSite}/contact`,
+      avis: reservation.avis ?? undefined,
+      responsable: options.responsable ?? coordonneesResponsable() ?? undefined,
     });
     await (options.envoi ?? envoiCourriel()).envoyer({ a: reservation.destinataire, ...contenu });
   } catch (erreur) {

@@ -95,7 +95,8 @@ function decoder(message: MessageEcrit): CourrielCapte {
       : encodage === 'quoted-printable'
         ? decoderQuotedPrintable(corps)
         : corps;
-  return { pour: message.pour, sujet: decoderEntete(entete('Subject')), texte };
+  // Le transport SMTP écrit les fins de ligne en CRLF : le texte est rendu tel qu'il a été composé, en LF.
+  return { pour: message.pour, sujet: decoderEntete(entete('Subject')), texte: texte.replace(/\r\n/g, '\n') };
 }
 
 /** Courriels reçus pour cette adresse, du plus ancien au plus récent. */

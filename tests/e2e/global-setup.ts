@@ -21,6 +21,7 @@ const TABLES = [
   'courriels',
   'consentements',
   'decisions_moderation',
+  'avis_incidents',
 ];
 
 /**

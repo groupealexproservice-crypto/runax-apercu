@@ -8,7 +8,11 @@
  * L'avis envoyé à l'ancienne adresse après un changement ne cite pas la nouvelle : il porte un lien qui rétablit
  * l'ancienne adresse (« Ce n'était pas moi »), puisque le lien « mot de passe oublié » partirait désormais vers la
  * nouvelle. L'avis envoyé à l'adresse remplacée par un rétablissement ne porte aucun lien : il renvoie au contact.
+ * L'avis d'incident de confidentialité reprend le texte écrit par l'équipe, rubrique par rubrique, et donne les
+ * coordonnées de la personne responsable de la protection des renseignements personnels (sinon le contact) ; il ne
+ * porte aucun lien ajouté par RUNAX.
  */
+import { RUBRIQUES_AVIS, TITRES_RUBRIQUES, type TexteAvis } from '@/lib/domain/avis-incident';
 import type { LangueCourriel, ModeleCourriel } from '../modele';
 
 /** Durées de validité des liens, en minutes : affichées dans les courriels et appliquées aux jetons. */
@@ -30,8 +34,18 @@ export interface VariablesGabarit {
   lienOubli?: string;
   /** Instant du changement de mot de passe ou d'adresse, ou du rétablissement. */
   instant?: Date;
-  /** Adresse de contact de RUNAX, ou sa page de contact : avis de changement et de rétablissement d'adresse. */
+  /**
+   * Adresse de contact de RUNAX, ou sa page de contact : avis de changement et de rétablissement d'adresse, et avis
+   * d'incident quand la personne responsable n'est pas désignée.
+   */
   contact?: string;
+  /** Avis d'incident : texte écrit par l'équipe, dans la langue du compte. */
+  avis?: TexteAvis;
+  /**
+   * Avis d'incident : nom et adresse de la personne responsable de la protection des renseignements personnels, quand
+   * elle est désignée (PRIVACY_OFFICER_NAME, PRIVACY_OFFICER_EMAIL) ; sinon le texte renvoie à `contact`.
+   */
+  responsable?: string;
 }
 
 export interface ContenuCourriel {
@@ -243,6 +257,42 @@ export function composerCourriel(
               `On ${quand} (UTC), the previous address of your RUNAX account was restored, from the link sent to that previous address after the change. The account therefore no longer uses this address: its sessions were signed out and its password was changed.`,
               `If you think this is a mistake, write to the RUNAX team, from this address:\n${contact}`,
               'For your security, this message contains neither the restored address nor any password.',
+              SIGNATURE.en,
+            ].join('\n\n'),
+          };
+    }
+    case 'avis-incident': {
+      const avis = variables.avis;
+      if (!avis) throw new Error('Gabarit de courriel : variable avis manquante.');
+      const rubriques = RUBRIQUES_AVIS.map(
+        (rubrique) => `${TITRES_RUBRIQUES[langue][rubrique]}\n${exiger(avis[rubrique], `avis.${rubrique}`)}`,
+      );
+      const responsable = variables.responsable;
+      const contact = responsable === undefined || responsable === '' ? exiger(variables.contact, 'contact') : null;
+      return langue === 'fr'
+        ? {
+            sujet: 'Avis d’incident de confidentialité concernant votre compte RUNAX',
+            texte: [
+              `Bonjour ${pseudo},`,
+              'RUNAX vous informe d’un incident de confidentialité qui touche des renseignements liés à votre compte.',
+              ...rubriques,
+              contact === null
+                ? `Pour en savoir plus, écrivez à la personne responsable de la protection des renseignements personnels de RUNAX :\n${responsable}`
+                : `Pour en savoir plus, écrivez à l’équipe RUNAX :\n${contact}`,
+              'Pour votre sécurité, RUNAX ne vous demandera jamais votre mot de passe.',
+              SIGNATURE.fr,
+            ].join('\n\n'),
+          }
+        : {
+            sujet: 'Privacy incident notice about your RUNAX account',
+            texte: [
+              `Hello ${pseudo},`,
+              'RUNAX is informing you of a privacy incident involving information related to your account.',
+              ...rubriques,
+              contact === null
+                ? `To learn more, write to the person in charge of the protection of personal information at RUNAX:\n${responsable}`
+                : `To learn more, write to the RUNAX team:\n${contact}`,
+              'For your security, RUNAX will never ask for your password.',
               SIGNATURE.en,
             ].join('\n\n'),
           };

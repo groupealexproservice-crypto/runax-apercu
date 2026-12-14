@@ -7,6 +7,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RUBRIQUES_AVIS, type TexteAvis } from '@/lib/domain/avis-incident';
 import { composerCourriel } from '@/lib/serveur/courriel/gabarits';
 import { creerEnvoiMemoire, type EnvoiMemoire } from '@/lib/serveur/courriel/memoire';
 import { ErreurEnvoiCourriel, type EnvoiCourriel } from '@/lib/serveur/courriel';
@@ -133,11 +134,16 @@ describe('gabarits des courriels', () => {
     instant: DEBUT,
     contact: CONTACT,
   };
+  /** L'avis d'incident porte en plus le texte que l'équipe a écrit dans la langue du compte. */
+  const variablesDe = (langue: LangueCourriel) => ({
+    ...variables,
+    avis: Object.fromEntries(RUBRIQUES_AVIS.map((r) => [r, `Texte de test (${langue}, ${r}).`])) as TexteAvis,
+  });
   const modeles = [...MODELES_COURRIEL];
 
   it.each(modeles)('compose « %s » en français et en anglais, avec des sujets différents', (modele) => {
-    const fr = composerCourriel(modele, 'fr', variables);
-    const en = composerCourriel(modele, 'en', variables);
+    const fr = composerCourriel(modele, 'fr', variablesDe('fr'));
+    const en = composerCourriel(modele, 'en', variablesDe('en'));
     for (const contenu of [fr, en]) {
       expect(contenu.sujet).toContain('RUNAX');
       expect(contenu.texte).toContain('test-gabarit');

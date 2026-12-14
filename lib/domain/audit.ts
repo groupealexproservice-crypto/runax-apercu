@@ -1,6 +1,6 @@
 /**
  * Journal d'audit : trace des décisions sensibles (modération et contestations, suppression de compte, rôle coach et
- * affectations).
+ * affectations, envoi d'un avis d'incident de confidentialité).
  *
  * Une entrée ne contient aucun texte saisi par une personne : ni courriel, ni pseudo, ni motif,
  * ni précision, ni contenu. Elle indique seulement qui a agi, quand, quelle action, et sur quel objet,
@@ -18,9 +18,10 @@ export type ActionAudit =
   | 'affectation.terminer'
   | 'decision.contester'
   | 'contestation.accepter'
-  | 'contestation.rejeter';
+  | 'contestation.rejeter'
+  | 'avis.envoyer';
 
-export type TypeCibleAudit = 'sortie' | 'commentaire' | 'membre' | 'compte' | 'affectation' | 'decision';
+export type TypeCibleAudit = 'sortie' | 'commentaire' | 'membre' | 'compte' | 'affectation' | 'decision' | 'avis';
 
 export type RoleActeur = 'administrateur' | 'membre';
 
@@ -49,6 +50,7 @@ const LIBELLES_ACTION: Record<ActionAudit, string> = {
   'decision.contester': 'Décision contestée par l’auteur',
   'contestation.accepter': 'Contestation acceptée',
   'contestation.rejeter': 'Contestation rejetée',
+  'avis.envoyer': 'Avis d’incident envoyé',
 };
 
 const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
@@ -58,6 +60,7 @@ const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
   compte: 'un compte',
   affectation: 'une affectation',
   decision: 'une décision de modération',
+  avis: 'un avis d’incident de confidentialité',
 };
 
 export function libelleAction(action: ActionAudit): string {

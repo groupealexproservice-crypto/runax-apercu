@@ -55,6 +55,9 @@ export const PEREMPTION_MS: Record<ModeleCourriel, number> = {
   // Avis à l'ancienne adresse : utile tant que la personne peut encore réagir à un changement qu'elle n'a pas fait.
   'adresse-modifiee': 7 * JOUR,
   'adresse-retablie': 7 * JOUR,
+  // Avis d'incident de confidentialité : un message qui n'a pas pu partir en un mois doit être repris autrement
+  // (docs/procedures/incidents-confidentialite.md) plutôt qu'envoyé en retard sans que l'équipe le sache.
+  'avis-incident': 30 * JOUR,
 };
 
 /** Messages permis par compte et par heure ; au-delà, la demande est ignorée sans le dire. */
@@ -73,12 +76,12 @@ export const MESSAGE_LIEN_INVALIDE =
  * Met un message en file pour ce compte, à envoyer dès que possible. Faux, sans rien écrire, si la limite horaire de
  * ce modèle est atteinte pour ce compte. `destinataire` ne sert qu'aux avis de changement (vers l'ancienne adresse) et
  * de rétablissement (vers l'adresse remplacée) : tous les autres messages partent vers l'adresse que le compte a au
- * moment de l'envoi.
+ * moment de l'envoi. Les avis d'incident passent par lib/serveur/avis-incident.ts, qui les met en file d'un bloc.
  */
 export async function mettreEnFile(
   d: Depots,
   usagerId: string,
-  modele: ModeleCourriel,
+  modele: Exclude<ModeleCourriel, 'avis-incident'>,
   maintenant: Date,
   destinataire: string | null = null,
 ): Promise<boolean> {
@@ -101,6 +104,7 @@ export async function mettreEnFile(
     traiteLe: null,
     erreur: null,
     destinataire,
+    avisId: null,
   });
   return true;
 }

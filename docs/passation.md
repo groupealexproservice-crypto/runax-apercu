@@ -103,21 +103,22 @@ dans `docs/decisions.md`.
 | Route de santé (`/api/sante`)                          | Fait                                                                 | `f994121`                                                        |
 | Nouvel accord à la politique                           | Fait                                                                 | `35e407e`                                                        |
 | Passage de design (partie décidée)                     | Fait (le reste attend des décisions de RUNAX)                        | `8631da7`                                                        |
-| Changement de l'adresse courriel                       | Fait                                                                 | voir `git log` (commit « Changement de l'adresse courriel »)     |
+| Changement de l'adresse courriel                       | Fait                                                                 | `f7da3cc`                                                        |
+| Avis d'incident de confidentialité (outil de l'équipe) | Fait                                                                 | voir `git log` (commit « Avis d'incident de confidentialité »)   |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 14 décembre 2026, après le changement de l'adresse courriel)
+## 5. Tests et résultats (dernière mesure : 14 décembre 2026, après l'avis d'incident de confidentialité)
 
 | Suite                                                    | Résultat                                                                                                                                       |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                      |
-| Tests unitaires (`npm test`)                             | 620 réussis, 38 fichiers                                                                                                                       |
-| Tests PostgreSQL (`npm run test:postgres`)               | 150 réussis, 15 fichiers (PostgreSQL 16 local), dont une vraie restauration suivie de la réapplication des suppressions                        |
-| Contrôle de démarrage (`npm run verif:demarrage`)        | 17 cas sur 17 conformes, base migrée comprise (migration 0005)                                                                                 |
-| Parcours navigateur (`npm run e2e`)                      | 128 sur PostgreSQL ; 126 sur le fichier JSON, où le parcours du nouvel accord (2 essais) est sauté                                             |
-| Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, liens de rétablissement et avis d'adresse compris                                              |
+| Tests unitaires (`npm test`)                             | 661 réussis, 39 fichiers                                                                                                                       |
+| Tests PostgreSQL (`npm run test:postgres`)               | 169 réussis, 16 fichiers (PostgreSQL 16 local), dont une vraie restauration suivie de la réapplication des suppressions                        |
+| Contrôle de démarrage (`npm run verif:demarrage`)        | 17 cas sur 17 conformes, base migrée comprise (migration 0006)                                                                                 |
+| Parcours navigateur (`npm run e2e`)                      | 130 sur PostgreSQL ; 128 sur le fichier JSON, où le parcours du nouvel accord (2 essais) est sauté                                             |
+| Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, avis d'incident compris (un avis envoyé et ses messages, deux versions préparées)              |
 | Exercice de restauration (`npm run sauvegarde:exercice`) | 17 tables, 50 189 lignes : sauvegarde 0,62 s, restauration vérifiée 0,83 s, 3 refus attendus (mesure de C3 ; refaite par la CI à chaque envoi) |
 
 Pendant C1, une première série navigateur sur le fichier JSON a donné 113 réussites sur 114 : le parcours du coaching
@@ -140,11 +141,18 @@ l'équipe accepté, adresse renvoyée par la recherche, ligne du journal du serv
 Pour la route de santé, cinq erreurs volontaires (délai ignoré, message complet journalisé, mémoire désactivée, échec
 déclaré « ok », code recopié sans filtre) sont détectées. Pour le nouvel accord à la politique, quatre erreurs
 volontaires (renvoi supprimé, export fermé, page Confidentialité fermée, disposition non recalculée après l'accord)
-font chacune échouer le parcours navigateur.
+font chacune échouer le parcours navigateur. Pour l'avis d'incident, la première série navigateur a échoué sur une
+attente du test lui-même : le faux serveur SMTP rendait le texte avec les fins de ligne CRLF du transport, et
+l'attente portait sur deux lignes ; le décodeur de test (`tests/e2e/courriels.ts`) rend maintenant le texte en LF, tel
+qu'il a été composé, et les deux séries passent. Huit erreurs volontaires (`ENVOYER` accepté en minuscules, version de
+7 jours pile acceptée, avis envoyé à tous au lieu des comptes choisis, version préparée envoyée par la file, langue du
+compte ignorée, texte gardé 30 jours au lieu de 60, liste des comptes gardée après l'envoi, ligne sans compte ignorée)
+font chacune échouer au moins un test.
 
-Dernière CI verte mesurée : `35e407e` (exécution 49169858064 : 590 unitaires, 143 PostgreSQL, parcours 120 sur le
-fichier JSON et 122 sur PostgreSQL, démarrage 15 sur 15 et 17 sur 17, exercice de restauration de 50 189 lignes :
-sauvegarde 0,38 s, restauration vérifiée 0,57 s). La CI de chaque commit poussé est visible dans l'onglet Actions du dépôt.
+Dernière CI verte mesurée : `f7da3cc`, changement de l'adresse courriel (exécution 49204967125 : 620 unitaires, 150
+PostgreSQL, parcours 126 sur le fichier JSON, 2 sautés, et 128 sur PostgreSQL, démarrage 15 sur 15 et 17 sur 17,
+exercice de restauration de 17 tables et 50 195 lignes : sauvegarde 0,36 s, restauration vérifiée 0,79 s). La CI de
+chaque commit poussé est visible dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
 port 2525, rien ne sort de la machine) : confirmation de l'adresse, mot de passe oublié, lien déjà servi, courriel en
@@ -218,11 +226,18 @@ ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration
 production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-fusion.md`, après accord écrit.
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans
-l'ordre proposé : suite donnée à un profil signalé (à décider) ; outil d'envoi d'un avis d'incident ; interface en
-anglais. Les choix de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, section 9 bis.
+l'ordre proposé : suite donnée à un profil signalé (à décider) ; interface en anglais. Les choix de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, section 9 bis.
 
 Fait depuis la mise à jour précédente :
 
+- **Avis d'incident de confidentialité** (Administration › Avis d'incident, migration 0006) : l'équipe écrit le texte
+  une fois, en français et en anglais, en six rubriques (ce que la loi demande dans l'avis), choisit tous les comptes
+  ou une liste exacte, relit le courriel tel qu'il partira, puis confirme (case du registre et mot `ENVOYER`). Un
+  message par compte, dans sa langue, sans lien, avec les coordonnées de la personne responsable de la protection des
+  renseignements personnels ; l'envoi est inscrit au journal de l'équipe. Texte gardé 60 jours après l'envoi, repris
+  dans l'export des données des comptes avisés ; version jamais envoyée retirée après 7 jours. La procédure
+  d'incident (section 3.4) et le registre des traitements (T16) suivent. Choix et raisons : `docs/decisions.md`, « Avis
+  d'incident de confidentialité ».
 - **Changement de l'adresse courriel** (Mon espace › Sécurité, migration 0005) : demande avec le mot de passe actuel,
   lien valable 24 heures vers la nouvelle adresse, confirmation par un clic. L'ancienne adresse reçoit un avis avec un
   lien « Ce n'était pas moi », valable 7 jours, qui la rétablit avec un nouveau mot de passe et ferme toutes les
@@ -254,7 +269,7 @@ Fait lors de la mise à jour du 13 décembre (22 h 05 UTC) :
   simulation sans conflit : la fusion donnerait exactement le contenu de la branche).
 
 Les **brouillons juridiques** (tâche #87) sont faits, dans `docs/juridique/`, en français et en anglais : politique de
-confidentialité, conditions d'utilisation, règles pour les mineurs et registre des traitements (15 traitements, plus
+confidentialité, conditions d'utilisation, règles pour les mineurs et registre des traitements (16 traitements, plus
 ce qui se passe seulement dans le navigateur). Ils sont écrits à partir du code ; ce qui manque est marqué « à
 compléter », « à décider » ou « à construire », avec des notes pour le juriste. Les durées de conservation (qui ont
 maintenant une version anglaise dans `lib/domain/conservation.ts`), l'âge par pays, les règles de la communauté, les

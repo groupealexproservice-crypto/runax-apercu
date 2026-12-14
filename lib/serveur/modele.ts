@@ -3,6 +3,7 @@
  * Ces objets ne sortent jamais tels quels vers une page : le mot de passe et les jetons restent sur le serveur.
  */
 
+import type { CibleAvis, ContenuAvis, StatutAvis } from '@/lib/domain/avis-incident';
 import type { StatutAffectation, StatutProgramme } from '@/lib/domain/coaching';
 import type { EvenementAudit } from '@/lib/domain/audit';
 import type { PlanEnregistre } from '@/lib/domain/plans-enregistres';
@@ -94,7 +95,8 @@ export interface JetonStocke {
  * Courriel en file d'envoi. La file ne garde ni le texte ni le jeton : au moment de l'envoi, la tâche planifiée relit
  * l'adresse et la langue du compte, crée le jeton s'il en faut un et compose le message. Deux exceptions : l'avis envoyé
  * à l'ancienne adresse après un changement, et celui envoyé à l'adresse remplacée par un rétablissement, gardent cette
- * adresse (`destinataire`) jusqu'à leur traitement.
+ * adresse (`destinataire`) jusqu'à leur traitement. Un avis d'incident renvoie au texte écrit une fois par l'équipe
+ * (`avisId`, AvisIncidentStocke).
  */
 export const MODELES_COURRIEL = [
   'verification',
@@ -104,6 +106,7 @@ export const MODELES_COURRIEL = [
   'changement-adresse',
   'adresse-modifiee',
   'adresse-retablie',
+  'avis-incident',
 ] as const;
 export type ModeleCourriel = (typeof MODELES_COURRIEL)[number];
 export const STATUTS_COURRIEL = ['en-attente', 'en-cours', 'envoye', 'echec', 'annule'] as const;
@@ -131,6 +134,29 @@ export interface CourrielStocke {
    * le message est envoyé, abandonné ou annulé ; null pour tous les autres modèles.
    */
   destinataire: string | null;
+  /** Avis d'incident dont ce message porte le texte ; null pour tous les autres modèles. */
+  avisId: string | null;
+}
+
+/**
+ * Avis aux personnes touchées par un incident de confidentialité (lib/serveur/avis-incident.ts). Le texte est écrit
+ * une fois, en français et en anglais ; à l'envoi, chaque compte avisé reçoit un message dans la file, qui renvoie à
+ * ce texte. Il ne contient aucun renseignement sur une personne.
+ */
+export interface AvisIncidentStocke {
+  id: string;
+  creeLe: string;
+  statut: StatutAvis;
+  cible: CibleAvis;
+  /**
+   * Comptes choisis par l'équipe, le temps de la préparation ; vide pour « tous » et une fois l'avis envoyé : chaque
+   * compte a alors son message dans la file.
+   */
+  destinataires: string[];
+  contenu: ContenuAvis;
+  envoyeLe: string | null;
+  /** Messages mis en file à l'envoi ; null tant que l'avis n'est pas envoyé. */
+  nombre: number | null;
 }
 
 export interface SessionStockee {
@@ -280,6 +306,8 @@ export interface Donnees {
   consentements?: ConsentementStocke[];
   /** Décisions de modération motivées (conformité, C2). Absentes des fichiers plus anciens. */
   decisions?: DecisionStockee[];
+  /** Avis d'incident de confidentialité (migration 0006). Absents des fichiers plus anciens. */
+  avisIncidents?: AvisIncidentStocke[];
 }
 
 /**
@@ -302,6 +330,7 @@ export function completerDonnees(d: Donnees): Donnees {
   for (const courriel of d.courriels ?? []) {
     const brut = courriel as Partial<CourrielStocke> & CourrielStocke;
     brut.destinataire ??= null;
+    brut.avisId ??= null;
   }
   for (const jeton of d.jetons ?? []) {
     const brut = jeton as Partial<JetonStocke> & JetonStocke;
@@ -338,5 +367,6 @@ export function donneesVides(): Donnees {
     courriels: [],
     consentements: [],
     decisions: [],
+    avisIncidents: [],
   };
 }

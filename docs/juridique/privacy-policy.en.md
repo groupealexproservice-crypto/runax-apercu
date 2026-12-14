@@ -149,6 +149,7 @@ long as its author's account exists, to allow an appeal and an answer to an acce
 - Closed reports: 1 year after they are closed.
 - Lifted moderation decisions (content restored): 1 year after they are lifted.
 - Log of team decisions and account deletions, without typed text: 2 years.
+- Text of privacy incident notices, the same for everyone notified: 60 days after sending; a version prepared but never sent, 7 days.
 - Cookie choice, in your browser: 6 months, then asked again.
 - Encrypted backup copies: 30 days, then removed by rotation; the 7 most recent are always kept.
 

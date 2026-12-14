@@ -15,6 +15,7 @@ import pg from 'pg';
 import type { EvenementAudit } from '@/lib/domain/audit';
 import type {
   AffectationStockee,
+  AvisIncidentStocke,
   BlocageStocke,
   CoachStocke,
   CommentaireStocke,
@@ -35,7 +36,7 @@ import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0005';
+export const VERSION_SCHEMA = '0006';
 
 const OID_DATE = 1082;
 const OID_TIMESTAMPTZ = 1184;
@@ -105,7 +106,9 @@ const COLONNES_JETON = `empreinte, type_jeton AS "type", usager_id AS "usagerId"
 
 const COLONNES_COURRIEL = `id, modele, usager_id AS "usagerId", cree_le AS "creeLe", a_envoyer_le AS "aEnvoyerLe",
   perime_le AS "perimeLe", statut, tentatives, verrouille_le AS "verrouilleLe", traite_le AS "traiteLe", erreur,
-  destinataire`;
+  destinataire, avis_id AS "avisId"`;
+
+const COLONNES_AVIS = `id, cree_le AS "creeLe", statut, cible, destinataires, contenu, envoye_le AS "envoyeLe", nombre`;
 
 const COLONNES_SESSION = `empreinte, usager_id AS "usagerId", cree_le AS "creeLe", expire_le AS "expireLe"`;
 
@@ -221,7 +224,24 @@ export async function lireToutesLesDonnees(client: Client): Promise<Donnees> {
     courriels: await tout<CourrielStocke>(COLONNES_COURRIEL, 'courriels'),
     consentements: await tout<ConsentementStocke>(COLONNES_CONSENTEMENT, 'consentements'),
     decisions: await tout<DecisionStockee>(COLONNES_DECISION, 'decisions_moderation'),
+    avisIncidents: await tout<AvisIncidentStocke>(COLONNES_AVIS, 'avis_incidents'),
   };
+}
+
+/** Messages de la file par statut, parmi ceux qui remplissent la condition (tous les statuts sont présents). */
+async function compterParStatut(
+  client: Client,
+  condition: string,
+  valeurs: unknown[],
+): Promise<Record<StatutCourriel, number>> {
+  const rangs = await lignes<{ statut: StatutCourriel; nombre: string }>(
+    client,
+    `SELECT statut, count(*) AS nombre FROM courriels WHERE ${condition} GROUP BY statut`,
+    valeurs,
+  );
+  const compte = Object.fromEntries(STATUTS_COURRIEL.map((statut) => [statut, 0])) as Record<StatutCourriel, number>;
+  for (const rang of rangs) compte[rang.statut] = Number(rang.nombre);
+  return compte;
 }
 
 async function sortiesOu(client: Client, condition: string, valeurs: unknown[]): Promise<SortieStockee[]> {
@@ -342,6 +362,10 @@ export function depotsSurClient(client: Client): Depots {
       },
       async modifierLangue(id, langue) {
         await requete(client, 'UPDATE usagers SET langue = $2 WHERE id = $1', [id, langue]);
+      },
+      async compter() {
+        const resultat = await ligne<{ nombre: string }>(client, 'SELECT count(*) AS nombre FROM usagers');
+        return Number(resultat?.nombre ?? 0);
       },
       async accepterPolitique(id, version, instant) {
         await requete(client, 'UPDATE usagers SET politique_version = $2, consentement_le = $3 WHERE id = $1', [
@@ -858,8 +882,8 @@ export function depotsSurClient(client: Client): Depots {
         await requete(
           client,
           `INSERT INTO courriels (id, modele, usager_id, cree_le, a_envoyer_le, perime_le, statut, tentatives,
-             verrouille_le, traite_le, erreur, destinataire)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+             verrouille_le, traite_le, erreur, destinataire, avis_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
           [
             c.id,
             c.modele,
@@ -873,6 +897,7 @@ export function depotsSurClient(client: Client): Depots {
             c.traiteLe,
             c.erreur,
             c.destinataire,
+            c.avisId,
           ],
         );
       },
@@ -922,18 +947,25 @@ export function depotsSurClient(client: Client): Depots {
         );
         return trouves.map((l) => l.usagerId);
       },
-      async compterParStatut() {
-        const rangs = await lignes<{ statut: StatutCourriel; nombre: string }>(
-          client,
-          'SELECT statut, count(*) AS nombre FROM courriels GROUP BY statut',
+      compterParStatut: () => compterParStatut(client, 'TRUE', []),
+      async mettreEnFileAvis({ avisId, usagerIds, creeLe, perimeLe }) {
+        // Un message par compte, dans l'ordre des comptes ; ceux de la liste qui n'existent plus sont ignorés.
+        return (
+          (
+            await requete(
+              client,
+              `INSERT INTO courriels (id, modele, usager_id, cree_le, a_envoyer_le, perime_le, statut, tentatives,
+                 avis_id)
+               SELECT gen_random_uuid()::text, 'avis-incident', u.id, $2, $2, $3, 'en-attente', 0, $1
+               FROM usagers u
+               WHERE $4::text[] IS NULL OR u.id = ANY ($4::text[])
+               ORDER BY u.ordre`,
+              [avisId, creeLe, perimeLe, usagerIds === null ? null : [...usagerIds]],
+            )
+          ).rowCount ?? 0
         );
-        const compte = Object.fromEntries(STATUTS_COURRIEL.map((statut) => [statut, 0])) as Record<
-          StatutCourriel,
-          number
-        >;
-        for (const rang of rangs) compte[rang.statut] = Number(rang.nombre);
-        return compte;
       },
+      bilanAvis: (avisId) => compterParStatut(client, 'avis_id = $1', [avisId]),
       async supprimerDe(usagerId) {
         await requete(client, 'DELETE FROM courriels WHERE usager_id = $1', [usagerId]);
       },
@@ -1059,6 +1091,53 @@ export function depotsSurClient(client: Client): Depots {
           [avant.toISOString()],
         );
         return resultat.rowCount ?? 0;
+      },
+    },
+
+    avisIncidents: {
+      parId: (id, options) =>
+        ligne<AvisIncidentStocke>(
+          client,
+          `SELECT ${COLONNES_AVIS} FROM avis_incidents WHERE id = $1${verrou(options)}`,
+          [id],
+        ),
+      async inserer(a) {
+        await requete(
+          client,
+          `INSERT INTO avis_incidents (id, cree_le, statut, cible, destinataires, contenu, envoye_le, nombre)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [a.id, a.creeLe, a.statut, a.cible, [...a.destinataires], JSON.stringify(a.contenu), a.envoyeLe, a.nombre],
+        );
+      },
+      async marquerEnvoye(id, envoyeLe, nombre) {
+        await requete(
+          client,
+          `UPDATE avis_incidents SET statut = 'envoye', envoye_le = $2, nombre = $3, destinataires = '{}'
+           WHERE id = $1`,
+          [id, envoyeLe, nombre],
+        );
+      },
+      async supprimer(id) {
+        // Les messages de l'avis partent avec lui (clé étrangère ON DELETE CASCADE).
+        await requete(client, 'DELETE FROM avis_incidents WHERE id = $1', [id]);
+      },
+      recents: (limite) =>
+        lignes<AvisIncidentStocke>(
+          client,
+          `SELECT ${COLONNES_AVIS} FROM avis_incidents ORDER BY cree_le DESC, ordre DESC LIMIT $1`,
+          [limite],
+        ),
+      async purger(brouillonsAvant, envoyesAvant) {
+        return (
+          (
+            await requete(
+              client,
+              `DELETE FROM avis_incidents
+               WHERE (statut = 'brouillon' AND cree_le < $1) OR (statut = 'envoye' AND envoye_le < $2)`,
+              [brouillonsAvant.toISOString(), envoyesAvant.toISOString()],
+            )
+          ).rowCount ?? 0
+        );
       },
     },
   };

@@ -48,7 +48,8 @@ export default async function Page() {
             <Link href="/administration/contestations">Contestations</Link> ·{' '}
             <Link href="/administration/journal">Journal des décisions</Link> ·{' '}
             <Link href="/administration/coachs">Coachs et affectations</Link> ·{' '}
-            <Link href="/administration/comptes">Comptes</Link>
+            <Link href="/administration/comptes">Comptes</Link> ·{' '}
+            <Link href="/administration/avis">Avis d’incident</Link>
           </p>
           {signalements.length === 0 ? (
             <p className="callout">Aucun signalement pour l’instant.</p>

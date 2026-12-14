@@ -120,6 +120,16 @@ export const CONSERVATION = {
     jours: 730,
     application: 'purge-planifiee',
   },
+  avisIncidents: {
+    donnees: 'Texte des avis d’incident de confidentialité, le même pour toutes les personnes avisées',
+    duree: '60 jours après l’envoi ; une version préparée mais jamais envoyée, 7 jours',
+    en: {
+      donnees: 'Text of privacy incident notices, the same for everyone notified',
+      duree: '60 days after sending; a version prepared but never sent, 7 days',
+    },
+    jours: 60,
+    application: 'purge-planifiee',
+  },
   temoins: {
     donnees: 'Choix des témoins, dans votre navigateur',
     duree: '6 mois, puis redemandé',

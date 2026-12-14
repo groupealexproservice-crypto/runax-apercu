@@ -1,16 +1,18 @@
 /**
  * Description des données du fichier JSON pour l'outil de migration (A2.5) : pour chaque collection, ses champs et leur
  * nature, ses clés uniques et ses références vers les comptes. Elle sert à l'analyse avant import et au calcul des
- * empreintes. Elle suit lib/serveur/modele.ts et db/migrations (0001 à 0005) ; un test vérifie qu'elle correspond
+ * empreintes. Elle suit lib/serveur/modele.ts et db/migrations (0001 à 0006) ; un test vérifie qu'elle correspond
  * exactement aux champs relus dans PostgreSQL.
  *
  * Les contraintes partielles de la base (une seule affectation proposée ou active par athlète, un seul signalement
  * ouvert par personne et par cible, un seul accord actif par personne et par type, une seule décision de modération
  * en vigueur par contenu), la règle coach ≠ athlète, les bornes (âge minimal, fréquence cardiaque, code de pays,
  * retrait après l'accord), la cohérence des dates de fermeture et de contestation, celle d'un changement d'adresse
- * en cours et celle des adresses gardées pour un avis ou un rétablissement sont vérifiées à part, dans analyse.ts.
+ * en cours, celle des adresses gardées pour un avis ou un rétablissement et celle des avis d'incident (envoi, comptes
+ * choisis, texte, lien des messages) sont vérifiées à part, dans analyse.ts.
  */
 import { ACTIONS_AUDIT, ROLES_ACTEUR, TYPES_CIBLE_AUDIT } from './valeurs';
+import { CIBLES_AVIS, STATUTS_AVIS } from '@/lib/domain/avis-incident';
 import { STATUTS_AFFECTATION, STATUTS_PROGRAMME } from '@/lib/domain/coaching';
 import { TYPES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { ETATS_DECISION, IDS_REGLES, STATUTS_CONTESTATION, TYPES_CIBLE_DECISION } from '@/lib/domain/moderation';
@@ -23,7 +25,7 @@ export type Nature =
   | { type: 'horodatage'; nul?: true }
   | { type: 'date' }
   | { type: 'liste'; valeurs: readonly string[] }
-  /** Objet JSON (plan enregistré) : colonne json, relue telle quelle. */
+  /** Objet JSON (plan enregistré, texte d'un avis d'incident) : colonne json, relue telle quelle. */
   | { type: 'objet' }
   | { type: 'identifiants' }
   | { type: 'commentaires' };
@@ -221,6 +223,24 @@ export const COLLECTIONS = {
     identifiant: null,
     facultative: true,
   },
+  avisIncidents: {
+    champs: {
+      id: texte,
+      creeLe: horodatage,
+      statut: liste(STATUTS_AVIS),
+      cible: liste(CIBLES_AVIS),
+      // Comptes choisis, le temps de la préparation : de simples identifiants, sans clé étrangère. Un compte supprimé
+      // avant l'envoi ne reçoit rien ; la liste est vidée à l'envoi.
+      destinataires: { type: 'identifiants' },
+      contenu: { type: 'objet' },
+      envoyeLe: horodatageOuNul,
+      nombre: nombreOuNul,
+    },
+    uniques: [['id']],
+    comptes: [],
+    identifiant: 'id',
+    facultative: true,
+  },
   courriels: {
     champs: {
       id: texte,
@@ -235,6 +255,8 @@ export const COLLECTIONS = {
       traiteLe: horodatageOuNul,
       erreur: texteOuNul,
       destinataire: texteOuNul,
+      // Avis d'incident dont le message porte le texte (clé étrangère vers avisIncidents, vérifiée dans analyse.ts).
+      avisId: texteOuNul,
     },
     uniques: [['id']],
     comptes: ['usagerId'],

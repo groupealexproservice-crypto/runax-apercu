@@ -13,9 +13,13 @@
  *   présente que sur des sorties importées de comptes qui ont un accord « sante » actif.
  * - Modération (C2) : une décision motivée par contenu masqué, chaque état de contestation, une décision levée après
  *   une contestation acceptée et une décision dont la sortie a été supprimée depuis.
+ * - Avis d'incident (migration 0006) : un avis envoyé à des comptes choisis, avec ses messages dans la file et sa
+ *   trace au journal ; une version préparée pour des comptes choisis, dont un compte supprimé depuis ; une version
+ *   préparée pour tous les comptes. Leur texte dit qu'il est fictif.
  */
 import { createHash } from 'node:crypto';
 import type { ActionAudit, EvenementAudit, RoleActeur, TypeCibleAudit } from '@/lib/domain/audit';
+import type { ContenuAvis } from '@/lib/domain/avis-incident';
 import { MOTIFS_SIGNALEMENT } from '@/lib/domain/communaute';
 import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { REGLES_COMMUNAUTE } from '@/lib/domain/moderation';
@@ -25,6 +29,7 @@ import { titreDuPlan } from '@/lib/domain/plans-enregistres';
 import { TYPES_SORTIE } from '@/lib/domain/sorties';
 import type {
   AffectationStockee,
+  AvisIncidentStocke,
   BlocageStocke,
   CoachStocke,
   CommentaireStocke,
@@ -439,8 +444,64 @@ export function genererDonneesFictives(graine = 1): Donnees {
     },
   ];
 
+  // Avis d'incident : texte fictif dans les deux langues, avec accents, retours à la ligne et un émoji.
+  const contenuAvis = (numero: number): ContenuAvis => ({
+    fr: {
+      circonstances: `Incident fictif n° ${numero}, pour les tests : aucune donnée réelle.\nDeuxième ligne, accentuée : « été ».`,
+      periode: 'Du 1er au 3 mars (période fictive)',
+      renseignements: 'Adresse courriel et pseudo (catégories fictives).',
+      consequences: 'Aucune : cet avis est fictif. 🏃',
+      mesures: 'Mesures fictives, pour vérifier la migration.',
+      conseils: 'Rien à faire : avis de test.',
+    },
+    en: {
+      circonstances: `Fictional incident no. ${numero}, for tests: no real data.`,
+      periode: 'March 1 to 3 (fictional period)',
+      renseignements: 'Email address and username (fictional categories).',
+      consequences: 'None: this notice is fictional.',
+      mesures: 'Fictional measures, to check the migration.',
+      conseils: 'Nothing to do: test notice.',
+    },
+  });
+  const avisEnvoye: AvisIncidentStocke = {
+    id: identifiant(),
+    creeLe: instant(95 * JOUR),
+    statut: 'envoye',
+    cible: 'choisis',
+    destinataires: [],
+    contenu: contenuAvis(1),
+    envoyeLe: instant(96 * JOUR + 10 * MINUTE),
+    nombre: 2,
+  };
+  const avisIncidents: AvisIncidentStocke[] = [
+    avisEnvoye,
+    {
+      id: identifiant(),
+      creeLe: instant(97 * JOUR),
+      statut: 'brouillon',
+      cible: 'choisis',
+      // Le compte supprimé depuis la préparation reste dans la liste ; il ne recevrait rien.
+      destinataires: [u(3), compteSupprime, u(5)],
+      contenu: contenuAvis(2),
+      envoyeLe: null,
+      nombre: null,
+    },
+    {
+      id: identifiant(),
+      creeLe: instant(97 * JOUR),
+      statut: 'brouillon',
+      cible: 'tous',
+      destinataires: [],
+      contenu: contenuAvis(3),
+      envoyeLe: null,
+      nombre: null,
+    },
+  ];
+  audit.push(evenement('avis.envoyer', u(0), 'administrateur', 'avis', avisEnvoye.id, 96 * JOUR + 10 * MINUTE));
+
   // File d'envoi : tous les statuts, sans texte ; seuls les avis de changement (à l'ancienne adresse) et de
-  // rétablissement (à l'adresse remplacée) gardent une adresse, jusqu'à leur envoi.
+  // rétablissement (à l'adresse remplacée) gardent une adresse, jusqu'à leur envoi ; seuls les messages d'un avis
+  // d'incident désignent cet avis.
   const courriel = (
     n: number,
     modele: CourrielStocke['modele'],
@@ -460,6 +521,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
     traiteLe: ['envoye', 'echec', 'annule'].includes(statut) ? instant(96 * JOUR + n * MINUTE + 45_000) : null,
     erreur: statut === 'echec' || tentatives > 0 ? 'smtp-421' : null,
     destinataire: null,
+    avisId: null,
   });
   const courriels: CourrielStocke[] = [
     courriel(1, 'verification', 'envoye', 0, 1),
@@ -471,6 +533,8 @@ export function genererDonneesFictives(graine = 1): Donnees {
     courriel(7, 'changement-adresse', 'envoye', 7, 1),
     { ...courriel(8, 'adresse-modifiee', 'en-attente', 9, 0), destinataire: 'test-ancienne-adresse-10@example.test' },
     { ...courriel(9, 'adresse-retablie', 'en-attente', 8, 0), destinataire: 'test-adresse-remplacee-8@example.test' },
+    { ...courriel(10, 'avis-incident', 'envoye', 2, 1), avisId: avisEnvoye.id },
+    { ...courriel(10, 'avis-incident', 'en-attente', 4, 0), avisId: avisEnvoye.id },
   ];
 
   // Consentements : accord santé actif, retiré, retiré puis redonné ; avertissement du coaching lu par l'athlète
@@ -563,5 +627,6 @@ export function genererDonneesFictives(graine = 1): Donnees {
     courriels,
     consentements,
     decisions,
+    avisIncidents,
   };
 }

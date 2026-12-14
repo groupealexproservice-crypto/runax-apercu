@@ -37,6 +37,7 @@
 | T13 | Attempt limits                      | Legitimate interest (security, Art. 32)            | No                            |
 | T14 | Backups and restore                 | Legitimate interest; security obligation (Art. 32) | Depending on database content |
 | T15 | Requests received (contact, rights) | Legitimate interest; legal obligation              | Depending on the request      |
+| T16 | Privacy incident notices            | Legal obligation (6(1)(c); Art. 34)                | No                            |
 
 ## 3. Records
 
@@ -148,7 +149,7 @@
 
 | Heading   | Content                                                                                                                                                                                                                                                    |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose   | Keep a record of sensitive decisions (moderation, appeals, coach role, assignments, account deletion); prove a deletion and apply it again after a restore                                                                                                 |
+| Purpose   | Keep a record of sensitive decisions (moderation, appeals, coach role, assignments, account deletion, sending of an incident notice); prove a deletion and apply it again after a restore                                                                  |
 | Data      | Action, date, identifier and role of the person acting, type and identifier of the object, report handled. **No typed text, username or email**. At each account deletion, a tagged line is also written to the server log (internal identifiers and date) |
 | Retention | Team log: 2 years. Server log: according to the host, at least 35 days `[TO BE SET at the host]`                                                                                                                                                           |
 | Code      | `lib/domain/audit.ts`, `lib/serveur/audit.ts`, `lib/serveur/journal-suppressions.ts`                                                                                                                                                                       |
@@ -190,6 +191,17 @@
 | Data      | What the person writes, their email address                                                                                                                                   |
 | Retention | `[TO BE DECIDED: for example, duration of the request plus 1 year to keep proof of it]`                                                                                       |
 | Note      | There is no contact form: messages arrive in the `CONTACT_EMAIL` mailbox, outside the platform. Receiving: `docs/procedures/demandes-droits.md`, section 2 (draft, in French) |
+
+### T16 — Privacy incident notices
+
+| Heading    | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Purpose    | Notify the people affected by a confidentiality incident that presents a risk of serious injury (Law 25) or a high risk (GDPR, Art. 34)                                                                                                                                                                                                                                                                                                                |
+| Data       | Text of the notice, written by the team in French and English, the same for everyone notified, **with no information about any person**; accounts concerned: all, or a list of account identifiers, emptied when the notice is sent; dates and number of messages. One message per account in the sending queue (T4), which reads the account's address and language at sending time. The data export of a notified account includes the text received |
+| Recipients | The RUNAX team; each person notified receives the text in the language of their emails                                                                                                                                                                                                                                                                                                                                                                 |
+| Processor  | The one of T4 (email sending)                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Retention  | Text: 60 days after sending; a version prepared but never sent: 7 days. The incident register, kept outside the platform, keeps a copy                                                                                                                                                                                                                                                                                                                 |
+| Code       | `lib/domain/avis-incident.ts`, `lib/serveur/avis-incident.ts`, `app/administration/avis/`; procedure: `docs/procedures/incidents-confidentialite.md`, section 3.4 (in French)                                                                                                                                                                                                                                                                          |
 
 ## 4. Processing done on the device, with no data received by RUNAX
 
@@ -238,6 +250,7 @@ No contract is signed and no account has been created to date.
 - Closed reports: 1 year after they are closed.
 - Lifted moderation decisions (content restored): 1 year after they are lifted.
 - Log of team decisions and account deletions, without typed text: 2 years.
+- Text of privacy incident notices, the same for everyone notified: 60 days after sending; a version prepared but never sent, 7 days.
 - Cookie choice, in your browser: 6 months, then asked again.
 - Encrypted backup copies: 30 days, then removed by rotation; the 7 most recent are always kept.
 

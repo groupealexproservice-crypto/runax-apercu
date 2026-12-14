@@ -195,3 +195,44 @@ button.hdr__link {
   line-height: inherit;
   cursor: pointer;
 }
+
+/* Avis d'incident (équipe) : choix des comptes, textes des deux langues, courriel tel qu'il partira. */
+.choix-avis {
+  display: grid;
+  gap: var(--sp-3);
+}
+.choix-avis legend {
+  font-weight: 700;
+  color: var(--chalk);
+  margin-bottom: var(--sp-2);
+}
+.choix-avis__option {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.choix-avis__option input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+.choix-avis__option label {
+  font-weight: 600;
+  color: var(--chalk);
+  cursor: pointer;
+}
+.apercu-courriel {
+  margin: 0;
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--graphite-0);
+  color: var(--chalk);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

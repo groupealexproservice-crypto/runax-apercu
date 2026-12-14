@@ -9,7 +9,7 @@ Cette page distingue ce qui est construit en aperçu, ce qui reste à faire avan
 - Comptes : inscription (âge minimal par pays), connexion, mot de passe oublié, confirmation et changement de l'adresse (lien « Ce n'était pas moi » envoyé à l'ancienne), profil, suppression, export JSON, nouvel accord demandé quand la politique de confidentialité change.
 - Journal de sorties : saisie, modification, suppression, partage consenti.
 - Communauté : fil des sorties partagées, bravos, commentaires, signalement, blocage, profils publics choisis.
-- Administration réservée à l'équipe : signalements, contestations, coachs, comptes (suppression à la place de la personne) et journal des décisions.
+- Administration réservée à l'équipe : signalements, contestations, coachs, comptes (suppression à la place de la personne), avis aux personnes touchées par un incident de confidentialité et journal des décisions.
 - Écran des connexions aux montres : état de chaque service, aucune connexion active.
 - Route de santé `/api/sante` pour la surveillance de l'hébergeur (« ok » ou « indisponible », sans donnée).
 

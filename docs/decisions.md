@@ -770,3 +770,66 @@ possible. Les deux sont construits ; la suspension d'un compte reste une décisi
 - **Retour arrière** : retirer le formulaire de Sécurité et les pages `/compte/changer-adresse` et
   `/compte/retablir-adresse` ; la migration 0005 n'ajoute que des colonnes, des index et des contraintes, qui peuvent
   rester.
+
+## Avis d'incident de confidentialité (14 décembre 2026)
+
+Outil de l'étape « Aviser les personnes » de la procédure des incidents (`docs/procedures/incidents-confidentialite.md`,
+section 3.4), qui manquait à la liste de mise en ligne (section 8). Repères suivis, à relire par un juriste : Loi 25 et
+règlement sur les incidents de confidentialité (contenu de l'avis à la personne), RGPD, articles 33.3 et 34.
+
+### Un texte écrit une fois, en six rubriques, dans les deux langues
+
+- **Choix** : l'équipe écrit le texte une fois, en français et en anglais, dans six rubriques obligatoires : ce qui
+  s'est passé ; date ou période ; renseignements touchés ; conséquences possibles ; ce que RUNAX a fait ou va faire ; ce
+  que la personne peut faire. Les coordonnées ne s'écrivent pas : le gabarit ajoute la personne responsable de la
+  protection des renseignements personnels (`PRIVACY_OFFICER_NAME`, `PRIVACY_OFFICER_EMAIL`), sinon l'adresse de
+  contact. Chaque compte reçoit la langue de ses courriels.
+- **Raison** : les rubriques suivent ce que la loi demande dans l'avis ; un champ vide bloque la préparation, ce qui
+  évite un avis incomplet. Un texte unique, sans champ propre à chaque personne, ne peut pas révéler les
+  renseignements d'une personne à une autre ; le formulaire le rappelle. Les coordonnées tirées de la configuration
+  restent justes même quand la personne responsable change.
+
+### Aucun lien dans le courriel
+
+- **Choix** : le courriel ne contient ni lien de connexion, ni bouton ; il rappelle que RUNAX ne demande jamais le mot
+  de passe. Seule exception : sans adresse de contact configurée, il renvoie à la page de contact du site.
+- **Raison** : après un incident, les messages qui imitent l'organisation touchée sont courants ; un avis sans lien est
+  plus facile à distinguer d'un faux et n'habitue pas les personnes à cliquer.
+
+### Préparer, relire, puis confirmer
+
+- **Choix** : la préparation ne fait rien partir. La page de l'avis montre le courriel tel qu'il partira dans chaque
+  langue (le même gabarit que la file d'envoi) et le nombre de comptes qui le recevraient maintenant. L'envoi exige une
+  case (« inscrit au registre des incidents, risque de préjudice sérieux ») et le mot `ENVOYER`. Une version préparée
+  s'envoie dans les 7 jours, puis elle est retirée ; un avis envoyé ne se modifie plus : une correction passe par un
+  nouvel avis.
+- **Raison** : un envoi à tous les comptes ne se rattrape pas ; la relecture du texte exact et une confirmation écrite
+  évitent l'envoi par mégarde ou d'une version incomplète. La case rappelle les deux conditions de l'avis sans que la
+  plateforme garde l'évaluation, qui reste dans le registre. Une version de plus de 7 jours risque de ne plus décrire la
+  situation.
+
+### Comptes visés : tous, ou une liste exacte
+
+- **Choix** : tous les comptes, ou une liste de pseudos ou d'adresses exactes (1 000 au plus), normalisés comme à la
+  connexion ; une ligne qui ne correspond à aucun compte bloque la préparation, et le message cite les lignes en cause.
+  La liste ne sert que jusqu'à l'envoi : elle est alors vidée, et chaque compte a son message dans la file. Un compte
+  supprimé depuis la préparation ne reçoit rien et ne compte plus. Les comptes dont l'adresse n'est pas confirmée
+  reçoivent aussi l'avis.
+- **Raison** : une ligne ignorée en silence laisserait une personne sans avis. Garder la liste après l'envoi
+  doublerait l'information que la file garde déjà, compte par compte. L'adresse non confirmée est la seule que RUNAX
+  ait pour joindre la personne ; le message ne révèle que le pseudo, déjà présent dans le courriel de confirmation
+  envoyé à la même adresse.
+
+### La file relit le texte ; les durées
+
+- **Choix** : la file garde un message par compte (`modele = 'avis-incident'`, `avis_id`), sans texte ni adresse, et
+  compose le courriel au moment de l'envoi à partir de l'avis, dans la langue du compte ; un message dont l'avis n'est
+  plus « envoyé » est annulé. Les messages se périment après 30 jours. Le texte de l'avis est gardé 60 jours après
+  l'envoi, puis retiré avec ses messages (`ON DELETE CASCADE`). L'export des données d'un compte avisé reprend le texte
+  reçu. Le journal de l'équipe note « Avis d'incident envoyé », sans texte ; le journal du serveur, un nombre.
+- **Raison** : 60 jours couvrent la péremption des messages (30 jours) puis la trace des messages traités (30 jours) :
+  le texte reste disponible tant qu'un message peut exister, pour l'export et pour le suivi de l'équipe (envoyés, en
+  échec, annulés). La copie durable va dans le registre des incidents, hors de la plateforme : la page le rappelle. Un
+  test vérifie cette cohérence (`tests/unit/conservation.test.ts`).
+- **Retour arrière** : retirer les pages `/administration/avis` ; la migration 0006 ajoute une table, une colonne, des
+  index et des contraintes, qui peuvent rester.

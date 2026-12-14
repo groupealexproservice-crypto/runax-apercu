@@ -4,9 +4,11 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { EvenementAudit } from '@/lib/domain/audit';
+import { RUBRIQUES_AVIS, type ContenuAvis } from '@/lib/domain/avis-incident';
 import { ErreurConflit, type Stockage } from '@/lib/serveur/depots';
 import type {
   AffectationStockee,
+  AvisIncidentStocke,
   ConsentementStocke,
   CourrielStocke,
   DecisionStockee,
@@ -152,6 +154,26 @@ function courriel(id: string, champs: Partial<CourrielStocke> = {}): CourrielSto
     traiteLe: null,
     erreur: null,
     destinataire: null,
+    avisId: null,
+    ...champs,
+  };
+}
+
+const CONTENU_AVIS: ContenuAvis = {
+  fr: Object.fromEntries(RUBRIQUES_AVIS.map((r) => [r, `Texte de test, ${r}.`])) as ContenuAvis['fr'],
+  en: Object.fromEntries(RUBRIQUES_AVIS.map((r) => [r, `Test text, ${r}.`])) as ContenuAvis['en'],
+};
+
+function avis(id: string, champs: Partial<AvisIncidentStocke> = {}): AvisIncidentStocke {
+  return {
+    id,
+    creeLe: T0,
+    statut: 'brouillon',
+    cible: 'choisis',
+    destinataires: ['coach', 'athlete'],
+    contenu: CONTENU_AVIS,
+    envoyeLe: null,
+    nombre: null,
     ...champs,
   };
 }
@@ -982,6 +1004,122 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
         'suppression-c3',
         'suppression-c2',
       ]);
+    });
+  });
+
+  describe('contrat des dépôts : avis d’incident de confidentialité', () => {
+    const AUCUN = { 'en-attente': 0, 'en-cours': 0, envoye: 0, echec: 0, annule: 0 };
+
+    it('garde un avis à l’identique, refuse un identifiant déjà pris, et le marque envoyé en vidant la liste', async () => {
+      await stockage.transaction((d) => d.avisIncidents.inserer(avis('a1')));
+      expect(await stockage.lire((d) => d.avisIncidents.parId('a1'))).toEqual(avis('a1'));
+      expect(await stockage.lire((d) => d.avisIncidents.parId('absent'))).toBeNull();
+      await expect(
+        stockage.transaction((d) => d.avisIncidents.inserer(avis('a1', { cible: 'tous', destinataires: [] }))),
+      ).rejects.toMatchObject({ name: 'ErreurConflit', contrainte: 'avis_incidents_pkey' });
+      expect(await stockage.transaction((d) => d.avisIncidents.parId('a1', { verrouiller: true }))).toEqual(avis('a1'));
+      await stockage.transaction((d) => d.avisIncidents.marquerEnvoye('a1', T1, 2));
+      expect(await stockage.lire((d) => d.avisIncidents.parId('a1'))).toEqual(
+        avis('a1', { statut: 'envoye', envoyeLe: T1, nombre: 2, destinataires: [] }),
+      );
+    });
+
+    it('compte les comptes et met en file un message par compte visé qui existe, puis en fait le bilan', async () => {
+      expect(await stockage.lire((d) => d.usagers.compter())).toBe(4);
+      await stockage.transaction(async (d) => {
+        await d.avisIncidents.inserer(avis('choisis'));
+        await d.avisIncidents.inserer(avis('tous', { cible: 'tous', destinataires: [] }));
+      });
+      const mettreEnFile = (avisId: string, usagerIds: readonly string[] | null) =>
+        stockage.transaction((d) => d.courriels.mettreEnFileAvis({ avisId, usagerIds, creeLe: T0, perimeLe: T1 }));
+      // Un compte de la liste qui n'existe plus ne reçoit rien.
+      expect(await mettreEnFile('choisis', ['athlete', 'absent', 'coach'])).toBe(2);
+      expect(await mettreEnFile('tous', null)).toBe(4);
+      expect(await mettreEnFile('tous', [])).toBe(0);
+
+      const messages = await stockage.lire((d) => d.courriels.de('coach'));
+      expect(messages.map((c) => c.avisId).sort()).toEqual(['choisis', 'tous']);
+      expect(messages.find((c) => c.avisId === 'choisis')).toEqual({
+        id: expect.any(String),
+        modele: 'avis-incident',
+        usagerId: 'coach',
+        creeLe: T0,
+        aEnvoyerLe: T0,
+        perimeLe: T1,
+        statut: 'en-attente',
+        tentatives: 0,
+        verrouilleLe: null,
+        traiteLe: null,
+        erreur: null,
+        destinataire: null,
+        avisId: 'choisis',
+      });
+      expect(new Set((await stockage.lire((d) => d.courriels.de('equipe'))).map((c) => c.avisId))).toEqual(
+        new Set(['tous']),
+      );
+
+      const premier = messages.find((c) => c.avisId === 'choisis');
+      await stockage.transaction((d) => d.courriels.modifier(premier?.id ?? '', { statut: 'envoye', traiteLe: T1 }));
+      expect(await stockage.lire((d) => d.courriels.bilanAvis('choisis'))).toEqual({
+        ...AUCUN,
+        'en-attente': 1,
+        envoye: 1,
+      });
+      expect(await stockage.lire((d) => d.courriels.bilanAvis('tous'))).toEqual({ ...AUCUN, 'en-attente': 4 });
+      expect(await stockage.lire((d) => d.courriels.bilanAvis('absent'))).toEqual(AUCUN);
+      // Les messages d'un avis comptent aussi dans l'état général de la file.
+      expect(await stockage.lire((d) => d.courriels.compterParStatut())).toEqual({
+        ...AUCUN,
+        'en-attente': 5,
+        envoye: 1,
+      });
+
+      // Un avis absent : refusé, sans rien écrire (clé étrangère des messages).
+      await expect(mettreEnFile('absent', null)).rejects.toThrow();
+      expect(await stockage.lire((d) => d.courriels.compterParStatut())).toEqual({
+        ...AUCUN,
+        'en-attente': 5,
+        envoye: 1,
+      });
+    });
+
+    it('rend les avis du plus récent au plus ancien, retire un avis avec ses messages et purge selon le statut', async () => {
+      const T2 = '2026-12-12T17:00:00.000Z';
+      await stockage.transaction(async (d) => {
+        await d.avisIncidents.inserer(avis('ancien'));
+        await d.avisIncidents.inserer(avis('recent', { creeLe: T1 }));
+        await d.avisIncidents.inserer(avis('meme-instant', { creeLe: T1 }));
+        await d.avisIncidents.inserer(avis('envoye'));
+        await d.avisIncidents.marquerEnvoye('envoye', T1, 1);
+        await d.courriels.mettreEnFileAvis({ avisId: 'envoye', usagerIds: ['coach'], creeLe: T1, perimeLe: T2 });
+        // Un message rattaché à une version préparée : seule la suppression de l'avis le retire.
+        await d.courriels.inserer(courriel('message-recent', { modele: 'avis-incident', avisId: 'recent' }));
+      });
+      // À horodatage égal, le dernier ajouté d'abord.
+      expect((await stockage.lire((d) => d.avisIncidents.recents(10))).map((a) => a.id)).toEqual([
+        'meme-instant',
+        'recent',
+        'envoye',
+        'ancien',
+      ]);
+      expect((await stockage.lire((d) => d.avisIncidents.recents(2))).map((a) => a.id)).toEqual([
+        'meme-instant',
+        'recent',
+      ]);
+
+      await stockage.transaction((d) => d.avisIncidents.supprimer('recent'));
+      expect(await stockage.lire((d) => d.avisIncidents.parId('recent'))).toBeNull();
+      expect(await stockage.lire((d) => d.courriels.parId('message-recent'))).toBeNull();
+      await stockage.transaction((d) => d.avisIncidents.supprimer('absent'));
+
+      // Versions préparées avant T2 : retirées ; l'avis envoyé, préparé à T0 mais envoyé à T1, reste.
+      expect(await stockage.transaction((d) => d.avisIncidents.purger(new Date(T2), new Date(T1)))).toBe(2);
+      expect((await stockage.lire((d) => d.avisIncidents.recents(10))).map((a) => a.id)).toEqual(['envoye']);
+      expect(await stockage.lire((d) => d.courriels.bilanAvis('envoye'))).toEqual({ ...AUCUN, 'en-attente': 1 });
+      // Avis envoyés avant T2 : retirés avec leurs messages, même en attente.
+      expect(await stockage.transaction((d) => d.avisIncidents.purger(new Date(T0), new Date(T2)))).toBe(1);
+      expect(await stockage.lire((d) => d.avisIncidents.recents(10))).toEqual([]);
+      expect(await stockage.lire((d) => d.courriels.de('coach'))).toEqual([]);
     });
   });
 }

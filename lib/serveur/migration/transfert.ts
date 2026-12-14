@@ -50,6 +50,7 @@ export const TABLES = [
   'affectations',
   'programmes',
   'jetons',
+  'avis_incidents',
   'courriels',
   'consentements',
   'decisions_moderation',
@@ -95,6 +96,8 @@ export async function importerDonnees(d: Depots, donnees: Donnees): Promise<void
   for (const affectation of donnees.affectations ?? []) await d.affectations.inserer(affectation);
   for (const programme of donnees.programmes ?? []) await d.programmes.inserer(programme);
   for (const jeton of donnees.jetons ?? []) await d.jetons.inserer(jeton);
+  // Les avis d'incident avant la file : chaque message « avis-incident » désigne son avis.
+  for (const avis of donnees.avisIncidents ?? []) await d.avisIncidents.inserer(avis);
   for (const courriel of donnees.courriels ?? []) await d.courriels.inserer(courriel);
   for (const consentement of donnees.consentements ?? []) await d.consentements.inserer(consentement);
   for (const decision of donnees.decisions ?? []) await d.decisions.inserer(decision);
@@ -260,10 +263,10 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   } catch {
     throw new ErreurMigration(`Le fichier ${NOM_FICHIER} n'est pas un JSON lisible.`);
   }
-  // Fichier antérieur à l'A1 (2e partie), à la conformité (C1) ou au changement d'adresse : mêmes valeurs par défaut
-  // que l'application (completerDonnees) : adresse non vérifiée, courriels en français, pays inconnu, âge minimal de
-  // 14 ans, aucun changement d'adresse en cours, aucune fréquence cardiaque. Une entrée qui n'est pas un objet reste
-  // telle quelle : l'analyse la signalera.
+  // Fichier antérieur à l'A1 (2e partie), à la conformité (C1), au changement d'adresse ou aux avis d'incident : mêmes
+  // valeurs par défaut que l'application (completerDonnees) : adresse non vérifiée, courriels en français, pays
+  // inconnu, âge minimal de 14 ans, aucun changement d'adresse en cours, aucune fréquence cardiaque, aucun message lié
+  // à un avis. Une entrée qui n'est pas un objet reste telle quelle : l'analyse la signalera.
   const objets = (cle: 'usagers' | 'sorties' | 'courriels' | 'jetons'): Record<string, unknown>[] => {
     const liste = (brut as Record<string, unknown> | null)?.[cle];
     return Array.isArray(liste)
@@ -280,6 +283,7 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   }
   for (const champs of objets('courriels')) {
     if (!('destinataire' in champs)) champs.destinataire = null;
+    if (!('avisId' in champs)) champs.avisId = null;
   }
   for (const champs of objets('jetons')) {
     if (!('courrielARetablir' in champs)) champs.courrielARetablir = null;

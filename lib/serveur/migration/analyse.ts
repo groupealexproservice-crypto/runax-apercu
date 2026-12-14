@@ -12,6 +12,7 @@
  * Il désigne un enregistrement par sa collection, sa position et, quand c'est un identifiant technique, son identifiant.
  */
 import { AGE_MAX_PERMIS, AGE_MIN_PERMIS, CODE_PAYS } from '@/lib/domain/age';
+import { estContenuAvis } from '@/lib/domain/avis-incident';
 import { FC_MAX, FC_MIN } from '@/lib/domain/consentements';
 import {
   CHAMPS_COMMENTAIRE,
@@ -495,6 +496,20 @@ function verifierReferences(
     });
   }
 
+  // Un message « avis-incident » désigne un avis de la collection avisIncidents (clé étrangère de la base).
+  const avis = new Set(collections.avisIncidents.map((a) => a.id).filter((id) => typeof id === 'string'));
+  collections.courriels.forEach((courriel, position) => {
+    if (typeof courriel.avisId === 'string' && !avis.has(courriel.avisId)) {
+      analyse.probleme(
+        contexteDe('courriels', position, courriel),
+        'courriels',
+        'avisId',
+        'reference-absente',
+        'Désigne un avis d’incident absent des données : la base refuserait cette référence.',
+      );
+    }
+  });
+
   collections.sorties.forEach((sortie, position) => {
     const contexte = contexteDe('sorties', position, sortie);
     if (Array.isArray(sortie.bravos)) {
@@ -558,6 +573,7 @@ function verifierContraintesPartielles(
   verifierConformite(analyse, collections);
   verifierModeration(analyse, collections);
   verifierChangementAdresse(analyse, collections);
+  verifierAvisIncidents(analyse, collections);
 }
 
 /**
@@ -779,6 +795,71 @@ function verifierChangementAdresse(analyse: Analyse, collections: Record<NomColl
         contexteDe('jetons', position, jeton),
         'courrielARetablir',
         'Un lien de rétablissement (retablissement-adresse) garde l’adresse qu’il rétablit ; aucun autre jeton n’en garde.',
+      );
+    }
+  });
+}
+
+/**
+ * Avis d'incident (migration 0006) : un avis envoyé a une date d'envoi, postérieure à sa préparation, et un nombre de
+ * messages entier ; une version préparée n'a ni l'un ni l'autre. Seule une version préparée pour des comptes choisis
+ * garde une liste de comptes. Le texte compte deux langues (fr, en) de six rubriques non vides. Seuls les messages
+ * « avis-incident » désignent un avis, et chacun en désigne un. La base refuserait chacun de ces cas, sauf la forme du
+ * texte, que l'application ne saurait pas envoyer.
+ */
+function verifierAvisIncidents(analyse: Analyse, collections: Record<NomCollection, Record<string, unknown>[]>) {
+  const signaler = (contexte: Contexte, champ: string, regle: RegleProbleme, message: string) =>
+    analyse.probleme(contexte, contexte.collection, champ, regle, message);
+  collections.avisIncidents.forEach((avis, position) => {
+    const contexte = contexteDe('avisIncidents', position, avis);
+    const { statut, cible, envoyeLe, nombre, destinataires } = avis;
+    if (typeof statut === 'string' && (envoyeLe === null || typeof envoyeLe === 'string')) {
+      if ((statut === 'envoye') !== (envoyeLe !== null) || (statut === 'envoye') !== (nombre !== null)) {
+        signaler(
+          contexte,
+          'statut',
+          'incoherent',
+          'Un avis envoyé a une date d’envoi et un nombre de messages ; une version préparée n’a ni l’un ni l’autre.',
+        );
+      }
+    }
+    if (
+      typeof envoyeLe === 'string' &&
+      typeof avis.creeLe === 'string' &&
+      Date.parse(envoyeLe) < Date.parse(avis.creeLe)
+    ) {
+      signaler(contexte, 'envoyeLe', 'hors-bornes', 'Envoi antérieur à la préparation de l’avis.');
+    }
+    if (typeof nombre === 'number' && !(Number.isInteger(nombre) && nombre >= 0)) {
+      signaler(contexte, 'nombre', 'hors-bornes', 'Nombre de messages attendu : un entier positif ou nul.');
+    }
+    if (typeof statut === 'string' && typeof cible === 'string' && Array.isArray(destinataires)) {
+      if ((statut === 'brouillon' && cible === 'choisis') !== destinataires.length > 0) {
+        signaler(
+          contexte,
+          'destinataires',
+          'incoherent',
+          'Seule une version préparée pour des comptes choisis garde une liste de comptes, jamais vide.',
+        );
+      }
+    }
+    if (avis.contenu !== undefined && !estContenuAvis(avis.contenu)) {
+      signaler(
+        contexte,
+        'contenu',
+        'incoherent',
+        'Le texte d’un avis compte deux langues (fr, en) de six rubriques non vides.',
+      );
+    }
+  });
+  collections.courriels.forEach((courriel, position) => {
+    if (courriel.avisId === undefined) return;
+    if ((courriel.modele === 'avis-incident') !== (typeof courriel.avisId === 'string')) {
+      signaler(
+        contexteDe('courriels', position, courriel),
+        'avisId',
+        'incoherent',
+        'Un message « avis-incident » désigne son avis d’incident ; aucun autre message n’en désigne.',
       );
     }
   });

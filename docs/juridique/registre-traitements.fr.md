@@ -37,6 +37,7 @@
 | T13 | Limitation des tentatives                      | Intérêt légitime (sécurité, art. 32)                | Non                         |
 | T14 | Sauvegardes et restauration                    | Intérêt légitime ; obligation de sécurité (art. 32) | Selon le contenu de la base |
 | T15 | Demandes reçues (contact, exercice des droits) | Intérêt légitime ; obligation légale                | Selon la demande            |
+| T16 | Avis d'incident de confidentialité             | Obligation légale (6.1.c ; art. 34)                 | Non                         |
 
 ## 3. Fiches
 
@@ -148,7 +149,7 @@
 
 | Rubrique | Contenu                                                                                                                                                                                                                                                                                              |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Finalité | Garder la trace des décisions sensibles (modération, contestations, rôle coach, affectations, suppression de compte) ; prouver une suppression et la réappliquer après une restauration                                                                                                              |
+| Finalité | Garder la trace des décisions sensibles (modération, contestations, rôle coach, affectations, suppression de compte, envoi d'un avis d'incident) ; prouver une suppression et la réappliquer après une restauration                                                                                  |
 | Données  | Action, date, identifiant de la personne qui agit et son rôle, type et identifiant de l'objet visé, signalement traité. **Aucun texte saisi, ni pseudo, ni courriel**. À chaque suppression de compte, une ligne marquée est aussi écrite dans le journal du serveur (identifiants internes et date) |
 | Durée    | Journal de l'équipe : 2 ans. Journal du serveur : selon l'hébergeur, au moins 35 jours `[À RÉGLER chez l'hébergeur]`                                                                                                                                                                                 |
 | Code     | `lib/domain/audit.ts`, `lib/serveur/audit.ts`, `lib/serveur/journal-suppressions.ts`                                                                                                                                                                                                                 |
@@ -190,6 +191,17 @@
 | Données  | Ce que la personne écrit, son adresse courriel                                                                                                                                                          |
 | Durée    | `[À DÉCIDER : par exemple, durée de la demande plus 1 an pour en garder la preuve]`                                                                                                                     |
 | Note     | Aucun formulaire de contact n'existe : les messages arrivent dans la boîte de l'adresse `CONTACT_EMAIL`, hors de la plateforme. Réception : `docs/procedures/demandes-droits.md`, section 2 (brouillon) |
+
+### T16 — Avis d'incident de confidentialité
+
+| Rubrique      | Contenu                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Aviser les personnes touchées par un incident de confidentialité qui présente un risque de préjudice sérieux (Loi 25) ou un risque élevé (RGPD, art. 34)                                                                                                                                                                                                                                                                                        |
+| Données       | Texte de l'avis, écrit par l'équipe en français et en anglais, le même pour toutes les personnes avisées, **sans renseignement sur une personne** ; comptes visés : tous, ou une liste d'identifiants de comptes, vidée à l'envoi ; dates et nombre de messages. Un message par compte dans la file d'envoi (T4), qui relit l'adresse et la langue du compte au moment de l'envoi. L'export des données d'un compte avisé reprend le texte reçu |
+| Destinataires | L'équipe RUNAX ; chaque personne avisée reçoit le texte dans la langue de ses courriels                                                                                                                                                                                                                                                                                                                                                         |
+| Sous-traitant | Celui de T4 (envoi des courriels)                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Durée         | Texte : 60 jours après l'envoi ; version préparée mais jamais envoyée : 7 jours. Le registre des incidents, tenu hors de la plateforme, en garde la copie                                                                                                                                                                                                                                                                                       |
+| Code          | `lib/domain/avis-incident.ts`, `lib/serveur/avis-incident.ts`, `app/administration/avis/` ; marche à suivre : `docs/procedures/incidents-confidentialite.md`, section 3.4                                                                                                                                                                                                                                                                       |
 
 ## 4. Traitements faits sur l'appareil, sans donnée reçue par RUNAX
 
@@ -238,6 +250,7 @@ Aucun contrat n'est signé et aucun compte n'est créé à ce jour.
 - Signalements fermés : 1 an après leur fermeture.
 - Décisions de modération levées (contenu rétabli) : 1 an après leur levée.
 - Journal des décisions de l’équipe et des suppressions de compte, sans texte saisi : 2 ans.
+- Texte des avis d’incident de confidentialité, le même pour toutes les personnes avisées : 60 jours après l’envoi ; une version préparée mais jamais envoyée, 7 jours.
 - Choix des témoins, dans votre navigateur : 6 mois, puis redemandé.
 - Copies de sauvegarde chiffrées : 30 jours, puis retirées par rotation ; les 7 plus récentes sont toujours gardées.
 

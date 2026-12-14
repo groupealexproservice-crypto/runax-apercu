@@ -107,8 +107,28 @@ Le juriste valide la conclusion quand il y a un risque.
 - **Personnes concernées** (risque de préjudice sérieux ou risque élevé) : message simple, dans leur langue (la
   langue des courriels du compte), qui dit ce qui s'est passé, quels renseignements sont touchés, ce que RUNAX a fait,
   ce que la personne peut faire (changer son mot de passe ailleurs s'il était le même, se méfier des messages qui
-  imitent RUNAX) et qui contacter. Un message par personne, jamais une liste d'adresses visible.
-  `[À CONSTRUIRE ou à décider : outil d'envoi de cet avis ; la file d'envoi de la plateforme n'a que des gabarits fixes]`
+  imitent RUNAX) et qui contacter. Un message par personne, jamais une liste d'adresses visible. Outil : page
+  **Administration › Avis d'incident** (`/administration/avis`), réservée à l'équipe :
+  1. **Écrire** le texte une fois, en français et en anglais, dans six rubriques : ce qui s'est passé ; date ou
+     période ; renseignements touchés ; conséquences possibles ; ce que RUNAX a fait ou va faire ; ce que la personne
+     peut faire. Aucun renseignement sur une personne : le même texte part à tous les comptes visés. Les coordonnées
+     s'ajoutent seules : la personne responsable de la protection des renseignements personnels
+     (`PRIVACY_OFFICER_NAME`, `PRIVACY_OFFICER_EMAIL`), à défaut l'adresse de contact de RUNAX (`CONTACT_EMAIL`).
+  2. **Choisir les comptes** : tous, ou une liste de pseudos ou d'adresses exactes (1 000 au plus). Une ligne qui ne
+     correspond à aucun compte bloque la préparation : rien n'est gardé tant que la liste n'est pas corrigée.
+  3. **Relire** la page de l'avis : le courriel tel qu'il partira dans chaque langue, et le nombre de comptes. La faire
+     relire par le juriste. Une version préparée s'envoie dans les 7 jours, sinon elle est retirée.
+  4. **Envoyer** : cocher que l'incident est inscrit au registre et que l'évaluation conclut à un risque de préjudice
+     sérieux, puis écrire `ENVOYER`. Chaque compte reçoit son message par la file d'envoi, dans la langue de ses
+     courriels ; l'envoi est inscrit au journal de l'équipe (sans le texte). Un avis envoyé ne se modifie plus : une
+     correction passe par un nouvel avis.
+  5. **Suivre** la page de l'avis (messages envoyés, en échec, annulés) et **copier** dans le registre le texte, la
+     date d'envoi et le nombre de messages : la plateforme ne garde le texte que 60 jours après l'envoi.
+
+  Une personne sans compte, ou qu'un message n'atteint pas (échec, compte supprimé entre-temps), est avisée autrement,
+  avec le juriste : avis public ou autre moyen. `[À CONFIRMER : cas et forme de l'avis public]` (règlement sur les
+  incidents de confidentialité ; RGPD, art. 34.3 c).
+
 - **Fournisseurs** concernés, et toute autre personne ou organisme qui peut réduire le risque, avec l'accord du
   juriste.
 
@@ -141,5 +161,6 @@ les incidents de confidentialité) `[À CONFIRMER]`.
 ## 5. Exercice
 
 Avant l'ouverture, puis une fois par an : un exercice sur table (par exemple « une copie de sauvegarde et sa clé ont
-été publiées par erreur »), chronométré du signalement jusqu'à la décision d'aviser. Le noter dans le registre comme
-exercice. `[À DÉCIDER : date du premier exercice]`
+été publiées par erreur »), chronométré du signalement jusqu'à la décision d'aviser. L'exercice comprend la
+préparation d'un avis dans l'outil (section 3.4), sa relecture, puis son **abandon** : rien n'est envoyé. Le noter
+dans le registre comme exercice. `[À DÉCIDER : date du premier exercice]`

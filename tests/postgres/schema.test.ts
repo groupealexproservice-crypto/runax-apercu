@@ -315,6 +315,84 @@ decrireSiPostgres('contraintes du schéma PostgreSQL', () => {
     expect(await compter('decisions_moderation')).toBe(0);
   });
 
+  it('avis d’incident : envoi daté et compté, comptes choisis cohérents, messages rattachés à leur avis', async () => {
+    const PLUS_TARD = '2026-12-12T18:00:00.000Z';
+    const valide = {
+      id: 'a1',
+      cree_le: INSTANT,
+      statut: 'brouillon',
+      cible: 'choisis',
+      destinataires: ['athlete'] as (string | null)[],
+      contenu: JSON.stringify({ fr: { circonstances: 'Texte de test.' }, en: { circonstances: 'Test text.' } }),
+      envoye_le: null as string | null,
+      nombre: null as number | null,
+    };
+    const avis = (champs: Partial<typeof valide> = {}) => {
+      const ligne = { ...valide, ...champs };
+      const colonnes = Object.keys(ligne);
+      return executer(
+        `INSERT INTO avis_incidents (${colonnes.join(', ')})
+         VALUES (${colonnes.map((_, i) => `$${i + 1}`).join(', ')})`,
+        Object.values(ligne),
+      );
+    };
+    const envoye = { statut: 'envoye', destinataires: [], envoye_le: PLUS_TARD, nombre: 2 };
+    const refus: [Partial<typeof valide>, string][] = [
+      [{ statut: 'envoye', destinataires: [] }, 'avis_incidents_envoi_coherent'],
+      [{ envoye_le: PLUS_TARD }, 'avis_incidents_envoi_coherent'],
+      [{ nombre: 1 }, 'avis_incidents_envoi_coherent'],
+      [{ ...envoye, nombre: null }, 'avis_incidents_envoi_coherent'],
+      [{ ...envoye, envoye_le: '2026-12-01T00:00:00.000Z' }, 'avis_incidents_envoi_apres_creation'],
+      [{ destinataires: [] }, 'avis_incidents_destinataires_coherents'],
+      [{ cible: 'tous' }, 'avis_incidents_destinataires_coherents'],
+      [{ ...envoye, destinataires: ['athlete'] }, 'avis_incidents_destinataires_coherents'],
+      [{ destinataires: ['athlete', null] }, 'avis_incidents_destinataires_coherents'],
+    ];
+    for (const [champs, contrainte] of refus) {
+      await expect(avis(champs), contrainte).rejects.toMatchObject({ code: '23514', constraint: contrainte });
+    }
+    await expect(avis({ statut: 'autre' })).rejects.toMatchObject({ code: '23514' });
+    await expect(avis({ cible: 'autre' })).rejects.toMatchObject({ code: '23514' });
+    await expect(avis({ contenu: '["Texte de test."]' })).rejects.toMatchObject({ code: '23514' });
+    await expect(avis({ ...envoye, nombre: -1 })).rejects.toMatchObject({ code: '23514' });
+    await avis();
+    await avis({ id: 'a2', cible: 'tous', destinataires: [] });
+    await avis({ ...envoye, id: 'a3' });
+    await expect(avis({ id: 'a3', cible: 'tous', destinataires: [] })).rejects.toMatchObject({
+      code: '23505',
+      constraint: 'avis_incidents_pkey',
+    });
+
+    // Seul le modèle « avis-incident » renvoie à un avis, et toujours à un avis qui existe.
+    const message = (id: string, usagerId: string, modele: string, avisId: string | null) =>
+      executer(
+        `INSERT INTO courriels (id, modele, usager_id, cree_le, a_envoyer_le, perime_le, statut, tentatives, avis_id)
+         VALUES ($1, $2, $3, $4, $4, $5, 'en-attente', 0, $6)`,
+        [id, modele, usagerId, PLUS_TARD, '2027-01-11T18:00:00.000Z', avisId],
+      );
+    await expect(message('m1', 'athlete', 'avis-incident', null)).rejects.toMatchObject({
+      code: '23514',
+      constraint: 'courriels_avis_incident',
+    });
+    await expect(message('m1', 'athlete', 'verification', 'a3')).rejects.toMatchObject({
+      code: '23514',
+      constraint: 'courriels_avis_incident',
+    });
+    await expect(message('m1', 'athlete', 'avis-incident', 'absent')).rejects.toMatchObject({
+      code: '23503',
+      constraint: 'courriels_avis_id_fkey',
+    });
+    await message('m1', 'athlete', 'avis-incident', 'a3');
+    await message('m2', 'coach', 'avis-incident', 'a3');
+
+    // Un compte supprimé emporte ses messages, pas l'avis ; l'avis retiré emporte les siens.
+    await executer(`DELETE FROM usagers WHERE id = 'athlete'`);
+    expect(await compter('courriels')).toBe(1);
+    expect(await compter('avis_incidents')).toBe(3);
+    await executer(`DELETE FROM avis_incidents WHERE id = 'a3'`);
+    expect(await compter('courriels')).toBe(0);
+  });
+
   it('la liste des règles de la base suit celle de l’application', async () => {
     const lu = await executer(
       `SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint

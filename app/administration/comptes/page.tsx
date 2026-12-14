@@ -39,7 +39,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
           <p className="small">
             <Link href="/administration/signalements">Signalements</Link> ·{' '}
             <Link href="/administration/contestations">Contestations</Link> ·{' '}
-            <Link href="/administration/journal">Journal des décisions</Link>
+            <Link href="/administration/journal">Journal des décisions</Link> ·{' '}
+            <Link href="/administration/avis">Avis d’incident</Link>
           </p>
           <p>
             Une personne qui peut se connecter supprime elle-même son compte dans Mon espace. Cette page sert seulement

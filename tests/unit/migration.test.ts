@@ -32,6 +32,12 @@ function decisionAvec(d: Brutes, critere: (x: DecisionStockee) => boolean): Brut
   return decision;
 }
 
+function courrielDe(d: Brutes, modele: string): Brutes {
+  const courriel = (d.courriels as Brutes[]).find((c) => c.modele === modele);
+  if (!courriel) throw new Error(`Aucun message « ${modele} » dans les données fictives.`);
+  return courriel;
+}
+
 function sortieAvec(d: Brutes, critere: (s: SortieStockee) => boolean): { sortie: Brutes; position: number } {
   const position = (d.sorties as SortieStockee[]).findIndex(critere);
   if (position < 0) throw new Error('Aucune sortie ne correspond dans les données fictives.');
@@ -128,6 +134,24 @@ describe('schéma de migration', () => {
       }
     }
     expect(d.signalements.every((g) => (g.statut === 'ouvert') === (g.fermeLe === null))).toBe(true);
+  });
+
+  it('les données fictives couvrent les avis d’incident : envoyé avec ses messages, préparés pour tous ou pour des comptes choisis', () => {
+    const d = genererDonneesFictives(1);
+    const avis = d.avisIncidents ?? [];
+    expect(new Set(avis.map((a) => `${a.statut}:${a.cible}`))).toEqual(
+      new Set(['envoye:choisis', 'brouillon:choisis', 'brouillon:tous']),
+    );
+    const envoye = avis.find((a) => a.statut === 'envoye');
+    const courriels = d.courriels ?? [];
+    const messages = courriels.filter((c) => c.avisId !== null);
+    expect(messages.length).toBeGreaterThan(0);
+    expect(messages.every((c) => c.modele === 'avis-incident' && c.avisId === envoye?.id)).toBe(true);
+    expect(courriels.filter((c) => c.modele === 'avis-incident')).toEqual(messages);
+    // Une version préparée peut viser un compte supprimé depuis : aucune référence n'est exigée pour la liste.
+    const comptes = new Set(d.usagers.map((u) => u.id));
+    expect(avis.some((a) => a.destinataires.some((id) => !comptes.has(id)))).toBe(true);
+    expect((d.audit ?? []).some((e) => e.action === 'avis.envoyer' && e.cibleId === envoye?.id)).toBe(true);
   });
 });
 
@@ -412,6 +436,66 @@ describe('analyse avant import', () => {
       'décision visant un compte absent',
       (d) => (d.decisions[0].auteurId = 'compte-absent'),
       { regle: 'reference-absente', collection: 'decisions', champ: 'auteurId' },
+    ],
+    [
+      'avis envoyé sans date d’envoi',
+      (d) => (d.avisIncidents[0].envoyeLe = null),
+      { regle: 'incoherent', collection: 'avisIncidents', champ: 'statut' },
+    ],
+    [
+      'version préparée qui compte des messages',
+      (d) => (d.avisIncidents[2].nombre = 3),
+      { regle: 'incoherent', collection: 'avisIncidents', champ: 'statut' },
+    ],
+    [
+      'avis envoyé avant sa préparation',
+      (d) => (d.avisIncidents[0].envoyeLe = '2020-01-01T00:00:00.000Z'),
+      { regle: 'hors-bornes', collection: 'avisIncidents', champ: 'envoyeLe' },
+    ],
+    [
+      'nombre de messages fractionnaire',
+      (d) => (d.avisIncidents[0].nombre = 1.5),
+      { regle: 'hors-bornes', collection: 'avisIncidents', champ: 'nombre' },
+    ],
+    [
+      'avis envoyé qui garde la liste des comptes',
+      (d) => (d.avisIncidents[0].destinataires = [d.usagers[1].id]),
+      { regle: 'incoherent', collection: 'avisIncidents', champ: 'destinataires' },
+    ],
+    [
+      'version pour des comptes choisis sans liste',
+      (d) => (d.avisIncidents[1].destinataires = []),
+      { regle: 'incoherent', collection: 'avisIncidents', champ: 'destinataires' },
+    ],
+    [
+      'texte d’avis sans sa version anglaise',
+      (d) => delete d.avisIncidents[1].contenu.en,
+      { regle: 'incoherent', collection: 'avisIncidents', champ: 'contenu' },
+    ],
+    [
+      'texte d’avis avec une rubrique vide',
+      (d) => (d.avisIncidents[2].contenu.fr.mesures = ' '),
+      { regle: 'incoherent', collection: 'avisIncidents', champ: 'contenu' },
+    ],
+    [
+      'message d’avis d’incident sans son avis',
+      (d) => (courrielDe(d, 'avis-incident').avisId = null),
+      { regle: 'incoherent', collection: 'courriels', champ: 'avisId' },
+    ],
+    [
+      'autre message rattaché à un avis',
+      (d) => (courrielDe(d, 'verification').avisId = d.avisIncidents[0].id),
+      { regle: 'incoherent', collection: 'courriels', champ: 'avisId' },
+    ],
+    [
+      'message rattaché à un avis absent',
+      (d) => (courrielDe(d, 'avis-incident').avisId = 'avis-absent'),
+      { regle: 'reference-absente', collection: 'courriels', champ: 'avisId' },
+    ],
+    [
+      'cible d’avis inconnue',
+      (d) => (d.avisIncidents[2].cible = 'quelques-uns'),
+      { regle: 'valeur-hors-liste', collection: 'avisIncidents', champ: 'cible' },
     ],
   ];
 

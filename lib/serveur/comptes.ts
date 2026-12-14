@@ -16,7 +16,7 @@ import { coachingPourExport, retirerCoachingDe } from './coaching';
 import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import { calculFictif, hacherMotDePasse, verifierMotDePasse } from './mots-de-passe';
-import type { LangueCourriel, SessionStockee, UsagerStocke } from './modele';
+import type { AvisIncidentStocke, LangueCourriel, SessionStockee, UsagerStocke } from './modele';
 
 export interface ProfilComplet {
   id: string;
@@ -245,6 +245,12 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
     const jetons = await d.jetons.de(usagerId);
     const consentements = await d.consentements.de(usagerId);
     const decisions = await d.decisions.deAuteur(usagerId);
+    // Avis d'incident reçus : leur texte, dans la langue des courriels du compte, tant que l'avis est conservé.
+    const avisRecus = new Map<string, AvisIncidentStocke>();
+    for (const avisId of new Set(courriels.flatMap((c) => (c.avisId === null ? [] : [c.avisId])))) {
+      const avis = await d.avisIncidents.parId(avisId);
+      if (avis) avisRecus.set(avisId, avis);
+    }
     const pseudoDe = await pseudosDe(
       d,
       [
@@ -305,16 +311,21 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
           texteLu: c.version === texte.version ? texte.texte : null,
         };
       }),
-      // Courriels de service envoyés ou prévus : nature, dates et état ; ni texte ni lien.
-      courrielsDeService: courriels.map((c) => ({
-        modele: c.modele,
-        creeLe: c.creeLe,
-        statut: c.statut,
-        traiteLe: c.traiteLe,
-        // Avis encore à envoyer à l'ancienne adresse après un changement, ou à l'adresse remplacée par un rétablissement :
-        // les seules adresses que la file garde.
-        ...(c.destinataire !== null ? { destinataire: c.destinataire } : {}),
-      })),
+      // Courriels de service envoyés ou prévus : nature, dates et état ; ni texte ni lien, sauf le texte d'un avis
+      // d'incident de confidentialité, le même pour toutes les personnes avisées.
+      courrielsDeService: courriels.map((c) => {
+        const avis = c.avisId === null ? undefined : avisRecus.get(c.avisId);
+        return {
+          modele: c.modele,
+          creeLe: c.creeLe,
+          statut: c.statut,
+          traiteLe: c.traiteLe,
+          // Avis encore à envoyer à l'ancienne adresse après un changement, ou à l'adresse remplacée par un
+          // rétablissement : les seules adresses que la file garde.
+          ...(c.destinataire !== null ? { destinataire: c.destinataire } : {}),
+          ...(avis ? { avisIncident: avis.contenu[usager.langue] } : {}),
+        };
+      }),
       sorties: mesSorties.map((s) => ({
         date: s.date,
         type: s.type,

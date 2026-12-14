@@ -17,6 +17,7 @@ import type { TypeConsentement } from '@/lib/domain/consentements';
 import type { TypeCibleDecision } from '@/lib/domain/moderation';
 import type {
   AffectationStockee,
+  AvisIncidentStocke,
   BlocageStocke,
   CoachStocke,
   CommentaireStocke,
@@ -89,6 +90,8 @@ export interface DepotUsagers {
   purgerCourrielsEnAttente(avant: Date): Promise<number>;
   /** Langue des courriels du compte. */
   modifierLangue(id: string, langue: LangueCourriel): Promise<void>;
+  /** Nombre de comptes (avis d'incident à tous les comptes). */
+  compter(): Promise<number>;
   /** Nouvel accord à la politique de confidentialité : cette version et cet instant remplacent les précédents. */
   accepterPolitique(id: string, version: string, instant: string): Promise<void>;
   supprimer(id: string): Promise<void>;
@@ -141,9 +144,41 @@ export interface DepotCourriels {
    */
   avisDeChangementVers(courriel: string): Promise<string[]>;
   compterParStatut(): Promise<Record<StatutCourriel, number>>;
+  /**
+   * Met en file un avis d'incident : un message « avis-incident » par compte, pour tous les comptes (usagerIds null) ou
+   * pour ceux de la liste qui existent encore. Renvoie le nombre de messages. Lève une erreur, sans rien écrire, si
+   * l'avis n'existe pas (clé étrangère des messages).
+   */
+  mettreEnFileAvis(avis: MiseEnFileAvis): Promise<number>;
+  /** Messages d'un avis d'incident, par statut (suivi de l'envoi par l'équipe). */
+  bilanAvis(avisId: string): Promise<Record<StatutCourriel, number>>;
   supprimerDe(usagerId: string): Promise<void>;
   /** Retire les messages traités (envoyés, en échec, annulés) avant cette date. Renvoie leur nombre. */
   purgerTraites(avant: Date): Promise<number>;
+}
+
+export interface MiseEnFileAvis {
+  avisId: string;
+  /** Comptes avisés ; null pour tous les comptes. */
+  usagerIds: readonly string[] | null;
+  creeLe: string;
+  perimeLe: string;
+}
+
+export interface DepotAvisIncidents {
+  parId(id: string, options?: OptionsLecture): Promise<AvisIncidentStocke | null>;
+  inserer(avis: AvisIncidentStocke): Promise<void>;
+  /** L'avis passe à « envoye », avec la date et le nombre de messages ; la liste des comptes choisis est vidée. */
+  marquerEnvoye(id: string, envoyeLe: string, nombre: number): Promise<void>;
+  /** Retire un avis et ses messages (abandon d'une version préparée). */
+  supprimer(id: string): Promise<void>;
+  /** Du plus récent au plus ancien. */
+  recents(limite: number): Promise<AvisIncidentStocke[]>;
+  /**
+   * Retire, avec leurs messages, les versions jamais envoyées préparées avant `brouillonsAvant` et les avis envoyés
+   * avant `envoyesAvant` (durée de conservation). Renvoie leur nombre.
+   */
+  purger(brouillonsAvant: Date, envoyesAvant: Date): Promise<number>;
 }
 
 export interface DepotSessions {
@@ -326,6 +361,7 @@ export interface Depots {
   courriels: DepotCourriels;
   consentements: DepotConsentements;
   decisions: DepotDecisions;
+  avisIncidents: DepotAvisIncidents;
 }
 
 export interface Stockage {

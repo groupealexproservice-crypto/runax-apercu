@@ -155,6 +155,7 @@ d'accès.
 - Signalements fermés : 1 an après leur fermeture.
 - Décisions de modération levées (contenu rétabli) : 1 an après leur levée.
 - Journal des décisions de l’équipe et des suppressions de compte, sans texte saisi : 2 ans.
+- Texte des avis d’incident de confidentialité, le même pour toutes les personnes avisées : 60 jours après l’envoi ; une version préparée mais jamais envoyée, 7 jours.
 - Choix des témoins, dans votre navigateur : 6 mois, puis redemandé.
 - Copies de sauvegarde chiffrées : 30 jours, puis retirées par rotation ; les 7 plus récentes sont toujours gardées.
 
