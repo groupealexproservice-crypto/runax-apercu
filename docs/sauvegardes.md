@@ -34,7 +34,10 @@ changement de fournisseur : elle se restaure sur n'importe quel PostgreSQL de m�
 - **PostgreSQL** : toutes les tables des schémas non système, par `pg_dump` au format personnalisé. La sauvegarde ouvre
   une transaction en lecture seule (REPEATABLE READ), exporte son instantané et le donne à `pg_dump`. Les empreintes du
   manifeste sont calculées dans ce même instantané : le fichier et le manifeste décrivent exactement les mêmes données,
-  même si des écritures ont lieu pendant la sauvegarde (testé).
+  même si des écritures ont lieu pendant la sauvegarde (testé). Seule exception : le contenu des tables non
+  journalisées, aujourd'hui le seul compte des tentatives (`limitation_tentatives`, une heure au plus), n'est pas
+  sauvegardé (`--no-unlogged-table-data`) ; leur structure l'est, et la vérification d'une restauration ne compare que
+  les tables permanentes (testé).
 - **Fichier JSON** (stockage par défaut) : le fichier `donnees.json` de `RUNAX_DATA_DIR`, octet pour octet.
 - **Hors sauvegarde** : le code (dans git), les variables d'environnement et les secrets (chez l'hébergeur). La
   plateforme ne garde aucun fichier téléversé : les fichiers GPX, TCX et FIT sont lus dans le navigateur.
@@ -229,8 +232,8 @@ hébergée, avec le volume réel, avant l'ouverture**, puis l'exercice refait ch
   mauvaise clé, ancienne clé) ; manifeste et rotation ; sauvegarde et restauration du fichier JSON ; contrôle et alerte ;
   lecture des chaînes de connexion ; règle d'avant migration ; commandes `npm run sauvegarde:*`, sans jamais afficher la
   clé ; réapplication des suppressions (essai, pour de bon, second passage, refus sans source ou sans données).
-- `tests/postgres/sauvegarde.test.ts` (6 tests) : restauration identique dans une base vierge ; écritures pendant la
-  sauvegarde ; refus (base non vide, mauvais nom, clé inconnue) sans rien modifier ; réapplication des suppressions
+- `tests/postgres/sauvegarde.test.ts` (7 tests) : restauration identique dans une base vierge ; compte des tentatives
+  absent de la copie, table restaurée vide ; écritures pendant la sauvegarde ; refus (base non vide, mauvais nom, clé inconnue) sans rien modifier ; réapplication des suppressions
   après une vraie restauration, depuis les journaux du serveur et l'ancienne base ; `pg_dump` d'une autre version ou en
   échec, avec nettoyage et sans fuite de donnée dans le message ; `db:migrer` en production avec et sans sauvegarde
   possible.

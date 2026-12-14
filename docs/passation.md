@@ -1,6 +1,6 @@
 # Passation de la plateforme
 
-_Mise à jour : 14 décembre 2026, vers 16 h 45 UTC, après la suite donnée à un profil signalé.
+_Mise à jour : 14 décembre 2026, vers 20 h 45 UTC, après la limitation des tentatives partagée.
 Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique des conversations. Il est mis à
 jour à la fin de chaque étape._
 
@@ -105,22 +105,23 @@ dans `docs/decisions.md`.
 | Passage de design (partie décidée)                     | Fait (le reste attend des décisions de RUNAX)                        | `8631da7`                                                        |
 | Changement de l'adresse courriel                       | Fait                                                                 | `f7da3cc`                                                        |
 | Avis d'incident de confidentialité (outil de l'équipe) | Fait                                                                 | `ddf2582`                                                        |
-| Suite donnée à un profil signalé                       | Fait                                                                 | voir `git log` (commit « Profil signalé »)                       |
+| Suite donnée à un profil signalé                       | Fait                                                                 | `2842254`                                                        |
+| Limitation des tentatives partagée                     | Fait (avec PostgreSQL)                                               | voir `git log` (commit « Limitation des tentatives partagée »)   |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 14 décembre 2026, après la suite donnée à un profil signalé)
+## 5. Tests et résultats (dernière mesure : 14 décembre 2026, après la limitation des tentatives partagée)
 
 | Suite                                                    | Résultat                                                                                                                                       |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                      |
-| Tests unitaires (`npm test`)                             | 696 réussis, 40 fichiers                                                                                                                       |
-| Tests PostgreSQL (`npm run test:postgres`)               | 190 réussis, 17 fichiers (PostgreSQL 16 local), dont une vraie restauration suivie de la réapplication des suppressions                        |
-| Contrôle de démarrage (`npm run verif:demarrage`)        | 17 cas sur 17 conformes, base migrée comprise (migration 0007)                                                                                 |
+| Tests unitaires (`npm test`)                             | 700 réussis, 41 fichiers                                                                                                                       |
+| Tests PostgreSQL (`npm run test:postgres`)               | 201 réussis, 18 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                    |
+| Contrôle de démarrage (`npm run verif:demarrage`)        | 17 cas sur 17 conformes, base migrée comprise (migration 0008)                                                                                 |
 | Parcours navigateur (`npm run e2e`)                      | 132 sur PostgreSQL ; 130 sur le fichier JSON, où le parcours du nouvel accord (2 essais) est sauté                                             |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée) |
-| Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 208 lignes : sauvegarde 0,63 s, restauration vérifiée 0,83 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)   |
+| Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 209 lignes : sauvegarde 0,44 s, restauration vérifiée 0,58 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)   |
 
 Pendant C1, une première série navigateur sur le fichier JSON a donné 113 réussites sur 114 : le parcours du coaching
 sur Chromium a dépassé 180 s alors que le contrôle de démarrage tournait en même temps. Relancé seul, puis dans la
@@ -159,11 +160,15 @@ pseudo retiré gardé après l'acceptation, présentation gardée après le reje
 seule décision par profil, purge des présentations contestées, signalements laissés ouverts, courriel d'avis non mis en
 file, présentation non gardée, « Rétablir » accepté sur un profil, signalement déjà traité accepté, avis de Mon profil
 qui parle du pseudo retiré quand seule la présentation l'a été) font chacune échouer au moins un test, et retirer la
-correction des listes fait échouer les trois parcours.
+correction des listes fait échouer les trois parcours. Pour la limitation partagée, dix erreurs volontaires (verrou
+consultatif retiré ; refus comptés et fenêtre fermée, sur chaque stockage ; clé gardée en clair ; purge planifiée
+retirée ; fenêtre de plus d'une heure acceptée ; tentatives copiées dans la sauvegarde ; empreintes calculées sur la
+table non journalisée) font chacune échouer au moins un test. La clé en clair n'était d'abord vue que sur PostgreSQL :
+un test unitaire la détecte maintenant sans base.
 
-Dernière CI verte mesurée avant ce commit : `ddf2582`, avis d'incident de confidentialité (exécution 49323352479 :
-661 unitaires, 169 PostgreSQL, parcours 128 sur le fichier JSON, 2 sautés, et 130 sur PostgreSQL, démarrage 15 sur
-15 et 17 sur 17, exercice de restauration sur 50 202 lignes : restauration vérifiée 0,84 s). La CI de chaque commit
+Dernière CI verte mesurée avant ce commit : `2842254`, profil signalé (exécution 49383271376 : 696 unitaires, 190
+PostgreSQL, parcours 130 sur le fichier JSON, 2 sautés, et 132 sur PostgreSQL, démarrage 15 sur 15 et 17 sur 17,
+exercice de restauration sur 50 208 lignes : restauration vérifiée 0,94 s). La CI de chaque commit
 poussé est visible dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
@@ -195,9 +200,11 @@ dédié, jamais depuis le domaine principal.
 
 ## 7. Risques
 
-- **Limitation des tentatives en mémoire** : elle repart de zéro au redémarrage et n'est pas partagée entre instances
-  (connexion, inscription, demandes de lien par adresse IP). La limite de 3 courriels par heure et par compte, elle,
-  est comptée en base.
+- **Limitation des tentatives** : avec PostgreSQL, elle est partagée par les instances et tient au redémarrage d'une
+  instance, mais repart de zéro après un arrêt brutal de PostgreSQL ou un basculement vers un serveur de secours (table
+  non journalisée) : au pire, une limite de plus passe. Avec le fichier JSON, elle reste en mémoire et repart de zéro
+  au redémarrage. Elle compte par adresse IP : derrière un proxy mal réglé, toutes les personnes partagent la même
+  limite (`docs/mise-en-ligne.md`, section 4). La limite de 3 courriels par heure et par compte est comptée en base.
 - **Tâches planifiées** : elles tournent dans le processus de l'application. Au moins une instance doit les garder
   actives (`RUNAX_TACHES_INTERVALLE_S` différent de 0), sinon aucun courriel ne part et rien n'est purgé.
 - **Interface en français seulement** : un courriel en anglais mène à une page en français ; l'interface anglaise
@@ -238,10 +245,19 @@ ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration
 production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-fusion.md`, après accord écrit.
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans
-l'ordre proposé : limitation des tentatives partagée entre plusieurs instances ; interface en anglais ; suspension d'un compte, selon la décision du point 1.5. Les choix de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, section 9 bis.
+l'ordre proposé : interface en anglais ; suspension d'un compte, selon la décision du point 1.5. Les choix de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, section 9 bis.
 
 Fait depuis la mise à jour précédente :
 
+- **Limitation des tentatives partagée** (migration 0008) : avec PostgreSQL, les tentatives (connexion, inscription,
+  demandes de lien, signalements, commentaires, bravos, sorties, contestations, mot de passe actuel) sont comptées dans
+  la base, sous un verrou par clé : plusieurs instances appliquent une seule limite, et une rafale simultanée ne la
+  dépasse jamais (30 essais sur trois instances, limite 5 : 5 acceptés). Seule l'empreinte SHA-256 de la clé est
+  gardée, une heure au plus (purge planifiée chaque minute), dans une table non journalisée dont le contenu n'entre
+  dans aucune sauvegarde. Avec le fichier JSON, le compte reste en mémoire. Les brouillons juridiques (politique,
+  registre T13 et T14) promettaient « jamais écrites sur disque » : ils sont corrigés ; la politique publiée sur le
+  site n'en parle pas, aucun nouvel accord n'est demandé. À confirmer par le juriste : empreinte avec ou sans clé
+  secrète (`docs/a-confirmer.md`). Choix et raisons : `docs/decisions.md`, « Limitation des tentatives partagée ».
 - **Suite donnée à un profil signalé** (Administration › Signalements, migration 0007) : l'équipe remplace le pseudo
   par un pseudo neutre (`membre-` et six caractères tirés au hasard) ou retire la présentation, avec la règle et
   l'explication exigées pour tout retrait. Le compte, les sorties et les commentaires ne changent pas. La personne lit

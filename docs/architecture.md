@@ -24,9 +24,16 @@ CSP : un nonce n'existe qu'au rendu dynamique.
   pour ne pas révéler si un compte existe.
 - Sessions : jeton aléatoire de 32 octets dans le témoin `runax-session` (httpOnly, `secure` en production, `sameSite=lax`,
   30 jours). Le serveur ne garde que l'empreinte SHA-256 du jeton.
-- Limitation des tentatives : fenêtres glissantes en mémoire, par adresse (dernier saut de `X-Forwarded-For`) et, pour la
-  connexion et les demandes de lien, par courriel. Elles repartent de zéro au redémarrage. Les limites par compte des
-  courriels (trois liens par heure) sont comptées dans la base : elles tiennent après un redémarrage et entre instances.
+- Limitation des tentatives (`lib/serveur/limitation.ts`) : fenêtres glissantes d'une heure au plus, par adresse
+  (dernier saut de `X-Forwarded-For`) et, pour la connexion et les demandes de lien, par courriel ou par compte. Seule
+  l'empreinte SHA-256 de la clé est gardée, avec l'heure de chaque tentative acceptée ; une tentative refusée n'est pas
+  comptée et ne prolonge donc pas le blocage. Avec PostgreSQL, le compte est partagé par toutes les instances : table
+  non journalisée `limitation_tentatives` (migration 0008), verrou consultatif par clé, si bien qu'une rafale
+  simultanée sur plusieurs instances ne dépasse jamais la limite. Il tient au redémarrage d'une instance (PostgreSQL ne
+  le vide qu'après son propre arrêt brutal), n'entre dans aucune sauvegarde, et la tâche planifiée efface chaque
+  minute les tentatives de plus d'une heure. Avec le fichier JSON, il reste dans la mémoire du processus et repart de
+  zéro au redémarrage. Les limites par compte des courriels (trois liens par heure) sont comptées dans la file des
+  courriels : elles tiennent après un redémarrage et entre instances.
 - Chaque action serveur (`lib/actions/*`) vérifie l'identité et les droits elle-même : une action peut être appelée
   directement, en dehors du formulaire.
 
@@ -71,7 +78,8 @@ CSP : un nonce n'existe qu'au rendu dynamique.
   (comptes `test-…@example.test`) : lever ce garde-fou demande l'accord écrit de la porte G5 et une modification du
   code. La CI répète la migration complète deux fois (`npm run donnees:repetition`).
 - **Limite assumée** : un seul processus, un dossier local persistant. Ce stockage ne convient pas à un hébergement sans
-  état (fonctions serverless) ni à plusieurs instances. La cible décidée (D4) est un PostgreSQL géré, hébergé à Montréal ;
+  état (fonctions serverless) ni à plusieurs instances ; PostgreSQL, si : plus aucun état utile ne reste dans la mémoire
+  d'un processus (données, sessions, file des courriels, compte des tentatives). La cible décidée (D4) est un PostgreSQL géré, hébergé à Montréal ;
   le fournisseur sera choisi après l'évaluation des facteurs relatifs à la vie privée (EFVP). Aucune base hébergée n'existe
   et aucune donnée réelle n'a été migrée.
 - **Droits de lecture** (`lib/serveur/vue.ts`, `lib/domain/communaute.ts`) : une sortie privée n'est visible que de son

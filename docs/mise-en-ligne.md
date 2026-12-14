@@ -115,7 +115,8 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 4. **Limite de tentatives derrière le proxy** : depuis une même connexion, envoyer 21 fois le formulaire d'inscription
    sans le remplir correctement : la 21e réponse doit être « Trop de créations de compte depuis cette connexion ».
    Depuis une autre connexion (un téléphone sur le réseau mobile), le formulaire doit répondre normalement. Sinon,
-   revoir le point 4.3.4.
+   revoir le point 4.3.4. Avec plusieurs instances, la 21e réponse doit rester un refus, quelle que soit l'instance
+   qui répond : le compte des tentatives est partagé dans la base (PostgreSQL seulement).
 5. **En-têtes de sécurité** : la politique de sécurité du contenu, avec son nonce, et les autres en-têtes de
    `next.config.ts` et `proxy.ts` doivent arriver jusqu'au navigateur, sans être retirés par l'hébergeur.
 6. **Lighthouse** sur les pages publiques, bureau et mobile. Mesure locale sur le build de production : performance de
@@ -168,4 +169,3 @@ Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit êt
 | Suspension d'un compte                                                                                                                                        | selon la décision du point 1.5                      |
 | Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte) | à décider : cas rare, l'avis part dès le changement |
 | Interface en anglais (les courriels existent en anglais, les pages non)                                                                                       | l'ouverture hors des pays francophones              |
-| Limitation des tentatives partagée entre plusieurs instances (elle est en mémoire)                                                                            | le passage à plusieurs instances                    |

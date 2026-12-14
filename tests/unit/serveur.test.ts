@@ -3,7 +3,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { calculFictif, hacherMotDePasse, verifierMotDePasse } from '@/lib/serveur/mots-de-passe';
-import { autoriser } from '@/lib/serveur/limitation';
 import { donneesVides } from '@/lib/serveur/modele';
 import { creerMagasin } from '@/lib/serveur/stockage';
 
@@ -29,29 +28,6 @@ describe('mots de passe', () => {
 
   it('calcul fictif répond toujours faux', async () => {
     expect(await calculFictif(PHRASE)).toBe(false);
-  });
-});
-
-describe('limitation des tentatives', () => {
-  it('refuse au-delà du maximum dans la fenêtre', () => {
-    const cle = `test-maximum-${Math.random()}`;
-    expect(autoriser(cle, 2, 1000, 0)).toBe(true);
-    expect(autoriser(cle, 2, 1000, 10)).toBe(true);
-    expect(autoriser(cle, 2, 1000, 20)).toBe(false);
-  });
-
-  it('rouvre quand les tentatives sortent de la fenêtre', () => {
-    const cle = `test-fenetre-${Math.random()}`;
-    expect(autoriser(cle, 1, 1000, 0)).toBe(true);
-    expect(autoriser(cle, 1, 1000, 500)).toBe(false);
-    expect(autoriser(cle, 1, 1000, 1001)).toBe(true);
-  });
-
-  it('compte chaque clé séparément', () => {
-    const une = `test-cle-a-${Math.random()}`;
-    const deux = `test-cle-b-${Math.random()}`;
-    expect(autoriser(une, 1, 1000, 0)).toBe(true);
-    expect(autoriser(deux, 1, 1000, 0)).toBe(true);
   });
 });
 

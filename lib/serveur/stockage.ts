@@ -20,6 +20,8 @@ import path from 'node:path';
 import { donneesVides, type Donnees } from './modele';
 
 export interface Magasin {
+  /** Chemin absolu du fichier de données : il désigne aussi ce que le processus garde en mémoire pour lui. */
+  readonly chemin: string;
   lire(): Promise<Donnees>;
   transaction<T>(action: (donnees: Donnees) => T | Promise<T>): Promise<T>;
 }
@@ -112,5 +114,5 @@ export function creerMagasin(dossier: string): Magasin {
     return suivant;
   };
 
-  return { lire: () => charger(chemin), transaction };
+  return { chemin, lire: () => charger(chemin), transaction };
 }

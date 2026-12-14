@@ -11,6 +11,7 @@ import { VALIDITE_BROUILLON_JOURS } from '@/lib/domain/avis-incident';
 import { CONSERVATION, limiteConservation } from '@/lib/domain/conservation';
 import { stockageDe, type OptionsStockage } from './depots';
 import { traiterFileCourriels, type OptionsFile } from './file-courriels';
+import { FENETRE_MAX_MS } from './limitation';
 
 export const INTERVALLE_PAR_DEFAUT_S = 60;
 const INTERVALLE_MAX_S = 3600;
@@ -35,13 +36,15 @@ export interface BilanPurge {
   presentationsRetirees: number;
   journal: number;
   avisIncidents: number;
+  tentatives: number;
 }
 
 /**
  * Retire ce qui est arrivé au terme de sa conservation (lib/domain/conservation.ts) : sessions et liens expirés,
  * nouvelles adresses jamais confirmées, messages traités, signalements fermés, décisions levées, présentations retirées
  * d'un profil dont la décision n'a pas été contestée dans le délai, entrées anciennes du journal de l'équipe, avis
- * d'incident (versions jamais envoyées après 7 jours, avis envoyés après 60 jours, avec leurs messages).
+ * d'incident (versions jamais envoyées après 7 jours, avis envoyés après 60 jours, avec leurs messages), tentatives
+ * comptées par la limitation après une heure (lib/serveur/limitation.ts, FENETRE_MAX_MS).
  */
 export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<BilanPurge> {
   const maintenant = options?.maintenant ?? new Date();
@@ -61,6 +64,7 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
       limite(VALIDITE_BROUILLON_JOURS),
       limite(CONSERVATION.avisIncidents.jours),
     );
+    const tentatives = await d.limitation.purgerAvant(new Date(maintenant.getTime() - FENETRE_MAX_MS));
     return {
       sessions: 'faite',
       jetons,
@@ -71,6 +75,7 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
       presentationsRetirees,
       journal,
       avisIncidents,
+      tentatives,
     };
   });
 }

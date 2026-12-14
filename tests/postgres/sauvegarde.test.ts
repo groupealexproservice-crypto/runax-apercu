@@ -138,6 +138,42 @@ decrireSiPostgres('sauvegarde chiffrée et restauration PostgreSQL', () => {
     );
   });
 
+  it('les tentatives comptées (table non journalisée) ne sont pas sauvegardées : la table revient vide et vérifiée', async () => {
+    const source = await baseSource();
+    await avecClient(source.url, (client) =>
+      client.query(
+        "INSERT INTO limitation_tentatives (cle, horodatage) VALUES (encode(sha256(convert_to('ip:203.0.113.7', 'UTF8')), 'hex'), now())",
+      ),
+    );
+    const manifeste = await sauvegarderPostgres({ url: source.url, dossier, cle, raison: 'manuelle' });
+    expect(Object.keys(manifeste.tables)).not.toContain('public.limitation_tentatives');
+    expect(manifeste.tables['public.usagers']?.lignes).toBeGreaterThan(0);
+    const cible = await nouvelleBase();
+    const rapport = await restaurerPostgres({
+      fichier: cheminSauvegarde(dossier, manifeste.nom),
+      url: cible.url,
+      baseConfirmee: cible.nom,
+      cles: [cle],
+    });
+    expect(rapport.tables).toBe(Object.keys(manifeste.tables).length);
+    const etat = (url: string) =>
+      avecClient(url, async (client) => {
+        const { rows } = await client.query<{ n: number; persistance: string }>(
+          `SELECT (SELECT count(*)::int FROM limitation_tentatives) AS n,
+                  (SELECT relpersistence::text FROM pg_class WHERE oid = 'limitation_tentatives'::regclass) AS persistance`,
+        );
+        return rows[0];
+      });
+    expect(await etat(source.url)).toEqual({ n: 1, persistance: 'u' });
+    // La structure est restaurée (table non journalisée, contrainte d'empreinte comprise), sans aucune ligne.
+    expect(await etat(cible.url)).toEqual({ n: 0, persistance: 'u' });
+    await expect(
+      avecClient(cible.url, (client) =>
+        client.query("INSERT INTO limitation_tentatives (cle, horodatage) VALUES ('ip:203.0.113.7', now())"),
+      ),
+    ).rejects.toThrow(/limitation_tentatives_cle_check/);
+  });
+
   it('les écritures faites pendant la sauvegarde ne rompent pas l’accord entre le fichier et son manifeste', async () => {
     const source = await baseSource();
     const auteur = await avecClient(source.url, async (client) => {

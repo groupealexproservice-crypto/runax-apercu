@@ -2,7 +2,8 @@
  * Description des données du fichier JSON pour l'outil de migration (A2.5) : pour chaque collection, ses champs et leur
  * nature, ses clés uniques et ses références vers les comptes. Elle sert à l'analyse avant import et au calcul des
  * empreintes. Elle suit lib/serveur/modele.ts et db/migrations (0001 à 0007) ; un test vérifie qu'elle correspond
- * exactement aux champs relus dans PostgreSQL.
+ * exactement aux champs relus dans PostgreSQL. La migration 0008 (compte des tentatives, limitation_tentatives) n'ajoute
+ * rien au fichier : ce compte n'existe qu'en mémoire avec le fichier JSON, et ne se migre pas.
  *
  * Les contraintes partielles de la base (une seule affectation proposée ou active par athlète, un seul signalement
  * ouvert par personne et par cible, un seul accord actif par personne et par type, une seule décision de modération

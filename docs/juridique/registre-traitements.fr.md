@@ -166,22 +166,23 @@
 
 ### T13 — Limitation des tentatives
 
-| Rubrique | Contenu                                                                                                            |
-| -------- | ------------------------------------------------------------------------------------------------------------------ |
-| Finalité | Empêcher la découverte de mots de passe et l'abus des formulaires                                                  |
-| Données  | Adresse IP (transmise par le proxy de l'hébergeur), courriel saisi ou identifiant du compte, heures des tentatives |
-| Durée    | En mémoire seulement, une heure au plus ; jamais écrites sur disque par RUNAX                                      |
-| Code     | `lib/serveur/limitation.ts`, `lib/actions/`                                                                        |
+| Rubrique | Contenu                                                                                                                                                                                                                                                                                                                     |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité | Empêcher la découverte de mots de passe et l'abus des formulaires                                                                                                                                                                                                                                                           |
+| Données  | Empreinte SHA-256 de la clé comptée : adresse IP (transmise par le proxy de l'hébergeur), courriel saisi ou identifiant du compte, selon le formulaire ; heure de chaque tentative acceptée. Une empreinte d'adresse IP se retrouve par essais : la donnée est pseudonymisée, pas anonyme                                   |
+| Lieu     | Avec PostgreSQL, table non journalisée `limitation_tentatives`, partagée par les instances. Les copies chiffrées de RUNAX n'en gardent que la structure ; PostgreSQL ne la copie pas vers un serveur de secours et la vide après un arrêt brutal. Avec le fichier JSON, mémoire du processus, jamais écrite dans le fichier |
+| Durée    | Une heure au plus : la tâche planifiée efface chaque minute les tentatives plus anciennes                                                                                                                                                                                                                                   |
+| Code     | `lib/serveur/limitation.ts`, `lib/serveur/depots/`, `db/migrations/0008_limitation_tentatives.sql`, `lib/actions/`                                                                                                                                                                                                          |
 
 ### T14 — Sauvegardes et restauration
 
-| Rubrique      | Contenu                                                                                                                                                                                 |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Finalité      | Pouvoir restaurer le service après une panne ou une erreur                                                                                                                              |
-| Données       | Copie complète de la base, chiffrée (AES-256-GCM) ; le manifeste en clair ne contient que des noms de tables, des nombres de lignes et des empreintes                                   |
-| Sous-traitant | `[À COMPLÉTER : stockage des copies]`, prévu à Montréal ; sauvegardes du fournisseur de la base (14 jours prévus)                                                                       |
-| Durée         | 30 jours, puis rotation ; les 7 plus récentes toujours gardées. Après une restauration, les suppressions de comptes faites depuis la copie sont réappliquées avant la remise en service |
-| Code          | `scripts/sauvegarde.ts`, `lib/serveur/sauvegarde/`, `docs/sauvegardes.md`                                                                                                               |
+| Rubrique      | Contenu                                                                                                                                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Pouvoir restaurer le service après une panne ou une erreur                                                                                                                                |
+| Données       | Copie complète de la base sauf le compte des tentatives (T13), chiffrée (AES-256-GCM) ; le manifeste en clair ne contient que des noms de tables, des nombres de lignes et des empreintes |
+| Sous-traitant | `[À COMPLÉTER : stockage des copies]`, prévu à Montréal ; sauvegardes du fournisseur de la base (14 jours prévus)                                                                         |
+| Durée         | 30 jours, puis rotation ; les 7 plus récentes toujours gardées. Après une restauration, les suppressions de comptes faites depuis la copie sont réappliquées avant la remise en service   |
+| Code          | `scripts/sauvegarde.ts`, `lib/serveur/sauvegarde/`, `docs/sauvegardes.md`                                                                                                                 |
 
 ### T15 — Demandes reçues
 

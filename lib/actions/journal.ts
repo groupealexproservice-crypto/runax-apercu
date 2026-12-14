@@ -47,7 +47,7 @@ async function enregistrer(formData: FormData, origine: OrigineSortie): Promise<
       await modifierSortie(usager.id, sortieId, validation.valeur);
       return { id: sortieId };
     }
-    if (!autoriser(`sortie:${usager.id}`, SORTIES_PAR_HEURE, UNE_HEURE)) {
+    if (!(await autoriser(`sortie:${usager.id}`, SORTIES_PAR_HEURE, UNE_HEURE))) {
       return { message: 'Vous avez enregistré beaucoup de sorties en peu de temps. Réessayez plus tard.', valeurs };
     }
     // Fréquence cardiaque : seulement pour un fichier importé ; creerSortie la garde seulement avec l'accord « sante ».

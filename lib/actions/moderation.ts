@@ -17,7 +17,7 @@ export async function contesterUneDecision(_etat: EtatForm, formData: FormData):
   const valeurs = valeursDe(formData, ['texte']);
   const validation = validerContestation(valeurs.texte ?? '');
   if (!validation.ok) return { message: MESSAGE_CORRIGER, erreurs: erreursPar(validation.erreurs), valeurs };
-  if (!autoriser(`contestation:${usager.id}`, 20, UNE_HEURE)) {
+  if (!(await autoriser(`contestation:${usager.id}`, 20, UNE_HEURE))) {
     return { message: 'Vous avez envoyé beaucoup de contestations. Réessayez plus tard.', valeurs };
   }
   try {

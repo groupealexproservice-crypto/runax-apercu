@@ -13,7 +13,12 @@
  *
  * Empreinte d'une table : SHA-256 de la liste triée des SHA-256 de ses lignes (forme texte de PostgreSQL, réglages
  * d'affichage fixés : UTC, ISO, chiffres flottants standards). Elle ne dépend ni de l'ordre physique des lignes, ni de
- * la version du schéma : elle couvre toutes les tables de tous les schémas non système.
+ * la version du schéma : elle couvre toutes les tables permanentes de tous les schémas non système.
+ *
+ * Tables non journalisées (UNLOGGED, aujourd'hui le seul compteur de tentatives limitation_tentatives) : leur
+ * structure est sauvegardée, pas leur contenu (--no-unlogged-table-data). Ce contenu est jetable par nature
+ * (PostgreSQL le vide lui-même après un arrêt brutal) et ne doit pas survivre plus d'une heure : il n'a rien à faire
+ * dans une sauvegarde conservée des semaines. Ces tables sont donc aussi hors des empreintes.
  */
 import { mkdtemp, rename, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -68,12 +73,16 @@ export interface EmpreintesBase {
   sequences: Record<string, string | null>;
 }
 
-/** Empreintes de toutes les tables et séquences des schémas non système. À appeler dans une transaction. */
+/**
+ * Empreintes des tables permanentes et des séquences des schémas non système. À appeler dans une transaction.
+ * Les tables non journalisées sont exclues : leur contenu n'est pas sauvegardé (voir l'en-tête).
+ */
 export async function empreintesBase(client: pg.ClientBase): Promise<EmpreintesBase> {
   await fixerAffichage(client);
   const { rows: listeTables } = await client.query<{ schema: string; table: string }>(
     `SELECT n.nspname AS schema, c.relname AS table FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-     WHERE c.relkind = 'r' AND ${SCHEMAS_SYSTEME} ORDER BY n.nspname COLLATE "C", c.relname COLLATE "C"`,
+     WHERE c.relkind = 'r' AND c.relpersistence = 'p' AND ${SCHEMAS_SYSTEME}
+     ORDER BY n.nspname COLLATE "C", c.relname COLLATE "C"`,
   );
   const tables: Record<string, EmpreinteTable> = {};
   for (const { schema, table } of listeTables) {
@@ -178,7 +187,7 @@ export async function sauvegarderPostgres(options: OptionsSauvegardePostgres): P
     const chiffre = await chronometrer(options.suivi, 'pg_dump et chiffrement', async () => {
       const processus = spawn(
         cheminOutil('pg_dump', options.env),
-        ['--format=custom', `--snapshot=${instantane}`, '--no-password'],
+        ['--format=custom', `--snapshot=${instantane}`, '--no-unlogged-table-data', '--no-password'],
         { env: env as NodeJS.ProcessEnv, stdio: ['ignore', 'pipe', 'pipe'] },
       );
       let erreurs = '';

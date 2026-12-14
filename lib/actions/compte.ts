@@ -40,7 +40,7 @@ export async function inscrire(_etat: EtatForm, formData: FormData): Promise<Eta
   // La date de naissance est renvoyée à la page avec les autres champs (pour ne pas la faire retaper), jamais gardée,
   // sauf quand elle donne un âge sous le minimum : le champ revient vide.
   const valeurs = valeursDe(formData, ['pseudo', 'courriel', 'pays', 'naissance', 'politique']);
-  if (!autoriser(`inscription:${await adresseClient()}`, 20, UNE_HEURE)) {
+  if (!(await autoriser(`inscription:${await adresseClient()}`, 20, UNE_HEURE))) {
     return {
       message: 'Trop de créations de compte depuis cette connexion. Réessayez dans une heure.',
       valeurs,
@@ -93,8 +93,8 @@ export async function seConnecter(_etat: EtatForm, formData: FormData): Promise<
   const { courriel, motDePasse } = validation.valeur;
   const ip = await adresseClient();
   if (
-    !autoriser(`connexion-ip:${ip}`, 60, QUART_D_HEURE) ||
-    !autoriser(`connexion-courriel:${courriel}`, 10, QUART_D_HEURE)
+    !(await autoriser(`connexion-ip:${ip}`, 60, QUART_D_HEURE)) ||
+    !(await autoriser(`connexion-courriel:${courriel}`, 10, QUART_D_HEURE))
   ) {
     return { message: 'Trop de tentatives. Attendez quelques minutes avant de réessayer.', valeurs };
   }

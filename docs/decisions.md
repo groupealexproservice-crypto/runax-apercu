@@ -893,3 +893,53 @@ articles 16, 17 et 20 du DSA), à relire par un juriste (`docs/a-confirmer.md`).
 - **Retour arrière** : retirer les mesures du formulaire de décision des signalements de profil ; la migration 0007
   ajoute des colonnes, un index et des contraintes, qui peuvent rester. Le code antérieur ne sait pas lire une décision
   sur un profil : un retour arrière se fait avant la première.
+
+## Limitation des tentatives partagée (14 décembre 2026)
+
+Dernier manque technique de la liste de mise en ligne (section 8) qui ne dépend d'aucune décision de RUNAX : la
+limitation des tentatives était gardée dans la mémoire de chaque processus. Avec plusieurs instances, chacune comptait
+à part (trois instances laissaient passer trois fois la limite), et un redémarrage remettait tout à zéro.
+
+### Compter dans la base avec PostgreSQL, en mémoire avec le fichier JSON
+
+- **Choix** : la limitation passe par les dépôts (`d.limitation`), comme le reste des données. Avec PostgreSQL, chaque
+  tentative acceptée est une ligne de la table `limitation_tentatives` (migration 0008) ; avec le fichier JSON, une
+  entrée d'une table en mémoire, propre au fichier de données et partagée par les exemplaires du module que Next.js
+  compile. Les mêmes tests passent sur les deux (`tests/partages/limitation.ts`).
+- **Raison** : PostgreSQL est la seule base partagée prévue (D4) ; ajouter un service de cache (Redis ou autre) serait un
+  compte et un coût de plus. Le fichier JSON ne sert de toute façon qu'un seul processus.
+
+### Un verrou consultatif par clé
+
+- **Choix** : compter puis écrire se fait sous `pg_advisory_xact_lock(726120261, hashtext(empreinte))`, libéré à la fin
+  de la transaction. L'espace de verrous à deux entiers ne croise pas celui des migrations (un seul entier).
+- **Raison** : en READ COMMITTED, deux transactions qui comptent en même temps verraient le même nombre et
+  écriraient toutes deux : la limite serait dépassée sous une rafale. Le verrou ne bloque que les tentatives sur la
+  même clé. Testé : 30 tentatives simultanées sur trois instances, maximum 5, exactement 5 acceptées ; sans le verrou,
+  ce test échoue.
+
+### Empreinte de la clé, table non journalisée, une heure au plus
+
+- **Choix** : seule l'empreinte SHA-256 de la clé (adresse IP, courriel saisi ou identifiant du compte, préfixés par le
+  formulaire) est écrite ; la table refuse autre chose qu'une empreinte. Elle est non journalisée (`UNLOGGED`) : son
+  contenu n'est ni copié vers un serveur de secours, ni gardé après un arrêt brutal de PostgreSQL, ni sauvegardé
+  (`pg_dump --no-unlogged-table-data` ; la vérification d'une restauration ne compare que les tables permanentes). La
+  fenêtre d'une limite est bornée à une heure, et la tâche planifiée efface chaque minute les tentatives plus anciennes.
+- **Raison** : une empreinte sans secret n'est pas anonyme (une adresse IPv4 se retrouve par essais en peu de temps) ;
+  la protection tient donc à la durée courte et à l'absence de copie. Une empreinte avec une clé secrète (HMAC)
+  résisterait mieux à la fuite de la seule base, mais ajouterait une clé à garder et à renouveler ; pour des lignes qui
+  vivent une heure et ne sont dans aucune copie, le gain est faible. À revoir si le juriste le demande. Perdre le
+  compte après un arrêt brutal ou un basculement laisse au pire passer une limite de plus : c'est acceptable pour un
+  compteur d'une heure. La table grossit au plus d'une heure de tentatives acceptées ; la table en mémoire du fichier
+  JSON garde son ancienne borne (vidée au-delà de 10 000 clés).
+
+### Une tentative refusée n'est pas comptée
+
+- **Choix** : comme avant, seule une tentative acceptée s'inscrit. Une personne bloquée retrouve un essai dès que la
+  plus ancienne tentative sort de la fenêtre.
+- **Raison** : compter les refus prolongerait le blocage sans fin sous une attaque, y compris pour la personne dont
+  l'adresse est visée, et ferait grossir la table au rythme de l'attaque.
+- **Retour arrière** : remettre l'ancienne limitation en mémoire dans `lib/serveur/limitation.ts` ; la table peut rester
+  (elle se vide seule en une heure). La politique de confidentialité publiée ne parle pas de cette limitation : le
+  changement ne demande pas de nouvel accord (`POLITIQUE_VERSION` inchangée). Les brouillons juridiques, eux, sont
+  corrigés : ils promettaient « jamais écrites sur disque ».

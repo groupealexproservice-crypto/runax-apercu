@@ -27,7 +27,7 @@ function urlSortie(sortieId: string): string {
 export async function basculerBravo(formData: FormData): Promise<void> {
   const sortieId = texteDe(formData, 'sortieId');
   const usager = await usagerCourant();
-  if (usager && autoriser(`bravo:${usager.id}`, 300, UNE_HEURE)) {
+  if (usager && (await autoriser(`bravo:${usager.id}`, 300, UNE_HEURE))) {
     try {
       await basculer(vueDe(usager), sortieId);
     } catch (erreur) {
@@ -42,7 +42,7 @@ export async function commenterSortie(_etat: EtatForm, formData: FormData): Prom
   const usager = await usagerCourant();
   if (!usager) return { message: 'Connectez-vous pour commenter.' };
   const sortieId = texteDe(formData, 'sortieId');
-  if (!autoriser(`commentaire:${usager.id}`, 60, UNE_HEURE)) {
+  if (!(await autoriser(`commentaire:${usager.id}`, 60, UNE_HEURE))) {
     return { message: 'Vous avez publié beaucoup de commentaires en peu de temps. Réessayez plus tard.' };
   }
   try {
@@ -76,7 +76,7 @@ export async function signalerContenu(_etat: EtatForm, formData: FormData): Prom
   if (!usager) return { message: 'Connectez-vous pour signaler un contenu.' };
   const type = texteDe(formData, 'cibleType') as TypeCible;
   if (!TYPES_CIBLE.includes(type)) return { message: 'Ce contenu ne peut pas être signalé.' };
-  if (!autoriser(`signalement:${usager.id}`, 30, UNE_HEURE)) {
+  if (!(await autoriser(`signalement:${usager.id}`, 30, UNE_HEURE))) {
     return { message: 'Vous avez envoyé beaucoup de signalements. Réessayez plus tard.' };
   }
   const sortieId = texteDe(formData, 'sortieId');

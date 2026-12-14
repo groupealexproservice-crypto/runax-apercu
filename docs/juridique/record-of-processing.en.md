@@ -166,22 +166,23 @@
 
 ### T13 — Attempt limits
 
-| Heading   | Content                                                                                            |
-| --------- | -------------------------------------------------------------------------------------------------- |
-| Purpose   | Prevent password guessing and form abuse                                                           |
-| Data      | IP address (passed on by the host's proxy), email entered or account identifier, times of attempts |
-| Retention | In memory only, one hour at most; never written to disk by RUNAX                                   |
-| Code      | `lib/serveur/limitation.ts`, `lib/actions/`                                                        |
+| Heading   | Content                                                                                                                                                                                                                                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose   | Prevent password guessing and form abuse                                                                                                                                                                                                                                        |
+| Data      | SHA-256 hash of the counted key: IP address (passed on by the host's proxy), email entered or account identifier, depending on the form; time of each accepted attempt. A hash of an IP address can be recovered by trial: the data is pseudonymised, not anonymous             |
+| Location  | With PostgreSQL, unlogged table `limitation_tentatives`, shared by the instances. RUNAX's encrypted copies keep only its structure; PostgreSQL does not copy it to a standby server and empties it after a crash. With the JSON file, process memory, never written to the file |
+| Retention | One hour at most: the planned task deletes older attempts every minute                                                                                                                                                                                                          |
+| Code      | `lib/serveur/limitation.ts`, `lib/serveur/depots/`, `db/migrations/0008_limitation_tentatives.sql`, `lib/actions/`                                                                                                                                                              |
 
 ### T14 — Backups and restore
 
-| Heading   | Content                                                                                                                                                    |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose   | Be able to restore the service after a failure or an error                                                                                                 |
-| Data      | Full copy of the database, encrypted (AES-256-GCM); the plain-text manifest only contains table names, row counts and hashes                               |
-| Processor | `[TO BE COMPLETED: storage of copies]`, planned in Montreal; backups by the database provider (14 days planned)                                            |
-| Retention | 30 days, then rotation; the 7 most recent always kept. After a restore, account deletions made since the copy are applied again before the service resumes |
-| Code      | `scripts/sauvegarde.ts`, `lib/serveur/sauvegarde/`, `docs/sauvegardes.md`                                                                                  |
+| Heading   | Content                                                                                                                                                     |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose   | Be able to restore the service after a failure or an error                                                                                                  |
+| Data      | Full copy of the database except the attempt count (T13), encrypted (AES-256-GCM); the plain-text manifest only contains table names, row counts and hashes |
+| Processor | `[TO BE COMPLETED: storage of copies]`, planned in Montreal; backups by the database provider (14 days planned)                                             |
+| Retention | 30 days, then rotation; the 7 most recent always kept. After a restore, account deletions made since the copy are applied again before the service resumes  |
+| Code      | `scripts/sauvegarde.ts`, `lib/serveur/sauvegarde/`, `docs/sauvegardes.md`                                                                                   |
 
 ### T15 — Requests received
 

@@ -36,7 +36,10 @@ import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0007';
+export const VERSION_SCHEMA = '0008';
+
+/** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
+const CLASSE_VERROU_LIMITATION = 726_120_261;
 
 const OID_DATE = 1082;
 const OID_TIMESTAMPTZ = 1184;
@@ -1164,6 +1167,32 @@ export function depotsSurClient(client: Client): Depots {
               [brouillonsAvant.toISOString(), envoyesAvant.toISOString()],
             )
           ).rowCount ?? 0
+        );
+      },
+    },
+
+    limitation: {
+      async compter(cle, maximum, depuis, instant) {
+        // Verrou propre à la clé, rendu à la fin de la transaction : quand une rafale arrive sur plusieurs instances,
+        // elles comptent l'une après l'autre et le maximum n'est jamais dépassé. L'espace des verrous à deux entiers ne
+        // croise pas celui du verrou des migrations (un seul entier).
+        await requete(client, 'SELECT pg_advisory_xact_lock($1, hashtext($2))', [CLASSE_VERROU_LIMITATION, cle]);
+        const compte = await ligne<{ n: number }>(
+          client,
+          'SELECT count(*)::int AS n FROM limitation_tentatives WHERE cle = $1 AND horodatage > $2',
+          [cle, depuis.toISOString()],
+        );
+        if ((compte?.n ?? 0) >= maximum) return false;
+        await requete(client, 'INSERT INTO limitation_tentatives (cle, horodatage) VALUES ($1, $2)', [
+          cle,
+          instant.toISOString(),
+        ]);
+        return true;
+      },
+      async purgerAvant(avant) {
+        return (
+          (await requete(client, 'DELETE FROM limitation_tentatives WHERE horodatage < $1', [avant.toISOString()]))
+            .rowCount ?? 0
         );
       },
     },

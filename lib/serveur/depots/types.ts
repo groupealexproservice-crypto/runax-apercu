@@ -364,6 +364,22 @@ export interface DepotProgrammes {
   supprimerImpliquant(usagerId: string): Promise<void>;
 }
 
+/**
+ * Limitation des tentatives (lib/serveur/limitation.ts) : une ligne par tentative permise, rangée sous l'empreinte de sa
+ * clé. Avec PostgreSQL, toutes les instances de l'application partagent le compte ; avec le fichier JSON, il reste en
+ * mémoire, dans le seul processus qui sert l'aperçu.
+ */
+export interface DepotLimitation {
+  /**
+   * Compte la tentative à `instant` si moins de `maximum` ont été comptées pour cette clé après `depuis` : vrai si elle
+   * est permise. Une tentative refusée n'est pas comptée. Deux appels simultanés sur la même clé ne dépassent jamais
+   * le maximum à eux deux.
+   */
+  compter(cle: string, maximum: number, depuis: Date, instant: Date): Promise<boolean>;
+  /** Efface les tentatives d'avant `avant`. Retourne le nombre effacé. */
+  purgerAvant(avant: Date): Promise<number>;
+}
+
 export interface Depots {
   usagers: DepotUsagers;
   sessions: DepotSessions;
@@ -380,6 +396,7 @@ export interface Depots {
   consentements: DepotConsentements;
   decisions: DepotDecisions;
   avisIncidents: DepotAvisIncidents;
+  limitation: DepotLimitation;
 }
 
 export interface Stockage {

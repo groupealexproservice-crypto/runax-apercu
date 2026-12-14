@@ -11,7 +11,54 @@ import { randomUUID } from 'node:crypto';
 import { trierEvenements, type EvenementAudit } from '@/lib/domain/audit';
 import { completerDonnees, STATUTS_COURRIEL, type CourrielStocke, type Donnees, type StatutCourriel } from '../modele';
 import type { Magasin } from '../stockage';
-import { ErreurConflit, type Depots, type Stockage } from './types';
+import { ErreurConflit, type DepotLimitation, type Depots, type Stockage } from './types';
+
+/** Au-delà de ce nombre de clés, la mémoire est vidée plutôt que de grossir sans fin (rafale de clés différentes). */
+const LIMITE_CLES = 10000;
+
+/**
+ * Tentatives comptées par la limitation (lib/serveur/limitation.ts), en mémoire : le fichier JSON ne sert qu'un seul
+ * processus, et ces lignes ne vivent qu'une heure. Elles ne sont jamais écrites dans le fichier. Elles sont rangées par
+ * fichier de données sur l'objet global, comme la file des écritures (lib/serveur/stockage.ts) : Next.js compile ce
+ * module en plusieurs exemplaires, et la purge planifiée doit voir les mêmes tentatives que les actions.
+ */
+const CLE_TENTATIVES = Symbol.for('runax.limitation.tentatives');
+
+function tentativesDuFichier(chemin: string): Map<string, number[]> {
+  const porteur = globalThis as unknown as Record<symbol, Map<string, Map<string, number[]>> | undefined>;
+  porteur[CLE_TENTATIVES] ??= new Map();
+  const parFichier = porteur[CLE_TENTATIVES];
+  let tentatives = parFichier.get(chemin);
+  if (tentatives === undefined) {
+    tentatives = new Map();
+    parFichier.set(chemin, tentatives);
+  }
+  return tentatives;
+}
+
+/** Limitation des tentatives sur une table en mémoire (empreinte de la clé → heures des tentatives permises). */
+export function limitationEnMemoire(tentatives: Map<string, number[]>): DepotLimitation {
+  return {
+    async compter(cle, maximum, depuis, instant) {
+      if (tentatives.size > LIMITE_CLES) tentatives.clear();
+      const recentes = (tentatives.get(cle) ?? []).filter((t) => t > depuis.getTime());
+      const permise = recentes.length < maximum;
+      if (permise) recentes.push(instant.getTime());
+      tentatives.set(cle, recentes);
+      return permise;
+    },
+    async purgerAvant(avant) {
+      let retirees = 0;
+      for (const [cle, horodatages] of tentatives) {
+        const gardees = horodatages.filter((t) => t >= avant.getTime());
+        retirees += horodatages.length - gardees.length;
+        if (gardees.length === 0) tentatives.delete(cle);
+        else tentatives.set(cle, gardees);
+      }
+      return retirees;
+    },
+  };
+}
 
 function copie<T>(valeur: T): T {
   return structuredClone(valeur);
@@ -23,8 +70,11 @@ function copieOuNull<T>(valeur: T | undefined): T | null {
 
 const OUVERTES = new Set(['proposee', 'active']);
 
-/** Dépôts qui lisent et modifient l'objet de données chargé par le magasin. */
-export function depotsSurDonnees(d: Donnees): Depots {
+/**
+ * Dépôts qui lisent et modifient l'objet de données chargé par le magasin. La limitation des tentatives n'est pas dans le
+ * fichier : le stockage lui passe la table en mémoire de son fichier ; sans elle, une table vide propre à cet appel.
+ */
+export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limitationEnMemoire(new Map())): Depots {
   completerDonnees(d);
   d.audit ??= [];
   d.plans ??= [];
@@ -815,18 +865,21 @@ export function depotsSurDonnees(d: Donnees): Depots {
         );
       },
     },
+
+    limitation,
   };
 }
 
 /** Stockage sur le fichier JSON. Une lecture voit le fichier tel qu'écrit par la dernière transaction terminée. */
 export function creerStockageJson(magasin: Magasin): Stockage {
+  const limitation = limitationEnMemoire(tentativesDuFichier(magasin.chemin));
   return {
     type: 'json',
     async lire(action) {
-      return action(depotsSurDonnees(await magasin.lire()));
+      return action(depotsSurDonnees(await magasin.lire(), limitation));
     },
     transaction(action) {
-      return magasin.transaction((donnees) => action(depotsSurDonnees(donnees)));
+      return magasin.transaction((donnees) => action(depotsSurDonnees(donnees, limitation)));
     },
     async fermer() {},
   };

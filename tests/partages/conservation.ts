@@ -236,6 +236,7 @@ export function suiteConservation(fabrique: FabriqueStockage): void {
         presentationsRetirees: 1,
         journal: 1,
         avisIncidents: 0,
+        tentatives: 0,
       });
       expect(ids(await stockage.lire((d) => d.signalements.tous()))).toEqual(['g-ouvert', 'g-limite', 'g-recent']);
       const restantes = await stockage.lire((d) => d.decisions.deAuteur('autrice'));

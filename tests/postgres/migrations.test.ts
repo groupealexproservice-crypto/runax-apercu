@@ -22,6 +22,7 @@ const TABLES = [
   'decisions_moderation',
   'evenements_audit',
   'jetons',
+  'limitation_tentatives',
   'plans_enregistres',
   'programmes',
   'schema_migrations',
@@ -39,6 +40,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0005_changement_adresse.sql',
   '0006_avis_incident.sql',
   '0007_moderation_profils.sql',
+  '0008_limitation_tentatives.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

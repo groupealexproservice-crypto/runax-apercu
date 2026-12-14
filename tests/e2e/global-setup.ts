@@ -52,7 +52,9 @@ async function viderBaseDeTest(url: string): Promise<void> {
   }
   await client.connect();
   try {
-    await client.query(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY`);
+    // Le compteur de tentatives n'est pas une donnée transférée depuis JSON (hors de TABLES) : on le vide aussi, sinon
+    // les tentatives de la série précédente, gardées une heure, pourraient bloquer celle-ci.
+    await client.query(`TRUNCATE ${[...TABLES, 'limitation_tentatives'].join(', ')} RESTART IDENTITY`);
   } finally {
     await client.end();
   }
