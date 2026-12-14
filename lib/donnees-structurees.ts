@@ -4,27 +4,28 @@
  */
 
 import type { ContenuPage } from '@/lib/contenu/types';
-import { DESCRIPTION_SITE } from '@/lib/seo';
+import { intlLocale, type Locale } from '@/lib/i18n/locales';
+import { descriptionSite } from '@/lib/seo';
 
 const NOM = 'RUNAX';
-const LANGUE = 'fr-CA';
+const LANGUE = intlLocale.fr;
 const CONTEXTE = 'https://schema.org';
 
-/** L'organisation et le site, liés entre eux, pour la page d'accueil. */
-export function siteEtOrganisationJsonLd(siteUrl: string): Record<string, unknown> {
+/** L'organisation et le site, liés entre eux, pour la page d'accueil, dans la langue de la page. */
+export function siteEtOrganisationJsonLd(siteUrl: string, langue: Locale = 'fr'): Record<string, unknown> {
   const organisation = {
     '@type': 'Organization',
     '@id': `${siteUrl}/#organisation`,
     name: NOM,
     url: siteUrl,
-    description: DESCRIPTION_SITE,
+    description: descriptionSite(langue),
   };
   const site = {
     '@type': 'WebSite',
     '@id': `${siteUrl}/#site`,
     name: NOM,
     url: siteUrl,
-    inLanguage: LANGUE,
+    inLanguage: intlLocale[langue],
     publisher: { '@id': `${siteUrl}/#organisation` },
   };
   return { '@context': CONTEXTE, '@graph': [organisation, site] };

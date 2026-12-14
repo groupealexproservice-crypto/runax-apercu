@@ -1,10 +1,15 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { config as configuration } from '@/lib/config';
+import { ENTETE_LANGUE } from '@/lib/i18n/locales';
+import { aiguiller } from '@/lib/i18n/pages';
 
 /**
  * Proxy (anciennement « middleware ») :
  * 1. adresses : le français n'a pas de préfixe ; « /fr/... » redirige vers l'adresse sans préfixe ;
- * 2. sécurité : politique CSP stricte avec un nonce unique par requête (aucun script ni style inline sans nonce).
+ * 2. langue : « /en/... » d'une page traduite est réécrit vers la même route, avec la langue dans l'en-tête
+ *    x-runax-langue (lib/i18n/pages.ts) ; une langue non servie ou une page non traduite n'est pas réécrite et répond
+ *    404. L'en-tête est toujours posé ici, d'après l'adresse : une valeur envoyée par le navigateur est écrasée ;
+ * 3. sécurité : politique CSP stricte avec un nonce unique par requête (aucun script ni style inline sans nonce).
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -37,11 +42,20 @@ export function proxy(request: NextRequest) {
     ...(https ? ['upgrade-insecure-requests'] : []),
   ].join('; ');
 
+  const { langue, page } = aiguiller(pathname, configuration.langues);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', csp);
+  requestHeaders.set(ENTETE_LANGUE, langue);
 
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  let response: NextResponse;
+  if (page === null) {
+    response = NextResponse.next({ request: { headers: requestHeaders } });
+  } else {
+    const url = request.nextUrl.clone();
+    url.pathname = page;
+    response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+  }
   response.headers.set('Content-Security-Policy', csp);
   return response;
 }
@@ -55,5 +69,8 @@ export const config = {
         { type: 'header', key: 'purpose', value: 'prefetch' },
       ],
     },
+    // Pages anglaises, y compris les préchargements de next/link : ils doivent être réécrits comme la page elle-même.
+    '/en',
+    '/en/:path*',
   ],
 };

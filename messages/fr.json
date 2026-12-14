@@ -3,7 +3,7 @@
     "siteName": "RUNAX",
     "tagline": "Beyond your limits",
     "defaultTitle": "RUNAX — Apprendre à courir, s'entraîner avec méthode",
-    "defaultDescription": "La plateforme de course à pied née à Montréal : cours, vidéos, plans d'entraînement, outils, santé du coureur et communauté. Piste, route et trail, en français d'abord."
+    "defaultDescription": "Cours écrits, outils de calcul, plans d'exemple et repères santé pour la course à pied : piste, route et trail. Né à Montréal, en français d'abord."
   },
   "a11y": {
     "skip": "Aller au contenu",
@@ -12,7 +12,8 @@
     "openMenu": "Ouvrir le menu",
     "closeMenu": "Fermer le menu",
     "breadcrumb": "Fil d'Ariane",
-    "home": "Accueil RUNAX"
+    "home": "Accueil RUNAX",
+    "inFrench": "(en français)"
   },
   "nav": {
     "home": "Accueil",
@@ -41,7 +42,25 @@
     "cookies": "Gérer les témoins",
     "rights": "RUNAX. Tous droits réservés.",
     "preview": "Aperçu non indexé : rien n'est encore publié officiellement.",
-    "language": "Français · English bientôt"
+    "language": "Français · English bientôt",
+    "links": {
+      "courses": "Cours et parcours",
+      "videos": "Vidéothèque",
+      "methods": "Méthodes du monde",
+      "health": "Santé du coureur",
+      "plan": "Créer un plan (exemple)",
+      "tools": "Outils",
+      "import": "Importer une sortie",
+      "coach": "Athlète et coach",
+      "montreal": "Sortie gratuite à Montréal",
+      "faq": "Questions fréquentes",
+      "contact": "Contact",
+      "privacy": "Confidentialité",
+      "terms": "Conditions d'utilisation",
+      "healthNotice": "Avertissement santé",
+      "licences": "Licences et crédits",
+      "sitemap": "Plan du site"
+    }
   },
   "labels": {
     "example": "Exemple",
@@ -65,26 +84,32 @@
     "fab": "Alex",
     "title": "Alex",
     "subtitle": "assistant automatique",
+    "soon": "bientôt",
     "disclaimer": "Alex est un assistant automatique de RUNAX. Il ne remplace ni un coach ni un professionnel de la santé.",
-    "disabled": "Alex n'est pas encore activé. Les réponses ci-dessous sont des exemples : elles vous dirigent vers les bonnes pages du site, sans intelligence artificielle.",
+    "disabled": "Alex n'est pas encore activé. Cette recherche trouve seulement une page du site, sans intelligence artificielle et sans conseil.",
     "searchLabel": "Que cherchez-vous ?",
-    "searchPlaceholder": "Ex. : fractionné, steeple, mollets…",
+    "searchPlaceholder": "Ex. : fractionné, steeple, mollets",
     "close": "Fermer Alex",
     "noResult": "Aucune page ne correspond. Essayez un autre mot, ou ouvrez le plan du site.",
     "quick": "Raccourcis"
   },
   "cookies": {
     "title": "Témoins (cookies)",
-    "text": "RUNAX utilise seulement les témoins nécessaires au fonctionnement du site (session, langue, ce choix). Aucun outil de mesure d'audience ni de publicité n'est installé. Si un outil de mesure est ajouté plus tard, il restera coupé tant que vous ne l'aurez pas accepté.",
+    "text": "RUNAX utilise seulement les témoins nécessaires au fonctionnement du site. Aucun outil de mesure d'audience ni de publicité n'est installé. Si un tel outil est ajouté plus tard, il ne se chargera qu'avec votre accord. Votre choix est gardé dans ce navigateur pendant six mois, puis redemandé.",
     "accept": "Tout accepter",
     "refuse": "Tout refuser",
     "customize": "Personnaliser",
+    "hideDetails": "Masquer les détails",
     "save": "Enregistrer mes choix",
     "essential": "Nécessaires",
-    "essentialText": "Session de connexion, protection des formulaires, langue et mémorisation de ce choix. Toujours actifs.",
+    "essentialText": "Protection des formulaires et mémorisation de ce choix. Toujours actifs.",
     "audience": "Mesure d'audience",
-    "audienceText": "Aucun outil actif aujourd'hui. Si l'un est ajouté, il ne se chargera qu'avec votre accord.",
+    "audienceText": "Aucun outil actif aujourd'hui.",
     "policy": "Politique de confidentialité"
+  },
+  "policyNotice": {
+    "text": "La politique de confidentialité a changé. Pour continuer à utiliser votre compte,",
+    "link": "lisez ce qui change et acceptez-la"
   },
   "forms": {
     "required": "Champ obligatoire",
@@ -97,8 +122,11 @@
     "consentRequired": "Ce consentement est nécessaire pour continuer."
   },
   "notFound": {
+    "kicker": "Erreur 404",
     "title": "Page introuvable",
     "text": "Cette page n'existe pas ou a changé d'adresse.",
+    "notTranslated": "Si elle existe en français, elle n'est pas encore traduite dans cette langue.",
+    "readInFrench": "Lire la version française",
     "home": "Retour à l'accueil",
     "sitemap": "Plan du site"
   }

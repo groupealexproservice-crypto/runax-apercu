@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Lien, useT } from '@/components/i18n/Langue';
 import { CLE_TEMOINS, lireChoixTemoins, nouveauChoix, type ValeurChoix } from '@/lib/domain/temoins';
 
 const OUVRIR = 'runax:temoins-ouvrir';
@@ -42,9 +42,10 @@ const choixServeur = (): Choix => 'accepte';
 
 /** Bouton du pied de page : rouvre le bandeau pour modifier son choix à tout moment. */
 export function CookieSettingsButton() {
+  const t = useT();
   return (
     <button type="button" className="ftr__cookie-btn" onClick={() => window.dispatchEvent(new Event(OUVRIR))}>
-      Gérer les témoins
+      {t('footer.cookies')}
     </button>
   );
 }
@@ -59,6 +60,7 @@ export function CookieBanner() {
   const [choixSession, setChoixSession] = useState<Choix | null>(null);
   const [rouvert, setRouvert] = useState(false);
   const [detail, setDetail] = useState(false);
+  const t = useT();
 
   useEffect(() => {
     const ouvrir = () => {
@@ -80,40 +82,36 @@ export function CookieBanner() {
 
   return (
     <section className="cookie" aria-labelledby="cookie-titre">
-      <h2 id="cookie-titre">Témoins (cookies)</h2>
-      <p>
-        RUNAX utilise seulement les témoins nécessaires au fonctionnement du site. Aucun outil de mesure d&apos;audience
-        ni de publicité n&apos;est installé. Si un tel outil est ajouté plus tard, il ne se chargera qu&apos;avec votre
-        accord. Votre choix est gardé dans ce navigateur pendant six mois, puis redemandé.
-      </p>
+      <h2 id="cookie-titre">{t('cookies.title')}</h2>
+      <p>{t('cookies.text')}</p>
 
       {detail ? (
         <div className="cookie__cats">
           <div className="cookie__cat">
-            <strong>Nécessaires</strong>
-            <p>Protection des formulaires et mémorisation de ce choix. Toujours actifs.</p>
+            <strong>{t('cookies.essential')}</strong>
+            <p>{t('cookies.essentialText')}</p>
           </div>
           <div className="cookie__cat">
-            <strong>Mesure d&apos;audience</strong>
-            <p>Aucun outil actif aujourd&apos;hui.</p>
+            <strong>{t('cookies.audience')}</strong>
+            <p>{t('cookies.audienceText')}</p>
           </div>
         </div>
       ) : null}
 
       <div className="cookie__actions">
         <button type="button" className="btn btn--primary btn--sm" onClick={() => choisir('accepte')}>
-          Tout accepter
+          {t('cookies.accept')}
         </button>
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => choisir('refuse')}>
-          Tout refuser
+          {t('cookies.refuse')}
         </button>
       </div>
       <p style={{ marginTop: 12 }}>
         <button type="button" className="link-inline" aria-expanded={detail} onClick={() => setDetail((d) => !d)}>
-          {detail ? 'Masquer les détails' : 'Personnaliser'}
+          {detail ? t('cookies.hideDetails') : t('cookies.customize')}
         </button>
         {' · '}
-        <Link href="/legal/confidentialite">Politique de confidentialité</Link>
+        <Lien href="/legal/confidentialite">{t('cookies.policy')}</Lien>
       </p>
     </section>
   );

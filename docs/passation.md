@@ -1,6 +1,6 @@
 # Passation de la plateforme
 
-_Mise à jour : 14 décembre 2026, vers 20 h 45 UTC, après la limitation des tentatives partagée.
+_Mise à jour : 14 décembre 2026, vers 21 h 25 UTC, après l'interface en anglais (1re partie).
 Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique des conversations. Il est mis à
 jour à la fin de chaque étape._
 
@@ -106,20 +106,24 @@ dans `docs/decisions.md`.
 | Changement de l'adresse courriel                       | Fait                                                                 | `f7da3cc`                                                        |
 | Avis d'incident de confidentialité (outil de l'équipe) | Fait                                                                 | `ddf2582`                                                        |
 | Suite donnée à un profil signalé                       | Fait                                                                 | `2842254`                                                        |
-| Limitation des tentatives partagée                     | Fait (avec PostgreSQL)                                               | voir `git log` (commit « Limitation des tentatives partagée »)   |
+| Limitation des tentatives partagée                     | Fait (avec PostgreSQL)                                               | `ff4a895`                                                        |
+| Interface en anglais (1re partie)                      | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | voir `git log` (commit « Interface en anglais (1re partie) »)    |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 14 décembre 2026, après la limitation des tentatives partagée)
+## 5. Tests et résultats (dernière mesure : 14 décembre 2026, après l'interface en anglais, 1re partie)
+
+La répétition de migration et l'exercice de restauration datent de la limitation partagée : l'interface anglaise ne
+touche ni aux données ni aux sauvegardes.
 
 | Suite                                                    | Résultat                                                                                                                                       |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                      |
-| Tests unitaires (`npm test`)                             | 700 réussis, 41 fichiers                                                                                                                       |
+| Tests unitaires (`npm test`)                             | 727 réussis, 44 fichiers                                                                                                                       |
 | Tests PostgreSQL (`npm run test:postgres`)               | 201 réussis, 18 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                    |
-| Contrôle de démarrage (`npm run verif:demarrage`)        | 17 cas sur 17 conformes, base migrée comprise (migration 0008)                                                                                 |
-| Parcours navigateur (`npm run e2e`)                      | 132 sur PostgreSQL ; 130 sur le fichier JSON, où le parcours du nouvel accord (2 essais) est sauté                                             |
+| Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0008), dont trois cas de langue                                                       |
+| Parcours navigateur (`npm run e2e`)                      | 154 sur PostgreSQL ; 150 sur le fichier JSON, où les deux parcours du nouvel accord (4 essais) sont sautés ; second serveur avec `fr,en`       |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée) |
 | Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 209 lignes : sauvegarde 0,44 s, restauration vérifiée 0,58 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)   |
 
@@ -164,11 +168,22 @@ correction des listes fait échouer les trois parcours. Pour la limitation parta
 consultatif retiré ; refus comptés et fenêtre fermée, sur chaque stockage ; clé gardée en clair ; purge planifiée
 retirée ; fenêtre de plus d'une heure acceptée ; tentatives copiées dans la sauvegarde ; empreintes calculées sur la
 table non journalisée) font chacune échouer au moins un test. La clé en clair n'était d'abord vue que sur PostgreSQL :
-un test unitaire la détecte maintenant sans base.
+un test unitaire la détecte maintenant sans base. Pour l'interface en anglais, dix-sept erreurs volontaires (onze
+dans les tests unitaires, six dans des versions construites, parcours navigateur) font chacune échouer au moins un
+test : langue posée seulement lors d'une réécriture (unitaire et parcours), préchargements anglais hors du proxy, motif
+du proxy trop large (« /entrainement » pris pour de l'anglais), toute page anglaise réécrite, langue de la requête non
+vérifiée, `robots.txt` sans les préfixes, langues non contrôlées au démarrage, plan du site sans versions liées, clé
+anglaise manquante, lien traduit sans requête ni ancre, préfixe reconnu sans la barre, lien sans repli vers le
+français, sélecteur publié sans anglais, déconnexion vers l'accueil français, gardien sans rechargement, ligne
+« anglais à venir » laissée au pied de page. Deux essais n'ont rien détecté au départ : `/en:path*`, que Next.js
+traite comme `/en/:path*` (mutation équivalente, remplacée), et le retrait du gardien, parce que la redirection après
+une action rend de nouveau toute la page ; un nouveau parcours change l'adresse sans chargement et le détecte. Une
+sonde sans repli ni gardien a confirmé la limite : après un lien `next/link` de `/en` vers `/apprendre`, `lang` reste
+`en-CA`.
 
-Dernière CI verte mesurée avant ce commit : `2842254`, profil signalé (exécution 49383271376 : 696 unitaires, 190
-PostgreSQL, parcours 130 sur le fichier JSON, 2 sautés, et 132 sur PostgreSQL, démarrage 15 sur 15 et 17 sur 17,
-exercice de restauration sur 50 208 lignes : restauration vérifiée 0,94 s). La CI de chaque commit
+Dernière CI verte mesurée avant ce commit : `ff4a895`, limitation partagée (exécution 49387703938 : 700 unitaires,
+201 PostgreSQL, parcours 130 sur le fichier JSON, 2 sautés, et 132 sur PostgreSQL, démarrage 15 sur 15 et 17 sur 17,
+exercice de restauration sur 50 209 lignes : restauration vérifiée 1,33 s). La CI de chaque commit
 poussé est visible dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
@@ -205,10 +220,16 @@ dédié, jamais depuis le domaine principal.
   non journalisée) : au pire, une limite de plus passe. Avec le fichier JSON, elle reste en mémoire et repart de zéro
   au redémarrage. Elle compte par adresse IP : derrière un proxy mal réglé, toutes les personnes partagent la même
   limite (`docs/mise-en-ligne.md`, section 4). La limite de 3 courriels par heure et par compte est comptée en base.
+- **Pages 404 rendues par le navigateur** : Next.js les envoie dans sa coquille d'erreur ; sans JavaScript, la page
+  introuvable reste vide (statut 404 juste). Antérieur à l'interface anglaise ; cause non établie
+  (`docs/decisions.md`, « Interface en anglais »).
 - **Tâches planifiées** : elles tournent dans le processus de l'application. Au moins une instance doit les garder
   actives (`RUNAX_TACHES_INTERVALLE_S` différent de 0), sinon aucun courriel ne part et rien n'est purgé.
-- **Interface en français seulement** : un courriel en anglais mène à une page en français ; l'interface anglaise
-  reste à faire.
+- **Interface anglaise partielle et non relue** : le mécanisme, la mise en page commune et l'accueil existent,
+  éteints par défaut (`RUNAX_LANGUES`). Un courriel en anglais mène encore à une page en français (les pages des
+  comptes ne sont pas traduites). Allumer l'anglais sans relecture publierait une traduction non vérifiée. La parade à
+  la navigation côté client entre deux langues (balise `a` et gardien) dépend du comportement de Next.js : après une
+  mise à jour de Next.js, repasser `tests/e2e/langues.spec.ts` (`docs/decisions.md`, « Interface en anglais »).
 - **Stockage fichier** : un seul processus et un dossier persistant ; pas d'hébergement sans état tant que PostgreSQL
   n'est pas hébergé.
 - **Domaine** : un changement ne demande qu'un redémarrage (adresse lue au démarrage, vérifié). Le sous-domaine
@@ -245,10 +266,21 @@ ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration
 production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-fusion.md`, après accord écrit.
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans
-l'ordre proposé : interface en anglais ; suspension d'un compte, selon la décision du point 1.5. Les choix de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, section 9 bis.
+l'ordre proposé : suite de l'interface en anglais si RUNAX décide de la servir (D7 : contenus d'apprentissage,
+outils et abonnement, comptes et messages des formulaires, Mon espace et communauté, pages légales) ; suspension d'un
+compte, selon la décision du point 1.5. Les choix de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, section 9 bis.
 
 Fait depuis la mise à jour précédente :
 
+- **Interface en anglais, 1re partie** (éteinte par défaut) : `RUNAX_LANGUES` choisit les langues servies (français
+  toujours ; une valeur inconnue empêche le démarrage). Avec `fr,en`, l'anglais vit sous `/en/…` : le proxy réécrit
+  une page traduite vers la même route et pose la langue dans un en-tête qu'il écrase toujours. Traduits : la mise en
+  page commune (en-tête, pied de page, bandeau de témoins, Alex, avis de politique, page introuvable) et l'accueil, sans
+  relecture. Une page non traduite répond 404 sous `/en/…` avec un lien vers la version française ; depuis une page
+  anglaise, un lien vers elle mène à la page française, signalée « FR », chargée en entier. Liens `hreflang`, plan du
+  site et `robots.txt` dans les deux langues seulement si l'anglais est servi. Un second serveur de parcours tourne
+  avec `fr,en`. À trancher : servir l'anglais ou non (D7), et relire les textes (`docs/a-confirmer.md`, point 7).
+  Choix et raisons : `docs/decisions.md`, « Interface en anglais ».
 - **Limitation des tentatives partagée** (migration 0008) : avec PostgreSQL, les tentatives (connexion, inscription,
   demandes de lien, signalements, commentaires, bravos, sorties, contestations, mot de passe actuel) sont comptées dans
   la base, sous un verrou par clé : plusieurs instances appliquent une seule limite, et une rafale simultanée ne la

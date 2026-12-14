@@ -98,13 +98,14 @@ migrée.
 - `lib/serveur/` : stockage fichier, dépôts (`depots/` : interface, adaptateurs JSON et PostgreSQL, choix du stockage), mots de passe, sessions, limitation des tentatives, comptes, journal, communauté, droits d'accès.
 - `lib/serveur/courriel/` : couche d'envoi des courriels (console, mémoire, SMTP), sa configuration et les gabarits français et anglais.
 - `lib/serveur/securite-compte.ts`, `lib/serveur/file-courriels.ts`, `lib/serveur/taches.ts` : confirmation et changement de l'adresse (avec le lien « Ce n'était pas moi » envoyé à l'ancienne), mot de passe oublié et changé, file d'envoi et tâches planifiées (envoi, purges selon les durées de `lib/domain/conservation.ts`). Aucun message réel ne part tant qu'aucun fournisseur n'est configuré.
-- `instrumentation.ts` : contrôles au démarrage du serveur (adresse publique, courriels, stockage, état de la base PostgreSQL), puis démarrage des tâches planifiées.
+- `instrumentation.ts` : contrôles au démarrage du serveur (adresse publique, courriels, stockage, état de la base PostgreSQL, âges minimaux, langues servies), puis démarrage des tâches planifiées.
 - `lib/plateforme.ts` : adresse publique et domaine principal, lus dans la configuration. Le nom reste RUNAX ; seule l'extension du domaine changera, sans modifier le code (`docs/deploiement.md`, section « Domaine »).
 - `lib/actions/` : actions serveur des formulaires. Chacune vérifie elle-même l'identité et les droits.
 - `lib/connexions/` : état des connexions aux montres (aucune connexion active).
 - `lib/contenu/` : textes des pages et catalogue de vidéos. Toute page publiée y figure et dans `lib/navigation.ts`.
 - `public/` : logo officiel, icônes de l'application, page hors ligne et service worker (`sw.js`) ; liste fermée, contrôlée par `npm run verif`. `app/manifest.ts` produit le manifeste et `components/layout/ServiceWorker.tsx` enregistre le service worker (`docs/application-installable.md`).
-- `proxy.ts` : adresses sans préfixe de langue (`/fr/…` redirige vers l'adresse sans préfixe) et en-têtes de sécurité, avec un nonce CSP par requête.
+- `proxy.ts` : adresses françaises sans préfixe (`/fr/…` redirige vers l'adresse sans préfixe), pages anglaises sous `/en/…` réécrites vers la même route avec la langue dans un en-tête (seulement si `RUNAX_LANGUES` sert l'anglais), et en-têtes de sécurité, avec un nonce CSP par requête.
+- `lib/i18n/` et `components/i18n/` : langues servies, pages traduites, langue de la requête, liens qui suivent la langue de la page, sélecteur de langue (`docs/deploiement.md`, section « Langues »).
 - `scripts/verif-marque.mjs` : garde-fous de marque et de contenu ; `scripts/marque.mjs` : logo, icônes et fichiers publics permis ; `scripts/generer-icones.mjs` : production des icônes.
 - `scripts/verifier-demarrage.mjs` : démarre le serveur construit avec plusieurs configurations de courriel et de stockage.
 - `db/migrations/` : schéma PostgreSQL, en fichiers SQL numérotés ; `scripts/db-migrer.mjs` les applique une seule fois chacun.

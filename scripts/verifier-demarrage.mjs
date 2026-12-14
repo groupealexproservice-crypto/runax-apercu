@@ -73,7 +73,8 @@ const REFUS_COURRIEL = 'Configuration des courriels refusée';
 const REFUS_STOCKAGE = 'Configuration du stockage refusée';
 const REFUS_BASE = 'Base PostgreSQL refusée';
 const REFUS_AGES = 'Âges minimaux refusés';
-const REFUS = [REFUS_IDENTITE, REFUS_COURRIEL, REFUS_STOCKAGE, REFUS_BASE, REFUS_AGES];
+const REFUS_LANGUES = 'Langues refusées';
+const REFUS = [REFUS_IDENTITE, REFUS_COURRIEL, REFUS_STOCKAGE, REFUS_BASE, REFUS_AGES, REFUS_LANGUES];
 
 const URL_VERIF = process.env.RUNAX_VERIF_DATABASE_URL?.trim() || null;
 if (URL_VERIF === null && process.env.RUNAX_EXIGER_POSTGRES === '1') {
@@ -139,6 +140,30 @@ const CAS = [
     sortieAttendue: 'Courriels en mode console',
   },
   { nom: 'stockage inconnu', env: { RUNAX_STOCKAGE: 'mysql' }, attendu: 'refus', refus: REFUS_STOCKAGE },
+  {
+    nom: 'langue inconnue (RUNAX_LANGUES=fr,eng)',
+    env: { RUNAX_LANGUES: 'fr,eng' },
+    attendu: 'refus',
+    refus: REFUS_LANGUES,
+  },
+  {
+    nom: 'anglais non publié par défaut',
+    env: {},
+    attendu: 'demarrage',
+    chemin: '/en',
+    statut: 404,
+    // Next.js envoie toute page 404 dans sa coquille d'erreur, sans attribut lang : le navigateur l'affiche à partir
+    // des données jointes à la réponse, où figure le titre (docs/decisions.md, « Interface en anglais »).
+    contient: 'Page introuvable',
+  },
+  {
+    nom: 'anglais publié (RUNAX_LANGUES=fr,en)',
+    env: { RUNAX_LANGUES: 'fr,en' },
+    attendu: 'demarrage',
+    chemin: '/en',
+    statut: 200,
+    contient: 'lang="en-CA"',
+  },
   {
     nom: 'âge minimal hors des bornes (12 ans)',
     env: { RUNAX_AGE_MINIMUM_PAR_PAYS: 'FR=12' },
@@ -220,15 +245,16 @@ async function essayer(cas) {
         break;
       }
       let reponse;
+      let corps;
       try {
-        reponse = await fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(10_000) });
-        await reponse.arrayBuffer();
+        reponse = await fetch(`http://127.0.0.1:${port}${cas.chemin ?? '/'}`, { signal: AbortSignal.timeout(10_000) });
+        corps = await reponse.text();
       } catch {
         continue; // serveur pas encore prêt, ou arrêté pendant la requête : le tour suivant le dira
       }
       // Si le contrôle ne tournait qu'à la première requête, le processus s'arrêterait maintenant.
       const finiApres = await arretAvant(1500);
-      resultat = finiApres ? { type: 'arret', ...finiApres } : { type: 'reponse', statut: reponse.status };
+      resultat = finiApres ? { type: 'arret', ...finiApres } : { type: 'reponse', statut: reponse.status, corps };
       break;
     }
   } finally {
@@ -252,8 +278,11 @@ function verdict(cas, { resultat, sortie }) {
     }
     if (!sortie.includes(refus)) problemes.push(`message « ${refus} » absent`);
   } else {
-    if (resultat.type !== 'reponse' || resultat.statut !== 200) {
-      problemes.push(`réponse 200 attendue, obtenu : ${JSON.stringify(resultat)}`);
+    const statut = cas.statut ?? 200;
+    if (resultat.type !== 'reponse' || resultat.statut !== statut) {
+      problemes.push(`réponse ${statut} attendue, obtenu : ${JSON.stringify({ ...resultat, corps: undefined })}`);
+    } else if (cas.contient && !resultat.corps.includes(cas.contient)) {
+      problemes.push(`« ${cas.contient} » absent de la page`);
     }
     for (const refus of REFUS) {
       if (sortie.includes(refus)) problemes.push(`message « ${refus} » inattendu`);
@@ -280,7 +309,7 @@ for (const cas of CAS) {
     essai.resultat.type === 'arret'
       ? `arrêt (code ${essai.resultat.code})`
       : essai.resultat.type === 'reponse'
-        ? `démarre, / répond ${essai.resultat.statut}`
+        ? `démarre, ${cas.chemin ?? '/'} répond ${essai.resultat.statut}`
         : 'aucune réponse dans le délai';
   if (problemes.length === 0) {
     console.log(`✓ ${cas.nom} : ${obtenu} (${duree} s)`);

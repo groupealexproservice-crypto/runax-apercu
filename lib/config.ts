@@ -3,6 +3,7 @@
  * Aucune valeur secrète n'a de défaut : sans clé, le service correspondant reste coupé.
  * Les drapeaux de fonctionnalité sont faux par défaut.
  */
+import { languesServies } from '@/lib/i18n/locales';
 
 function flag(name: string): boolean {
   return (process.env[name] ?? '').trim().toLowerCase() === 'true';
@@ -18,6 +19,11 @@ export const config = {
   siteUrl: (text('NEXT_PUBLIC_SITE_URL') ?? 'http://localhost:3000').replace(/\/$/, ''),
   /** Tant que ce drapeau est faux, tout le site est en `noindex` et le robots.txt ferme l'indexation. */
   indexable: flag('NEXT_PUBLIC_INDEXABLE'),
+  /**
+   * Langues servies (RUNAX_LANGUES, par exemple « fr,en ») : le français toujours ; l'anglais seulement s'il y figure.
+   * Défaut : le français seul. Publier l'anglais est une décision de RUNAX (D7), après relecture des traductions.
+   */
+  langues: languesServies(process.env.RUNAX_LANGUES),
   paymentsEnabled: flag('STRIPE_PAYMENTS_ENABLED'),
   alexEnabled: flag('ALEX_ENABLED'),
   gpsEnabled: flag('GPS_FEATURE_ENABLED'),

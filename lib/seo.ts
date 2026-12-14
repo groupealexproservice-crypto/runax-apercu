@@ -1,6 +1,13 @@
-/** Description du site, reprise dans les métadonnées et dans les données structurées. */
-export const DESCRIPTION_SITE =
-  "Cours écrits, outils de calcul, plans d'exemple et repères santé pour la course à pied : piste, route et trail. Né à Montréal, en français d'abord.";
+import type { Locale } from '@/lib/i18n/locales';
+import { getT } from '@/lib/i18n/messages';
+
+/** Description du site dans une langue (messages/*.json), reprise dans les métadonnées et les données structurées. */
+export function descriptionSite(langue: Locale): string {
+  return getT(langue)('meta.defaultDescription');
+}
+
+/** Description française du site (manifeste de l'application, données structurées en français). */
+export const DESCRIPTION_SITE = descriptionSite('fr');
 
 /**
  * Chemins hors indexation : outils et formulaires, espace personnel, administration, profils et sorties

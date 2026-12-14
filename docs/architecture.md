@@ -15,6 +15,16 @@
 Toutes les routes sont rendues à la requête (`connection()` dans `app/layout.tsx`). Ce choix est imposé par le nonce du
 CSP : un nonce n'existe qu'au rendu dynamique.
 
+## Langues
+
+Le français est servi sans préfixe ; l'anglais, sous `/en/…`, seulement si `RUNAX_LANGUES` le contient (éteint par
+défaut, `lib/config.ts`). `proxy.ts` réécrit `/en/x` vers la route `x` d'une page traduite (`lib/i18n/pages.ts`) et pose
+toujours l'en-tête `x-runax-langue` d'après l'adresse : une valeur envoyée par le navigateur est écrasée. Une page non
+traduite n'est pas réécrite et répond 404 en anglais. Le serveur lit la langue avec `langueDeLaRequete()`
+(`lib/i18n/serveur.ts`), le navigateur avec `useLangue()` (`components/i18n/Langue.tsx`, contexte posé par la mise en
+page). Les liens internes passent par `Lien`, qui suit la langue de la page ; un lien qui change de langue recharge la
+page entière. Choix et limites : `docs/decisions.md`, « Interface en anglais ».
+
 ## Sécurité
 
 - `proxy.ts` : nonce unique par requête, CSP stricte (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`).
@@ -282,7 +292,8 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 - `lib/navigation.ts` : carte du site utilisée par l'en-tête, le pied, le plan du site, le sitemap et la recherche d'Alex.
 - `lib/seo.ts` : chemins hors indexation (espace personnel, administration, profils et sorties des membres), utilisés par
   `robots.txt` et le plan du site.
-- `messages/fr.json` : libellés d'interface. La version anglaise n'est pas publiée (`publishedLocales`).
+- `messages/fr.json` et `messages/en.json` : libellés de la mise en page, avec les mêmes clés (vérifiées par un test).
+  Textes des pages traduites : `lib/i18n/textes/`. L'anglais n'est pas servi par défaut (section « Langues »).
 
 ## À venir (non construit)
 

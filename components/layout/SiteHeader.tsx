@@ -1,60 +1,58 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useRef } from 'react';
+import { Lien, SelecteurLangue, useT } from '@/components/i18n/Langue';
 import { Logo } from '@/components/ui/Logo';
 import { seDeconnecter } from '@/lib/actions/compte';
-import { getT } from '@/lib/i18n/messages';
+import { langueDuChemin } from '@/lib/i18n/locales';
+import type { MessageKey } from '@/lib/i18n/messages';
 
-const t = getT('fr');
-
-const liens: { href: string; label: string }[] = [
-  { href: '/apprendre', label: t('nav.learn') },
-  { href: '/videos', label: t('nav.videos') },
-  { href: '/entrainement', label: t('nav.train') },
-  { href: '/outils', label: t('nav.tools') },
-  { href: '/sante', label: t('nav.health') },
-  { href: '/communaute', label: t('nav.community') },
-  { href: '/abonnement', label: t('nav.subscription') },
+const liens: { href: string; cle: MessageKey }[] = [
+  { href: '/apprendre', cle: 'nav.learn' },
+  { href: '/videos', cle: 'nav.videos' },
+  { href: '/entrainement', cle: 'nav.train' },
+  { href: '/outils', cle: 'nav.tools' },
+  { href: '/sante', cle: 'nav.health' },
+  { href: '/communaute', cle: 'nav.community' },
+  { href: '/abonnement', cle: 'nav.subscription' },
 ];
 
+/** `chemin` peut porter le préfixe de langue (« /en/outils ») : la comparaison se fait sur la page française. */
 function estActif(chemin: string, href: string): boolean {
-  if (href === '/') return chemin === '/';
-  return chemin === href || chemin.startsWith(`${href}/`);
+  const { page } = langueDuChemin(chemin);
+  if (href === '/') return page === '/';
+  return page === href || page.startsWith(`${href}/`);
 }
 
 /** `connecte` vient du serveur : la session n'est jamais lue dans le navigateur. */
 export function SiteHeader({ connecte }: { connecte: boolean }) {
   const chemin = usePathname();
   const menu = useRef<HTMLDialogElement>(null);
+  const t = useT();
 
   return (
     <header className={connecte ? 'hdr hdr--connecte' : 'hdr'}>
       <div className="wrap hdr__in">
-        <Link href="/" className="hdr__logo" aria-label={t('a11y.home')}>
+        <Lien href="/" className="hdr__logo" aria-label={t('a11y.home')}>
           <Logo width={146} alt="RUNAX" />
-        </Link>
+        </Lien>
 
         <nav className="hdr__nav" aria-label={t('a11y.mainNav')}>
           {liens.map((l) => (
-            <Link key={l.href} href={l.href} aria-current={estActif(chemin, l.href) ? 'page' : undefined}>
-              {l.label}
-            </Link>
+            <Lien key={l.href} href={l.href} aria-current={estActif(chemin, l.href) ? 'page' : undefined}>
+              {t(l.cle)}
+            </Lien>
           ))}
         </nav>
 
         <div className="hdr__act">
-          <span className="lang-sw" aria-label={t('nav.languageLabel')}>
-            <strong>FR</strong>
-            <span aria-hidden="true">·</span>
-            <span title="Bientôt">EN</span>
-          </span>
+          <SelecteurLangue />
           {connecte ? (
             <>
-              <Link className="hdr__link hide-tab" href="/mon-espace">
+              <Lien className="hdr__link hide-tab" href="/mon-espace">
                 {t('nav.mySpace')}
-              </Link>
+              </Lien>
               <form action={seDeconnecter} className="hdr__form">
                 <button type="submit" className="hdr__link hide-tab">
                   {t('nav.signOut')}
@@ -62,13 +60,13 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
               </form>
             </>
           ) : (
-            <Link className="hdr__link hide-tab" href="/compte/connexion">
+            <Lien className="hdr__link hide-tab" href="/compte/connexion">
               {t('nav.signIn')}
-            </Link>
+            </Lien>
           )}
-          <Link className="btn btn--primary btn--sm hide-sm" href="/abonnement">
+          <Lien className="btn btn--primary btn--sm hide-sm" href="/abonnement">
             {t('nav.subscribe')}
-          </Link>
+          </Lien>
           <button
             type="button"
             className="burger"
@@ -97,28 +95,28 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
           </div>
           <nav aria-label={t('a11y.mainNav')}>
             <ul>
-              {[{ href: '/', label: t('nav.home') }, ...liens].map((l) => (
+              {[{ href: '/', cle: 'nav.home' } as const, ...liens].map((l) => (
                 <li key={l.href}>
-                  <Link
+                  <Lien
                     href={l.href}
                     onClick={() => menu.current?.close()}
                     aria-current={estActif(chemin, l.href) ? 'page' : undefined}
                   >
-                    {l.label}
-                  </Link>
+                    {t(l.cle)}
+                  </Lien>
                 </li>
               ))}
             </ul>
           </nav>
           <div className="menu-m__foot">
-            <Link className="btn btn--primary btn--block" href="/abonnement" onClick={() => menu.current?.close()}>
+            <Lien className="btn btn--primary btn--block" href="/abonnement" onClick={() => menu.current?.close()}>
               {t('nav.subscribe')}
-            </Link>
+            </Lien>
             {connecte ? (
               <>
-                <Link className="btn btn--ghost btn--block" href="/mon-espace" onClick={() => menu.current?.close()}>
+                <Lien className="btn btn--ghost btn--block" href="/mon-espace" onClick={() => menu.current?.close()}>
                   {t('nav.mySpace')}
-                </Link>
+                </Lien>
                 <form action={seDeconnecter}>
                   <button type="submit" className="btn btn--ghost btn--block">
                     {t('nav.signOut')}
@@ -126,13 +124,13 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
                 </form>
               </>
             ) : (
-              <Link
+              <Lien
                 className="btn btn--ghost btn--block"
                 href="/compte/connexion"
                 onClick={() => menu.current?.close()}
               >
                 {t('nav.signIn')}
-              </Link>
+              </Lien>
             )}
           </div>
         </div>

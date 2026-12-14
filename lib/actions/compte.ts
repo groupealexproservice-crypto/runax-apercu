@@ -15,6 +15,7 @@ import {
 } from '@/lib/domain/comptes';
 import { ageRevolu } from '@/lib/domain/age';
 import { dateDuJour } from '@/lib/domain/validation';
+import { adresseDansLaLangue } from '@/lib/i18n/serveur';
 import { configurationAges } from '@/lib/serveur/ages';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import {
@@ -109,7 +110,8 @@ export async function seDeconnecter(): Promise<void> {
   const jeton = temoins.get(NOM_COOKIE)?.value;
   if (jeton) await fermerSession(jeton);
   temoins.delete(NOM_COOKIE);
-  redirect('/');
+  // Accueil dans la langue de la page où l'on s'est déconnecté.
+  redirect(await adresseDansLaLangue('/'));
 }
 
 export async function sauverProfil(_etat: EtatForm, formData: FormData): Promise<EtatForm> {

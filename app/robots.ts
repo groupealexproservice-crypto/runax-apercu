@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { config } from '@/lib/config';
+import { localePath } from '@/lib/i18n/locales';
 import { CHEMINS_HORS_INDEX } from '@/lib/seo';
 
 // Rendu à chaque requête : l'adresse publique et l'ouverture à l'indexation sont lues au démarrage du serveur, pas
@@ -12,7 +13,14 @@ export default function robots(): MetadataRoute.Robots {
     return { rules: [{ userAgent: '*', disallow: '/' }] };
   }
   return {
-    rules: [{ userAgent: '*', allow: '/', disallow: [...CHEMINS_HORS_INDEX] }],
+    // Chaque chemin hors indexation, dans chaque langue servie (« /compte » et, si l'anglais est publié, « /en/compte »).
+    rules: [
+      {
+        userAgent: '*',
+        allow: '/',
+        disallow: CHEMINS_HORS_INDEX.flatMap((chemin) => config.langues.map((langue) => localePath(langue, chemin))),
+      },
+    ],
     sitemap: `${config.siteUrl}/sitemap.xml`,
   };
 }

@@ -943,3 +943,95 @@ limitation des tentatives était gardée dans la mémoire de chaque processus. A
   (elle se vide seule en une heure). La politique de confidentialité publiée ne parle pas de cette limitation : le
   changement ne demande pas de nouvel accord (`POLITIQUE_VERSION` inchangée). Les brouillons juridiques, eux, sont
   corrigés : ils promettaient « jamais écrites sur disque ».
+
+## Interface en anglais : mécanisme (14 décembre 2026)
+
+Publier l'anglais au lancement est une décision de RUNAX (D7, `docs/directive-internationale.md` : « Décider selon le
+marché visé »). Ce lot construit le mécanisme et traduit la mise en page commune (en-tête, pied de page, bandeau de
+témoins, Alex, avis de politique, page introuvable) et l'accueil. L'anglais reste éteint par défaut : rien n'est servi
+en anglais tant que RUNAX ne l'a pas décidé et que les textes n'ont pas été relus.
+
+### L'anglais ne s'allume que par la configuration
+
+- **Choix** : `RUNAX_LANGUES`, lu au démarrage (`lib/config.ts`), liste les langues servies ; le français l'est
+  toujours. Vide ou `fr` : `/en` répond 404, en français, et rien ne mène à l'anglais (ni lien, ni `hreflang`, ni entrée
+  du plan du site) ; le sélecteur garde son affichage d'attente « FR · EN ». `fr,en` : l'anglais est servi pour les
+  pages traduites. Une valeur inconnue (par exemple `fr,eng`) empêche le serveur de démarrer.
+- **Raison** : comme le domaine, l'interrupteur se change sans nouveau build ; une faute de frappe ne doit pas laisser
+  croire qu'une langue est publiée. La constante `publishedLocales` (`lib/i18n/locales.ts`), qui disait « français
+  seulement » sans être lue nulle part, est retirée : la configuration la remplace.
+
+### Le français sans préfixe, l'anglais sous « /en »
+
+- **Choix** : les adresses françaises ne changent pas. Une page anglaise vit sous `/en/…` (`/en` pour l'accueil). Pas
+  de détection de la langue du navigateur (`Accept-Language`) ni de témoin de langue : l'adresse porte la langue.
+- **Raison** : aucune adresse existante ne bouge (liens, partages, plan du site). Une adresse donne toujours la même
+  page, ce que demandent les liens `hreflang` des moteurs de recherche, et aucun témoin de plus n'est à déclarer. Une
+  redirection selon le navigateur enverrait des visiteurs vers des pages pas encore traduites.
+
+### Une réécriture dans le proxy plutôt qu'un dossier « app/[lang] »
+
+- **Choix** : `proxy.ts` réécrit `/en/x` vers la route `x` d'une page traduite et pose la langue dans un en-tête de
+  requête (`x-runax-langue`). Il la pose toujours, d'après l'adresse : une valeur envoyée par le navigateur est
+  écrasée. Le serveur la lit avec `langueDeLaRequete()`, les composants du navigateur dans le contexte posé par la mise
+  en page (`useLangue()`). Le proxy s'exécute aussi sur les préchargements de `next/link` des pages anglaises, qui
+  doivent être réécrits comme la page ; ceux des pages françaises restent hors du proxy, comme avant (vérifié avec
+  `unstable_doesMiddlewareMatch`, `tests/unit/proxy.test.ts`).
+- **Raison** : le guide de Next.js propose un segment `app/[lang]`. Il aurait fallu déplacer les 45 pages, les routes
+  de métadonnées et les invalidations, et réécrire de toute façon les adresses françaises sans préfixe. La réécriture
+  ne coûte rien aux pages françaises et une page passe en anglais quand sa traduction est prête. `next/root-params`
+  (lire `[lang]` dans la mise en page) ne s'utilise pas dans les actions serveur, qui ont besoin de la langue pour
+  leurs redirections.
+- **Limite et parades** : une navigation côté client (`next/link`, `router.push`, `history.pushState`) ne rend pas de
+  nouveau la mise en page racine. Vers une page d'une autre langue, l'en-tête, le pied de page et l'attribut `lang`
+  resteraient dans l'ancienne langue (constaté : lien `next/link` de `/en` vers `/apprendre`, `lang` resté `en-CA`).
+  D'où deux parades : (1) tout lien qui change de langue est une balise `a`, qui recharge la page (sélecteur de langue,
+  lien vers une page non traduite, avec `Lien`) ; (2) un filet de sécurité, `GardienLangue`, recharge la page une fois
+  si la langue de l'adresse du navigateur diffère de celle de la mise en page. Les erreurs volontaires l'ont montré :
+  sans l'une ou sans l'autre, le lien vers une page non traduite mène encore à une page entièrement française ; sans
+  les deux, la mise en page reste anglaise. Une redirection après une action serveur, elle, rend de nouveau tout
+  l'arbre (constaté sans rechargement : après le nouvel accord donné sur la page française, le retour vers `/en` est
+  entièrement en anglais).
+
+### Une liste des pages traduites ; une page non traduite répond 404 en anglais
+
+- **Choix** : `lib/i18n/pages.ts` liste les pages traduites (aujourd'hui l'accueil). Une page n'y entre qu'avec sa
+  traduction complète (textes, titre, description). Depuis une page anglaise, un lien vers une page non traduite mène
+  à la page française, signalée par une pastille « FR » (« (in French) » pour les lecteurs d'écran) ; `/en/…` d'une
+  page non traduite répond 404 en anglais, avec un lien vers la version française.
+- **Raison** : ne montrer ni une page à moitié traduite, ni une page française sous une adresse anglaise (contenu en
+  double, `hreflang` faux). Le visiteur sait qu'il change de langue avant de cliquer.
+- **Constat, antérieur à ce lot** : Next.js envoie toute page 404 de ce site dans sa coquille d'erreur
+  (`<html id="__next_error__">`), sans contenu ni attribut `lang` ; le navigateur affiche ensuite la page introuvable,
+  dans la bonne langue, à partir des données jointes à la réponse. Le statut 404 est juste, mais sans JavaScript la
+  page reste vide. Constaté aussi sur le commit précédent, y compris sans `connection()` dans la mise en page ; la
+  cause dans Next.js n'est pas établie. Le contrôle de démarrage vérifie donc le titre dans la réponse, et les parcours
+  navigateur la langue affichée.
+
+### Liens hreflang, plan du site, robots.txt et données structurées
+
+- **Choix** : les liens `hreflang` (avec `x-default` vers la page française) et les entrées anglaises du plan du site
+  n'apparaissent que si l'anglais est servi et la page traduite. `robots.txt` ferme aussi `/en/compte`,
+  `/en/administration` et les autres chemins hors indexation quand l'anglais est servi. La description du site, les données structurées et
+  `og:locale` suivent la langue de la page.
+- **Raison** : rien ne doit renvoyer vers une langue non publiée, et une page anglaise ne doit pas se décrire en
+  français.
+
+### Textes anglais à relire
+
+- **Choix** : les libellés de la mise en page (`messages/en.json`) et les textes de l'accueil
+  (`lib/i18n/textes/accueil.ts`) sont traduits dans ce lot, sans relecture humaine. Un test vérifie que l'anglais a
+  exactement les clés du français, sans texte vide, avec les mêmes variables, et qu'aucun terme interdit n'y figure.
+  Le texte sur le coach n'emploie pas de pronom. L'accueil français gagne une ligne « Version anglaise : en
+  préparation » dans la liste de ce qui se prépare ; ses autres textes sont inchangés.
+- **Raison** : la relecture par une personne dont l'anglais est la langue de travail est un préalable à la publication
+  (`docs/a-confirmer.md`, point 7).
+
+### Deux serveurs pour les parcours navigateur
+
+- **Choix** : les parcours démarrent un second serveur (port 3101) avec `RUNAX_LANGUES=fr,en` ; le premier garde la
+  configuration par défaut. Le contrôle de démarrage ajoute trois cas : langue inconnue refusée, `/en` en 404 français
+  par défaut, `/en` servi en anglais avec `fr,en`.
+- **Raison** : tester les deux états réels de la configuration sans changer celui des autres parcours.
+- **Retour arrière** : laisser `RUNAX_LANGUES` vide éteint l'anglais sans nouveau build. Retirer le mécanisme revient au
+  commit précédent : aucune donnée, aucune migration et aucun témoin ne sont touchés.

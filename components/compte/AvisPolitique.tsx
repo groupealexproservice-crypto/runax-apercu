@@ -1,20 +1,20 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { Lien, usePagePublique, useT } from '@/components/i18n/Langue';
 
 /**
  * Avis en haut de chaque page pour un compte qui n'a pas accepté la version en vigueur de la politique de
  * confidentialité. Absent de la page du nouvel accord elle-même.
  */
 export function AvisPolitique() {
-  const chemin = usePathname();
-  if (chemin === '/compte/politique') return null;
+  const { page, adresse } = usePagePublique();
+  const t = useT();
+  if (page === '/compte/politique') return null;
   return (
     <div className="wrap">
       <p className="callout callout--warn">
-        La politique de confidentialité a changé. Pour continuer à utiliser votre compte,{' '}
-        <Link href={`/compte/politique?suite=${encodeURIComponent(chemin)}`}>lisez ce qui change et acceptez-la</Link>.
+        {t('policyNotice.text')}{' '}
+        <Lien href={`/compte/politique?suite=${encodeURIComponent(adresse)}`}>{t('policyNotice.link')}</Lien>.
       </p>
     </div>
   );

@@ -38,6 +38,21 @@ sera choisie à la mise en ligne. Aucun domaine n'est écrit en dur dans le code
   (décision D16). Les enregistrements SPF, DKIM et DMARC de ce sous-domaine sont à créer avec l'accord écrit (DNS).
 - Les exemples du dépôt utilisent `runax.example`, un domaine réservé aux exemples qui ne peut appartenir à personne.
 
+## Langues
+
+Le français est servi sans préfixe (`/outils`). L'anglais vit sous `/en/…` et n'est servi que si `RUNAX_LANGUES`
+contient `en` (`RUNAX_LANGUES=fr,en`). Vide ou `fr` : français seulement ; `/en` répond 404, en français, et rien ne
+mène à l'anglais (ni lien, ni `hreflang`, ni entrée du plan du site). La valeur est lue au démarrage : allumer ou
+éteindre l'anglais demande un redémarrage, pas un nouveau build. Une langue inconnue (par exemple `fr,eng`) empêche le
+serveur de démarrer.
+
+- Seules les pages listées dans `lib/i18n/pages.ts` existent en anglais : aujourd'hui l'accueil, avec la mise en page
+  commune (en-tête, pied de page, bandeau de témoins, Alex, avis de politique, page introuvable). Les autres répondent
+  404 sous `/en/…`, avec un lien vers la version française ; depuis une page anglaise, un lien vers elles mène à la
+  page française, signalée « FR ».
+- Publier l'anglais est une décision de RUNAX (D7, `docs/directive-internationale.md`) et les textes anglais sont à
+  relire avant (`docs/a-confirmer.md`). Choix techniques : `docs/decisions.md`, « Interface en anglais ».
+
 ## Données des comptes et du journal
 
 - **Dossier persistant** : `RUNAX_DATA_DIR` doit pointer vers un dossier qui survit aux mises en ligne. Il ne doit pas être dans le répertoire de l'application, qui peut être remplacé à chaque déploiement.

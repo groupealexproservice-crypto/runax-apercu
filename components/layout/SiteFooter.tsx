@@ -1,68 +1,69 @@
-import Link from 'next/link';
+import { Lien } from '@/components/i18n/Langue';
 import { Logo } from '@/components/ui/Logo';
 import { CookieSettingsButton } from '@/components/layout/CookieBanner';
 import { config } from '@/lib/config';
-import { getT } from '@/lib/i18n/messages';
+import type { Locale } from '@/lib/i18n/locales';
+import { getT, type MessageKey } from '@/lib/i18n/messages';
 
-const t = getT('fr');
-
-const colonnes: { titre: string; liens: { href: string; label: string }[] }[] = [
+const colonnes: { titre: MessageKey; liens: { href: string; cle: MessageKey }[] }[] = [
   {
-    titre: t('nav.learn'),
+    titre: 'nav.learn',
     liens: [
-      { href: '/apprendre', label: 'Cours et parcours' },
-      { href: '/videos', label: 'Vidéothèque' },
-      { href: '/apprendre/methodes-du-monde', label: 'Méthodes du monde' },
-      { href: '/sante', label: 'Santé du coureur' },
+      { href: '/apprendre', cle: 'footer.links.courses' },
+      { href: '/videos', cle: 'footer.links.videos' },
+      { href: '/apprendre/methodes-du-monde', cle: 'footer.links.methods' },
+      { href: '/sante', cle: 'footer.links.health' },
     ],
   },
   {
-    titre: t('nav.train'),
+    titre: 'nav.train',
     liens: [
-      { href: '/entrainement/plans', label: 'Créer un plan (exemple)' },
-      { href: '/outils', label: 'Outils' },
-      { href: '/outils/import', label: 'Importer une sortie' },
+      { href: '/entrainement/plans', cle: 'footer.links.plan' },
+      { href: '/outils', cle: 'footer.links.tools' },
+      { href: '/outils/import', cle: 'footer.links.import' },
     ],
   },
   {
-    titre: 'RUNAX',
+    titre: 'footer.runax',
     liens: [
-      { href: '/athlete-et-coach', label: 'Athlète et coach' },
-      { href: '/communaute/sortie-montreal', label: 'Sortie gratuite à Montréal' },
-      { href: '/abonnement', label: t('nav.subscription') },
-      { href: '/faq', label: 'Questions fréquentes' },
-      { href: '/contact', label: 'Contact' },
+      { href: '/athlete-et-coach', cle: 'footer.links.coach' },
+      { href: '/communaute/sortie-montreal', cle: 'footer.links.montreal' },
+      { href: '/abonnement', cle: 'nav.subscription' },
+      { href: '/faq', cle: 'footer.links.faq' },
+      { href: '/contact', cle: 'footer.links.contact' },
     ],
   },
   {
-    titre: t('footer.legal'),
+    titre: 'footer.legal',
     liens: [
-      { href: '/legal/confidentialite', label: 'Confidentialité' },
-      { href: '/legal/conditions', label: "Conditions d'utilisation" },
-      { href: '/legal/avertissement-sante', label: 'Avertissement santé' },
-      { href: '/legal/licences', label: 'Licences et crédits' },
-      { href: '/plan-du-site', label: 'Plan du site' },
+      { href: '/legal/confidentialite', cle: 'footer.links.privacy' },
+      { href: '/legal/conditions', cle: 'footer.links.terms' },
+      { href: '/legal/avertissement-sante', cle: 'footer.links.healthNotice' },
+      { href: '/legal/licences', cle: 'footer.links.licences' },
+      { href: '/plan-du-site', cle: 'footer.links.sitemap' },
     ],
   },
 ];
 
-export function SiteFooter() {
+/** `langue` vient de la mise en page racine (lib/i18n/serveur.ts). */
+export function SiteFooter({ langue }: { langue: Locale }) {
+  const t = getT(langue);
   return (
     <footer className="ftr">
       <div className="wrap">
         <div className="ftr__top">
           <div className="ftr__brand">
             <Logo width={170} alt="RUNAX" />
-            <p className="ftr__tag">Beyond your limits</p>
+            <p className="ftr__tag">{t('meta.tagline')}</p>
             <p>{t('footer.pitch')}</p>
           </div>
           {colonnes.map((col) => (
-            <nav className="ftr__col" key={col.titre} aria-label={col.titre}>
-              <h2>{col.titre}</h2>
+            <nav className="ftr__col" key={col.titre} aria-label={t(col.titre)}>
+              <h2>{t(col.titre)}</h2>
               <ul>
                 {col.liens.map((l) => (
                   <li key={l.href}>
-                    <Link href={l.href}>{l.label}</Link>
+                    <Lien href={l.href}>{t(l.cle)}</Lien>
                   </li>
                 ))}
               </ul>
@@ -75,7 +76,8 @@ export function SiteFooter() {
           </span>
           <CookieSettingsButton />
           {config.indexable ? null : <span>{t('footer.preview')}</span>}
-          <span>{t('footer.language')}</span>
+          {/* Une fois l'anglais publié, le sélecteur de l'en-tête suffit : plus d'annonce « bientôt ». */}
+          {config.langues.length < 2 ? <span>{t('footer.language')}</span> : null}
         </div>
       </div>
     </footer>

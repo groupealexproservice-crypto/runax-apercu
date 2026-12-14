@@ -1,5 +1,6 @@
 import { defineConfig, devices, type ReporterDescription } from '@playwright/test';
 import { PORT_SMTP_E2E } from './tests/e2e/courriels';
+import { PORT_LANGUES_E2E } from './tests/e2e/serveurs';
 
 const PORT = 3100;
 // Données de test, séparées de l'aperçu (.donnees). Le dossier est vidé avant chaque série (global-setup).
@@ -22,6 +23,20 @@ const RAPPORTEURS: ReporterDescription[] = process.env.CI
   ? [['list'], ['github'], ['html', { open: 'never' }]]
   : [['list']];
 
+const ENV_SERVEUR = {
+  ...process.env,
+  RUNAX_DATA_DIR: DOSSIER_DONNEES_TEST,
+  RUNAX_ADMIN_EMAILS: ADMINISTRATEURS_TEST.join(','),
+  // Courriels : capteur SMTP local (global-setup), liste blanche limitée au domaine réservé example.test.
+  RUNAX_COURRIEL_MODE: 'smtp',
+  RUNAX_SMTP_HOTE: '127.0.0.1',
+  RUNAX_SMTP_PORT: String(PORT_SMTP_E2E),
+  RUNAX_SMTP_SECURITE: 'aucune',
+  RUNAX_COURRIEL_DOMAINES_AUTORISES: 'example.test',
+  // La file des courriels est traitée chaque seconde : les parcours n'attendent pas une minute.
+  RUNAX_TACHES_INTERVALLE_S: '1',
+};
+
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
@@ -40,24 +55,29 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
-  webServer: {
-    // Le serveur de production doit avoir été construit (npm run build) avant les tests.
-    command: `npx next start -p ${PORT}`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-    env: {
-      ...process.env,
-      RUNAX_DATA_DIR: DOSSIER_DONNEES_TEST,
-      RUNAX_ADMIN_EMAILS: ADMINISTRATEURS_TEST.join(','),
-      // Courriels : capteur SMTP local (global-setup), liste blanche limitée au domaine réservé example.test.
-      RUNAX_COURRIEL_MODE: 'smtp',
-      RUNAX_SMTP_HOTE: '127.0.0.1',
-      RUNAX_SMTP_PORT: String(PORT_SMTP_E2E),
-      RUNAX_SMTP_SECURITE: 'aucune',
-      RUNAX_COURRIEL_DOMAINES_AUTORISES: 'example.test',
-      // La file des courriels est traitée chaque seconde : les parcours n'attendent pas une minute.
-      RUNAX_TACHES_INTERVALLE_S: '1',
+  webServer: [
+    {
+      // Le serveur de production doit avoir été construit (npm run build) avant les tests.
+      command: `npx next start -p ${PORT}`,
+      url: `http://localhost:${PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: ENV_SERVEUR,
     },
-  },
+    {
+      // Second serveur, anglais publié (RUNAX_LANGUES=fr,en) : seulement pour tests/e2e/langues.spec.ts. Le premier
+      // garde la configuration livrée par défaut (français seul). Données dans un sous-dossier, vidé avec le premier ;
+      // tâches arrêtées : la file des courriels n'est traitée que par le premier serveur.
+      command: `npx next start -p ${PORT_LANGUES_E2E}`,
+      url: `http://localhost:${PORT_LANGUES_E2E}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: {
+        ...ENV_SERVEUR,
+        RUNAX_DATA_DIR: `${DOSSIER_DONNEES_TEST}/langues`,
+        RUNAX_TACHES_INTERVALLE_S: '0',
+        RUNAX_LANGUES: 'fr,en',
+      },
+    },
+  ],
 });
