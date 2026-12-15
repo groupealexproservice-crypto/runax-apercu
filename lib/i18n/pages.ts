@@ -23,6 +23,12 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/compte/changer-adresse',
     '/compte/retablir-adresse',
     '/compte/politique',
+    // Pages légales (docs/decisions.md, « Pages légales en anglais ») : traduction du texte français en vigueur, à
+    // relire ; contenu dans lib/contenu/legal-en.ts.
+    '/legal/confidentialite',
+    '/legal/conditions',
+    '/legal/avertissement-sante',
+    '/legal/licences',
   ],
 };
 

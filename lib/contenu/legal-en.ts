@@ -1,0 +1,212 @@
+import { config } from '@/lib/config';
+import { lignesConservation } from '@/lib/domain/conservation';
+import { REGLES_COMMUNAUTE, REGLES_COMMUNAUTE_EN } from '@/lib/domain/moderation';
+import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
+import type { ContenuPage } from './types';
+
+/**
+ * Pages légales en anglais : traduction du texte français en vigueur (`legal`, lib/contenu/runax.ts), section pour
+ * section et paragraphe pour paragraphe (vérifié par tests/unit/langues.test.ts). Une modification du texte français
+ * se reporte ici dans le même commit. Le vocabulaire est celui des brouillons anglais de docs/juridique et des durées
+ * de conservation (« activities », « username », « profile description ») ; les écrans gardent leur nom dans
+ * l'interface anglaise (« My space », « Import a run »). Les durées, les règles de la communauté et le prix viennent du
+ * code, comme en français.
+ *
+ * Servies seulement si l'anglais l'est (RUNAX_LANGUES) ; traduction à relire, avec le texte français, par le juriste
+ * (docs/a-confirmer.md, docs/decisions.md « Pages légales en anglais »).
+ */
+const avisModele = 'Template to be validated by a lawyer before publication. Translation to be reviewed.';
+const planDuSite = { href: '/plan-du-site', titre: 'Site map' };
+
+export const legalEn: ContenuPage[] = [
+  {
+    href: '/legal/confidentialite',
+    locale: 'en',
+    parent: planDuSite,
+    kicker: 'Legal',
+    titre: 'Privacy policy',
+    lead: 'What data, why, for how long, and what your rights are.',
+    etiquette: { variante: 'confirm', texte: avisModele },
+    sections: [
+      {
+        titre: 'Person in charge',
+        paragraphes: [
+          config.privacyOfficer.name && config.privacyOfficer.email
+            ? `Person in charge of the protection of personal information: ${config.privacyOfficer.name}, ${config.privacyOfficer.email}.`
+            : 'Person in charge of the protection of personal information: to be designated before the site opens (PRIVACY_OFFICER_NAME and PRIVACY_OFFICER_EMAIL variables).',
+        ],
+      },
+      {
+        titre: 'Data collected',
+        paragraphes: [
+          'To create an account: a public username, an email address and a password. The password is never stored in plain text: only a hash computed with a key derivation algorithm (scrypt) is kept.',
+          'To check the minimum age, which depends on the country (13 to 16): your country or region of residence and your date of birth. Only the country and the minimum age applied are kept; your date of birth is not stored.',
+          'Your email address is used to sign in and to receive messages about the security of your account: a link to confirm the address, a link to choose a new password, a notice when the password is changed, a link to confirm a new address, a notice sent to the old address with a link to restore it if it was not you, and a notice sent to the address replaced by such a restoration. You choose their language (French or English). No newsletter or advertising is sent.',
+          'If you record activities: the date, type, title, distance, duration, elevation gain and the notes you enter. An activity is private by default.',
+          'If you take part in the community: your username, your profile description, whether your profile is public, the activities you share, kudos, your comments and your reports.',
+          "If the team hides one of your posts or takes action on your profile: the moderation decision (content or action concerned, rule applied, the team's explanation, dates), then any appeal you make and the team's response. For an action on a profile, the decision also keeps the removed username, while the decision is in force, so that no one else takes it, and the removed profile description, for the duration of the appeal, so that it can be given back to you.",
+          'GPX, TCX and FIT files imported into the Import a run tool are analyzed in your browser. Before the first import, you choose whether their GPS positions may be used for calculations (distance, pace per kilometre, profile, route); without your consent, no position is used in any calculation or display. In both cases, the track is neither sent to RUNAX nor kept: only the figures and the date you choose to save are.',
+          'Health data: the heart rate (average and maximum) from an imported file is kept only with your express consent, given in My space › Privacy and data. Without this consent, it is never sent to RUNAX. You can withdraw your consent at any time: the stored values are then erased.',
+          'Consents: each specific consent (health data, coaching liability notice) is kept with its date and the version of the text read, even after it is withdrawn, as proof for as long as the account exists.',
+          "No GPS position is saved to your account, and no position is shared. The site cannot request your device's location. The route displayed by the import tool hides the start and end of the track (200 m by default, adjustable), and the privacy zones you create around a place (your home, for example).",
+        ],
+      },
+      {
+        titre: 'Cookies and session',
+        paragraphes: [
+          'A session cookie (runax-session) keeps you signed in for 30 days. It is necessary for the account to work; it is used neither for advertising nor for audience measurement. On the server, only a hash of the session is kept.',
+          'No audience measurement or advertising tool is installed. The cookie banner lets you refuse non-essential cookies. Your choice is remembered in your browser, with its date, for six months; you are then asked again.',
+          "So that RUNAX can be installed as an app and show a page when there is no connection, your browser keeps a copy of this offline page and of the site's technical files (scripts, styles, fonts). These files are the same for everyone and contain no information about you: no page of your space or of the community is kept on your device. You can erase them by deleting the site's data in your browser.",
+          'At your request, the Import a run tool also keeps your choice about GPS positions and your privacy zones in your browser. None of this is sent to RUNAX; you can erase it at any time from the tool.',
+        ],
+      },
+      {
+        titre: 'Who sees what',
+        paragraphes: [
+          'A private activity is visible only to you. A shared activity is visible to signed-in members, in the community feed. People who are not signed in see no member activities.',
+          'The RUNAX team views a private activity only when it is the subject of an open report. A reported activity or comment may be hidden by the team. On a reported profile, the team may replace the username with a neutral username or remove the profile description; the rest of the profile and the activities do not change.',
+          "When content is hidden or action is taken on a profile, the person concerned reads the rule applied and the team's explanation in My space › Moderation, and can appeal. The person who reported is never named to the person concerned, and sees only the outcome of the report, without the explanation addressed to the person concerned.",
+          'You can block a member: they no longer see your activities, your comments or your profile, and vice versa.',
+          'Heart rate is visible only to you, even on a shared activity: neither members, nor coaches, nor the RUNAX team can see it.',
+        ],
+      },
+      {
+        titre: 'Export and deletion',
+        paragraphes: [
+          'From My space, you can download your data as a JSON file, including the history of your consents, the stored heart rate, your reports with their outcome, and the moderation decisions concerning your content or your profile, with the removed username and profile description while they are kept. The export contains neither your password nor the hash of your sessions, nor the names of the people who reported your content.',
+          'You can edit your profile and your activities at any time. Deleting your account removes your sessions, your activities, their comments and kudos, your blocks, your own reports, the moderation decisions concerning your content or your profile, the history of your consents, and pending links and emails.',
+        ],
+      },
+      {
+        titre: 'Retention',
+        paragraphes: [
+          'Each piece of data is kept only as long as its purpose requires. What belongs to your account goes with it; the rest has a fixed period, at the end of which the server deletes it automatically. A moderation decision remains in force for as long as the account of the person concerned exists, to allow appeals and responses to access requests.',
+        ],
+        liste: lignesConservation('en'),
+      },
+      {
+        titre: 'After the account is deleted',
+        paragraphes: [
+          'Reports that other members made about your content are kept, without that content, until the end of their retention period, for moderation.',
+          "The team log keeps a record of the deletion, with its date and the account's internal identifier, without the username or email address, so that it can be proven that the deletion was done.",
+          'Your data may remain in encrypted backup copies until they are rotated. If a copy is restored, the deletion of your account is applied again before the service is put back online.',
+          'No connection to Strava is active. If such a connection is opened, its data will neither be shared with other members nor used by artificial intelligence.',
+        ],
+      },
+      {
+        titre: 'Your rights',
+        paragraphes: [
+          "Under Québec's Law 25, you can request access to your personal information, its correction or its deletion, and withdraw your consent, subject to legal requirements.",
+        ],
+      },
+      {
+        titre: 'Hosting',
+        paragraphes: ['The hosting location will be specified when the site goes live.'],
+      },
+    ],
+  },
+  {
+    href: '/legal/conditions',
+    locale: 'en',
+    parent: planDuSite,
+    kicker: 'Legal',
+    titre: 'Terms of use',
+    lead: 'The rules for accessing the site and the subscription, pending their final version.',
+    etiquette: { variante: 'confirm', texte: avisModele },
+    sections: [
+      {
+        titre: 'Purpose',
+        paragraphes: ['These terms govern access to the RUNAX site and its content.'],
+      },
+      {
+        titre: 'Subscription',
+        paragraphes: [
+          `The monthly subscription is offered at CA$${PRIX_ABONNEMENT_HT_CENTS / 100} per month, plus taxes (GST and QST in Québec). It is not activated yet. The cancellation terms will be published before payments open.`,
+        ],
+      },
+      {
+        titre: 'Content',
+        paragraphes: [
+          'The content is for information. It replaces neither a coach nor a health professional. Plans are examples until they are validated.',
+        ],
+      },
+      {
+        titre: 'Community rules',
+        paragraphes: [
+          'Shared activities, comments and profiles follow these rules. A removal decision always cites one of them.',
+        ],
+        liste: REGLES_COMMUNAUTE.map(
+          (r) => `${REGLES_COMMUNAUTE_EN[r.id].libelle}: ${REGLES_COMMUNAUTE_EN[r.id].description}`,
+        ),
+      },
+      {
+        titre: 'Reporting, removal and appeal',
+        paragraphes: [
+          'Any signed-in member can report an activity, a comment or a profile from the page concerned. Each report is examined by a person on the RUNAX team: no automated tool decides on a removal.',
+          "If content breaks a rule, the team hides it. If a profile breaks a rule through its username or profile description, the team replaces the username with a neutral username, removes the profile description, or both; the removed username cannot be taken by anyone, including the person concerned, while the decision is in force. The person concerned receives a notice by email, without details, and reads the statement of reasons in My space › Moderation: the content or action concerned, the rule applied and the team's explanation. The name of the person who reported is never disclosed.",
+          'The person concerned can appeal the decision once, free of charge, from My space, within six months of the decision. A person on the team re-examines the content or the profile and responds on the same page; if the appeal is upheld, the content is restored, or the original username and profile description are given back, except those the person has replaced in the meantime. If it is rejected, the removed profile description is erased.',
+          'The person who reported follows the status of the report in My space › Moderation: under review, content removed or action taken on the profile, reviewed without removal, or decision lifted after re-examination. To challenge a decision not to remove content, the person who reported can write to RUNAX from the contact page.',
+          'These internal procedures do not deprive anyone of other remedies, in particular before the courts or, in the European Union, with a certified out-of-court dispute settlement body.',
+        ],
+      },
+      {
+        titre: 'Intellectual property',
+        paragraphes: ['RUNAX content belongs to RUNAX. Third-party elements are listed on the licences page.'],
+      },
+    ],
+  },
+  {
+    href: '/legal/avertissement-sante',
+    locale: 'en',
+    parent: planDuSite,
+    kicker: 'Legal · Health',
+    titre: 'Health notice',
+    lead: 'Health content is information. It makes no diagnosis.',
+    etiquette: { variante: 'confirm', texte: avisModele },
+    sante: 'general',
+    sections: [
+      {
+        titre: 'Information, not diagnosis',
+        paragraphes: [
+          'Information on health, prevention and recovery is general. It replaces neither a diagnosis nor a treatment.',
+        ],
+      },
+      {
+        titre: 'Stop and see a professional',
+        paragraphes: [
+          'If you have pain, an injury, unusual shortness of breath, feel unwell, have palpitations or notice any worrying sign, stop exercising and see a health professional.',
+        ],
+      },
+      {
+        titre: 'Ask before you start',
+        paragraphes: [
+          "If you have a heart, respiratory or metabolic condition, if you are pregnant, or if you are returning to sport after a long break, ask your doctor's advice before following a plan.",
+        ],
+      },
+    ],
+  },
+  {
+    href: '/legal/licences',
+    locale: 'en',
+    parent: planDuSite,
+    kicker: 'Legal',
+    titre: 'Licences and credits',
+    lead: 'The third-party elements used on the site and their licences.',
+    sections: [
+      {
+        titre: 'Logo',
+        paragraphes: ['The RUNAX logo is a supplied file, used without modification.'],
+      },
+      {
+        titre: 'Fonts',
+        paragraphes: ['Barlow Condensed and Inter, distributed under the SIL Open Font License 1.1.'],
+      },
+      {
+        titre: 'Images and videos',
+        paragraphes: [
+          'No third-party photo or video is used at present. Media placeholders are marked "Photo to be provided" or "RUNAX video to be produced".',
+        ],
+      },
+    ],
+  },
+];

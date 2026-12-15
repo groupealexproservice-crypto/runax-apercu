@@ -18,7 +18,9 @@ vi.mock('@/lib/config', () => ({ config: etat.config }));
 const { langueDeLaRequete, adresseDansLaLangue } = await import('@/lib/i18n/serveur');
 const { default: sitemap } = await import('@/app/sitemap');
 const { default: robots } = await import('@/app/robots');
-const { CHEMINS_HORS_INDEX } = await import('@/lib/seo');
+const { CHEMINS_HORS_INDEX, estHorsIndex } = await import('@/lib/seo');
+const { pagesTraduites } = await import('@/lib/i18n/pages');
+const { sitePages } = await import('@/lib/navigation');
 
 const URL_SITE = etat.config.siteUrl;
 
@@ -63,12 +65,31 @@ describe('plan du site et robots.txt', () => {
     const versions = { languages: { 'fr-CA': `${URL_SITE}/`, 'en-CA': `${URL_SITE}/en` } };
     expect(entrees.find((e) => e.url === `${URL_SITE}/`)?.alternates).toEqual(versions);
     expect(entrees.find((e) => e.url === `${URL_SITE}/en`)?.alternates).toEqual(versions);
+    // Une page légale traduite figure aussi dans les deux langues.
+    const legale = {
+      languages: {
+        'fr-CA': `${URL_SITE}/legal/confidentialite`,
+        'en-CA': `${URL_SITE}/en/legal/confidentialite`,
+      },
+    };
+    expect(entrees.find((e) => e.url === `${URL_SITE}/en/legal/confidentialite`)?.alternates).toEqual(legale);
     // Une page non traduite reste seule, en français.
     expect(entrees.find((e) => e.url === `${URL_SITE}/apprendre`)?.alternates).toBeUndefined();
     expect(entrees.some((e) => e.url === `${URL_SITE}/en/apprendre`)).toBe(false);
-    // Une seule entrée de plus qu'en français seul : l'accueil anglais.
+    // Une entrée de plus qu'en français seul par page traduite et indexable (l'accueil et les pages légales) ; les
+    // pages des comptes, hors indexation, n'y sont dans aucune langue.
+    const traduitesIndexables = pagesTraduites('en').filter(
+      (page) => !estHorsIndex(page) && sitePages.some((p) => p.href === page),
+    );
+    expect(traduitesIndexables).toEqual([
+      '/',
+      '/legal/confidentialite',
+      '/legal/conditions',
+      '/legal/avertissement-sante',
+      '/legal/licences',
+    ]);
     etat.config.langues = ['fr'];
-    expect(entrees.length).toBe(sitemap().length + 1);
+    expect(entrees.length).toBe(sitemap().length + traduitesIndexables.length);
     etat.config.langues = ['fr', 'en'];
     const regle = robots().rules;
     const interdits = Array.isArray(regle) ? regle[0]?.disallow : regle.disallow;

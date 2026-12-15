@@ -78,7 +78,13 @@
   },
   "health": {
     "short": "General information; if you have pain or an injury, see a health professional.",
-    "link": "Read the health notice"
+    "link": "Read the health notice",
+    "physio": "Content to be validated by a physiotherapist."
+  },
+  "content": {
+    "label": "Content",
+    "related": "Related pages",
+    "translation": "This page is a translation of the <french>French version</french>."
   },
   "alex": {
     "fab": "Alex",

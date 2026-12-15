@@ -1,12 +1,17 @@
-import Link from 'next/link';
+'use client';
 
-/** Mention santé obligatoire sur chaque plan et chaque contenu de prévention. */
+import { Lien, useT } from '@/components/i18n/Langue';
+
+/**
+ * Mention santé obligatoire sur chaque plan et chaque contenu de prévention, dans la langue de la page. Le lien mène à
+ * l'avertissement santé dans cette langue s'il y est traduit, sinon à la page française.
+ */
 export function HealthNote({ physio = false }: { physio?: boolean }) {
+  const t = useT();
   return (
     <p className="callout callout--warn" role="note">
-      <strong>Information générale ; en cas de douleur ou de blessure, consultez un professionnel de la santé.</strong>{' '}
-      {physio ? 'Contenu à valider par un kinésithérapeute. ' : ''}
-      <Link href="/legal/avertissement-sante">Lire l&apos;avertissement santé</Link>
+      <strong>{t('health.short')}</strong> {physio ? `${t('health.physio')} ` : ''}
+      <Lien href="/legal/avertissement-sante">{t('health.link')}</Lien>
     </p>
   );
 }

@@ -11,6 +11,9 @@ signalent ce qui manque.
 | Règles pour les mineurs      | `regles-mineurs.fr.md`            | `minors-policy.en.md`        | Aucune page                              |
 | Registre des traitements     | `registre-traitements.fr.md`      | `record-of-processing.en.md` | Document interne, non publié             |
 
+Les pages publiées ont une traduction anglaise de leur version courte (`lib/contenu/legal-en.ts`), servie sous
+`/en/legal/…` seulement si l'anglais est servi (`RUNAX_LANGUES`) ; elle est à faire relire avec le reste.
+
 ## Comment les lire
 
 - `[À COMPLÉTER : …]` (`[TO BE COMPLETED: …]`) : une information que RUNAX doit fournir (dénomination légale,
@@ -47,8 +50,8 @@ accents graves existe.
 
 ## Après la relecture
 
-1. Remplacer le texte des pages `/legal/confidentialite` et `/legal/conditions` (`lib/contenu/runax.ts`) par la
-   version adoptée, et publier les règles pour les mineurs.
+1. Remplacer le texte des pages `/legal/confidentialite` et `/legal/conditions` (`lib/contenu/runax.ts`) par la version
+   adoptée, ainsi que leur traduction anglaise (`lib/contenu/legal-en.ts`), et publier les règles pour les mineurs.
 2. Changer la version de la politique (`POLITIQUE_VERSION`, `lib/domain/comptes.ts`) et décrire ce qui change
    (`POLITIQUE_CHANGEMENTS`, même fichier) : chaque compte existant devra accepter la nouvelle version à sa prochaine
    visite (`/compte/politique`) ; d'ici là, l'export, le retrait d'un accord et la suppression du compte lui restent

@@ -23,12 +23,15 @@ toujours l'en-tête `x-runax-langue` d'après l'adresse : une valeur envoyée pa
 traduite n'est pas réécrite et répond 404 en anglais. Le serveur lit la langue avec `langueDeLaRequete()`
 (`lib/i18n/serveur.ts`), le navigateur avec `useLangue()` (`components/i18n/Langue.tsx`, contexte posé par la mise en
 page). Les liens internes passent par `Lien`, qui suit la langue de la page ; un lien qui change de langue recharge la
-page entière. Les redirections des pages et des actions passent par `adresseDansLaLangue()`. Pages traduites : l'accueil
-et les huit pages des comptes. Leurs textes, ceux des formulaires et les messages renvoyés par les actions sont dans
-`messages/*.json` ; un lien placé dans une phrase s'écrit entre balises, rendues par `texteRiche`
-(`components/i18n/riche.tsx`). Une erreur du serveur créée par `ErreurMetier.traduite()` garde son texte français pour
-les journaux et s'affiche dans la langue de la page avec `dans(langue)`. Les liens d'un courriel suivent la langue du
-compte si elle est servie. Choix et limites : `docs/decisions.md`, « Interface en anglais » et « Comptes en anglais ».
+page entière. Les redirections des pages et des actions passent par `adresseDansLaLangue()`. Pages traduites :
+l'accueil, les huit pages des comptes et les quatre pages légales. Leurs textes, ceux des formulaires et les messages
+renvoyés par les actions sont dans `messages/*.json` ; un lien placé dans une phrase s'écrit entre balises, rendues par
+`texteRiche` (`components/i18n/riche.tsx`). Une erreur du serveur créée par `ErreurMetier.traduite()` garde son texte
+français pour les journaux et s'affiche dans la langue de la page avec `dans(langue)`. Les liens d'un courriel suivent
+la langue du compte si elle est servie. Les pages légales anglaises sont des pages de contenu
+(`lib/contenu/legal-en.ts`) : la route des contenus les trouve avec `trouverContenu(adresse, langue)`, sans repli sur la
+page française. Choix et limites : `docs/decisions.md`, « Interface en anglais », « Comptes en anglais » et « Pages
+légales en anglais ».
 
 ## Sécurité
 
@@ -293,7 +296,8 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 
 ## Contenu
 
-- `lib/contenu/` : pages de contenu (types dans `types.ts`), registre dans `index.ts`.
+- `lib/contenu/` : pages de contenu (types dans `types.ts`), registre dans `index.ts` ; traductions anglaises des
+  pages légales dans `legal-en.ts`.
 - `lib/navigation.ts` : carte du site utilisée par l'en-tête, le pied, le plan du site, le sitemap et la recherche d'Alex.
 - `lib/seo.ts` : chemins hors indexation (espace personnel, administration, profils et sorties des membres), utilisés par
   `robots.txt` et le plan du site.

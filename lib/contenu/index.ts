@@ -1,5 +1,7 @@
+import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { apprendreIndex, entrainementIndex, outilsIndex } from './rubriques';
 import { coursFiches, methodesDuMonde } from './apprendre';
+import { legalEn } from './legal-en';
 import { santeIndex, sante } from './sante';
 import { athleteEtCoach, contact, faq, legal, sortieMontreal } from './runax';
 import type { ContenuPage } from './types';
@@ -24,6 +26,24 @@ export const contenus: readonly ContenuPage[] = [
   ...legal,
 ];
 
-export function trouverContenu(href: string): ContenuPage | undefined {
-  return contenus.find((c) => c.href === href);
+/**
+ * Traductions des pages de contenu, par langue autre que le français : même adresse que la page française. Une page
+ * n'est servie dans une langue que si elle figure aussi dans la liste des pages traduites (lib/i18n/pages.ts).
+ */
+const TRADUCTIONS: Readonly<Record<Exclude<Locale, typeof defaultLocale>, readonly ContenuPage[]>> = {
+  en: legalEn,
+};
+
+/** Pages de contenu traduites dans une langue (aucune pour le français, qui est la langue des pages d'origine). */
+export function contenusTraduits(langue: Locale): readonly ContenuPage[] {
+  return langue === defaultLocale ? [] : TRADUCTIONS[langue];
+}
+
+/**
+ * Page de contenu dans une langue. En français, la page d'origine ; dans une autre langue, sa traduction seulement :
+ * une page non traduite n'est jamais servie en français sous une adresse d'une autre langue.
+ */
+export function trouverContenu(href: string, langue: Locale = defaultLocale): ContenuPage | undefined {
+  const pages = langue === defaultLocale ? contenus : contenusTraduits(langue);
+  return pages.find((c) => c.href === href);
 }

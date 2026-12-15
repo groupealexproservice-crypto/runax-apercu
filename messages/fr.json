@@ -78,7 +78,13 @@
   },
   "health": {
     "short": "Information générale ; en cas de douleur ou de blessure, consultez un professionnel de la santé.",
-    "link": "Lire l'avertissement santé"
+    "link": "Lire l'avertissement santé",
+    "physio": "Contenu à valider par un kinésithérapeute."
+  },
+  "content": {
+    "label": "Contenu",
+    "related": "Pages liées",
+    "translation": "Cette page est une traduction de la <french>version française</french>."
   },
   "alex": {
     "fab": "Alex",

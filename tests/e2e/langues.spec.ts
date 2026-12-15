@@ -2,6 +2,8 @@ import { randomBytes, randomInt } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { devices, expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import pg from 'pg';
+import { lignesConservation } from '../../lib/domain/conservation';
+import { REGLES_COMMUNAUTE_EN } from '../../lib/domain/moderation';
 import { localePath } from '../../lib/i18n/locales';
 import { pagesTraduites } from '../../lib/i18n/pages';
 import { attendreCourriel, lienDe } from './courriels';
@@ -204,6 +206,60 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     }
   });
 
+  test('pages légales en anglais : traduction signalée, version française liée, durées et règles du code', async ({
+    page,
+  }) => {
+    await page.goto('/en/legal/confidentialite');
+    await page.getByRole('button', { name: 'Reject all' }).click();
+    await expect(page).toHaveTitle('Privacy policy · RUNAX');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy policy');
+    await expect(
+      page.getByText('Template to be validated by a lawyer before publication. Translation to be reviewed.'),
+    ).toBeVisible();
+    const versionFrancaise = page.getByRole('link', { name: 'French version' });
+    await expect(versionFrancaise).toHaveAttribute('href', '/legal/confidentialite');
+    await expect(versionFrancaise).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(page.getByRole('listitem').filter({ hasText: lignesConservation('en')[0] })).toBeVisible();
+    // Fil d'Ariane : l'accueil reste en anglais ; le plan du site, non traduit, mène à la page française.
+    const fil = page.getByRole('navigation', { name: 'Breadcrumb' });
+    await expect(fil.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/en');
+    await expect(fil.getByRole('link', { name: /^Site map/ })).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/legal\/confidentialite$/);
+    await expect(page.locator('link[rel="alternate"][hreflang="fr-CA"]')).toHaveAttribute(
+      'href',
+      /:\d+\/legal\/confidentialite$/,
+    );
+    await expect(page.locator('footer a[href="/en/legal/conditions"]')).toBeAttached();
+
+    await page.goto('/en/legal/conditions');
+    const regle = REGLES_COMMUNAUTE_EN.respect;
+    await expect(
+      page.getByRole('listitem').filter({ hasText: `${regle.libelle}: ${regle.description}` }),
+    ).toBeVisible();
+
+    // La mention santé suit la langue de la page, et son lien aussi.
+    await page.goto('/en/legal/avertissement-sante');
+    const mention = page.getByRole('note');
+    await expect(mention).toContainText(
+      'General information; if you have pain or an injury, see a health professional.',
+    );
+    await expect(mention.getByRole('link', { name: 'Read the health notice' })).toHaveAttribute(
+      'href',
+      '/en/legal/avertissement-sante',
+    );
+
+    // La version française se charge en entier, et renvoie à la version anglaise.
+    await page.goto('/en/legal/confidentialite');
+    await page.getByRole('link', { name: 'French version' }).click();
+    await expect(page).toHaveURL(/:\d+\/legal\/confidentialite$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Politique de confidentialité');
+    await expect(page.locator('link[rel="alternate"][hreflang="en-CA"]')).toHaveAttribute(
+      'href',
+      /\/en\/legal\/confidentialite$/,
+    );
+  });
+
   test('connexion en anglais : erreurs des champs, refus, puis retour à la page demandée dans sa langue', async ({
     browser,
   }, testInfo) => {
@@ -257,13 +313,13 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(pays.locator('option').nth(1)).toHaveText('Canada — Quebec');
       await expect(pays.locator('option[value="DE"]')).toHaveText('Germany');
       await expect(pays.locator('option').last()).toHaveText('Other country');
-      // Les pages légales ne sont pas encore traduites : leurs liens mènent aux pages françaises, signalées.
+      // Les pages légales sont traduites : leurs liens restent en anglais.
       const politique = page
         .getByRole('main')
         .getByRole('link', { name: /^privacy policy/ })
         .last();
-      await expect(politique).toHaveAttribute('href', '/legal/confidentialite');
-      await expect(politique).toHaveAttribute('hreflang', 'fr-CA');
+      await expect(politique).toHaveAttribute('href', '/en/legal/confidentialite');
+      await expect(politique).not.toHaveAttribute('hreflang');
       await expect(page.getByRole('main').getByRole('link', { name: 'Sign in' })).toHaveAttribute(
         'href',
         '/en/compte/connexion',

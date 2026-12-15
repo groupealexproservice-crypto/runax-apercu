@@ -97,8 +97,7 @@ Shared activities, comments and profiles follow these rules. A removal decision 
 
 - Respect for people: no insults, hateful or discriminatory remarks, and no sexual or violent content.
 - No harassment or threats: no harassment, intimidation or threats towards anyone, member or not.
-- Other people's privacy: no personal information about another person (address, phone number, photo, location)
-  published without their consent.
+- Other people's privacy: no personal information about another person (address, phone number, photo, location) published without their consent.
 - No spam or advertising: no repeated messages, commercial links or unsolicited promotion.
 - Health and safety: no encouragement of doping or of practices that endanger health or safety.
 - Illegal content: no content contrary to the law, for example counterfeiting or incitement to commit an offence.

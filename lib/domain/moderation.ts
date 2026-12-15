@@ -51,6 +51,39 @@ export const REGLES_COMMUNAUTE = [
 
 export type RegleCommunaute = (typeof REGLES_COMMUNAUTE)[number]['id'];
 
+/**
+ * Les mêmes règles en anglais, pour les conditions d'utilisation publiées en anglais (lib/contenu/legal-en.ts) et le
+ * brouillon anglais (docs/juridique/terms-of-use.en.md, mot pour mot). Une entrée par règle, vérifiée au typage.
+ * Traduction à relire avec les conditions anglaises (docs/a-confirmer.md).
+ */
+export const REGLES_COMMUNAUTE_EN: Readonly<Record<RegleCommunaute, { libelle: string; description: string }>> = {
+  respect: {
+    libelle: 'Respect for people',
+    description: 'no insults, hateful or discriminatory remarks, and no sexual or violent content.',
+  },
+  harcelement: {
+    libelle: 'No harassment or threats',
+    description: 'no harassment, intimidation or threats towards anyone, member or not.',
+  },
+  'vie-privee': {
+    libelle: "Other people's privacy",
+    description:
+      'no personal information about another person (address, phone number, photo, location) published without their consent.',
+  },
+  spam: {
+    libelle: 'No spam or advertising',
+    description: 'no repeated messages, commercial links or unsolicited promotion.',
+  },
+  securite: {
+    libelle: 'Health and safety',
+    description: 'no encouragement of doping or of practices that endanger health or safety.',
+  },
+  illegal: {
+    libelle: 'Illegal content',
+    description: 'no content contrary to the law, for example counterfeiting or incitement to commit an offence.',
+  },
+};
+
 export const IDS_REGLES: readonly RegleCommunaute[] = REGLES_COMMUNAUTE.map((r) => r.id);
 
 export const EXPLICATION_MIN = 10;

@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { choixDePays, CODE_PAYS, lireConfigurationAges } from '@/lib/domain/age';
 import { lignesConservation } from '@/lib/domain/conservation';
 import { TEXTES_CONSENTEMENT, TYPES_CONSENTEMENT } from '@/lib/domain/consentements';
-import { REGLES_COMMUNAUTE } from '@/lib/domain/moderation';
+import { REGLES_COMMUNAUTE, REGLES_COMMUNAUTE_EN } from '@/lib/domain/moderation';
 import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
 
 const RACINE = fileURLToPath(new URL('../../', import.meta.url));
@@ -90,11 +90,16 @@ describe('brouillons juridiques', () => {
     }
   });
 
-  it('les règles de la communauté sont celles du code : mot pour mot en français, au même nombre en anglais', () => {
+  it('les règles de la communauté sont celles du code, mot pour mot, en français et en anglais', () => {
     const fr = lignes(lire(BROUILLONS.conditions.fr));
     for (const regle of REGLES_COMMUNAUTE) expect(fr).toContain(`- ${regle.libelle} : ${regle.description}`);
     const reglesFr = section(lire(BROUILLONS.conditions.fr), '## 8. Règles de la communauté', '## 9.');
     expect(lignes(reglesFr).filter((l) => l.startsWith('- '))).toHaveLength(REGLES_COMMUNAUTE.length);
+    const en = lignes(lire(BROUILLONS.conditions.en));
+    for (const regle of REGLES_COMMUNAUTE) {
+      const { libelle, description } = REGLES_COMMUNAUTE_EN[regle.id];
+      expect(en).toContain(`- ${libelle}: ${description}`);
+    }
     const reglesEn = section(lire(BROUILLONS.conditions.en), '## 8. Community rules', '## 9.');
     expect(lignes(reglesEn).filter((l) => l.startsWith('- '))).toHaveLength(REGLES_COMMUNAUTE.length);
   });

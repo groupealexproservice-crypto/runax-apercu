@@ -102,10 +102,10 @@ migrée.
 - `lib/plateforme.ts` : adresse publique et domaine principal, lus dans la configuration. Le nom reste RUNAX ; seule l'extension du domaine changera, sans modifier le code (`docs/deploiement.md`, section « Domaine »).
 - `lib/actions/` : actions serveur des formulaires. Chacune vérifie elle-même l'identité et les droits.
 - `lib/connexions/` : état des connexions aux montres (aucune connexion active).
-- `lib/contenu/` : textes des pages et catalogue de vidéos. Toute page publiée y figure et dans `lib/navigation.ts`.
+- `lib/contenu/` : textes des pages et catalogue de vidéos. Toute page publiée y figure et dans `lib/navigation.ts`. Traductions anglaises des pages légales : `legal-en.ts`.
 - `public/` : logo officiel, icônes de l'application, page hors ligne et service worker (`sw.js`) ; liste fermée, contrôlée par `npm run verif`. `app/manifest.ts` produit le manifeste et `components/layout/ServiceWorker.tsx` enregistre le service worker (`docs/application-installable.md`).
 - `proxy.ts` : adresses françaises sans préfixe (`/fr/…` redirige vers l'adresse sans préfixe), pages anglaises sous `/en/…` réécrites vers la même route avec la langue dans un en-tête (seulement si `RUNAX_LANGUES` sert l'anglais), et en-têtes de sécurité, avec un nonce CSP par requête.
-- `lib/i18n/` et `components/i18n/` : langues servies, pages traduites (l'accueil et les pages des comptes), langue de la requête, liens qui suivent la langue de la page, liens placés dans une phrase traduite (`riche.tsx`), sélecteur de langue (`docs/deploiement.md`, section « Langues »). Les textes traduits sont dans `messages/` et `lib/i18n/textes/`.
+- `lib/i18n/` et `components/i18n/` : langues servies, pages traduites (l'accueil, les pages des comptes et les pages légales), langue de la requête, liens qui suivent la langue de la page, liens placés dans une phrase traduite (`riche.tsx`), sélecteur de langue (`docs/deploiement.md`, section « Langues »). Les textes traduits sont dans `messages/` et `lib/i18n/textes/`.
 - `scripts/verif-marque.mjs` : garde-fous de marque et de contenu ; `scripts/marque.mjs` : logo, icônes et fichiers publics permis ; `scripts/generer-icones.mjs` : production des icônes.
 - `scripts/verifier-demarrage.mjs` : démarre le serveur construit avec plusieurs configurations de courriel et de stockage.
 - `db/migrations/` : schéma PostgreSQL, en fichiers SQL numérotés ; `scripts/db-migrer.mjs` les applique une seule fois chacun.

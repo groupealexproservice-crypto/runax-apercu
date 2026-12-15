@@ -501,8 +501,9 @@ Ce qui est en place et ce qui reste à valider : `docs/conformite.md` et `docs/a
   cités. Les durées ont une version anglaise dans `lib/domain/conservation.ts` (`lignesConservation('en')`).
 - **Raison** : une durée changée dans le code sans changer les textes, ou l'inverse, rendrait la politique fausse sans
   que personne le voie. La version anglaise vit à côté de la française pour la même raison, et servira au site anglais.
-- **Limite** : les règles de la communauté et les textes des accords n'existent qu'en français dans le code ; pour
-  l'anglais, le test vérifie le nombre de règles et les versions des accords, pas leur traduction.
+- **Limite** : les textes des accords n'existent qu'en français dans le code ; pour l'anglais, le test vérifie leurs
+  versions, pas leur traduction. Les règles de la communauté ont une version anglaise depuis le 15 décembre 2026
+  (`REGLES_COMMUNAUTE_EN`, `lib/domain/moderation.ts`), reprise mot pour mot par le brouillon anglais (vérifié).
 
 ### Français d'abord, anglais traduit
 
@@ -1113,6 +1114,9 @@ pages légales, les cours et les outils restent en français ; depuis une page a
 - **Raison** : une page de compte n'a rien à faire dans un moteur de recherche. Un accord donné en anglais n'a de sens
   qu'avec une politique lisible en anglais : la publication des pages légales anglaises, à partir des brouillons de
   `docs/juridique/` relus par le juriste, doit précéder l'ouverture des comptes en anglais.
+- **Suite** (15 décembre 2026) : les pages légales sont traduites (section « Pages légales en anglais », plus bas) ;
+  depuis les comptes en anglais, leurs liens mènent aux pages anglaises. La traduction porte sur la version courte
+  publiée, pas sur les brouillons ; sa relecture par le juriste précède toujours l'ouverture des comptes en anglais.
 
 ### Correction au passage
 
@@ -1140,3 +1144,80 @@ pages légales, les cours et les outils restent en français ; depuis une page a
   instances ont la même configuration : les liens suivent la langue du courriel.
 - **Retour arrière** : retirer les pages de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet les adresses anglaises des
   comptes en 404, sans nouvelle donnée ni migration ; les textes français ne changent pas.
+
+## Pages légales en anglais (15 décembre 2026)
+
+Troisième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit les quatre
+pages légales publiées : politique de confidentialité, conditions d'utilisation, avertissement santé, licences et
+crédits. Elles répondent sous `/en/legal/…` seulement si l'anglais est servi ; le texte français ne change pas.
+
+### La traduction du texte en vigueur, pas des brouillons
+
+- **Choix** : chaque page anglaise (`lib/contenu/legal-en.ts`) traduit la version courte publiée en français
+  (`lib/contenu/runax.ts`), section pour section et paragraphe pour paragraphe. Les brouillons longs de
+  `docs/juridique/` restent les documents à faire relire ; ils ne sont pas publiés. Le vocabulaire suit les brouillons
+  anglais et les durées de conservation (« activities », « username », « profile description ») ; les noms des écrans
+  suivent l'interface (« My space », « Import a run »).
+- **Raison** : les deux langues doivent dire la même chose. Publier en anglais le brouillon long, non relu, pendant que
+  le français garde la version courte donnerait deux textes différents. Quand la version longue sera adoptée, les deux
+  langues seront remplacées ensemble (`docs/juridique/README.md`, « Après la relecture »).
+- **Vérifié par les tests** : même nombre de sections, de paragraphes et de lignes de liste que la page française, même
+  mention santé, même étiquette, titres distincts ; aucun texte recopié tel quel de la page française (sauf le titre
+  « Logo », identique dans les deux langues), aucun mot français courant, aucun terme interdit ; « diagnosis »
+  n'apparaît que nié.
+
+### Les éléments chiffrés viennent du code, dans chaque langue
+
+- **Choix** : la liste des durées de conservation est `lignesConservation('en')`. Les règles de la communauté viennent
+  de `REGLES_COMMUNAUTE_EN` (`lib/domain/moderation.ts`), une traduction ajoutée à côté des règles françaises et reprise
+  mot pour mot par le brouillon anglais des conditions (vérifié par `tests/unit/juridique.test.ts`). Le prix vient de
+  `PRIX_ABONNEMENT_HT_CENTS` (« CA$35 per month, plus taxes »).
+- **Raison** : une durée, une règle ou un prix changé dans le code change les deux langues en même temps.
+
+### Une traduction signalée, liée à la version française
+
+- **Choix** : sous le titre, chaque page anglaise porte la phrase « This page is a translation of the French version. »
+  Les mots « French version » mènent à la page française (`hreflang="fr-CA"`, chargée en entier : changement de langue).
+  L'étiquette de la page dit « Template to be validated by a lawyer before publication. Translation to be reviewed. » La
+  page ne dit pas laquelle des deux versions prévaut.
+- **Raison** : la personne sait qu'elle lit une traduction et peut lire l'original. Dire quelle version prévaut est une
+  question de droit : la Charte de la langue française (article 55) encadre la langue des contrats d'adhésion, comme les
+  conditions d'utilisation, et demande de remettre d'abord leur version française. La question est posée au juriste
+  (`docs/a-confirmer.md`, point 7) ; elle n'est pas tranchée dans le code.
+
+### Pas de repli sur le français sous une adresse anglaise
+
+- **Choix** : `trouverContenu(adresse, langue)` (`lib/contenu/index.ts`) ne cherche que parmi les traductions de la
+  langue demandée. La route des contenus (`app/[...slug]/page.tsx`) rend la page dans la langue de la requête, avec son
+  adresse canonique et ses versions liées (`alternatesDe`). Un test vérifie que chaque page légale listée dans
+  `PAGES_TRADUITES` a sa traduction, et que chaque traduction y est listée.
+- **Raison** : comme pour les autres pages, jamais de page française sous une adresse anglaise.
+
+### La mention santé dans la langue de la page
+
+- **Choix** : `HealthNote` devient un composant client : son texte vient des dictionnaires (`health.*`) et son lien
+  passe par `Lien`, vers l'avertissement santé dans la langue de la page s'il y est traduit, sinon vers la page
+  française, signalée. Le fil d'Ariane et les noms des zones de `ContenuPage` viennent aussi des dictionnaires. En
+  français, le rendu ne change pas.
+- **Raison** : la mention santé est obligatoire sur chaque plan et chaque contenu de prévention ; une page anglaise ne
+  doit pas l'afficher en français.
+
+### Plan du site et liens depuis les comptes
+
+- **Choix** : quand l'anglais est servi et l'indexation ouverte, le plan du site donne les deux versions de chaque page
+  légale, liées par `hreflang`, comme l'accueil. Depuis l'inscription et le nouvel accord en anglais, le lien de la
+  politique mène maintenant à la page anglaise, sans le badge « FR ».
+- **Raison** : la personne lit la politique dans la langue où elle s'inscrit. L'ouverture de l'inscription en anglais
+  attend toujours la relecture de la traduction par le juriste (`docs/mise-en-ligne.md`, point 2.5).
+
+### Parcours navigateur
+
+- **Choix** : le second serveur (anglais servi) ouvre la politique anglaise : titre, étiquette, phrase de traduction et
+  lien vers la page française (`hreflang`), première durée de conservation, fil d'Ariane (accueil anglais, plan du site
+  en français, signalé), adresse canonique et version française liée, lien du pied de page vers les conditions
+  anglaises ; puis une règle de la communauté, la mention santé et son lien, et le passage à la version française, qui
+  renvoie à l'anglaise. Chaque page légale anglaise est aussi vérifiée : statut 200, `lang="en-CA"`, aucune violation
+  WCAG 2.2 AA.
+- **Retour arrière** : retirer les quatre adresses de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet `/en/legal/…` en
+  404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées. Les textes français ne changent
+  pas.

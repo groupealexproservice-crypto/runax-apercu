@@ -5,6 +5,8 @@ import { DonneesStructurees } from '@/components/seo/DonneesStructurees';
 import { contenus, trouverContenu } from '@/lib/contenu';
 import { config } from '@/lib/config';
 import { coursJsonLd } from '@/lib/donnees-structurees';
+import { alternatesDe } from '@/lib/i18n/pages';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
 
 /** Seules les pages du registre existent : toute autre adresse renvoie la page 404. */
 export const dynamicParams = false;
@@ -17,27 +19,34 @@ interface Props {
   params: Promise<{ slug: string[] }>;
 }
 
+/**
+ * La langue vient de la requête (le proxy la pose pour une adresse « /en/… » d'une page traduite) : la page est
+ * rendue dans cette langue, avec son adresse canonique et ses versions liées si elle existe dans plusieurs langues
+ * servies.
+ */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const page = trouverContenu(`/${slug.join('/')}`);
+  const langue = await langueDeLaRequete();
+  const page = trouverContenu(`/${slug.join('/')}`, langue);
   if (!page) return {};
   return {
     title: page.titre,
     description: page.lead,
-    alternates: { canonical: page.href },
+    alternates: alternatesDe(page.href, langue, config.langues),
   };
 }
 
 export default async function Page({ params }: Props) {
   const { slug } = await params;
-  const page = trouverContenu(`/${slug.join('/')}`);
+  const langue = await langueDeLaRequete();
+  const page = trouverContenu(`/${slug.join('/')}`, langue);
   if (!page) notFound();
   return (
     <>
       {page.href.startsWith('/apprendre/cours/') ? (
         <DonneesStructurees donnees={coursJsonLd(page, config.siteUrl)} />
       ) : null}
-      <ContenuPage page={page} />
+      <ContenuPage page={page} langue={langue} />
     </>
   );
 }

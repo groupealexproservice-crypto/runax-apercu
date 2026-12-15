@@ -1,6 +1,6 @@
 # Passation de la plateforme
 
-_Mise à jour : 15 décembre 2026, vers 01 h 35 UTC, après les comptes en anglais (interface en anglais, 2e partie).
+_Mise à jour : 15 décembre 2026, vers 01 h 55 UTC, après les pages légales en anglais (interface en anglais, 3e partie).
 Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique des conversations. Il est mis à
 jour à la fin de chaque étape._
 
@@ -108,12 +108,13 @@ dans `docs/decisions.md`.
 | Suite donnée à un profil signalé                       | Fait                                                                 | `2842254`                                                        |
 | Limitation des tentatives partagée                     | Fait (avec PostgreSQL)                                               | `ff4a895`                                                        |
 | Interface en anglais (1re partie)                      | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `577903d`                                                        |
-| Interface en anglais (2e partie) : comptes             | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | voir `git log` (commit « Interface en anglais (2e partie) »)     |
+| Interface en anglais (2e partie) : comptes             | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `95c65b7`                                                        |
+| Interface en anglais (3e partie) : pages légales       | Fait, éteinte par défaut (D7 ; relecture : RUNAX et juriste)         | voir `git log` (commit « Interface en anglais (3e partie) »)     |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 15 décembre 2026, après les comptes en anglais)
+## 5. Tests et résultats (dernière mesure : 15 décembre 2026, après les pages légales en anglais)
 
 La répétition de migration et l'exercice de restauration datent de la limitation partagée : l'interface anglaise ne
 touche ni aux données ni aux sauvegardes (le compte garde la langue de ses courriels, comme avant).
@@ -121,10 +122,10 @@ touche ni aux données ni aux sauvegardes (le compte garde la langue de ses cour
 | Suite                                                    | Résultat                                                                                                                                       |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                      |
-| Tests unitaires (`npm test`)                             | 736 réussis, 44 fichiers                                                                                                                       |
+| Tests unitaires (`npm test`)                             | 740 réussis, 44 fichiers                                                                                                                       |
 | Tests PostgreSQL (`npm run test:postgres`)               | 201 réussis, 18 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                    |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0008), dont trois cas de langue                                                       |
-| Parcours navigateur (`npm run e2e`)                      | 176 sur PostgreSQL ; 170 sur le fichier JSON, où trois parcours propres à PostgreSQL (6 essais) sont sautés ; second serveur avec `fr,en`      |
+| Parcours navigateur (`npm run e2e`)                      | 186 sur PostgreSQL ; 180 sur le fichier JSON, où trois parcours propres à PostgreSQL (6 essais) sont sautés ; second serveur avec `fr,en`      |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée) |
 | Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 209 lignes : sauvegarde 0,44 s, restauration vérifiée 0,58 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)   |
 
@@ -196,10 +197,22 @@ pour charger un fichier JSON ; l'attribut est maintenant écrit dans `lib/i18n/m
 « Comptes en anglais »). Le parcours de connexion en anglais attendait ensuite le bandeau de témoins après l'effacement
 des témoins, alors que le choix du bandeau est gardé dans le navigateur : l'attente a été retirée du test.
 
-Dernière CI verte mesurée avant ce commit : `577903d`, interface en anglais, 1re partie (exécution 49396335937 : 727
-unitaires, 201 PostgreSQL, parcours 150 sur le fichier JSON, 4 sautés, et 154 sur PostgreSQL, démarrage 18 sur 18 et 20
-sur 20, exercice de restauration sur 50 209 lignes : restauration vérifiée 0,69 s). La CI de chaque commit poussé est
-visible dans l'onglet Actions du dépôt.
+Pour les pages légales en anglais, seize erreurs volontaires (dix dans les tests unitaires, six dans des versions
+construites, parcours navigateur) font chacune échouer au moins un test : page légale retirée des pages traduites, repli
+sur la page française sous une adresse anglaise, paragraphe oublié dans la traduction, durées de conservation françaises
+dans la page anglaise, règle anglaise différente du brouillon, paragraphe français laissé tel quel, prix écrit en dur,
+lien vers la version française perdu dans la phrase de traduction, mention santé absente, négation perdue (« diagnosis »
+affirmé), phrase de traduction absente, lien de la version française resté en anglais, lien de la mention santé vers la
+page française, adresse canonique toujours française, page française servie sous l'adresse anglaise, accueil du fil
+d'Ariane écrit en français. En préparant ces erreurs, un trou est apparu : le test des restes de français n'aurait pas
+repéré un paragraphe français recopié tel quel, aucun mot de sa liste ne figurant dans « Le lieu d’hébergement sera
+précisé au moment de la mise en ligne. » (vérifié sur la phrase) ; il compare maintenant chaque texte à la page
+française et cherche plus de mots.
+
+Dernière CI verte mesurée avant ce commit : `95c65b7`, comptes en anglais (exécution 49439358725 : 736 unitaires, 201
+PostgreSQL, parcours 170 sur le fichier JSON et 176 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20, exercice de
+restauration sur 50 209 lignes : restauration vérifiée 0,91 s). La CI de chaque commit poussé est visible dans l'onglet
+Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
 port 2525, rien ne sort de la machine) : confirmation de l'adresse, mot de passe oublié, lien déjà servi, courriel en
@@ -240,14 +253,15 @@ dédié, jamais depuis le domaine principal.
   (`docs/decisions.md`, « Interface en anglais »).
 - **Tâches planifiées** : elles tournent dans le processus de l'application. Au moins une instance doit les garder
   actives (`RUNAX_TACHES_INTERVALLE_S` différent de 0), sinon aucun courriel ne part et rien n'est purgé.
-- **Interface anglaise partielle et non relue** : le mécanisme, la mise en page commune, l'accueil et les pages des
-  comptes existent, éteints par défaut (`RUNAX_LANGUES`). Allumer l'anglais sans relecture publierait une traduction non
-  vérifiée. Les pages légales restent en français : ouvrir l'inscription en anglais avant leur traduction ferait
-  accepter une politique que la personne ne peut lire qu'en français (`docs/mise-en-ligne.md`, point 2.5). Après une
-  inscription en anglais, Mon espace s'ouvre en français. Toutes les instances doivent servir les mêmes langues : les
-  liens des courriels en dépendent. La parade à la navigation côté client entre deux langues (balise `a` et gardien)
-  dépend du comportement de Next.js : après une mise à jour de Next.js, repasser `tests/e2e/langues.spec.ts`
-  (`docs/decisions.md`, « Interface en anglais »).
+- **Interface anglaise partielle et non relue** : le mécanisme, la mise en page commune, l'accueil, les pages des
+  comptes et les quatre pages légales existent, éteints par défaut (`RUNAX_LANGUES`). Allumer l'anglais sans relecture
+  publierait une traduction non vérifiée. Les pages légales anglaises traduisent la version courte publiée : le juriste
+  doit les relire avant l'ouverture de l'inscription en anglais, avec la question de la langue des conditions (Charte de
+  la langue française, article 55 ; `docs/a-confirmer.md`, point 7). Après une inscription en anglais, Mon espace
+  s'ouvre en français. Toutes les instances doivent servir les mêmes langues : les liens des courriels en dépendent. La
+  parade à la navigation côté client entre deux langues (balise `a` et gardien) dépend du comportement de Next.js :
+  après une mise à jour de Next.js, repasser `tests/e2e/langues.spec.ts` (`docs/decisions.md`, « Interface en
+  anglais »).
 - **Stockage fichier** : un seul processus et un dossier persistant ; pas d'hébergement sans état tant que PostgreSQL
   n'est pas hébergé.
 - **Domaine** : un changement ne demande qu'un redémarrage (adresse lue au démarrage, vérifié). Le sous-domaine
@@ -284,21 +298,31 @@ ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration
 production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-fusion.md`, après accord écrit.
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans l'ordre
-proposé : suite de l'interface en anglais si RUNAX décide de la servir (D7 : pages légales d'abord, puis contenus
-d'apprentissage, outils et abonnement, Mon espace et communauté) ; suspension d'un compte, selon la décision du
-point 1.5. Les choix de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, section 9 bis.
+proposé : suite de l'interface en anglais si RUNAX décide de la servir (D7 : contenus d'apprentissage, outils et
+abonnement, puis Mon espace et communauté ; les pages légales sont traduites, à relire) ; suspension d'un compte, selon
+la décision du point 1.5. Les choix de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, section
+9 bis.
 
 Fait depuis la mise à jour précédente :
 
+- **Interface en anglais, 3e partie : pages légales** (éteinte par défaut) : politique de confidentialité, conditions
+  d'utilisation, avertissement santé, licences et crédits répondent sous `/en/legal/…`. Chaque page traduit la version
+  courte publiée en français, section pour section (`lib/contenu/legal-en.ts`), dit qu'elle est une traduction et
+  renvoie à la version française. Durées de conservation, règles de la communauté (maintenant aussi en anglais dans le
+  code, `REGLES_COMMUNAUTE_EN`) et prix viennent du code. Liens `hreflang` et plan du site dans les deux langues quand
+  l'anglais est servi ; la mention santé suit la langue de la page. Depuis l'inscription et le nouvel accord en anglais,
+  le lien de la politique mène à la page anglaise. À relire : la traduction, par le juriste, avec la question de la
+  langue des conditions (`docs/a-confirmer.md`, point 7). Choix et raisons : `docs/decisions.md`, « Pages légales en
+  anglais ».
 - **Interface en anglais, 2e partie : comptes** (éteinte par défaut) : connexion, inscription, mot de passe oublié,
   nouveau mot de passe, confirmation de l'adresse, nouvelle adresse, « Ce n'était pas moi » et nouvel accord à la
   politique répondent sous `/en/…`, hors indexation et absents du plan du site. Les messages des formulaires et du
   serveur, les redirections et les noms des pays suivent la langue de la page. Un compte créé sur la page anglaise
   reçoit ses courriels en anglais ; leurs liens mènent aux pages anglaises si l'anglais est servi, sinon aux pages
-  françaises. Les pages légales restent en français : leur traduction doit précéder l'ouverture de l'inscription en
-  anglais (`docs/mise-en-ligne.md`, point 2.5). Corrigé au passage : l'erreur du champ « Mot de passe » de la connexion
-  n'était pas affichée sous le champ. À relire : textes des comptes et noms des pays (`docs/a-confirmer.md`, point 7).
-  Choix et raisons : `docs/decisions.md`, « Comptes en anglais ».
+  françaises. Les pages légales y étaient encore en français (traduites depuis, 3e partie ci-dessus). Corrigé au
+  passage : l'erreur du champ « Mot de passe » de la connexion n'était pas affichée sous le champ. À relire : textes des
+  comptes et noms des pays (`docs/a-confirmer.md`, point 7). Choix et raisons : `docs/decisions.md`, « Comptes en
+  anglais ».
 - **Interface en anglais, 1re partie** (éteinte par défaut) : `RUNAX_LANGUES` choisit les langues servies (français
   toujours ; une valeur inconnue empêche le démarrage). Avec `fr,en`, l'anglais vit sous `/en/…` : le proxy réécrit
   une page traduite vers la même route et pose la langue dans un en-tête qu'il écrase toujours. Traduits : la mise en
