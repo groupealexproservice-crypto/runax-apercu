@@ -8,7 +8,10 @@ import fr from '@/messages/fr.json';
 import { balisesDe, texteRiche } from '@/components/i18n/riche';
 import { config } from '@/lib/config';
 import { contenusTraduits, trouverContenu } from '@/lib/contenu';
+import { coursFiches, methodesDuMonde } from '@/lib/contenu/apprendre';
 import type { ContenuPage } from '@/lib/contenu/types';
+import { videosCatalogue, videosDansLaLangue } from '@/lib/contenu/videos';
+import { videosEn } from '@/lib/contenu/videos-en';
 import {
   AUTRE_PAYS,
   NOMS_ANGLAIS,
@@ -27,6 +30,7 @@ import { LIMITES_PLAN } from '@/lib/domain/plan';
 import { DISTANCES_CALCUL, libelleDistance } from '@/lib/domain/riegel';
 import { PRIX_ABONNEMENT_HT_CENTS, TAUX_TPS, TAUX_TVQ, formaterTaux } from '@/lib/domain/taxes';
 import { formaterVitesse } from '@/lib/domain/temps';
+import { THEMES, filtrerVideos, nomTheme, trierVideos, type Theme } from '@/lib/domain/videotheque';
 import {
   ErreurConfigurationLangues,
   langueDuChemin,
@@ -42,6 +46,7 @@ import { textesAbonnement } from '@/lib/i18n/textes/abonnement';
 import { textesAccueil } from '@/lib/i18n/textes/accueil';
 import { textesOutils } from '@/lib/i18n/textes/outils';
 import { textesPlanDuSite } from '@/lib/i18n/textes/plan-du-site';
+import { textesVideos } from '@/lib/i18n/textes/videos';
 import { sitePages, titreDeLaPage, type SiteSection } from '@/lib/navigation';
 import { estHorsIndex } from '@/lib/seo';
 import { verifierDemarrage } from '@/lib/serveur/demarrage';
@@ -120,7 +125,7 @@ describe('adresses par langue', () => {
     expect(aiguiller('/', deux)).toEqual({ langue: 'fr', page: null });
     expect(aiguiller('/en', deux)).toEqual({ langue: 'en', page: '/' });
     // Page non traduite : pas de réécriture, donc 404, en anglais.
-    expect(aiguiller('/en/apprendre', deux)).toEqual({ langue: 'en', page: null });
+    expect(aiguiller('/en/sante', deux)).toEqual({ langue: 'en', page: null });
     // Anglais non servi : 404 en français, comme toute adresse inconnue.
     expect(aiguiller('/en', fr)).toEqual({ langue: 'fr', page: null });
     expect(aiguiller('/entrainement', deux)).toEqual({ langue: 'fr', page: null });
@@ -137,9 +142,10 @@ describe('adresses par langue', () => {
   it('un lien suit la langue de la page si la cible est traduite, sinon mène à la page française', () => {
     expect(cibleDuLien('en', '/')).toEqual({ href: '/en', langue: 'en' });
     expect(cibleDuLien('en', '/?a=1#b')).toEqual({ href: '/en?a=1#b', langue: 'en' });
-    expect(cibleDuLien('en', '/apprendre')).toEqual({ href: '/apprendre', langue: 'fr' });
+    expect(cibleDuLien('en', '/apprendre')).toEqual({ href: '/en/apprendre', langue: 'en' });
+    expect(cibleDuLien('en', '/sante')).toEqual({ href: '/sante', langue: 'fr' });
     expect(cibleDuLien('fr', '/')).toEqual({ href: '/', langue: 'fr' });
-    expect(cibleDuLien('en', '/en/apprendre')).toEqual({ href: '/en/apprendre', langue: 'en' });
+    expect(cibleDuLien('en', '/en/sante')).toEqual({ href: '/en/sante', langue: 'en' });
     expect(cibleDuLien('en', 'https://example.test/')).toEqual({ href: 'https://example.test/', langue: null });
     expect(cibleDuLien('en', '#contenu')).toEqual({ href: '#contenu', langue: null });
     expect(cibleDuLien('en', '//example.test/')).toEqual({ href: '//example.test/', langue: null });
@@ -151,7 +157,7 @@ describe('adresses par langue', () => {
       canonical: '/en',
       languages: { 'fr-CA': '/', 'en-CA': '/en', 'x-default': '/' },
     });
-    expect(alternatesDe('/apprendre', 'fr', ['fr', 'en'])).toEqual({ canonical: '/apprendre' });
+    expect(alternatesDe('/sante', 'fr', ['fr', 'en'])).toEqual({ canonical: '/sante' });
   });
 
   it('chaque page traduite a sa route, et figure dans la carte du site sauf si elle est hors indexation', () => {
@@ -321,27 +327,41 @@ describe('messages des comptes', () => {
 const RESTE_FRANCAIS =
   /[«»]|\s[:;?!]|\b(le|la|les|de|des|du|un|une|au|aux|et|ou|est|sont|sera|vous|votre|vos|sur|pour|dans|avec|sans|pas|ne|que|qui|ce|cette)\b/i;
 
-describe('pages de contenu en anglais (légal, questions fréquentes, contact, rubrique S’entraîner)', () => {
+describe('pages de contenu en anglais (légal, questions fréquentes, contact, rubriques S’entraîner et Apprendre)', () => {
   const legales = pagesTraduites('en').filter((page) => page.startsWith('/legal/'));
   const traduites = contenusTraduits('en').map((page) => page.href);
 
-  it('les pages légales, les questions fréquentes, le contact et la rubrique S’entraîner ont leur page anglaise ; aucune traduction sans être servie, aucun repli', () => {
+  it('les pages légales, les questions fréquentes, le contact et les rubriques S’entraîner et Apprendre ont leur page anglaise ; aucune traduction sans être servie, aucun repli', () => {
     expect(legales).toEqual([
       '/legal/confidentialite',
       '/legal/conditions',
       '/legal/avertissement-sante',
       '/legal/licences',
     ]);
-    expect(traduites).toEqual([...legales, '/faq', '/contact', '/entrainement', '/outils']);
+    expect(traduites).toEqual([
+      ...legales,
+      '/faq',
+      '/contact',
+      '/entrainement',
+      '/outils',
+      '/apprendre',
+      '/apprendre/cours/foulee-et-cadence',
+      '/apprendre/cours/progresser-sans-se-blesser',
+      '/apprendre/cours/fractionne-sur-piste',
+      '/apprendre/cours/sortie-longue',
+      '/apprendre/cours/allures-et-efforts',
+      '/apprendre/cours/echauffement-et-retour-au-calme',
+      '/apprendre/methodes-du-monde',
+    ]);
     for (const href of traduites) {
       expect(trouverContenu(href, 'en')?.locale, href).toBe('en');
       expect(trouverContenu(href)?.locale, href).toBeUndefined();
       expect(pageTraduite('en', href), href).toBe(true);
     }
     expect(contenusTraduits('fr')).toEqual([]);
-    // Une page non traduite n'est jamais servie en français sous une adresse anglaise. La page Athlète et coach n'est
-    // pas traduite : son palmarès attend la validation du coach.
-    for (const href of ['/apprendre', '/athlete-et-coach']) {
+    // Une page non traduite n'est jamais servie en français sous une adresse anglaise : la rubrique Santé, pas encore
+    // traduite, et la page Athlète et coach, dont le palmarès attend la validation du coach.
+    for (const href of ['/sante', '/sante/renforcement', '/athlete-et-coach']) {
       expect(trouverContenu(href, 'en'), href).toBeUndefined();
       expect(pageTraduite('en', href), href).toBe(false);
       expect(trouverContenu(href)?.href, href).toBe(href);
@@ -480,6 +500,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
         '/outils/chronometre': textesOutils[langue].chronometre.metaTitre,
         '/outils/intervalles': textesOutils[langue].intervalles.metaTitre,
         '/outils/allure': textesOutils[langue].allure.metaTitre,
+        '/videos': textesVideos[langue].metaTitre,
       };
       return textes[href] ?? trouverContenu(href, langue)?.titre;
     };
@@ -487,7 +508,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
     // titre français est celui de la page française (« Chronomètre »), un autre sinon (« Outils » et « Outils pour le
     // coureur »). L'accueil, dont le titre est le nom du site, et les pages des comptes, hors carte, n'y entrent pas.
     const comparees = pagesTraduites('en').filter((href) => href !== '/' && sitePages.some((p) => p.href === href));
-    expect(comparees.length).toBeGreaterThanOrEqual(13);
+    expect(comparees.length).toBeGreaterThanOrEqual(22);
     for (const href of comparees) {
       const page = sitePages.find((p) => p.href === href);
       const francais = titreAffiche(href, 'fr');
@@ -581,6 +602,107 @@ describe('outils en anglais (chronomètre, minuteur d’intervalles, calculateur
       ...feuilles(textesOutils.en).values(),
       ...DISTANCES_CALCUL.map((d) => libelleDistance(d, 'en')),
       ...messages.map((m) => m ?? ''),
+    ];
+    for (const texte of textes) expect(texte).not.toMatch(RESTE_FRANCAIS);
+    const tout = textes.join('\n').toLowerCase();
+    for (const interdit of ['olympic', 'founder', 'champion', 'guarantee', 'diagnos']) {
+      expect(tout).not.toContain(interdit);
+    }
+  });
+});
+
+describe('cours et vidéothèque en anglais', () => {
+  // Calculé dans chaque test : une entrée sans traduction fait échouer les tests qui la lisent, pas le fichier entier.
+  const anglais = () => videosDansLaLangue('en');
+
+  it('les textes de la vidéothèque ont la même forme et les mêmes marques dans chaque langue, sans texte vide', () => {
+    const francais = feuilles(textesVideos.fr);
+    const textes = feuilles(textesVideos.en);
+    expect([...textes.keys()].sort()).toEqual([...francais.keys()].sort());
+    for (const [cle, texte] of textes) {
+      expect(texte.trim(), cle).not.toBe('');
+      expect(variables(texte), cle).toEqual(variables(francais.get(cle) ?? ''));
+      expect(texte, cle).not.toBe(francais.get(cle));
+    }
+    expect(remplir(textesVideos.en.compte.plusieurs, { n: 1, total: 9 })).toBe('1 of 9 planned items.');
+    expect(remplir(textesVideos.fr.compte.plusieurs, { n: 1, total: 9 })).toBe('1 sur 9 contenus prévus.');
+    expect(remplir(textesVideos.en.meta, { duree: 5, theme: nomTheme('technique', 'en'), niveau: 'All levels' })).toBe(
+      'Target length: 5 min · Running technique · All levels',
+    );
+  });
+
+  it('le catalogue anglais reprend chaque entrée du catalogue, dans le même ordre, seuls les textes traduits', () => {
+    expect(Object.keys(videosEn).sort()).toEqual(videosCatalogue.map((v) => v.id).sort());
+    expect(videosDansLaLangue('fr')).toBe(videosCatalogue);
+    expect(anglais().map((v) => v.id)).toEqual(videosCatalogue.map((v) => v.id));
+    for (const [i, video] of anglais().entries()) {
+      const francaise = videosCatalogue[i];
+      if (!francaise) throw new Error(`Entrée absente : ${video.id}`);
+      const { titre, resume, tags, ...reste } = video;
+      const { titre: titreFr, resume: resumeFr, tags: tagsFr, ...resteFr } = francaise;
+      expect(reste, video.id).toEqual(resteFr);
+      expect(titre, video.id).not.toBe(titreFr);
+      expect(resume, video.id).not.toBe(resumeFr);
+      expect(tags.length, video.id).toBe(tagsFr.length);
+      for (const texte of [titre, resume, ...tags]) expect(texte.trim(), video.id).not.toBe('');
+    }
+  });
+
+  it('chaque entrée renvoie à une fiche écrite qui existe ; chaque fiche de la rubrique Apprendre a la sienne', () => {
+    const cartes = new Set(sitePages.map((p) => p.href));
+    for (const video of videosCatalogue) {
+      expect(trouverContenu(video.fiche)?.href, video.id).toBe(video.fiche);
+      expect(cartes.has(video.fiche), video.id).toBe(true);
+      // Une fiche traduite existe en anglais ; une fiche non traduite mène à la page française, signalée.
+      expect(trouverContenu(video.fiche, 'en') !== undefined, video.id).toBe(pageTraduite('en', video.fiche));
+    }
+    for (const fiche of [...coursFiches, methodesDuMonde]) {
+      expect(videosCatalogue.filter((v) => v.fiche === fiche.href).length, fiche.href).toBe(1);
+    }
+    expect(videosCatalogue.filter((v) => !pageTraduite('en', v.fiche)).map((v) => v.fiche)).toEqual([
+      '/sante/renforcement',
+      '/sante/recuperation-et-auto-massage',
+    ]);
+  });
+
+  it('les thèmes ont leur nom dans chaque langue ; recherche et tri se font dans la langue de la page', () => {
+    const themes = Object.keys(THEMES) as Theme[];
+    expect(themes.map((t) => nomTheme(t))).toEqual(themes.map((t) => THEMES[t]));
+    const noms = themes.map((t) => nomTheme(t, 'en'));
+    expect(new Set(noms).size).toBe(themes.length);
+    // Seul « Trail » s'écrit de même dans les deux langues.
+    expect(themes.filter((t) => nomTheme(t, 'en') === THEMES[t])).toEqual(['trail']);
+    const ids = (liste: readonly { id: string }[]) => liste.map((v) => v.id);
+    expect(ids(filtrerVideos(anglais(), { q: 'intervals' }, 'en'))).toEqual(['fractionne-piste']);
+    expect(ids(filtrerVideos(anglais(), { q: 'Heart rate' }, 'en'))).toEqual(['allures-et-efforts']);
+    // Trouvée par le nom anglais de son thème (« Steeplechase and track ») ; en français, par le sien.
+    expect(ids(filtrerVideos(anglais(), { q: 'steeplechase' }, 'en'))).toEqual(['fractionne-piste']);
+    expect(ids(filtrerVideos(videosCatalogue, { q: 'steeple' }))).toEqual(['fractionne-piste']);
+    // Aucun mot français ne trouve une entrée anglaise.
+    expect(filtrerVideos(anglais(), { q: 'fractionné' }, 'en')).toEqual([]);
+    expect(trierVideos(anglais(), 'titre', 'en').map((v) => v.titre)).toEqual([
+      'Methods from around the world: what to take from them',
+      'Paces and efforts: talk, breathe, measure',
+      'Progress without injury',
+      'Recovery and self-massage',
+      'Strength training for runners',
+      'Stride and cadence: running lighter',
+      'The long run',
+      'Track intervals',
+      'Warm-up and cool-down',
+    ]);
+    expect(ids(trierVideos(videosCatalogue, 'titre')).slice(0, 3)).toEqual([
+      'allures-et-efforts',
+      'echauffement-retour-calme',
+      'foulee-cadence',
+    ]);
+  });
+
+  it('aucun reste de français ni mot interdit dans la vidéothèque anglaise', () => {
+    const textes = [
+      ...feuilles(textesVideos.en).values(),
+      ...(Object.keys(THEMES) as Theme[]).map((t) => nomTheme(t, 'en')),
+      ...anglais().flatMap((v) => [v.titre, v.resume, ...v.tags]),
     ];
     for (const texte of textes) expect(texte).not.toMatch(RESTE_FRANCAIS);
     const tout = textes.join('\n').toLowerCase();

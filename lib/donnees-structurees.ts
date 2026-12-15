@@ -4,11 +4,10 @@
  */
 
 import type { ContenuPage } from '@/lib/contenu/types';
-import { intlLocale, type Locale } from '@/lib/i18n/locales';
+import { intlLocale, localePath, type Locale } from '@/lib/i18n/locales';
 import { descriptionSite } from '@/lib/seo';
 
 const NOM = 'RUNAX';
-const LANGUE = intlLocale.fr;
 const CONTEXTE = 'https://schema.org';
 
 /** L'organisation et le site, liés entre eux, pour la page d'accueil, dans la langue de la page. */
@@ -31,15 +30,18 @@ export function siteEtOrganisationJsonLd(siteUrl: string, langue: Locale = 'fr')
   return { '@context': CONTEXTE, '@graph': [organisation, site] };
 }
 
-/** Une fiche de cours : son titre, son résumé et son adresse. Aucune note, aucune offre. */
-export function coursJsonLd(page: ContenuPage, siteUrl: string): Record<string, unknown> {
+/**
+ * Une fiche de cours, dans la langue de la page : son titre, son résumé et son adresse dans cette langue (« /en/… » en
+ * anglais). Aucune note, aucune offre.
+ */
+export function coursJsonLd(page: ContenuPage, siteUrl: string, langue: Locale = 'fr'): Record<string, unknown> {
   return {
     '@context': CONTEXTE,
     '@type': 'Course',
     name: page.titre,
     description: page.lead,
-    url: `${siteUrl}${page.href}`,
-    inLanguage: LANGUE,
+    url: `${siteUrl}${localePath(langue, page.href)}`,
+    inLanguage: intlLocale[langue],
     isAccessibleForFree: true,
     provider: { '@type': 'Organization', name: NOM, url: siteUrl },
   };

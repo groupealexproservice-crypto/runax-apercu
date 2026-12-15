@@ -44,7 +44,7 @@ export default async function Page({ params }: Props) {
   return (
     <>
       {page.href.startsWith('/apprendre/cours/') ? (
-        <DonneesStructurees donnees={coursJsonLd(page, config.siteUrl)} />
+        <DonneesStructurees donnees={coursJsonLd(page, config.siteUrl, langue)} />
       ) : null}
       <ContenuPage page={page} langue={langue} />
     </>

@@ -44,6 +44,18 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/outils/chronometre',
     '/outils/intervalles',
     '/outils/allure',
+    // Rubrique Apprendre (docs/decisions.md, « Cours en anglais ») : la page de la rubrique, les six fiches de cours et
+    // Méthodes du monde dans lib/contenu/apprendre-en.ts ; la vidéothèque, ses textes dans lib/i18n/textes/videos.ts et
+    // son catalogue dans lib/contenu/videos-en.ts. Les fiches de santé vers lesquelles elle renvoie restent en français.
+    '/apprendre',
+    '/apprendre/cours/foulee-et-cadence',
+    '/apprendre/cours/progresser-sans-se-blesser',
+    '/apprendre/cours/fractionne-sur-piste',
+    '/apprendre/cours/sortie-longue',
+    '/apprendre/cours/allures-et-efforts',
+    '/apprendre/cours/echauffement-et-retour-au-calme',
+    '/apprendre/methodes-du-monde',
+    '/videos',
   ],
 };
 

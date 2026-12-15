@@ -45,7 +45,8 @@ describe('langue de la requête', () => {
     etat.entetes.set('x-runax-langue', 'en');
     expect(await langueDeLaRequete()).toBe('en');
     expect(await adresseDansLaLangue('/')).toBe('/en');
-    expect(await adresseDansLaLangue('/apprendre')).toBe('/apprendre');
+    expect(await adresseDansLaLangue('/apprendre')).toBe('/en/apprendre');
+    expect(await adresseDansLaLangue('/sante')).toBe('/sante');
   });
 });
 
@@ -74,10 +75,18 @@ describe('plan du site et robots.txt', () => {
     };
     expect(entrees.find((e) => e.url === `${URL_SITE}/en/legal/confidentialite`)?.alternates).toEqual(legale);
     // Une page non traduite reste seule, en français.
-    expect(entrees.find((e) => e.url === `${URL_SITE}/apprendre`)?.alternates).toBeUndefined();
-    expect(entrees.some((e) => e.url === `${URL_SITE}/en/apprendre`)).toBe(false);
+    expect(entrees.find((e) => e.url === `${URL_SITE}/sante`)?.alternates).toBeUndefined();
+    expect(entrees.some((e) => e.url === `${URL_SITE}/en/sante`)).toBe(false);
+    // Une fiche de cours traduite figure dans les deux langues, liées entre elles.
+    expect(entrees.find((e) => e.url === `${URL_SITE}/en/apprendre/cours/sortie-longue`)?.alternates).toEqual({
+      languages: {
+        'fr-CA': `${URL_SITE}/apprendre/cours/sortie-longue`,
+        'en-CA': `${URL_SITE}/en/apprendre/cours/sortie-longue`,
+      },
+    });
     // Une entrée de plus qu'en français seul par page traduite et indexable (l'accueil, les pages légales, la
-    // rubrique RUNAX et les outils) ; les pages des comptes et le contact, hors indexation, n'y sont dans aucune langue.
+    // rubrique RUNAX, les outils et la rubrique Apprendre) ; les pages des comptes et le contact, hors indexation, n'y
+    // sont dans aucune langue.
     const traduitesIndexables = pagesTraduites('en').filter(
       (page) => !estHorsIndex(page) && sitePages.some((p) => p.href === page),
     );
@@ -95,6 +104,15 @@ describe('plan du site et robots.txt', () => {
       '/outils/chronometre',
       '/outils/intervalles',
       '/outils/allure',
+      '/apprendre',
+      '/apprendre/cours/foulee-et-cadence',
+      '/apprendre/cours/progresser-sans-se-blesser',
+      '/apprendre/cours/fractionne-sur-piste',
+      '/apprendre/cours/sortie-longue',
+      '/apprendre/cours/allures-et-efforts',
+      '/apprendre/cours/echauffement-et-retour-au-calme',
+      '/apprendre/methodes-du-monde',
+      '/videos',
     ]);
     expect(entrees.some((e) => e.url.endsWith('/contact'))).toBe(false);
     // Le générateur de plan et l'import d'une sortie, non traduits, restent seuls, en français.

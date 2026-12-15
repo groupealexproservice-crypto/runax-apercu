@@ -1371,3 +1371,88 @@ sont corrigés au passage (plus bas).
 - **Retour arrière** : retirer les cinq adresses de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet ces adresses anglaises
   en 404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées. Les deux corrections
   françaises ne dépendent pas de l'anglais et restent.
+
+## Cours en anglais (15 décembre 2026)
+
+Sixième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit la rubrique
+Apprendre, ses six fiches de cours, la page Méthodes du monde et la vidéothèque. Ces pages répondent sous `/en/…`
+seulement si l'anglais est servi. Les cartes de la vidéothèque, qui annonçaient un renvoi vers une fiche écrite sans
+offrir de lien, en ont maintenant un, dans les deux langues (plus bas).
+
+### Ce qui est traduit, ce qui ne l'est pas
+
+- **Choix** : la rubrique, les six fiches de cours et la page Méthodes du monde sont des pages de contenu : leur
+  traduction est dans `lib/contenu/apprendre-en.ts`, vérifiée par les mêmes tests que les autres pages de contenu (même
+  forme que la page française, cartes, étiquettes et mention santé comprises, aucun texte recopié tel quel, aucun mot
+  français courant, aucun terme interdit). La vidéothèque a sa propre route : les textes de l'écran sont dans
+  `lib/i18n/textes/videos.ts`, le titre, le résumé et les mots-clés de chaque entrée dans `lib/contenu/videos-en.ts` ;
+  le thème, le niveau, la durée visée, l'état et la fiche de chaque entrée restent ceux du catalogue
+  (`lib/contenu/videos.ts`), communs aux deux langues. La rubrique Santé du coureur reste en français.
+- **Raison** : la rubrique Santé est traitée à part, dans une partie suivante : ses fiches touchent au corps
+  (information générale, jamais un diagnostic) et deux d'entre elles, « Récupération et auto-massage » et « Renforcement
+  du coureur », portent encore la mention « À valider par un kinésithérapeute ». Depuis une page anglaise, un lien vers
+  une fiche de santé mène à la page française, avec la marque « FR ».
+
+### Les cartes de la vidéothèque renvoient à leur fiche écrite
+
+- **Choix** : chaque entrée du catalogue porte l'adresse de sa fiche écrite (`fiche`, type `ItemVideo` dans
+  `lib/domain/videotheque.ts`), écrite avec le chemin français. La carte y renvoie par « Lire la fiche écrite » (« Read
+  the written guide »), un lien qui suit la langue de la page : la fiche anglaise si elle est traduite, sinon la
+  française, signalée « FR ». Le lien est décrit par le titre de la carte (`aria-describedby`) : un lecteur d'écran
+  distingue ainsi les neuf liens au même texte.
+- **Raison** : la page française annonçait déjà « chaque contenu renvoie à sa fiche écrite », sans aucun lien. C'est
+  corrigé dans les deux langues. Les tests vérifient que chaque fiche existe et figure dans la carte du site, et que
+  chaque fiche de cours et la page Méthodes du monde ont exactement une entrée.
+
+### Thèmes, recherche et tri dans la langue de la page
+
+- **Choix** : `nomTheme(theme, langue)` (`lib/domain/videotheque.ts`) nomme les neuf thèmes dans la langue de la page
+  (« Strength training », « Steeplechase and track »…) ; seul « Trail » est le même dans les deux langues. La recherche
+  porte sur le titre, le résumé, les mots-clés et le nom du thème dans cette langue ; le tri par titre suit l'ordre
+  alphabétique de la langue. `videosDansLaLangue(langue)` (`lib/contenu/videos.ts`) donne le catalogue traduit et refuse
+  une entrée sans traduction anglaise, au lieu de l'afficher en français.
+- **Raison** : sur la page anglaise, « intervals » doit trouver le fractionné, et « fractionné » ne doit rien trouver :
+  la page n'affiche aucun mot français. Une entrée ajoutée au catalogue sans sa traduction fait échouer les tests avant
+  la mise en ligne.
+
+### Données structurées des fiches de cours
+
+- **Choix** : `coursJsonLd(page, siteUrl, langue)` (`lib/donnees-structurees.ts`) donne, sur une fiche anglaise,
+  l'adresse anglaise (`/en/apprendre/cours/…`) et la langue `en-CA` ; la fiche française garde son adresse et `fr-CA`.
+- **Raison** : la langue y était fixée à `fr-CA` ; une fiche anglaise se serait présentée aux moteurs de recherche comme
+  une page française, avec l'adresse de la page française.
+
+### Corrigé au passage, sur l'accueil anglais
+
+- La ligne d'état de l'accueil anglais disait « English version: in progress; most pages are still in French only ».
+  Avec ce lot, 23 des 33 pages de la carte du site sont en anglais ; elle dit maintenant « English version: in progress;
+  links to pages still in French are marked FR ».
+
+### Exemple de page restée en français, dans les tests
+
+- **Choix** : les tests qui prenaient la rubrique Apprendre comme exemple de page restée en français (aiguillage des
+  adresses, page introuvable sous `/en/…`, lien signalé « FR » depuis l'accueil anglais) prennent maintenant la rubrique
+  Santé (`/sante`, `/en/sante`). Sur une page anglaise, la recherche d'Alex mène, pour « massage », à la fiche française
+  « Recovery and self-massage », signalée, et pour « fractionné », à la fiche anglaise « Track intervals », sans la
+  marque.
+
+### Titres des pages
+
+- **Choix** : le test qui compare le titre anglais de la carte du site au titre de sa page couvre aussi les huit pages
+  de la rubrique Apprendre et la vidéothèque, soit 22 pages (l'accueil, dont le titre est le nom du site, n'y entre
+  pas).
+
+### Parcours navigateur
+
+- **Choix** : le second serveur (anglais servi) ouvre la rubrique anglaise (titre, lien vers la vidéothèque, carte
+  « Progress without injury » qui mène à sa fiche), puis la fiche (titre, mention santé, fil d'Ariane, version française
+  liée, adresse canonique, données structurées en `en-CA` avec l'adresse anglaise), enfin la vidéothèque (titre, adresse
+  canonique, fil d'Ariane, ligne d'état, première carte dans l'ordre anglais). La recherche « intervals » y trouve la
+  carte du fractionné (« Target length: 6 min · Steeplechase and track · Intermediate »), dont le lien mène à la fiche
+  anglaise, sans la marque « FR », décrit par le titre de la carte ; le thème « Strength training » mène à la fiche
+  française du renforcement, signalée ; « fractionné » ne trouve rien. La vidéothèque française garde ses textes et
+  renvoie à la fiche française par « Lire la fiche écrite ». Chaque page anglaise est aussi vérifiée : statut 200,
+  `lang="en-CA"`, aucune violation WCAG 2.2 AA.
+- **Retour arrière** : retirer les neuf adresses de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet ces adresses anglaises
+  en 404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées. Le lien de chaque carte vers
+  sa fiche et la ligne d'état de l'accueil anglais ne dépendent pas de ce retrait et restent.

@@ -109,6 +109,7 @@ describe('vidéothèque', () => {
       statut: 'video-a-produire',
       publieLe: '2026-03-01',
       tags: ['haies'],
+      fiche: '/apprendre/cours/fractionne-sur-piste',
     },
     {
       id: 'b',
@@ -121,6 +122,7 @@ describe('vidéothèque', () => {
       statut: 'exemple',
       publieLe: '2026-02-01',
       tags: [],
+      fiche: '/sante/mobilite',
     },
     {
       id: 'c',
@@ -133,6 +135,7 @@ describe('vidéothèque', () => {
       statut: 'video-a-produire',
       publieLe: '2026-04-01',
       tags: [],
+      fiche: '/apprendre/cours/sortie-longue',
     },
   ];
 

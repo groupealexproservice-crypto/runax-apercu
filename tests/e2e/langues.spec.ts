@@ -109,10 +109,13 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await expect(page).toHaveTitle('RUNAX — Learn to run, train with method');
     // Les liens vers une page traduite restent en anglais ; les autres mènent à la page française, signalée.
     await expect(page.locator('header a.hdr__logo')).toHaveAttribute('href', '/en');
-    const apprendre = page.locator('header .hdr__nav a[href="/apprendre"]');
-    await expect(apprendre).toHaveAttribute('hreflang', 'fr-CA');
-    await expect(apprendre).toContainText('Learn');
-    await expect(apprendre.locator('.visually-hidden')).toHaveText('(in French)');
+    const apprendre = page.locator('header .hdr__nav a[href="/en/apprendre"]');
+    await expect(apprendre).toHaveText('Learn');
+    await expect(apprendre).not.toHaveAttribute('hreflang');
+    const sante = page.locator('header .hdr__nav a[href="/sante"]');
+    await expect(sante).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(sante).toContainText('Health');
+    await expect(sante.locator('.visually-hidden')).toHaveText('(in French)');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en$/);
     await expect(page.locator('link[rel="alternate"][hreflang="fr-CA"]')).toHaveAttribute('href', /:\d+\/?$/);
     await expect(page.locator('link[rel="alternate"][hreflang="en-CA"]')).toHaveAttribute('href', /\/en$/);
@@ -147,9 +150,9 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await page.getByRole('button', { name: 'Reject all' }).click();
     await page
       .getByRole('main')
-      .getByRole('link', { name: /Start with the lessons/ })
+      .getByRole('link', { name: /^Runner health/ })
       .click();
-    await expect(page).toHaveURL(/\/apprendre$/);
+    await expect(page).toHaveURL(/\/sante$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
     await expect(page.getByRole('link', { name: 'Aller au contenu' })).toBeAttached();
   });
@@ -170,11 +173,11 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
   test('une page non traduite répond 404 sous /en, en anglais, avec un lien vers la version française', async ({
     page,
   }) => {
-    const reponse = await page.goto('/en/apprendre');
+    const reponse = await page.goto('/en/sante');
     expect(reponse?.status()).toBe(404);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
-    await expect(page.getByRole('link', { name: 'Read the French version' })).toHaveAttribute('href', '/apprendre');
+    await expect(page.getByRole('link', { name: 'Read the French version' })).toHaveAttribute('href', '/sante');
     await verifierAccessibilite(page);
     const inconnue = await page.goto('/en/cette-page-nexiste-pas');
     expect(inconnue?.status()).toBe(404);
@@ -191,11 +194,17 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await expect(page.locator('section.cookie')).toHaveCount(0);
     await page.getByRole('button', { name: /^Alex/ }).click();
     await expect(page.getByText(/Alex is not enabled yet/)).toBeVisible();
-    await page.getByRole('searchbox').fill('fractionné');
+    await page.getByRole('searchbox').fill('massage');
     const resultat = page.locator('.alex-results a').first();
     await expect(resultat).toHaveAttribute('hreflang', 'fr-CA');
     // Titre anglais de la carte du site, même si la page elle-même reste en français.
-    await expect(resultat).toContainText('Track intervals');
+    await expect(resultat).toContainText('Recovery and self-massage');
+    // Un mot français trouve aussi la page ; traduite, elle mène à sa version anglaise.
+    await page.getByRole('searchbox').fill('fractionné');
+    const cours = page.locator('.alex-results a').first();
+    await expect(cours).toHaveAttribute('href', '/en/apprendre/cours/fractionne-sur-piste');
+    await expect(cours).toContainText('Track intervals');
+    await expect(cours).not.toHaveAttribute('hreflang');
     // La recherche lit aussi les titres anglais ; une page traduite mène à sa version anglaise.
     await page.getByRole('searchbox').fill('subscription');
     const abonnement = page.locator('.alex-results a').first();
@@ -432,6 +441,93 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await page.getByLabel('Temps réalisé').fill('25:00');
     await expect(page.locator('.outil__resultat').nth(1)).toHaveText('12,0 km/h');
     await expect(page.getByRole('table')).toContainText('Semi-marathon');
+  });
+
+  test('cours et vidéothèque en anglais : rubrique, fiche, données structurées, recherche et liens vers les fiches', async ({
+    page,
+  }) => {
+    // Rubrique Apprendre : les cartes mènent aux fiches anglaises et à la vidéothèque anglaise.
+    await page.goto('/en/apprendre');
+    await page.getByRole('button', { name: 'Reject all' }).click();
+    await expect(page).toHaveTitle('Learn to run · RUNAX');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn to run');
+    await expect(page.locator('main a[href="/en/videos"]')).toHaveText('Video library');
+    const carte = page.getByRole('main').getByRole('link', { name: 'Progress without injury', exact: true });
+    await expect(carte).toHaveAttribute('href', '/en/apprendre/cours/progresser-sans-se-blesser');
+    await carte.click();
+
+    // Fiche de cours : titre, mention santé et version française liée ; données structurées dans sa langue.
+    await expect(page).toHaveURL(/\/en\/apprendre\/cours\/progresser-sans-se-blesser$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Progress without injury: training load');
+    await expect(page.getByRole('note')).toContainText('General information; if you have pain or an injury');
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a[href="/en/apprendre"]')).toHaveText(
+      'Learn',
+    );
+    const versionFrancaise = page.getByRole('link', { name: 'French version' });
+    await expect(versionFrancaise).toHaveAttribute('href', '/apprendre/cours/progresser-sans-se-blesser');
+    await expect(versionFrancaise).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      /\/en\/apprendre\/cours\/progresser-sans-se-blesser$/,
+    );
+    const donnees = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? '{}') as {
+      name?: string;
+      url?: string;
+      inLanguage?: string;
+    };
+    expect(donnees.name).toBe('Progress without injury: training load');
+    expect(donnees.inLanguage).toBe('en-CA');
+    expect(donnees.url).toMatch(/\/en\/apprendre\/cours\/progresser-sans-se-blesser$/);
+
+    // Vidéothèque : textes, thèmes et recherche en anglais ; chaque carte renvoie à sa fiche écrite.
+    await page.goto('/en/videos');
+    await expect(page).toHaveTitle('Video library · RUNAX');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Video library');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/videos$/);
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a[href="/en/apprendre"]')).toHaveText(
+      'Learn',
+    );
+    const etat = page.locator('main [role="status"]');
+    await expect(etat).toHaveText(
+      '9 of 9 planned items. No RUNAX video is published for now: each item leads to its written guide.',
+    );
+    await expect(page.locator('main h3').first()).toHaveText('Methods from around the world: what to take from them');
+    await page.getByRole('searchbox', { name: 'Search' }).fill('intervals');
+    await expect(etat).toContainText('1 of 9 planned items.');
+    const intervalles = page.getByRole('article').filter({ hasText: 'Track intervals' });
+    await expect(intervalles).toContainText('Target length: 6 min · Steeplechase and track · Intermediate');
+    const fiche = intervalles.getByRole('link', { name: 'Read the written guide' });
+    await expect(fiche).toHaveAttribute('href', '/en/apprendre/cours/fractionne-sur-piste');
+    await expect(fiche).not.toHaveAttribute('hreflang');
+    // Le même texte sur chaque carte : le titre de la carte décrit le lien.
+    await expect(fiche).toHaveAccessibleDescription('Track intervals');
+    // Une fiche de santé, pas encore traduite, mène à la page française, signalée.
+    await page.getByRole('searchbox', { name: 'Search' }).fill('');
+    await page.getByLabel('Topic').selectOption({ label: 'Strength training' });
+    await expect(etat).toContainText('1 of 9 planned items.');
+    const renforcement = page
+      .getByRole('article')
+      .filter({ hasText: 'Strength training for runners' })
+      .getByRole('link', { name: /^Read the written guide/ });
+    await expect(renforcement).toHaveAttribute('href', '/sante/renforcement');
+    await expect(renforcement).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(renforcement.locator('.visually-hidden')).toHaveText('(in French)');
+    await expect(renforcement).toHaveAccessibleDescription('Strength training for runners');
+    await page.getByLabel('Topic').selectOption({ label: 'All topics' });
+    await page.getByRole('searchbox', { name: 'Search' }).fill('fractionné');
+    await expect(page.getByText('No item matches these filters. Try another word, or remove a filter.')).toBeVisible();
+
+    // La vidéothèque française renvoie aussi chaque carte à sa fiche écrite.
+    await page.goto('/videos');
+    await expect(page.locator('main [role="status"]')).toHaveText(
+      "9 sur 9 contenus prévus. Aucune vidéo RUNAX n'est publiée pour l'instant : chaque contenu renvoie à sa fiche écrite.",
+    );
+    await expect(
+      page
+        .getByRole('article')
+        .filter({ hasText: 'Fractionné sur piste' })
+        .getByRole('link', { name: 'Lire la fiche écrite' }),
+    ).toHaveAttribute('href', '/apprendre/cours/fractionne-sur-piste');
   });
 
   test('connexion en anglais : erreurs des champs, refus, puis retour à la page demandée dans sa langue', async ({

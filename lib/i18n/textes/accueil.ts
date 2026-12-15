@@ -89,7 +89,7 @@ const en: TextesAccueil = {
       'Run sharing and community: in preview, not yet open to the public',
       'Subscription: payment not enabled',
       'Direct watch connections: not open',
-      'English version: in progress; most pages are still in French only',
+      'English version: in progress; links to pages still in French are marked FR',
     ],
   },
   rubriques: {

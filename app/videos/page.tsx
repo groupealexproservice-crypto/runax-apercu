@@ -1,27 +1,43 @@
 import type { Metadata } from 'next';
 import { Bibliotheque } from '@/components/videos/Bibliotheque';
 import { PageHero } from '@/components/ui/PageHero';
-import { videosCatalogue } from '@/lib/contenu/videos';
+import { config } from '@/lib/config';
+import { videosDansLaLangue } from '@/lib/contenu/videos';
+import { getT } from '@/lib/i18n/messages';
+import { alternatesDe } from '@/lib/i18n/pages';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesVideos } from '@/lib/i18n/textes/videos';
 
-export const metadata: Metadata = {
-  title: 'Vidéothèque',
-  description:
-    "Les vidéos RUNAX prévues, avec leur état réel : à produire, exemple ou publiée. Aucune vidéo n'est publiée à ce jour.",
-  alternates: { canonical: '/videos' },
-};
+/** Page traduite (lib/i18n/pages.ts) : titre, description et adresse canonique dans la langue de la requête. */
+export async function generateMetadata(): Promise<Metadata> {
+  const langue = await langueDeLaRequete();
+  const t = textesVideos[langue];
+  return {
+    title: t.metaTitre,
+    description: t.description,
+    alternates: alternatesDe('/videos', langue, config.langues),
+  };
+}
 
-export default function Page() {
+export default async function Page() {
+  const langue = await langueDeLaRequete();
+  const t = textesVideos[langue];
+  const tNav = getT(langue);
   return (
     <>
       <PageHero
-        kicker="Apprendre · Vidéos"
-        title="Vidéothèque"
-        lead="Les vidéos prévues. Aucune n'est encore tournée : chaque fiche indique son état réel et renvoie à un contenu écrit."
-        crumbs={[{ href: '/', label: 'Accueil' }, { href: '/apprendre', label: 'Apprendre' }, { label: 'Vidéothèque' }]}
+        kicker={t.kicker}
+        title={t.titre}
+        lead={t.lead}
+        crumbs={[
+          { href: '/', label: tNav('nav.home') },
+          { href: '/apprendre', label: tNav('nav.learn') },
+          { label: t.titre },
+        ]}
       />
       <section className="sec">
         <div className="wrap">
-          <Bibliotheque items={videosCatalogue} />
+          <Bibliotheque items={videosDansLaLangue(langue)} />
         </div>
       </section>
     </>

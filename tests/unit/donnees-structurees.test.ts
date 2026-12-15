@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { coursFiches } from '@/lib/contenu/apprendre';
+import { coursFichesEn } from '@/lib/contenu/apprendre-en';
 import { coursJsonLd, serialiserJsonLd, siteEtOrganisationJsonLd } from '@/lib/donnees-structurees';
 import { DESCRIPTION_SITE } from '@/lib/seo';
 
@@ -56,6 +57,23 @@ describe('Données structurées des fiches de cours', () => {
         inLanguage: 'fr-CA',
         isAccessibleForFree: true,
         provider: { '@type': 'Organization', name: 'RUNAX' },
+      });
+      sansInterdit(donnees);
+    }
+  });
+
+  it('en anglais, chaque fiche porte son titre et son résumé anglais, son adresse « /en/… » et sa langue', () => {
+    expect(coursFichesEn.map((f) => f.href)).toEqual(coursFiches.map((f) => f.href));
+    for (const fiche of coursFichesEn) {
+      const donnees = coursJsonLd(fiche, SITE, 'en');
+      expect(donnees).toMatchObject({
+        '@type': 'Course',
+        name: fiche.titre,
+        description: fiche.lead,
+        url: `${SITE}/en${fiche.href}`,
+        inLanguage: 'en-CA',
+        isAccessibleForFree: true,
+        provider: { '@type': 'Organization', name: 'RUNAX', url: SITE },
       });
       sansInterdit(donnees);
     }

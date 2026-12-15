@@ -1,37 +1,40 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
+import { Lien, useLangue } from '@/components/i18n/Langue';
 import { Badge } from '@/components/ui/Badge';
+import { remplir } from '@/lib/i18n/remplir';
+import { textesVideos } from '@/lib/i18n/textes/videos';
 import {
   THEMES,
   filtrerVideos,
+  nomTheme,
   trierVideos,
   type ItemVideo,
   type Theme,
   type TriVideo,
 } from '@/lib/domain/videotheque';
 
-const STATUT: Record<ItemVideo['statut'], { variante: 'confirm' | 'example' | 'solid'; texte: string }> = {
-  'video-a-produire': { variante: 'confirm', texte: 'Vidéo RUNAX à produire' },
-  exemple: { variante: 'example', texte: 'Exemple' },
-  'video-runax': { variante: 'solid', texte: 'Vidéo RUNAX' },
+const VARIANTE: Record<ItemVideo['statut'], 'confirm' | 'example' | 'solid'> = {
+  'video-a-produire': 'confirm',
+  exemple: 'example',
+  'video-runax': 'solid',
 };
 
-const NIVEAU_NOM: Record<ItemVideo['niveau'], string> = {
-  debutant: 'Débutant',
-  intermediaire: 'Intermédiaire',
-  avance: 'Avancé',
-  tous: 'Tous niveaux',
-};
+const TRI: readonly Exclude<TriVideo, 'recent'>[] = ['titre', 'duree-croissante', 'duree-decroissante'];
 
-const TRI: { valeur: TriVideo; nom: string }[] = [
-  { valeur: 'titre', nom: 'Titre (A à Z)' },
-  { valeur: 'duree-croissante', nom: 'Durée, la plus courte' },
-  { valeur: 'duree-decroissante', nom: 'Durée, la plus longue' },
-];
+const NIVEAUX: readonly Exclude<ItemVideo['niveau'], 'tous'>[] = ['debutant', 'intermediaire', 'avance'];
 
+/**
+ * Vidéothèque dans la langue de la page : les entrées arrivent déjà traduites (lib/contenu/videos.ts), les textes de
+ * l'écran viennent de lib/i18n/textes/videos.ts. Chaque carte renvoie à sa fiche écrite, dans la langue de la page si
+ * elle y est traduite, sinon en français, signalée.
+ */
 export function Bibliotheque({ items }: { items: ItemVideo[] }) {
+  const langue = useLangue();
+  const t = textesVideos[langue];
   const idRecherche = useId();
+  const idCartes = useId();
   const [q, setQ] = useState('');
   const [theme, setTheme] = useState<Theme | ''>('');
   const [niveau, setNiveau] = useState<ItemVideo['niveau'] | ''>('');
@@ -40,66 +43,73 @@ export function Bibliotheque({ items }: { items: ItemVideo[] }) {
   const resultats = useMemo(
     () =>
       trierVideos(
-        filtrerVideos(items, {
-          q: q || undefined,
-          theme: theme || undefined,
-          niveau: niveau || undefined,
-        }),
+        filtrerVideos(
+          items,
+          {
+            q: q || undefined,
+            theme: theme || undefined,
+            niveau: niveau || undefined,
+          },
+          langue,
+        ),
         tri,
+        langue,
       ),
-    [items, q, theme, niveau, tri],
+    [items, q, theme, niveau, tri, langue],
   );
+
+  const compte = remplir(items.length > 1 ? t.compte.plusieurs : t.compte.un, {
+    n: resultats.length,
+    total: items.length,
+  });
 
   return (
     <>
-      <form
-        className="video-filtres"
-        onSubmit={(e) => e.preventDefault()}
-        role="search"
-        aria-label="Filtrer la vidéothèque"
-      >
+      <form className="video-filtres" onSubmit={(e) => e.preventDefault()} role="search" aria-label={t.filtres.zone}>
         <label className="field">
-          <span>Rechercher</span>
+          <span>{t.filtres.rechercher}</span>
           <input
             id={idRecherche}
             className="input"
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Ex. : cadence, fractionné"
+            placeholder={t.filtres.exemple}
             autoComplete="off"
           />
         </label>
         <label className="field">
-          <span>Thème</span>
+          <span>{t.filtres.theme}</span>
           <select className="select" value={theme} onChange={(e) => setTheme(e.target.value as Theme | '')}>
-            <option value="">Tous les thèmes</option>
-            {(Object.keys(THEMES) as Theme[]).map((t) => (
-              <option key={t} value={t}>
-                {THEMES[t]}
+            <option value="">{t.filtres.tousThemes}</option>
+            {(Object.keys(THEMES) as Theme[]).map((th) => (
+              <option key={th} value={th}>
+                {nomTheme(th, langue)}
               </option>
             ))}
           </select>
         </label>
         <label className="field">
-          <span>Niveau</span>
+          <span>{t.filtres.niveau}</span>
           <select
             className="select"
             value={niveau}
             onChange={(e) => setNiveau(e.target.value as ItemVideo['niveau'] | '')}
           >
-            <option value="">Tous les niveaux</option>
-            <option value="debutant">Débutant</option>
-            <option value="intermediaire">Intermédiaire</option>
-            <option value="avance">Avancé</option>
+            <option value="">{t.filtres.tousNiveaux}</option>
+            {NIVEAUX.map((n) => (
+              <option key={n} value={n}>
+                {t.niveaux[n]}
+              </option>
+            ))}
           </select>
         </label>
         <label className="field">
-          <span>Trier</span>
+          <span>{t.filtres.trier}</span>
           <select className="select" value={tri} onChange={(e) => setTri(e.target.value as TriVideo)}>
-            {TRI.map((t) => (
-              <option key={t.valeur} value={t.valeur}>
-                {t.nom}
+            {TRI.map((valeur) => (
+              <option key={valeur} value={valeur}>
+                {t.tri[valeur]}
               </option>
             ))}
           </select>
@@ -107,31 +117,40 @@ export function Bibliotheque({ items }: { items: ItemVideo[] }) {
       </form>
 
       <p className="outil__etiquette" role="status" aria-live="polite">
-        {resultats.length} sur {items.length} contenu{items.length > 1 ? 's' : ''} prévu{items.length > 1 ? 's' : ''}.
-        Aucune vidéo RUNAX n&apos;est publiée pour l&apos;instant : chaque contenu renvoie à sa fiche écrite.
+        {compte} {t.aucunePublication}
       </p>
 
       {resultats.length === 0 ? (
-        <p>Aucun contenu ne correspond à ces filtres. Essayez un autre mot, ou retirez un filtre.</p>
+        <p>{t.aucunResultat}</p>
       ) : (
         <ul className="video-liste">
           {resultats.map((item) => {
-            const statut = STATUT[item.statut];
+            const statut = t.statuts[item.statut];
+            const idTitre = `${idCartes}-${item.id}`;
             return (
               <li key={item.id}>
                 <article className="video-carte">
                   <div className="video-espace">
                     <span>
-                      <strong>{statut.texte}</strong>
+                      <strong>{statut}</strong>
                       <br />
-                      Aucun média publié
+                      {t.aucunMedia}
                     </span>
                   </div>
-                  <Badge variant={statut.variante}>{statut.texte}</Badge>
-                  <h3>{item.titre}</h3>
+                  <Badge variant={VARIANTE[item.statut]}>{statut}</Badge>
+                  <h3 id={idTitre}>{item.titre}</h3>
                   <p>{item.resume}</p>
                   <p className="video-carte__meta">
-                    Durée visée : {item.dureeMin} min · {THEMES[item.theme]} · {NIVEAU_NOM[item.niveau]}
+                    {remplir(t.meta, {
+                      duree: item.dureeMin,
+                      theme: nomTheme(item.theme, langue),
+                      niveau: t.niveaux[item.niveau],
+                    })}
+                  </p>
+                  <p>
+                    <Lien href={item.fiche} aria-describedby={idTitre}>
+                      {t.fiche}
+                    </Lien>
                   </p>
                 </article>
               </li>

@@ -1,8 +1,10 @@
 import type { ItemVideo } from '@/lib/domain/videotheque';
+import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { videosEn } from './videos-en';
 
 /**
  * Catalogue de la vidéothèque. Aucune vidéo RUNAX n'est publiée : chaque entrée est « à produire »
- * et renvoie à la fiche écrite correspondante. Les durées sont des cibles de tournage, pas des durées réelles.
+ * et renvoie à la fiche écrite correspondante (`fiche`). Les durées sont des cibles de tournage, pas des durées réelles.
  */
 export const videosCatalogue: ItemVideo[] = [
   {
@@ -16,6 +18,7 @@ export const videosCatalogue: ItemVideo[] = [
     statut: 'video-a-produire',
     publieLe: '',
     tags: ['cadence', 'foulée', 'posture'],
+    fiche: '/apprendre/cours/foulee-et-cadence',
   },
   {
     id: 'progresser-sans-se-blesser',
@@ -28,6 +31,7 @@ export const videosCatalogue: ItemVideo[] = [
     statut: 'video-a-produire',
     publieLe: '',
     tags: ['charge', 'progression', 'blessure'],
+    fiche: '/apprendre/cours/progresser-sans-se-blesser',
   },
   {
     id: 'fractionne-piste',
@@ -40,6 +44,7 @@ export const videosCatalogue: ItemVideo[] = [
     statut: 'video-a-produire',
     publieLe: '',
     tags: ['fractionné', 'piste', 'vitesse'],
+    fiche: '/apprendre/cours/fractionne-sur-piste',
   },
   {
     id: 'sortie-longue',
@@ -52,6 +57,7 @@ export const videosCatalogue: ItemVideo[] = [
     statut: 'video-a-produire',
     publieLe: '',
     tags: ['endurance', 'sortie longue'],
+    fiche: '/apprendre/cours/sortie-longue',
   },
   {
     id: 'allures-et-efforts',
@@ -64,6 +70,7 @@ export const videosCatalogue: ItemVideo[] = [
     statut: 'video-a-produire',
     publieLe: '',
     tags: ['allure', 'effort', 'fréquence cardiaque'],
+    fiche: '/apprendre/cours/allures-et-efforts',
   },
   {
     id: 'echauffement-retour-calme',
@@ -76,6 +83,7 @@ export const videosCatalogue: ItemVideo[] = [
     statut: 'video-a-produire',
     publieLe: '',
     tags: ['échauffement', 'mobilité'],
+    fiche: '/apprendre/cours/echauffement-et-retour-au-calme',
   },
   {
     id: 'methodes-du-monde',
@@ -88,6 +96,7 @@ export const videosCatalogue: ItemVideo[] = [
     statut: 'video-a-produire',
     publieLe: '',
     tags: ['méthode', 'altitude', 'groupe'],
+    fiche: '/apprendre/methodes-du-monde',
   },
   {
     id: 'renforcement-coureur',
@@ -100,6 +109,7 @@ export const videosCatalogue: ItemVideo[] = [
     statut: 'video-a-produire',
     publieLe: '',
     tags: ['renforcement', 'gainage', 'mollets'],
+    fiche: '/sante/renforcement',
   },
   {
     id: 'recuperation-auto-massage',
@@ -112,5 +122,20 @@ export const videosCatalogue: ItemVideo[] = [
     statut: 'video-a-produire',
     publieLe: '',
     tags: ['massage', 'récupération', 'sommeil'],
+    fiche: '/sante/recuperation-et-auto-massage',
   },
 ];
+
+/**
+ * Catalogue dans une langue : en français, le catalogue ; en anglais, le titre, le résumé et les mots-clés de chaque
+ * entrée viennent de lib/contenu/videos-en.ts, le reste (thème, niveau, durée visée, état, fiche) du catalogue. Une
+ * entrée sans traduction est une erreur, jamais un repli sur le français (les tests le vérifient avant la mise en ligne).
+ */
+export function videosDansLaLangue(langue: Locale): ItemVideo[] {
+  if (langue === defaultLocale) return videosCatalogue;
+  return videosCatalogue.map((item) => {
+    const texte = videosEn[item.id];
+    if (!texte) throw new Error(`Vidéothèque : entrée sans traduction anglaise (${item.id}).`);
+    return { ...item, titre: texte.titre, resume: texte.resume, tags: [...texte.tags] };
+  });
+}
