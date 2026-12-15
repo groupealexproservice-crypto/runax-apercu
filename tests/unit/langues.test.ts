@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
 import { balisesDe, texteRiche } from '@/components/i18n/riche';
+import { config } from '@/lib/config';
 import { contenusTraduits, trouverContenu } from '@/lib/contenu';
 import type { ContenuPage } from '@/lib/contenu/types';
 import {
@@ -20,7 +21,7 @@ import {
 import { MOT_DE_PASSE_MIN, validerConnexion, validerInscription, validerMotDePasse } from '@/lib/domain/comptes';
 import { lignesConservation } from '@/lib/domain/conservation';
 import { REGLES_COMMUNAUTE, REGLES_COMMUNAUTE_EN } from '@/lib/domain/moderation';
-import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
+import { PRIX_ABONNEMENT_HT_CENTS, TAUX_TPS, TAUX_TVQ, formaterTaux } from '@/lib/domain/taxes';
 import {
   ErreurConfigurationLangues,
   langueDuChemin,
@@ -31,8 +32,10 @@ import {
 } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { aiguiller, alternatesDe, cibleDuLien, langueServiePour, pageTraduite, pagesTraduites } from '@/lib/i18n/pages';
+import { textesAbonnement } from '@/lib/i18n/textes/abonnement';
 import { textesAccueil } from '@/lib/i18n/textes/accueil';
-import { sitePages } from '@/lib/navigation';
+import { textesPlanDuSite } from '@/lib/i18n/textes/plan-du-site';
+import { sitePages, titreDeLaPage, type SiteSection } from '@/lib/navigation';
 import { estHorsIndex } from '@/lib/seo';
 import { verifierDemarrage } from '@/lib/serveur/demarrage';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
@@ -307,29 +310,39 @@ describe('messages des comptes', () => {
   });
 });
 
-describe('pages légales en anglais', () => {
-  const legales = pagesTraduites('en').filter((page) => page.startsWith('/legal/'));
+/** Reste de français dans un texte anglais : guillemets français, espace avant une ponctuation double, mots courants. */
+const RESTE_FRANCAIS =
+  /[«»]|\s[:;?!]|\b(le|la|les|de|des|du|un|une|au|aux|et|ou|est|sont|sera|vous|votre|vos|sur|pour|dans|avec|sans|pas|ne|que|qui|ce|cette)\b/i;
 
-  it('les quatre pages légales ont leur page anglaise ; aucune traduction sans être servie, aucun repli', () => {
+describe('pages de contenu en anglais (légal, questions fréquentes, contact)', () => {
+  const legales = pagesTraduites('en').filter((page) => page.startsWith('/legal/'));
+  const traduites = contenusTraduits('en').map((page) => page.href);
+
+  it('les pages légales, les questions fréquentes et le contact ont leur page anglaise ; aucune traduction sans être servie, aucun repli', () => {
     expect(legales).toEqual([
       '/legal/confidentialite',
       '/legal/conditions',
       '/legal/avertissement-sante',
       '/legal/licences',
     ]);
-    for (const href of legales) {
+    expect(traduites).toEqual([...legales, '/faq', '/contact']);
+    for (const href of traduites) {
       expect(trouverContenu(href, 'en')?.locale, href).toBe('en');
       expect(trouverContenu(href)?.locale, href).toBeUndefined();
+      expect(pageTraduite('en', href), href).toBe(true);
     }
-    for (const page of contenusTraduits('en')) expect(pageTraduite('en', page.href), page.href).toBe(true);
     expect(contenusTraduits('fr')).toEqual([]);
-    // Une page non traduite n'est jamais servie en français sous une adresse anglaise.
-    expect(trouverContenu('/apprendre', 'en')).toBeUndefined();
-    expect(trouverContenu('/apprendre')?.href).toBe('/apprendre');
+    // Une page non traduite n'est jamais servie en français sous une adresse anglaise. La page Athlète et coach n'est
+    // pas traduite : son palmarès attend la validation du coach.
+    for (const href of ['/apprendre', '/athlete-et-coach']) {
+      expect(trouverContenu(href, 'en'), href).toBeUndefined();
+      expect(pageTraduite('en', href), href).toBe(false);
+      expect(trouverContenu(href)?.href, href).toBe(href);
+    }
   });
 
   it('la traduction suit le texte français section pour section, paragraphe pour paragraphe', () => {
-    for (const href of legales) {
+    for (const href of traduites) {
       const francais = trouverContenu(href);
       const anglais = trouverContenu(href, 'en');
       if (!francais || !anglais) throw new Error(`Page absente : ${href}`);
@@ -343,7 +356,7 @@ describe('pages légales en anglais', () => {
     }
   });
 
-  it('durées de conservation, règles de la communauté et prix viennent du code, dans chaque langue', () => {
+  it('durées de conservation, règles de la communauté, prix et adresse de contact viennent du code, dans chaque langue', () => {
     const section = (href: string, langue: Locale, titre: string) => {
       const trouvee = trouverContenu(href, langue)?.sections.find((s) => s.titre === titre);
       if (!trouvee) throw new Error(`Section absente : ${href} › ${titre}`);
@@ -357,6 +370,17 @@ describe('pages légales en anglais', () => {
     const prix = PRIX_ABONNEMENT_HT_CENTS / 100;
     expect(section('/legal/conditions', 'en', 'Subscription').paragraphes[0]).toContain(`CA$${prix} per month`);
     expect(section('/legal/conditions', 'fr', 'Abonnement').paragraphes[0]).toContain(`${prix} $ CA HT par mois`);
+    expect(section('/faq', 'en', 'Is the site free?').paragraphes[0]).toContain(`CA$${prix} per month before taxes`);
+    expect(section('/faq', 'fr', 'Le site est-il gratuit ?').paragraphes[0]).toContain(`${prix} $ CA HT par mois`);
+    // L'adresse de contact vient de la configuration (CONTACT_EMAIL), dans chaque langue : aucune n'est écrite en dur.
+    for (const [langue, titre] of [
+      ['fr', 'Adresse de contact'],
+      ['en', 'Contact address'],
+    ] as const) {
+      const texte = section('/contact', langue, titre).paragraphes.join(' ');
+      if (config.contactEmail) expect(texte, langue).toContain(config.contactEmail);
+      else expect(texte, langue).not.toContain('@');
+    }
   });
 
   it('aucun reste de français ni mot interdit dans les pages anglaises', () => {
@@ -368,22 +392,19 @@ describe('pages légales en anglais', () => {
       page.parent?.titre ?? '',
       ...page.sections.flatMap((s) => [s.titre, ...s.paragraphes, ...(s.liste ?? [])]),
     ];
+    // Seules exceptions, des mots identiques dans les deux langues : le titre « Logo », le surtitre « Contact ».
+    const identiques: Readonly<Record<string, string[]>> = { '/legal/licences': ['Logo'], '/contact': ['Contact'] };
     for (const page of contenusTraduits('en')) {
       const textes = textesDe(page);
       // Aucun texte recopié tel quel de la page française : un paragraphe oublié s'y verrait même sans mot repéré.
-      // Seule exception, un mot identique dans les deux langues (le titre « Logo »).
       const francais = trouverContenu(page.href);
       if (!francais) throw new Error(`Page absente : ${page.href}`);
       const textesFrancais = new Set(textesDe(francais).filter(Boolean));
       expect(
         textes.filter((texte) => textesFrancais.has(texte)),
         page.href,
-      ).toEqual(page.href === '/legal/licences' ? ['Logo'] : []);
-      for (const texte of textes) {
-        expect(texte, page.href).not.toMatch(
-          /[«»]|\s[:;?!]|\b(le|la|les|de|des|du|un|une|au|aux|et|ou|est|sont|sera|vous|votre|vos|sur|pour|dans|avec|sans|pas|ne|que|qui|ce|cette)\b/i,
-        );
-      }
+      ).toEqual(identiques[page.href] ?? []);
+      for (const texte of textes) expect(texte, page.href).not.toMatch(RESTE_FRANCAIS);
       const tout = textes.join('\n').toLowerCase();
       for (const interdit of ['olympic', 'founder', 'champion', 'guarantee'])
         expect(tout, page.href).not.toContain(interdit);
@@ -393,6 +414,72 @@ describe('pages légales en anglais', () => {
         nie.reduce((reste, tournure) => reste.replaceAll(tournure, ''), tout),
         page.href,
       ).not.toContain('diagnos');
+    }
+  });
+});
+
+describe('plan du site, abonnement et titres anglais de la carte du site', () => {
+  it('les textes du plan du site et de l’abonnement ont la même forme dans chaque langue, sans texte vide', () => {
+    for (const textes of [textesPlanDuSite, textesAbonnement]) {
+      const francais = feuilles(textes.fr);
+      const anglais = feuilles(textes.en);
+      expect([...anglais.keys()].sort()).toEqual([...francais.keys()].sort());
+      for (const [cle, texte] of anglais) {
+        expect(texte.trim(), cle).not.toBe('');
+        expect(variables(texte), cle).toEqual(variables(francais.get(cle) ?? ''));
+      }
+    }
+  });
+
+  it('le prix et les taux de la page Abonnement viennent du code, écrits à la manière de chaque langue', () => {
+    const prix = PRIX_ABONNEMENT_HT_CENTS / 100;
+    expect(textesAbonnement.en.description).toContain(`CA$${prix} per month before taxes`);
+    expect(textesAbonnement.fr.description).toContain(`${prix} $ CA HT par mois`);
+    expect(textesAbonnement.en.prix.tps).toBe(`GST (${formaterTaux(TAUX_TPS, 'en')})`);
+    expect(textesAbonnement.en.prix.tvq).toContain(`QST (${formaterTaux(TAUX_TVQ, 'en')})`);
+    expect(textesAbonnement.fr.prix.tps).toBe(`TPS (${formaterTaux(TAUX_TPS, 'fr')})`);
+    expect(textesAbonnement.fr.prix.tvq).toContain(`TVQ (${formaterTaux(TAUX_TVQ, 'fr')})`);
+  });
+
+  it('chaque page de la carte du site a son titre anglais ; une page traduite porte le même sur sa page', () => {
+    for (const page of sitePages) {
+      expect(page.titleEn.trim(), page.href).not.toBe('');
+      expect(titreDeLaPage(page, 'fr'), page.href).toBe(page.title);
+      expect(titreDeLaPage(page, 'en'), page.href).toBe(page.titleEn);
+    }
+    // Un titre identique dans les deux langues n'est permis que pour un mot commun : un oubli s'y verrait.
+    expect(sitePages.filter((p) => p.titleEn === p.title).map((p) => p.href)).toEqual(['/contact']);
+    const rubriques = Object.keys(textesPlanDuSite.fr.rubriques) as SiteSection[];
+    expect(rubriques.filter((s) => textesPlanDuSite.en.rubriques[s] === textesPlanDuSite.fr.rubriques[s])).toEqual([
+      'runax',
+    ]);
+    // Le titre anglais d'une page traduite est celui que sa page affiche.
+    const titreAffiche: Readonly<Record<string, string | undefined>> = {
+      '/abonnement': textesAbonnement.en.metaTitre,
+      '/plan-du-site': textesPlanDuSite.en.titre,
+      '/faq': trouverContenu('/faq', 'en')?.titre,
+      ...Object.fromEntries(
+        pagesTraduites('en')
+          .filter((page) => page.startsWith('/legal/'))
+          .map((href) => [href, trouverContenu(href, 'en')?.titre]),
+      ),
+    };
+    for (const [href, titre] of Object.entries(titreAffiche)) {
+      expect(titre, href).toBeDefined();
+      expect(sitePages.find((p) => p.href === href)?.titleEn, href).toBe(titre);
+    }
+  });
+
+  it('aucun reste de français ni mot interdit dans les titres anglais, le plan du site et l’abonnement', () => {
+    const textes = [
+      ...sitePages.map((p) => p.titleEn),
+      ...feuilles(textesPlanDuSite.en).values(),
+      ...feuilles(textesAbonnement.en).values(),
+    ];
+    for (const texte of textes) expect(texte).not.toMatch(RESTE_FRANCAIS);
+    const tout = textes.join('\n').toLowerCase();
+    for (const interdit of ['olympic', 'founder', 'champion', 'guarantee', 'diagnos']) {
+      expect(tout).not.toContain(interdit);
     }
   });
 });

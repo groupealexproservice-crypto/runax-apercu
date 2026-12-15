@@ -1,8 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Lien, useT } from '@/components/i18n/Langue';
-import { sitePages } from '@/lib/navigation';
+import { Lien, useLangue, useT } from '@/components/i18n/Langue';
+import { cibleDuLien } from '@/lib/i18n/pages';
+import { sitePages, titreDeLaPage } from '@/lib/navigation';
 
 function normaliser(texte: string): string {
   return texte.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -17,13 +18,15 @@ export function AlexPanel({ enabled }: { enabled: boolean }) {
   const [ouvert, setOuvert] = useState(false);
   const [requete, setRequete] = useState('');
   const t = useT();
+  const langue = useLangue();
 
+  // La recherche lit les titres des deux langues : une page se trouve par son nom français ou anglais.
   const resultats = useMemo(() => {
     const mots = normaliser(requete).split(/\s+/).filter(Boolean);
     if (mots.length === 0) return [];
     return sitePages
       .filter((p) => {
-        const texte = normaliser(`${p.title} ${p.keywords ?? ''}`);
+        const texte = normaliser(`${p.title} ${p.titleEn} ${p.keywords ?? ''}`);
         return mots.every((m) => texte.includes(m));
       })
       .slice(0, 6);
@@ -80,8 +83,8 @@ export function AlexPanel({ enabled }: { enabled: boolean }) {
               {resultats.map((p) => (
                 <li key={p.href}>
                   <Lien href={p.href} onClick={() => setOuvert(false)}>
-                    {p.title}
-                    <small>{p.href}</small>
+                    {titreDeLaPage(p, langue)}
+                    <small>{cibleDuLien(langue, p.href).href}</small>
                   </Lien>
                 </li>
               ))}

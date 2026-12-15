@@ -1209,6 +1209,9 @@ crédits. Elles répondent sous `/en/legal/…` seulement si l'anglais est servi
   politique mène maintenant à la page anglaise, sans le badge « FR ».
 - **Raison** : la personne lit la politique dans la langue où elle s'inscrit. L'ouverture de l'inscription en anglais
   attend toujours la relecture de la traduction par le juriste (`docs/mise-en-ligne.md`, point 2.5).
+- **Suite** (15 décembre 2026) : le plan du site est traduit à son tour (section « Rubrique RUNAX en anglais », plus
+  bas). Le fil d'Ariane des pages légales anglaises y mène en anglais, sans la marque « FR », et le parcours navigateur
+  le vérifie.
 
 ### Parcours navigateur
 
@@ -1221,3 +1224,68 @@ crédits. Elles répondent sous `/en/legal/…` seulement si l'anglais est servi
 - **Retour arrière** : retirer les quatre adresses de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet `/en/legal/…` en
   404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées. Les textes français ne changent
   pas.
+
+## Rubrique RUNAX en anglais (15 décembre 2026)
+
+Quatrième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit le plan du
+site, les questions fréquentes, le contact et l'abonnement. Ils répondent sous `/en/…` seulement si l'anglais est
+servi ; les textes français ne changent pas, sauf l'espace avant « % » (plus bas).
+
+### Ce qui est traduit, ce qui ne l'est pas
+
+- **Choix** : les questions fréquentes et le contact sont des pages de contenu : leur traduction est dans
+  `lib/contenu/runax-en.ts`, vérifiée par les mêmes tests que les pages légales (même forme que la page française, aucun
+  texte recopié tel quel sauf le surtitre « Contact », aucun mot français courant, aucun terme interdit). L'adresse de
+  contact vient de la configuration (`CONTACT_EMAIL`) dans les deux langues. L'abonnement et le plan du site ont leur
+  propre route : leurs textes sont dans `lib/i18n/textes/`, avec le même type dans les deux langues. La page Athlète et
+  coach n'est pas traduite.
+- **Raison** : le palmarès de cette page attend la validation du coach ; le traduire maintenant doublerait un texte non
+  validé. Depuis une page anglaise, son lien mène à la page française, signalée.
+
+### Un titre anglais pour chaque page de la carte du site
+
+- **Choix** : chaque entrée de `lib/navigation.ts` a un titre anglais obligatoire (`titleEn`), même pour une page non
+  traduite ; `titreDeLaPage(page, langue)` donne le titre dans la langue de la page. Le plan du site anglais affiche ces
+  titres. Le lien d'une page non traduite mène à la page française et porte la marque « FR », avec « (in French) » pour
+  les lecteurs d'écran ; une phrase sous le titre l'explique (« Pages marked FR are in French. »).
+- **Raison** : c'est la règle de l'en-tête et du pied de page anglais depuis la première partie (libellés anglais,
+  marque « FR »). Le titre obligatoire empêche d'ajouter une page à la carte sans lui : le code ne compile pas.
+- **Vérifié par les tests** : aucun titre vide ; seul « Contact » est identique dans les deux langues ; aucun mot
+  français courant ; le titre anglais d'une page traduite est celui que sa page affiche (abonnement, plan du site,
+  questions fréquentes, pages légales).
+
+### Prix, taxes et montants écrits à la manière de chaque langue
+
+- **Choix** : `formaterMontant(cents, langue)` écrit « 40,24 $ » en français, comme avant, et « CA$40.24 » en anglais ;
+  `formaterTaux(taux, langue)` écrit « 9,975 % » et « 9.975% » (`lib/domain/taxes.ts`). La page anglaise nomme les taxes
+  « GST » et « QST ». Les montants restent calculés par `calculerTaxesQuebec` ; le prix des descriptions et des
+  questions fréquentes vient de `PRIX_ABONNEMENT_HT_CENTS`.
+- **Raison** : « CA$ » précise la devise, comme dans les conditions d'utilisation anglaises. Un prix ou un taux changé
+  dans le code change les deux langues en même temps.
+- **Changement en français** : les taux de la page Abonnement viennent maintenant de `TAUX_TPS` et `TAUX_TVQ`, écrits
+  avec une espace insécable avant « % », comme les montants avant « $ ». L'affichage est le même ; le taux ne peut
+  simplement plus être coupé en fin de ligne.
+
+### Le contact reste hors indexation
+
+- **Choix** : `/contact` reste dans `CHEMINS_HORS_INDEX` (`lib/seo.ts`) : `robots.txt` ferme aussi `/en/contact` quand
+  l'anglais est servi, et le sitemap ne le donne dans aucune langue. Le plan du site, les questions fréquentes et
+  l'abonnement y figurent dans les deux langues, liés par `hreflang`, une fois l'indexation ouverte.
+
+### Recherche d'Alex
+
+- **Choix** : la recherche de pages lit les titres des deux langues et les mots-clés ; elle affiche le titre et
+  l'adresse dans la langue de la page. Elle reste une recherche de pages, sans intelligence artificielle ni conseil.
+
+### Parcours navigateur
+
+- **Choix** : le second serveur (anglais servi) ouvre le plan du site anglais (titre, phrase sous le titre avec le
+  nombre de pages tiré de la carte, lien anglais vers la politique, lien vers le chronomètre et vers la page Athlète et
+  coach françaises, signalés, adresse canonique et version française liée), les questions fréquentes (prix tiré du code,
+  lien vers la version française), le contact, puis l'abonnement : chaque ligne du tableau comparée au calcul du code
+  écrit à l'anglaise, total « CA$40.24 », paiement toujours désactivé, lien de l'en-tête en anglais ; enfin la page
+  française de l'abonnement, dont le total reste « 40,24 $ ». Chaque page anglaise est aussi vérifiée : statut 200,
+  `lang="en-CA"`, aucune violation WCAG 2.2 AA.
+- **Retour arrière** : retirer les quatre adresses de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet ces adresses
+  anglaises en 404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées. Les textes
+  français ne changent pas.

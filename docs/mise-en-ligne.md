@@ -28,7 +28,8 @@ boutique Shopify actuelle ne sont pas concernés par cette liste et ne doivent p
    point 2.1) et le stockage externe des copies chiffrées, à Montréal.
 7. **Contenus** : palmarès validé par le coach ; détails de la sortie gratuite de Montréal, s'il faut la publier.
 8. **Anglais** (D7) : le servir à l'ouverture, ou plus tard. Le mécanisme est construit et éteint ; la mise en page
-   commune, l'accueil, les pages des comptes et les quatre pages légales sont traduits. `docs/a-confirmer.md`, point 7.
+   commune, l'accueil, les pages des comptes, les quatre pages légales, le plan du site, les questions fréquentes, le
+   contact et l'abonnement sont traduits. `docs/a-confirmer.md`, point 7.
 
 ## 2. Faire évaluer et relire
 
@@ -41,11 +42,12 @@ boutique Shopify actuelle ne sont pas concernés par cette liste et ne doivent p
 3. **Physiothérapeute** : les contenus de santé et de prévention.
 4. **Coach** : le palmarès et les repères d'allure publiés.
 5. **Textes anglais**, si l'anglais est servi (point 1.8) : relecture des libellés et des messages des comptes
-   (`messages/en.json`), des pages traduites (`lib/i18n/textes/`, `lib/contenu/legal-en.ts`) et des noms des pays
-   (`lib/domain/age.ts`) par une personne dont l'anglais est la langue de travail. Les pages légales anglaises,
-   traduction de la version courte publiée en français, sont à faire relire par le juriste avant d'ouvrir l'inscription
-   en anglais, avec la question de la langue des conditions (`docs/a-confirmer.md`, point 7). Quand la version longue
-   des brouillons sera adoptée, les deux langues seront remplacées ensemble.
+   (`messages/en.json`), des pages traduites (`lib/i18n/textes/`, `lib/contenu/legal-en.ts`, `lib/contenu/runax-en.ts`),
+   des titres anglais de la carte du site (`lib/navigation.ts`) et des noms des pays (`lib/domain/age.ts`) par une
+   personne dont l'anglais est la langue de travail. Les pages légales anglaises, traduction de la version courte
+   publiée en français, sont à faire relire par le juriste avant d'ouvrir l'inscription en anglais, avec la question de
+   la langue des conditions (`docs/a-confirmer.md`, point 7). Quand la version longue des brouillons sera adoptée, les
+   deux langues seront remplacées ensemble.
 
 ## 3. Acheter et ouvrir les comptes chez les fournisseurs (accord écrit pour chaque ligne)
 
@@ -144,9 +146,10 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 10. **Langues** : avec `RUNAX_LANGUES` vide, `/en` répond 404 en français et aucune page ne contient de lien `hreflang`.
     Si l'anglais est servi : `/en` répond en anglais (`lang="en-CA"`), le sélecteur mène d'une langue à l'autre,
     `/en/apprendre` répond 404 en anglais avec un lien vers la version française, `/en/compte/connexion` répond en
-    anglais, `/en/legal/confidentialite` répond en anglais avec un lien vers la version française, un courriel d'un
-    compte réglé en anglais mène aux pages anglaises, et une fois l'indexation ouverte (point 6), `/sitemap.xml` donne
-    les deux versions de l'accueil et des pages légales.
+    anglais, `/en/legal/confidentialite` répond en anglais avec un lien vers la version française, `/en/abonnement`
+    donne les montants à l'anglaise (« CA$40.24 » pour le total), un courriel d'un compte réglé en anglais mène aux
+    pages anglaises, et une fois l'indexation ouverte (point 6), `/sitemap.xml` donne les deux versions de l'accueil,
+    des pages légales, du plan du site, des questions fréquentes et de l'abonnement.
 
 ## 6. Ouvrir (accord écrit)
 
@@ -179,8 +182,8 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 
 Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit être tranché avant le moment indiqué.
 
-| Manque                                                                                                                                                                                             | Avant                                               |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Suspension d'un compte                                                                                                                                                                             | selon la décision du point 1.5                      |
-| Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte)                                      | à décider : cas rare, l'avis part dès le changement |
-| Interface en anglais : mécanisme, mise en page commune, accueil, pages des comptes et pages légales construits, éteints par défaut ; cours, outils, Mon espace et communauté en français seulement | l'ouverture hors des pays francophones (point 1.8)  |
+| Manque                                                                                                                                                                                                                                                                   | Avant                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| Suspension d'un compte                                                                                                                                                                                                                                                   | selon la décision du point 1.5                      |
+| Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte)                                                                                                            | à décider : cas rare, l'avis part dès le changement |
+| Interface en anglais : mécanisme, mise en page commune, accueil, comptes, pages légales, plan du site, questions fréquentes, contact et abonnement construits, éteints par défaut ; cours, outils, Mon espace, communauté et page Athlète et coach en français seulement | l'ouverture hors des pays francophones (point 1.8)  |

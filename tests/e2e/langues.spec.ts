@@ -4,8 +4,17 @@ import { devices, expect, test, type Browser, type Page, type TestInfo } from '@
 import pg from 'pg';
 import { lignesConservation } from '../../lib/domain/conservation';
 import { REGLES_COMMUNAUTE_EN } from '../../lib/domain/moderation';
+import {
+  PRIX_ABONNEMENT_HT_CENTS,
+  TAUX_TPS,
+  TAUX_TVQ,
+  calculerTaxesQuebec,
+  formaterMontant,
+  formaterTaux,
+} from '../../lib/domain/taxes';
 import { localePath } from '../../lib/i18n/locales';
 import { pagesTraduites } from '../../lib/i18n/pages';
+import { sitePages } from '../../lib/navigation';
 import { attendreCourriel, lienDe } from './courriels';
 import { PORT_LANGUES_E2E } from './serveurs';
 
@@ -183,6 +192,14 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await page.getByRole('searchbox').fill('fractionné');
     const resultat = page.locator('.alex-results a').first();
     await expect(resultat).toHaveAttribute('hreflang', 'fr-CA');
+    // Titre anglais de la carte du site, même si la page elle-même reste en français.
+    await expect(resultat).toContainText('Track intervals');
+    // La recherche lit aussi les titres anglais ; une page traduite mène à sa version anglaise.
+    await page.getByRole('searchbox').fill('subscription');
+    const abonnement = page.locator('.alex-results a').first();
+    await expect(abonnement).toHaveAttribute('href', '/en/abonnement');
+    await expect(abonnement).toContainText('Subscription');
+    await expect(abonnement).not.toHaveAttribute('hreflang');
   });
 
   test('se déconnecter depuis une page anglaise ramène à l’accueil anglais', async ({ browser }, testInfo) => {
@@ -220,10 +237,12 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await expect(versionFrancaise).toHaveAttribute('href', '/legal/confidentialite');
     await expect(versionFrancaise).toHaveAttribute('hreflang', 'fr-CA');
     await expect(page.getByRole('listitem').filter({ hasText: lignesConservation('en')[0] })).toBeVisible();
-    // Fil d'Ariane : l'accueil reste en anglais ; le plan du site, non traduit, mène à la page française.
+    // Fil d'Ariane : l'accueil et le plan du site, traduits, restent en anglais.
     const fil = page.getByRole('navigation', { name: 'Breadcrumb' });
     await expect(fil.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/en');
-    await expect(fil.getByRole('link', { name: /^Site map/ })).toHaveAttribute('hreflang', 'fr-CA');
+    const planDuSite = fil.getByRole('link', { name: 'Site map' });
+    await expect(planDuSite).toHaveAttribute('href', '/en/plan-du-site');
+    await expect(planDuSite).not.toHaveAttribute('hreflang');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/legal\/confidentialite$/);
     await expect(page.locator('link[rel="alternate"][hreflang="fr-CA"]')).toHaveAttribute(
       'href',
@@ -258,6 +277,81 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       'href',
       /\/en\/legal\/confidentialite$/,
     );
+  });
+
+  test('rubrique RUNAX en anglais : plan du site, questions fréquentes, contact, abonnement aux montants calculés', async ({
+    page,
+  }) => {
+    // Plan du site : titres anglais ; une page non traduite mène à la page française, signalée comme telle.
+    await page.goto('/en/plan-du-site');
+    await page.getByRole('button', { name: 'Reject all' }).click();
+    await expect(page).toHaveTitle('Site map · RUNAX');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Site map');
+    await expect(page.locator('.page-hero .lead')).toHaveText(
+      `${sitePages.length} published pages, by section. Pages marked FR are in French.`,
+    );
+    const plan = page.getByRole('main');
+    const confidentialite = plan
+      .getByRole('navigation', { name: 'Legal' })
+      .getByRole('link', { name: 'Privacy policy' });
+    await expect(confidentialite).toHaveAttribute('href', '/en/legal/confidentialite');
+    await expect(confidentialite).not.toHaveAttribute('hreflang');
+    const chronometre = plan.getByRole('navigation', { name: 'Train' }).getByRole('link', { name: /^Stopwatch/ });
+    await expect(chronometre).toHaveAttribute('href', '/outils/chronometre');
+    await expect(chronometre).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(chronometre.locator('.visually-hidden')).toHaveText('(in French)');
+    // La page Athlète et coach n'est pas traduite (palmarès à valider) : son lien mène à la page française.
+    await expect(plan.getByRole('link', { name: /^Athlete and coach/ })).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/plan-du-site$/);
+    await expect(page.locator('link[rel="alternate"][hreflang="fr-CA"]')).toHaveAttribute(
+      'href',
+      /:\d+\/plan-du-site$/,
+    );
+
+    // Questions fréquentes : traduction signalée, prix tiré du code.
+    await page.goto('/en/faq');
+    await expect(page).toHaveTitle('Frequently asked questions · RUNAX');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Frequently asked questions');
+    await expect(
+      page.getByText(`The subscription, CA$${PRIX_ABONNEMENT_HT_CENTS / 100} per month before taxes, is not activated`),
+    ).toBeVisible();
+    await expect(page.getByText('No app is published on the App Store or on Google Play.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'French version' })).toHaveAttribute('href', '/faq');
+
+    // Contact : même étiquette d'attente qu'en français, lien du pied de page en anglais.
+    await page.goto('/en/contact');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Write to RUNAX');
+    await expect(page.getByText('Form coming soon')).toBeVisible();
+    await expect(page.locator('footer a[href="/en/contact"]')).toBeAttached();
+
+    // Abonnement : montants calculés par le code, écrits à l'anglaise ; paiement toujours désactivé.
+    await page.goto('/en/abonnement');
+    await expect(page).toHaveTitle('Subscription · RUNAX');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('RUNAX subscription');
+    const taxes = calculerTaxesQuebec(PRIX_ABONNEMENT_HT_CENTS);
+    const tableau = page.getByRole('table', { name: 'Monthly price breakdown' });
+    const lignes: [string, number][] = [
+      ['Monthly subscription, before taxes', taxes.htCents],
+      [`GST (${formaterTaux(TAUX_TPS, 'en')})`, taxes.tpsCents],
+      [`QST (${formaterTaux(TAUX_TVQ, 'en')}), calculated on the price before taxes`, taxes.tvqCents],
+      ['Total per month, taxes included', taxes.ttcCents],
+    ];
+    for (const [ligne, cents] of lignes) {
+      await expect(tableau.getByRole('row', { name: ligne })).toContainText(formaterMontant(cents, 'en'));
+    }
+    await expect(tableau.getByRole('row', { name: /^Total per month/ })).toContainText('CA$40.24');
+    await expect(page.getByText('Payment not activated')).toBeVisible();
+    await expect(page.locator('main .btn[aria-disabled="true"]')).toHaveText('Coming soon');
+    await expect(page.locator('header a[href="/en/abonnement"]').first()).toBeAttached();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/abonnement$/);
+
+    // La page française garde ses textes et ses montants à la québécoise, et renvoie à la version anglaise.
+    await page.goto('/abonnement');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Abonnement RUNAX');
+    await expect(
+      page.getByRole('table', { name: 'Détail du prix mensuel' }).getByRole('row', { name: /^Total par mois/ }),
+    ).toContainText('40,24');
+    await expect(page.locator('link[rel="alternate"][hreflang="en-CA"]')).toHaveAttribute('href', /\/en\/abonnement$/);
   });
 
   test('connexion en anglais : erreurs des champs, refus, puis retour à la page demandée dans sa langue', async ({

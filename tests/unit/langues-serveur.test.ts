@@ -76,8 +76,8 @@ describe('plan du site et robots.txt', () => {
     // Une page non traduite reste seule, en français.
     expect(entrees.find((e) => e.url === `${URL_SITE}/apprendre`)?.alternates).toBeUndefined();
     expect(entrees.some((e) => e.url === `${URL_SITE}/en/apprendre`)).toBe(false);
-    // Une entrée de plus qu'en français seul par page traduite et indexable (l'accueil et les pages légales) ; les
-    // pages des comptes, hors indexation, n'y sont dans aucune langue.
+    // Une entrée de plus qu'en français seul par page traduite et indexable (l'accueil, les pages légales et la
+    // rubrique RUNAX) ; les pages des comptes et le contact, hors indexation, n'y sont dans aucune langue.
     const traduitesIndexables = pagesTraduites('en').filter(
       (page) => !estHorsIndex(page) && sitePages.some((p) => p.href === page),
     );
@@ -87,7 +87,14 @@ describe('plan du site et robots.txt', () => {
       '/legal/conditions',
       '/legal/avertissement-sante',
       '/legal/licences',
+      '/abonnement',
+      '/faq',
+      '/plan-du-site',
     ]);
+    expect(entrees.some((e) => e.url.endsWith('/contact'))).toBe(false);
+    // La page Athlète et coach, non traduite (palmarès à valider), reste seule, en français.
+    expect(entrees.find((e) => e.url === `${URL_SITE}/athlete-et-coach`)?.alternates).toBeUndefined();
+    expect(entrees.some((e) => e.url === `${URL_SITE}/en/athlete-et-coach`)).toBe(false);
     etat.config.langues = ['fr'];
     expect(entrees.length).toBe(sitemap().length + traduitesIndexables.length);
     etat.config.langues = ['fr', 'en'];
@@ -95,6 +102,7 @@ describe('plan du site et robots.txt', () => {
     const interdits = Array.isArray(regle) ? regle[0]?.disallow : regle.disallow;
     expect(interdits).toContain('/compte');
     expect(interdits).toContain('/en/compte');
+    expect(interdits).toContain('/en/contact');
   });
 
   it('rien n’est ouvert à l’indexation tant que l’aperçu n’est pas validé', () => {

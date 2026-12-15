@@ -24,14 +24,18 @@ traduite n'est pas réécrite et répond 404 en anglais. Le serveur lit la langu
 (`lib/i18n/serveur.ts`), le navigateur avec `useLangue()` (`components/i18n/Langue.tsx`, contexte posé par la mise en
 page). Les liens internes passent par `Lien`, qui suit la langue de la page ; un lien qui change de langue recharge la
 page entière. Les redirections des pages et des actions passent par `adresseDansLaLangue()`. Pages traduites :
-l'accueil, les huit pages des comptes et les quatre pages légales. Leurs textes, ceux des formulaires et les messages
-renvoyés par les actions sont dans `messages/*.json` ; un lien placé dans une phrase s'écrit entre balises, rendues par
-`texteRiche` (`components/i18n/riche.tsx`). Une erreur du serveur créée par `ErreurMetier.traduite()` garde son texte
-français pour les journaux et s'affiche dans la langue de la page avec `dans(langue)`. Les liens d'un courriel suivent
-la langue du compte si elle est servie. Les pages légales anglaises sont des pages de contenu
-(`lib/contenu/legal-en.ts`) : la route des contenus les trouve avec `trouverContenu(adresse, langue)`, sans repli sur la
-page française. Choix et limites : `docs/decisions.md`, « Interface en anglais », « Comptes en anglais » et « Pages
-légales en anglais ».
+l'accueil, les huit pages des comptes, les quatre pages légales, le plan du site, les questions fréquentes, le contact
+et l'abonnement. Leurs textes, ceux des formulaires et les messages renvoyés par les actions sont dans `messages/*.json`
+et `lib/i18n/textes/` ; un lien placé dans une phrase s'écrit entre balises, rendues par `texteRiche`
+(`components/i18n/riche.tsx`). Une erreur du serveur créée par `ErreurMetier.traduite()` garde son texte français pour
+les journaux et s'affiche dans la langue de la page avec `dans(langue)`. Les liens d'un courriel suivent la langue du
+compte si elle est servie. Les pages légales, les questions fréquentes et le contact anglais sont des pages de contenu
+(`lib/contenu/legal-en.ts`, `lib/contenu/runax-en.ts`) : la route des contenus les trouve avec
+`trouverContenu(adresse, langue)`, sans repli sur la page française. Chaque page de la carte du site a un titre anglais
+(`titleEn`, `titreDeLaPage` dans `lib/navigation.ts`), affiché par le plan du site et la recherche d'Alex sur une page
+anglaise. Montants et taux : `formaterMontant` et `formaterTaux` (`lib/domain/taxes.ts`), dans la langue de la page.
+Choix et limites : `docs/decisions.md`, « Interface en anglais », « Comptes en anglais », « Pages légales en anglais »
+et « Rubrique RUNAX en anglais ».
 
 ## Sécurité
 
@@ -296,9 +300,10 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 
 ## Contenu
 
-- `lib/contenu/` : pages de contenu (types dans `types.ts`), registre dans `index.ts` ; traductions anglaises des
-  pages légales dans `legal-en.ts`.
-- `lib/navigation.ts` : carte du site utilisée par l'en-tête, le pied, le plan du site, le sitemap et la recherche d'Alex.
+- `lib/contenu/` : pages de contenu (types dans `types.ts`), registre dans `index.ts` ; traductions anglaises des pages
+  légales dans `legal-en.ts`, des questions fréquentes et du contact dans `runax-en.ts`.
+- `lib/navigation.ts` : carte du site utilisée par l'en-tête, le pied, le plan du site, le sitemap et la recherche
+  d'Alex, avec le titre anglais de chaque page.
 - `lib/seo.ts` : chemins hors indexation (espace personnel, administration, profils et sorties des membres), utilisés par
   `robots.txt` et le plan du site.
 - `messages/fr.json` et `messages/en.json` : libellés de la mise en page et textes des comptes, avec les mêmes clés, les

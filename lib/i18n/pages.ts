@@ -29,6 +29,13 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/legal/conditions',
     '/legal/avertissement-sante',
     '/legal/licences',
+    // Rubrique RUNAX (docs/decisions.md, « Rubrique RUNAX en anglais ») : l'abonnement et le plan du site ont leurs
+    // textes dans lib/i18n/textes ; les questions fréquentes et le contact, dans lib/contenu/runax-en.ts. La page
+    // Athlète et coach n'est pas traduite : son palmarès attend la validation du coach.
+    '/abonnement',
+    '/faq',
+    '/contact',
+    '/plan-du-site',
   ],
 };
 

@@ -1,0 +1,72 @@
+/**
+ * Textes de la page Abonnement, par langue. La version anglaise a le même type que la version française : un texte
+ * oublié ne compile pas, et tests/unit/langues.test.ts vérifie qu'aucun n'est vide et que les listes ont la même
+ * longueur. Le prix et les taux viennent de lib/domain/taxes.ts, écrits à la manière de chaque langue ; les montants du
+ * tableau sont calculés par la page. Traduction à relire par RUNAX avant de publier l'anglais (docs/a-confirmer.md).
+ */
+import { PRIX_ABONNEMENT_HT_CENTS, TAUX_TPS, TAUX_TVQ, formaterTaux } from '@/lib/domain/taxes';
+import type { Locale } from '@/lib/i18n/locales';
+
+const prix = PRIX_ABONNEMENT_HT_CENTS / 100;
+
+const fr = {
+  metaTitre: 'Abonnement',
+  description: `Abonnement RUNAX à ${prix} $ CA HT par mois, taxes du Québec en sus. Le paiement n'est pas encore activé.`,
+  kicker: 'RUNAX · Abonnement',
+  titre: 'Abonnement RUNAX',
+  lead: "Un seul abonnement mensuel. Le paiement n'est pas encore en service : le site ne prend aucune commande.",
+  badge: 'Paiement non activé',
+  prix: {
+    titre: 'Prix pour le Québec',
+    legende: 'Détail du prix mensuel',
+    element: 'Élément',
+    montant: 'Montant',
+    ht: 'Abonnement mensuel, avant taxes',
+    tps: `TPS (${formaterTaux(TAUX_TPS, 'fr')})`,
+    tvq: `TVQ (${formaterTaux(TAUX_TVQ, 'fr')}), calculée sur le prix avant taxes`,
+    total: 'Total par mois, taxes incluses',
+    note: "Montants calculés pour le Québec. Les autres provinces seront précisées avant l'ouverture des paiements.",
+  },
+  nonDecide: {
+    titre: "Ce qui n'est pas encore décidé",
+    liste: [
+      "Le contenu détaillé inclus dans l'abonnement sera précisé avant l'ouverture.",
+      "Les conditions de résiliation seront publiées avec les conditions d'utilisation.",
+      "Le mode de paiement n'est pas activé : aucune carte n'est demandée.",
+    ],
+  },
+  bouton: 'Bientôt disponible',
+};
+
+export type TextesAbonnement = typeof fr;
+
+const en: TextesAbonnement = {
+  metaTitre: 'Subscription',
+  description: `RUNAX subscription at CA$${prix} per month before taxes, Québec taxes extra. Payment is not activated yet.`,
+  kicker: 'RUNAX · Subscription',
+  titre: 'RUNAX subscription',
+  lead: 'A single monthly subscription. Payment is not in service yet: the site takes no orders.',
+  badge: 'Payment not activated',
+  prix: {
+    titre: 'Price for Québec',
+    legende: 'Monthly price breakdown',
+    element: 'Item',
+    montant: 'Amount',
+    ht: 'Monthly subscription, before taxes',
+    tps: `GST (${formaterTaux(TAUX_TPS, 'en')})`,
+    tvq: `QST (${formaterTaux(TAUX_TVQ, 'en')}), calculated on the price before taxes`,
+    total: 'Total per month, taxes included',
+    note: 'Amounts calculated for Québec. Other provinces will be specified before payments open.',
+  },
+  nonDecide: {
+    titre: 'Not decided yet',
+    liste: [
+      'The detailed content included in the subscription will be specified before opening.',
+      'The cancellation terms will be published with the terms of use.',
+      'Payment is not activated: no card is requested.',
+    ],
+  },
+  bouton: 'Coming soon',
+};
+
+export const textesAbonnement: Readonly<Record<Locale, TextesAbonnement>> = { fr, en };

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PRIX_ABONNEMENT_HT_CENTS, calculerTaxesQuebec, formaterMontant } from '@/lib/domain/taxes';
+import {
+  PRIX_ABONNEMENT_HT_CENTS,
+  TAUX_TPS,
+  TAUX_TVQ,
+  calculerTaxesQuebec,
+  formaterMontant,
+  formaterTaux,
+} from '@/lib/domain/taxes';
 import { genererPlan, seancesDuresAdjacentes, validerParametres, type ParametresPlan } from '@/lib/domain/plan';
 import { filtrerVideos, trierVideos, type ItemVideo } from '@/lib/domain/videotheque';
 
@@ -20,6 +27,20 @@ describe('taxes du Québec', () => {
   it('refuse les montants non entiers ou négatifs', () => {
     expect(() => calculerTaxesQuebec(-1)).toThrow(RangeError);
     expect(() => calculerTaxesQuebec(35.5)).toThrow(RangeError);
+  });
+
+  it('écrit les montants et les taux à la manière de chaque langue', () => {
+    const d = calculerTaxesQuebec(PRIX_ABONNEMENT_HT_CENTS);
+    const montants = [d.htCents, d.tpsCents, d.tvqCents, d.ttcCents];
+    expect(montants.map((c) => formaterMontant(c, 'en'))).toEqual(['CA$35.00', 'CA$1.75', 'CA$3.49', 'CA$40.24']);
+    expect(montants.map((c) => formaterMontant(c, 'fr'))).toEqual(montants.map((c) => formaterMontant(c)));
+    expect(formaterMontant(350000, 'en')).toBe('CA$3,500.00');
+    expect(formaterMontant(-500, 'en')).toBe('-CA$5.00');
+    // Espace insécable avant le signe de pourcentage en français, comme avant le dollar.
+    expect(formaterTaux(TAUX_TPS)).toBe('5 %');
+    expect(formaterTaux(TAUX_TVQ, 'fr')).toBe('9,975 %');
+    expect(formaterTaux(TAUX_TPS, 'en')).toBe('5%');
+    expect(formaterTaux(TAUX_TVQ, 'en')).toBe('9.975%');
   });
 
   it('formate les grands montants avec espaces insécables', () => {
