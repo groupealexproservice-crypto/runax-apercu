@@ -44,9 +44,7 @@ function nouvelleSession(usagerId: string, jeton: string, maintenant: Date): Ses
 
 /** Même message pour un courriel déjà utilisé : on ne révèle pas quels comptes existent. */
 function refusCreation(): ErreurMetier {
-  return new ErreurMetier(
-    'Impossible de créer ce compte. Essayez de vous connecter, ou choisissez un autre courriel ou pseudo.',
-  );
+  return ErreurMetier.traduite('account.errors.creationRefused');
 }
 
 /**
@@ -179,17 +177,17 @@ export async function modifierProfil(
   options?: OptionsStockage,
 ): Promise<void> {
   const pseudoNormalise = normaliserPseudo(entree.pseudo);
-  const pseudoPris = () => new ErreurMetier('Ce pseudo est déjà utilisé.');
+  const pseudoPris = () => ErreurMetier.traduite('account.errors.usernameTaken');
   await stockageDe(options).transaction(async (d) => {
     const usager = await d.usagers.parId(usagerId, { verrouiller: true });
-    if (!usager) throw new ErreurMetier('Compte introuvable.');
+    if (!usager) throw ErreurMetier.traduite('account.errors.accountNotFound');
     if (pseudoNormalise !== usager.pseudoNormalise && (await d.usagers.parPseudoNormalise(pseudoNormalise))) {
       throw pseudoPris();
     }
     // Un pseudo retiré par une décision de modération en vigueur ne se reprend pas, ni par la personne visée ni par
     // une autre (lib/serveur/moderation.ts). Le message ne dit pas pourquoi : il ne révèle aucune décision.
     if (pseudoNormalise !== usager.pseudoNormalise && (await pseudoRetire(d, pseudoNormalise))) {
-      throw new ErreurMetier('Ce pseudo n’est pas disponible : choisissez-en un autre.');
+      throw ErreurMetier.traduite('account.errors.usernameUnavailable');
     }
     try {
       await d.usagers.modifierProfil(usagerId, {
@@ -241,7 +239,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
   const exporteLe = maintenantDe(options).toISOString();
   return stockageDe(options).lire(async (d) => {
     const usager = await d.usagers.parId(usagerId);
-    if (!usager) throw new ErreurMetier('Compte introuvable.');
+    if (!usager) throw ErreurMetier.traduite('account.errors.accountNotFound');
     const mesSorties = await d.sorties.deAuteur(usagerId);
     const commentees = await d.sorties.commenteesPar(usagerId);
     const saluees = await d.sorties.salueesPar(usagerId);

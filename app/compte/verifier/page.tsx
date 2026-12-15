@@ -1,28 +1,33 @@
 import type { Metadata } from 'next';
 import { FormulaireVerification } from '@/components/compte/FormulaireVerification';
 import { PageHero } from '@/components/ui/PageHero';
+import { getT } from '@/lib/i18n/messages';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
 
-export const metadata: Metadata = {
-  title: 'Confirmer mon adresse',
-  description: 'Confirmer l’adresse courriel d’un compte RUNAX.',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = getT(await langueDeLaRequete());
+  return {
+    title: t('account.verify.metaTitle'),
+    description: t('account.verify.description'),
+    robots: { index: false, follow: false },
+  };
+}
 
-export default function Page() {
+export default async function Page() {
+  const t = getT(await langueDeLaRequete());
   return (
     <>
       <PageHero
-        kicker="Compte membre"
-        title="Confirmer mon adresse courriel"
-        lead="Une adresse confirmée permet de partager vos sorties et de commenter dans la communauté."
-        crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Confirmer mon adresse' }]}
+        kicker={t('account.kicker')}
+        title={t('account.verify.title')}
+        lead={t('account.verify.lead')}
+        crumbs={[{ href: '/', label: t('nav.home') }, { label: t('account.verify.metaTitle') }]}
       />
       <section className="sec">
         <div className="wrap--narrow">
           <noscript>
-            <p className="form-status form-status--error">
-              Cette page a besoin de JavaScript pour lire le lien reçu sans l’envoyer au serveur.
-            </p>
+            <p className="form-status form-status--error">{t('account.needsJavascript')}</p>
           </noscript>
           <FormulaireVerification />
         </div>

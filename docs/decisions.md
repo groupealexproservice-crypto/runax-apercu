@@ -1035,3 +1035,108 @@ en anglais tant que RUNAX ne l'a pas décidé et que les textes n'ont pas été 
 - **Raison** : tester les deux états réels de la configuration sans changer celui des autres parcours.
 - **Retour arrière** : laisser `RUNAX_LANGUES` vide éteint l'anglais sans nouveau build. Retirer le mécanisme revient au
   commit précédent : aucune donnée, aucune migration et aucun témoin ne sont touchés.
+
+## Comptes en anglais (15 décembre 2026)
+
+Deuxième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit les huit pages
+des comptes : connexion, inscription, mot de passe oublié, les quatre pages ouvertes par un lien reçu par courriel
+(nouveau mot de passe, confirmation de l'adresse, nouvelle adresse, « Ce n'était pas moi ») et le nouvel accord à la
+politique. Il traduit aussi les messages de leurs formulaires et des actions du serveur. Mon espace, la communauté, les
+pages légales, les cours et les outils restent en français ; depuis une page anglaise, leurs liens y mènent, signalés
+« FR ».
+
+### Une seule source pour les textes : les dictionnaires
+
+- **Choix** : les textes des pages, des champs, des règles de validation et des messages renvoyés par les actions sont
+  dans `messages/fr.json` et `messages/en.json` (section `account`, clés typées). Le français reprend mot pour mot les
+  textes d'avant ; seule différence, une espace avant le point-virgule du lien d'export sur la page du nouvel accord,
+  comme dans les autres lignes de la liste. Les durées des liens (60 minutes, 48 heures, 24 heures) viennent des
+  constantes des courriels (`VALIDITE_LIEN_MINUTES`) au lieu d'être écrites dans les phrases.
+- **Raison** : un seul endroit à relire et à tenir à jour. Le test des dictionnaires (mêmes clés, mêmes variables,
+  aucun texte vide, aucun terme interdit) couvre ces textes, et une durée changée ne laisse plus de phrase fausse.
+
+### Un lien dans une phrase : des balises
+
+- **Choix** : une phrase qui contient un lien l'écrit entre balises, par exemple « J’ai lu la
+  `<privacy>politique de confidentialité</privacy>` du `{date}` ». `texteRiche` (`components/i18n/riche.tsx`)
+  remplace chaque balise par le lien que la page choisit. Le texte n'est jamais lu comme du HTML : une balise sans
+  rendu n'affiche que son contenu, et un chevron reste un caractère. Un test vérifie que chaque texte a les mêmes
+  balises dans chaque langue, toutes fermées.
+- **Raison** : l'ordre des mots change d'une langue à l'autre (« la politique de confidentialité du 13 décembre 2026 »,
+  « the privacy policy dated December 13, 2026 »). Couper la phrase en morceaux autour du lien empêcherait une
+  traduction naturelle.
+
+### Erreurs du serveur : le français pour les journaux, la clé pour l'affichage
+
+- **Choix** : `ErreurMetier.traduite(clé, variables)` garde son message en français (journaux, tests existants) et
+  retient sa clé ; l'action l'affiche dans la langue de la page avec `erreur.dans(langue)`. Les règles de validation
+  (`validerInscription`, `validerConnexion`, `validerMotDePasse`…) reçoivent la langue, le français par défaut. Une
+  erreur sans clé, pas encore traduite (par exemple le blocage entre membres), garde son texte français dans toutes
+  les langues.
+- **Raison** : les messages viennent du serveur, pas de la page. La langue de la requête les choisit au dernier moment,
+  sans changer le comportement des modules métier ni leurs tests.
+
+### Redirections dans la langue de la page
+
+- **Choix** : les redirections des actions et des pages passent par `adresseDansLaLangue` : la page dans la langue de
+  la requête si elle y est traduite, sinon la page française. Une connexion depuis `/en/compte/connexion?suite=%2Fen`
+  revient à `/en` ; une inscription depuis la page anglaise mène à Mon espace, en français pour l'instant ; une page
+  privée demandée sans session renvoie à la connexion dans la langue de la requête.
+- **Raison** : la personne reste dans sa langue tant que la page existe. Une redirection après une action serveur rend
+  de nouveau toute la mise en page : le changement de langue y est complet (section précédente).
+
+### Langue des courriels et de leurs liens
+
+- **Choix** : une inscription faite sur la page anglaise règle sur l'anglais la langue des courriels du compte
+  (modifiable dans Mon espace, rubrique Sécurité). Les liens d'un courriel mènent aux pages dans la langue du courriel
+  si cette langue est servie (`RUNAX_LANGUES`) et la page traduite, sinon aux pages françaises. Le courriel reste écrit
+  dans la langue du compte, servie ou non, comme avant.
+- **Raison** : une personne qui s'inscrit en anglais lit ses courriels en anglais et arrive sur des pages en anglais.
+  Tant que l'anglais n'est pas publié, aucun lien ne mène à une adresse qui répondrait 404.
+
+### Pays nommés dans la langue de la page
+
+- **Choix** : la liste des pays de l'inscription garde ses codes et ses âges ; chaque choix a un nom anglais
+  (`NOMS_ANGLAIS`, `lib/domain/age.ts`). Ordre affiché : le Canada d'abord (Québec, puis les autres provinces et
+  territoires), les autres pays dans l'ordre alphabétique de la langue de la page, « Autre pays » à la fin. En
+  français, l'ordre est celui d'avant (vérifié par un test). Le refus pour l'âge nomme le pays dans la langue de la
+  page.
+- **Raison** : une liste anglaise dans l'ordre alphabétique français serait difficile à parcourir (« Germany » en tête
+  sous la lettre A d'« Allemagne »). L'âge appliqué suit le code, jamais le nom affiché.
+
+### Hors indexation ; les pages légales restent en français
+
+- **Choix** : les huit pages restent hors indexation dans chaque langue (`noindex`, `/en/compte` fermé dans
+  `robots.txt` quand l'anglais est servi), sans liens `hreflang` et hors du plan du site. Les pages légales ne sont pas
+  encore traduites : depuis l'inscription et le nouvel accord en anglais, leurs liens mènent aux pages françaises,
+  signalées.
+- **Raison** : une page de compte n'a rien à faire dans un moteur de recherche. Un accord donné en anglais n'a de sens
+  qu'avec une politique lisible en anglais : la publication des pages légales anglaises, à partir des brouillons de
+  `docs/juridique/` relus par le juriste, doit précéder l'ouverture des comptes en anglais.
+
+### Correction au passage
+
+- La page de connexion calculait l'erreur du champ « Mot de passe » (« Entrez votre mot de passe. ») sans la
+  transmettre au champ : seul le message général s'affichait. Corrigé ; le parcours anglais le vérifie (champ marqué
+  invalide, message sous le champ).
+
+### Dictionnaires importés avec l'attribut « type: json »
+
+- **Choix** : `lib/i18n/messages.ts` importe les dictionnaires avec `with { type: 'json' }`.
+- **Raison** : les modules du serveur et du domaine lisent maintenant les dictionnaires. Node exige cet attribut pour
+  charger un fichier JSON, contrairement à Next.js et Vitest. Sans lui, les commandes `npm run sauvegarde:*` (lancées
+  par Node) et les parcours navigateur qui importent un module du domaine s'arrêtaient au chargement (constaté). Un
+  crochet dans `scripts/chargeur-ts.mjs` réglait les scripts mais pas les parcours ; l'attribut écrit dans le code règle
+  les deux, sans crochet ni dépendance.
+
+### Parcours navigateur
+
+- **Choix** : le second serveur (anglais servi) joue la connexion, l'inscription, le nouvel accord et le mot de passe
+  oublié en anglais ; les deux derniers sur PostgreSQL seulement (ils modifient la base ou lisent la file commune des
+  courriels). Chaque page des comptes est aussi vérifiée en anglais : statut 200, `lang="en-CA"`, aucune violation WCAG
+  2.2 AA.
+- **Limite** : dans les parcours, seul le premier serveur (français seul) traite la file des courriels ; les liens qu'il
+  écrit mènent aux pages françaises. Le parcours ouvre la page anglaise avec le même jeton. En production, toutes les
+  instances ont la même configuration : les liens suivent la langue du courriel.
+- **Retour arrière** : retirer les pages de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet les adresses anglaises des
+  comptes en 404, sans nouvelle donnée ni migration ; les textes français ne changent pas.

@@ -2,6 +2,7 @@
  * Outils communs aux actions de formulaire. Ce module n'est pas une action serveur : il peut exporter des types et des constantes.
  */
 
+import { getT } from '@/lib/i18n/messages';
 import type { CompteTrouve } from '@/lib/serveur/equipe';
 
 export interface EtatForm {
@@ -15,7 +16,8 @@ export interface EtatForm {
   valeurs?: Record<string, string>;
 }
 
-export const MESSAGE_CORRIGER = 'Corrigez les champs indiqués.';
+/** Message d'un formulaire à corriger, en français ; une action traduite lit « forms.fixFields » dans sa langue. */
+export const MESSAGE_CORRIGER = getT('fr')('forms.fixFields');
 
 export function texteDe(formData: FormData, nom: string): string {
   const valeur = formData.get(nom);

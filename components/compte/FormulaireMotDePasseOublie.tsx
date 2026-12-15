@@ -1,11 +1,13 @@
 'use client';
 
 import { useActionState, useId } from 'react';
+import { useT } from '@/components/i18n/Langue';
 import { ChampTexte, MessageForm } from '@/components/ui/Champs';
 import { demanderLienReinitialisation } from '@/lib/actions/securite';
 
 export function FormulaireMotDePasseOublie() {
   const [etat, action, enCours] = useActionState(demanderLienReinitialisation, {});
+  const t = useT();
   const id = useId();
   const v = etat.valeurs ?? {};
   const e = etat.erreurs ?? {};
@@ -17,7 +19,7 @@ export function FormulaireMotDePasseOublie() {
         id={`${id}-courriel`}
         nom="courriel"
         type="email"
-        label="Courriel du compte"
+        label={t('account.fields.accountEmail')}
         defaut={v.courriel ?? ''}
         erreur={e.courriel}
         requis
@@ -25,7 +27,7 @@ export function FormulaireMotDePasseOublie() {
       />
       <div className="btn-row">
         <button type="submit" className="btn btn--primary" disabled={enCours}>
-          {enCours ? 'Envoi de la demande…' : 'Recevoir un lien'}
+          {enCours ? t('account.forgot.pending') : t('account.forgot.submit')}
         </button>
       </div>
     </form>

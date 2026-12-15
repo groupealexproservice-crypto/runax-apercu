@@ -13,6 +13,8 @@
  * Fonctions pures : la configuration est passée en paramètre.
  */
 
+import { defaultLocale, intlLocale, type Locale } from '@/lib/i18n/locales';
+
 export const AGE_MIN_PERMIS = 13;
 export const AGE_MAX_PERMIS = 16;
 /** Code du choix « Autre pays ». */
@@ -125,6 +127,73 @@ export function lireConfigurationAges(env: Record<string, string | undefined>): 
 /** Choix proposés à l'inscription, dans l'ordre de la liste, « Autre pays » en dernier. */
 export function choixDePays(config: ConfigurationAges): PaysInscription[] {
   return [...config.pays, { code: AUTRE_PAYS, nom: 'Autre pays', age: config.autres }];
+}
+
+/**
+ * Noms anglais des choix (le nom français est celui de la liste). Un test vérifie que chaque code en a un ; un nom
+ * manquant retomberait sur le français.
+ */
+export const NOMS_ANGLAIS: Readonly<Record<string, string>> = {
+  'CA-QC': 'Canada — Quebec',
+  CA: 'Canada — other province or territory',
+  DE: 'Germany',
+  AT: 'Austria',
+  BE: 'Belgium',
+  BG: 'Bulgaria',
+  CY: 'Cyprus',
+  HR: 'Croatia',
+  DK: 'Denmark',
+  ES: 'Spain',
+  EE: 'Estonia',
+  US: 'United States',
+  FI: 'Finland',
+  FR: 'France',
+  GR: 'Greece',
+  HU: 'Hungary',
+  IE: 'Ireland',
+  IS: 'Iceland',
+  IT: 'Italy',
+  LV: 'Latvia',
+  LI: 'Liechtenstein',
+  LT: 'Lithuania',
+  LU: 'Luxembourg',
+  MT: 'Malta',
+  NO: 'Norway',
+  NL: 'Netherlands',
+  PL: 'Poland',
+  PT: 'Portugal',
+  RO: 'Romania',
+  GB: 'United Kingdom',
+  SK: 'Slovakia',
+  SI: 'Slovenia',
+  SE: 'Sweden',
+  CH: 'Switzerland',
+  CZ: 'Czechia',
+  [AUTRE_PAYS]: 'Other country',
+};
+
+/** Nom d'un choix dans la langue de l'interface. */
+export function nomDuPays(pays: PaysInscription, langue: Locale): string {
+  return langue === defaultLocale ? pays.nom : (NOMS_ANGLAIS[pays.code] ?? pays.nom);
+}
+
+/**
+ * Choix affichés à l'inscription, nommés dans la langue de la page : le Canada d'abord (Québec, puis les autres
+ * provinces et territoires), les autres pays dans l'ordre alphabétique de cette langue, « Autre pays » en dernier.
+ * En français, c'est l'ordre de la liste.
+ */
+export function choixDePaysAffiches(config: ConfigurationAges, langue: Locale): PaysInscription[] {
+  const ordre = new Intl.Collator(intlLocale[langue]);
+  const nommes = choixDePays(config).map((pays) => ({ ...pays, nom: nomDuPays(pays, langue) }));
+  const rang = (pays: PaysInscription) => (pays.code.startsWith('CA') ? 0 : pays.code === AUTRE_PAYS ? 2 : 1);
+  return nommes
+    .map((pays, position) => ({ pays, position }))
+    .sort(
+      (a, b) =>
+        rang(a.pays) - rang(b.pays) ||
+        (rang(a.pays) === 1 ? ordre.compare(a.pays.nom, b.pays.nom) : a.position - b.position),
+    )
+    .map(({ pays }) => pays);
 }
 
 /** Pays choisi, ou null si le code est inconnu. */

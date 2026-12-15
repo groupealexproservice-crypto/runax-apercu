@@ -1,20 +1,25 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { FormulairePolitique } from '@/components/compte/FormulairePolitique';
+import { Lien } from '@/components/i18n/Langue';
+import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
 import { seDeconnecter } from '@/lib/actions/compte';
 import { POLITIQUE_CHANGEMENTS, POLITIQUE_VERSION, suiteSure } from '@/lib/domain/comptes';
+import { intlLocale } from '@/lib/i18n/locales';
+import { getT } from '@/lib/i18n/messages';
+import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
 import { usagerConnecte } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Nouvelle politique de confidentialité',
-  description: 'Nouvel accord à la politique de confidentialité de RUNAX.',
-  robots: { index: false, follow: false },
-};
-
-/** La version est la date de son texte (AAAA-MM-JJ). */
-const formatVersion = new Intl.DateTimeFormat('fr-CA', { dateStyle: 'long', timeZone: 'UTC' });
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = getT(await langueDeLaRequete());
+  return {
+    title: t('account.policy.metaTitle'),
+    description: t('account.policy.description'),
+    robots: { index: false, follow: false },
+  };
+}
 
 /**
  * Nouvel accord demandé à un compte qui avait accepté une version antérieure de la politique (docs/decisions.md,
@@ -25,59 +30,65 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const { suite } = await searchParams;
   const destination = suiteSure(typeof suite === 'string' ? suite : '');
   const usager = await usagerConnecte();
-  if (!usager) redirect(`/compte/connexion?suite=${encodeURIComponent(destination)}`);
-  if (usager.politiqueAJour) redirect(destination);
-  const dateVersion = formatVersion.format(new Date(`${POLITIQUE_VERSION}T00:00:00Z`));
+  if (!usager) redirect(await adresseDansLaLangue(`/compte/connexion?suite=${encodeURIComponent(destination)}`));
+  if (usager.politiqueAJour) redirect(await adresseDansLaLangue(destination));
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
+  // La version est la date de son texte (AAAA-MM-JJ), écrite dans la langue de la page.
+  const dateVersion = new Intl.DateTimeFormat(intlLocale[langue], { dateStyle: 'long', timeZone: 'UTC' }).format(
+    new Date(`${POLITIQUE_VERSION}T00:00:00Z`),
+  );
   return (
     <>
       <PageHero
-        kicker="Compte membre"
-        title="La politique de confidentialité a changé"
-        lead={`Pour continuer à utiliser votre compte, lisez ce qui change et acceptez la version du ${dateVersion}.`}
-        crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Nouvelle politique' }]}
+        kicker={t('account.kicker')}
+        title={t('account.policy.title')}
+        lead={t('account.policy.lead', { date: dateVersion })}
+        crumbs={[{ href: '/', label: t('nav.home') }, { label: t('account.policy.crumb') }]}
       />
       <section className="sec">
         <div className="wrap--narrow">
           <section aria-labelledby="changements-titre">
-            <h2 id="changements-titre">Ce qui change</h2>
+            <h2 id="changements-titre">{t('account.policy.changes')}</h2>
             <ul className="liste-regles">
-              {POLITIQUE_CHANGEMENTS.map((changement) => (
+              {POLITIQUE_CHANGEMENTS[langue].map((changement) => (
                 <li key={changement}>{changement}</li>
               ))}
             </ul>
             <p>
-              <Link href="/legal/confidentialite">Lire la politique de confidentialité complète</Link>
+              <Lien href="/legal/confidentialite">{t('account.policy.readFull')}</Lien>
             </p>
           </section>
 
           <section aria-labelledby="accord-titre">
-            <h2 id="accord-titre">Mon accord</h2>
+            <h2 id="accord-titre">{t('account.policy.agreement')}</h2>
             <FormulairePolitique version={POLITIQUE_VERSION} dateVersion={dateVersion} suite={destination} />
           </section>
 
           <section aria-labelledby="refus-titre">
-            <h2 id="refus-titre">Si je ne l’accepte pas</h2>
-            <p>
-              Votre compte et vos sorties restent tels quels. Tant que vous n’avez pas accepté cette version, Mon espace
-              et les fonctions des membres vous restent fermés, mais vous pouvez toujours :
-            </p>
+            <h2 id="refus-titre">{t('account.policy.ifRefused')}</h2>
+            <p>{t('account.policy.refusedText')}</p>
             <ul>
               <li>
-                <a href="/mon-espace/export" download>
-                  télécharger vos données (JSON)
-                </a>
-                ;
+                {texteRiche(t('account.policy.export'), {
+                  export: (texte) => (
+                    <a href="/mon-espace/export" download>
+                      {texte}
+                    </a>
+                  ),
+                })}
               </li>
               <li>
-                <Link href="/mon-espace/confidentialite">retirer un accord ou supprimer votre compte</Link>, sur la page
-                Confidentialité et données ;
+                {texteRiche(t('account.policy.withdraw'), {
+                  privacy: (texte) => <Lien href="/mon-espace/confidentialite">{texte}</Lien>,
+                })}
               </li>
-              <li>vous déconnecter.</li>
+              <li>{t('account.policy.signOut')}</li>
             </ul>
             <form action={seDeconnecter}>
               <div className="btn-row">
                 <button type="submit" className="btn btn--ghost">
-                  Me déconnecter
+                  {t('account.policy.signOutButton')}
                 </button>
               </div>
             </form>

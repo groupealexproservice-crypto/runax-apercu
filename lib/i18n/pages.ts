@@ -12,7 +12,18 @@ import { defaultLocale, intlLocale, langueDuChemin, localePath, type Locale } fr
 type AutreLangue = Exclude<Locale, typeof defaultLocale>;
 
 const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
-  en: ['/'],
+  en: [
+    '/',
+    // Comptes (docs/decisions.md, « Comptes en anglais ») : pages hors indexation, absentes de la carte du site.
+    '/compte/connexion',
+    '/compte/inscription',
+    '/compte/mot-de-passe-oublie',
+    '/compte/reinitialiser',
+    '/compte/verifier',
+    '/compte/changer-adresse',
+    '/compte/retablir-adresse',
+    '/compte/politique',
+  ],
 };
 
 /** Pages traduites dans une langue autre que le français, par leur chemin français. */

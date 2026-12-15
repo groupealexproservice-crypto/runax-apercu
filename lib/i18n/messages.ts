@@ -1,5 +1,7 @@
-import fr from '@/messages/fr.json';
-import en from '@/messages/en.json';
+// L'attribut « type: json » est exigé par Node pour les modules qui le chargent sans Next.js ni Vitest : scripts
+// (scripts/chargeur-ts.mjs) et parcours navigateur, qui importent des modules du domaine.
+import fr from '@/messages/fr.json' with { type: 'json' };
+import en from '@/messages/en.json' with { type: 'json' };
 import type { Locale } from './locales';
 
 export type Messages = typeof fr;

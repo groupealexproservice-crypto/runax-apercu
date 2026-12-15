@@ -1,16 +1,23 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { FormulaireConnexion } from '@/components/compte/FormulaireConnexion';
+import { Lien } from '@/components/i18n/Langue';
+import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
 import { suiteSure } from '@/lib/domain/comptes';
+import { getT } from '@/lib/i18n/messages';
+import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
 import { usagerConnecte } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Se connecter',
-  description: 'Connexion au compte membre RUNAX.',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = getT(await langueDeLaRequete());
+  return {
+    title: t('account.signIn.title'),
+    description: t('account.signIn.description'),
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function Page({
   searchParams,
@@ -19,35 +26,36 @@ export default async function Page({
 }) {
   const { suite, reinitialise, retabli } = await searchParams;
   const destination = suiteSure(typeof suite === 'string' ? suite : '');
-  if (await usagerConnecte()) redirect(destination);
+  if (await usagerConnecte()) redirect(await adresseDansLaLangue(destination));
+  const t = getT(await langueDeLaRequete());
   return (
     <>
       <PageHero
-        kicker="Compte membre"
-        title="Se connecter"
-        lead="Accédez à votre journal, à votre profil et à la communauté."
-        crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Se connecter' }]}
+        kicker={t('account.kicker')}
+        title={t('account.signIn.title')}
+        lead={t('account.signIn.lead')}
+        crumbs={[{ href: '/', label: t('nav.home') }, { label: t('account.signIn.title') }]}
       />
       <section className="sec">
         <div className="wrap--narrow">
           {reinitialise === '1' ? (
             <p className="form-status form-status--ok" role="status">
-              Mot de passe enregistré. Toutes vos sessions ont été fermées : connectez-vous avec le nouveau mot de
-              passe.
+              {t('account.signIn.passwordSaved')}
             </p>
           ) : null}
           {retabli === '1' ? (
             <p className="form-status form-status--ok" role="status">
-              Adresse rétablie et mot de passe enregistré. Toutes les sessions du compte ont été fermées :
-              connectez-vous avec l’adresse qui a reçu le lien et le nouveau mot de passe.
+              {t('account.signIn.addressRestored')}
             </p>
           ) : null}
           <FormulaireConnexion suite={destination} />
           <p className="small">
-            <Link href="/compte/mot-de-passe-oublie">Mot de passe oublié ?</Link>
+            <Lien href="/compte/mot-de-passe-oublie">{t('account.signIn.forgot')}</Lien>
           </p>
           <p className="small">
-            Pas encore de compte ? <Link href="/compte/inscription">Créer mon compte</Link>
+            {texteRiche(t('account.signIn.noAccount'), {
+              signUp: (texte) => <Lien href="/compte/inscription">{texte}</Lien>,
+            })}
           </p>
         </div>
       </section>

@@ -119,7 +119,8 @@
     "sending": "Sending…",
     "error": "Something went wrong. Try again in a moment.",
     "rateLimited": "Too many attempts. Wait a few minutes before trying again.",
-    "consentRequired": "This consent is required to continue."
+    "consentRequired": "This consent is required to continue.",
+    "fixFields": "Correct the fields shown."
   },
   "notFound": {
     "kicker": "Error 404",
@@ -129,5 +130,177 @@
     "readInFrench": "Read the French version",
     "home": "Back to the home page",
     "sitemap": "Site map"
+  },
+  "account": {
+    "kicker": "Member account",
+    "needsJavascript": "This page needs JavaScript to read the link you received without sending it to the server.",
+    "fields": {
+      "email": "Email",
+      "accountEmail": "Account email",
+      "password": "Password",
+      "newPassword": "New password",
+      "confirmNewPassword": "Confirm the new password",
+      "username": "Public username",
+      "country": "Country or region of residence",
+      "birthDate": "Date of birth",
+      "choose": "Choose…"
+    },
+    "hints": {
+      "username": "3 to 24 characters: letters, digits, hyphens or underscores. It will be visible in the community.",
+      "email": "Used to sign in. It is never shown to other members.",
+      "newPassword": "At least {min} characters. A passphrase is safer than a short word.",
+      "restorePassword": "At least {min} characters. Choose one that the person who changed the address cannot guess.",
+      "country": "The minimum age to create an account depends on the laws of your country or region.",
+      "birthDate": "It is only used to check the minimum age. It is not kept."
+    },
+    "consent": {
+      "signUp": "I have read the <privacy>privacy policy</privacy> and I accept the <terms>terms of use</terms>.",
+      "newVersion": "I have read the <privacy>privacy policy</privacy> dated {date} and I accept the <terms>terms of use</terms>."
+    },
+    "incompleteLink": {
+      "reset": "This link is incomplete. Open the link exactly as it appears in the email you received, or <forgot>request a new link</forgot>.",
+      "verify": "This link is incomplete. Open the link exactly as it appears in the email you received, or request a new one from <security>My space, Security section</security>.",
+      "newAddress": "This link is incomplete. Open the link exactly as it appears in the email you received, or make the request again from <security>My space, Security section</security>.",
+      "restore": "This link is incomplete. Open the link exactly as it appears in the email received at your previous address."
+    },
+    "signIn": {
+      "title": "Sign in",
+      "description": "Sign in to your RUNAX member account.",
+      "lead": "Access your log, your profile and the community.",
+      "passwordSaved": "Password saved. All your sessions have been closed: sign in with the new password.",
+      "addressRestored": "Address restored and password saved. All sessions on the account have been closed: sign in with the address that received the link and the new password.",
+      "forgot": "Forgot your password?",
+      "noAccount": "No account yet? <signUp>Create my account</signUp>",
+      "submit": "Sign in",
+      "pending": "Signing in…"
+    },
+    "signUp": {
+      "title": "Create my account",
+      "metaTitle": "Create an account",
+      "description": "Create a RUNAX member account: private run log, profile and community.",
+      "lead": "A personal log of your runs, a profile and the community. Everything is private by default.",
+      "crumb": "Create an account",
+      "alreadyMember": "Already a member? <signIn>Sign in</signIn>",
+      "privacy": "You choose what you share, run by run. The details are in the <privacy>privacy policy</privacy>.",
+      "submit": "Create my account",
+      "pending": "Creating the account…"
+    },
+    "forgot": {
+      "title": "Forgotten password",
+      "description": "Receive a link to choose a new RUNAX password.",
+      "lead": "Enter your account's email address: you will receive a link to choose a new password.",
+      "validity": "The link works only once and stays valid for {minutes} minutes. <signIn>Back to sign-in</signIn>",
+      "submit": "Get a link",
+      "pending": "Sending the request…"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "metaTitle": "New password",
+      "description": "Choose a new RUNAX password from the link received by email.",
+      "lead": "This link comes from the email you requested. It works only once.",
+      "submit": "Save the new password",
+      "pending": "Saving…",
+      "sessionsClosed": "All your open sessions will be closed. You will then sign in again."
+    },
+    "verify": {
+      "title": "Confirm my email address",
+      "metaTitle": "Confirm my address",
+      "description": "Confirm the email address of a RUNAX account.",
+      "lead": "A confirmed address lets you share your runs and comment in the community.",
+      "submit": "Confirm my address",
+      "pending": "Confirming…",
+      "goToMySpace": "Go to My space"
+    },
+    "newAddress": {
+      "title": "Confirm my new email address",
+      "metaTitle": "Confirm my new address",
+      "description": "Confirm the new email address of a RUNAX account.",
+      "lead": "Once confirmed, the new address is used to sign in and to receive RUNAX emails. The previous one receives a notice.",
+      "submit": "Confirm my new address",
+      "pending": "Confirming…",
+      "seeSecurity": "See account security"
+    },
+    "restore": {
+      "title": "It wasn't me: restore my address",
+      "metaTitle": "Restore my address",
+      "description": "Restore the previous email address of a RUNAX account after a change you did not make.",
+      "lead": "This link comes from the notice sent to your previous address after a change. It works only once.",
+      "submit": "Restore my address",
+      "pending": "Restoring…",
+      "effects": "The account takes back the address that received this link, the pending address change is cancelled and all open sessions are closed. You will then sign in again with this address and this password."
+    },
+    "policy": {
+      "title": "The privacy policy has changed",
+      "metaTitle": "New privacy policy",
+      "description": "New agreement to the RUNAX privacy policy.",
+      "lead": "To keep using your account, read what changes and accept the version dated {date}.",
+      "crumb": "New policy",
+      "changes": "What changes",
+      "readFull": "Read the full privacy policy",
+      "agreement": "My agreement",
+      "ifRefused": "If I do not accept it",
+      "refusedText": "Your account and your runs stay as they are. Until you accept this version, My space and member features stay closed to you, but you can still:",
+      "export": "<export>download your data (JSON)</export>;",
+      "withdraw": "<privacy>withdraw a consent or delete your account</privacy>, on the Privacy and data page;",
+      "signOut": "sign out.",
+      "signOutButton": "Sign me out",
+      "submit": "Accept and continue",
+      "pending": "Saving…"
+    },
+    "errors": {
+      "invalidEmail": "Enter a valid email address.",
+      "usernameFormat": "A username has 3 to 24 characters: letters without accents, digits, hyphens or underscores. It starts with a letter or a digit.",
+      "usernameReserved": "This username is reserved. Choose another one.",
+      "passwordTooShort": "The password must contain at least {min} characters.",
+      "passwordTooLong": "The password must not exceed {max} characters.",
+      "passwordMissing": "Enter your password.",
+      "passwordsDiffer": "The two passwords do not match.",
+      "currentPasswordMissing": "Enter your current password.",
+      "country": "Choose your country or region of residence.",
+      "birthDate": "Enter your date of birth (day, month and year).",
+      "tooYoung": "RUNAX is open from age {age} for {country}. You cannot create an account yet.",
+      "policyRequired": "Read the privacy policy, then tick the box to continue.",
+      "policyBox": "Tick the box to accept the current version.",
+      "policyChanged": "The policy changed after this page was opened. Reload it to read the new version.",
+      "bioTooLong": "The bio must not exceed {max} characters.",
+      "deleteConfirm": "Type {word} to confirm the deletion.",
+      "wrongCredentials": "Incorrect email or password.",
+      "tooManySignUps": "Too many accounts created from this connection. Try again in an hour.",
+      "tooManyAttempts": "Too many attempts. Wait a few minutes before trying again.",
+      "tooManyRequests": "Too many requests. Try again in an hour.",
+      "threeLinks": "Three links have already been requested in the last hour. Try again later.",
+      "creationRefused": "This account cannot be created. Try signing in, or choose another email address or username.",
+      "usernameTaken": "This username is already taken.",
+      "usernameUnavailable": "This username is not available: choose another one.",
+      "accountNotFound": "Account not found.",
+      "invalidLink": "This link is no longer valid: it has already been used, it has expired or it is incomplete. Request a new link.",
+      "currentPasswordWrong": "The current password is incorrect.",
+      "samePassword": "Choose a new password, different from the current one.",
+      "passwordChangedMeanwhile": "The password changed in the meantime. Reload the page and start again.",
+      "sameAddress": "This is already your account's address.",
+      "addressTaken": "This address is already linked to another RUNAX account: the change was not made. Your account keeps its current address.",
+      "restoreImpossible": "This address is now linked to another RUNAX account: it could not be restored. Write to the RUNAX team from this address, and keep the email that contained this link.",
+      "confirmAddressFirst": "First confirm your email address: open the link received when you signed up, or request a new one from My space.",
+      "emailLanguage": "Choose French or English.",
+      "signInToEditProfile": "Sign in to edit your profile.",
+      "signInToAcceptPolicy": "Sign in to accept the privacy policy.",
+      "signInToDelete": "Sign in to delete your account.",
+      "signInToChangePassword": "Sign in to change your password.",
+      "signInForNewLink": "Sign in to request a new link.",
+      "signInToChangeAddress": "Sign in to change your email address.",
+      "signInToEditSettings": "Sign in to change your settings."
+    },
+    "success": {
+      "profileSaved": "Profile saved.",
+      "linkRequested": "If an account exists for this address, an email with a link valid for {minutes} minutes will be sent in the next few minutes. Nothing received? Check your spam folder, then make a new request later.",
+      "addressConfirmed": "Address confirmed. You can share your runs and comment in the community.",
+      "alreadyConfirmed": "Your address is already confirmed.",
+      "newLinkSent": "A new link will be sent in the next few minutes. It stays valid for {hours} hours.",
+      "passwordChanged": "Password changed. Your other devices are signed out; a confirmation email will be sent in the next few minutes.",
+      "changeRequested": "A confirmation link will be sent to {address} in the next few minutes; it is valid for {hours} hours. Your current address remains the account's address until you open that link.",
+      "changeCancelled": "Request cancelled: the link sent no longer works. Your address does not change.",
+      "newAddressConfirmed": "New address confirmed: sign in with it from now on; your RUNAX emails will arrive there. A notice will be sent to the previous address.",
+      "emailLanguageSaved": "Email language saved."
+    }
   }
 }

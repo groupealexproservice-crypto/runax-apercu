@@ -27,8 +27,8 @@ boutique Shopify actuelle ne sont pas concernés par cette liste et ne doivent p
 6. **Fournisseurs** : l'hébergeur de l'application, le fournisseur PostgreSQL à Montréal (D4, choisi après l'EFVP du
    point 2.1) et le stockage externe des copies chiffrées, à Montréal.
 7. **Contenus** : palmarès validé par le coach ; détails de la sortie gratuite de Montréal, s'il faut la publier.
-8. **Anglais** (D7) : le servir à l'ouverture, ou plus tard. Le mécanisme est construit et éteint ; seuls la mise en
-   page commune et l'accueil sont traduits. `docs/a-confirmer.md`, point 7.
+8. **Anglais** (D7) : le servir à l'ouverture, ou plus tard. Le mécanisme est construit et éteint ; la mise en page
+   commune, l'accueil et les pages des comptes sont traduits. `docs/a-confirmer.md`, point 7.
 
 ## 2. Faire évaluer et relire
 
@@ -40,8 +40,10 @@ boutique Shopify actuelle ne sont pas concernés par cette liste et ne doivent p
    `docs/procedures/`. Les marques `[À CONFIRMER]`, `[À DÉCIDER]` et `[À COMPLÉTER]` donnent la liste des questions.
 3. **Physiothérapeute** : les contenus de santé et de prévention.
 4. **Coach** : le palmarès et les repères d'allure publiés.
-5. **Textes anglais**, si l'anglais est servi (point 1.8) : relecture des libellés (`messages/en.json`) et des pages
-   traduites (`lib/i18n/textes/`) par une personne dont l'anglais est la langue de travail.
+5. **Textes anglais**, si l'anglais est servi (point 1.8) : relecture des libellés et des messages des comptes
+   (`messages/en.json`), des pages traduites (`lib/i18n/textes/`) et des noms des pays (`lib/domain/age.ts`) par une
+   personne dont l'anglais est la langue de travail. Les pages légales anglaises, tirées des brouillons de
+   `docs/juridique/` relus par le juriste, doivent être publiées avant d'ouvrir l'inscription en anglais.
 
 ## 3. Acheter et ouvrir les comptes chez les fournisseurs (accord écrit pour chaque ligne)
 
@@ -139,7 +141,8 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
    de développement comprises.
 10. **Langues** : avec `RUNAX_LANGUES` vide, `/en` répond 404 en français et aucune page ne contient de lien `hreflang`.
     Si l'anglais est servi : `/en` répond en anglais (`lang="en-CA"`), le sélecteur mène d'une langue à l'autre,
-    `/en/apprendre` répond 404 en anglais avec un lien vers la version française, et une fois l'indexation ouverte
+    `/en/apprendre` répond 404 en anglais avec un lien vers la version française, `/en/compte/connexion` répond en
+    anglais, un courriel d'un compte réglé en anglais mène aux pages anglaises, et une fois l'indexation ouverte
     (point 6), `/sitemap.xml` donne les deux versions de l'accueil.
 
 ## 6. Ouvrir (accord écrit)
@@ -173,8 +176,8 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 
 Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit être tranché avant le moment indiqué.
 
-| Manque                                                                                                                                                        | Avant                                               |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Suspension d'un compte                                                                                                                                        | selon la décision du point 1.5                      |
-| Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte) | à décider : cas rare, l'avis part dès le changement |
-| Interface en anglais : le mécanisme, la mise en page commune et l'accueil sont construits, éteints par défaut ; les autres pages n'existent qu'en français    | l'ouverture hors des pays francophones (point 1.8)  |
+| Manque                                                                                                                                                                                             | Avant                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Suspension d'un compte                                                                                                                                                                             | selon la décision du point 1.5                      |
+| Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte)                                      | à décider : cas rare, l'avis part dès le changement |
+| Interface en anglais : mécanisme, mise en page commune, accueil et pages des comptes construits, éteints par défaut ; pages légales, cours, outils, Mon espace et communauté en français seulement | l'ouverture hors des pays francophones (point 1.8)  |

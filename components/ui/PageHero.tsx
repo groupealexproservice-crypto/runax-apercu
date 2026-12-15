@@ -1,11 +1,8 @@
 import Image from 'next/image';
-import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { FilAriane, type Crumb } from './FilAriane';
 
-export interface Crumb {
-  href?: string;
-  label: string;
-}
+export type { Crumb };
 
 export function PageHero({
   kicker,
@@ -32,17 +29,7 @@ export function PageHero({
         </div>
       ) : null}
       <div className="wrap">
-        {crumbs && crumbs.length > 0 ? (
-          <nav aria-label="Fil d'Ariane">
-            <ol className="crumbs">
-              {crumbs.map((c, i) => (
-                <li key={`${c.label}-${i}`}>
-                  {c.href ? <Link href={c.href}>{c.label}</Link> : <span aria-current="page">{c.label}</span>}
-                </li>
-              ))}
-            </ol>
-          </nav>
-        ) : null}
+        {crumbs && crumbs.length > 0 ? <FilAriane crumbs={crumbs} /> : null}
         {kicker ? <p className="kicker">{kicker}</p> : null}
         <h1>{title}</h1>
         {lead ? <div className="lead">{lead}</div> : null}

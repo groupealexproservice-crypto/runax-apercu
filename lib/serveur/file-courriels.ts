@@ -18,6 +18,8 @@
  */
 import { config } from '@/lib/config';
 import type { TexteAvis } from '@/lib/domain/avis-incident';
+import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { cibleDuLien } from '@/lib/i18n/pages';
 import { coordonneesResponsable } from './avis-incident';
 import { composerCourriel } from './courriel/gabarits';
 import { envoiCourriel, ErreurEnvoiCourriel, type EnvoiCourriel } from './courriel';
@@ -48,6 +50,11 @@ export interface OptionsFile extends Omit<OptionsStockage, 'maintenant'> {
    * d'incident ; par défaut PRIVACY_OFFICER_NAME et PRIVACY_OFFICER_EMAIL. Vide : l'avis renvoie à `contact`.
    */
   responsable?: string;
+  /**
+   * Langues servies par le site (RUNAX_LANGUES) ; par défaut celles de la configuration. Les liens d'un courriel
+   * mènent aux pages dans la langue du courriel si elle est servie et la page traduite, sinon aux pages françaises.
+   */
+  langues?: readonly Locale[];
   /** Horloge ; par défaut l'heure courante. */
   horloge?: () => Date;
   journal?: Pick<Console, 'info' | 'warn'>;
@@ -193,21 +200,25 @@ async function traiterUnMessage(options: OptionsFile): Promise<Issue | null> {
   // 2. Envoi, hors transaction.
   const { courriel, jeton } = reservation;
   const adresseSite = (options.adresseSite ?? config.siteUrl).replace(/\/$/, '');
+  const langueDesLiens: Locale = (options.langues ?? config.langues).includes(reservation.langue)
+    ? reservation.langue
+    : defaultLocale;
+  const adresseDe = (page: string) => `${adresseSite}${cibleDuLien(langueDesLiens, page).href}`;
   const typeJeton = typeJetonDe(courriel.modele);
   const lien =
     courriel.modele === 'moderation'
-      ? `${adresseSite}${PAGE_MODERATION}`
+      ? adresseDe(PAGE_MODERATION)
       : jeton !== null && typeJeton !== null
-        ? `${adresseSite}${PAGES_JETON[typeJeton]}#jeton=${jeton}`
+        ? `${adresseDe(PAGES_JETON[typeJeton])}#jeton=${jeton}`
         : undefined;
   const tentatives = courriel.tentatives + 1;
   try {
     const contenu = composerCourriel(courriel.modele, reservation.langue, {
       pseudo: reservation.pseudo,
       lien,
-      lienOubli: `${adresseSite}/compte/mot-de-passe-oublie`,
+      lienOubli: adresseDe('/compte/mot-de-passe-oublie'),
       instant: new Date(courriel.creeLe),
-      contact: options.contact ?? config.contactEmail ?? `${adresseSite}/contact`,
+      contact: options.contact ?? config.contactEmail ?? adresseDe('/contact'),
       avis: reservation.avis ?? undefined,
       responsable: options.responsable ?? coordonneesResponsable() ?? undefined,
     });

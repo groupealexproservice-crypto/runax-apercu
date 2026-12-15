@@ -13,6 +13,7 @@ import { redirect } from 'next/navigation';
 import { config } from '@/lib/config';
 import type { Vue } from '@/lib/domain/communaute';
 import { politiqueAAccepter, renvoiPagePrivee } from '@/lib/domain/comptes';
+import { adresseDansLaLangue } from '@/lib/i18n/serveur';
 import { stockageDeInstance } from './depots';
 import { empreinteJeton, NOM_COOKIE } from './sessions';
 
@@ -76,6 +77,7 @@ export async function usagerCourant(): Promise<UsagerConnecte | null> {
 export async function exigerUsager(suite: string, options?: { memeSansAccord?: boolean }): Promise<UsagerConnecte> {
   const usager = await usagerConnecte();
   const renvoi = renvoiPagePrivee(usager, suite, options?.memeSansAccord ?? false);
-  if (renvoi !== null || usager === null) redirect(renvoi ?? '/compte/connexion');
+  // La connexion et le nouvel accord s'ouvrent dans la langue de la page demandée, s'ils y sont traduits.
+  if (renvoi !== null || usager === null) redirect(await adresseDansLaLangue(renvoi ?? '/compte/connexion'));
   return usager;
 }

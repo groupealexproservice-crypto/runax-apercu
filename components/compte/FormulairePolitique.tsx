@@ -1,7 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useActionState, useId } from 'react';
+import { Lien, useT } from '@/components/i18n/Langue';
+import { texteRiche } from '@/components/i18n/riche';
 import { ChampCase, MessageForm } from '@/components/ui/Champs';
 import { accepterNouvellePolitique } from '@/lib/actions/compte';
 
@@ -13,12 +14,13 @@ export function FormulairePolitique({
 }: {
   /** Version affichée sur la page : l'action refuse l'accord si elle n'est plus celle en vigueur. */
   version: string;
-  /** Date lisible de cette version. */
+  /** Date lisible de cette version, dans la langue de la page. */
   dateVersion: string;
   /** Chemin interne où revenir après l'accord. */
   suite: string;
 }) {
   const [etat, action, enCours] = useActionState(accepterNouvellePolitique, {});
+  const t = useT();
   const id = useId();
   const e = etat.erreurs ?? {};
 
@@ -30,17 +32,15 @@ export function FormulairePolitique({
       <ChampCase
         id={`${id}-politique`}
         nom="politique"
-        label={
-          <>
-            J’ai lu la <Link href="/legal/confidentialite">politique de confidentialité</Link> du {dateVersion} et
-            j’accepte les <Link href="/legal/conditions">conditions d’utilisation</Link>.
-          </>
-        }
+        label={texteRiche(t('account.consent.newVersion', { date: dateVersion }), {
+          privacy: (texte) => <Lien href="/legal/confidentialite">{texte}</Lien>,
+          terms: (texte) => <Lien href="/legal/conditions">{texte}</Lien>,
+        })}
         erreur={e.politique}
       />
       <div className="btn-row">
         <button type="submit" className="btn btn--primary" disabled={enCours}>
-          {enCours ? 'Enregistrement…' : 'Accepter et continuer'}
+          {enCours ? t('account.policy.pending') : t('account.policy.submit')}
         </button>
       </div>
     </form>

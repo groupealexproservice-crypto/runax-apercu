@@ -25,6 +25,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { courrielValide, normaliserCourriel } from '@/lib/domain/comptes';
+import { getT } from '@/lib/i18n/messages';
 import { VALIDITE_LIEN_MINUTES } from './courriel/gabarits';
 import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
@@ -69,8 +70,7 @@ export const LIMITE_PAR_HEURE: Partial<Record<ModeleCourriel, number>> = {
   'changement-adresse': 3,
 };
 
-export const MESSAGE_LIEN_INVALIDE =
-  'Ce lien n’est plus valable : il a déjà servi, il a expiré ou il est incomplet. Demandez un nouveau lien.';
+export const MESSAGE_LIEN_INVALIDE = getT('fr')('account.errors.invalidLink');
 
 /**
  * Met un message en file pour ce compte, à envoyer dès que possible. Faux, sans rien écrire, si la limite horaire de
@@ -133,12 +133,12 @@ async function jetonValable(d: Depots, empreinte: string, type: TypeJeton, maint
   const valable = (j: JetonStocke | null): j is JetonStocke =>
     j !== null && j.type === type && j.utiliseLe === null && Date.parse(j.expireLe) > maintenant.getTime();
   const apercu = await d.jetons.parEmpreinte(empreinte);
-  if (!valable(apercu)) throw new ErreurMetier(MESSAGE_LIEN_INVALIDE);
+  if (!valable(apercu)) throw ErreurMetier.traduite('account.errors.invalidLink');
   const usager = await d.usagers.parId(apercu.usagerId, { verrouiller: true });
   // Relu sous verrou : une autre transaction a pu s'en servir ou le retirer entre-temps.
   const jeton = await d.jetons.parEmpreinte(empreinte, { verrouiller: true });
   if (!usager || !valable(jeton) || jeton.usagerId !== usager.id) {
-    throw new ErreurMetier(MESSAGE_LIEN_INVALIDE);
+    throw ErreurMetier.traduite('account.errors.invalidLink');
   }
   return { jeton, usager };
 }
@@ -148,7 +148,7 @@ const JETON_LONGUEUR_MAX = 128;
 
 function empreinteDuLien(jetonBrut: string): string {
   const jeton = jetonBrut.trim();
-  if (jeton === '' || jeton.length > JETON_LONGUEUR_MAX) throw new ErreurMetier(MESSAGE_LIEN_INVALIDE);
+  if (jeton === '' || jeton.length > JETON_LONGUEUR_MAX) throw ErreurMetier.traduite('account.errors.invalidLink');
   return empreinteJeton(jeton);
 }
 
@@ -194,12 +194,12 @@ export async function changerMotDePasse(
 ): Promise<{ jeton: string }> {
   const stockage = stockageDe(options);
   const usager = await stockage.lire((d) => d.usagers.parId(usagerId));
-  if (!usager) throw new ErreurMetier('Compte introuvable.');
+  if (!usager) throw ErreurMetier.traduite('account.errors.accountNotFound');
   if (!(await verifierMotDePasse(entree.actuel, usager.motDePasse))) {
-    throw new ErreurMetier('Le mot de passe actuel est incorrect.');
+    throw ErreurMetier.traduite('account.errors.currentPasswordWrong');
   }
   if (entree.actuel === entree.nouveau) {
-    throw new ErreurMetier('Choisissez un nouveau mot de passe, différent de l’actuel.');
+    throw ErreurMetier.traduite('account.errors.samePassword');
   }
   const hache = await hacherMotDePasse(entree.nouveau);
   const jeton = nouveauJeton();
@@ -208,7 +208,7 @@ export async function changerMotDePasse(
     // Le mot de passe a pu changer entre la vérification et l'écriture : on relit sous verrou.
     const courant = await d.usagers.parId(usagerId, { verrouiller: true });
     if (!courant || courant.motDePasse !== usager.motDePasse) {
-      throw new ErreurMetier('Le mot de passe a changé entre-temps. Rechargez la page et recommencez.');
+      throw ErreurMetier.traduite('account.errors.passwordChangedMeanwhile');
     }
     await d.usagers.modifierMotDePasse(usagerId, hache);
     await d.sessions.supprimerDe(usagerId);
@@ -245,15 +245,13 @@ export async function renvoyerConfirmation(usagerId: string, options?: OptionsSt
   const maintenant = maintenantDe(options);
   return stockageDe(options).transaction(async (d) => {
     const usager = await d.usagers.parId(usagerId, { verrouiller: true });
-    if (!usager) throw new ErreurMetier('Compte introuvable.');
+    if (!usager) throw ErreurMetier.traduite('account.errors.accountNotFound');
     if (usager.courrielVerifieLe !== null) return 'deja-confirmee';
     return (await mettreEnFile(d, usagerId, 'verification', maintenant)) ? 'en-file' : 'limite';
   });
 }
 
 export type ResultatDemandeAdresse = 'en-file' | 'limite';
-
-const MESSAGE_MEME_ADRESSE = 'C’est déjà l’adresse de votre compte.';
 
 /**
  * Demande de changement d'adresse, par la personne connectée : la nouvelle adresse et le mot de passe actuel sont
@@ -267,22 +265,22 @@ export async function demanderChangementAdresse(
   options?: OptionsStockage,
 ): Promise<ResultatDemandeAdresse> {
   const nouvelle = normaliserCourriel(entree.nouvelle);
-  if (!courrielValide(nouvelle)) throw new ErreurMetier('Entrez une adresse courriel valide.');
+  if (!courrielValide(nouvelle)) throw ErreurMetier.traduite('account.errors.invalidEmail');
   const stockage = stockageDe(options);
   const usager = await stockage.lire((d) => d.usagers.parId(usagerId));
-  if (!usager) throw new ErreurMetier('Compte introuvable.');
-  if (nouvelle === usager.courriel) throw new ErreurMetier(MESSAGE_MEME_ADRESSE);
+  if (!usager) throw ErreurMetier.traduite('account.errors.accountNotFound');
+  if (nouvelle === usager.courriel) throw ErreurMetier.traduite('account.errors.sameAddress');
   if (!(await verifierMotDePasse(entree.motDePasse, usager.motDePasse))) {
-    throw new ErreurMetier('Le mot de passe actuel est incorrect.');
+    throw ErreurMetier.traduite('account.errors.currentPasswordWrong');
   }
   const maintenant = maintenantDe(options);
   return stockage.transaction(async (d) => {
     // Le mot de passe ou l'adresse ont pu changer entre la vérification et l'écriture : on relit sous verrou.
     const courant = await d.usagers.parId(usagerId, { verrouiller: true });
     if (!courant || courant.motDePasse !== usager.motDePasse) {
-      throw new ErreurMetier('Le mot de passe a changé entre-temps. Rechargez la page et recommencez.');
+      throw ErreurMetier.traduite('account.errors.passwordChangedMeanwhile');
     }
-    if (nouvelle === courant.courriel) throw new ErreurMetier(MESSAGE_MEME_ADRESSE);
+    if (nouvelle === courant.courriel) throw ErreurMetier.traduite('account.errors.sameAddress');
     if (!(await mettreEnFile(d, usagerId, 'changement-adresse', maintenant))) return 'limite';
     await d.jetons.supprimerNonUtilises(usagerId, 'changement-adresse');
     await d.usagers.definirCourrielEnAttente(usagerId, nouvelle, maintenant.toISOString());
@@ -294,15 +292,14 @@ export async function demanderChangementAdresse(
 export async function annulerChangementAdresse(usagerId: string, options?: OptionsStockage): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
     const usager = await d.usagers.parId(usagerId, { verrouiller: true });
-    if (!usager) throw new ErreurMetier('Compte introuvable.');
+    if (!usager) throw ErreurMetier.traduite('account.errors.accountNotFound');
     if (usager.courrielEnAttente === null) return;
     await d.usagers.definirCourrielEnAttente(usagerId, null, null);
     await d.jetons.supprimerNonUtilises(usagerId, 'changement-adresse');
   });
 }
 
-export const MESSAGE_ADRESSE_PRISE =
-  'Cette adresse est déjà liée à un autre compte RUNAX : le changement n’a pas été fait. Votre compte garde son adresse actuelle.';
+export const MESSAGE_ADRESSE_PRISE = getT('fr')('account.errors.addressTaken');
 
 /**
  * Comptes auxquels cette adresse reste réservée après l'avoir quittée : l'avis qui permet de la rétablir attend son
@@ -333,7 +330,7 @@ export async function confirmerChangementAdresse(jetonBrut: string, options?: Op
       const { usager } = await jetonValable(d, empreinte, 'changement-adresse', maintenant);
       const nouvelle = usager.courrielEnAttente;
       // Demande annulée, remplacée ou retirée par la purge : le lien ne sert plus.
-      if (nouvelle === null) throw new ErreurMetier(MESSAGE_LIEN_INVALIDE);
+      if (nouvelle === null) throw ErreurMetier.traduite('account.errors.invalidLink');
       await d.jetons.marquerUtilise(empreinte, instant);
       await d.jetons.supprimerNonUtilises(usager.id, 'changement-adresse');
       const titulaire = await d.usagers.parCourriel(nouvelle);
@@ -350,14 +347,13 @@ export async function confirmerChangementAdresse(jetonBrut: string, options?: Op
     });
   } catch (erreur) {
     // Une inscription a pris l'adresse entre la vérification et l'écriture : rien n'a été écrit.
-    if (erreur instanceof ErreurConflit) throw new ErreurMetier(MESSAGE_ADRESSE_PRISE);
+    if (erreur instanceof ErreurConflit) throw ErreurMetier.traduite('account.errors.addressTaken');
     throw erreur;
   }
-  if (prise) throw new ErreurMetier(MESSAGE_ADRESSE_PRISE);
+  if (prise) throw ErreurMetier.traduite('account.errors.addressTaken');
 }
 
-export const MESSAGE_RETABLISSEMENT_IMPOSSIBLE =
-  'Cette adresse est désormais liée à un autre compte RUNAX : elle n’a pas pu être rétablie. Écrivez à l’équipe RUNAX depuis cette adresse, en gardant le courriel qui contenait ce lien.';
+export const MESSAGE_RETABLISSEMENT_IMPOSSIBLE = getT('fr')('account.errors.restoreImpossible');
 
 /**
  * « Ce n'était pas moi » : depuis le lien de l'avis envoyé à l'ancienne adresse après un changement, la personne
@@ -386,11 +382,11 @@ export async function retablirAncienneAdresse(
     await stockageDe(options).transaction(async (d) => {
       const { jeton, usager } = await jetonValable(d, empreinte, 'retablissement-adresse', maintenant);
       const ancienne = jeton.courrielARetablir;
-      if (ancienne === null) throw new ErreurMetier(MESSAGE_LIEN_INVALIDE);
+      if (ancienne === null) throw ErreurMetier.traduite('account.errors.invalidLink');
       // L'adresse est réservée au compte tant que ce lien vaut ; seule une restauration de sauvegarde pourrait l'avoir
       // donnée à un autre compte. Rien n'est écrit : le lien resservira une fois la situation réglée par l'équipe.
       const titulaire = await d.usagers.parCourriel(ancienne);
-      if (titulaire && titulaire.id !== usager.id) throw new ErreurMetier(MESSAGE_RETABLISSEMENT_IMPOSSIBLE);
+      if (titulaire && titulaire.id !== usager.id) throw ErreurMetier.traduite('account.errors.restoreImpossible');
       await d.jetons.marquerUtilise(empreinte, instant);
       await d.jetons.supprimerNonUtilises(usager.id, 'retablissement-adresse', jeton.creeLe);
       for (const type of ['reinitialisation', 'verification', 'changement-adresse'] as const) {
@@ -410,19 +406,18 @@ export async function retablirAncienneAdresse(
     });
   } catch (erreur) {
     // Une écriture concurrente a pris l'adresse entre la vérification et l'écriture : rien n'a été écrit.
-    if (erreur instanceof ErreurConflit) throw new ErreurMetier(MESSAGE_RETABLISSEMENT_IMPOSSIBLE);
+    if (erreur instanceof ErreurConflit) throw ErreurMetier.traduite('account.errors.restoreImpossible');
     throw erreur;
   }
 }
 
 /** Message unique quand une action de la communauté demande une adresse confirmée. */
-export const MESSAGE_ADRESSE_A_CONFIRMER =
-  'Confirmez d’abord votre adresse courriel : ouvrez le lien reçu à l’inscription, ou demandez-en un nouveau depuis Mon espace.';
+export const MESSAGE_ADRESSE_A_CONFIRMER = getT('fr')('account.errors.confirmAddressFirst');
 
 /** Lève une erreur si l'adresse du compte n'est pas confirmée (partage et commentaires dans la communauté). */
 export async function exigerAdresseConfirmee(d: Depots, usagerId: string): Promise<void> {
   const usager = await d.usagers.parId(usagerId);
-  if (!usager || usager.courrielVerifieLe === null) throw new ErreurMetier(MESSAGE_ADRESSE_A_CONFIRMER);
+  if (!usager || usager.courrielVerifieLe === null) throw ErreurMetier.traduite('account.errors.confirmAddressFirst');
 }
 
 /** Langue des courriels envoyés à ce compte (les pages du site restent en français pour l'instant). */
@@ -432,9 +427,9 @@ export async function changerLangueCourriels(
   options?: OptionsStockage,
 ): Promise<LangueCourriel> {
   const choisie = LANGUES_COURRIEL.find((l) => l === langue);
-  if (!choisie) throw new ErreurMetier('Choisissez le français ou l’anglais.');
+  if (!choisie) throw ErreurMetier.traduite('account.errors.emailLanguage');
   await stockageDe(options).transaction(async (d) => {
-    if (!(await d.usagers.verrouiller(usagerId))) throw new ErreurMetier('Compte introuvable.');
+    if (!(await d.usagers.verrouiller(usagerId))) throw ErreurMetier.traduite('account.errors.accountNotFound');
     await d.usagers.modifierLangue(usagerId, choisie);
   });
   return choisie;

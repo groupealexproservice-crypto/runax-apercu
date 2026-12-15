@@ -1,7 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useActionState, useId } from 'react';
+import { Lien, useT } from '@/components/i18n/Langue';
+import { texteRiche } from '@/components/i18n/riche';
 import { MessageForm } from '@/components/ui/Champs';
 import { confirmerMonAdresse } from '@/lib/actions/securite';
 import { useJetonDuLien } from './jeton-du-lien';
@@ -13,6 +14,7 @@ import { useJetonDuLien } from './jeton-du-lien';
 export function FormulaireVerification() {
   const [etat, action, enCours] = useActionState(confirmerMonAdresse, {});
   const { jeton, pret } = useJetonDuLien();
+  const t = useT();
   const id = useId();
 
   if (etat.reussi) {
@@ -20,9 +22,9 @@ export function FormulaireVerification() {
       <>
         <MessageForm etat={etat} id={`${id}-message`} />
         <p>
-          <Link className="btn btn--primary" href="/mon-espace">
-            Aller à Mon espace
-          </Link>
+          <Lien className="btn btn--primary" href="/mon-espace">
+            {t('account.verify.goToMySpace')}
+          </Lien>
         </p>
       </>
     );
@@ -31,8 +33,9 @@ export function FormulaireVerification() {
   if (pret && jeton === '') {
     return (
       <p className="form-status form-status--error" role="alert">
-        Ce lien est incomplet. Ouvrez le lien tel qu’il figure dans le courriel reçu, ou demandez-en un nouveau depuis{' '}
-        <Link href="/mon-espace/securite">Mon espace, rubrique Sécurité</Link>.
+        {texteRiche(t('account.incompleteLink.verify'), {
+          security: (texte) => <Lien href="/mon-espace/securite">{texte}</Lien>,
+        })}
       </p>
     );
   }
@@ -43,7 +46,7 @@ export function FormulaireVerification() {
       <MessageForm etat={etat} id={`${id}-message`} />
       <div className="btn-row">
         <button type="submit" className="btn btn--primary" disabled={enCours || !pret}>
-          {enCours ? 'Confirmation…' : 'Confirmer mon adresse'}
+          {enCours ? t('account.verify.pending') : t('account.verify.submit')}
         </button>
       </div>
     </form>

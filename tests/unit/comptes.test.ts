@@ -188,11 +188,15 @@ describe('suite après connexion', () => {
 });
 
 describe('nouvel accord à la politique', () => {
-  it('la version en vigueur est une date, avec au moins un changement décrit', () => {
+  it('la version en vigueur est une date, avec au moins un changement décrit, dans chaque langue', () => {
     expect(POLITIQUE_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(Number.isNaN(Date.parse(`${POLITIQUE_VERSION}T00:00:00Z`))).toBe(false);
-    expect(POLITIQUE_CHANGEMENTS.length).toBeGreaterThan(0);
-    for (const changement of POLITIQUE_CHANGEMENTS) expect(changement.trim()).not.toBe('');
+    expect(POLITIQUE_CHANGEMENTS.fr.length).toBeGreaterThan(0);
+    // Même liste dans chaque langue : un changement décrit en français l'est aussi en anglais.
+    expect(POLITIQUE_CHANGEMENTS.en).toHaveLength(POLITIQUE_CHANGEMENTS.fr.length);
+    for (const changement of [...POLITIQUE_CHANGEMENTS.fr, ...POLITIQUE_CHANGEMENTS.en]) {
+      expect(changement.trim()).not.toBe('');
+    }
   });
 
   it('demande un nouvel accord pour toute autre version que celle en vigueur', () => {

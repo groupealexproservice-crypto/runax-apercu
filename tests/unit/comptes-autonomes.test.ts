@@ -37,9 +37,13 @@ import {
   retablirAncienneAdresse,
 } from '@/lib/serveur/securite-compte';
 import { empreinteJeton } from '@/lib/serveur/sessions';
+import type { Locale } from '@/lib/i18n/locales';
 import { creerMagasin, NOM_FICHIER } from '@/lib/serveur/stockage';
 import { QUEBEC } from '../partages/stockages';
 import { intervalleTaches, purgerDonneesExpirees, tourDeTaches } from '@/lib/serveur/taches';
+
+// lib/serveur/vue.ts (droits de l'équipe) lit la langue de la requête : module réservé au serveur, simulé ici.
+vi.mock('server-only', () => ({}));
 
 const ADRESSE_SITE = 'https://www.runax.example';
 const CONTACT = 'equipe-runax@example.test';
@@ -60,7 +64,7 @@ const journal = {
 };
 
 const options = () => ({ stockage, maintenant: horloge });
-const optionsFile = (autres: { envoi?: EnvoiCourriel; limite?: number } = {}) => ({
+const optionsFile = (autres: { envoi?: EnvoiCourriel; limite?: number; langues?: readonly Locale[] } = {}) => ({
   stockage,
   envoi,
   adresseSite: ADRESSE_SITE,
@@ -315,6 +319,29 @@ describe('vérification de l’adresse', () => {
     await traiterFileCourriels(optionsFile());
     expect(envoi.messages[0]?.sujet).toBe('Confirm your RUNAX email address');
     await expect(changerLangueCourriels(usagerId, 'de', options())).rejects.toThrow(ErreurMetier);
+  });
+
+  it('les liens mènent aux pages dans la langue du courriel si elle est servie, sinon aux pages françaises', async () => {
+    const dernierTexte = () => envoi.messages.at(-1)?.texte ?? '';
+    // Anglais servi : le lien de confirmation et celui du mot de passe oublié mènent aux pages anglaises.
+    const { usagerId } = await inscrire('liens-anglais', 'en');
+    await traiterFileCourriels(optionsFile({ langues: ['fr', 'en'] }));
+    expect(dernierTexte()).toContain(`${ADRESSE_SITE}/en/compte/verifier#jeton=`);
+    await changerMotDePasse(usagerId, { actuel: MOT_DE_PASSE, nouveau: NOUVEAU }, options());
+    await traiterFileCourriels(optionsFile({ langues: ['fr', 'en'] }));
+    expect(envoi.messages.at(-1)?.sujet).toBe('Your RUNAX password was changed');
+    expect(dernierTexte()).toContain(`${ADRESSE_SITE}/en/compte/mot-de-passe-oublie`);
+    // Anglais non servi (réglage par défaut) : le courriel reste en anglais, ses liens mènent aux pages françaises.
+    await inscrire('liens-sans-anglais', 'en');
+    await traiterFileCourriels(optionsFile({ langues: ['fr'] }));
+    expect(envoi.messages.at(-1)?.sujet).toBe('Confirm your RUNAX email address');
+    expect(dernierTexte()).toContain(`${ADRESSE_SITE}/compte/verifier#jeton=`);
+    expect(dernierTexte()).not.toContain('/en/');
+    // Compte en français : pages françaises, même si l'anglais est servi.
+    await inscrire('liens-francais', 'fr');
+    await traiterFileCourriels(optionsFile({ langues: ['fr', 'en'] }));
+    expect(dernierTexte()).toContain(`${ADRESSE_SITE}/compte/verifier#jeton=`);
+    expect(dernierTexte()).not.toContain('/en/');
   });
 });
 

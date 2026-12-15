@@ -1,6 +1,21 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { createElement, Fragment, type ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
+import { balisesDe, texteRiche } from '@/components/i18n/riche';
+import {
+  AUTRE_PAYS,
+  NOMS_ANGLAIS,
+  choixDePays,
+  choixDePaysAffiches,
+  lireConfigurationAges,
+  nomDuPays,
+  paysChoisi,
+} from '@/lib/domain/age';
+import { MOT_DE_PASSE_MIN, validerConnexion, validerInscription, validerMotDePasse } from '@/lib/domain/comptes';
 import {
   ErreurConfigurationLangues,
   langueDuChemin,
@@ -12,7 +27,9 @@ import { getT } from '@/lib/i18n/messages';
 import { aiguiller, alternatesDe, cibleDuLien, langueServiePour, pageTraduite, pagesTraduites } from '@/lib/i18n/pages';
 import { textesAccueil } from '@/lib/i18n/textes/accueil';
 import { sitePages } from '@/lib/navigation';
+import { estHorsIndex } from '@/lib/seo';
 import { verifierDemarrage } from '@/lib/serveur/demarrage';
+import { ErreurMetier } from '@/lib/serveur/erreurs';
 
 /** Chaque texte d'un dictionnaire, par chemin (« nav.learn », « etat.disponibles.0 »). */
 function feuilles(valeur: unknown, prefixe = ''): Map<string, string> {
@@ -31,6 +48,11 @@ function feuilles(valeur: unknown, prefixe = ''): Map<string, string> {
 
 function variables(texte: string): string[] {
   return [...texte.matchAll(/\{(\w+)\}/g)].map((m) => m[1] ?? '').sort();
+}
+
+/** Rendu HTML d'un texte riche, comme le serveur l'envoie. */
+function html(contenu: ReactNode): string {
+  return renderToStaticMarkup(createElement(Fragment, null, contenu));
 }
 
 describe('langues servies (RUNAX_LANGUES)', () => {
@@ -116,12 +138,30 @@ describe('adresses par langue', () => {
     expect(alternatesDe('/apprendre', 'fr', ['fr', 'en'])).toEqual({ canonical: '/apprendre' });
   });
 
-  it('chaque page traduite existe dans la carte du site', () => {
+  it('chaque page traduite a sa route, et figure dans la carte du site sauf si elle est hors indexation', () => {
     const cartes = new Set(sitePages.map((p) => p.href));
     for (const page of pagesTraduites('en')) {
-      expect(cartes.has(page), page).toBe(true);
+      expect(existsSync(path.join(process.cwd(), 'app', page, 'page.tsx')), page).toBe(true);
+      expect(cartes.has(page) || estHorsIndex(page), page).toBe(true);
       expect(pageTraduite('en', page)).toBe(true);
     }
+  });
+
+  it('les pages des comptes sont traduites, hors indexation, et leurs liens suivent la langue', () => {
+    for (const page of ['/compte/connexion', '/compte/inscription', '/compte/politique']) {
+      expect(pageTraduite('en', page), page).toBe(true);
+      expect(estHorsIndex(page), page).toBe(true);
+    }
+    expect(cibleDuLien('en', '/compte/connexion?suite=%2Fen')).toEqual({
+      href: '/en/compte/connexion?suite=%2Fen',
+      langue: 'en',
+    });
+    expect(cibleDuLien('en', '/compte/reinitialiser#jeton=abc')).toEqual({
+      href: '/en/compte/reinitialiser#jeton=abc',
+      langue: 'en',
+    });
+    // Mon espace reste en français : le lien y mène, signalé comme français.
+    expect(cibleDuLien('en', '/mon-espace/securite')).toEqual({ href: '/mon-espace/securite', langue: 'fr' });
   });
 });
 
@@ -152,6 +192,17 @@ describe('dictionnaires', () => {
     );
   });
 
+  it('les liens placés dans une phrase (balises) sont les mêmes dans chaque langue, sans chevron isolé', () => {
+    const francais = feuilles(fr);
+    for (const [cle, texte] of feuilles(en)) {
+      expect(balisesDe(texte), cle).toEqual(balisesDe(francais.get(cle) ?? ''));
+    }
+    // Une balise s'ouvre et se ferme dans le même texte, sans imbrication : sinon elle s'afficherait telle quelle.
+    for (const [cle, texte] of [...francais, ...feuilles(en)]) {
+      expect(texte.replace(/<(\w+)>[^<]*<\/\1>/g, ''), cle).not.toMatch(/[<>]/);
+    }
+  });
+
   it('aucun mot interdit ni titre non validé dans les textes anglais', () => {
     const tout = [...feuilles(en).values(), ...feuilles(textesAccueil.en).values()].join('\n').toLowerCase();
     for (const interdit of ['olympic', 'founder', 'champion', 'guarantee', 'diagnos']) {
@@ -162,5 +213,88 @@ describe('dictionnaires', () => {
       }
       expect(tout).not.toContain(interdit);
     }
+  });
+});
+
+describe('texte riche', () => {
+  it('rend chaque balise par son composant, et une balise sans rendu par son seul contenu', () => {
+    const rendus = { privacy: (contenu: string) => createElement('a', { href: '/legal/confidentialite' }, contenu) };
+    expect(html(texteRiche('Lisez la <privacy>politique</privacy> et les <terms>conditions</terms>.', rendus))).toBe(
+      'Lisez la <a href="/legal/confidentialite">politique</a> et les conditions.',
+    );
+    expect(html(texteRiche('Sans lien.', rendus))).toBe('Sans lien.');
+    expect(html(texteRiche('<privacy>Tout</privacy>', rendus))).toBe('<a href="/legal/confidentialite">Tout</a>');
+  });
+
+  it('n’interprète jamais le texte comme du HTML', () => {
+    expect(html(texteRiche('1 < 2 & <script>alert(1)</script> <b>gras</b>', {}))).toBe('1 &lt; 2 &amp; alert(1) gras');
+  });
+});
+
+describe('messages des comptes', () => {
+  const ages = lireConfigurationAges({});
+
+  it('la connexion répond dans la langue de la page, en français par défaut', () => {
+    const anglais = validerConnexion({ courriel: 'pas-une-adresse', motDePasse: '' }, 'en');
+    expect(anglais.ok ? [] : anglais.erreurs.map((e) => e.message)).toEqual([
+      'Enter a valid email address.',
+      'Enter your password.',
+    ]);
+    const francais = validerConnexion({ courriel: 'pas-une-adresse', motDePasse: '' });
+    expect(francais.ok ? [] : francais.erreurs.map((e) => e.message)).toEqual([
+      'Entrez une adresse courriel valide.',
+      'Entrez votre mot de passe.',
+    ]);
+  });
+
+  it('les règles du mot de passe et le refus pour l’âge se traduisent, le pays nommé dans la langue de la page', () => {
+    const court = validerMotDePasse('court', 'en');
+    expect(court.ok ? '' : court.erreurs[0]?.message).toBe(
+      `The password must contain at least ${MOT_DE_PASSE_MIN} characters.`,
+    );
+    const quebec = paysChoisi('CA-QC', ages);
+    const entree = {
+      pseudo: 'test-jeune',
+      courriel: 'test-jeune@example.test',
+      motDePasse: 'une phrase de passe assez longue',
+      pays: 'CA-QC',
+      naissance: '2016-01-01',
+      politiqueAcceptee: false,
+    };
+    const anglais = validerInscription(entree, ages, '2026-12-15', 'en');
+    expect(anglais.ok ? [] : anglais.erreurs.map((e) => e.message)).toEqual([
+      `RUNAX is open from age ${quebec?.age} for Canada — Quebec. You cannot create an account yet.`,
+      'Read the privacy policy, then tick the box to continue.',
+    ]);
+    const francais = validerInscription(entree, ages, '2026-12-15', 'fr');
+    expect(francais.ok ? [] : francais.erreurs.map((e) => e.message)).toEqual([
+      `RUNAX est ouvert à partir de ${quebec?.age} ans pour Canada — Québec. Vous ne pouvez pas encore créer de compte.`,
+      'Lisez la politique de confidentialité, puis cochez la case pour continuer.',
+    ]);
+  });
+
+  it('une erreur métier garde son texte français pour les journaux et se traduit par sa clé', () => {
+    const erreur = ErreurMetier.traduite('account.errors.passwordTooShort', { min: MOT_DE_PASSE_MIN });
+    expect(erreur.message).toBe(`Le mot de passe doit contenir au moins ${MOT_DE_PASSE_MIN} caractères.`);
+    expect(erreur.dans('fr')).toBe(erreur.message);
+    expect(erreur.dans('en')).toBe(`The password must contain at least ${MOT_DE_PASSE_MIN} characters.`);
+    // Une erreur sans clé (pas encore traduite) garde son texte dans toutes les langues.
+    expect(new ErreurMetier('Ce membre est introuvable.').dans('en')).toBe('Ce membre est introuvable.');
+  });
+
+  it('chaque pays proposé a son nom anglais ; la liste anglaise garde le Canada en tête et « autre pays » à la fin', () => {
+    const liste = choixDePays(ages);
+    expect(Object.keys(NOMS_ANGLAIS).sort()).toEqual(liste.map((p) => p.code).sort());
+    for (const pays of liste) expect(nomDuPays(pays, 'fr')).toBe(pays.nom);
+    // En français, l'ordre affiché est celui de la liste.
+    expect(choixDePaysAffiches(ages, 'fr')).toEqual(liste);
+    const anglais = choixDePaysAffiches(ages, 'en');
+    expect(anglais.map((p) => p.code).sort()).toEqual(liste.map((p) => p.code).sort());
+    expect(anglais.slice(0, 2).map((p) => p.nom)).toEqual(['Canada — Quebec', 'Canada — other province or territory']);
+    expect(anglais.at(-1)).toEqual({ code: AUTRE_PAYS, nom: 'Other country', age: ages.autres });
+    const milieu = anglais.slice(2, -1).map((p) => p.nom);
+    expect(milieu).toEqual([...milieu].sort(new Intl.Collator('en-CA').compare));
+    // L'âge suit le code, pas le nom.
+    for (const pays of anglais) expect(pays.age).toBe(paysChoisi(pays.code, ages)?.age ?? ages.autres);
   });
 });

@@ -1,33 +1,43 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { FormulaireMotDePasseOublie } from '@/components/compte/FormulaireMotDePasseOublie';
+import { Lien } from '@/components/i18n/Langue';
+import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
+import { getT } from '@/lib/i18n/messages';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { VALIDITE_LIEN_MINUTES } from '@/lib/serveur/courriel/gabarits';
 
-export const metadata: Metadata = {
-  title: 'Mot de passe oublié',
-  description: 'Recevoir un lien pour choisir un nouveau mot de passe RUNAX.',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = getT(await langueDeLaRequete());
+  return {
+    title: t('account.forgot.title'),
+    description: t('account.forgot.description'),
+    robots: { index: false, follow: false },
+  };
+}
 
-export default function Page() {
+export default async function Page() {
+  const t = getT(await langueDeLaRequete());
   return (
     <>
       <PageHero
-        kicker="Compte membre"
-        title="Mot de passe oublié"
-        lead="Entrez l’adresse de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe."
+        kicker={t('account.kicker')}
+        title={t('account.forgot.title')}
+        lead={t('account.forgot.lead')}
         crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/compte/connexion', label: 'Se connecter' },
-          { label: 'Mot de passe oublié' },
+          { href: '/', label: t('nav.home') },
+          { href: '/compte/connexion', label: t('account.signIn.title') },
+          { label: t('account.forgot.title') },
         ]}
       />
       <section className="sec">
         <div className="wrap--narrow">
           <FormulaireMotDePasseOublie />
           <p className="small">
-            Le lien sert une seule fois et reste valable 60 minutes.{' '}
-            <Link href="/compte/connexion">Retour à la connexion</Link>
+            {texteRiche(t('account.forgot.validity', { minutes: VALIDITE_LIEN_MINUTES.reinitialisation }), {
+              signIn: (texte) => <Lien href="/compte/connexion">{texte}</Lien>,
+            })}
           </p>
         </div>
       </section>

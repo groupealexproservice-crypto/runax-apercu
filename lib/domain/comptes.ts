@@ -1,9 +1,13 @@
 /**
  * Règles des comptes membres : courriel, pseudo, mot de passe, consentements.
- * Fonctions pures. Le hachage du mot de passe est dans lib/serveur, jamais ici.
+ * Fonctions pures. Le hachage du mot de passe est dans lib/serveur, jamais ici. Les messages d'erreur sont dans
+ * messages/*.json (section « account.errors ») ; chaque validation les rend dans la langue demandée, en français par
+ * défaut.
  */
 
-import { ageRevolu, paysChoisi, type ConfigurationAges } from './age';
+import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { getT } from '@/lib/i18n/messages';
+import { ageRevolu, nomDuPays, paysChoisi, type ConfigurationAges } from './age';
 import { echec, nettoyerTexte, reussi, type ErreurChamp, type Resultat } from './validation';
 
 export const MOT_DE_PASSE_MIN = 12;
@@ -16,10 +20,14 @@ export const BIOGRAPHIE_MAX = 300;
  * (docs/decisions.md, « Nouvel accord à la politique »).
  */
 export const POLITIQUE_VERSION = '2026-12-13';
-/** Ce qui change dans la version en vigueur, montré aux comptes qui avaient accepté une version antérieure. */
-export const POLITIQUE_CHANGEMENTS: readonly string[] = [
-  'Première version publiée de la politique de confidentialité de RUNAX.',
-];
+/**
+ * Ce qui change dans la version en vigueur, montré aux comptes qui avaient accepté une version antérieure, dans chaque
+ * langue de l'interface (mêmes points, dans le même ordre).
+ */
+export const POLITIQUE_CHANGEMENTS: Readonly<Record<Locale, readonly string[]>> = {
+  fr: ['Première version publiée de la politique de confidentialité de RUNAX.'],
+  en: ['First published version of the RUNAX privacy policy.'],
+};
 export const MOT_CONFIRMATION_SUPPRESSION = 'SUPPRIMER';
 
 /** 3 à 24 caractères ASCII : lettres, chiffres, tiret et tiret bas ; début par une lettre ou un chiffre. */
@@ -58,34 +66,26 @@ export function normaliserPseudo(brut: string): string {
   return brut.trim().toLowerCase();
 }
 
-export function validerPseudo(brut: string): Resultat<string> {
+export function validerPseudo(brut: string, langue: Locale = defaultLocale): Resultat<string> {
+  const t = getT(langue);
   const pseudo = brut.trim();
   if (!PSEUDO_REGLE.test(pseudo)) {
-    return echec([
-      {
-        champ: 'pseudo',
-        message:
-          'Le pseudo compte de 3 à 24 caractères : lettres sans accent, chiffres, tiret ou tiret bas. Il commence par une lettre ou un chiffre.',
-      },
-    ]);
+    return echec([{ champ: 'pseudo', message: t('account.errors.usernameFormat') }]);
   }
   if (PSEUDOS_RESERVES.has(normaliserPseudo(pseudo))) {
-    return echec([{ champ: 'pseudo', message: 'Ce pseudo est réservé. Choisissez-en un autre.' }]);
+    return echec([{ champ: 'pseudo', message: t('account.errors.usernameReserved') }]);
   }
   return reussi(pseudo);
 }
 
-export function validerMotDePasse(brut: string): Resultat<string> {
+export function validerMotDePasse(brut: string, langue: Locale = defaultLocale): Resultat<string> {
+  const t = getT(langue);
   const longueur = [...brut].length;
   if (longueur < MOT_DE_PASSE_MIN) {
-    return echec([
-      { champ: 'motDePasse', message: `Le mot de passe doit contenir au moins ${MOT_DE_PASSE_MIN} caractères.` },
-    ]);
+    return echec([{ champ: 'motDePasse', message: t('account.errors.passwordTooShort', { min: MOT_DE_PASSE_MIN }) }]);
   }
   if (longueur > MOT_DE_PASSE_MAX) {
-    return echec([
-      { champ: 'motDePasse', message: `Le mot de passe ne doit pas dépasser ${MOT_DE_PASSE_MAX} caractères.` },
-    ]);
+    return echec([{ champ: 'motDePasse', message: t('account.errors.passwordTooLong', { max: MOT_DE_PASSE_MAX }) }]);
   }
   return reussi(brut);
 }
@@ -118,34 +118,33 @@ export function validerInscription(
   entree: EntreeInscription,
   ages: ConfigurationAges,
   aujourdhui: string,
+  langue: Locale = defaultLocale,
 ): Resultat<InscriptionValidee> {
+  const t = getT(langue);
   const erreurs: ErreurChamp[] = [];
-  const pseudo = validerPseudo(entree.pseudo);
+  const pseudo = validerPseudo(entree.pseudo, langue);
   if (!pseudo.ok) erreurs.push(...pseudo.erreurs);
   const courriel = normaliserCourriel(entree.courriel);
   if (!courrielValide(courriel)) {
-    erreurs.push({ champ: 'courriel', message: 'Entrez une adresse courriel valide.' });
+    erreurs.push({ champ: 'courriel', message: t('account.errors.invalidEmail') });
   }
-  const motDePasse = validerMotDePasse(entree.motDePasse);
+  const motDePasse = validerMotDePasse(entree.motDePasse, langue);
   if (!motDePasse.ok) erreurs.push(...motDePasse.erreurs);
   const pays = paysChoisi(entree.pays, ages);
   if (!pays) {
-    erreurs.push({ champ: 'pays', message: 'Choisissez votre pays ou votre région de résidence.' });
+    erreurs.push({ champ: 'pays', message: t('account.errors.country') });
   }
   const age = ageRevolu(entree.naissance, aujourdhui);
   if (age === null) {
-    erreurs.push({ champ: 'naissance', message: 'Entrez votre date de naissance (jour, mois et année).' });
+    erreurs.push({ champ: 'naissance', message: t('account.errors.birthDate') });
   } else if (pays && age < pays.age) {
     erreurs.push({
       champ: 'naissance',
-      message: `RUNAX est ouvert à partir de ${pays.age} ans pour ${pays.nom}. Vous ne pouvez pas encore créer de compte.`,
+      message: t('account.errors.tooYoung', { age: pays.age, country: nomDuPays(pays, langue) }),
     });
   }
   if (!entree.politiqueAcceptee) {
-    erreurs.push({
-      champ: 'politique',
-      message: 'Lisez la politique de confidentialité, puis cochez la case pour continuer.',
-    });
+    erreurs.push({ champ: 'politique', message: t('account.errors.policyRequired') });
   }
   if (!pseudo.ok || !motDePasse.ok || !pays || erreurs.length > 0) return echec(erreurs);
   return reussi({
@@ -162,25 +161,29 @@ export interface ConnexionValidee {
   motDePasse: string;
 }
 
-export function validerConnexion(entree: { courriel: string; motDePasse: string }): Resultat<ConnexionValidee> {
+export function validerConnexion(
+  entree: { courriel: string; motDePasse: string },
+  langue: Locale = defaultLocale,
+): Resultat<ConnexionValidee> {
+  const t = getT(langue);
   const erreurs: ErreurChamp[] = [];
   const courriel = normaliserCourriel(entree.courriel);
   if (!courrielValide(courriel)) {
-    erreurs.push({ champ: 'courriel', message: 'Entrez une adresse courriel valide.' });
+    erreurs.push({ champ: 'courriel', message: t('account.errors.invalidEmail') });
   }
   const longueur = [...entree.motDePasse].length;
   if (longueur === 0 || longueur > MOT_DE_PASSE_MAX) {
-    erreurs.push({ champ: 'motDePasse', message: 'Entrez votre mot de passe.' });
+    erreurs.push({ champ: 'motDePasse', message: t('account.errors.passwordMissing') });
   }
   if (erreurs.length > 0) return echec(erreurs);
   return reussi({ courriel, motDePasse: entree.motDePasse });
 }
 
-export function validerBiographie(brut: string): Resultat<string> {
+export function validerBiographie(brut: string, langue: Locale = defaultLocale): Resultat<string> {
   const texte = nettoyerTexte(brut, true);
   if ([...texte].length > BIOGRAPHIE_MAX) {
     return echec([
-      { champ: 'biographie', message: `La présentation ne doit pas dépasser ${BIOGRAPHIE_MAX} caractères.` },
+      { champ: 'biographie', message: getT(langue)('account.errors.bioTooLong', { max: BIOGRAPHIE_MAX }) },
     ]);
   }
   return reussi(texte);

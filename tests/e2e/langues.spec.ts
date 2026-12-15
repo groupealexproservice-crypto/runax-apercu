@@ -4,6 +4,7 @@ import { devices, expect, test, type Browser, type Page, type TestInfo } from '@
 import pg from 'pg';
 import { localePath } from '../../lib/i18n/locales';
 import { pagesTraduites } from '../../lib/i18n/pages';
+import { attendreCourriel, lienDe } from './courriels';
 import { PORT_LANGUES_E2E } from './serveurs';
 
 /**
@@ -31,6 +32,8 @@ async function ouvrir(browser: Browser, testInfo: TestInfo, baseURL: string): Pr
   return contexte.newPage();
 }
 
+const enPostgres = () => process.env.RUNAX_STOCKAGE?.trim() === 'postgres';
+
 async function inscrire(page: Page, pseudo: string): Promise<void> {
   await page.goto('/compte/inscription');
   await page.getByRole('button', { name: 'Tout refuser' }).click();
@@ -42,6 +45,22 @@ async function inscrire(page: Page, pseudo: string): Promise<void> {
   await page.getByLabel(/politique de confidentialité/).check();
   await page.getByRole('button', { name: 'Créer mon compte' }).click();
   await expect(page).toHaveURL(/\/mon-espace$/);
+}
+
+/** Inscription sur la page anglaise : les courriels du compte partent en anglais. Renvoie le mot de passe. */
+async function inscrireEnAnglais(page: Page, pseudo: string): Promise<string> {
+  const motDePasse = randomBytes(12).toString('base64url');
+  await page.goto('/en/compte/inscription');
+  await page.getByRole('button', { name: 'Reject all' }).click();
+  await page.getByLabel('Public username').fill(pseudo);
+  await page.getByLabel('Email').fill(`${pseudo}@example.test`);
+  await page.getByLabel('Password').fill(motDePasse);
+  await page.getByLabel('Country or region of residence').selectOption('CA-QC');
+  await page.getByLabel('Date of birth').fill('1990-05-20');
+  await page.getByLabel(/I have read the privacy policy/).check();
+  await page.getByRole('button', { name: 'Create my account' }).click();
+  await expect(page).toHaveURL(/\/mon-espace$/);
+  return motDePasse;
 }
 
 test.describe('Anglais non publié (configuration par défaut)', () => {
@@ -175,7 +194,8 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       } else {
         await page.locator('header .hdr__act').getByRole('button', { name: 'Sign out' }).click();
       }
-      await expect(page.locator('header a[href="/compte/connexion"]').first()).toBeAttached();
+      // La connexion est traduite : le lien de l'en-tête reste en anglais.
+      await expect(page.locator('header a[href="/en/compte/connexion"]').first()).toBeAttached();
       await expect(page).toHaveURL(/\/en$/);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn to run better.');
@@ -184,34 +204,142 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     }
   });
 
-  test('après un nouvel accord donné sur une page française, le retour vers la page anglaise est entièrement en anglais', async ({
+  test('connexion en anglais : erreurs des champs, refus, puis retour à la page demandée dans sa langue', async ({
     browser,
   }, testInfo) => {
-    test.skip(
-      process.env.RUNAX_STOCKAGE?.trim() !== 'postgres',
-      'Parcours joué sur PostgreSQL seulement : il modifie la version acceptée directement dans la base.',
-    );
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const pseudo = `test-langue-${randomBytes(3).toString('hex')}`;
+    try {
+      const motDePasse = await inscrireEnAnglais(page, pseudo);
+      // Session fermée en effaçant les témoins ; le choix du bandeau, gardé dans le navigateur, reste.
+      await page.context().clearCookies();
+      await page.goto('/en/compte/connexion?suite=%2Fen');
+      await expect(page).toHaveTitle('Sign in · RUNAX');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      const connecter = page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true });
+      // Champs vides : chaque champ dit ce qui manque, dans la langue de la page.
+      await connecter.click();
+      await expect(page.getByText('Correct the fields shown.')).toBeVisible();
+      await expect(page.getByText('Enter a valid email address.')).toBeVisible();
+      await expect(page.getByText('Enter your password.')).toBeVisible();
+      await expect(page.getByLabel('Password')).toHaveAttribute('aria-invalid', 'true');
+      // Mauvais mot de passe : le refus est en anglais, l'adresse saisie reste dans le champ.
+      await page.getByLabel('Email').fill(`${pseudo}@example.test`);
+      await page.getByLabel('Password').fill('pas-le-bon-mot-de-passe');
+      await connecter.click();
+      await expect(page.getByText('Incorrect email or password.')).toBeVisible();
+      await expect(page.getByLabel('Email')).toHaveValue(`${pseudo}@example.test`);
+      // Bon mot de passe : retour à la page demandée, en anglais.
+      await page.getByLabel('Password').fill(motDePasse);
+      await connecter.click();
+      await expect(page).toHaveURL(/\/en$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn to run better.');
+      // Déjà connecté : la page de connexion renvoie à la page demandée, dans sa langue.
+      await page.goto('/en/compte/connexion?suite=%2Fen');
+      await expect(page).toHaveURL(/\/en$/);
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  test('inscription en anglais : pays nommés en anglais, refus pour l’âge en anglais, courriels du compte en anglais', async ({
+    browser,
+  }, testInfo) => {
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const pseudo = `test-langue-${randomBytes(3).toString('hex')}`;
+    try {
+      await page.goto('/en/compte/inscription');
+      await page.getByRole('button', { name: 'Reject all' }).click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create my account');
+      const pays = page.getByLabel('Country or region of residence');
+      await expect(pays.locator('option').nth(0)).toHaveText('Choose…');
+      await expect(pays.locator('option').nth(1)).toHaveText('Canada — Quebec');
+      await expect(pays.locator('option[value="DE"]')).toHaveText('Germany');
+      await expect(pays.locator('option').last()).toHaveText('Other country');
+      // Les pages légales ne sont pas encore traduites : leurs liens mènent aux pages françaises, signalées.
+      const politique = page
+        .getByRole('main')
+        .getByRole('link', { name: /^privacy policy/ })
+        .last();
+      await expect(politique).toHaveAttribute('href', '/legal/confidentialite');
+      await expect(politique).toHaveAttribute('hreflang', 'fr-CA');
+      await expect(page.getByRole('main').getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+        'href',
+        '/en/compte/connexion',
+      );
+
+      await page.getByLabel('Public username').fill(pseudo);
+      await page.getByLabel('Email').fill(`${pseudo}@example.test`);
+      await page.getByLabel('Password').fill(randomBytes(12).toString('base64url'));
+      await pays.selectOption('CA-QC');
+      await page.getByLabel('Date of birth').fill('2016-05-20');
+      await page.getByRole('button', { name: 'Create my account' }).click();
+      await expect(
+        page.getByText('RUNAX is open from age 14 for Canada — Quebec. You cannot create an account yet.'),
+      ).toBeVisible();
+      await expect(page.getByText('Read the privacy policy, then tick the box to continue.')).toBeVisible();
+      // Les champs déjà remplis restent, sauf le mot de passe et la date refusée.
+      await expect(page.getByLabel('Public username')).toHaveValue(pseudo);
+      await expect(pays).toHaveValue('CA-QC');
+
+      await page.getByLabel('Password').fill(randomBytes(12).toString('base64url'));
+      await page.getByLabel('Date of birth').fill('1990-05-20');
+      await page.getByLabel(/I have read the privacy policy/).check();
+      await page.getByRole('button', { name: 'Create my account' }).click();
+      // Mon espace n'est pas encore traduit : la redirection après l'action rend toute la page en français.
+      await expect(page).toHaveURL(/\/mon-espace$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
+      await expect(page.getByRole('link', { name: 'Aller au contenu' })).toBeAttached();
+      // Compte créé depuis la page anglaise : ses courriels partent en anglais.
+      await page.goto('/mon-espace/securite');
+      await expect(page.getByLabel('Langue des courriels du compte')).toHaveValue('en');
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  test('nouvel accord à la politique en anglais, puis sur la page française : le retour est entièrement en anglais', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(!enPostgres(), 'Parcours joué sur PostgreSQL seulement : il modifie la version acceptée dans la base.');
     testInfo.setTimeout(120_000);
     const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
     const pseudo = `test-langue-${randomBytes(3).toString('hex')}`;
     const client = new pg.Client({ connectionString: process.env.RUNAX_DATABASE_URL, application_name: 'runax-e2e' });
+    const demanderNouvelAccord = () =>
+      client.query('UPDATE usagers SET politique_version = $2 WHERE pseudo_normalise = $1', [pseudo, '2026-01-01']);
     try {
       await inscrire(page, pseudo);
       await client.connect();
-      await client.query('UPDATE usagers SET politique_version = $2 WHERE pseudo_normalise = $1', [
-        pseudo,
-        '2026-01-01',
-      ]);
+
+      // 1. L'avis mène à la page anglaise du nouvel accord, avec la page anglaise comme retour.
+      await demanderNouvelAccord();
       await page.goto('/en');
       await expect(page.getByText('The privacy policy has changed.')).toBeVisible();
-      // L'avis mène à la page française du nouvel accord (non traduite), avec la page anglaise comme retour.
       await page.getByRole('link', { name: /read what changes and accept it/ }).click();
-      await expect(page).toHaveURL(/\/compte\/politique\?suite=%2Fen$/);
+      await expect(page).toHaveURL(/\/en\/compte\/politique\?suite=%2Fen$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('The privacy policy has changed');
+      await expect(page.getByText('First published version of the RUNAX privacy policy.')).toBeVisible();
+      await verifierAccessibilite(page);
+      await page.getByRole('button', { name: 'Accept and continue' }).click();
+      // Le refus s'affiche en tête du formulaire et sous la case.
+      await expect(page.getByText('Tick the box to accept the current version.')).toHaveCount(2);
+      await page.getByLabel(/I have read the privacy policy/).check();
+      await page.getByRole('button', { name: 'Accept and continue' }).click();
+      await expect(page).toHaveURL(/\/en$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(page.getByText('The privacy policy has changed.')).toHaveCount(0);
+
+      // 2. Accord donné sur la page française : la redirection après l'action vers une page anglaise rend de nouveau
+      // tout l'arbre, mise en page racine comprise (constaté sans rechargement avec Next.js 16.5) ; le gardien de
+      // langue couvre le cas contraire.
+      await demanderNouvelAccord();
+      await page.goto('/compte/politique?suite=%2Fen');
       await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
       await page.getByLabel(/J’ai lu la politique de confidentialité/).check();
       await page.getByRole('button', { name: 'Accepter et continuer' }).click();
-      // Redirection après l'action vers une page anglaise : Next.js rend de nouveau tout l'arbre, mise en page racine
-      // comprise (constaté sans rechargement avec Next.js 16.5) ; le gardien de langue couvre le cas contraire.
       await expect(page).toHaveURL(/\/en$/);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
       await expect(page.getByRole('link', { name: 'Skip to content' })).toBeAttached();
@@ -219,6 +347,62 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page.getByText('The privacy policy has changed.')).toHaveCount(0);
     } finally {
       await client.end().catch(() => undefined);
+      await page.context().close();
+    }
+  });
+
+  test('mot de passe oublié en anglais : demande, lien reçu, nouveau mot de passe, retour à la connexion anglaise', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(
+      !enPostgres(),
+      'Parcours joué sur PostgreSQL seulement : le second serveur ne traite pas la file des courriels ; avec PostgreSQL, ' +
+        'la file est commune et le premier serveur l’envoie.',
+    );
+    testInfo.setTimeout(120_000);
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const pseudo = `test-langue-${randomBytes(3).toString('hex')}`;
+    const courriel = `${pseudo}@example.test`;
+    const nouveau = randomBytes(12).toString('base64url');
+    try {
+      await inscrireEnAnglais(page, pseudo);
+      await page.context().clearCookies();
+      await page.goto('/en/compte/mot-de-passe-oublie');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Forgotten password');
+      await page.getByLabel('Account email').fill(courriel);
+      await page.getByRole('button', { name: 'Get a link' }).click();
+      await expect(
+        page.getByText(/^If an account exists for this address, an email with a link valid for 60 minutes/),
+      ).toBeVisible();
+
+      // Compte inscrit depuis la page anglaise : courriel en anglais. Le premier serveur, qui traite la file, ne sert
+      // que le français : son lien mène à la page française ; le parcours ouvre la page anglaise avec le même jeton.
+      const message = await attendreCourriel(courriel, '/compte/reinitialiser#jeton=');
+      expect(message.sujet).toBe('Reset your RUNAX password');
+      await page.goto(`/en${lienDe(message, '/compte/reinitialiser')}`);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose a new password');
+      await page.getByLabel('New password', { exact: true }).fill(nouveau);
+      await page.getByLabel('Confirm the new password').fill(`${nouveau}-autre`);
+      await page.getByRole('button', { name: 'Save the new password' }).click();
+      await expect(page.getByText('The two passwords do not match.')).toBeVisible();
+      await page.getByLabel('New password', { exact: true }).fill(nouveau);
+      await page.getByLabel('Confirm the new password').fill(nouveau);
+      await page.getByRole('button', { name: 'Save the new password' }).click();
+      await expect(page).toHaveURL(/\/en\/compte\/connexion\?reinitialise=1$/);
+      await expect(page.getByText(/^Password saved\. All your sessions have been closed/)).toBeVisible();
+      // Le même lien ne sert qu'une fois : le refus est en anglais.
+      await page.goto(`/en${lienDe(message, '/compte/reinitialiser')}`);
+      await page.getByLabel('New password', { exact: true }).fill(nouveau);
+      await page.getByLabel('Confirm the new password').fill(nouveau);
+      await page.getByRole('button', { name: 'Save the new password' }).click();
+      await expect(page.getByText(/^This link is no longer valid/)).toBeVisible();
+      // Connexion avec le nouveau mot de passe.
+      await page.goto('/en/compte/connexion');
+      await page.getByLabel('Email').fill(courriel);
+      await page.getByLabel('Password').fill(nouveau);
+      await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+      await expect(page).toHaveURL(/\/mon-espace$/);
+    } finally {
       await page.context().close();
     }
   });
