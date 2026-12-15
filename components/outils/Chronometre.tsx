@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useLangue } from '@/components/i18n/Langue';
 import {
   CHRONO_INITIAL,
   demarrer,
@@ -12,15 +13,19 @@ import {
   tempsEcouleMs,
   type EtatChrono,
 } from '@/lib/domain/chrono';
+import type { Locale } from '@/lib/i18n/locales';
+import { textesOutils } from '@/lib/i18n/textes/outils';
 
-/** Écart signé entre deux tours, par exemple « +0:01,20 » ou « −0:00,85 ». */
-function formaterEcart(ms: number | null): string {
+/** Écart signé entre deux tours, par exemple « +0:01,20 » ou « −0:00,85 » (« +0:01.20 » en anglais). */
+function formaterEcart(ms: number | null, langue: Locale): string {
   if (ms === null) return '—';
   const signe = ms < 0 ? '−' : '+';
-  return `${signe}${formaterChrono(Math.abs(ms))}`;
+  return `${signe}${formaterChrono(Math.abs(ms), langue)}`;
 }
 
 export function Chronometre() {
+  const langue = useLangue();
+  const t = textesOutils[langue];
   const [etat, setEtat] = useState<EtatChrono>(CHRONO_INITIAL);
   const [maintenant, setMaintenant] = useState(0);
   const actif = etat.demarreA !== null;
@@ -54,16 +59,16 @@ export function Chronometre() {
 
   return (
     <div className="outil">
-      <p className="chrono-affichage" role="timer" aria-label="Temps écoulé">
-        {formaterChrono(ecoule)}
+      <p className="chrono-affichage" role="timer" aria-label={t.chronometre.tempsEcoule}>
+        {formaterChrono(ecoule, langue)}
       </p>
 
-      <div className="outil__actions" role="group" aria-label="Commandes du chronomètre">
+      <div className="outil__actions" role="group" aria-label={t.chronometre.commandes}>
         <button type="button" className="btn btn--primary" onClick={basculer}>
-          {actif ? 'Pause' : etat.cumulMs > 0 ? 'Reprendre' : 'Démarrer'}
+          {actif ? t.commun.pause : etat.cumulMs > 0 ? t.commun.reprendre : t.commun.demarrer}
         </button>
         <button type="button" className="btn btn--ghost" onClick={tour} disabled={!actif}>
-          Tour
+          {t.chronometre.tour}
         </button>
         <button
           type="button"
@@ -71,29 +76,29 @@ export function Chronometre() {
           onClick={() => setEtat(reinitialiser())}
           disabled={!actif && etat.cumulMs === 0 && etat.tours.length === 0}
         >
-          Réinitialiser
+          {t.commun.reinitialiser}
         </button>
       </div>
 
       {lignes.length > 0 ? (
         <div className="table-wrap">
           <table className="table">
-            <caption>Tours marqués</caption>
+            <caption>{t.chronometre.legende}</caption>
             <thead>
               <tr>
-                <th scope="col">Tour</th>
-                <th scope="col">Temps total</th>
-                <th scope="col">Temps du tour</th>
-                <th scope="col">Écart</th>
+                <th scope="col">{t.chronometre.colonnes.tour}</th>
+                <th scope="col">{t.chronometre.colonnes.total}</th>
+                <th scope="col">{t.chronometre.colonnes.duTour}</th>
+                <th scope="col">{t.chronometre.colonnes.ecart}</th>
               </tr>
             </thead>
             <tbody>
               {lignes.map((l) => (
                 <tr key={l.numero}>
                   <td>{l.numero}</td>
-                  <td>{formaterChrono(l.tempsCumuleMs)}</td>
-                  <td>{formaterChrono(l.tempsTourMs)}</td>
-                  <td>{formaterEcart(l.ecartPrecedentMs)}</td>
+                  <td>{formaterChrono(l.tempsCumuleMs, langue)}</td>
+                  <td>{formaterChrono(l.tempsTourMs, langue)}</td>
+                  <td>{formaterEcart(l.ecartPrecedentMs, langue)}</td>
                 </tr>
               ))}
             </tbody>
@@ -101,10 +106,7 @@ export function Chronometre() {
         </div>
       ) : null}
 
-      <p className="outil__etiquette">
-        Chronomètre d&apos;entraînement, qui fonctionne dans votre navigateur. Il ne remplace pas un chronométrage
-        officiel.
-      </p>
+      <p className="outil__etiquette">{t.chronometre.note}</p>
     </div>
   );
 }

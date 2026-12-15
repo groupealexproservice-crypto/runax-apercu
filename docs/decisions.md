@@ -1286,6 +1286,88 @@ servi ; les textes français ne changent pas, sauf l'espace avant « % » (plus 
   écrit à l'anglaise, total « CA$40.24 », paiement toujours désactivé, lien de l'en-tête en anglais ; enfin la page
   française de l'abonnement, dont le total reste « 40,24 $ ». Chaque page anglaise est aussi vérifiée : statut 200,
   `lang="en-CA"`, aucune violation WCAG 2.2 AA.
+- **Suite** (15 décembre 2026) : les outils sont traduits à leur tour (section « Outils en anglais », plus bas). Dans le
+  plan du site anglais, le parcours vérifie maintenant que le lien du chronomètre mène à la page anglaise, sans la
+  marque « FR », et prend l'import d'une sortie, resté en français, comme exemple de lien signalé.
 - **Retour arrière** : retirer les quatre adresses de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet ces adresses
   anglaises en 404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées. Les textes
   français ne changent pas.
+
+## Outils en anglais (15 décembre 2026)
+
+Cinquième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit la rubrique
+S'entraîner, la page des outils, le chronomètre, le minuteur d'intervalles et le calculateur d'allure. Ces pages
+répondent sous `/en/…` seulement si l'anglais est servi. Deux textes français de la rubrique, l'un faux, l'autre périmé,
+sont corrigés au passage (plus bas).
+
+### Ce qui est traduit, ce qui ne l'est pas
+
+- **Choix** : la rubrique et la page des outils sont des pages de contenu : leur traduction est dans
+  `lib/contenu/entrainement-en.ts`, vérifiée par les mêmes tests que les autres pages de contenu (même forme que la page
+  française, cartes et mention « Exemple » comprises, aucun texte recopié tel quel, aucun mot français courant, aucun
+  terme interdit). Les trois outils ont leur propre route : leurs textes sont dans `lib/i18n/textes/outils.ts`, avec le
+  même type dans les deux langues, et leurs composants lisent la langue de la page (`useLangue`). Le générateur de plan
+  (`/entrainement/plans`) et l'import d'une sortie (`/outils/import`) restent en français.
+- **Raison** : ces deux pages mènent à Mon espace (le plan s'y enregistre, la sortie importée s'y garde), qui n'est pas
+  traduit : la démarche commencerait en anglais et finirait en français. Depuis une page anglaise, leur lien mène à la
+  page française, avec la marque « FR ». Les trois outils, eux, se suffisent à eux-mêmes : ils calculent dans le
+  navigateur, sans compte.
+
+### Nombres écrits à la manière de chaque langue
+
+- **Choix** : `formaterChrono(ms, langue)` (`lib/domain/chrono.ts`) sépare les centièmes par une virgule en français
+  (« 1:01,23 ») et par un point en anglais (« 1:01.23 ») ; l'écart entre deux tours suit la même règle.
+  `formaterVitesse(kmh, langue)` (`lib/domain/temps.ts`) écrit « 12,0 km/h » et « 12.0 km/h ».
+  `libelleDistance(distance, langue)` (`lib/domain/riegel.ts`) donne « 1 500 m » et « 1,500 m », « Semi-marathon » et
+  « Half marathon ». Les allures (« 5:00 /km ») et les temps (« 1:23:45 ») s'écrivent de la même façon dans les deux
+  langues. Le français reste la langue par défaut de ces fonctions : un appel sans langue donne l'affichage d'avant.
+- **Raison** : c'est la règle des montants et des taux de la quatrième partie (« CA$40.24 », « 9.975% ») : un nombre se
+  lit à la manière de la langue de la page.
+
+### Messages du minuteur
+
+- **Choix** : `validerIntervalles(saisie, langue)` (`lib/domain/intervalles.ts`) rend son message dans la langue de la
+  page. Les bornes des messages viennent de `LIMITES_INTERVALLES` dans les deux langues, comme celles de la phrase
+  « Bornes » sous le minuteur ; la borne haute, écrite « 1 heure » et « 1 hour », est vérifiée par les tests
+  (3 600 secondes). Les messages français ne changent pas.
+- **Raison** : une borne changée dans le code change les deux langues en même temps ; un message oublié en français sur
+  une page anglaise se verrait dans les tests.
+
+### Les nombres placés dans une phrase : `remplir`
+
+- **Choix** : une phrase qui contient un nombre (« Repetitions left after this one: {n}. ») porte des marques `{nom}`,
+  remplacées par `remplir(texte, valeurs)` (`lib/i18n/remplir.ts`). Une marque sans valeur reste visible.
+- **Raison** : l'ordre des mots change d'une langue à l'autre ; une phrase coupée en morceaux dans le composant ne se
+  traduit pas. Les tests vérifient que chaque texte a les mêmes marques dans les deux langues, et que seuls trois mots y
+  sont identiques : « Pause », « Effort » et « Distance ».
+
+### Corrigé au passage, en français
+
+- La carte du générateur de plan disait « Quatre étapes : objectif, disponibilités, plan de douze semaines ou moins. »
+  Le générateur a trois étapes (objectif, disponibilités, plan) et fait des plans de 4 à 24 semaines. La carte dit
+  maintenant « Trois étapes : objectif, disponibilités, puis un plan de 4 à 24 semaines. », avec les durées tirées de
+  `LIMITES_PLAN` (`lib/domain/plan.ts`) dans les deux langues.
+- La rubrique disait que « le suivi personnel de vos séances, le calendrier et la synchronisation avec une montre »
+  n'étaient pas encore ouverts. Mon espace garde pourtant les sorties et les plans d'exemple, avec un calendrier. Le
+  paragraphe dit maintenant ce qui existe, et que la synchronisation avec une montre n'est pas ouverte : l'import d'un
+  fichier la remplace pour l'instant.
+
+### Titres des pages
+
+- **Choix** : le test qui compare le titre anglais de la carte du site (`titleEn`, `lib/navigation.ts`) au titre de sa
+  page couvre maintenant toutes les pages traduites, de contenu ou à route propre (abonnement, plan du site, outils) :
+  le titre anglais de la carte reprend celui de la page anglaise si, et seulement si, le titre français de la carte
+  reprend celui de la page française.
+
+### Parcours navigateur
+
+- **Choix** : le second serveur (anglais servi) ouvre la rubrique anglaise (titre, lien vers le générateur de plan
+  français, signalé, durées tirées du code, lien vers les outils), la page des outils (lien anglais vers le chronomètre,
+  lien vers l'import français, signalé, fil d'Ariane), puis le chronomètre (départ, deux tours, pause : temps au
+  centième séparé par un point, écart signé), le minuteur (message anglais pour une saisie hors bornes, qui disparaît
+  une fois la saisie corrigée ; durée totale « 8:00 ») et le calculateur (« 5:00 /km », « 12.0 km/h », distances en
+  anglais, message pour un temps illisible) ; enfin la page française du calculateur, qui garde « 12,0 km/h » et
+  « Semi-marathon ». Chaque page anglaise est aussi vérifiée : statut 200, `lang="en-CA"`, aucune violation WCAG 2.2 AA.
+- **Retour arrière** : retirer les cinq adresses de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet ces adresses anglaises
+  en 404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées. Les deux corrections
+  françaises ne dépendent pas de l'anglais et restent.

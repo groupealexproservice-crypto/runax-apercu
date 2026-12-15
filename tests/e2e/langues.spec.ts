@@ -3,7 +3,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { devices, expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import pg from 'pg';
 import { lignesConservation } from '../../lib/domain/conservation';
+import { LIMITES_INTERVALLES } from '../../lib/domain/intervalles';
 import { REGLES_COMMUNAUTE_EN } from '../../lib/domain/moderation';
+import { LIMITES_PLAN } from '../../lib/domain/plan';
 import {
   PRIX_ABONNEMENT_HT_CENTS,
   TAUX_TPS,
@@ -296,10 +298,15 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       .getByRole('link', { name: 'Privacy policy' });
     await expect(confidentialite).toHaveAttribute('href', '/en/legal/confidentialite');
     await expect(confidentialite).not.toHaveAttribute('hreflang');
-    const chronometre = plan.getByRole('navigation', { name: 'Train' }).getByRole('link', { name: /^Stopwatch/ });
-    await expect(chronometre).toHaveAttribute('href', '/outils/chronometre');
-    await expect(chronometre).toHaveAttribute('hreflang', 'fr-CA');
-    await expect(chronometre.locator('.visually-hidden')).toHaveText('(in French)');
+    // Le chronomètre est traduit (« Outils en anglais ») ; l'import d'une sortie reste en français, signalé.
+    const entrainement = plan.getByRole('navigation', { name: 'Train' });
+    const chronometre = entrainement.getByRole('link', { name: 'Stopwatch', exact: true });
+    await expect(chronometre).toHaveAttribute('href', '/en/outils/chronometre');
+    await expect(chronometre).not.toHaveAttribute('hreflang');
+    const importer = entrainement.getByRole('link', { name: /^Import a run/ });
+    await expect(importer).toHaveAttribute('href', '/outils/import');
+    await expect(importer).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(importer.locator('.visually-hidden')).toHaveText('(in French)');
     // La page Athlète et coach n'est pas traduite (palmarès à valider) : son lien mène à la page française.
     await expect(plan.getByRole('link', { name: /^Athlete and coach/ })).toHaveAttribute('hreflang', 'fr-CA');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/plan-du-site$/);
@@ -352,6 +359,79 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       page.getByRole('table', { name: 'Détail du prix mensuel' }).getByRole('row', { name: /^Total par mois/ }),
     ).toContainText('40,24');
     await expect(page.locator('link[rel="alternate"][hreflang="en-CA"]')).toHaveAttribute('href', /\/en\/abonnement$/);
+  });
+
+  test('outils en anglais : rubrique, chronomètre au centième, minuteur et allure écrits à l’anglaise', async ({
+    page,
+  }) => {
+    // Page de la rubrique : le générateur de plan reste en français, signalé ; la durée du plan vient du code.
+    await page.goto('/en/entrainement');
+    await page.getByRole('button', { name: 'Reject all' }).click();
+    await expect(page).toHaveTitle('Train with method · RUNAX');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Train with method');
+    const plan = page.locator('main a[href="/entrainement/plans"]');
+    await expect(plan).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(page.locator('main')).toContainText(
+      `a plan of ${LIMITES_PLAN.semainesMin} to ${LIMITES_PLAN.semainesMax} weeks`,
+    );
+    await expect(page.locator('main a[href="/en/outils"]')).toBeVisible();
+
+    // Page Outils : les trois outils traduits restent en anglais ; l'import mène à la page française.
+    await page.goto('/en/outils');
+    await expect(page).toHaveTitle('Tools for runners · RUNAX');
+    await expect(page.locator('main a[href="/en/outils/chronometre"]')).not.toHaveAttribute('hreflang');
+    await expect(page.locator('main a[href="/outils/import"]')).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a[href="/en/entrainement"]')).toHaveText(
+      'Train',
+    );
+
+    // Chronomètre : centièmes après un point, écart signé.
+    await page.goto('/en/outils/chronometre');
+    await expect(page).toHaveTitle('Stopwatch · RUNAX');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/outils\/chronometre$/);
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a[href="/en/outils"]')).toHaveText(
+      'Tools',
+    );
+    const commandes = page.getByRole('group', { name: 'Stopwatch controls' });
+    await commandes.getByRole('button', { name: 'Start' }).click();
+    await commandes.getByRole('button', { name: 'Lap' }).click();
+    await commandes.getByRole('button', { name: 'Lap' }).click();
+    await commandes.getByRole('button', { name: 'Pause' }).click();
+    await expect(commandes.getByRole('button', { name: 'Resume' })).toBeVisible();
+    await expect(page.getByRole('timer', { name: 'Elapsed time' })).toHaveText(/^\d+:\d{2}\.\d{2}$/);
+    const tours = page.getByRole('table', { name: 'Recorded laps' });
+    await expect(tours.locator('tbody tr')).toHaveCount(2);
+    await expect(tours.locator('tbody tr').nth(1).locator('td').nth(3)).toHaveText(/^[+−]\d+:\d{2}\.\d{2}$/);
+
+    // Minuteur : message d'erreur et durée totale en anglais, bornes du code.
+    await page.goto('/en/outils/intervalles');
+    await page.getByLabel('Effort (seconds)').fill('2');
+    await expect(page.locator('main [role="alert"]')).toHaveText(
+      `The effort must last between ${LIMITES_INTERVALLES.effortSec.min} seconds and 1 hour.`,
+    );
+    await page.getByLabel('Effort (seconds)').fill('30');
+    await expect(page.locator('main [role="alert"]')).toHaveCount(0);
+    await expect(page.locator('main')).toContainText('Estimated total time: 8:00.');
+
+    // Allure : vitesse avec un point décimal, distances nommées en anglais.
+    await page.goto('/en/outils/allure');
+    await expect(page).toHaveTitle('Pace calculator and prediction · RUNAX');
+    await page.getByLabel('Time achieved').fill('25:00');
+    await expect(page.locator('.outil__resultat').first()).toHaveText('5:00 /km');
+    await expect(page.locator('.outil__resultat').nth(1)).toHaveText('12.0 km/h');
+    const estimations = page.getByRole('table', { name: 'Estimates for other distances (Riegel method)' });
+    await expect(estimations).toContainText('Half marathon');
+    await expect(estimations).toContainText('1,500 m');
+    await page.getByLabel('Time achieved').fill('vingt');
+    await expect(page.locator('main [role="alert"]')).toHaveText(
+      'Time not recognized. Enter, for example, 25:00 or 1:23:45.',
+    );
+
+    // La page française garde ses nombres à la française.
+    await page.goto('/outils/allure');
+    await page.getByLabel('Temps réalisé').fill('25:00');
+    await expect(page.locator('.outil__resultat').nth(1)).toHaveText('12,0 km/h');
+    await expect(page.getByRole('table')).toContainText('Semi-marathon');
   });
 
   test('connexion en anglais : erreurs des champs, refus, puis retour à la page demandée dans sa langue', async ({

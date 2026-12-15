@@ -1,10 +1,21 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
-import { DISTANCES_CALCUL, predireRiegel } from '@/lib/domain/riegel';
-import { allureDepuisTemps, formaterAllure, formaterTemps, parseTemps, vitesseKmh } from '@/lib/domain/temps';
+import { useLangue } from '@/components/i18n/Langue';
+import { DISTANCES_CALCUL, libelleDistance, predireRiegel } from '@/lib/domain/riegel';
+import {
+  allureDepuisTemps,
+  formaterAllure,
+  formaterTemps,
+  formaterVitesse,
+  parseTemps,
+  vitesseKmh,
+} from '@/lib/domain/temps';
+import { textesOutils } from '@/lib/i18n/textes/outils';
 
 export function CalculAllure() {
+  const langue = useLangue();
+  const t = textesOutils[langue].allure;
   const idTemps = useId();
   const idDistance = useId();
   const [distanceId, setDistanceId] = useState('5km');
@@ -27,23 +38,23 @@ export function CalculAllure() {
     <div className="outil">
       <div className="outil__grille">
         <label className="field" htmlFor={idDistance}>
-          <span>Distance réalisée</span>
+          <span>{t.distance}</span>
           <select id={idDistance} className="select" value={distanceId} onChange={(e) => setDistanceId(e.target.value)}>
             {DISTANCES_CALCUL.map((d) => (
               <option key={d.id} value={d.id}>
-                {d.label}
+                {libelleDistance(d, langue)}
               </option>
             ))}
           </select>
         </label>
         <label className="field" htmlFor={idTemps}>
-          <span>Temps réalisé</span>
+          <span>{t.temps}</span>
           <input
             id={idTemps}
             className="input"
             type="text"
             inputMode="numeric"
-            placeholder="Ex. 25:00 ou 1:23:45"
+            placeholder={t.exemple}
             value={saisie}
             onChange={(e) => setSaisie(e.target.value)}
             aria-describedby={`${idTemps}-aide`}
@@ -52,27 +63,27 @@ export function CalculAllure() {
         </label>
       </div>
       <p id={`${idTemps}-aide`} className="outil__etiquette">
-        Format : minutes et secondes (25:00) ou heures, minutes et secondes (1:23:45).
+        {t.format}
       </p>
 
       {saisie.trim() !== '' && tempsSec === null ? (
         <p className="form-status form-status--error" role="alert">
-          Temps illisible. Saisissez par exemple 25:00 ou 1:23:45.
+          {t.illisible}
         </p>
       ) : null}
 
       {allure !== null && tempsSec !== null ? (
         <div className="outil__grille" aria-live="polite">
           <div>
-            <p className="outil__etiquette">Allure moyenne</p>
+            <p className="outil__etiquette">{t.allureMoyenne}</p>
             <p className="outil__resultat">{formaterAllure(allure)}</p>
           </div>
           <div>
-            <p className="outil__etiquette">Vitesse moyenne</p>
-            <p className="outil__resultat">{vitesseKmh(allure).toFixed(1).replace('.', ',')} km/h</p>
+            <p className="outil__etiquette">{t.vitesseMoyenne}</p>
+            <p className="outil__resultat">{formaterVitesse(vitesseKmh(allure), langue)}</p>
           </div>
           <div>
-            <p className="outil__etiquette">Temps saisi</p>
+            <p className="outil__etiquette">{t.tempsSaisi}</p>
             <p className="outil__resultat">{formaterTemps(tempsSec)}</p>
           </div>
         </div>
@@ -81,18 +92,18 @@ export function CalculAllure() {
       {predictions.length > 0 ? (
         <div className="table-wrap">
           <table className="table">
-            <caption>Estimations sur d&apos;autres distances (méthode de Riegel)</caption>
+            <caption>{t.legende}</caption>
             <thead>
               <tr>
-                <th scope="col">Distance</th>
-                <th scope="col">Temps estimé</th>
-                <th scope="col">Allure estimée</th>
+                <th scope="col">{t.colonnes.distance}</th>
+                <th scope="col">{t.colonnes.temps}</th>
+                <th scope="col">{t.colonnes.allure}</th>
               </tr>
             </thead>
             <tbody>
               {predictions.map((p) => (
                 <tr key={p.d.id}>
-                  <td>{p.d.label}</td>
+                  <td>{libelleDistance(p.d, langue)}</td>
                   <td>{formaterTemps(p.temps)}</td>
                   <td>{formaterAllure(p.allure)}</td>
                 </tr>
@@ -102,10 +113,7 @@ export function CalculAllure() {
         </div>
       ) : null}
 
-      <p className="outil__etiquette">
-        Ces valeurs sont des estimations. Elles supposent une forme, un terrain et des conditions comparables. Une
-        prédiction n&apos;est jamais une promesse de performance.
-      </p>
+      <p className="outil__etiquette">{t.note}</p>
     </div>
   );
 }

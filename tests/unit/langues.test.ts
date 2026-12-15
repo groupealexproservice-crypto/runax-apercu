@@ -18,10 +18,15 @@ import {
   nomDuPays,
   paysChoisi,
 } from '@/lib/domain/age';
+import { formaterChrono } from '@/lib/domain/chrono';
 import { MOT_DE_PASSE_MIN, validerConnexion, validerInscription, validerMotDePasse } from '@/lib/domain/comptes';
 import { lignesConservation } from '@/lib/domain/conservation';
+import { LIMITES_INTERVALLES, validerIntervalles } from '@/lib/domain/intervalles';
 import { REGLES_COMMUNAUTE, REGLES_COMMUNAUTE_EN } from '@/lib/domain/moderation';
+import { LIMITES_PLAN } from '@/lib/domain/plan';
+import { DISTANCES_CALCUL, libelleDistance } from '@/lib/domain/riegel';
 import { PRIX_ABONNEMENT_HT_CENTS, TAUX_TPS, TAUX_TVQ, formaterTaux } from '@/lib/domain/taxes';
+import { formaterVitesse } from '@/lib/domain/temps';
 import {
   ErreurConfigurationLangues,
   langueDuChemin,
@@ -31,9 +36,11 @@ import {
   type Locale,
 } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
+import { remplir } from '@/lib/i18n/remplir';
 import { aiguiller, alternatesDe, cibleDuLien, langueServiePour, pageTraduite, pagesTraduites } from '@/lib/i18n/pages';
 import { textesAbonnement } from '@/lib/i18n/textes/abonnement';
 import { textesAccueil } from '@/lib/i18n/textes/accueil';
+import { textesOutils } from '@/lib/i18n/textes/outils';
 import { textesPlanDuSite } from '@/lib/i18n/textes/plan-du-site';
 import { sitePages, titreDeLaPage, type SiteSection } from '@/lib/navigation';
 import { estHorsIndex } from '@/lib/seo';
@@ -314,18 +321,18 @@ describe('messages des comptes', () => {
 const RESTE_FRANCAIS =
   /[«»]|\s[:;?!]|\b(le|la|les|de|des|du|un|une|au|aux|et|ou|est|sont|sera|vous|votre|vos|sur|pour|dans|avec|sans|pas|ne|que|qui|ce|cette)\b/i;
 
-describe('pages de contenu en anglais (légal, questions fréquentes, contact)', () => {
+describe('pages de contenu en anglais (légal, questions fréquentes, contact, rubrique S’entraîner)', () => {
   const legales = pagesTraduites('en').filter((page) => page.startsWith('/legal/'));
   const traduites = contenusTraduits('en').map((page) => page.href);
 
-  it('les pages légales, les questions fréquentes et le contact ont leur page anglaise ; aucune traduction sans être servie, aucun repli', () => {
+  it('les pages légales, les questions fréquentes, le contact et la rubrique S’entraîner ont leur page anglaise ; aucune traduction sans être servie, aucun repli', () => {
     expect(legales).toEqual([
       '/legal/confidentialite',
       '/legal/conditions',
       '/legal/avertissement-sante',
       '/legal/licences',
     ]);
-    expect(traduites).toEqual([...legales, '/faq', '/contact']);
+    expect(traduites).toEqual([...legales, '/faq', '/contact', '/entrainement', '/outils']);
     for (const href of traduites) {
       expect(trouverContenu(href, 'en')?.locale, href).toBe('en');
       expect(trouverContenu(href)?.locale, href).toBeUndefined();
@@ -339,6 +346,8 @@ describe('pages de contenu en anglais (légal, questions fréquentes, contact)',
       expect(pageTraduite('en', href), href).toBe(false);
       expect(trouverContenu(href)?.href, href).toBe(href);
     }
+    // Le générateur de plan et l'import d'une sortie, qui mènent à Mon espace, restent en français.
+    for (const href of ['/entrainement/plans', '/outils/import']) expect(pageTraduite('en', href), href).toBe(false);
   });
 
   it('la traduction suit le texte français section pour section, paragraphe pour paragraphe', () => {
@@ -351,6 +360,9 @@ describe('pages de contenu en anglais (légal, questions fréquentes, contact)',
       expect(anglais.etiquette?.variante, href).toBe(francais.etiquette?.variante);
       const forme = (page: typeof francais) => page.sections.map((s) => [s.paragraphes.length, s.liste?.length ?? 0]);
       expect(forme(anglais), href).toEqual(forme(francais));
+      // Mêmes cartes, dans le même ordre, avec la même mention (« Exemple »).
+      const cartes = (page: typeof francais) => (page.cartes ?? []).map((c) => [c.href, c.etiquette?.variante]);
+      expect(cartes(anglais), href).toEqual(cartes(francais));
       // Titres distincts : chaque section garde son ancre.
       expect(new Set(anglais.sections.map((s) => s.titre)).size, href).toBe(anglais.sections.length);
     }
@@ -381,6 +393,12 @@ describe('pages de contenu en anglais (légal, questions fréquentes, contact)',
       if (config.contactEmail) expect(texte, langue).toContain(config.contactEmail);
       else expect(texte, langue).not.toContain('@');
     }
+    // Les durées du plan d'exemple viennent du générateur (LIMITES_PLAN), dans chaque langue.
+    const carte = (langue: Locale) =>
+      trouverContenu('/entrainement', langue)?.cartes?.find((c) => c.href === '/entrainement/plans')?.texte;
+    const { semainesMin: min, semainesMax: max } = LIMITES_PLAN;
+    expect(carte('fr')).toBe(`Trois étapes : objectif, disponibilités, puis un plan de ${min} à ${max} semaines.`);
+    expect(carte('en')).toBe(`Three steps: goal, availability, then a plan of ${min} to ${max} weeks.`);
   });
 
   it('aucun reste de français ni mot interdit dans les pages anglaises', () => {
@@ -391,6 +409,7 @@ describe('pages de contenu en anglais (légal, questions fréquentes, contact)',
       page.etiquette?.texte ?? '',
       page.parent?.titre ?? '',
       ...page.sections.flatMap((s) => [s.titre, ...s.paragraphes, ...(s.liste ?? [])]),
+      ...(page.cartes ?? []).flatMap((c) => [c.titre, c.texte, c.etiquette?.texte ?? '']),
     ];
     // Seules exceptions, des mots identiques dans les deux langues : le titre « Logo », le surtitre « Contact ».
     const identiques: Readonly<Record<string, string[]>> = { '/legal/licences': ['Logo'], '/contact': ['Contact'] };
@@ -453,20 +472,28 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
     expect(rubriques.filter((s) => textesPlanDuSite.en.rubriques[s] === textesPlanDuSite.fr.rubriques[s])).toEqual([
       'runax',
     ]);
-    // Le titre anglais d'une page traduite est celui que sa page affiche.
-    const titreAffiche: Readonly<Record<string, string | undefined>> = {
-      '/abonnement': textesAbonnement.en.metaTitre,
-      '/plan-du-site': textesPlanDuSite.en.titre,
-      '/faq': trouverContenu('/faq', 'en')?.titre,
-      ...Object.fromEntries(
-        pagesTraduites('en')
-          .filter((page) => page.startsWith('/legal/'))
-          .map((href) => [href, trouverContenu(href, 'en')?.titre]),
-      ),
+    // Titre du document de chaque page traduite, dans une langue : celui de ses textes, ou de sa page de contenu.
+    const titreAffiche = (href: string, langue: Locale): string | undefined => {
+      const textes: Readonly<Record<string, string>> = {
+        '/abonnement': textesAbonnement[langue].metaTitre,
+        '/plan-du-site': textesPlanDuSite[langue].titre,
+        '/outils/chronometre': textesOutils[langue].chronometre.metaTitre,
+        '/outils/intervalles': textesOutils[langue].intervalles.metaTitre,
+        '/outils/allure': textesOutils[langue].allure.metaTitre,
+      };
+      return textes[href] ?? trouverContenu(href, langue)?.titre;
     };
-    for (const [href, titre] of Object.entries(titreAffiche)) {
-      expect(titre, href).toBeDefined();
-      expect(sitePages.find((p) => p.href === href)?.titleEn, href).toBe(titre);
+    // Le titre anglais de la carte du site suit sa page comme en français : le même que le titre de la page si le
+    // titre français est celui de la page française (« Chronomètre »), un autre sinon (« Outils » et « Outils pour le
+    // coureur »). L'accueil, dont le titre est le nom du site, et les pages des comptes, hors carte, n'y entrent pas.
+    const comparees = pagesTraduites('en').filter((href) => href !== '/' && sitePages.some((p) => p.href === href));
+    expect(comparees.length).toBeGreaterThanOrEqual(13);
+    for (const href of comparees) {
+      const page = sitePages.find((p) => p.href === href);
+      const francais = titreAffiche(href, 'fr');
+      const anglais = titreAffiche(href, 'en');
+      if (!page || francais === undefined || anglais === undefined) throw new Error(`Titre absent : ${href}`);
+      expect(page.titleEn === anglais, href).toBe(page.title === francais);
     }
   });
 
@@ -475,6 +502,85 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
       ...sitePages.map((p) => p.titleEn),
       ...feuilles(textesPlanDuSite.en).values(),
       ...feuilles(textesAbonnement.en).values(),
+    ];
+    for (const texte of textes) expect(texte).not.toMatch(RESTE_FRANCAIS);
+    const tout = textes.join('\n').toLowerCase();
+    for (const interdit of ['olympic', 'founder', 'champion', 'guarantee', 'diagnos']) {
+      expect(tout).not.toContain(interdit);
+    }
+  });
+});
+
+describe('outils en anglais (chronomètre, minuteur d’intervalles, calculateur d’allure)', () => {
+  it('les textes des outils ont la même forme et les mêmes marques dans chaque langue, sans texte vide', () => {
+    const francais = feuilles(textesOutils.fr);
+    const anglais = feuilles(textesOutils.en);
+    expect([...anglais.keys()].sort()).toEqual([...francais.keys()].sort());
+    for (const [cle, texte] of anglais) {
+      expect(texte.trim(), cle).not.toBe('');
+      expect(variables(texte), cle).toEqual(variables(francais.get(cle) ?? ''));
+    }
+    // Seuls trois mots sont les mêmes dans les deux langues ; tout autre texte identique serait un oubli.
+    expect([...anglais].filter(([cle, texte]) => francais.get(cle) === texte).map(([cle]) => cle)).toEqual([
+      'commun.pause',
+      'intervalles.phaseEffort',
+      'allure.colonnes.distance',
+    ]);
+  });
+
+  it('chaque marque d’un texte est remplie par la page ; une marque oubliée reste visible', () => {
+    expect(remplir(textesOutils.en.intervalles.repetitionEnCours, { rep: 2, n: 6 })).toBe(', repetition 2 of 6');
+    expect(remplir(textesOutils.fr.intervalles.repetitionEnCours, { rep: 2, n: 6 })).toBe(', répétition 2 sur 6');
+    expect(remplir(textesOutils.en.intervalles.dureeTotale, { duree: '8:00' })).toBe(
+      'Estimated total time: 8:00. No recovery after the last effort.',
+    );
+    expect(remplir('{n} of {total}', { n: 1 })).toBe('1 of {total}');
+  });
+
+  it('nombres, distances et messages du minuteur écrits à la manière de chaque langue, bornes tirées du code', () => {
+    expect(formaterChrono(61235, 'en')).toBe('1:01.23');
+    expect(formaterChrono(3723456, 'en')).toBe('1:02:03.45');
+    expect(formaterChrono(61235)).toBe('1:01,23');
+    expect(formaterVitesse(12, 'en')).toBe('12.0 km/h');
+    expect(formaterVitesse(12)).toBe('12,0 km/h');
+    expect(DISTANCES_CALCUL.map((d) => libelleDistance(d, 'en'))).toEqual([
+      '400 m',
+      '1 km',
+      '1,500 m',
+      '3,000 m',
+      '5 km',
+      '10 km',
+      'Half marathon',
+      'Marathon',
+    ]);
+    expect(DISTANCES_CALCUL.map((d) => libelleDistance(d))).toEqual(DISTANCES_CALCUL.map((d) => d.label));
+    const { effortSec, recupSec, repetitions } = LIMITES_INTERVALLES;
+    expect(validerIntervalles({ effortSec: 2, recupSec: 0, repetitions: 3 }, 'en')).toBe(
+      `The effort must last between ${effortSec.min} seconds and 1 hour.`,
+    );
+    expect(validerIntervalles({ effortSec: 60, recupSec: -1, repetitions: 3 }, 'en')).toBe(
+      `The recovery must last between ${recupSec.min} seconds and 1 hour.`,
+    );
+    expect(validerIntervalles({ effortSec: 60, recupSec: 0, repetitions: 0 }, 'en')).toBe(
+      `The number of repetitions must be a whole number from ${repetitions.min} to ${repetitions.max}.`,
+    );
+    // « 1 heure » et « 1 hour » décrivent la borne du code.
+    expect([effortSec.max, recupSec.max]).toEqual([3600, 3600]);
+    expect(validerIntervalles({ effortSec: 60, recupSec: 0, repetitions: 0 })).toBe(
+      'Le nombre de répétitions doit être un entier entre 1 et 200.',
+    );
+  });
+
+  it('aucun reste de français ni mot interdit dans les outils anglais', () => {
+    const messages = [
+      validerIntervalles({ effortSec: 2, recupSec: 0, repetitions: 3 }, 'en'),
+      validerIntervalles({ effortSec: 60, recupSec: -1, repetitions: 3 }, 'en'),
+      validerIntervalles({ effortSec: 60, recupSec: 0, repetitions: 0 }, 'en'),
+    ];
+    const textes = [
+      ...feuilles(textesOutils.en).values(),
+      ...DISTANCES_CALCUL.map((d) => libelleDistance(d, 'en')),
+      ...messages.map((m) => m ?? ''),
     ];
     for (const texte of textes) expect(texte).not.toMatch(RESTE_FRANCAIS);
     const tout = textes.join('\n').toLowerCase();

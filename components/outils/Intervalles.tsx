@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useLangue } from '@/components/i18n/Langue';
 import {
   CHRONO_INITIAL,
   demarrer,
@@ -18,16 +19,21 @@ import {
   type PlanIntervalles,
 } from '@/lib/domain/intervalles';
 import { formaterTemps } from '@/lib/domain/temps';
+import { remplir } from '@/lib/i18n/remplir';
+import { textesOutils } from '@/lib/i18n/textes/outils';
 
 const DEFAUT: PlanIntervalles = { effortSec: 60, recupSec: 60, repetitions: 6 };
 
 export function Intervalles() {
+  const langue = useLangue();
+  const commun = textesOutils[langue].commun;
+  const t = textesOutils[langue].intervalles;
   const [saisie, setSaisie] = useState<PlanIntervalles>(DEFAUT);
   const [etat, setEtat] = useState<EtatChrono>(CHRONO_INITIAL);
   const [maintenant, setMaintenant] = useState(0);
   const actif = etat.demarreA !== null;
 
-  const erreur = validerIntervalles(saisie);
+  const erreur = validerIntervalles(saisie, langue);
   const phases = useMemo(() => (erreur ? [] : construirePhases(saisie)), [erreur, saisie]);
   const totalSec = erreur ? 0 : dureeTotaleSec(saisie);
 
@@ -67,7 +73,7 @@ export function Intervalles() {
     <div className="outil">
       <form className="outil__grille" onSubmit={(e) => e.preventDefault()} noValidate>
         <label className="field">
-          <span>Effort (secondes)</span>
+          <span>{t.effort}</span>
           <input
             className="input"
             type="number"
@@ -79,7 +85,7 @@ export function Intervalles() {
           />
         </label>
         <label className="field">
-          <span>Récupération (secondes)</span>
+          <span>{t.recuperation}</span>
           <input
             className="input"
             type="number"
@@ -91,7 +97,7 @@ export function Intervalles() {
           />
         </label>
         <label className="field">
-          <span>Répétitions</span>
+          <span>{t.repetitions}</span>
           <input
             className="input"
             type="number"
@@ -109,17 +115,15 @@ export function Intervalles() {
           {erreur}
         </p>
       ) : (
-        <p className="outil__etiquette">
-          Durée totale estimée : {formaterTemps(totalSec)}. Pas de récupération après le dernier effort.
-        </p>
+        <p className="outil__etiquette">{remplir(t.dureeTotale, { duree: formaterTemps(totalSec) })}</p>
       )}
 
-      <div className="outil__actions" role="group" aria-label="Commandes du minuteur">
+      <div className="outil__actions" role="group" aria-label={t.commandes}>
         <button type="button" className="btn btn--primary" onClick={basculer} disabled={Boolean(erreur) || termine}>
-          {actif ? 'Pause' : etat.cumulMs > 0 ? 'Reprendre' : 'Démarrer'}
+          {actif ? commun.pause : etat.cumulMs > 0 ? commun.reprendre : commun.demarrer}
         </button>
         <button type="button" className="btn btn--ghost" onClick={() => setEtat(reinitialiser())}>
-          Réinitialiser
+          {commun.reinitialiser}
         </button>
       </div>
 
@@ -127,19 +131,19 @@ export function Intervalles() {
         <div aria-live="polite" role="status">
           {termine ? (
             <div className="phase phase--recuperation">
-              <p className="phase__titre">Terminé</p>
-              <p>Les {saisie.repetitions} répétitions sont terminées.</p>
+              <p className="phase__titre">{t.termine}</p>
+              <p>{remplir(t.terminees, { n: saisie.repetitions })}</p>
             </div>
           ) : enCours ? (
             <>
               <p className="outil__etiquette">
-                {enCours.phase.type === 'effort' ? 'Effort' : 'Récupération'}
+                {enCours.phase.type === 'effort' ? t.phaseEffort : t.phaseRecuperation}
                 {enCours.phase.type === 'effort'
-                  ? `, répétition ${enCours.phase.rep} sur ${saisie.repetitions}`
-                  : ` après la répétition ${enCours.phase.rep}`}
+                  ? remplir(t.repetitionEnCours, { rep: enCours.phase.rep, n: saisie.repetitions })
+                  : remplir(t.apresRepetition, { rep: enCours.phase.rep })}
               </p>
               <div className={`phase phase--${enCours.phase.type === 'effort' ? 'effort' : 'recuperation'}`}>
-                <p className="phase__titre">{enCours.phase.type === 'effort' ? 'Effort' : 'Récupération'}</p>
+                <p className="phase__titre">{enCours.phase.type === 'effort' ? t.phaseEffort : t.phaseRecuperation}</p>
                 <p className="phase__temps" aria-hidden="true">
                   {formaterTemps(enCours.restantSec)}
                 </p>
@@ -147,28 +151,28 @@ export function Intervalles() {
               <div
                 className="barre"
                 role="progressbar"
-                aria-label="Avancement de la phase en cours"
+                aria-label={t.avancement}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(progression)}
               >
                 <span style={{ width: `${progression}%` }} />
               </div>
-              <p className="outil__etiquette">Répétitions restantes après celle-ci : {enCours.repetitionsRestantes}.</p>
+              <p className="outil__etiquette">{remplir(t.restantes, { n: enCours.repetitionsRestantes })}</p>
             </>
           ) : (
-            <p className="outil__etiquette">Appuyez sur Démarrer pour lancer le minuteur.</p>
+            <p className="outil__etiquette">{t.appuyer}</p>
           )}
         </div>
       ) : null}
 
+      <p className="outil__etiquette">{remplir(t.phases, { n: phases.length })}</p>
       <p className="outil__etiquette">
-        {phases.length} phases au total. Le minuteur calcule l&apos;avancement à partir de l&apos;horloge, il reste
-        juste même si l&apos;onglet passe en arrière-plan. Pas de signal sonore dans cette version.
-      </p>
-      <p className="outil__etiquette">
-        Bornes : effort de {LIMITES_INTERVALLES.effortSec.min} s à 1 h ; répétitions de{' '}
-        {LIMITES_INTERVALLES.repetitions.min} à {LIMITES_INTERVALLES.repetitions.max}.
+        {remplir(t.bornes, {
+          min: LIMITES_INTERVALLES.effortSec.min,
+          rmin: LIMITES_INTERVALLES.repetitions.min,
+          rmax: LIMITES_INTERVALLES.repetitions.max,
+        })}
       </p>
     </div>
   );

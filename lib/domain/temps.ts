@@ -3,6 +3,8 @@
  * Convention : un temps est exprimé en secondes, une allure en secondes par kilomètre.
  */
 
+import type { Locale } from '@/lib/i18n/locales';
+
 const pad = (n: number): string => String(n).padStart(2, '0');
 
 /**
@@ -49,6 +51,13 @@ export function allureDepuisTemps(distanceKm: number, tempsSec: number): number 
 /** Temps (s) à partir d'une distance (km) et d'une allure (s/km). */
 export function tempsDepuisAllure(distanceKm: number, allureSecKm: number): number {
   return allureSecKm * distanceKm;
+}
+
+/** « 12,0 km/h » en français, « 12.0 km/h » en anglais : une décimale. Une vitesse impossible s'affiche « — ». */
+export function formaterVitesse(kmh: number, langue: Locale = 'fr'): string {
+  if (!Number.isFinite(kmh) || kmh <= 0) return '—';
+  const texte = kmh.toFixed(1);
+  return `${langue === 'en' ? texte : texte.replace('.', ',')} km/h`;
 }
 
 /** Vitesse en km/h à partir d'une allure en s/km. */

@@ -4,6 +4,8 @@
  * (horodatages), ce qui garde le minuteur juste même quand l'onglet passe en arrière-plan.
  */
 
+import type { Locale } from '@/lib/i18n/locales';
+
 export interface PlanIntervalles {
   effortSec: number;
   recupSec: number;
@@ -27,28 +29,47 @@ export const LIMITES_INTERVALLES = {
   repetitions: { min: 1, max: 200 },
 } as const;
 
-export function validerIntervalles(plan: PlanIntervalles): string | null {
+type ErreurIntervalles = 'repetitions' | 'effort' | 'recuperation';
+
+const L = LIMITES_INTERVALLES;
+
+/** Messages affichés sous le formulaire, dans la langue de la page. Les bornes viennent de LIMITES_INTERVALLES. */
+const MESSAGES: Readonly<Record<Locale, Readonly<Record<ErreurIntervalles, string>>>> = {
+  fr: {
+    repetitions: `Le nombre de répétitions doit être un entier entre ${L.repetitions.min} et ${L.repetitions.max}.`,
+    effort: `La durée d'effort doit être entre ${L.effortSec.min} secondes et 1 heure.`,
+    recuperation: `La durée de récupération doit être entre ${L.recupSec.min} seconde et 1 heure.`,
+  },
+  en: {
+    repetitions: `The number of repetitions must be a whole number from ${L.repetitions.min} to ${L.repetitions.max}.`,
+    effort: `The effort must last between ${L.effortSec.min} seconds and 1 hour.`,
+    recuperation: `The recovery must last between ${L.recupSec.min} seconds and 1 hour.`,
+  },
+};
+
+/** Message d'erreur de la saisie dans la langue demandée (français par défaut), ou null si elle est valide. */
+export function validerIntervalles(plan: PlanIntervalles, langue: Locale = 'fr'): string | null {
   const { effortSec, recupSec, repetitions } = plan;
   if (
     !Number.isInteger(repetitions) ||
     repetitions < LIMITES_INTERVALLES.repetitions.min ||
     repetitions > LIMITES_INTERVALLES.repetitions.max
   ) {
-    return 'Le nombre de répétitions doit être un entier entre 1 et 200.';
+    return MESSAGES[langue].repetitions;
   }
   if (
     !Number.isFinite(effortSec) ||
     effortSec < LIMITES_INTERVALLES.effortSec.min ||
     effortSec > LIMITES_INTERVALLES.effortSec.max
   ) {
-    return "La durée d'effort doit être entre 5 secondes et 1 heure.";
+    return MESSAGES[langue].effort;
   }
   if (
     !Number.isFinite(recupSec) ||
     recupSec < LIMITES_INTERVALLES.recupSec.min ||
     recupSec > LIMITES_INTERVALLES.recupSec.max
   ) {
-    return 'La durée de récupération doit être entre 0 seconde et 1 heure.';
+    return MESSAGES[langue].recuperation;
   }
   return null;
 }

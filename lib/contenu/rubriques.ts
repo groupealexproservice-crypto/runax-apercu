@@ -1,3 +1,4 @@
+import { LIMITES_PLAN } from '@/lib/domain/plan';
 import type { ContenuPage } from './types';
 
 export const apprendreIndex: ContenuPage = {
@@ -71,7 +72,7 @@ export const entrainementIndex: ContenuPage = {
       titre: 'Ce qui est disponible aujourd’hui',
       paragraphes: [
         "Un générateur de plan d'exemple, et quatre outils : chronomètre, minuteur d'intervalles, calculateur d'allure et import de sortie.",
-        'Le suivi personnel de vos séances, le calendrier et la synchronisation avec une montre ne sont pas encore ouverts.',
+        "Avec un compte, Mon espace garde vos sorties et vos plans d'exemple, que vous pouvez placer dans un calendrier. La synchronisation avec une montre n'est pas ouverte : l'import d'un fichier la remplace pour l'instant.",
       ],
     },
   ],
@@ -79,7 +80,8 @@ export const entrainementIndex: ContenuPage = {
     {
       href: '/entrainement/plans',
       titre: 'Créer un plan (exemple)',
-      texte: 'Quatre étapes : objectif, disponibilités, plan de douze semaines ou moins.',
+      // Nombre d'étapes et durées du générateur (components/entrainement/GenerateurPlan.tsx, LIMITES_PLAN).
+      texte: `Trois étapes : objectif, disponibilités, puis un plan de ${LIMITES_PLAN.semainesMin} à ${LIMITES_PLAN.semainesMax} semaines.`,
       etiquette: { variante: 'example', texte: 'Exemple' },
     },
     {

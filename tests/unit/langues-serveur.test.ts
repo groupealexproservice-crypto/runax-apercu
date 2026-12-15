@@ -76,8 +76,8 @@ describe('plan du site et robots.txt', () => {
     // Une page non traduite reste seule, en français.
     expect(entrees.find((e) => e.url === `${URL_SITE}/apprendre`)?.alternates).toBeUndefined();
     expect(entrees.some((e) => e.url === `${URL_SITE}/en/apprendre`)).toBe(false);
-    // Une entrée de plus qu'en français seul par page traduite et indexable (l'accueil, les pages légales et la
-    // rubrique RUNAX) ; les pages des comptes et le contact, hors indexation, n'y sont dans aucune langue.
+    // Une entrée de plus qu'en français seul par page traduite et indexable (l'accueil, les pages légales, la
+    // rubrique RUNAX et les outils) ; les pages des comptes et le contact, hors indexation, n'y sont dans aucune langue.
     const traduitesIndexables = pagesTraduites('en').filter(
       (page) => !estHorsIndex(page) && sitePages.some((p) => p.href === page),
     );
@@ -90,8 +90,18 @@ describe('plan du site et robots.txt', () => {
       '/abonnement',
       '/faq',
       '/plan-du-site',
+      '/entrainement',
+      '/outils',
+      '/outils/chronometre',
+      '/outils/intervalles',
+      '/outils/allure',
     ]);
     expect(entrees.some((e) => e.url.endsWith('/contact'))).toBe(false);
+    // Le générateur de plan et l'import d'une sortie, non traduits, restent seuls, en français.
+    for (const page of ['/entrainement/plans', '/outils/import']) {
+      expect(entrees.some((e) => e.url === `${URL_SITE}/en${page}`)).toBe(false);
+    }
+    expect(entrees.find((e) => e.url === `${URL_SITE}/entrainement/plans`)?.alternates).toBeUndefined();
     // La page Athlète et coach, non traduite (palmarès à valider), reste seule, en français.
     expect(entrees.find((e) => e.url === `${URL_SITE}/athlete-et-coach`)?.alternates).toBeUndefined();
     expect(entrees.some((e) => e.url === `${URL_SITE}/en/athlete-et-coach`)).toBe(false);

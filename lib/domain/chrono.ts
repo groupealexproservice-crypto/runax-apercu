@@ -3,6 +3,8 @@
  * Le temps est donc exact même après une mise en veille, et les tests n'ont pas besoin d'horloge.
  */
 
+import type { Locale } from '@/lib/i18n/locales';
+
 export interface EtatChrono {
   /** Instant de la dernière mise en marche, ou null si arrêté. */
   demarreA: number | null;
@@ -59,8 +61,11 @@ export function lignesTours(tours: number[]): LigneTour[] {
   });
 }
 
-/** Affichage au centième : « 1:02,35 » ou « 1:02:03,35 ». Les centièmes sont tronqués, pas arrondis. */
-export function formaterChrono(ms: number): string {
+/**
+ * Affichage au centième : « 1:02,35 » ou « 1:02:03,35 » en français, « 1:02.35 » en anglais. Les centièmes sont
+ * tronqués, pas arrondis.
+ */
+export function formaterChrono(ms: number, langue: Locale = 'fr'): string {
   const cs = Math.floor(Math.max(0, ms) / 10);
   const centiemes = cs % 100;
   const totalSec = Math.floor(cs / 100);
@@ -69,5 +74,5 @@ export function formaterChrono(ms: number): string {
   const s = totalSec % 60;
   const pad = (n: number) => String(n).padStart(2, '0');
   const partie = h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
-  return `${partie},${pad(centiemes)}`;
+  return `${partie}${langue === 'en' ? '.' : ','}${pad(centiemes)}`;
 }

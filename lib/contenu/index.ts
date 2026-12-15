@@ -1,6 +1,7 @@
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { apprendreIndex, entrainementIndex, outilsIndex } from './rubriques';
 import { coursFiches, methodesDuMonde } from './apprendre';
+import { entrainementEn } from './entrainement-en';
 import { legalEn } from './legal-en';
 import { santeIndex, sante } from './sante';
 import { athleteEtCoach, contact, faq, legal, sortieMontreal } from './runax';
@@ -32,7 +33,7 @@ export const contenus: readonly ContenuPage[] = [
  * n'est servie dans une langue que si elle figure aussi dans la liste des pages traduites (lib/i18n/pages.ts).
  */
 const TRADUCTIONS: Readonly<Record<Exclude<Locale, typeof defaultLocale>, readonly ContenuPage[]>> = {
-  en: [...legalEn, ...runaxEn],
+  en: [...legalEn, ...runaxEn, ...entrainementEn],
 };
 
 /** Pages de contenu traduites dans une langue (aucune pour le français, qui est la langue des pages d'origine). */
