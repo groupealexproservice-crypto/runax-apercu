@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { lireCle } from './chiffrement.mjs';
 import { fournisseurs } from './routes-connexions.mjs';
+import { facteurs } from './second-facteur.mjs';
 import { nomCoach } from './formules.mjs';
 
 export { FORMULES, FORMULES_ANCIENNES, COACH_NOM_DEFAUT, nomCoach } from './formules.mjs';
@@ -34,6 +35,8 @@ export function lireConfig(env = process.env) {
   }
   // Garde de démarrage : en production (origine https, ou RUNAX_ENV=production), refuser les réglages d'exemple
   // qui laisseraient fuiter des jetons (courriels écrits dans la sortie du serveur) ou des cookies sans Secure.
+  const production = env.NODE_ENV === 'production' || env.RUNAX_ENV === 'production';
+  const totp = facteurs(env);
   const enLigne = /^https:\/\//i.test(env.RUNAX_ORIGINE || '') || env.RUNAX_ENV === 'production';
   // RUNAX_SANS_GARDE_DEMARRAGE=1 : réservé aux tests automatisés (origine https simulée) ; jamais en ligne.
   if (enLigne && env.RUNAX_SANS_GARDE_DEMARRAGE !== '1') {
@@ -55,6 +58,9 @@ export function lireConfig(env = process.env) {
   };
   const actifs = Object.values(skus).filter(Boolean);
   if (actifs.length !== new Set(actifs).size) throw new Error('Chaque formule doit avoir un SKU distinct.');
+  if (production && [...liste(env.RUNAX_ADMINS), ...liste(env.RUNAX_COACHS)].some(c => !totp.has(c))) {
+    throw new Error('Chaque compte équipe doit disposer d’un second facteur en production.');
+  }
   let offres = [];
   let mentionTaxes = 'taxes applicables en sus';
   try {
@@ -63,14 +69,15 @@ export function lireConfig(env = process.env) {
     if (f.mentionTaxes) mentionTaxes = String(f.mentionTaxes);
   } catch { offres = []; }
   return {
-    port,
+    port, production, totp,
+    boutiqueActive: !production && env.BENEX_BOUTIQUE_TEST === '1',
     hote: env.HOST || '127.0.0.1',
     dossierDonnees: path.resolve(env.RUNAX_DONNEES || path.join(RACINE, 'donnees')),
     origine: (env.RUNAX_ORIGINE || `http://localhost:${port}`).replace(/\/$/, ''),
     cookieSecurise: env.RUNAX_COOKIE_SECURE === '1',
     // Inscription « discrète » : même réponse que l'adresse soit libre ou déjà prise, aucune session ouverte à l'inscription
     // (le membre se connecte après avoir confirmé). Désactivée par défaut tant que l'interface ne gère pas cet écran.
-    inscriptionDiscrete: env.RUNAX_INSCRIPTION_DISCRETE === '1',
+    inscriptionDiscrete: production || env.RUNAX_INSCRIPTION_DISCRETE === '1',
     originesApp: liste(env.RUNAX_ORIGINES_APP),
     admins: liste(env.RUNAX_ADMINS),
     coachs: liste(env.RUNAX_COACHS),

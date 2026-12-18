@@ -52,7 +52,6 @@ export default async function vue() {
         ${m.role === 'coach' || m.role === 'admin' ? lien('#/coach', 'coach', 'Espace coach', 'Validation des plans') : ''}
         ${m.role === 'admin' ? lien('#/admin', 'bouclier', 'Administration', 'Club, événements, défis, signalements') : ''}
       </ul></section>
-      <section class="bloc compact"><ul class="liste">${lien('#/boutique', 'boutique', 'Boutique BENEX ATHLETIC', 'Vêtements et offres — paiement sur la boutique Shopify')}</ul></section>
       <button class="btn contour" data-action="deconnexion">Se déconnecter</button>
       <p class="tres-petit doux" style="text-align:center">BENEX ATHLETIC ${esc(etat.config?.version || '')}</p>
     </div>`,

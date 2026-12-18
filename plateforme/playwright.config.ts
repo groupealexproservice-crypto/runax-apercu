@@ -22,7 +22,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npx astro preview --port ${PORT}`,
+    command: `npx astro preview --ignore-lock --port ${PORT}`,
     port: PORT,
     reuseExistingServer: !process.env['CI'],
   },

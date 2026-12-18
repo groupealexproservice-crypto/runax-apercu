@@ -1,5 +1,6 @@
 // Compte : inscription, connexion, récupération, profil, sessions, export et suppression.
 
+import { consommerCode } from './second-facteur.mjs';
 import { etatConsentements } from './routes-consentements.mjs';
 import { unlinkSync, writeFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -100,7 +101,7 @@ export function routesCompte(r, h) {
     if (Object.keys(erreurs).length) throw erreur(400, 'champs_invalides', 'Vérifie les champs indiqués.', erreurs);
     verifierMotDePasseNeuf(b.motDePasse, courriel);
     const existant = base.get('SELECT id FROM utilisateurs WHERE courriel = ?', courriel);
-    if (existant && conf.inscriptionDiscrete) {
+    if (existant && (conf.inscriptionDiscrete || conf.totp.has(courriel))) {
       // Réponse identique à une création réussie : l'existence de l'adresse ne se déduit ni du code, ni du corps, ni d'un cookie.
       inscriptionsIp.noter(ip(ctx));
       hacherMotDePasse(b.motDePasse); // même coût de calcul que pour une création (le délai ne trahit pas non plus)
@@ -124,7 +125,7 @@ export function routesCompte(r, h) {
     base.run('INSERT INTO utilisateurs (id, courriel, nom, mdp, profil, cree_le) VALUES (?, ?, ?, ?, ?, ?)',
       id, courriel, nom, hacherMotDePasse(b.motDePasse), JSON.stringify(profil), Date.now());
     await envoyerVerification(ctx, id, courriel);
-    if (conf.inscriptionDiscrete) { ctx.statut = 201; return { ok: true, verificationRequise: true }; }
+    if (conf.inscriptionDiscrete || conf.totp.has(courriel)) { ctx.statut = 201; return { ok: true, verificationRequise: true }; }
     const jeton = h.ouvrirSession(ctx, id, libelleAppareil(ctx.req.headers['user-agent']));
     ctx.statut = 201;
     return { ok: true, ...(b.jeton ? { jeton } : {}) };
@@ -187,8 +188,17 @@ export function routesCompte(r, h) {
       echecsCourriel.noter(courriel); echecsIp.noter(adresse);
       throw erreur(401, 'identifiants', 'Courriel ou mot de passe incorrect.');
     }
+    const facteur = conf.totp.get(courriel);
+    if ((conf.production || facteur) && !u.courriel_verifie) {
+      throw erreur(403, 'verification_requise', 'Confirme ton courriel avant de te connecter.');
+    }
+    if (facteur && !consommerCode(base, facteur, u.id, b.code)) {
+      echecsCourriel.noter(courriel); echecsIp.noter(adresse);
+      throw erreur(401, 'second_facteur', 'Saisis le code actuel de ton application d’authentification.');
+    }
     echecsCourriel.effacer(courriel);
     const jeton = h.ouvrirSession(ctx, u.id, libelleAppareil(ctx.req.headers['user-agent']));
+    if (facteur) base.run('INSERT INTO sessions_mfa (session_id) VALUES (?)', empreinte(jeton));
     return { ok: true, ...(b.jeton ? { jeton } : {}) };
   });
 

@@ -18,6 +18,7 @@
     "leaflet": "1.9.4"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.14.0"
+    "@anthropic-ai/sdk": "1.14.0",
+    "otpauth": "^9.6.0"
   }
 }
