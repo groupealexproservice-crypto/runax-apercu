@@ -145,7 +145,7 @@ test('coaching : le coach valide la version exacte ; aperçu périmé et coach h
   assert.equal((await a.get('/api/plan')).corps.plan.version, 1, 'rien n’est appliqué avant le coach');
   const dossiers = (await alex.get('/api/coach/dossiers')).corps;
   const d = dossiers.find((x) => x.athlete.id === idA);
-  // Deux demandes : le recalcul hebdomadaire (proposé par RUNAX, jamais imposé à un athlète suivi) et la course.
+  // Deux demandes : le recalcul hebdomadaire (proposé par BENEX ATHLETIC, jamais imposé à un athlète suivi) et la course.
   assert.deepEqual(d.demandes.map((x) => x.type).sort(), ['ajout_course', 'recalcul']);
   assert.equal(d.demandes.find((x) => x.type === 'recalcul').auteur.role, 'systeme');
   const idDemande = d.demandes.find((x) => x.type === 'ajout_course').id;

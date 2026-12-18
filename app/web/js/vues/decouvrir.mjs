@@ -38,7 +38,7 @@ export default async function vue() {
         const i = e.target.closest('[data-inviter]');
         try {
           if (s) { const res = await api(`/api/membres/${s.dataset.suivre}/suivre`, { methode: 'POST' }); s.replaceWith(Object.assign(document.createElement('span'), { className: 'etiquette ok', textContent: res.statut === 'demande' ? 'Demande envoyée' : 'Suivi·e' })); }
-          if (i) { await api('/api/invitations', { methode: 'POST', corps: { destinataireId: i.dataset.inviter, message: 'L’équipe RUNAX t’invite à rejoindre le Club.' } }); i.replaceWith(Object.assign(document.createElement('span'), { className: 'etiquette info', textContent: 'Invitation envoyée' })); toast('Invitation envoyée.'); }
+          if (i) { await api('/api/invitations', { methode: 'POST', corps: { destinataireId: i.dataset.inviter, message: 'L’équipe BENEX ATHLETIC t’invite à rejoindre le Club.' } }); i.replaceWith(Object.assign(document.createElement('span'), { className: 'etiquette info', textContent: 'Invitation envoyée' })); toast('Invitation envoyée.'); }
         } catch (err) { toast(err.message, 'erreur'); }
       });
     },

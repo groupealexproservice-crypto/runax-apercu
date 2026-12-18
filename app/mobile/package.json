@@ -2,12 +2,13 @@
   "name": "runax-mobile",
   "version": "0.8.0",
   "private": true,
-  "description": "Coquille native RUNAX (Capacitor) pour iOS et Android. Voir README.md.",
+  "description": "Coquille native BENEX ATHLETIC (Capacitor) pour iOS et Android. Voir README.md.",
   "scripts": {
     "preparer": "node preparer-www.mjs",
     "ios": "npx cap add ios && npx cap sync ios",
     "android": "npx cap add android && npx cap sync android",
-    "sync": "node preparer-www.mjs && npx cap sync"
+    "sync": "node preparer-www.mjs && npx cap sync",
+    "configurer": "node configurer.mjs && npm run sync"
   },
   "dependencies": {
     "@capacitor-community/background-geolocation": "1.3.1",

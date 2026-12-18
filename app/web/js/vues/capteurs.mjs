@@ -59,7 +59,7 @@ export default async function vue() {
       <div class="boutons">${f && f.etat !== 'deconnecte'
     ? '<button class="btn contour petit" data-action="fc-off">Déconnecter</button>'
     : `<button class="btn petit" data-action="fc-on" ${!ok || v.voie === 'aucune' ? 'disabled' : ''}>${icone('bluetooth')} Connecter un capteur</button>`}</div>
-      <p class="tres-petit doux">Vérifié en simulation seulement : aucune ceinture ni montre réelle n’a encore été essayée avec RUNAX.</p></section>`;
+      <p class="tres-petit doux">Vérifié en simulation seulement : aucune ceinture ni montre réelle n’a encore été essayée avec BENEX ATHLETIC.</p></section>`;
   };
 
   const resume = () => {
@@ -78,7 +78,7 @@ export default async function vue() {
       <p class="tres-petit doux">Désactivée par défaut. Sans elle, le chrono continue à l’arrêt, mais la distance ne dérive plus.</p></section>
     <section class="bloc pile import-montre"><div class="ligne"><span class="pastille-ico grande">${icone('fichier')}</span><div class="flex1"><h3>Importer un fichier de montre</h3>
       <span class="puces" style="margin-top:6px"><span class="etiquette">FIT</span><span class="etiquette">GPX</span><span class="etiquette">TCX</span></span></div></div>
-      <p class="petit doux">Fichiers FIT (Garmin, Coros, Polar, Suunto, Wahoo…), GPX ou TCX exportés depuis ta montre ou son application. La distance est recalculée par RUNAX ; la sortie reste privée.</p>
+      <p class="petit doux">Fichiers FIT (Garmin, Coros, Polar, Suunto, Wahoo…), GPX ou TCX exportés depuis ta montre ou son application. La distance est recalculée par BENEX ATHLETIC ; la sortie reste privée.</p>
       <label class="btn secondaire depot-fichier">${icone('telecharger')} Choisir un fichier<input type="file" class="sr" accept="${FORMATS_ACCEPTES}" data-fichier></label></section>
     <p class="petit doux">Comptes Garmin Connect, Strava, Apple Santé, Health Connect : voir <a href="#/appareils">Connexions</a>.</p>
   </div>`;

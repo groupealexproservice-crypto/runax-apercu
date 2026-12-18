@@ -58,7 +58,7 @@ export function routesPlan(r, h) {
     const d = JSON.parse(l.details);
     return {
       id: l.id, type: l.type, libelle: LIBELLES_TYPES[l.type] || l.type, statut: l.statut, versionAvant: l.version_avant, versionApres: l.version_apres,
-      auteur: l.auteur_id ? { ...h.auteur(l.auteur_id), role: l.auteur_role } : { nom: 'RUNAX', role: l.auteur_role },
+      auteur: l.auteur_id ? { ...h.auteur(l.auteur_id), role: l.auteur_role } : { nom: 'BENEX ATHLETIC', role: l.auteur_role },
       motif: l.motif, changements: d.changements || [], alertes: d.alertes || [], creeLe: l.cree_le,
       traitePar: l.traite_par ? h.auteur(l.traite_par).nom : null, traiteLe: l.traite_le, commentaire: l.commentaire,
     };
@@ -141,8 +141,8 @@ export function routesPlan(r, h) {
       h.notifier(dossier.coach_id, 'coaching', `${u.nom} demande ta validation : ${LIBELLES_TYPES[type].toLowerCase()}.`, '#/coach', u.id);
       const coach = base.get('SELECT courriel FROM utilisateurs WHERE id = ?', dossier.coach_id);
       if (coach) {
-        await h.envoyerCourriel({ a: coach.courriel, cle: `changement-${ecrit.id}`, objet: `RUNAX · demande de ${u.nom}`,
-          texte: `${u.nom} demande ta validation : ${LIBELLES_TYPES[type].toLowerCase()}.\n\nOuvre ton tableau de bord : ${h.conf.origine}/#/coach\n\nRéponds dans RUNAX : la validation porte sur la version exacte proposée.` }).catch(() => {});
+        await h.envoyerCourriel({ a: coach.courriel, cle: `changement-${ecrit.id}`, objet: `BENEX ATHLETIC · demande de ${u.nom}`,
+          texte: `${u.nom} demande ta validation : ${LIBELLES_TYPES[type].toLowerCase()}.\n\nOuvre ton tableau de bord : ${h.conf.origine}/#/coach\n\nRéponds dans BENEX ATHLETIC : la validation porte sur la version exacte proposée.` }).catch(() => {});
       }
       ctx.statut = 202;
     }
@@ -156,7 +156,7 @@ export function routesPlan(r, h) {
 
   // --- Lecture -----------------------------------------------------------------------------
   /**
-   * Recalcul hebdomadaire automatique (auteur : RUNAX). Une seule fois par semaine du plan ;
+   * Recalcul hebdomadaire automatique (auteur : BENEX ATHLETIC). Une seule fois par semaine du plan ;
    * une semaine sans changement est seulement notée, sans nouvelle version.
    */
   function recalculSiBesoin(u) {
@@ -475,7 +475,7 @@ export function routesPlan(r, h) {
     plan.cibles = Object.keys(cibles).length ? cibles : null;
     const cle = b.cle ? cleDe(b) : `val-${h.id()}`;
     ecrire({ uid: l.utilisateur_id, ligne: l, versionAttendue, cle, type: 'validation', auteur: { id: coach.id, role: 'coach' }, motif: plan.validation.commentaire || 'Plan validé', resultat: { plan, changements: [] }, ancien, soumettre: false });
-    h.notifier(l.utilisateur_id, 'plan', `${coach.nom} (coach RUNAX) a validé ton plan.`, '#/entrainement');
+    h.notifier(l.utilisateur_id, 'plan', `${coach.nom} (coach BENEX ATHLETIC) a validé ton plan.`, '#/entrainement');
     return { ok: true, version: versionAttendue + 1 };
   });
 

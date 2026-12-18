@@ -1,6 +1,6 @@
 // Objectifs, questionnaire et plan d'entraînement par règles (regles-v2).
-// Le plan est une proposition de RUNAX : il reste « en attente de validation »
-// tant qu'un coach RUNAX ne l'a pas validé. Les allures calculées à partir d'une
+// Le plan est une proposition de BENEX ATHLETIC : il reste « en attente de validation »
+// tant qu'un coach BENEX ATHLETIC ne l'a pas validé. Les allures calculées à partir d'une
 // performance sont des ESTIMATIONS ; seules les cibles validées par un coach sont confirmées.
 
 import { isoValide, ajouterJours, jourSemaine, lundiDe, joursEntre, JOURS } from './dates.mjs';
@@ -154,7 +154,7 @@ export const ALLURE_PRUDENTE = { debutant: 450, intermediaire: 375, avance: 315 
 
 /**
  * Repères d'allure du plan : observée (performance déclarée), objectif (chrono visé) et
- * indicative (estimation par zone). Aucun n'est « validé » : seule une validation d'un coach RUNAX l'est.
+ * indicative (estimation par zone). Aucun n'est « validé » : seule une validation d'un coach BENEX ATHLETIC l'est.
  */
 export function reperesAllure(q, forme) {
   const d = distanceObjectif(q.objectif);
@@ -340,7 +340,7 @@ export function genererPlan(q, id = 'plan') {
     sem.seances.sort((a, b) => a.date.localeCompare(b.date));
     sem.volumeMin = sem.seances.reduce((t, x) => t + (x.dureeMin || 0), 0);
   }
-  if (forme) hypotheses.push(`Repère indicatif : indice de forme ${String(forme.indice).replace('.', ',')} d’après ta performance déclarée. Les allures d’entraînement sont des estimations tant qu’un coach RUNAX ne les a pas validées.`);
+  if (forme) hypotheses.push(`Repère indicatif : indice de forme ${String(forme.indice).replace('.', ',')} d’après ta performance déclarée. Les allures d’entraînement sont des estimations tant qu’un coach BENEX ATHLETIC ne les a pas validées.`);
   else hypotheses.push('Sans chrono de référence : séances en durée et en effort perçu.');
   if (evaluation) hypotheses.push(`Chrono visé : ${evaluation.message}`);
   if (Object.values(q.creneaux || {}).some(Boolean)) hypotheses.push('Chaque séance complète (échauffement, fractions, récupérations, retour au calme) est vérifiée contre ta durée maximale du jour.');
@@ -380,7 +380,7 @@ function planReference5k(q, id, nb, debut, ctx, cap, distMax) {
     semaines.push({ numero: w, numeroReference: w + decalage, debut: lundi, phase: ref.phase, but: ref.but, seances });
   }
   const hypotheses = [
-    `Programme RUNAX « 5 km sur un an, trois créneaux » (${nb < NB_SEMAINES_REFERENCE_5K ? `semaines ${decalage + 1} à 52` : '52 semaines'}) : ${['Fondation', 'Développement', 'Spécifique', 'Affûtage'].join(' → ')}, une semaine allégée régulièrement pour faire le bilan.`,
+    `Programme BENEX ATHLETIC « 5 km sur un an, trois créneaux » (${nb < NB_SEMAINES_REFERENCE_5K ? `semaines ${decalage + 1} à 52` : '52 semaines'}) : ${['Fondation', 'Développement', 'Spécifique', 'Affûtage'].join(' → ')}, une semaine allégée régulièrement pour faire le bilan.`,
     `${JOURS[jourA]} : footing facile · ${JOURS[jourQ]} : bloc principal (12 min faciles avant, 8 min après) · ${JOURS[q.jourLong]} : sortie facile.`,
     'Une sortie manquée n’est pas compensée par une quatrième séance.',
     STATUT_BIBLIOTHEQUE.mention,
@@ -508,7 +508,7 @@ function sportCompatible(type, sport) {
 export const STATUTS_COURSE = {
   prevue: 'Prévue', a_confirmer: 'À confirmer', terminee: 'Terminée', abandon: 'Abandon', non_partant: 'Non-partant', annulee: 'Annulée',
 };
-export const SOURCES_RESULTAT = { officiel: 'Résultat officiel', gps: 'Chrono GPS RUNAX', declare: 'Temps déclaré' };
+export const SOURCES_RESULTAT = { officiel: 'Résultat officiel', gps: 'Chrono GPS BENEX ATHLETIC', declare: 'Temps déclaré' };
 
 /**
  * État d'une séance : 'realisee' (une sortie y est rattachée, ou une sortie compatible le même jour),

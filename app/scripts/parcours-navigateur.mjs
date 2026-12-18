@@ -29,7 +29,7 @@ serveur.stdout.on('data', (d) => { journalServeur += d; });
 serveur.stderr.on('data', (d) => { journalServeur += d; });
 await new Promise((ok) => setTimeout(ok, 1500));
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const resultats = [];
 const erreurs = [];
 let n = 0;
@@ -488,6 +488,8 @@ try {
     await b.page.waitForTimeout(600);
     await b.page.goto(`${B}/#/enregistrer`);
     await b.page.click('[data-action=autoriser]');
+    // Renouveler la position simulée après les autres parcours, avant le départ.
+    await courir(b.ctx, b.page, { lat: 45.52 }, 1);
     await b.page.waitForSelector('.signal.excellent', { timeout: 10000 });
     await b.page.click('[data-action=demarrer]');
     await b.page.waitForSelector('[data-m=duree]', { timeout: 8000 });
@@ -624,9 +626,9 @@ try {
     await capture(page, 'groupes');
   });
 
-  // ---------------- Équipe RUNAX et coach ----------------
+  // ---------------- Équipe BENEX ATHLETIC et coach ----------------
   const eq = await contexte();
-  await etape('Équipe RUNAX : sortie de groupe, défi, adhésions', async () => {
+  await etape('Équipe BENEX ATHLETIC : sortie de groupe, défi, adhésions', async () => {
     await page.goto(`${B}/#/club/club`);
     await page.getByRole('button', { name: 'Demander à rejoindre le Club' }).click();
     await page.fill('dialog #m', 'Demande de test.');
@@ -665,7 +667,7 @@ try {
   await etape('Membre : Club, inscription à la sortie, défi', async () => {
     await page.goto(`${B}/#/accueil`);
     await page.goto(`${B}/#/club/club`);
-    await page.waitForSelector('text=Tu es membre du Club RUNAX');
+    await page.waitForSelector('text=Tu es membre du Club BENEX ATHLETIC');
     await page.fill('[data-discussion=club] textarea', 'Bonjour le Club (message de test).');
     await page.locator('[data-discussion=club]').getByRole('button', { name: 'Publier' }).click();
     await page.waitForSelector('text=Bonjour le Club (message de test).');
@@ -758,7 +760,7 @@ try {
     await capture(b.page, 'partage-profil', { plein: true });
     const anonyme = await contexte();
     await anonyme.page.goto(url.replace(/^https?:\/\/[^/]+/, B));
-    await anonyme.page.waitForSelector('text=Rejoindre RUNAX');
+    await anonyme.page.waitForSelector('text=Rejoindre BENEX ATHLETIC');
     await capture(anonyme.page, 'profil-partage-public', { plein: true });
     await b.page.getByRole('button', { name: 'Retirer le lien' }).click();
     await b.page.locator('dialog').getByRole('button', { name: 'Retirer' }).click();
@@ -773,7 +775,7 @@ try {
     await eq.page.waitForSelector('text=Invitation envoyée');
     await capture(eq.page, 'decouvrir', { plein: true });
     await b.page.goto(`${B}/#/invitations`);
-    await b.page.waitForSelector('text=Club RUNAX');
+    await b.page.waitForSelector('text=Club BENEX ATHLETIC');
     await capture(b.page, 'invitation-recue', { plein: true });
     await b.page.getByRole('button', { name: 'Accepter' }).click();
     await b.page.waitForSelector('text=Invitation acceptée');
@@ -803,7 +805,7 @@ try {
     await eq.page.locator('dialog').getByRole('button', { name: 'Confirmer' }).click();
     await eq.page.waitForSelector('text=voir le direct');
     const idc = (await eq.page.getAttribute('a[href^="#/competition/"]', 'href')).split('/').pop();
-    // Le chronométreur partenaire envoie ses passages (jeton d'essai) : un dossard RUNAX, un autre inconnu.
+    // Le chronométreur partenaire envoie ses passages (jeton d'essai) : un dossard BENEX ATHLETIC, un autre inconnu.
     const r = await fetch(`${B}/api/partenaires/chrono/${idc}/passages`, { method: 'POST', headers: { Authorization: 'Bearer jeton-chrono-essai', 'Content-Type': 'application/json' },
       body: JSON.stringify({ passages: [{ id: 'e1', dossard: '101', point: 'km2', tempsMs: 760e3 }, { id: 'e2', dossard: '202', point: 'km2', tempsMs: 700e3 }, { id: 'e3', dossard: '101', point: 'arrivee', tempsMs: 1530e3 }] }) });
     if (r.status !== 200) throw new Error(`Import chronométreur : ${r.status}`);

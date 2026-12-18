@@ -24,7 +24,7 @@ export async function autoriserSante() {
   return H.requestAuthorization({ read: ['workouts', 'distance'] });
 }
 
-/** Lit les séances des `jours` derniers jours (pagination) et les envoie à RUNAX (résumés seulement). */
+/** Lit les séances des `jours` derniers jours (pagination) et les envoie à BENEX ATHLETIC (résumés seulement). */
 export async function importerSante({ jours = 30 } = {}) {
   const H = extension();
   const etat = await etatSante();

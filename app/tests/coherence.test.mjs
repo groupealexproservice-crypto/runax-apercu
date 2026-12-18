@@ -1,5 +1,5 @@
 // Cohérence de marque et règles du fondateur (3 décembre 2026) :
-// - Alex est l'assistant IA de RUNAX : jamais présenté comme un coach humain ni comme le fondateur ;
+// - Alex est l'assistant IA de BENEX ATHLETIC : jamais présenté comme un coach humain ni comme le fondateur ;
 // - tarifs alignés sur runax.ca (Plan 49 $, Suivi avancé 109 $, Complet 199 $ CA / mois, taxes en sus) ;
 // - Club gratuit ; contact@runax.ca ; aucune mention « olympique » ni « Rio » dans les textes.
 import { test } from 'node:test';
@@ -28,9 +28,9 @@ test('tarifs : trois formules du site, taxes en sus, formations du site', () => 
   assert.equal(f.mentionTaxes, 'taxes applicables en sus');
   const coaching = f.offres.filter((o) => o.type === 'coaching');
   assert.deepEqual(coaching.map((o) => [o.formule, o.libelle, o.prix, o.devise, o.periode]), [
-    ['plan', 'Plan', 49, 'CAD', 'mois'], ['suivi', 'Suivi avancé', 109, 'CAD', 'mois'], ['complet', 'Complet', 199, 'CAD', 'mois']]);
+    ['personnalise', 'Coaching humain personnalisé', 35, 'CAD', 'mois'], ['plan', 'Plan', 49, 'CAD', 'mois'], ['suivi', 'Suivi avancé', 109, 'CAD', 'mois'], ['complet', 'Complet', 199, 'CAD', 'mois']]);
   assert.deepEqual(f.offres.find((o) => o.type === 'formation').prixListe, [79, 99, 119, 129]);
-  // Aucun contenu inventé : les contenus restent à confirmer par RUNAX.
+  // Aucun contenu inventé : les contenus restent à confirmer par BENEX ATHLETIC.
   for (const o of f.offres) assert.equal(o.contenu, null);
   // Le Club n'est jamais vendu.
   assert.ok(!f.offres.some((o) => /club/i.test(`${o.id} ${o.libelle}`)));
@@ -75,5 +75,5 @@ test('assistant IA : se présente comme Alex, une IA, et non comme un humain', (
   const src = readFileSync(path.join(RACINE, 'server', 'routes-assistant.mjs'), 'utf8');
   assert.match(src, /Tu es Alex, l'assistant IA/);
   assert.match(src, /ne te présente jamais comme un humain, ni comme un coach humain/);
-  assert.match(src, /Je suis Alex, l’assistant IA gratuit de RUNAX : je ne suis pas un coach humain/);
+  assert.match(src, /Je suis Alex, l’assistant IA gratuit de BENEX ATHLETIC : je ne suis pas un coach humain/);
 });

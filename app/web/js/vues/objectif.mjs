@@ -31,7 +31,7 @@ export function blocReperes(reperes, u = 'km') {
     lignes.push(`<li><strong>Allure d’objectif</strong> · ${F.distance(o.distanceM, u)} en ${tempsTexte(o.tempsS)} = ${F.allure(o.allureSecKm, u)}</li>`);
   }
   lignes.push(reperes.indicative
-    ? '<li><strong>Allures d’entraînement</strong> · repères indicatifs calculés par RUNAX, affichés sur chaque séance. Seul un coach RUNAX peut les valider.</li>'
+    ? '<li><strong>Allures d’entraînement</strong> · repères indicatifs calculés par BENEX ATHLETIC, affichés sur chaque séance. Seul un coach BENEX ATHLETIC peut les valider.</li>'
     : '<li><strong>Allures d’entraînement</strong> · sans chrono de référence, les séances se suivent en durée et en effort perçu.</li>');
   return `<ul class="pile petit" style="margin-left:18px">${lignes.join('')}</ul>`;
 }
@@ -81,14 +81,14 @@ export default async function vue() {
         ${JOURS.map((j, i) => `<div class="ligne" data-creneau="${i}" ${rep.jours.includes(i) ? '' : 'hidden'} style="gap:8px;align-items:center"><span style="width:84px">${j}</span>
           <input aria-label="Minutes au plus le ${j}" name="creneau-${i}" type="number" inputmode="numeric" min="15" max="300" placeholder="min" value="${esc(rep.creneaux[i] ?? '')}" style="width:90px">
           <input aria-label="Kilomètres au plus le ${j}" name="distmax-${i}" type="number" inputmode="decimal" min="1" max="60" placeholder="km max" value="${esc(rep.distanceMax[i] ?? '')}" style="width:90px"></div>`).join('')}</div>
-      <div class="champ"><label for="jl">Jour de la sortie la plus longue</label><select id="jl" name="jourLong"><option value="">Au choix de RUNAX</option>${JOURS.map((j, i) => `<option value="${i}" ${rep.jourLong === i ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
+      <div class="champ"><label for="jl">Jour de la sortie la plus longue</label><select id="jl" name="jourLong"><option value="">Au choix de BENEX ATHLETIC</option>${JOURS.map((j, i) => `<option value="${i}" ${rep.jourLong === i ? 'selected' : ''}>${j}</option>`).join('')}</select></div>
       <label class="option"><input type="checkbox" name="renfo" ${rep.renfo ? 'checked' : ''}><span><span class="t">Ajouter du renforcement</span><br><span class="d">En option, dans le temps restant d’un footing facile (environ 8 min).</span></span></label>`;
     if (etape === 4 && apercu) {
       const sem1 = apercu.semaines.find((s) => s.seances.length) || apercu.semaines[0];
       const phases = [];
       for (const s of apercu.semaines) { const ph = s.phase === 'recuperation' ? phases.at(-1)?.phase : s.phase; if (!phases.length || phases.at(-1).phase !== ph) phases.push({ phase: ph, de: s.numero, a: s.numero }); else phases.at(-1).a = s.numero; }
-      return `<div class="message info"><strong>Plan IA actif dès la validation.</strong> Construit par les règles RUNAX à partir de tes réponses. Les allures sont des repères indicatifs : seule une validation réelle d’un coach RUNAX les confirme.</div>
-      <div class="bloc"><h3>${esc(objectif(apercu.objectif).libelle)} · ${apercu.semaines.length} semaines</h3><p class="doux petit">Du ${F.jourAnnee(apercu.debut)} au ${F.jourAnnee(apercu.fin)}${apercu.modele === '5k-52-3' ? ' · programme RUNAX « 5 km sur un an, trois créneaux »' : ''}</p>
+      return `<div class="message info"><strong>Plan IA actif dès la validation.</strong> Construit par les règles BENEX ATHLETIC à partir de tes réponses. Les allures sont des repères indicatifs : seule une validation réelle d’un coach BENEX ATHLETIC les confirme.</div>
+      <div class="bloc"><h3>${esc(objectif(apercu.objectif).libelle)} · ${apercu.semaines.length} semaines</h3><p class="doux petit">Du ${F.jourAnnee(apercu.debut)} au ${F.jourAnnee(apercu.fin)}${apercu.modele === '5k-52-3' ? ' · programme BENEX ATHLETIC « 5 km sur un an, trois créneaux »' : ''}</p>
         <div class="phases">${phases.map((x) => `<span class="phase ${x.phase}" style="flex:${x.a - x.de + 1}">${esc(libellePhase(x.phase))}<small>S${x.de}–${x.a}</small></span>`).join('')}</div></div>
       <section class="bloc"><h2 class="section">Repères</h2>${blocReperes(apercu.reperes, u)}</section>
       <h2 class="section">Première semaine</h2>

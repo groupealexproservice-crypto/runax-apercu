@@ -5,9 +5,9 @@
 //   VO2(v)  = -4,60 + 0,182258·v + 0,000104·v²          (v en m/min)
 //   part(t) = 0,8 + 0,1894393·e^(-0,012778·t) + 0,2989558·e^(-0,1932605·t)   (t en min)
 //   indice  = VO2(v) / part(t)
-// Ce sont des ESTIMATIONS. Une allure n'est « confirmée » que si un coach RUNAX l'a validée.
+// Ce sont des ESTIMATIONS. Une allure n'est « confirmée » que si un coach BENEX ATHLETIC l'a validée.
 
-export const MENTION_ESTIMATION = 'Estimation calculée par RUNAX à partir de ta performance, non validée par un coach.';
+export const MENTION_ESTIMATION = 'Estimation calculée par BENEX ATHLETIC à partir de ta performance, non validée par un coach.';
 
 export const DISTANCES_REFERENCE = [
   { id: '1500', libelle: '1 500 m', m: 1500 },

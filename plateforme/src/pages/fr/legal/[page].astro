@@ -1,0 +1,36 @@
+---
+import { getCollection, render } from 'astro:content';
+import PageLegale from '@/layouts/PageLegale.astro';
+import type { RouteId } from '@/i18n/routes';
+
+const correspondances: Record<string, RouteId> = {
+  confidentialite: 'confidentialite',
+  conditions: 'conditions',
+  'avertissement-sante': 'avertissementSante',
+  licences: 'licences',
+};
+
+export async function getStaticPaths() {
+  const textes = await getCollection('legal', (e) => e.id.startsWith('fr/'));
+  return textes.map((texte) => ({
+    params: { page: texte.id.replace('fr/', '') },
+    props: { texte },
+  }));
+}
+
+const { texte } = Astro.props;
+const routeId = correspondances[Astro.params.page];
+if (!routeId) throw new Error(`Page légale inconnue : ${Astro.params.page}`);
+const { Content } = await render(texte);
+---
+
+<PageLegale
+  langue="fr"
+  routeId={routeId}
+  titre={texte.data.titre}
+  description={texte.data.description}
+  miseAJour={texte.data.miseAJour}
+  modele={texte.data.modele}
+>
+  <Content />
+</PageLegale>

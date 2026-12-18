@@ -1,5 +1,5 @@
 // Relations entre membres : profils, abonnements (avec demandes pour les profils privés),
-// blocage, messages privés, groupes de membres et discussions (Club RUNAX et groupes).
+// blocage, messages privés, groupes de membres et discussions (Club BENEX ATHLETIC et groupes).
 // Règles communes : un compte bloqué (dans un sens ou l'autre) n'existe plus pour l'autre ;
 // les comptes de test et les comptes réels ne se voient pas.
 
@@ -173,7 +173,7 @@ export function routesSocial(r, h) {
       if (!activite || !h.peutVoir(ctx, activite)) throw erreur(404, 'introuvable', 'Sortie introuvable.');
       if (activite.utilisateur_id !== u.id && activite.visibilite === 'prive') throw erreur(404, 'introuvable', 'Sortie introuvable.');
       if (!destinataireVoit(c.autre, activite)) {
-        throw erreur(403, 'partage_impossible', 'Ce membre ne peut pas voir cette sortie. Publie-la d’abord (abonnés, Club ou membres) : RUNAX ne rend jamais une sortie privée visible par un message.');
+        throw erreur(403, 'partage_impossible', 'Ce membre ne peut pas voir cette sortie. Publie-la d’abord (abonnés, Club ou membres) : BENEX ATHLETIC ne rend jamais une sortie privée visible par un message.');
       }
     }
     if (!t && !activite) throw erreur(400, 'texte_vide', 'Écris un message.');
@@ -392,7 +392,7 @@ export function routesSocial(r, h) {
     return { ok: true };
   });
 
-  // --- Discussions (Club RUNAX et groupes) ----------------------------------------
+  // --- Discussions (Club BENEX ATHLETIC et groupes) ----------------------------------------
   function accesEspace(ctx, espace) {
     const u = ctx.utilisateur;
     if (espace === 'club') {

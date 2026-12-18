@@ -1,7 +1,7 @@
 {
-  "name": "RUNAX",
-  "short_name": "RUNAX",
-  "description": "Course à pied : GPS, plans, progression et Club RUNAX.",
+  "name": "BENEX ATHLETIC",
+  "short_name": "BENEX",
+  "description": "Course à pied : GPS, plans, progression et Club BENEX ATHLETIC.",
   "lang": "fr-CA",
   "start_url": "./#/accueil",
   "scope": "./",

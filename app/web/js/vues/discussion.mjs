@@ -1,4 +1,4 @@
-// Fil d'échanges d'un espace (Club RUNAX ou groupe). Réservé aux membres de l'espace (règle serveur).
+// Fil d'échanges d'un espace (Club BENEX ATHLETIC ou groupe). Réservé aux membres de l'espace (règle serveur).
 
 import { signaler } from '../signaler.mjs';
 import { api } from '../api.mjs';

@@ -1,6 +1,6 @@
 // Import d'une sortie enregistrée par une montre ou une autre application : FIT, GPX ou TCX.
 // Dépôt manuel d'un fichier par l'athlète : aucun compte tiers n'est nécessaire.
-// La sortie importée devient une trace RUNAX ordinaire, recalculée et vérifiée par le serveur.
+// La sortie importée devient une trace BENEX ATHLETIC ordinaire, recalculée et vérifiée par le serveur.
 
 import { estFit, lireFit, sportDepuisFit } from './fit.mjs';
 import { lireGpx } from './gpx.mjs';
@@ -45,7 +45,7 @@ const estTexte = (o, motif) => motif.test(new TextDecoder('utf-8', { fatal: fals
 
 /**
  * Lit un fichier de montre (Uint8Array ou ArrayBuffer) et renvoie une forme commune :
- * { format: 'fit'|'gpx'|'tcx', nom, sport (RUNAX ou null), segments [[{t, lat, lon, alt?}]], fc [[t, bpm]], pauses [{debut, fin}] }.
+ * { format: 'fit'|'gpx'|'tcx', nom, sport (BENEX ATHLETIC ou null), segments [[{t, lat, lon, alt?}]], fc [[t, bpm]], pauses [{debut, fin}] }.
  */
 export function lireFichierMontre(entree, nomFichier = '') {
   const o = entree instanceof Uint8Array ? entree : new Uint8Array(entree);
@@ -85,7 +85,7 @@ export function lireFichierMontre(entree, nomFichier = '') {
     if (segments.reduce((s, x) => s + x.length, 0) < Math.max(2, total * 0.9)) throw new Error('Ce fichier n’a pas d’horodatage : il ne peut pas être importé comme sortie.');
     return { format: 'gpx', nom: g.nom, sport: null, segments, fc, pauses: [] };
   }
-  throw new Error('Format non reconnu : RUNAX accepte les fichiers FIT, GPX et TCX exportés par une montre ou une application.');
+  throw new Error('Format non reconnu : BENEX ATHLETIC accepte les fichiers FIT, GPX et TCX exportés par une montre ou une application.');
 }
 
 function reduire(liste, max) {
@@ -96,7 +96,7 @@ function reduire(liste, max) {
   return out;
 }
 
-/** Convertit un fichier lu en trace RUNAX terminée (le serveur la revalide et recalcule le résumé). */
+/** Convertit un fichier lu en trace BENEX ATHLETIC terminée (le serveur la revalide et recalcule le résumé). */
 export function versTraceImport(f, sportId) {
   const sp = sportDe(sportId);
   if (!sp) throw new Error('Choisis le sport de cette sortie.');

@@ -1,0 +1,33 @@
+---
+import '@/styles/outils.css';
+import '@/styles/progression.css';
+import Base from '@/layouts/Base.astro';
+import EnTetePage from '@/components/EnTetePage.astro';
+import MesDonnees from '@/ilots/MesDonnees';
+import { chemin } from '@/i18n/routes';
+---
+
+<Base
+  langue="fr"
+  routeId="mesDonnees"
+  titre="Mes données"
+  description="Voir, exporter et supprimer les données BENEX ATHLETIC gardées sur votre appareil."
+>
+  <EnTetePage
+    surtitre="Vos droits"
+    titre="Mes données"
+    chapo="Tout ce que BENEX ATHLETIC garde sur cet appareil, à exporter ou à supprimer en un geste."
+  />
+  <div class="conteneur outil-page">
+    <MesDonnees client:load />
+    <noscript>
+      <p>Cette page a besoin de JavaScript pour lire le stockage de votre navigateur.</p>
+    </noscript>
+    <p class="aide">
+      Pour en savoir plus, lisez la{' '}
+      <a href={chemin('confidentialite', 'fr')}>politique de confidentialité</a>. Les comptes
+      membres ne sont pas encore ouverts : quand ils le seront, l’export et la suppression du compte
+      se feront aussi depuis l’espace membre.
+    </p>
+  </div>
+</Base>

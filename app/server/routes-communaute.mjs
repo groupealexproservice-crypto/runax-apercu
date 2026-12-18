@@ -1,5 +1,5 @@
 // Communauté : fil, Bravo, commentaires et réponses, notifications, signalements,
-// Club RUNAX (adhésion validée), sorties de groupe et événements, défis.
+// Club BENEX ATHLETIC (adhésion validée), sorties de groupe et événements, défis.
 
 import { writeFileSync, readFileSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
@@ -302,7 +302,7 @@ export function routesCommunaute(r, h) {
     return { ok: true };
   });
 
-  // --- Club RUNAX --------------------------------------------------------
+  // --- Club BENEX ATHLETIC --------------------------------------------------------
   r.get('/api/club', (ctx) => {
     const u = h.exigerConnexion(ctx);
     const ligne = base.get('SELECT statut, demande_le, decide_le FROM club WHERE utilisateur_id = ?', u.id);
@@ -326,7 +326,7 @@ export function routesCommunaute(r, h) {
     if (actuel === 'en_attente') return { ok: true, statut: 'en_attente' };
     base.run('INSERT OR REPLACE INTO club (utilisateur_id, statut, message, demande_le) VALUES (?, ?, ?, ?)', u.id, 'en_attente', texteCourt(b.message, 300) || null, h.maintenant());
     for (const a of base.all('SELECT id, courriel FROM utilisateurs')) {
-      if (h.role(a.courriel) === 'admin') h.notifier(a.id, 'club', `${u.nom} demande à rejoindre le Club RUNAX`, '#/club/club', u.id);
+      if (h.role(a.courriel) === 'admin') h.notifier(a.id, 'club', `${u.nom} demande à rejoindre le Club BENEX ATHLETIC`, '#/club/club', u.id);
     }
     return { ok: true, statut: 'en_attente' };
   });
@@ -345,7 +345,7 @@ export function routesCommunaute(r, h) {
     if (!d) throw erreur(404, 'introuvable', 'Demande introuvable.');
     const statut = b.decision === 'accepter' ? 'membre' : 'refuse';
     base.run('UPDATE club SET statut = ?, decide_le = ?, decide_par = ? WHERE utilisateur_id = ?', statut, h.maintenant(), admin.id, d.utilisateur_id);
-    h.notifier(d.utilisateur_id, 'club', statut === 'membre' ? 'Bienvenue au Club RUNAX : ta demande est acceptée.' : 'Ta demande d’adhésion au Club RUNAX n’a pas été acceptée.', '#/club');
+    h.notifier(d.utilisateur_id, 'club', statut === 'membre' ? 'Bienvenue au Club BENEX ATHLETIC : ta demande est acceptée.' : 'Ta demande d’adhésion au Club BENEX ATHLETIC n’a pas été acceptée.', '#/club');
     return { ok: true, statut };
   });
 
@@ -362,7 +362,7 @@ export function routesCommunaute(r, h) {
   }
   function lireEvenement(b, partiel = false) {
     const out = {};
-    if (!partiel || b.type !== undefined) { if (!['sortie', 'evenement'].includes(b.type)) throw erreur(400, 'champs_invalides', 'Type : sortie ou événement.'); out.type = b.type; }
+    if (!partiel || b.type !== undefined) { if (!['sortie', 'evenement', 'stage'].includes(b.type)) throw erreur(400, 'champs_invalides', 'Type : sortie, stage ou événement.'); out.type = b.type; }
     if (!partiel || b.titre !== undefined) { out.titre = texteCourt(b.titre, 80); if (out.titre.length < 3) throw erreur(400, 'champs_invalides', 'Titre trop court.'); }
     if (!partiel || b.debut !== undefined) { out.debut = Number(b.debut); if (!Number.isFinite(out.debut)) throw erreur(400, 'champs_invalides', 'Date et heure invalides.'); }
     if (!partiel || b.lieu !== undefined) { out.lieu = texteCourt(b.lieu, 120); if (out.lieu.length < 2) throw erreur(400, 'champs_invalides', 'Indique le lieu.'); }
@@ -419,7 +419,7 @@ export function routesCommunaute(r, h) {
     if (e.debut < h.maintenant()) throw erreur(400, 'passe', 'Cet événement a déjà commencé.');
     const statut = b.statut === 'interesse' ? 'interesse' : 'inscrit';
     if (statut === 'inscrit') {
-      if (e.reserve_club && h.statutClub(u.id) !== 'membre') throw erreur(403, 'reserve_club', 'Réservé aux membres du Club RUNAX.');
+      if (e.reserve_club && h.statutClub(u.id) !== 'membre') throw erreur(403, 'reserve_club', 'Réservé aux membres du Club BENEX ATHLETIC.');
       const deja = base.get('SELECT statut FROM inscriptions WHERE evenement_id = ? AND utilisateur_id = ?', e.id, u.id)?.statut === 'inscrit';
       const n = base.get("SELECT COUNT(*) n FROM inscriptions WHERE evenement_id = ? AND statut = 'inscrit'", e.id).n;
       if (!deja && e.places && n >= e.places) {

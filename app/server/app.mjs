@@ -1,4 +1,4 @@
-// Serveur RUNAX : API JSON et fichiers de l'application web.
+// Serveur BENEX ATHLETIC : API JSON et fichiers de l'application web.
 
 import { createServer } from 'node:http';
 import path from 'node:path';
@@ -75,7 +75,7 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
     },
     exigerRole(ctx, ...roles) {
       const u = h.exigerConnexion(ctx);
-      if (!roles.includes(u.role)) throw erreur(403, 'interdit', 'Cette action est réservée à l’équipe RUNAX.');
+      if (!roles.includes(u.role)) throw erreur(403, 'interdit', 'Cette action est réservée à l’équipe BENEX ATHLETIC.');
       return u;
     },
     statutClub(uid) {
@@ -151,7 +151,8 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
     mentionTaxes: conf.mentionTaxes,
     paiement: {
       actif: !!(conf.paiement.secretShopify && Object.values(conf.paiement.skus).some(Boolean)),
-      liens: conf.paiement.liens,
+      liens: Object.fromEntries(Object.entries(conf.paiement.liens).filter(([id, url]) =>
+        url && conf.paiement.secretShopify && conf.paiement.skus[id])),
     },
     connexions: Object.fromEntries(Object.entries(conf.connexions.fournisseurs).map(([id, f]) => [id, !!(conf.connexions.cle && f.clientId && f.secret)])),
     coachNom: conf.coachNom,

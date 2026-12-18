@@ -26,14 +26,14 @@ export default async function vue({ id }) {
   return {
     html: `${entete('Partager par lien', { retour: `#/activite/${id}` })}<div class="contenu">
       <section class="bloc pile"><div class="ligne"><span class="pastille-ico grande">${icone('lien')}</span><div class="flex1"><h2 class="titre-bloc">${esc(a.titre)}</h2><span class="petit doux">${a.debut ? `${F.dateLongue(a.debut)} à ${F.heure(a.debut)}` : ''}</span></div></div>
-        <p class="petit">Toute personne qui a le lien voit <strong>le résumé</strong> (distance, durée, allure) et <strong>le tracé masqué</strong> au départ et à l’arrivée, sans compte RUNAX. Jamais tes pauses, pertes de signal, séries, photos, fréquence cardiaque ni ton courriel.</p></section>
+        <p class="petit">Toute personne qui a le lien voit <strong>le résumé</strong> (distance, durée, allure) et <strong>le tracé masqué</strong> au départ et à l’arrivée, sans compte BENEX ATHLETIC. Jamais tes pauses, pertes de signal, séries, photos, fréquence cardiaque ni ton courriel.</p></section>
       ${privee ? `<section class="bloc">${vide('verrou', 'Sortie privée', 'Une sortie privée ne se partage jamais par lien. Publie-la d’abord (abonnés, Club ou membres), puis reviens ici.', `<a class="btn secondaire petit" href="#/publier/${esc(id)}">Publier la sortie</a>`)}</section>` : `
       <section class="bloc pile" data-creer><h3>Nouveau lien</h3>
         <fieldset class="segment-choix"><legend class="petit">Expiration</legend>
           <div class="segment">${DUREES.map(([j, l]) => `<button type="button" data-jours="${j}" aria-pressed="${j === 7}">${l}</button>`).join('')}</div></fieldset>
         <button class="btn" type="button" data-action="creer">${icone('lien')} Créer le lien</button>
         <div class="lien-cree" data-nouveau hidden>
-          <label class="petit" for="url-lien"><strong>Ton lien</strong> (copie-le maintenant : RUNAX ne pourra plus l’afficher)</label>
+          <label class="petit" for="url-lien"><strong>Ton lien</strong> (copie-le maintenant : BENEX ATHLETIC ne pourra plus l’afficher)</label>
           <div class="ligne"><input id="url-lien" readonly data-url><button class="btn-icone" type="button" data-action="copier" aria-label="Copier le lien">${icone('copier')}</button></div>
           ${navigator.share ? `<button class="btn secondaire" type="button" data-action="partager">${icone('partager')} Partager…</button>` : ''}
           <p class="tres-petit doux" data-expire></p></div>

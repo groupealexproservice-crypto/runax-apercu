@@ -1,6 +1,6 @@
 // Minimisation des données envoyées au service d'IA : les coordonnées et identifiants que l'athlète pourrait écrire
 // dans un message (courriel, téléphone, adresse web, code postal canadien, longues suites de chiffres : carte, NAS)
-// sont remplacés avant l'envoi. Le message d'origine reste chez RUNAX (jamais modifié en base). Limite connue : un nom
+// sont remplacés avant l'envoi. Le message d'origine reste chez BENEX ATHLETIC (jamais modifié en base). Limite connue : un nom
 // propre ou une adresse postale rédigée en toutes lettres ne sont pas détectés (aucune détection fiable sans service tiers).
 const MOTIFS = [
   ['courriel', /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[courriel retiré]'],

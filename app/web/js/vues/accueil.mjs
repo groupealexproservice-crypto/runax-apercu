@@ -59,7 +59,7 @@ export default async function vue() {
   return {
     html: `${banniere({ photo: 'groupe', teinte: 'aube', surtitre: F.dateLongue(Date.now()), titre: `Bonjour ${esc(etat.moi.nom.split(' ')[0])}`,
       texte: plan && prochaine ? (prochaine.date === auj ? 'Ta séance du jour t’attend.' : 'Ta prochaine séance est prête.') : plan ? 'Ton plan est terminé : choisis la suite.' : 'Ta prochaine sortie commence ici.',
-      actions: `<a class="btn-icone" href="#/boutique" aria-label="Boutique RUNAX">${icone('boutique')}</a>
+      actions: `<a class="btn-icone" href="#/boutique" aria-label="Boutique BENEX ATHLETIC">${icone('boutique')}</a>
       <a class="btn-icone" href="#/notifications" aria-label="Notifications${nonLues ? ` (${nonLues} non lue${nonLues > 1 ? 's' : ''})` : ''}">${icone('cloche')}${nonLues ? `<span class="pastille" aria-hidden="true" data-n="${nonLues}"></span>` : ''}</a>` })}
     <div class="contenu">
       ${!etat.moi.courrielVerifie ? `<p class="message alerte petit">Confirme ton courriel pour sécuriser ton compte. <a href="#/reglages/compte">Renvoyer le lien</a></p>` : ''}
@@ -70,7 +70,7 @@ export default async function vue() {
             <span class="etiquette">${plan.validation?.statut === 'validee' ? `✓ Validé par ${esc(plan.validation.par)}` : 'Plan IA actif'}</span></div>
           <span class="btn" style="margin-top:4px">${icone('lecture')} Voir et démarrer</span></a>`
         : plan ? `<div class="bloc"><h3>Plan terminé</h3><p class="doux">Aucune séance à venir dans ton plan « ${esc(objectif(plan.objectif)?.libelle)} ».</p><a class="btn secondaire" href="#/objectif">Choisir un nouvel objectif</a></div>`
-          : visuel('route', '<h3>Choisis ton objectif</h3><p>Reprise, premier 5 km, 10 km, semi, marathon, piste ou trail : RUNAX te propose un plan semaine par semaine.</p><a class="btn" href="#/objectif">Choisir un objectif</a>', { hauteur: 300 })}
+          : visuel('route', '<h3>Choisis ton objectif</h3><p>Reprise, premier 5 km, 10 km, semi, marathon, piste ou trail : BENEX ATHLETIC te propose un plan semaine par semaine.</p><a class="btn" href="#/objectif">Choisir un objectif</a>', { hauteur: 300 })}
       <section class="bloc">
         <div class="bloc-titre"><h2>Cette semaine</h2><a href="#/progression">Progression</a></div>
         <div class="jours">${joursSemaine.map((j, i) => `<span class="jour ${j.auj ? 'aujourdhui' : ''}"><span>${JOURS_COURTS[i]}</span><span class="n">${Number(j.d.slice(8))}</span>
@@ -105,7 +105,7 @@ export default async function vue() {
         const fil = await api('/api/fil');
         const autres = fil.elements.filter((x) => !x.proprietaire).slice(0, 2);
         zone.innerHTML = `<div class="bloc-titre"><h2>Club et communauté</h2><a href="#/club">Tout voir</a></div>
-          <a href="#/club/club" style="text-decoration:none;color:inherit">${visuel('coach', '<h3>Club RUNAX</h3><p class="petit">Sorties encadrées, événements, défis et échanges entre membres.</p>', { hauteur: 190 })}</a>${autres.length ? autres.map((a) => carteActivite(a, { auteur: a.auteur, social: true })).join('')
+          <a href="#/club/club" style="text-decoration:none;color:inherit">${visuel('coach', '<h3>Club BENEX ATHLETIC</h3><p class="petit">Sorties encadrées, événements, défis et échanges entre membres.</p>', { hauteur: 190 })}</a>${autres.length ? autres.map((a) => carteActivite(a, { auteur: a.auteur, social: true })).join('')
           : '<div class="bloc"><p class="doux petit">Aucune sortie partagée par les membres pour l’instant.</p></div>'}`;
       } catch { zone.innerHTML = ''; }
       r.addEventListener('click', async (e) => {

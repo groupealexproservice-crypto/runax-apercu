@@ -1,0 +1,173 @@
+---
+import Base from '@/layouts/Base.astro';
+import EnTetePage from '@/components/EnTetePage.astro';
+import Section from '@/components/Section.astro';
+import Etiquette from '@/components/Etiquette.astro';
+import JsonLd from '@/components/JsonLd.astro';
+import { athlete } from '@/contenu/athlete';
+import { chemin } from '@/i18n/routes';
+
+const site = Astro.site ?? new URL('https://apercu.runax.invalid');
+const personne = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: athlete.nom,
+  jobTitle: athlete.titre,
+  knowsAbout: athlete.disciplines,
+  award: athlete.palmares,
+  url: new URL(chemin('athleteCoach', 'fr'), site).href,
+};
+---
+
+<Base
+  langue="fr"
+  routeId="athleteCoach"
+  titre="Athlète et coach"
+  description="Alexandre Ben Amor, athlète et coach : 3000 m steeple, 1500 m et 10 km."
+>
+  <JsonLd slot="head" donnees={personne} />
+  <EnTetePage surtitre="Athlète et coach" titre={athlete.nom} />
+
+  <div class="conteneur portrait">
+    <div
+      class="portrait__photo"
+      role="img"
+      aria-label="Emplacement de la photo d'Alexandre Ben Amor"
+    >
+      <Etiquette type="photoAFournir" langue="fr" />
+    </div>
+    <div class="portrait__texte">
+      <p class="portrait__accroche">
+        Alexandre Ben Amor est athlète international et coach. Il est cinq fois champion de France
+        et douze fois champion de Tunisie.
+      </p>
+      <p>
+        Son record personnel au 3000 m steeple est de {athlete.record.temps}, établi à{' '}
+        {athlete.record.lieu} le{' '}
+        <time datetime={athlete.record.date}>{athlete.record.dateLisible}</time>.
+      </p>
+      <p class="portrait__bio">
+        <Etiquette type="aConfirmer" langue="fr" />
+        <span>Biographie complète à fournir par l'athlète.</span>
+      </p>
+    </div>
+  </div>
+
+  <Section id="palmares" numero="01" titre="Palmarès">
+    <ol class="palmares" role="list">
+      {athlete.palmares.map((ligne, i) => (
+        <li>
+          <span class="chiffres palmares__num" aria-hidden="true">
+            {String(i + 1).padStart(2, '0')}
+          </span>
+          <span>{ligne}</span>
+        </li>
+      ))}
+    </ol>
+  </Section>
+
+  <Section id="record" numero="02" titre="Record personnel">
+    <figure class="record">
+      <p class="record__temps chiffres">{athlete.record.temps}</p>
+      <figcaption class="record__legende">
+        {athlete.record.epreuve}, {athlete.record.lieu},{' '}
+        <time datetime={athlete.record.date}>{athlete.record.dateLisible}</time>
+      </figcaption>
+    </figure>
+  </Section>
+
+  <Section id="disciplines" numero="03" titre="Disciplines">
+    <ul class="disciplines" role="list">
+      {athlete.disciplines.map((d) => (
+        <li class="chiffres">{d}</li>
+      ))}
+    </ul>
+  </Section>
+</Base>
+
+<style>
+  .portrait {
+    display: grid;
+    gap: var(--e-6);
+    padding-block: var(--e-7);
+  }
+  @media (min-width: 48rem) {
+    .portrait {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: end;
+    }
+  }
+  .portrait__photo {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 5;
+    width: 100%;
+    max-width: 26rem;
+    border: var(--trait) dashed var(--bord-champ);
+    border-radius: var(--rayon-2);
+    background: var(--graphite-2);
+  }
+  .portrait__texte {
+    display: grid;
+    gap: var(--e-4);
+    max-width: 52ch;
+  }
+  .portrait__accroche {
+    font-size: var(--taille-h3);
+    line-height: 1.35;
+  }
+  .portrait__bio {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--e-3);
+    font-size: var(--taille-petit);
+    color: var(--craie-2);
+  }
+  .palmares {
+    display: grid;
+    border-top: var(--trait) solid var(--ligne);
+  }
+  .palmares li {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    gap: var(--e-3);
+    padding-block: var(--e-4);
+    border-bottom: var(--trait) solid var(--ligne);
+    font-size: var(--taille-h3);
+    line-height: 1.3;
+  }
+  .palmares__num {
+    color: var(--gris);
+    font-size: var(--taille-petit);
+    font-weight: 600;
+    padding-top: 0.35em;
+  }
+  .record {
+    display: grid;
+    gap: var(--e-3);
+  }
+  .record__temps {
+    font-family: var(--police-titre);
+    font-weight: 800;
+    font-size: var(--taille-affiche);
+    line-height: 0.9;
+  }
+  .record__legende {
+    color: var(--craie-2);
+  }
+  .disciplines {
+    display: grid;
+    gap: 0;
+    border-top: var(--trait) solid var(--ligne);
+  }
+  .disciplines li {
+    padding-block: var(--e-3);
+    border-bottom: var(--trait) solid var(--ligne);
+    font-family: var(--police-titre);
+    font-weight: 800;
+    font-size: var(--taille-h2);
+    line-height: 1;
+    text-transform: uppercase;
+  }
+</style>

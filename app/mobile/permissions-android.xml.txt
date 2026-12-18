@@ -4,7 +4,7 @@
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-<!-- Le service au premier plan (notification « RUNAX enregistre ta sortie ») est fourni par
+<!-- Le service au premier plan (notification « BENEX ATHLETIC enregistre ta sortie ») est fourni par
      @capacitor-community/background-geolocation : il permet le suivi écran éteint. -->
 <!-- Health Connect (passerelle préparée, non essayée) : lecture des séances et des distances.
      @capgo/capacitor-health déclare déjà ces permissions dans son manifeste ; les garder ici rend le choix visible.

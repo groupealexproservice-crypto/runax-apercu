@@ -1,6 +1,6 @@
-// Paiement du coaching : la boutique Shopify RUNAX encaisse ; RUNAX reçoit les webhooks signés
+// Paiement du coaching : la boutique Shopify BENEX ATHLETIC encaisse ; BENEX ATHLETIC reçoit les webhooks signés
 // (HMAC-SHA256 avec le secret de l'application Shopify) et active ou termine le suivi.
-// Aucun paiement n'est traité par RUNAX. Sans secret configuré, la route refuse tout.
+// Aucun paiement n'est traité par BENEX ATHLETIC. Sans secret configuré, la route refuse tout.
 //
 // orders/paid       → dossier actif (formule selon le SKU), échéance + 31 jours (renouvelée à chaque paiement)
 // orders/cancelled  → fin du suivi (droits futurs retirés, plan et historique conservés)
@@ -125,8 +125,8 @@ export function routesPaiement(r, h) {
     const { enAttente, ...public_ } = resultat;
     base.run('UPDATE paiements SET resultat = ?, en_attente = ? WHERE cle = ?', JSON.stringify(public_), enAttente ? 1 : 0, cle);
     if (resultat.statut?.startsWith('active')) {
-      await h.envoyerCourriel({ a: courriel, cle: `paiement-${cle}`, objet: 'RUNAX · ton suivi de coaching est actif',
-        texte: `Bonjour,\n\nTon paiement est confirmé : ton suivi de coaching RUNAX est actif.\nÉcris à ton coach dans l’application : ${conf.origine}/#/coaching\n\nTon plan et ton historique restent à toi, même si le suivi s’arrête.` }).catch((e) => h.journal.error('[courriel]', e.message));
+      await h.envoyerCourriel({ a: courriel, cle: `paiement-${cle}`, objet: 'BENEX ATHLETIC · ton suivi de coaching est actif',
+        texte: `Bonjour,\n\nTon paiement est confirmé : ton suivi de coaching BENEX ATHLETIC est actif.\nÉcris à ton coach dans l’application : ${conf.origine}/#/coaching\n\nTon plan et ton historique restent à toi, même si le suivi s’arrête.` }).catch((e) => h.journal.error('[courriel]', e.message));
     }
     return { ok: true, resultat: public_ };
   });

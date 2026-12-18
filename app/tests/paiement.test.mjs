@@ -23,8 +23,9 @@ before(async () => {
   app = creerApp({
     env: {
       RUNAX_DONNEES: dossier, RUNAX_DOMAINE_TEST: 'exemple.test', RUNAX_COACHS: 'camille@exemple.test', RUNAX_ADMINS: 'admin@exemple.test',
+      BENEX_SKU_COACHING_35: 'BA35', BENEX_URL_COACHING_35: 'https://example.test/coaching',
       RUNAX_SHOPIFY_WEBHOOK_SECRET: SECRET, RUNAX_SKU_COACHING_PLAN: 'RUNAX-COACH-49', RUNAX_SKU_COACHING_1: 'RUNAX-COACH-109', RUNAX_SKU_COACHING_2: 'RUNAX-COACH-199', RUNAX_COACH_COURRIEL: 'camille@exemple.test',
-      RUNAX_COURRIEL_MODE: 'resend', RESEND_API_KEY: 'cle-factice-de-test', RUNAX_COURRIEL_EXPEDITEUR: 'RUNAX <test@exemple.test>',
+      RUNAX_COURRIEL_MODE: 'resend', RESEND_API_KEY: 'cle-factice-de-test', RUNAX_COURRIEL_EXPEDITEUR: 'BENEX ATHLETIC <test@exemple.test>',
       RUNAX_RESEND_URL: `http://127.0.0.1:${faux.address().port}/emails`,
     },
     journal: { log: () => {}, error: () => {} }, horloge: () => maintenant,
@@ -76,7 +77,7 @@ test('courriels : envoi réel vers le prestataire configuré (faux service), cl�
   const m = recus[0];
   assert.equal(m.entetes.authorization, 'Bearer cle-factice-de-test');
   assert.deepEqual(m.corps.to, ['camille@exemple.test']);
-  assert.equal(m.corps.from, 'RUNAX <test@exemple.test>');
+  assert.equal(m.corps.from, 'BENEX ATHLETIC <test@exemple.test>');
   assert.match(m.corps.subject, /Confirme ton courriel/);
   // Prestataire en panne : l'inscription réussit quand même, l'échec est journalisé.
   fauxStatut = 500;
@@ -166,7 +167,7 @@ test('paiement : trois formules du site (Plan 49 $, Suivi avancé 109 $, Complet
   assert.equal(ds.find((x) => x.athlete.nom === 'Mixte Test').formule, 'complet');
   // Les prix exposés viennent de config/offres.json, avec la mention des taxes.
   const conf = await (await fetch(`${base}/api/config`)).json();
-  assert.deepEqual(conf.offres.filter((o) => o.type === 'coaching').map((o) => [o.libelle, o.prix]), [['Plan', 49], ['Suivi avancé', 109], ['Complet', 199]]);
+  assert.deepEqual(conf.offres.filter((o) => o.type === 'coaching').map((o) => [o.libelle, o.prix]), [['Coaching humain personnalisé', 35], ['Plan', 49], ['Suivi avancé', 109], ['Complet', 199]]);
   assert.equal(conf.mentionTaxes, 'taxes applicables en sus');
 });
 
@@ -177,4 +178,19 @@ test('paiement : sans secret configuré, la route refuse tout', async () => {
   const r = await fetch(`http://127.0.0.1:${a2.serveur.address().port}/api/webhooks/shopify`, { method: 'POST', body: '{}', headers: { 'X-Shopify-Hmac-Sha256': signatureShopify('', '{}') } });
   assert.equal(r.status, 503);
   a2.serveur.close(); rmSync(d2, { recursive: true, force: true });
+});
+
+test('coaching humain à 35 CAD par mois : offre, lien et activation signée', async () => {
+  const c = await inscrire('Plan Perso', 'plan35@exemple.test');
+  const cfg = (await c.get('/api/config')).corps;
+  const o = cfg.offres.find(o => o.formule === 'personnalise');
+  assert.deepEqual([o.prix, o.devise, o.periode], [35, 'CAD', 'mois']);
+  assert.deepEqual(cfg.paiement.liens, { personnalise: 'https://example.test/coaching' });
+  const r = await webhook('orders/paid', commande('9001', 'plan35@exemple.test', 'BA35', new Date(maintenant).toISOString()));
+  assert.equal(r.corps.resultat.statut, 'active');
+  const admin = client();
+  await admin.post('/api/connexion', { courriel: 'admin@exemple.test', motDePasse: 'motdepasse1' });
+  const d = (await admin.get('/api/admin/dossiers')).corps.find(d => d.athlete.nom === 'Plan Perso');
+  assert.equal(d.formule, 'personnalise');
+  assert.ok(d.coach);
 });

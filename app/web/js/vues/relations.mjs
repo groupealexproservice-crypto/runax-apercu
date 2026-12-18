@@ -18,7 +18,7 @@ export default async function vue({ onglet = 'recherche', id }) {
     html: `${entete(soi ? 'Amis et membres' : 'Relations', { retour: soi ? '#/club' : `#/membre/${cible}` })}<div class="contenu">
       ${soi ? `<nav class="segment" aria-label="Relations">${onglets.map(([o, l]) => `<a href="#/relations/${o}" ${o === onglet ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>` : `<h2 class="section">${onglet === 'abonnes' ? 'Abonnés' : 'Abonnements'}</h2>`}
       ${onglet === 'recherche' ? '<input type="search" placeholder="Nom d’un membre (2 lettres au moins)" data-q aria-label="Rechercher un membre">' : ''}
-      <ul class="liste bloc compact" data-liste>${onglet === 'recherche' ? `<li>${vide('vous', 'Trouver des membres', 'Recherche les membres RUNAX par leur nom. Les comptes que tu as bloqués, ou qui t’ont bloqué, n’apparaissent pas.')}</li>` : chargement()}</ul>
+      <ul class="liste bloc compact" data-liste>${onglet === 'recherche' ? `<li>${vide('vous', 'Trouver des membres', 'Recherche les membres BENEX ATHLETIC par leur nom. Les comptes que tu as bloqués, ou qui t’ont bloqué, n’apparaissent pas.')}</li>` : chargement()}</ul>
     </div>`,
     async apres(r) {
       const actif = r.querySelector('.segment [aria-current]');

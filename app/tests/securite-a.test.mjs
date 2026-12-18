@@ -12,7 +12,7 @@ import { sauvegarder, verifierSauvegarde } from '../server/sauvegarde.mjs';
 
 const RACINE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENV = { RUNAX_DONNEES: '/tmp/x' };
-const REEL = { RUNAX_COURRIEL_MODE: 'resend', RESEND_API_KEY: 'cle-fictive-test', RUNAX_COURRIEL_EXPEDITEUR: 'RUNAX <contact@exemple.test>' };
+const REEL = { RUNAX_COURRIEL_MODE: 'resend', RESEND_API_KEY: 'cle-fictive-test', RUNAX_COURRIEL_EXPEDITEUR: 'BENEX ATHLETIC <contact@exemple.test>' };
 
 test('garde de démarrage : origine https sans cookie Secure ou sans courriel réel → refus', () => {
   assert.throws(() => lireConfig({ ...ENV, RUNAX_ORIGINE: 'https://app.exemple.test', ...REEL }), /COOKIE_SECURE/);
@@ -101,4 +101,12 @@ test('sauvegarde cohérente puis restauration vérifiée (base et photos), sans 
 test('.gitignore : variantes .env, clés et copies de base ignorées (sauf .env.exemple)', () => {
   const g = readFileSync(path.join(RACINE, '.gitignore'), 'utf8').split('\n');
   for (const motif of ['.env', '.env.*', '!.env.exemple', '*.pem', '*.key', '*.sqlite', '*.sqlite-*']) assert.ok(g.includes(motif), motif);
+});
+
+test('production : origine, données, garde et SKU vérifiés', () => {
+  const prod = { ...REEL, NODE_ENV: 'production', RUNAX_COOKIE_SECURE: '1', RUNAX_DONNEES: '/data', RUNAX_ORIGINE: 'https://app.exemple.test' };
+  assert.doesNotThrow(() => lireConfig(prod));
+  for (const erreur of [{ RUNAX_ORIGINE: 'http://app.exemple.test' }, { RUNAX_SANS_GARDE_DEMARRAGE: '1' }, { RUNAX_DONNEES: '' }, { RUNAX_SKU_COACHING_PLAN: 'a', BENEX_SKU_COACHING_35: 'a' }]) {
+    assert.throws(() => lireConfig({ ...prod, ...erreur }));
+  }
 });

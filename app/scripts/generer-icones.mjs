@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const web = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
 const svg = readFileSync(path.join(web, 'img', 'icone.svg'), 'utf8');
-const b = await chromium.launch();
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 for (const t of [180, 192, 512]) {
   const p = await b.newPage({ viewport: { width: t, height: t } });
   await p.setContent(`<body style="margin:0">${svg.replace('<svg ', `<svg width="${t}" height="${t}" `)}</body>`);

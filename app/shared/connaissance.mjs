@@ -1,7 +1,7 @@
-// Connaissance de course à pied de RUNAX : repères généraux, prudents, en français.
+// Connaissance de course à pied de BENEX ATHLETIC : repères généraux, prudents, en français.
 // Utilisée par l'assistant en mode règles (sans IA, sans coût) et comme source
 // que le mode IA doit citer plutôt que d'inventer. Rien ici ne remplace un avis
-// médical ni le coaching humain personnalisé RUNAX.
+// médical ni le coaching humain personnalisé BENEX ATHLETIC.
 
 import { normaliser } from './comprendre.mjs';
 
@@ -19,7 +19,7 @@ export const CONNAISSANCE = [
     id: 'progression',
     titre: 'Progresser sans se blesser',
     mots: [/augment\w*|progress\w*|10 ?%|dix pour cent|monter en charge|trop vite/],
-    reponse: 'Une règle souvent citée : augmenter le volume hebdomadaire d’environ 10 % au maximum d’une semaine à l’autre. Toutes les 3 ou 4 semaines, une semaine allégée aide l’organisme à absorber la charge. Le plan RUNAX suit cette logique et recalcule les semaines à venir selon ce que tu as réellement fait.',
+    reponse: 'Une règle souvent citée : augmenter le volume hebdomadaire d’environ 10 % au maximum d’une semaine à l’autre. Toutes les 3 ou 4 semaines, une semaine allégée aide l’organisme à absorber la charge. Le plan BENEX ATHLETIC suit cette logique et recalcule les semaines à venir selon ce que tu as réellement fait.',
   },
   {
     id: 'allure_facile',
@@ -67,7 +67,7 @@ export const CONNAISSANCE = [
     id: 'affutage',
     titre: 'Affûtage avant une course',
     mots: [/affut\w*|taper|semaine de course|avant la course|jours avant/],
-    reponse: 'L’affûtage réduit le volume et garde quelques accélérations courtes pour rester vif. Les 2 semaines précédentes sont allégées, et les derniers jours sont surtout des footings courts et du repos. Le calendrier RUNAX applique cette règle dès que tu ajoutes une course.',
+    reponse: 'L’affûtage réduit le volume et garde quelques accélérations courtes pour rester vif. Les 2 semaines précédentes sont allégées, et les derniers jours sont surtout des footings courts et du repos. Le calendrier BENEX ATHLETIC applique cette règle dès que tu ajoutes une course.',
   },
 ];
 

@@ -27,7 +27,7 @@ export default async function vue({ id, uid, aid }) {
     try { convs = await api('/api/conversations'); } catch (e) { return { html: `${entete('Envoyer à un ami', { retour: `#/activite/${aid}` })}<div class="contenu">${erreurBloc(e)}</div>` }; }
     return {
       html: `${entete('Envoyer à un ami', { retour: `#/activite/${aid}` })}<div class="contenu pile">
-        <p class="petit doux">Choisis une conversation. Ton ami ne voit la sortie que si elle lui est déjà visible (publiée pour tes abonnés, le Club ou les membres) : RUNAX ne rend jamais une sortie privée visible par un message.</p>
+        <p class="petit doux">Choisis une conversation. Ton ami ne voit la sortie que si elle lui est déjà visible (publiée pour tes abonnés, le Club ou les membres) : BENEX ATHLETIC ne rend jamais une sortie privée visible par un message.</p>
         ${convs.length ? `<ul class="liste bloc compact">${convs.map((c) => `<li><button class="element lien-btn" style="width:100%;color:inherit;min-height:44px" data-conv="${esc(c.id)}">${avatar(c.autre, '', urlPhotoMembre(c.autre))}<span class="flex1"><strong>${esc(c.autre.nom)}</strong></span>${icone('partager')}</button></li>`).join('')}</ul>`
           : `<div class="bloc">${vide('commentaire', 'Aucune conversation', 'Écris d’abord à un ami depuis son profil, puis reviens partager ta sortie.')}</div>`}
         <p class="message erreur" data-err hidden role="alert"></p></div>`,
@@ -57,7 +57,7 @@ export default async function vue({ id, uid, aid }) {
           <span class="pile" style="justify-items:end"><span class="tres-petit doux">${F.dateCourte(c.dernier.creeLe)}</span>${c.nonLus ? `<span class="pastille" style="position:static" aria-label="${c.nonLus} non lu${c.nonLus > 1 ? 's' : ''}">${c.nonLus}</span>` : ''}</span></a>
           <span class="actions-conversation">${c.nonLus ? `<button class="btn-icone" type="button" data-lu="${c.id}" aria-label="Marquer comme lu : ${esc(c.autre.nom)}" title="Marquer comme lu">${icone('lu')}</button>` : ''}<button class="btn-icone" type="button" data-masquer="${c.id}" aria-label="Masquer la conversation avec ${esc(c.autre.nom)}" title="Masquer">${icone('masquer')}</button></span></li>`).join('')}</ul>`
           : `<div class="bloc">${vide('commentaire', 'Aucun message', 'Écris à un membre depuis son profil. Par défaut, chacun ne reçoit des messages que des personnes qu’il suit.')}</div>`}
-        <p class="tres-petit doux">Une conversation masquée revient si un nouveau message arrive. Accusés de lecture : Réglages › Vie privée et partage. Les messages ne sont pas chiffrés de bout en bout : l’équipe RUNAX peut lire un message qui lui est signalé.</p></div>`,
+        <p class="tres-petit doux">Une conversation masquée revient si un nouveau message arrive. Accusés de lecture : Réglages › Vie privée et partage. Les messages ne sont pas chiffrés de bout en bout : l’équipe BENEX ATHLETIC peut lire un message qui lui est signalé.</p></div>`,
       apres(r) {
         r.addEventListener('click', async (e) => {
           const lu = e.target.closest('[data-lu]'); const masq = e.target.closest('[data-masquer]');

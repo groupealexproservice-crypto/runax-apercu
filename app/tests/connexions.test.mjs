@@ -119,7 +119,7 @@ test('Strava : état anti-falsification, jetons chiffrés, import privé, exclu 
   const conf = (await lea.get('/api/config')).corps;
   assert.deepEqual(conf.connexions, { strava: true, google: true });
   assert.equal(JSON.stringify(conf).includes('secret-test'), false);
-  // Lien d'autorisation : portée lecture des activités, retour vers RUNAX, état aléatoire.
+  // Lien d'autorisation : portée lecture des activités, retour vers BENEX ATHLETIC, état aléatoire.
   const d = await lea.post('/api/connexions/strava/debut');
   const url = new URL(d.corps.url);
   assert.equal(url.pathname, '/strava/oauth/authorize');

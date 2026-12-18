@@ -76,7 +76,7 @@ export function contexteAthlete(plan, activites, aujourdhui) {
     aujourdhui,
     realisees: realisees.map((s) => s.id),
     plusLongueRecenteMin: plusLongue,
-    sourcePlusLongue: plusLongueMesuree ? 'sorties RUNAX' : plusLonguePlan ? 'séances du plan' : 'questionnaire',
+    sourcePlusLongue: plusLongueMesuree ? 'sorties BENEX ATHLETIC' : plusLonguePlan ? 'séances du plan' : 'questionnaire',
     volumeRecentMin: volumeMesure || Number(q.volumeMin) || null,
     habitueIntensite: q.niveau !== 'debutant' || realisees.some((s) => estQualite(s)),
     quota: (q.jours || []).length || 3,

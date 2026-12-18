@@ -27,7 +27,7 @@ export default async function vue({ id }) {
   const but = (s.cle && SEANCES_CLES[s.cle]?.but) || { tonique: 'Développer une foulée vive et relâchée, sans sprint maximal.', 'cote-douce': 'Développer la force et la foulée en pente douce.', soutenu: 'Tenir un rythme soutenu, régulier et maîtrisé.', 'specifique-5k': 'Apprendre à répéter un effort régulier à l’allure du 5 km.', 'controle-3km': 'Mettre à jour ton repère sur un effort contrôlé.', 'rappel-leger': 'Garder de la vivacité avant la course, sans fatigue.' }[s.cle] || t.conseil;
   const suspendu = !!etat.moi.profil?.effortSuspendu;
   const ligneAllure = suspendu ? '<p class="message alerte petit"><strong>Recommandations d’effort suspendues</strong> après ton signalement : reste très facile ou au repos, et demande l’avis d’un professionnel si besoin.</p>'
-    : ref ? `<p class="message ${ref.statut === 'validee' ? 'ok' : 'info'} petit"><strong>${esc(ref.libelle)}</strong> : ${F.allureValeur(ref.minSecKm, u)} à ${F.allure(ref.maxSecKm, u)}.${ref.statut === 'validee' ? '' : ' Repère indicatif calculé par RUNAX, non validé par un coach : l’effort perçu reste ta référence.'}</p>`
+    : ref ? `<p class="message ${ref.statut === 'validee' ? 'ok' : 'info'} petit"><strong>${esc(ref.libelle)}</strong> : ${F.allureValeur(ref.minSecKm, u)} à ${F.allure(ref.maxSecKm, u)}.${ref.statut === 'validee' ? '' : ' Repère indicatif calculé par BENEX ATHLETIC, non validé par un coach : l’effort perçu reste ta référence.'}</p>`
       : '<p class="message info petit">Pas de repère d’allure : suis la durée et l’effort perçu indiqués.</p>';
   return {
     html: `${entete(s.libelle || t.libelle, { retour: '#/entrainement' })}
@@ -49,7 +49,7 @@ export default async function vue({ id }) {
         <button class="btn" data-action="demarrer">${icone('lecture')} Démarrer cette séance</button>
         ${s.type !== 'competition' ? `<button class="btn secondaire" data-action="deplacer">Déplacer la séance</button>
           ${s.date >= auj ? `<section class="bloc pile"><h2 class="section">Pas en forme ou pas le temps ?</h2>
-            <p class="petit doux">Une séance manquée ne se rattrape pas par une séance de plus : RUNAX propose plutôt une version courte ou du repos.</p>
+            <p class="petit doux">Une séance manquée ne se rattrape pas par une séance de plus : BENEX ATHLETIC propose plutôt une version courte ou du repos.</p>
             <div class="boutons"><button class="btn contour petit" data-ajuster="raccourcir" data-raison="fatigue">Fatigué·e : version courte</button><button class="btn contour petit" data-ajuster="raccourcir" data-raison="temps">Moins de temps : version courte</button><button class="btn contour petit" data-ajuster="repos" data-raison="indisponible">Repos à la place</button></div></section>` : ''}` : ''}`}
     </div>`,
     apres(r) {

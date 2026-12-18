@@ -28,11 +28,11 @@ export default async function vue(params) {
       sansNav: true,
       html: `<section class="bienvenue photo">
         <img class="fond" src="img/visuels/groupes.jpg" alt="">
-        <span class="mention-visuel">Visuel d’ambiance RUNAX, ne représente pas des membres</span>
+        <span class="mention-visuel">Visuel d’ambiance BENEX ATHLETIC, ne représente pas des membres</span>
         ${logo()}
-        <p class="devise" lang="en">Beyond your limits</p>
-        <h1>Cours. Mesure.<br><em>Progresse ensemble.</em></h1>
-        <p class="doux">Enregistre tes sorties avec le GPS de ton téléphone, suis un plan adapté à ton objectif et retrouve le Club RUNAX.</p>
+        <p class="devise" lang="en">THE COMPLETE RUNNING ECOSYSTEM</p>
+        <h1 lang="en">Train smarter.<br>Run stronger.<br><em>Go further.</em></h1>
+        <p class="doux">Enregistre tes sorties avec le GPS de ton téléphone, suis un plan adapté à ton objectif et retrouve le Club BENEX ATHLETIC.</p>
         <div class="boutons">
           <a class="btn" href="#/compte/inscription">Créer un compte</a>
           <a class="btn contour" href="#/compte/connexion">J’ai déjà un compte</a>
@@ -54,7 +54,7 @@ export default async function vue(params) {
           <div class="champ"><label for="mdp">Mot de passe</label><input id="mdp" name="motDePasse" type="password" autocomplete="new-password" minlength="8" required>
             <p class="aide">Au moins 8 caractères. Évite un mot de passe courant ou ton adresse courriel : ils sont refusés.</p></div>
           <div class="champ" data-champ="conditions"><label class="option"><input type="checkbox" name="conditions" value="1">
-            <span>J’accepte les conditions d’utilisation et la politique de confidentialité de RUNAX.</span></label>
+            <span>J’accepte les conditions d’utilisation et la politique de confidentialité de BENEX ATHLETIC.</span></label>
             <p class="aide liens-legaux"><a href="#/legal/conditions">Conditions d’utilisation</a> · <a href="#/legal/confidentialite">Politique de confidentialité</a></p></div>`, 'Créer mon compte')}
         <a class="btn contour" href="#/compte/connexion">J’ai déjà un compte</a>
       </div>`,
@@ -141,9 +141,9 @@ export default async function vue(params) {
         <section class="bloc etape-courriel" aria-labelledby="vc-t">
           <span class="pastille-ico grande">${icone('courriel')}</span>
           <h2 id="vc-t">Un courriel est en route</h2>
-          <p>${adresse ? `Si l’adresse <strong>${esc(adresse)}</strong> peut être utilisée, ` : 'Si cette adresse peut être utilisée, '}tu vas recevoir un message de RUNAX avec un lien pour confirmer ton compte.</p>
+          <p>${adresse ? `Si l’adresse <strong>${esc(adresse)}</strong> peut être utilisée, ` : 'Si cette adresse peut être utilisée, '}tu vas recevoir un message de BENEX ATHLETIC avec un lien pour confirmer ton compte.</p>
           <ol class="etapes-courriel petit">
-            <li>Ouvre le courriel « Confirme ton courriel RUNAX ».</li>
+            <li>Ouvre le courriel « Confirme ton courriel BENEX ATHLETIC ».</li>
             <li>Touche le bouton de confirmation (valable 7 jours).</li>
             <li>Reviens te connecter avec ton mot de passe.</li></ol>
           <p class="tres-petit doux">Rien après quelques minutes ? Regarde dans les indésirables. Si tu avais déjà un compte avec cette adresse, le message te l’indique et propose de réinitialiser ton mot de passe.</p>
@@ -161,7 +161,7 @@ export default async function vue(params) {
         <section class="bloc etape-courriel" aria-labelledby="verif-t" aria-busy="true">
           <span class="pastille-ico grande">${icone('courriel')}</span>
           <h2 id="verif-t">Confirmation en cours</h2>
-          <p class="doux">Un instant : RUNAX confirme ton adresse…</p>
+          <p class="doux">Un instant : BENEX ATHLETIC confirme ton adresse…</p>
         </section></div>`,
       async apres() {
         try {

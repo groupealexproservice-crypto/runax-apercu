@@ -1,4 +1,4 @@
-// Démarrage, routage et navigation de l'application RUNAX.
+// Démarrage, routage et navigation de l'application BENEX ATHLETIC.
 
 import { etat, chargerConfig, chargerMoi, surChangement } from './etat.mjs';
 import { icone, toast, erreurBloc, chargement } from './ui.mjs';
@@ -26,6 +26,8 @@ const ROUTES = [
   ['enregistrer', () => import('./vues/enregistrer.mjs')],
   ['activite/:id', () => import('./vues/activite.mjs')],
   ['activite/:id/liens', () => import('./vues/liens-sortie.mjs')],
+  ['academy', () => import('./vues/academy.mjs')],
+  ['camps', () => import('./vues/camps.mjs')],
   ['vous', () => import('./vues/vous.mjs')],
   ['progression', () => import('./vues/progression.mjs')],
   ['historique', () => import('./vues/historique.mjs')],
@@ -131,7 +133,7 @@ async function afficher() {
   try { await vue.apres?.(conteneur); } catch (e) { console.error(e); toast(e.message || 'Erreur', 'erreur'); }
   const h1 = conteneur.querySelector('h1');
   const titre = h1?.textContent?.trim();
-  document.title = titre && titre !== 'RUNAX' ? `${titre} · RUNAX` : 'RUNAX';
+  document.title = titre && titre !== 'BENEX ATHLETIC' ? `${titre} · BENEX ATHLETIC` : 'BENEX ATHLETIC';
   // Lecteur d'écran et clavier : le focus va au titre du nouvel écran (sans faire défiler).
   if (h1 && !conteneur.contains(document.activeElement)) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
 }

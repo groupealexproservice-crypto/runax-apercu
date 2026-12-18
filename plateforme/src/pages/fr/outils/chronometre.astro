@@ -1,0 +1,16 @@
+---
+import PageOutil from '@/layouts/PageOutil.astro';
+import Chronometre from '@/ilots/Chronometre';
+---
+
+<PageOutil
+  routeId="outilChronometre"
+  titre="Chronomètre"
+  chapo="Au centième, avec les tours et l'écart au tour précédent."
+  description="Chronomètre BENEX ATHLETIC au centième : départ, pause, reprise, tours et écarts."
+>
+  <Chronometre client:load />
+  <noscript>
+    <p>Le chronomètre a besoin de JavaScript pour fonctionner.</p>
+  </noscript>
+</PageOutil>

@@ -1,4 +1,4 @@
-// Boutique RUNAX : produits et panier lus dans la boutique Shopify ; le paiement se fait chez Shopify.
+// Boutique BENEX ATHLETIC : produits et panier lus dans la boutique Shopify ; le paiement se fait chez Shopify.
 // Séparée des fonctions sportives : aucune donnée d'entraînement n'est envoyée à Shopify.
 
 import { api } from '../api.mjs';
@@ -15,8 +15,8 @@ function offres() {
   if (!o.length) return '';
   return `<section class="pile"><h2 class="section">Coaching et formations</h2>${o.map((x) => `<div class="bloc compact"><div class="ligne espace"><strong>${x.type === 'coaching' ? 'Coaching · ' : ''}${esc(x.libelle)}</strong>
     <span>${x.prix ? `${x.prix} $ CA${x.periode === 'mois' ? ' / mois' : ''}` : x.prixListe?.length ? `${x.prixListe.join(' $, ')} $ CA` : x.prixMax ? `jusqu’à ${x.prixMax} $ CA` : ''}</span></div>
-    ${x.contenu ? `<p class="petit doux">${esc(x.contenu)}</p>` : '<p class="petit doux">Contenu de la formule : renseigne-toi auprès de RUNAX (page Aide et contact).</p>'}</div>`).join('')}
-    <p class="tres-petit doux">Tarifs fixés par RUNAX, ${esc(etat.config?.mentionTaxes || 'taxes applicables en sus')}. Le Club RUNAX est gratuit. La souscription et le paiement se font sur la boutique RUNAX, jamais dans l’application.</p></section>`;
+    ${x.contenu ? `<p class="petit doux">${esc(x.contenu)}</p>` : '<p class="petit doux">Contenu de la formule : renseigne-toi auprès de BENEX ATHLETIC (page Aide et contact).</p>'}</div>`).join('')}
+    <p class="tres-petit doux">Tarifs fixés par BENEX ATHLETIC, ${esc(etat.config?.mentionTaxes || 'taxes applicables en sus')}. Le Club BENEX ATHLETIC est gratuit. La souscription et le paiement se font sur la boutique BENEX ATHLETIC, jamais dans l’application.</p></section>`;
 }
 
 export default async function vue() {
@@ -26,12 +26,12 @@ export default async function vue() {
 
   if (b.configure !== 'complet' || !b.produits) {
     return {
-      html: `${entete('Boutique RUNAX', { retour: '#/vous' })}<div class="contenu">
-        ${visuel('foret', '<h3>Vêtements techniques RUNAX</h3>', { hauteur: 220, position: 'right center' })}
+      html: `${entete('Boutique BENEX ATHLETIC', { retour: '#/vous' })}<div class="contenu">
+        ${visuel('foret', '<h3>Vêtements techniques BENEX ATHLETIC</h3>', { hauteur: 220, position: 'right center' })}
         <section class="heros">
-          ${b.configure === 'lien' || (b.configure === 'complet' && !b.produits) ? `<p class="doux">${b.erreur ? esc(b.erreur) : 'Le catalogue s’ouvre sur la boutique en ligne RUNAX.'} Le paiement se fait sur la boutique, sécurisé par Shopify.</p>
-            <a class="btn" href="${esc(b.url)}" target="_blank" rel="noopener">${icone('boutique')} Ouvrir la boutique RUNAX</a>`
-          : '<p class="doux">La boutique en ligne RUNAX n’est pas encore reliée à l’application. Elle sera accessible ici dès que RUNAX l’aura configurée.</p>'}
+          ${b.configure === 'lien' || (b.configure === 'complet' && !b.produits) ? `<p class="doux">${b.erreur ? esc(b.erreur) : 'Le catalogue s’ouvre sur la boutique en ligne BENEX ATHLETIC.'} Le paiement se fait sur la boutique, sécurisé par Shopify.</p>
+            <a class="btn" href="${esc(b.url)}" target="_blank" rel="noopener">${icone('boutique')} Ouvrir la boutique BENEX ATHLETIC</a>`
+          : '<p class="doux">La boutique en ligne BENEX ATHLETIC n’est pas encore reliée à l’application. Elle sera accessible ici dès que BENEX ATHLETIC l’aura configurée.</p>'}
         </section>
         ${offres()}
       </div>`,
@@ -45,8 +45,8 @@ export default async function vue() {
     el.innerHTML = n ? `<button class="btn" data-action="voir-panier">${icone('boutique')} Panier (${n})</button>` : '';
   }
   return {
-    html: `${entete('Boutique RUNAX', { retour: '#/vous' })}<div class="contenu">
-      <p class="doux petit">Produits de la boutique RUNAX. Le paiement se fait sur la page sécurisée de Shopify ; RUNAX ne voit pas tes informations de paiement.</p>
+    html: `${entete('Boutique BENEX ATHLETIC', { retour: '#/vous' })}<div class="contenu">
+      <p class="doux petit">Produits de la boutique BENEX ATHLETIC. Le paiement se fait sur la page sécurisée de Shopify ; BENEX ATHLETIC ne voit pas tes informations de paiement.</p>
       <div class="produits">${produits.map((p) => `<article class="produit">
         ${p.image ? `<img src="${esc(p.image.url)}&width=480" alt="${esc(p.image.alt)}" loading="lazy">` : '<div style="aspect-ratio:1;background:var(--surface-2)"></div>'}
         <div class="i"><span class="t">${esc(p.titre)}</span><span class="petit">${prix(p.prixMin)}${p.prixMax.amount !== p.prixMin.amount ? ` à ${prix(p.prixMax)}` : ''}</span>

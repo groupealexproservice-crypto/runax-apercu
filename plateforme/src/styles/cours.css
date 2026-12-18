@@ -1,0 +1,332 @@
+/* Vidéothèque : catalogue, page de cours, leçon et lecteur. Un seul accent par écran. */
+
+.cours-page {
+  display: grid;
+  gap: var(--e-7);
+}
+
+/* ---------- Filtres ---------- */
+.filtres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--e-4);
+  align-items: end;
+}
+.filtres__recherche {
+  grid-column: 1 / -1;
+}
+.catalogue {
+  display: grid;
+  gap: var(--e-5);
+}
+.catalogue__barre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-3);
+  border-bottom: var(--trait) solid var(--ligne);
+  padding-bottom: var(--e-3);
+}
+.catalogue__compte {
+  font-family: var(--police-titre);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---------- Cartes ---------- */
+.cartes-cours {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--e-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.carte-cours {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  border: var(--trait) solid var(--ligne);
+  border-radius: var(--rayon-2);
+  background: var(--graphite-2);
+  overflow: hidden;
+}
+.carte-cours:hover,
+.carte-cours:focus-within {
+  border-color: var(--craie-2);
+}
+.carte-cours__visuel {
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--e-4);
+  background:
+    repeating-linear-gradient(135deg, transparent 0 22px, var(--graphite-3) 22px 24px),
+    var(--graphite);
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: var(--taille-h3);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--craie);
+}
+.carte-cours__corps {
+  display: grid;
+  gap: var(--e-3);
+  align-content: start;
+  padding: var(--e-4);
+}
+.carte-cours__titre {
+  font-size: var(--taille-h3);
+}
+.carte-cours__titre a {
+  color: var(--craie);
+  text-decoration: none;
+}
+/* Toute la carte est cliquable, le lien reste le titre. */
+.carte-cours__titre a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.carte-cours__titre a:focus-visible {
+  outline: none;
+}
+.carte-cours:has(a:focus-visible) {
+  outline: 3px solid var(--craie);
+  outline-offset: 3px;
+}
+.carte-cours__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-1) var(--e-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--taille-petit);
+  color: var(--craie-2);
+}
+.carte-cours__meta li + li::before {
+  content: '·';
+  margin-right: var(--e-3);
+}
+.carte-cours__suivi {
+  font-size: var(--taille-petit);
+  font-weight: 600;
+}
+.etiquette-a-produire {
+  justify-self: start;
+  padding: var(--e-1) var(--e-2);
+  border: var(--trait) dashed var(--craie-2);
+  border-radius: var(--rayon-1);
+  font-family: var(--police-titre);
+  font-weight: 600;
+  font-size: var(--taille-legende);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--craie);
+}
+
+/* ---------- Page de cours ---------- */
+.ariane {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+  padding-top: var(--e-5);
+  font-size: var(--taille-petit);
+  color: var(--craie-2);
+}
+.ariane a {
+  color: var(--craie);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible);
+}
+.ariane span {
+  display: inline-flex;
+  align-items: center;
+}
+.presentation,
+.transcription {
+  display: grid;
+  gap: var(--e-4);
+  max-width: 44rem;
+}
+.suivi-cours {
+  display: grid;
+  gap: var(--e-5);
+}
+.suivi-cours__action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-3);
+}
+.lecons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--trait) solid var(--ligne);
+}
+.lecon {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--e-4);
+  padding-block: var(--e-4);
+  border-bottom: var(--trait) solid var(--ligne);
+}
+.lecon__numero {
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: var(--taille-h3);
+  color: var(--gris);
+}
+.lecon__corps {
+  display: grid;
+  gap: var(--e-2);
+}
+.lecon__titre {
+  font-size: var(--taille-h3);
+}
+.lecon__titre a {
+  color: var(--craie);
+}
+.lecon__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2);
+  font-size: var(--taille-petit);
+  color: var(--craie-2);
+}
+.badge-etat {
+  padding: 0 var(--e-2);
+  border: var(--trait) solid var(--craie-2);
+  border-radius: var(--rayon-1);
+  font-size: var(--taille-legende);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--craie);
+}
+
+/* ---------- Lecteur ---------- */
+.lecteur {
+  display: grid;
+  gap: var(--e-4);
+}
+.lecteur__cadre {
+  aspect-ratio: 16 / 9;
+  background: var(--graphite);
+  border: var(--trait) solid var(--ligne);
+  border-radius: var(--rayon-2);
+  overflow: hidden;
+}
+.lecteur__cadre video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--graphite);
+}
+.lecteur__cadre video:focus-visible {
+  outline: 3px solid var(--craie);
+  outline-offset: -3px;
+}
+.lecteur__emplacement {
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--e-3);
+  padding: var(--e-5);
+  text-align: center;
+  border: var(--trait) dashed var(--bord-champ);
+  border-radius: var(--rayon-2);
+  background: repeating-linear-gradient(135deg, transparent 0 22px, var(--graphite-2) 22px 24px);
+  color: var(--craie-2);
+}
+.lecteur__outils {
+  display: grid;
+  gap: var(--e-3);
+  justify-items: start;
+}
+.lecteur__reglages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--e-4);
+}
+.lecteur__reglages .champ {
+  min-width: 8rem;
+}
+.lecteur__reglages [aria-pressed='false'] {
+  text-decoration: line-through;
+}
+.lecteur__reprise {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e-2);
+}
+.chapitres {
+  display: grid;
+  gap: var(--e-3);
+}
+.chapitres ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--trait) solid var(--ligne);
+}
+.chapitre {
+  display: flex;
+  gap: var(--e-4);
+  width: 100%;
+  min-height: var(--cible);
+  align-items: center;
+  padding: var(--e-2) 0;
+  border: 0;
+  border-bottom: var(--trait) solid var(--ligne);
+  background: none;
+  color: var(--craie-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.chapitre:hover,
+.chapitre[aria-current='true'] {
+  color: var(--craie);
+}
+.chapitre[aria-current='true'] span:last-child {
+  font-weight: 700;
+}
+
+/* ---------- Suite de leçons ---------- */
+.suite-lecons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--e-4);
+}
+.suite-lecons a {
+  display: grid;
+  gap: var(--e-1);
+  padding: var(--e-4);
+  border: var(--trait) solid var(--ligne);
+  border-radius: var(--rayon-2);
+  color: var(--craie);
+  text-decoration: none;
+}
+.suite-lecons a:hover {
+  border-color: var(--craie-2);
+}
+.suite-lecons a[rel='next'] {
+  text-align: right;
+}
+.suite-lecons__sens {
+  font-size: var(--taille-legende);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--craie-2);
+}

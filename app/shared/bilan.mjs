@@ -1,6 +1,6 @@
 // Bilan de la semaine en cours : séances prévues, réalisées, manquées, à venir.
 // Calculé avec les mêmes statuts que le calendrier (statutSeance) : aucune estimation.
-// Règle RUNAX : une séance manquée n'est jamais compensée par une séance ajoutée.
+// Règle BENEX ATHLETIC : une séance manquée n'est jamais compensée par une séance ajoutée.
 
 import { toutesSeances, statutSeance } from './plan.mjs';
 import { ajouterJours, jourSemaine } from './dates.mjs';

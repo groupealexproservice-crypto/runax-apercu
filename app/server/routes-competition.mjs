@@ -74,7 +74,7 @@ export function routesCompetition(r, h) {
     };
   }
 
-  // --- Organisation (équipe RUNAX) ----------------------------------------------------------
+  // --- Organisation (équipe BENEX ATHLETIC) ----------------------------------------------------------
   r.post('/api/evenements/:id/competition', async (ctx) => {
     h.exigerRole(ctx, 'admin');
     const e = base.get('SELECT * FROM evenements WHERE id = ?', ctx.params.id);
@@ -113,7 +113,7 @@ export function routesCompetition(r, h) {
     let ok = 0;
     for (const d of liste) {
       if (!numeroValide(d.numero)) { refus.push({ numero: d.numero, raison: 'Numéro invalide.' }); continue; }
-      // Un dossard se relie à un compte RUNAX inscrit à l'événement ; jamais de participant inventé.
+      // Un dossard se relie à un compte BENEX ATHLETIC inscrit à l'événement ; jamais de participant inventé.
       const u = base.get('SELECT id FROM utilisateurs WHERE lower(courriel) = lower(?)', String(d.courriel || ''));
       if (!u || !base.get("SELECT 1 FROM inscriptions WHERE evenement_id = ? AND utilisateur_id = ? AND statut = 'inscrit'", c.evenement_id, u.id)) { refus.push({ numero: d.numero, raison: 'Compte non inscrit à cet événement.' }); continue; }
       base.run('DELETE FROM dossards WHERE competition_id = ? AND utilisateur_id = ? AND numero <> ?', c.id, u.id, String(d.numero));
@@ -186,7 +186,7 @@ export function routesCompetition(r, h) {
         bilan.corriges++;
         continue;
       }
-      // Un dossard inconnu de RUNAX est gardé sans nom (le chronométreur fait foi sur la course entière).
+      // Un dossard inconnu de BENEX ATHLETIC est gardé sans nom (le chronométreur fait foi sur la course entière).
       base.run("INSERT OR IGNORE INTO dossards (competition_id, numero, utilisateur_id, statut, public) VALUES (?, ?, NULL, 'inscrit', 0)", c.id, String(p.dossard));
       base.run('INSERT INTO passages (competition_id, id, numero, point_id, temps_ms, corrige, recu_le) VALUES (?, ?, ?, ?, ?, ?, ?)', c.id, String(p.id), String(p.dossard), String(p.point), t, b.correction ? 1 : 0, h.maintenant());
       bilan.acceptes++;

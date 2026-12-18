@@ -1,4 +1,4 @@
-// Bibliothèque de plans RUNAX : phases, séances clés et modèles par objectif.
+// Bibliothèque de plans BENEX ATHLETIC : phases, séances clés et modèles par objectif.
 // Le générateur (plan.mjs) choisit un modèle selon l'objectif, puis l'adapte aux réponses de
 // l'athlète (jours disponibles, niveau, sorties récentes, date de course, performance).
 // Principes : progression d'au plus 7 % par semaine, une semaine allégée toutes les 4 semaines,
@@ -159,11 +159,11 @@ export function menuPhase(objectifId, phase) {
 }
 
 // --- Programme de référence : 5 km sur un an, trois créneaux par semaine ----------------------
-// Repris du cahier des charges RUNAX (p. 12 à 16). Statut : à relire par un entraîneur qualifié avant publication.
+// Repris du cahier des charges BENEX ATHLETIC (p. 12 à 16). Statut : à relire par un entraîneur qualifié avant publication.
 // Créneaux du modèle : A (mardi, footing), B (jeudi, bloc principal), C (dimanche, sortie facile).
 // Pour T, C, S et SP : 12 min faciles avant et 8 min faciles après. Récupérations au trot ou en marche.
 
-export const STATUT_BIBLIOTHEQUE = { version: 'bibliotheque-v1', relecture: 'a_relire', relecteur: 'entraîneur qualifié', mention: 'Bibliothèque RUNAX v1 · séances à relire par un entraîneur qualifié avant publication.' };
+export const STATUT_BIBLIOTHEQUE = { version: 'bibliotheque-v1', relecture: 'a_relire', relecteur: 'entraîneur qualifié', mention: 'Bibliothèque BENEX ATHLETIC v1 · séances à relire par un entraîneur qualifié avant publication.' };
 
 const QUAL = { echMin: 12, retMin: 8 };
 const ef = (min, libelle) => ({ code: 'EF', type: 'facile', params: { dureeMin: min }, libelle: libelle || null });

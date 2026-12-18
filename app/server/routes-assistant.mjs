@@ -1,9 +1,9 @@
-// Assistant RUNAX : discussion dans l'application.
+// Assistant BENEX ATHLETIC : discussion dans l'application.
 // - Mode IA (clé ANTHROPIC_API_KEY fournie) : Claude comprend la demande et l'explique ; il ne
-//   modifie rien lui-même. Ses outils appellent le moteur de règles RUNAX (aperçu d'une course).
+//   modifie rien lui-même. Ses outils appellent le moteur de règles BENEX ATHLETIC (aperçu d'une course).
 // - Mode règles (sans clé, ou IA indisponible) : compréhension par règles, mêmes aperçus.
 // Dans les deux cas, toute modification passe par l'aperçu puis la confirmation de l'athlète
-// (ou la validation du coach RUNAX), via les routes du plan : le serveur revalide tout avant écriture.
+// (ou la validation du coach BENEX ATHLETIC), via les routes du plan : le serveur revalide tout avant écriture.
 
 import { erreur, lireJson } from './http.mjs';
 import { analyserMessage, normaliser, dateEnClair } from '../shared/comprendre.mjs';
@@ -19,7 +19,7 @@ import { bilanSemaine, texteBilan } from '../shared/bilan.mjs';
 import { creerBudgetIA, coutMaximal, ErreurBudgetIA } from './ia-budget.mjs';
 import { conseilPersonnalise, phaseEnCours, texteConseil } from '../shared/conseil.mjs';
 
-const AVERTISSEMENT_PLAN = 'Ces explications décrivent ton plan ; ton coach RUNAX, si tu es suivi, peut l’ajuster.';
+const AVERTISSEMENT_PLAN = 'Ces explications décrivent ton plan ; ton coach BENEX ATHLETIC, si tu es suivi, peut l’ajuster.';
 
 const fmtAllure = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')} /km`;
 const fmtTemps = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : `${Math.floor(s / 60)} min${s % 60 ? ` ${String(s % 60).padStart(2, '0')} s` : ''}`);
@@ -28,16 +28,16 @@ const fmtKm = (m) => `${String(Math.round(m / 100) / 10).replace('.', ',')} km`;
 export const MESSAGE_SANTE_URGENCE = 'Arrête l’effort maintenant. Douleur à la poitrine, malaise, essoufflement anormal ou perte de connaissance : appelle le 911. Je suspends mes recommandations d’effort. Je ne peux pas faire de diagnostic.';
 export const MESSAGE_SANTE = 'Merci de me le dire. Je suspends mes recommandations d’effort : pas de séance intense tant que ça ne va pas mieux. Si la douleur est inhabituelle, persiste ou augmente, demande l’avis d’un professionnel de santé (au Québec : Info-Santé 811 ; urgence : 911). Tu peux noter ce que tu ressens dans le journal des ressentis. Je ne peux pas faire de diagnostic.';
 
-const SYSTEME = `Tu es Alex, l'assistant IA d'entraînement de l'application RUNAX (course à pied, Montréal). Tu réponds en français, en tutoyant, avec un ton naturel, chaleureux et bref (3 à 6 phrases). Tu es une intelligence artificielle : ne te présente jamais comme un humain, ni comme un coach humain, ni comme le fondateur de RUNAX. Si on te le demande, dis clairement que tu es une IA.
+const SYSTEME = `Tu es Alex, l'assistant IA d'entraînement de l'application BENEX ATHLETIC (course à pied, Montréal). Tu réponds en français, en tutoyant, avec un ton naturel, chaleureux et bref (3 à 6 phrases). Tu es une intelligence artificielle : ne te présente jamais comme un humain, ni comme un coach humain, ni comme le fondateur de BENEX ATHLETIC. Si on te le demande, dis clairement que tu es une IA.
 
-Ton rôle : comprendre la demande, poser une question précise quand une information manque, et expliquer les choix du plan. Le moteur de règles RUNAX calcule et vérifie le plan. Tu ne modifies rien toi-même : pour une course, appelle preparer_ajout_course ; l'outil produit un aperçu que l'athlète confirme dans l'application (ou que son coach RUNAX valide si l'athlète est suivi).
+Ton rôle : comprendre la demande, poser une question précise quand une information manque, et expliquer les choix du plan. Le moteur de règles BENEX ATHLETIC calcule et vérifie le plan. Tu ne modifies rien toi-même : pour une course, appelle preparer_ajout_course ; l'outil produit un aperçu que l'athlète confirme dans l'application (ou que son coach BENEX ATHLETIC valide si l'athlète est suivi).
 
 Règles :
 - Avant d'appeler preparer_ajout_course, il te faut : la date exacte (AAAA-MM-JJ), la distance, l'intention (finir ou chrono, avec le chrono visé) et la priorité (objectif principal, course test ou sortie de club). « Dans deux mois » n'est pas une date exacte : propose une date et fais-la confirmer.
 - « J'ai une heure ou 10 km », « je vise 32 minutes » : demande s'il s'agit d'un temps disponible par séance, d'une distance maximale, d'un objectif ou d'une performance déjà réalisée, et sur quelle distance.
-- Allures : distingue l'allure observée (performance réelle), l'allure d'objectif (chrono visé) et le repère indicatif (estimation). Ne dis jamais qu'une allure est validée, sauf si lire_contexte indique une validation par le coach RUNAX.
+- Allures : distingue l'allure observée (performance réelle), l'allure d'objectif (chrono visé) et le repère indicatif (estimation). Ne dis jamais qu'une allure est validée, sauf si lire_contexte indique une validation par le coach BENEX ATHLETIC.
 - Santé : si l'athlète signale une douleur inhabituelle ou un malaise, appelle signaler_douleur, n'ajoute aucune recommandation d'effort et oriente vers un professionnel (Info-Santé 811 au Québec, 911 en urgence). Aucun diagnostic.
-- N'invente ni tarif, ni service, ni résultat. Coaching RUNAX (coach humain) : Plan 49 $, Suivi avancé 109 $ et Complet 199 $ CA par mois, taxes applicables en sus ; contenus à confirmer par RUNAX. Le Club RUNAX est gratuit.
+- N'invente ni tarif, ni service, ni résultat. Coaching BENEX ATHLETIC (coach humain) : Coaching humain personnalisé 35 $, Plan 49 $, Suivi avancé 109 $ et Complet 199 $ CA par mois, taxes applicables en sus ; contenus à confirmer par BENEX ATHLETIC. Le Club BENEX ATHLETIC est gratuit.
 - Conseils généraux (échauffement, récupération, hydratation, alimentation, progression) : appelle consulter_connaissance et appuie-toi sur ses contenus. Si rien ne correspond, dis-le plutôt que d'improviser.
 - Utilise seulement les données renvoyées par tes outils.`;
 
@@ -170,12 +170,12 @@ export function routesAssistant(r, h) {
         const t = typeSeance(s.type);
         return { texte: `Prochaine séance le ${dateEnClair(s.date)} : ${s.libelle || t.libelle}, environ ${s.dureeMin || '?'} min au total. ${but || t.conseil}${sem?.but ? ` But de la semaine : ${sem.but.toLowerCase()}.` : ''}${u.profil?.effortSuspendu ? ' Tes recommandations d’effort sont suspendues : reste sur du très facile ou du repos.' : ''}`, donnees: { lien: `#/entrainement/seance/${encodeURIComponent(s.id)}` } };
       }
-      case 'coach': return { texte: `Je suis Alex, l’assistant IA gratuit de RUNAX : je ne suis pas un coach humain. Le coaching RUNAX payant (Plan 49 $, Suivi avancé 109 $ ou Complet 199 $ CA par mois, taxes applicables en sus ; contenus à confirmer) te donne accès à un coach humain qui consulte ton dossier, donne son avis, précise tes allures et valide ton plan.`, donnees: { lien: '#/coaching' } };
+      case 'coach': return { texte: `Je suis Alex, l’assistant IA gratuit de BENEX ATHLETIC : je ne suis pas un coach humain. Le coaching BENEX ATHLETIC payant (Coaching humain personnalisé 35 $, Plan 49 $, Suivi avancé 109 $ ou Complet 199 $ CA par mois, taxes applicables en sus ; contenus à confirmer) te donne accès à un coach humain qui consulte ton dossier, donne son avis, précise tes allures et valide ton plan.`, donnees: { lien: '#/coaching' } };
       case 'salutation': return { texte: `Salut ${u.nom.split(' ')[0]} ! Je peux t’aider à ajouter une course à ton plan, expliquer ta prochaine séance ou tes allures. Que veux-tu faire ?`, donnees: { choix: ['J’ai une course à ajouter', 'Ma prochaine séance', 'Mes allures'] } };
       default: {
         const connu = reponseConnaissance(texte);
         if (connu) return { texte: connu.texte, donnees: { connaissance: connu.id } };
-        return { texte: 'Je n’ai pas bien compris. Je peux ajouter une course à ton plan (dis-moi la date, la distance et ton intention), expliquer ta prochaine séance ou tes allures, ou te présenter le coaching RUNAX.', donnees: { choix: ['J’ai une course à ajouter', 'Ma prochaine séance', 'Mes allures'] } };
+        return { texte: 'Je n’ai pas bien compris. Je peux ajouter une course à ton plan (dis-moi la date, la distance et ton intention), expliquer ta prochaine séance ou tes allures, ou te présenter le coaching BENEX ATHLETIC.', donnees: { choix: ['J’ai une course à ajouter', 'Ma prochaine séance', 'Mes allures'] } };
       }
     }
   }
@@ -203,7 +203,7 @@ export function routesAssistant(r, h) {
       }),
       betaTool({
         name: 'preparer_ajout_course',
-        description: 'Calcule avec le moteur RUNAX l’aperçu d’un ajout de course (affûtage de 14 jours, quota de sorties, reprise). Ne modifie rien : l’athlète confirme ensuite dans l’application. Appelle-le seulement quand date exacte, distance, intention et priorité sont connues.',
+        description: 'Calcule avec le moteur BENEX ATHLETIC l’aperçu d’un ajout de course (affûtage de 14 jours, quota de sorties, reprise). Ne modifie rien : l’athlète confirme ensuite dans l’application. Appelle-le seulement quand date exacte, distance, intention et priorité sont connues.',
         inputSchema: {
           type: 'object', additionalProperties: false, required: ['date', 'distance_m', 'intention', 'priorite'],
           properties: {
@@ -224,7 +224,7 @@ export function routesAssistant(r, h) {
         },
       }),
       betaTool({
-        name: 'consulter_connaissance', description: 'Renvoie les repères RUNAX de course à pied (échauffement, progression, récupération, hydratation, alimentation, sortie longue, débutant, affûtage). Appelle-le avant de donner un conseil général. ' + AVERTISSEMENT,
+        name: 'consulter_connaissance', description: 'Renvoie les repères BENEX ATHLETIC de course à pied (échauffement, progression, récupération, hydratation, alimentation, sortie longue, débutant, affûtage). Appelle-le avant de donner un conseil général. ' + AVERTISSEMENT,
         inputSchema: { type: 'object', additionalProperties: false, required: ['sujet'], properties: { sujet: { type: 'string', description: 'Sujet ou question de l’athlète, en quelques mots' } } },
         run: (x) => { const t = trouverConnaissance(x.sujet, 3); return t.length ? JSON.stringify({ avertissement: AVERTISSEMENT, repères: t.map((e) => ({ titre: e.titre, contenu: e.reponse })) }) : JSON.stringify({ repères: [], sujets: indexConnaissance().map((e) => e.titre), consigne: 'Aucun repère pour ce sujet : dis-le, n’improvise pas.' }); },
       }),
@@ -234,7 +234,7 @@ export function routesAssistant(r, h) {
         run: (x) => { suspendreEffort(u, x.urgence ? 'Malaise signalé à l’assistant' : 'Douleur signalée à l’assistant'); donnees = { sante: x.urgence ? 'urgence' : 'douleur', lien: '#/recuperation' }; return 'Recommandations d’effort suspendues. Oriente vers un professionnel (Info-Santé 811, 911 en urgence), sans diagnostic.'; },
       }),
     ];
-    // Minimisation : 12 derniers messages au plus, coordonnées retirées (le texte d'origine reste chez RUNAX), aucun identifiant.
+    // Minimisation : 12 derniers messages au plus, coordonnées retirées (le texte d'origine reste chez BENEX ATHLETIC), aucun identifiant.
     const historique = base.all('SELECT role, contenu FROM assistant_messages WHERE utilisateur_id = ? ORDER BY cree_le DESC, rowid DESC LIMIT 12', u.id).reverse()
       .map((m) => ({ role: m.role === 'athlete' ? 'user' : 'assistant', content: caviarder(m.contenu).texte }));
     while (historique.length && historique[0].role !== 'user') historique.shift();

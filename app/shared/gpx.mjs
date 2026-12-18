@@ -57,9 +57,9 @@ export function ecrireGpx({ titre, sport, segments, fc = null }) {
   const ext = (t) => { const b = fcProche(fc, t); return b ? `<extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>${b}</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions>` : ''; };
   const segs = segments.map((seg) => `    <trkseg>\n${seg.map((p) => `      <trkpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}">${Number.isFinite(p.alt) ? `<ele>${p.alt}</ele>` : ''}${Number.isFinite(p.t) ? `<time>${new Date(p.t).toISOString()}</time>` : ''}${ext(p.t)}</trkpt>`).join('\n')}\n    </trkseg>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="RUNAX" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">
+<gpx version="1.1" creator="BENEX ATHLETIC" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">
   <trk>
-    <name>${echapper(titre || 'Sortie RUNAX')}</name>
+    <name>${echapper(titre || 'Sortie BENEX ATHLETIC')}</name>
     <type>${echapper(sport || '')}</type>
 ${segs}
   </trk>
@@ -68,7 +68,7 @@ ${segs}
 }
 
 /**
- * Convertit un GPX horodaté en trace RUNAX (pour importer une sortie enregistrée par une montre).
+ * Convertit un GPX horodaté en trace BENEX ATHLETIC (pour importer une sortie enregistrée par une montre).
  * Sans horodatage, la sortie ne peut pas être importée comme activité.
  */
 export function gpxVersTrace(gpx, sportId) {

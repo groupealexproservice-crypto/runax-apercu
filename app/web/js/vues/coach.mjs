@@ -1,4 +1,4 @@
-// Tableau de bord du coach humain RUNAX : uniquement les athlètes de ses dossiers.
+// Tableau de bord du coach humain BENEX ATHLETIC : uniquement les athlètes de ses dossiers.
 // Demandes de changement à valider (version exacte), courses et bilans à revoir, validation du plan
 // avec allures cibles facultatives. Les avis du coach sont signés de son nom.
 
@@ -41,7 +41,7 @@ export default async function vue() {
       <p class="doux petit">Seuls les athlètes de tes dossiers apparaissent ici. Une validation porte sur une version précise du plan : si l’athlète a changé quelque chose depuis, la demande est périmée.</p>
       <h2 class="section">Demandes à valider (${demandes.length})</h2>${demandes.length ? demandes.map(carteDemande).join('') : vide('coach', 'Aucune demande', '')}
       <h2 class="section">Courses à revoir (${courses.length})</h2>${courses.length ? `<ul class="pile petit">${courses.map((c) => `<li class="bloc compact"><strong>${esc(c.athlete.nom)}</strong> · ${esc(c.nom)} · ${F.jourIso(c.date)} · ${F.distance(c.distanceM)} · ${c.dans >= 0 ? `dans ${c.dans} j` : esc(c.statut)}${c.bilan ? ` · bilan : ressenti ${c.bilan.ressenti}/10, récupération ${esc(c.bilan.recuperation)}${c.bilan.douleur ? ', <strong>douleur signalée</strong>' : ''}` : ''}</li>`).join('')}</ul>` : '<p class="doux petit">Aucune.</p>'}
-      <h2 class="section">Dossiers (${dossiers.length})</h2>${dossiers.length ? dossiers.map(carteDossier).join('') : vide('coach', 'Aucun dossier assigné', 'L’équipe RUNAX t’assigne les athlètes suivis.')}
+      <h2 class="section">Dossiers (${dossiers.length})</h2>${dossiers.length ? dossiers.map(carteDossier).join('') : vide('coach', 'Aucun dossier assigné', 'L’équipe BENEX ATHLETIC t’assigne les athlètes suivis.')}
     </div>`,
     apres(r) {
       r.addEventListener('click', async (e) => {

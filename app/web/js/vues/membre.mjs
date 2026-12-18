@@ -47,7 +47,7 @@ export default async function vue({ id }) {
       <section class="heros" style="text-align:center;justify-items:center">
         ${avatar(m, 'grand', urlPhotoMembre(m))}
         <h2 class="grand">${esc(m.nom)}</h2>
-        <div class="puces" style="justify-content:center">${m.test ? '<span class="etiquette test">Compte de test</span>' : ''}${m.club ? '<span class="etiquette info">Club RUNAX</span>' : ''}<span class="etiquette">${m.public ? `${icone('globe')} Profil public` : `${icone('verrou')} Profil privé`}</span>
+        <div class="puces" style="justify-content:center">${m.test ? '<span class="etiquette test">Compte de test</span>' : ''}${m.club ? '<span class="etiquette info">Club BENEX ATHLETIC</span>' : ''}<span class="etiquette">${m.public ? `${icone('globe')} Profil public` : `${icone('verrou')} Profil privé`}</span>
           ${m.relation?.suitMoi ? '<span class="etiquette">Te suit</span>' : ''}</div>
         ${m.acces && m.bio ? `<p>${esc(m.bio)}</p>` : ''}
         ${m.acces && m.sports?.length ? `<p class="doux petit">${m.sports.map((s) => esc(sportDe(s)?.libelle || s)).join(' · ')}</p>` : ''}

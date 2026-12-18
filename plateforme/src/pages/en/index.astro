@@ -1,0 +1,31 @@
+---
+import Base from '@/layouts/Base.astro';
+import { chemin } from '@/i18n/routes';
+---
+
+<Base langue="en" routeId="accueil" titre="Home" noindex>
+  <section class="conteneur structure" aria-labelledby="titre-en">
+    <h1 id="titre-en">Train smarter. Run stronger. Go further.</h1>
+    <p>
+      The English version of BENEX ATHLETIC is being prepared. The platform is available in French for now.
+    </p>
+    <p>
+      <a href={chemin('accueil', 'fr')} hreflang="fr" lang="fr">
+        Version française
+      </a>
+    </p>
+  </section>
+</Base>
+
+<style>
+  .structure {
+    display: grid;
+    gap: var(--e-5);
+    padding-block: var(--e-9);
+  }
+  .structure a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--cible);
+  }
+</style>

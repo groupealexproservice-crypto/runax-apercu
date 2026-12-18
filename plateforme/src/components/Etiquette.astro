@@ -1,0 +1,40 @@
+---
+/** Étiquette d'honnêteté : « Exemple », « À confirmer », « Vidéo BENEX ATHLETIC à produire »… */
+import type { Langue } from '@/domain/format';
+import { messages } from '@/i18n';
+
+interface Props {
+  type: 'exemple' | 'aConfirmer' | 'videoAProduire' | 'photoAFournir' | 'bientot';
+  langue: Langue;
+}
+const { type, langue } = Astro.props;
+const t = messages(langue).commun;
+---
+
+<span class="etiquette" data-type={type}>
+  {t[type]}
+</span>
+
+<style>
+  .etiquette {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--e-2);
+    padding: 0.125rem var(--e-2);
+    border: var(--trait) solid currentColor;
+    border-radius: var(--rayon-1);
+    font-family: var(--police-titre);
+    font-weight: 600;
+    font-size: var(--taille-legende);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--craie-2);
+    white-space: nowrap;
+  }
+  .etiquette::before {
+    content: '';
+    width: 0.375rem;
+    height: 0.375rem;
+    background: currentColor;
+  }
+</style>

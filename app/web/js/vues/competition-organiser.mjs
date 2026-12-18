@@ -1,4 +1,4 @@
-// Organisation d'une compétition (équipe RUNAX) : parcours et points de contrôle, chronométreur
+// Organisation d'une compétition (équipe BENEX ATHLETIC) : parcours et points de contrôle, chronométreur
 // partenaire, dossards des inscrits, étapes préparation → en cours → provisoire → officiel,
 // demandes de correction. Les temps ne se saisissent pas ici : seul le chronométreur les envoie.
 
@@ -35,7 +35,7 @@ export default async function vue({ id: evenementId }) {
         <div class="champ"><label for="cp">Points de contrôle, un par ligne, dans l’ordre : identifiant;nom;distance en m (le dernier = arrivée)</label><textarea id="cp" name="points" rows="4">${esc(pointsDefaut)}</textarea></div>
         <button class="btn" type="submit">${statut ? 'Mettre à jour le parcours' : 'Créer la compétition'}</button></form>` : ''}
       ${statut ? `<form class="bloc pile" data-dossards><h2 class="section">Dossards (${inscrits.length} inscrit${inscrits.length > 1 ? 's' : ''})</h2>
-        <p class="petit doux">Une ligne par athlète inscrit : numéro;courriel du compte RUNAX.</p>
+        <p class="petit doux">Une ligne par athlète inscrit : numéro;courriel du compte BENEX ATHLETIC.</p>
         <textarea name="liste" rows="4" aria-label="Dossards"></textarea><button class="btn contour" type="submit">Attribuer</button><div data-refus></div></form>` : ''}
       ${statut && SUIVANTE[statut] ? `<button class="btn" data-etape="${SUIVANTE[statut]}">Passer à l’étape « ${ETAPES[SUIVANTE[statut]]} »</button>` : ''}
       ${corrections.length ? `<section class="bloc pile"><h2 class="section">Demandes de correction</h2>${corrections.map((x) => `<div class="bloc compact pile"><p><strong>Dossard ${esc(x.dossard)}</strong> · ${esc(x.athlete.nom)} · ${F.dateHeure(x.creeLe)}</p><p class="petit">${esc(x.motif)}</p>

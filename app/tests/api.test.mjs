@@ -241,6 +241,11 @@ test('événements : création réservée à l’équipe, places, réservé au C
   const m = await compte('Lima Test', 'lima@exemple.test');
   const corps = { type: 'sortie', titre: 'Sortie de test', debut: Date.now() + 864e5, lieu: 'Lieu de test', places: 1, reserveClub: false };
   assert.equal((await m.post('/api/evenements', corps)).statut, 403);
+  const stage = { ...corps, type: 'stage', titre: 'Stage test' };
+  assert.equal((await m.post('/api/evenements', stage)).statut, 403);
+  const camp = (await admin.post('/api/evenements', stage)).corps.id;
+  assert.equal((await m.get('/api/evenements/' + camp)).corps.type, 'stage');
+  assert.equal((await m.post('/api/evenements/' + camp + '/inscription', { statut: 'inscrit' })).statut, 200);
   const id = (await admin.post('/api/evenements', corps)).corps.id;
   assert.equal((await m.post(`/api/evenements/${id}/inscription`, { statut: 'inscrit' })).statut, 200);
   const autre = await compte('Mike Test', 'mike@exemple.test');

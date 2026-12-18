@@ -1,0 +1,152 @@
+---
+/**
+ * Héros plein écran de l'accueil.
+ * - Avec une vidéo : muette, en boucle, poster d'abord, lecture différée après le chargement,
+ *   jamais lancée en mouvement réduit, bouton lecture/pause au clavier.
+ * - Sans vidéo : composition « couloirs » (SVG décoratif, aucun poids réseau) et étiquette
+ *   « Vidéo BENEX ATHLETIC à produire ».
+ */
+import { videoAccueil } from '@/config/medias';
+import Etiquette from './Etiquette.astro';
+
+interface Props {
+  titreId: string;
+}
+const { titreId } = Astro.props;
+const video = videoAccueil;
+---
+
+<section class="heros" aria-labelledby={titreId}>
+  <div class="heros__media" aria-hidden="true">
+    {video ? (
+      <video
+        class="heros__video"
+        muted
+        loop
+        playsinline
+        preload="none"
+        poster={video.poster}
+        width={video.largeur}
+        height={video.hauteur}
+        data-video-heros
+      >
+        <source src={video.webm} type="video/webm" />
+        <source src={video.mp4} type="video/mp4" />
+      </video>
+    ) : (
+      <svg class="heros__couloirs" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
+        <g class="heros__lignes">
+          {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+            <path
+              d={`M${-40 + i * 60} 800 C ${40 + i * 52} 520, ${120 + i * 40} 300, ${260 + i * 26} 0`}
+            />
+          ))}
+        </g>
+        <g class="heros__depart">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <path d={`M${-12 + i * 58} ${700 - i * 6} l 44 -4`} />
+          ))}
+        </g>
+      </svg>
+    )}
+    <div class="heros__voile" />
+  </div>
+
+  <div class="heros__contenu conteneur">
+    <slot />
+    {video ? (
+      <button type="button" class="heros__pause" data-pause-heros aria-pressed="false" hidden>
+        <span data-libelle>Mettre la vidéo en pause</span>
+      </button>
+    ) : (
+      <p class="heros__etat">
+        <Etiquette type="videoAProduire" langue="fr" />
+      </p>
+    )}
+  </div>
+</section>
+
+{video && <script>
+  const video = document.querySelector<HTMLVideoElement>('[data-video-heros]');
+  const bouton = document.querySelector<HTMLButtonElement>('[data-pause-heros]');
+  const reduit = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (video && bouton && !reduit.matches) {
+    const libelle = bouton.querySelector('[data-libelle]');
+    const maj = () => {
+      const enPause = video.paused;
+      bouton.setAttribute('aria-pressed', String(enPause));
+      if (libelle) libelle.textContent = enPause ? 'Lire la vidéo' : 'Mettre la vidéo en pause';
+    };
+    const demarrer = () => {
+      video.preload = 'auto';
+      video.play().then(maj, maj);
+    };
+    bouton.hidden = false;
+    bouton.addEventListener('click', () => {
+      if (video.paused) void video.play().then(maj, maj);
+      else {
+        video.pause();
+        maj();
+      }
+    });
+    if (document.readyState === 'complete') demarrer();
+    else window.addEventListener('load', demarrer, { once: true });
+  }
+</script>}
+
+<style>
+  .heros {
+    position: relative;
+    display: grid;
+    min-height: calc(100svh - 3.5rem);
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .heros__media {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  .heros__video,
+  .heros__couloirs {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .heros__lignes path {
+    fill: none;
+    stroke: var(--ligne);
+    stroke-width: 1.5;
+  }
+  .heros__depart path {
+    fill: none;
+    stroke: var(--craie-2);
+    stroke-width: 3;
+  }
+  .heros__voile {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(17 17 20 / 0.2) 0%, rgb(17 17 20 / 0.92) 70%);
+  }
+  .heros__contenu {
+    display: grid;
+    align-content: end;
+    gap: var(--e-5);
+    padding-block: var(--e-8) var(--e-7);
+  }
+  .heros__etat {
+    display: flex;
+  }
+  .heros__pause {
+    justify-self: start;
+    min-height: var(--cible);
+    padding: var(--e-2) var(--e-4);
+    border: var(--trait) solid var(--craie-2);
+    border-radius: var(--rayon-1);
+    background: rgb(17 17 20 / 0.6);
+    color: var(--craie);
+    font: inherit;
+    font-size: var(--taille-petit);
+    cursor: pointer;
+  }
+</style>

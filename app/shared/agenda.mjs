@@ -1,4 +1,4 @@
-// Export du plan au format iCalendar (RFC 5545) : seulement les séances RUNAX.
+// Export du plan au format iCalendar (RFC 5545) : seulement les séances BENEX ATHLETIC.
 // UID stable par séance : une séance déplacée met à jour le même événement, sans doublon.
 // Séances sans heure : événements « journée ». Course avec heure : instant UTC calculé dans le fuseau de l'épreuve.
 
@@ -48,14 +48,14 @@ function plier(ligne) {
  * Les séances antérieures à « depuis » ne sont pas exportées (deux semaines d'historique par défaut).
  */
 export function calendrierIcs(plan, { maintenant = Date.now(), domaine = 'runax.ca', depuis = null } = {}) {
-  const l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//RUNAX//Plan d entrainement//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${echapper('RUNAX · mon plan')}`];
+  const l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//RUNAX//Plan d entrainement//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${echapper('BENEX ATHLETIC · mon plan')}`];
   const stamp = instantIcs(maintenant);
   for (const s of toutesSeances(plan || { semaines: [] })) {
     if (depuis && s.date < depuis) continue;
     if (s.dateAConfirmer) continue;
     const t = typeSeance(s.type);
-    const titre = s.type === 'competition' ? `RUNAX · ${s.libelle || 'Course'}` : `RUNAX · ${s.libelle || t?.libelle || s.type}${s.dureeMin ? ` (${s.dureeMin} min)` : ''}`;
-    const desc = [s.type === 'competition' ? 'Course' : `Effort ${t?.effort || ''}`, s.ajustement || '', 'Détail et guidage dans l’application RUNAX.'].filter(Boolean).join(' · ');
+    const titre = s.type === 'competition' ? `BENEX ATHLETIC · ${s.libelle || 'Course'}` : `BENEX ATHLETIC · ${s.libelle || t?.libelle || s.type}${s.dureeMin ? ` (${s.dureeMin} min)` : ''}`;
+    const desc = [s.type === 'competition' ? 'Course' : `Effort ${t?.effort || ''}`, s.ajustement || '', 'Détail et guidage dans l’application BENEX ATHLETIC.'].filter(Boolean).join(' · ');
     l.push('BEGIN:VEVENT', `UID:${s.id}@${domaine}`, `DTSTAMP:${stamp}`, `SEQUENCE:${plan.version || 1}`);
     if (s.type === 'competition' && s.course?.heure && s.course?.fuseau) {
       const debut = versUtc(s.date, s.course.heure, s.course.fuseau);

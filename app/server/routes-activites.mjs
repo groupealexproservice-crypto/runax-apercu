@@ -222,12 +222,12 @@ export function routesActivites(r, h) {
     const u = h.exigerConnexion(ctx);
     const a = charger(ctx, ctx.params.id, { proprietaire: true });
     const b = await lireJson(ctx.req);
-    if (a.source === 'strava') throw erreur(403, 'strava_prive', 'Une sortie importée de Strava reste privée dans RUNAX.');
+    if (a.source === 'strava') throw erreur(403, 'strava_prive', 'Une sortie importée de Strava reste privée dans BENEX ATHLETIC.');
     if (!VISIBILITES_PUBLICATION.includes(b.visibilite)) throw erreur(400, 'visibilite_requise', 'Choisis qui peut voir cette publication.');
     if (b.visibilite === 'membres' && u.profil.profilPublic !== true) {
       throw erreur(400, 'profil_prive', 'Ton profil est privé : publie pour tes abonnés ou le Club, ou rends ton profil public.');
     }
-    if (b.visibilite === 'club' && h.statutClub(u.id) !== 'membre') throw erreur(400, 'hors_club', 'Réservé aux membres validés du Club RUNAX.');
+    if (b.visibilite === 'club' && h.statutClub(u.id) !== 'membre') throw erreur(400, 'hors_club', 'Réservé aux membres validés du Club BENEX ATHLETIC.');
     const titre = b.titre !== undefined ? String(b.titre).trim().slice(0, 80) || a.titre : a.titre;
     const legende = b.legende !== undefined ? (String(b.legende || '').trim().slice(0, 2000) || null) : a.legende;
     const masquage = rayonValide(b.masquage) ? Number(b.masquage) : a.masquage;

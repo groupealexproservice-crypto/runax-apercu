@@ -21,7 +21,7 @@ export default async function vue() {
       <section class="bloc pile">
         ${interrupteur('profilPublic', 'Profil public', 'Sinon, seuls tes abonnés acceptés voient ton profil.')}
         ${interrupteur('decouvrable', 'Apparaître dans Découvrir', 'Suggestions par sport et ville indiquée (jamais de position en direct). Demande un profil public.')}
-        ${interrupteur('ouvertInvitations', 'Ouvert aux invitations', 'Le Club RUNAX ou un groupe peut t’envoyer une invitation nominative, sans relance.')}
+        ${interrupteur('ouvertInvitations', 'Ouvert aux invitations', 'Le Club BENEX ATHLETIC ou un groupe peut t’envoyer une invitation nominative, sans relance.')}
         ${interrupteur('objectifsVisibles', 'Afficher mes objectifs', 'Sur ton profil public et ton lien de partage.')}
       </section>
       <div data-zone-lien>${blocLien()}</div>

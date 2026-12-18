@@ -14,8 +14,8 @@ export function voieFc() {
   if (typeof navigator !== 'undefined' && navigator.bluetooth?.requestDevice) return { voie: 'web-bluetooth' };
   const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent || '');
   return { voie: 'aucune', raison: iphone
-    ? 'Safari sur iPhone ne donne pas accès au Bluetooth aux sites web. La ceinture fonctionnera dans l’application RUNAX installée (en préparation).'
-    : 'Ce navigateur ne donne pas accès au Bluetooth. Essaie Chrome ou Edge, ou l’application RUNAX installée (en préparation).' };
+    ? 'Safari sur iPhone ne donne pas accès au Bluetooth aux sites web. La ceinture fonctionnera dans l’application BENEX ATHLETIC installée (en préparation).'
+    : 'Ce navigateur ne donne pas accès au Bluetooth. Essaie Chrome ou Edge, ou l’application BENEX ATHLETIC installée (en préparation).' };
 }
 
 const ATTENTES_RECONNEXION = [1000, 2000, 4000, 8000, 15000];

@@ -15,7 +15,7 @@ import * as F from '../../../shared/format.mjs';
 const tempsTexte = (s) => (s ? (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}`) : '');
 
 /** Aperçu commun au calendrier et au chat. */
-export function blocApercu(a, { coachNom = 'Coach RUNAX', validationCoach = false } = {}) {
+export function blocApercu(a, { coachNom = 'Coach BENEX ATHLETIC', validationCoach = false } = {}) {
   const lignesSemaines = a.semaines.map((s) => `<tr><td>S${s.numero}<br><span class="tres-petit doux">${F.jourIso(s.debut)}</span></td>
     <td>${s.avant.sorties} · ${s.avant.minutes} min</td><td><strong>${s.apres.sorties} · ${s.apres.minutes} min</strong>${s.apres.courseMin ? `<br><span class="tres-petit">+ course ~${s.apres.courseMin} min</span>` : ''}</td></tr>`).join('');
   return `<div class="pile">
@@ -26,7 +26,7 @@ export function blocApercu(a, { coachNom = 'Coach RUNAX', validationCoach = fals
       <table class="tableau"><thead><tr><th>Semaine</th><th>Avant</th><th>Après</th></tr></thead><tbody>${lignesSemaines}</tbody></table></section>
     <section class="bloc"><h2 class="section">Séances qui changent</h2>
       <ul class="pile petit">${a.changements.map((c) => `<li><strong>${F.jourIso(c.date)}</strong> · ${esc(c.avant || 'Repos')} → <strong>${esc(c.apres || 'Repos')}</strong><br><span class="doux">${esc(c.motif)}</span></li>`).join('')}</ul></section>
-    ${a.retirees.length ? `<section class="bloc"><h2 class="section">À réévaluer après la course</h2><ul class="pile petit">${a.retirees.map((r) => `<li>${esc(r.libelle)} du ${F.jourIso(r.date)} · ${esc(r.raison)}</li>`).join('')}</ul><p class="tres-petit doux">Après ton bilan, RUNAX proposera de les replacer, les raccourcir ou les laisser.</p></section>` : ''}
+    ${a.retirees.length ? `<section class="bloc"><h2 class="section">À réévaluer après la course</h2><ul class="pile petit">${a.retirees.map((r) => `<li>${esc(r.libelle)} du ${F.jourIso(r.date)} · ${esc(r.raison)}</li>`).join('')}</ul><p class="tres-petit doux">Après ton bilan, BENEX ATHLETIC proposera de les replacer, les raccourcir ou les laisser.</p></section>` : ''}
     ${validationCoach ? `<p class="message info petit">Tu es suivi par ${esc(coachNom)} : la demande lui est envoyée et rien ne change avant sa validation de cette version exacte.</p>` : ''}
   </div>`;
 }
@@ -39,7 +39,7 @@ export default async function vue({ id } = {}) {
 
 function vueAjout(plan) {
   const fuseau = etat.moi.profil?.fuseau || Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Toronto';
-  const coachNom = etat.planMeta?.coachNom || 'Coach RUNAX';
+  const coachNom = etat.planMeta?.coachNom || 'Coach BENEX ATHLETIC';
   // Préremplissage depuis un événement (« Ajouter à mon plan ») ou un lien.
   const q = new URLSearchParams(location.hash.split('?')[1] || '');
   let course = {
@@ -49,7 +49,7 @@ function vueAjout(plan) {
   let apercu = null, version = null, cle = null, validationCoach = false;
 
   const formulaire = () => `<form class="pile" novalidate data-form>
-    <p class="doux">Déclare ta course : RUNAX calcule l’aperçu de ton plan avant tout changement. Signale-la au moins 14 jours avant pour un affûtage complet.</p>
+    <p class="doux">Déclare ta course : BENEX ATHLETIC calcule l’aperçu de ton plan avant tout changement. Signale-la au moins 14 jours avant pour un affûtage complet.</p>
     <div class="champ"><label for="cn">Nom de la course</label><input id="cn" name="nom" maxlength="80" required value="${esc(course.nom)}" placeholder="ex. 10 km de Montréal"></div>
     <div class="champ"><label for="cd">Date exacte</label><input id="cd" name="date" type="date" min="${aujourdhui()}" max="${plan.fin}" required value="${esc(course.date)}"></div>
     <div class="ligne" style="gap:10px"><div class="champ flex1"><label for="ch">Heure de départ (facultatif)</label><input id="ch" name="heure" type="time" value="${esc(course.heure)}"></div>
@@ -135,7 +135,7 @@ async function vueCourse(plan, id) {
   const c = (plan.courses || []).find((x) => x.id === id) || null;
   const duJour = acts.filter((a) => a.jour === s.date && ['course', 'trail', 'piste'].includes(a.sport));
   const passee = s.date <= auj;
-  const coachNom = etat.planMeta?.coachNom || 'Coach RUNAX';
+  const coachNom = etat.planMeta?.coachNom || 'Coach BENEX ATHLETIC';
   const resultat = s.resultat;
 
   const blocResultat = resultat ? `<section class="bloc pile"><h2 class="section">Résultat</h2>
@@ -148,7 +148,7 @@ async function vueCourse(plan, id) {
       <fieldset class="champ" style="border:0"><legend class="label">Issue</legend><div class="puces">
         <label class="puce"><input type="radio" name="statut" value="terminee" checked>Terminée</label><label class="puce"><input type="radio" name="statut" value="abandon">Abandon</label><label class="puce"><input type="radio" name="statut" value="non_partant">Non-partant</label></div></fieldset>
       <fieldset class="champ" style="border:0" data-source><legend class="label">Source du temps</legend><div class="choix">
-        ${duJour.length ? duJour.map((a, i) => `<label class="option"><input type="radio" name="source" value="gps:${esc(a.id)}" ${i === 0 ? 'checked' : ''}><span><span class="t">Sortie GPS RUNAX · ${esc(a.titre)}</span><br><span class="d">${F.distance(a.distanceM || 0)} en ${F.dureeCourte(a.dureeMs || 0)} · estimation personnelle</span></span></label>`).join('') : ''}
+        ${duJour.length ? duJour.map((a, i) => `<label class="option"><input type="radio" name="source" value="gps:${esc(a.id)}" ${i === 0 ? 'checked' : ''}><span><span class="t">Sortie GPS BENEX ATHLETIC · ${esc(a.titre)}</span><br><span class="d">${F.distance(a.distanceM || 0)} en ${F.dureeCourte(a.dureeMs || 0)} · estimation personnelle</span></span></label>`).join('') : ''}
         <label class="option"><input type="radio" name="source" value="officiel" ${duJour.length ? '' : 'checked'}><span><span class="t">Résultat officiel</span><br><span class="d">Temps publié par l’organisateur (puce ou chronométrage).</span></span></label>
         <label class="option"><input type="radio" name="source" value="declare"><span><span class="t">Temps déclaré</span><br><span class="d">Ton chrono personnel, sans sortie enregistrée.</span></span></label></div></fieldset>
       <div class="champ"><label for="rt">Temps (officiel ou déclaré)</label><input id="rt" name="tempsS" inputmode="numeric" placeholder="ex. 58:40"></div>
@@ -158,7 +158,7 @@ async function vueCourse(plan, id) {
       <div class="champ"><label for="br">Ressenti de l’effort (0 à 10)</label><input id="br" name="ressenti" type="range" min="0" max="10" value="6"></div>
       <fieldset class="champ" style="border:0"><legend class="label">Récupération</legend><div class="puces">
         <label class="puce"><input type="radio" name="recuperation" value="bonne" checked>Bonne</label><label class="puce"><input type="radio" name="recuperation" value="moyenne">Moyenne</label><label class="puce"><input type="radio" name="recuperation" value="difficile">Difficile</label></div></fieldset>
-      <label class="option"><input type="checkbox" name="douleur"><span><span class="t">Douleur inhabituelle ou malaise</span><br><span class="d">RUNAX suspend alors ses recommandations d’effort. Ce n’est pas un diagnostic.</span></span></label>
+      <label class="option"><input type="checkbox" name="douleur"><span><span class="t">Douleur inhabituelle ou malaise</span><br><span class="d">BENEX ATHLETIC suspend alors ses recommandations d’effort. Ce n’est pas un diagnostic.</span></span></label>
       <div class="champ"><label for="bn">Note (facultatif)</label><textarea id="bn" name="note" maxlength="500" rows="2"></textarea></div>
       <button class="btn" type="submit">Enregistrer le bilan</button></form>` : '';
 

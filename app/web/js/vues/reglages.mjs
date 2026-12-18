@@ -92,23 +92,23 @@ export default async function vue({ page }) {
         <form class="pile" data-conf>
           <fieldset class="champ" style="border:0"><legend class="label">Mon profil</legend><div class="choix">
             <label class="option"><input type="radio" name="profilPublic" value="non" ${p.profilPublic !== true ? 'checked' : ''}><span><span class="t">Privé (par défaut)</span><br><span class="d">Seuls les abonnés que tu acceptes voient ton profil et tes publications.</span></span></label>
-            <label class="option"><input type="radio" name="profilPublic" value="oui" ${p.profilPublic === true ? 'checked' : ''}><span><span class="t">Public</span><br><span class="d">Tout membre RUNAX voit ton profil et peut te suivre sans demande.</span></span></label>
+            <label class="option"><input type="radio" name="profilPublic" value="oui" ${p.profilPublic === true ? 'checked' : ''}><span><span class="t">Public</span><br><span class="d">Tout membre BENEX ATHLETIC voit ton profil et peut te suivre sans demande.</span></span></label>
           </div></fieldset>
           <fieldset class="champ" style="border:0"><legend class="label">Visibilité proposée quand tu publies une sortie</legend><div class="choix">
-            ${[['abonnes', 'Mes abonnés', 'Les personnes que tu as acceptées.'], ['club', 'Club RUNAX', 'Les membres validés du Club.'], ['membres', 'Tous les membres RUNAX', 'Seulement si ton profil est public.']].map(([v, l, d]) => `<label class="option"><input type="radio" name="visibiliteDefaut" value="${v}" ${(p.visibiliteDefaut || 'abonnes') === v ? 'checked' : ''}><span><span class="t">${l}</span><br><span class="d">${d}</span></span></label>`).join('')}
+            ${[['abonnes', 'Mes abonnés', 'Les personnes que tu as acceptées.'], ['club', 'Club BENEX ATHLETIC', 'Les membres validés du Club.'], ['membres', 'Tous les membres BENEX ATHLETIC', 'Seulement si ton profil est public.']].map(([v, l, d]) => `<label class="option"><input type="radio" name="visibiliteDefaut" value="${v}" ${(p.visibiliteDefaut || 'abonnes') === v ? 'checked' : ''}><span><span class="t">${l}</span><br><span class="d">${d}</span></span></label>`).join('')}
           </div><p class="aide">Une sortie enregistrée reste privée. Elle n’est visible par d’autres que si tu la publies, et tu confirmes la visibilité à chaque publication.</p></fieldset>
           <div class="champ"><label for="msg">Qui peut m’envoyer des messages ?</label><select id="msg" name="messages">
             ${[['abonnements', 'Les personnes que je suis (par défaut)'], ['membres', 'Tous les membres'], ['personne', 'Personne']].map(([v, l]) => `<option value="${v}" ${(p.messages || 'abonnements') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
             <p class="aide">Une conversation à laquelle tu as déjà répondu reste ouverte. Un compte bloqué ne peut jamais t’écrire.</p></div>
           <div class="champ"><label for="mq">Masquer le début et la fin de mes tracés pour les autres</label><select id="mq" name="masquageDefaut">${RAYONS_MASQUAGE.map((x) => `<option value="${x}" ${x === (p.masquageDefaut ?? 200) ? 'selected' : ''}>${x ? `Rayon de ${x} m` : 'Ne rien masquer'}</option>`).join('')}</select></div>
           <button class="btn" type="submit">Enregistrer</button></form>
-        <section class="bloc"><h3>Ce que RUNAX fait de ta position</h3><ul class="petit" style="margin-left:18px">
+        <section class="bloc"><h3>Ce que BENEX ATHLETIC fait de ta position</h3><ul class="petit" style="margin-left:18px">
           <li>Elle est lue uniquement pendant une sortie que tu as démarrée, ou quand tu appuies sur « Me localiser » dans Cartes.</li>
           <li>Le tracé complet n’est visible que par toi. Les autres ne reçoivent jamais les points masqués autour du départ et de l’arrivée.</li>
           <li>Les photos sont envoyées sans leurs métadonnées de position.</li>
           <li>Les défis montrent un total, jamais un tracé ni un lieu.</li>
           <li>Aucune donnée n’est vendue ni envoyée à la boutique Shopify.</li>
-          <li>Aucune position en direct n’est partagée : RUNAX ne propose pas de suivi en direct par des proches.</li></ul></section>
+          <li>Le suivi en direct est facultatif. Toute personne disposant de ton lien temporaire peut voir ta position pendant le partage.</li></ul></section>
         <a class="bloc lien ligne" href="#/reglages/blocages"><span class="flex1"><strong>Comptes bloqués</strong><br><span class="doux petit">Voir et débloquer</span></span>${icone('chevron', 'chevron')}</a></div>`,
       apres(r) {
         r.querySelector('[data-conf]').addEventListener('submit', async (e) => {
@@ -183,7 +183,7 @@ export default async function vue({ page }) {
       html: `${entete('Notifications et voix', { retour: '#/reglages' })}<div class="contenu">
         <section class="bloc"><h3>Dans l’application</h3>
           ${inter('reactions', 'Réactions à mes sorties', n.reactions !== false, 'n')}${inter('commentaires', 'Commentaires et réponses', n.commentaires !== false, 'n')}
-          ${inter('club', 'Club RUNAX', n.club !== false, 'n')}${inter('evenements', 'Sorties et événements', n.evenements !== false, 'n')}
+          ${inter('club', 'Club BENEX ATHLETIC', n.club !== false, 'n')}${inter('evenements', 'Sorties et événements', n.evenements !== false, 'n')}
           <p class="petit doux">Notifications sur l’écran verrouillé : non disponibles dans cette version web. Elles demandent l’application native ou un service d’envoi (clés VAPID) configuré sur le serveur.</p></section>
         <section class="bloc"><h3>Annonces vocales pendant les sorties</h3>
           ${inter('active', 'Activer par défaut', !!v.active, 'v')}${inter('etapes', 'Étapes et intervalles', v.etapes !== false, 'v')}${inter('km', 'Chaque kilomètre (temps et allure)', v.km !== false, 'v')}

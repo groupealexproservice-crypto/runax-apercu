@@ -4,8 +4,8 @@
 //
 // Strava : les sorties importées restent privées, dans l'historique et les statistiques de l'athlète.
 // Elles ne servent ni à l'assistant IA ni au calcul du plan, ni à aucune publication (règles de l'API
-// Strava retenues par RUNAX). Déconnexion = révocation + suppression des sorties importées.
-// Google : portée « freebusy » uniquement ; RUNAX ne lit ni titres, ni participants, ni lieux.
+// Strava retenues par BENEX ATHLETIC). Déconnexion = révocation + suppression des sorties importées.
+// Google : portée « freebusy » uniquement ; BENEX ATHLETIC ne lit ni titres, ni participants, ni lieux.
 
 import { createHash, randomBytes } from 'node:crypto';
 import { erreur, lireJson } from './http.mjs';
@@ -15,7 +15,7 @@ import { dateDansFuseau } from '../shared/replanification.mjs';
 import { toutesSeances } from '../shared/plan.mjs';
 import { versUtc } from '../shared/agenda.mjs';
 
-// Types de séance de l'extension santé (@capgo/capacitor-health 8.13.0) retenus par RUNAX.
+// Types de séance de l'extension santé (@capgo/capacitor-health 8.13.0) retenus par BENEX ATHLETIC.
 const SPORTS_SANTE = { running: 'course', runningTreadmill: 'course', trackAndField: 'course', hiking: 'randonnee', walking: 'marche', cycling: 'velo', bikingStationary: 'velo',
   strengthTraining: 'musculation', traditionalStrengthTraining: 'musculation', functionalStrengthTraining: 'musculation', weightlifting: 'musculation' };
 const SPORTS_STRAVA = { Run: 'course', VirtualRun: 'course', TrailRun: 'trail', Walk: 'marche', Hike: 'randonnee', Ride: 'velo', VirtualRide: 'velo', GravelRide: 'velo', MountainBikeRide: 'velo', EBikeRide: 'velo', WeightTraining: 'musculation' };
@@ -54,7 +54,7 @@ export function routesConnexions(r, h) {
   const configure = (id) => !!(cle && F[id]?.clientId && F[id]?.secret);
   const fournisseur = (id) => {
     if (!F[id]) throw erreur(404, 'introuvable', 'Service inconnu.');
-    if (!configure(id)) throw erreur(503, 'non_configure', `${F[id].nom} n’est pas encore relié à RUNAX (identifiants d’application à configurer).`);
+    if (!configure(id)) throw erreur(503, 'non_configure', `${F[id].nom} n’est pas encore relié à BENEX ATHLETIC (identifiants d’application à configurer).`);
     return F[id];
   };
   const urlRetour = (id) => `${conf.origine}/api/connexions/${id}/retour`;
@@ -165,7 +165,7 @@ export function routesConnexions(r, h) {
   // --- Apple Santé / Health Connect (application native) : séances lues sur le téléphone ---------
   // Le téléphone lit les séances autorisées (extension Capacitor) et les envoie ici, résumé seulement.
   // Elles comptent pour le plan (ce sont les séances de l'athlète) mais ne sont pas transmises à
-  // l'assistant IA (données de santé : usage limité au suivi de l'entraînement dans RUNAX).
+  // l'assistant IA (données de santé : usage limité au suivi de l'entraînement dans BENEX ATHLETIC).
   r.post('/api/activites/import-sante', async (ctx) => {
     const u = h.exigerConnexion(ctx);
     const b = await lireJson(ctx.req, 256 * 1024);

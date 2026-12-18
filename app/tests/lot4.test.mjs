@@ -69,7 +69,7 @@ function client() {
   return { req, get: (c) => req('GET', c), post: (c, b) => req('POST', c, b ?? {}), put: (c, b) => req('PUT', c, b) };
 }
 
-test('API : un recalcul par semaine, signé RUNAX, visible dans l’historique', async () => {
+test('API : un recalcul par semaine, signé BENEX ATHLETIC, visible dans l’historique', async () => {
   const c = client();
   await c.post('/api/inscription', { nom: 'Recalcul Test', courriel: 'recalcul@exemple.test', motDePasse: 'motdepasse1', conditions: true });
   await c.put('/api/profil', { profil: { fuseau: 'America/Toronto' } });
@@ -87,7 +87,7 @@ test('API : un recalcul par semaine, signé RUNAX, visible dans l’historique',
   assert.equal(p2.version, 2, 'pas de second recalcul la même semaine');
   const hist = (await c.get('/api/plan/historique')).corps.changements;
   assert.equal(hist[0].type, 'recalcul');
-  assert.equal(hist[0].auteur.nom, 'RUNAX');
+  assert.equal(hist[0].auteur.nom, 'BENEX ATHLETIC');
   assert.equal(hist[0].auteur.role, 'systeme');
   // Annulable comme les autres ajustements.
   const ann = await c.post(`/api/plan/changements/${hist[0].id}/annuler`, { versionAttendue: 2, cle: `a-${crypto.randomUUID()}` });

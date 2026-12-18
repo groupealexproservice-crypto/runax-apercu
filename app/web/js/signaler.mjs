@@ -1,4 +1,4 @@
-// Signalement commun (sortie, commentaire, membre, message, discussion) : motif guidé, envoi à l'équipe RUNAX,
+// Signalement commun (sortie, commentaire, membre, message, discussion) : motif guidé, envoi à l'équipe BENEX ATHLETIC,
 // et messages clairs pour les refus du serveur (contenu plus visible, propre contenu, trop de signalements).
 import { api } from './api.mjs';
 import { dialogue, toast, esc } from './ui.mjs';
@@ -18,14 +18,14 @@ export function messageSignalement(err) {
 /** Ouvre la fenêtre de signalement ; renvoie true si le signalement est transmis. */
 export async function signaler(type, id) {
   const motif = await dialogue(`<h2>Signaler ${esc(NOMS[type] || 'ce contenu')}</h2>
-    <p class="petit doux">L’équipe RUNAX reçoit une copie du contenu au moment du signalement. La personne n’est pas prévenue.</p>
+    <p class="petit doux">L’équipe BENEX ATHLETIC reçoit une copie du contenu au moment du signalement. La personne n’est pas prévenue.</p>
     <form class="pile" data-signalement>
       <fieldset class="pile" style="gap:8px"><legend class="petit"><strong>Raison</strong></legend>
         ${MOTIFS.map((m, i) => `<label class="option"><input type="radio" name="m" value="${esc(m)}"${i ? '' : ''}><span>${esc(m)}</span></label>`).join('')}
         <label class="option"><input type="radio" name="m" value="autre"><span>Autre</span></label></fieldset>
       <div class="champ"><label for="sig-detail">Précisions (facultatif)</label><textarea id="sig-detail" maxlength="250" placeholder="Ce qui pose problème"></textarea></div>
       <p class="message erreur" data-sig-err hidden role="alert"></p>
-      <button class="btn" type="button" data-ok>Envoyer à l’équipe RUNAX</button><button class="btn contour" type="button" data-valeur="">Annuler</button></form>`,
+      <button class="btn" type="button" data-ok>Envoyer à l’équipe BENEX ATHLETIC</button><button class="btn contour" type="button" data-valeur="">Annuler</button></form>`,
   { monter: (d, fermer) => d.querySelector('[data-ok]').addEventListener('click', () => {
     const choix = d.querySelector('[name=m]:checked')?.value;
     const detail = d.querySelector('#sig-detail').value.trim();
@@ -36,7 +36,7 @@ export async function signaler(type, id) {
   if (!motif) return false;
   try {
     await api('/api/signalements', { methode: 'POST', corps: { type, id, motif } });
-    toast('Merci : le signalement a été transmis à l’équipe RUNAX.', 'succes');
+    toast('Merci : le signalement a été transmis à l’équipe BENEX ATHLETIC.', 'succes');
     return true;
   } catch (err) { toast(messageSignalement(err), 'erreur'); return false; }
 }

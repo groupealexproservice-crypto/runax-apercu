@@ -91,7 +91,7 @@ export default async function vue() {
         </section>`}
       ${sp?.gps ? `<section class="bloc">
         <div class="ligne espace"><h3>Ta position, pendant la sortie seulement</h3></div>
-        <p class="doux petit">RUNAX utilise le GPS de ton téléphone pour mesurer la distance, l’allure et dessiner ton parcours. La position n’est lue qu’entre « Démarrer » et « Terminer », gardée sur l’appareil puis envoyée à ton compte. Elle n’est partagée que si tu le choisis à la fin ; le début et la fin du tracé sont alors masqués.</p>
+        <p class="doux petit">BENEX ATHLETIC utilise le GPS de ton téléphone pour mesurer la distance, l’allure et dessiner ton parcours. La position n’est lue qu’entre « Démarrer » et « Terminer », gardée sur l’appareil puis envoyée à ton compte. Elle n’est partagée que si tu le choisis à la fin ; le début et la fin du tracé sont alors masqués.</p>
         <label class="interrupteur"><span>Continuer sans GPS <span class="doux petit">(seule la durée sera mesurée)</span></span><input type="checkbox" data-action="sans-gps" ${E.avecGps ? '' : 'checked'}></label>
         ${E.avecGps ? `<div data-gps-etat></div><div data-carte-prep class="carte" style="height:200px" ${E.position ? '' : 'hidden'}></div>
           ${!E.gpsActif ? `<button class="btn secondaire" data-action="autoriser">${icone('position')} ${permission === 'accordee' ? 'Activer le GPS' : 'Autoriser la position'}</button>` : ''}` : ''}
@@ -214,7 +214,7 @@ export default async function vue() {
         <p class="tres-petit doux" data-m="note"></p>
         ${E.avecGps ? `<div class="bloc pile" data-direct>${blocDirect()}</div>` : ''}
         ${['renforcement', 'mobilite'].includes(E.sport) ? `<section class="bloc pile" data-carnet>${carnetHtml()}</section>` : ''}
-        <p class="tres-petit doux">${sourceGps() === 'native' ? 'Application native : le suivi continue écran verrouillé.' : 'Version web : garde RUNAX ouverte et l’écran allumé. Le navigateur peut suspendre le GPS si l’écran se verrouille ; l’interruption sera alors indiquée.'}</p>
+        <p class="tres-petit doux">${sourceGps() === 'native' ? 'Application native : le suivi continue écran verrouillé.' : 'Version web : garde BENEX ATHLETIC ouverte et l’écran allumé. Le navigateur peut suspendre le GPS si l’écran se verrouille ; l’interruption sera alors indiquée.'}</p>
         <div class="commandes fixes">
           <button class="commande" data-action="tour"><span class="rond">${icone('tour')}</span>Tour</button>
           <button class="commande principale" data-action="pause"><span class="rond" data-pause-ico>${icone('pause')}</span><span data-pause-lib>Pause</span></button>
@@ -425,7 +425,7 @@ export default async function vue() {
         if (!choix) return;
         try {
           const d = await R.partagerEnDirect(choix);
-          if (navigator.share) await navigator.share({ title: 'Suis ma sortie RUNAX', url: d.url }).catch(() => {});
+          if (navigator.share) await navigator.share({ title: 'Suis ma sortie BENEX ATHLETIC', url: d.url }).catch(() => {});
           else await navigator.clipboard?.writeText(d.url).catch(() => {});
           toast('Lien de suivi créé.');
         } catch (err) { toast(err.message, 'erreur'); }

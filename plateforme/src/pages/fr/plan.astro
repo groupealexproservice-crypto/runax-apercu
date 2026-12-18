@@ -1,0 +1,31 @@
+---
+import '@/styles/outils.css';
+import '@/styles/plan.css';
+import Base from '@/layouts/Base.astro';
+import EnTetePage from '@/components/EnTetePage.astro';
+import Questionnaire from '@/ilots/plan/Questionnaire';
+import { chemin } from '@/i18n/routes';
+---
+
+<Base
+  langue="fr"
+  routeId="plan"
+  titre="Mon plan d’entraînement"
+  description="Neuf questions, puis un plan en semaines et en phases qui s’adapte aux séances faites, manquées ou reportées. Exemple à valider par un entraîneur."
+>
+  <EnTetePage
+    surtitre="Plan"
+    titre="Mon plan"
+    chapo="Neuf questions, une par écran. Le plan s’organise en phases, garde une semaine allégée régulière et s’ajuste quand une séance saute."
+  />
+  <div class="conteneur outil-page plan-page">
+    <Questionnaire
+      client:load
+      calendrier={chemin('planCalendrier', 'fr')}
+      avertissement={chemin('avertissementSante', 'fr')}
+    />
+    <noscript>
+      <p>Le questionnaire a besoin de JavaScript : le plan est calculé sur votre appareil.</p>
+    </noscript>
+  </div>
+</Base>

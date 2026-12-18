@@ -1,4 +1,4 @@
-// Rapports d'« essai terrain » envoyés volontairement par un athlète à l'équipe RUNAX.
+// Rapports d'« essai terrain » envoyés volontairement par un athlète à l'équipe BENEX ATHLETIC.
 // Le rapport ne contient aucune coordonnée : durées, précisions, comptes, appareil et verdicts.
 import { erreur, lireJson } from './http.mjs';
 

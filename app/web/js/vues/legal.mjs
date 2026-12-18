@@ -26,7 +26,7 @@ export default async function vue(params) {
       <section class="bloc texte-legal en-preparation" aria-labelledby="leg-t">
         <span class="pastille-ico">${icone('info')}</span>
         <h2 id="leg-t">Version officielle en préparation</h2>
-        <p>Ce document est en cours de relecture juridique. Il sera publié ici, daté et versionné, avant l’ouverture publique de RUNAX.</p>
+        <p>Ce document est en cours de relecture juridique. Il sera publié ici, daté et versionné, avant l’ouverture publique de BENEX ATHLETIC.</p>
         <p>Une question sur tes données ou sur ces règles d’ici là ? Écris-nous : <a href="mailto:${esc(contact)}">${esc(contact)}</a>.</p>
       </section>`}
     </div>`,

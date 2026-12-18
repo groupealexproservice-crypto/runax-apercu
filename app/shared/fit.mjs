@@ -1,5 +1,5 @@
 // Lecture et écriture de fichiers FIT (format binaire des montres Garmin, Coros, Polar, Suunto, Wahoo…).
-// Sans dépendance : seul le sous-ensemble utile à RUNAX est décodé (positions, temps, altitude,
+// Sans dépendance : seul le sous-ensemble utile à BENEX ATHLETIC est décodé (positions, temps, altitude,
 // fréquence cardiaque, cadence, distance, vitesse, événements de chrono, sport). Les autres messages
 // et les champs « développeur » sont lus puis ignorés. Le CRC est vérifié quand il est présent.
 // Référence publique du format : FIT SDK de Garmin (developer.garmin.com/fit/protocol/).
@@ -153,7 +153,7 @@ export function lireFit(entree) {
   return res;
 }
 
-/** Sport FIT → sport RUNAX (null si inconnu : l'athlète choisit). */
+/** Sport FIT → sport BENEX ATHLETIC (null si inconnu : l'athlète choisit). */
 export function sportDepuisFit(sport, sousSport) {
   if (sport === 1) return sousSport === 3 ? 'trail' : sousSport === 4 ? 'piste' : 'course';
   if (sport === 2) return 'velo';
@@ -205,7 +205,7 @@ class Ecrivain {
 const tsFit = (ms) => Math.round(ms / 1000) - EPOQUE_FIT;
 
 /**
- * Écrit un fichier FIT d'activité à partir d'une trace RUNAX et de son résumé.
+ * Écrit un fichier FIT d'activité à partir d'une trace BENEX ATHLETIC et de son résumé.
  * Contient : identification, départ/arrêts du chrono (pauses), points (position, altitude, FC), tour, session, activité.
  */
 export function ecrireFit(trace, resume) {

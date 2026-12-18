@@ -21,15 +21,15 @@ export default async function vue({ id }) {
   const defaut = dejaPubliee ? a.visibilite : (p.visibiliteDefaut && p.visibiliteDefaut !== 'prive' ? p.visibiliteDefaut : 'abonnes');
   const choix = [
     ['abonnes', 'Mes abonnés', 'Les personnes que tu as acceptées comme abonnés.', true],
-    ['club', 'Club RUNAX', club ? 'Les membres validés du Club.' : 'Réservé aux membres validés du Club : rejoins le Club pour publier ici.', club],
-    ['membres', 'Tous les membres RUNAX', publique ? 'Toute personne ayant un compte RUNAX.' : 'Ton profil est privé : rends-le public dans Réglages › Confidentialité pour publier à tous les membres.', publique],
+    ['club', 'Club BENEX ATHLETIC', club ? 'Les membres validés du Club.' : 'Réservé aux membres validés du Club : rejoins le Club pour publier ici.', club],
+    ['membres', 'Tous les membres BENEX ATHLETIC', publique ? 'Toute personne ayant un compte BENEX ATHLETIC.' : 'Ton profil est privé : rends-le public dans Réglages › Confidentialité pour publier à tous les membres.', publique],
   ];
   const vis = choix.find((c) => c[0] === defaut && c[3]) ? defaut : 'abonnes';
   let carte = null;
   // Suggestions seulement quand les champs sont vides : on ne remplace jamais un texte écrit.
   const fuseau = p.fuseau || 'America/Toronto';
   const suggestions = {
-    // Titre suggéré seulement s'il est encore le titre par défaut de RUNAX.
+    // Titre suggéré seulement s'il est encore le titre par défaut de BENEX ATHLETIC.
     titre: a.titre === titreParDefaut(a.sport, a.debut) ? suggererTitre({ debutMs: a.debut, fuseau, sport: a.sport }) : null,
     legende: a.legende ? '' : legendeProposee(a.resume, { unites: unitesAffichage() }),
   };

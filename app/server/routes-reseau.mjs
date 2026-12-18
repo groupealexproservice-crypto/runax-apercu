@@ -1,5 +1,5 @@
 // Lot 3 : fil privé athlète ↔ coach (dossier actif), lien de profil révocable, découverte
-// (consentement explicite), invitations de recrutement (Club RUNAX ou groupe) avec accepter,
+// (consentement explicite), invitations de recrutement (Club BENEX ATHLETIC ou groupe) avec accepter,
 // refuser, ignorer ou bloquer. Aucun courriel n'est jamais montré à un autre membre.
 
 import { erreur, lireJson } from './http.mjs';
@@ -17,7 +17,7 @@ export function routesReseau(r, h) {
   const messagePublic = (m) => ({
     id: m.id, texte: m.texte, role: m.role, creeLe: m.cree_le,
     auteur: m.auteur_id ? { ...h.auteur(m.auteur_id), role: m.role } : null,
-    signature: m.role === 'coach' ? `${h.auteur(m.auteur_id).nom} · coach` : m.role === 'assistant' ? 'Assistant RUNAX · IA (synthèse)' : null,
+    signature: m.role === 'coach' ? `${h.auteur(m.auteur_id).nom} · coach` : m.role === 'assistant' ? 'Assistant BENEX ATHLETIC · IA (synthèse)' : null,
   });
   const fil = (athleteId) => base.all('SELECT * FROM coaching_messages WHERE athlete_id = ? ORDER BY cree_le, rowid LIMIT 500', athleteId).map(messagePublic);
 
@@ -35,9 +35,9 @@ export function routesReseau(r, h) {
     const lien = role === 'coach' ? '#/coaching' : `#/coach/athlete/${athleteId}`;
     h.notifier(destinataireId, 'coaching', role === 'coach' ? `${auteur.nom} (coach) t’a répondu.` : `${auteur.nom} t’a écrit.`, lien, auteur.id);
     const dest = base.get('SELECT courriel FROM utilisateurs WHERE id = ?', destinataireId);
-    // Courriel de notification avec lien vers le fil ; la réponse se fait dans RUNAX
+    // Courriel de notification avec lien vers le fil ; la réponse se fait dans BENEX ATHLETIC
     // (pas de retour par courriel tant qu'un prestataire n'est pas configuré et testé).
-    if (dest) await h.envoyerCourriel({ a: dest.courriel, cle: `fil-${id}`, objet: role === 'coach' ? `RUNAX · réponse de ${auteur.nom}` : `RUNAX · message de ${auteur.nom}`, texte: `${texte.slice(0, 300)}${texte.length > 300 ? '…' : ''}\n\nRéponds dans RUNAX : ${conf.origine}/${lien}` }).catch(() => {});
+    if (dest) await h.envoyerCourriel({ a: dest.courriel, cle: `fil-${id}`, objet: role === 'coach' ? `BENEX ATHLETIC · réponse de ${auteur.nom}` : `BENEX ATHLETIC · message de ${auteur.nom}`, texte: `${texte.slice(0, 300)}${texte.length > 300 ? '…' : ''}\n\nRéponds dans BENEX ATHLETIC : ${conf.origine}/${lien}` }).catch(() => {});
     ctx.statut = 201;
     return { message: messagePublic(base.get('SELECT * FROM coaching_messages WHERE id = ?', id)) };
   }
@@ -121,18 +121,18 @@ export function routesReseau(r, h) {
   // --- Invitations de recrutement --------------------------------------------------------------
   const invitationPublique = (i) => ({
     id: i.id, statut: i.statut, message: i.message, creeLe: i.cree_le, expediteur: h.auteur(i.expediteur_id),
-    cible: i.groupe_id ? { type: 'groupe', id: i.groupe_id, nom: base.get('SELECT nom FROM groupes WHERE id = ?', i.groupe_id)?.nom || 'Groupe' } : { type: 'club', nom: 'Club RUNAX' },
+    cible: i.groupe_id ? { type: 'groupe', id: i.groupe_id, nom: base.get('SELECT nom FROM groupes WHERE id = ?', i.groupe_id)?.nom || 'Groupe' } : { type: 'club', nom: 'Club BENEX ATHLETIC' },
   });
   r.post('/api/invitations', async (ctx) => {
     const u = h.exigerConnexion(ctx);
     const b = await lireJson(ctx.req);
     const dest = String(b.destinataireId || '');
     const groupeId = b.groupeId ? String(b.groupeId) : null;
-    // Représentant autorisé : l'équipe RUNAX pour le Club, un administrateur du groupe pour un groupe.
+    // Représentant autorisé : l'équipe BENEX ATHLETIC pour le Club, un administrateur du groupe pour un groupe.
     if (groupeId) {
       const role = base.get("SELECT role FROM groupe_membres WHERE groupe_id = ? AND utilisateur_id = ? AND statut = 'membre'", groupeId, u.id)?.role;
       if (role !== 'admin') throw erreur(403, 'interdit', 'Seul un administrateur du groupe peut inviter.');
-    } else if (u.role !== 'admin') throw erreur(403, 'interdit', 'Seule l’équipe RUNAX invite au Club.');
+    } else if (u.role !== 'admin') throw erreur(403, 'interdit', 'Seule l’équipe BENEX ATHLETIC invite au Club.');
     const p = h.profilDe(dest);
     if (!p || dest === u.id || !h.compatibles(ctx, dest)) throw erreur(404, 'introuvable', 'Membre introuvable.');
     if (p.ouvertInvitations !== true) throw erreur(403, 'ferme_invitations', 'Ce membre n’accepte pas les invitations.');
@@ -143,7 +143,7 @@ export function routesReseau(r, h) {
     if (n >= LIMITE_INVITATIONS_JOUR) throw erreur(429, 'limite', 'Limite de 20 invitations par jour atteinte.');
     const id = h.id();
     base.run('INSERT INTO invitations (id, expediteur_id, destinataire_id, groupe_id, message, statut, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?)', id, u.id, dest, groupeId, texteCourt(b.message, 300) || null, 'en_attente', h.maintenant());
-    h.notifier(dest, 'invitation', `${u.nom} t’invite à rejoindre ${groupeId ? 'un groupe' : 'le Club RUNAX'}.`, '#/club/invitations', u.id);
+    h.notifier(dest, 'invitation', `${u.nom} t’invite à rejoindre ${groupeId ? 'un groupe' : 'le Club BENEX ATHLETIC'}.`, '#/club/invitations', u.id);
     ctx.statut = 201;
     return { ok: true, id };
   });
@@ -229,7 +229,7 @@ export function routesDirect(r, h) {
     if (!s) throw erreur(404, 'introuvable', 'Lien de suivi inconnu.');
     const u = base.get('SELECT nom FROM utilisateurs WHERE id = ?', s.utilisateur_id);
     const statut = s.arrete_le ? 'termine' : s.expire_le <= h.maintenant() ? 'expire' : 'en_cours';
-    const base_ = { nom: u?.nom || 'Membre RUNAX', sport: s.sport, statut, depuis: s.cree_le, expireLe: s.expire_le, majLe: s.maj_le };
+    const base_ = { nom: u?.nom || 'Membre BENEX ATHLETIC', sport: s.sport, statut, depuis: s.cree_le, expireLe: s.expire_le, majLe: s.maj_le };
     if (statut !== 'en_cours' || !s.position) return { ...base_, position: null };
     const p = JSON.parse(s.position);
     const arrondi = (x) => Math.round(x * 100) / 100;

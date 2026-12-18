@@ -58,7 +58,7 @@ export default async function vue() {
   const [plan, acts] = await Promise.all([chargerPlan({ forcer: true }), chargerActivites().catch(() => [])]);
   const meta = etat.planMeta || {};
   const auj = aujourdhui();
-  const coachNom = meta.coachNom || etat.config?.coachNom || 'Coach RUNAX';
+  const coachNom = meta.coachNom || etat.config?.coachNom || 'Coach BENEX ATHLETIC';
   const tuiles = `<nav class="raccourcis" aria-label="Accès rapides" style="grid-template-columns:repeat(3,1fr)">
     <a class="raccourci" href="#/seances">${icone('courir')}Séances guidées</a>
     <a class="raccourci" href="#/recuperation">${icone('sante')}Force, mobilité, récupération</a>
@@ -66,7 +66,7 @@ export default async function vue() {
 
   if (!plan) {
     return {
-      html: `${banniere({ photo: 'piste', teinte: 'aube', surtitre: 'Entraînement', titre: 'Ton plan sur mesure', texte: 'Un objectif, ta semaine, ton niveau : RUNAX construit chaque séance.' })}<div class="contenu">
+      html: `${banniere({ photo: 'piste', teinte: 'aube', surtitre: 'Entraînement', titre: 'Ton plan sur mesure', texte: 'Un objectif, ta semaine, ton niveau : BENEX ATHLETIC construit chaque séance.' })}<div class="contenu">
         ${visuel('coureuse', '<h3>Pas encore de plan</h3><p>Quelques questions sur ton objectif, ta pratique et ta semaine : ton plan est prêt aussitôt, avec la première séance sur l’Accueil.</p><a class="btn" href="#/objectif">Créer mon plan</a>', { hauteur: 340, position: 'center 20%' })}
         ${tuiles}</div>`,
     };
@@ -94,8 +94,8 @@ export default async function vue() {
     return `<div class="ligne espace"><button class="btn-icone" data-sem="-1" aria-label="Semaine précédente" ${semaineIdx === 0 ? 'disabled' : ''}>${icone('retour')}</button>
       <div style="text-align:center"><strong>Semaine ${sem.numero} sur ${plan.semaines.length}</strong><br><span class="doux petit">${esc(libellePhase(sem.phase))} · ${sem.seances.length} sortie${sem.seances.length > 1 ? 's' : ''} · ${sem.volumeMin} min d’entraînement${course?.dureeCourseEstimeeS ? ` + course (~${Math.round(course.dureeCourseEstimeeS / 60)} min)` : ''}</span>${sem.but ? `<br><span class="petit">${esc(sem.but)}</span>` : ''}</div>
       <button class="btn-icone" data-sem="1" aria-label="Semaine suivante" ${semaineIdx >= plan.semaines.length - 1 ? 'disabled' : ''}>${icone('chevron')}</button></div>
-      ${sem.recalcul ? `<p class="message alerte petit"><strong>Recalculée par RUNAX le ${F.jourIso(sem.recalcul.le)}.</strong> ${esc(sem.recalcul.motif)}</p>` : ''}
-      ${previsionnel ? '<p class="message info petit">Semaine prévisionnelle : chaque semaine, RUNAX la recalcule selon les séances réellement faites (jamais de séance ajoutée pour compenser).</p>' : ''}
+      ${sem.recalcul ? `<p class="message alerte petit"><strong>Recalculée par BENEX ATHLETIC le ${F.jourIso(sem.recalcul.le)}.</strong> ${esc(sem.recalcul.motif)}</p>` : ''}
+      ${previsionnel ? '<p class="message info petit">Semaine prévisionnelle : chaque semaine, BENEX ATHLETIC la recalcule selon les séances réellement faites (jamais de séance ajoutée pour compenser).</p>' : ''}
       <div class="semaine">${jours}</div>`;
   }
 
@@ -121,7 +121,7 @@ export default async function vue() {
       ${aConfirmer.length ? `<section class="bloc pile"><h2 class="section">Course à confirmer</h2>${aConfirmer.map((s) => `<p class="petit">${esc(s.libelle || 'Course')} du ${F.jourIso(s.date)} : rattache ta sortie ou indique ton résultat (terminée, abandon, non-partant).</p><a class="btn petit" href="#/entrainement/course/${encodeURIComponent(s.id)}">Confirmer le résultat</a>`).join('')}</section>` : ''}
       ${bilans.length ? `<section class="bloc pile"><h2 class="section">Bilan après la course</h2>${bilans.map((c) => `<p class="petit">${esc(c.nom)} : comment te sens-tu ? Le bilan sert à replacer les séances retirées.</p><a class="btn petit" href="#/entrainement/course/${encodeURIComponent(c.id)}">Faire le bilan</a>`).join('')}</section>` : ''}
       ${enAttente ? `<section class="pile"><h2 class="section">Demandes envoyées à ${esc(coachNom)}</h2><ul class="pile">${enAttente}</ul></section>` : ''}
-      ${aReevaluer.length ? `<section class="bloc pile"><h2 class="section">À réévaluer</h2><p class="petit doux">Séances retirées de la fenêtre d’affûtage. Après la course et ton bilan, RUNAX propose de les replacer, les raccourcir ou les laisser.</p>
+      ${aReevaluer.length ? `<section class="bloc pile"><h2 class="section">À réévaluer</h2><p class="petit doux">Séances retirées de la fenêtre d’affûtage. Après la course et ton bilan, BENEX ATHLETIC propose de les replacer, les raccourcir ou les laisser.</p>
         <ul class="pile">${aReevaluer.map((r) => `<li class="ligne espace"><span>${esc(r.seance.libelle || typeSeance(r.seance.type)?.libelle)}<br><span class="tres-petit doux">Prévue le ${F.jourIso(r.dateOrigine)} · ${esc(r.raison)}</span></span><span class="etiquette info">À réévaluer</span></li>`).join('')}</ul></section>` : ''}
       <section class="bloc"><h2 class="section">Ta saison</h2>${saison(plan, idxCourant)}</section>
       <section class="bloc" data-semaine>${semaine()}</section>

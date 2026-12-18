@@ -115,7 +115,7 @@ test('séance : version courte ou repos (fatigue), jamais une sortie de plus ; q
   assert.match(dep.corps.message, /déjà 3 sorties/);
 });
 
-test('agenda .ics : séances RUNAX seulement, UID stables, fuseau de la course, lien révocable', async () => {
+test('agenda .ics : séances BENEX ATHLETIC seulement, UID stables, fuseau de la course, lien révocable', async () => {
   maintenant = Date.parse('2026-12-01T15:00:00Z');
   const c = await compte('agenda@exemple.test');
   let plan = (await c.post('/api/plan', { questionnaire: q5k, cle: cle() })).corps.plan;

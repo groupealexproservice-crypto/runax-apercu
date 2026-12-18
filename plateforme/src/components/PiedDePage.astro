@@ -1,0 +1,139 @@
+---
+import type { Langue } from '@/domain/format';
+import { messages } from '@/i18n';
+import { chemin } from '@/i18n/routes';
+import { navLegale, navPied } from '@/i18n/navigation';
+import { flags } from '@/config/flags';
+import Logo from './Logo.astro';
+
+interface Props {
+  langue: Langue;
+}
+const { langue } = Astro.props;
+const t = messages(langue);
+const annee = new Date().getFullYear();
+---
+
+<footer class="pied">
+  <div class="conteneur pied__grille">
+    <div class="pied__marque">
+      <Logo hauteur={36} />
+      <p class="pied__signature">{t.meta.signature}</p>
+      <p class="pied__baseline">{t.pied.baseline}</p>
+    </div>
+
+    {navPied(langue).length > 0 && (
+      <nav aria-label={t.pied.planDuSite}>
+        <ul class="pied__liens">
+          {navPied(langue).map((id) => (
+            <li>
+              <a href={chemin(id, langue)}>{t.nav[id]}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+
+    <nav aria-labelledby="pied-legal">
+      <h2 id="pied-legal" class="pied__titre">
+        {t.pied.legal}
+      </h2>
+      <ul class="pied__liens">
+        {navLegale(langue).map((id) => (
+          <li>
+            <a href={chemin(id, langue)}>{t.nav[id]}</a>
+          </li>
+        ))}
+        <li>
+          <button type="button" class="pied__temoins" data-ouvrir-temoins>
+            {t.pied.gererTemoins}
+          </button>
+        </li>
+      </ul>
+    </nav>
+  </div>
+  <div class="conteneur pied__bas">
+    <p>
+      © {annee} {t.pied.droits}
+    </p>
+    {!flags.indexable && <p class="pied__apercu">{t.pied.apercu}</p>}
+  </div>
+</footer>
+
+<style>
+  .pied {
+    border-top: var(--trait) solid var(--ligne);
+    padding-block: var(--e-8) var(--e-5);
+    font-size: var(--taille-petit);
+    color: var(--craie-2);
+  }
+  .pied__grille {
+    display: grid;
+    gap: var(--e-7);
+  }
+  .pied__marque {
+    display: grid;
+    gap: var(--e-3);
+    justify-items: start;
+  }
+  .pied__signature {
+    font-family: var(--police-titre);
+    font-weight: 800;
+    font-size: 1.5rem;
+    letter-spacing: 0.04em;
+    color: var(--craie);
+  }
+  .pied__titre {
+    font-size: var(--taille-legende);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--gris);
+    margin-bottom: var(--e-2);
+  }
+  .pied__liens {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+  }
+  .pied__liens a,
+  .pied__temoins {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--cible);
+    color: var(--craie-2);
+    text-decoration: none;
+  }
+  .pied__liens a:hover,
+  .pied__temoins:hover {
+    color: var(--craie);
+    text-decoration: underline;
+  }
+  .pied__temoins {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    text-align: left;
+  }
+  .pied__bas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--e-3);
+    margin-top: var(--e-7);
+    padding-top: var(--e-4);
+    border-top: var(--trait) solid var(--ligne);
+    color: var(--gris);
+  }
+  .pied__apercu {
+    font-family: var(--police-titre);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  @media (min-width: 48em) {
+    .pied__grille {
+      grid-template-columns: 2fr 1fr 1fr;
+    }
+  }
+</style>

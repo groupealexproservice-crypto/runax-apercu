@@ -1,4 +1,4 @@
-// Assistant RUNAX : clarifications, santé, ajout de course par le même moteur ; mode IA vérifié
+// Assistant BENEX ATHLETIC : clarifications, santé, ajout de course par le même moteur ; mode IA vérifié
 // contre un faux service Anthropic local (aucun appel réel, aucune clé réelle).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';

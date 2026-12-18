@@ -17,7 +17,7 @@ export default async function vue() {
     html: `${entete('Administration', { retour: '#/vous' })}<div class="contenu">
       <p class="message petit">Tout ce qui est publié ici est visible par les membres. N’annonce que des sorties et défis réellement organisés.</p>
       <form class="bloc pile" data-evt novalidate><h3>Nouvelle sortie ou événement</h3>
-        <div class="choix deux"><label class="option"><input type="radio" name="type" value="sortie" checked><span class="t">Sortie de groupe</span></label><label class="option"><input type="radio" name="type" value="evenement"><span class="t">Événement</span></label></div>
+        <div class="choix deux"><label class="option"><input type="radio" name="type" value="sortie" checked><span class="t">Sortie de groupe</span></label><label class="option"><input type="radio" name="type" value="evenement"><span class="t">Événement</span></label><label class="option"><input type="radio" name="type" value="stage"><span class="t">Stage</span></label></div>
         <div class="champ"><label for="et">Titre</label><input id="et" name="titre" type="text" maxlength="80" required></div>
         <div class="champ"><label for="ed">Date et heure</label><input id="ed" name="debut" type="datetime-local" required></div>
         <div class="champ"><label for="el">Lieu de rendez-vous</label><input id="el" name="lieu" type="text" maxlength="120" required></div>
@@ -26,7 +26,7 @@ export default async function vue() {
         <div class="champ"><label for="en">Niveau</label><input id="en" name="niveau" type="text" maxlength="60" placeholder="Tous niveaux, allure de conversation…"></div>
         <div class="champ"><label for="ex">Description</label><textarea id="ex" name="description" maxlength="1000"></textarea></div>
         <label class="interrupteur"><span>Inscription réservée aux membres du Club</span><input type="checkbox" name="reserveClub"></label>
-        <div class="champ"><label for="eph">Photo de couverture (facultatif)</label><input id="eph" name="photo" type="file" accept="image/*"><p class="aide">Une photo dont RUNAX détient les droits. Réduite à 1600 px, métadonnées retirées.</p></div>
+        <div class="champ"><label for="eph">Photo de couverture (facultatif)</label><input id="eph" name="photo" type="file" accept="image/*"><p class="aide">Une photo dont BENEX ATHLETIC détient les droits. Réduite à 1600 px, métadonnées retirées.</p></div>
         <button class="btn" type="submit">Publier</button></form>
       <form class="bloc pile" data-defi novalidate><h3>Nouveau défi</h3>
         <div class="champ"><label for="dt">Titre</label><input id="dt" name="titre" type="text" maxlength="80"></div>

@@ -1,0 +1,72 @@
+---
+/** Carte de lien (discipline, rubrique). Toute la carte est cliquable par son lien titre. */
+interface Props {
+  href?: string;
+  numero?: string;
+  titre: string;
+  texte: string;
+  niveauTitre?: 'h2' | 'h3';
+}
+const { href, numero, titre, texte, niveauTitre = 'h3' } = Astro.props;
+const Titre = niveauTitre;
+---
+
+<article class:list={['carte', { 'carte--lien': href }]}>
+  {numero && (
+    <p class="carte__numero chiffres" aria-hidden="true">
+      {numero}
+    </p>
+  )}
+  <Titre class="carte__titre">{href ? <a href={href}>{titre}</a> : titre}</Titre>
+  <p class="carte__texte">{texte}</p>
+  <slot />
+</article>
+
+<style>
+  .carte {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: var(--e-3);
+    padding: var(--e-5);
+    border: var(--trait) solid var(--ligne);
+    border-radius: var(--rayon-2);
+    background: var(--graphite-2);
+    min-width: 0;
+  }
+  .carte__numero {
+    font-size: var(--taille-h2);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--gris);
+  }
+  .carte__titre {
+    font-size: var(--taille-h3);
+  }
+  .carte__titre a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .carte--lien .carte__titre a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .carte--lien {
+    transition: transform var(--duree-micro) var(--courbe);
+  }
+  .carte--lien:hover {
+    transform: translateY(-2px);
+  }
+  .carte--lien:hover .carte__titre a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .carte--lien:has(a:focus-visible) {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+  .carte__texte {
+    color: var(--craie-2);
+  }
+</style>

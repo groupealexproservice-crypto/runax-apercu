@@ -53,7 +53,7 @@ test('fil privé avec le coach : suivi actif requis, messages signés, coach hor
   const m1 = await a.post('/api/coaching/fil', { texte: 'Je fais un 10 km dans deux mois, ça te va ?', cle: k });
   assert.equal(m1.statut, 201);
   assert.equal((await a.post('/api/coaching/fil', { texte: 'Je fais un 10 km dans deux mois, ça te va ?', cle: k })).corps.rejoue, true);
-  assert.ok(courriels.some((c) => c.includes('À : camille3@exemple.test') && c.includes('Réponds dans RUNAX')), 'courriel de notification au coach (mode console)');
+  assert.ok(courriels.some((c) => c.includes('À : camille3@exemple.test') && c.includes('Réponds dans BENEX ATHLETIC')), 'courriel de notification au coach (mode console)');
   assert.equal((await autre.get(`/api/coach/athletes/${a.id}/fil`)).statut, 403);
   assert.equal((await autre.post(`/api/coach/athletes/${a.id}/fil`, { texte: 'Intrusion' })).statut, 403);
   const rep = await alex.post(`/api/coach/athletes/${a.id}/fil`, { texte: 'Oui, garde le 5 km comme objectif principal.' });

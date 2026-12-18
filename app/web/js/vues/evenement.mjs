@@ -16,7 +16,7 @@ export default async function vue({ id }) {
   const ajoutPlan = `#/entrainement/course?${new URLSearchParams({ nom: e.titre, date: dateLocale, heure: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`, distance: e.distanceKm ? String(Math.round(e.distanceKm * 1000)) : '', type: 'club' })}`;
   const reserve = e.reserveClub && etat.moi.club !== 'membre';
   return {
-    html: `${entete(e.type === 'sortie' ? 'Sortie de groupe' : 'Événement', { retour: '#/club/evenements' })}<div class="contenu">
+    html: `${entete(e.type === 'sortie' ? 'Sortie de groupe' : e.type === 'stage' ? 'Stage' : 'Événement', { retour: '#/club/evenements' })}<div class="contenu">
       ${e.photo ? `<img src="${urlApi(`/api/evenements/${e.id}/photo`)}" alt="Photo de l’événement" style="border-radius:16px;width:100%;aspect-ratio:16/9;object-fit:cover">` : ''}
       <section class="heros"><h3 style="font-size:24px">${esc(e.titre)}</h3>
         ${e.annule ? '<p class="message erreur">Cet événement est annulé.</p>' : ''}
@@ -29,7 +29,7 @@ export default async function vue({ id }) {
       ${!e.annule && !passe ? `<a class="btn contour" href="${ajoutPlan}">${icone('drapeau')} Ajouter à mon plan</a>` : ''}
       ${e.annule || passe ? '' : e.monStatut === 'inscrit' ? '<p class="message ok">Tu es inscrit·e.</p><button class="btn contour" data-action="desinscrire">Me désinscrire</button>'
         : e.monStatut === 'attente' ? `<p class="message alerte">Liste d’attente : position ${e.rangAttente}. Si une place se libère, tu es inscrit·e automatiquement et prévenu·e.</p><button class="btn contour" data-action="desinscrire">Quitter la liste d’attente</button>`
-        : `${reserve ? '<p class="message alerte petit">Inscription réservée aux membres du Club RUNAX. <a href="#/club/club">Demander à rejoindre</a></p>' : plein ? `<p class="message alerte petit">Complet${e.enAttente ? ` · ${e.enAttente} en liste d’attente` : ''}.</p><button class="btn secondaire" data-action="inscrire">Rejoindre la liste d’attente</button>` : '<button class="btn" data-action="inscrire">M’inscrire</button>'}
+        : `${reserve ? '<p class="message alerte petit">Inscription réservée aux membres du Club BENEX ATHLETIC. <a href="#/club/club">Demander à rejoindre</a></p>' : plein ? `<p class="message alerte petit">Complet${e.enAttente ? ` · ${e.enAttente} en liste d’attente` : ''}.</p><button class="btn secondaire" data-action="inscrire">Rejoindre la liste d’attente</button>` : '<button class="btn" data-action="inscrire">M’inscrire</button>'}
            ${e.monStatut === 'interesse' ? '<button class="btn contour" data-action="desinscrire">Je ne suis plus intéressé</button>' : '<button class="btn secondaire" data-action="interesse">Ça m’intéresse</button>'}`}
       ${e.participants ? `<section class="bloc"><h2 class="section">Participants (visible par l’équipe)</h2><ul class="liste">${e.participants.map((p) => `<li class="ligne espace" style="padding:8px 0"><span>${esc(p.nom)}</span><span class="doux petit">${{ inscrit: 'Inscrit', attente: 'Liste d’attente', interesse: 'Intéressé' }[p.statut] || p.statut}</span></li>`).join('') || '<li class="doux petit">Personne pour l’instant.</li>'}</ul>
         ${!e.annule && e.type === 'evenement' ? `<a class="btn contour" href="#/evenement/${e.id}/competition">${e.competition ? 'Organiser la compétition' : 'Préparer une compétition chronométrée'}</a>` : ''}

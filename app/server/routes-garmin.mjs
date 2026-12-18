@@ -8,7 +8,7 @@
 //
 // Ce qui est fait : connexion OAuth 2.0 avec PKCE (S256) selon la spécification publique de Garmin
 // (« OAuth2.0 PKCE Specification », portail développeur), jetons chiffrés, déconnexion, et conversion
-// d'un fichier FIT d'activité en sortie RUNAX privée (même lecteur que l'import manuel).
+// d'un fichier FIT d'activité en sortie BENEX ATHLETIC privée (même lecteur que l'import manuel).
 // Ce qui reste à brancher après approbation : la réception « push » des activités (le format exact des
 // notifications est fourni dans la documentation du portail, accessible seulement aux comptes acceptés).
 

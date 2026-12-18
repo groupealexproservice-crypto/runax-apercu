@@ -38,7 +38,7 @@ export function suivre(surPosition, surErreur, { arrierePlan = false } = {}) {
     const BG = window.Capacitor.Plugins.BackgroundGeolocation;
     let id = null, arrete = false;
     BG.addWatcher({
-      backgroundTitle: 'RUNAX enregistre ta sortie', backgroundMessage: 'Ta position sert à mesurer la distance de la sortie en cours.',
+      backgroundTitle: 'BENEX ATHLETIC enregistre ta sortie', backgroundMessage: 'Ta position sert à mesurer la distance de la sortie en cours.',
       requestPermissions: true, stale: false, distanceFilter: 0,
     }, (loc, err) => {
       if (err) return surErreur({ code: err.code === 'NOT_AUTHORIZED' ? 'refusee' : 'indisponible', message: err.message });
@@ -57,9 +57,9 @@ export function suivre(surPosition, surErreur, { arrierePlan = false } = {}) {
 }
 
 export const MESSAGES_ERREUR = {
-  refusee: 'Tu as refusé l’accès à ta position. Pour mesurer la distance, autorise RUNAX dans les réglages de localisation de ton téléphone ou du navigateur, puis réessaie. Tu peux aussi continuer sans GPS : seule la durée sera mesurée.',
+  refusee: 'Tu as refusé l’accès à ta position. Pour mesurer la distance, autorise BENEX ATHLETIC dans les réglages de localisation de ton téléphone ou du navigateur, puis réessaie. Tu peux aussi continuer sans GPS : seule la durée sera mesurée.',
   indisponible: 'Position indisponible pour l’instant. Vérifie que la localisation de l’appareil est activée et place-toi à découvert.',
   delai: 'Le GPS met du temps à répondre. Place-toi à découvert, loin des grands bâtiments.',
-  'non-securise': 'Ce navigateur n’accorde la position qu’à une page sécurisée (HTTPS). Ouvre RUNAX par son adresse https.',
+  'non-securise': 'Ce navigateur n’accorde la position qu’à une page sécurisée (HTTPS). Ouvre BENEX ATHLETIC par son adresse https.',
   'aucune-source': 'Cet appareil ne fournit pas de position.',
 };

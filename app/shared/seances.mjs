@@ -1,8 +1,8 @@
 // Types de séance, construction des étapes et moteur de guidage.
-// Les contenus sont des propositions de RUNAX : aucune allure cible n'est fixée ici.
-// Une cible n'apparaît que si un coach RUNAX l'a validée (voir plan.validation).
+// Les contenus sont des propositions de BENEX ATHLETIC : aucune allure cible n'est fixée ici.
+// Une cible n'apparaît que si un coach BENEX ATHLETIC l'a validée (voir plan.validation).
 
-export const MENTION_PROPOSITION = 'Proposition RUNAX, non validée par un coach.';
+export const MENTION_PROPOSITION = 'Proposition BENEX ATHLETIC, non validée par un coach.';
 
 export const GROUPES_SEANCE = [
   { id: 'endurance', libelle: 'Endurance' },

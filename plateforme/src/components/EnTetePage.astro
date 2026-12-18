@@ -1,0 +1,64 @@
+---
+/** Ouverture d'une page intérieure : numéro de couloir, surtitre, titre et chapô. */
+interface Props {
+  numero?: string;
+  surtitre?: string;
+  titre: string;
+  chapo?: string;
+  id?: string;
+}
+const { numero, surtitre, titre, chapo, id = 'titre-page' } = Astro.props;
+---
+
+<header class="tete conteneur">
+  {(numero ?? surtitre) && (
+    <p class="tete__surtitre">
+      {numero && (
+        <span class="chiffres tete__numero" aria-hidden="true">
+          {numero}
+        </span>
+      )}
+      {surtitre && <span>{surtitre}</span>}
+    </p>
+  )}
+  <h1 id={id} class="tete__titre">
+    {titre}
+  </h1>
+  {chapo && <p class="tete__chapo">{chapo}</p>}
+  <slot />
+</header>
+
+<style>
+  .tete {
+    display: grid;
+    gap: var(--e-5);
+    padding-block: var(--e-8) var(--e-7);
+    border-bottom: var(--trait) solid var(--ligne);
+  }
+  .tete__surtitre {
+    display: flex;
+    align-items: baseline;
+    gap: var(--e-3);
+    font-family: var(--police-titre);
+    font-weight: 600;
+    font-size: var(--taille-petit);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gris);
+  }
+  .tete__numero {
+    color: var(--craie);
+  }
+  .tete__titre {
+    font-size: var(--taille-h1);
+    max-width: 16ch;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .tete__chapo {
+    font-size: var(--taille-h3);
+    line-height: 1.35;
+    max-width: 40ch;
+    color: var(--craie-2);
+  }
+</style>

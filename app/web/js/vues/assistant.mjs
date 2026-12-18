@@ -1,4 +1,4 @@
-// Discussion avec l'« Assistant RUNAX · IA ». L'assistant comprend et explique ; les changements de
+// Discussion avec l'« Assistant BENEX ATHLETIC · IA ». L'assistant comprend et explique ; les changements de
 // plan passent par la même carte d'aperçu et la même confirmation que le calendrier.
 
 import { api } from '../api.mjs';
@@ -6,7 +6,7 @@ import { etat, chargerPlan } from '../etat.mjs';
 import { entete, esc, toast, confirmer } from '../ui.mjs';
 import { blocApercu } from './course.mjs';
 
-const LIBELLES = { athlete: 'Toi', assistant: 'Alex · assistant IA RUNAX', regles: 'Alex · assistant IA RUNAX (mode règles)' };
+const LIBELLES = { athlete: 'Toi', assistant: 'Alex · assistant IA BENEX ATHLETIC', regles: 'Alex · assistant IA BENEX ATHLETIC (mode règles)' };
 
 function bulle(m, coachNom) {
   const role = m.role === 'assistant' ? 'assistant' : m.role;
@@ -26,13 +26,13 @@ function bulle(m, coachNom) {
 
 export default async function vue() {
   const [donnees] = await Promise.all([api('/api/assistant'), chargerPlan().catch(() => null)]);
-  const coachNom = etat.planMeta?.coachNom || etat.config?.coachNom || 'Coach RUNAX';
+  const coachNom = etat.planMeta?.coachNom || etat.config?.coachNom || 'Coach BENEX ATHLETIC';
   let { messages } = donnees;
   const mode = donnees.mode;
   let consentementRequis = donnees.consentementRequis;
   const introduction = mode === 'ia'
-    ? 'Je suis une IA. Je comprends tes demandes et t’explique ton plan ; le moteur RUNAX calcule les changements, et tu les confirmes toi-même.'
-    : 'L’IA conversationnelle n’est pas connectée sur ce serveur : je réponds avec les règles RUNAX. Les aperçus et confirmations sont les mêmes que dans le calendrier.';
+    ? 'Je suis une IA. Je comprends tes demandes et t’explique ton plan ; le moteur BENEX ATHLETIC calcule les changements, et tu les confirmes toi-même.'
+    : 'L’IA conversationnelle n’est pas connectée sur ce serveur : je réponds avec les règles BENEX ATHLETIC. Les aperçus et confirmations sont les mêmes que dans le calendrier.';
 
   const fil = () => (messages.length ? messages.map((m) => bulle(m, coachNom)).join('') : `<div class="bulle assistant"><span class="auteur">${esc(mode === 'ia' ? LIBELLES.assistant : LIBELLES.regles)}</span>Salut ! Je peux ajouter une course à ton plan, t’expliquer ta prochaine séance ou tes allures. Par exemple : « Je fais un 10 km dans deux mois ».</div>`);
   const consentement = () => `<section class="bloc pile" data-consentement><h2 class="section">Avant de commencer</h2>

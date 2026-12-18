@@ -70,18 +70,15 @@ export const COULEURS_SEANCE = {
   intervalles: '#ff6b81', cotes: '#ff8a4c', piste: '#a593ff', competition: '#c8f03c', renforcement: '#e07cf0', mobilite: '#55d2ea',
 };
 
-// Logo RUNAX vectoriel (emblème et lettrage du logo officiel), couleur héritée du texte, anneau à l'accent du thème.
-const LOGO_TRACES = ['M752 831Q883 831 950.5 892.0Q1018 953 1018 1071Q1018 1145 971.5 1179.5Q925 1214 825 1214H666L590 831ZM539 565 428 0H43L334 1493H903Q1149 1493 1276.0 1401.0Q1403 1309 1403 1130Q1403 949 1303.0 832.0Q1203 715 1032 698Q1110 682 1162.0 618.5Q1214 555 1253 424L1380 0H997L885 371Q851 482 802.5 523.5Q754 565 662 565Z',
-  'M334 1493H719L545 599Q535 551 530.5 514.0Q526 477 526 449Q526 351 578.5 302.5Q631 254 735 254Q875 254 950.0 332.5Q1025 411 1061 598L1235 1493H1620L1446 598Q1381 268 1199.5 119.5Q1018 -29 680 -29Q415 -29 277.0 84.5Q139 198 139 414Q139 450 144.0 494.5Q149 539 160 598Z',
-  'M334 1493H764L1106 459L1307 1493H1671L1380 0H950L608 1034L408 0H43Z',
-  'M1006 272H410L262 0H-133L711 1493H1151L1415 0H1049ZM555 543H956L866 1118Z',
-  'M1016 756 1382 0H991L748 500L311 0H-104L567 766L213 1493H606L836 1024L1245 1493H1663Z'];
-const LOGO_X = [150, 227.273, 308.76, 392.746, 470.411];
+// Logo BENEX ATHLETIC vectoriel (emblème et lettrage du logo officiel), couleur héritée du texte, anneau à l'accent du thème.
 export function logo(classe = '') {
-  return `<span class="logo-runax ${classe}" role="img" aria-label="RUNAX"><svg viewBox="0 0 560 140" aria-hidden="true" focusable="false">
-    <circle class="anneau-logo" cx="65" cy="70" r="61" fill="none" stroke-width="5"/>
-    <g transform="translate(15 20)" fill="currentColor"><g transform="rotate(-45 50 50)"><rect x="5" y="41.5" width="90" height="7"/><rect x="5" y="51.5" width="90" height="7"/></g><g transform="rotate(45 50 50)"><rect x="9" y="40.5" width="26" height="8.5"/><rect x="9" y="51" width="26" height="8.5"/><rect x="65" y="40.5" width="26" height="8.5"/><rect x="65" y="51" width="26" height="8.5"/></g></g>
-    ${LOGO_TRACES.map((d, i) => `<path transform="translate(${LOGO_X[i]} 106) scale(0.049 -0.049)" fill="currentColor" d="${d}"/>`).join('')}</svg></span>`;
+  return `<span class="logo-runax ${classe}" role="img" aria-label="BENEX ATHLETIC"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 268 52" aria-hidden="true">
+ <g fill="currentColor" font-family="Arial, sans-serif" font-weight="900">
+  <path d="M2 2h22v22H2zM28 2h22v22H28zM2 28h22v22H2zM28 28h22v22H28z"/>
+  <text x="62" y="32" font-size="42" letter-spacing="3" textLength="202" lengthAdjust="spacingAndGlyphs">BENEX</text>
+  <text x="64" y="50" font-size="14" letter-spacing="10" textLength="201" lengthAdjust="spacingAndGlyphs">ATHLETIC</text>
+ </g>
+</svg></span>`;
 }
 
 /** Anneau de progression (SVG) : valeur sur max, texte au centre. Lecteurs d'écran : libellé complet. */
@@ -180,10 +177,10 @@ export function intensite(n, couleur) {
   return `<span class="intensite" role="img" style="--couleur:${couleur}" aria-label="Intensité ${n} sur 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
 }
 
-// --- Visuels d'ambiance RUNAX ---------------------------------------------
-// Images fournies dans les paquets du site RUNAX. Elles illustrent l'ambiance : elles ne représentent
+// --- Visuels d'ambiance BENEX ATHLETIC ---------------------------------------------
+// Images fournies dans les paquets du site BENEX ATHLETIC. Elles illustrent l'ambiance : elles ne représentent
 // jamais des membres ni des sorties réelles, et la mention l'indique toujours.
-// Le site V8 de RUNAX signale lui-même « rendu IA » pour celles marquées ia: true.
+// Le site V8 de BENEX ATHLETIC signale lui-même « rendu IA » pour celles marquées ia: true.
 const VISUELS = {
   groupe: { f: 'groupes.jpg', alt: 'Coureurs en groupe au lever du soleil' },
   piste: { f: 'piste.jpg', alt: 'Coureuse sur une piste d’athlétisme' },
@@ -191,9 +188,9 @@ const VISUELS = {
   trail: { f: 'trail.jpg', alt: 'Coureur de trail sur une crête' },
   coureuse: { f: 'coureurs-sur-piste.webp', alt: 'Coureuse sur piste', ia: true },
   coach: { f: 'groupe-piste.webp', alt: 'Groupe de coureuses avec un entraîneur', ia: true },
-  foret: { f: 'runax-foret-large.webp', alt: 'Coureur en forêt portant un t-shirt RUNAX', ia: true },
+  foret: { f: 'runax-foret-large.webp', alt: 'Coureur en forêt portant un t-shirt BENEX ATHLETIC', ia: true },
 };
-export const MENTION_VISUEL = 'Visuel d’ambiance RUNAX, ne représente pas des membres';
+export const MENTION_VISUEL = 'Visuel d’ambiance BENEX ATHLETIC, ne représente pas des membres';
 
 export function visuel(nom, contenu = '', { hauteur = 220, position = 'center' } = {}) {
   const v = VISUELS[nom];
@@ -204,14 +201,14 @@ export function visuel(nom, contenu = '', { hauteur = 220, position = 'center' }
     <span class="mention">${MENTION_VISUEL}${v.ia ? ' · rendu IA' : ''}</span></div>`;
 }
 
-// Bannières photo des quatre onglets principaux (visuels d'ambiance du site RUNAX, mention toujours visible).
+// Bannières photo des quatre onglets principaux (visuels d'ambiance du site BENEX ATHLETIC, mention toujours visible).
 const BANDEAUX = {
   groupe: { f: 'bandeau-groupe.webp', alt: 'Coureurs en groupe au lever du soleil', position: 'center 35%' },
   piste: { f: 'bandeau-piste.webp', alt: 'Coureuse sur une piste d’athlétisme', position: 'center 40%' },
   route: { f: 'bandeau-route.webp', alt: 'Coureurs sur route en ville', position: 'center 45%' },
   trail: { f: 'bandeau-trail.webp', alt: 'Coureur de trail sur une crête au-dessus des nuages', position: 'center 30%' },
 };
-/** Ligne de parcours pointillée, motif décoratif RUNAX (dessin vectoriel, pas une donnée). */
+/** Ligne de parcours pointillée, motif décoratif BENEX ATHLETIC (dessin vectoriel, pas une donnée). */
 export const TRACE_DECO = `<svg class="trace-deco" viewBox="0 0 390 140" preserveAspectRatio="none" aria-hidden="true">
   <path d="M-12 118 C 52 70, 104 138, 168 96 S 268 26, 318 58 S 382 92, 404 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 10"/>
   <circle cx="318" cy="58" r="5" fill="currentColor"/><circle cx="318" cy="58" r="12" fill="currentColor" opacity=".25"/></svg>`;

@@ -1,0 +1,423 @@
+/* Outils : minuteur, calculateur, chronomètre, import. Mêmes jetons que le reste du site. */
+
+.outil-page {
+  display: grid;
+  gap: var(--e-6);
+  padding-block: var(--e-6) var(--e-9);
+}
+
+.outil-page .champ {
+  display: grid;
+  gap: var(--e-2);
+  min-width: 0;
+}
+.outil-page label,
+.outil-page legend {
+  font-weight: 600;
+}
+.outil-page input:not([type='checkbox'], [type='radio']),
+.outil-page select {
+  min-height: var(--cible);
+  width: 100%;
+  min-width: 0;
+  padding: var(--e-2) var(--e-3);
+  border: var(--trait) solid var(--bord-champ);
+  border-radius: var(--rayon-1);
+  background: var(--graphite-2);
+  color: var(--craie);
+  font: inherit;
+}
+.outil-page input.grand {
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: 2rem;
+  letter-spacing: 0.02em;
+}
+.outil-page input[aria-invalid='true'] {
+  border-color: var(--signal);
+  border-width: 2px;
+}
+.outil-page fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.outil-page .aide {
+  font-size: var(--taille-petit);
+  color: var(--craie-2);
+}
+.outil-page .erreur,
+.outil-page .erreurs {
+  color: var(--craie);
+  border-left: 3px solid var(--signal);
+  padding-left: var(--e-3);
+}
+.outil-page .ligne {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem;
+  gap: var(--e-2);
+}
+.outil-page .unite {
+  font-size: 0.45em;
+  color: var(--craie-2);
+  letter-spacing: 0.04em;
+}
+.outil-page .vide {
+  color: var(--craie-2);
+  border: var(--trait) dashed var(--bord-champ);
+  border-radius: var(--rayon-2);
+  padding: var(--e-5);
+}
+
+/* Mesures en grands chiffres */
+.mesures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  border-top: var(--trait) solid var(--ligne);
+}
+.mesures div {
+  display: grid;
+  gap: var(--e-1);
+  padding: var(--e-4) var(--e-3) var(--e-4) 0;
+  border-bottom: var(--trait) solid var(--ligne);
+}
+.mesures dt {
+  font-size: var(--taille-petit);
+  color: var(--craie-2);
+}
+.mesures dd {
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: var(--taille-h2);
+  line-height: 1;
+}
+
+/* Tableaux des outils */
+.outil-page .tableau {
+  overflow-x: auto;
+  border-top: var(--trait) solid var(--ligne);
+}
+.outil-page table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.outil-page caption {
+  text-align: left;
+  padding-block: var(--e-3);
+  font-weight: 600;
+}
+.outil-page th,
+.outil-page td {
+  padding: var(--e-2) var(--e-3) var(--e-2) 0;
+  border-bottom: var(--trait) solid var(--ligne);
+  text-align: left;
+  white-space: nowrap;
+}
+.outil-page thead th {
+  font-size: var(--taille-petit);
+  color: var(--craie-2);
+  font-weight: 600;
+}
+
+/* Calculateur */
+.outil-allures {
+  display: grid;
+  gap: var(--e-7);
+}
+.outil-allures .saisie {
+  display: grid;
+  gap: var(--e-5);
+  max-width: 36rem;
+}
+.bascule {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+.bascule legend {
+  width: 100%;
+  margin-bottom: var(--e-2);
+}
+.bascule__choix {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  min-height: var(--cible);
+  padding: var(--e-2) var(--e-4);
+  border: var(--trait) solid var(--ligne);
+  border-radius: 999px;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+.bascule__choix:has(input:checked) {
+  border-color: var(--craie);
+  background: var(--graphite-3);
+}
+.bascule__choix input {
+  accent-color: var(--craie);
+}
+.bloc {
+  display: grid;
+  gap: var(--e-4);
+}
+.bloc__tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--e-3);
+}
+.bloc__tete h2 {
+  font-size: var(--taille-h3);
+}
+.pas {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-2);
+  font-weight: 500 !important;
+}
+.pas select {
+  width: auto !important;
+}
+.formule {
+  font-family: var(--police-titre);
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+
+/* Chronomètre et minuteur : très grands chiffres */
+.affichage,
+.compte {
+  font-family: var(--police-titre);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.affichage {
+  font-size: clamp(3.5rem, 1rem + 15vw, 12rem);
+}
+.compte {
+  font-size: clamp(6rem, 2rem + 24vw, 18rem);
+}
+.commandes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--e-3);
+}
+.commande {
+  min-height: 3.5rem;
+  font-size: 1.25rem;
+}
+.outil-chrono {
+  display: grid;
+  gap: var(--e-5);
+}
+.outil-chrono .meilleur td,
+.outil-chrono .meilleur th {
+  font-weight: 700;
+}
+.outil-chrono .badge {
+  font-size: var(--taille-legende);
+  color: var(--craie-2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.minuteur-reglages {
+  display: grid;
+  gap: var(--e-5);
+  max-width: 44rem;
+}
+.grille-champs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--e-4);
+}
+.grille-champs legend,
+.options legend {
+  margin-bottom: var(--e-3);
+  font-family: var(--police-titre);
+  font-size: var(--taille-h3);
+  text-transform: uppercase;
+}
+.options {
+  display: grid;
+  gap: var(--e-2);
+}
+.case {
+  display: flex;
+  align-items: center;
+  gap: var(--e-3);
+  min-height: var(--cible);
+  font-weight: 500 !important;
+}
+.case input {
+  width: 1.5rem;
+  height: 1.5rem;
+  accent-color: var(--signal);
+}
+.total {
+  font-size: var(--taille-h3);
+}
+.minuteur-seance {
+  display: grid;
+  gap: var(--e-4);
+  padding: var(--e-5);
+  border: var(--trait) solid var(--ligne);
+  border-radius: var(--rayon-2);
+  background: var(--graphite);
+}
+.minuteur-seance .etape {
+  font-size: var(--taille-h2);
+}
+.minuteur-seance .etape:focus {
+  outline: none;
+}
+.minuteur-seance[data-type='effort'] {
+  background: var(--craie);
+  color: var(--graphite);
+  border-color: var(--craie);
+}
+.minuteur-seance[data-type='effort'] .aide,
+.minuteur-seance[data-type='effort'] dt,
+.minuteur-seance[data-type='effort'] .etape__detail {
+  color: var(--gris-craie);
+}
+.minuteur-seance[data-type='effort'] .bouton {
+  border-color: var(--graphite);
+  color: var(--graphite);
+}
+.minuteur-seance[data-type='effort'] .bouton--principal {
+  background: var(--graphite);
+  color: var(--craie);
+}
+.etape__detail {
+  color: var(--craie-2);
+}
+.barre {
+  height: 0.5rem;
+  background: var(--ligne);
+  overflow: hidden;
+}
+.barre__remplie {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform-origin: left;
+}
+.infos-seance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--e-3);
+}
+.infos-seance dt {
+  font-size: var(--taille-petit);
+  color: var(--craie-2);
+}
+.infos-seance dd {
+  font-weight: 600;
+}
+
+/* Import */
+.outil-import {
+  display: grid;
+  gap: var(--e-5);
+}
+.depot {
+  display: grid;
+  gap: var(--e-3);
+  justify-items: start;
+  padding: var(--e-6) var(--e-5);
+  border: 2px dashed var(--bord-champ);
+  border-radius: var(--rayon-2);
+  background: var(--graphite-2);
+}
+.depot--survol {
+  border-color: var(--craie);
+  background: var(--graphite-3);
+}
+.depot__titre {
+  font-family: var(--police-titre);
+  font-weight: 800;
+  font-size: var(--taille-h3);
+  text-transform: uppercase;
+}
+.exemples ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+.exemples p {
+  color: var(--craie-2);
+}
+.resume {
+  display: grid;
+  gap: var(--e-4);
+}
+.resume__tete {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
+  align-items: center;
+}
+.resume__tete h2 {
+  font-size: var(--taille-h3);
+}
+.etiquette-exemple {
+  padding: 0.125rem var(--e-2);
+  border: var(--trait) solid currentColor;
+  border-radius: var(--rayon-1);
+  font-family: var(--police-titre);
+  font-weight: 600;
+  font-size: var(--taille-legende);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--craie-2);
+}
+.profil {
+  display: grid;
+  gap: var(--e-2);
+}
+.profil svg {
+  width: 100%;
+  height: 10rem;
+}
+.profil__aire {
+  fill: var(--graphite-3);
+}
+.profil__ligne {
+  fill: none;
+  stroke: var(--craie);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.profil figcaption {
+  font-size: var(--taille-petit);
+  color: var(--craie-2);
+}
+
+.seance-plan,
+.note-plan {
+  font-family: var(--police-titre);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.note-plan {
+  border-inline-start: 2px solid var(--craie);
+  padding-inline-start: var(--e-3);
+  margin-block-end: var(--e-4);
+}
+
+/* ---------- Ajout depuis l'import ---------- */
+.ajout-progression {
+  display: grid;
+  gap: var(--e-3);
+  justify-items: start;
+  padding-top: var(--e-4);
+  border-top: var(--trait) solid var(--ligne);
+}

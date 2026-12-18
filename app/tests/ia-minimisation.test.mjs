@@ -46,5 +46,5 @@ test('requête réelle vers le faux service : aucune coordonnée, aucun identifi
   assert.ok(corpsRecus[1].includes('[courriel retiré]') && corpsRecus[1].includes('[téléphone retiré]'), 'l’historique est caviardé aussi');
   assert.ok(corpsRecus[0].includes('10 km'), 'le contenu utile est conservé');
   const stocke = S.app.base.get("SELECT contenu FROM assistant_messages WHERE utilisateur_id = ? AND role = 'athlete' ORDER BY cree_le LIMIT 1", c.id).contenu;
-  assert.ok(stocke.includes('marie.gagnon@exemple.test'), 'le message d’origine reste chez RUNAX, non modifié');
+  assert.ok(stocke.includes('marie.gagnon@exemple.test'), 'le message d’origine reste chez BENEX ATHLETIC, non modifié');
 });

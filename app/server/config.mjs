@@ -40,7 +40,21 @@ export function lireConfig(env = process.env) {
     if (env.RUNAX_COOKIE_SECURE !== '1') throw new Error('En ligne (origine https ou RUNAX_ENV=production), RUNAX_COOKIE_SECURE=1 est obligatoire.');
     if (modeCourriel !== 'resend') throw new Error('En ligne, RUNAX_COURRIEL_MODE=resend est obligatoire : le mode console écrirait les liens de compte dans les journaux.');
   }
+  if (env.NODE_ENV === 'production' || env.RUNAX_ENV === 'production') {
+    if (!env.RUNAX_ORIGINE?.startsWith('https://') || new URL(env.RUNAX_ORIGINE).origin !== env.RUNAX_ORIGINE.replace(/\/$/, '') ||
+        env.RUNAX_SANS_GARDE_DEMARRAGE === '1' || !env.RUNAX_DONNEES) {
+      throw new Error('Production : origine HTTPS, garde de démarrage et dossier de données explicite requis.');
+    }
+  }
   const lienHttps = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : null);
+  const skus = {
+    personnalise: env.BENEX_SKU_COACHING_35?.trim() || '',
+    plan: env.RUNAX_SKU_COACHING_PLAN || '',
+    suivi: env.RUNAX_SKU_COACHING_SUIVI || env.RUNAX_SKU_COACHING_1 || '',
+    complet: env.RUNAX_SKU_COACHING_COMPLET || env.RUNAX_SKU_COACHING_2 || '',
+  };
+  const actifs = Object.values(skus).filter(Boolean);
+  if (actifs.length !== new Set(actifs).size) throw new Error('Chaque formule doit avoir un SKU distinct.');
   let offres = [];
   let mentionTaxes = 'taxes applicables en sus';
   try {
@@ -81,8 +95,8 @@ export function lireConfig(env = process.env) {
     },
     offres,
     mentionTaxes,
-    // Nom affiché du coach de l'offre payante. Alex est l'assistant IA de RUNAX : il n'est jamais
-    // présenté comme un coach humain. Un nom contenant « Alex » est donc refusé (repli « Coach RUNAX »).
+    // Nom affiché du coach de l'offre payante. Alex est l'assistant IA de BENEX ATHLETIC : il n'est jamais
+    // présenté comme un coach humain. Un nom contenant « Alex » est donc refusé (repli « Coach BENEX ATHLETIC »).
     coachNom: nomCoach(env.RUNAX_COACH_NOM),
     // Paiement du coaching par la boutique Shopify : secret des webhooks et SKU des trois formules
     // (Plan, Suivi avancé, Complet). RUNAX_SKU_COACHING_1 et _2 restent lus pour Suivi avancé et Complet.
@@ -90,14 +104,11 @@ export function lireConfig(env = process.env) {
       secretShopify: env.RUNAX_SHOPIFY_WEBHOOK_SECRET || '',
       // Domaine interne de la boutique (xxx.myshopify.com). S'il est fourni, tout webhook d'une autre boutique est refusé.
       domaineBoutiqueInterne: (env.RUNAX_SHOPIFY_DOMAINE_INTERNE || '').trim().toLowerCase(),
-      skus: {
-        plan: env.RUNAX_SKU_COACHING_PLAN || '',
-        suivi: env.RUNAX_SKU_COACHING_SUIVI || env.RUNAX_SKU_COACHING_1 || '',
-        complet: env.RUNAX_SKU_COACHING_COMPLET || env.RUNAX_SKU_COACHING_2 || '',
-      },
+      skus,
       coachCourriel: (env.RUNAX_COACH_COURRIEL || '').trim().toLowerCase(),
       // Pages produit de la boutique existante (aucune boutique créée par l'application).
       liens: {
+        personnalise: lienHttps(env.BENEX_URL_COACHING_35),
         plan: lienHttps(env.RUNAX_URL_COACHING_PLAN),
         suivi: lienHttps(env.RUNAX_URL_COACHING_SUIVI || env.RUNAX_URL_COACHING_1),
         complet: lienHttps(env.RUNAX_URL_COACHING_COMPLET || env.RUNAX_URL_COACHING_2),

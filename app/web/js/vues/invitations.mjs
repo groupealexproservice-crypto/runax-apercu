@@ -1,4 +1,4 @@
-// Invitations reçues (Club RUNAX ou groupe) : accepter, refuser, ignorer ou bloquer l'expéditeur.
+// Invitations reçues (Club BENEX ATHLETIC ou groupe) : accepter, refuser, ignorer ou bloquer l'expéditeur.
 
 import { api } from '../api.mjs';
 import { chargerMoi } from '../etat.mjs';

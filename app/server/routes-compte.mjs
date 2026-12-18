@@ -19,7 +19,7 @@ function libelleAppareil(ua = '') {
   const os = /iPhone|iPad/.test(ua) ? 'iPhone ou iPad' : /Android/.test(ua) ? 'Android' : /Mac OS/.test(ua) ? 'Mac'
     : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Appareil';
   const nav = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'navigateur';
-  return /Capacitor|RUNAX-App/.test(ua) ? `Application RUNAX · ${os}` : `${nav} · ${os}`;
+  return /Capacitor|RUNAX-App/.test(ua) ? `Application BENEX ATHLETIC · ${os}` : `${nav} · ${os}`;
 }
 
 // Mots de passe trop courants refusés (liste courte, comparaison sans casse) ; refus aussi d'un mot de passe
@@ -106,8 +106,8 @@ export function routesCompte(r, h) {
       hacherMotDePasse(b.motDePasse); // même coût de calcul que pour une création (le délai ne trahit pas non plus)
       try {
         await h.envoyerCourriel({
-          a: courriel, objet: 'Tentative d’inscription à RUNAX',
-          texte: `Bonjour,\n\nQuelqu’un a tenté de créer un compte RUNAX avec cette adresse, qui en a déjà un. Si c’était toi, connecte-toi ou récupère ton mot de passe : ${conf.origine}/#/compte/oubli\n\nSi ce n’était pas toi, ignore ce message : rien n’a changé.`,
+          a: courriel, objet: 'Tentative d’inscription à BENEX ATHLETIC',
+          texte: `Bonjour,\n\nQuelqu’un a tenté de créer un compte BENEX ATHLETIC avec cette adresse, qui en a déjà un. Si c’était toi, connecte-toi ou récupère ton mot de passe : ${conf.origine}/#/compte/oubli\n\nSi ce n’était pas toi, ignore ce message : rien n’a changé.`,
         });
       } catch (e) { h.journal.error('[courriel]', e.message); }
       ctx.statut = 201;
@@ -137,9 +137,9 @@ export function routesCompte(r, h) {
     base.run('INSERT INTO jetons (empreinte, utilisateur_id, type, expire_le) VALUES (?, ?, ?, ?)', empreinte(jeton), uid, 'verification', Date.now() + 7 * 864e5);
     try {
       await h.envoyerCourriel({
-        a: courriel, objet: 'Confirme ton courriel RUNAX',
+        a: courriel, objet: 'Confirme ton courriel BENEX ATHLETIC',
         // Fragment (#/…) : le jeton n’apparaît ni dans les journaux d’accès HTTP ni dans Referer.
-        texte: `Bonjour,\n\nConfirme ton adresse pour sécuriser ton compte RUNAX :\n${conf.origine}/#/compte/verifier/${jeton}\n\nCe lien est valable 7 jours. Si tu n’as pas créé de compte, ignore ce message.`,
+        texte: `Bonjour,\n\nConfirme ton adresse pour sécuriser ton compte BENEX ATHLETIC :\n${conf.origine}/#/compte/verifier/${jeton}\n\nCe lien est valable 7 jours. Si tu n’as pas créé de compte, ignore ce message.`,
       });
     } catch (e) { h.journal.error('[courriel]', e.message); }
   }
@@ -207,7 +207,7 @@ export function routesCompte(r, h) {
         base.run('INSERT INTO jetons (empreinte, utilisateur_id, type, expire_le) VALUES (?, ?, ?, ?)', empreinte(jeton), u.id, 'reinitialisation', Date.now() + 3600e3);
         try {
           await h.envoyerCourriel({
-            a: courriel, objet: 'Réinitialise ton mot de passe RUNAX',
+            a: courriel, objet: 'Réinitialise ton mot de passe BENEX ATHLETIC',
             texte: `Bonjour,\n\nPour choisir un nouveau mot de passe, ouvre ce lien (valable 1 heure, une seule fois) :\n${conf.origine}/#/compte/reinitialiser/${jeton}\n\nSi tu n’as rien demandé, ignore ce message : ton mot de passe ne change pas.`,
           });
         } catch (e) { h.journal.error('[courriel]', e.message); }

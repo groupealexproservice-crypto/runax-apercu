@@ -14,7 +14,7 @@ import { resumer, LIBELLES_EFFORTS } from '../../../shared/track.mjs';
 import { sport as sportDe } from '../../../shared/sports.mjs';
 import * as F from '../../../shared/format.mjs';
 
-export const VISIB = { prive: 'Privée', abonnes: 'Abonnés', club: 'Club RUNAX', membres: 'Tous les membres RUNAX' };
+export const VISIB = { prive: 'Privée', abonnes: 'Abonnés', club: 'Club BENEX ATHLETIC', membres: 'Tous les membres BENEX ATHLETIC' };
 export const MAX_MEDIAS = 6;
 
 async function charger(id) {
@@ -54,10 +54,10 @@ export default async function vue({ id }) {
           <p class="petit doux">Dans le fil depuis le ${F.dateHeure(a.publieLe)}. ${a.carteVisible ? `Carte visible, début et fin masqués (${a.masquage ? `${a.masquage} m` : 'aucun masquage'}).` : 'Carte non affichée.'}</p>
           <div class="boutons cote"><a class="btn secondaire" href="#/publier/${a.id}">Modifier</a><button class="btn danger" data-action="depublier">Retirer du fil</button></div></section>`
       : `<section class="bloc"><div class="ligne espace"><h3>${icone('verrou')} Privée</h3><span class="etiquette">Toi seul</span></div>
-          ${a.source === 'strava' ? '<p class="petit doux">Personne d’autre ne voit cette sortie. Une sortie importée de Strava ne se publie pas dans RUNAX.</p>' : `<p class="petit doux">Personne d’autre ne voit cette sortie. La publier la montrera dans le fil, selon la visibilité que tu choisiras.</p>
+          ${a.source === 'strava' ? '<p class="petit doux">Personne d’autre ne voit cette sortie. Une sortie importée de Strava ne se publie pas dans BENEX ATHLETIC.</p>' : `<p class="petit doux">Personne d’autre ne voit cette sortie. La publier la montrera dans le fil, selon la visibilité que tu choisiras.</p>
           <a class="btn" href="#/publier/${a.id}">${icone('partager')} Publier dans le fil</a>`}</section>`;
 
-  const SOURCES_LIB = { gps: 'GPS RUNAX', 'sans-gps': 'Chrono sans GPS', gpx: 'Fichier GPX (montre ou autre application)', strava: 'Importée de Strava', sante: 'Importée d’Apple Santé ou Health Connect' };
+  const SOURCES_LIB = { gps: 'GPS BENEX ATHLETIC', 'sans-gps': 'Chrono sans GPS', gpx: 'Fichier GPX (montre ou autre application)', strava: 'Importée de Strava', sante: 'Importée d’Apple Santé ou Health Connect' };
   let planDuJour = [];
   if (a.proprietaire && !a.enAttente) {
     const plan = await chargerPlan().catch(() => null);
@@ -70,7 +70,7 @@ export default async function vue({ id }) {
     <div class="puces">
       ${a.proprietaire ? (a.enAttente ? `<span class="etiquette ${a.erreurEnvoi ? 'erreur' : 'alerte'}">${a.erreurEnvoi ? 'À vérifier' : 'Sur cet appareil · en attente d’envoi'}</span>` : a.aVerifier ? '<span class="etiquette erreur">À vérifier</span>' : '<span class="etiquette ok">Synchronisée</span>') : ''}
       ${r.complet ? '' : '<span class="etiquette alerte">Incomplète</span>'}
-      ${a.source === 'gps' && a.proprietaire ? '<span class="etiquette">Source : GPS RUNAX</span>' : ''}
+      ${a.source === 'gps' && a.proprietaire ? '<span class="etiquette">Source : GPS BENEX ATHLETIC</span>' : ''}
       ${a.source === 'gpx' ? '<span class="etiquette info">Importée d’un fichier GPX</span>' : ''}
       ${a.source === 'sans-gps' ? '<span class="etiquette">Sans GPS</span>' : ''}
       ${a.source === 'strava' ? '<span class="etiquette info">Importée de Strava · privée</span>' : ''}
@@ -99,7 +99,7 @@ export default async function vue({ id }) {
       <div class="stat"><div class="l">Temps écoulé</div><div class="v">${F.duree(r.ecouleMs)}</div></div>
     </div>
     ${!r.complet ? `<div class="message alerte"><strong>Sortie incomplète</strong> : comptée dans le volume, pas dans les records.<ul style="margin:6px 0 0 18px">${r.raisons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
-    ${a.proprietaire && r.gps ? `<p class="tres-petit doux">Sources : distance et tracé mesurés par le GPS de l’appareil (${r.nbPoints} positions) ; temps mesuré par l’application. ${r.lacunes.nb ? `${r.lacunes.nb} perte(s) de signal non comptées (${Math.round(r.lacunes.dureeMs / 1000)} s).` : ''} Aucune fréquence cardiaque ni cadence : RUNAX ne les enregistre pas.</p>` : ''}
+    ${a.proprietaire && r.gps ? `<p class="tres-petit doux">Sources : distance et tracé mesurés par le GPS de l’appareil (${r.nbPoints} positions) ; temps mesuré par l’application. ${r.lacunes.nb ? `${r.lacunes.nb} perte(s) de signal non comptées (${Math.round(r.lacunes.dureeMs / 1000)} s).` : ''} Aucune fréquence cardiaque ni cadence : BENEX ATHLETIC ne les enregistre pas.</p>` : ''}
     ${blocPublication}
     ${r.tours.length ? `<section class="bloc"><h2 class="section">Tours</h2><ul class="liste">${r.tours.map((t) => `<li class="ligne espace" style="padding:8px 0"><span>${t.fin ? 'Fin' : `Tour ${t.n}`}</span><span>${F.duree(t.dureeMs)}</span><span class="doux">${t.distanceM != null ? F.distance(t.distanceM, u) : ''}</span><span class="doux">${t.allureSecKm ? valeurAllure(t.allureSecKm) : ''}</span></li>`).join('')}</ul></section>` : ''}
     ${r.kilometres?.length ? `<section class="bloc"><h2 class="section">Par kilomètre</h2><ul class="liste">${r.kilometres.map((k) => `<li class="ligne espace" style="padding:8px 0"><span>${k.partiel ? `${F.distance(k.distanceM)} (partiel)` : `Km ${k.n}`}</span><span>${F.duree(k.dureeMs)}</span><span class="doux">${F.allure(k.dureeMs / 1000 / (k.distanceM / 1000))}</span></li>`).join('')}</ul></section>` : ''}
@@ -111,9 +111,9 @@ export default async function vue({ id }) {
         ${!a.enAttente && (a.medias?.length || 0) < MAX_MEDIAS ? `<li><label class="element"><span class="ico">${icone('photo')}</span><span class="flex1">Ajouter des photos <span class="doux petit">(${a.medias.length}/${MAX_MEDIAS})</span></span><input type="file" accept="image/*" multiple class="sr" data-photo></label></li>` : ''}
         ${!a.enAttente && r.gps ? `<li><a class="element" href="${urlApi(`/api/activites/${a.id}/gpx`)}" download><span class="ico">${icone('telecharger')}</span><span class="flex1">Exporter en GPX (tracé complet)</span></a></li>
         <li><button class="element lien-btn" style="width:100%;color:inherit" data-action="parcours"><span class="ico">${icone('route')}</span><span class="flex1">Enregistrer comme parcours</span></button></li>` : ''}
-        ${!a.enAttente ? `<li><a class="element" href="#/messages/partager/${a.id}"><span class="ico">${icone('commentaire')}</span><span class="flex1">Envoyer à un ami dans RUNAX${a.visibilite === 'prive' ? ' <span class="doux petit">(publie-la d’abord : une sortie privée n’est jamais envoyée)</span>' : ''}</span></a></li>` : ''}
+        ${!a.enAttente ? `<li><a class="element" href="#/messages/partager/${a.id}"><span class="ico">${icone('commentaire')}</span><span class="flex1">Envoyer à un ami dans BENEX ATHLETIC${a.visibilite === 'prive' ? ' <span class="doux petit">(publie-la d’abord : une sortie privée n’est jamais envoyée)</span>' : ''}</span></a></li>` : ''}
         ${!a.enAttente ? `<li><a class="element" href="#/activite/${a.id}/liens"><span class="ico">${icone('lien')}</span><span class="flex1">Partager par lien${a.visibilite === 'prive' ? ' <span class="doux petit">(sortie privée : publie-la d’abord)</span>' : ' <span class="doux petit">(résumé et tracé masqué, expire)</span>'}</span>${icone('chevron', 'chevron')}</a></li>` : ''}
-        ${navigator.share && !a.enAttente ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="partager"><span class="ico">${icone('partager')}</span><span class="flex1">Partager le résumé hors de RUNAX (sans carte)</span></button></li>` : ''}
+        ${navigator.share && !a.enAttente ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="partager"><span class="ico">${icone('partager')}</span><span class="flex1">Partager le résumé hors de BENEX ATHLETIC (sans carte)</span></button></li>` : ''}
         ${a.enAttente ? `<li><button class="element lien-btn" style="width:100%;color:inherit" data-action="envoyer"><span class="ico">${icone('partager')}</span><span class="flex1">Réessayer l’envoi</span></button></li>` : ''}
         <li><button class="element lien-btn" style="width:100%;color:var(--danger)" data-action="supprimer"><span class="ico">${icone('poubelle')}</span><span class="flex1">Supprimer la sortie</span></button></li>
       </ul></section>` : ''}
@@ -261,7 +261,7 @@ export default async function vue({ id }) {
               toast('Parcours enregistré dans Cartes et parcours.'); location.hash = `#/cartes/${res.id}`; return;
             }
             case 'partager':
-              await navigator.share({ title: a.titre, text: `${a.titre} — ${r.distanceM != null ? `${F.distance(r.distanceM, u)} · ` : ''}${F.duree(r.dureeMs)} avec RUNAX` }).catch(() => {});
+              await navigator.share({ title: a.titre, text: `${a.titre} — ${r.distanceM != null ? `${F.distance(r.distanceM, u)} · ` : ''}${F.duree(r.dureeMs)} avec BENEX ATHLETIC` }).catch(() => {});
               return;
             case 'modifier': {
               const v = await dialogue(`<h2>Modifier la sortie</h2><form class="pile" data-modif>

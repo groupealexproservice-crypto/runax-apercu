@@ -1,0 +1,16 @@
+---
+import PageOutil from '@/layouts/PageOutil.astro';
+import Minuteur from '@/ilots/Minuteur';
+---
+
+<PageOutil
+  routeId="outilMinuteur"
+  titre="Minuteur d'intervalles"
+  chapo="Réglez vos répétitions, lancez la séance, et laissez les bips vous guider."
+  description="Minuteur d'intervalles BENEX ATHLETIC : répétitions, efforts, récupérations et séries, avec signaux sonores, hors ligne."
+>
+  <Minuteur client:load />
+  <noscript>
+    <p>Le minuteur a besoin de JavaScript pour fonctionner.</p>
+  </noscript>
+</PageOutil>

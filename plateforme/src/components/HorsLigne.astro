@@ -1,0 +1,26 @@
+---
+/** Enregistre le travailleur de service (site construit seulement). */
+---
+
+{import.meta.env.PROD && <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener(
+      'load',
+      () => {
+        navigator.serviceWorker
+          .register('/sw.js', { scope: '/' })
+          .then(() => navigator.serviceWorker.ready)
+          .then((enregistrement) => {
+            const urls = performance
+              .getEntriesByType('resource')
+              .map((r) => r.name)
+              .filter((u) => u.startsWith(location.origin));
+            urls.push(location.href);
+            enregistrement.active?.postMessage({ type: 'mettre-en-cache', urls });
+          })
+          .catch(() => undefined);
+      },
+      { once: true },
+    );
+  }
+</script>}

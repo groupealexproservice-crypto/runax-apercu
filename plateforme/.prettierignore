@@ -1,0 +1,9 @@
+dist
+node_modules
+.astro
+public/logo
+playwright-report
+test-results
+/captures
+lighthouse
+lighthouse-bureau

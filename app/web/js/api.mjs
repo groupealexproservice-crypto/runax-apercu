@@ -1,4 +1,4 @@
-// Accès à l'API RUNAX. Toute écriture porte l'en-tête X-Runax (protection intersites).
+// Accès à l'API BENEX ATHLETIC. Toute écriture porte l'en-tête X-Runax (protection intersites).
 
 export class ErreurApi extends Error {
   constructor(statut, code, message, details) { super(message); this.statut = statut; this.code = code; this.details = details; }
@@ -18,7 +18,7 @@ export async function api(chemin, { methode = 'GET', corps, brut, type } = {}) {
   try {
     rep = await fetch(BASE + chemin, { method: methode, headers: entetes, body, credentials: 'include' });
   } catch {
-    throw new ErreurApi(0, 'hors_ligne', 'Pas de connexion au serveur RUNAX. Vérifie ton réseau.');
+    throw new ErreurApi(0, 'hors_ligne', 'Pas de connexion au serveur BENEX ATHLETIC. Vérifie ton réseau.');
   }
   const json = (rep.headers.get('content-type') || '').includes('json') ? await rep.json().catch(() => null) : null;
   if (!rep.ok) throw new ErreurApi(rep.status, json?.erreur || 'erreur', json?.message || `Erreur ${rep.status}`, json?.details);

@@ -15,12 +15,12 @@ export default async function vue() {
   const acts = await chargerActivites().catch(() => []);
   const t = totaux(acts, aujourdhui());
   const u = unites();
-  const club = { membre: 'Membre du Club RUNAX', en_attente: 'Adhésion au Club en attente', refuse: 'Adhésion au Club refusée' }[m.club] || 'Pas encore membre du Club';
+  const club = { membre: 'Membre du Club BENEX ATHLETIC', en_attente: 'Adhésion au Club en attente', refuse: 'Adhésion au Club refusée' }[m.club] || 'Pas encore membre du Club';
   return {
     html: `${banniere({ photo: 'trail', teinte: 'nuit', actions: `<a class="btn-icone" href="#/reglages" aria-label="Réglages">${icone('reglages')}</a>`,
       contenu: `<div class="profil-banniere">${avatar({ ...m, initiale: m.nom[0] }, 'grand', m.photo ? urlPhotoMembre(m) + `?v=${Date.now()}` : null)}
         <div class="flex1"><h1>${esc(m.nom)}</h1><p class="petit">${esc(NIVEAUX.find((n) => n.id === m.profil?.niveau)?.libelle || 'Niveau non indiqué')} · ${esc(club)}</p>
-        ${m.test || m.role !== 'membre' ? `<div class="puces" style="margin-top:6px">${m.test ? '<span class="etiquette">Compte de test</span>' : ''}${m.role !== 'membre' ? `<span class="etiquette">${m.role === 'admin' ? 'Équipe RUNAX' : 'Coach RUNAX'}</span>` : ''}</div>` : ''}</div></div>` })}
+        ${m.test || m.role !== 'membre' ? `<div class="puces" style="margin-top:6px">${m.test ? '<span class="etiquette">Compte de test</span>' : ''}${m.role !== 'membre' ? `<span class="etiquette">${m.role === 'admin' ? 'Équipe BENEX ATHLETIC' : 'Coach BENEX ATHLETIC'}</span>` : ''}</div>` : ''}</div></div>` })}
     <div class="contenu">
       <div class="stats bloc compact">
         <a class="stat" href="#/relations/abonnes" style="text-decoration:none"><div class="l">Abonnés</div><div class="v" data-n="abonnes">…</div></a>
@@ -44,15 +44,17 @@ export default async function vue() {
         ${lien('#/recuperation', 'sante', 'Récupération et ressentis', 'Journal personnel, renforcement, mobilité')}
       </ul></section>
       <section class="bloc compact"><ul class="liste">
+        ${lien('#/academy', 'entrainement', 'BENEX ATHLETIC · ACADEMY', 'Les phases du plan et les allures')}
+        ${lien('#/camps', 'evenement', 'BENEX ATHLETIC · CAMPS', 'Stages et inscriptions')}
         ${lien('#/appareils', 'montre', 'Connexions', 'GPS, imports, agenda, montres et santé')}
         ${lien('#/reglages', 'reglages', 'Réglages', 'Profil, confidentialité, notifications, données')}
         ${lien('#/aide', 'aide', 'Aide et contact')}
         ${m.role === 'coach' || m.role === 'admin' ? lien('#/coach', 'coach', 'Espace coach', 'Validation des plans') : ''}
         ${m.role === 'admin' ? lien('#/admin', 'bouclier', 'Administration', 'Club, événements, défis, signalements') : ''}
       </ul></section>
-      <section class="bloc compact"><ul class="liste">${lien('#/boutique', 'boutique', 'Boutique RUNAX', 'Vêtements et offres — paiement sur la boutique Shopify')}</ul></section>
+      <section class="bloc compact"><ul class="liste">${lien('#/boutique', 'boutique', 'Boutique BENEX ATHLETIC', 'Vêtements et offres — paiement sur la boutique Shopify')}</ul></section>
       <button class="btn contour" data-action="deconnexion">Se déconnecter</button>
-      <p class="tres-petit doux" style="text-align:center">RUNAX ${esc(etat.config?.version || '')}</p>
+      <p class="tres-petit doux" style="text-align:center">BENEX ATHLETIC ${esc(etat.config?.version || '')}</p>
     </div>`,
     apres(r) {
       api(`/api/membres/${m.id}`).then((p) => {

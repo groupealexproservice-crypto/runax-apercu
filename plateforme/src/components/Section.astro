@@ -1,0 +1,68 @@
+---
+/**
+ * Section « couloir » : un numéro de couloir, un filet, un titre. Le numéro est décoratif.
+ */
+interface Props {
+  id: string;
+  numero?: string;
+  titre: string;
+  intro?: string;
+  class?: string;
+}
+const { id, numero, titre, intro, class: classe } = Astro.props;
+---
+
+<section class:list={['section conteneur', classe]} aria-labelledby={id}>
+  <div class="section__tete">
+    {numero && (
+      <p class="section__numero chiffres" aria-hidden="true">
+        {numero}
+      </p>
+    )}
+    <h2 id={id} class="section__titre">
+      {titre}
+    </h2>
+    {intro && <p class="section__intro">{intro}</p>}
+  </div>
+  <div class="section__corps">
+    <slot />
+  </div>
+</section>
+
+<style>
+  .section {
+    display: grid;
+    gap: var(--e-6);
+    padding-block: var(--e-8);
+    border-top: var(--trait) solid var(--ligne);
+  }
+  .section__tete {
+    display: grid;
+    gap: var(--e-3);
+    align-content: start;
+  }
+  .section__numero {
+    font-size: var(--taille-petit);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--gris);
+  }
+  .section__titre {
+    font-size: var(--taille-h2);
+    max-width: 18ch;
+    overflow-wrap: break-word;
+  }
+  .section__intro {
+    max-width: 52ch;
+    color: var(--craie-2);
+  }
+  .section__corps {
+    min-width: 0;
+  }
+  @media (min-width: 64rem) {
+    .section {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: var(--e-7);
+    }
+  }
+</style>

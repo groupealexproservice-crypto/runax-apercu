@@ -51,11 +51,11 @@ export default async function vue() {
         try {
           const gpx = lireGpx(await f.text());
           const choix = await dialogue(`<h2>Importer une sortie</h2>
-            <p class="doux petit">Fichier « ${esc(f.name)} » : ${gpx.segments.reduce((s, x) => s + x.length, 0)} points. La distance est recalculée par RUNAX à partir des positions du fichier.</p>
+            <p class="doux petit">Fichier « ${esc(f.name)} » : ${gpx.segments.reduce((s, x) => s + x.length, 0)} points. La distance est recalculée par BENEX ATHLETIC à partir des positions du fichier.</p>
             <form class="pile" data-imp>
               <div class="champ"><label for="t">Titre</label><input id="t" name="titre" type="text" maxlength="80" value="${esc(gpx.nom || '')}"></div>
               <div class="champ"><label for="s">Sport</label><select id="s" name="sport">${SPORTS.filter((s) => s.gps).map((s) => `<option value="${s.id}">${s.libelle}</option>`).join('')}</select></div>
-              <div class="champ"><label for="v">Visibilité</label><select id="v" name="visibilite"><option value="prive">Privé</option><option value="club">Club RUNAX</option><option value="membres">Membres RUNAX</option></select></div>
+              <div class="champ"><label for="v">Visibilité</label><select id="v" name="visibilite"><option value="prive">Privé</option><option value="club">Club BENEX ATHLETIC</option><option value="membres">Membres BENEX ATHLETIC</option></select></div>
               <button class="btn" type="button" data-ok>Importer</button><button class="btn contour" type="button" data-valeur="">Annuler</button></form>`,
           { monter: (d, fermer) => d.querySelector('[data-ok]').addEventListener('click', () => fermer(Object.fromEntries(new FormData(d.querySelector('[data-imp]'))))) });
           if (!choix) return;

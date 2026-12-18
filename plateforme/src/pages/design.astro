@@ -1,0 +1,507 @@
+---
+/**
+ * Système de design BENEX ATHLETIC : jetons, typographie, composants, états et trois écrans clés.
+ * Page interne, jamais indexée.
+ */
+import Base from '@/layouts/Base.astro';
+import Bouton from '@/components/Bouton.astro';
+import Etiquette from '@/components/Etiquette.astro';
+import { detailQuebec } from '@/domain/offre';
+import { formaterPrix } from '@/domain/format';
+
+const couleurs = [
+  { nom: '--graphite', valeur: '#111114', role: 'Fond principal' },
+  { nom: '--graphite-2', valeur: '#1A1B1F', role: 'Surfaces' },
+  { nom: '--graphite-3', valeur: '#24262B', role: 'Surfaces élevées, champs' },
+  { nom: '--ligne', valeur: '#34373E', role: 'Lignes de couloir (décoratif)' },
+  { nom: '--craie', valeur: '#F5F4F1', role: 'Texte principal · 17,14:1' },
+  { nom: '--craie-2', valeur: '#C9C7C1', role: 'Texte secondaire · 11,15:1' },
+  { nom: '--gris', valeur: '#A3A6AD', role: 'Texte discret · 7,73:1' },
+  { nom: '--bord-champ', valeur: '#8E9199', role: 'Bordures de contrôles · 5,98:1' },
+  { nom: '--signal', valeur: '#FF6038', role: 'Accent unique · 6,27:1' },
+  { nom: '--encre-signal', valeur: '#B8401F', role: 'Accent sur craie · 5,04:1' },
+];
+const espacements = ['e-1', 'e-2', 'e-3', 'e-4', 'e-5', 'e-6', 'e-7', 'e-8'];
+const tps = detailQuebec.lignes.find((l) => l.code === 'TPS');
+const tvq = detailQuebec.lignes.find((l) => l.code === 'TVQ');
+---
+
+<Base langue="fr" routeId="design" titre="Système de design" noindex>
+  <div class="conteneur design">
+    <header class="design__entete">
+      <p class="chiffres surtitre">BENEX ATHLETIC / Couloir</p>
+      <h1>Système de design</h1>
+      <p>
+        Jetons, typographie, composants et états. Source :<code>src/styles/tokens.css</code>.
+        Intention et règles :<code>docs/direction-artistique.md</code>.
+      </p>
+    </header>
+
+    <section class="couloir" aria-labelledby="d-couleurs">
+      <p class="couloir__num chiffres" aria-hidden="true">
+        01
+      </p>
+      <h2 id="d-couleurs">Couleurs</h2>
+      <ul class="nuancier">
+        {couleurs.map((c) => (
+          <li class="nuance">
+            <span class={`nuance__pastille pastille-${c.nom.slice(2)}`} />
+            <span class="nuance__nom chiffres">{c.nom}</span>
+            <span class="nuance__valeur">{c.valeur}</span>
+            <span class="nuance__role">{c.role}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="couloir" aria-labelledby="d-typo">
+      <p class="couloir__num chiffres" aria-hidden="true">
+        02
+      </p>
+      <h2 id="d-typo">Typographie</h2>
+      <div class="specimens">
+        <p class="specimen-affiche">8:33.23</p>
+        <p class="specimen-legende">Affiche · Barlow Condensed 800 · chiffres tabulaires</p>
+        <p class="specimen-h1">Titre de page</p>
+        <p class="specimen-legende">H1 · Barlow Condensed 800 · capitales</p>
+        <p class="specimen-h3">Titre de section secondaire</p>
+        <p class="specimen-legende">H3 · Barlow Condensed 600</p>
+        <p>
+          Texte courant en Barlow 400. Phrases courtes, verbes d'action, vocabulaire de coureur :
+          footing, fractionné, seuil, côtes, sortie longue.
+        </p>
+        <p class="specimen-legende">Texte · Barlow 400 · 16 à 18 px · interligne 1,55</p>
+      </div>
+    </section>
+
+    <section class="couloir" aria-labelledby="d-espace">
+      <p class="couloir__num chiffres" aria-hidden="true">
+        03
+      </p>
+      <h2 id="d-espace">Espacements</h2>
+      <ul class="echelle">
+        {espacements.map((e) => (
+          <li>
+            <span class={`barre barre-${e}`} />
+            <span class="chiffres">--{e}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="couloir" aria-labelledby="d-composants">
+      <p class="couloir__num chiffres" aria-hidden="true">
+        04
+      </p>
+      <h2 id="d-composants">Composants et états</h2>
+      <div class="rangee">
+        <Bouton variante="principal">Action principale</Bouton>
+        <Bouton>Secondaire</Bouton>
+        <Bouton variante="discret">Discret</Bouton>
+        <Bouton desactive>Bientôt disponible</Bouton>
+      </div>
+      <div class="rangee">
+        <Etiquette type="exemple" langue="fr" />
+        <Etiquette type="aConfirmer" langue="fr" />
+        <Etiquette type="videoAProduire" langue="fr" />
+        <Etiquette type="photoAFournir" langue="fr" />
+      </div>
+      <form class="champ-demo" action="#" novalidate>
+        <label for="demo-courriel">Adresse courriel</label>
+        <input
+          id="demo-courriel"
+          type="email"
+          autocomplete="email"
+          aria-describedby="demo-erreur"
+          aria-invalid="true"
+          value="coureur@"
+        />
+        <p id="demo-erreur" class="champ-demo__erreur">
+          Saisissez une adresse complète, par exemple nom@domaine.ca.
+        </p>
+      </form>
+      <div class="etat-vide">
+        <p class="etat-vide__titre">Aucune sortie pour l'instant</p>
+        <p>Importez un fichier GPX, TCX ou FIT pour voir votre première sortie ici.</p>
+      </div>
+    </section>
+
+    <section class="couloir" aria-labelledby="d-ecrans">
+      <p class="couloir__num chiffres" aria-hidden="true">
+        05
+      </p>
+      <h2 id="d-ecrans">
+        Trois écrans clés <Etiquette type="exemple" langue="fr" />
+      </h2>
+      <p>Esquisses en code, à 360 px, avant leur construction aux lots 2 et 3.</p>
+      <div class="ecrans">
+        <figure class="ecran">
+          <div class="ecran__cadre ecran--accueil">
+            <span class="ecran__pause" aria-hidden="true">
+              II
+            </span>
+            <p class="ecran__affiche">Train smarter. Run stronger. Go further.</p>
+            <p class="ecran__texte">Apprendre à mieux courir. S'entraîner avec méthode.</p>
+            <span class="ecran__cta ecran__cta--plein">Trouver mon plan</span>
+            <span class="ecran__cta">Course gratuite à Montréal</span>
+          </div>
+          <figcaption>Accueil : plein écran, une phrase, deux actions, bouton pause.</figcaption>
+        </figure>
+        <figure class="ecran">
+          <div class="ecran__cadre ecran--minuteur">
+            <p class="ecran__etape">Effort · 3 / 6</p>
+            <p class="ecran__chrono chiffres">02:47</p>
+            <div class="ecran__progression">
+              <span></span>
+            </div>
+            <p class="ecran__suivant">Ensuite : récupération 1:30</p>
+            <span class="ecran__cta ecran__cta--plein">Pause</span>
+          </div>
+          <figcaption>Minuteur : chiffres géants, étape en cours et suivante.</figcaption>
+        </figure>
+        <figure class="ecran">
+          <div class="ecran__cadre ecran--offre">
+            <p class="ecran__etape">Abonnement</p>
+            <p class="ecran__prix chiffres">35 $</p>
+            <p class="ecran__texte">CA par mois, hors taxes</p>
+            <p class="ecran__texte">
+              {formaterPrix(detailQuebec.ttcCents, 'fr')} TTC au Québec (TPS{' '}
+              {formaterPrix(tps?.montantCents ?? 0, 'fr')}, TVQ{' '}
+              {formaterPrix(tvq?.montantCents ?? 0, 'fr')})
+            </p>
+            <p class="ecran__texte">Une discipline au choix : piste, route ou trail.</p>
+            <span class="ecran__cta">Bientôt disponible</span>
+          </div>
+          <figcaption>Abonnement : une offre, le prix dit tout de suite.</figcaption>
+        </figure>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .design {
+    display: grid;
+    gap: var(--e-9);
+    padding-block: var(--e-8) var(--e-9);
+  }
+  .design__entete {
+    display: grid;
+    gap: var(--e-4);
+  }
+  .surtitre {
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gris);
+  }
+  code {
+    font-size: 0.9em;
+    color: var(--craie-2);
+    overflow-wrap: anywhere;
+  }
+  .couloir {
+    display: grid;
+    gap: var(--e-5);
+    border-top: var(--trait) solid var(--ligne);
+    padding-top: var(--e-4);
+  }
+  .couloir__num {
+    font-size: var(--taille-h3);
+    font-weight: 600;
+    color: var(--gris);
+  }
+  .couloir h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--e-3);
+  }
+  .nuancier {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    gap: var(--e-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .nuance {
+    display: grid;
+    gap: var(--e-1);
+    font-size: var(--taille-petit);
+  }
+  .nuance__pastille {
+    height: 4rem;
+    border-radius: var(--rayon-1);
+    box-shadow: var(--lisere);
+  }
+  .pastille-graphite {
+    background: var(--graphite);
+  }
+  .pastille-graphite-2 {
+    background: var(--graphite-2);
+  }
+  .pastille-graphite-3 {
+    background: var(--graphite-3);
+  }
+  .pastille-ligne {
+    background: var(--ligne);
+  }
+  .pastille-craie {
+    background: var(--craie);
+  }
+  .pastille-craie-2 {
+    background: var(--craie-2);
+  }
+  .pastille-gris {
+    background: var(--gris);
+  }
+  .pastille-bord-champ {
+    background: var(--bord-champ);
+  }
+  .pastille-signal {
+    background: var(--signal);
+  }
+  .pastille-encre-signal {
+    background: var(--encre-signal);
+  }
+  .nuance__nom {
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  .nuance__valeur,
+  .nuance__role {
+    color: var(--gris);
+  }
+  .specimens {
+    display: grid;
+    gap: var(--e-2);
+  }
+  .specimen-affiche {
+    font-family: var(--police-titre);
+    font-weight: 800;
+    font-size: var(--taille-affiche);
+    line-height: 0.9;
+    font-variant-numeric: tabular-nums;
+  }
+  .specimen-h1 {
+    font-family: var(--police-titre);
+    font-weight: 800;
+    font-size: var(--taille-h1);
+    line-height: var(--interligne-titre);
+    text-transform: uppercase;
+  }
+  .specimen-h3 {
+    font-family: var(--police-titre);
+    font-weight: 600;
+    font-size: var(--taille-h3);
+  }
+  .specimen-legende {
+    font-size: var(--taille-legende);
+    color: var(--gris);
+    margin-bottom: var(--e-5);
+  }
+  .echelle {
+    display: grid;
+    gap: var(--e-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .echelle li {
+    display: flex;
+    align-items: center;
+    gap: var(--e-4);
+    font-size: var(--taille-petit);
+  }
+  .barre {
+    height: 0.75rem;
+    background: var(--craie-2);
+  }
+  .barre-e-1 {
+    width: var(--e-1);
+  }
+  .barre-e-2 {
+    width: var(--e-2);
+  }
+  .barre-e-3 {
+    width: var(--e-3);
+  }
+  .barre-e-4 {
+    width: var(--e-4);
+  }
+  .barre-e-5 {
+    width: var(--e-5);
+  }
+  .barre-e-6 {
+    width: var(--e-6);
+  }
+  .barre-e-7 {
+    width: var(--e-7);
+  }
+  .barre-e-8 {
+    width: var(--e-8);
+  }
+  .rangee {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--e-3);
+    align-items: center;
+  }
+  .champ-demo {
+    display: grid;
+    gap: var(--e-2);
+    max-width: 24rem;
+  }
+  .champ-demo label {
+    font-weight: 600;
+  }
+  .champ-demo input {
+    min-height: var(--cible);
+    padding: var(--e-2) var(--e-3);
+    background: var(--graphite-3);
+    border: var(--trait) solid var(--bord-champ);
+    border-radius: var(--rayon-1);
+  }
+  .champ-demo input[aria-invalid='true'] {
+    border-color: var(--signal);
+    border-width: 2px;
+  }
+  .champ-demo__erreur {
+    font-size: var(--taille-petit);
+    color: var(--signal);
+  }
+  .etat-vide {
+    display: grid;
+    gap: var(--e-2);
+    padding: var(--e-6) var(--e-5);
+    border: var(--trait) dashed var(--bord-champ);
+    border-radius: var(--rayon-2);
+    color: var(--craie-2);
+  }
+  .etat-vide__titre {
+    font-family: var(--police-titre);
+    font-weight: 800;
+    font-size: var(--taille-h3);
+    text-transform: uppercase;
+    color: var(--craie);
+  }
+  .ecrans {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--e-5);
+  }
+  .ecran {
+    margin: 0;
+    display: grid;
+    gap: var(--e-3);
+  }
+  .ecran figcaption {
+    font-size: var(--taille-petit);
+    color: var(--gris);
+  }
+  .ecran__cadre {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: var(--e-3);
+    aspect-ratio: 9 / 16;
+    max-width: 22.5rem;
+    padding: var(--e-5);
+    border-radius: var(--rayon-2);
+    box-shadow: var(--lisere);
+    overflow: hidden;
+  }
+  .ecran--accueil {
+    background:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 calc(25% - 1px),
+        var(--ligne) calc(25% - 1px) 25%
+      ),
+      var(--graphite-2);
+  }
+  .ecran--minuteur {
+    justify-content: center;
+    background: var(--graphite);
+  }
+  .ecran--offre {
+    background: var(--graphite-2);
+  }
+  .ecran__pause {
+    position: absolute;
+    top: var(--e-4);
+    right: var(--e-4);
+    display: grid;
+    place-items: center;
+    width: var(--cible);
+    height: var(--cible);
+    border: var(--trait) solid var(--craie);
+    font-family: var(--police-titre);
+    font-weight: 800;
+  }
+  .ecran__affiche {
+    font-family: var(--police-titre);
+    font-weight: 800;
+    font-size: 3.25rem;
+    line-height: 0.88;
+    text-transform: uppercase;
+  }
+  .ecran__texte {
+    font-size: var(--taille-petit);
+    color: var(--craie-2);
+  }
+  .ecran__cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--cible);
+    border: var(--trait) solid var(--craie);
+    font-family: var(--police-titre);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .ecran--offre .ecran__cta {
+    border-style: dashed;
+    border-color: var(--bord-champ);
+    color: var(--craie-2);
+  }
+  .ecran__cta--plein {
+    background: var(--signal);
+    border-color: var(--signal);
+    color: var(--graphite);
+  }
+  .ecran__etape {
+    font-family: var(--police-titre);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gris);
+  }
+  .ecran__chrono {
+    font-size: 6rem;
+    font-weight: 800;
+    line-height: 0.85;
+  }
+  .ecran__progression {
+    height: 0.375rem;
+    background: var(--ligne);
+  }
+  .ecran__progression span {
+    display: block;
+    width: 62%;
+    height: 100%;
+    background: var(--craie);
+  }
+  .ecran__suivant {
+    color: var(--craie-2);
+    margin-bottom: var(--e-6);
+  }
+  .ecran__prix {
+    font-size: 5rem;
+    font-weight: 800;
+    line-height: 0.85;
+  }
+</style>

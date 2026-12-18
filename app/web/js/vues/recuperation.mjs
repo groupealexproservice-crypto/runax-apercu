@@ -1,5 +1,5 @@
 // Récupération : séances de force, mobilité et récupération, et journal personnel des ressentis.
-// Le journal est une auto-évaluation : RUNAX ne pose aucun diagnostic et ne prétend pas prévenir une blessure.
+// Le journal est une auto-évaluation : BENEX ATHLETIC ne pose aucun diagnostic et ne prétend pas prévenir une blessure.
 
 import { api } from '../api.mjs';
 import { etat, chargerMoi, aujourdhui } from '../etat.mjs';
@@ -8,7 +8,7 @@ import { courbe } from '../graph.mjs';
 import { typeSeance } from '../../../shared/seances.mjs';
 import * as F from '../../../shared/format.mjs';
 
-const AVERTISSEMENT = 'Ce journal sert à suivre ce que tu ressens. Ce n’est pas un avis médical et RUNAX ne pose aucun diagnostic. Si une douleur est forte, dure plus de quelques jours, s’aggrave, ou s’accompagne d’un gonflement ou d’une gêne pour marcher, consulte un professionnel de santé.';
+const AVERTISSEMENT = 'Ce journal sert à suivre ce que tu ressens. Ce n’est pas un avis médical et BENEX ATHLETIC ne pose aucun diagnostic. Si une douleur est forte, dure plus de quelques jours, s’aggrave, ou s’accompagne d’un gonflement ou d’une gêne pour marcher, consulte un professionnel de santé.';
 
 export default async function vue() {
   const consenti = !!etat.moi.profil?.consentementSante;
@@ -25,7 +25,7 @@ export default async function vue() {
         <p class="petit">Note une zone sensible (genou, mollet, tendon…) et son intensité de 0 à 10, puis suis son évolution.</p>
         <p class="petit doux">${AVERTISSEMENT}</p>
         <p class="petit doux">Ces données de santé restent privées : visibles par toi seul, jamais partagées, jamais montrées au coach sans ton accord, incluses dans l’export et supprimées avec ton compte. Tu peux désactiver le journal à tout moment.</p>
-        <label class="option"><input type="checkbox" data-consentement><span>J’accepte que RUNAX enregistre ces ressentis sur mon compte, pour mon usage personnel.</span></label>
+        <label class="option"><input type="checkbox" data-consentement><span>J’accepte que BENEX ATHLETIC enregistre ces ressentis sur mon compte, pour mon usage personnel.</span></label>
         <button class="btn" data-action="activer" disabled>Activer le journal</button></section>`;
     }
     if (erreur) return erreurBloc(erreur);

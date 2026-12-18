@@ -1,0 +1,168 @@
+---
+import Base from '@/layouts/Base.astro';
+import EnTetePage from '@/components/EnTetePage.astro';
+import Section from '@/components/Section.astro';
+import Prix from '@/components/Prix.astro';
+import Bouton from '@/components/Bouton.astro';
+import Etiquette from '@/components/Etiquette.astro';
+import JsonLd from '@/components/JsonLd.astro';
+import { flags } from '@/config/flags';
+import { abonnement } from '@/domain/offre';
+import { chemin } from '@/i18n/routes';
+
+const site = Astro.site ?? new URL('https://apercu.runax.invalid');
+const offreJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Offer',
+  name: 'Abonnement BENEX ATHLETIC',
+  description: 'Accès à une discipline au choix : piste, route ou trail.',
+  price: (abonnement.htCents / 100).toFixed(2),
+  priceCurrency: abonnement.devise,
+  priceSpecification: {
+    '@type': 'UnitPriceSpecification',
+    price: (abonnement.htCents / 100).toFixed(2),
+    priceCurrency: abonnement.devise,
+    valueAddedTaxIncluded: false,
+    unitText: 'mois',
+  },
+  url: new URL(chemin('abonnement', 'fr'), site).href,
+  availability: flags.paiements ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder',
+};
+---
+
+<Base
+  langue="fr"
+  routeId="abonnement"
+  titre="Abonnement"
+  description="Un seul abonnement BENEX ATHLETIC : 35 $ CA avant taxes par mois, une discipline au choix."
+>
+  <JsonLd slot="head" donnees={offreJsonLd} />
+  <EnTetePage
+    surtitre="Abonnement"
+    titre="Une offre. Une discipline."
+    chapo="Piste, route ou trail : vous choisissez, BENEX ATHLETIC vous accompagne."
+  />
+
+  <div class="conteneur offre">
+    <div class="offre__prix">
+      <Prix />
+      <div class="offre__action">
+        {flags.paiements ? (
+          <Bouton variante="principal" desactive>
+            S'abonner
+          </Bouton>
+        ) : (
+          <>
+            <Bouton desactive id="bouton-abonnement">
+              Bientôt disponible
+            </Bouton>
+            <p class="offre__note">
+              Le paiement n'est pas encore ouvert. Aucun montant ne peut être prélevé pour le
+              moment.
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  </div>
+
+  <Section id="inclus" numero="01" titre="Ce qui est inclus">
+    <ul class="liste liste--oui" role="list">
+      <li>Une discipline au choix : piste, route ou trail.</li>
+      <li>Le programme de cette discipline, pour votre niveau.</li>
+      <li>Votre plan et son calendrier, personnalisés avec un coach humain.</li>
+      <li>Les cours vidéo de la discipline.</li>
+    </ul>
+    <p class="note">
+      <Etiquette type="aConfirmer" langue="fr" />
+      <span>La répartition exacte entre l'offre gratuite et l'abonnement reste à confirmer.</span>
+    </p>
+  </Section>
+
+  <Section id="non-inclus" numero="02" titre="Ce qui ne l'est pas">
+    <ul class="liste liste--non" role="list">
+      <li>Les deux autres disciplines : une seule est incluse.</li>
+      <li>Un avis médical ou un suivi de santé.</li>
+      <li>Une boutique ou de l'équipement.</li>
+    </ul>
+    <p>
+      La course gratuite à Montréal reste ouverte à tous, avec ou sans abonnement.
+      <a href={chemin('courseGratuite', 'fr')}>La course gratuite</a>
+    </p>
+  </Section>
+
+  <Section id="changer" numero="03" titre="Changer de discipline">
+    <p class="texte">
+      Le changement de discipline est prévu dans votre espace membre. Sa fréquence et son délai sont
+      à confirmer.
+    </p>
+  </Section>
+
+  <Section id="resilier" numero="04" titre="Résilier">
+    <div class="texte">
+      <p>Vous pourrez résilier depuis votre espace membre, sans avoir à justifier votre choix.</p>
+      <p>Les règles de remboursement sont à confirmer.</p>
+      <p>
+        <a href={chemin('conditions', 'fr')}>Conditions d'utilisation et d'abonnement</a>
+      </p>
+    </div>
+  </Section>
+</Base>
+
+<style>
+  .offre {
+    padding-block: var(--e-7);
+  }
+  .offre__prix {
+    display: grid;
+    gap: var(--e-6);
+  }
+  .offre__action {
+    display: grid;
+    gap: var(--e-3);
+    justify-items: start;
+  }
+  .offre__note {
+    max-width: 44ch;
+    font-size: var(--taille-petit);
+    color: var(--craie-2);
+  }
+  .liste {
+    display: grid;
+    border-top: var(--trait) solid var(--ligne);
+    max-width: 40rem;
+  }
+  .liste li {
+    display: flex;
+    gap: var(--e-3);
+    padding-block: var(--e-3);
+    border-bottom: var(--trait) solid var(--ligne);
+  }
+  .liste li::before {
+    flex: none;
+    width: 1.25rem;
+    font-family: var(--police-titre);
+    font-weight: 800;
+  }
+  .liste--oui li::before {
+    content: '+';
+  }
+  .liste--non li::before {
+    content: '–';
+    color: var(--gris);
+  }
+  .note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--e-3);
+    margin-top: var(--e-5);
+    font-size: var(--taille-petit);
+    color: var(--craie-2);
+  }
+  .texte {
+    display: grid;
+    gap: var(--e-4);
+    max-width: var(--mesure);
+  }
+</style>
