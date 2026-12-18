@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
 CREATE TABLE IF NOT EXISTS sessions (
   empreinte TEXT PRIMARY KEY, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
   libelle TEXT, cree_le INTEGER NOT NULL, vu_le INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions_mfa (
+  session_id TEXT PRIMARY KEY REFERENCES sessions(empreinte) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS jetons (
   empreinte TEXT PRIMARY KEY, utilisateur_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
   type TEXT NOT NULL, expire_le INTEGER NOT NULL, utilise INTEGER NOT NULL DEFAULT 0);

@@ -146,13 +146,13 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
     courriel: conf.courriel.mode,
     contact: conf.contact,
     stravaClub: conf.stravaClub || null,
-    boutique: { domaine: conf.boutique.domaine || null, produits: !!(conf.boutique.domaine && conf.boutique.jeton) },
-    offres: conf.offres,
+    boutique: conf.boutiqueActive ? { domaine: conf.boutique.domaine || null, produits: !!(conf.boutique.domaine && conf.boutique.jeton) } : null,
+    offres: conf.production ? conf.offres.filter(o => o.formule === 'personnalise') : conf.offres,
     mentionTaxes: conf.mentionTaxes,
     paiement: {
       actif: !!(conf.paiement.secretShopify && Object.values(conf.paiement.skus).some(Boolean)),
       liens: Object.fromEntries(Object.entries(conf.paiement.liens).filter(([id, url]) =>
-        url && conf.paiement.secretShopify && conf.paiement.skus[id])),
+        (!conf.production || id === 'personnalise') && url && conf.paiement.secretShopify && conf.paiement.skus[id])),
     },
     connexions: Object.fromEntries(Object.entries(conf.connexions.fournisseurs).map(([id, f]) => [id, !!(conf.connexions.cle && f.clientId && f.secret)])),
     coachNom: conf.coachNom,
@@ -174,7 +174,7 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
   routesActivites(r, h);
   routesCommunaute(r, h);
   routesEntrainement(r, h);
-  routesBoutique(r, h);
+  if (conf.boutiqueActive) routesBoutique(r, h);
   routesSocial(r, h);
   routesPartage(r, h);
 
@@ -185,6 +185,8 @@ export function creerApp({ env = process.env, journal = console, horloge = null 
     const e = empreinte(jeton);
     const s = base.get('SELECT s.empreinte, s.vu_le, s.cree_le AS session_cree_le, u.* FROM sessions s JOIN utilisateurs u ON u.id = s.utilisateur_id WHERE s.empreinte = ?', e);
     if (!s) return null;
+    if (conf.totp.has(s.courriel) && !base.get('SELECT 1 FROM sessions_mfa WHERE session_id = ?', e)) return null;
+    if (conf.production && !s.courriel_verifie) return null;
     if (Date.now() - s.vu_le > SESSION_INACTIVITE_MS || Date.now() - s.session_cree_le > SESSION_ABSOLUE_MS) {
       base.run('DELETE FROM sessions WHERE empreinte = ?', e); // session périmée : supprimée, le jeton ne revient jamais
       return null;

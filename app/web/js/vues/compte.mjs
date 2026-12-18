@@ -80,12 +80,13 @@ export default async function vue(params) {
       html: `${entete('Connexion', { retour: '#/bienvenue' })}<div class="contenu">
         ${formulaire(`
           <div class="champ"><label for="courriel">Courriel</label><input id="courriel" name="courriel" type="email" autocomplete="email" required></div>
-          <div class="champ"><label for="mdp">Mot de passe</label><input id="mdp" name="motDePasse" type="password" autocomplete="current-password" required></div>`, 'Se connecter')}
+          <div class="champ"><label for="mdp">Mot de passe</label><input id="mdp" name="motDePasse" type="password" autocomplete="current-password" required></div>
+          <div class="champ"><label for="code">Code de sécurité si activé / Security code if enabled</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></div>`, 'Se connecter')}
         <a class="btn contour" href="#/compte/oubli">Mot de passe oublié</a>
       </div>`,
       apres(r) {
         brancher(r, async (d) => {
-          await api('/api/connexion', { methode: 'POST', corps: { courriel: d.courriel, motDePasse: d.motDePasse } });
+          await api('/api/connexion', { methode: 'POST', corps: { courriel: d.courriel, code: d.code, motDePasse: d.motDePasse } });
           await chargerMoi();
           const { restaurer } = await import('../enregistreur.mjs');
           await restaurer();
