@@ -64,3 +64,24 @@ test('boutique attendue : un webhook d’une autre boutique (même signé) est r
   const ok = await webhook(base, 'orders/paid', corps, { domaine: BOUTIQUE.toUpperCase() });
   assert.equal(ok.statut, 200); assert.match(ok.corps.resultat.statut, /^active/);
 });
+
+test('coaching 35 CAD : montant, devise, commande unique et annulation liée', async () => {
+  const { app, base } = await demarrer({ BENEX_SKU_COACHING_35: 'BA35' });
+  const email = 'contrat@exemple.test';
+  await inscrire(base, email, app);
+  const ligne = { sku: 'BA35', price: '35.00', quantity: 1 };
+  const achat = { ...commande('3591', email), financial_status: 'paid', currency: 'CAD', line_items: [ligne] };
+  for (const variante of [{ line_items: [{ ...ligne, total_discount: '35.00' }] }, { currency: 'USD' }, { financial_status: 'pending' }, { line_items: [{ ...ligne, price: '3.50' }] }]) {
+    const r = await webhook(base, 'orders/paid', { ...achat, ...variante });
+    assert.equal(r.corps.resultat.statut, 'a_verifier');
+  }
+  assert.equal(app.base.get('SELECT count(*) n FROM coaching_dossiers').n, 0);
+  assert.equal((await webhook(base, 'orders/paid', achat)).corps.resultat.statut, 'active_sans_coach');
+  assert.equal((await webhook(base, 'orders/paid', achat)).corps.rejoue, true);
+  const partiel = await webhook(base, 'refunds/create', { order_id: '3591', refund_line_items: [] });
+  assert.equal(partiel.corps.resultat.statut, 'a_verifier');
+  await webhook(base, 'orders/cancelled', { id: 'autre', email });
+  assert.equal(app.base.get('SELECT statut FROM coaching_dossiers').statut, 'actif');
+  await webhook(base, 'orders/cancelled', { id: '3591' });
+  assert.equal(app.base.get('SELECT statut FROM coaching_dossiers').statut, 'termine');
+});
