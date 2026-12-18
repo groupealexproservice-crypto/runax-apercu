@@ -98,9 +98,34 @@ export function routesPaiement(r, h) {
     const cle = idWebhook || `${sujet}:${commande}`;
     const deja = base.get('SELECT resultat FROM paiements WHERE cle = ?', cle);
     if (deja) return { ok: true, rejoue: true, resultat: JSON.parse(deja.resultat) };
-    const courriel = String(corps.email || corps.customer?.email || corps.contact_email || '').trim();
+    if (!commande) throw erreur(400, 'commande_absente', 'Commande absente.');
+    // Une livraison Shopify peut avoir un nouvel identifiant pour la même commande.
+    const initial = base.get("SELECT courriel, formule, resultat FROM paiements WHERE commande = ? AND sujet = 'orders/paid' AND formule IS NOT NULL LIMIT 1", commande);
+    if (sujet === 'orders/paid' && initial) return { ok: true, rejoue: true, resultat: JSON.parse(initial.resultat) };
+    const annulation = sujet === 'orders/cancelled' || sujet === 'refunds/create';
+    if (annulation && !initial) return { ok: true, resultat: { statut: 'ignore' } };
+    // Une ancienne échéance ou un remboursement partiel ne doit pas fermer tout le suivi.
+    if (annulation && initial.formule === 'personnalise') {
+      const autre = base.get("SELECT 1 FROM paiements WHERE lower(courriel) = lower(?) AND sujet = 'orders/paid' AND formule IS NOT NULL AND commande <> ? LIMIT 1", initial.courriel, commande);
+      const remboursementComplet = corps.refund_line_items?.some(l =>
+        l.line_item?.sku === conf.paiement.skus.personnalise && l.quantity === 1 &&
+        /^35(?:\.0{1,2})?$/.test(String(l.subtotal)) && l.subtotal_set?.shop_money?.currency_code === 'CAD');
+      if (autre || (sujet === 'refunds/create' && !remboursementComplet)) {
+        return { ok: true, resultat: { statut: 'a_verifier' } };
+      }
+    }
+    const courriel = annulation ? initial.courriel : String(corps.email || corps.customer?.email || corps.contact_email || '').trim();
     const skus = (corps.line_items || []).map((l) => String(l.sku || ''));
     const formule = FORMULES.find((f) => conf.paiement.skus[f] && skus.includes(conf.paiement.skus[f])) || null;
+    if (sujet === 'orders/paid' && formule === 'personnalise') {
+      const lignes = corps.line_items.filter(l => l.sku === conf.paiement.skus.personnalise);
+      const ligne = lignes[0];
+      if (corps.currency !== 'CAD' || corps.financial_status !== 'paid' || lignes.length !== 1 ||
+          ligne.quantity !== 1 || ligne.discount_allocations?.length || Number(ligne.total_discount ?? 0) !== 0 || !/^35(?:\.0{1,2})?$/.test(String(ligne.price)) ||
+          (conf.production && corps.test === true)) {
+        return { ok: true, resultat: { statut: 'a_verifier' } };
+      }
+    }
     const payeLe = Date.parse(corps.processed_at || corps.created_at || '') || h.maintenant();
     // Verrou d'idempotence AVANT l'effet : la clé est réservée d'abord (INSERT OR IGNORE). Une seconde livraison
     // de la même clé, même simultanée ou traitée par un autre exemplaire du serveur, n'applique rien.

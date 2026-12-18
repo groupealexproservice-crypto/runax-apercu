@@ -186,7 +186,11 @@ test('coaching humain à 35 CAD par mois : offre, lien et activation signée', a
   const o = cfg.offres.find(o => o.formule === 'personnalise');
   assert.deepEqual([o.prix, o.devise, o.periode], [35, 'CAD', 'mois']);
   assert.deepEqual(cfg.paiement.liens, { personnalise: 'https://example.test/coaching' });
-  const r = await webhook('orders/paid', commande('9001', 'plan35@exemple.test', 'BA35', new Date(maintenant).toISOString()));
+  const achat = commande('9001', 'plan35@exemple.test', 'BA35', new Date(maintenant).toISOString());
+  achat.currency = 'CAD';
+  achat.financial_status = 'paid';
+  achat.line_items[0].price = '35.00';
+  const r = await webhook('orders/paid', achat);
   assert.equal(r.corps.resultat.statut, 'active');
   const admin = client();
   await admin.post('/api/connexion', { courriel: 'admin@exemple.test', motDePasse: 'motdepasse1' });
