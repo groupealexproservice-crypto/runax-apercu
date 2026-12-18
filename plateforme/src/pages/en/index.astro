@@ -1,27 +1,111 @@
 ---
 import Base from '@/layouts/Base.astro';
 import { chemin } from '@/i18n/routes';
+import { abonnement } from '@/domain/offre';
 ---
 
 <Base langue="en" routeId="accueil" titre="Home" noindex>
   <section class="conteneur structure" aria-labelledby="titre-en">
+    <p>THE COMPLETE RUNNING ECOSYSTEM</p>
     <h1 id="titre-en">Train smarter. Run stronger. Go further.</h1>
+    <p>From your first 5K to a marathon, start with a goal and break it down into splits.</p>
+    <h2>Race pace calculator</h2>
+    <form id="pace">
+      <label>
+        Distance
+        <select name="distance">
+          <option value="5">5 km</option>
+          <option value="10">10 km</option>
+          <option value="21.0975">Half marathon</option>
+          <option value="42.195">Marathon</option>
+        </select>
+      </label>
+      <label>
+        Hours <input name="hours" type="number" min="0" max="99" required value="0" />
+      </label>
+      <label>
+        Minutes <input name="minutes" type="number" min="0" max="59" required value="25" />
+      </label>
+      <label>
+        Seconds <input name="seconds" type="number" min="0" max="59" required value="0" />
+      </label>
+      <button type="submit">Calculate pace</button>
+      <output aria-live="polite"></output>
+    </form>
+    <h2>Personal coaching</h2>
     <p>
-      The English version of BENEX ATHLETIC is being prepared. The platform is available in French for now.
+      A human coach reviews your training and adapts your plan. The monthly price is CAD{' '}
+      {abonnement.htCents / 100} before tax for one discipline. Choose track, road or trail.
     </p>
-    <p>
-      <a href={chemin('accueil', 'fr')} hreflang="fr" lang="fr">
-        Version française
-      </a>
-    </p>
+    <p>The full training library, account tools and membership details are currently in French.</p>
+    <a href={chemin('abonnement', 'fr')} hreflang="fr">
+      Review membership details in French
+    </a>
+    <a href={chemin('accueil', 'fr')} hreflang="fr" lang="fr">
+      Version française
+    </a>
   </section>
 </Base>
-
+<script>
+  const form = document.querySelector<HTMLFormElement>('#pace');
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const total =
+      Number(data.get('hours')) * 3600 +
+      Number(data.get('minutes')) * 60 +
+      Number(data.get('seconds'));
+    const pace = total / Number(data.get('distance'));
+    const format = (seconds: number) => {
+      const rounded = Math.round(seconds);
+      return Math.floor(rounded / 60) + ':' + String(rounded % 60).padStart(2, '0');
+    };
+    const output = form.querySelector('output');
+    if (output)
+      output.value =
+        total > 0
+          ? format(pace) +
+            ' min/km · ' +
+            format(pace * 1.609344) +
+            ' min/mile · ' +
+            format(pace * 0.4) +
+            ' per 400 m'
+          : 'Enter a finish time above zero.';
+  });
+</script>
 <style>
   .structure {
     display: grid;
     gap: var(--e-5);
     padding-block: var(--e-9);
+  }
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: end;
+  }
+  label {
+    display: grid;
+    gap: 0.4rem;
+  }
+  input,
+  select,
+  button {
+    font: inherit;
+    min-height: 48px;
+    padding: 0.6rem;
+    border: 1px solid currentColor;
+    background: white;
+    color: #10151f;
+  }
+  button {
+    background: #dcf85a;
+    cursor: pointer;
+  }
+  output {
+    width: 100%;
+    font-weight: 700;
   }
   .structure a {
     display: inline-flex;

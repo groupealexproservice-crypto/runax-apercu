@@ -44,3 +44,12 @@ test('le logo officiel est présent sur chaque page', async ({ page }) => {
     await expect(page.locator('img[src="/logo/runax-logo-officiel.svg"]').first()).toBeVisible();
   }
 });
+
+test('English race pace includes miles and lap splits', async ({ page }) => {
+  await page.goto('/en');
+  await page.getByRole('button', { name: 'Calculate pace' }).click();
+  await expect(page.locator('output')).toHaveText('5:00 min/km · 8:03 min/mile · 2:00 per 400 m');
+  await page.getByLabel('Minutes').fill('0');
+  await page.getByRole('button', { name: 'Calculate pace' }).click();
+  await expect(page.locator('output')).toContainText('above zero');
+});
