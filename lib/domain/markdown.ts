@@ -38,6 +38,8 @@ function hrefNet(href: string): string {
 
 function adresseSure(href: string): boolean {
   const cible = hrefNet(href);
+  // Une entité encore présente serait décodée par le navigateur après ce contrôle.
+  if (/&(?:#|[a-zA-Z][a-zA-Z0-9]*;)/.test(cible)) return false;
   if (cible.startsWith('/') && !cible.startsWith('//') && !cible.startsWith('/\\')) return true;
   return /^https?:\/\//i.test(cible);
 }

@@ -230,6 +230,7 @@ describe('markdown assaini', () => {
     expect(assainirHtml('<a href="/mon-espace?a=1&amp;b=2">x</a>')).toBe('<a href="/mon-espace?a=1&amp;b=2">x</a>');
     expect(assainirHtml('<a href="&#106;avascript:alert(1)">x</a>')).not.toContain('<a');
     expect(assainirHtml('<a href="&#47;&#47;evil.test">x</a>')).not.toContain('<a');
+    expect(assainirHtml('<a href="javascript&colon;alert(1)">x</a>')).not.toContain('<a');
   });
 });
 
