@@ -326,6 +326,8 @@ export interface ProfilCoureurStocke {
   disponibilites: string;
   historique: string;
   misAJourLe: string;
+  /** Identifiants de modules d'académie lus, séparés par un espace. */
+  modulesTermines: string;
 }
 
 /** Abonnement au coaching humain. Une ligne par compte. */

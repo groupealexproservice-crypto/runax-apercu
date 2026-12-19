@@ -60,6 +60,7 @@ export default async function Page() {
                         ) : (
                           <p className="small">Profil de coureur pas encore rempli.</p>
                         )}
+                        <p className="small">Charge sur 7 jours : {suivis.get(a.athleteId)?.charge7 ?? 0} points.</p>
                         {(suivis.get(a.athleteId)?.alertes.length ?? 0) > 0 ? (
                           <ul>
                             {suivis.get(a.athleteId)?.alertes.map((alerte) => (

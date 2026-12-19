@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Lien } from '@/components/i18n/Langue';
+import { ScenePiste } from '@/components/scene/ScenePiste';
 import { DonneesStructurees } from '@/components/seo/DonneesStructurees';
 import { config } from '@/lib/config';
 import { siteEtOrganisationJsonLd } from '@/lib/donnees-structurees';
@@ -21,6 +22,8 @@ export default async function Accueil() {
     <>
       <DonneesStructurees donnees={siteEtOrganisationJsonLd(config.siteUrl, langue)} />
       <section className="home-hero">
+        <ScenePiste />
+        <div className="home-hero__voile" aria-hidden="true" />
         <div className="wrap">
           <p className="kicker">{t.kicker}</p>
           <h1>{t.titre}</h1>

@@ -456,6 +456,7 @@ async function profilCoureurExporte(d: Depots, usagerId: string): Promise<Record
     disponibilites: profil.disponibilites,
     historique: profil.historique,
     misAJourLe: profil.misAJourLe,
+    modulesTermines: profil.modulesTermines ?? '',
   };
 }
 

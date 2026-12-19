@@ -4,9 +4,11 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import { deciderProgression } from '@/lib/domain/academie';
 import { alertesFatigue, type AlerteFatigue } from '@/lib/domain/charge';
 import { peutEcrireFil, peutLireFil, validerMessage } from '@/lib/domain/messages-coach';
 import type { OnboardingValide } from '@/lib/domain/onboarding';
+import { chargeRecente, type SeanceSuivie } from '@/lib/domain/fenetres';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { MessageCoachStocke, ProfilCoureurStocke } from './modele';
@@ -26,7 +28,40 @@ export async function enregistrerOnboarding(
   const misAJourLe = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
     if (!(await d.usagers.parId(usagerId))) throw new ErreurMetier('Compte introuvable.');
-    await d.profils.enregistrer({ usagerId, ...valeur, misAJourLe });
+    const actuel = await d.profils.de(usagerId);
+    await d.profils.enregistrer({
+      usagerId,
+      ...valeur,
+      modulesTermines: actuel?.modulesTermines ?? '',
+      misAJourLe,
+    });
+  });
+}
+
+/** Marque un module d'académie comme lu. La décision refuse un module hors profil ou non pratiqué. */
+export async function enregistrerProgressionAcademie(
+  usagerId: string,
+  moduleId: string,
+  options?: OptionsStockage,
+): Promise<void> {
+  const misAJourLe = maintenantDe(options).toISOString();
+  await stockageDe(options).transaction(async (d) => {
+    if (!(await d.usagers.parId(usagerId))) throw new ErreurMetier('Compte introuvable.');
+    const profil = await d.profils.de(usagerId);
+    const sorties = await d.sorties.deAuteur(usagerId);
+    const decision = deciderProgression({
+      modulesTermines: profil?.modulesTermines ?? '',
+      moduleId,
+      profil: profil ? { discipline: profil.discipline, niveau: profil.niveau } : null,
+      aUneSeanceAvecRpe: sorties.some((sortie) => sortie.rpe !== null),
+    });
+    if (!decision.ok || !profil) {
+      throw new ErreurMetier(
+        decision.ok ? 'Enregistrez votre profil de coureur.' : (decision.erreurs[0]?.message ?? 'Progression refusée.'),
+      );
+    }
+    if (decision.valeur === (profil.modulesTermines ?? '')) return;
+    await d.profils.enregistrer({ ...profil, modulesTermines: decision.valeur, misAJourLe });
   });
 }
 
@@ -34,6 +69,7 @@ export interface SuiviAthlete {
   athleteId: string;
   profil: ProfilCoureurStocke | null;
   alertes: AlerteFatigue[];
+  charge7: number;
 }
 
 /** Profil et alertes des athlètes dont l'affectation avec ce coach est active. */
@@ -49,13 +85,20 @@ export async function suiviDesAthletes(
     const suivis: SuiviAthlete[] = [];
     for (const affectation of actives) {
       const sorties = await d.sorties.deAuteur(affectation.athleteId);
+      const seances: SeanceSuivie[] = sorties.map((s) => ({
+        date: s.date,
+        distanceM: s.distanceM,
+        dureeS: s.dureeS,
+        rpe: s.rpe,
+      }));
       suivis.push({
         athleteId: affectation.athleteId,
         profil: profilDe.get(affectation.athleteId) ?? null,
         alertes: alertesFatigue(
-          sorties.map((s) => ({ date: s.date, rpe: s.rpe, dureeS: s.dureeS })),
+          seances.map((s) => ({ date: s.date, rpe: s.rpe, dureeS: s.dureeS })),
           aujourdhui,
         ),
+        charge7: chargeRecente(seances, aujourdhui),
       });
     }
     return suivis;

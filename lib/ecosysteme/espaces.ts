@@ -83,7 +83,7 @@ export const ESPACES: readonly Espace[] = [
   {
     id: 'academy',
     href: '/espaces/academy',
-    entree: '/apprendre',
+    entree: '/mon-espace/academie',
     phase: 'v2',
     etat: 'apercu',
     titre: { fr: 'Académie', en: 'Academy' },
@@ -119,7 +119,7 @@ export const ESPACES: readonly Espace[] = [
   {
     id: 'performance',
     href: '/espaces/performance',
-    entree: '/mon-espace/sorties',
+    entree: '/mon-espace/performance',
     phase: 'v2',
     etat: 'apercu',
     titre: { fr: 'Charge', en: 'Training load' },

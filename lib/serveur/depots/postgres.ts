@@ -40,7 +40,7 @@ import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0011';
+export const VERSION_SCHEMA = '0012';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -127,7 +127,7 @@ const COLONNES_SORTIE = `id, auteur_id AS "auteurId", date_sortie AS "date", typ
   modifie_le AS "modifieLe"`;
 
 const COLONNES_PROFIL = `usager_id AS "usagerId", discipline, objectif, niveau, volume_hebdo_min AS "volumeHebdoMin",
-  disponibilites, historique, mis_a_jour_le AS "misAJourLe"`;
+  disponibilites, historique, mis_a_jour_le AS "misAJourLe", modules_termines AS "modulesTermines"`;
 
 const COLONNES_ABONNEMENT = `usager_id AS "usagerId", statut, client_stripe AS "clientStripe",
   abonnement_stripe AS "abonnementStripe", mis_a_jour_le AS "misAJourLe", evenement_le AS "evenementLe"`;
@@ -1223,12 +1223,12 @@ export function depotsSurClient(client: Client): Depots {
         await requete(
           client,
           `INSERT INTO profils_coureur (usager_id, discipline, objectif, niveau, volume_hebdo_min, disponibilites,
-             historique, mis_a_jour_le)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+             historique, mis_a_jour_le, modules_termines)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
            ON CONFLICT (usager_id) DO UPDATE SET discipline = EXCLUDED.discipline, objectif = EXCLUDED.objectif,
              niveau = EXCLUDED.niveau, volume_hebdo_min = EXCLUDED.volume_hebdo_min,
              disponibilites = EXCLUDED.disponibilites, historique = EXCLUDED.historique,
-             mis_a_jour_le = EXCLUDED.mis_a_jour_le`,
+             mis_a_jour_le = EXCLUDED.mis_a_jour_le, modules_termines = EXCLUDED.modules_termines`,
           [
             p.usagerId,
             p.discipline,
@@ -1238,6 +1238,7 @@ export function depotsSurClient(client: Client): Depots {
             p.disponibilites,
             p.historique,
             p.misAJourLe,
+            p.modulesTermines,
           ],
         );
       },

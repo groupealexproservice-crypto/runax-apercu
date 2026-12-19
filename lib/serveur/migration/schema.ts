@@ -326,6 +326,7 @@ export const COLLECTIONS = {
       disponibilites: texte,
       historique: texte,
       misAJourLe: horodatage,
+      modulesTermines: texte,
     },
     uniques: [['usagerId']],
     comptes: ['usagerId'],

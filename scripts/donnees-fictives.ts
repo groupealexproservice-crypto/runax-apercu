@@ -696,6 +696,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
       disponibilites: 'Mardi et jeudi, données fictives.',
       historique: 'Historique fictif. Aucune performance réelle.',
       misAJourLe: instant(20 * JOUR),
+      modulesTermines: '',
     },
   ];
   const abonnements: AbonnementStocke[] = [

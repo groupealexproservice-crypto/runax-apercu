@@ -880,11 +880,19 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
 
     profils: {
       async de(usagerId) {
-        return copieOuNull(d.profils?.find((p) => p.usagerId === usagerId));
+        const profil = copieOuNull(d.profils?.find((p) => p.usagerId === usagerId));
+        if (profil) profil.modulesTermines ??= '';
+        return profil;
       },
       async dePlusieurs(ids) {
         const voulus = new Set(ids);
-        return (d.profils ?? []).filter((p) => voulus.has(p.usagerId)).map(copie);
+        return (d.profils ?? [])
+          .filter((p) => voulus.has(p.usagerId))
+          .map(copie)
+          .map((profil) => {
+            profil.modulesTermines ??= '';
+            return profil;
+          });
       },
       async enregistrer(profil) {
         const liste = d.profils ?? [];

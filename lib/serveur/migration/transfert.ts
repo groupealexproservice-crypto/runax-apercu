@@ -277,7 +277,7 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   // cardiaque, aucun message lié à un avis, décision sans mesure sur un profil. Une entrée qui n'est pas un objet reste
   // telle quelle : l'analyse la signalera.
   const objets = (
-    cle: 'usagers' | 'sorties' | 'courriels' | 'jetons' | 'decisions' | 'abonnements',
+    cle: 'usagers' | 'sorties' | 'courriels' | 'jetons' | 'decisions' | 'abonnements' | 'profils',
   ): Record<string, unknown>[] => {
     const liste = (brut as Record<string, unknown> | null)?.[cle];
     return Array.isArray(liste)
@@ -318,6 +318,9 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   }
   for (const champs of objets('abonnements')) {
     if (!('evenementLe' in champs)) champs.evenementLe = null;
+  }
+  for (const champs of objets('profils')) {
+    if (!('modulesTermines' in champs)) champs.modulesTermines = '';
   }
   return brut;
 }
