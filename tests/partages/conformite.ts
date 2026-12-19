@@ -198,12 +198,19 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
       for (let i = 0; i < 8; i += 1) {
         await accorderConsentement('autrice', 'sante', options());
         const [sortieId] = await Promise.all([
-          creerSortie('autrice', { ...SORTIE, titre: `Import concurrent ${i}` }, 'fichier', options(), FC),
+          creerSortie('autrice', { ...SORTIE, titre: `Import concurrent ${i}` }, 'fichier', options(), FC, undefined, {
+            cadenceMoyenne: null,
+            empreinteFichier: null,
+            tours: { v: 1, items: [{ distanceM: 1000, dureeS: 300, fcMoyenne: FC.fcMoyenne, cadence: null }] },
+          }),
           retirerConsentement('autrice', 'sante', options()),
         ]);
         expect(await frequencesDe(sortieId)).toEqual(SANS_FC);
         const restantes = await stockage.lire((d) => d.sorties.deAuteur('autrice'));
         expect(restantes.every((sortie) => sortie.fcMoyenne === null && sortie.fcMax === null)).toBe(true);
+        expect(restantes.every((sortie) => (sortie.tours?.items ?? []).every((tour) => tour.fcMoyenne === null))).toBe(
+          true,
+        );
       }
     });
 

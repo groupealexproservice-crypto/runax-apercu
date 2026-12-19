@@ -209,7 +209,6 @@ export async function creerSortie(
   const id = randomUUID();
   const maintenant = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
-<<<<<<< HEAD
     if (!(await d.usagers.verrouiller(usagerId))) throw new ErreurMetier('Compte introuvable.');
     const empreinte =
       origine === 'fichier' && details?.empreinteFichier && estEmpreinteFichier(details.empreinteFichier)
