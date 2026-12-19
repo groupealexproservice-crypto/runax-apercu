@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pointsApresRognage, preparerTrace } from '@/lib/domain/trace-stockee';
+import { lirePointsBruts, pointsApresRognage, preparerTrace } from '@/lib/domain/trace-stockee';
 import { xmlSansEntite } from '@/lib/domain/traces';
 import { libelleSommeil, signauxRecuperation, validerBilan } from '@/lib/domain/recuperation';
 
@@ -21,6 +21,15 @@ describe('tracé stocké', () => {
     const restants = pointsApresRognage(ligne(20));
     expect(restants).not.toBeNull();
     expect(restants?.[0]?.lat).toBeGreaterThan(45.5);
+  });
+
+  it('refuse un saut même si un point sans heure se trouve entre deux points horodatés', () => {
+    const brut = JSON.stringify([
+      { lat: 0, lon: 0, t: Date.parse('2025-12-15T14:00:00Z') },
+      { lat: 0, lon: 0.5 },
+      { lat: 0, lon: 1, t: Date.parse('2025-12-15T14:00:10Z') },
+    ]);
+    expect(lirePointsBruts(brut)).toBeNull();
   });
 
   it('refuse une DTD', () => {

@@ -54,8 +54,10 @@ function nombre(valeur: string | undefined): number | null {
 }
 
 function cadenceValide(valeur: number | null): number | null {
-  if (valeur === null || !Number.isInteger(valeur) || valeur < 20 || valeur > 300) return null;
-  return valeur;
+  if (valeur === null || !Number.isFinite(valeur)) return null;
+  const arrondie = Math.round(valeur);
+  if (arrondie < 20 || arrondie > 300) return null;
+  return arrondie;
 }
 
 function fcValide(valeur: number | null): number | null {
@@ -135,7 +137,7 @@ export function toursSansFrequence(tours: ToursStockes | null): ToursStockes | n
 /** Cadence moyenne des points qui en portent une. Null si le fichier n'en contient aucune. */
 export function cadenceMoyenne(points: readonly { cad?: number }[]): number | null {
   const valeurs = points.flatMap((point) =>
-    point.cad !== undefined && Number.isInteger(point.cad) && point.cad >= 20 && point.cad <= 300 ? [point.cad] : [],
+    point.cad !== undefined && Number.isFinite(point.cad) && point.cad >= 20 && point.cad <= 300 ? [point.cad] : [],
   );
   if (valeurs.length === 0) return null;
   return Math.round(valeurs.reduce((somme, valeur) => somme + valeur, 0) / valeurs.length);

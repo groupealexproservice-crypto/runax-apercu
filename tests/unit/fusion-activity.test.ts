@@ -76,6 +76,11 @@ describe('activity.mjs', () => {
         '<gpx><trk><trkseg><trkpt lat="0" lon="0"><time>2025-12-15T14:00:00Z</time></trkpt><trkpt lat="0" lon="1"><time>2025-12-15T14:00:10Z</time></trkpt></trkseg></trk></gpx>',
       ),
     ).toThrow(/Saut GPS/);
+    expect(() =>
+      parserGpx(
+        '<gpx><trk><trkseg><trkpt lat="0" lon="0"><time>2025-12-15T14:00:00Z</time></trkpt><trkpt lat="0" lon="0.5"></trkpt><trkpt lat="0" lon="1"><time>2025-12-15T14:00:10Z</time></trkpt></trkseg></trk></gpx>',
+      ),
+    ).toThrow(/Saut GPS/);
     const deux = parserGpx(`<gpx><trk>
       <trkseg>
         <trkpt lat="0" lon="0"><time>2025-12-15T14:00:00Z</time></trkpt>

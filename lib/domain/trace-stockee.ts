@@ -237,17 +237,27 @@ export function lirePointsBruts(brut: string): PointBrut[] | null {
       ...(debut === true ? { debutSegment: true } : {}),
     });
   }
+  let precedent: PointBrut | undefined;
   let dernierT: number | undefined;
-  for (let i = 0; i < points.length; i += 1) {
-    const point = points[i];
-    const precedent = points[i - 1];
-    if (!point || point.t === undefined) continue;
-    if (dernierT !== undefined && point.t <= dernierT) return null;
-    if (precedent?.t !== undefined && !point.debutSegment) {
-      const secondes = (point.t - precedent.t) / 1000;
-      if (secondes <= 0 || (distanceHaversineM(precedent, point) / secondes) * 3.6 > 100) return null;
+  let metresDepuis = 0;
+  let segmentCoupe = false;
+  for (const point of points) {
+    if (precedent && !point.debutSegment) metresDepuis += distanceHaversineM(precedent, point);
+    if (point.debutSegment) {
+      segmentCoupe = true;
+      metresDepuis = 0;
     }
-    dernierT = point.t;
+    if (point.t !== undefined) {
+      if (dernierT !== undefined && point.t <= dernierT) return null;
+      if (dernierT !== undefined && !segmentCoupe) {
+        const secondes = (point.t - dernierT) / 1000;
+        if (secondes <= 0 || (metresDepuis / secondes) * 3.6 > 100) return null;
+      }
+      dernierT = point.t;
+      metresDepuis = 0;
+      segmentCoupe = false;
+    }
+    precedent = point;
   }
   return points;
 }

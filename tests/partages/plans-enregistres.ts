@@ -183,8 +183,36 @@ export function suitePlansEnregistres(fabrique: FabriqueStockage): void {
       expect(copie.id).not.toBe(original.id);
       expect(copie.creeLe).toBe('2026-02-12T09:00:00.000Z');
       expect(copie.titre).toBe(`${original.titre} (copie)`);
-      expect(copie.plan).toEqual(original.plan);
+      expect(copie.plan).toEqual({ ...original.plan, proposition: null });
       expect(await plansDe('a', { stockage })).toHaveLength(2);
+    });
+
+    it('ne copie pas une proposition d’allure encore en attente', async () => {
+      await insererUsagers(stockage, usagerDeTest('coach'));
+      await stockage.transaction(async (d) => {
+        await d.coachs.inserer({ usagerId: 'coach', accordeLe: LUNDI, accordeParId: 'equipe' });
+        await d.affectations.inserer({
+          id: 'aff-copie',
+          coachId: 'coach',
+          athleteId: 'a',
+          statut: 'active',
+          proposeeLe: LUNDI,
+          proposeeParId: 'equipe',
+          repondueLe: LUNDI,
+          termineeLe: null,
+        });
+      });
+      const original = await enregistrerPlanPour('a', PARAMETRES, options(LUNDI));
+      await ajouterSeanceStructuree(
+        'a',
+        original.id,
+        { localDay: '2026-01-20', count: '2', metres: '1000', recoverySeconds: '90', target: '5:00' },
+        options('2026-01-12T15:00:00Z'),
+      );
+      await proposerAllure('coach', 'aff-copie', original.id, 3, options('2026-01-12T15:00:00Z'));
+      const copie = await dupliquerPlanDe('a', original.id, { stockage });
+      expect(copie.plan.proposition).toBeNull();
+      expect((await planDe('a', original.id, { stockage }))?.plan.proposition?.deltaSecKm).toBe(3);
     });
 
     it('une copie se modifie sans toucher à l’original', async () => {

@@ -112,7 +112,7 @@ export async function dupliquerPlanDe(
       usagerId,
       creeLe: maintenant.toISOString(),
       titre: `${source.titre} (copie)`,
-      plan: structuredClone(source.plan),
+      plan: { ...structuredClone(source.plan), proposition: null },
     };
     await d.plans.inserer(copie);
     return versPlan(copie);

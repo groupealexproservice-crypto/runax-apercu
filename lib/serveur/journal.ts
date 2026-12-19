@@ -10,7 +10,7 @@ import { estDoublon, estEmpreinteFichier } from '@/lib/domain/doublons';
 import { toursSansFrequence, type ToursStockes } from '@/lib/domain/tours';
 import { indicateurs, libelleType, peutPartager, type OrigineSortie, type SortieValidee } from '@/lib/domain/sorties';
 import { noterEvenement } from './audit';
-import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
+import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import { tracePourStockage } from './trace-gps';
 import type { SortieStockee } from './modele';
@@ -239,42 +239,49 @@ export async function creerSortie(
       origine === 'fichier' &&
       details?.cadenceMoyenne !== null &&
       details?.cadenceMoyenne !== undefined &&
-      Number.isInteger(details.cadenceMoyenne) &&
-      details.cadenceMoyenne >= 20 &&
-      details.cadenceMoyenne <= 300
-        ? details.cadenceMoyenne
+      Number.isFinite(details.cadenceMoyenne) &&
+      Math.round(details.cadenceMoyenne) >= 20 &&
+      Math.round(details.cadenceMoyenne) <= 300
+        ? Math.round(details.cadenceMoyenne)
         : null;
     const toursBruts = origine === 'fichier' ? (details?.tours ?? null) : null;
     const tours =
       toursBruts && toursBruts.items.length > 0 ? (accordSante ? toursBruts : toursSansFrequence(toursBruts)) : null;
     const traceGps = origine === 'fichier' && pointsBruts ? tracePourStockage(pointsBruts) : null;
-    await d.sorties.inserer({
-      id,
-      auteurId: usagerId,
-      date: valeur.date,
-      type: valeur.type,
-      titre: valeur.titre,
-      distanceM: valeur.distanceM,
-      dureeS: valeur.dureeS,
-      deniveleM: valeur.deniveleM,
-      notes: valeur.notes,
-      ressenti: valeur.ressenti,
-      rpe: valeur.rpe,
-      ...fc,
-      cadenceMoyenne: cadence,
-      empreinteFichier: empreinte,
-      tours,
-      traceGps,
-      traceMasquee: origine === 'fichier' && Boolean(pointsBruts && pointsBruts.length >= 2) && traceGps === null,
-      origine,
-      partage: 'prive',
-      partageLe: null,
-      bravos: [],
-      commentaires: [],
-      masquee: false,
-      creeLe: maintenant,
-      modifieLe: maintenant,
-    });
+    try {
+      await d.sorties.inserer({
+        id,
+        auteurId: usagerId,
+        date: valeur.date,
+        type: valeur.type,
+        titre: valeur.titre,
+        distanceM: valeur.distanceM,
+        dureeS: valeur.dureeS,
+        deniveleM: valeur.deniveleM,
+        notes: valeur.notes,
+        ressenti: valeur.ressenti,
+        rpe: valeur.rpe,
+        ...fc,
+        cadenceMoyenne: cadence,
+        empreinteFichier: empreinte,
+        tours,
+        traceGps,
+        traceMasquee: origine === 'fichier' && Boolean(pointsBruts && pointsBruts.length >= 2) && traceGps === null,
+        origine,
+        partage: 'prive',
+        partageLe: null,
+        bravos: [],
+        commentaires: [],
+        masquee: false,
+        creeLe: maintenant,
+        modifieLe: maintenant,
+      });
+    } catch (erreur) {
+      if (erreur instanceof ErreurConflit && options?.refuserDoublon) {
+        throw new ErreurMetier('Cette sortie est déjà dans le journal.');
+      }
+      throw erreur;
+    }
   });
   return id;
 }

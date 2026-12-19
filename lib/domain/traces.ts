@@ -202,15 +202,23 @@ const FUSEAU = /(Z|[+-]\d{2}:\d{2})$/i;
 export function validerTraceHorodatee(points: readonly PointTrace[]): void {
   let precedent: PointTrace | undefined;
   let dernierT: number | undefined;
+  let metresDepuis = 0;
+  let segmentCoupe = false;
   for (const point of points) {
+    if (precedent && !point.debutSegment) metresDepuis += distanceHaversineM(precedent, point);
+    if (point.debutSegment) {
+      segmentCoupe = true;
+      metresDepuis = 0;
+    }
     if (point.t !== undefined) {
       if (dernierT !== undefined && point.t <= dernierT) throw new Error('Horodatages GPS non croissants.');
-      if (precedent?.t !== undefined && !point.debutSegment) {
-        const secondes = (point.t - precedent.t) / 1000;
-        const metres = distanceHaversineM(precedent, point);
-        if (secondes <= 0 || (metres / secondes) * 3.6 > 100) throw new Error('Saut GPS excessif.');
+      if (dernierT !== undefined && !segmentCoupe) {
+        const secondes = (point.t - dernierT) / 1000;
+        if (secondes <= 0 || (metresDepuis / secondes) * 3.6 > 100) throw new Error('Saut GPS excessif.');
       }
       dernierT = point.t;
+      metresDepuis = 0;
+      segmentCoupe = false;
     }
     precedent = point;
   }

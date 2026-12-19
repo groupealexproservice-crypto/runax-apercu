@@ -257,6 +257,14 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         return d.sorties.filter((s) => s.bravos.includes(usagerId)).map(copie);
       },
       async inserer(nouvelle) {
+        if (
+          nouvelle.empreinteFichier &&
+          d.sorties.some(
+            (sortie) => sortie.auteurId === nouvelle.auteurId && sortie.empreinteFichier === nouvelle.empreinteFichier,
+          )
+        ) {
+          throw new ErreurConflit('sorties_empreinte_auteur_idx');
+        }
         d.sorties.push(copie(nouvelle));
       },
       async modifier(id, champs) {
@@ -314,6 +322,9 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
           if (s.auteurId !== auteurId) continue;
           s.fcMoyenne = null;
           s.fcMax = null;
+          if (s.tours) {
+            s.tours = { v: 1, items: s.tours.items.map((tour) => ({ ...tour, fcMoyenne: null })) };
+          }
         }
       },
     },

@@ -95,6 +95,7 @@ describe('tours et cadence', () => {
     expect(points[0]?.cad).toBe(168);
     expect(points[1]?.cad).toBeUndefined();
     expect(cadenceMoyenne(points)).toBe(168);
+    expect(cadenceMoyenne([{ cad: 168.4 }, { cad: 169.6 }])).toBe(169);
   });
 
   it('lit la cadence d’un point TCX', () => {

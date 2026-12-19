@@ -576,8 +576,21 @@ export function depotsSurClient(client: Client): Depots {
       async effacerDonneesSante(auteurId) {
         await requete(
           client,
-          `UPDATE sorties SET fc_moyenne = NULL, fc_max = NULL
-           WHERE auteur_id = $1 AND (fc_moyenne IS NOT NULL OR fc_max IS NOT NULL)`,
+          `UPDATE sorties SET
+             fc_moyenne = NULL,
+             fc_max = NULL,
+             tours_json = CASE
+               WHEN tours_json IS NULL THEN NULL
+               ELSE jsonb_build_object(
+                 'v', tours_json -> 'v',
+                 'items', (
+                   SELECT coalesce(jsonb_agg(jsonb_set(elem, '{fcMoyenne}', 'null'::jsonb)), '[]'::jsonb)
+                   FROM jsonb_array_elements(tours_json -> 'items') AS elem
+                 )
+               )
+             END
+           WHERE auteur_id = $1
+             AND (fc_moyenne IS NOT NULL OR fc_max IS NOT NULL OR tours_json IS NOT NULL)`,
           [auteurId],
         );
       },
