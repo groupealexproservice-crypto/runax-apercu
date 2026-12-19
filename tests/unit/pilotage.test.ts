@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { signauxDeSuivi, statutInitial, syntheseHebdo, type SeancePilotage } from '@/lib/domain/pilotage';
-import { rendreMarkdown } from '@/lib/domain/markdown';
+import { assainirHtml, rendreMarkdown } from '@/lib/domain/markdown';
 import { acwrDe, monotonieDe } from '@/lib/domain/fenetres';
 import { depotsSurDonnees } from '@/lib/serveur/depots/json';
 import type { Stockage } from '@/lib/serveur/depots';
@@ -214,6 +214,15 @@ describe('markdown assaini', () => {
     const html = rendreMarkdown('[x](javascript:alert(1))');
     expect(html).not.toContain('javascript');
     expect(html).not.toContain('<a');
+    expect(html).not.toContain('</a');
+  });
+
+  it('échappe une balise incomplète et retire un gestionnaire d’événement', () => {
+    expect(assainirHtml('<p onclick=alert(1')).toBe('&lt;p onclick=alert(1');
+    expect(assainirHtml('<details open ontoggle=alert(1)')).toBe('&lt;details open ontoggle=alert(1)');
+    expect(assainirHtml('<p onclick="alert(1)">Séance</p>')).toBe('<p>Séance</p>');
+    expect(assainirHtml('<!-- <img src=x onerror=alert(1)> -->')).toBe('');
+    expect(rendreMarkdown('**fort**')).toContain('<strong>fort</strong>');
   });
 });
 
