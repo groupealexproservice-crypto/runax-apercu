@@ -14,6 +14,14 @@ import { exigerAdresseConfirmee } from './securite-compte';
 
 export type Partage = 'prive' | 'membres';
 
+/** Un second fichier trop proche d'une séance déjà notée n'est pas réécrit. */
+const ECART_DISTANCE_M = 50;
+const ECART_DUREE_S = 60;
+
+export interface OptionsCreationSortie extends OptionsStockage {
+  refuserDoublon?: boolean;
+}
+
 export interface SortieJournal {
   id: string;
   date: string;
@@ -101,12 +109,21 @@ export async function creerSortie(
   usagerId: string,
   valeur: SortieValidee,
   origine: OrigineSortie,
-  options?: OptionsStockage,
+  options?: OptionsCreationSortie,
   frequences?: Frequences,
 ): Promise<string> {
   const id = randomUUID();
   const maintenant = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
+    if (options?.refuserDoublon) {
+      const proches = (await d.sorties.deAuteur(usagerId)).filter(
+        (sortie) =>
+          sortie.date === valeur.date &&
+          Math.abs(sortie.distanceM - valeur.distanceM) <= ECART_DISTANCE_M &&
+          Math.abs(sortie.dureeS - valeur.dureeS) <= ECART_DUREE_S,
+      );
+      if (proches.length > 0) throw new ErreurMetier('Cette sortie est déjà dans le journal.');
+    }
     let fc: Frequences = { fcMoyenne: null, fcMax: null };
     if (origine === 'fichier' && frequences && (frequences.fcMoyenne !== null || frequences.fcMax !== null)) {
       if (accordEnCours(await d.consentements.de(usagerId), 'sante')) {

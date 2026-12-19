@@ -1,21 +1,41 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+
+function souscrireMouvement(rappel: () => void): () => void {
+  const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+  media.addEventListener('change', rappel);
+  return () => media.removeEventListener('change', rappel);
+}
+
+function mouvementReduit(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 
 /**
- * Piste abstraite derrière le titre. Aucun chiffre : le texte de la page reste la seule information.
- * Le mouvement s'arrête si la personne le demande, ou si l'onglet est caché.
+ * Piste abstraite derrière le titre. Aucun chiffre.
+ * La boucle s'arrête hors de l'écran, onglet masqué, mouvement réduit, ou sur le bouton.
  */
-export function ScenePiste() {
-  const ref = useRef<HTMLCanvasElement>(null);
+export function ScenePiste({ lire, pause: libellePause }: { lire: string; pause: string }) {
+  const toileRef = useRef<HTMLCanvasElement>(null);
+  const cadreRef = useRef<HTMLDivElement>(null);
+  const pauseRef = useRef(false);
+  const forceRef = useRef(false);
+  const visibleRef = useRef(true);
+  const relancerRef = useRef<() => void>(() => {});
+  const [pause, setPause] = useState(false);
+  const [force, setForce] = useState(false);
+  const reduit = useSyncExternalStore(souscrireMouvement, mouvementReduit, () => false);
+  const enLecture = !pause && (!reduit || force);
 
   useEffect(() => {
-    const toile = ref.current;
-    if (!toile) return;
+    const toile = toileRef.current;
+    const cadre = cadreRef.current;
+    if (!toile || !cadre) return;
     const contexte = toile.getContext('2d');
     if (!contexte) return;
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let cadre = 0;
+    let animation = 0;
     let actif = true;
     let largeur = 0;
     let hauteur = 0;
@@ -52,7 +72,12 @@ export function ScenePiste() {
         );
         contexte.stroke();
       }
-      const angle = media.matches ? -0.6 : ((temps % 9000) / 9000) * Math.PI * 2;
+      const anime =
+        !pauseRef.current &&
+        visibleRef.current &&
+        document.visibilityState === 'visible' &&
+        (!media.matches || forceRef.current);
+      const angle = anime ? ((temps % 9000) / 9000) * Math.PI * 2 : -0.6;
       const x = centreX + Math.cos(angle) * Math.max(rayonX - 32, 8);
       const y = centreY + Math.sin(angle) * Math.max(rayonY - 14, 6);
       contexte.fillStyle = 'rgba(255,96,56,0.92)';
@@ -63,29 +88,60 @@ export function ScenePiste() {
       contexte.beginPath();
       contexte.arc(x, y, 11, 0, Math.PI * 2);
       contexte.stroke();
-      if (!media.matches && document.visibilityState === 'visible') cadre = requestAnimationFrame(dessiner);
+      if (anime) animation = requestAnimationFrame(dessiner);
     };
 
     const relancer = () => {
-      cancelAnimationFrame(cadre);
+      cancelAnimationFrame(animation);
       mesurer();
-      cadre = requestAnimationFrame(dessiner);
+      animation = requestAnimationFrame(dessiner);
     };
+    relancerRef.current = relancer;
 
-    const observer = new ResizeObserver(relancer);
-    observer.observe(toile);
-    media.addEventListener('change', relancer);
+    const vue = new IntersectionObserver((entrees) => {
+      visibleRef.current = entrees.some((entree) => entree.isIntersecting);
+      relancer();
+    });
+    vue.observe(cadre);
+    const taille = new ResizeObserver(relancer);
+    taille.observe(toile);
+    const surPreference = () => relancer();
+    media.addEventListener('change', surPreference);
     document.addEventListener('visibilitychange', relancer);
     relancer();
 
     return () => {
       actif = false;
-      cancelAnimationFrame(cadre);
-      observer.disconnect();
-      media.removeEventListener('change', relancer);
+      cancelAnimationFrame(animation);
+      vue.disconnect();
+      taille.disconnect();
+      media.removeEventListener('change', surPreference);
       document.removeEventListener('visibilitychange', relancer);
     };
   }, []);
 
-  return <canvas ref={ref} className="scene-piste" aria-hidden="true" />;
+  return (
+    <div className="scene-piste-cadre" ref={cadreRef}>
+      <canvas ref={toileRef} className="scene-piste" aria-hidden="true" />
+      <button
+        type="button"
+        className="scene-commande btn btn--ghost"
+        aria-pressed={enLecture}
+        onClick={() => {
+          if (enLecture) {
+            pauseRef.current = true;
+            setPause(true);
+          } else {
+            pauseRef.current = false;
+            forceRef.current = true;
+            setPause(false);
+            setForce(true);
+          }
+          relancerRef.current();
+        }}
+      >
+        {enLecture ? libellePause : lire}
+      </button>
+    </div>
+  );
 }

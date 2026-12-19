@@ -1,9 +1,10 @@
 /**
  * Données structurées (JSON-LD) pour les moteurs de recherche. Elles ne décrivent que ce que le site affiche déjà :
- * aucune note, aucun avis, aucune offre, aucun logo. Fonctions pures, testées.
+ * aucune note, aucun avis, aucun logo. L'offre du coaching reprend le prix affiché, avant taxes.
  */
 
 import type { ContenuPage } from '@/lib/contenu/types';
+import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
 import { intlLocale, localePath, type Locale } from '@/lib/i18n/locales';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import { descriptionSite } from '@/lib/seo';
@@ -28,7 +29,19 @@ export function siteEtOrganisationJsonLd(siteUrl: string, langue: Locale = 'fr')
     inLanguage: intlLocale[langue],
     publisher: { '@id': `${siteUrl}/#organisation` },
   };
-  return { '@context': CONTEXTE, '@graph': [organisation, site] };
+  const service = {
+    '@type': 'Service',
+    '@id': `${siteUrl}/#coaching`,
+    name: langue === 'en' ? 'Human running coaching' : 'Coaching humain en course à pied',
+    provider: { '@id': `${siteUrl}/#organisation` },
+    offers: {
+      '@type': 'Offer',
+      price: (PRIX_ABONNEMENT_HT_CENTS / 100).toFixed(2),
+      priceCurrency: 'CAD',
+      description: langue === 'en' ? '35.00 CAD per month, before tax' : '35,00 CAD par mois, avant taxes',
+    },
+  };
+  return { '@context': CONTEXTE, '@graph': [organisation, site, service] };
 }
 
 /**

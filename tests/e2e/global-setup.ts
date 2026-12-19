@@ -26,6 +26,10 @@ const TABLES = [
   'abonnements',
   'evenements_paiement',
   'messages_coach',
+  'syntheses_hebdo',
+  'alertes_suivi',
+  'preferences_rappels',
+  'rappels_envoyes',
 ];
 
 /**

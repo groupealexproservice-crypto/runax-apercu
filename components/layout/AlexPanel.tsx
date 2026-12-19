@@ -43,7 +43,7 @@ export function AlexPanel({ enabled }: { enabled: boolean }) {
       >
         <span className="alex-fab__dot" aria-hidden="true" />
         {t('alex.fab')}
-        <small>{enabled ? t('alex.subtitle') : t('alex.soon')}</small>
+        {enabled ? <small>{t('alex.subtitle')}</small> : null}
       </button>
 
       {ouvert ? (

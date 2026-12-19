@@ -184,8 +184,8 @@ function BlocAide({ langue }: { langue: Locale }) {
       <h2>{langue === 'en' ? 'What the aid does' : 'Ce que l’aide fait'}</h2>
       <p>
         {langue === 'en'
-          ? 'It builds a sample plan from the answers you give. A coach still has to validate any target pace. No external model is called on this page.'
-          : 'Elle construit un plan d’exemple à partir de vos réponses. Une allure cible reste à valider par un coach. Cette page n’appelle aucun modèle externe.'}
+          ? 'It sums logged sessions. If fewer than two efforts are noted, it says the data is insufficient. A coach confirms every alert. No plan is rewritten, and no paid model is called.'
+          : 'Elle additionne les séances notées. Moins de deux efforts : elle dit que les données sont insuffisantes. Le coach confirme chaque alerte. Aucun plan n’est réécrit, et aucun modèle payant n’est appelé.'}
       </p>
     </div>
   );
@@ -217,14 +217,10 @@ export async function PageHub() {
           <p>
             {langue === 'en'
               ? `One account for every space. Human coaching is ${prix} per month before tax. ${
-                  paiementPret(process.env)
-                    ? 'Payment is open.'
-                    : 'Payment stays closed on this preview.'
+                  paiementPret(process.env) ? 'Payment is open.' : 'Payment stays closed on this preview.'
                 }`
               : `Un seul compte pour tous les espaces. Le coaching humain coûte ${prix} par mois, avant taxes. ${
-                  paiementPret(process.env)
-                    ? 'Le paiement est ouvert.'
-                    : 'Le paiement reste fermé sur cet aperçu.'
+                  paiementPret(process.env) ? 'Le paiement est ouvert.' : 'Le paiement reste fermé sur cet aperçu.'
                 }`}{' '}
             <Lien href="/abonnement">{langue === 'en' ? 'See the price' : 'Voir le prix'}</Lien>
           </p>

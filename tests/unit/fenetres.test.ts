@@ -74,6 +74,9 @@ describe('fenêtres de performance', () => {
     );
     expect(tendanceCharge(baisse).code).toBe('baisse');
     expect(tendanceCharge(semainesDe([], AUJOURDHUI, 2)).code).toBe('insuffisant');
+    const seule = semainesDe([seance({ date: '2026-12-18', rpe: 6, dureeS: 1200 })], AUJOURDHUI, 2);
+    expect(tendanceCharge(seule).code).toBe('insuffisant');
+    expect(tendanceCharge(seule).message).toMatch(/deuxième fenêtre/);
   });
 
   it('compare les minutes courues au volume déclaré', () => {

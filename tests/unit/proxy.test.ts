@@ -65,6 +65,9 @@ describe('langue et réécriture', () => {
     expect(getRewrittenUrl(reponse)).toBe(`${SITE}/`);
     expect(enteteTransmis(reponse, 'x-runax-langue')).toBe('en');
     expect(reponse.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
+    expect(reponse.headers.get('Content-Security-Policy')).toContain("media-src 'self' blob:");
+    expect(reponse.headers.get('Content-Security-Policy')).toContain("style-src-attr 'unsafe-inline'");
+    expect(reponse.headers.get('Cross-Origin-Resource-Policy')).toBe('same-origin');
   });
 
   it('anglais servi : une page non traduite n’est pas réécrite (404 en anglais)', () => {
@@ -85,6 +88,12 @@ describe('langue et réécriture', () => {
     const usurpe = { headers: { 'x-runax-langue': 'en' } };
     expect(enteteTransmis(proxy(new NextRequest(`${SITE}/outils`, usurpe)), 'x-runax-langue')).toBe('fr');
     expect(enteteTransmis(proxy(new NextRequest(`${SITE}/`, usurpe)), 'x-runax-langue')).toBe('fr');
+  });
+
+  it('un espace privé ne se met pas en cache et ne s’indexe pas', () => {
+    const reponse = proxy(new NextRequest(`${SITE}/mon-espace/sorties`));
+    expect(reponse.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(reponse.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
   });
 
   it('« /fr/... » redirige toujours vers l’adresse sans préfixe', () => {

@@ -1,26 +1,53 @@
 /* Couche cinématographique : la piste, le verre, les courbes. Le titre reste peint tout de suite. */
 
+.home-hero__poster {
+  object-fit: cover;
+  z-index: 0;
+}
+
+.scene-piste-cadre {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
 .scene-piste {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 0;
   pointer-events: none;
+}
+
+.scene-commande {
+  pointer-events: auto;
+  position: absolute;
+  top: 16px;
+  right: 24px;
+  z-index: 4;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  background: #070708;
+  color: #f5f4f1;
+  border-color: rgba(245, 244, 241, 0.72);
 }
 
 .home-hero__voile {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
   pointer-events: none;
-  background:
-    linear-gradient(90deg, var(--graphite-0) 0%, rgba(7, 7, 8, 0.82) 38%, rgba(7, 7, 8, 0.2) 72%, transparent 100%),
-    radial-gradient(ellipse at 78% 60%, rgba(255, 96, 56, 0.08), transparent 42%);
+  background: linear-gradient(90deg, #070708 0%, #070708 46%, rgba(7, 7, 8, 0.78) 70%, rgba(7, 7, 8, 0.4) 100%);
 }
 
 .home-hero h1 {
   letter-spacing: -0.03em;
+}
+
+.home-hero .btn--ghost {
+  background: #070708;
 }
 
 .bande-espaces .card {
@@ -118,7 +145,7 @@
 
 @media (max-width: 720px) {
   .home-hero__voile {
-    background: linear-gradient(180deg, rgba(7, 7, 8, 0.2) 0%, var(--graphite-0) 78%);
+    background: rgba(7, 7, 8, 0.9);
   }
 
   .bande-intensite {

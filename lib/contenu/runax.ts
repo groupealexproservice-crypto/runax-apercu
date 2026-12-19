@@ -8,18 +8,12 @@ export const athleteEtCoach: ContenuPage = {
   parent: { href: '/', titre: 'Accueil' },
   kicker: 'BENEX ATHLETIC',
   titre: 'Alexandre Ben Amor, athlète et coach',
-  lead: 'Athlète et coach. Il a couru au niveau international sur piste, en particulier au 3 000 m steeple.',
-  etiquette: { variante: 'confirm', texte: 'Palmarès à valider par le coach avant publication' },
+  lead: "Athlète international de 3 000 m steeple et entraîneur de course à pied depuis 2015. Une approche forgée sur la piste, fondée sur la régularité, la maîtrise de l'allure et la longévité.",
   sections: [
     {
-      titre: 'Palmarès',
-      paragraphes: ['Éléments transmis par le coach, à vérifier avant toute publication finale.'],
-      liste: [
-        '5 fois champion de France',
-        '12 fois champion de Tunisie',
-        '2 participations aux championnats du monde, dont une finale',
-        'Meilleure performance : 8:33.23 au 3 000 m steeple (Montbéliard, 1er juin 2016)',
-        "Finaliste aux championnats d'Afrique",
+      titre: 'Parcours',
+      paragraphes: [
+        "Athlète international de 3 000 m steeple et entraîneur de course à pied depuis 2015. Une approche forgée sur la piste, fondée sur la régularité, la maîtrise de l'allure et la longévité.",
       ],
     },
     {

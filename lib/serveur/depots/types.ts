@@ -21,6 +21,10 @@ import type {
   AvisIncidentStocke,
   EvenementPaiementStocke,
   MessageCoachStocke,
+  AlerteSuiviStockee,
+  PreferenceRappelStockee,
+  RappelEnvoyeStocke,
+  SyntheseHebdoStockee,
   ProfilCoureurStocke,
   BlocageStocke,
   CoachStocke,
@@ -104,6 +108,8 @@ export interface DepotUsagers {
   modifierLangue(id: string, langue: LangueCourriel): Promise<void>;
   /** Nombre de comptes (avis d'incident à tous les comptes). */
   compter(): Promise<number>;
+  /** Identifiants de tous les comptes, pour la tâche de pilotage. */
+  identifiants(): Promise<string[]>;
   /** Nouvel accord à la politique de confidentialité : cette version et cet instant remplacent les précédents. */
   accepterPolitique(id: string, version: string, instant: string): Promise<void>;
   /**
@@ -423,6 +429,38 @@ export interface DepotMessagesCoach {
   supprimerDe(usagerId: string): Promise<void>;
 }
 
+export interface DepotSyntheses {
+  de(usagerId: string, fin: string): Promise<SyntheseHebdoStockee | null>;
+  deUsager(usagerId: string): Promise<SyntheseHebdoStockee[]>;
+  enregistrer(synthese: SyntheseHebdoStockee): Promise<void>;
+  supprimerDe(usagerId: string): Promise<void>;
+}
+
+export interface DepotAlertesSuivi {
+  de(id: string): Promise<AlerteSuiviStockee | null>;
+  deAthlete(athleteId: string): Promise<AlerteSuiviStockee[]>;
+  ouvertes(): Promise<AlerteSuiviStockee[]>;
+  inserer(alerte: AlerteSuiviStockee): Promise<void>;
+  decider(id: string, statut: AlerteSuiviStockee['statut'], decideeLe: string): Promise<void>;
+  promouvoir(id: string): Promise<void>;
+  supprimerDe(usagerId: string): Promise<void>;
+}
+
+export interface DepotPreferencesRappels {
+  de(usagerId: string): Promise<PreferenceRappelStockee | null>;
+  actives(): Promise<PreferenceRappelStockee[]>;
+  enregistrer(preference: PreferenceRappelStockee): Promise<void>;
+  supprimerDe(usagerId: string): Promise<void>;
+}
+
+export interface DepotRappels {
+  deUsager(usagerId: string): Promise<RappelEnvoyeStocke[]>;
+  dernier(usagerId: string): Promise<RappelEnvoyeStocke | null>;
+  inserer(rappel: RappelEnvoyeStocke): Promise<void>;
+  marquerLu(id: string, luLe: string): Promise<void>;
+  supprimerDe(usagerId: string): Promise<void>;
+}
+
 export interface Depots {
   usagers: DepotUsagers;
   sessions: DepotSessions;
@@ -443,6 +481,10 @@ export interface Depots {
   abonnements: DepotAbonnements;
   evenementsPaiement: DepotEvenementsPaiement;
   messagesCoach: DepotMessagesCoach;
+  synthesesHebdo: DepotSyntheses;
+  alertesSuivi: DepotAlertesSuivi;
+  preferencesRappels: DepotPreferencesRappels;
+  rappelsEnvoyes: DepotRappels;
   limitation: DepotLimitation;
 }
 

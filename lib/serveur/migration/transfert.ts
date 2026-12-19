@@ -109,6 +109,10 @@ export async function importerDonnees(d: Depots, donnees: Donnees): Promise<void
     }
   }
   for (const message of donnees.messagesCoach ?? []) await d.messagesCoach.inserer(message);
+  for (const synthese of donnees.synthesesHebdo ?? []) await d.synthesesHebdo.enregistrer(synthese);
+  for (const alerte of donnees.alertesSuivi ?? []) await d.alertesSuivi.inserer(alerte);
+  for (const preference of donnees.preferencesRappels ?? []) await d.preferencesRappels.enregistrer(preference);
+  for (const rappel of donnees.rappelsEnvoyes ?? []) await d.rappelsEnvoyes.inserer(rappel);
 }
 
 function exigerAnalysePropre(donnees: unknown): { analyse: RapportAnalyse; source: Donnees } {

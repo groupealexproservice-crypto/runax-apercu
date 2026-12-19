@@ -12,6 +12,7 @@ import { CONSERVATION, limiteConservation } from '@/lib/domain/conservation';
 import { stockageDe, type OptionsStockage } from './depots';
 import { traiterFileCourriels, type OptionsFile } from './file-courriels';
 import { FENETRE_MAX_MS } from './limitation';
+import { actualiserPilotage } from './pilotage';
 
 export const INTERVALLE_PAR_DEFAUT_S = 60;
 const INTERVALLE_MAX_S = 3600;
@@ -84,12 +85,13 @@ export interface OptionsTaches extends OptionsFile {
   journal?: Pick<Console, 'info' | 'warn' | 'error'>;
 }
 
-/** Un tour complet : file des courriels, puis purge. Une erreur est journalisée par son nom, sans son contenu. */
+/** Un tour complet : file des courriels, purge, puis rappels et alertes du poste de pilotage. */
 export async function tourDeTaches(options: OptionsTaches = {}): Promise<void> {
   const journal = options.journal ?? console;
   try {
     await traiterFileCourriels(options);
     await purgerDonneesExpirees({ stockage: options.stockage });
+    await actualiserPilotage({ stockage: options.stockage });
   } catch (erreur) {
     // Le message d'une erreur de base peut citer des valeurs : seuls son nom et son code sont journalisés.
     const { name, code } = (erreur ?? {}) as { name?: unknown; code?: unknown };

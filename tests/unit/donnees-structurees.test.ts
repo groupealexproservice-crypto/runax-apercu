@@ -6,8 +6,8 @@ import { DESCRIPTION_SITE } from '@/lib/seo';
 
 const SITE = 'https://site.example.test';
 
-/** Mots-clés qui signaleraient une note, un avis ou une offre : rien de tel ne doit figurer dans les données. */
-const INTERDITS = ['aggregateRating', 'review', 'rating', 'offers', 'price'];
+/** Mots-clés qui signaleraient une note ou un avis. L'offre du coaching est vérifiée à part, sur l'accueil. */
+const INTERDITS = ['aggregateRating', 'review', 'rating'];
 
 function sansInterdit(donnees: object): void {
   const texte = JSON.stringify(donnees);
@@ -17,8 +17,12 @@ function sansInterdit(donnees: object): void {
 describe('Données structurées de l’accueil', () => {
   it('décrit l’organisation et le site, liés entre eux, sans note ni avis', () => {
     const donnees = siteEtOrganisationJsonLd(SITE) as { '@graph': Record<string, unknown>[] };
-    expect(donnees['@graph']).toHaveLength(2);
-    const [organisation, site] = donnees['@graph'] as [Record<string, unknown>, Record<string, unknown>];
+    expect(donnees['@graph']).toHaveLength(3);
+    const [organisation, site, service] = donnees['@graph'] as [
+      Record<string, unknown>,
+      Record<string, unknown>,
+      Record<string, unknown>,
+    ];
 
     expect(organisation).toMatchObject({
       '@type': 'Organization',
@@ -33,6 +37,10 @@ describe('Données structurées de l’accueil', () => {
       url: SITE,
       inLanguage: 'fr-CA',
       publisher: { '@id': `${SITE}/#organisation` },
+    });
+    expect(service).toMatchObject({
+      '@type': 'Service',
+      offers: { '@type': 'Offer', price: '35.00', priceCurrency: 'CAD' },
     });
     sansInterdit(donnees);
   });
@@ -59,6 +67,7 @@ describe('Données structurées des fiches de cours', () => {
         provider: { '@type': 'Organization', name: 'BENEX ATHLETIC' },
       });
       sansInterdit(donnees);
+      expect(JSON.stringify(donnees)).not.toContain('"offers"');
     }
   });
 
@@ -76,6 +85,7 @@ describe('Données structurées des fiches de cours', () => {
         provider: { '@type': 'Organization', name: 'BENEX ATHLETIC', url: SITE },
       });
       sansInterdit(donnees);
+      expect(JSON.stringify(donnees)).not.toContain('"offers"');
     }
   });
 });

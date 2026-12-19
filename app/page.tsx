@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Lien } from '@/components/i18n/Langue';
+import { PosterPiste } from '@/components/scene/PosterPiste';
 import { ScenePiste } from '@/components/scene/ScenePiste';
 import { DonneesStructurees } from '@/components/seo/DonneesStructurees';
 import { config } from '@/lib/config';
@@ -22,23 +23,67 @@ export default async function Accueil() {
     <>
       <DonneesStructurees donnees={siteEtOrganisationJsonLd(config.siteUrl, langue)} />
       <section className="home-hero">
-        <ScenePiste />
+        <PosterPiste />
+        <ScenePiste lire={langue === 'en' ? 'Play' : 'Lire'} pause="Pause" />
         <div className="home-hero__voile" aria-hidden="true" />
         <div className="wrap">
           <p className="kicker">{t.kicker}</p>
           <h1>{t.titre}</h1>
           <p className="lead">{t.lead}</p>
           <div className="btn-row">
-            <Lien className="btn btn--primary" href="/apprendre">
+            <Lien className="btn btn--primary" href="/abonnement">
               {t.commencer}
             </Lien>
-            <Lien className="btn btn--ghost" href="/outils">
+            <Lien className="btn btn--ghost" href="/athlete-et-coach">
               {t.essayer}
             </Lien>
             <Lien className="btn btn--ghost" href="/espaces">
               {t.espaces}
             </Lien>
           </div>
+        </div>
+      </section>
+
+      <section className="sec" aria-labelledby="approche-titre">
+        <div className="wrap">
+          <h2 id="approche-titre" className="h1-page">
+            {t.approche.titre}
+          </h2>
+          <p className="lead">{t.approche.texte}</p>
+          <h2 className="h1-page" style={{ marginTop: 'var(--sp-7)', fontSize: 'var(--display-sm)' }}>
+            {t.approche.offreTitre}
+          </h2>
+          <ul>
+            {t.approche.offre.map((ligne) => (
+              <li key={ligne}>{ligne}</li>
+            ))}
+          </ul>
+          <p>
+            <Lien className="btn btn--primary" href="/abonnement">
+              {t.approche.rejoindre}
+            </Lien>
+          </p>
+          <h2 className="h1-page" style={{ marginTop: 'var(--sp-7)', fontSize: 'var(--display-sm)' }}>
+            {t.coach.titre}
+          </h2>
+          <p>{t.approche.athlete}</p>
+          <ul className="liste-modules">
+            {t.approche.piliers.map((pilier) => (
+              <li key={pilier.titre} className="carte-verre">
+                <h3>{pilier.titre}</h3>
+                <p>{pilier.texte}</p>
+              </li>
+            ))}
+          </ul>
+          <h2 className="h1-page" style={{ marginTop: 'var(--sp-7)' }}>
+            {t.approche.cloture}
+          </h2>
+          <p>{t.approche.prix}</p>
+          <p>
+            <Lien className="btn btn--primary" href="/abonnement">
+              {t.approche.demarrer}
+            </Lien>
+          </p>
         </div>
       </section>
 

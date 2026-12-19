@@ -57,6 +57,11 @@ export function proxy(request: NextRequest) {
     response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
   }
   response.headers.set('Content-Security-Policy', csp);
+  response.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  if (/^\/(?:en\/)?(?:mon-espace|administration|compte)(?:\/|$)/.test(pathname)) {
+    response.headers.set('Cache-Control', 'private, no-store');
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
   return response;
 }
 

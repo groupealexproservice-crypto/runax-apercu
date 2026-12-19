@@ -83,7 +83,9 @@ test.describe('Anglais non publié (configuration par défaut)', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page introuvable');
     await page.goto('/');
-    await expect(page.locator('header .lang-sw')).toContainText('EN');
+    await expect(page.locator('header .lang-sw')).toContainText('FR');
+    await expect(page.locator('header .lang-sw')).not.toContainText('EN');
+    await expect(page.locator('header .lang-sw')).not.toContainText('bientôt');
     await expect(page.locator('a[hreflang="en-CA"]')).toHaveCount(0);
     await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
   });
@@ -104,7 +106,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
 
   test('accueil anglais : textes, liens, adresse canonique et versions liées', async ({ page }) => {
     await page.goto('/en');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn to run better.');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Train smarter. Run stronger. Go further.');
     await expect(page.getByRole('link', { name: 'Skip to content' })).toBeAttached();
     await expect(page).toHaveTitle('BENEX ATHLETIC — Learn to run, train with method');
     // Les liens vers une page traduite restent en anglais ; les autres mènent à la page française, signalée.
@@ -127,17 +129,17 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await page.setExtraHTTPHeaders({ 'x-runax-langue': 'en' });
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Apprendre à courir mieux.');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Train smarter. Run stronger. Go further.');
   });
 
   test('le sélecteur passe d’une langue à l’autre, page entière comprise', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Tout refuser' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Apprendre à courir mieux.');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Train smarter. Run stronger. Go further.');
     await page.getByRole('link', { name: 'English' }).click();
     await expect(page).toHaveURL(/\/en$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn to run better.');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Train smarter. Run stronger. Go further.');
     await expect(page.locator('header .lang-sw [aria-current="true"]')).toHaveText(/English/);
     await page.getByRole('link', { name: 'Français' }).click();
     await expect(page).toHaveURL(new RegExp(`${PORT_LANGUES_E2E}/$`));
@@ -228,7 +230,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page.locator('header a[href="/en/compte/connexion"]').first()).toBeAttached();
       await expect(page).toHaveURL(/\/en$/);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn to run better.');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Train smarter. Run stronger. Go further.');
     } finally {
       await page.context().close();
     }
@@ -560,7 +562,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await connecter.click();
       await expect(page).toHaveURL(/\/en$/);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn to run better.');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Train smarter. Run stronger. Go further.');
       // Déjà connecté : la page de connexion renvoie à la page demandée, dans sa langue.
       await page.goto('/en/compte/connexion?suite=%2Fen');
       await expect(page).toHaveURL(/\/en$/);
@@ -669,7 +671,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page).toHaveURL(/\/en$/);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
       await expect(page.getByRole('link', { name: 'Skip to content' })).toBeAttached();
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn to run better.');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Train smarter. Run stronger. Go further.');
       await expect(page.getByText('The privacy policy has changed.')).toHaveCount(0);
     } finally {
       await client.end().catch(() => undefined);

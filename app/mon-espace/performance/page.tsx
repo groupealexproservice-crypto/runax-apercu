@@ -4,11 +4,15 @@ import { PageHero } from '@/components/ui/PageHero';
 import { alertesFatigue } from '@/lib/domain/charge';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
 import {
+  acwrDe,
   ecartVolume,
+  monotonieDe,
   repartitionIntensite,
   SEMAINES_SUIVI,
   semainesDe,
   tendanceCharge,
+  volumeMetres,
+  ZONES_NON_CALIBREES,
   type SemaineSuivie,
 } from '@/lib/domain/fenetres';
 import { dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
@@ -36,6 +40,10 @@ export default async function Page() {
   const bandes = repartitionIntensite(seances, aujourdhui);
   const tendance = tendanceCharge(semaines);
   const volume = ecartVolume(profil?.volumeHebdoMin ?? null, seances, aujourdhui);
+  const monotonie = monotonieDe(seances, aujourdhui);
+  const acwr = acwrDe(seances, aujourdhui);
+  const metres7 = volumeMetres(seances, aujourdhui, 7);
+  const metres28 = volumeMetres(seances, aujourdhui, 28);
   const alertes = alertesFatigue(
     seances.map((seance) => ({ date: seance.date, rpe: seance.rpe, dureeS: seance.dureeS })),
     aujourdhui,
@@ -81,6 +89,18 @@ export default async function Page() {
                 </div>
               ) : null}
               <p>{tendance.message}</p>
+              <p>
+                Distance sur 7 jours : {formaterKm(metres7)} km. Sur 28 jours : {formaterKm(metres28)} km.
+              </p>
+              <p>{monotonie.message}</p>
+              {monotonie.ok && monotonie.monotonie !== null && monotonie.contrainte !== null ? (
+                <p>
+                  Monotonie : {monotonie.monotonie.toFixed(2)}. Contrainte : {Math.round(monotonie.contrainte)}.
+                </p>
+              ) : null}
+              <p>{acwr.message}</p>
+              {acwr.ok && acwr.valeur !== null ? <p>Rapport : {acwr.valeur.toFixed(2)}.</p> : null}
+              <p>{ZONES_NON_CALIBREES}. Les zones ne sont pas calculées tant que les seuils ne sont pas posés.</p>
               <p>
                 {volume.viseMin === null ? (
                   <>

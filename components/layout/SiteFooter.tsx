@@ -77,8 +77,6 @@ export function SiteFooter({ langue }: { langue: Locale }) {
           </span>
           <CookieSettingsButton />
           {config.indexable ? null : <span>{t('footer.preview')}</span>}
-          {/* Une fois l'anglais publié, le sélecteur de l'en-tête suffit : plus d'annonce « bientôt ». */}
-          {config.langues.length < 2 ? <span>{t('footer.language')}</span> : null}
         </div>
       </div>
     </footer>

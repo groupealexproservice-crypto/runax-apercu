@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AcceptationCoaching } from '@/components/coaching/AcceptationCoaching';
+import { TexteMarkdown } from '@/components/contenu/TexteMarkdown';
 import { BoutonCoaching } from '@/components/coaching/BoutonCoaching';
 import { MessageForm } from '@/components/ui/Champs';
 import { HealthNote } from '@/components/ui/HealthNote';
@@ -108,7 +109,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
                       Par {p.coachPseudo} · publié le {formaterDateLongue(p.publieLe.slice(0, 10))}
                     </p>
                     <h3 className="carte-sortie__titre">{p.titre}</h3>
-                    <p className="texte-libre">{p.contenu}</p>
+                    <TexteMarkdown source={p.contenu} />
                   </article>
                 </li>
               ))}

@@ -68,7 +68,15 @@ async function enregistrer(formData: FormData, origine: OrigineSortie): Promise<
       origine === 'fichier'
         ? { fcMoyenne: entierOuNul(formData, 'fcMoyenne'), fcMax: entierOuNul(formData, 'fcMax') }
         : undefined;
-    return { id: await creerSortie(usager.id, validation.valeur, origine, undefined, frequences) };
+    return {
+      id: await creerSortie(
+        usager.id,
+        validation.valeur,
+        origine,
+        origine === 'fichier' ? { refuserDoublon: true } : undefined,
+        frequences,
+      ),
+    };
   } catch (erreur) {
     if (erreur instanceof ErreurMetier) return { message: erreur.message, valeurs };
     throw erreur;

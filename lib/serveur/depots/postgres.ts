@@ -28,6 +28,10 @@ import type {
   ProgrammeStocke,
   SessionStockee,
   MessageCoachStocke,
+  AlerteSuiviStockee,
+  PreferenceRappelStockee,
+  RappelEnvoyeStocke,
+  SyntheseHebdoStockee,
   ProfilCoureurStocke,
   SignalementStocke,
   SortieStockee,
@@ -40,7 +44,7 @@ import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0012';
+export const VERSION_SCHEMA = '0013';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -136,6 +140,16 @@ const COLONNES_EVENEMENT_PAIEMENT = `id, type_evenement AS "typeEvenement", recu
 
 const COLONNES_MESSAGE = `id, athlete_id AS "athleteId", coach_id AS "coachId", auteur_id AS "auteurId", texte,
   cree_le AS "creeLe"`;
+
+const COLONNES_SYNTHESE = `usager_id AS "usagerId", fin::text AS fin, seances_rpe AS "seancesRpe", charge, suffisant,
+  calcule_le AS "calculeLe"`;
+
+const COLONNES_ALERTE = `id, athlete_id AS "athleteId", code, statut, fenetre_fin::text AS "fenetreFin", detail,
+  detectee_le AS "detecteeLe", decidee_le AS "decideeLe"`;
+
+const COLONNES_PREFERENCE = `usager_id AS "usagerId", actif, delai_jours AS "delaiJours", mis_a_jour_le AS "misAJourLe"`;
+
+const COLONNES_RAPPEL = `id, usager_id AS "usagerId", cree_le AS "creeLe", lu_le AS "luLe", motif`;
 
 const COLONNES_BLOCAGE = `auteur_id AS "auteurId", cible_id AS "cibleId", cree_le AS "creeLe"`;
 
@@ -251,6 +265,10 @@ export async function lireToutesLesDonnees(client: Client): Promise<Donnees> {
     abonnements: await tout<AbonnementStocke>(COLONNES_ABONNEMENT, 'abonnements'),
     evenementsPaiement: await tout<EvenementPaiementStocke>(COLONNES_EVENEMENT_PAIEMENT, 'evenements_paiement'),
     messagesCoach: await tout<MessageCoachStocke>(COLONNES_MESSAGE, 'messages_coach'),
+    synthesesHebdo: await tout<SyntheseHebdoStockee>(COLONNES_SYNTHESE, 'syntheses_hebdo'),
+    alertesSuivi: await tout<AlerteSuiviStockee>(COLONNES_ALERTE, 'alertes_suivi'),
+    preferencesRappels: await tout<PreferenceRappelStockee>(COLONNES_PREFERENCE, 'preferences_rappels'),
+    rappelsEnvoyes: await tout<RappelEnvoyeStocke>(COLONNES_RAPPEL, 'rappels_envoyes'),
   };
 }
 
@@ -397,6 +415,10 @@ export function depotsSurClient(client: Client): Depots {
       async compter() {
         const resultat = await ligne<{ nombre: string }>(client, 'SELECT count(*) AS nombre FROM usagers');
         return Number(resultat?.nombre ?? 0);
+      },
+      async identifiants() {
+        const rangs = await lignes<{ id: string }>(client, 'SELECT id FROM usagers ORDER BY ordre');
+        return rangs.map((rang) => rang.id);
       },
       async accepterPolitique(id, version, instant) {
         await requete(client, 'UPDATE usagers SET politique_version = $2, consentement_le = $3 WHERE id = $1', [
@@ -1316,6 +1338,131 @@ export function depotsSurClient(client: Client): Depots {
         await requete(client, 'DELETE FROM messages_coach WHERE athlete_id = $1 OR coach_id = $1 OR auteur_id = $1', [
           usagerId,
         ]);
+      },
+    },
+
+    synthesesHebdo: {
+      de: (usagerId, fin) =>
+        ligne<SyntheseHebdoStockee>(
+          client,
+          `SELECT ${COLONNES_SYNTHESE} FROM syntheses_hebdo WHERE usager_id = $1 AND fin = $2`,
+          [usagerId, fin],
+        ),
+      deUsager: (usagerId) =>
+        lignes<SyntheseHebdoStockee>(
+          client,
+          `SELECT ${COLONNES_SYNTHESE} FROM syntheses_hebdo WHERE usager_id = $1 ORDER BY fin`,
+          [usagerId],
+        ),
+      async enregistrer(s) {
+        await requete(
+          client,
+          `INSERT INTO syntheses_hebdo (usager_id, fin, seances_rpe, charge, suffisant, calcule_le)
+           VALUES ($1, $2, $3, $4, $5, $6)
+           ON CONFLICT (usager_id, fin) DO UPDATE SET seances_rpe = EXCLUDED.seances_rpe, charge = EXCLUDED.charge,
+             suffisant = EXCLUDED.suffisant, calcule_le = EXCLUDED.calcule_le`,
+          [s.usagerId, s.fin, s.seancesRpe, s.charge, s.suffisant, s.calculeLe],
+        );
+      },
+      async supprimerDe(usagerId) {
+        await requete(client, 'DELETE FROM syntheses_hebdo WHERE usager_id = $1', [usagerId]);
+      },
+    },
+
+    alertesSuivi: {
+      de: (id) => ligne<AlerteSuiviStockee>(client, `SELECT ${COLONNES_ALERTE} FROM alertes_suivi WHERE id = $1`, [id]),
+      deAthlete: (athleteId) =>
+        lignes<AlerteSuiviStockee>(
+          client,
+          `SELECT ${COLONNES_ALERTE} FROM alertes_suivi WHERE athlete_id = $1 ORDER BY ordre`,
+          [athleteId],
+        ),
+      ouvertes: () =>
+        lignes<AlerteSuiviStockee>(
+          client,
+          `SELECT ${COLONNES_ALERTE} FROM alertes_suivi WHERE statut IN ('detectee', 'a_valider_coach') ORDER BY ordre`,
+        ),
+      async inserer(a) {
+        await requete(
+          client,
+          `INSERT INTO alertes_suivi (id, athlete_id, code, statut, fenetre_fin, detail, detectee_le, decidee_le)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [a.id, a.athleteId, a.code, a.statut, a.fenetreFin, a.detail, a.detecteeLe, a.decideeLe],
+        );
+      },
+      async decider(id, statut, decideeLe) {
+        await requete(
+          client,
+          `UPDATE alertes_suivi SET statut = $2, decidee_le = $3
+           WHERE id = $1 AND statut IN ('detectee', 'a_valider_coach')`,
+          [id, statut, decideeLe],
+        );
+      },
+      async promouvoir(id) {
+        await requete(
+          client,
+          `UPDATE alertes_suivi SET statut = 'a_valider_coach' WHERE id = $1 AND statut = 'detectee'`,
+          [id],
+        );
+      },
+      async supprimerDe(usagerId) {
+        await requete(client, 'DELETE FROM alertes_suivi WHERE athlete_id = $1', [usagerId]);
+      },
+    },
+
+    preferencesRappels: {
+      de: (usagerId) =>
+        ligne<PreferenceRappelStockee>(
+          client,
+          `SELECT ${COLONNES_PREFERENCE} FROM preferences_rappels WHERE usager_id = $1`,
+          [usagerId],
+        ),
+      actives: () =>
+        lignes<PreferenceRappelStockee>(
+          client,
+          `SELECT ${COLONNES_PREFERENCE} FROM preferences_rappels WHERE actif ORDER BY ordre`,
+        ),
+      async enregistrer(p) {
+        await requete(
+          client,
+          `INSERT INTO preferences_rappels (usager_id, actif, delai_jours, mis_a_jour_le)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (usager_id) DO UPDATE SET actif = EXCLUDED.actif, delai_jours = EXCLUDED.delai_jours,
+             mis_a_jour_le = EXCLUDED.mis_a_jour_le`,
+          [p.usagerId, p.actif, p.delaiJours, p.misAJourLe],
+        );
+      },
+      async supprimerDe(usagerId) {
+        await requete(client, 'DELETE FROM preferences_rappels WHERE usager_id = $1', [usagerId]);
+      },
+    },
+
+    rappelsEnvoyes: {
+      deUsager: (usagerId) =>
+        lignes<RappelEnvoyeStocke>(
+          client,
+          `SELECT ${COLONNES_RAPPEL} FROM rappels_envoyes WHERE usager_id = $1 ORDER BY ordre`,
+          [usagerId],
+        ),
+      async dernier(usagerId) {
+        return ligne<RappelEnvoyeStocke>(
+          client,
+          `SELECT ${COLONNES_RAPPEL} FROM rappels_envoyes WHERE usager_id = $1 ORDER BY cree_le DESC, ordre DESC LIMIT 1`,
+          [usagerId],
+        );
+      },
+      async inserer(r) {
+        await requete(
+          client,
+          `INSERT INTO rappels_envoyes (id, usager_id, cree_le, lu_le, motif) VALUES ($1, $2, $3, $4, $5)`,
+          [r.id, r.usagerId, r.creeLe, r.luLe, r.motif],
+        );
+      },
+      async marquerLu(id, luLe) {
+        await requete(client, 'UPDATE rappels_envoyes SET lu_le = $2 WHERE id = $1 AND lu_le IS NULL', [id, luLe]);
+      },
+      async supprimerDe(usagerId) {
+        await requete(client, 'DELETE FROM rappels_envoyes WHERE usager_id = $1', [usagerId]);
       },
     },
 

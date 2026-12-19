@@ -84,7 +84,7 @@ export async function suiviDesAthletes(
     const profilDe = new Map(profils.map((p) => [p.usagerId, p]));
     const suivis: SuiviAthlete[] = [];
     for (const affectation of actives) {
-      const sorties = await d.sorties.deAuteur(affectation.athleteId);
+      const sorties = (await d.sorties.deAuteur(affectation.athleteId)).filter((s) => s.origine !== 'strava');
       const seances: SeanceSuivie[] = sorties.map((s) => ({
         date: s.date,
         distanceM: s.distanceM,

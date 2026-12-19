@@ -13,6 +13,7 @@ import { creerSchemaDeTest, decrireSiPostgres, type SchemaDeTest } from './aide'
 const TABLES = [
   'abonnements',
   'affectations',
+  'alertes_suivi',
   'avis_incidents',
   'blocages',
   'bravos',
@@ -27,12 +28,15 @@ const TABLES = [
   'limitation_tentatives',
   'messages_coach',
   'plans_enregistres',
+  'preferences_rappels',
   'profils_coureur',
   'programmes',
+  'rappels_envoyes',
   'schema_migrations',
   'sessions',
   'signalements',
   'sorties',
+  'syntheses_hebdo',
   'usagers',
 ];
 
@@ -49,6 +53,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0010_coeur_v1.sql',
   '0011_abonnement_evenement.sql',
   '0012_modules_academie.sql',
+  '0013_pilotage.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

@@ -8,6 +8,7 @@ const LIENS = [
   { href: '/mon-espace/sorties', label: 'Mon journal' },
   { href: '/mon-espace/sorties/nouvelle', label: 'Nouvelle sortie' },
   { href: '/mon-espace/performance', label: 'Performance' },
+  { href: '/mon-espace/pilotage', label: 'Poste de pilotage' },
   { href: '/mon-espace/academie', label: 'Académie' },
   { href: '/mon-espace/profil', label: 'Mon profil' },
   { href: '/mon-espace/connexions', label: 'Connexions' },
