@@ -82,35 +82,67 @@ function distanceSegment(
   return Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy));
 }
 
+/** Plafond du jeu de travail avant Douglas-Peucker. Le dessin stocké reste limité à 200 points. */
+const POINTS_TRAVAIL_MAX = 2_000;
+
+function bornerTravail(points: readonly { x: number; y: number }[]): { x: number; y: number }[] {
+  if (points.length <= POINTS_TRAVAIL_MAX) return [...points];
+  const dernierIndex = points.length - 1;
+  const reduits: { x: number; y: number }[] = [];
+  let precedent = -1;
+  for (let i = 0; i < POINTS_TRAVAIL_MAX; i += 1) {
+    const index =
+      i === POINTS_TRAVAIL_MAX - 1 ? dernierIndex : Math.round((i * dernierIndex) / (POINTS_TRAVAIL_MAX - 1));
+    if (index === precedent) continue;
+    const point = points[index];
+    if (!point) continue;
+    reduits.push(point);
+    precedent = index;
+  }
+  return reduits;
+}
+
+/** Douglas-Peucker itératif : la pile remplace la récursion, bornée par le nombre de points. */
 function douglasPeucker(points: readonly { x: number; y: number }[], epsilon: number): { x: number; y: number }[] {
   if (points.length <= 2) return [...points];
-  const premier = points[0];
-  const dernier = points[points.length - 1];
-  if (!premier || !dernier) return [...points];
-  let index = 0;
-  let max = 0;
-  for (let i = 1; i < points.length - 1; i += 1) {
-    const point = points[i];
-    if (!point) continue;
-    const distance = distanceSegment(point, premier, dernier);
-    if (distance > max) {
-      max = distance;
-      index = i;
+  const garder = new Uint8Array(points.length);
+  garder[0] = 1;
+  garder[points.length - 1] = 1;
+  const pile: [number, number][] = [[0, points.length - 1]];
+  while (pile.length > 0) {
+    const segment = pile.pop();
+    if (!segment) continue;
+    const [debut, fin] = segment;
+    const premier = points[debut];
+    const dernier = points[fin];
+    if (!premier || !dernier || fin <= debut + 1) continue;
+    let index = debut;
+    let max = 0;
+    for (let i = debut + 1; i < fin; i += 1) {
+      const point = points[i];
+      if (!point) continue;
+      const distance = distanceSegment(point, premier, dernier);
+      if (distance > max) {
+        max = distance;
+        index = i;
+      }
+    }
+    if (max > epsilon) {
+      garder[index] = 1;
+      pile.push([debut, index], [index, fin]);
     }
   }
-  if (max <= epsilon) return [premier, dernier];
-  const gauche = douglasPeucker(points.slice(0, index + 1), epsilon);
-  const droite = douglasPeucker(points.slice(index), epsilon);
-  return [...gauche.slice(0, -1), ...droite];
+  return points.filter((_, index) => garder[index] === 1);
 }
 
 function simplifier(points: readonly { x: number; y: number }[]): { x: number; y: number }[] {
-  if (points.length <= POINTS_TRACE_MAX) return [...points];
+  const travail = bornerTravail(points);
+  if (travail.length <= POINTS_TRACE_MAX) return travail;
   let epsilon = 1e-7;
-  let courant = douglasPeucker(points, epsilon);
+  let courant = douglasPeucker(travail, epsilon);
   while (courant.length > POINTS_TRACE_MAX && epsilon < 1) {
     epsilon *= 2;
-    courant = douglasPeucker(points, epsilon);
+    courant = douglasPeucker(travail, epsilon);
   }
   if (courant.length <= POINTS_TRACE_MAX) return courant;
   const pas = Math.ceil(courant.length / POINTS_TRACE_MAX);

@@ -27,6 +27,18 @@ describe('tracé stocké', () => {
     expect(xmlSansEntite('<!DOCTYPE gpx [<!ENTITY x "y">]><gpx></gpx>')).toBe(false);
     expect(xmlSansEntite('<gpx></gpx>')).toBe(true);
   });
+
+  it('simplifie une polyligne dense sans dépasser la pile ni 200 points', () => {
+    const points = Array.from({ length: 8_000 }, (_, i) => ({
+      lat: 45.5 + i * 0.00005,
+      lon: -73.6 + (i % 2 === 0 ? 0 : 0.0004 + i * 0.0000001),
+    }));
+    const trace = preparerTrace(points);
+    expect(trace).not.toBeNull();
+    expect(trace?.pts.length).toBeGreaterThan(1);
+    expect(trace?.pts.length).toBeLessThanOrEqual(200);
+    expect(JSON.stringify(trace)).not.toMatch(/45\.5|-73\.6/);
+  });
 });
 
 describe('bilan de récupération', () => {
