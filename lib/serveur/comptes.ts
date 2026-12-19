@@ -135,7 +135,11 @@ export async function authentifier(
   return exact ? usager : null;
 }
 
-/** Ouvre une session pour un compte déjà authentifié. Faux si le compte a disparu entre-temps. */
+/**
+ * Ouvre une session pour un compte déjà authentifié. Faux si le compte a disparu entre-temps, ou si le second
+ * facteur est devenu actif : l'activation ferme les sessions, et cette écriture ne doit pas en rouvrir une au seul
+ * mot de passe après coup.
+ */
 export async function ouvrirSession(
   usagerId: string,
   options?: OptionsStockage,
@@ -143,7 +147,8 @@ export async function ouvrirSession(
   const jeton = nouveauJeton();
   const maintenant = maintenantDe(options);
   const ouverte = await stockageDe(options).transaction(async (d) => {
-    if (!(await d.usagers.verrouiller(usagerId))) return false;
+    const usager = await d.usagers.parId(usagerId, { verrouiller: true });
+    if (!usager || usager.secondFacteurActiveLe !== null) return false;
     await d.sessions.supprimerExpirees(maintenant);
     await d.sessions.inserer(nouvelleSession(usagerId, jeton, maintenant));
     return true;

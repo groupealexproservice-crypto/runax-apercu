@@ -13,7 +13,7 @@ import {
   pasTotpValide,
   totpValide,
 } from '@/lib/domain/second-facteur';
-import { connecter, creerCompte, exporterDonnees } from '@/lib/serveur/comptes';
+import { connecter, creerCompte, exporterDonnees, ouvrirSession } from '@/lib/serveur/comptes';
 import type { Stockage } from '@/lib/serveur/depots';
 import { creerStockageJson } from '@/lib/serveur/depots/json';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
@@ -28,7 +28,7 @@ import {
   retirerSecondFacteur,
 } from '@/lib/serveur/second-facteur';
 import { empreinteJeton } from '@/lib/serveur/sessions';
-import { changerMotDePasse } from '@/lib/serveur/securite-compte';
+import { changerMotDePasse, retablirAncienneAdresse } from '@/lib/serveur/securite-compte';
 import { QUEBEC } from '../partages/stockages';
 
 vi.mock('server-only', () => ({}));
@@ -162,6 +162,35 @@ describe('second facteur sur un compte', () => {
     ).toBeNull();
     const suivant = await commencerConnexion({ courriel: 'second@example.test', motDePasse: NOUVEAU }, plusTard());
     expect(suivant?.etape).toBe('second-facteur');
+  });
+
+  it('n’ouvre plus de session au seul mot de passe une fois le second facteur actif', async () => {
+    const usagerId = await compte();
+    const enrolement = await preparerSecondFacteur(usagerId, MOT_DE_PASSE, options());
+    await activerSecondFacteur(usagerId, codeCourant(enrolement.secret, MAINTENANT), options());
+    expect(await ouvrirSession(usagerId, options())).toBeNull();
+  });
+
+  it('le rétablissement du compte retire le défi déjà ouvert', async () => {
+    const usagerId = await compte();
+    const enrolement = await preparerSecondFacteur(usagerId, MOT_DE_PASSE, options());
+    await activerSecondFacteur(usagerId, codeCourant(enrolement.secret, MAINTENANT), options());
+    const defi = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, plusTard());
+    if (defi?.etape !== 'second-facteur') throw new Error('défi attendu');
+    const lien = 'lien-de-retablissement-de-test';
+    await stockage.transaction(async (d) => {
+      await d.jetons.inserer({
+        empreinte: empreinteJeton(lien),
+        type: 'retablissement-adresse',
+        usagerId,
+        creeLe: MAINTENANT.toISOString(),
+        expireLe: new Date(MAINTENANT.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+        utiliseLe: null,
+        courrielARetablir: 'second@example.test',
+      });
+    });
+    await retablirAncienneAdresse(lien, NOUVEAU, plusTard());
+    expect(await confirmerDefi(defi.defi, codeCourant(enrolement.secret, PLUS_TARD), plusTard())).toBeNull();
   });
 
   it('ferme les sessions ouvertes avant l’activation', async () => {
