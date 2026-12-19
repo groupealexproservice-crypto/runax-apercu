@@ -23,6 +23,8 @@ const ROUTES_DEDIEES = new Set([
   '/espaces/communaute',
   '/espaces/camps',
   '/espaces/performance',
+  '/sante/nutrition',
+  '/reseau-professionnels',
 ]);
 
 describe('carte du site', () => {

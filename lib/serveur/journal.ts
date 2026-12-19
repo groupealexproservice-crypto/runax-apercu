@@ -21,6 +21,8 @@ export type Partage = 'prive' | 'membres';
 
 export interface OptionsCreationSortie extends OptionsStockage {
   refuserDoublon?: boolean;
+  /** Suivi en direct : les points passent par le même rognage que l'import, sans devenir un fichier. */
+  traceDirecte?: boolean;
 }
 
 /** Chiffres d'un fichier, gardés seulement s'ils étaient dans le fichier. */
@@ -251,7 +253,8 @@ export async function creerSortie(
     const tours =
       toursBruts && toursBruts.items.length > 0 ? (accordSante ? toursBruts : toursSansFrequence(toursBruts)) : null;
     const passages = origine === 'fichier' ? (details?.passages ?? null) : null;
-    const traceGps = origine === 'fichier' && pointsBruts ? tracePourStockage(pointsBruts) : null;
+    const traceAutorisee = origine === 'fichier' || options?.traceDirecte === true;
+    const traceGps = traceAutorisee && pointsBruts ? tracePourStockage(pointsBruts) : null;
     try {
       await d.sorties.inserer({
         id,
@@ -271,7 +274,7 @@ export async function creerSortie(
         tours,
         passages,
         traceGps,
-        traceMasquee: origine === 'fichier' && Boolean(pointsBruts && pointsBruts.length >= 2) && traceGps === null,
+        traceMasquee: traceAutorisee && Boolean(pointsBruts && pointsBruts.length >= 2) && traceGps === null,
         origine,
         partage: 'prive',
         partageLe: null,

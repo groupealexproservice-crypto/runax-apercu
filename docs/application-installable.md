@@ -75,7 +75,7 @@ la même adresse ; il n'est pas préparé, faute de besoin.
 - Même origine et requêtes GET seulement. Aucune donnée de compte, aucun jeton et aucune réponse d'API dans les caches.
 - La politique de sécurité du contenu (CSP) autorise déjà `worker-src 'self'` et `manifest-src 'self'`. La page hors
   ligne n'a ni script ni style en ligne : elle reste compatible avec le nonce exigé par la CSP.
-- `Permissions-Policy` reste exactement `camera=(), microphone=(), geolocation=(), payment=(), usb=(),
+- `Permissions-Policy` reste exactement `camera=(), microphone=(), geolocation=(self), payment=(), usb=(),
 screen-wake-lock=(self), interest-cohort=()` : un test unitaire le vérifie dans `next.config.ts`, et un test de bout
   en bout sur les réponses du site, de `sw.js`, de la page hors ligne et du manifeste.
 - Les fichiers gardés sont techniques et publics, identiques pour tous, sans identifiant. Nous les considérons comme

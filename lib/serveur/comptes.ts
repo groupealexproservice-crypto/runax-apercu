@@ -567,6 +567,7 @@ export async function retirerCompte(d: Depots, usagerId: string): Promise<void> 
   await d.preferencesRappels.supprimerDe(usagerId);
   await d.rappelsEnvoyes.supprimerDe(usagerId);
   await d.bilansRecuperation.supprimerDe(usagerId);
+  await d.social.supprimerDe(usagerId);
   await d.usagers.supprimer(usagerId);
 }
 

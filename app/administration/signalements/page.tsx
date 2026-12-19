@@ -5,6 +5,8 @@ import { FormulaireDecision } from '@/components/administration/FormulaireDecisi
 import { PageHero } from '@/components/ui/PageHero';
 import type { DecisionSignalement, SignalementEquipe } from '@/lib/serveur/communaute';
 import { signalementsPourEquipe } from '@/lib/serveur/communaute';
+import { actionDeciderSocial } from '@/lib/actions/social';
+import { signalementsSocialOuverts } from '@/lib/serveur/social';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
@@ -99,8 +101,36 @@ export default async function Page() {
               ))}
             </ul>
           )}
+          <h2>Clubs, challenges et événements</h2>
+          <SignalementsSocial />
         </div>
       </section>
     </>
+  );
+}
+
+async function SignalementsSocial() {
+  const ouverts = await signalementsSocialOuverts();
+  if (ouverts.length === 0) return <p>Aucun signalement ouvert sur un club, un challenge ou un événement.</p>;
+  return (
+    <ul>
+      {ouverts.map((signalement) => (
+        <li key={signalement.id}>
+          <p>
+            {signalement.cibleType} · {signalement.motif}
+            {signalement.precision ? ` · ${signalement.precision}` : ''}
+          </p>
+          <form action={actionDeciderSocial} className="btn-row">
+            <input type="hidden" name="signalementId" value={signalement.id} />
+            <button className="btn btn--primary" type="submit" name="decision" value="masquer">
+              Masquer
+            </button>
+            <button className="btn btn--ghost" type="submit" name="decision" value="classer">
+              Classer sans masquer
+            </button>
+          </form>
+        </li>
+      ))}
+    </ul>
   );
 }

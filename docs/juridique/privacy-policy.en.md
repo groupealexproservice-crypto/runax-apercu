@@ -61,7 +61,7 @@ We only collect what serves a feature you use. The table says why, and on what l
 - No automated decision: every content removal is decided by a person on the BENEX ATHLETIC team.
 - No artificial intelligence is applied to your data. The Alex assistant, when shown, only searches the site's pages,
   in your browser; it receives no data from your account.
-- The site cannot ask for your device's location, and there is no live tracking. A saved track keeps no latitude or longitude.
+- No GPS position is kept. Live tracking asks for the device location only after you explicitly allow it. The server trims 200 m, then keeps only a drawing with no latitude or longitude.
 - No payment data: payment is not enabled.
 - No watch or third-party app is connected (Strava, Garmin or other). If a Strava connection is ever opened, its data
   will neither be shown to other members nor used by artificial intelligence, including data derived from it.
@@ -70,7 +70,7 @@ We only collect what serves a feature you use. The table says why, and on what l
 ## 5. Watch files and GPS positions
 
 GPX, TCX and FIT files you open in the "Import an activity" tool are read **in your browser**. The raw file is not kept.
-The site cannot ask for your device's location, and there is no live tracking.
+Live tracking asks for the location only if you allow it. Coordinates are not kept.
 
 - Before the first import, you choose whether the file's GPS positions may be used for the calculation (distance, pace
   per kilometre, elevation profile, outline). Nothing is ticked in advance. Without your consent, no position goes into

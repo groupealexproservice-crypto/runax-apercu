@@ -94,6 +94,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
               <p>Zones à calibrer avec votre coach</p>
               <p>Historique en cours (28 j requis)</p>
               <p>Aucun record saisi</p>
+              <ul>
+                {recordsDistance.map((record) => (
+                  <li key={record.id}>{record.label} : aucune sortie sur cette distance</li>
+                ))}
+              </ul>
               <p>
                 <Link className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
                   Ajouter une sortie
@@ -312,6 +317,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
                 </Link>
                 <Link className="btn btn--ghost" href="/mon-espace/sorties">
                   Ouvrir le journal
+                </Link>
+                <Link className="btn btn--ghost" href="/mon-espace/sorties/direct">
+                  Chronomètre et suivi
                 </Link>
               </div>
             </>

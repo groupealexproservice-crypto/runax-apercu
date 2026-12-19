@@ -467,6 +467,76 @@ export interface Donnees {
   rappelsEnvoyes?: RappelEnvoyeStocke[];
   /** Bilans de récupération (migration 0014). Absents des fichiers plus anciens. */
   bilansRecuperation?: BilanRecuperationStocke[];
+  /** Clubs, challenges et événements (migration 0017). Absents des fichiers plus anciens. */
+  clubs?: ClubStocke[];
+  clubMembres?: MembreClubStocke[];
+  challenges?: ChallengeStocke[];
+  challengeParticipants?: ParticipantChallengeStocke[];
+  evenementsSportifs?: EvenementSportifStocke[];
+  evenementParticipants?: ParticipantEvenementStocke[];
+  signalementsSocial?: SignalementSocialStocke[];
+}
+
+export interface ClubStocke {
+  id: string;
+  nom: string;
+  description: string;
+  createurId: string;
+  creeLe: string;
+  masque: boolean;
+}
+
+export interface MembreClubStocke {
+  clubId: string;
+  usagerId: string;
+  role: 'admin' | 'membre';
+  rejointLe: string;
+}
+
+export interface ChallengeStocke {
+  id: string;
+  clubId: string | null;
+  titre: string;
+  description: string;
+  debut: string;
+  fin: string;
+  createurId: string;
+  creeLe: string;
+  masque: boolean;
+}
+
+export interface ParticipantChallengeStocke {
+  challengeId: string;
+  usagerId: string;
+  rejointLe: string;
+}
+
+export interface EvenementSportifStocke {
+  id: string;
+  titre: string;
+  lieu: string;
+  debutLe: string;
+  description: string;
+  createurId: string;
+  creeLe: string;
+  masque: boolean;
+}
+
+export interface ParticipantEvenementStocke {
+  evenementId: string;
+  usagerId: string;
+  rejointLe: string;
+}
+
+export interface SignalementSocialStocke {
+  id: string;
+  signaleParId: string | null;
+  cibleType: 'club' | 'challenge' | 'evenement';
+  cibleId: string;
+  motif: string;
+  precision: string;
+  creeLe: string;
+  statut: 'ouvert' | 'traite' | 'classe';
 }
 
 /**
@@ -493,6 +563,13 @@ export function completerDonnees(d: Donnees): Donnees {
     brut.secondFacteurDernierPas ??= null;
     brut.prenom ??= '';
   }
+  d.clubs ??= [];
+  d.clubMembres ??= [];
+  d.challenges ??= [];
+  d.challengeParticipants ??= [];
+  d.evenementsSportifs ??= [];
+  d.evenementParticipants ??= [];
+  d.signalementsSocial ??= [];
   for (const courriel of d.courriels ?? []) {
     const brut = courriel as Partial<CourrielStocke> & CourrielStocke;
     brut.destinataire ??= null;
@@ -573,5 +650,12 @@ export function donneesVides(): Donnees {
     preferencesRappels: [],
     rappelsEnvoyes: [],
     bilansRecuperation: [],
+    clubs: [],
+    clubMembres: [],
+    challenges: [],
+    challengeParticipants: [],
+    evenementsSportifs: [],
+    evenementParticipants: [],
+    signalementsSocial: [],
   };
 }

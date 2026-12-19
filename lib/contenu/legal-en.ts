@@ -48,7 +48,7 @@ export const legalEn: ContenuPage[] = [
           'GPX, TCX and FIT files imported into the Import a run tool are analyzed in your browser. Before the first import, you choose whether their GPS positions may be used for calculations (distance, pace per kilometre, profile, route); without your consent, no position is used in any calculation or display. In both cases, the track is neither sent to BENEX ATHLETIC nor kept: only the figures and the date you choose to save are.',
           'Health data: the heart rate (average and maximum) from an imported file is kept only with your express consent, given in My space › Privacy and data. Without this consent, it is never sent to BENEX ATHLETIC. You can withdraw your consent at any time: the stored values are then erased.',
           'Consents: each specific consent (health data, coaching liability notice) is kept with its date and the version of the text read, even after it is withdrawn, as proof for as long as the account exists.',
-          "No GPS position is saved to your account, and no position is shared. The site cannot request your device's location. The route displayed by the import tool hides the start and end of the track (200 m by default, adjustable), and the privacy zones you create around a place (your home, for example).",
+          'No GPS position is saved to your account, and no position is shared. Live tracking asks for your location only after you explicitly allow it. The route displayed by the import tool hides the start and end of the track (200 m by default, adjustable), and the privacy zones you create around a place (your home, for example).',
         ],
       },
       {

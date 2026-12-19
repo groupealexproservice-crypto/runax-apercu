@@ -44,7 +44,7 @@ import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0016';
+export const VERSION_SCHEMA = '0017';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -274,6 +274,34 @@ export async function lireToutesLesDonnees(client: Client): Promise<Donnees> {
       `athlete_id AS "athleteId", date_bilan::text AS "dateBilan", fatigue, sommeil_min AS "sommeilMin",
        qualite_sommeil AS "qualiteSommeil", note, saisi_le AS "saisiLe"`,
       'bilans_recuperation',
+    ),
+    clubs: await tout('id, nom, description, createur_id AS "createurId", cree_le AS "creeLe", masque', 'clubs'),
+    clubMembres: await tout(
+      'club_id AS "clubId", usager_id AS "usagerId", role, rejoint_le AS "rejointLe"',
+      'club_membres',
+    ),
+    challenges: await tout(
+      `id, club_id AS "clubId", titre, description, debut::text AS debut, fin::text AS fin,
+       createur_id AS "createurId", cree_le AS "creeLe", masque`,
+      'challenges',
+    ),
+    challengeParticipants: await tout(
+      'challenge_id AS "challengeId", usager_id AS "usagerId", rejoint_le AS "rejointLe"',
+      'challenge_participants',
+    ),
+    evenementsSportifs: await tout(
+      `id, titre, lieu, debut_le::text AS "debutLe", description, createur_id AS "createurId",
+       cree_le AS "creeLe", masque`,
+      'evenements_sportifs',
+    ),
+    evenementParticipants: await tout(
+      'evenement_id AS "evenementId", usager_id AS "usagerId", rejoint_le AS "rejointLe"',
+      'evenement_participants',
+    ),
+    signalementsSocial: await tout(
+      `id, signale_par_id AS "signaleParId", cible_type AS "cibleType", cible_id AS "cibleId",
+       motif, "precision", cree_le AS "creeLe", statut`,
+      'signalements_social',
     ),
   };
 }
@@ -1532,6 +1560,8 @@ export function depotsSurClient(client: Client): Depots {
       },
     },
 
+    social: depotSocialPostgres(client),
+
     limitation: {
       async compter(cle, maximum, depuis, instant) {
         // Verrou propre à la clé, rendu à la fin de la transaction : quand une rafale arrive sur plusieurs instances,
@@ -1640,4 +1670,192 @@ export function creerPoolPostgres(
     journal.error(`[postgres] Connexion inactive perdue : ${erreur.message}`);
   });
   return pool;
+}
+
+function depotSocialPostgres(client: Client): Depots['social'] {
+  const colonnesClub = 'id, nom, description, createur_id AS "createurId", cree_le AS "creeLe", masque';
+  return {
+    clubs: () => lignes(client, `SELECT ${colonnesClub} FROM clubs ORDER BY ordre`),
+    club: (id) => ligne(client, `SELECT ${colonnesClub} FROM clubs WHERE id = $1`, [id]),
+    async insererClub(club) {
+      await requete(
+        client,
+        'INSERT INTO clubs (id, nom, description, createur_id, cree_le, masque) VALUES ($1, $2, $3, $4, $5, $6)',
+        [club.id, club.nom, club.description, club.createurId, club.creeLe, club.masque],
+      );
+    },
+    async masquerClub(id, masque) {
+      await requete(client, 'UPDATE clubs SET masque = $2 WHERE id = $1', [id, masque]);
+    },
+    membres: (clubId) =>
+      lignes(
+        client,
+        'SELECT club_id AS "clubId", usager_id AS "usagerId", role, rejoint_le AS "rejointLe" FROM club_membres WHERE club_id = $1 ORDER BY ordre',
+        [clubId],
+      ),
+    membre: (clubId, usagerId) =>
+      ligne(
+        client,
+        'SELECT club_id AS "clubId", usager_id AS "usagerId", role, rejoint_le AS "rejointLe" FROM club_membres WHERE club_id = $1 AND usager_id = $2',
+        [clubId, usagerId],
+      ),
+    async ajouterMembre(membre) {
+      await requete(client, 'INSERT INTO club_membres (club_id, usager_id, role, rejoint_le) VALUES ($1, $2, $3, $4)', [
+        membre.clubId,
+        membre.usagerId,
+        membre.role,
+        membre.rejointLe,
+      ]);
+    },
+    async retirerMembre(clubId, usagerId) {
+      await requete(client, 'DELETE FROM club_membres WHERE club_id = $1 AND usager_id = $2', [clubId, usagerId]);
+    },
+    challenges: () =>
+      lignes(
+        client,
+        `SELECT id, club_id AS "clubId", titre, description, debut::text AS debut, fin::text AS fin,
+                createur_id AS "createurId", cree_le AS "creeLe", masque
+         FROM challenges ORDER BY ordre`,
+      ),
+    challenge: (id) =>
+      ligne(
+        client,
+        `SELECT id, club_id AS "clubId", titre, description, debut::text AS debut, fin::text AS fin,
+                createur_id AS "createurId", cree_le AS "creeLe", masque
+         FROM challenges WHERE id = $1`,
+        [id],
+      ),
+    async insererChallenge(challenge) {
+      await requete(
+        client,
+        `INSERT INTO challenges (id, club_id, titre, description, debut, fin, createur_id, cree_le, masque)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [
+          challenge.id,
+          challenge.clubId,
+          challenge.titre,
+          challenge.description,
+          challenge.debut,
+          challenge.fin,
+          challenge.createurId,
+          challenge.creeLe,
+          challenge.masque,
+        ],
+      );
+    },
+    async masquerChallenge(id, masque) {
+      await requete(client, 'UPDATE challenges SET masque = $2 WHERE id = $1', [id, masque]);
+    },
+    participantsChallenge: (challengeId) =>
+      lignes(
+        client,
+        'SELECT challenge_id AS "challengeId", usager_id AS "usagerId", rejoint_le AS "rejointLe" FROM challenge_participants WHERE challenge_id = $1 ORDER BY ordre',
+        [challengeId],
+      ),
+    async ajouterParticipantChallenge(participant) {
+      await requete(
+        client,
+        'INSERT INTO challenge_participants (challenge_id, usager_id, rejoint_le) VALUES ($1, $2, $3)',
+        [participant.challengeId, participant.usagerId, participant.rejointLe],
+      );
+    },
+    async retirerParticipantChallenge(challengeId, usagerId) {
+      await requete(client, 'DELETE FROM challenge_participants WHERE challenge_id = $1 AND usager_id = $2', [
+        challengeId,
+        usagerId,
+      ]);
+    },
+    evenements: () =>
+      lignes(
+        client,
+        `SELECT id, titre, lieu, debut_le::text AS "debutLe", description, createur_id AS "createurId",
+                cree_le AS "creeLe", masque
+         FROM evenements_sportifs ORDER BY ordre`,
+      ),
+    evenement: (id) =>
+      ligne(
+        client,
+        `SELECT id, titre, lieu, debut_le::text AS "debutLe", description, createur_id AS "createurId",
+                cree_le AS "creeLe", masque
+         FROM evenements_sportifs WHERE id = $1`,
+        [id],
+      ),
+    async insererEvenement(evenement) {
+      await requete(
+        client,
+        `INSERT INTO evenements_sportifs (id, titre, lieu, debut_le, description, createur_id, cree_le, masque)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [
+          evenement.id,
+          evenement.titre,
+          evenement.lieu,
+          evenement.debutLe,
+          evenement.description,
+          evenement.createurId,
+          evenement.creeLe,
+          evenement.masque,
+        ],
+      );
+    },
+    async masquerEvenement(id, masque) {
+      await requete(client, 'UPDATE evenements_sportifs SET masque = $2 WHERE id = $1', [id, masque]);
+    },
+    participantsEvenement: (evenementId) =>
+      lignes(
+        client,
+        'SELECT evenement_id AS "evenementId", usager_id AS "usagerId", rejoint_le AS "rejointLe" FROM evenement_participants WHERE evenement_id = $1 ORDER BY ordre',
+        [evenementId],
+      ),
+    async ajouterParticipantEvenement(participant) {
+      await requete(
+        client,
+        'INSERT INTO evenement_participants (evenement_id, usager_id, rejoint_le) VALUES ($1, $2, $3)',
+        [participant.evenementId, participant.usagerId, participant.rejointLe],
+      );
+    },
+    async retirerParticipantEvenement(evenementId, usagerId) {
+      await requete(client, 'DELETE FROM evenement_participants WHERE evenement_id = $1 AND usager_id = $2', [
+        evenementId,
+        usagerId,
+      ]);
+    },
+    signalements: () =>
+      lignes(
+        client,
+        `SELECT id, signale_par_id AS "signaleParId", cible_type AS "cibleType", cible_id AS "cibleId",
+                motif, "precision", cree_le AS "creeLe", statut
+         FROM signalements_social ORDER BY ordre`,
+      ),
+    async insererSignalement(signalement) {
+      await requete(
+        client,
+        `INSERT INTO signalements_social (id, signale_par_id, cible_type, cible_id, motif, "precision", cree_le, statut)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [
+          signalement.id,
+          signalement.signaleParId,
+          signalement.cibleType,
+          signalement.cibleId,
+          signalement.motif,
+          signalement.precision,
+          signalement.creeLe,
+          signalement.statut,
+        ],
+      );
+    },
+    async fermerSignalement(id, statut) {
+      await requete(client, 'UPDATE signalements_social SET statut = $2 WHERE id = $1', [id, statut]);
+    },
+    async supprimerDe(usagerId) {
+      await requete(client, 'DELETE FROM clubs WHERE createur_id = $1', [usagerId]);
+      await requete(client, 'DELETE FROM club_membres WHERE usager_id = $1', [usagerId]);
+      await requete(client, 'DELETE FROM challenges WHERE createur_id = $1', [usagerId]);
+      await requete(client, 'DELETE FROM challenge_participants WHERE usager_id = $1', [usagerId]);
+      await requete(client, 'DELETE FROM evenements_sportifs WHERE createur_id = $1', [usagerId]);
+      await requete(client, 'DELETE FROM evenement_participants WHERE usager_id = $1', [usagerId]);
+      await requete(client, 'UPDATE signalements_social SET signale_par_id = NULL WHERE signale_par_id = $1', [
+        usagerId,
+      ]);
+    },
+  };
 }

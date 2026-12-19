@@ -115,6 +115,15 @@ export async function importerDonnees(d: Depots, donnees: Donnees): Promise<void
   for (const preference of donnees.preferencesRappels ?? []) await d.preferencesRappels.enregistrer(preference);
   for (const rappel of donnees.rappelsEnvoyes ?? []) await d.rappelsEnvoyes.inserer(rappel);
   for (const bilan of donnees.bilansRecuperation ?? []) await d.bilansRecuperation.enregistrer(bilan);
+  for (const club of donnees.clubs ?? []) await d.social.insererClub(club);
+  for (const membre of donnees.clubMembres ?? []) await d.social.ajouterMembre(membre);
+  for (const challenge of donnees.challenges ?? []) await d.social.insererChallenge(challenge);
+  for (const participant of donnees.challengeParticipants ?? [])
+    await d.social.ajouterParticipantChallenge(participant);
+  for (const evenement of donnees.evenementsSportifs ?? []) await d.social.insererEvenement(evenement);
+  for (const participant of donnees.evenementParticipants ?? [])
+    await d.social.ajouterParticipantEvenement(participant);
+  for (const signalement of donnees.signalementsSocial ?? []) await d.social.insererSignalement(signalement);
 }
 
 function exigerAnalysePropre(donnees: unknown): { analyse: RapportAnalyse; source: Donnees } {

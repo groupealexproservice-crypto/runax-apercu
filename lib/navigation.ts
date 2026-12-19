@@ -171,6 +171,20 @@ export const sitePages: SitePage[] = [
     keywords: 'santé blessure prévention',
   },
   {
+    href: '/sante/nutrition',
+    title: 'Nutrition sportive',
+    titleEn: 'Sports nutrition',
+    section: 'sante',
+    keywords: 'nutrition hydratation repas course',
+  },
+  {
+    href: '/reseau-professionnels',
+    title: 'Réseau de professionnels',
+    titleEn: 'Professional network',
+    section: 'sante',
+    keywords: 'professionnel santé coach annuaire',
+  },
+  {
     href: '/sante/prevenir-les-blessures',
     title: 'Prévenir les blessures',
     titleEn: 'Preventing injuries',

@@ -62,8 +62,8 @@ juridique.
 - Aucune décision automatisée : chaque retrait de contenu est décidé par une personne de l'équipe BENEX ATHLETIC.
 - Aucune intelligence artificielle n'est appliquée à vos données. L'assistant Alex, quand il est affiché, ne fait
   qu'une recherche parmi les pages du site, dans votre navigateur ; il ne reçoit aucune donnée de votre compte.
-- Aucune position GPS n'est recueillie : le site ne peut pas demander la position de votre appareil, et aucun suivi en
-  direct n'existe.
+- Aucune position GPS n'est conservée. Le suivi en direct ne demande la position de l'appareil qu'après un accord
+  explicite. Le serveur rogne 200 m, puis ne garde qu'un dessin sans latitude ni longitude.
 - Aucune donnée de paiement : le paiement n'est pas activé.
 - Aucune montre ni application tierce n'est connectée (Strava, Garmin ou autre). Si une connexion à Strava est
   ouverte un jour, ses données ne seront ni montrées à d'autres membres ni utilisées par une intelligence artificielle,
@@ -73,7 +73,7 @@ juridique.
 ## 5. Fichiers de montre et positions GPS
 
 Les fichiers GPX, TCX et FIT que vous ouvrez dans l'outil « Importer une sortie » sont lus **dans votre navigateur**.
-Le fichier brut n'est pas gardé. Le site ne peut pas demander la position de l'appareil, et il n'y a pas de suivi en direct.
+Le fichier brut n'est pas gardé. Le suivi en direct demande la position seulement si vous l'autorisez. Les coordonnées ne sont pas conservées.
 
 - Avant le premier import, vous choisissez si les positions GPS du fichier peuvent servir au calcul (distance, allure
   par kilomètre, profil d'altitude, tracé). Rien n'est coché d'avance. Sans votre accord, aucune position n'entre dans

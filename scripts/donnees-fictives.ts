@@ -814,5 +814,55 @@ export function genererDonneesFictives(graine = 1): Donnees {
         saisiLe: instant(24 * JOUR),
       },
     ] satisfies BilanRecuperationStocke[],
+    clubs: [
+      {
+        id: 'club-fictif-1',
+        nom: 'Club fictif',
+        description: 'Club fictif pour la migration.',
+        createurId: u(0),
+        creeLe: instant(2 * JOUR),
+        masque: false,
+      },
+    ],
+    clubMembres: [{ clubId: 'club-fictif-1', usagerId: u(0), role: 'admin', rejointLe: instant(2 * JOUR) }],
+    challenges: [
+      {
+        id: 'challenge-fictif-1',
+        clubId: 'club-fictif-1',
+        titre: 'Challenge fictif',
+        description: 'Challenge fictif pour la migration.',
+        debut: '2026-01-06',
+        fin: '2026-01-20',
+        createurId: u(0),
+        creeLe: instant(2 * JOUR),
+        masque: false,
+      },
+    ],
+    challengeParticipants: [{ challengeId: 'challenge-fictif-1', usagerId: u(0), rejointLe: instant(2 * JOUR) }],
+    evenementsSportifs: [
+      {
+        id: 'evenement-fictif-1',
+        titre: 'Événement fictif',
+        lieu: 'Lieu fictif',
+        debutLe: '2026-02-01',
+        description: 'Événement fictif pour la migration.',
+        createurId: u(1),
+        creeLe: instant(3 * JOUR),
+        masque: false,
+      },
+    ],
+    evenementParticipants: [{ evenementId: 'evenement-fictif-1', usagerId: u(1), rejointLe: instant(3 * JOUR) }],
+    signalementsSocial: [
+      {
+        id: 'signalement-social-fictif-1',
+        signaleParId: u(2),
+        cibleType: 'club',
+        cibleId: 'club-fictif-1',
+        motif: 'spam',
+        precision: 'Signalement fictif.',
+        creeLe: instant(4 * JOUR),
+        statut: 'ouvert',
+      },
+    ],
   };
 }

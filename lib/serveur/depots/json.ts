@@ -1116,7 +1116,174 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
       },
     },
 
+    social: depotSocialJson(d),
+
     limitation,
+  };
+}
+
+function depotSocialJson(d: Donnees): Depots['social'] {
+  const conflit = (contrainte: string) => {
+    throw new ErreurConflit(contrainte);
+  };
+  return {
+    async clubs() {
+      return (d.clubs ?? []).map(copie);
+    },
+    async club(id) {
+      return copieOuNull((d.clubs ?? []).find((club) => club.id === id));
+    },
+    async insererClub(club) {
+      const liste = d.clubs ?? [];
+      if (liste.some((item) => item.id === club.id)) conflit('clubs_pkey');
+      liste.push(copie(club));
+      d.clubs = liste;
+    },
+    async masquerClub(id, masque) {
+      const club = (d.clubs ?? []).find((item) => item.id === id);
+      if (club) club.masque = masque;
+    },
+    async membres(clubId) {
+      return (d.clubMembres ?? []).filter((membre) => membre.clubId === clubId).map(copie);
+    },
+    async membre(clubId, usagerId) {
+      return copieOuNull(
+        (d.clubMembres ?? []).find((membre) => membre.clubId === clubId && membre.usagerId === usagerId),
+      );
+    },
+    async ajouterMembre(membre) {
+      const liste = d.clubMembres ?? [];
+      if (liste.some((item) => item.clubId === membre.clubId && item.usagerId === membre.usagerId)) {
+        conflit('club_membres_pkey');
+      }
+      liste.push(copie(membre));
+      d.clubMembres = liste;
+    },
+    async retirerMembre(clubId, usagerId) {
+      d.clubMembres = (d.clubMembres ?? []).filter(
+        (membre) => !(membre.clubId === clubId && membre.usagerId === usagerId),
+      );
+    },
+    async challenges() {
+      return (d.challenges ?? []).map(copie);
+    },
+    async challenge(id) {
+      return copieOuNull((d.challenges ?? []).find((challenge) => challenge.id === id));
+    },
+    async insererChallenge(challenge) {
+      const liste = d.challenges ?? [];
+      if (liste.some((item) => item.id === challenge.id)) conflit('challenges_pkey');
+      liste.push(copie(challenge));
+      d.challenges = liste;
+    },
+    async masquerChallenge(id, masque) {
+      const challenge = (d.challenges ?? []).find((item) => item.id === id);
+      if (challenge) challenge.masque = masque;
+    },
+    async participantsChallenge(challengeId) {
+      return (d.challengeParticipants ?? []).filter((item) => item.challengeId === challengeId).map(copie);
+    },
+    async ajouterParticipantChallenge(participant) {
+      const liste = d.challengeParticipants ?? [];
+      if (
+        liste.some((item) => item.challengeId === participant.challengeId && item.usagerId === participant.usagerId)
+      ) {
+        conflit('challenge_participants_pkey');
+      }
+      liste.push(copie(participant));
+      d.challengeParticipants = liste;
+    },
+    async retirerParticipantChallenge(challengeId, usagerId) {
+      d.challengeParticipants = (d.challengeParticipants ?? []).filter(
+        (item) => !(item.challengeId === challengeId && item.usagerId === usagerId),
+      );
+    },
+    async evenements() {
+      return (d.evenementsSportifs ?? []).map(copie);
+    },
+    async evenement(id) {
+      return copieOuNull((d.evenementsSportifs ?? []).find((item) => item.id === id));
+    },
+    async insererEvenement(evenement) {
+      const liste = d.evenementsSportifs ?? [];
+      if (liste.some((item) => item.id === evenement.id)) conflit('evenements_sportifs_pkey');
+      liste.push(copie(evenement));
+      d.evenementsSportifs = liste;
+    },
+    async masquerEvenement(id, masque) {
+      const evenement = (d.evenementsSportifs ?? []).find((item) => item.id === id);
+      if (evenement) evenement.masque = masque;
+    },
+    async participantsEvenement(evenementId) {
+      return (d.evenementParticipants ?? []).filter((item) => item.evenementId === evenementId).map(copie);
+    },
+    async ajouterParticipantEvenement(participant) {
+      const liste = d.evenementParticipants ?? [];
+      if (
+        liste.some((item) => item.evenementId === participant.evenementId && item.usagerId === participant.usagerId)
+      ) {
+        conflit('evenement_participants_pkey');
+      }
+      liste.push(copie(participant));
+      d.evenementParticipants = liste;
+    },
+    async retirerParticipantEvenement(evenementId, usagerId) {
+      d.evenementParticipants = (d.evenementParticipants ?? []).filter(
+        (item) => !(item.evenementId === evenementId && item.usagerId === usagerId),
+      );
+    },
+    async signalements() {
+      return (d.signalementsSocial ?? []).map(copie);
+    },
+    async insererSignalement(signalement) {
+      const liste = d.signalementsSocial ?? [];
+      if (
+        signalement.signaleParId &&
+        liste.some(
+          (item) =>
+            item.statut === 'ouvert' &&
+            item.signaleParId === signalement.signaleParId &&
+            item.cibleType === signalement.cibleType &&
+            item.cibleId === signalement.cibleId,
+        )
+      ) {
+        conflit('signalements_social_ouvert_idx');
+      }
+      liste.push(copie(signalement));
+      d.signalementsSocial = liste;
+    },
+    async fermerSignalement(id, statut) {
+      const signalement = (d.signalementsSocial ?? []).find((item) => item.id === id);
+      if (signalement) signalement.statut = statut;
+    },
+    async supprimerDe(usagerId) {
+      const clubsCrees = new Set((d.clubs ?? []).filter((club) => club.createurId === usagerId).map((club) => club.id));
+      d.clubs = (d.clubs ?? []).filter((club) => club.createurId !== usagerId);
+      d.clubMembres = (d.clubMembres ?? []).filter(
+        (membre) => membre.usagerId !== usagerId && !clubsCrees.has(membre.clubId),
+      );
+      const challengesCrees = new Set(
+        (d.challenges ?? [])
+          .filter(
+            (challenge) => challenge.createurId === usagerId || (challenge.clubId && clubsCrees.has(challenge.clubId)),
+          )
+          .map((challenge) => challenge.id),
+      );
+      d.challenges = (d.challenges ?? []).filter((challenge) => !challengesCrees.has(challenge.id));
+      d.challengeParticipants = (d.challengeParticipants ?? []).filter(
+        (item) => item.usagerId !== usagerId && !challengesCrees.has(item.challengeId),
+      );
+      const evenementsCrees = new Set(
+        (d.evenementsSportifs ?? []).filter((item) => item.createurId === usagerId).map((item) => item.id),
+      );
+      d.evenementsSportifs = (d.evenementsSportifs ?? []).filter((item) => item.createurId !== usagerId);
+      d.evenementParticipants = (d.evenementParticipants ?? []).filter(
+        (item) => item.usagerId !== usagerId && !evenementsCrees.has(item.evenementId),
+      );
+      d.signalementsSocial = (d.signalementsSocial ?? []).map((item) =>
+        item.signaleParId === usagerId ? { ...item, signaleParId: null } : item,
+      );
+    },
   };
 }
 

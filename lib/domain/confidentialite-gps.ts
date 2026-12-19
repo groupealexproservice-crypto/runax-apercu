@@ -1,6 +1,6 @@
 /**
  * Confidentialité des positions GPS (conformité, C4).
- * - le site ne peut pas demander la position de l'appareil (en-tête Permissions-Policy « geolocation=() ») ;
+ * - le suivi en direct ne demande la position qu'après un accord explicite (Permissions-Policy « geolocation=(self) ») ;
  * - le fichier brut reste dans le navigateur ; les points ne partent que si la personne enregistre la sortie après
  *   avoir choisi d'utiliser les positions, et le serveur ne garde qu'un dessin sans latitude ni longitude.
  *

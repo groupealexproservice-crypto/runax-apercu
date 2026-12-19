@@ -99,6 +99,8 @@ describe('plan du site et robots.txt', () => {
       '/abonnement',
       '/faq',
       '/plan-du-site',
+      '/sante/nutrition',
+      '/reseau-professionnels',
       '/entrainement',
       '/outils',
       '/outils/chronometre',

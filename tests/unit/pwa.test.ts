@@ -7,12 +7,12 @@ import { dimensionsPng, FICHIERS_PUBLICS, ICONES } from '../../scripts/marque.mj
 
 /**
  * Application installable (A5) : manifeste, icônes produites depuis le logo officiel, page hors ligne statique,
- * interrupteur de secours et en-tête Permissions-Policy inchangé (géolocalisation toujours bloquée).
+ * interrupteur de secours et en-tête Permissions-Policy : la géolocalisation n'est permise que sur ce site.
  */
 
 const RACINE = process.cwd();
 const PERMISSIONS_ATTENDUES =
-  'camera=(), microphone=(), geolocation=(), payment=(), usb=(), screen-wake-lock=(self), interest-cohort=()';
+  'camera=(), microphone=(), geolocation=(self), payment=(), usb=(), screen-wake-lock=(self), interest-cohort=()';
 
 function lire(chemin: string): string {
   return readFileSync(join(RACINE, chemin), 'utf8');

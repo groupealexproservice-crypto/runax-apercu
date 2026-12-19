@@ -24,7 +24,8 @@ function corpsActionTropGrand(request: NextRequest, pathname: string): boolean {
   if (!/^\d{1,9}$/.test(brut)) return true;
   const taille = Number(brut);
   const session = request.cookies.get('runax-session')?.value;
-  const pageImport = pathname === '/outils/import' || pathname === '/en/outils/import';
+  const pageImport =
+    pathname === '/outils/import' || pathname === '/en/outils/import' || pathname === '/mon-espace/sorties/direct';
   const plafond = session && pageImport ? LIMITE_ACTION_IMPORT : LIMITE_ACTION_PUBLIQUE;
   return taille > plafond;
 }

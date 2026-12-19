@@ -12,7 +12,7 @@ import { devices, expect, test, type Browser, type BrowserContext, type Page, ty
  */
 
 const PERMISSIONS_ATTENDUES =
-  'camera=(), microphone=(), geolocation=(), payment=(), usb=(), screen-wake-lock=(self), interest-cohort=()';
+  'camera=(), microphone=(), geolocation=(self), payment=(), usb=(), screen-wake-lock=(self), interest-cohort=()';
 const FICHIERS_HORS_LIGNE = ['/hors-ligne.html', '/hors-ligne.css', '/marque/runax-logo-officiel.svg'];
 const CACHE = 'runax-statique-v1';
 

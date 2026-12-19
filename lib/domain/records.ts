@@ -21,6 +21,7 @@ export interface RecordDistance {
 }
 
 const DISTANCES_RECORD = [
+  { id: '1km', label: '1 km', metres: 1000 },
   { id: '5km', label: '5 km', metres: 5000 },
   { id: '10km', label: '10 km', metres: 10000 },
   { id: 'semi', label: 'Semi-marathon', metres: 21097.5 },
