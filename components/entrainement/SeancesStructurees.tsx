@@ -20,10 +20,11 @@ export function SeancesStructurees({
   const [ajout, actionAjout, ajoutEnCours] = useActionState(ajouterSeanceAuPlan, {});
   const [comparaison, actionCompare, compareEnCours] = useActionState(comparerSeance, {});
   const [decision, actionDecision, decisionEnCours] = useActionState(deciderProposition, {});
+  const titreId = `seances-titre-${planId}`;
 
   return (
-    <section aria-labelledby="seances-titre">
-      <h2 id="seances-titre">Séances à répétitions</h2>
+    <section aria-labelledby={titreId}>
+      <h2 id={titreId}>Séances à répétitions</h2>
       <p>Version du plan : {version}. Une proposition du coach ne s’applique que si vous l’acceptez.</p>
       {proposition ? (
         <div className="callout">
@@ -46,7 +47,7 @@ export function SeancesStructurees({
               Refuser
             </button>
           </form>
-          <MessageForm etat={decision} id="decision-allure" />
+          <MessageForm etat={decision} id={`decision-allure-${planId}`} />
         </div>
       ) : null}
       {seances.length === 0 ? <p>Aucune séance à répétitions sur ce plan.</p> : null}
@@ -75,7 +76,7 @@ export function SeancesStructurees({
           );
         })}
       </ul>
-      <MessageForm etat={comparaison} id="comparaison-seance" />
+      <MessageForm etat={comparaison} id={`comparaison-seance-${planId}`} />
       <form action={actionAjout} className="form">
         <input type="hidden" name="planId" value={planId} />
         <h3>Ajouter une séance</h3>
@@ -102,7 +103,7 @@ export function SeancesStructurees({
         <button className="btn btn--primary" type="submit" disabled={ajoutEnCours}>
           Ajouter la séance
         </button>
-        <MessageForm etat={ajout} id="ajout-seance" />
+        <MessageForm etat={ajout} id={`ajout-seance-${planId}`} />
       </form>
     </section>
   );

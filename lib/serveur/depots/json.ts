@@ -286,6 +286,10 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
           s.traceMasquee = false;
         }
       },
+      async definirPassages(id, passages) {
+        const s = sortie(id);
+        if (s) s.passages = passages ?? null;
+      },
       async supprimer(id) {
         d.sorties = d.sorties.filter((s) => s.id !== id);
       },

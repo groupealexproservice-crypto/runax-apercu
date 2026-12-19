@@ -8,7 +8,7 @@ import { accordEnCours, frequencesGardables, type Frequences } from '@/lib/domai
 import { chargeSeance } from '@/lib/domain/charge';
 import { estDoublon, estEmpreinteFichier } from '@/lib/domain/doublons';
 import { toursSansFrequence, type ToursStockes } from '@/lib/domain/tours';
-import type { PassagesStockes } from '@/lib/domain/passages';
+import { passagesConcordants, type PassagesStockes } from '@/lib/domain/passages';
 import { indicateurs, libelleType, peutPartager, type OrigineSortie, type SortieValidee } from '@/lib/domain/sorties';
 import { noterEvenement } from './audit';
 import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
@@ -252,7 +252,8 @@ export async function creerSortie(
     const toursBruts = origine === 'fichier' ? (details?.tours ?? null) : null;
     const tours =
       toursBruts && toursBruts.items.length > 0 ? (accordSante ? toursBruts : toursSansFrequence(toursBruts)) : null;
-    const passages = origine === 'fichier' ? (details?.passages ?? null) : null;
+    const passages =
+      origine === 'fichier' ? passagesConcordants(details?.passages ?? null, valeur.distanceM, valeur.dureeS) : null;
     const traceAutorisee = origine === 'fichier' || options?.traceDirecte === true;
     const traceGps = traceAutorisee && pointsBruts ? tracePourStockage(pointsBruts) : null;
     try {
@@ -315,6 +316,9 @@ export async function modifierSortie(
       rpe: valeur.rpe,
       modifieLe,
     });
+    if (sortie.distanceM !== valeur.distanceM || sortie.dureeS !== valeur.dureeS) {
+      await d.sorties.definirPassages(sortie.id, null);
+    }
   });
 }
 

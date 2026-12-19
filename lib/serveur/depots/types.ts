@@ -240,6 +240,7 @@ export interface DepotSorties {
   definirPartage(id: string, partage: SortieStockee['partage'], partageLe: string | null): Promise<void>;
   definirMasquee(id: string, masquee: boolean): Promise<void>;
   definirTrace(id: string, trace: SortieStockee['traceGps']): Promise<void>;
+  definirPassages(id: string, passages: SortieStockee['passages']): Promise<void>;
   supprimer(id: string): Promise<void>;
   supprimerDeAuteur(auteurId: string): Promise<void>;
   ajouterBravo(sortieId: string, usagerId: string): Promise<void>;

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { FormulairePartage } from '@/components/journal/FormulairePartage';
 import { PageHero } from '@/components/ui/PageHero';
 import { supprimerMaSortie } from '@/lib/actions/journal';
+import { passagesConcordants } from '@/lib/domain/passages';
 import { peutPartager } from '@/lib/domain/sorties';
 import { formaterKm } from '@/lib/domain/formats';
 import { formaterAllure, formaterTemps } from '@/lib/domain/temps';
@@ -25,6 +26,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const lue = await sortiePourLecteur(usager, id);
   if (!lue) notFound();
   const sortie = lue.sortie;
+  const passages = passagesConcordants(sortie.passages ?? null, sortie.distanceM, sortie.dureeS);
   const proprietaire = lue.proprietaire;
   const journal = proprietaire ? await journalDe(usager.id) : [];
   const fiches = journal.map((item) => ({
@@ -134,7 +136,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <p className="callout">Record personnel calculé sur votre journal : {recordsDeCetteSortie.join(', ')}.</p>
           ) : null}
 
-          {sortie.passages && sortie.passages.secondes.length > 0 ? (
+          {passages && passages.secondes.length > 0 ? (
             <div className="table-wrap">
               <table className="table">
                 <caption>Temps de passage au kilomètre. Aucune coordonnée n’est conservée.</caption>
@@ -146,7 +148,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   </tr>
                 </thead>
                 <tbody>
-                  {sortie.passages.secondes.map((secondes, index) => (
+                  {passages.secondes.map((secondes, index) => (
                     <tr key={index}>
                       <td>{index + 1}</td>
                       <td>{formaterTemps(secondes)}</td>
@@ -157,7 +159,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               </table>
             </div>
           ) : sortie.origine === 'fichier' ? (
-            <p className="small">Aucun temps de passage au kilomètre n’a été lu dans ce fichier.</p>
+            <p className="small">Aucun temps de passage au kilomètre n’est gardé pour cette sortie.</p>
           ) : null}
 
           {sortie.tours && sortie.tours.items.length > 0 ? (

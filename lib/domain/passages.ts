@@ -51,3 +51,19 @@ export function passagesDepuisKilometres(kilometres: readonly { dureeS: number |
   }
   return passagesGardables({ v: 1, secondes });
 }
+
+/**
+ * Garde les passages seulement s’ils décrivent encore la distance et la durée enregistrées.
+ * Un kilomètre complet par tranche de 1 000 m. La somme des temps ne dépasse pas la durée, à une seconde près par kilomètre.
+ */
+export function passagesConcordants(
+  passages: PassagesStockes | null,
+  distanceM: number,
+  dureeS: number,
+): PassagesStockes | null {
+  if (!passages) return null;
+  if (passages.secondes.length !== Math.floor(distanceM / 1000)) return null;
+  const somme = passages.secondes.reduce((total, secondes) => total + secondes, 0);
+  if (somme > dureeS + passages.secondes.length) return null;
+  return passages;
+}

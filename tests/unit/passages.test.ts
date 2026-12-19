@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { salutation, validerPrenom } from '@/lib/domain/comptes';
-import { lirePassages, passagesDepuisKilometres } from '@/lib/domain/passages';
+import { lirePassages, passagesConcordants, passagesDepuisKilometres } from '@/lib/domain/passages';
 
 describe('salut et prénom', () => {
   it('n’affiche jamais un identifiant : sans prénom, le salut est seulement Bonjour', () => {
@@ -33,5 +33,12 @@ describe('passages au kilomètre', () => {
       v: 1,
       secondes: [300, 310],
     });
+  });
+
+  it('écarte les passages qui ne correspondent plus à la distance ou à la durée', () => {
+    const passages = { v: 1 as const, secondes: [300, 310] };
+    expect(passagesConcordants(passages, 2400, 700)).toEqual(passages);
+    expect(passagesConcordants(passages, 1500, 700)).toBeNull();
+    expect(passagesConcordants(passages, 2400, 500)).toBeNull();
   });
 });

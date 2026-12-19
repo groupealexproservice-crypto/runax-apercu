@@ -576,6 +576,12 @@ export function depotsSurClient(client: Client): Depots {
           trace ? JSON.stringify(trace) : null,
         ]);
       },
+      async definirPassages(id, passages) {
+        await requete(client, 'UPDATE sorties SET passages_json = $2 WHERE id = $1', [
+          id,
+          passages ? JSON.stringify(passages) : null,
+        ]);
+      },
       async definirMasquee(id, masquee) {
         await requete(client, 'UPDATE sorties SET masquee = $2 WHERE id = $1', [id, masquee]);
       },
