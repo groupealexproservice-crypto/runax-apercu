@@ -44,6 +44,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               distance: String(sortie.distanceM / 1000),
               duree: formaterTemps(sortie.dureeS),
               denivele: sortie.deniveleM === null ? '' : String(sortie.deniveleM),
+              ressenti: sortie.ressenti,
+              rpe: sortie.rpe === null ? '' : String(sortie.rpe),
               notes: sortie.notes,
             }}
             libelleBouton="Enregistrer les modifications"

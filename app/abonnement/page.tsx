@@ -116,6 +116,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           ) : null}
           {pret && usager ? (
             <ActionsPaiement
+              afficherPaiement={!abonnement || abonnement.statut === 'aucun' || abonnement.statut === 'resilie'}
               portail={abonnement?.clientStripe != null}
               libellePayer={anglais ? 'Continue to secure payment' : 'Continuer vers le paiement sécurisé'}
               libellePortail={anglais ? 'Manage or cancel the subscription' : 'Gérer ou annuler l’abonnement'}

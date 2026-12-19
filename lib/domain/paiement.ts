@@ -79,6 +79,8 @@ export interface EvenementPaiementLu {
   abonnementStripe: string | null;
   /** Statut Stripe ou `payment_status` d'une session. */
   statutObjet: string | null;
+  /** Horodatage Stripe (`created`), en secondes. Null si l'événement n'en porte pas. */
+  creeLe: number | null;
 }
 
 function texte(valeur: unknown): string | null {
@@ -102,12 +104,13 @@ export function lireEvenementStripe(brut: unknown): EvenementPaiementLu | null {
   const objet = (data as Record<string, unknown>).object;
   if (objet === null || typeof objet !== 'object') return null;
   const ligne = objet as Record<string, unknown>;
+  const cree = evenement.created;
+  const creeLe = typeof cree === 'number' && Number.isInteger(cree) && cree > 0 ? cree : null;
   const usagerId = metaUsager(ligne);
+  const base = { id, type, usagerId, creeLe };
   if (type === 'checkout.session.completed') {
     return {
-      id,
-      type,
-      usagerId,
+      ...base,
       clientStripe: texte(ligne.customer),
       abonnementStripe: texte(ligne.subscription),
       statutObjet: texte(ligne.payment_status),
@@ -115,9 +118,7 @@ export function lireEvenementStripe(brut: unknown): EvenementPaiementLu | null {
   }
   if (type === 'invoice.payment_failed') {
     return {
-      id,
-      type,
-      usagerId,
+      ...base,
       clientStripe: texte(ligne.customer),
       abonnementStripe: texte(ligne.subscription),
       statutObjet: null,
@@ -125,13 +126,11 @@ export function lireEvenementStripe(brut: unknown): EvenementPaiementLu | null {
   }
   if (type.startsWith('customer.subscription.')) {
     return {
-      id,
-      type,
-      usagerId,
+      ...base,
       clientStripe: texte(ligne.customer),
       abonnementStripe: texte(ligne.id),
       statutObjet: texte(ligne.status),
     };
   }
-  return { id, type, usagerId, clientStripe: texte(ligne.customer), abonnementStripe: null, statutObjet: null };
+  return { ...base, clientStripe: texte(ligne.customer), abonnementStripe: null, statutObjet: null };
 }

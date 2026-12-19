@@ -54,6 +54,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               <strong>{sortie.deniveleM === null ? '—' : `+${sortie.deniveleM} m`}</strong>
               <span>Dénivelé positif</span>
             </li>
+            <li>
+              <strong>{sortie.rpe === null ? '—' : `${sortie.rpe}/10`}</strong>
+              <span>Effort ressenti</span>
+            </li>
+            <li>
+              <strong>{sortie.charge === null ? '—' : String(sortie.charge)}</strong>
+              <span>Charge (effort × minutes)</span>
+            </li>
             {sortie.fcMoyenne !== null ? (
               <li>
                 <strong>{sortie.fcMoyenne} bpm</strong>
@@ -85,6 +93,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               partagée. Elle est gardée selon votre accord, que vous pouvez retirer dans{' '}
               <Link href="/mon-espace/confidentialite#sante-titre">Confidentialité et données</Link>.
             </p>
+          ) : null}
+
+          {sortie.ressenti ? (
+            <section aria-labelledby="ressenti-titre">
+              <h2 id="ressenti-titre">Ressenti</h2>
+              <p className="texte-libre">{sortie.ressenti}</p>
+              <p className="small">Ce texte reste dans votre journal. Il n’est pas copié dans les notes partagées.</p>
+            </section>
           ) : null}
 
           {sortie.notes ? (

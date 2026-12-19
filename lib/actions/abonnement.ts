@@ -14,6 +14,11 @@ export async function commencerAbonnement(_etat: EtatForm, _formData: FormData):
   if (!usager) return { message: 'Connectez-vous pour ouvrir le coaching.' };
   try {
     const actuel = await abonnementDe(usager.id);
+    if (actuel && (actuel.statut === 'actif' || actuel.statut === 'incomplet' || actuel.statut === 'impaye')) {
+      return {
+        message: 'Un abonnement est déjà ouvert sur ce compte. Gérez-le depuis le portail, sans en ouvrir un second.',
+      };
+    }
     const url = await urlCheckout({ id: usager.id, courriel: usager.courriel }, actuel?.clientStripe ?? null);
     redirect(url);
   } catch (erreur) {

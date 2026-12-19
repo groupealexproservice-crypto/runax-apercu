@@ -69,16 +69,25 @@ export interface FilCoach {
   ecriture: boolean;
 }
 
+/** L'affectation en cours prime sur un ancien rattachement du même couple. */
+function affectationRetenue<T extends { statut: string }>(candidats: T[]): T | undefined {
+  return candidats.find((a) => a.statut === 'active') ?? candidats[0];
+}
+
 async function paireDe(
   d: Depots,
   lecteurId: string,
   correspondantId: string,
 ): Promise<{ athleteId: string; coachId: string; active: boolean } | null> {
-  const commeAthlete = (await d.affectations.deAthlete(lecteurId)).find((a) => a.coachId === correspondantId);
+  const commeAthlete = affectationRetenue(
+    (await d.affectations.deAthlete(lecteurId)).filter((a) => a.coachId === correspondantId),
+  );
   if (commeAthlete) {
     return { athleteId: lecteurId, coachId: correspondantId, active: commeAthlete.statut === 'active' };
   }
-  const commeCoach = (await d.affectations.deCoach(lecteurId)).find((a) => a.athleteId === correspondantId);
+  const commeCoach = affectationRetenue(
+    (await d.affectations.deCoach(lecteurId)).filter((a) => a.athleteId === correspondantId),
+  );
   if (commeCoach) {
     return { athleteId: correspondantId, coachId: lecteurId, active: commeCoach.statut === 'active' };
   }
@@ -110,7 +119,8 @@ export async function filPour(
 ): Promise<FilCoach | null> {
   return stockageDe(options).lire(async (d) => {
     const paire = await paireDe(d, lecteurId, correspondantId);
-    if (!paire) return null;
+    // Sans accord de l'athlète, le fil n'existe pas pour les deux personnes. L'équipe autorisée peut encore le lire.
+    if (!paire || (!estAdmin && !paire.active)) return null;
     return filDePaire(d, lecteurId, paire.athleteId, paire.coachId, estAdmin, paire.active);
   });
 }
@@ -124,8 +134,10 @@ export async function filPourEquipe(
   options?: OptionsStockage,
 ): Promise<FilCoach | null> {
   return stockageDe(options).lire(async (d) => {
-    const affectation = (await d.affectations.deAthlete(athleteId)).find((a) => a.coachId === coachId);
-    if (!affectation) return null;
+    const affectation = affectationRetenue(
+      (await d.affectations.deAthlete(athleteId)).filter((a) => a.coachId === coachId),
+    );
+    if (!affectation || (!estAdmin && affectation.statut !== 'active')) return null;
     return filDePaire(d, lecteurId, athleteId, coachId, estAdmin, affectation.statut === 'active');
   });
 }
@@ -171,8 +183,8 @@ export async function envoyerMessage(
   const creeLe = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
     if (paireDesignee) {
-      const affectation = (await d.affectations.deAthlete(paireDesignee.athleteId)).find(
-        (a) => a.coachId === paireDesignee.coachId,
+      const affectation = affectationRetenue(
+        (await d.affectations.deAthlete(paireDesignee.athleteId)).filter((a) => a.coachId === paireDesignee.coachId),
       );
       if (
         !affectation ||

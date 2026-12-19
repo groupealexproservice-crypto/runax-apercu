@@ -4,9 +4,11 @@ import { peutEcrireFil, peutLireFil, validerMessage } from '@/lib/domain/message
 import { validerOnboarding } from '@/lib/domain/onboarding';
 import { lireEvenementStripe, paiementPret, statutApresEvenement } from '@/lib/domain/paiement';
 import { appliquerEvenementPaiement } from '@/lib/serveur/abonnement';
+import { exporterDonnees } from '@/lib/serveur/comptes';
 import { depotsSurDonnees } from '@/lib/serveur/depots/json';
 import type { Stockage } from '@/lib/serveur/depots';
-import { donneesVides, type UsagerStocke } from '@/lib/serveur/modele';
+import { donneesVides, type AffectationStockee, type SortieStockee, type UsagerStocke } from '@/lib/serveur/modele';
+import { envoyerMessage, filPour } from '@/lib/serveur/suivi';
 
 function stockageMemoire(): Stockage {
   const donnees = donneesVides();
@@ -144,5 +146,156 @@ describe('abonnement', () => {
     expect(
       await depots.evenementsPaiement.noter({ id: 'evt_x', typeEvenement: 'x', recuLe: '2026-12-12T00:00:00.000Z' }),
     ).toBe(true);
+  });
+
+  it('un avis de paiement en retard ne rouvre pas un abonnement déjà résilié', async () => {
+    const stockage = stockageMemoire();
+    await stockage.transaction(async (d) => {
+      await d.usagers.inserer(usagerDeTest('u1'));
+    });
+    const options = { stockage, maintenant: new Date('2026-12-12T15:00:00.000Z') };
+    const resilie = {
+      id: 'evt_resilie',
+      type: 'customer.subscription.deleted',
+      created: 1_700_000_200,
+      data: { object: { id: 'sub_1', customer: 'cus_1', metadata: { usagerId: 'u1' }, status: 'canceled' } },
+    };
+    const tardif = {
+      id: 'evt_tardif',
+      type: 'checkout.session.completed',
+      created: 1_700_000_100,
+      data: {
+        object: { metadata: { usagerId: 'u1' }, customer: 'cus_1', subscription: 'sub_1', payment_status: 'paid' },
+      },
+    };
+    expect(await appliquerEvenementPaiement(resilie, options)).toBe('applique');
+    expect(await appliquerEvenementPaiement(tardif, options)).toBe('ignore');
+    expect((await stockage.lire((d) => d.abonnements.de('u1')))?.statut).toBe('resilie');
+  });
+});
+
+function usagerDeTest(id: string): UsagerStocke {
+  return {
+    id,
+    pseudo: id,
+    pseudoNormalise: id,
+    courriel: `${id}@example.test`,
+    motDePasse: 'x',
+    profilPublic: false,
+    biographie: '',
+    creeLe: '2026-12-01T00:00:00.000Z',
+    politiqueVersion: '1',
+    consentementLe: '2026-12-01T00:00:00.000Z',
+    courrielVerifieLe: '2026-12-01T00:00:00.000Z',
+    langue: 'fr',
+    pays: 'CA-QC',
+    ageMinimum: 14,
+    courrielEnAttente: null,
+    courrielEnAttenteLe: null,
+    secondFacteurSecret: null,
+    secondFacteurCodes: null,
+    secondFacteurActiveLe: null,
+    secondFacteurDernierPas: null,
+  };
+}
+
+function affectation(id: string, statut: AffectationStockee['statut']): AffectationStockee {
+  return {
+    id,
+    coachId: 'coach',
+    athleteId: 'athlete',
+    statut,
+    proposeeLe: '2026-12-01T00:00:00.000Z',
+    proposeeParId: 'equipe',
+    repondueLe: null,
+    termineeLe: null,
+  };
+}
+
+describe('fil athlète et coach', () => {
+  it('reste fermé tant que l’affectation n’est pas acceptée, puis suit l’affectation active', async () => {
+    const stockage = stockageMemoire();
+    const options = { stockage };
+    await stockage.transaction(async (d) => {
+      await d.affectations.inserer(affectation('proposee', 'proposee'));
+    });
+    expect(await filPour('coach', 'athlete', false, options)).toBeNull();
+    expect(await filPour('athlete', 'coach', false, options)).toBeNull();
+
+    await stockage.transaction(async (d) => {
+      await d.affectations.modifier('proposee', { statut: 'terminee', termineeLe: '2026-12-02T00:00:00.000Z' });
+      await d.affectations.inserer(affectation('ouverte', 'active'));
+    });
+    expect(await filPour('coach', 'athlete', false, options)).toMatchObject({ ecriture: true });
+    await envoyerMessage('athlete', 'coach', false, 'On allège dimanche.', options);
+    const fil = await filPour('coach', 'athlete', false, options);
+    expect(fil?.messages.map((m) => m.texte)).toEqual(['On allège dimanche.']);
+  });
+});
+
+describe('export du compte', () => {
+  it('inclut le ressenti, l’effort, le profil, le statut et les messages', async () => {
+    const stockage = stockageMemoire();
+    const options = { stockage, maintenant: new Date('2026-12-12T15:00:00.000Z') };
+    const sortie: SortieStockee = {
+      id: 's1',
+      auteurId: 'athlete',
+      date: '2026-12-18',
+      type: 'facile',
+      titre: 'Endurance',
+      distanceM: 8000,
+      dureeS: 2700,
+      deniveleM: null,
+      notes: '',
+      fcMoyenne: null,
+      fcMax: null,
+      ressenti: 'Jambes lourdes.',
+      rpe: 9,
+      origine: 'saisie',
+      partage: 'prive',
+      partageLe: null,
+      bravos: [],
+      commentaires: [],
+      masquee: false,
+      creeLe: '2026-12-18T12:00:00.000Z',
+      modifieLe: '2026-12-18T12:00:00.000Z',
+    };
+    await stockage.transaction(async (d) => {
+      await d.usagers.inserer(usagerDeTest('athlete'));
+      await d.usagers.inserer(usagerDeTest('coach'));
+      await d.sorties.inserer(sortie);
+      await d.profils.enregistrer({
+        usagerId: 'athlete',
+        discipline: 'route',
+        objectif: '10 km',
+        niveau: 'regulier',
+        volumeHebdoMin: 180,
+        disponibilites: 'Mardi',
+        historique: 'Trois sorties.',
+        misAJourLe: '2026-12-12T15:00:00.000Z',
+      });
+      await d.abonnements.enregistrer({
+        usagerId: 'athlete',
+        statut: 'actif',
+        clientStripe: 'cus_secret',
+        abonnementStripe: 'sub_secret',
+        misAJourLe: '2026-12-12T15:00:00.000Z',
+      });
+      await d.affectations.inserer(affectation('ouverte', 'active'));
+      await d.messagesCoach.inserer({
+        id: 'm1',
+        athleteId: 'athlete',
+        coachId: 'coach',
+        auteurId: 'athlete',
+        texte: 'On allège dimanche.',
+        creeLe: '2026-12-18T18:00:00.000Z',
+      });
+    });
+    const exporte = await exporterDonnees('athlete', options);
+    expect(JSON.stringify(exporte)).not.toMatch(/cus_secret|sub_secret/);
+    expect(exporte.profilCoureur).toMatchObject({ discipline: 'route', volumeHebdoMin: 180 });
+    expect(exporte.abonnement).toEqual({ statut: 'actif', misAJourLe: '2026-12-12T15:00:00.000Z' });
+    expect(exporte.sorties).toMatchObject([{ ressenti: 'Jambes lourdes.', rpe: 9 }]);
+    expect(exporte.messagesCoach).toMatchObject([{ messages: [{ texte: 'On allège dimanche.', ecritParMoi: true }] }]);
   });
 });

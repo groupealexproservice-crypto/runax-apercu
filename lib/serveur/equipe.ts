@@ -16,7 +16,7 @@ import { config } from '@/lib/config';
 import type { Vue } from '@/lib/domain/communaute';
 import { normaliserCourriel, normaliserPseudo } from '@/lib/domain/comptes';
 import { noterEvenement } from './audit';
-import { retirerCompte, type OptionsSuppressionCompte } from './comptes';
+import { couperAbonnementStripe, retirerCompte, type OptionsSuppressionCompte } from './comptes';
 import { maintenantDe, stockageDe, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import { ligneSuppression } from './journal-suppressions';
@@ -98,6 +98,17 @@ export async function supprimerCompteParEquipe(
   if (compteId === acteurId) {
     throw new ErreurMetier('Pour supprimer votre propre compte, passez par Mon espace › Confidentialité et données.');
   }
+  const apercu = await stockageDe(options).lire((d) => d.usagers.parId(compteId));
+  if (!apercu) throw new ErreurMetier('Ce compte n’existe plus.');
+  if (faitPartieDeLEquipe(apercu, options)) {
+    throw new ErreurMetier(
+      'Ce compte fait partie de l’équipe : retirez d’abord son adresse de RUNAX_ADMIN_EMAILS, puis redémarrez.',
+    );
+  }
+  if (normaliserPseudo(confirmationPseudo) !== apercu.pseudoNormalise) {
+    throw new ErreurMetier('Le pseudo retapé ne correspond pas à celui du compte : rien n’a été supprimé.');
+  }
+  await couperAbonnementStripe(compteId, options);
   const maintenant = maintenantDe(options);
   const { pseudo, evenement } = await stockageDe(options).transaction(async (d) => {
     const usager = await d.usagers.parId(compteId, { verrouiller: true });

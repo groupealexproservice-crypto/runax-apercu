@@ -22,6 +22,10 @@ const TABLES = [
   'consentements',
   'decisions_moderation',
   'avis_incidents',
+  'profils_coureur',
+  'abonnements',
+  'evenements_paiement',
+  'messages_coach',
 ];
 
 /**

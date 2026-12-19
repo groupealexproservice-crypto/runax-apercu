@@ -47,6 +47,19 @@ export async function urlCheckout(
   return postStripe('checkout/sessions', corps);
 }
 
+/** Annule tout de suite l'abonnement Stripe. Sans paiement ouvert, ne contacte pas Stripe. */
+export async function annulerAbonnementStripe(abonnementStripe: string): Promise<void> {
+  const cle = config.stripe.secretKey;
+  if (!paiementPret(process.env) || cle === undefined) return;
+  const reponse = await fetch(`https://api.stripe.com/v1/subscriptions/${encodeURIComponent(abonnementStripe)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${cle}` },
+  });
+  if (!reponse.ok) {
+    throw new ErreurMetier('L’abonnement n’a pas pu être annulé. Le compte n’a pas été retiré.');
+  }
+}
+
 export async function urlPortail(clientStripe: string): Promise<string> {
   const corps = new URLSearchParams();
   corps.set('customer', clientStripe);
