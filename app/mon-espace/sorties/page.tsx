@@ -31,6 +31,9 @@ export default async function Page() {
             <Link className="btn btn--ghost" href="/outils/import">
               Importer GPX / FIT
             </Link>
+            <Link className="btn btn--ghost" href="/mon-espace/sorties/direct">
+              Chronomètre et suivi
+            </Link>
           </div>
           <p className="small">
             Repères indicatifs d’entraînement — ne remplacent pas un avis médical. Votre coach valide tout ajustement.

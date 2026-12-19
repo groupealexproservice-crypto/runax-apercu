@@ -4,11 +4,13 @@ import { notFound } from 'next/navigation';
 import { FormulairePartage } from '@/components/journal/FormulairePartage';
 import { PageHero } from '@/components/ui/PageHero';
 import { supprimerMaSortie } from '@/lib/actions/journal';
+import { passagesConcordants } from '@/lib/domain/passages';
 import { peutPartager } from '@/lib/domain/sorties';
 import { formaterKm } from '@/lib/domain/formats';
-import { formaterTemps } from '@/lib/domain/temps';
+import { formaterAllure, formaterTemps } from '@/lib/domain/temps';
 import { formaterDateLongue } from '@/lib/domain/validation';
-import { sortiePourLecteur } from '@/lib/serveur/journal';
+import { journalDe, sortiePourLecteur } from '@/lib/serveur/journal';
+import { recordsDuJournal, recordsParDistance } from '@/lib/domain/records';
 import { TraceSvg } from '@/components/espace/TraceSvg';
 import { supprimerTraceSortie } from '@/lib/actions/journal';
 import { exigerUsager } from '@/lib/serveur/vue';
@@ -24,7 +26,30 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const lue = await sortiePourLecteur(usager, id);
   if (!lue) notFound();
   const sortie = lue.sortie;
+  const passages = passagesConcordants(sortie.passages ?? null, sortie.distanceM, sortie.dureeS);
   const proprietaire = lue.proprietaire;
+  const journal = proprietaire ? await journalDe(usager.id) : [];
+  const fiches = journal.map((item) => ({
+    titre: item.titre,
+    date: item.date,
+    distanceM: item.distanceM,
+    dureeS: item.dureeS,
+    allure: item.allure,
+  }));
+  const records = recordsDuJournal(fiches);
+  const parDistance = recordsParDistance(fiches);
+  const memeSortie = (record: { titre: string; date: string; distanceM: number; dureeS: number } | null) =>
+    record !== null &&
+    record.titre === sortie.titre &&
+    record.date === sortie.date &&
+    record.distanceM === sortie.distanceM &&
+    record.dureeS === sortie.dureeS;
+  const recordsDeCetteSortie = [
+    memeSortie(records.distance) ? 'plus longue distance' : null,
+    memeSortie(records.duree) ? 'plus longue durée' : null,
+    memeSortie(records.allure) ? 'meilleure allure' : null,
+    ...parDistance.filter((item) => memeSortie(item.sortie)).map((item) => item.label),
+  ].filter((item): item is string => item !== null);
 
   return (
     <>
@@ -78,6 +103,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 <span>Fréquence cardiaque maximale</span>
               </li>
             ) : null}
+            {sortie.cadenceMoyenne !== null ? (
+              <li>
+                <strong>{sortie.cadenceMoyenne}</strong>
+                <span>Cadence moyenne</span>
+              </li>
+            ) : null}
             <li>
               <strong>{sortie.nbBravos}</strong>
               <span>Bravos reçus</span>
@@ -99,6 +130,64 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 Supprimer le tracé
               </button>
             </form>
+          ) : null}
+
+          {recordsDeCetteSortie.length > 0 ? (
+            <p className="callout">Record personnel calculé sur votre journal : {recordsDeCetteSortie.join(', ')}.</p>
+          ) : null}
+
+          {passages && passages.secondes.length > 0 ? (
+            <div className="table-wrap">
+              <table className="table">
+                <caption>Temps de passage au kilomètre. Aucune coordonnée n’est conservée.</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Kilomètre</th>
+                    <th scope="col">Temps</th>
+                    <th scope="col">Allure</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {passages.secondes.map((secondes, index) => (
+                    <tr key={index}>
+                      <td>{index + 1}</td>
+                      <td>{formaterTemps(secondes)}</td>
+                      <td>{formaterAllure(secondes)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : sortie.origine === 'fichier' ? (
+            <p className="small">Aucun temps de passage au kilomètre n’est gardé pour cette sortie.</p>
+          ) : null}
+
+          {sortie.tours && sortie.tours.items.length > 0 ? (
+            <div className="table-wrap">
+              <table className="table">
+                <caption>Tours enregistrés depuis le fichier. Aucune coordonnée n’est conservée.</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Tour</th>
+                    <th scope="col">Distance</th>
+                    <th scope="col">Durée</th>
+                    {proprietaire ? <th scope="col">Fréquence</th> : null}
+                    <th scope="col">Cadence</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortie.tours.items.map((tour, index) => (
+                    <tr key={index}>
+                      <td>{index + 1}</td>
+                      <td>{tour.distanceM !== null ? `${formaterKm(tour.distanceM)} km` : '—'}</td>
+                      <td>{tour.dureeS !== null ? formaterTemps(tour.dureeS) : '—'}</td>
+                      {proprietaire ? <td>{tour.fcMoyenne !== null ? `${tour.fcMoyenne} bpm` : '—'}</td> : null}
+                      <td>{tour.cadence !== null ? String(tour.cadence) : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : null}
 
           <p className="small">

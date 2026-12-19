@@ -502,6 +502,8 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
         '/outils/intervalles': textesOutils[langue].intervalles.metaTitre,
         '/outils/allure': textesOutils[langue].allure.metaTitre,
         '/videos': textesVideos[langue].metaTitre,
+        '/sante/nutrition': langue === 'en' ? 'Sports nutrition' : 'Nutrition sportive',
+        '/reseau-professionnels': langue === 'en' ? 'Professional network' : 'Réseau de professionnels',
       };
       return textes[href] ?? titreDeEspace(href, langue) ?? trouverContenu(href, langue)?.titre;
     };

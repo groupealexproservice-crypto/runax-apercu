@@ -36,6 +36,8 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/faq',
     '/contact',
     '/plan-du-site',
+    '/sante/nutrition',
+    '/reseau-professionnels',
     // Rubrique S'entraîner et outils (docs/decisions.md, « Outils en anglais ») : les pages de la rubrique dans
     // lib/contenu/entrainement-en.ts, les textes des outils dans lib/i18n/textes/outils.ts. Le générateur de plan et
     // l'import d'une sortie restent en français : ils mènent à Mon espace, qui n'est pas traduit.

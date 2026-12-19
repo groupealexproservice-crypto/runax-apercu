@@ -3,7 +3,8 @@
  * Fonctions pures. La date du jour est toujours fournie par l'appelant.
  */
 
-import { formaterAllure, parseTemps, vitesseKmh } from './temps';
+import { duration } from './activite-fusion';
+import { formaterAllure, vitesseKmh } from './temps';
 import {
   ajouterJoursIso,
   echec,
@@ -108,7 +109,12 @@ export function validerSortie(saisie: SaisieSortie, aujourdhui: string): Resulta
   }
 
   const duree = saisie.duree.trim();
-  const dureeS = duree.includes(':') ? parseTemps(duree) : null;
+  let dureeS: number | null = null;
+  try {
+    dureeS = duration(duree);
+  } catch {
+    dureeS = null;
+  }
   if (dureeS === null || dureeS <= 0 || dureeS > DUREE_MAX_S) {
     erreurs.push({
       champ: 'duree',

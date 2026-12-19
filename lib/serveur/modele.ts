@@ -21,6 +21,8 @@ export interface UsagerStocke {
   id: string;
   pseudo: string;
   pseudoNormalise: string;
+  /** Prénom d’affichage. Vide : l’écran Aujourd’hui dit seulement « Bonjour ». */
+  prenom?: string;
   courriel: string;
   motDePasse: string;
   profilPublic: boolean;
@@ -206,6 +208,14 @@ export interface SortieStockee {
    */
   fcMoyenne: number | null;
   fcMax: number | null;
+  /** Cadence moyenne lue dans le fichier. Null si le fichier ne la donne pas. */
+  cadenceMoyenne?: number | null;
+  /** SHA-256 du fichier importé, pour refuser un second envoi du même fichier. Null hors import. */
+  empreinteFichier?: string | null;
+  /** Tours du fichier, sans coordonnées. Null si le fichier n'en contient pas. */
+  tours?: import('@/lib/domain/tours').ToursStockes | null;
+  /** Temps de passage au kilomètre, en secondes. Null si le fichier ne permet pas de les lire. */
+  passages?: import('@/lib/domain/passages').PassagesStockes | null;
   /** Ressenti libre, distinct des notes partagées. Vide si la sortie est antérieure au cœur V1. */
   ressenti: string;
   /** Effort ressenti de 1 à 10. Null si la personne ne l'a pas indiqué. */
@@ -457,6 +467,76 @@ export interface Donnees {
   rappelsEnvoyes?: RappelEnvoyeStocke[];
   /** Bilans de récupération (migration 0014). Absents des fichiers plus anciens. */
   bilansRecuperation?: BilanRecuperationStocke[];
+  /** Clubs, challenges et événements (migration 0017). Absents des fichiers plus anciens. */
+  clubs?: ClubStocke[];
+  clubMembres?: MembreClubStocke[];
+  challenges?: ChallengeStocke[];
+  challengeParticipants?: ParticipantChallengeStocke[];
+  evenementsSportifs?: EvenementSportifStocke[];
+  evenementParticipants?: ParticipantEvenementStocke[];
+  signalementsSocial?: SignalementSocialStocke[];
+}
+
+export interface ClubStocke {
+  id: string;
+  nom: string;
+  description: string;
+  createurId: string;
+  creeLe: string;
+  masque: boolean;
+}
+
+export interface MembreClubStocke {
+  clubId: string;
+  usagerId: string;
+  role: 'admin' | 'membre';
+  rejointLe: string;
+}
+
+export interface ChallengeStocke {
+  id: string;
+  clubId: string | null;
+  titre: string;
+  description: string;
+  debut: string;
+  fin: string;
+  createurId: string;
+  creeLe: string;
+  masque: boolean;
+}
+
+export interface ParticipantChallengeStocke {
+  challengeId: string;
+  usagerId: string;
+  rejointLe: string;
+}
+
+export interface EvenementSportifStocke {
+  id: string;
+  titre: string;
+  lieu: string;
+  debutLe: string;
+  description: string;
+  createurId: string;
+  creeLe: string;
+  masque: boolean;
+}
+
+export interface ParticipantEvenementStocke {
+  evenementId: string;
+  usagerId: string;
+  rejointLe: string;
+}
+
+export interface SignalementSocialStocke {
+  id: string;
+  signaleParId: string | null;
+  cibleType: 'club' | 'challenge' | 'evenement';
+  cibleId: string;
+  motif: string;
+  precision: string;
+  creeLe: string;
+  statut: 'ouvert' | 'traite' | 'classe';
 }
 
 /**
@@ -481,7 +561,15 @@ export function completerDonnees(d: Donnees): Donnees {
     brut.secondFacteurCodes ??= null;
     brut.secondFacteurActiveLe ??= null;
     brut.secondFacteurDernierPas ??= null;
+    brut.prenom ??= '';
   }
+  d.clubs ??= [];
+  d.clubMembres ??= [];
+  d.challenges ??= [];
+  d.challengeParticipants ??= [];
+  d.evenementsSportifs ??= [];
+  d.evenementParticipants ??= [];
+  d.signalementsSocial ??= [];
   for (const courriel of d.courriels ?? []) {
     const brut = courriel as Partial<CourrielStocke> & CourrielStocke;
     brut.destinataire ??= null;
@@ -499,6 +587,10 @@ export function completerDonnees(d: Donnees): Donnees {
     brut.rpe ??= null;
     brut.traceGps ??= null;
     brut.traceMasquee ??= false;
+    brut.cadenceMoyenne ??= null;
+    brut.empreinteFichier ??= null;
+    brut.tours ??= null;
+    brut.passages ??= null;
   }
   for (const alerte of d.alertesSuivi ?? []) {
     const brut = alerte as Partial<AlerteSuiviStockee> & AlerteSuiviStockee;
@@ -558,5 +650,12 @@ export function donneesVides(): Donnees {
     preferencesRappels: [],
     rappelsEnvoyes: [],
     bilansRecuperation: [],
+    clubs: [],
+    clubMembres: [],
+    challenges: [],
+    challengeParticipants: [],
+    evenementsSportifs: [],
+    evenementParticipants: [],
+    signalementsSocial: [],
   };
 }

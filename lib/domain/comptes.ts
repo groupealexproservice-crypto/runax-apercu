@@ -14,6 +14,29 @@ export const MOT_DE_PASSE_MIN = 12;
 export const MOT_DE_PASSE_MAX = 200;
 export const COURRIEL_MAX = 254;
 export const BIOGRAPHIE_MAX = 300;
+export const PRENOM_MAX = 40;
+/** Lettres, espaces, apostrophes et traits d’union. Un chiffre ferait réapparaître un identifiant. */
+const PRENOM_REGLE = /^[\p{L}](?:[\p{L} '’-]{0,38}[\p{L}])?$/u;
+
+/** Salut de l’écran Aujourd’hui. Jamais le pseudo ni un identifiant de compte. */
+export function salutation(prenom: string | null | undefined): string {
+  const nom = (prenom ?? '').trim();
+  return nom === '' ? 'Bonjour' : `Bonjour, ${nom}`;
+}
+
+export function validerPrenom(brut: string): Resultat<string> {
+  const prenom = nettoyerTexte(brut);
+  if (prenom === '') return reussi('');
+  if (prenom.length > PRENOM_MAX || !PRENOM_REGLE.test(prenom)) {
+    return echec([
+      {
+        champ: 'prenom',
+        message: 'Le prénom accepte seulement des lettres, des espaces, une apostrophe ou un trait d’union.',
+      },
+    ]);
+  }
+  return reussi(prenom);
+}
 /**
  * Version en vigueur de la politique de confidentialité (date de son texte), acceptée à l'inscription. La changer
  * redemande l'accord de chaque compte existant à sa prochaine visite : réécrire alors aussi POLITIQUE_CHANGEMENTS

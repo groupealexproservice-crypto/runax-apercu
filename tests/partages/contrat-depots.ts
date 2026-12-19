@@ -39,6 +39,10 @@ function sortie(id: string, auteurId: string, champs: Partial<SortieStockee> = {
     traceMasquee: false,
     fcMoyenne: null,
     fcMax: null,
+    cadenceMoyenne: null,
+    empreinteFichier: null,
+    tours: null,
+    passages: null,
     origine: 'saisie',
     partage: 'membres',
     partageLe: T0,
@@ -864,7 +868,14 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
 
     it('relit la fréquence cardiaque d’une sortie et l’efface pour une seule autrice', async () => {
       await stockage.transaction(async (d) => {
-        await d.sorties.inserer(sortie('s1', 'athlete', { fcMoyenne: 148, fcMax: 181, origine: 'fichier' }));
+        await d.sorties.inserer(
+          sortie('s1', 'athlete', {
+            fcMoyenne: 148,
+            fcMax: 181,
+            origine: 'fichier',
+            tours: { v: 1, items: [{ distanceM: 1000, dureeS: 300, fcMoyenne: 150, cadence: 170 }] },
+          }),
+        );
         await d.sorties.inserer(sortie('s2', 'athlete', { fcMoyenne: 139, fcMax: null, origine: 'fichier' }));
         await d.sorties.inserer(sortie('s3', 'autre', { fcMoyenne: 150, fcMax: 170, origine: 'fichier' }));
       });
@@ -876,6 +887,8 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
         ['s2', null, null],
         ['s3', 150, 170],
       ]);
+      expect(apres.find((s) => s.id === 's1')?.tours?.items[0]?.fcMoyenne).toBeNull();
+      expect(apres.find((s) => s.id === 's1')?.tours?.items[0]?.cadence).toBe(170);
     });
   });
 

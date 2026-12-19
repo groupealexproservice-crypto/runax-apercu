@@ -1,4 +1,30 @@
 /* BENEX ATHLETIC — jetons et base. Une seule source de vérité pour couleurs, typographies, espacements et durées. */
+html[data-theme='sombre'] {
+  --graphite: #f4f5f7;
+  --graphite-0: #0b0d10;
+  --graphite-1: #14171c;
+  --graphite-2: #14171c;
+  --graphite-3: #1b2028;
+  --line: #2c3340;
+  --line-2: #2c3340;
+  --chalk: #f4f5f7;
+  --chalk-2: #f4f5f7;
+  --muted: #c5c9d1;
+  --muted-2: #c5c9d1;
+  --accent: #fc4c02;
+  --accent-ink: #ffb089;
+  --accent-soft: rgba(252, 76, 2, 0.18);
+  --accent-line: rgba(252, 76, 2, 0.7);
+  --warn: #fbbf24;
+  --ok: #34d399;
+  --ok-vif: #10b981;
+  --ink: #f4f5f7;
+  --ink-muted: #c5c9d1;
+  --inverse: #f4f5f7;
+  --inverse-text: #0b0d10;
+  color-scheme: dark;
+}
+
 :root {
   /* Palette claire : blanc, noir profond, accent sport. Les petits textes orange et verts sont assombris pour 4,5:1. */
   --graphite: #0b0d10;

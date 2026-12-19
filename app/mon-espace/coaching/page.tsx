@@ -10,6 +10,8 @@ import { repondreProposition, terminerMonSuivi } from '@/lib/actions/coaching';
 import { avisCoaching } from '@/lib/domain/coaching';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { coachingDeAthlete, estCoach, programmesPubliesPour } from '@/lib/serveur/coaching';
+import { plansDe } from '@/lib/serveur/plans-enregistres';
+import { SeancesStructurees } from '@/components/entrainement/SeancesStructurees';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -21,11 +23,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   const usager = await exigerUsager('/mon-espace/coaching');
   const { avis } = await searchParams;
   const avisTexte = avisCoaching(avis);
-  const [{ propositions, actifs }, programmes, coach] = await Promise.all([
+  const [{ propositions, actifs }, programmes, coach, plans] = await Promise.all([
     coachingDeAthlete(usager.id),
     programmesPubliesPour(usager.id),
     estCoach(usager.id),
+    plansDe(usager.id),
   ]);
+  const propositionsAllure = plans.filter((enregistre) => enregistre.plan.proposition?.statut === 'proposee');
 
   return (
     <>
@@ -48,6 +52,48 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
               Vous avez aussi le rôle coach : <Link href="/mon-espace/coach">ouvrir l’espace coach</Link>.
             </p>
           ) : null}
+
+          <section aria-labelledby="moteur-titre">
+            <h2 id="moteur-titre">Plan d’entraînement</h2>
+            <p>
+              Construisez un plan d’exemple de 4 à 24 semaines, du 5 km au marathon. Les allures se calculent à partir
+              d’une sortie réelle d’au moins 1 km. Chaque séance à répétitions se compare au réalisé, répétition par
+              répétition.
+            </p>
+            <div className="btn-row">
+              <Link className="btn btn--primary" href="/entrainement/plans">
+                Créer un plan de 4 à 24 semaines
+              </Link>
+              <Link className="btn btn--ghost" href="/mon-espace/plans">
+                Mes plans et le calculateur d’allures
+              </Link>
+            </div>
+            {plans.length > 0 ? (
+              <ul className="liste-sorties">
+                {plans.map((enregistre) => (
+                  <li key={enregistre.id}>
+                    <Link href={`/mon-espace/plans/${enregistre.id}`}>{enregistre.titre}</Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="small">Aucun plan enregistré pour l’instant.</p>
+            )}
+          </section>
+
+          {propositionsAllure.map((enregistre) => (
+            <SeancesStructurees
+              key={enregistre.id}
+              planId={enregistre.id}
+              version={enregistre.plan.version ?? 1}
+              seances={enregistre.plan.seancesStructurees ?? []}
+              proposition={
+                enregistre.plan.proposition?.statut === 'proposee'
+                  ? { deltaSecKm: enregistre.plan.proposition.deltaSecKm }
+                  : null
+              }
+            />
+          ))}
 
           <h2>Propositions</h2>
           {propositions.length === 0 ? (

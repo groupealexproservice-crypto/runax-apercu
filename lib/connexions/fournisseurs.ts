@@ -6,7 +6,7 @@
  * ajouté qu'avec une approbation écrite du fournisseur, et ses données seront traitées selon docs/conformite.md.
  */
 
-export type EtatConnexion = 'disponible' | 'en_attente' | 'non_prevu';
+export type EtatConnexion = 'disponible' | 'non_connecte' | 'non_prevu';
 
 export interface FournisseurConnexion {
   id: string;
@@ -14,6 +14,9 @@ export interface FournisseurConnexion {
   etat: EtatConnexion;
   description: string;
 }
+
+const CLES_REQUISES =
+  'Non connecté — accès partenaire requis. Aucune donnée n’est lue tant que la connexion n’est pas ouverte.';
 
 export const FOURNISSEURS: readonly FournisseurConnexion[] = [
   {
@@ -26,38 +29,56 @@ export const FOURNISSEURS: readonly FournisseurConnexion[] = [
   {
     id: 'strava',
     nom: 'Strava',
-    etat: 'en_attente',
+    etat: 'non_connecte',
     description:
-      'Aucune connexion n’est ouverte. Les données Strava ne seront jamais partagées avec d’autres membres ni utilisées par l’intelligence artificielle.',
+      'Non connecté — accès partenaire requis. Les données Strava ne seront jamais partagées avec d’autres membres ni utilisées par l’intelligence artificielle.',
   },
   {
     id: 'garmin',
     nom: 'Garmin Connect',
-    etat: 'en_attente',
-    description: 'Aucune connexion n’est ouverte. L’accès dépend de l’approbation du fournisseur.',
+    etat: 'non_connecte',
+    description: CLES_REQUISES,
   },
   {
     id: 'coros',
     nom: 'COROS',
-    etat: 'en_attente',
-    description: 'Aucune connexion n’est ouverte. L’accès dépend de l’approbation du fournisseur.',
+    etat: 'non_connecte',
+    description: CLES_REQUISES,
   },
   {
     id: 'polar',
     nom: 'Polar',
-    etat: 'en_attente',
-    description: 'Aucune connexion n’est ouverte. L’accès dépend de l’approbation du fournisseur.',
+    etat: 'non_connecte',
+    description: CLES_REQUISES,
   },
   {
     id: 'suunto',
     nom: 'Suunto',
-    etat: 'en_attente',
-    description: 'Aucune connexion n’est ouverte. L’accès dépend de l’approbation du fournisseur.',
+    etat: 'non_connecte',
+    description: CLES_REQUISES,
+  },
+  {
+    id: 'healthkit',
+    nom: 'Apple HealthKit',
+    etat: 'non_connecte',
+    description: CLES_REQUISES,
+  },
+  {
+    id: 'health-connect',
+    nom: 'Android Health Connect',
+    etat: 'non_connecte',
+    description: CLES_REQUISES,
+  },
+  {
+    id: 'fitbit',
+    nom: 'Fitbit',
+    etat: 'non_connecte',
+    description: CLES_REQUISES,
   },
 ];
 
 export const LIBELLES_ETAT: Record<EtatConnexion, string> = {
   disponible: 'Disponible',
-  en_attente: 'En attente d’approbation',
+  non_connecte: 'Non connecté — accès partenaire requis',
   non_prevu: 'Non prévu',
 };

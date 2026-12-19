@@ -42,6 +42,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
               <Link className="btn btn--ghost" href="/mon-espace/sorties">
                 Mon journal
               </Link>
+              <Link className="btn btn--ghost" href="/communaute/clubs">
+                Clubs
+              </Link>
+              <Link className="btn btn--ghost" href="/communaute/challenges">
+                Challenges
+              </Link>
+              <Link className="btn btn--ghost" href="/communaute/evenements">
+                Événements
+              </Link>
             </div>
           ) : (
             <div className="callout">

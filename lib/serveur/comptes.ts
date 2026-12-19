@@ -23,6 +23,7 @@ import type { AvisIncidentStocke, LangueCourriel, SessionStockee, UsagerStocke }
 export interface ProfilComplet {
   id: string;
   pseudo: string;
+  prenom: string;
   courriel: string;
   profilPublic: boolean;
   biographie: string;
@@ -86,6 +87,7 @@ export async function creerCompte(
       id: usagerId,
       pseudo: entree.pseudo,
       pseudoNormalise,
+      prenom: '',
       courriel: entree.courriel,
       motDePasse: motDePasseHache,
       profilPublic: false,
@@ -187,6 +189,7 @@ export async function profilDe(usagerId: string, options?: OptionsStockage): Pro
   return {
     id: u.id,
     pseudo: u.pseudo,
+    prenom: u.prenom ?? '',
     courriel: u.courriel,
     profilPublic: u.profilPublic,
     biographie: u.biographie,
@@ -200,7 +203,7 @@ export async function profilDe(usagerId: string, options?: OptionsStockage): Pro
 
 export async function modifierProfil(
   usagerId: string,
-  entree: { pseudo: string; biographie: string; profilPublic: boolean },
+  entree: { pseudo: string; prenom?: string; biographie: string; profilPublic: boolean },
   options?: OptionsStockage,
 ): Promise<void> {
   const pseudoNormalise = normaliserPseudo(entree.pseudo);
@@ -220,6 +223,7 @@ export async function modifierProfil(
       await d.usagers.modifierProfil(usagerId, {
         pseudo: entree.pseudo,
         pseudoNormalise,
+        ...(entree.prenom !== undefined ? { prenom: entree.prenom } : {}),
         biographie: entree.biographie,
         profilPublic: entree.profilPublic,
       });
@@ -301,6 +305,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         'Données de votre compte BENEX ATHLETIC. Le mot de passe, le secret du second facteur, les codes de secours, les jetons de session et les liens envoyés par courriel ne sont jamais inclus.',
       compte: {
         pseudo: usager.pseudo,
+        prenom: usager.prenom ?? '',
         courriel: usager.courriel,
         biographie: usager.biographie,
         profilPublic: usager.profilPublic,
@@ -375,6 +380,10 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         fcMoyenne: s.fcMoyenne,
         fcMax: s.fcMax,
         origine: s.origine,
+        cadenceMoyenne: s.cadenceMoyenne,
+        tours: s.tours,
+        passages: s.passages ?? null,
+        empreinteFichier: s.empreinteFichier,
         // Dessin normalisé, sans latitude ni longitude. Null si aucun tracé n’est gardé.
         traceGps: s.traceGps,
         traceMasquee: s.traceMasquee,
@@ -558,6 +567,7 @@ export async function retirerCompte(d: Depots, usagerId: string): Promise<void> 
   await d.preferencesRappels.supprimerDe(usagerId);
   await d.rappelsEnvoyes.supprimerDe(usagerId);
   await d.bilansRecuperation.supprimerDe(usagerId);
+  await d.social.supprimerDe(usagerId);
   await d.usagers.supprimer(usagerId);
 }
 

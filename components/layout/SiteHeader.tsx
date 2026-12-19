@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useRef } from 'react';
 import { Lien, SelecteurLangue, useT } from '@/components/i18n/Langue';
+import { BasculeTheme } from '@/components/layout/BasculeTheme';
 import { Marque } from '@/components/ui/Marque';
 import { seDeconnecter } from '@/lib/actions/compte';
 import { ESPACES } from '@/lib/ecosysteme/espaces';
@@ -51,6 +52,7 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
 
         <div className="hdr__act">
           <SelecteurLangue />
+          <BasculeTheme />
           {connecte ? (
             <>
               <Lien className="hdr__link hide-tab" href="/mon-espace">
@@ -126,6 +128,7 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
             </ul>
           </nav>
           <div className="menu-m__foot">
+            <BasculeTheme />
             <Lien className="btn btn--primary btn--block" href="/abonnement" onClick={() => menu.current?.close()}>
               {t('nav.subscribe')}
             </Lien>

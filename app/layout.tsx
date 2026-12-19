@@ -11,6 +11,7 @@ import './styles/flagship.css';
 import './styles/produit.css';
 import { AvisPolitique } from '@/components/compte/AvisPolitique';
 import { SiteHeader } from '@/components/layout/SiteHeader';
+import { ThemeInitial } from '@/components/layout/ThemeInitial';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { AlexPanel } from '@/components/layout/AlexPanel';
 import { CookieBanner } from '@/components/layout/CookieBanner';
@@ -78,6 +79,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang={intlLocale[langue]} className={`${barlow.variable} ${inter.variable}`}>
       <body>
+        <ThemeInitial />
         <FournisseurLangue langue={langue} langues={config.langues}>
           <a className="skip-link" href="#contenu">
             {getT(langue)('a11y.skip')}

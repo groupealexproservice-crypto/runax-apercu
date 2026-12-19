@@ -13,6 +13,10 @@ export interface PointTrace {
   lon: number;
   ele?: number | undefined;
   fc?: number | undefined;
+  /** Cadence lue dans le fichier, seulement si le point la donne. */
+  cad?: number | undefined;
+  /** Premier point d’un segment GPX suivant : la distance jusqu’au segment précédent n’est pas comptée. */
+  debutSegment?: boolean | undefined;
 }
 
 export interface Kilometre {
@@ -73,7 +77,8 @@ export function resumer(points: PointTrace[]): ResumeSortie {
     const prev = points[i - 1];
     const cur = points[i];
     if (!prev || !cur) continue;
-    cumul.push((cumul[i - 1] ?? 0) + distanceHaversineM(prev, cur));
+    const pas = cur.debutSegment ? 0 : distanceHaversineM(prev, cur);
+    cumul.push((cumul[i - 1] ?? 0) + pas);
   }
   const distanceM = cumul[cumul.length - 1] ?? 0;
   const premier = points.find((p) => p.t !== undefined);
@@ -187,27 +192,81 @@ function horodatage(valeur: string | undefined): number | undefined {
   return Number.isFinite(t) ? t : undefined;
 }
 
+const FUSEAU = /(Z|[+-]\d{2}:\d{2})$/i;
+
+/**
+ * Contrôle une trace déjà lue. Un fichier sans heure reste accepté.
+ * Dès qu’une heure est présente, elle doit porter un fuseau et croître strictement.
+ * Un saut de plus de 100 km/h entre deux points horodatés est refusé.
+ */
+export function validerTraceHorodatee(points: readonly PointTrace[]): void {
+  let precedent: PointTrace | undefined;
+  let dernierT: number | undefined;
+  let metresDepuis = 0;
+  let segmentCoupe = false;
+  for (const point of points) {
+    if (precedent && !point.debutSegment) metresDepuis += distanceHaversineM(precedent, point);
+    if (point.debutSegment) {
+      segmentCoupe = true;
+      metresDepuis = 0;
+    }
+    if (point.t !== undefined) {
+      if (dernierT !== undefined && point.t <= dernierT) throw new Error('Horodatages GPS non croissants.');
+      if (dernierT !== undefined && !segmentCoupe) {
+        const secondes = (point.t - dernierT) / 1000;
+        if (secondes <= 0 || (metresDepuis / secondes) * 3.6 > 100) throw new Error('Saut GPS excessif.');
+      }
+      dernierT = point.t;
+      metresDepuis = 0;
+      segmentCoupe = false;
+    }
+    precedent = point;
+  }
+}
+
 /** Points d'un fichier GPX 1.0 ou 1.1 (trkpt, avec fréquence cardiaque si l'extension TrackPointExtension est présente). */
 export function parserGpx(xml: string): PointTrace[] {
   if (!xmlSansEntite(xml)) throw new Error('xml refuse');
   const doc: unknown = parseur.parse(xml);
   const points: PointTrace[] = [];
+  let premierSegment = true;
   for (const gpx of enfants(doc, 'gpx')) {
     for (const trk of enfants(gpx, 'trk')) {
       for (const seg of enfants(trk, 'trkseg')) {
+        let premierDuSegment = true;
         for (const pt of enfants(seg, 'trkpt')) {
           const lat = nombre(pt['@_lat'] as string | undefined);
           const lon = nombre(pt['@_lon'] as string | undefined);
           if (lat === undefined || lon === undefined || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+          const brut = texte(pt, 'time');
+          if (brut && !FUSEAU.test(brut.trim())) throw new Error('Chaque point horodaté doit avoir un fuseau.');
+          const t = horodatage(brut);
+          if (brut && t === undefined) throw new Error('Horodatage GPS invalide.');
           let fc: number | undefined;
+          let cad: number | undefined;
           for (const ext of enfants(pt, 'extensions')) {
-            for (const tpe of enfants(ext, 'TrackPointExtension')) fc ??= nombre(texte(tpe, 'hr'));
+            for (const tpe of enfants(ext, 'TrackPointExtension')) {
+              fc ??= nombre(texte(tpe, 'hr'));
+              cad ??= nombre(texte(tpe, 'cad'));
+            }
           }
-          points.push({ lat, lon, ele: nombre(texte(pt, 'ele')), t: horodatage(texte(pt, 'time')), fc });
+          const debutSegment = !premierSegment && premierDuSegment;
+          points.push({
+            lat,
+            lon,
+            ele: nombre(texte(pt, 'ele')),
+            t,
+            fc,
+            cad,
+            ...(debutSegment ? { debutSegment: true } : {}),
+          });
+          premierDuSegment = false;
         }
+        if (!premierDuSegment) premierSegment = false;
       }
     }
   }
+  validerTraceHorodatee(points);
   return points;
 }
 
@@ -258,6 +317,7 @@ export function parserTcx(xml: string): PointTrace[] {
                 ele: nombre(texte(tp, 'AltitudeMeters')),
                 t: horodatage(texte(tp, 'Time')),
                 fc: fcNoeud ? nombre(texte(fcNoeud, 'Value')) : undefined,
+                cad: nombre(texte(tp, 'Cadence')),
               });
             }
           }

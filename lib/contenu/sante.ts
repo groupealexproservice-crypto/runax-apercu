@@ -19,6 +19,11 @@ export const santeIndex: ContenuPage = {
   ],
   cartes: [
     {
+      href: '/sante/nutrition',
+      titre: 'Nutrition sportive',
+      texte: 'Repères sobres avant, pendant et après la course. Ce n’est pas un avis médical.',
+    },
+    {
       href: '/sante/prevenir-les-blessures',
       titre: 'Prévenir les blessures',
       texte: 'Ce que la recherche sait, ce qu’elle ignore, et des repères simples.',

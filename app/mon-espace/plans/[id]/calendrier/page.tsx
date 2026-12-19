@@ -4,6 +4,11 @@ import { notFound } from 'next/navigation';
 import { Badge } from '@/components/ui/Badge';
 import { PageHero } from '@/components/ui/PageHero';
 import { calendrierDuPlan, lundiDeLaSemaine } from '@/lib/domain/calendrier-plan';
+import { formaterKm } from '@/lib/domain/formats';
+import { comparerSeance, LIBELLES_COMPARAISON } from '@/lib/domain/prevu-realise';
+import { formaterTemps } from '@/lib/domain/temps';
+import { dateDuJour } from '@/lib/domain/validation';
+import { journalDe } from '@/lib/serveur/journal';
 import { planDe } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -36,6 +41,8 @@ export default async function Page({ params, searchParams }: Props) {
   // Un plan qui n'appartient pas à cette personne est traité comme inexistant.
   const enregistre = await planDe(usager.id, id);
   if (!enregistre) notFound();
+  const journal = await journalDe(usager.id);
+  const aujourdhui = dateDuJour(new Date());
 
   const saisie = typeof debut === 'string' ? debut : '';
   const lundi = saisie === '' ? null : lundiDeLaSemaine(saisie);
@@ -95,12 +102,18 @@ export default async function Page({ params, searchParams }: Props) {
                     Du {jourLisible(semaine.debut)} au {jourLisible(semaine.fin)}.
                   </p>
                   <ol>
-                    {semaine.seances.map((seance) => (
-                      <li key={seance.date}>
-                        <time dateTime={seance.date}>{jourLisible(seance.date)}</time> : {seance.titre} ·{' '}
-                        {seance.dureeMin} min
-                      </li>
-                    ))}
+                    {semaine.seances.map((seance) => {
+                      const comparaison = comparerSeance(seance, journal, aujourdhui);
+                      return (
+                        <li key={seance.date}>
+                          <time dateTime={seance.date}>{jourLisible(seance.date)}</time> : {seance.titre} · prévu{' '}
+                          {seance.dureeMin} min · {LIBELLES_COMPARAISON[comparaison.etat]}
+                          {comparaison.dureeRealiseeS !== null && comparaison.distanceRealiseeM !== null
+                            ? ` · réalisé ${formaterTemps(comparaison.dureeRealiseeS)}, ${formaterKm(comparaison.distanceRealiseeM)} km`
+                            : ''}
+                        </li>
+                      );
+                    })}
                   </ol>
                 </article>
               ))}

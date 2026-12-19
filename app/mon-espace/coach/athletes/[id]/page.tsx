@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BoutonCoaching } from '@/components/coaching/BoutonCoaching';
+import { PropositionAllure } from '@/components/coaching/PropositionAllure';
 import { FormulaireProgramme } from '@/components/coaching/FormulaireProgramme';
 import { MessageForm } from '@/components/ui/Champs';
 import { HealthNote } from '@/components/ui/HealthNote';
@@ -18,6 +19,7 @@ import {
 } from '@/lib/domain/coaching';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { espaceCoachPour } from '@/lib/serveur/coaching';
+import { plansPourCoach } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -41,6 +43,7 @@ export default async function Page({
   const avisTexte = avisCoaching(avis);
   const poste = await posteDe(espace.athleteId);
   const ouvertes = poste.alertes.filter((alerte) => alerteOuverte(alerte.statut));
+  const plans = await plansPourCoach(usager.id, id);
 
   return (
     <>
@@ -108,6 +111,16 @@ export default async function Page({
               ))}
             </ul>
           )}
+
+          <PropositionAllure
+            affectationId={id}
+            plans={plans.map((plan) => ({
+              id: plan.id,
+              titre: plan.titre,
+              seances: plan.plan.seancesStructurees?.length ?? 0,
+              proposition: plan.plan.proposition?.statut === 'proposee',
+            }))}
+          />
 
           <h2>Nouveau programme</h2>
           <FormulaireProgramme affectationId={id} />

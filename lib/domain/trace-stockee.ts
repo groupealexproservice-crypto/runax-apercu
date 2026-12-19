@@ -22,6 +22,9 @@ export interface TraceStockee {
 export interface PointBrut {
   lat: number;
   lon: number;
+  /** Horodatage en millisecondes, seulement le temps du contrôle. Il n’est pas écrit en base. */
+  t?: number;
+  debutSegment?: boolean;
 }
 
 function fini(point: PointBrut): boolean {
@@ -36,7 +39,8 @@ function cumul(points: readonly PointBrut[]): number[] {
     const precedent = points[i - 1];
     const courant = points[i];
     if (!precedent || !courant) continue;
-    distances.push((distances[i - 1] ?? 0) + distanceHaversineM(precedent, courant));
+    const pas = courant.debutSegment ? 0 : distanceHaversineM(precedent, courant);
+    distances.push((distances[i - 1] ?? 0) + pas);
   }
   return distances;
 }
@@ -222,7 +226,38 @@ export function lirePointsBruts(brut: string): PointBrut[] | null {
     const lat = (item as { lat?: unknown }).lat;
     const lon = (item as { lon?: unknown }).lon;
     if (typeof lat !== 'number' || typeof lon !== 'number' || !fini({ lat, lon })) return null;
-    points.push({ lat, lon });
+    const brutT = (item as { t?: unknown }).t;
+    const debut = (item as { debutSegment?: unknown }).debutSegment;
+    if (brutT !== undefined && (typeof brutT !== 'number' || !Number.isFinite(brutT))) return null;
+    if (debut !== undefined && debut !== true) return null;
+    points.push({
+      lat,
+      lon,
+      ...(typeof brutT === 'number' ? { t: brutT } : {}),
+      ...(debut === true ? { debutSegment: true } : {}),
+    });
+  }
+  let precedent: PointBrut | undefined;
+  let dernierT: number | undefined;
+  let metresDepuis = 0;
+  let segmentCoupe = false;
+  for (const point of points) {
+    if (precedent && !point.debutSegment) metresDepuis += distanceHaversineM(precedent, point);
+    if (point.debutSegment) {
+      segmentCoupe = true;
+      metresDepuis = 0;
+    }
+    if (point.t !== undefined) {
+      if (dernierT !== undefined && point.t <= dernierT) return null;
+      if (dernierT !== undefined && !segmentCoupe) {
+        const secondes = (point.t - dernierT) / 1000;
+        if (secondes <= 0 || (metresDepuis / secondes) * 3.6 > 100) return null;
+      }
+      dernierT = point.t;
+      metresDepuis = 0;
+      segmentCoupe = false;
+    }
+    precedent = point;
   }
   return points;
 }

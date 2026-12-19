@@ -351,7 +351,7 @@ a.card:hover,
   padding-top: 8px;
 }
 .card--light {
-  background: #fff;
+  background: var(--graphite-2);
   border-color: #e2e0da;
   color: var(--ink);
 }

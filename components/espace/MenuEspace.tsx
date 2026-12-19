@@ -62,6 +62,8 @@ const ONGLETS: { href: string; label: string; actif: (chemin: string) => boolean
 const PLUS = [
   { href: '/mon-espace/pilotage', label: 'Poste de pilotage' },
   { href: '/mon-espace/plans', label: 'Plans enregistrés' },
+  { href: '/mon-espace/sorties/direct', label: 'Chronomètre et suivi' },
+  { href: '/communaute/clubs', label: 'Clubs' },
   { href: '/mon-espace/academie', label: 'Académie' },
   { href: '/mon-espace/profil', label: 'Profil' },
   { href: '/mon-espace/onboarding', label: 'Profil de coureur' },

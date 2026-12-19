@@ -25,10 +25,20 @@ import { parserFit } from '@/lib/domain/fit';
 import { TITRE_MAX } from '@/lib/domain/sorties';
 import { formaterAllure, formaterTemps } from '@/lib/domain/temps';
 import { parserGpx, parserTcx, totauxTcx } from '@/lib/domain/traces';
+import { passagesDepuisKilometres } from '@/lib/domain/passages';
+import { toursTcx, type TourLu } from '@/lib/domain/tours';
 import { dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
 
 interface Fichier extends FichierLu {
   nom: string;
+  tours: TourLu[];
+  empreinte: string;
+}
+
+async function empreinteSha256(octets: Uint8Array): Promise<string> {
+  const copie = octets.slice();
+  const digest = await crypto.subtle.digest('SHA-256', copie);
+  return Array.from(new Uint8Array(digest), (octet) => octet.toString(16).padStart(2, '0')).join('');
 }
 
 const nf = new Intl.NumberFormat('fr-CA', { maximumFractionDigits: 2 });
@@ -252,14 +262,16 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
     setAnnonce('');
     try {
       const nom = source.name.toLowerCase();
+      const octets = new Uint8Array(await source.arrayBuffer());
+      const empreinte = await empreinteSha256(octets);
       if (nom.endsWith('.fit')) {
-        const tampon = new Uint8Array(await source.arrayBuffer());
         let points;
         let session;
+        let tours;
         try {
-          ({ points, session } = parserFit(tampon));
+          ({ points, session, tours } = parserFit(octets));
         } finally {
-          tampon.fill(0);
+          octets.fill(0);
         }
         if (points.length > 100_000) throw new Error('trop de points');
         setFichier({
@@ -267,24 +279,43 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
           points,
           distanceTotaleM: session.distanceM ?? null,
           dureeTotaleS: session.dureeS ?? null,
+          tours,
+          empreinte,
         });
       } else if (nom.endsWith('.gpx') || nom.endsWith('.tcx')) {
-        let texte: string | null = await source.text();
+        let texte: string | null = new TextDecoder().decode(octets);
+        octets.fill(0);
         const tcx = nom.endsWith('.tcx');
         const points = tcx ? parserTcx(texte) : parserGpx(texte);
         const totaux = tcx ? totauxTcx(texte) : { distanceM: null, dureeS: null };
+        const tours = tcx ? toursTcx(texte) : [];
         texte = null;
         if (points.length > 100_000) throw new Error('trop de points');
         if (points.length < 2 && totaux.distanceM === null && totaux.dureeS === null) {
           throw new Error('trop peu de points');
         }
-        setFichier({ nom: source.name, points, distanceTotaleM: totaux.distanceM, dureeTotaleS: totaux.dureeS });
+        setFichier({
+          nom: source.name,
+          points,
+          distanceTotaleM: totaux.distanceM,
+          dureeTotaleS: totaux.dureeS,
+          tours,
+          empreinte,
+        });
       } else {
         throw new Error('extension non prise en charge');
       }
-    } catch {
+    } catch (erreur) {
+      const detail = erreur instanceof Error ? erreur.message : '';
+      const connu =
+        detail.includes('fuseau') ||
+        detail.includes('Saut GPS') ||
+        detail.includes('Horodatage') ||
+        detail.includes('Horodatages');
       setErreur(
-        "Ce fichier n'a pas pu être lu. Vérifiez qu'il s'agit d'un export GPX, TCX ou FIT, non chiffré, qui contient une trace avec au moins deux points ou les totaux d'une séance.",
+        connu
+          ? detail
+          : "Ce fichier n'a pas pu être lu. Vérifiez qu'il s'agit d'un export GPX, TCX ou FIT, non chiffré, qui contient une trace avec au moins deux points ou les totaux d'une séance.",
       );
     } finally {
       setLecture(false);
@@ -532,7 +563,43 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
               <strong>{chiffres.fcMax ? `${nf0.format(chiffres.fcMax)} bpm` : '—'}</strong>
               <span>Fréquence cardiaque maximale</span>
             </li>
+            <li>
+              <strong>{chiffres.cadenceMoyenne !== null ? `${nf0.format(chiffres.cadenceMoyenne)}` : '—'}</strong>
+              <span>Cadence moyenne, si le fichier la donne</span>
+            </li>
           </ul>
+
+          {fichier.tours.length > 0 ? (
+            <div className="table-wrap">
+              <table className="table">
+                <caption>
+                  Tours lus dans le fichier. Une case vide signifie que le fichier ne donne pas la valeur.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Tour</th>
+                    <th scope="col">Distance</th>
+                    <th scope="col">Durée</th>
+                    <th scope="col">Fréquence</th>
+                    <th scope="col">Cadence</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {fichier.tours.map((tour, index) => (
+                    <tr key={index}>
+                      <td>{index + 1}</td>
+                      <td>{tour.distanceM !== null ? `${nf.format(tour.distanceM / 1000)} km` : '—'}</td>
+                      <td>{tour.dureeS !== null ? formaterTemps(tour.dureeS) : '—'}</td>
+                      <td>{tour.fcMoyenne !== null ? `${tour.fcMoyenne} bpm` : '—'}</td>
+                      <td>{tour.cadence !== null ? String(tour.cadence) : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="outil__etiquette">Aucun tour dans ce fichier. Les tours ne sont pas inventés.</p>
+          )}
 
           {masque ? (
             chemin ? (
@@ -658,10 +725,21 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
                   valeurs={valeursJournal}
                   champsCaches={{
                     ...frequences,
+                    empreinteFichier: fichier.empreinte,
+                    ...(chiffres.cadenceMoyenne !== null ? { cadenceMoyenne: String(chiffres.cadenceMoyenne) } : {}),
+                    ...(fichier.tours.length > 0 ? { tours: JSON.stringify({ v: 1, items: fichier.tours }) } : {}),
+                    ...(passagesDepuisKilometres(chiffres.kilometres)
+                      ? { passages: JSON.stringify(passagesDepuisKilometres(chiffres.kilometres)) }
+                      : {}),
                     ...(choix === true && fichier.points.length >= 2
                       ? {
                           pointsGps: JSON.stringify(
-                            fichier.points.map((point) => ({ lat: point.lat, lon: point.lon })),
+                            fichier.points.map((point) => ({
+                              lat: point.lat,
+                              lon: point.lon,
+                              ...(point.t !== undefined ? { t: point.t } : {}),
+                              ...(point.debutSegment ? { debutSegment: true } : {}),
+                            })),
                           ),
                         }
                       : {}),

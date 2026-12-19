@@ -50,7 +50,10 @@ export interface OptionsLecture {
   verrouiller?: boolean;
 }
 
-export type ChampsProfil = Pick<UsagerStocke, 'pseudo' | 'pseudoNormalise' | 'biographie' | 'profilPublic'>;
+export type ChampsProfil = Pick<UsagerStocke, 'pseudo' | 'pseudoNormalise' | 'biographie' | 'profilPublic'> & {
+  /** Absent : le prénom déjà enregistré reste inchangé. */
+  prenom?: string;
+};
 export type ChampsSortie = Pick<
   SortieStockee,
   'date' | 'type' | 'titre' | 'distanceM' | 'dureeS' | 'deniveleM' | 'notes' | 'ressenti' | 'rpe' | 'modifieLe'
@@ -237,6 +240,7 @@ export interface DepotSorties {
   definirPartage(id: string, partage: SortieStockee['partage'], partageLe: string | null): Promise<void>;
   definirMasquee(id: string, masquee: boolean): Promise<void>;
   definirTrace(id: string, trace: SortieStockee['traceGps']): Promise<void>;
+  definirPassages(id: string, passages: SortieStockee['passages']): Promise<void>;
   supprimer(id: string): Promise<void>;
   supprimerDeAuteur(auteurId: string): Promise<void>;
   ajouterBravo(sortieId: string, usagerId: string): Promise<void>;
@@ -467,6 +471,35 @@ export interface DepotBilans {
   supprimerDe(athleteId: string): Promise<void>;
 }
 
+export interface DepotSocial {
+  clubs(): Promise<import('../modele').ClubStocke[]>;
+  club(id: string): Promise<import('../modele').ClubStocke | null>;
+  insererClub(club: import('../modele').ClubStocke): Promise<void>;
+  masquerClub(id: string, masque: boolean): Promise<void>;
+  membres(clubId: string): Promise<import('../modele').MembreClubStocke[]>;
+  membre(clubId: string, usagerId: string): Promise<import('../modele').MembreClubStocke | null>;
+  ajouterMembre(membre: import('../modele').MembreClubStocke): Promise<void>;
+  retirerMembre(clubId: string, usagerId: string): Promise<void>;
+  challenges(): Promise<import('../modele').ChallengeStocke[]>;
+  challenge(id: string): Promise<import('../modele').ChallengeStocke | null>;
+  insererChallenge(challenge: import('../modele').ChallengeStocke): Promise<void>;
+  masquerChallenge(id: string, masque: boolean): Promise<void>;
+  participantsChallenge(challengeId: string): Promise<import('../modele').ParticipantChallengeStocke[]>;
+  ajouterParticipantChallenge(participant: import('../modele').ParticipantChallengeStocke): Promise<void>;
+  retirerParticipantChallenge(challengeId: string, usagerId: string): Promise<void>;
+  evenements(): Promise<import('../modele').EvenementSportifStocke[]>;
+  evenement(id: string): Promise<import('../modele').EvenementSportifStocke | null>;
+  insererEvenement(evenement: import('../modele').EvenementSportifStocke): Promise<void>;
+  masquerEvenement(id: string, masque: boolean): Promise<void>;
+  participantsEvenement(evenementId: string): Promise<import('../modele').ParticipantEvenementStocke[]>;
+  ajouterParticipantEvenement(participant: import('../modele').ParticipantEvenementStocke): Promise<void>;
+  retirerParticipantEvenement(evenementId: string, usagerId: string): Promise<void>;
+  signalements(): Promise<import('../modele').SignalementSocialStocke[]>;
+  insererSignalement(signalement: import('../modele').SignalementSocialStocke): Promise<void>;
+  fermerSignalement(id: string, statut: 'traite' | 'classe'): Promise<void>;
+  supprimerDe(usagerId: string): Promise<void>;
+}
+
 export interface DepotRappels {
   deUsager(usagerId: string): Promise<RappelEnvoyeStocke[]>;
   dernier(usagerId: string): Promise<RappelEnvoyeStocke | null>;
@@ -500,6 +533,7 @@ export interface Depots {
   preferencesRappels: DepotPreferencesRappels;
   rappelsEnvoyes: DepotRappels;
   bilansRecuperation: DepotBilans;
+  social: DepotSocial;
   limitation: DepotLimitation;
 }
 
