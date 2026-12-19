@@ -1,0 +1,36 @@
+# Architecture BENEX ATHLETIC
+
+Décision du 18 décembre 2026. Elle remplace, pour le nom public et la carte du produit, la décision du 13 décembre qui gardait le nom RUNAX.
+
+## Produit
+
+BENEX ATHLETIC est un seul produit : un compte, une base, huit espaces.
+
+| Espace       | Page                   | Entrée déjà construite                                 |
+| ------------ | ---------------------- | ------------------------------------------------------ |
+| Athlète      | `/espaces/athlete`     | `/mon-espace`                                          |
+| Entraîneurs  | `/espaces/pro`         | `/mon-espace/coach`                                    |
+| Pilotage     | `/espaces/admin`       | `/administration`                                      |
+| Aide au plan | `/espaces/ai`          | `/entrainement/plans`                                  |
+| Académie     | `/espaces/academy`     | `/apprendre`                                           |
+| Communauté   | `/espaces/communaute`  | `/communaute`                                          |
+| Stages       | `/espaces/camps`       | moteur de places et de liste d’attente, catalogue vide |
+| Charge       | `/espaces/performance` | sommes du journal                                      |
+
+Le nom public est `lib/ecosysteme/marque.ts`. Les variables d’environnement gardent le préfixe `RUNAX_` : ce sont des identifiants techniques, pas le nom affiché.
+
+## Offre
+
+Le coaching humain coûte 35 $ CA par mois, avant taxes (TPS et TVQ au Québec, `lib/domain/taxes.ts`). Le paiement n’est pas activé : aucune carte n’est demandée. Les autres prix (formations, stages, options) ne sont pas en vente.
+
+## Ce qui n’est pas réécrit
+
+Comptes, sessions, journal, communauté, modération, conformité, courriels, PostgreSQL et les tests qui les couvrent restent en place. L’application Node précédente (GPS, carte) est archivée sur `archive-avant-refonte-application`. Elle n’est pas le socle de cette version.
+
+## Langues
+
+Français sans préfixe, anglais sous `/en` lorsque `RUNAX_LANGUES=fr,en`. Le réglage vide laisse le français seul, le temps de la relecture des textes anglais. Le lancement prévu sert les deux.
+
+## Hors de ce dépôt
+
+Paiement réel, envoi de courriels, base hébergée, montres, publication App Store et Google Play : ils attendent un compte, une clé ou une validation. Rien de cela n’est simulé comme s’il fonctionnait.

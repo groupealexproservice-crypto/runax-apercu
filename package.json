@@ -1,0 +1,68 @@
+{
+  "name": "runax-plateforme",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "BENEX ATHLETIC — the complete running ecosystem. Coaching humain à 35 $ CA par mois, avant taxes.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:postgres": "vitest run --config vitest.postgres.config.ts",
+    "e2e": "playwright test",
+    "verif": "node scripts/verif-marque.mjs",
+    "verif:demarrage": "node scripts/verifier-demarrage.mjs",
+    "db:migrer": "node scripts/db-migrer.mjs",
+    "donnees:migrer": "node --import ./scripts/chargeur-ts.mjs scripts/migrer-donnees.ts",
+    "donnees:repetition": "node scripts/repeter-migration.mjs",
+    "sauvegarde:creer": "node --import ./scripts/chargeur-ts.mjs scripts/sauvegarde.ts creer",
+    "sauvegarde:controler": "node --import ./scripts/chargeur-ts.mjs scripts/sauvegarde.ts controler",
+    "sauvegarde:restaurer": "node --import ./scripts/chargeur-ts.mjs scripts/sauvegarde.ts restaurer",
+    "sauvegarde:lister": "node --import ./scripts/chargeur-ts.mjs scripts/sauvegarde.ts lister",
+    "sauvegarde:suppressions": "node --import ./scripts/chargeur-ts.mjs scripts/sauvegarde.ts suppressions",
+    "sauvegarde:exercice": "node --import ./scripts/chargeur-ts.mjs scripts/exercice-restauration.ts",
+    "sessions:revoquer": "node --import ./scripts/chargeur-ts.mjs scripts/sessions.ts revoquer",
+    "icones": "node scripts/generer-icones.mjs",
+    "qualite": "npm run lint && npm run typecheck && npm run test && npm run verif && npm run build"
+  },
+  "dependencies": {
+    "fast-xml-parser": "5.12.1",
+    "marked": "18.4.1",
+    "next": "16.5.1",
+    "nodemailer": "10.6.6",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.1",
+    "prettier": "3.10.2",
+    "smtp-server": "3.21.11",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "@axe-core/playwright": {
+      "playwright-core": "1.63.0"
+    }
+  }
+}

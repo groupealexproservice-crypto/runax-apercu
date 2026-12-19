@@ -1,0 +1,467 @@
+/**
+ * Comptes membres : création, connexion, sessions, profil, blocages, export et suppression.
+ * Chaque opération opère sur le compte désigné par l'appelant, déjà identifié côté serveur.
+ */
+
+import { randomUUID } from 'node:crypto';
+import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
+import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
+import { libelleRegle } from '@/lib/domain/moderation';
+import { pseudoRetire } from './moderation';
+import { mettreEnFile, reservationsDe } from './securite-compte';
+import { DUREE_SESSION_MS, empreinteJeton, nouveauJeton } from './sessions';
+import { noterEvenement } from './audit';
+import { ligneSuppression } from './journal-suppressions';
+import { retirerPlansDe } from './plans-enregistres';
+import { coachingPourExport, retirerCoachingDe } from './coaching';
+import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
+import { ErreurMetier } from './erreurs';
+import { calculFictif, hacherMotDePasse, verifierMotDePasse } from './mots-de-passe';
+import type { AvisIncidentStocke, LangueCourriel, SessionStockee, UsagerStocke } from './modele';
+
+export interface ProfilComplet {
+  id: string;
+  pseudo: string;
+  courriel: string;
+  profilPublic: boolean;
+  biographie: string;
+  creeLe: string;
+  courrielVerifieLe: string | null;
+  langue: LangueCourriel;
+  /** Nouvelle adresse demandée, en attente de confirmation, et instant de la demande. */
+  courrielEnAttente: string | null;
+  courrielEnAttenteLe: string | null;
+}
+
+function nouvelleSession(usagerId: string, jeton: string, maintenant: Date): SessionStockee {
+  return {
+    empreinte: empreinteJeton(jeton),
+    usagerId,
+    creeLe: maintenant.toISOString(),
+    expireLe: new Date(maintenant.getTime() + DUREE_SESSION_MS).toISOString(),
+  };
+}
+
+/** Même message pour un courriel déjà utilisé : on ne révèle pas quels comptes existent. */
+function refusCreation(): ErreurMetier {
+  return ErreurMetier.traduite('account.errors.creationRefused');
+}
+
+/**
+ * Création du compte, avec une session ouverte. Un courriel de confirmation de l'adresse est mis en file dans la même
+ * transaction (A1, 2e partie).
+ */
+export async function creerCompte(
+  entree: {
+    pseudo: string;
+    courriel: string;
+    motDePasse: string;
+    /** Pays déclaré et âge minimal vérifié à l'inscription (lib/domain/age.ts). */
+    pays: string;
+    ageMinimum: number;
+    langue?: LangueCourriel;
+  },
+  options?: OptionsStockage,
+): Promise<{ usagerId: string; jeton: string }> {
+  const motDePasseHache = await hacherMotDePasse(entree.motDePasse);
+  const jeton = nouveauJeton();
+  const maintenant = maintenantDe(options);
+  const usagerId = randomUUID();
+  const pseudoNormalise = normaliserPseudo(entree.pseudo);
+
+  await stockageDe(options).transaction(async (d) => {
+    // Une adresse qu'un compte vient de quitter lui reste réservée tant qu'il peut la rétablir (« Ce n'était pas moi »),
+    // et un pseudo retiré par une décision de modération en vigueur ne se reprend pas : même refus que pour une adresse
+    // ou un pseudo pris, sans dire laquelle des raisons s'applique.
+    if (
+      (await d.usagers.parCourriel(entree.courriel)) ||
+      (await d.usagers.parPseudoNormalise(pseudoNormalise)) ||
+      (await pseudoRetire(d, pseudoNormalise)) ||
+      (await reservationsDe(d, entree.courriel, maintenant)).length > 0
+    ) {
+      throw refusCreation();
+    }
+    const usager: UsagerStocke = {
+      id: usagerId,
+      pseudo: entree.pseudo,
+      pseudoNormalise,
+      courriel: entree.courriel,
+      motDePasse: motDePasseHache,
+      profilPublic: false,
+      biographie: '',
+      creeLe: maintenant.toISOString(),
+      politiqueVersion: POLITIQUE_VERSION,
+      consentementLe: maintenant.toISOString(),
+      courrielVerifieLe: null,
+      langue: entree.langue ?? 'fr',
+      pays: entree.pays,
+      ageMinimum: entree.ageMinimum,
+      courrielEnAttente: null,
+      courrielEnAttenteLe: null,
+    };
+    try {
+      await d.usagers.inserer(usager);
+    } catch (erreur) {
+      // Deux inscriptions simultanées avec le même courriel ou pseudo : la base refuse la seconde.
+      if (erreur instanceof ErreurConflit) throw refusCreation();
+      throw erreur;
+    }
+    await d.sessions.supprimerExpirees(maintenant);
+    await d.sessions.inserer(nouvelleSession(usagerId, jeton, maintenant));
+    await mettreEnFile(d, usagerId, 'verification', maintenant);
+  });
+
+  return { usagerId, jeton };
+}
+
+export async function connecter(
+  entree: { courriel: string; motDePasse: string },
+  options?: OptionsStockage,
+): Promise<{ usagerId: string; jeton: string } | null> {
+  const stockage = stockageDe(options);
+  const usager = await stockage.lire((d) => d.usagers.parCourriel(entree.courriel));
+  if (!usager) {
+    await calculFictif(entree.motDePasse);
+    return null;
+  }
+  const exact = await verifierMotDePasse(entree.motDePasse, usager.motDePasse);
+  if (!exact) return null;
+
+  const jeton = nouveauJeton();
+  const maintenant = maintenantDe(options);
+  const usagerId = usager.id;
+  const ouverte = await stockage.transaction(async (d) => {
+    // Le compte a pu être supprimé entre la vérification et l'ouverture de la session.
+    if (!(await d.usagers.verrouiller(usagerId))) return false;
+    await d.sessions.supprimerExpirees(maintenant);
+    await d.sessions.inserer(nouvelleSession(usagerId, jeton, maintenant));
+    return true;
+  });
+  return ouverte ? { usagerId, jeton } : null;
+}
+
+export async function fermerSession(jeton: string, options?: OptionsStockage): Promise<void> {
+  const empreinte = empreinteJeton(jeton);
+  await stockageDe(options).transaction((d) => d.sessions.supprimerParEmpreinte(empreinte));
+}
+
+/**
+ * Nouvel accord du compte à la version en vigueur de la politique de confidentialité. Cette version et la date de
+ * l'accord remplacent celles du compte ; le texte de chaque version reste dans l'historique du dépôt de code.
+ */
+export async function accepterPolitique(usagerId: string, options?: OptionsStockage): Promise<void> {
+  const instant = maintenantDe(options).toISOString();
+  await stockageDe(options).transaction((d) => d.usagers.accepterPolitique(usagerId, POLITIQUE_VERSION, instant));
+}
+
+export async function profilDe(usagerId: string, options?: OptionsStockage): Promise<ProfilComplet | null> {
+  const u = await stockageDe(options).lire((d) => d.usagers.parId(usagerId));
+  if (!u) return null;
+  return {
+    id: u.id,
+    pseudo: u.pseudo,
+    courriel: u.courriel,
+    profilPublic: u.profilPublic,
+    biographie: u.biographie,
+    creeLe: u.creeLe,
+    courrielVerifieLe: u.courrielVerifieLe,
+    langue: u.langue,
+    courrielEnAttente: u.courrielEnAttente,
+    courrielEnAttenteLe: u.courrielEnAttenteLe,
+  };
+}
+
+export async function modifierProfil(
+  usagerId: string,
+  entree: { pseudo: string; biographie: string; profilPublic: boolean },
+  options?: OptionsStockage,
+): Promise<void> {
+  const pseudoNormalise = normaliserPseudo(entree.pseudo);
+  const pseudoPris = () => ErreurMetier.traduite('account.errors.usernameTaken');
+  await stockageDe(options).transaction(async (d) => {
+    const usager = await d.usagers.parId(usagerId, { verrouiller: true });
+    if (!usager) throw ErreurMetier.traduite('account.errors.accountNotFound');
+    if (pseudoNormalise !== usager.pseudoNormalise && (await d.usagers.parPseudoNormalise(pseudoNormalise))) {
+      throw pseudoPris();
+    }
+    // Un pseudo retiré par une décision de modération en vigueur ne se reprend pas, ni par la personne visée ni par
+    // une autre (lib/serveur/moderation.ts). Le message ne dit pas pourquoi : il ne révèle aucune décision.
+    if (pseudoNormalise !== usager.pseudoNormalise && (await pseudoRetire(d, pseudoNormalise))) {
+      throw ErreurMetier.traduite('account.errors.usernameUnavailable');
+    }
+    try {
+      await d.usagers.modifierProfil(usagerId, {
+        pseudo: entree.pseudo,
+        pseudoNormalise,
+        biographie: entree.biographie,
+        profilPublic: entree.profilPublic,
+      });
+    } catch (erreur) {
+      if (erreur instanceof ErreurConflit) throw pseudoPris();
+      throw erreur;
+    }
+  });
+}
+
+export async function blocagesDe(
+  usagerId: string,
+  options?: OptionsStockage,
+): Promise<{ id: string; pseudo: string }[]> {
+  return stockageDe(options).lire(async (d) => {
+    const blocages = await d.blocages.deAuteur(usagerId);
+    const cibles = new Map((await d.usagers.parIds(blocages.map((b) => b.cibleId))).map((u) => [u.id, u]));
+    return blocages.flatMap((b) => {
+      const cible = cibles.get(b.cibleId);
+      return cible ? [{ id: cible.id, pseudo: cible.pseudo }] : [];
+    });
+  });
+}
+
+export async function bloquer(auteurId: string, cibleId: string, options?: OptionsStockage): Promise<void> {
+  if (auteurId === cibleId) throw new ErreurMetier('Vous ne pouvez pas vous bloquer vous-même.');
+  const creeLe = maintenantDe(options).toISOString();
+  await stockageDe(options).transaction(async (d) => {
+    if (!(await d.usagers.parId(cibleId))) throw new ErreurMetier('Ce membre est introuvable.');
+    if (await d.blocages.existe(auteurId, cibleId)) return;
+    await d.blocages.inserer({ auteurId, cibleId, creeLe });
+  });
+}
+
+export async function debloquer(auteurId: string, cibleId: string, options?: OptionsStockage): Promise<void> {
+  await stockageDe(options).transaction((d) => d.blocages.supprimer(auteurId, cibleId));
+}
+
+/**
+ * Export des données du compte (droit d'accès de la Loi 25). Ne contient jamais le mot de passe,
+ * les jetons de session ni les données d'autres membres, sauf leur pseudo et leurs réactions à vos sorties.
+ */
+export async function exporterDonnees(usagerId: string, options?: OptionsStockage): Promise<Record<string, unknown>> {
+  const exporteLe = maintenantDe(options).toISOString();
+  return stockageDe(options).lire(async (d) => {
+    const usager = await d.usagers.parId(usagerId);
+    if (!usager) throw ErreurMetier.traduite('account.errors.accountNotFound');
+    const mesSorties = await d.sorties.deAuteur(usagerId);
+    const commentees = await d.sorties.commenteesPar(usagerId);
+    const saluees = await d.sorties.salueesPar(usagerId);
+    const blocages = await d.blocages.deAuteur(usagerId);
+    const signalements = await d.signalements.envoyesPar(usagerId);
+    const plans = await d.plans.de(usagerId);
+    const coaching = await coachingPourExport(d, usagerId);
+    const courriels = await d.courriels.de(usagerId);
+    const jetons = await d.jetons.de(usagerId);
+    const consentements = await d.consentements.de(usagerId);
+    const decisions = await d.decisions.deAuteur(usagerId);
+    // Avis d'incident reçus : leur texte, dans la langue des courriels du compte, tant que l'avis est conservé.
+    const avisRecus = new Map<string, AvisIncidentStocke>();
+    for (const avisId of new Set(courriels.flatMap((c) => (c.avisId === null ? [] : [c.avisId])))) {
+      const avis = await d.avisIncidents.parId(avisId);
+      if (avis) avisRecus.set(avisId, avis);
+    }
+    const pseudoDe = await pseudosDe(
+      d,
+      [
+        ...mesSorties.flatMap((s) => s.commentaires.map((c) => c.auteurId)),
+        ...commentees.map((s) => s.auteurId),
+        ...saluees.map((s) => s.auteurId),
+        ...blocages.map((b) => b.cibleId),
+      ],
+      'compte supprimé',
+    );
+
+    return {
+      exporteLe,
+      portee:
+        'Données de votre compte BENEX ATHLETIC. Le mot de passe, les jetons de session et les liens envoyés par courriel ne sont jamais inclus.',
+      compte: {
+        pseudo: usager.pseudo,
+        courriel: usager.courriel,
+        biographie: usager.biographie,
+        profilPublic: usager.profilPublic,
+        creeLe: usager.creeLe,
+        politiqueVersion: usager.politiqueVersion,
+        consentementLe: usager.consentementLe,
+        courrielVerifieLe: usager.courrielVerifieLe,
+        langueDesCourriels: usager.langue,
+        // Pays déclaré et âge minimal vérifié à l'inscription. La date de naissance n'est jamais conservée.
+        paysDeResidence: usager.pays,
+        ageMinimumApplique: usager.ageMinimum,
+        // Changement d'adresse demandé, pas encore confirmé ; null sans demande en cours.
+        changementAdresseEnCours:
+          usager.courrielEnAttente === null
+            ? null
+            : { nouvelleAdresse: usager.courrielEnAttente, demandeLe: usager.courrielEnAttenteLe },
+        // Anciennes adresses que le lien « Ce n'était pas moi », envoyé après un changement, rétablit ; le lien lui-même
+        // n'est jamais inclus. Retirées avec leur lien, une fois expiré.
+        adressesARetablir: jetons.flatMap((j) =>
+          j.courrielARetablir === null
+            ? []
+            : [
+                {
+                  adresse: j.courrielARetablir,
+                  lienEnvoyeLe: j.creeLe,
+                  valableJusquAu: j.expireLe,
+                  utiliseLe: j.utiliseLe,
+                },
+              ],
+        ),
+      },
+      // Accords particuliers, actifs ou retirés, avec la version du texte lu.
+      consentements: consentements.map((c) => {
+        const texte = TEXTES_CONSENTEMENT[c.type];
+        return {
+          type: c.type,
+          titre: texte.titre,
+          version: c.version,
+          accordeLe: c.accordeLe,
+          retireLe: c.retireLe,
+          texteLu: c.version === texte.version ? texte.texte : null,
+        };
+      }),
+      // Courriels de service envoyés ou prévus : nature, dates et état ; ni texte ni lien, sauf le texte d'un avis
+      // d'incident de confidentialité, le même pour toutes les personnes avisées.
+      courrielsDeService: courriels.map((c) => {
+        const avis = c.avisId === null ? undefined : avisRecus.get(c.avisId);
+        return {
+          modele: c.modele,
+          creeLe: c.creeLe,
+          statut: c.statut,
+          traiteLe: c.traiteLe,
+          // Avis encore à envoyer à l'ancienne adresse après un changement, ou à l'adresse remplacée par un
+          // rétablissement : les seules adresses que la file garde.
+          ...(c.destinataire !== null ? { destinataire: c.destinataire } : {}),
+          ...(avis ? { avisIncident: avis.contenu[usager.langue] } : {}),
+        };
+      }),
+      sorties: mesSorties.map((s) => ({
+        date: s.date,
+        type: s.type,
+        titre: s.titre,
+        distanceM: s.distanceM,
+        dureeS: s.dureeS,
+        deniveleM: s.deniveleM,
+        notes: s.notes,
+        // Fréquence cardiaque (battements par minute) : présente seulement avec l'accord « sante ».
+        fcMoyenne: s.fcMoyenne,
+        fcMax: s.fcMax,
+        origine: s.origine,
+        partage: s.partage,
+        partageLe: s.partageLe,
+        creeLe: s.creeLe,
+        modifieLe: s.modifieLe,
+        bravosRecus: s.bravos.length,
+        commentairesRecus: s.commentaires.map((c) => ({
+          auteur: pseudoDe(c.auteurId),
+          texte: c.texte,
+          creeLe: c.creeLe,
+          masque: c.masque,
+        })),
+      })),
+      commentairesEcrits: commentees.flatMap((s) =>
+        s.auteurId === usagerId
+          ? []
+          : s.commentaires
+              .filter((c) => c.auteurId === usagerId)
+              .map((c) => ({ sortieAuteur: pseudoDe(s.auteurId), texte: c.texte, creeLe: c.creeLe })),
+      ),
+      bravosDonnes: saluees.map((s) => ({ sortieAuteur: pseudoDe(s.auteurId) })),
+      blocages: blocages.map((b) => ({ pseudo: pseudoDe(b.cibleId), creeLe: b.creeLe })),
+      signalementsEnvoyes: signalements.map((g) => ({
+        type: g.cibleType,
+        motif: g.motif,
+        precision: g.precision,
+        creeLe: g.creeLe,
+        statut: g.statut,
+        fermeLe: g.fermeLe,
+      })),
+      // Décisions de modération sur vos contenus ou votre profil : exposé des motifs, contestation et réponse ; pour un
+      // profil, les mesures et ce qui a été retiré, tant que c'est gardé. Ni la personne qui a signalé, ni la personne
+      // de l'équipe qui a décidé n'y figurent.
+      decisionsDeModeration: decisions.map((x) => ({
+        contenu: x.cibleType,
+        regle: libelleRegle(x.regle),
+        explication: x.explication,
+        decideLe: x.decideLe,
+        etat: x.etat,
+        leveeLe: x.leveeLe,
+        contestation: x.contestation,
+        contestationTexte: x.contestationTexte,
+        contesteLe: x.contesteLe,
+        reponse: x.reponse,
+        reponduLe: x.reponduLe,
+        ...(x.cibleType === 'membre'
+          ? {
+              pseudoRemplace: x.pseudoRemplace,
+              ancienPseudo: x.ancienPseudo,
+              pseudoAttribue: x.pseudoAttribue,
+              presentationRetiree: x.presentationRetiree,
+              anciennePresentation: x.anciennePresentation,
+            }
+          : {}),
+      })),
+      plansEnregistres: plans.map((p) => ({ creeLe: p.creeLe, titre: p.titre, plan: p.plan })),
+      coaching,
+    };
+  });
+}
+
+/**
+ * Retire le compte et ce qui en découle : sorties, commentaires, bravos, blocages, sessions, liens envoyés par
+ * courriel, messages en file, historique des consentements et décisions de modération visant ses contenus.
+ * Les signalements envoyés par la personne sont retirés ; ceux qui visaient ses contenus sont marqués comme sans objet.
+ * N'écrit pas le journal de l'équipe : supprimerCompte l'écrit, la réapplication après restauration aussi
+ * (lib/serveur/sauvegarde/suppressions.ts).
+ */
+export async function retirerCompte(d: Depots, usagerId: string): Promise<void> {
+  await d.usagers.verrouiller(usagerId);
+  const sortiesRetirees = (await d.sorties.deAuteur(usagerId)).map((s) => s.id);
+  const commentairesRetires = (await d.sorties.commenteesPar(usagerId)).flatMap((s) =>
+    s.commentaires.filter((c) => c.auteurId === usagerId).map((c) => c.id),
+  );
+
+  await d.signalements.supprimerEnvoyesPar(usagerId);
+  await d.signalements.marquerCiblesSupprimees({
+    membres: [usagerId],
+    sorties: sortiesRetirees,
+    commentaires: commentairesRetires,
+  });
+  await d.sorties.supprimerDeAuteur(usagerId);
+  await d.sorties.retirerReactionsDe(usagerId);
+  await d.blocages.supprimerImpliquant(usagerId);
+  await d.sessions.supprimerDe(usagerId);
+  await d.jetons.supprimerDe(usagerId);
+  await d.courriels.supprimerDe(usagerId);
+  await d.consentements.supprimerDe(usagerId);
+  await d.decisions.supprimerDeAuteur(usagerId);
+  await retirerPlansDe(d, usagerId);
+  await retirerCoachingDe(d, usagerId);
+  await d.usagers.supprimer(usagerId);
+}
+
+export interface OptionsSuppressionCompte extends OptionsStockage {
+  /** Journal du serveur ; par défaut la console (sortie standard). */
+  journal?: Pick<Console, 'info'>;
+}
+
+/**
+ * Suppression du compte par la personne elle-même (Mon espace › Confidentialité). Après la validation, une ligne qui ne
+ * contient que des identifiants internes et la date (ni pseudo ni courriel) est écrite dans le journal du serveur : elle
+ * permet de réappliquer la suppression si une sauvegarde plus ancienne est restaurée (lib/serveur/journal-suppressions.ts).
+ */
+export async function supprimerCompte(usagerId: string, options?: OptionsSuppressionCompte): Promise<void> {
+  const maintenant = maintenantDe(options);
+  const evenement = await stockageDe(options).transaction(async (d) => {
+    await retirerCompte(d, usagerId);
+    return noterEvenement(
+      d,
+      {
+        action: 'compte.supprimer',
+        acteurId: usagerId,
+        acteurRole: 'membre',
+        cibleType: 'compte',
+        cibleId: usagerId,
+      },
+      maintenant,
+    );
+  });
+  (options?.journal ?? console).info(ligneSuppression(evenement));
+}

@@ -1,0 +1,67 @@
+/**
+ * Outils de validation communs. Fonctions pures : aucune lecture de l'horloge, aucun effet de bord.
+ * Toute saisie est revalidée côté serveur ; la validation du navigateur n'est qu'une aide.
+ */
+
+export interface ErreurChamp {
+  champ: string;
+  message: string;
+}
+
+export type Resultat<T> = { ok: true; valeur: T } | { ok: false; erreurs: ErreurChamp[] };
+
+export function reussi<T>(valeur: T): Resultat<T> {
+  return { ok: true, valeur };
+}
+
+export function echec<T>(erreurs: ErreurChamp[]): Resultat<T> {
+  return { ok: false, erreurs };
+}
+
+/**
+ * Retire les caractères de contrôle et les espaces de début et de fin.
+ * En mode multiligne, les retours à la ligne sont conservés (les autres contrôles sont retirés).
+ */
+export function nettoyerTexte(brut: string, multiligne = false): string {
+  const normalise = brut.split('\r\n').join('\n').split('\r').join('\n');
+  let sortie = '';
+  for (const caractere of normalise) {
+    const code = caractere.codePointAt(0) ?? 0;
+    if (caractere === '\n' && multiligne) {
+      sortie += caractere;
+    } else if (code >= 32 && code !== 127) {
+      sortie += caractere;
+    }
+  }
+  return sortie.trim();
+}
+
+/** Vrai pour une date « AAAA-MM-JJ » qui existe réellement (pas de 30 février). */
+export function estDateIso(texte: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(texte)) return false;
+  const date = new Date(`${texte}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === texte;
+}
+
+/** Ajoute des jours à une date « AAAA-MM-JJ » (calcul en UTC, sans heure locale). */
+export function ajouterJoursIso(date: string, jours: number): string {
+  const calcul = new Date(`${date}T00:00:00Z`);
+  calcul.setUTCDate(calcul.getUTCDate() + jours);
+  return calcul.toISOString().slice(0, 10);
+}
+
+/** Date du jour au fuseau de Montréal, « AAAA-MM-JJ ». L'horloge est passée en argument. */
+export function dateDuJour(maintenant: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Montreal',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(maintenant);
+}
+
+/** Date lisible en français : « 12 décembre 2026 ». */
+export function formaterDateLongue(date: string): string {
+  if (!estDateIso(date)) return date;
+  return new Intl.DateTimeFormat('fr-CA', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
+}

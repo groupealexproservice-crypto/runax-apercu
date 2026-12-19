@@ -1,0 +1,321 @@
+import { config } from '@/lib/config';
+import { lignesConservation } from '@/lib/domain/conservation';
+import { REGLES_COMMUNAUTE } from '@/lib/domain/moderation';
+import type { ContenuPage } from './types';
+
+export const athleteEtCoach: ContenuPage = {
+  href: '/athlete-et-coach',
+  parent: { href: '/', titre: 'Accueil' },
+  kicker: 'BENEX ATHLETIC',
+  titre: 'Alexandre Ben Amor, athlète et coach',
+  lead: 'Athlète et coach. Il a couru au niveau international sur piste, en particulier au 3 000 m steeple.',
+  etiquette: { variante: 'confirm', texte: 'Palmarès à valider par le coach avant publication' },
+  sections: [
+    {
+      titre: 'Palmarès',
+      paragraphes: ['Éléments transmis par le coach, à vérifier avant toute publication finale.'],
+      liste: [
+        '5 fois champion de France',
+        '12 fois champion de Tunisie',
+        '2 participations aux championnats du monde, dont une finale',
+        'Meilleure performance : 8:33.23 au 3 000 m steeple (Montbéliard, 1er juin 2016)',
+        "Finaliste aux championnats d'Afrique",
+      ],
+    },
+    {
+      titre: 'Approche de coaching',
+      paragraphes: [
+        "Progressivité, respect du ressenti, plans adaptés à l'objectif de chacun.",
+        "Les plans et les allures publiés sur ce site sont des exemples tant qu'ils ne sont pas validés par le coach. Le site l'indique sur chaque page concernée.",
+      ],
+    },
+  ],
+};
+
+export const faq: ContenuPage = {
+  href: '/faq',
+  kicker: 'Aide',
+  titre: 'Questions fréquentes',
+  lead: 'Les réponses courtes aux questions les plus fréquentes.',
+  sections: [
+    {
+      titre: 'Le site est-il gratuit ?',
+      paragraphes: [
+        "Une partie des contenus d'apprentissage est accessible sans compte. L'abonnement de 35 $ CA HT par mois n'est pas encore activé : le paiement n'est pas en service.",
+      ],
+    },
+    {
+      titre: 'Puis-je utiliser BENEX ATHLETIC sur mon téléphone ?',
+      paragraphes: [
+        "Le site fonctionne dans le navigateur de votre téléphone. Aucune application n'est publiée dans l'App Store ni dans Google Play.",
+      ],
+    },
+    {
+      titre: 'Les plans sont-ils personnalisés ?',
+      paragraphes: [
+        'Les plans du générateur sont des exemples de structure. Ils ne tiennent pas compte de votre historique médical et doivent être validés par un entraîneur.',
+      ],
+    },
+    {
+      titre: 'Puis-je connecter ma montre ?',
+      paragraphes: [
+        "Pas encore. L'outil Importer une sortie lit les fichiers GPX, TCX ou FIT que vous exportez de votre montre. Les connexions directes à un compte de montre ne sont pas ouvertes.",
+      ],
+    },
+    {
+      titre: 'Que deviennent mes données ?',
+      paragraphes: [
+        'Vos sorties sont privées par défaut. Vous choisissez ce que vous partagez, vous pouvez exporter vos données et supprimer votre compte depuis Mon espace. La politique de confidentialité détaille le reste. Ce texte est un modèle à faire valider par un juriste avant publication.',
+      ],
+    },
+  ],
+};
+
+export const contact: ContenuPage = {
+  href: '/contact',
+  kicker: 'Contact',
+  titre: 'Écrire à BENEX ATHLETIC',
+  lead: "Le formulaire de contact n'est pas encore ouvert. En attendant, voici l'adresse de contact.",
+  etiquette: { variante: 'neutral', texte: 'Formulaire bientôt disponible' },
+  sections: [
+    {
+      titre: 'Adresse de contact',
+      paragraphes: [
+        config.contactEmail
+          ? `Écrivez à ${config.contactEmail}. Réponse sous quelques jours ouvrables.`
+          : "L'adresse de contact sera publiée après confirmation.",
+      ],
+    },
+  ],
+};
+
+export const sortieMontreal: ContenuPage = {
+  href: '/communaute/sortie-montreal',
+  parent: { href: '/communaute', titre: 'Communauté' },
+  kicker: 'Communauté · Sortie',
+  titre: 'Sortie gratuite à Montréal',
+  lead: 'Une sortie de course à pied en groupe, ouverte. Les détails pratiques restent à confirmer.',
+  etiquette: { variante: 'confirm', texte: 'À confirmer' },
+  sante: 'general',
+  sections: [
+    {
+      titre: 'Ce qu’on sait',
+      paragraphes: [
+        'Une sortie de course à pied gratuite, en groupe, ouverte aux coureurs qui acceptent une allure de groupe.',
+      ],
+    },
+    {
+      titre: 'Ce qui reste à confirmer',
+      paragraphes: ['Ces informations seront publiées ici dès qu’elles seront validées.'],
+      liste: [
+        'Le lieu de rendez-vous.',
+        'Le jour et l’heure.',
+        'Les distances et les allures par groupe.',
+        "Les conditions d'inscription et le nombre de places.",
+      ],
+    },
+    {
+      titre: 'Avant de venir',
+      paragraphes: [
+        "Porter une tenue adaptée à la météo et prévoir de l'eau. Participation à vos propres risques, comme toute activité physique. En cas de doute sur votre santé, consultez un professionnel avant.",
+      ],
+    },
+    {
+      titre: 'Inscription',
+      paragraphes: [
+        "Aucune inscription n'est ouverte pour le moment. Cette page sera mise à jour dès que les informations seront confirmées.",
+      ],
+    },
+  ],
+};
+
+const avisModele = 'Modèle à faire valider par un juriste avant publication.';
+
+export const legal: ContenuPage[] = [
+  {
+    href: '/legal/confidentialite',
+    parent: { href: '/plan-du-site', titre: 'Plan du site' },
+    kicker: 'Légal',
+    titre: 'Politique de confidentialité',
+    lead: 'Quelles données, pourquoi, combien de temps, et quels sont vos droits.',
+    etiquette: { variante: 'confirm', texte: avisModele },
+    sections: [
+      {
+        titre: 'Responsable',
+        paragraphes: [
+          config.privacyOfficer.name && config.privacyOfficer.email
+            ? `Responsable de la protection des renseignements personnels : ${config.privacyOfficer.name}, ${config.privacyOfficer.email}.`
+            : 'Responsable de la protection des renseignements personnels : à désigner avant l’ouverture du site (variables PRIVACY_OFFICER_NAME et PRIVACY_OFFICER_EMAIL).',
+        ],
+      },
+      {
+        titre: 'Données recueillies',
+        paragraphes: [
+          'Pour créer un compte : un pseudo public, un courriel et un mot de passe. Le mot de passe n’est jamais conservé en clair : seule une empreinte calculée avec un algorithme de dérivation (scrypt) est gardée.',
+          'Pour vérifier l’âge minimal, qui dépend du pays (de 13 à 16 ans) : votre pays ou votre région de résidence et votre date de naissance. Seuls le pays et l’âge minimal appliqué sont gardés ; la date de naissance n’est pas conservée.',
+          'Votre courriel sert à vous connecter et à recevoir les messages liés à la sécurité de votre compte : lien de confirmation de l’adresse, lien pour choisir un nouveau mot de passe, avis de changement du mot de passe, lien pour confirmer une nouvelle adresse, avis envoyé à l’ancienne avec un lien pour la rétablir si ce n’était pas vous, et avis envoyé à l’adresse remplacée par un tel rétablissement. Vous choisissez leur langue (français ou anglais). Aucune lettre d’information ni publicité n’est envoyée.',
+          'Si vous enregistrez des sorties : la date, le type, le titre, la distance, la durée, le dénivelé et les notes que vous saisissez. Une sortie est privée par défaut.',
+          'Si vous participez à la communauté : votre pseudo, votre présentation, le caractère public ou non de votre profil, les sorties que vous partagez, les bravos, vos commentaires et vos signalements.',
+          'Si l’équipe masque un de vos contenus ou prend une mesure sur votre profil : la décision de modération (contenu ou mesure visés, règle appliquée, explication de l’équipe, dates), puis votre contestation éventuelle et la réponse de l’équipe. Pour une mesure sur le profil, la décision garde aussi le pseudo retiré, tant qu’elle est en vigueur, pour que personne ne le reprenne, et la présentation retirée, le temps de la contestation, pour pouvoir vous la rendre.',
+          'Les fichiers GPX, TCX et FIT importés dans l’outil Importer une sortie sont analysés dans votre navigateur. Avant le premier import, vous choisissez si leurs positions GPS peuvent servir au calcul (distance, allure par kilomètre, profil, tracé) ; sans votre accord, aucune position n’entre dans un calcul ni dans un affichage. Dans les deux cas, la trace n’est ni envoyée à BENEX ATHLETIC ni conservée : seuls les chiffres et la date que vous choisissez d’enregistrer le sont.',
+          'Données de santé : la fréquence cardiaque (moyenne et maximale) d’un fichier importé n’est gardée qu’avec votre accord exprès, donné dans Mon espace › Confidentialité et données. Sans cet accord, elle n’est jamais envoyée à BENEX ATHLETIC. Vous pouvez retirer l’accord à tout moment : les valeurs gardées sont alors effacées.',
+          'Accords : chaque accord particulier (données de santé, avertissement de responsabilité du coaching) est gardé avec sa date et la version du texte lu, même après son retrait, pour en garder la preuve tant que le compte existe.',
+          'Aucune position GPS n’est enregistrée sur votre compte, et aucune position n’est partagée. Le site ne peut pas demander la position de votre appareil. Le tracé affiché par l’outil d’import masque le début et la fin de la trace (200 m par défaut, réglable), et les zones de confidentialité que vous créez autour d’un lieu (votre domicile, par exemple).',
+        ],
+      },
+      {
+        titre: 'Témoins et session',
+        paragraphes: [
+          'Un témoin de session (runax-session) garde votre connexion pendant 30 jours. Il est nécessaire au fonctionnement du compte ; il ne sert ni à la publicité ni à la mesure d’audience. Côté serveur, seule une empreinte de la session est conservée.',
+          'Aucun outil de mesure d’audience ni de publicité n’est installé. Le bandeau de témoins vous permet de refuser les témoins non essentiels. Votre choix est mémorisé dans votre navigateur, avec sa date, pendant six mois ; il vous est ensuite redemandé.',
+          'Pour que BENEX ATHLETIC puisse s’installer comme une application et afficher une page quand la connexion manque, votre navigateur garde une copie de cette page hors ligne et des fichiers techniques du site (scripts, styles, polices). Ces fichiers sont les mêmes pour tout le monde et ne contiennent aucun renseignement sur vous : aucune page de votre espace ni de la communauté n’est gardée sur votre appareil. Vous pouvez les effacer en supprimant les données du site dans votre navigateur.',
+          'L’outil Importer une sortie garde aussi dans votre navigateur, à votre demande, votre choix pour les positions GPS et vos zones de confidentialité. Rien de cela n’est envoyé à BENEX ATHLETIC ; vous pouvez l’effacer à tout moment depuis l’outil.',
+        ],
+      },
+      {
+        titre: 'Qui voit quoi',
+        paragraphes: [
+          'Une sortie privée n’est visible que de vous. Une sortie partagée est visible des membres connectés, dans le fil de la communauté. Les personnes non connectées ne voient aucune sortie de membre.',
+          'L’équipe BENEX ATHLETIC ne consulte une sortie privée que lorsqu’elle fait l’objet d’un signalement ouvert. Une sortie ou un commentaire signalé peut être masqué par l’équipe. Sur un profil signalé, l’équipe peut remplacer le pseudo par un pseudo neutre ou retirer la présentation ; le reste du profil et les sorties ne changent pas.',
+          'Quand un contenu est masqué ou qu’une mesure est prise sur un profil, la personne visée lit dans Mon espace › Modération la règle appliquée et l’explication de l’équipe, et peut contester. La personne qui a signalé ne lui est jamais nommée ; elle voit seulement la suite donnée à son signalement, sans l’explication adressée à la personne visée.',
+          'Vous pouvez bloquer un membre : il ne voit plus vos sorties, vos commentaires ni votre profil, et réciproquement.',
+          'La fréquence cardiaque n’est visible que par vous, même sur une sortie partagée : ni les membres, ni les coachs, ni l’équipe BENEX ATHLETIC ne la voient.',
+        ],
+      },
+      {
+        titre: 'Export et suppression',
+        paragraphes: [
+          'Depuis Mon espace, vous pouvez télécharger vos données dans un fichier JSON, y compris l’historique de vos accords, la fréquence cardiaque gardée, vos signalements avec la suite donnée et les décisions de modération qui visent vos contenus ou votre profil, avec le pseudo et la présentation retirés tant qu’ils sont gardés. L’export ne contient ni votre mot de passe ni l’empreinte de vos sessions, ni le nom des personnes qui ont signalé vos contenus.',
+          'Vous pouvez modifier votre profil et vos sorties à tout moment. La suppression de votre compte retire vos sessions, vos sorties, leurs commentaires et bravos, vos blocages, vos propres signalements, les décisions de modération qui visent vos contenus ou votre profil, l’historique de vos accords, ainsi que les liens et courriels en attente.',
+        ],
+      },
+      {
+        titre: 'Conservation',
+        paragraphes: [
+          'Chaque donnée n’est gardée que le temps nécessaire à son usage. Ce qui appartient à votre compte part avec lui ; le reste a une durée fixe, au terme de laquelle le serveur le supprime automatiquement. Une décision de modération reste en vigueur tant que le compte de son auteur existe, pour permettre la contestation et la réponse à une demande d’accès.',
+        ],
+        liste: lignesConservation(),
+      },
+      {
+        titre: 'Après la suppression du compte',
+        paragraphes: [
+          'Les signalements que d’autres membres ont faits sur vos contenus sont gardés, sans ces contenus, jusqu’au terme de leur durée de conservation, pour la modération.',
+          'Le journal de l’équipe garde la trace de la suppression, avec sa date et l’identifiant interne du compte, sans pseudo ni courriel, pour pouvoir prouver qu’elle a été faite.',
+          'Vos données peuvent subsister dans les copies de sauvegarde chiffrées jusqu’à leur rotation. Si une copie est restaurée, la suppression de votre compte est appliquée de nouveau avant la remise en service.',
+          'Aucune connexion à Strava n’est active. Si une telle connexion est ouverte, ses données ne seront ni partagées à d’autres membres ni utilisées par l’intelligence artificielle.',
+        ],
+      },
+      {
+        titre: 'Vos droits',
+        paragraphes: [
+          "Selon la Loi 25 du Québec, vous pouvez demander l'accès à vos renseignements, leur rectification, leur suppression, et retirer votre consentement, sous réserve des exigences légales.",
+        ],
+      },
+      {
+        titre: 'Hébergement',
+        paragraphes: ['Le lieu d’hébergement sera précisé au moment de la mise en ligne.'],
+      },
+    ],
+  },
+  {
+    href: '/legal/conditions',
+    parent: { href: '/plan-du-site', titre: 'Plan du site' },
+    kicker: 'Légal',
+    titre: "Conditions d'utilisation",
+    lead: "Les règles d'accès au site et à l'abonnement, en attendant leur version définitive.",
+    etiquette: { variante: 'confirm', texte: avisModele },
+    sections: [
+      {
+        titre: 'Objet',
+        paragraphes: ["Ces conditions encadrent l'accès au site BENEX ATHLETIC et à ses contenus."],
+      },
+      {
+        titre: 'Abonnement',
+        paragraphes: [
+          "L'abonnement mensuel est proposé à 35 $ CA HT par mois, taxes en sus (TPS et TVQ au Québec). Il n'est pas encore activé. Les conditions de résiliation seront publiées avant l'ouverture des paiements.",
+        ],
+      },
+      {
+        titre: 'Contenus',
+        paragraphes: [
+          "Les contenus sont informatifs. Ils ne remplacent ni un coach, ni un professionnel de la santé. Les plans sont des exemples tant qu'ils ne sont pas validés.",
+        ],
+      },
+      {
+        titre: 'Règles de la communauté',
+        paragraphes: [
+          'Les sorties partagées, les commentaires et les profils respectent ces règles. Une décision de retrait cite toujours l’une d’elles.',
+        ],
+        liste: REGLES_COMMUNAUTE.map((r) => `${r.libelle} : ${r.description}`),
+      },
+      {
+        titre: 'Signalement, retrait et contestation',
+        paragraphes: [
+          'Tout membre connecté peut signaler une sortie, un commentaire ou un profil depuis la page concernée. Chaque signalement est examiné par une personne de l’équipe BENEX ATHLETIC : aucun outil automatisé ne décide d’un retrait.',
+          'Si un contenu enfreint une règle, l’équipe le masque. Si un profil enfreint une règle par son pseudo ou sa présentation, l’équipe remplace le pseudo par un pseudo neutre, retire la présentation, ou les deux ; le pseudo retiré ne peut être repris par personne, y compris la personne visée, tant que la décision est en vigueur. La personne visée reçoit un courriel d’avis, sans détail, et lit dans Mon espace › Modération l’exposé des motifs : le contenu ou la mesure visés, la règle appliquée et l’explication de l’équipe. Le nom de la personne qui a signalé n’est jamais communiqué.',
+          'La personne visée peut contester la décision une fois, gratuitement, depuis Mon espace, pendant six mois après la décision. Une personne de l’équipe réexamine le contenu ou le profil et répond sur la même page ; si la contestation est acceptée, le contenu est rétabli, ou le pseudo et la présentation d’origine sont rendus, sauf ceux que la personne a remplacés entre-temps. Si elle est rejetée, la présentation retirée est effacée.',
+          'La personne qui a signalé suit l’état de son signalement dans Mon espace › Modération : en cours d’examen, contenu retiré ou mesure prise sur le profil, examiné sans retrait, ou décision levée après réexamen. Pour contester une décision de ne pas retirer un contenu, elle peut écrire à BENEX ATHLETIC depuis la page de contact.',
+          'Ces voies internes ne privent personne de ses autres recours, notamment devant les tribunaux ou, dans l’Union européenne, auprès d’un organisme de règlement extrajudiciaire des litiges certifié.',
+        ],
+      },
+      {
+        titre: 'Propriété intellectuelle',
+        paragraphes: [
+          'Les contenus BENEX ATHLETIC appartiennent à BENEX ATHLETIC. Les éléments de tiers sont listés sur la page des licences.',
+        ],
+      },
+    ],
+  },
+  {
+    href: '/legal/avertissement-sante',
+    parent: { href: '/plan-du-site', titre: 'Plan du site' },
+    kicker: 'Légal · Santé',
+    titre: 'Avertissement santé',
+    lead: "Les contenus de santé sont de l'information. Ils ne posent aucun diagnostic.",
+    etiquette: { variante: 'confirm', texte: avisModele },
+    sante: 'general',
+    sections: [
+      {
+        titre: 'Information, non diagnostic',
+        paragraphes: [
+          'Les informations sur la santé, la prévention et la récupération sont générales. Elles ne remplacent ni un diagnostic, ni un traitement.',
+        ],
+      },
+      {
+        titre: 'Arrêtez et consultez',
+        paragraphes: [
+          "En cas de douleur, de blessure, d'essoufflement inhabituel, de malaise, de palpitations ou de tout signe inquiétant, arrêtez l'effort et consultez un professionnel de la santé.",
+        ],
+      },
+      {
+        titre: 'Consultez avant de commencer',
+        paragraphes: [
+          "Si vous avez une maladie cardiaque, respiratoire ou métabolique, si vous êtes enceinte, ou si vous reprenez le sport après une longue pause, demandez l'avis de votre médecin avant de suivre un plan.",
+        ],
+      },
+    ],
+  },
+  {
+    href: '/legal/licences',
+    parent: { href: '/plan-du-site', titre: 'Plan du site' },
+    kicker: 'Légal',
+    titre: 'Licences et crédits',
+    lead: 'Les éléments de tiers utilisés sur le site et leur licence.',
+    sections: [
+      {
+        titre: 'Logo',
+        paragraphes: ['Le logo BENEX ATHLETIC est un fichier fourni, utilisé sans modification.'],
+      },
+      {
+        titre: 'Polices',
+        paragraphes: ['Barlow Condensed et Inter, distribuées sous licence SIL Open Font License 1.1.'],
+      },
+      {
+        titre: 'Images et vidéos',
+        paragraphes: [
+          "Aucune photo ni vidéo de tiers n'est utilisée actuellement. Les emplacements de médias sont marqués « Photo à fournir » ou « Vidéo BENEX ATHLETIC à produire ».",
+        ],
+      },
+    ],
+  },
+];

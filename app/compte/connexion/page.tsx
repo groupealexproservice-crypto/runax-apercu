@@ -1,0 +1,64 @@
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { FormulaireConnexion } from '@/components/compte/FormulaireConnexion';
+import { Lien } from '@/components/i18n/Langue';
+import { texteRiche } from '@/components/i18n/riche';
+import { PageHero } from '@/components/ui/PageHero';
+import { suiteSure } from '@/lib/domain/comptes';
+import { getT } from '@/lib/i18n/messages';
+import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
+import { usagerConnecte } from '@/lib/serveur/vue';
+
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = getT(await langueDeLaRequete());
+  return {
+    title: t('account.signIn.title'),
+    description: t('account.signIn.description'),
+    robots: { index: false, follow: false },
+  };
+}
+
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ suite?: string | string[]; reinitialise?: string | string[]; retabli?: string | string[] }>;
+}) {
+  const { suite, reinitialise, retabli } = await searchParams;
+  const destination = suiteSure(typeof suite === 'string' ? suite : '');
+  if (await usagerConnecte()) redirect(await adresseDansLaLangue(destination));
+  const t = getT(await langueDeLaRequete());
+  return (
+    <>
+      <PageHero
+        kicker={t('account.kicker')}
+        title={t('account.signIn.title')}
+        lead={t('account.signIn.lead')}
+        crumbs={[{ href: '/', label: t('nav.home') }, { label: t('account.signIn.title') }]}
+      />
+      <section className="sec">
+        <div className="wrap--narrow">
+          {reinitialise === '1' ? (
+            <p className="form-status form-status--ok" role="status">
+              {t('account.signIn.passwordSaved')}
+            </p>
+          ) : null}
+          {retabli === '1' ? (
+            <p className="form-status form-status--ok" role="status">
+              {t('account.signIn.addressRestored')}
+            </p>
+          ) : null}
+          <FormulaireConnexion suite={destination} />
+          <p className="small">
+            <Lien href="/compte/mot-de-passe-oublie">{t('account.signIn.forgot')}</Lien>
+          </p>
+          <p className="small">
+            {texteRiche(t('account.signIn.noAccount'), {
+              signUp: (texte) => <Lien href="/compte/inscription">{texte}</Lien>,
+            })}
+          </p>
+        </div>
+      </section>
+    </>
+  );
+}

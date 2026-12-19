@@ -1,0 +1,29 @@
+import type { MetadataRoute } from 'next';
+import { DESCRIPTION_SITE } from '@/lib/seo';
+
+/**
+ * Manifeste de l'application installable (A5), servi à /manifest.webmanifest. Les adresses sont relatives : il ne
+ * dépend pas du domaine. Les icônes sont produites à partir du logo officiel (`npm run icones`, scripts/marque.mjs).
+ * Aucune publication dans l'App Store ni dans Google Play : l'installation se fait depuis le navigateur.
+ */
+export default function manifest(): MetadataRoute.Manifest {
+  return {
+    id: '/',
+    name: 'BENEX ATHLETIC',
+    short_name: 'BENEX ATHLETIC',
+    description: DESCRIPTION_SITE,
+    lang: 'fr-CA',
+    dir: 'ltr',
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    background_color: '#0a0a0c',
+    theme_color: '#0a0a0c',
+    categories: ['sports', 'health', 'education'],
+    icons: [
+      { src: '/icones/runax-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icones/runax-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icones/runax-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  };
+}

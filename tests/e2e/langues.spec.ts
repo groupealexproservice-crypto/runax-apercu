@@ -1,0 +1,735 @@
+import { randomBytes, randomInt } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
+import { devices, expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
+import pg from 'pg';
+import { lignesConservation } from '../../lib/domain/conservation';
+import { LIMITES_INTERVALLES } from '../../lib/domain/intervalles';
+import { REGLES_COMMUNAUTE_EN } from '../../lib/domain/moderation';
+import { LIMITES_PLAN } from '../../lib/domain/plan';
+import {
+  PRIX_ABONNEMENT_HT_CENTS,
+  TAUX_TPS,
+  TAUX_TVQ,
+  calculerTaxesQuebec,
+  formaterMontant,
+  formaterTaux,
+} from '../../lib/domain/taxes';
+import { localePath } from '../../lib/i18n/locales';
+import { pagesTraduites } from '../../lib/i18n/pages';
+import { sitePages } from '../../lib/navigation';
+import { attendreCourriel, lienDe } from './courriels';
+import { PORT_LANGUES_E2E } from './serveurs';
+
+/**
+ * Interface en anglais (lib/i18n/pages.ts, proxy.ts). Le premier serveur des parcours garde la configuration livrée par
+ * défaut, français seul ; le second publie l'anglais (RUNAX_LANGUES=fr,en, playwright.config.ts).
+ */
+
+const SERVEUR_ANGLAIS = `http://localhost:${PORT_LANGUES_E2E}`;
+
+async function verifierAccessibilite(page: Page): Promise<void> {
+  await expect(page).toHaveTitle(/BENEX ATHLETIC/);
+  const resultat = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(resultat.violations.map((violation) => violation.id)).toEqual([]);
+}
+
+/** Contexte avec une adresse distincte : les limites de tentatives ne se mélangent pas entre parcours. */
+async function ouvrir(browser: Browser, testInfo: TestInfo, baseURL: string): Promise<Page> {
+  const appareil = testInfo.project.name === 'mobile' ? devices['Pixel 7'] : devices['Desktop Chrome'];
+  const contexte = await browser.newContext({
+    ...appareil,
+    locale: 'fr-CA',
+    baseURL,
+    extraHTTPHeaders: { 'x-forwarded-for': `198.51.100.${randomInt(1, 255)}` },
+  });
+  return contexte.newPage();
+}
+
+const enPostgres = () => process.env.RUNAX_STOCKAGE?.trim() === 'postgres';
+
+async function inscrire(page: Page, pseudo: string): Promise<void> {
+  await page.goto('/compte/inscription');
+  await page.getByRole('button', { name: 'Tout refuser' }).click();
+  await page.getByLabel('Pseudo public').fill(pseudo);
+  await page.getByLabel('Courriel').fill(`${pseudo}@example.test`);
+  await page.getByLabel('Mot de passe').fill(randomBytes(12).toString('base64url'));
+  await page.getByLabel('Pays ou région de résidence').selectOption('CA-QC');
+  await page.getByLabel('Date de naissance').fill('1990-05-20');
+  await page.getByLabel(/politique de confidentialité/).check();
+  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await expect(page).toHaveURL(/\/mon-espace$/);
+}
+
+/** Inscription sur la page anglaise : les courriels du compte partent en anglais. Renvoie le mot de passe. */
+async function inscrireEnAnglais(page: Page, pseudo: string): Promise<string> {
+  const motDePasse = randomBytes(12).toString('base64url');
+  await page.goto('/en/compte/inscription');
+  await page.getByRole('button', { name: 'Reject all' }).click();
+  await page.getByLabel('Public username').fill(pseudo);
+  await page.getByLabel('Email').fill(`${pseudo}@example.test`);
+  await page.getByLabel('Password').fill(motDePasse);
+  await page.getByLabel('Country or region of residence').selectOption('CA-QC');
+  await page.getByLabel('Date of birth').fill('1990-05-20');
+  await page.getByLabel(/I have read the privacy policy/).check();
+  await page.getByRole('button', { name: 'Create my account' }).click();
+  await expect(page).toHaveURL(/\/mon-espace$/);
+  return motDePasse;
+}
+
+test.describe('Anglais non publié (configuration par défaut)', () => {
+  test('/en répond 404, en français, et le sélecteur n’offre aucun lien vers l’anglais', async ({ page }) => {
+    const reponse = await page.goto('/en');
+    expect(reponse?.status()).toBe(404);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page introuvable');
+    await page.goto('/');
+    await expect(page.locator('header .lang-sw')).toContainText('EN');
+    await expect(page.locator('a[hreflang="en-CA"]')).toHaveCount(0);
+    await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+  });
+});
+
+test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
+  test.use({ baseURL: SERVEUR_ANGLAIS });
+
+  for (const chemin of pagesTraduites('en')) {
+    const adresse = localePath('en', chemin);
+    test(`${adresse} répond 200, en anglais, sans violation WCAG 2.2 AA`, async ({ page }) => {
+      const reponse = await page.goto(adresse);
+      expect(reponse?.status()).toBe(200);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await verifierAccessibilite(page);
+    });
+  }
+
+  test('accueil anglais : textes, liens, adresse canonique et versions liées', async ({ page }) => {
+    await page.goto('/en');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn to run better.');
+    await expect(page.getByRole('link', { name: 'Skip to content' })).toBeAttached();
+    await expect(page).toHaveTitle('BENEX ATHLETIC — Learn to run, train with method');
+    // Les liens vers une page traduite restent en anglais ; les autres mènent à la page française, signalée.
+    await expect(page.locator('header a.hdr__logo')).toHaveAttribute('href', '/en');
+    const apprendre = page.locator('header .hdr__nav a[href="/en/apprendre"]');
+    await expect(apprendre).toHaveText('Learn');
+    await expect(apprendre).not.toHaveAttribute('hreflang');
+    const sante = page.locator('header .hdr__nav a[href="/sante"]');
+    await expect(sante).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(sante).toContainText('Health');
+    await expect(sante.locator('.visually-hidden')).toHaveText('(in French)');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en$/);
+    await expect(page.locator('link[rel="alternate"][hreflang="fr-CA"]')).toHaveAttribute('href', /:\d+\/?$/);
+    await expect(page.locator('link[rel="alternate"][hreflang="en-CA"]')).toHaveAttribute('href', /\/en$/);
+    await expect(page.locator('footer')).toContainText('Privacy');
+    await expect(page.locator('footer')).not.toContainText('English coming soon');
+  });
+
+  test('la langue vient de l’adresse : un en-tête de langue envoyé par le navigateur est écrasé', async ({ page }) => {
+    await page.setExtraHTTPHeaders({ 'x-runax-langue': 'en' });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Apprendre à courir mieux.');
+  });
+
+  test('le sélecteur passe d’une langue à l’autre, page entière comprise', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Tout refuser' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Apprendre à courir mieux.');
+    await page.getByRole('link', { name: 'English' }).click();
+    await expect(page).toHaveURL(/\/en$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn to run better.');
+    await expect(page.locator('header .lang-sw [aria-current="true"]')).toHaveText(/English/);
+    await page.getByRole('link', { name: 'Français' }).click();
+    await expect(page).toHaveURL(new RegExp(`${PORT_LANGUES_E2E}/$`));
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
+    await expect(page.getByRole('link', { name: 'Aller au contenu' })).toBeAttached();
+  });
+
+  test('un lien vers une page non traduite mène à la page française, chargée en entier', async ({ page }) => {
+    await page.goto('/en');
+    await page.getByRole('button', { name: 'Reject all' }).click();
+    await page
+      .getByRole('main')
+      .getByRole('link', { name: /^Runner health/ })
+      .click();
+    await expect(page).toHaveURL(/\/sante$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
+    await expect(page.getByRole('link', { name: 'Aller au contenu' })).toBeAttached();
+  });
+
+  test('filet de sécurité : une adresse changée sans chargement vers une autre langue recharge la page', async ({
+    page,
+  }) => {
+    await page.goto('/en');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+    // history.pushState change l'adresse et usePathname sans rien charger (Next.js les relie) : la mise en page
+    // resterait anglaise autour d'une adresse française. Le gardien recharge la page, une fois.
+    await page.evaluate(() => window.history.pushState(null, '', '/apprendre'));
+    await expect(page).toHaveURL(/\/apprendre$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
+    await expect(page.getByRole('link', { name: 'Aller au contenu' })).toBeAttached();
+  });
+
+  test('une page non traduite répond 404 sous /en, en anglais, avec un lien vers la version française', async ({
+    page,
+  }) => {
+    const reponse = await page.goto('/en/sante');
+    expect(reponse?.status()).toBe(404);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
+    await expect(page.getByRole('link', { name: 'Read the French version' })).toHaveAttribute('href', '/sante');
+    await verifierAccessibilite(page);
+    const inconnue = await page.goto('/en/cette-page-nexiste-pas');
+    expect(inconnue?.status()).toBe(404);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
+    await expect(page.getByRole('link', { name: 'Read the French version' })).toHaveCount(0);
+  });
+
+  test('le bandeau de témoins et Alex sont en anglais', async ({ page }) => {
+    await page.goto('/en');
+    await expect(page.locator('section.cookie').getByRole('heading')).toHaveText('Cookies');
+    await page.getByRole('button', { name: 'Customize' }).click();
+    await expect(page.locator('section.cookie')).toContainText('Audience measurement');
+    await page.getByRole('button', { name: 'Reject all' }).click();
+    await expect(page.locator('section.cookie')).toHaveCount(0);
+    await page.getByRole('button', { name: /^Alex/ }).click();
+    await expect(page.getByText(/Alex is not enabled yet/)).toBeVisible();
+    await page.getByRole('searchbox').fill('massage');
+    const resultat = page.locator('.alex-results a').first();
+    await expect(resultat).toHaveAttribute('hreflang', 'fr-CA');
+    // Titre anglais de la carte du site, même si la page elle-même reste en français.
+    await expect(resultat).toContainText('Recovery and self-massage');
+    // Un mot français trouve aussi la page ; traduite, elle mène à sa version anglaise.
+    await page.getByRole('searchbox').fill('fractionné');
+    const cours = page.locator('.alex-results a').first();
+    await expect(cours).toHaveAttribute('href', '/en/apprendre/cours/fractionne-sur-piste');
+    await expect(cours).toContainText('Track intervals');
+    await expect(cours).not.toHaveAttribute('hreflang');
+    // La recherche lit aussi les titres anglais ; une page traduite mène à sa version anglaise.
+    await page.getByRole('searchbox').fill('subscription');
+    const abonnement = page.locator('.alex-results a').first();
+    await expect(abonnement).toHaveAttribute('href', '/en/abonnement');
+    await expect(abonnement).toContainText('Human coaching');
+    await expect(abonnement).not.toHaveAttribute('hreflang');
+  });
+
+  test('se déconnecter depuis une page anglaise ramène à l’accueil anglais', async ({ browser }, testInfo) => {
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    try {
+      await inscrire(page, `test-langue-${randomBytes(3).toString('hex')}`);
+      await page.goto('/en');
+      if (testInfo.project.name === 'mobile') {
+        await page.getByRole('button', { name: 'Open the menu' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
+      } else {
+        await page.locator('header .hdr__act').getByRole('button', { name: 'Sign out' }).click();
+      }
+      // La connexion est traduite : le lien de l'en-tête reste en anglais.
+      await expect(page.locator('header a[href="/en/compte/connexion"]').first()).toBeAttached();
+      await expect(page).toHaveURL(/\/en$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn to run better.');
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  test('pages légales en anglais : traduction signalée, version française liée, durées et règles du code', async ({
+    page,
+  }) => {
+    await page.goto('/en/legal/confidentialite');
+    await page.getByRole('button', { name: 'Reject all' }).click();
+    await expect(page).toHaveTitle('Privacy policy · BENEX ATHLETIC');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy policy');
+    await expect(
+      page.getByText('Template to be validated by a lawyer before publication. Translation to be reviewed.'),
+    ).toBeVisible();
+    const versionFrancaise = page.getByRole('link', { name: 'French version' });
+    await expect(versionFrancaise).toHaveAttribute('href', '/legal/confidentialite');
+    await expect(versionFrancaise).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(page.getByRole('listitem').filter({ hasText: lignesConservation('en')[0] })).toBeVisible();
+    // Fil d'Ariane : l'accueil et le plan du site, traduits, restent en anglais.
+    const fil = page.getByRole('navigation', { name: 'Breadcrumb' });
+    await expect(fil.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/en');
+    const planDuSite = fil.getByRole('link', { name: 'Site map' });
+    await expect(planDuSite).toHaveAttribute('href', '/en/plan-du-site');
+    await expect(planDuSite).not.toHaveAttribute('hreflang');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/legal\/confidentialite$/);
+    await expect(page.locator('link[rel="alternate"][hreflang="fr-CA"]')).toHaveAttribute(
+      'href',
+      /:\d+\/legal\/confidentialite$/,
+    );
+    await expect(page.locator('footer a[href="/en/legal/conditions"]')).toBeAttached();
+
+    await page.goto('/en/legal/conditions');
+    const regle = REGLES_COMMUNAUTE_EN.respect;
+    await expect(
+      page.getByRole('listitem').filter({ hasText: `${regle.libelle}: ${regle.description}` }),
+    ).toBeVisible();
+
+    // La mention santé suit la langue de la page, et son lien aussi.
+    await page.goto('/en/legal/avertissement-sante');
+    const mention = page.getByRole('note');
+    await expect(mention).toContainText(
+      'General information; if you have pain or an injury, see a health professional.',
+    );
+    await expect(mention.getByRole('link', { name: 'Read the health notice' })).toHaveAttribute(
+      'href',
+      '/en/legal/avertissement-sante',
+    );
+
+    // La version française se charge en entier, et renvoie à la version anglaise.
+    await page.goto('/en/legal/confidentialite');
+    await page.getByRole('link', { name: 'French version' }).click();
+    await expect(page).toHaveURL(/:\d+\/legal\/confidentialite$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Politique de confidentialité');
+    await expect(page.locator('link[rel="alternate"][hreflang="en-CA"]')).toHaveAttribute(
+      'href',
+      /\/en\/legal\/confidentialite$/,
+    );
+  });
+
+  test('rubrique BENEX ATHLETIC en anglais : plan du site, questions fréquentes, contact, abonnement aux montants calculés', async ({
+    page,
+  }) => {
+    // Plan du site : titres anglais ; une page non traduite mène à la page française, signalée comme telle.
+    await page.goto('/en/plan-du-site');
+    await page.getByRole('button', { name: 'Reject all' }).click();
+    await expect(page).toHaveTitle('Site map · BENEX ATHLETIC');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Site map');
+    await expect(page.locator('.page-hero .lead')).toHaveText(
+      `${sitePages.length} published pages, by section. Pages marked FR are in French.`,
+    );
+    const plan = page.getByRole('main');
+    const confidentialite = plan
+      .getByRole('navigation', { name: 'Legal' })
+      .getByRole('link', { name: 'Privacy policy' });
+    await expect(confidentialite).toHaveAttribute('href', '/en/legal/confidentialite');
+    await expect(confidentialite).not.toHaveAttribute('hreflang');
+    // Le chronomètre est traduit (« Outils en anglais ») ; l'import d'une sortie reste en français, signalé.
+    const entrainement = plan.getByRole('navigation', { name: 'Train' });
+    const chronometre = entrainement.getByRole('link', { name: 'Stopwatch', exact: true });
+    await expect(chronometre).toHaveAttribute('href', '/en/outils/chronometre');
+    await expect(chronometre).not.toHaveAttribute('hreflang');
+    const importer = entrainement.getByRole('link', { name: /^Import a run/ });
+    await expect(importer).toHaveAttribute('href', '/outils/import');
+    await expect(importer).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(importer.locator('.visually-hidden')).toHaveText('(in French)');
+    // La page Athlète et coach n'est pas traduite (palmarès à valider) : son lien mène à la page française.
+    await expect(plan.getByRole('link', { name: /^Athlete and coach/ })).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/plan-du-site$/);
+    await expect(page.locator('link[rel="alternate"][hreflang="fr-CA"]')).toHaveAttribute(
+      'href',
+      /:\d+\/plan-du-site$/,
+    );
+
+    // Questions fréquentes : traduction signalée, prix tiré du code.
+    await page.goto('/en/faq');
+    await expect(page).toHaveTitle('Frequently asked questions · BENEX ATHLETIC');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Frequently asked questions');
+    await expect(
+      page.getByText(`The subscription, CA$${PRIX_ABONNEMENT_HT_CENTS / 100} per month before taxes, is not activated`),
+    ).toBeVisible();
+    await expect(page.getByText('No app is published on the App Store or on Google Play.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'French version' })).toHaveAttribute('href', '/faq');
+
+    // Contact : même étiquette d'attente qu'en français, lien du pied de page en anglais.
+    await page.goto('/en/contact');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Write to BENEX ATHLETIC');
+    await expect(page.getByText('Form coming soon')).toBeVisible();
+    await expect(page.locator('footer a[href="/en/contact"]')).toBeAttached();
+
+    // Abonnement : montants calculés par le code, écrits à l'anglaise ; paiement toujours désactivé.
+    await page.goto('/en/abonnement');
+    await expect(page).toHaveTitle('Human coaching · BENEX ATHLETIC');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Human coaching');
+    const taxes = calculerTaxesQuebec(PRIX_ABONNEMENT_HT_CENTS);
+    const tableau = page.getByRole('table', { name: 'Monthly price breakdown' });
+    const lignes: [string, number][] = [
+      ['Human coaching, before tax', taxes.htCents],
+      [`GST (${formaterTaux(TAUX_TPS, 'en')})`, taxes.tpsCents],
+      [`QST (${formaterTaux(TAUX_TVQ, 'en')}), calculated on the price before taxes`, taxes.tvqCents],
+      ['Total per month, taxes included', taxes.ttcCents],
+    ];
+    for (const [ligne, cents] of lignes) {
+      await expect(tableau.getByRole('row', { name: ligne })).toContainText(formaterMontant(cents, 'en'));
+    }
+    await expect(tableau.getByRole('row', { name: /^Total per month/ })).toContainText('CA$40.24');
+    await expect(page.getByText('Payment not activated')).toBeVisible();
+    await expect(page.locator('main .btn[aria-disabled="true"]')).toHaveText('Coming soon');
+    await expect(page.locator('header a[href="/en/abonnement"]').first()).toBeAttached();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/abonnement$/);
+
+    // La page française garde ses textes et ses montants à la québécoise, et renvoie à la version anglaise.
+    await page.goto('/abonnement');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Coaching humain');
+    await expect(
+      page.getByRole('table', { name: 'Détail du prix mensuel' }).getByRole('row', { name: /^Total par mois/ }),
+    ).toContainText('40,24');
+    await expect(page.locator('link[rel="alternate"][hreflang="en-CA"]')).toHaveAttribute('href', /\/en\/abonnement$/);
+  });
+
+  test('outils en anglais : rubrique, chronomètre au centième, minuteur et allure écrits à l’anglaise', async ({
+    page,
+  }) => {
+    // Page de la rubrique : le générateur de plan reste en français, signalé ; la durée du plan vient du code.
+    await page.goto('/en/entrainement');
+    await page.getByRole('button', { name: 'Reject all' }).click();
+    await expect(page).toHaveTitle('Train with method · BENEX ATHLETIC');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Train with method');
+    const plan = page.locator('main a[href="/entrainement/plans"]');
+    await expect(plan).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(page.locator('main')).toContainText(
+      `a plan of ${LIMITES_PLAN.semainesMin} to ${LIMITES_PLAN.semainesMax} weeks`,
+    );
+    await expect(page.locator('main a[href="/en/outils"]')).toBeVisible();
+
+    // Page Outils : les trois outils traduits restent en anglais ; l'import mène à la page française.
+    await page.goto('/en/outils');
+    await expect(page).toHaveTitle('Tools for runners · BENEX ATHLETIC');
+    await expect(page.locator('main a[href="/en/outils/chronometre"]')).not.toHaveAttribute('hreflang');
+    await expect(page.locator('main a[href="/outils/import"]')).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a[href="/en/entrainement"]')).toHaveText(
+      'Train',
+    );
+
+    // Chronomètre : centièmes après un point, écart signé.
+    await page.goto('/en/outils/chronometre');
+    await expect(page).toHaveTitle('Stopwatch · BENEX ATHLETIC');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/outils\/chronometre$/);
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a[href="/en/outils"]')).toHaveText(
+      'Tools',
+    );
+    const commandes = page.getByRole('group', { name: 'Stopwatch controls' });
+    await commandes.getByRole('button', { name: 'Start' }).click();
+    await commandes.getByRole('button', { name: 'Lap' }).click();
+    await commandes.getByRole('button', { name: 'Lap' }).click();
+    await commandes.getByRole('button', { name: 'Pause' }).click();
+    await expect(commandes.getByRole('button', { name: 'Resume' })).toBeVisible();
+    await expect(page.getByRole('timer', { name: 'Elapsed time' })).toHaveText(/^\d+:\d{2}\.\d{2}$/);
+    const tours = page.getByRole('table', { name: 'Recorded laps' });
+    await expect(tours.locator('tbody tr')).toHaveCount(2);
+    await expect(tours.locator('tbody tr').nth(1).locator('td').nth(3)).toHaveText(/^[+−]\d+:\d{2}\.\d{2}$/);
+
+    // Minuteur : message d'erreur et durée totale en anglais, bornes du code.
+    await page.goto('/en/outils/intervalles');
+    await page.getByLabel('Effort (seconds)').fill('2');
+    await expect(page.locator('main [role="alert"]')).toHaveText(
+      `The effort must last between ${LIMITES_INTERVALLES.effortSec.min} seconds and 1 hour.`,
+    );
+    await page.getByLabel('Effort (seconds)').fill('30');
+    await expect(page.locator('main [role="alert"]')).toHaveCount(0);
+    await expect(page.locator('main')).toContainText('Estimated total time: 8:00.');
+
+    // Allure : vitesse avec un point décimal, distances nommées en anglais.
+    await page.goto('/en/outils/allure');
+    await expect(page).toHaveTitle('Pace calculator and prediction · BENEX ATHLETIC');
+    await page.getByLabel('Time achieved').fill('25:00');
+    await expect(page.locator('.outil__resultat').first()).toHaveText('5:00 /km');
+    await expect(page.locator('.outil__resultat').nth(1)).toHaveText('12.0 km/h');
+    const estimations = page.getByRole('table', { name: 'Estimates for other distances (Riegel method)' });
+    await expect(estimations).toContainText('Half marathon');
+    await expect(estimations).toContainText('1,500 m');
+    await page.getByLabel('Time achieved').fill('vingt');
+    await expect(page.locator('main [role="alert"]')).toHaveText(
+      'Time not recognized. Enter, for example, 25:00 or 1:23:45.',
+    );
+
+    // La page française garde ses nombres à la française.
+    await page.goto('/outils/allure');
+    await page.getByLabel('Temps réalisé').fill('25:00');
+    await expect(page.locator('.outil__resultat').nth(1)).toHaveText('12,0 km/h');
+    await expect(page.getByRole('table')).toContainText('Semi-marathon');
+  });
+
+  test('cours et vidéothèque en anglais : rubrique, fiche, données structurées, recherche et liens vers les fiches', async ({
+    page,
+  }) => {
+    // Rubrique Apprendre : les cartes mènent aux fiches anglaises et à la vidéothèque anglaise.
+    await page.goto('/en/apprendre');
+    await page.getByRole('button', { name: 'Reject all' }).click();
+    await expect(page).toHaveTitle('Learn to run · BENEX ATHLETIC');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn to run');
+    await expect(page.locator('main a[href="/en/videos"]')).toHaveText('Video library');
+    const carte = page.getByRole('main').getByRole('link', { name: 'Progress without injury', exact: true });
+    await expect(carte).toHaveAttribute('href', '/en/apprendre/cours/progresser-sans-se-blesser');
+    await carte.click();
+
+    // Fiche de cours : titre, mention santé et version française liée ; données structurées dans sa langue.
+    await expect(page).toHaveURL(/\/en\/apprendre\/cours\/progresser-sans-se-blesser$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Progress without injury: training load');
+    await expect(page.getByRole('note')).toContainText('General information; if you have pain or an injury');
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a[href="/en/apprendre"]')).toHaveText(
+      'Learn',
+    );
+    const versionFrancaise = page.getByRole('link', { name: 'French version' });
+    await expect(versionFrancaise).toHaveAttribute('href', '/apprendre/cours/progresser-sans-se-blesser');
+    await expect(versionFrancaise).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      /\/en\/apprendre\/cours\/progresser-sans-se-blesser$/,
+    );
+    const donnees = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? '{}') as {
+      name?: string;
+      url?: string;
+      inLanguage?: string;
+    };
+    expect(donnees.name).toBe('Progress without injury: training load');
+    expect(donnees.inLanguage).toBe('en-CA');
+    expect(donnees.url).toMatch(/\/en\/apprendre\/cours\/progresser-sans-se-blesser$/);
+
+    // Vidéothèque : textes, thèmes et recherche en anglais ; chaque carte renvoie à sa fiche écrite.
+    await page.goto('/en/videos');
+    await expect(page).toHaveTitle('Video library · BENEX ATHLETIC');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Video library');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/videos$/);
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a[href="/en/apprendre"]')).toHaveText(
+      'Learn',
+    );
+    const etat = page.locator('main [role="status"]');
+    await expect(etat).toHaveText(
+      '9 of 9 planned items. No BENEX ATHLETIC video is published for now: each item leads to its written guide.',
+    );
+    await expect(page.locator('main h3').first()).toHaveText('Methods from around the world: what to take from them');
+    await page.getByRole('searchbox', { name: 'Search' }).fill('intervals');
+    await expect(etat).toContainText('1 of 9 planned items.');
+    const intervalles = page.getByRole('article').filter({ hasText: 'Track intervals' });
+    await expect(intervalles).toContainText('Target length: 6 min · Steeplechase and track · Intermediate');
+    const fiche = intervalles.getByRole('link', { name: 'Read the written guide' });
+    await expect(fiche).toHaveAttribute('href', '/en/apprendre/cours/fractionne-sur-piste');
+    await expect(fiche).not.toHaveAttribute('hreflang');
+    // Le même texte sur chaque carte : le titre de la carte décrit le lien.
+    await expect(fiche).toHaveAccessibleDescription('Track intervals');
+    // Une fiche de santé, pas encore traduite, mène à la page française, signalée.
+    await page.getByRole('searchbox', { name: 'Search' }).fill('');
+    await page.getByLabel('Topic').selectOption({ label: 'Strength training' });
+    await expect(etat).toContainText('1 of 9 planned items.');
+    const renforcement = page
+      .getByRole('article')
+      .filter({ hasText: 'Strength training for runners' })
+      .getByRole('link', { name: /^Read the written guide/ });
+    await expect(renforcement).toHaveAttribute('href', '/sante/renforcement');
+    await expect(renforcement).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(renforcement.locator('.visually-hidden')).toHaveText('(in French)');
+    await expect(renforcement).toHaveAccessibleDescription('Strength training for runners');
+    await page.getByLabel('Topic').selectOption({ label: 'All topics' });
+    await page.getByRole('searchbox', { name: 'Search' }).fill('fractionné');
+    await expect(page.getByText('No item matches these filters. Try another word, or remove a filter.')).toBeVisible();
+
+    // La vidéothèque française renvoie aussi chaque carte à sa fiche écrite.
+    await page.goto('/videos');
+    await expect(page.locator('main [role="status"]')).toHaveText(
+      "9 sur 9 contenus prévus. Aucune vidéo BENEX ATHLETIC n'est publiée pour l'instant : chaque contenu renvoie à sa fiche écrite.",
+    );
+    await expect(
+      page
+        .getByRole('article')
+        .filter({ hasText: 'Fractionné sur piste' })
+        .getByRole('link', { name: 'Lire la fiche écrite' }),
+    ).toHaveAttribute('href', '/apprendre/cours/fractionne-sur-piste');
+  });
+
+  test('connexion en anglais : erreurs des champs, refus, puis retour à la page demandée dans sa langue', async ({
+    browser,
+  }, testInfo) => {
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const pseudo = `test-langue-${randomBytes(3).toString('hex')}`;
+    try {
+      const motDePasse = await inscrireEnAnglais(page, pseudo);
+      // Session fermée en effaçant les témoins ; le choix du bandeau, gardé dans le navigateur, reste.
+      await page.context().clearCookies();
+      await page.goto('/en/compte/connexion?suite=%2Fen');
+      await expect(page).toHaveTitle('Sign in · BENEX ATHLETIC');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      const connecter = page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true });
+      // Champs vides : chaque champ dit ce qui manque, dans la langue de la page.
+      await connecter.click();
+      await expect(page.getByText('Correct the fields shown.')).toBeVisible();
+      await expect(page.getByText('Enter a valid email address.')).toBeVisible();
+      await expect(page.getByText('Enter your password.')).toBeVisible();
+      await expect(page.getByLabel('Password')).toHaveAttribute('aria-invalid', 'true');
+      // Mauvais mot de passe : le refus est en anglais, l'adresse saisie reste dans le champ.
+      await page.getByLabel('Email').fill(`${pseudo}@example.test`);
+      await page.getByLabel('Password').fill('pas-le-bon-mot-de-passe');
+      await connecter.click();
+      await expect(page.getByText('Incorrect email or password.')).toBeVisible();
+      await expect(page.getByLabel('Email')).toHaveValue(`${pseudo}@example.test`);
+      // Bon mot de passe : retour à la page demandée, en anglais.
+      await page.getByLabel('Password').fill(motDePasse);
+      await connecter.click();
+      await expect(page).toHaveURL(/\/en$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn to run better.');
+      // Déjà connecté : la page de connexion renvoie à la page demandée, dans sa langue.
+      await page.goto('/en/compte/connexion?suite=%2Fen');
+      await expect(page).toHaveURL(/\/en$/);
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  test('inscription en anglais : pays nommés en anglais, refus pour l’âge en anglais, courriels du compte en anglais', async ({
+    browser,
+  }, testInfo) => {
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const pseudo = `test-langue-${randomBytes(3).toString('hex')}`;
+    try {
+      await page.goto('/en/compte/inscription');
+      await page.getByRole('button', { name: 'Reject all' }).click();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create my account');
+      const pays = page.getByLabel('Country or region of residence');
+      await expect(pays.locator('option').nth(0)).toHaveText('Choose…');
+      await expect(pays.locator('option').nth(1)).toHaveText('Canada — Quebec');
+      await expect(pays.locator('option[value="DE"]')).toHaveText('Germany');
+      await expect(pays.locator('option').last()).toHaveText('Other country');
+      // Les pages légales sont traduites : leurs liens restent en anglais.
+      const politique = page
+        .getByRole('main')
+        .getByRole('link', { name: /^privacy policy/ })
+        .last();
+      await expect(politique).toHaveAttribute('href', '/en/legal/confidentialite');
+      await expect(politique).not.toHaveAttribute('hreflang');
+      await expect(page.getByRole('main').getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+        'href',
+        '/en/compte/connexion',
+      );
+
+      await page.getByLabel('Public username').fill(pseudo);
+      await page.getByLabel('Email').fill(`${pseudo}@example.test`);
+      await page.getByLabel('Password').fill(randomBytes(12).toString('base64url'));
+      await pays.selectOption('CA-QC');
+      await page.getByLabel('Date of birth').fill('2016-05-20');
+      await page.getByRole('button', { name: 'Create my account' }).click();
+      await expect(
+        page.getByText('BENEX ATHLETIC is open from age 14 for Canada — Quebec. You cannot create an account yet.'),
+      ).toBeVisible();
+      await expect(page.getByText('Read the privacy policy, then tick the box to continue.')).toBeVisible();
+      // Les champs déjà remplis restent, sauf le mot de passe et la date refusée.
+      await expect(page.getByLabel('Public username')).toHaveValue(pseudo);
+      await expect(pays).toHaveValue('CA-QC');
+
+      await page.getByLabel('Password').fill(randomBytes(12).toString('base64url'));
+      await page.getByLabel('Date of birth').fill('1990-05-20');
+      await page.getByLabel(/I have read the privacy policy/).check();
+      await page.getByRole('button', { name: 'Create my account' }).click();
+      // Mon espace n'est pas encore traduit : la redirection après l'action rend toute la page en français.
+      await expect(page).toHaveURL(/\/mon-espace$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
+      await expect(page.getByRole('link', { name: 'Aller au contenu' })).toBeAttached();
+      // Compte créé depuis la page anglaise : ses courriels partent en anglais.
+      await page.goto('/mon-espace/securite');
+      await expect(page.getByLabel('Langue des courriels du compte')).toHaveValue('en');
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  test('nouvel accord à la politique en anglais, puis sur la page française : le retour est entièrement en anglais', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(!enPostgres(), 'Parcours joué sur PostgreSQL seulement : il modifie la version acceptée dans la base.');
+    testInfo.setTimeout(120_000);
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const pseudo = `test-langue-${randomBytes(3).toString('hex')}`;
+    const client = new pg.Client({ connectionString: process.env.RUNAX_DATABASE_URL, application_name: 'runax-e2e' });
+    const demanderNouvelAccord = () =>
+      client.query('UPDATE usagers SET politique_version = $2 WHERE pseudo_normalise = $1', [pseudo, '2026-01-01']);
+    try {
+      await inscrire(page, pseudo);
+      await client.connect();
+
+      // 1. L'avis mène à la page anglaise du nouvel accord, avec la page anglaise comme retour.
+      await demanderNouvelAccord();
+      await page.goto('/en');
+      await expect(page.getByText('The privacy policy has changed.')).toBeVisible();
+      await page.getByRole('link', { name: /read what changes and accept it/ }).click();
+      await expect(page).toHaveURL(/\/en\/compte\/politique\?suite=%2Fen$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('The privacy policy has changed');
+      await expect(page.getByText('First published version of the BENEX ATHLETIC privacy policy.')).toBeVisible();
+      await verifierAccessibilite(page);
+      await page.getByRole('button', { name: 'Accept and continue' }).click();
+      // Le refus s'affiche en tête du formulaire et sous la case.
+      await expect(page.getByText('Tick the box to accept the current version.')).toHaveCount(2);
+      await page.getByLabel(/I have read the privacy policy/).check();
+      await page.getByRole('button', { name: 'Accept and continue' }).click();
+      await expect(page).toHaveURL(/\/en$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(page.getByText('The privacy policy has changed.')).toHaveCount(0);
+
+      // 2. Accord donné sur la page française : la redirection après l'action vers une page anglaise rend de nouveau
+      // tout l'arbre, mise en page racine comprise (constaté sans rechargement avec Next.js 16.5) ; le gardien de
+      // langue couvre le cas contraire.
+      await demanderNouvelAccord();
+      await page.goto('/compte/politique?suite=%2Fen');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
+      await page.getByLabel(/J’ai lu la politique de confidentialité/).check();
+      await page.getByRole('button', { name: 'Accepter et continuer' }).click();
+      await expect(page).toHaveURL(/\/en$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(page.getByRole('link', { name: 'Skip to content' })).toBeAttached();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn to run better.');
+      await expect(page.getByText('The privacy policy has changed.')).toHaveCount(0);
+    } finally {
+      await client.end().catch(() => undefined);
+      await page.context().close();
+    }
+  });
+
+  test('mot de passe oublié en anglais : demande, lien reçu, nouveau mot de passe, retour à la connexion anglaise', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(
+      !enPostgres(),
+      'Parcours joué sur PostgreSQL seulement : le second serveur ne traite pas la file des courriels ; avec PostgreSQL, ' +
+        'la file est commune et le premier serveur l’envoie.',
+    );
+    testInfo.setTimeout(120_000);
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const pseudo = `test-langue-${randomBytes(3).toString('hex')}`;
+    const courriel = `${pseudo}@example.test`;
+    const nouveau = randomBytes(12).toString('base64url');
+    try {
+      await inscrireEnAnglais(page, pseudo);
+      await page.context().clearCookies();
+      await page.goto('/en/compte/mot-de-passe-oublie');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Forgotten password');
+      await page.getByLabel('Account email').fill(courriel);
+      await page.getByRole('button', { name: 'Get a link' }).click();
+      await expect(
+        page.getByText(/^If an account exists for this address, an email with a link valid for 60 minutes/),
+      ).toBeVisible();
+
+      // Compte inscrit depuis la page anglaise : courriel en anglais. Le premier serveur, qui traite la file, ne sert
+      // que le français : son lien mène à la page française ; le parcours ouvre la page anglaise avec le même jeton.
+      const message = await attendreCourriel(courriel, '/compte/reinitialiser#jeton=');
+      expect(message.sujet).toBe('Reset your BENEX ATHLETIC password');
+      await page.goto(`/en${lienDe(message, '/compte/reinitialiser')}`);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose a new password');
+      await page.getByLabel('New password', { exact: true }).fill(nouveau);
+      await page.getByLabel('Confirm the new password').fill(`${nouveau}-autre`);
+      await page.getByRole('button', { name: 'Save the new password' }).click();
+      await expect(page.getByText('The two passwords do not match.')).toBeVisible();
+      await page.getByLabel('New password', { exact: true }).fill(nouveau);
+      await page.getByLabel('Confirm the new password').fill(nouveau);
+      await page.getByRole('button', { name: 'Save the new password' }).click();
+      await expect(page).toHaveURL(/\/en\/compte\/connexion\?reinitialise=1$/);
+      await expect(page.getByText(/^Password saved\. All your sessions have been closed/)).toBeVisible();
+      // Le même lien ne sert qu'une fois : le refus est en anglais.
+      await page.goto(`/en${lienDe(message, '/compte/reinitialiser')}`);
+      await page.getByLabel('New password', { exact: true }).fill(nouveau);
+      await page.getByLabel('Confirm the new password').fill(nouveau);
+      await page.getByRole('button', { name: 'Save the new password' }).click();
+      await expect(page.getByText(/^This link is no longer valid/)).toBeVisible();
+      // Connexion avec le nouveau mot de passe.
+      await page.goto('/en/compte/connexion');
+      await page.getByLabel('Email').fill(courriel);
+      await page.getByLabel('Password').fill(nouveau);
+      await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+      await expect(page).toHaveURL(/\/mon-espace$/);
+    } finally {
+      await page.context().close();
+    }
+  });
+});

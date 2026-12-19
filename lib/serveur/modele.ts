@@ -1,0 +1,395 @@
+/**
+ * Forme des données stockées par l'adaptateur local (un fichier JSON).
+ * Ces objets ne sortent jamais tels quels vers une page : le mot de passe et les jetons restent sur le serveur.
+ */
+
+import type { CibleAvis, ContenuAvis, StatutAvis } from '@/lib/domain/avis-incident';
+import type { StatutAffectation, StatutProgramme } from '@/lib/domain/coaching';
+import type { EvenementAudit } from '@/lib/domain/audit';
+import type { PlanEnregistre } from '@/lib/domain/plans-enregistres';
+import type { TypeConsentement } from '@/lib/domain/consentements';
+import type { EtatDecision, RegleCommunaute, StatutContestation, TypeCibleDecision } from '@/lib/domain/moderation';
+import { AGE_COMPTES_ANTERIEURS } from '@/lib/domain/age';
+
+/** Plan enregistré dans Mon espace, rattaché à sa propriétaire. */
+export interface PlanStocke extends PlanEnregistre {
+  usagerId: string;
+}
+
+export interface UsagerStocke {
+  id: string;
+  pseudo: string;
+  pseudoNormalise: string;
+  courriel: string;
+  motDePasse: string;
+  profilPublic: boolean;
+  biographie: string;
+  creeLe: string;
+  politiqueVersion: string;
+  consentementLe: string;
+  /** Adresse confirmée par le lien de vérification (A1, 2e partie) ; null tant qu'elle ne l'est pas. */
+  courrielVerifieLe: string | null;
+  /** Langue des courriels envoyés à ce compte. */
+  langue: LangueCourriel;
+  /**
+   * Pays ou région de résidence déclaré à l'inscription (lib/domain/age.ts) ; null pour un compte créé avant ce choix.
+   */
+  pays: string | null;
+  /** Âge minimal appliqué à l'inscription (13 à 16 ans) ; 14 pour les comptes créés avant le choix du pays. */
+  ageMinimum: number;
+  /**
+   * Nouvelle adresse demandée depuis Mon espace, pas encore confirmée par le lien qui lui est envoyé ; null sans demande
+   * en cours. Elle ne remplace l'adresse du compte qu'à la confirmation (lib/serveur/securite-compte.ts).
+   */
+  courrielEnAttente: string | null;
+  /** Instant de cette demande : un lien créé avant ne sert plus ; la purge planifiée retire la demande après 7 jours. */
+  courrielEnAttenteLe: string | null;
+}
+
+/**
+ * Consentement particulier (lib/domain/consentements.ts) : un accord par ligne, avec la version du texte lu. Le
+ * retrait garde la ligne (preuve de l'accord passé) et met fin à l'accord.
+ */
+export interface ConsentementStocke {
+  id: string;
+  usagerId: string;
+  type: TypeConsentement;
+  version: string;
+  accordeLe: string;
+  retireLe: string | null;
+}
+
+/** Langues des courriels (gabarits français et anglais). */
+export const LANGUES_COURRIEL = ['fr', 'en'] as const;
+export type LangueCourriel = (typeof LANGUES_COURRIEL)[number];
+
+/**
+ * Jeton à usage unique envoyé par courriel (réinitialisation du mot de passe, vérification de l'adresse, nouvelle
+ * adresse, rétablissement de l'ancienne adresse). Seule son empreinte SHA-256 est gardée : le jeton lui-même n'existe
+ * que dans le courriel, et jamais dans la base.
+ */
+export const TYPES_JETON = [
+  'reinitialisation',
+  'verification',
+  'changement-adresse',
+  'retablissement-adresse',
+] as const;
+export type TypeJeton = (typeof TYPES_JETON)[number];
+
+export interface JetonStocke {
+  empreinte: string;
+  type: TypeJeton;
+  usagerId: string;
+  creeLe: string;
+  expireLe: string;
+  utiliseLe: string | null;
+  /**
+   * Adresse que le lien rétablit : seulement pour le type « retablissement-adresse », envoyé à cette adresse dans
+   * l'avis qui suit un changement. Tant que ce lien vaut, l'adresse reste réservée à ce compte ; elle part avec le
+   * jeton. Null pour tous les autres types.
+   */
+  courrielARetablir: string | null;
+}
+
+/**
+ * Courriel en file d'envoi. La file ne garde ni le texte ni le jeton : au moment de l'envoi, la tâche planifiée relit
+ * l'adresse et la langue du compte, crée le jeton s'il en faut un et compose le message. Deux exceptions : l'avis envoyé
+ * à l'ancienne adresse après un changement, et celui envoyé à l'adresse remplacée par un rétablissement, gardent cette
+ * adresse (`destinataire`) jusqu'à leur traitement. Un avis d'incident renvoie au texte écrit une fois par l'équipe
+ * (`avisId`, AvisIncidentStocke).
+ */
+export const MODELES_COURRIEL = [
+  'verification',
+  'reinitialisation',
+  'mot-de-passe-modifie',
+  'moderation',
+  'changement-adresse',
+  'adresse-modifiee',
+  'adresse-retablie',
+  'avis-incident',
+] as const;
+export type ModeleCourriel = (typeof MODELES_COURRIEL)[number];
+export const STATUTS_COURRIEL = ['en-attente', 'en-cours', 'envoye', 'echec', 'annule'] as const;
+export type StatutCourriel = (typeof STATUTS_COURRIEL)[number];
+
+export interface CourrielStocke {
+  id: string;
+  modele: ModeleCourriel;
+  usagerId: string;
+  creeLe: string;
+  /** Prochain essai au plus tôt. */
+  aEnvoyerLe: string;
+  /** Au-delà, le message n'est plus envoyé (statut « annule ») : un lien demandé il y a longtemps n'a plus de sens. */
+  perimeLe: string;
+  statut: StatutCourriel;
+  tentatives: number;
+  /** Début de l'essai en cours ; un essai resté « en-cours » trop longtemps est repris. */
+  verrouilleLe: string | null;
+  traiteLe: string | null;
+  /** Code d'erreur du dernier essai (code SMTP ou catégorie), jamais l'adresse ni la réponse brute du serveur. */
+  erreur: string | null;
+  /**
+   * Adresse à utiliser à la place de celle du compte : seulement pour l'avis « adresse-modifiee », envoyé à l'ancienne
+   * adresse, et pour l'avis « adresse-retablie », envoyé à l'adresse remplacée par un rétablissement. Effacée dès que
+   * le message est envoyé, abandonné ou annulé ; null pour tous les autres modèles.
+   */
+  destinataire: string | null;
+  /** Avis d'incident dont ce message porte le texte ; null pour tous les autres modèles. */
+  avisId: string | null;
+}
+
+/**
+ * Avis aux personnes touchées par un incident de confidentialité (lib/serveur/avis-incident.ts). Le texte est écrit
+ * une fois, en français et en anglais ; à l'envoi, chaque compte avisé reçoit un message dans la file, qui renvoie à
+ * ce texte. Il ne contient aucun renseignement sur une personne.
+ */
+export interface AvisIncidentStocke {
+  id: string;
+  creeLe: string;
+  statut: StatutAvis;
+  cible: CibleAvis;
+  /**
+   * Comptes choisis par l'équipe, le temps de la préparation ; vide pour « tous » et une fois l'avis envoyé : chaque
+   * compte a alors son message dans la file.
+   */
+  destinataires: string[];
+  contenu: ContenuAvis;
+  envoyeLe: string | null;
+  /** Messages mis en file à l'envoi ; null tant que l'avis n'est pas envoyé. */
+  nombre: number | null;
+}
+
+export interface SessionStockee {
+  empreinte: string;
+  usagerId: string;
+  creeLe: string;
+  expireLe: string;
+}
+
+export interface CommentaireStocke {
+  id: string;
+  auteurId: string;
+  texte: string;
+  creeLe: string;
+  masque: boolean;
+}
+
+export interface SortieStockee {
+  id: string;
+  auteurId: string;
+  date: string;
+  type: string;
+  titre: string;
+  distanceM: number;
+  dureeS: number;
+  deniveleM: number | null;
+  notes: string;
+  /**
+   * Fréquence cardiaque moyenne et maximale d'un fichier importé (battements par minute). Données de santé : gardées
+   * seulement avec l'accord « sante », visibles de l'autrice seulement, effacées au retrait de l'accord.
+   */
+  fcMoyenne: number | null;
+  fcMax: number | null;
+  origine: 'saisie' | 'fichier' | 'strava';
+  partage: 'prive' | 'membres';
+  partageLe: string | null;
+  bravos: string[];
+  commentaires: CommentaireStocke[];
+  masquee: boolean;
+  creeLe: string;
+  modifieLe: string;
+}
+
+export interface BlocageStocke {
+  auteurId: string;
+  cibleId: string;
+  creeLe: string;
+}
+
+export type TypeCible = 'sortie' | 'commentaire' | 'membre';
+
+export interface SignalementStocke {
+  id: string;
+  signaleParId: string | null;
+  cibleType: TypeCible;
+  cibleId: string;
+  sortieId: string | null;
+  motif: string;
+  precision: string;
+  creeLe: string;
+  statut: 'ouvert' | 'traite' | 'classe';
+  cibleSupprimee: boolean;
+  /** Fermeture par l'équipe (C2) ; null tant que le signalement est ouvert. */
+  fermeLe: string | null;
+}
+
+/**
+ * Décision de retrait d'une sortie ou d'un commentaire (conformité, C2) : règle enfreinte et explication écrites pour
+ * l'auteur, puis sa contestation éventuelle et la réponse de l'équipe. Le nom de la personne de l'équipe n'y figure
+ * pas : le journal d'audit garde qui a agi.
+ */
+export interface DecisionStockee {
+  id: string;
+  /** Signalement d'origine : simple référence, gardée si la personne qui a signalé supprime son compte. */
+  signalementId: string | null;
+  cibleType: TypeCibleDecision;
+  /** La sortie, le commentaire, ou le compte dont le profil est visé (alors égal à auteurId). */
+  cibleId: string;
+  /** La sortie elle-même, ou celle qui porte le commentaire ; null pour un profil. */
+  sortieId: string | null;
+  auteurId: string;
+  regle: RegleCommunaute;
+  explication: string;
+  decideLe: string;
+  /** « en-vigueur » tant que le contenu reste masqué, ou la mesure sur le profil appliquée, par cette décision. */
+  etat: EtatDecision;
+  leveeLe: string | null;
+  contestation: StatutContestation;
+  /** Texte de l'auteur ; vide sans contestation. */
+  contestationTexte: string;
+  contesteLe: string | null;
+  /** Réponse de l'équipe à la contestation ; vide tant qu'elle n'est pas donnée. */
+  reponse: string;
+  reponduLe: string | null;
+  /**
+   * Mesures sur un profil (migration 0007) ; faux et vides pour une sortie ou un commentaire.
+   * - pseudoRemplace : le pseudo a été remplacé par pseudoAttribue, un pseudo neutre ;
+   * - ancienPseudo : le pseudo retiré, gardé tant que la décision est en vigueur pour qu'il ne soit pas repris ;
+   * - presentationRetiree : la présentation a été retirée du profil ;
+   * - anciennePresentation : la présentation retirée, gardée le temps de la contestation (lib/domain/conservation.ts).
+   */
+  pseudoRemplace: boolean;
+  ancienPseudo: string;
+  pseudoAttribue: string;
+  presentationRetiree: boolean;
+  anciennePresentation: string;
+}
+
+/** Rôle coach accordé par l'équipe BENEX ATHLETIC. Un compte n'obtient jamais ce rôle à l'inscription. */
+export interface CoachStocke {
+  usagerId: string;
+  accordeLe: string;
+  accordeParId: string;
+}
+
+/** Rattachement d'une athlète à un coach, proposé par l'équipe. Actif seulement après l'accord de l'athlète. */
+export interface AffectationStockee {
+  id: string;
+  coachId: string;
+  athleteId: string;
+  statut: StatutAffectation;
+  proposeeLe: string;
+  proposeeParId: string;
+  repondueLe: string | null;
+  termineeLe: string | null;
+}
+
+/** Programme rédigé par un coach pour une athlète rattachée. */
+export interface ProgrammeStocke {
+  id: string;
+  coachId: string;
+  athleteId: string;
+  titre: string;
+  contenu: string;
+  statut: StatutProgramme;
+  creeLe: string;
+  modifieLe: string;
+  publieLe: string | null;
+}
+
+export interface Donnees {
+  version: 1;
+  usagers: UsagerStocke[];
+  sessions: SessionStockee[];
+  sorties: SortieStockee[];
+  blocages: BlocageStocke[];
+  signalements: SignalementStocke[];
+  /** Journal d'audit. Absent des fichiers créés avant son ajout : il est alors lu comme vide. */
+  audit?: EvenementAudit[];
+  /** Plans enregistrés dans Mon espace. Absents des fichiers créés avant leur ajout : ils sont lus comme vides. */
+  plans?: PlanStocke[];
+  /** Coachs, affectations et programmes. Absents des fichiers créés avant ce rôle : ils sont lus comme vides. */
+  coachs?: CoachStocke[];
+  affectations?: AffectationStockee[];
+  programmes?: ProgrammeStocke[];
+  /** Jetons à usage unique et file d'envoi des courriels (A1, 2e partie). Absents des fichiers plus anciens. */
+  jetons?: JetonStocke[];
+  courriels?: CourrielStocke[];
+  /** Consentements particuliers (conformité, C1). Absents des fichiers plus anciens. */
+  consentements?: ConsentementStocke[];
+  /** Décisions de modération motivées (conformité, C2). Absentes des fichiers plus anciens. */
+  decisions?: DecisionStockee[];
+  /** Avis d'incident de confidentialité (migration 0006). Absents des fichiers plus anciens. */
+  avisIncidents?: AvisIncidentStocke[];
+}
+
+/**
+ * Complète un fichier écrit avant l'ajout de champs : adresse non vérifiée, courriels en français, pays inconnu et
+ * âge minimal de 14 ans, aucun changement d'adresse en cours, aucune fréquence cardiaque, signalement fermé à sa date
+ * de création, décision de modération sans mesure sur un profil. L'application et l'outil de migration lisent ainsi
+ * les mêmes valeurs.
+ */
+export function completerDonnees(d: Donnees): Donnees {
+  for (const usager of d.usagers) {
+    const brut = usager as Partial<UsagerStocke> & UsagerStocke;
+    brut.courrielVerifieLe ??= null;
+    brut.langue ??= 'fr';
+    // Conformité (C1) : un compte créé avant le choix du pays a confirmé avoir 14 ans ou plus.
+    brut.pays ??= null;
+    brut.ageMinimum ??= AGE_COMPTES_ANTERIEURS;
+    // Changement d'adresse (migration 0005) : aucune demande en cours.
+    brut.courrielEnAttente ??= null;
+    brut.courrielEnAttenteLe ??= null;
+  }
+  for (const courriel of d.courriels ?? []) {
+    const brut = courriel as Partial<CourrielStocke> & CourrielStocke;
+    brut.destinataire ??= null;
+    brut.avisId ??= null;
+  }
+  for (const jeton of d.jetons ?? []) {
+    const brut = jeton as Partial<JetonStocke> & JetonStocke;
+    brut.courrielARetablir ??= null;
+  }
+  for (const sortie of d.sorties) {
+    const brut = sortie as Partial<SortieStockee> & SortieStockee;
+    brut.fcMoyenne ??= null;
+    brut.fcMax ??= null;
+  }
+  for (const signalement of d.signalements) {
+    // Modération (C2) : la date de fermeture n'était pas gardée ; la date du signalement la remplace, comme dans la
+    // migration 0004.
+    const brut = signalement as Partial<SignalementStocke> & SignalementStocke;
+    brut.fermeLe ??= brut.statut === 'ouvert' ? null : brut.creeLe;
+  }
+  for (const decision of d.decisions ?? []) {
+    // Mesures sur un profil (migration 0007) : une décision antérieure visait une sortie ou un commentaire.
+    const brut = decision as Partial<DecisionStockee> & DecisionStockee;
+    brut.pseudoRemplace ??= false;
+    brut.ancienPseudo ??= '';
+    brut.pseudoAttribue ??= '';
+    brut.presentationRetiree ??= false;
+    brut.anciennePresentation ??= '';
+  }
+  return d;
+}
+
+export function donneesVides(): Donnees {
+  return {
+    version: 1,
+    usagers: [],
+    sessions: [],
+    sorties: [],
+    blocages: [],
+    signalements: [],
+    audit: [],
+    plans: [],
+    coachs: [],
+    affectations: [],
+    programmes: [],
+    jetons: [],
+    courriels: [],
+    consentements: [],
+    decisions: [],
+    avisIncidents: [],
+  };
+}

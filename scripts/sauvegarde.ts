@@ -1,0 +1,368 @@
+/**
+ * Sauvegardes chiffrées de RUNAX (A3). Politique, planification et procédure de restauration : docs/sauvegardes.md.
+ *
+ *   npm run sauvegarde:creer [-- --raison planifiee|avant-migration|manuelle] [--source postgres|fichier]
+ *   npm run sauvegarde:controler [-- --alerter] [--rapide]
+ *   npm run sauvegarde:restaurer -- --fichier <chemin.sauvegarde> --base <nom>        (PostgreSQL)
+ *   npm run sauvegarde:restaurer -- --fichier <chemin.sauvegarde> --vers-dossier <d>  (fichier JSON)
+ *   npm run sauvegarde:lister
+ *   npm run sauvegarde:suppressions -- --base <nom> [--journal <fichier>] [--ancienne-base] [--essai]   (PostgreSQL)
+ *   npm run sauvegarde:suppressions -- --dossier <d> [--journal <fichier>] [--ancienne-base] [--essai] (fichier JSON)
+ *
+ * Variables : RUNAX_SAUVEGARDE_DOSSIER (obligatoire), RUNAX_SAUVEGARDE_CLE (32 octets en base64, obligatoire),
+ * RUNAX_SAUVEGARDE_CLES_PRECEDENTES, RUNAX_SAUVEGARDE_RETENTION_JOURS (30), RUNAX_SAUVEGARDE_AGE_MAX_HEURES (26),
+ * RUNAX_SAUVEGARDE_ALERTE_COURRIEL, RUNAX_SAUVEGARDE_PG_BIN ; la base vient de RUNAX_DATABASE_URL (sauvegarde) ou de
+ * RUNAX_RESTAURATION_DATABASE_URL (restauration et réapplication des suppressions, jamais la base de production par
+ * défaut) ; RUNAX_ANCIENNE_DATABASE_URL désigne l'ancienne base, lue seulement, quand elle est encore lisible.
+ * Rien de secret n'est affiché : ni clé, ni chaîne de connexion, ni donnée.
+ */
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import pg from 'pg';
+import type { Stockage } from '@/lib/serveur/depots';
+import { lireConfigurationStockage } from '@/lib/serveur/depots/configuration';
+import { creerStockageJson } from '@/lib/serveur/depots/json';
+import { creerPoolPostgres, creerStockagePostgres } from '@/lib/serveur/depots/postgres';
+import { lireSuppressions, type SuppressionCompte } from '@/lib/serveur/journal-suppressions';
+import { creerMagasin, NOM_FICHIER } from '@/lib/serveur/stockage';
+import { creerEnvoiCourriel } from '@/lib/serveur/courriel';
+import { lireConfigurationCourriel } from '@/lib/serveur/courriel/configuration';
+import { lireCles } from '@/lib/serveur/sauvegarde/chiffrement';
+import { AGE_MAX_HEURES_PAR_DEFAUT, controlerSauvegardes, envoyerAlerte } from '@/lib/serveur/sauvegarde/controle';
+import { restaurerFichier, sauvegarderFichier } from '@/lib/serveur/sauvegarde/fichier';
+import {
+  appliquerRotation,
+  ecrireEtat,
+  listerSauvegardes,
+  preparerDossier,
+  RETENTION_JOURS_PAR_DEFAUT,
+} from '@/lib/serveur/sauvegarde/manifeste';
+import { restaurerPostgres, sauvegarderPostgres } from '@/lib/serveur/sauvegarde/postgres';
+import {
+  fusionnerSuppressions,
+  reappliquerSuppressions,
+  suppressionsDuJournal,
+} from '@/lib/serveur/sauvegarde/suppressions';
+import {
+  ErreurSauvegarde,
+  RAISONS_SAUVEGARDE,
+  SOURCES_SAUVEGARDE,
+  type Env,
+  type Manifeste,
+  type RaisonSauvegarde,
+  type SourceSauvegarde,
+  type SuiviEtapes,
+} from '@/lib/serveur/sauvegarde/types';
+
+function options(args: string[]): Map<string, string> {
+  const lues = new Map<string, string>();
+  for (let i = 0; i < args.length; i += 1) {
+    const cle = args[i] ?? '';
+    if (!cle.startsWith('--')) throw new ErreurSauvegarde(`Option mal formée : ${cle}.`, 'configuration');
+    const valeur = args[i + 1];
+    if (valeur === undefined || valeur.startsWith('--')) {
+      lues.set(cle.slice(2), '');
+    } else {
+      lues.set(cle.slice(2), valeur);
+      i += 1;
+    }
+  }
+  return lues;
+}
+
+function exigerVariable(env: Env, nom: string): string {
+  const valeur = env[nom]?.trim();
+  if (!valeur) throw new ErreurSauvegarde(`${nom} est absente.`, 'configuration');
+  return valeur;
+}
+
+function exigerBase(lues: Map<string, string>): string {
+  const base = lues.get('base')?.trim();
+  if (!base) throw new ErreurSauvegarde("L'option --base est requise : nom de la base vierge visée.", 'configuration');
+  return base;
+}
+
+function entierPositif(env: Env, nom: string, defaut: number): number {
+  const brut = env[nom]?.trim();
+  if (!brut) return defaut;
+  const valeur = Number(brut);
+  if (!Number.isInteger(valeur) || valeur <= 0) {
+    throw new ErreurSauvegarde(`${nom} doit être un entier positif.`, 'configuration');
+  }
+  return valeur;
+}
+
+function taille(octets: number): string {
+  if (octets < 1024) return `${octets} o`;
+  if (octets < 1024 ** 2) return `${(octets / 1024).toFixed(1)} Kio`;
+  if (octets < 1024 ** 3) return `${(octets / 1024 ** 2).toFixed(1)} Mio`;
+  return `${(octets / 1024 ** 3).toFixed(2)} Gio`;
+}
+
+function secondes(ms: number): string {
+  return `${(ms / 1000).toFixed(1)} s`;
+}
+
+const suiviConsole: SuiviEtapes = (etape, dureeMs) => console.log(`  ${etape.padEnd(34)} ${secondes(dureeMs)}`);
+
+function resume(manifeste: Manifeste): string {
+  const tables = Object.values(manifeste.tables);
+  const lignes = tables.reduce((somme, t) => somme + t.lignes, 0);
+  return `${tables.length} table(s), ${lignes} ligne(s), fichier ${taille(manifeste.fichier.taille)}`;
+}
+
+async function alerterSiDemande(env: Env, raisons: string[]): Promise<void> {
+  const destinataire = env.RUNAX_SAUVEGARDE_ALERTE_COURRIEL?.trim();
+  if (!destinataire) {
+    console.error('Aucune alerte envoyée : RUNAX_SAUVEGARDE_ALERTE_COURRIEL est absente.');
+    return;
+  }
+  try {
+    await envoyerAlerte(raisons, destinataire, creerEnvoiCourriel(lireConfigurationCourriel(env)));
+    console.error('Alerte envoyée à l’adresse de l’équipe.');
+  } catch (erreur) {
+    console.error(`Alerte non envoyée (${erreur instanceof Error ? erreur.name : 'erreur'}).`);
+  }
+}
+
+async function creer(env: Env, lues: Map<string, string>): Promise<void> {
+  const dossier = path.resolve(exigerVariable(env, 'RUNAX_SAUVEGARDE_DOSSIER'));
+  const raison = (lues.get('raison') || 'manuelle') as RaisonSauvegarde;
+  if (!RAISONS_SAUVEGARDE.includes(raison)) {
+    throw new ErreurSauvegarde(`--raison attend ${RAISONS_SAUVEGARDE.join(', ')}.`, 'configuration');
+  }
+  let stockage;
+  try {
+    stockage = lireConfigurationStockage(env);
+  } catch (erreur) {
+    throw new ErreurSauvegarde(
+      erreur instanceof Error ? erreur.message : 'Configuration du stockage invalide.',
+      'configuration',
+    );
+  }
+  const source = (lues.get('source') || (stockage.type === 'postgres' ? 'postgres' : 'fichier')) as SourceSauvegarde;
+  if (!SOURCES_SAUVEGARDE.includes(source)) {
+    throw new ErreurSauvegarde(`--source attend ${SOURCES_SAUVEGARDE.join(' ou ')}.`, 'configuration');
+  }
+  await preparerDossier(dossier);
+  const maintenant = new Date();
+  try {
+    const [cle] = lireCles(env);
+    if (!cle) throw new ErreurSauvegarde('RUNAX_SAUVEGARDE_CLE est absente.', 'configuration');
+    console.log(`Sauvegarde ${source} (${raison}) :`);
+    const manifeste =
+      source === 'postgres'
+        ? await sauvegarderPostgres({
+            url: exigerVariable(env, 'RUNAX_DATABASE_URL'),
+            dossier,
+            cle,
+            raison,
+            env,
+            suivi: suiviConsole,
+          })
+        : await sauvegarderFichier({
+            dossierDonnees: path.resolve(env.RUNAX_DATA_DIR?.trim() || '.donnees'),
+            dossier,
+            cle,
+            raison,
+          });
+    await ecrireEtat(dossier, { derniereTentative: { le: manifeste.creeLe, resultat: 'reussie', nom: manifeste.nom } });
+    console.log(
+      `Sauvegarde réussie : ${manifeste.fichier.nom} (${resume(manifeste)}, ${secondes(manifeste.dureeMs)}).`,
+    );
+    console.log(`SHA-256 du fichier chiffré : ${manifeste.fichier.sha256}`);
+    if (!lues.has('sans-rotation')) {
+      const retirees = await appliquerRotation(dossier, new Date(), {
+        retentionJours: entierPositif(env, 'RUNAX_SAUVEGARDE_RETENTION_JOURS', RETENTION_JOURS_PAR_DEFAUT),
+      });
+      console.log(`Rotation : ${retirees.length} élément(s) retiré(s).`);
+    }
+  } catch (erreur) {
+    const etape = erreur instanceof ErreurSauvegarde ? erreur.code : 'inattendue';
+    await ecrireEtat(dossier, { derniereTentative: { le: maintenant.toISOString(), resultat: 'echec', etape } }).catch(
+      () => {},
+    );
+    if (lues.has('alerter') || env.RUNAX_SAUVEGARDE_ALERTE_COURRIEL) {
+      const message = erreur instanceof ErreurSauvegarde ? erreur.message : 'erreur inattendue';
+      await alerterSiDemande(env, [`La sauvegarde ${source} a échoué : ${message}`]);
+    }
+    throw erreur;
+  }
+}
+
+async function controler(env: Env, lues: Map<string, string>): Promise<void> {
+  const dossier = path.resolve(exigerVariable(env, 'RUNAX_SAUVEGARDE_DOSSIER'));
+  const resultat = await controlerSauvegardes({
+    dossier,
+    ageMaxHeures: entierPositif(env, 'RUNAX_SAUVEGARDE_AGE_MAX_HEURES', AGE_MAX_HEURES_PAR_DEFAUT),
+    verifierEmpreinte: !lues.has('rapide'),
+  });
+  if (resultat.conforme && resultat.derniere) {
+    console.log(
+      `Sauvegardes conformes : dernière réussie ${resultat.derniere.nom}, il y a ${(resultat.ageHeures ?? 0).toFixed(1)} h (${resume(resultat.derniere)}).`,
+    );
+    return;
+  }
+  console.error('Alerte de sauvegarde :');
+  for (const raison of resultat.raisons) console.error(`- ${raison}`);
+  if (lues.has('alerter')) await alerterSiDemande(env, resultat.raisons);
+  process.exitCode = 1;
+}
+
+async function restaurer(env: Env, lues: Map<string, string>): Promise<void> {
+  const fichier = lues.get('fichier');
+  if (!fichier) throw new ErreurSauvegarde("L'option --fichier est requise.", 'configuration');
+  const cles = lireCles(env);
+  const debut = performance.now();
+  console.log(`Restauration de ${path.basename(fichier)} :`);
+  const vers = lues.get('vers-dossier');
+  const rapport = vers
+    ? await restaurerFichier({
+        fichier: path.resolve(fichier),
+        versDossier: path.resolve(vers),
+        cles,
+        suivi: suiviConsole,
+      })
+    : await restaurerPostgres({
+        fichier: path.resolve(fichier),
+        url: exigerVariable(env, 'RUNAX_RESTAURATION_DATABASE_URL'),
+        baseConfirmee: exigerBase(lues),
+        cles,
+        env,
+        suivi: suiviConsole,
+      });
+  console.log(
+    `Restauration vérifiée : ${rapport.tables} table(s), ${rapport.lignes} ligne(s), identiques au manifeste (sauvegarde du ${rapport.manifeste.creeLe}).`,
+  );
+  console.log(`Durée totale : ${secondes(performance.now() - debut)}.`);
+  if (rapport.manifeste.source === 'postgres') {
+    console.log(
+      'Si le code déployé est plus récent que la sauvegarde, appliquez ensuite les migrations (npm run db:migrer).',
+    );
+  }
+}
+
+/**
+ * Étape 6 de la restauration : supprime à nouveau les comptes supprimés depuis la sauvegarde. Sources : journaux du
+ * serveur (--journal) et journal de l'équipe de l'ancienne base (--ancienne-base). N'affiche que des nombres.
+ */
+async function suppressions(env: Env, lues: Map<string, string>): Promise<void> {
+  const fichierJournal = lues.get('journal');
+  const depuisAncienne = lues.has('ancienne-base');
+  if (!fichierJournal && !depuisAncienne) {
+    throw new ErreurSauvegarde(
+      'Indiquez au moins une source : --journal <fichier> (journaux du serveur) ou --ancienne-base (RUNAX_ANCIENNE_DATABASE_URL).',
+      'configuration',
+    );
+  }
+  const essai = lues.has('essai');
+  const sources: SuppressionCompte[][] = [];
+  if (fichierJournal) {
+    const lecture = lireSuppressions(await readFile(path.resolve(fichierJournal), 'utf8'));
+    console.log(
+      `Journaux du serveur : ${lecture.suppressions.length} suppression(s) lue(s)` +
+        (lecture.illisibles > 0 ? `, ${lecture.illisibles} ligne(s) marquée(s) mais illisible(s), à examiner.` : '.'),
+    );
+    sources.push(lecture.suppressions);
+  }
+  if (depuisAncienne) {
+    const ancienne = creerPoolPostgres(exigerVariable(env, 'RUNAX_ANCIENNE_DATABASE_URL'), {
+      nomApplication: 'runax-suppressions',
+    });
+    try {
+      const liste = await suppressionsDuJournal(creerStockagePostgres(ancienne));
+      console.log(`Journal de l'équipe de l'ancienne base : ${liste.length} suppression(s) lue(s).`);
+      sources.push(liste);
+    } finally {
+      await ancienne.end();
+    }
+  }
+
+  const dossier = lues.get('dossier');
+  let stockage: Stockage;
+  let fermer = async () => {};
+  if (dossier) {
+    const dossierCible = path.resolve(dossier);
+    // Un dossier vide ou mal désigné ferait croire que tous les comptes sont déjà absents.
+    if (!existsSync(path.join(dossierCible, NOM_FICHIER))) {
+      throw new ErreurSauvegarde(
+        `Aucune donnée BENEX ATHLETIC dans ce dossier (${NOM_FICHIER} absent) : rien n'a été fait.`,
+        'cible',
+      );
+    }
+    stockage = creerStockageJson(creerMagasin(dossierCible));
+  } else {
+    const baseConfirmee = exigerBase(lues);
+    const pool = creerPoolPostgres(exigerVariable(env, 'RUNAX_RESTAURATION_DATABASE_URL'), {
+      nomApplication: 'runax-suppressions',
+    });
+    fermer = () => pool.end();
+    const { rows } = await pool.query<{ base: string }>('SELECT current_database() AS base');
+    if (rows[0]?.base !== baseConfirmee) {
+      await fermer();
+      throw new ErreurSauvegarde(
+        `La connexion désigne la base « ${rows[0]?.base ?? '?'} », pas « ${baseConfirmee} » : rien n'a été fait.`,
+        'cible',
+      );
+    }
+    stockage = creerStockagePostgres(pool);
+  }
+  try {
+    const bilan = await reappliquerSuppressions(stockage, fusionnerSuppressions(...sources), { essai });
+    console.log(
+      `${essai ? 'Essai, rien n’est écrit' : 'Réapplication terminée'} : ${bilan.lues} suppression(s) distincte(s), ` +
+        `${bilan.reappliquees} compte(s) ${essai ? 'encore présent(s), à supprimer' : 'supprimé(s) à nouveau'}, ` +
+        `${bilan.dejaAbsentes} déjà absent(s).`,
+    );
+  } finally {
+    await fermer();
+  }
+}
+
+async function lister(env: Env): Promise<void> {
+  const dossier = path.resolve(exigerVariable(env, 'RUNAX_SAUVEGARDE_DOSSIER'));
+  const { sauvegardes, invalides } = await listerSauvegardes(dossier);
+  if (sauvegardes.length === 0) console.log('Aucune sauvegarde.');
+  for (const m of sauvegardes) console.log(`${m.creeLe}  ${m.raison.padEnd(15)}  ${m.fichier.nom}  ${resume(m)}`);
+  if (invalides.length > 0) console.log(`Manifestes illisibles : ${invalides.join(', ')}`);
+}
+
+const [commande, ...reste] = process.argv.slice(2);
+try {
+  const lues = options(reste);
+  switch (commande) {
+    case 'creer':
+      await creer(process.env, lues);
+      break;
+    case 'controler':
+      await controler(process.env, lues);
+      break;
+    case 'restaurer':
+      await restaurer(process.env, lues);
+      break;
+    case 'lister':
+      await lister(process.env);
+      break;
+    case 'suppressions':
+      await suppressions(process.env, lues);
+      break;
+    default:
+      throw new ErreurSauvegarde(
+        'Commande attendue : creer, controler, restaurer, lister ou suppressions (docs/sauvegardes.md).',
+        'configuration',
+      );
+  }
+} catch (erreur) {
+  if (erreur instanceof ErreurSauvegarde) {
+    console.error(`Refus (${erreur.code}) : ${erreur.message}`);
+  } else if (erreur instanceof pg.DatabaseError) {
+    // Le message détaillé de PostgreSQL peut citer une valeur : seuls le code et la table sont affichés.
+    console.error(`Erreur PostgreSQL ${erreur.code ?? '?'}${erreur.table ? ` (table ${erreur.table})` : ''}.`);
+  } else {
+    // Le message d'une erreur quelconque peut citer une valeur : seuls son nom et son code sont affichés.
+    const code = (erreur as NodeJS.ErrnoException | undefined)?.code;
+    console.error(`Erreur : ${erreur instanceof Error ? erreur.name : 'inconnue'}${code ? ` (${code})` : ''}.`);
+  }
+  process.exitCode = 1;
+}

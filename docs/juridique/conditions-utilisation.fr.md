@@ -1,0 +1,206 @@
+# Conditions d'utilisation de BENEX ATHLETIC — brouillon
+
+> **Brouillon à faire relire par un juriste. Ne pas publier tel quel.**
+> Version de travail du 13 décembre 2026, écrite à partir de ce que fait le code. Les passages `[À COMPLÉTER : …]`
+> sont à remplir par BENEX ATHLETIC ; les notes « Note pour le juriste » signalent un choix à trancher. La page publiée sur le
+> site (`/legal/conditions`) reste la version courte actuelle jusqu'à l'adoption de ce texte. Version anglaise :
+> `terms-of-use.en.md`.
+
+## 1. Objet
+
+Ces conditions encadrent l'accès au site BENEX ATHLETIC, à son application installable et à ses contenus, avec ou sans compte.
+BENEX ATHLETIC est exploité par `[À COMPLÉTER : dénomination légale, adresse, NEQ]` (« BENEX ATHLETIC », « nous »).
+
+En créant un compte, vous acceptez ces conditions et la politique de confidentialité ; la date et la version
+acceptées sont gardées avec votre compte. Sans compte, l'usage du site vaut acceptation des sections qui vous
+concernent (sections 5, 9 et 11 à 14).
+
+## 2. Qui peut créer un compte
+
+- Il faut avoir l'âge minimal fixé pour votre pays ou votre région de résidence, de 13 à 16 ans (14 ans au Québec).
+  Aucun consentement parental n'est prévu : une personne sous cet âge ne peut pas créer de compte. Le détail est dans
+  les règles pour les mineurs.
+- Vous déclarez votre pays ou votre région de résidence et votre date de naissance de bonne foi. La date sert au calcul
+  de l'âge et n'est pas gardée.
+- Un compte est personnel. Vous ne pouvez pas le céder ni le partager.
+
+## 3. Votre compte
+
+- Choisissez un mot de passe d'au moins 12 caractères que vous n'utilisez pas ailleurs, et gardez-le secret.
+- Confirmez votre adresse courriel : sans confirmation, vous ne pouvez ni partager une sortie ni commenter.
+- Votre pseudo est public auprès des membres connectés. Il ne doit pas reprendre le nom d'une autre personne ni
+  enfreindre les règles de la communauté.
+- Vous pouvez télécharger vos données et supprimer votre compte à tout moment, depuis Mon espace › Confidentialité et
+  données. La suppression est définitive.
+
+## 4. Ce que propose BENEX ATHLETIC aujourd'hui
+
+- **Apprendre** : cours, méthodes, prévention et vidéothèque. Les fiches vidéo sont annoncées « à produire » tant
+  qu'aucune vidéo n'est publiée.
+- **Outils** : calcul d'allure, intervalles, chronomètre et import de fichiers de montre (GPX, TCX, FIT), lus dans
+  votre navigateur.
+- **Journal** : vos sorties, privées par défaut, et des plans d'exemple que vous enregistrez.
+- **Communauté** : partage de sorties avec les membres connectés, bravos, commentaires, profils, blocage et
+  signalement.
+- **Coaching** : un coach désigné par l'équipe BENEX ATHLETIC peut vous proposer un suivi ; il ne commence qu'après votre
+  accord et l'acceptation de l'avertissement de responsabilité (section 6).
+
+Ne sont **pas** offerts aujourd'hui : le paiement et l'abonnement, la connexion automatique d'une montre ou d'une
+application (Strava, Garmin ou autre), le suivi en direct et le partage de position, une application dans l'App Store
+ou Google Play. Une fonction annoncée « bientôt » ou « à confirmer » n'est pas un engagement.
+
+## 5. Abonnement et prix
+
+L'abonnement mensuel est proposé à 35 $ CA HT par mois, taxes en sus (TPS et TVQ au Québec). Il n'est pas encore
+activé. Les conditions de résiliation seront publiées avant l'ouverture des paiements.
+
+Aucun paiement n'est demandé aujourd'hui, et aucune carte n'est enregistrée.
+
+> **Note pour le juriste** : BENEX ATHLETIC a défini des offres de coaching à 109 $ CA et 199 $ CA par mois et des formations à
+> 129 $ CA au plus. Elles ne sont pas vendues sur la plateforme. Avant l'ouverture des paiements, il faudra écrire
+> leurs conditions de vente : contenu de chaque offre, durée, renouvellement, résiliation et remboursement (Loi sur la
+> protection du consommateur du Québec, contrats à exécution successive et contrats conclus à distance ; droit de
+> rétractation pour les personnes de l'Union européenne), taxes hors Québec, et le cas des membres mineurs.
+
+## 6. Santé, entraînement et coaching
+
+- Les contenus de santé, de prévention et de récupération sont de l'information générale. Ils ne posent aucun
+  diagnostic et ne remplacent ni un avis médical, ni un traitement.
+- Les plans sont des exemples de structure, générés à partir de vos réponses, tant qu'un coach ne les a pas validés.
+  Ils ne tiennent pas compte de votre historique médical. Une allure cible n'est présentée comme confirmée que si le
+  coach BENEX ATHLETIC l'a validée.
+- En cas de douleur, de blessure, d'essoufflement inhabituel, de malaise, de palpitations ou de tout signe
+  inquiétant, arrêtez l'effort et consultez un professionnel de la santé. Avant de commencer ou de reprendre
+  l'entraînement, en cas de maladie cardiaque, respiratoire ou métabolique ou de grossesse, demandez l'avis de votre
+  médecin.
+- Avant le début d'un suivi de coaching, vous lisez et acceptez l'avertissement de responsabilité du coaching. Son
+  texte en vigueur (version 2026-12-13) dit notamment que le coaching est un accompagnement sportif, qu'il ne remplace
+  ni un avis médical, ni un diagnostic, ni un traitement, et que les allures et les plans proposés sont des repères à
+  valider avec votre coach. Votre acceptation est gardée avec sa date et la version du texte.
+- Un coach voit votre pseudo et les programmes qu'il rédige pour vous. Il ne voit ni votre profil, ni vos sorties, ni
+  votre courriel, ni votre fréquence cardiaque. Vous pouvez mettre fin au suivi à tout moment.
+
+> **Note pour le juriste** : vérifier la portée de l'avertissement face à la responsabilité d'un coach pour une faute
+> dans ses consignes, et ce que BENEX ATHLETIC doit exiger des coachs (qualification, assurance).
+
+## 7. Vos contenus
+
+- Vous gardez tous vos droits sur ce que vous publiez : sorties, titres, notes, commentaires, présentation.
+- En partageant une sortie ou en commentant, vous autorisez BENEX ATHLETIC à héberger ce contenu et à le montrer aux membres
+  connectés, gratuitement, pour toute la durée du partage. Cette autorisation n'est pas exclusive et ne permet aucun
+  autre usage (aucune publicité, aucune revente, aucun entraînement d'intelligence artificielle).
+- Vous pouvez retirer une sortie du fil, supprimer vos commentaires ou supprimer votre compte : le contenu n'est alors
+  plus montré. Les copies de sauvegarde suivent la politique de confidentialité.
+- Vous publiez seulement ce que vous avez le droit de publier, et aucun renseignement personnel d'une autre personne
+  sans son accord.
+
+## 8. Règles de la communauté
+
+Les sorties partagées, les commentaires et les profils respectent ces règles. Une décision de retrait cite toujours
+l'une d'elles.
+
+- Respect des personnes : Pas d’insulte, de propos haineux ou discriminatoires, ni de contenu sexuel ou violent.
+- Ni harcèlement ni menace : Pas de harcèlement, d’intimidation ni de menace envers une personne, membre ou non.
+- Vie privée d’autrui : Pas de renseignements personnels d’une autre personne (adresse, téléphone, photo, position) publiés sans son accord.
+- Ni spam ni publicité : Pas de messages répétés, de liens commerciaux ni de promotion non sollicitée.
+- Santé et sécurité : Pas d’incitation au dopage ni à une pratique qui met en danger la santé ou la sécurité.
+- Contenu illégal : Pas de contenu contraire à la loi, par exemple une contrefaçon ou une incitation à une infraction.
+
+Vous pouvez bloquer un membre : il ne voit plus vos sorties, vos commentaires ni votre profil, et réciproquement.
+
+## 9. Signalement, retrait et contestation
+
+- Tout membre connecté peut signaler une sortie, un commentaire ou un profil depuis la page concernée. Pour un
+  contenu illégal, toute personne peut aussi écrire à `[À COMPLÉTER : adresse de contact]` en indiquant le contenu, la
+  raison et ses coordonnées.
+- Chaque signalement est examiné par une personne de l'équipe BENEX ATHLETIC : aucun outil automatisé ne détecte ni ne retire
+  de contenu.
+- Si un contenu enfreint une règle, l'équipe le masque. Si un profil enfreint une règle par son pseudo ou sa
+  présentation, l'équipe remplace le pseudo par un pseudo neutre, retire la présentation, ou les deux ; le reste du
+  profil et les sorties ne changent pas. Le pseudo retiré ne peut être repris par personne, y compris la personne
+  visée, tant que la décision est en vigueur.
+- La personne visée reçoit un courriel d'avis, sans détail, et lit dans Mon espace › Modération l'exposé des motifs :
+  le contenu ou la mesure visés, la règle appliquée et l'explication de l'équipe. Le nom de la personne qui a signalé
+  n'est jamais communiqué.
+- La personne visée peut contester la décision une fois, gratuitement, depuis Mon espace, pendant six mois après la
+  décision. Une personne de l'équipe réexamine le contenu ou le profil et répond sur la même page ; si la contestation
+  est acceptée, le contenu est rétabli, ou le pseudo et la présentation d'origine sont rendus, sauf ceux que la
+  personne a remplacés entre-temps. Si elle est rejetée, la présentation retirée est effacée.
+- La personne qui a signalé suit l'état de son signalement dans Mon espace › Modération : en cours d'examen, contenu
+  retiré ou mesure prise sur le profil, examiné sans retrait, ou décision levée après réexamen. Pour contester une
+  décision de ne pas retirer un contenu, elle peut écrire à BENEX ATHLETIC depuis la page de contact.
+- Ces voies internes ne privent personne de ses autres recours, notamment devant les tribunaux ou, dans l'Union
+  européenne, auprès d'un organisme de règlement extrajudiciaire des litiges certifié.
+
+> **Note pour le juriste** : le signalement en ligne est réservé aux membres connectés ; une personne sans compte
+> passe par l'adresse de contact (le règlement sur les services numériques, art. 16, demande un mécanisme ouvert à
+> toute personne). Sur un profil, l'équipe ne masque pas le compte : elle remplace le pseudo ou retire la
+> présentation. Le pseudo retiré est gardé tant que la décision est en vigueur, pour que personne ne le reprenne ; il
+> redevient libre si le compte est supprimé, car la décision part avec le compte (à confirmer : garder ou non une
+> liste de pseudos interdits). Il n'existe
+> aujourd'hui aucune suspension ni fermeture de compte par l'équipe : à décider (section 10). Les délais de traitement
+> des signalements sont proposés dans `docs/procedures/moderation.md` (brouillon) ; les personnes autorisées à
+> modérer restent à désigner.
+
+## 10. Suspension et fermeture
+
+Vous pouvez fermer votre compte à tout moment (section 3).
+
+`[À DÉCIDER : BENEX ATHLETIC peut-il suspendre ou fermer le compte d'un membre qui enfreint gravement ou de façon répétée ces
+conditions ? Si oui : motifs, avis préalable, durée, contestation.]` Cette fonction n'existe pas aujourd'hui.
+
+## 11. Propriété intellectuelle
+
+Les contenus BENEX ATHLETIC (textes, cours, plans, logo, marque) appartiennent à BENEX ATHLETIC. Vous pouvez les
+consulter pour votre usage personnel ; toute autre reproduction demande notre accord écrit. Les éléments de tiers
+(polices, logiciels libres) et leurs licences sont listés sur la page des licences du site.
+
+## 12. Usage acceptable du service
+
+Il est interdit de : se connecter au compte d'une autre personne ; contourner les limites de tentatives ou les
+mesures de sécurité ; créer des comptes de façon automatisée ; extraire en masse les contenus de la communauté ;
+perturber le service.
+
+## 13. Disponibilité et responsabilité
+
+- Le service est en cours d'ouverture. Il peut être interrompu pour maintenance ou en cas de panne ; nous faisons des
+  copies de sauvegarde chiffrées et pouvons restaurer le service.
+- BENEX ATHLETIC ne répond pas d'une blessure ou d'un dommage qui résulterait d'un entraînement suivi sans respecter les
+  avertissements de santé (section 6), sous réserve de ce que la loi interdit d'exclure.
+
+> **Note pour le juriste** : la Loi sur la protection du consommateur du Québec, le Code civil du Québec (art. 1474)
+> et le droit de l'Union européenne limitent les exclusions de responsabilité envers un consommateur : clause à
+> adapter ou à retirer.
+
+## 14. Droit applicable et tribunaux
+
+`[À COMPLÉTER : lois du Québec et lois fédérales du Canada qui s'y appliquent ; tribunaux du district judiciaire de
+Montréal.]` Si vous êtes un consommateur, vous gardez la protection des lois impératives de votre lieu de résidence
+et pouvez saisir les tribunaux de ce lieu.
+
+> **Note pour le juriste** : pas de clause d'arbitrage obligatoire pour les consommateurs du Québec (LPC, art. 11.1) ;
+> vérifier les règles de compétence pour les consommateurs de l'Union européenne.
+
+## 15. Modification des conditions
+
+Nous vous informons avant qu'une nouvelle version s'applique ; la version acceptée est gardée avec votre compte. Si
+vous refusez la nouvelle version, vous pouvez supprimer votre compte.
+
+## 16. Langue
+
+Ces conditions sont rédigées en français et traduites en anglais. En cas de différence, la version française
+prévaut.
+
+## 17. Nous joindre
+
+`[À COMPLÉTER : adresse de contact et adresse postale]`.
+
+## Sources dans le code
+
+- âge minimal : `lib/domain/age.ts` ;
+- prix de l'abonnement : `lib/domain/taxes.ts`, page `app/abonnement/page.tsx` ;
+- règles de la communauté (liste de la section 8, reprise mot pour mot) : `lib/domain/moderation.ts` ;
+- signalement, retrait, contestation : `lib/serveur/moderation.ts`, `docs/conformite.md` ;
+- visibilité : `lib/domain/communaute.ts` ;
+- avertissement de responsabilité du coaching : `lib/domain/consentements.ts`, `lib/serveur/coaching.ts` ;
+- avertissement santé : page `/legal/avertissement-sante` (`lib/contenu/runax.ts`).

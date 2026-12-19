@@ -1,0 +1,238 @@
+/* Mon espace, communauté et journal : styles des écrans de compte, de sorties et de communauté. */
+
+/* Menu commun de Mon espace */
+.espace {
+  padding-bottom: var(--sp-8);
+}
+.espace__menu {
+  border-bottom: 1px solid var(--line);
+  background: var(--graphite-0);
+}
+.menu-espace ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3) 0;
+  list-style: none;
+}
+.menu-espace a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-pill);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+}
+.menu-espace a:hover {
+  color: var(--chalk);
+}
+.menu-espace a[aria-current='page'] {
+  color: var(--chalk);
+  background: var(--accent-soft);
+}
+
+/* Listes et cartes */
+.liste-sorties,
+.liste-commentaires,
+.liste-simple {
+  display: grid;
+  gap: var(--sp-3);
+  margin: var(--sp-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.liste-regles {
+  display: grid;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0 0;
+  padding-left: 1.25em;
+}
+.carte-titre {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-lg);
+}
+.carte-sortie {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--graphite-2);
+}
+.carte-sortie__meta,
+.carte-sortie__pied {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.carte-sortie__titre {
+  margin: 0;
+  font-size: var(--fs-lg);
+  line-height: 1.25;
+}
+.carte-sortie__titre a {
+  color: inherit;
+  text-decoration: none;
+}
+.carte-sortie__titre a:hover {
+  text-decoration: underline;
+}
+.carte-sortie__chiffres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.carte-sortie__chiffres strong {
+  color: var(--chalk);
+  font-weight: 600;
+}
+
+/* Commentaires de la communauté */
+.commentaire {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--graphite-2);
+}
+.commentaire--masque {
+  border-style: dashed;
+  color: var(--muted);
+}
+.commentaire__entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  color: var(--muted-2);
+  font-size: var(--fs-sm);
+}
+.commentaire__entete strong {
+  color: var(--chalk);
+  font-weight: 600;
+}
+.commentaire__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.texte-libre {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Bravo : état appuyé visible, sans seule couleur */
+.bravo[aria-pressed='true'] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--chalk);
+}
+
+/* Signalement replié sous chaque contenu */
+.signalement {
+  margin-top: var(--sp-2);
+}
+.signalement > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.signalement > summary:hover,
+.signalement[open] > summary {
+  color: var(--chalk);
+}
+.signalement .form {
+  margin-top: var(--sp-3);
+}
+
+/* Lignes d'action et pagination */
+.ligne-formulaire {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: var(--sp-3) 0;
+}
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-5);
+}
+
+/* Bouton « Se déconnecter » dans l'en-tête : il doit ressembler à un lien */
+.hdr__form {
+  display: contents;
+}
+
+/* Liens dans un petit texte : cible d'au moins 24 px de haut (WCAG 2.2, critère 2.5.8). */
+.small a {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
+button.hdr__link {
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+/* Avis d'incident (équipe) : choix des comptes, textes des deux langues, courriel tel qu'il partira. */
+.choix-avis {
+  display: grid;
+  gap: var(--sp-3);
+}
+.choix-avis legend {
+  font-weight: 700;
+  color: var(--chalk);
+  margin-bottom: var(--sp-2);
+}
+.choix-avis__option {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.choix-avis__option input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+.choix-avis__option label {
+  font-weight: 600;
+  color: var(--chalk);
+  cursor: pointer;
+}
+.apercu-courriel {
+  margin: 0;
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--graphite-0);
+  color: var(--chalk);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

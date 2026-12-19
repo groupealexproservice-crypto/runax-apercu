@@ -1,0 +1,267 @@
+# Registre des traitements de BENEX ATHLETIC — brouillon
+
+> **Brouillon à faire relire par un juriste. Ne pas publier tel quel.**
+> Version de travail du 13 décembre 2026, écrite à partir de ce que fait le code. Il suit l'article 30 du RGPD et sert
+> aussi d'inventaire pour la Loi 25 (politiques et pratiques, art. 3.2). Les passages `[À COMPLÉTER : …]` sont à
+> remplir par BENEX ATHLETIC. Version anglaise : `record-of-processing.en.md`.
+>
+> **État** : aucun traitement n'est en production. Le registre décrit ce que fera le service à son ouverture ; il est
+> mis à jour à chaque nouveau traitement ou changement d'un traitement.
+
+## 1. Identification
+
+| Élément                                                    | Valeur                                                                  |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Responsable du traitement                                  | `[À COMPLÉTER : dénomination légale, adresse, NEQ]`                     |
+| Responsable de la protection des renseignements personnels | `[À COMPLÉTER : nom, fonction, courriel]` (Loi 25, art. 3.1)            |
+| Représentant dans l'Union européenne ou au Royaume-Uni     | `[À DÉCIDER : requis si BENEX ATHLETIC vise des personnes de ces pays]` |
+| Délégué à la protection des données                        | `[À DÉCIDER : probablement non requis (RGPD, art. 37), à confirmer]`    |
+| Date de création du registre                               | 13 décembre 2026                                                        |
+
+## 2. Vue d'ensemble
+
+| N°  | Traitement                                     | Base juridique principale (RGPD)                    | Données sensibles           |
+| --- | ---------------------------------------------- | --------------------------------------------------- | --------------------------- |
+| T1  | Comptes et connexion                           | Contrat (6.1.b)                                     | Non                         |
+| T2  | Vérification de l'âge minimal                  | Obligation légale (6.1.c ; art. 8)                  | Non (date non gardée)       |
+| T3  | Sessions de connexion                          | Contrat                                             | Non                         |
+| T4  | Courriels liés au compte                       | Contrat ; obligation légale (avis de modération)    | Non                         |
+| T5  | Journal d'entraînement                         | Contrat                                             | Non                         |
+| T6  | Plans enregistrés                              | Contrat                                             | Non                         |
+| T7  | Fréquence cardiaque                            | Consentement explicite (9.2.a)                      | **Oui : donnée de santé**   |
+| T8  | Registre des accords                           | Obligation légale (7.1)                             | Non                         |
+| T9  | Communauté                                     | Contrat                                             | Non                         |
+| T10 | Signalements et modération                     | Obligation légale ; intérêt légitime (6.1.f)        | Non                         |
+| T11 | Journal de l'équipe et des suppressions        | Obligation légale (5.2 : responsabilité)            | Non                         |
+| T12 | Coaching                                       | Contrat                                             | Non                         |
+| T13 | Limitation des tentatives                      | Intérêt légitime (sécurité, art. 32)                | Non                         |
+| T14 | Sauvegardes et restauration                    | Intérêt légitime ; obligation de sécurité (art. 32) | Selon le contenu de la base |
+| T15 | Demandes reçues (contact, exercice des droits) | Intérêt légitime ; obligation légale                | Selon la demande            |
+| T16 | Avis d'incident de confidentialité             | Obligation légale (6.1.c ; art. 34)                 | Non                         |
+
+## 3. Fiches
+
+### T1 — Comptes et connexion
+
+| Rubrique             | Contenu                                                                                                                                                                                                                                                                                                                      |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité             | Créer un compte, s'y connecter, le modifier, l'exporter et le supprimer                                                                                                                                                                                                                                                      |
+| Personnes concernées | Membres                                                                                                                                                                                                                                                                                                                      |
+| Données              | Pseudo, courriel, empreinte du mot de passe (scrypt, sel aléatoire), pays ou région, âge minimal appliqué, langue des courriels, présentation facultative (300 caractères au plus), profil public ou non, dates de création, d'acceptation de la politique et de confirmation de l'adresse, version de la politique acceptée |
+| Source               | La personne                                                                                                                                                                                                                                                                                                                  |
+| Destinataires        | La personne ; les membres connectés voient le pseudo, et le profil s'il est public ; l'équipe BENEX ATHLETIC pour la modération                                                                                                                                                                                              |
+| Durée                | Tant que le compte existe ; supprimées avec lui                                                                                                                                                                                                                                                                              |
+| Sécurité             | Mot de passe de 12 caractères au moins, empreinte seulement ; la réponse ne dit pas si un courriel a un compte ; export sans mot de passe ni empreinte de session                                                                                                                                                            |
+| Code                 | `lib/serveur/comptes.ts`, `lib/domain/comptes.ts`                                                                                                                                                                                                                                                                            |
+
+### T2 — Vérification de l'âge minimal
+
+| Rubrique             | Contenu                                                                                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité             | Refuser l'inscription d'une personne sous l'âge minimal de son pays (13 à 16 ans ; 14 au Québec)                                 |
+| Personnes concernées | Personnes qui s'inscrivent                                                                                                       |
+| Données              | Date de naissance (utilisée une fois, jamais gardée), pays ou région ; seuls le pays et l'âge minimal appliqué restent au compte |
+| Durée                | Date de naissance : aucune conservation. Pays et âge minimal : comme T1                                                          |
+| Code                 | `lib/domain/age.ts`, `lib/domain/comptes.ts` ; règles : `regles-mineurs.fr.md`                                                   |
+
+### T3 — Sessions de connexion
+
+| Rubrique | Contenu                                                                                                                                                                                                      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Finalité | Garder la personne connectée                                                                                                                                                                                 |
+| Données  | Côté navigateur : jeton aléatoire dans le témoin `runax-session` (HttpOnly). Côté serveur : empreinte SHA-256 du jeton, identifiant du compte, dates de création et d'expiration. Ni adresse IP, ni appareil |
+| Durée    | 30 jours au plus ; purge planifiée                                                                                                                                                                           |
+| Code     | `lib/serveur/sessions.ts`, `lib/serveur/cookie-session.ts`                                                                                                                                                   |
+
+### T4 — Courriels liés au compte
+
+| Rubrique      | Contenu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Confirmer l'adresse, permettre de choisir un nouveau mot de passe, avertir d'un changement de mot de passe, confirmer une nouvelle adresse et en avertir l'ancienne, permettre à l'ancienne de se rétablir (« Ce n'était pas moi ») et avertir l'adresse remplacée, avertir d'une décision de modération                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Données       | File d'envoi : modèle, identifiant du compte, dates, statut, nombre d'essais, code d'erreur ; **ni le texte, ni le jeton, ni l'adresse**, sauf pour l'avis envoyé à l'ancienne adresse après un changement et pour celui envoyé à l'adresse remplacée par un rétablissement, qui la gardent jusqu'à leur envoi. Au moment de l'envoi, la tâche relit l'adresse (ou la nouvelle adresse en attente) et la langue du compte. Liens : empreinte du jeton, type, dates d'expiration et d'usage ; le lien de rétablissement garde aussi l'adresse qu'il rétablit, et cette adresse reste réservée au compte tant qu'il vaut. Compte : nouvelle adresse demandée et date de la demande, jusqu'à sa confirmation |
+| Sous-traitant | Amazon SES, région Canada (Centre), Montréal — **prévu, non activé** : aucun courriel réel ne part tant que l'envoi n'est pas autorisé                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Durée         | Liens : 60 minutes (mot de passe), 48 heures (adresse), 24 heures (nouvelle adresse) ou 7 jours (rétablir l'ancienne), puis retirés. Nouvelle adresse non confirmée : 2 jours au plus. Adresse quittée : jusqu'à l'envoi de son avis, puis 7 jours après un changement. Trace des courriels traités : 30 jours                                                                                                                                                                                                                                                                                                                                                                                            |
+| Code          | `lib/serveur/file-courriels.ts`, `lib/serveur/securite-compte.ts`, `lib/serveur/courriel/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+
+### T5 — Journal d'entraînement
+
+| Rubrique      | Contenu                                                                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Finalité      | Tenir le journal des sorties de la personne                                                                                                                  |
+| Données       | Date, type, titre, distance, durée, dénivelé, notes, origine (saisie ou fichier importé), partage (privé par défaut). **Aucune position GPS, aucun fichier** |
+| Destinataires | La personne ; les membres connectés pour une sortie partagée ; l'équipe pour une sortie partagée, ou privée faisant l'objet d'un signalement ouvert          |
+| Durée         | Tant que le compte existe                                                                                                                                    |
+| Code          | `lib/serveur/journal.ts`, `lib/domain/sorties.ts`                                                                                                            |
+
+### T6 — Plans enregistrés
+
+| Rubrique | Contenu                                                                                    |
+| -------- | ------------------------------------------------------------------------------------------ |
+| Finalité | Garder les plans d'exemple que la personne génère                                          |
+| Données  | Paramètres saisis et plan d'exemple, 10 au plus par compte ; mention « exemple à valider » |
+| Durée    | Tant que le compte existe                                                                  |
+| Code     | `lib/serveur/plans-enregistres.ts`                                                         |
+
+### T7 — Fréquence cardiaque (donnée de santé)
+
+| Rubrique       | Contenu                                                                                                                             |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité       | Afficher à la personne la fréquence cardiaque de ses sorties importées                                                              |
+| Base juridique | Consentement explicite (RGPD, art. 9.2.a) ; consentement exprès pour un renseignement sensible (Loi 25, art. 12). Texte en annexe B |
+| Données        | Fréquence moyenne et maximale d'un fichier importé (25 à 250 bpm). Jamais pour une saisie à la main                                 |
+| Destinataires  | **La personne seulement** : ni les membres, ni les coachs, ni l'équipe, ni l'assistant                                              |
+| Durée          | Tant que l'accord est en cours et que le compte existe ; effacée tout de suite au retrait de l'accord                               |
+| Code           | `lib/domain/consentements.ts`, `lib/serveur/journal.ts` ; tests : `tests/partages/conformite.ts`                                    |
+
+### T8 — Registre des accords
+
+| Rubrique | Contenu                                                                                              |
+| -------- | ---------------------------------------------------------------------------------------------------- |
+| Finalité | Prouver chaque accord particulier (données de santé, avertissement de responsabilité du coaching)    |
+| Données  | Type, version du texte lu, date d'accord, date de retrait (le retrait date la ligne, sans l'effacer) |
+| Durée    | Tant que le compte existe                                                                            |
+| Code     | `lib/serveur/consentements.ts`                                                                       |
+
+### T9 — Communauté
+
+| Rubrique      | Contenu                                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Partager des sorties, réagir, commenter, bloquer                                                               |
+| Données       | Sorties partagées, bravos, commentaires (500 caractères au plus), blocages, profil public                      |
+| Destinataires | Membres connectés, sauf en cas de blocage dans un sens ou dans l'autre ; rien n'est visible sans être connecté |
+| Durée         | Tant que le compte existe ; un commentaire ou un bravo part avec le compte de son auteur                       |
+| Code          | `lib/domain/communaute.ts`, `lib/serveur/communaute.ts`                                                        |
+
+### T10 — Signalements et modération
+
+| Rubrique             | Contenu                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité             | Recevoir les signalements, retirer un contenu contraire aux règles ou prendre une mesure sur un profil (pseudo remplacé, présentation retirée) avec une décision motivée, permettre la contestation, informer la personne qui a signalé                                                                                                                        |
+| Base juridique       | Règlement européen sur les services numériques (art. 16, 17, 20) ; intérêt légitime : la sécurité des membres                                                                                                                                                                                                                                                  |
+| Personnes concernées | Auteurs des contenus, membres dont le profil est visé, personnes qui signalent                                                                                                                                                                                                                                                                                 |
+| Données              | Signalement : motif, précision, contenu visé, dates d'ouverture et de fermeture. Décision : contenu visé, règle, explication, date, état ; pour un profil, pseudo retiré et pseudo attribué, présentation retirée. Contestation : texte, réponse, dates                                                                                                        |
+| Destinataires        | L'équipe ; la personne visée lit la décision, jamais le nom de la personne qui a signalé ; la personne qui a signalé voit seulement la suite donnée                                                                                                                                                                                                            |
+| Durée                | Signalement fermé : 1 an après sa fermeture. Décision en vigueur : tant que le compte de l'auteur existe. Décision levée : 1 an après sa levée, sauf contestation en attente. Pseudo retiré : tant que la décision est en vigueur. Présentation retirée : jusqu'à la réponse à la contestation, ou 6 mois sans contestation. Signalement ouvert : jamais purgé |
+| Décision automatisée | Aucune : chaque décision est prise par une personne                                                                                                                                                                                                                                                                                                            |
+| Code                 | `lib/domain/moderation.ts`, `lib/serveur/moderation.ts`                                                                                                                                                                                                                                                                                                        |
+
+### T11 — Journal de l'équipe et des suppressions
+
+| Rubrique | Contenu                                                                                                                                                                                                                                                                                              |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité | Garder la trace des décisions sensibles (modération, contestations, rôle coach, affectations, suppression de compte, envoi d'un avis d'incident) ; prouver une suppression et la réappliquer après une restauration                                                                                  |
+| Données  | Action, date, identifiant de la personne qui agit et son rôle, type et identifiant de l'objet visé, signalement traité. **Aucun texte saisi, ni pseudo, ni courriel**. À chaque suppression de compte, une ligne marquée est aussi écrite dans le journal du serveur (identifiants internes et date) |
+| Durée    | Journal de l'équipe : 2 ans. Journal du serveur : selon l'hébergeur, au moins 35 jours `[À RÉGLER chez l'hébergeur]`                                                                                                                                                                                 |
+| Code     | `lib/domain/audit.ts`, `lib/serveur/audit.ts`, `lib/serveur/journal-suppressions.ts`                                                                                                                                                                                                                 |
+
+### T12 — Coaching
+
+| Rubrique      | Contenu                                                                                                                                                                                |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Permettre à un coach désigné par l'équipe de rédiger des programmes pour une athlète qui l'a accepté                                                                                   |
+| Données       | Rôle de coach ; affectation (coach, athlète, état, dates) ; programmes en texte libre (brouillon, publié, archivé) ; acceptation de l'avertissement de responsabilité (au registre T8) |
+| Destinataires | Le coach voit le pseudo de l'athlète et ses propres programmes ; jamais le profil, les sorties, le courriel ni la fréquence cardiaque. L'athlète voit les programmes publiés           |
+| Durée         | Tant que les comptes existent `[À DÉCIDER : durée des affectations terminées et des programmes archivés]`                                                                              |
+| Code          | `lib/domain/coaching.ts`, `lib/serveur/coaching.ts`                                                                                                                                    |
+
+### T13 — Limitation des tentatives
+
+| Rubrique | Contenu                                                                                                                                                                                                                                                                                                                              |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Finalité | Empêcher la découverte de mots de passe et l'abus des formulaires                                                                                                                                                                                                                                                                    |
+| Données  | Empreinte SHA-256 de la clé comptée : adresse IP (transmise par le proxy de l'hébergeur), courriel saisi ou identifiant du compte, selon le formulaire ; heure de chaque tentative acceptée. Une empreinte d'adresse IP se retrouve par essais : la donnée est pseudonymisée, pas anonyme                                            |
+| Lieu     | Avec PostgreSQL, table non journalisée `limitation_tentatives`, partagée par les instances. Les copies chiffrées de BENEX ATHLETIC n'en gardent que la structure ; PostgreSQL ne la copie pas vers un serveur de secours et la vide après un arrêt brutal. Avec le fichier JSON, mémoire du processus, jamais écrite dans le fichier |
+| Durée    | Une heure au plus : la tâche planifiée efface chaque minute les tentatives plus anciennes                                                                                                                                                                                                                                            |
+| Code     | `lib/serveur/limitation.ts`, `lib/serveur/depots/`, `db/migrations/0008_limitation_tentatives.sql`, `lib/actions/`                                                                                                                                                                                                                   |
+
+### T14 — Sauvegardes et restauration
+
+| Rubrique      | Contenu                                                                                                                                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Pouvoir restaurer le service après une panne ou une erreur                                                                                                                                |
+| Données       | Copie complète de la base sauf le compte des tentatives (T13), chiffrée (AES-256-GCM) ; le manifeste en clair ne contient que des noms de tables, des nombres de lignes et des empreintes |
+| Sous-traitant | `[À COMPLÉTER : stockage des copies]`, prévu à Montréal ; sauvegardes du fournisseur de la base (14 jours prévus)                                                                         |
+| Durée         | 30 jours, puis rotation ; les 7 plus récentes toujours gardées. Après une restauration, les suppressions de comptes faites depuis la copie sont réappliquées avant la remise en service   |
+| Code          | `scripts/sauvegarde.ts`, `lib/serveur/sauvegarde/`, `docs/sauvegardes.md`                                                                                                                 |
+
+### T15 — Demandes reçues
+
+| Rubrique | Contenu                                                                                                                                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité | Répondre aux messages envoyés à l'adresse de contact et aux demandes d'exercice des droits                                                                                                              |
+| Données  | Ce que la personne écrit, son adresse courriel                                                                                                                                                          |
+| Durée    | `[À DÉCIDER : par exemple, durée de la demande plus 1 an pour en garder la preuve]`                                                                                                                     |
+| Note     | Aucun formulaire de contact n'existe : les messages arrivent dans la boîte de l'adresse `CONTACT_EMAIL`, hors de la plateforme. Réception : `docs/procedures/demandes-droits.md`, section 2 (brouillon) |
+
+### T16 — Avis d'incident de confidentialité
+
+| Rubrique      | Contenu                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Aviser les personnes touchées par un incident de confidentialité qui présente un risque de préjudice sérieux (Loi 25) ou un risque élevé (RGPD, art. 34)                                                                                                                                                                                                                                                                                        |
+| Données       | Texte de l'avis, écrit par l'équipe en français et en anglais, le même pour toutes les personnes avisées, **sans renseignement sur une personne** ; comptes visés : tous, ou une liste d'identifiants de comptes, vidée à l'envoi ; dates et nombre de messages. Un message par compte dans la file d'envoi (T4), qui relit l'adresse et la langue du compte au moment de l'envoi. L'export des données d'un compte avisé reprend le texte reçu |
+| Destinataires | L'équipe BENEX ATHLETIC ; chaque personne avisée reçoit le texte dans la langue de ses courriels                                                                                                                                                                                                                                                                                                                                                |
+| Sous-traitant | Celui de T4 (envoi des courriels)                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Durée         | Texte : 60 jours après l'envoi ; version préparée mais jamais envoyée : 7 jours. Le registre des incidents, tenu hors de la plateforme, en garde la copie                                                                                                                                                                                                                                                                                       |
+| Code          | `lib/domain/avis-incident.ts`, `lib/serveur/avis-incident.ts`, `app/administration/avis/` ; marche à suivre : `docs/procedures/incidents-confidentialite.md`, section 3.4                                                                                                                                                                                                                                                                       |
+
+## 4. Traitements faits sur l'appareil, sans donnée reçue par BENEX ATHLETIC
+
+Ces opérations se font dans le navigateur de la personne. BENEX ATHLETIC ne reçoit rien ; elles sont listées pour la
+transparence et pour l'analyse des témoins.
+
+| Opération                                                  | Ce qui reste sur l'appareil                                                 | Durée                               |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------- |
+| Lecture d'un fichier GPX, TCX ou FIT                       | Rien : le fichier est lu en mémoire                                         | Le temps de la page                 |
+| Choix d'utiliser les positions et zones de confidentialité | Clé `runax-confidentialite-gps` du stockage local                           | Jusqu'à ce que la personne l'efface |
+| Choix des témoins                                          | Clé `runax-temoins` du stockage local, avec date et version                 | 6 mois, puis redemandé              |
+| Application installable                                    | Cache `runax-statique-v…` : fichiers publics, aucune donnée personnelle     | Jusqu'à la version suivante du site |
+| Recherche Alex                                             | Rien : recherche parmi les titres des pages, sans intelligence artificielle | —                                   |
+
+## 5. Sous-traitants prévus
+
+Aucun contrat n'est signé et aucun compte n'est créé à ce jour.
+
+| Service                      | Fournisseur prévu                  | Lieu prévu        | Garanties à obtenir                                             |
+| ---------------------------- | ---------------------------------- | ----------------- | --------------------------------------------------------------- |
+| Hébergement de l'application | `[À COMPLÉTER]`                    | `[À COMPLÉTER]`   | Contrat de sous-traitance (RGPD, art. 28) ; EFVP si hors Québec |
+| Base PostgreSQL gérée        | `[À COMPLÉTER]`                    | Montréal (Canada) | Chiffrement, sauvegardes, contrat de sous-traitance             |
+| Envoi des courriels          | Amazon SES, région Canada (Centre) | Montréal (Canada) | Contrat de sous-traitance ; sous-domaine d'envoi dédié          |
+| Stockage des copies          | `[À COMPLÉTER]`                    | Montréal (Canada) | Copies chiffrées, clé gardée ailleurs                           |
+
+## 6. Points ouverts
+
+- Évaluation des facteurs relatifs à la vie privée (EFVP) avant l'ouverture publique des comptes et de la communauté,
+  et avant toute communication hors du Québec (Loi 25, art. 3.3 et 17).
+- Procédure de traitement des demandes d'exercice des droits (délais, vérification d'identité, réponse).
+- Procédure d'incident de confidentialité et registre des incidents (Loi 25, art. 3.5 à 3.8 ; RGPD, art. 33 et 34).
+- Comptes inactifs : aucune purge aujourd'hui ; décider s'il en faut une, avec quel délai et quel préavis.
+- Coaching : durée des affectations terminées et des programmes archivés.
+- Textes des accords : à relire ; tout changement crée une nouvelle version et redemande l'accord. Le texte de
+  l'avertissement du coaching dit « Je reste seul juge de mon effort » : à rendre épicène (« Je reste juge de mon
+  effort ») dans la prochaine version.
+
+## Annexe A — Durées de conservation (source unique : `lib/domain/conservation.ts`)
+
+- Compte, profil, sorties, plans, accords et leur historique, décisions de modération qui visent vos contenus ou votre profil : tant que le compte existe ; supprimés avec lui.
+- Sessions de connexion (empreinte seulement) : 30 jours au plus.
+- Liens envoyés par courriel (empreinte seulement) : 60 minutes pour choisir un mot de passe, 48 heures pour confirmer l’adresse, 24 heures pour confirmer une nouvelle adresse, 7 jours pour rétablir l’ancienne, puis retirés.
+- Nouvelle adresse courriel demandée, pas encore confirmée : 2 jours au plus, puis retirée ; l’adresse du compte ne change qu’à la confirmation.
+- Adresse courriel que le compte a quittée (changement ou rétablissement) : jusqu’à l’envoi de l’avis qui lui est adressé ; après un changement, 7 jours de plus, le temps que le lien « Ce n’était pas moi » permette de la rétablir, puis retirée.
+- Trace des courriels traités, sans adresse ni texte : 30 jours.
+- Signalements fermés : 1 an après leur fermeture.
+- Décisions de modération levées (contenu rétabli ou mesure sur le profil levée) : 1 an après leur levée.
+- Pseudo et présentation retirés d’un profil par une décision de modération : la présentation, le temps de la contestation : 6 mois sans contestation, ou jusqu’à la réponse de l’équipe ; le pseudo, tant que la décision est en vigueur, pour que personne ne le reprenne.
+- Journal des décisions de l’équipe et des suppressions de compte, sans texte saisi : 2 ans.
+- Texte des avis d’incident de confidentialité, le même pour toutes les personnes avisées : 60 jours après l’envoi ; une version préparée mais jamais envoyée, 7 jours.
+- Choix des témoins, dans votre navigateur : 6 mois, puis redemandé.
+- Copies de sauvegarde chiffrées : 30 jours, puis retirées par rotation ; les 7 plus récentes sont toujours gardées.
+
+## Annexe B — Textes des accords en vigueur (source : `lib/domain/consentements.ts`)
+
+**Fréquence cardiaque de mes sorties importées** (type `sante`, version 2026-12-13)
+
+> J’accepte que BENEX ATHLETIC garde la fréquence cardiaque moyenne et maximale des fichiers que j’importe, pour l’afficher dans mon journal. Ce sont des données de santé : elles ne sont visibles que par moi. Ni les autres membres, ni les coachs, ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Je peux retirer cet accord à tout moment : les valeurs déjà gardées sont alors effacées.
+
+**Avertissement de responsabilité du coaching** (type `avertissement-coaching`, version 2026-12-13)
+
+> Le coaching BENEX ATHLETIC est un accompagnement sportif. Il ne remplace ni un avis médical, ni un diagnostic, ni un traitement. Avant de commencer ou d’augmenter l’entraînement, en cas de douleur, de malaise, de maladie, de grossesse ou de blessure, je consulte un professionnel de la santé. Je reste seul juge de mon effort : j’adapte ou j’arrête une séance au moindre doute. Les allures et les plans proposés sont des repères, à valider avec mon coach.

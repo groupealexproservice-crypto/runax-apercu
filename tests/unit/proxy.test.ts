@@ -1,0 +1,94 @@
+import { NextRequest } from 'next/server';
+import {
+  getRedirectUrl,
+  getRewrittenUrl,
+  isRewrite,
+  unstable_doesMiddlewareMatch,
+} from 'next/experimental/testing/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+/**
+ * Proxy : sur quelles adresses il s'exécute (préchargements de next/link compris) et ce qu'il fait de la langue.
+ * La configuration est simulée : RUNAX_LANGUES est lu au démarrage (lib/config.ts).
+ */
+const etat = vi.hoisted(() => ({
+  config: { langues: ['fr'] as string[], siteUrl: 'https://runax.example.test' },
+}));
+
+vi.mock('@/lib/config', () => ({ config: etat.config }));
+
+const { proxy, config: configProxy } = await import('@/proxy');
+
+const SITE = etat.config.siteUrl;
+const PRECHARGEMENT = { 'next-router-prefetch': '1' };
+
+/** Valeur d'un en-tête de requête transmis à la page par le proxy (NextResponse.next/rewrite({ request })). */
+function enteteTransmis(reponse: Response, nom: string) {
+  return reponse.headers.get(`x-middleware-request-${nom}`);
+}
+
+beforeEach(() => {
+  etat.config.langues = ['fr'];
+});
+
+describe('adresses où le proxy s’exécute', () => {
+  const passe = (url: string, headers?: Record<string, string>) =>
+    unstable_doesMiddlewareMatch({ config: configProxy, url, headers });
+
+  it('les pages, mais pas les fichiers statiques ni les routes API', () => {
+    expect(passe('/')).toBe(true);
+    expect(passe('/outils')).toBe(true);
+    expect(passe('/en')).toBe(true);
+    expect(passe('/api/sante')).toBe(false);
+    expect(passe('/_next/static/chunks/app.js')).toBe(false);
+  });
+
+  it('les préchargements des pages anglaises, qui doivent être réécrits comme la page elle-même', () => {
+    expect(passe('/en', PRECHARGEMENT)).toBe(true);
+    expect(passe('/en/apprendre', PRECHARGEMENT)).toBe(true);
+    expect(passe('/en', { purpose: 'prefetch' })).toBe(true);
+  });
+
+  it('pas les préchargements des pages françaises (aucune réécriture à faire), même celles qui commencent par « en »', () => {
+    expect(passe('/outils', PRECHARGEMENT)).toBe(false);
+    expect(passe('/', PRECHARGEMENT)).toBe(false);
+    expect(passe('/entrainement', PRECHARGEMENT)).toBe(false);
+    expect(passe('/outils', { purpose: 'prefetch' })).toBe(false);
+  });
+});
+
+describe('langue et réécriture', () => {
+  it('anglais servi : « /en » est réécrit vers l’accueil, avec la langue dans l’en-tête', () => {
+    etat.config.langues = ['fr', 'en'];
+    const reponse = proxy(new NextRequest(`${SITE}/en`));
+    expect(isRewrite(reponse)).toBe(true);
+    expect(getRewrittenUrl(reponse)).toBe(`${SITE}/`);
+    expect(enteteTransmis(reponse, 'x-runax-langue')).toBe('en');
+    expect(reponse.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
+  });
+
+  it('anglais servi : une page non traduite n’est pas réécrite (404 en anglais)', () => {
+    etat.config.langues = ['fr', 'en'];
+    const reponse = proxy(new NextRequest(`${SITE}/en/sante`));
+    expect(isRewrite(reponse)).toBe(false);
+    expect(enteteTransmis(reponse, 'x-runax-langue')).toBe('en');
+  });
+
+  it('anglais non servi : « /en » n’est pas réécrit et la langue reste le français (404 en français)', () => {
+    const reponse = proxy(new NextRequest(`${SITE}/en`));
+    expect(isRewrite(reponse)).toBe(false);
+    expect(enteteTransmis(reponse, 'x-runax-langue')).toBe('fr');
+  });
+
+  it('la langue envoyée par le navigateur est toujours écrasée d’après l’adresse', () => {
+    etat.config.langues = ['fr', 'en'];
+    const usurpe = { headers: { 'x-runax-langue': 'en' } };
+    expect(enteteTransmis(proxy(new NextRequest(`${SITE}/outils`, usurpe)), 'x-runax-langue')).toBe('fr');
+    expect(enteteTransmis(proxy(new NextRequest(`${SITE}/`, usurpe)), 'x-runax-langue')).toBe('fr');
+  });
+
+  it('« /fr/... » redirige toujours vers l’adresse sans préfixe', () => {
+    expect(getRedirectUrl(proxy(new NextRequest(`${SITE}/fr/outils?x=1`)))).toBe(`${SITE}/outils?x=1`);
+    expect(getRedirectUrl(proxy(new NextRequest(`${SITE}/fr`)))).toBe(`${SITE}/`);
+  });
+});

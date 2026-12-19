@@ -1,0 +1,184 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import {
+  confirmationSuppressionValide,
+  MOT_CONFIRMATION_SUPPRESSION,
+  POLITIQUE_VERSION,
+  suiteSure,
+  validerBiographie,
+  validerConnexion,
+  validerInscription,
+  validerPseudo,
+} from '@/lib/domain/comptes';
+import { ageRevolu } from '@/lib/domain/age';
+import { dateDuJour } from '@/lib/domain/validation';
+import { getT } from '@/lib/i18n/messages';
+import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
+import { configurationAges } from '@/lib/serveur/ages';
+import { ErreurMetier } from '@/lib/serveur/erreurs';
+import {
+  accepterPolitique,
+  connecter,
+  creerCompte,
+  fermerSession,
+  modifierProfil,
+  supprimerCompte,
+} from '@/lib/serveur/comptes';
+import { poserSession } from '@/lib/serveur/cookie-session';
+import { adresseClient } from '@/lib/serveur/requete';
+import { NOM_COOKIE } from '@/lib/serveur/sessions';
+import { autoriser } from '@/lib/serveur/limitation';
+import { usagerConnecte, usagerCourant } from '@/lib/serveur/vue';
+import { caseCochee, erreursPar, texteDe, valeursDe, type EtatForm } from './formulaire';
+
+const UNE_HEURE = 60 * 60 * 1000;
+const QUART_D_HEURE = 15 * 60 * 1000;
+
+// Messages dans la langue de la page (messages/*.json, « account ») ; les redirections la gardent (adresseDansLaLangue).
+
+export async function inscrire(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  // La date de naissance est renvoyée à la page avec les autres champs (pour ne pas la faire retaper), jamais gardée,
+  // sauf quand elle donne un âge sous le minimum : le champ revient vide.
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
+  const valeurs = valeursDe(formData, ['pseudo', 'courriel', 'pays', 'naissance', 'politique']);
+  if (!(await autoriser(`inscription:${await adresseClient()}`, 20, UNE_HEURE))) {
+    return { message: t('account.errors.tooManySignUps'), valeurs };
+  }
+  const aujourdhui = dateDuJour(new Date());
+  const validation = validerInscription(
+    {
+      pseudo: texteDe(formData, 'pseudo'),
+      courriel: texteDe(formData, 'courriel'),
+      motDePasse: texteDe(formData, 'motDePasse'),
+      pays: texteDe(formData, 'pays'),
+      naissance: texteDe(formData, 'naissance'),
+      politiqueAcceptee: caseCochee(formData, 'politique'),
+    },
+    configurationAges(),
+    aujourdhui,
+    langue,
+  );
+  if (!validation.ok) {
+    // Âge sous le minimum : la date lue n'est pas renvoyée, pour ne pas inviter à la corriger (filtre d'âge neutre).
+    const ageRefuse =
+      validation.erreurs.some((e) => e.champ === 'naissance') &&
+      ageRevolu(texteDe(formData, 'naissance'), aujourdhui) !== null;
+    return {
+      erreurs: erreursPar(validation.erreurs),
+      message: t('forms.fixFields'),
+      valeurs: ageRefuse ? { ...valeurs, naissance: '' } : valeurs,
+    };
+  }
+  try {
+    // Les courriels du compte partent dans la langue de la page d'inscription ; Mon espace permet d'en changer.
+    const { jeton } = await creerCompte({ ...validation.valeur, langue });
+    await poserSession(jeton);
+  } catch (erreur) {
+    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
+    throw erreur;
+  }
+  redirect(await adresseDansLaLangue('/mon-espace'));
+}
+
+export async function seConnecter(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
+  const suite = suiteSure(texteDe(formData, 'suite'));
+  const valeurs = valeursDe(formData, ['courriel']);
+  const validation = validerConnexion(
+    { courriel: texteDe(formData, 'courriel'), motDePasse: texteDe(formData, 'motDePasse') },
+    langue,
+  );
+  if (!validation.ok) {
+    return { erreurs: erreursPar(validation.erreurs), message: t('forms.fixFields'), valeurs };
+  }
+  const { courriel, motDePasse } = validation.valeur;
+  const ip = await adresseClient();
+  if (
+    !(await autoriser(`connexion-ip:${ip}`, 60, QUART_D_HEURE)) ||
+    !(await autoriser(`connexion-courriel:${courriel}`, 10, QUART_D_HEURE))
+  ) {
+    return { message: t('account.errors.tooManyAttempts'), valeurs };
+  }
+  const session = await connecter({ courriel, motDePasse });
+  if (!session) return { message: t('account.errors.wrongCredentials'), valeurs };
+  await poserSession(session.jeton);
+  redirect(await adresseDansLaLangue(suite));
+}
+
+export async function seDeconnecter(): Promise<void> {
+  const temoins = await cookies();
+  const jeton = temoins.get(NOM_COOKIE)?.value;
+  if (jeton) await fermerSession(jeton);
+  temoins.delete(NOM_COOKIE);
+  // Accueil dans la langue de la page où l'on s'est déconnecté.
+  redirect(await adresseDansLaLangue('/'));
+}
+
+export async function sauverProfil(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
+  const usager = await usagerCourant();
+  if (!usager) return { message: t('account.errors.signInToEditProfile') };
+  const valeurs = valeursDe(formData, ['pseudo', 'biographie', 'profilPublic']);
+  const pseudo = validerPseudo(texteDe(formData, 'pseudo'), langue);
+  const biographie = validerBiographie(texteDe(formData, 'biographie'), langue);
+  if (!pseudo.ok || !biographie.ok) {
+    const erreurs = [...(pseudo.ok ? [] : pseudo.erreurs), ...(biographie.ok ? [] : biographie.erreurs)];
+    return { erreurs: erreursPar(erreurs), message: t('forms.fixFields'), valeurs };
+  }
+  try {
+    await modifierProfil(usager.id, {
+      pseudo: pseudo.valeur,
+      biographie: biographie.valeur,
+      profilPublic: caseCochee(formData, 'profilPublic'),
+    });
+  } catch (erreur) {
+    if (erreur instanceof ErreurMetier) {
+      return { erreurs: { pseudo: erreur.dans(langue) }, message: erreur.dans(langue), valeurs };
+    }
+    throw erreur;
+  }
+  return { reussi: true, message: t('account.success.profileSaved'), valeurs };
+}
+
+/**
+ * Nouvel accord à la version en vigueur de la politique, pour un compte qui avait accepté une version antérieure.
+ * La version envoyée par la page doit être celle en vigueur : si elle a changé entre-temps, la page est à relire.
+ */
+export async function accepterNouvellePolitique(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const t = getT(await langueDeLaRequete());
+  const usager = await usagerConnecte();
+  if (!usager) return { message: t('account.errors.signInToAcceptPolicy') };
+  if (texteDe(formData, 'version') !== POLITIQUE_VERSION) {
+    return { message: t('account.errors.policyChanged') };
+  }
+  if (!caseCochee(formData, 'politique')) {
+    const message = t('account.errors.policyBox');
+    return { erreurs: { politique: message }, message };
+  }
+  if (!usager.politiqueAJour) await accepterPolitique(usager.id);
+  // L'en-tête et l'avis de toutes les pages dépendent de cet accord : la disposition entière est recalculée.
+  revalidatePath('/', 'layout');
+  redirect(await adresseDansLaLangue(suiteSure(texteDe(formData, 'suite'))));
+}
+
+/** Toujours possible, même sans accord à la version en vigueur de la politique. */
+export async function supprimerMonCompte(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const t = getT(await langueDeLaRequete());
+  const usager = await usagerConnecte();
+  if (!usager) return { message: t('account.errors.signInToDelete') };
+  if (!confirmationSuppressionValide(texteDe(formData, 'confirmation'))) {
+    return {
+      erreurs: { confirmation: t('account.errors.deleteConfirm', { word: MOT_CONFIRMATION_SUPPRESSION }) },
+      message: t('forms.fixFields'),
+    };
+  }
+  await supprimerCompte(usager.id);
+  (await cookies()).delete(NOM_COOKIE);
+  redirect(await adresseDansLaLangue('/'));
+}

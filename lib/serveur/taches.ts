@@ -1,0 +1,123 @@
+/**
+ * Tâches planifiées du serveur : envoi de la file des courriels et purge des données arrivées au terme de leur
+ * conservation. Elles tournent dans le processus Node de l'application (instrumentation.ts), à intervalle régulier,
+ * sans service externe. Plusieurs instances peuvent tourner ensemble : la file verrouille chaque message
+ * (FOR UPDATE SKIP LOCKED) et les purges sont sans effet quand il n'y a rien à retirer.
+ *
+ * RUNAX_TACHES_INTERVALLE_S : secondes entre deux tours (défaut 60) ; 0 arrête les tâches (par exemple sur une
+ * instance réservée aux pages, si une autre instance s'en charge).
+ */
+import { VALIDITE_BROUILLON_JOURS } from '@/lib/domain/avis-incident';
+import { CONSERVATION, limiteConservation } from '@/lib/domain/conservation';
+import { stockageDe, type OptionsStockage } from './depots';
+import { traiterFileCourriels, type OptionsFile } from './file-courriels';
+import { FENETRE_MAX_MS } from './limitation';
+
+export const INTERVALLE_PAR_DEFAUT_S = 60;
+const INTERVALLE_MAX_S = 3600;
+
+/** Intervalle en millisecondes, ou null si les tâches sont arrêtées. Une valeur invalide garde le défaut. */
+export function intervalleTaches(env: Record<string, string | undefined> = process.env): number | null {
+  const brut = env.RUNAX_TACHES_INTERVALLE_S?.trim();
+  if (brut === undefined || brut === '') return INTERVALLE_PAR_DEFAUT_S * 1000;
+  if (!/^\d+$/.test(brut)) return INTERVALLE_PAR_DEFAUT_S * 1000;
+  const secondes = Number(brut);
+  if (secondes === 0) return null;
+  return Math.min(secondes, INTERVALLE_MAX_S) * 1000;
+}
+
+export interface BilanPurge {
+  sessions: 'faite';
+  jetons: number;
+  adressesEnAttente: number;
+  courriels: number;
+  signalements: number;
+  decisions: number;
+  presentationsRetirees: number;
+  journal: number;
+  avisIncidents: number;
+  tentatives: number;
+}
+
+/**
+ * Retire ce qui est arrivé au terme de sa conservation (lib/domain/conservation.ts) : sessions et liens expirés,
+ * nouvelles adresses jamais confirmées, messages traités, signalements fermés, décisions levées, présentations retirées
+ * d'un profil dont la décision n'a pas été contestée dans le délai, entrées anciennes du journal de l'équipe, avis
+ * d'incident (versions jamais envoyées après 7 jours, avis envoyés après 60 jours, avec leurs messages), tentatives
+ * comptées par la limitation après une heure (lib/serveur/limitation.ts, FENETRE_MAX_MS).
+ */
+export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<BilanPurge> {
+  const maintenant = options?.maintenant ?? new Date();
+  const limite = (jours: number) => limiteConservation(jours, maintenant);
+  return stockageDe(options).transaction(async (d) => {
+    await d.sessions.supprimerExpirees(maintenant);
+    const jetons = await d.jetons.purgerExpires(maintenant);
+    const adressesEnAttente = await d.usagers.purgerCourrielsEnAttente(limite(CONSERVATION.adresseEnAttente.jours));
+    const courriels = await d.courriels.purgerTraites(limite(CONSERVATION.courriels.jours));
+    const signalements = await d.signalements.purgerFermesAvant(limite(CONSERVATION.signalements.jours));
+    const decisions = await d.decisions.purgerLeveesAvant(limite(CONSERVATION.decisionsLevees.jours));
+    const presentationsRetirees = await d.decisions.effacerPresentationsNonContesteesAvant(
+      limite(CONSERVATION.profilRetire.jours),
+    );
+    const journal = await d.audit.purgerAvant(limite(CONSERVATION.journal.jours));
+    const avisIncidents = await d.avisIncidents.purger(
+      limite(VALIDITE_BROUILLON_JOURS),
+      limite(CONSERVATION.avisIncidents.jours),
+    );
+    const tentatives = await d.limitation.purgerAvant(new Date(maintenant.getTime() - FENETRE_MAX_MS));
+    return {
+      sessions: 'faite',
+      jetons,
+      adressesEnAttente,
+      courriels,
+      signalements,
+      decisions,
+      presentationsRetirees,
+      journal,
+      avisIncidents,
+      tentatives,
+    };
+  });
+}
+
+export interface OptionsTaches extends OptionsFile {
+  journal?: Pick<Console, 'info' | 'warn' | 'error'>;
+}
+
+/** Un tour complet : file des courriels, puis purge. Une erreur est journalisée par son nom, sans son contenu. */
+export async function tourDeTaches(options: OptionsTaches = {}): Promise<void> {
+  const journal = options.journal ?? console;
+  try {
+    await traiterFileCourriels(options);
+    await purgerDonneesExpirees({ stockage: options.stockage });
+  } catch (erreur) {
+    // Le message d'une erreur de base peut citer des valeurs : seuls son nom et son code sont journalisés.
+    const { name, code } = (erreur ?? {}) as { name?: unknown; code?: unknown };
+    journal.error(
+      `[tâches] tour interrompu (${typeof name === 'string' ? name : 'erreur'}${typeof code === 'string' ? ` ${code}` : ''}) ; nouvel essai au prochain tour.`,
+    );
+  }
+}
+
+/** Démarre les tours à intervalle régulier. Renvoie la fonction qui les arrête. Un tour ne chevauche jamais le suivant. */
+export function demarrerTaches(intervalleMs: number, options: OptionsTaches = {}): () => void {
+  let enCours = false;
+  const tour = async () => {
+    if (enCours) return;
+    enCours = true;
+    try {
+      await tourDeTaches(options);
+    } finally {
+      enCours = false;
+    }
+  };
+  const minuterie = setInterval(() => void tour(), intervalleMs);
+  // Les tâches ne retiennent pas le processus : il peut s'arrêter normalement.
+  minuterie.unref();
+  const premier = setTimeout(() => void tour(), Math.min(intervalleMs, 1000));
+  premier.unref();
+  return () => {
+    clearInterval(minuterie);
+    clearTimeout(premier);
+  };
+}

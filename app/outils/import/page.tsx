@@ -1,0 +1,30 @@
+import type { Metadata } from 'next';
+import { ImportSortie } from '@/components/outils/ImportSortie';
+import { PageOutil } from '@/components/outils/PageOutil';
+import { accordEnCours } from '@/lib/domain/consentements';
+import { defaultLocale } from '@/lib/i18n/locales';
+import { consentementsDe } from '@/lib/serveur/consentements';
+import { usagerCourant } from '@/lib/serveur/vue';
+
+export const metadata: Metadata = {
+  title: 'Importer une sortie',
+  description:
+    "Résumé d'une sortie GPX, TCX ou FIT, analysée dans votre navigateur. Rien n'est envoyé à BENEX ATHLETIC.",
+  alternates: { canonical: '/outils/import' },
+  robots: { index: false, follow: true },
+};
+
+export default async function Page() {
+  const usager = await usagerCourant();
+  const accordSante = usager ? (accordEnCours(await consentementsDe(usager.id), 'sante')?.accordeLe ?? null) : null;
+  return (
+    // Page non traduite (elle mène à Mon espace) : servie en français seulement.
+    <PageOutil
+      langue={defaultLocale}
+      titre="Importer une sortie"
+      lead="Résumé d'une sortie enregistrée sur votre montre ou votre téléphone. Le fichier est lu dans votre navigateur uniquement."
+    >
+      <ImportSortie connecte={usager !== null} accordSante={accordSante} />
+    </PageOutil>
+  );
+}

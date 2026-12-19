@@ -1,0 +1,145 @@
+/**
+ * Brouillons juridiques (docs/juridique) : ils reprennent mot pour mot ce qui vient d'une source unique dans le code
+ * (durées de conservation, âges minimaux par pays, règles de la communauté, textes des accords, prix). Un changement
+ * fait d'un seul côté fait échouer ce test : il faut alors mettre les brouillons à jour, puis les faire relire.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { choixDePays, CODE_PAYS, lireConfigurationAges } from '@/lib/domain/age';
+import { lignesConservation } from '@/lib/domain/conservation';
+import { TEXTES_CONSENTEMENT, TYPES_CONSENTEMENT } from '@/lib/domain/consentements';
+import { REGLES_COMMUNAUTE, REGLES_COMMUNAUTE_EN } from '@/lib/domain/moderation';
+import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
+
+const RACINE = fileURLToPath(new URL('../../', import.meta.url));
+const DOSSIER = join(RACINE, 'docs', 'juridique');
+
+const BROUILLONS = {
+  politique: { fr: 'politique-confidentialite.fr.md', en: 'privacy-policy.en.md' },
+  conditions: { fr: 'conditions-utilisation.fr.md', en: 'terms-of-use.en.md' },
+  mineurs: { fr: 'regles-mineurs.fr.md', en: 'minors-policy.en.md' },
+  registre: { fr: 'registre-traitements.fr.md', en: 'record-of-processing.en.md' },
+} as const;
+
+type Langue = 'fr' | 'en';
+const LANGUES: readonly Langue[] = ['fr', 'en'];
+const MENTION: Record<Langue, string> = {
+  fr: '**Brouillon à faire relire par un juriste. Ne pas publier tel quel.**',
+  en: '**Draft for review by a lawyer. Do not publish as is.**',
+};
+
+function lire(nom: string): string {
+  return readFileSync(join(DOSSIER, nom), 'utf8');
+}
+
+function lignes(texte: string): string[] {
+  return texte.split('\n').map((ligne) => ligne.trimEnd());
+}
+
+/** Âges lus dans un tableau Markdown « | CODE | nom | âge | », par code de pays. */
+function agesDuTableau(texte: string): Record<string, number> {
+  const ages: Record<string, number> = {};
+  for (const ligne of lignes(texte)) {
+    const cellules = ligne.split('|').map((c) => c.trim());
+    // « | A | B | C | » donne ['', 'A', 'B', 'C', ''].
+    if (cellules.length !== 5) continue;
+    const [, code = '', , age = ''] = cellules;
+    if (!CODE_PAYS.test(code)) continue;
+    ages[code] = Number.parseInt(age, 10);
+  }
+  return ages;
+}
+
+/** Texte compris entre deux titres de section. */
+function section(texte: string, debut: string, fin: string): string {
+  const i = texte.indexOf(debut);
+  const j = texte.indexOf(fin, i + debut.length);
+  if (i < 0 || j < 0) throw new Error(`Section introuvable : ${debut} … ${fin}`);
+  return texte.slice(i + debut.length, j);
+}
+
+describe('brouillons juridiques', () => {
+  it('chaque document existe en français et en anglais, porte la mention de brouillon et renvoie à sa traduction', () => {
+    for (const { fr, en } of Object.values(BROUILLONS)) {
+      for (const langue of LANGUES) {
+        const nom = langue === 'fr' ? fr : en;
+        const autre = langue === 'fr' ? en : fr;
+        const texte = lire(nom);
+        expect(texte, nom).toContain(MENTION[langue]);
+        expect(texte, nom).toContain(`\`${autre}\``);
+      }
+    }
+  });
+
+  it('les durées de conservation sont celles du code, mot pour mot, dans la politique et le registre', () => {
+    for (const langue of LANGUES) {
+      const attendues = lignesConservation(langue).map((ligne) => `- ${ligne}`);
+      for (const nom of [BROUILLONS.politique[langue], BROUILLONS.registre[langue]]) {
+        const presentes = lignes(lire(nom));
+        for (const ligne of attendues) expect(presentes, `${nom} : ${ligne}`).toContain(ligne);
+      }
+    }
+  });
+
+  it('l’âge minimal par pays est celui du code, dans les deux langues, « Autre pays » compris', () => {
+    const attendus = Object.fromEntries(choixDePays(lireConfigurationAges({})).map((p) => [p.code, p.age]));
+    for (const langue of LANGUES) {
+      expect(agesDuTableau(lire(BROUILLONS.mineurs[langue])), BROUILLONS.mineurs[langue]).toEqual(attendus);
+    }
+  });
+
+  it('les règles de la communauté sont celles du code, mot pour mot, en français et en anglais', () => {
+    const fr = lignes(lire(BROUILLONS.conditions.fr));
+    for (const regle of REGLES_COMMUNAUTE) expect(fr).toContain(`- ${regle.libelle} : ${regle.description}`);
+    const reglesFr = section(lire(BROUILLONS.conditions.fr), '## 8. Règles de la communauté', '## 9.');
+    expect(lignes(reglesFr).filter((l) => l.startsWith('- '))).toHaveLength(REGLES_COMMUNAUTE.length);
+    const en = lignes(lire(BROUILLONS.conditions.en));
+    for (const regle of REGLES_COMMUNAUTE) {
+      const { libelle, description } = REGLES_COMMUNAUTE_EN[regle.id];
+      expect(en).toContain(`- ${libelle}: ${description}`);
+    }
+    const reglesEn = section(lire(BROUILLONS.conditions.en), '## 8. Community rules', '## 9.');
+    expect(lignes(reglesEn).filter((l) => l.startsWith('- '))).toHaveLength(REGLES_COMMUNAUTE.length);
+  });
+
+  it('les textes des accords et leur version sont ceux du code', () => {
+    const fr = lire(BROUILLONS.registre.fr);
+    const en = lire(BROUILLONS.registre.en);
+    for (const type of TYPES_CONSENTEMENT) {
+      const { texte, titre, version } = TEXTES_CONSENTEMENT[type];
+      expect(fr).toContain(`> ${texte}`);
+      expect(fr).toContain(`**${titre}** (type \`${type}\`, version ${version})`);
+      expect(en).toContain(`(type \`${type}\`, version ${version})`);
+    }
+    // L'avertissement du coaching cité dans les conditions est à la version du code.
+    const versionCoaching = TEXTES_CONSENTEMENT['avertissement-coaching'].version;
+    expect(lire(BROUILLONS.conditions.fr)).toContain(`version ${versionCoaching}`);
+    expect(lire(BROUILLONS.conditions.en)).toContain(`version ${versionCoaching}`);
+  });
+
+  it('le prix de l’abonnement reste celui du code, avec la phrase déjà publiée', () => {
+    const dollars = PRIX_ABONNEMENT_HT_CENTS / 100;
+    expect(dollars).toBe(35);
+    expect(lire(BROUILLONS.conditions.fr)).toContain(
+      `L'abonnement mensuel est proposé à ${dollars} $ CA HT par mois, taxes en sus (TPS et TVQ au Québec).`,
+    );
+    expect(lire(BROUILLONS.conditions.en)).toContain(`CA$${dollars} per month before taxes`);
+  });
+
+  it('chaque fichier du dépôt cité entre accents graves existe', () => {
+    const noms = ['README.md', ...Object.values(BROUILLONS).flatMap((b) => [b.fr, b.en])];
+    for (const nom of noms) {
+      const texte = lire(nom);
+      for (const [, chemin = ''] of texte.matchAll(
+        /`((?:app|components|lib|tests|scripts|docs|public|db)\/[^`\s]*)`/g,
+      )) {
+        expect(existsSync(join(RACINE, chemin)), `${nom} cite ${chemin}`).toBe(true);
+      }
+      for (const [, voisin = ''] of texte.matchAll(/`([a-z-]+\.(?:fr|en)\.md)`/g)) {
+        expect(existsSync(join(DOSSIER, voisin)), `${nom} cite ${voisin}`).toBe(true);
+      }
+    }
+  });
+});

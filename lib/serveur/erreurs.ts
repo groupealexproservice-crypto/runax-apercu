@@ -1,0 +1,32 @@
+import type { Locale } from '@/lib/i18n/locales';
+import { getT, type MessageKey } from '@/lib/i18n/messages';
+
+type Variables = Record<string, string | number>;
+
+/**
+ * Erreur attendue (règle métier violée) : son message peut être montré à la personne. `message` est en français
+ * (journaux, tests) ; une erreur créée avec traduite() porte aussi la clé de son texte (messages/*.json), que
+ * l'action affiche dans la langue de la page avec dans().
+ */
+export class ErreurMetier extends Error {
+  /** Clé du message traduit ; null pour un message qui n'existe qu'en français. */
+  readonly cle: MessageKey | null;
+  readonly variables: Variables | undefined;
+
+  constructor(message: string, traduction?: { cle: MessageKey; variables?: Variables }) {
+    super(message);
+    this.name = 'ErreurMetier';
+    this.cle = traduction?.cle ?? null;
+    this.variables = traduction?.variables;
+  }
+
+  /** Erreur au message traduit : son texte français dans `message`, sa clé pour les autres langues. */
+  static traduite(cle: MessageKey, variables?: Variables): ErreurMetier {
+    return new ErreurMetier(getT('fr')(cle, variables), { cle, variables });
+  }
+
+  /** Message à montrer dans cette langue ; en français si l'erreur n'est pas traduite. */
+  dans(langue: Locale): string {
+    return this.cle === null ? this.message : getT(langue)(this.cle, this.variables);
+  }
+}

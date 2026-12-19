@@ -1,0 +1,230 @@
+import { randomBytes, randomInt } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
+import { devices, expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
+import { attendreCourriel, lienDe } from './courriels';
+
+/**
+ * Parcours du rôle coach sans paiement : l'équipe accorde le rôle et propose l'affectation, l'athlète accepte,
+ * le coach rédige puis publie, et seule son athlète voit le programme publié. Les comptes sont des comptes de test :
+ * courriels sur le domaine réservé .test, pseudos préfixés par « test- ». Les mots de passe sont générés à chaque série.
+ */
+
+interface CompteTest {
+  pseudo: string;
+  courriel: string;
+  motDePasse: string;
+}
+
+interface Session {
+  contexte: BrowserContext;
+  page: Page;
+}
+
+function nouveauMotDePasse(): string {
+  return randomBytes(12).toString('base64url');
+}
+
+/** Adresse distincte par navigateur de test : les limites de tentatives ne se mélangent pas entre comptes. */
+function adresseDeTest(): string {
+  return `198.51.100.${randomInt(1, 255)}`;
+}
+
+async function ouvrir(browser: Browser, testInfo: TestInfo): Promise<Session> {
+  const appareil = testInfo.project.name === 'mobile' ? devices['Pixel 7'] : devices['Desktop Chrome'];
+  const contexte = await browser.newContext({
+    ...appareil,
+    locale: 'fr-CA',
+    baseURL: testInfo.project.use.baseURL,
+    extraHTTPHeaders: { 'x-forwarded-for': adresseDeTest() },
+  });
+  return { contexte, page: await contexte.newPage() };
+}
+
+/** Premier passage sur un nouveau navigateur : le bandeau de témoins est affiché et on le refuse. */
+async function refuserTemoins(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Tout refuser' }).click();
+}
+
+async function verifierAccessibilite(page: Page): Promise<void> {
+  await expect(page).toHaveTitle(/BENEX ATHLETIC/);
+  const resultat = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(resultat.violations.map((violation) => violation.id)).toEqual([]);
+}
+
+/** Ouvre le bloc « Modifier ce programme », remplace le contenu et enregistre. La page ne montre qu'un programme. */
+async function modifierContenu(page: Page, contenu: string): Promise<void> {
+  const bloc = page.locator('details').filter({ hasText: 'Modifier ce programme' });
+  if (!(await bloc.evaluate((element) => (element as HTMLDetailsElement).open))) {
+    await bloc.locator('summary').click();
+  }
+  await bloc.getByLabel('Contenu').fill(contenu);
+  await bloc.getByRole('button', { name: 'Enregistrer les modifications' }).click();
+}
+
+async function inscrire(page: Page, compte: CompteTest): Promise<void> {
+  await page.goto('/compte/inscription');
+  await refuserTemoins(page);
+  await page.getByLabel('Pseudo public').fill(compte.pseudo);
+  await page.getByLabel('Courriel').fill(compte.courriel);
+  await page.getByLabel('Mot de passe').fill(compte.motDePasse);
+  await page.getByLabel('Pays ou région de résidence').selectOption('CA-QC');
+  await page.getByLabel('Date de naissance').fill('1990-05-20');
+  await page.getByLabel(/politique de confidentialité/).check();
+  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await expect(page).toHaveURL(/\/mon-espace$/);
+}
+
+/** Les droits de l'équipe exigent une adresse confirmée : on ouvre le lien reçu à l'inscription (capteur SMTP local). */
+async function confirmerAdresse(page: Page, compte: CompteTest): Promise<void> {
+  const message = await attendreCourriel(compte.courriel, '/compte/verifier#jeton=');
+  await page.goto(lienDe(message, '/compte/verifier'));
+  await page.getByRole('button', { name: 'Confirmer mon adresse' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Adresse confirmée' })).toBeVisible();
+}
+
+test('le coach rattaché par l’équipe publie un programme que seule son athlète voit', async ({ browser }, testInfo) => {
+  testInfo.setTimeout(180_000);
+  const suffixe = randomBytes(3).toString('hex');
+  // Un compte administrateur par gabarit, par essai et par série, déclaré dans playwright.config.ts.
+  const admin: CompteTest = {
+    pseudo: `test-admin-${suffixe}`,
+    courriel: `admin-coaching-${testInfo.project.name}-r${testInfo.retry}@example.test`,
+    motDePasse: nouveauMotDePasse(),
+  };
+  const coach: CompteTest = {
+    pseudo: `test-coach-${suffixe}`,
+    courriel: `test-coach-${suffixe}@example.test`,
+    motDePasse: nouveauMotDePasse(),
+  };
+  const athlete: CompteTest = {
+    pseudo: `test-athlete-${suffixe}`,
+    courriel: `test-athlete-${suffixe}@example.test`,
+    motDePasse: nouveauMotDePasse(),
+  };
+  const tiers: CompteTest = {
+    pseudo: `test-tiers-${suffixe}`,
+    courriel: `test-tiers-${suffixe}@example.test`,
+    motDePasse: nouveauMotDePasse(),
+  };
+  const titre = `Programme de test ${suffixe}`;
+  const contenu = `Texte de test ${suffixe}, sans valeur réelle : trois sorties faciles.`;
+
+  const adminSession = await ouvrir(browser, testInfo);
+  const coachSession = await ouvrir(browser, testInfo);
+  const athleteSession = await ouvrir(browser, testInfo);
+  const tiersSession = await ouvrir(browser, testInfo);
+
+  try {
+    await inscrire(adminSession.page, admin);
+    await confirmerAdresse(adminSession.page, admin);
+    await inscrire(coachSession.page, coach);
+    await inscrire(athleteSession.page, athlete);
+    await inscrire(tiersSession.page, tiers);
+
+    // 1. Les pages de l'équipe n'existent pas pour un membre ordinaire.
+    expect((await tiersSession.page.goto('/administration/coachs'))?.status()).toBe(404);
+    expect((await athleteSession.page.goto('/mon-espace/coach'))?.status()).toBe(404);
+
+    // 2. L'équipe accorde le rôle coach, puis propose l'affectation à l'athlète.
+    await adminSession.page.goto('/administration/coachs');
+    await adminSession.page.getByLabel('Pseudo du compte').fill(coach.pseudo);
+    await adminSession.page.getByRole('button', { name: 'Accorder le rôle coach' }).click();
+    await expect(
+      adminSession.page.getByRole('status').filter({ hasText: `Rôle coach accordé à ${coach.pseudo}` }),
+    ).toBeVisible();
+
+    await adminSession.page.getByLabel('Pseudo du coach').fill(coach.pseudo);
+    await adminSession.page.getByLabel('Pseudo de l’athlète').fill(athlete.pseudo);
+    await adminSession.page.getByRole('button', { name: 'Proposer l’affectation' }).click();
+    await expect(adminSession.page.getByRole('status').filter({ hasText: 'Proposition envoyée' })).toBeVisible();
+    await verifierAccessibilite(adminSession.page);
+
+    // 3. L'athlète voit la proposition et l'accepte. Avant cela, rien n'est partagé avec le coach.
+    await athleteSession.page.goto('/mon-espace/coaching');
+    await expect(athleteSession.page.getByRole('heading', { name: `Coach proposé : ${coach.pseudo}` })).toBeVisible();
+    // Accepter sans cocher l'avertissement de responsabilité est refusé ; une fois coché, le suivi commence.
+    await athleteSession.page.getByRole('button', { name: 'Accepter' }).click();
+    await expect(athleteSession.page.getByText('Lisez l’avertissement de responsabilité').first()).toBeVisible();
+    await athleteSession.page.getByLabel('J’ai lu cet avertissement et je l’accepte.').check();
+    await athleteSession.page.getByRole('button', { name: 'Accepter' }).click();
+    await expect(athleteSession.page.getByRole('status').filter({ hasText: 'Coaching accepté' })).toBeVisible();
+    await verifierAccessibilite(athleteSession.page);
+
+    // 4. Le coach ouvre le suivi et rédige un brouillon : l'athlète ne le voit pas encore.
+    await coachSession.page.goto('/mon-espace/coach');
+    await coachSession.page.getByRole('link', { name: 'Ouvrir le suivi' }).click();
+    await coachSession.page.getByLabel('Titre du programme').fill(titre);
+    await coachSession.page.getByLabel('Contenu').fill(contenu);
+    await coachSession.page.getByRole('button', { name: 'Créer le brouillon' }).click();
+    await expect(
+      coachSession.page.getByRole('status').filter({ hasText: 'Programme enregistré en brouillon' }),
+    ).toBeVisible();
+    await verifierAccessibilite(coachSession.page);
+
+    await athleteSession.page.goto('/mon-espace/coaching');
+    await expect(athleteSession.page.getByRole('heading', { name: titre })).toHaveCount(0);
+
+    // 5. Le coach publie : l'athlète voit le programme, avec le pseudo de son coach.
+    await coachSession.page.getByRole('button', { name: 'Publier' }).click();
+    await expect(coachSession.page.getByRole('status').filter({ hasText: 'Programme publié' })).toBeVisible();
+
+    await athleteSession.page.goto('/mon-espace/coaching');
+    await expect(athleteSession.page.getByRole('heading', { name: titre })).toBeVisible();
+    await expect(athleteSession.page.getByText(contenu)).toBeVisible();
+    await expect(athleteSession.page.getByText(`Par ${coach.pseudo}`)).toBeVisible();
+    await verifierAccessibilite(athleteSession.page);
+
+    // 5 bis. Deux onglets du coach sur le même programme (verrou optimiste) : le premier enregistre ; le second, ouvert
+    // avant, est refusé au lieu d'écraser cette version, et sa saisie reste affichée. Le premier onglet, à jour,
+    // enregistre de nouveau.
+    const versionPremierOnglet = `${contenu} Version du premier onglet.`;
+    const versionSecondOnglet = `${contenu} Version du second onglet.`;
+    const versionFinale = `${contenu} Seconde modification du premier onglet.`;
+    const secondOnglet = await coachSession.contexte.newPage();
+    try {
+      await secondOnglet.goto(coachSession.page.url());
+      await modifierContenu(coachSession.page, versionPremierOnglet);
+      await expect(coachSession.page.getByRole('status').filter({ hasText: 'Programme modifié' })).toBeVisible();
+
+      await modifierContenu(secondOnglet, versionSecondOnglet);
+      await expect(secondOnglet.getByRole('alert').filter({ hasText: 'modifié entre-temps' })).toBeVisible();
+      await expect(secondOnglet.locator('details').getByLabel('Contenu')).toHaveValue(versionSecondOnglet);
+      await verifierAccessibilite(secondOnglet);
+
+      await modifierContenu(coachSession.page, versionFinale);
+      await expect(coachSession.page.locator('.texte-libre').filter({ hasText: versionFinale })).toBeVisible();
+      await expect(coachSession.page.getByRole('alert').filter({ hasText: 'modifié entre-temps' })).toHaveCount(0);
+    } finally {
+      await secondOnglet.close();
+    }
+
+    // Le programme est publié : l'athlète voit la dernière version enregistrée, jamais celle du second onglet.
+    await athleteSession.page.goto('/mon-espace/coaching');
+    await expect(athleteSession.page.getByText(versionFinale)).toBeVisible();
+    await expect(athleteSession.page.getByText(versionSecondOnglet)).toHaveCount(0);
+
+    // 6. Une personne sans suivi ne voit ni l'espace coach ni le programme.
+    expect((await tiersSession.page.goto('/mon-espace/coach'))?.status()).toBe(404);
+    await tiersSession.page.goto('/mon-espace/coaching');
+    await expect(tiersSession.page.getByText('Aucun coach rattaché pour l’instant.')).toBeVisible();
+    await expect(tiersSession.page.getByRole('heading', { name: titre })).toHaveCount(0);
+
+    // 7. L'équipe retire le rôle : le programme publié est archivé, l'athlète ne le voit plus.
+    await adminSession.page.goto('/administration/coachs');
+    await adminSession.page
+      .getByRole('listitem')
+      .filter({ has: adminSession.page.getByRole('heading', { name: coach.pseudo, exact: true }) })
+      .getByRole('button', { name: 'Retirer le rôle coach' })
+      .click();
+    await expect(adminSession.page.getByRole('status').filter({ hasText: 'Rôle coach retiré' })).toBeVisible();
+    await verifierAccessibilite(adminSession.page);
+
+    await athleteSession.page.goto('/mon-espace/coaching');
+    await expect(athleteSession.page.getByRole('heading', { name: titre })).toHaveCount(0);
+    expect((await coachSession.page.goto('/mon-espace/coach'))?.status()).toBe(404);
+  } finally {
+    for (const session of [adminSession, coachSession, athleteSession, tiersSession]) {
+      await session.contexte.close();
+    }
+  }
+});

@@ -1,0 +1,275 @@
+# BENEX ATHLETIC Record of Processing Activities — draft
+
+> **Draft for review by a lawyer. Do not publish as is.**
+> Working version of December 13, 2026, written from what the code does. It follows Article 30 of the GDPR and also
+> serves as an inventory for Quebec's Law 25 (policies and practices, s. 3.2). Passages marked `[TO BE COMPLETED: …]`
+> are for BENEX ATHLETIC to fill in. French version: `registre-traitements.fr.md`, which prevails.
+>
+> **Status**: no processing is in production. The record describes what the service will do when it opens; it is
+> updated with each new processing activity or change to one.
+
+## 1. Identification
+
+| Item                                                       | Value                                                                           |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Controller                                                 | `[TO BE COMPLETED: legal name, address, NEQ]`                                   |
+| Person in charge of the protection of personal information | `[TO BE COMPLETED: name, title, email]` (Law 25, s. 3.1)                        |
+| Representative in the European Union or the United Kingdom | `[TO BE DECIDED: required if BENEX ATHLETIC targets people in those countries]` |
+| Data protection officer                                    | `[TO BE DECIDED: probably not required (GDPR, Art. 37), to be confirmed]`       |
+| Date the record was created                                | December 13, 2026                                                               |
+
+## 2. Overview
+
+| No. | Processing activity                 | Main legal basis (GDPR)                            | Sensitive data                |
+| --- | ----------------------------------- | -------------------------------------------------- | ----------------------------- |
+| T1  | Accounts and sign-in                | Contract (6(1)(b))                                 | No                            |
+| T2  | Minimum age check                   | Legal obligation (6(1)(c); Art. 8)                 | No (date not kept)            |
+| T3  | Sign-in sessions                    | Contract                                           | No                            |
+| T4  | Account emails                      | Contract; legal obligation (moderation notice)     | No                            |
+| T5  | Training log                        | Contract                                           | No                            |
+| T6  | Saved plans                         | Contract                                           | No                            |
+| T7  | Heart rate                          | Explicit consent (9(2)(a))                         | **Yes: health data**          |
+| T8  | Record of consents                  | Legal obligation (7(1))                            | No                            |
+| T9  | Community                           | Contract                                           | No                            |
+| T10 | Reports and moderation              | Legal obligation; legitimate interest (6(1)(f))    | No                            |
+| T11 | Team log and deletion log           | Legal obligation (5(2): accountability)            | No                            |
+| T12 | Coaching                            | Contract                                           | No                            |
+| T13 | Attempt limits                      | Legitimate interest (security, Art. 32)            | No                            |
+| T14 | Backups and restore                 | Legitimate interest; security obligation (Art. 32) | Depending on database content |
+| T15 | Requests received (contact, rights) | Legitimate interest; legal obligation              | Depending on the request      |
+| T16 | Privacy incident notices            | Legal obligation (6(1)(c); Art. 34)                | No                            |
+
+## 3. Records
+
+### T1 — Accounts and sign-in
+
+| Heading       | Content                                                                                                                                                                                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose       | Create an account, sign in, edit, export and delete it                                                                                                                                                                                                                    |
+| Data subjects | Members                                                                                                                                                                                                                                                                   |
+| Data          | Username, email, password hash (scrypt, random salt), country or region, minimum age applied, email language, optional bio (300 characters at most), public profile or not, dates of creation, policy acceptance and address confirmation, version of the policy accepted |
+| Source        | The person                                                                                                                                                                                                                                                                |
+| Recipients    | The person; signed-in members see the username, and the profile if public; the BENEX ATHLETIC team for moderation                                                                                                                                                         |
+| Retention     | As long as the account exists; deleted with it                                                                                                                                                                                                                            |
+| Security      | Password of at least 12 characters, hash only; the answer does not reveal whether an email has an account; export without password or session hash                                                                                                                        |
+| Code          | `lib/serveur/comptes.ts`, `lib/domain/comptes.ts`                                                                                                                                                                                                                         |
+
+### T2 — Minimum age check
+
+| Heading       | Content                                                                                                                      |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Purpose       | Refuse sign-up by a person under the minimum age of their country (13 to 16; 14 in Quebec)                                   |
+| Data subjects | People signing up                                                                                                            |
+| Data          | Date of birth (used once, never kept), country or region; only the country and the minimum age applied stay with the account |
+| Retention     | Date of birth: not kept. Country and minimum age: as T1                                                                      |
+| Code          | `lib/domain/age.ts`, `lib/domain/comptes.ts`; rules: `minors-policy.en.md`                                                   |
+
+### T3 — Sign-in sessions
+
+| Heading   | Content                                                                                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Purpose   | Keep the person signed in                                                                                                                                                            |
+| Data      | Browser side: random token in the `runax-session` cookie (HttpOnly). Server side: SHA-256 hash of the token, account identifier, creation and expiry dates. No IP address, no device |
+| Retention | 30 days at most; scheduled purge                                                                                                                                                     |
+| Code      | `lib/serveur/sessions.ts`, `lib/serveur/cookie-session.ts`                                                                                                                           |
+
+### T4 — Account emails
+
+| Heading   | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose   | Confirm the address, allow choosing a new password, warn of a password change, confirm a new address and warn the previous one, let the previous one restore itself (“This wasn’t me”) and warn the replaced address, notify a moderation decision                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Data      | Sending queue: template, account identifier, dates, status, number of attempts, error code; **neither the text, nor the token, nor the address**, except for the notice sent to the previous address after a change and the one sent to the address replaced by a restoration, which keep it until they are sent. At sending time, the task reads the account's address (or the new address awaiting confirmation) and language. Links: token hash, type, expiry and use dates; the restoration link also keeps the address it restores, and that address stays reserved for the account while the link is valid. Account: requested new address and request date, until it is confirmed |
+| Processor | Amazon SES, Canada (Central) region, Montreal — **planned, not enabled**: no real email is sent until sending is authorised                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Retention | Links: 60 minutes (password), 48 hours (address), 24 hours (new address) or 7 days (restore the previous one), then removed. Unconfirmed new address: 2 days at most. Address the account left: until its notice is sent, then 7 days after a change. Record of processed emails: 30 days                                                                                                                                                                                                                                                                                                                                                                                                |
+| Code      | `lib/serveur/file-courriels.ts`, `lib/serveur/securite-compte.ts`, `lib/serveur/courriel/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+
+### T5 — Training log
+
+| Heading    | Content                                                                                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Keep the person's activity log                                                                                                                            |
+| Data       | Date, type, title, distance, duration, elevation gain, notes, origin (typed or imported file), sharing (private by default). **No GPS position, no file** |
+| Recipients | The person; signed-in members for a shared activity; the team for a shared activity, or a private one that is the subject of an open report               |
+| Retention  | As long as the account exists                                                                                                                             |
+| Code       | `lib/serveur/journal.ts`, `lib/domain/sorties.ts`                                                                                                         |
+
+### T6 — Saved plans
+
+| Heading   | Content                                                                                      |
+| --------- | -------------------------------------------------------------------------------------------- |
+| Purpose   | Keep the example plans the person generates                                                  |
+| Data      | Settings entered and example plan, 10 at most per account; "example, to be validated" notice |
+| Retention | As long as the account exists                                                                |
+| Code      | `lib/serveur/plans-enregistres.ts`                                                           |
+
+### T7 — Heart rate (health data)
+
+| Heading     | Content                                                                                                           |
+| ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| Purpose     | Show the person the heart rate of their imported activities                                                       |
+| Legal basis | Explicit consent (GDPR, Art. 9(2)(a)); express consent for sensitive information (Law 25, s. 12). Text in annex B |
+| Data        | Average and maximum heart rate from an imported file (25 to 250 bpm). Never for a typed entry                     |
+| Recipients  | **The person only**: not members, coaches, the team or the assistant                                              |
+| Retention   | As long as consent is active and the account exists; erased immediately when consent is withdrawn                 |
+| Code        | `lib/domain/consentements.ts`, `lib/serveur/journal.ts`; tests: `tests/partages/conformite.ts`                    |
+
+### T8 — Record of consents
+
+| Heading   | Content                                                                                                   |
+| --------- | --------------------------------------------------------------------------------------------------------- |
+| Purpose   | Prove each specific consent (health data, coaching liability notice)                                      |
+| Data      | Type, version of the text read, date given, date withdrawn (withdrawal dates the line without erasing it) |
+| Retention | As long as the account exists                                                                             |
+| Code      | `lib/serveur/consentements.ts`                                                                            |
+
+### T9 — Community
+
+| Heading    | Content                                                                                             |
+| ---------- | --------------------------------------------------------------------------------------------------- |
+| Purpose    | Share activities, react, comment, block                                                             |
+| Data       | Shared activities, kudos, comments (500 characters at most), blocks, public profile                 |
+| Recipients | Signed-in members, except where either has blocked the other; nothing is visible without signing in |
+| Retention  | As long as the account exists; a comment or kudos goes with its author's account                    |
+| Code       | `lib/domain/communaute.ts`, `lib/serveur/communaute.ts`                                             |
+
+### T10 — Reports and moderation
+
+| Heading            | Content                                                                                                                                                                                                                                                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose            | Receive reports, remove content that breaks the rules or take a measure on a profile (username replaced, description removed) with a reasoned decision, allow appeals, inform the person who reported                                                                                                                                       |
+| Legal basis        | EU Digital Services Act (Arts. 16, 17, 20); legitimate interest: members' safety                                                                                                                                                                                                                                                            |
+| Data subjects      | Content authors, members whose profile is concerned, people who report                                                                                                                                                                                                                                                                      |
+| Data               | Report: reason, details, content concerned, opening and closing dates. Decision: content concerned, rule, explanation, date, status; for a profile, removed username and username given, removed description. Appeal: text, answer, dates                                                                                                   |
+| Recipients         | The team; the person concerned reads the decision, never the name of the person who reported; the person who reported only sees what happened                                                                                                                                                                                               |
+| Retention          | Closed report: 1 year after closure. Decision in force: as long as the author's account exists. Lifted decision: 1 year after being lifted, unless an appeal is pending. Removed username: as long as the decision is in force. Removed description: until the appeal is answered, or 6 months without an appeal. Open report: never purged |
+| Automated decision | None: every decision is made by a person                                                                                                                                                                                                                                                                                                    |
+| Code               | `lib/domain/moderation.ts`, `lib/serveur/moderation.ts`                                                                                                                                                                                                                                                                                     |
+
+### T11 — Team log and deletion log
+
+| Heading   | Content                                                                                                                                                                                                                                                    |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose   | Keep a record of sensitive decisions (moderation, appeals, coach role, assignments, account deletion, sending of an incident notice); prove a deletion and apply it again after a restore                                                                  |
+| Data      | Action, date, identifier and role of the person acting, type and identifier of the object, report handled. **No typed text, username or email**. At each account deletion, a tagged line is also written to the server log (internal identifiers and date) |
+| Retention | Team log: 2 years. Server log: according to the host, at least 35 days `[TO BE SET at the host]`                                                                                                                                                           |
+| Code      | `lib/domain/audit.ts`, `lib/serveur/audit.ts`, `lib/serveur/journal-suppressions.ts`                                                                                                                                                                       |
+
+### T12 — Coaching
+
+| Heading    | Content                                                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Purpose    | Allow a coach appointed by the team to write programmes for an athlete who accepted them                                                                     |
+| Data       | Coach role; assignment (coach, athlete, status, dates); free-text programmes (draft, published, archived); acceptance of the liability notice (in record T8) |
+| Recipients | The coach sees the athlete's username and their own programmes; never the profile, activities, email or heart rate. The athlete sees published programmes    |
+| Retention  | As long as the accounts exist `[TO BE DECIDED: retention of ended assignments and archived programmes]`                                                      |
+| Code       | `lib/domain/coaching.ts`, `lib/serveur/coaching.ts`                                                                                                          |
+
+### T13 — Attempt limits
+
+| Heading   | Content                                                                                                                                                                                                                                                                                  |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose   | Prevent password guessing and form abuse                                                                                                                                                                                                                                                 |
+| Data      | SHA-256 hash of the counted key: IP address (passed on by the host's proxy), email entered or account identifier, depending on the form; time of each accepted attempt. A hash of an IP address can be recovered by trial: the data is pseudonymised, not anonymous                      |
+| Location  | With PostgreSQL, unlogged table `limitation_tentatives`, shared by the instances. BENEX ATHLETIC's encrypted copies keep only its structure; PostgreSQL does not copy it to a standby server and empties it after a crash. With the JSON file, process memory, never written to the file |
+| Retention | One hour at most: the planned task deletes older attempts every minute                                                                                                                                                                                                                   |
+| Code      | `lib/serveur/limitation.ts`, `lib/serveur/depots/`, `db/migrations/0008_limitation_tentatives.sql`, `lib/actions/`                                                                                                                                                                       |
+
+### T14 — Backups and restore
+
+| Heading   | Content                                                                                                                                                     |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose   | Be able to restore the service after a failure or an error                                                                                                  |
+| Data      | Full copy of the database except the attempt count (T13), encrypted (AES-256-GCM); the plain-text manifest only contains table names, row counts and hashes |
+| Processor | `[TO BE COMPLETED: storage of copies]`, planned in Montreal; backups by the database provider (14 days planned)                                             |
+| Retention | 30 days, then rotation; the 7 most recent always kept. After a restore, account deletions made since the copy are applied again before the service resumes  |
+| Code      | `scripts/sauvegarde.ts`, `lib/serveur/sauvegarde/`, `docs/sauvegardes.md`                                                                                   |
+
+### T15 — Requests received
+
+| Heading   | Content                                                                                                                                                                       |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose   | Answer messages sent to the contact address and requests to exercise rights                                                                                                   |
+| Data      | What the person writes, their email address                                                                                                                                   |
+| Retention | `[TO BE DECIDED: for example, duration of the request plus 1 year to keep proof of it]`                                                                                       |
+| Note      | There is no contact form: messages arrive in the `CONTACT_EMAIL` mailbox, outside the platform. Receiving: `docs/procedures/demandes-droits.md`, section 2 (draft, in French) |
+
+### T16 — Privacy incident notices
+
+| Heading    | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Purpose    | Notify the people affected by a confidentiality incident that presents a risk of serious injury (Law 25) or a high risk (GDPR, Art. 34)                                                                                                                                                                                                                                                                                                                |
+| Data       | Text of the notice, written by the team in French and English, the same for everyone notified, **with no information about any person**; accounts concerned: all, or a list of account identifiers, emptied when the notice is sent; dates and number of messages. One message per account in the sending queue (T4), which reads the account's address and language at sending time. The data export of a notified account includes the text received |
+| Recipients | The BENEX ATHLETIC team; each person notified receives the text in the language of their emails                                                                                                                                                                                                                                                                                                                                                        |
+| Processor  | The one of T4 (email sending)                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Retention  | Text: 60 days after sending; a version prepared but never sent: 7 days. The incident register, kept outside the platform, keeps a copy                                                                                                                                                                                                                                                                                                                 |
+| Code       | `lib/domain/avis-incident.ts`, `lib/serveur/avis-incident.ts`, `app/administration/avis/`; procedure: `docs/procedures/incidents-confidentialite.md`, section 3.4 (in French)                                                                                                                                                                                                                                                                          |
+
+## 4. Processing done on the device, with no data received by BENEX ATHLETIC
+
+These operations take place in the person's browser. BENEX ATHLETIC receives nothing; they are listed for transparency and for
+the cookie analysis.
+
+| Operation                                  | What stays on the device                                           | Duration                    |
+| ------------------------------------------ | ------------------------------------------------------------------ | --------------------------- |
+| Reading a GPX, TCX or FIT file             | Nothing: the file is read in memory                                | While the page is open      |
+| Choice to use positions, and privacy zones | `runax-confidentialite-gps` key in local storage                   | Until the person erases it  |
+| Cookie choice                              | `runax-temoins` key in local storage, with date and version        | 6 months, then asked again  |
+| Installable app                            | `runax-statique-v…` cache: public files, no personal data          | Until the next site version |
+| Alex search                                | Nothing: search among page titles, without artificial intelligence | —                           |
+
+## 5. Planned processors
+
+No contract is signed and no account has been created to date.
+
+| Service             | Planned provider                    | Planned location    | Safeguards to obtain                                             |
+| ------------------- | ----------------------------------- | ------------------- | ---------------------------------------------------------------- |
+| Application hosting | `[TO BE COMPLETED]`                 | `[TO BE COMPLETED]` | Data processing agreement (GDPR, Art. 28); PIA if outside Quebec |
+| Managed PostgreSQL  | `[TO BE COMPLETED]`                 | Montreal (Canada)   | Encryption, backups, data processing agreement                   |
+| Sending emails      | Amazon SES, Canada (Central) region | Montreal (Canada)   | Data processing agreement; dedicated sending subdomain           |
+| Storage of copies   | `[TO BE COMPLETED]`                 | Montreal (Canada)   | Encrypted copies, key kept elsewhere                             |
+
+## 6. Open points
+
+- Privacy impact assessment (PIA) before the public opening of accounts and the community, and before any
+  communication outside Quebec (Law 25, ss. 3.3 and 17).
+- Procedure for handling requests to exercise rights (time limits, identity check, answer).
+- Confidentiality incident procedure and incident register (Law 25, ss. 3.5 to 3.8; GDPR, Arts. 33 and 34).
+- Inactive accounts: no purge today; decide whether one is needed, with what delay and notice.
+- Coaching: retention of ended assignments and archived programmes.
+- Consent texts: to be reviewed; any change creates a new version and asks for consent again. The coaching notice
+  says "Je reste seul juge de mon effort" (grammatically masculine in French): to be made gender-neutral ("Je reste
+  juge de mon effort") in the next version.
+
+## Annex A — Retention periods (single source: `lib/domain/conservation.ts`)
+
+- Account, profile, activities, plans, consents and their history, moderation decisions about your content or your profile: as long as the account exists; deleted with it.
+- Sign-in sessions (hash only): 30 days at most.
+- Links sent by email (hash only): 60 minutes to choose a password, 48 hours to confirm the address, 24 hours to confirm a new address, 7 days to restore the previous one, then removed.
+- New email address requested, not yet confirmed: 2 days at most, then removed; the account address changes only once it is confirmed.
+- Email address the account left (change or restoration): until the notice addressed to it is sent; after a change, 7 more days, while the “This wasn’t me” link can restore it, then removed.
+- Record of processed emails, without address or text: 30 days.
+- Closed reports: 1 year after they are closed.
+- Lifted moderation decisions (content restored or profile measure lifted): 1 year after they are lifted.
+- Username and profile description removed by a moderation decision: the description, for the time allowed to appeal: 6 months without an appeal, or until the team answers it; the username, as long as the decision is in force, so that nobody can take it again.
+- Log of team decisions and account deletions, without typed text: 2 years.
+- Text of privacy incident notices, the same for everyone notified: 60 days after sending; a version prepared but never sent, 7 days.
+- Cookie choice, in your browser: 6 months, then asked again.
+- Encrypted backup copies: 30 days, then removed by rotation; the 7 most recent are always kept.
+
+## Annex B — Consent texts in force (source: `lib/domain/consentements.ts`)
+
+The French text is the one shown on the site and the one people agree to; the English text is a translation for
+review.
+
+**Heart rate of my imported activities** (type `sante`, version 2026-12-13)
+
+> I agree that BENEX ATHLETIC keeps the average and maximum heart rate of the files I import, to show it in my log. This is
+> health data: it is visible only to me. Neither other members, nor coaches, nor the assistant see it, and it serves no
+> other purpose. I can withdraw this consent at any time: the values already kept are then erased.
+
+**Coaching liability notice** (type `avertissement-coaching`, version 2026-12-13)
+
+> BENEX ATHLETIC coaching is sports guidance. It replaces neither medical advice, nor a diagnosis, nor a treatment. Before
+> starting or increasing training, in case of pain, feeling unwell, illness, pregnancy or injury, I see a health
+> professional. I remain the judge of my effort: I adapt or stop a session at the slightest doubt. The paces and plans
+> proposed are benchmarks, to be validated with my coach.

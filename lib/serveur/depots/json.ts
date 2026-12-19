@@ -1,0 +1,886 @@
+/**
+ * Adaptateur JSON des dépôts : le fichier historique de RUNAX_DATA_DIR (lib/serveur/stockage.ts).
+ *
+ * Il reste disponible pour les tests rapides et pour revenir en arrière tant que la bascule vers PostgreSQL
+ * n'est pas confirmée (porte G5 du lot A). Les transactions passent une à une : aucun verrou n'est nécessaire.
+ * Il applique les mêmes refus d'unicité que les contraintes de la base, pour que les deux adaptateurs
+ * se comportent de la même façon.
+ */
+
+import { randomUUID } from 'node:crypto';
+import { trierEvenements, type EvenementAudit } from '@/lib/domain/audit';
+import { completerDonnees, STATUTS_COURRIEL, type CourrielStocke, type Donnees, type StatutCourriel } from '../modele';
+import type { Magasin } from '../stockage';
+import { ErreurConflit, type DepotLimitation, type Depots, type Stockage } from './types';
+
+/** Au-delà de ce nombre de clés, la mémoire est vidée plutôt que de grossir sans fin (rafale de clés différentes). */
+const LIMITE_CLES = 10000;
+
+/**
+ * Tentatives comptées par la limitation (lib/serveur/limitation.ts), en mémoire : le fichier JSON ne sert qu'un seul
+ * processus, et ces lignes ne vivent qu'une heure. Elles ne sont jamais écrites dans le fichier. Elles sont rangées par
+ * fichier de données sur l'objet global, comme la file des écritures (lib/serveur/stockage.ts) : Next.js compile ce
+ * module en plusieurs exemplaires, et la purge planifiée doit voir les mêmes tentatives que les actions.
+ */
+const CLE_TENTATIVES = Symbol.for('runax.limitation.tentatives');
+
+function tentativesDuFichier(chemin: string): Map<string, number[]> {
+  const porteur = globalThis as unknown as Record<symbol, Map<string, Map<string, number[]>> | undefined>;
+  porteur[CLE_TENTATIVES] ??= new Map();
+  const parFichier = porteur[CLE_TENTATIVES];
+  let tentatives = parFichier.get(chemin);
+  if (tentatives === undefined) {
+    tentatives = new Map();
+    parFichier.set(chemin, tentatives);
+  }
+  return tentatives;
+}
+
+/** Limitation des tentatives sur une table en mémoire (empreinte de la clé → heures des tentatives permises). */
+export function limitationEnMemoire(tentatives: Map<string, number[]>): DepotLimitation {
+  return {
+    async compter(cle, maximum, depuis, instant) {
+      if (tentatives.size > LIMITE_CLES) tentatives.clear();
+      const recentes = (tentatives.get(cle) ?? []).filter((t) => t > depuis.getTime());
+      const permise = recentes.length < maximum;
+      if (permise) recentes.push(instant.getTime());
+      tentatives.set(cle, recentes);
+      return permise;
+    },
+    async purgerAvant(avant) {
+      let retirees = 0;
+      for (const [cle, horodatages] of tentatives) {
+        const gardees = horodatages.filter((t) => t >= avant.getTime());
+        retirees += horodatages.length - gardees.length;
+        if (gardees.length === 0) tentatives.delete(cle);
+        else tentatives.set(cle, gardees);
+      }
+      return retirees;
+    },
+  };
+}
+
+function copie<T>(valeur: T): T {
+  return structuredClone(valeur);
+}
+
+function copieOuNull<T>(valeur: T | undefined): T | null {
+  return valeur === undefined ? null : copie(valeur);
+}
+
+const OUVERTES = new Set(['proposee', 'active']);
+
+/**
+ * Dépôts qui lisent et modifient l'objet de données chargé par le magasin. La limitation des tentatives n'est pas dans le
+ * fichier : le stockage lui passe la table en mémoire de son fichier ; sans elle, une table vide propre à cet appel.
+ */
+export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limitationEnMemoire(new Map())): Depots {
+  completerDonnees(d);
+  d.audit ??= [];
+  d.plans ??= [];
+  d.coachs ??= [];
+  d.affectations ??= [];
+  d.programmes ??= [];
+  d.jetons ??= [];
+  d.courriels ??= [];
+  d.consentements ??= [];
+  d.decisions ??= [];
+  d.avisIncidents ??= [];
+  const audit = d.audit;
+  const plans = d.plans;
+  const coachs = d.coachs;
+  const affectations = d.affectations;
+  const programmes = d.programmes;
+  const jetons = d.jetons;
+  const courriels = d.courriels;
+  const consentements = d.consentements;
+  const decisions = d.decisions;
+  const avisIncidents = d.avisIncidents;
+  const remplacer = <T>(liste: T[], gardes: T[]): number => {
+    const retires = liste.length - gardes.length;
+    liste.length = 0;
+    liste.push(...gardes);
+    return retires;
+  };
+
+  const sortie = (id: string) => d.sorties.find((s) => s.id === id);
+  const compterParStatut = (liste: readonly CourrielStocke[]): Record<StatutCourriel, number> => {
+    const compte = Object.fromEntries(STATUTS_COURRIEL.map((statut) => [statut, 0])) as Record<StatutCourriel, number>;
+    for (const c of liste) compte[c.statut]++;
+    return compte;
+  };
+
+  return {
+    usagers: {
+      async parId(id) {
+        return copieOuNull(d.usagers.find((u) => u.id === id));
+      },
+      async parIds(ids) {
+        const voulus = new Set(ids);
+        return d.usagers.filter((u) => voulus.has(u.id)).map(copie);
+      },
+      async parCourriel(courriel) {
+        return copieOuNull(d.usagers.find((u) => u.courriel === courriel));
+      },
+      async parPseudoNormalise(pseudoNormalise) {
+        return copieOuNull(d.usagers.find((u) => u.pseudoNormalise === pseudoNormalise));
+      },
+      async verrouiller(id) {
+        return d.usagers.some((u) => u.id === id);
+      },
+      async inserer(usager) {
+        if (d.usagers.some((u) => u.courriel === usager.courriel)) throw new ErreurConflit('usagers_courriel_key');
+        if (d.usagers.some((u) => u.pseudoNormalise === usager.pseudoNormalise)) {
+          throw new ErreurConflit('usagers_pseudo_normalise_key');
+        }
+        d.usagers.push(copie(usager));
+      },
+      async modifierProfil(id, champs) {
+        const usager = d.usagers.find((u) => u.id === id);
+        if (!usager) return;
+        if (d.usagers.some((u) => u.id !== id && u.pseudoNormalise === champs.pseudoNormalise)) {
+          throw new ErreurConflit('usagers_pseudo_normalise_key');
+        }
+        Object.assign(usager, champs);
+      },
+      async modifierMotDePasse(id, motDePasse) {
+        const usager = d.usagers.find((u) => u.id === id);
+        if (usager) usager.motDePasse = motDePasse;
+      },
+      async marquerCourrielVerifie(id, instant) {
+        const usager = d.usagers.find((u) => u.id === id);
+        if (usager) usager.courrielVerifieLe = instant;
+      },
+      async definirCourrielEnAttente(id, courriel, instant) {
+        const usager = d.usagers.find((u) => u.id === id);
+        if (usager) {
+          usager.courrielEnAttente = courriel;
+          usager.courrielEnAttenteLe = instant;
+        }
+      },
+      async remplacerCourriel(id, courriel, verifieLe) {
+        const usager = d.usagers.find((u) => u.id === id);
+        if (!usager) return;
+        if (d.usagers.some((u) => u.id !== id && u.courriel === courriel))
+          throw new ErreurConflit('usagers_courriel_key');
+        usager.courriel = courriel;
+        usager.courrielVerifieLe = verifieLe;
+        usager.courrielEnAttente = null;
+        usager.courrielEnAttenteLe = null;
+      },
+      async purgerCourrielsEnAttente(avant) {
+        let retires = 0;
+        for (const usager of d.usagers) {
+          if (usager.courrielEnAttenteLe !== null && Date.parse(usager.courrielEnAttenteLe) < avant.getTime()) {
+            usager.courrielEnAttente = null;
+            usager.courrielEnAttenteLe = null;
+            retires++;
+          }
+        }
+        return retires;
+      },
+      async modifierLangue(id, langue) {
+        const usager = d.usagers.find((u) => u.id === id);
+        if (usager) usager.langue = langue;
+      },
+      async compter() {
+        return d.usagers.length;
+      },
+      async accepterPolitique(id, version, instant) {
+        const usager = d.usagers.find((u) => u.id === id);
+        if (usager) {
+          usager.politiqueVersion = version;
+          usager.consentementLe = instant;
+        }
+      },
+      async supprimer(id) {
+        d.usagers = d.usagers.filter((u) => u.id !== id);
+      },
+    },
+
+    sessions: {
+      async parEmpreinte(empreinte) {
+        return copieOuNull(d.sessions.find((s) => s.empreinte === empreinte));
+      },
+      async inserer(session) {
+        d.sessions.push(copie(session));
+      },
+      async supprimerParEmpreinte(empreinte) {
+        d.sessions = d.sessions.filter((s) => s.empreinte !== empreinte);
+      },
+      async supprimerExpirees(maintenant) {
+        d.sessions = d.sessions.filter((s) => Date.parse(s.expireLe) > maintenant.getTime());
+      },
+      async supprimerDe(usagerId) {
+        d.sessions = d.sessions.filter((s) => s.usagerId !== usagerId);
+      },
+      async supprimerToutes() {
+        const nombre = d.sessions.length;
+        d.sessions = [];
+        return nombre;
+      },
+    },
+
+    sorties: {
+      async parId(id) {
+        return copieOuNull(sortie(id));
+      },
+      async parIds(ids) {
+        const voulus = new Set(ids);
+        return d.sorties.filter((s) => voulus.has(s.id)).map(copie);
+      },
+      async deAuteur(auteurId) {
+        return d.sorties.filter((s) => s.auteurId === auteurId).map(copie);
+      },
+      async partagees() {
+        return d.sorties.filter((s) => s.partage === 'membres' && !s.masquee).map(copie);
+      },
+      async commenteesPar(usagerId) {
+        return d.sorties.filter((s) => s.commentaires.some((c) => c.auteurId === usagerId)).map(copie);
+      },
+      async salueesPar(usagerId) {
+        return d.sorties.filter((s) => s.bravos.includes(usagerId)).map(copie);
+      },
+      async inserer(nouvelle) {
+        d.sorties.push(copie(nouvelle));
+      },
+      async modifier(id, champs) {
+        const s = sortie(id);
+        if (s) Object.assign(s, champs);
+      },
+      async definirPartage(id, partage, partageLe) {
+        const s = sortie(id);
+        if (s) Object.assign(s, { partage, partageLe });
+      },
+      async definirMasquee(id, masquee) {
+        const s = sortie(id);
+        if (s) s.masquee = masquee;
+      },
+      async supprimer(id) {
+        d.sorties = d.sorties.filter((s) => s.id !== id);
+      },
+      async supprimerDeAuteur(auteurId) {
+        d.sorties = d.sorties.filter((s) => s.auteurId !== auteurId);
+      },
+      async ajouterBravo(sortieId, usagerId) {
+        const s = sortie(sortieId);
+        if (s && !s.bravos.includes(usagerId)) s.bravos.push(usagerId);
+      },
+      async retirerBravo(sortieId, usagerId) {
+        const s = sortie(sortieId);
+        if (s) s.bravos = s.bravos.filter((id) => id !== usagerId);
+      },
+      async ajouterCommentaire(sortieId, commentaire) {
+        sortie(sortieId)?.commentaires.push(copie(commentaire));
+      },
+      async supprimerCommentaire(sortieId, commentaireId) {
+        const s = sortie(sortieId);
+        if (s) s.commentaires = s.commentaires.filter((c) => c.id !== commentaireId);
+      },
+      async definirCommentaireMasque(sortieId, commentaireId, masque) {
+        const c = sortie(sortieId)?.commentaires.find((x) => x.id === commentaireId);
+        if (c) c.masque = masque;
+      },
+      async retirerReactionsDe(usagerId) {
+        for (const s of d.sorties) {
+          s.bravos = s.bravos.filter((id) => id !== usagerId);
+          s.commentaires = s.commentaires.filter((c) => c.auteurId !== usagerId);
+        }
+      },
+      async effacerDonneesSante(auteurId) {
+        for (const s of d.sorties) {
+          if (s.auteurId !== auteurId) continue;
+          s.fcMoyenne = null;
+          s.fcMax = null;
+        }
+      },
+    },
+
+    blocages: {
+      async deAuteur(auteurId) {
+        return d.blocages.filter((b) => b.auteurId === auteurId).map(copie);
+      },
+      async impliquant(usagerId) {
+        return d.blocages.filter((b) => b.auteurId === usagerId || b.cibleId === usagerId).map(copie);
+      },
+      async existe(auteurId, cibleId) {
+        return d.blocages.some((b) => b.auteurId === auteurId && b.cibleId === cibleId);
+      },
+      async inserer(blocage) {
+        if (d.blocages.some((b) => b.auteurId === blocage.auteurId && b.cibleId === blocage.cibleId)) return;
+        d.blocages.push(copie(blocage));
+      },
+      async supprimer(auteurId, cibleId) {
+        d.blocages = d.blocages.filter((b) => !(b.auteurId === auteurId && b.cibleId === cibleId));
+      },
+      async supprimerImpliquant(usagerId) {
+        d.blocages = d.blocages.filter((b) => b.auteurId !== usagerId && b.cibleId !== usagerId);
+      },
+    },
+
+    signalements: {
+      async tous() {
+        return d.signalements.map(copie);
+      },
+      async parId(id) {
+        return copieOuNull(d.signalements.find((g) => g.id === id));
+      },
+      async envoyesPar(usagerId) {
+        return d.signalements.filter((g) => g.signaleParId === usagerId).map(copie);
+      },
+      async sortiesSignalees(sortieIds) {
+        const voulues = new Set(sortieIds);
+        const signalees = new Set<string>();
+        for (const g of d.signalements) {
+          if (g.statut !== 'ouvert') continue;
+          const visee = g.cibleType === 'sortie' ? g.cibleId : g.cibleType === 'commentaire' ? g.sortieId : null;
+          if (visee !== null && voulues.has(visee)) signalees.add(visee);
+        }
+        return signalees;
+      },
+      async insererSiNouveau(signalement) {
+        const existant = d.signalements.some(
+          (g) =>
+            g.signaleParId !== null &&
+            g.signaleParId === signalement.signaleParId &&
+            g.cibleType === signalement.cibleType &&
+            g.cibleId === signalement.cibleId &&
+            g.statut === 'ouvert',
+        );
+        if (existant) return false;
+        d.signalements.push(copie(signalement));
+        return true;
+      },
+      async fermer(id, statut, fermeLe) {
+        const g = d.signalements.find((x) => x.id === id);
+        if (!g || g.statut !== 'ouvert') return;
+        g.statut = statut;
+        g.fermeLe = fermeLe;
+      },
+      async fermerOuvertsSur(cibleType, cibleId, statut, fermeLe) {
+        let nombre = 0;
+        for (const g of d.signalements) {
+          if (g.statut !== 'ouvert' || g.cibleType !== cibleType || g.cibleId !== cibleId) continue;
+          g.statut = statut;
+          g.fermeLe = fermeLe;
+          nombre++;
+        }
+        return nombre;
+      },
+      async marquerCiblesSupprimees(cibles) {
+        const membres = new Set(cibles.membres ?? []);
+        const sorties = new Set(cibles.sorties ?? []);
+        const commentaires = new Set(cibles.commentaires ?? []);
+        for (const g of d.signalements) {
+          const disparu =
+            (g.cibleType === 'membre' && membres.has(g.cibleId)) ||
+            (g.cibleType === 'sortie' && sorties.has(g.cibleId)) ||
+            (g.cibleType === 'commentaire' && commentaires.has(g.cibleId));
+          if (disparu) g.cibleSupprimee = true;
+        }
+      },
+      async supprimerEnvoyesPar(usagerId) {
+        d.signalements = d.signalements.filter((g) => g.signaleParId !== usagerId);
+      },
+      async purgerFermesAvant(avant) {
+        const avantPurge = d.signalements.length;
+        d.signalements = d.signalements.filter(
+          (g) => g.statut === 'ouvert' || g.fermeLe === null || Date.parse(g.fermeLe) >= avant.getTime(),
+        );
+        return avantPurge - d.signalements.length;
+      },
+    },
+
+    audit: {
+      async inserer(evenement: EvenementAudit) {
+        audit.push(copie(evenement));
+      },
+      async recents(limite) {
+        return trierEvenements(audit).slice(0, limite).map(copie);
+      },
+      async suppressionsDeComptes() {
+        return trierEvenements(audit.filter((e) => e.action === 'compte.supprimer'))
+          .reverse()
+          .map(copie);
+      },
+      async purgerAvant(avant) {
+        return remplacer(
+          audit,
+          audit.filter((e) => Date.parse(e.creeLe) >= avant.getTime()),
+        );
+      },
+    },
+
+    plans: {
+      async de(usagerId) {
+        return plans.filter((p) => p.usagerId === usagerId).map(copie);
+      },
+      async parIdDe(usagerId, planId) {
+        return copieOuNull(plans.find((p) => p.id === planId && p.usagerId === usagerId));
+      },
+      async compterDe(usagerId) {
+        return plans.filter((p) => p.usagerId === usagerId).length;
+      },
+      async inserer(plan) {
+        plans.push(copie(plan));
+      },
+      async modifier(id, champs) {
+        const plan = plans.find((p) => p.id === id);
+        if (plan) Object.assign(plan, copie(champs));
+      },
+      async supprimer(id) {
+        const index = plans.findIndex((p) => p.id === id);
+        if (index >= 0) plans.splice(index, 1);
+      },
+      async supprimerDe(usagerId) {
+        const gardes = plans.filter((p) => p.usagerId !== usagerId);
+        plans.length = 0;
+        plans.push(...gardes);
+      },
+    },
+
+    coachs: {
+      async parUsager(usagerId) {
+        return copieOuNull(coachs.find((c) => c.usagerId === usagerId));
+      },
+      async tous() {
+        return coachs.map(copie);
+      },
+      async inserer(coach) {
+        if (coachs.some((c) => c.usagerId === coach.usagerId)) return false;
+        coachs.push(copie(coach));
+        return true;
+      },
+      async supprimer(usagerId) {
+        const index = coachs.findIndex((c) => c.usagerId === usagerId);
+        if (index >= 0) coachs.splice(index, 1);
+      },
+    },
+
+    affectations: {
+      async parId(id) {
+        return copieOuNull(affectations.find((a) => a.id === id));
+      },
+      async toutes() {
+        return affectations.map(copie);
+      },
+      async deAthlete(athleteId) {
+        return affectations.filter((a) => a.athleteId === athleteId).map(copie);
+      },
+      async deCoach(coachId) {
+        return affectations.filter((a) => a.coachId === coachId).map(copie);
+      },
+      async impliquant(usagerId) {
+        return affectations.filter((a) => a.coachId === usagerId || a.athleteId === usagerId).map(copie);
+      },
+      async inserer(affectation) {
+        const dejaOuverte = affectations.some((a) => a.athleteId === affectation.athleteId && OUVERTES.has(a.statut));
+        if (OUVERTES.has(affectation.statut) && dejaOuverte) {
+          throw new ErreurConflit('affectations_une_ouverte_par_athlete');
+        }
+        affectations.push(copie(affectation));
+      },
+      async modifier(id, champs) {
+        const affectation = affectations.find((a) => a.id === id);
+        if (!affectation) return;
+        if (champs.statut !== undefined && OUVERTES.has(champs.statut)) {
+          const autre = affectations.some(
+            (a) => a.id !== id && a.athleteId === affectation.athleteId && OUVERTES.has(a.statut),
+          );
+          if (autre) throw new ErreurConflit('affectations_une_ouverte_par_athlete');
+        }
+        Object.assign(affectation, champs);
+      },
+      async supprimerImpliquant(usagerId) {
+        const gardees = affectations.filter((a) => a.coachId !== usagerId && a.athleteId !== usagerId);
+        affectations.length = 0;
+        affectations.push(...gardees);
+      },
+    },
+
+    programmes: {
+      async parId(id) {
+        return copieOuNull(programmes.find((p) => p.id === id));
+      },
+      async dePaire(coachId, athleteId) {
+        return programmes.filter((p) => p.coachId === coachId && p.athleteId === athleteId).map(copie);
+      },
+      async pourAthlete(athleteId) {
+        return programmes.filter((p) => p.athleteId === athleteId).map(copie);
+      },
+      async deCoach(coachId) {
+        return programmes.filter((p) => p.coachId === coachId).map(copie);
+      },
+      async impliquant(usagerId) {
+        return programmes.filter((p) => p.coachId === usagerId || p.athleteId === usagerId).map(copie);
+      },
+      async inserer(programme) {
+        programmes.push(copie(programme));
+      },
+      async modifier(id, champs) {
+        const programme = programmes.find((p) => p.id === id);
+        if (programme) Object.assign(programme, champs);
+      },
+      async archiverPubliesDePaire(coachId, athleteId, instant) {
+        for (const p of programmes) {
+          if (p.coachId === coachId && p.athleteId === athleteId && p.statut === 'publie') {
+            p.statut = 'archive';
+            p.modifieLe = instant;
+          }
+        }
+      },
+      async supprimerImpliquant(usagerId) {
+        const gardes = programmes.filter((p) => p.coachId !== usagerId && p.athleteId !== usagerId);
+        programmes.length = 0;
+        programmes.push(...gardes);
+      },
+    },
+
+    jetons: {
+      async parEmpreinte(empreinte) {
+        return copieOuNull(jetons.find((j) => j.empreinte === empreinte));
+      },
+      async inserer(jeton) {
+        if (jetons.some((j) => j.empreinte === jeton.empreinte)) throw new ErreurConflit('jetons_pkey');
+        jetons.push(copie(jeton));
+      },
+      async marquerUtilise(empreinte, instant) {
+        const jeton = jetons.find((j) => j.empreinte === empreinte);
+        if (jeton) jeton.utiliseLe = instant;
+      },
+      async supprimer(empreinte) {
+        remplacer(
+          jetons,
+          jetons.filter((j) => j.empreinte !== empreinte),
+        );
+      },
+      async supprimerNonUtilises(usagerId, type, creesApres) {
+        const limite = creesApres === undefined ? null : Date.parse(creesApres);
+        remplacer(
+          jetons,
+          jetons.filter(
+            (j) =>
+              j.usagerId !== usagerId ||
+              j.type !== type ||
+              j.utiliseLe !== null ||
+              (limite !== null && Date.parse(j.creeLe) <= limite),
+          ),
+        );
+      },
+      async reservations(courriel, maintenant) {
+        const ids = jetons
+          .filter(
+            (j) =>
+              j.courrielARetablir === courriel && j.utiliseLe === null && Date.parse(j.expireLe) > maintenant.getTime(),
+          )
+          .map((j) => j.usagerId);
+        return [...new Set(ids)];
+      },
+      async de(usagerId) {
+        return jetons
+          .filter((j) => j.usagerId === usagerId)
+          .sort(
+            (a, b) =>
+              Date.parse(a.creeLe) - Date.parse(b.creeLe) ||
+              (a.empreinte < b.empreinte ? -1 : a.empreinte > b.empreinte ? 1 : 0),
+          )
+          .map(copie);
+      },
+      async supprimerDe(usagerId) {
+        remplacer(
+          jetons,
+          jetons.filter((j) => j.usagerId !== usagerId),
+        );
+      },
+      async purgerExpires(avant) {
+        return remplacer(
+          jetons,
+          jetons.filter((j) => Date.parse(j.expireLe) >= avant.getTime()),
+        );
+      },
+    },
+
+    courriels: {
+      async parId(id) {
+        return copieOuNull(courriels.find((c) => c.id === id));
+      },
+      async inserer(courriel) {
+        if (courriels.some((c) => c.id === courriel.id)) throw new ErreurConflit('courriels_pkey');
+        courriels.push(copie(courriel));
+      },
+      async modifier(id, champs) {
+        const courriel = courriels.find((c) => c.id === id);
+        if (!courriel) return;
+        for (const [cle, valeur] of Object.entries(champs)) {
+          if (valeur !== undefined) Object.assign(courriel, { [cle]: valeur });
+        }
+      },
+      async prochain(maintenant, repriseAvant) {
+        const dus = courriels.filter(
+          (c) =>
+            (c.statut === 'en-attente' && Date.parse(c.aEnvoyerLe) <= maintenant.getTime()) ||
+            (c.statut === 'en-cours' &&
+              c.verrouilleLe !== null &&
+              Date.parse(c.verrouilleLe) <= repriseAvant.getTime()),
+        );
+        // Le plus ancien dû d'abord ; à échéance égale, l'ordre d'insertion (tri stable).
+        dus.sort((a, b) => Date.parse(a.aEnvoyerLe) - Date.parse(b.aEnvoyerLe));
+        return copieOuNull(dus[0]);
+      },
+      async compterDepuis(usagerId, modele, depuis) {
+        return courriels.filter(
+          (c) => c.usagerId === usagerId && c.modele === modele && Date.parse(c.creeLe) >= depuis.getTime(),
+        ).length;
+      },
+      async de(usagerId) {
+        return courriels.filter((c) => c.usagerId === usagerId).map(copie);
+      },
+      async avisDeChangementVers(courriel) {
+        return [
+          ...new Set(
+            courriels
+              .filter((c) => c.modele === 'adresse-modifiee' && c.destinataire === courriel)
+              .map((c) => c.usagerId),
+          ),
+        ];
+      },
+      async compterParStatut() {
+        return compterParStatut(courriels);
+      },
+      async mettreEnFileAvis({ avisId, usagerIds, creeLe, perimeLe }) {
+        // Même règle que la clé étrangère de la base : le message renvoie à un avis qui existe.
+        if (!avisIncidents.some((a) => a.id === avisId)) {
+          throw new Error('Avis d’incident absent : clé étrangère courriels_avis_id_fkey.');
+        }
+        const voulus = usagerIds === null ? null : new Set(usagerIds);
+        let nombre = 0;
+        for (const usager of d.usagers) {
+          if (voulus !== null && !voulus.has(usager.id)) continue;
+          courriels.push({
+            id: randomUUID(),
+            modele: 'avis-incident',
+            usagerId: usager.id,
+            creeLe,
+            aEnvoyerLe: creeLe,
+            perimeLe,
+            statut: 'en-attente',
+            tentatives: 0,
+            verrouilleLe: null,
+            traiteLe: null,
+            erreur: null,
+            destinataire: null,
+            avisId,
+          });
+          nombre++;
+        }
+        return nombre;
+      },
+      async bilanAvis(avisId) {
+        return compterParStatut(courriels.filter((c) => c.avisId === avisId));
+      },
+      async supprimerDe(usagerId) {
+        remplacer(
+          courriels,
+          courriels.filter((c) => c.usagerId !== usagerId),
+        );
+      },
+      async purgerTraites(avant) {
+        return remplacer(
+          courriels,
+          courriels.filter(
+            (c) =>
+              c.statut === 'en-attente' ||
+              c.statut === 'en-cours' ||
+              Date.parse(c.traiteLe ?? c.creeLe) >= avant.getTime(),
+          ),
+        );
+      },
+    },
+
+    consentements: {
+      async de(usagerId) {
+        return consentements.filter((c) => c.usagerId === usagerId).map(copie);
+      },
+      async inserer(consentement) {
+        if (consentements.some((c) => c.id === consentement.id)) throw new ErreurConflit('consentements_pkey');
+        // Même règle que l'index unique partiel de la base : un seul accord actif par personne et par type.
+        if (
+          consentement.retireLe === null &&
+          consentements.some(
+            (c) => c.usagerId === consentement.usagerId && c.type === consentement.type && c.retireLe === null,
+          )
+        ) {
+          throw new ErreurConflit('consentements_actif_unique');
+        }
+        consentements.push(copie(consentement));
+      },
+      async retirer(usagerId, type, retireLe) {
+        let nombre = 0;
+        for (const c of consentements) {
+          if (c.usagerId !== usagerId || c.type !== type || c.retireLe !== null) continue;
+          c.retireLe = retireLe;
+          nombre++;
+        }
+        return nombre;
+      },
+      async supprimerDe(usagerId) {
+        remplacer(
+          consentements,
+          consentements.filter((c) => c.usagerId !== usagerId),
+        );
+      },
+    },
+
+    decisions: {
+      async parId(id) {
+        return copieOuNull(decisions.find((x) => x.id === id));
+      },
+      async deAuteur(auteurId) {
+        return decisions.filter((x) => x.auteurId === auteurId).map(copie);
+      },
+      async enVigueurSur(cibleType, cibleId) {
+        return copieOuNull(
+          decisions.find((x) => x.cibleType === cibleType && x.cibleId === cibleId && x.etat === 'en-vigueur'),
+        );
+      },
+      async contestationsOuvertes() {
+        return decisions
+          .map((decision, rang) => ({ decision, rang }))
+          .filter(({ decision }) => decision.contestation === 'ouverte')
+          .sort((a, b) => (a.decision.contesteLe ?? '').localeCompare(b.decision.contesteLe ?? '') || a.rang - b.rang)
+          .map(({ decision }) => copie(decision));
+      },
+      async pseudosRetires() {
+        return decisions.filter((x) => x.pseudoRemplace && x.etat === 'en-vigueur').map((x) => x.ancienPseudo);
+      },
+      async inserer(decision) {
+        if (decisions.some((x) => x.id === decision.id)) throw new ErreurConflit('decisions_moderation_pkey');
+        // Même règle que l'index unique partiel de la base : une seule décision en vigueur par contenu. Un profil peut
+        // en porter plusieurs (migration 0007).
+        if (
+          decision.etat === 'en-vigueur' &&
+          decision.cibleType !== 'membre' &&
+          decisions.some(
+            (x) => x.cibleType === decision.cibleType && x.cibleId === decision.cibleId && x.etat === 'en-vigueur',
+          )
+        ) {
+          throw new ErreurConflit('decisions_une_en_vigueur_par_cible');
+        }
+        decisions.push(copie(decision));
+      },
+      async modifier(id, champs) {
+        const decision = decisions.find((x) => x.id === id);
+        if (!decision) return;
+        for (const [cle, valeur] of Object.entries(champs)) {
+          if (valeur !== undefined) Object.assign(decision, { [cle]: valeur });
+        }
+      },
+      async supprimerDeAuteur(auteurId) {
+        remplacer(
+          decisions,
+          decisions.filter((x) => x.auteurId !== auteurId),
+        );
+      },
+      async purgerLeveesAvant(avant) {
+        return remplacer(
+          decisions,
+          decisions.filter(
+            (x) =>
+              x.etat !== 'levee' ||
+              x.contestation === 'ouverte' ||
+              x.leveeLe === null ||
+              Date.parse(x.leveeLe) >= avant.getTime(),
+          ),
+        );
+      },
+      async effacerPresentationsNonContesteesAvant(avant) {
+        let nombre = 0;
+        for (const x of decisions) {
+          if (
+            x.presentationRetiree &&
+            x.contestation === 'aucune' &&
+            x.anciennePresentation !== '' &&
+            Date.parse(x.decideLe) < avant.getTime()
+          ) {
+            x.anciennePresentation = '';
+            nombre++;
+          }
+        }
+        return nombre;
+      },
+    },
+
+    avisIncidents: {
+      async parId(id) {
+        return copieOuNull(avisIncidents.find((a) => a.id === id));
+      },
+      async inserer(avis) {
+        if (avisIncidents.some((a) => a.id === avis.id)) throw new ErreurConflit('avis_incidents_pkey');
+        avisIncidents.push(copie(avis));
+      },
+      async marquerEnvoye(id, envoyeLe, nombre) {
+        const avis = avisIncidents.find((a) => a.id === id);
+        if (!avis) return;
+        avis.statut = 'envoye';
+        avis.envoyeLe = envoyeLe;
+        avis.nombre = nombre;
+        avis.destinataires = [];
+      },
+      async supprimer(id) {
+        remplacer(
+          avisIncidents,
+          avisIncidents.filter((a) => a.id !== id),
+        );
+        // Comme la clé étrangère de la base (ON DELETE CASCADE) : les messages de l'avis partent avec lui.
+        remplacer(
+          courriels,
+          courriels.filter((c) => c.avisId !== id),
+        );
+      },
+      async recents(limite) {
+        return avisIncidents
+          .map((avis, rang) => ({ avis, rang }))
+          .sort((a, b) => b.avis.creeLe.localeCompare(a.avis.creeLe) || b.rang - a.rang)
+          .slice(0, limite)
+          .map(({ avis }) => copie(avis));
+      },
+      async purger(brouillonsAvant, envoyesAvant) {
+        const retires = new Set(
+          avisIncidents
+            .filter((a) =>
+              a.statut === 'brouillon'
+                ? Date.parse(a.creeLe) < brouillonsAvant.getTime()
+                : a.envoyeLe !== null && Date.parse(a.envoyeLe) < envoyesAvant.getTime(),
+            )
+            .map((a) => a.id),
+        );
+        if (retires.size === 0) return 0;
+        remplacer(
+          courriels,
+          courriels.filter((c) => c.avisId === null || !retires.has(c.avisId)),
+        );
+        return remplacer(
+          avisIncidents,
+          avisIncidents.filter((a) => !retires.has(a.id)),
+        );
+      },
+    },
+
+    limitation,
+  };
+}
+
+/** Stockage sur le fichier JSON. Une lecture voit le fichier tel qu'écrit par la dernière transaction terminée. */
+export function creerStockageJson(magasin: Magasin): Stockage {
+  const limitation = limitationEnMemoire(tentativesDuFichier(magasin.chemin));
+  return {
+    type: 'json',
+    async lire(action) {
+      return action(depotsSurDonnees(await magasin.lire(), limitation));
+    },
+    transaction(action) {
+      return magasin.transaction((donnees) => action(depotsSurDonnees(donnees, limitation)));
+    },
+    async fermer() {},
+  };
+}

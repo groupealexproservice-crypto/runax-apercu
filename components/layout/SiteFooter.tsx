@@ -1,0 +1,86 @@
+import { Lien } from '@/components/i18n/Langue';
+import { Marque } from '@/components/ui/Marque';
+import { CookieSettingsButton } from '@/components/layout/CookieBanner';
+import { config } from '@/lib/config';
+import type { Locale } from '@/lib/i18n/locales';
+import { getT, type MessageKey } from '@/lib/i18n/messages';
+
+const colonnes: { titre: MessageKey; liens: { href: string; cle: MessageKey }[] }[] = [
+  {
+    titre: 'nav.learn',
+    liens: [
+      { href: '/apprendre', cle: 'footer.links.courses' },
+      { href: '/videos', cle: 'footer.links.videos' },
+      { href: '/apprendre/methodes-du-monde', cle: 'footer.links.methods' },
+      { href: '/sante', cle: 'footer.links.health' },
+    ],
+  },
+  {
+    titre: 'nav.train',
+    liens: [
+      { href: '/entrainement/plans', cle: 'footer.links.plan' },
+      { href: '/outils', cle: 'footer.links.tools' },
+      { href: '/outils/import', cle: 'footer.links.import' },
+    ],
+  },
+  {
+    titre: 'footer.runax',
+    liens: [
+      { href: '/athlete-et-coach', cle: 'footer.links.coach' },
+      { href: '/communaute/sortie-montreal', cle: 'footer.links.montreal' },
+      { href: '/espaces', cle: 'footer.links.spaces' },
+      { href: '/abonnement', cle: 'nav.subscription' },
+      { href: '/faq', cle: 'footer.links.faq' },
+      { href: '/contact', cle: 'footer.links.contact' },
+    ],
+  },
+  {
+    titre: 'footer.legal',
+    liens: [
+      { href: '/legal/confidentialite', cle: 'footer.links.privacy' },
+      { href: '/legal/conditions', cle: 'footer.links.terms' },
+      { href: '/legal/avertissement-sante', cle: 'footer.links.healthNotice' },
+      { href: '/legal/licences', cle: 'footer.links.licences' },
+      { href: '/plan-du-site', cle: 'footer.links.sitemap' },
+    ],
+  },
+];
+
+/** `langue` vient de la mise en page racine (lib/i18n/serveur.ts). */
+export function SiteFooter({ langue }: { langue: Locale }) {
+  const t = getT(langue);
+  return (
+    <footer className="ftr">
+      <div className="wrap">
+        <div className="ftr__top">
+          <div className="ftr__brand">
+            <Marque langue={langue} />
+            <p className="ftr__tag">{t('meta.tagline')}</p>
+            <p>{t('footer.pitch')}</p>
+          </div>
+          {colonnes.map((col) => (
+            <nav className="ftr__col" key={col.titre} aria-label={t(col.titre)}>
+              <h2>{t(col.titre)}</h2>
+              <ul>
+                {col.liens.map((l) => (
+                  <li key={l.href}>
+                    <Lien href={l.href}>{t(l.cle)}</Lien>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
+        <div className="ftr__bot">
+          <span>
+            © {new Date().getFullYear()} {t('footer.rights')}
+          </span>
+          <CookieSettingsButton />
+          {config.indexable ? null : <span>{t('footer.preview')}</span>}
+          {/* Une fois l'anglais publié, le sélecteur de l'en-tête suffit : plus d'annonce « bientôt ». */}
+          {config.langues.length < 2 ? <span>{t('footer.language')}</span> : null}
+        </div>
+      </div>
+    </footer>
+  );
+}

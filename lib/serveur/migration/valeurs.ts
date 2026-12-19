@@ -1,0 +1,42 @@
+/**
+ * Valeurs admises par la base pour le journal d'équipe (contraintes CHECK de db/migrations/0001_schema_initial.sql,
+ * élargies par 0004_moderation.sql, 0006_avis_incident.sql et 0007_moderation_profils.sql).
+ * Le domaine ne les décrit que par des types : le typage ci-dessous vérifie que chaque liste est complète et exacte.
+ */
+import type { ActionAudit, RoleActeur, TypeCibleAudit } from '@/lib/domain/audit';
+
+export const ACTIONS_AUDIT = [
+  'contenu.masquer',
+  'contenu.retablir',
+  'signalement.classer',
+  'compte.supprimer',
+  'coach.accorder',
+  'coach.retirer',
+  'affectation.proposer',
+  'affectation.terminer',
+  'decision.contester',
+  'contestation.accepter',
+  'contestation.rejeter',
+  'avis.envoyer',
+  'profil.moderer',
+] as const satisfies readonly ActionAudit[];
+
+export const ROLES_ACTEUR = ['administrateur', 'membre'] as const satisfies readonly RoleActeur[];
+
+export const TYPES_CIBLE_AUDIT = [
+  'sortie',
+  'commentaire',
+  'membre',
+  'compte',
+  'affectation',
+  'decision',
+  'avis',
+] as const satisfies readonly TypeCibleAudit[];
+
+/** Vrai seulement si la liste couvre toutes les valeurs du type. */
+type Complete<Type, Liste extends readonly unknown[]> = [Exclude<Type, Liste[number]>] extends [never] ? true : false;
+
+const actionsCompletes: Complete<ActionAudit, typeof ACTIONS_AUDIT> = true;
+const rolesComplets: Complete<RoleActeur, typeof ROLES_ACTEUR> = true;
+const ciblesCompletes: Complete<TypeCibleAudit, typeof TYPES_CIBLE_AUDIT> = true;
+void [actionsCompletes, rolesComplets, ciblesCompletes];

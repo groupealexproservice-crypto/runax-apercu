@@ -1,0 +1,507 @@
+# Passation de la plateforme
+
+_Mise à jour : 15 décembre 2026, vers 15 h 21 UTC, après les cours en anglais (interface en anglais, 6e partie :
+rubrique Apprendre, six cours, Méthodes du monde, vidéothèque). Ce document se suffit à lui-même : il permet de
+reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
+
+Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
+changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`, sans modifier le code
+(`docs/deploiement.md`, section « Domaine »).
+
+## 1. État du dépôt
+
+| Élément                           | Valeur                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Dépôt                             | `groupealexproservice-crypto/runax-apercu` (public : tout ce qui est poussé est lisible par tous) |
+| Branche de travail                | `claude/runax-audit-dev-8k40nr`, la seule branche modifiée                                        |
+| `main`                            | Non modifiée ; aucune demande de fusion ouverte ; plan proposé dans `docs/plan-de-fusion.md`      |
+| Dernier commit                    | `git log -1` (les commits de chaque étape sont listés à la section 4)                             |
+| Intégration continue              | `.github/workflows/plateforme-ci.yml`, jobs `qualite`, `parcours` et `postgres`, à chaque envoi   |
+| Archive de l'ancienne application | Branche `archive-avant-refonte-application` (`36ebab7`), étiquette `archive-avant-refonte`        |
+
+**Rien n'est en production.** Aucune base hébergée, aucun compte créé chez un fournisseur, aucun paiement, aucun
+courriel réel envoyé, aucune donnée réelle migrée. Le domaine `runax.ca`, le DNS et la boutique Shopify actuelle n'ont
+pas été touchés.
+
+## 2. Cadre de travail
+
+**Autorisé (13 décembre 2026)** : construire la plateforme en autonomie, sur la branche de travail seulement, dans cet
+ordre : terminer A2, puis A1 (2e partie), A3 et A5 ; intégrer la conformité (RGPD, qui couvre aussi la Loi 25) ; préparer
+les brouillons juridiques en français et en anglais ; puis tout ce qui reste pour être prêt à la mise en ligne. Le nom
+reste RUNAX ; seule l'extension du domaine est réglable, dans la configuration, jamais en dur. Travail en continu, avec
+un court rapport après chaque étape et la liste de contrôle de mise en ligne à la fin.
+
+**Interdit sans accord écrit** : modifier le DNS, créer des comptes, payer ou souscrire, migrer des données réelles,
+mettre en production, fusionner dans `main` (un plan de fusion doit d'abord être proposé).
+
+**Règles permanentes** (extrait ; la liste complète est dans `README.md` et `docs/a-confirmer.md`) :
+
+- aucun secret, mot de passe, jeton ou clé dans le code : variables d'environnement côté serveur seulement ;
+- prix inchangés : abonnement affiché à 35 $ CA HT par mois ; coaching à 109 et 199 $ CA par mois ; formations à
+  129 $ CA au plus ;
+- aucun faux membre, aucune fausse photo, aucun faux témoignage ; aucun titre ni performance inventés ; le coach est
+  présenté comme « athlète et coach », jamais comme « fondateur » ;
+- santé : information ou auto-déclaration, jamais un diagnostic ; allures cibles confirmées seulement après validation
+  du coach ;
+- rien n'est publié sans consentement ; la position en direct n'est partagée qu'après autorisation explicite ;
+- données Strava : jamais affichées à d'autres personnes, jamais utilisées par l'IA ;
+- comptes et contenus de test identifiables (`test-…`, domaines `.test` et `@example.test`) ;
+- ne présenter comme mesuré que ce qui l'a été ; un GPS simulé ne vaut pas un test sur téléphone.
+
+**Rapports** : après chaque étape, un court rapport (commit, tests, temps passé). Les choix techniques sont consignés
+dans `docs/decisions.md`.
+
+## 3. Architecture
+
+- **Application** : Next.js 16 (App Router), React 19, TypeScript 6 strict, Node 22. Toutes les pages sont rendues à
+  la requête (nonce CSP). Détails : `docs/architecture.md`.
+- **Stockage** : une interface de dépôts (`lib/serveur/depots/`), deux adaptateurs : fichier JSON (par défaut,
+  `RUNAX_DATA_DIR`) et PostgreSQL (`RUNAX_STOCKAGE=postgres`, `RUNAX_DATABASE_URL`). Schéma dans `db/migrations/`,
+  appliqué par `npm run db:migrer`. Le serveur refuse de démarrer si la base ne répond pas ou n'est pas à jour.
+- **Migration des données** : `npm run donnees:migrer` (`docs/migration-donnees.md`), données fictives seulement.
+- **Courriels** : couche d'envoi testable (`lib/serveur/courriel/` : console, mémoire, SMTP) ; file d'envoi en base
+  (`courriels`), traitée par une tâche planifiée du processus (`lib/serveur/taches.ts`, `RUNAX_TACHES_INTERVALLE_S`) ;
+  gabarits en français et en anglais. En production, seul Amazon SES région Canada (Centre) est permis, depuis un
+  sous-domaine d'envoi dédié. Aucun envoi réel tant que D3-b et D16-b ne sont pas autorisés par écrit.
+- **Comptes autonomes** : mot de passe oublié (même réponse et même délai pour toute adresse), changement du mot de
+  passe, confirmation de l'adresse exigée pour partager et commenter, changement de l'adresse confirmé à la nouvelle
+  adresse, avec un lien « Ce n'était pas moi » envoyé à l'ancienne. Liens à usage unique dont seule l'empreinte est
+  gardée, jeton dans le fragment de l'adresse (`docs/architecture.md`, section « Comptes autonomes »).
+- **Sauvegardes** : commandes `npm run sauvegarde:*` (`lib/serveur/sauvegarde/`) : copie chiffrée AES-256-GCM avec
+  manifeste et empreintes, rotation (30 jours, 7 au moins), contrôle horaire avec alerte, restauration vérifiée dans une
+  base vierge, sauvegarde obligatoire avant une migration en production. Rien n'est planifié chez un hébergeur
+  (`docs/sauvegardes.md`).
+- **Application installable** : manifeste, icônes produites depuis le logo officiel, service worker (`public/sw.js`)
+  qui laisse toutes les pages au réseau et n'affiche que la page hors ligne quand la connexion manque. Aucune page,
+  aucune donnée de compte n'est gardée sur l'appareil. Interrupteur de secours : `RUNAX_PWA_DESACTIVEE=true`
+  (`docs/application-installable.md`).
+- **Sécurité** : CSP stricte avec nonce, en-têtes de sécurité, mots de passe scrypt, sessions dont seule l'empreinte
+  est gardée (toutes révoquées après une réinitialisation), limitation des tentatives, contrôle des droits dans chaque
+  action serveur.
+- **Tests** : Vitest (unitaires et PostgreSQL), Playwright avec axe-core (bureau et mobile émulé, WCAG 2.2 AA).
+
+## 4. Travail fait et à faire (lot A et suite)
+
+| Étape                                                  | État                                                                 | Commits                                                          |
+| ------------------------------------------------------ | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| A4 · Parcours navigateur dans la CI                    | Fait                                                                 | `3281a7c` (essai d'échec `fbc7d54`, annulé par `8a8c841`)        |
+| A1 (1re partie) · Couche d'envoi testable              | Fait                                                                 | `4e60638`                                                        |
+| A2 · PostgreSQL local et en CI                         | Fait (A2.1 à A2.6)                                                   | `a0122f3`, `aec0cfe`, `b41c678`, `8b75484`, `35a6680`, `de3d77e` |
+| Domaine réglable (le nom reste RUNAX)                  | Fait                                                                 | voir `git log` (commit « Domaine réglable »)                     |
+| A1 (2e partie) · Mot de passe, adresse, file           | Fait                                                                 | voir `git log` (commit « A1 (2e partie) »)                       |
+| A3 · Sauvegarde chiffrée et restauration               | Fait (planification et stockage externe : à la mise en ligne)        | voir `git log` (commit « A3 »)                                   |
+| A5 · Application installable (PWA)                     | Fait (essais sur vrais téléphones : à faire par une personne)        | voir `git log` (commit « A5 »)                                   |
+| Conformité C1 · âge, accords, santé, témoins           | Fait                                                                 | voir `git log` (commit « C1 »)                                   |
+| Conformité C2 · modération motivée                     | Fait                                                                 | voir `git log` (commit « C2 »)                                   |
+| Conformité C3 · conservation, suppressions             | Fait (garde des journaux chez l'hébergeur : à la mise en ligne)      | voir `git log` (commit « C3 »)                                   |
+| Conformité C4 · GPS à l'import                         | Fait (essai sur un vrai téléphone : à faire par une personne)        | voir `git log` (commit « C4 »)                                   |
+| Brouillons juridiques FR et EN                         | Fait (relecture par un juriste : à faire)                            | `f788e7f`                                                        |
+| Procédures de l'équipe (droits, incidents, modération) | Fait, en brouillon (validation et noms : à faire)                    | `9f6015c`                                                        |
+| Outils de l'équipe (suppression d'un compte, sessions) | Fait                                                                 | `69b7f1d`                                                        |
+| Liste de contrôle de mise en ligne                     | Fait : `docs/mise-en-ligne.md`                                       | `1459957`                                                        |
+| Plan de fusion dans `main`                             | Proposé : `docs/plan-de-fusion.md` (aucune fusion sans accord écrit) | `8ca6653`                                                        |
+| Route de santé (`/api/sante`)                          | Fait                                                                 | `f994121`                                                        |
+| Nouvel accord à la politique                           | Fait                                                                 | `35e407e`                                                        |
+| Passage de design (partie décidée)                     | Fait (le reste attend des décisions de RUNAX)                        | `8631da7`                                                        |
+| Changement de l'adresse courriel                       | Fait                                                                 | `f7da3cc`                                                        |
+| Avis d'incident de confidentialité (outil de l'équipe) | Fait                                                                 | `ddf2582`                                                        |
+| Suite donnée à un profil signalé                       | Fait                                                                 | `2842254`                                                        |
+| Limitation des tentatives partagée                     | Fait (avec PostgreSQL)                                               | `ff4a895`                                                        |
+| Interface en anglais (1re partie)                      | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `577903d`                                                        |
+| Interface en anglais (2e partie) : comptes             | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `95c65b7`                                                        |
+| Interface en anglais (3e partie) : pages légales       | Fait, éteinte par défaut (D7 ; relecture : RUNAX et juriste)         | `4bf1e20`                                                        |
+| Interface en anglais (4e partie) : rubrique RUNAX      | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `7d9a214`                                                        |
+| Interface en anglais (5e partie) : outils              | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `1e32eda`                                                        |
+| Interface en anglais (6e partie) : cours               | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | voir `git log` (commit « Interface en anglais (6e partie) »)     |
+
+Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
+décrit dans `README.md` et `docs/feuille-de-route.md`.
+
+## 5. Tests et résultats (dernière mesure : 15 décembre 2026, après les cours en anglais)
+
+La répétition de migration et l'exercice de restauration datent de la limitation partagée : l'interface anglaise ne
+touche ni aux données ni aux sauvegardes (le compte garde la langue de ses courriels, comme avant).
+
+| Suite                                                    | Résultat                                                                                                                                       |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                      |
+| Tests unitaires (`npm test`)                             | 755 réussis, 44 fichiers                                                                                                                       |
+| Tests PostgreSQL (`npm run test:postgres`)               | 201 réussis, 18 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                    |
+| Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0008), dont trois cas de langue                                                       |
+| Parcours navigateur (`npm run e2e`)                      | 228 sur PostgreSQL ; 222 sur le fichier JSON, où trois parcours propres à PostgreSQL (6 essais) sont sautés ; second serveur avec `fr,en`      |
+| Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée) |
+| Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 209 lignes : sauvegarde 0,44 s, restauration vérifiée 0,58 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)   |
+
+Pendant C1, une première série navigateur sur le fichier JSON a donné 113 réussites sur 114 : le parcours du coaching
+sur Chromium a dépassé 180 s alors que le contrôle de démarrage tournait en même temps. Relancé seul, puis dans la
+série complète sur la version finale, il réussit (114 sur 114). En C2, le parcours de modération a d'abord échoué sur
+mobile : le tableau « Vos signalements » défilait sans pouvoir être atteint au clavier (règle axe
+`scrollable-region-focusable`) ; la zone est maintenant focalisable et nommée, et les deux séries passent. En C3, un
+test existant du contrat des dépôts lançait quatre lectures en parallèle sur une même connexion PostgreSQL
+(avertissement de la bibliothèque `pg`, sans effet sur le code de production) : il les fait maintenant l'une après
+l'autre. Avant le commit, des erreurs volontaires (limite de purge décalée, contestation ouverte ignorée, entrée
+d'origine non réinscrite) ont fait échouer les nouveaux tests, qui détectent donc bien ces erreurs. En C4, les premiers
+tests du masquage ont révélé qu'un masque de 0 m cachait quand même le premier et le dernier point : corrigé avant le
+commit. Cinq erreurs volontaires (décalage du centre jusqu'au rayon entier, masque de 0 m actif, positions utilisées
+sans accord, zones ignorées, nombre de zones non borné) font chacune échouer au moins un test. Pour les brouillons
+juridiques, neuf écarts volontaires entre le code et les textes (durée, âge, code de pays, règle, texte d'accord, règle
+en trop, mention de brouillon retirée, fichier cité absent, durée anglaise) font chacun échouer
+`tests/unit/juridique.test.ts`, et `npm run verif` refuse un brouillon qui contient « founder ». Pour les outils de
+l'équipe, cinq erreurs volontaires dans `lib/serveur/equipe.ts` (pseudo non vérifié, mauvais rôle au journal, compte de
+l'équipe accepté, adresse renvoyée par la recherche, ligne du journal du serveur oubliée) font chacune échouer un test.
+Pour la route de santé, cinq erreurs volontaires (délai ignoré, message complet journalisé, mémoire désactivée, échec
+déclaré « ok », code recopié sans filtre) sont détectées. Pour le nouvel accord à la politique, quatre erreurs
+volontaires (renvoi supprimé, export fermé, page Confidentialité fermée, disposition non recalculée après l'accord)
+font chacune échouer le parcours navigateur. Pour l'avis d'incident, la première série navigateur a échoué sur une
+attente du test lui-même : le faux serveur SMTP rendait le texte avec les fins de ligne CRLF du transport, et
+l'attente portait sur deux lignes ; le décodeur de test (`tests/e2e/courriels.ts`) rend maintenant le texte en LF, tel
+qu'il a été composé, et les deux séries passent. Huit erreurs volontaires (`ENVOYER` accepté en minuscules, version de
+7 jours pile acceptée, avis envoyé à tous au lieu des comptes choisis, version préparée envoyée par la file, langue du
+compte ignorée, texte gardé 30 jours au lieu de 60, liste des comptes gardée après l'envoi, ligne sans compte ignorée)
+font chacune échouer au moins un test. Pour le profil signalé, la première série navigateur a échoué sur un défaut
+ancien, commun à tous les formulaires : après un envoi refusé, une liste déroulante revenait à son premier choix (la
+remise à zéro du formulaire par React reprend le choix présélectionné au premier affichage, pas la valeur renvoyée par
+le serveur) ; après un enregistrement réussi, la liste de la langue des courriels montrait l'ancienne langue.
+`ChampChoix` recrée maintenant la liste avec la valeur renvoyée, et trois parcours le vérifient (règle choisie par
+l'équipe, pays à l'inscription, langue des courriels). Seize erreurs volontaires (pseudo retiré repris par le profil ou
+à l'inscription, présentation écrasée à l'acceptation, pseudo rendu malgré un remplacement ou malgré un pseudo pris,
+pseudo retiré gardé après l'acceptation, présentation gardée après le rejet, pseudo neutre déjà retiré attribué, une
+seule décision par profil, purge des présentations contestées, signalements laissés ouverts, courriel d'avis non mis en
+file, présentation non gardée, « Rétablir » accepté sur un profil, signalement déjà traité accepté, avis de Mon profil
+qui parle du pseudo retiré quand seule la présentation l'a été) font chacune échouer au moins un test, et retirer la
+correction des listes fait échouer les trois parcours. Pour la limitation partagée, dix erreurs volontaires (verrou
+consultatif retiré ; refus comptés et fenêtre fermée, sur chaque stockage ; clé gardée en clair ; purge planifiée
+retirée ; fenêtre de plus d'une heure acceptée ; tentatives copiées dans la sauvegarde ; empreintes calculées sur la
+table non journalisée) font chacune échouer au moins un test. La clé en clair n'était d'abord vue que sur PostgreSQL :
+un test unitaire la détecte maintenant sans base. Pour l'interface en anglais, dix-sept erreurs volontaires (onze
+dans les tests unitaires, six dans des versions construites, parcours navigateur) font chacune échouer au moins un
+test : langue posée seulement lors d'une réécriture (unitaire et parcours), préchargements anglais hors du proxy, motif
+du proxy trop large (« /entrainement » pris pour de l'anglais), toute page anglaise réécrite, langue de la requête non
+vérifiée, `robots.txt` sans les préfixes, langues non contrôlées au démarrage, plan du site sans versions liées, clé
+anglaise manquante, lien traduit sans requête ni ancre, préfixe reconnu sans la barre, lien sans repli vers le
+français, sélecteur publié sans anglais, déconnexion vers l'accueil français, gardien sans rechargement, ligne
+« anglais à venir » laissée au pied de page. Deux essais n'ont rien détecté au départ : `/en:path*`, que Next.js
+traite comme `/en/:path*` (mutation équivalente, remplacée), et le retrait du gardien, parce que la redirection après
+une action rend de nouveau toute la page ; un nouveau parcours change l'adresse sans chargement et le détecte. Une
+sonde sans repli ni gardien a confirmé la limite : après un lien `next/link` de `/en` vers `/apprendre`, `lang` reste
+`en-CA`.
+
+Pour les comptes en anglais, seize erreurs volontaires (onze dans les tests unitaires, cinq dans des versions
+construites, parcours navigateur) font chacune échouer au moins un test : page du nouvel accord retirée des pages
+traduites, balise retirée d'un texte anglais, erreur du serveur et validation de la connexion toujours en français, pays
+toujours nommés en français, « Autre pays » trié avec les autres pays, nom anglais manquant pour un pays, liens des
+courriels toujours vers les pages françaises, ou vers les pages anglaises même quand l'anglais n'est pas servi, balise
+sans rendu affichée telle quelle, changements de la politique absents en anglais, inscription sans la langue de la page,
+erreur du mot de passe non transmise à son champ, renvoi vers la connexion française depuis le nouvel accord, retour
+vers la connexion française après un nouveau mot de passe, changements de la politique affichés en français sur la page
+anglaise. Les tests des commandes de sauvegarde, lancées par Node, puis la première série navigateur se sont arrêtés au
+chargement : ils importent des modules qui lisent maintenant les dictionnaires, et Node exige l'attribut `type: json`
+pour charger un fichier JSON ; l'attribut est maintenant écrit dans `lib/i18n/messages.ts` (`docs/decisions.md`,
+« Comptes en anglais »). Le parcours de connexion en anglais attendait ensuite le bandeau de témoins après l'effacement
+des témoins, alors que le choix du bandeau est gardé dans le navigateur : l'attente a été retirée du test.
+
+Pour les pages légales en anglais, seize erreurs volontaires (dix dans les tests unitaires, six dans des versions
+construites, parcours navigateur) font chacune échouer au moins un test : page légale retirée des pages traduites, repli
+sur la page française sous une adresse anglaise, paragraphe oublié dans la traduction, durées de conservation françaises
+dans la page anglaise, règle anglaise différente du brouillon, paragraphe français laissé tel quel, prix écrit en dur,
+lien vers la version française perdu dans la phrase de traduction, mention santé absente, négation perdue (« diagnosis »
+affirmé), phrase de traduction absente, lien de la version française resté en anglais, lien de la mention santé vers la
+page française, adresse canonique toujours française, page française servie sous l'adresse anglaise, accueil du fil
+d'Ariane écrit en français. En préparant ces erreurs, un trou est apparu : le test des restes de français n'aurait pas
+repéré un paragraphe français recopié tel quel, aucun mot de sa liste ne figurant dans « Le lieu d’hébergement sera
+précisé au moment de la mise en ligne. » (vérifié sur la phrase) ; il compare maintenant chaque texte à la page
+française et cherche plus de mots.
+
+Pour la rubrique RUNAX en anglais, dix-neuf erreurs volontaires (onze dans les tests unitaires, huit dans des versions
+construites, parcours navigateur) font chacune échouer au moins un test : questions fréquentes retirées des pages
+traduites, titre anglais vide, titre anglais laissé en français, titre anglais d'une page traduite différent de sa page,
+prix écrit en dur, taux de la TPS écrit à la française dans la page anglaise, montant anglais avec une virgule décimale,
+taux français sans espace insécable, adresse de contact écrite en dur, réponse française laissée telle quelle, rubrique
+du plan du site laissée en français ; titres français sur le plan du site anglais, montants écrits à la française,
+adresse canonique française, liens du plan du site qui ne suivent pas la langue, titres français dans la recherche
+d'Alex, recherche d'Alex sans les titres anglais, légende du tableau des prix en français, titre du document en
+français.
+
+Pour les outils en anglais, vingt-trois erreurs volontaires (treize dans les tests unitaires, dix dans des versions
+construites, parcours navigateur) font chacune échouer au moins un test : calculateur d'allure retiré des pages
+traduites, durée du plan écrite en dur dans la carte anglaise, ancienne carte française rétablie (« Quatre étapes »,
+« douze semaines »), centièmes séparés par une virgule en anglais, vitesse écrite avec une virgule en anglais,
+semi-marathon laissé en français, borne du minuteur écrite en dur dans le message anglais, texte anglais laissé en
+français, nombre de répétitions perdu dans une phrase anglaise (marque `{n}`), carte de l'import oubliée sur la page
+Outils anglaise, titre anglais de la carte du site différent de sa page, page anglaise sans sa langue, vitesse à
+l'anglaise par défaut sur la page française ; centièmes à la française sur la page anglaise, message du minuteur en
+français, distances nommées en français, fil d'Ariane et surtitre en français, adresse canonique française, titre du
+document en français, vitesse à la française, libellés du minuteur en français, import d'une sortie traduit par erreur
+(lien du plan du site), chronomètre retiré des pages traduites. En préparant le lot, le test du plan du site anglais de
+la 4e partie supposait un chronomètre en français : il prend maintenant l'import d'une sortie, resté en français, comme
+exemple de lien signalé.
+
+Pour les cours et la vidéothèque en anglais, vingt-sept erreurs volontaires (dix-neuf dans les tests unitaires, huit
+dans des versions construites, parcours navigateur) font chacune échouer au moins un test : thèmes nommés en français
+sur la page anglaise, recherche sur le nom français du thème, catalogue anglais aux titres français, entrée du catalogue
+sans traduction, résumé français recopié dans le catalogue anglais, fiche écrite introuvable, deux entrées vers la même
+fiche (Méthodes du monde sans la sienne), adresse puis langue françaises dans les données structurées d'une fiche
+anglaise, vidéothèque retirée des pages traduites, santé ajoutée aux pages traduites sans traduction, titre français
+recopié dans une fiche anglaise, section oubliée dans une fiche anglaise, titre anglais de la carte du site différent de
+sa page, marque perdue dans le compte anglais, texte français laissé dans la vidéothèque anglaise, deux thèmes anglais
+au même nom, fil d'Ariane des fiches anglaises en français, carte de la vidéothèque oubliée sur la rubrique anglaise ;
+lien de la fiche qui ne suit pas la langue, thèmes nommés en français, textes de l'écran en français, entrées françaises
+sur la page anglaise, titre du document en français, données structurées d'une fiche de cours en français, lien de la
+fiche sans description, adresse canonique française. En préparant le lot, les tests qui prenaient la rubrique Apprendre
+comme exemple de page restée en français prennent maintenant la rubrique Santé.
+
+Dernière CI verte mesurée avant ce commit : `1e32eda`, outils en anglais (exécution 49568632642 : 749 unitaires, 201
+PostgreSQL, parcours 202 sur le fichier JSON et 208 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20, exercice de
+restauration sur 50 209 lignes : restauration vérifiée 0,83 s). La CI de chaque commit poussé est visible dans l'onglet
+Actions du dépôt.
+
+Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
+port 2525, rien ne sort de la machine) : confirmation de l'adresse, mot de passe oublié, lien déjà servi, courriel en
+anglais, changement du mot de passe.
+
+Vérification manuelle du domaine (13 décembre 2026) : build fait sans adresse, serveur démarré avec
+`NEXT_PUBLIC_SITE_URL=https://www.runax.example` ; `robots.txt`, `sitemap.xml`, l'URL canonique et la politique de
+sécurité utilisent ce domaine, et aucune page ne contient plus `localhost`.
+
+## 6. Décisions
+
+**Prises** (dossier du lot A, validées le 12 décembre 2026) : D3, envoi des courriels par Amazon SES, région Canada
+(Centre) ; D4, PostgreSQL géré hébergé à Montréal, fournisseur choisi après l'EFVP ; D16, envoi depuis un sous-domaine
+dédié, jamais depuis le domaine principal.
+
+**En attente (à trancher par RUNAX)** :
+
+- extension du domaine (le nom reste RUNAX ; la configuration attend l'adresse) ;
+- prix : le forfait affiché à 35 $ CA remplace-t-il les offres de coaching à 109 et 199 $ CA, ou s'y ajoute-t-il ?
+  Aucun prix n'a été modifié ;
+- fournisseur PostgreSQL, après l'EFVP ; hébergeur de l'application ;
+- responsable de la protection des renseignements personnels (nom et courriel), adresse de contact publique ;
+- relecture juridique des politiques ; relecture des contenus de santé par un physiothérapeute ; validation du
+  palmarès par le coach ;
+- paiements (Stripe, mode test d'abord), fournisseur de vidéo, connecteurs de montres, application mobile ;
+- fusion dans `main` (`docs/plan-de-fusion.md`) et sort de l'aperçu publié sur GitHub Pages ;
+- les choix de `docs/mise-en-ligne.md`, section 1, dans l'ordre où la liste les présente.
+
+## 7. Risques
+
+- **Limitation des tentatives** : avec PostgreSQL, elle est partagée par les instances et tient au redémarrage d'une
+  instance, mais repart de zéro après un arrêt brutal de PostgreSQL ou un basculement vers un serveur de secours (table
+  non journalisée) : au pire, une limite de plus passe. Avec le fichier JSON, elle reste en mémoire et repart de zéro
+  au redémarrage. Elle compte par adresse IP : derrière un proxy mal réglé, toutes les personnes partagent la même
+  limite (`docs/mise-en-ligne.md`, section 4). La limite de 3 courriels par heure et par compte est comptée en base.
+- **Pages 404 rendues par le navigateur** : Next.js les envoie dans sa coquille d'erreur ; sans JavaScript, la page
+  introuvable reste vide (statut 404 juste). Antérieur à l'interface anglaise ; cause non établie
+  (`docs/decisions.md`, « Interface en anglais »).
+- **Tâches planifiées** : elles tournent dans le processus de l'application. Au moins une instance doit les garder
+  actives (`RUNAX_TACHES_INTERVALLE_S` différent de 0), sinon aucun courriel ne part et rien n'est purgé.
+- **Interface anglaise partielle et non relue** : le mécanisme, la mise en page commune, l'accueil, les pages des
+  comptes, les quatre pages légales, le plan du site, les questions fréquentes, le contact, l'abonnement, la rubrique
+  S'entraîner, trois outils, la rubrique Apprendre, les cours et la vidéothèque existent, éteints par défaut
+  (`RUNAX_LANGUES`). Allumer l'anglais sans relecture publierait une traduction non vérifiée. Les pages légales
+  anglaises traduisent la version courte publiée : le juriste doit les relire avant l'ouverture de l'inscription en
+  anglais, avec la question de la langue des conditions (Charte de la langue française, article 55 ;
+  `docs/a-confirmer.md`, point 7). Après une inscription en anglais, Mon espace s'ouvre en français, comme le générateur
+  de plan et l'import d'une sortie, qui y mènent ; les fiches de santé restent en français, signalées « FR » depuis les
+  pages anglaises. Toutes les instances doivent servir les mêmes langues : les liens des courriels en dépendent. La
+  parade à la navigation côté client entre deux langues (balise `a` et gardien) dépend du comportement de Next.js :
+  après une mise à jour de Next.js, repasser `tests/e2e/langues.spec.ts` (`docs/decisions.md`, « Interface en
+  anglais »).
+- **Stockage fichier** : un seul processus et un dossier persistant ; pas d'hébergement sans état tant que PostgreSQL
+  n'est pas hébergé.
+- **Domaine** : un changement ne demande qu'un redémarrage (adresse lue au démarrage, vérifié). Le sous-domaine
+  d'envoi et ses enregistrements DNS (SPF, DKIM, DMARC) dépendent du domaine final et demandent un accord écrit.
+- **Sauvegardes** : rien n'est planifié ni copié hors site tant qu'aucun hébergeur ni stockage n'est choisi. La perte
+  de la clé rend les sauvegardes illisibles (la garder dans deux endroits séparés). Les durées mesurées portent sur des
+  données fictives et un serveur local : le RTO de 4 h reste à mesurer sur la plateforme hébergée. Après une
+  restauration, la réapplication des suppressions de comptes (`npm run sauvegarde:suppressions`) dépend des journaux
+  du serveur quand l'ancienne base est perdue : l'hébergeur doit les garder au moins 35 jours.
+- **Durées de conservation** : proposées dans `lib/domain/conservation.ts`, appliquées par la purge, mais non validées
+  par un juriste. Aucune purge des comptes inactifs n'existe : c'est une décision de RUNAX (délai, préavis).
+- **Zones de confidentialité GPS** : gardées dans un seul navigateur ; elles ne suivent pas la personne sur un autre
+  appareil et ne protègent que le tracé affiché par RUNAX, pas un fichier partagé ailleurs. Toute fonction future qui
+  montrerait une trace doit passer par `masquerTrace` (`docs/conformite.md`, section C4).
+- **Aucun test sur téléphone réel** (GPS, installation de l'application, écran verrouillé). L'installation et la page
+  hors ligne n'ont été vérifiées qu'en mode avion simulé (`docs/liste-controle-manuelle.md`, section 5).
+- **Application installable** : le stockage de fichiers techniques sans consentement préalable reste à confirmer par
+  le juriste ; en cas de problème de cache chez les visiteurs, `RUNAX_PWA_DESACTIVEE=true` puis un redémarrage.
+- **Brouillons juridiques et procédures non relus** : ils ne valent pas avis juridique. Ils révèlent des manques à
+  trancher avant l'ouverture (suspension d'un compte, règles propres aux mineurs, signalement par une personne sans
+  compte) : `docs/a-confirmer.md`, point 6. La suppression du compte d'un enfant par l'équipe est construite.
+- **Suppression par l'équipe** : immédiate et définitive, sans corbeille. Seule la procédure (pseudo retapé, registre,
+  identité vérifiée) protège d'une erreur ; une sauvegarde restaurée la réappliquerait.
+- **GitHub Pages** : un aperçu reste publié sur `gh-pages` (dernière publication le 12 décembre 2026). La fusion dans
+  `main` arrêterait sa republication automatique sans le retirer (`docs/plan-de-fusion.md`).
+- **Conflit de prix non tranché** (35 $ CA contre 109 et 199 $ CA).
+- **Dossier du lot A** : la ligne de risque d'A4 « quota de minutes GitHub Actions à surveiller » est inexacte : le
+  dépôt est public, les exécuteurs standard y sont gratuits.
+
+## 8. Tâche suivante exacte
+
+**Côté RUNAX** : suivre `docs/mise-en-ligne.md` dans l'ordre (décider, faire relire, acheter, configurer, vérifier,
+ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration de données réelles et la mise en
+production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-fusion.md`, après accord écrit.
+
+**Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans l'ordre
+proposé : suite de l'interface en anglais si RUNAX décide de la servir (D7 : rubrique Santé, en information seulement,
+puis le générateur de plan, l'import d'une sortie, Mon espace et la communauté ; la page Athlète et coach après la
+validation du palmarès ; les pages légales, la rubrique RUNAX, les outils, les cours et la vidéothèque sont traduits, à
+relire) ; suspension d'un compte, selon la décision du point 1.5. Les choix de design qui attendent RUNAX sont dans
+`docs/directive-internationale.md`, section 9 bis.
+
+Fait depuis la mise à jour précédente :
+
+- **Interface en anglais, 6e partie : cours et vidéothèque** (éteinte par défaut) : la rubrique Apprendre, ses six
+  cours, la page Méthodes du monde et la vidéothèque répondent sous `/en/…`. La vidéothèque nomme ses thèmes dans la
+  langue de la page, où se font aussi la recherche et le tri ; une entrée sans traduction fait échouer les tests au lieu
+  de s'afficher en français. Les données structurées d'une fiche de cours anglaise donnent son adresse anglaise et la
+  langue `en-CA`. Corrigé au passage, dans les deux langues : la vidéothèque annonçait que chaque contenu renvoie à sa
+  fiche écrite, sans aucun lien ; chaque carte a maintenant le sien, décrit par son titre. La rubrique Santé reste en
+  français. Choix et raisons : `docs/decisions.md`, « Cours en anglais ».
+- **Interface en anglais, 5e partie : outils** (éteinte par défaut) : la rubrique S'entraîner, la page des outils, le
+  chronomètre, le minuteur d'intervalles et le calculateur d'allure répondent sous `/en/…`. Centièmes, vitesses et
+  distances s'écrivent à la manière de chaque langue (« 1:01.23 », « 12.0 km/h », « 1,500 m », « Half marathon ») ; les
+  messages du minuteur tirent leurs bornes du code. Le générateur de plan et l'import d'une sortie restent en français :
+  ils mènent à Mon espace. Corrigé au passage, en français : la carte du générateur annonçait « Quatre étapes » et des
+  plans de « douze semaines ou moins » (il en a trois, pour des plans de 4 à 24 semaines, tirés du code), et la rubrique
+  disait le suivi personnel et le calendrier pas encore ouverts. Choix et raisons : `docs/decisions.md`, « Outils en
+  anglais ».
+- **Interface en anglais, 4e partie : rubrique RUNAX** (éteinte par défaut) : le plan du site, les questions fréquentes,
+  le contact et l'abonnement répondent sous `/en/…`. Chaque page de la carte du site a un titre anglais
+  (`lib/navigation.ts`), affiché par le plan du site et la recherche d'Alex ; le lien d'une page non traduite mène à la
+  page française, signalée « FR ». Les montants et les taux de l'abonnement sont calculés par le code et écrits à la
+  manière de chaque langue (« CA$40.24 », « GST (5%) ») ; le prix des questions fréquentes vient du code, l'adresse de
+  contact de la configuration. Le contact reste hors indexation dans les deux langues. La page Athlète et coach reste en
+  français : son palmarès attend la validation du coach. Choix et raisons : `docs/decisions.md`, « Rubrique RUNAX en
+  anglais ».
+- **Interface en anglais, 3e partie : pages légales** (éteinte par défaut) : politique de confidentialité, conditions
+  d'utilisation, avertissement santé, licences et crédits répondent sous `/en/legal/…`. Chaque page traduit la version
+  courte publiée en français, section pour section (`lib/contenu/legal-en.ts`), dit qu'elle est une traduction et
+  renvoie à la version française. Durées de conservation, règles de la communauté (maintenant aussi en anglais dans le
+  code, `REGLES_COMMUNAUTE_EN`) et prix viennent du code. Liens `hreflang` et plan du site dans les deux langues quand
+  l'anglais est servi ; la mention santé suit la langue de la page. Depuis l'inscription et le nouvel accord en anglais,
+  le lien de la politique mène à la page anglaise. À relire : la traduction, par le juriste, avec la question de la
+  langue des conditions (`docs/a-confirmer.md`, point 7). Choix et raisons : `docs/decisions.md`, « Pages légales en
+  anglais ».
+- **Interface en anglais, 2e partie : comptes** (éteinte par défaut) : connexion, inscription, mot de passe oublié,
+  nouveau mot de passe, confirmation de l'adresse, nouvelle adresse, « Ce n'était pas moi » et nouvel accord à la
+  politique répondent sous `/en/…`, hors indexation et absents du plan du site. Les messages des formulaires et du
+  serveur, les redirections et les noms des pays suivent la langue de la page. Un compte créé sur la page anglaise
+  reçoit ses courriels en anglais ; leurs liens mènent aux pages anglaises si l'anglais est servi, sinon aux pages
+  françaises. Les pages légales y étaient encore en français (traduites depuis, 3e partie ci-dessus). Corrigé au
+  passage : l'erreur du champ « Mot de passe » de la connexion n'était pas affichée sous le champ. À relire : textes des
+  comptes et noms des pays (`docs/a-confirmer.md`, point 7). Choix et raisons : `docs/decisions.md`, « Comptes en
+  anglais ».
+- **Interface en anglais, 1re partie** (éteinte par défaut) : `RUNAX_LANGUES` choisit les langues servies (français
+  toujours ; une valeur inconnue empêche le démarrage). Avec `fr,en`, l'anglais vit sous `/en/…` : le proxy réécrit
+  une page traduite vers la même route et pose la langue dans un en-tête qu'il écrase toujours. Traduits : la mise en
+  page commune (en-tête, pied de page, bandeau de témoins, Alex, avis de politique, page introuvable) et l'accueil, sans
+  relecture. Une page non traduite répond 404 sous `/en/…` avec un lien vers la version française ; depuis une page
+  anglaise, un lien vers elle mène à la page française, signalée « FR », chargée en entier. Liens `hreflang`, plan du
+  site et `robots.txt` dans les deux langues seulement si l'anglais est servi. Un second serveur de parcours tourne
+  avec `fr,en`. À trancher : servir l'anglais ou non (D7), et relire les textes (`docs/a-confirmer.md`, point 7).
+  Choix et raisons : `docs/decisions.md`, « Interface en anglais ».
+- **Limitation des tentatives partagée** (migration 0008) : avec PostgreSQL, les tentatives (connexion, inscription,
+  demandes de lien, signalements, commentaires, bravos, sorties, contestations, mot de passe actuel) sont comptées dans
+  la base, sous un verrou par clé : plusieurs instances appliquent une seule limite, et une rafale simultanée ne la
+  dépasse jamais (30 essais sur trois instances, limite 5 : 5 acceptés). Seule l'empreinte SHA-256 de la clé est
+  gardée, une heure au plus (purge planifiée chaque minute), dans une table non journalisée dont le contenu n'entre
+  dans aucune sauvegarde. Avec le fichier JSON, le compte reste en mémoire. Les brouillons juridiques (politique,
+  registre T13 et T14) promettaient « jamais écrites sur disque » : ils sont corrigés ; la politique publiée sur le
+  site n'en parle pas, aucun nouvel accord n'est demandé. À confirmer par le juriste : empreinte avec ou sans clé
+  secrète (`docs/a-confirmer.md`). Choix et raisons : `docs/decisions.md`, « Limitation des tentatives partagée ».
+- **Suite donnée à un profil signalé** (Administration › Signalements, migration 0007) : l'équipe remplace le pseudo
+  par un pseudo neutre (`membre-` et six caractères tirés au hasard) ou retire la présentation, avec la règle et
+  l'explication exigées pour tout retrait. Le compte, les sorties et les commentaires ne changent pas. La personne lit
+  la décision dans Mon espace › Modération et peut la contester ; acceptée, la contestation rend le pseudo et la
+  présentation, sauf ce qu'elle a remplacé entre-temps. Le pseudo retiré ne peut être repris par personne tant que la
+  décision est en vigueur ; la présentation retirée est gardée jusqu'à la réponse à la contestation, ou 183 jours. La
+  politique, les conditions, les brouillons juridiques, le registre (T10) et la procédure de modération suivent. À
+  trancher : liste de pseudos interdits, suspension d'un compte (`docs/a-confirmer.md`). Choix et raisons :
+  `docs/decisions.md`, « Mesures sur un profil signalé ».
+- **Avis d'incident de confidentialité** (Administration › Avis d'incident, migration 0006) : l'équipe écrit le texte
+  une fois, en français et en anglais, en six rubriques (ce que la loi demande dans l'avis), choisit tous les comptes
+  ou une liste exacte, relit le courriel tel qu'il partira, puis confirme (case du registre et mot `ENVOYER`). Un
+  message par compte, dans sa langue, sans lien, avec les coordonnées de la personne responsable de la protection des
+  renseignements personnels ; l'envoi est inscrit au journal de l'équipe. Texte gardé 60 jours après l'envoi, repris
+  dans l'export des données des comptes avisés ; version jamais envoyée retirée après 7 jours. La procédure
+  d'incident (section 3.4) et le registre des traitements (T16) suivent. Choix et raisons : `docs/decisions.md`, « Avis
+  d'incident de confidentialité ».
+- **Changement de l'adresse courriel** (Mon espace › Sécurité, migration 0005) : demande avec le mot de passe actuel,
+  lien valable 24 heures vers la nouvelle adresse, confirmation par un clic. L'ancienne adresse reçoit un avis avec un
+  lien « Ce n'était pas moi », valable 7 jours, qui la rétablit avec un nouveau mot de passe et ferme toutes les
+  sessions ; elle reste réservée au compte pendant ce temps. La conception proposée le 13 décembre a changé sur trois
+  points : le lien de rétablissement (sans lui, quelqu'un qui connaît le mot de passe gardait le compte), l'ancienne
+  adresse gardée dans l'avis puis dans le lien plutôt que dans une colonne du compte, et les noms
+  (`changement-adresse`, `adresse-modifiee`, `retablissement-adresse`, `adresse-retablie`). Défaut antérieur corrigé au
+  passage : l'administration exige maintenant une adresse confirmée. Choix et raisons : `docs/decisions.md`,
+  « Changement de l'adresse courriel ».
+- **Passage de design, partie décidée** : en-tête, boutons, cartes, panneaux et pied de page alignés sur la maquette
+  validée ; ce qui attend une décision de RUNAX reste en l'état (`docs/decisions.md`, « Passage de design »).
+
+Fait lors de la mise à jour du 13 décembre (22 h 05 UTC) :
+
+- **Procédures de l'équipe** (`docs/procedures/`, en brouillon) : demandes d'exercice des droits (délais Loi 25 et
+  RGPD, vérification de l'identité, tableau des droits, refus, registre), incidents de confidentialité (signaler,
+  contenir, évaluer, aviser, clore, registre, exercice annuel) et modération (délais proposés, décisions,
+  contestations, cas urgents, revue trimestrielle).
+- **Outils de l'équipe** : `/administration/comptes` supprime un compte à la place de la personne (enfant sous l'âge
+  minimal, personne qui ne peut plus se connecter), après une recherche exacte, le pseudo retapé et le registre coché,
+  avec la même trace que la suppression faite par la personne ; `npm run sessions:revoquer -- --toutes` ferme toutes
+  les sessions après une fuite possible.
+- **Route de santé** (`/api/sante`) pour la surveillance de l'hébergeur : 200 « ok » ou 503 « indisponible », sans
+  donnée ; vérifiée en arrêtant puis en relançant PostgreSQL sous le serveur construit.
+- **Nouvel accord à la politique** : quand `POLITIQUE_VERSION` change, un compte sur une version antérieure doit
+  l'accepter (`/compte/politique`) avant d'utiliser Mon espace ; l'export, le retrait d'un accord et la suppression du
+  compte lui restent ouverts.
+- **Liste de contrôle de mise en ligne** (`docs/mise-en-ligne.md`) et **plan de fusion** (`docs/plan-de-fusion.md`,
+  simulation sans conflit : la fusion donnerait exactement le contenu de la branche).
+
+Les **brouillons juridiques** (tâche #87) sont faits, dans `docs/juridique/`, en français et en anglais : politique de
+confidentialité, conditions d'utilisation, règles pour les mineurs et registre des traitements (16 traitements, plus
+ce qui se passe seulement dans le navigateur). Ils sont écrits à partir du code ; ce qui manque est marqué « à
+compléter », « à décider » ou « à construire », avec des notes pour le juriste. Les durées de conservation (qui ont
+maintenant une version anglaise dans `lib/domain/conservation.ts`), l'âge par pays, les règles de la communauté, les
+textes des accords et le prix sont repris mot pour mot, et `tests/unit/juridique.test.ts` le vérifie. Les pages
+`/legal/…` du site gardent leur version courte jusqu'à l'adoption des textes relus (`docs/juridique/README.md`).
+
+La conformité dans le code (tâche #86) est faite, en visant le RGPD, qui couvre aussi la Loi 25 :
+
+- **C4, positions GPS à l'import** : choix exprès avant tout import (« Ne pas utiliser les positions » ou « Utiliser les
+  positions, dans ce navigateur seulement »), rien de coché d'avance ; sans accord, aucune position dans un calcul ou un
+  affichage (distance tirée des totaux FIT ou TCX, ou saisie) ; zones de confidentialité et masque du début et de la fin
+  (200 m par défaut) gardés dans le navigateur ; tracé sans fond de carte ni coordonnée ; aucune position, aucun fichier
+  et aucun réglage envoyés au serveur (vérifié par un parcours navigateur). Voir `docs/conformite.md`, section
+  « Positions GPS à l'import », et `lib/domain/confidentialite-gps.ts`.
+- **C3, conservation** : durées dans un seul module (`lib/domain/conservation.ts`), purge planifiée des signalements
+  fermés et des décisions levées (1 an) et du journal de l'équipe (2 ans), liste de la politique générée depuis le
+  module ; ligne `runax:suppression-compte` dans le journal du serveur à chaque suppression de compte, et commande
+  `npm run sauvegarde:suppressions` qui réapplique les suppressions après une restauration (testée sur une vraie
+  restauration PostgreSQL ; `docs/sauvegardes.md`, étape 6).
+- **C2, modération motivée** : règle et explication exigées pour masquer, exposé des motifs et contestation dans
+  Mon espace › Modération, réponse de l'équipe dans `/administration/contestations`, suivi du signalement par la personne
+  qui l'a envoyé, date de fermeture des signalements, migration 0004.
+- **C1** : âge minimal par pays (13 à 16 ans, réglable, vérifié au démarrage), date de naissance jamais gardée ;
+  registre des accords versionnés ; fréquence cardiaque gardée seulement avec l'accord « sante », effacée au retrait,
+  invisible des autres ; avertissement du coaching accepté avec le suivi ; choix des témoins daté, redemandé après six
+  mois ; export et suppression complétés.
+
+Points laissés au juriste ou à RUNAX : `docs/a-confirmer.md` (durées, comptes inactifs, stockage local du choix GPS et
+des fichiers de l'application installable, validation des procédures de `docs/procedures/` et tenue des registres,
+EFVP).
+
+## 9. Reprendre le travail
+
+```bash
+npm ci
+npm run qualite                          # lint, typage, tests unitaires, marque, build
+# PostgreSQL local (16) : démarrer le serveur, puis
+RUNAX_TEST_DATABASE_URL='postgresql://…/runax_test' RUNAX_EXIGER_POSTGRES=1 npm run test:postgres
+RUNAX_VERIF_DATABASE_URL='postgresql://…/runax_e2e' npm run verif:demarrage   # base migrée requise
+npm run e2e                              # parcours sur le fichier JSON
+RUNAX_STOCKAGE=postgres RUNAX_DATABASE_URL='postgresql://…/runax_e2e' npm run e2e
+RUNAX_REPETITION_DATABASE_URL='postgresql://…/postgres' npm run donnees:repetition
+RUNAX_EXERCICE_DATABASE_URL='postgresql://…/postgres' npm run sauvegarde:exercice -- --sorties 50000
+npm run icones                           # seulement si le logo officiel change (icônes de l'application)
+```
+
+Les bases de test locales doivent avoir un nom qui finit par `_test` ou `_e2e` : elles sont vidées à chaque série.

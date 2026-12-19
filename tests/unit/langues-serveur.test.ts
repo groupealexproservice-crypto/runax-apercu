@@ -1,0 +1,151 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+/**
+ * Langue côté serveur, plan du site et robots.txt selon les langues servies. La configuration et les en-têtes de la
+ * requête sont simulés : RUNAX_LANGUES est lu au démarrage (lib/config.ts), l'en-tête est posé par le proxy.
+ */
+const etat = vi.hoisted(() => ({
+  entetes: new Map<string, string>(),
+  config: { langues: ['fr'] as string[], indexable: true, siteUrl: 'https://runax.example.test' },
+}));
+
+vi.mock('server-only', () => ({}));
+vi.mock('next/headers', () => ({
+  headers: async () => ({ get: (nom: string) => etat.entetes.get(nom) ?? null }),
+}));
+vi.mock('@/lib/config', () => ({ config: etat.config }));
+
+const { langueDeLaRequete, adresseDansLaLangue } = await import('@/lib/i18n/serveur');
+const { default: sitemap } = await import('@/app/sitemap');
+const { default: robots } = await import('@/app/robots');
+const { CHEMINS_HORS_INDEX, estHorsIndex } = await import('@/lib/seo');
+const { pagesTraduites } = await import('@/lib/i18n/pages');
+const { sitePages } = await import('@/lib/navigation');
+
+const URL_SITE = etat.config.siteUrl;
+
+beforeEach(() => {
+  etat.entetes.clear();
+  etat.config.langues = ['fr'];
+  etat.config.indexable = true;
+});
+
+describe('langue de la requête', () => {
+  it('le français sans en-tête, ou pour une langue non servie', async () => {
+    expect(await langueDeLaRequete()).toBe('fr');
+    etat.entetes.set('x-runax-langue', 'en');
+    expect(await langueDeLaRequete()).toBe('fr');
+    etat.entetes.set('x-runax-langue', 'de');
+    etat.config.langues = ['fr', 'en'];
+    expect(await langueDeLaRequete()).toBe('fr');
+  });
+
+  it('l’anglais seulement s’il est servi', async () => {
+    etat.config.langues = ['fr', 'en'];
+    etat.entetes.set('x-runax-langue', 'en');
+    expect(await langueDeLaRequete()).toBe('en');
+    expect(await adresseDansLaLangue('/')).toBe('/en');
+    expect(await adresseDansLaLangue('/apprendre')).toBe('/en/apprendre');
+    expect(await adresseDansLaLangue('/sante')).toBe('/sante');
+  });
+});
+
+describe('plan du site et robots.txt', () => {
+  it('français seul : aucune adresse anglaise, aucune version liée', () => {
+    const entrees = sitemap();
+    // « /entrainement » commence aussi par « /en » : seul le préfixe entier compte.
+    expect(entrees.some((e) => e.url === `${URL_SITE}/en` || e.url.startsWith(`${URL_SITE}/en/`))).toBe(false);
+    expect(entrees.every((e) => e.alternates === undefined)).toBe(true);
+    expect(entrees.find((e) => e.url === `${URL_SITE}/`)).toBeDefined();
+    expect(robots().rules).toEqual([{ userAgent: '*', allow: '/', disallow: [...CHEMINS_HORS_INDEX] }]);
+  });
+
+  it('anglais publié : la page traduite figure dans les deux langues, liées entre elles', () => {
+    etat.config.langues = ['fr', 'en'];
+    const entrees = sitemap();
+    const versions = { languages: { 'fr-CA': `${URL_SITE}/`, 'en-CA': `${URL_SITE}/en` } };
+    expect(entrees.find((e) => e.url === `${URL_SITE}/`)?.alternates).toEqual(versions);
+    expect(entrees.find((e) => e.url === `${URL_SITE}/en`)?.alternates).toEqual(versions);
+    // Une page légale traduite figure aussi dans les deux langues.
+    const legale = {
+      languages: {
+        'fr-CA': `${URL_SITE}/legal/confidentialite`,
+        'en-CA': `${URL_SITE}/en/legal/confidentialite`,
+      },
+    };
+    expect(entrees.find((e) => e.url === `${URL_SITE}/en/legal/confidentialite`)?.alternates).toEqual(legale);
+    // Une page non traduite reste seule, en français.
+    expect(entrees.find((e) => e.url === `${URL_SITE}/sante`)?.alternates).toBeUndefined();
+    expect(entrees.some((e) => e.url === `${URL_SITE}/en/sante`)).toBe(false);
+    // Une fiche de cours traduite figure dans les deux langues, liées entre elles.
+    expect(entrees.find((e) => e.url === `${URL_SITE}/en/apprendre/cours/sortie-longue`)?.alternates).toEqual({
+      languages: {
+        'fr-CA': `${URL_SITE}/apprendre/cours/sortie-longue`,
+        'en-CA': `${URL_SITE}/en/apprendre/cours/sortie-longue`,
+      },
+    });
+    // Une entrée de plus qu'en français seul par page traduite et indexable (l'accueil, les pages légales, la
+    // rubrique BENEX ATHLETIC, les outils et la rubrique Apprendre) ; les pages des comptes et le contact, hors indexation, n'y
+    // sont dans aucune langue.
+    const traduitesIndexables = pagesTraduites('en').filter(
+      (page) => !estHorsIndex(page) && sitePages.some((p) => p.href === page),
+    );
+    expect(traduitesIndexables).toEqual([
+      '/',
+      '/legal/confidentialite',
+      '/legal/conditions',
+      '/legal/avertissement-sante',
+      '/legal/licences',
+      '/abonnement',
+      '/faq',
+      '/plan-du-site',
+      '/entrainement',
+      '/outils',
+      '/outils/chronometre',
+      '/outils/intervalles',
+      '/outils/allure',
+      '/apprendre',
+      '/apprendre/cours/foulee-et-cadence',
+      '/apprendre/cours/progresser-sans-se-blesser',
+      '/apprendre/cours/fractionne-sur-piste',
+      '/apprendre/cours/sortie-longue',
+      '/apprendre/cours/allures-et-efforts',
+      '/apprendre/cours/echauffement-et-retour-au-calme',
+      '/apprendre/methodes-du-monde',
+      '/videos',
+      '/espaces',
+      '/espaces/athlete',
+      '/espaces/pro',
+      '/espaces/admin',
+      '/espaces/ai',
+      '/espaces/academy',
+      '/espaces/communaute',
+      '/espaces/camps',
+      '/espaces/performance',
+    ]);
+    expect(entrees.some((e) => e.url.endsWith('/contact'))).toBe(false);
+    // Le générateur de plan et l'import d'une sortie, non traduits, restent seuls, en français.
+    for (const page of ['/entrainement/plans', '/outils/import']) {
+      expect(entrees.some((e) => e.url === `${URL_SITE}/en${page}`)).toBe(false);
+    }
+    expect(entrees.find((e) => e.url === `${URL_SITE}/entrainement/plans`)?.alternates).toBeUndefined();
+    // La page Athlète et coach, non traduite (palmarès à valider), reste seule, en français.
+    expect(entrees.find((e) => e.url === `${URL_SITE}/athlete-et-coach`)?.alternates).toBeUndefined();
+    expect(entrees.some((e) => e.url === `${URL_SITE}/en/athlete-et-coach`)).toBe(false);
+    etat.config.langues = ['fr'];
+    expect(entrees.length).toBe(sitemap().length + traduitesIndexables.length);
+    etat.config.langues = ['fr', 'en'];
+    const regle = robots().rules;
+    const interdits = Array.isArray(regle) ? regle[0]?.disallow : regle.disallow;
+    expect(interdits).toContain('/compte');
+    expect(interdits).toContain('/en/compte');
+    expect(interdits).toContain('/en/contact');
+  });
+
+  it('rien n’est ouvert à l’indexation tant que l’aperçu n’est pas validé', () => {
+    etat.config.langues = ['fr', 'en'];
+    etat.config.indexable = false;
+    expect(sitemap()).toEqual([]);
+    expect(robots().rules).toEqual([{ userAgent: '*', disallow: '/' }]);
+  });
+});

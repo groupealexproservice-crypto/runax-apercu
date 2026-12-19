@@ -1,0 +1,697 @@
+/**
+ * Données fictives pour répéter la migration (A2.5) et pour les tests : aucune personne réelle, aucune donnée réelle.
+ *
+ * - Chaque compte est identifiable comme fictif : pseudo en « test- », courriel en @example.test (domaine réservé aux
+ *   tests, RFC 6761), mot de passe inutilisable (aucun hachage scrypt valide).
+ * - Chaque texte libre dit qu'il est fictif. Aucun témoignage, aucune performance ni aucun titre n'est attribué à
+ *   une personne réelle.
+ * - Le générateur est déterministe : la même graine donne exactement les mêmes données, donc la même empreinte.
+ * - Les données respectent les règles de l'application (longueurs, statuts, une seule affectation ouverte par
+ *   athlète, sorties Strava jamais partagées) et couvrent les cas limites du stockage : accents, émojis, retours
+ *   chariot, texte long, valeurs vides, nombres décimaux, horodatages égaux, tous les statuts.
+ * - Conformité (C1) : pays et âge minimal déclarés, consentements actifs et retirés ; la fréquence cardiaque n'est
+ *   présente que sur des sorties importées de comptes qui ont un accord « sante » actif.
+ * - Modération (C2) : une décision motivée par contenu masqué, chaque état de contestation, une décision levée après
+ *   une contestation acceptée et une décision dont la sortie a été supprimée depuis.
+ * - Avis d'incident (migration 0006) : un avis envoyé à des comptes choisis, avec ses messages dans la file et sa
+ *   trace au journal ; une version préparée pour des comptes choisis, dont un compte supprimé depuis ; une version
+ *   préparée pour tous les comptes. Leur texte dit qu'il est fictif.
+ */
+import { createHash } from 'node:crypto';
+import type { ActionAudit, EvenementAudit, RoleActeur, TypeCibleAudit } from '@/lib/domain/audit';
+import type { ContenuAvis } from '@/lib/domain/avis-incident';
+import { MOTIFS_SIGNALEMENT } from '@/lib/domain/communaute';
+import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
+import { REGLES_COMMUNAUTE } from '@/lib/domain/moderation';
+import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
+import { genererPlan, type Discipline, type Jour, type Niveau } from '@/lib/domain/plan';
+import { titreDuPlan } from '@/lib/domain/plans-enregistres';
+import { TYPES_SORTIE } from '@/lib/domain/sorties';
+import type {
+  AffectationStockee,
+  AvisIncidentStocke,
+  BlocageStocke,
+  CoachStocke,
+  CommentaireStocke,
+  ConsentementStocke,
+  CourrielStocke,
+  DecisionStockee,
+  Donnees,
+  JetonStocke,
+  PlanStocke,
+  ProgrammeStocke,
+  SessionStockee,
+  SignalementStocke,
+  SortieStockee,
+  UsagerStocke,
+} from '@/lib/serveur/modele';
+
+/** Valeur de mot de passe qui ne correspond à aucun hachage : aucune connexion n'est possible avec ces comptes. */
+export const MOT_DE_PASSE_INUTILISABLE = 'fictif$aucun-mot-de-passe-utilisable';
+
+const DEBUT = Date.parse('2026-01-05T08:00:00.000Z');
+const MINUTE = 60_000;
+const JOUR = 24 * 60 * MINUTE;
+
+/** Textes libres : chacun se déclare fictif et couvre un cas limite du stockage. */
+export const TEXTES_FICTIFS = [
+  'Texte fictif : accents éèêëàâîïôöùûüç, ligatures œ Œ æ.',
+  'Texte fictif avec émojis 🏃‍♀️🏃🏽‍♂️ 🇨🇦 ❤️‍🔥.',
+  'Texte fictif sur trois lignes\r\ndeuxième ligne (CRLF)\r\ntroisième ligne.',
+  'Texte fictif\nsur plusieurs lignes\n\navec une ligne vide.',
+  'Texte fictif : tabulation\tet espaces insécables : 10 km — 42,195 km.',
+  'Texte fictif : guillemets « français » "droits" \'simples\' et barre oblique inverse \\.',
+  "Texte fictif qui ressemble à du SQL : '; DROP TABLE usagers; --",
+  'Texte fictif qui ressemble à du HTML : <script>alert(1)</script> &amp;',
+  'Texte fictif multilingue : 日本語 · العربية · עברית · Ελληνικά.',
+  'Texte fictif à caractères combinés : é à (forme décomposée).',
+  'Texte fictif hors du plan de base : 𝔘𝔫𝔦𝔠𝔬𝔡𝔢 𝟙𝟚𝟛.',
+  '',
+] as const;
+
+/** Pays déclarés à l'inscription, avec l'âge minimal appliqué ; null : compte antérieur à ce choix (14 ans). */
+const PAYS_FICTIFS = [
+  { pays: null, ageMinimum: 14 },
+  { pays: 'CA-QC', ageMinimum: 14 },
+  { pays: 'FR', ageMinimum: 15 },
+  { pays: 'US', ageMinimum: 13 },
+  { pays: 'AUTRE', ageMinimum: 16 },
+] as const;
+
+/** Comptes (par rang) qui ont un accord « sante » actif : seules leurs sorties importées portent une fréquence. */
+const RANGS_ACCORD_SANTE = new Set([3, 5]);
+
+/** Générateur pseudo-aléatoire déterministe (mulberry32). */
+function aleatoire(graine: number): () => number {
+  let etat = graine >>> 0;
+  return () => {
+    etat = (etat + 0x6d2b79f5) >>> 0;
+    let t = etat;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+/**
+ * Données fictives complètes. `graine` change les choix (auteurs, bravos, textes) sans changer les marques
+ * de test ni le respect des règles.
+ */
+export function genererDonneesFictives(graine = 1): Donnees {
+  const hasard = aleatoire(graine);
+  const entier = (max: number) => Math.floor(hasard() * max);
+  const choisir = <T>(liste: readonly T[]): T => liste[entier(liste.length)] as T;
+  const identifiant = () => {
+    const hex = Array.from({ length: 32 }, () => entier(16).toString(16)).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+  };
+  const instant = (decalage: number) => new Date(DEBUT + decalage).toISOString();
+  const texte = (max: number) => choisir(TEXTES_FICTIFS).slice(0, max);
+
+  const usagers: UsagerStocke[] = Array.from({ length: 12 }, (_, i) => {
+    const numero = String(i + 1).padStart(2, '0');
+    // Quelques pseudos en majuscules : le pseudo normalisé diffère alors du pseudo affiché.
+    const pseudo = i % 4 === 3 ? `test-Coureur-${numero}` : `test-coureur-${numero}`;
+    const creeLe = instant(i * JOUR + i * 7 * MINUTE);
+    return {
+      id: identifiant(),
+      pseudo,
+      pseudoNormalise: normaliserPseudo(pseudo),
+      courriel: `${pseudo.toLowerCase()}@example.test`,
+      motDePasse: MOT_DE_PASSE_INUTILISABLE,
+      profilPublic: i % 2 === 0,
+      biographie: i % 3 === 0 ? '' : texte(300),
+      creeLe,
+      politiqueVersion: POLITIQUE_VERSION,
+      consentementLe: creeLe,
+      // Une adresse sur trois reste à confirmer ; un compte sur quatre reçoit ses courriels en anglais.
+      courrielVerifieLe: i % 3 === 2 ? null : instant(i * JOUR + i * 7 * MINUTE + 5 * MINUTE),
+      langue: i % 4 === 1 ? 'en' : 'fr',
+      ...(PAYS_FICTIFS[i % PAYS_FICTIFS.length] as (typeof PAYS_FICTIFS)[number]),
+      // Un compte a un changement d'adresse en cours : lien envoyé à la nouvelle adresse, pas encore ouvert.
+      courrielEnAttente: i === 7 ? `${pseudo.toLowerCase()}-nouvelle@example.test` : null,
+      courrielEnAttenteLe: i === 7 ? instant(96 * JOUR + 7 * MINUTE) : null,
+    };
+  });
+  const u = (i: number) => (usagers[i] as UsagerStocke).id;
+
+  const sessions: SessionStockee[] = Array.from({ length: 8 }, (_, i) => {
+    const creeLe = DEBUT + (20 + i) * JOUR;
+    return {
+      empreinte: createHash('sha256').update(`jeton-fictif-${graine}-${i}`).digest('hex'),
+      usagerId: u(3 + (i % 9)),
+      creeLe: new Date(creeLe).toISOString(),
+      // Une session sur trois est déjà expirée.
+      expireLe: new Date(creeLe + (i % 3 === 0 ? -JOUR : 30 * JOUR)).toISOString(),
+    };
+  });
+
+  const distances = [10_234.5, 42_195, 0.1 + 0.2, 5_000, 21_097.5, 300_000, 1, 15_000.25];
+  const durees = [3_600, 5_400.25, 1, 72 * 3_600, 1_234.5, 2_700];
+  const sorties: SortieStockee[] = Array.from({ length: 30 }, (_, i) => {
+    const auteur = 3 + entier(9);
+    const origine = (['saisie', 'fichier', 'strava'] as const)[i % 3] as SortieStockee['origine'];
+    // Une sortie importée de Strava n'est jamais partagée avec les membres (docs/conformite.md).
+    const partagee = origine !== 'strava' && i % 5 !== 4;
+    const creeLe = DEBUT + (30 + i) * JOUR + entier(600) * MINUTE;
+    const autres = usagers.map((x) => x.id).filter((id) => id !== u(auteur));
+    const bravos = partagee ? autres.filter(() => hasard() < 0.3) : [];
+    const commentaires: CommentaireStocke[] = partagee
+      ? Array.from({ length: entier(4) }, (_, rang) => ({
+          id: identifiant(),
+          auteurId: choisir(autres),
+          texte: texte(500) || 'Commentaire fictif.',
+          creeLe: new Date(creeLe + (rang + 1) * 30 * MINUTE).toISOString(),
+          masque: i === 6 && rang === 0,
+        }))
+      : [];
+    return {
+      id: identifiant(),
+      auteurId: u(auteur),
+      date: i === 0 ? '2024-02-29' : new Date(creeLe).toISOString().slice(0, 10),
+      type: choisir(TYPES_SORTIE).id,
+      titre: `Sortie fictive ${i + 1}`,
+      distanceM: distances[i % distances.length] as number,
+      dureeS: durees[i % durees.length] as number,
+      deniveleM: i % 4 === 0 ? null : ([0, 12.5, 1_234.5, 10_000][i % 4] ?? null),
+      notes: i === 1 ? `${'Notes fictives longues. '.repeat(42)}`.slice(0, 1_000) : texte(1_000),
+      // Fréquence cardiaque : seulement sur un fichier importé, et seulement avec un accord « sante » actif.
+      fcMoyenne: origine === 'fichier' && RANGS_ACCORD_SANTE.has(auteur) ? 128 + (i % 23) : null,
+      fcMax: origine === 'fichier' && RANGS_ACCORD_SANTE.has(auteur) ? 128 + (i % 23) + 31 : null,
+      origine,
+      partage: partagee ? 'membres' : 'prive',
+      partageLe: partagee ? new Date(creeLe + 5 * MINUTE).toISOString() : null,
+      bravos,
+      commentaires,
+      masquee: partagee && (i === 7 || i === 12),
+      creeLe: new Date(creeLe).toISOString(),
+      modifieLe: new Date(creeLe + (i % 2) * 90 * MINUTE).toISOString(),
+    };
+  });
+  const partagees = sorties.filter((s) => s.partage === 'membres');
+  const sortieCommentee = partagees.find((s) => s.commentaires.length > 0);
+  const sortieSignalee = partagees[0] as SortieStockee;
+
+  const blocages: BlocageStocke[] = [
+    [6, 7],
+    [7, 6],
+    [8, 5],
+    [10, 6],
+  ].map(([auteur, cible], i) => ({
+    auteurId: u(auteur as number),
+    cibleId: u(cible as number),
+    creeLe: instant((50 + i) * JOUR),
+  }));
+
+  const motif = () => choisir(MOTIFS_SIGNALEMENT).id;
+  const sortieSupprimee = identifiant();
+  const signalement = (
+    signaleParId: string | null,
+    cibleType: SignalementStocke['cibleType'],
+    cibleId: string,
+    sortieId: string | null,
+    statut: SignalementStocke['statut'],
+    rang: number,
+    cibleSupprimee = false,
+  ): SignalementStocke => ({
+    id: identifiant(),
+    signaleParId,
+    cibleType,
+    cibleId,
+    sortieId,
+    motif: motif(),
+    precision: texte(500),
+    creeLe: instant((60 + rang) * JOUR),
+    statut,
+    cibleSupprimee,
+    fermeLe: statut === 'ouvert' ? null : instant((60 + rang) * JOUR + 90 * MINUTE),
+  });
+  const commentaireSignale = sortieCommentee?.commentaires[0];
+  const signalements: SignalementStocke[] = [
+    signalement(u(5), 'sortie', sortieSignalee.id, sortieSignalee.id, 'ouvert', 0),
+    signalement(u(7), 'sortie', sortieSignalee.id, sortieSignalee.id, 'ouvert', 1),
+    ...(commentaireSignale && sortieCommentee
+      ? [
+          signalement(u(5), 'commentaire', commentaireSignale.id, sortieCommentee.id, 'classe', 2),
+          // Un nouveau signalement ouvert sur la même cible reste admis : l'ancien est classé.
+          signalement(u(5), 'commentaire', commentaireSignale.id, sortieCommentee.id, 'ouvert', 3),
+        ]
+      : []),
+    // Auteur supprimé (null) : deux signalements ouverts sur la même cible restent admis, comme dans la base.
+    signalement(null, 'membre', u(8), null, 'ouvert', 4),
+    signalement(null, 'membre', u(8), null, 'ouvert', 5),
+    signalement(u(9), 'sortie', sortieSupprimee, sortieSupprimee, 'traite', 6, true),
+  ];
+
+  const parametres: { discipline: Discipline; objectif: string; niveau: Niveau; semaines: number; jours: Jour[] }[] = [
+    { discipline: 'route', objectif: '10km', niveau: 'debutant', semaines: 8, jours: [1, 3, 6] },
+    { discipline: 'route', objectif: 'marathon', niveau: 'avance', semaines: 24, jours: [0, 1, 3, 4, 5, 6] },
+    { discipline: 'trail', objectif: 'trail', niveau: 'intermediaire', semaines: 12, jours: [2, 5] },
+    { discipline: 'piste', objectif: '1500m', niveau: 'intermediaire', semaines: 4, jours: [0, 2, 4, 6] },
+    { discipline: 'route', objectif: 'semi', niveau: 'debutant', semaines: 10, jours: [1, 4, 6] },
+  ];
+  const plans: PlanStocke[] = parametres.map((p, i) => {
+    const parametresPlan = {
+      discipline: p.discipline,
+      objectif: p.objectif,
+      niveau: p.niveau,
+      semaines: p.semaines,
+      joursDisponibles: p.jours,
+    };
+    return {
+      id: identifiant(),
+      usagerId: u(3 + (i % 3)),
+      creeLe: instant((70 + i) * JOUR),
+      titre: titreDuPlan(parametresPlan),
+      plan: genererPlan(parametresPlan),
+    };
+  });
+
+  const coachs: CoachStocke[] = [1, 2].map((i) => ({
+    usagerId: u(i),
+    accordeLe: instant((5 + i) * JOUR),
+    accordeParId: u(0),
+  }));
+
+  const affectation = (
+    coach: number,
+    athlete: number,
+    statut: AffectationStockee['statut'],
+    rang: number,
+  ): AffectationStockee => ({
+    id: identifiant(),
+    coachId: u(coach),
+    athleteId: u(athlete),
+    statut,
+    proposeeLe: instant((10 + rang) * JOUR),
+    proposeeParId: u(0),
+    repondueLe: statut === 'proposee' ? null : instant((11 + rang) * JOUR),
+    termineeLe: statut === 'terminee' ? instant((40 + rang) * JOUR) : null,
+  });
+  const affectations: AffectationStockee[] = [
+    affectation(1, 3, 'terminee', 0),
+    affectation(2, 3, 'active', 1),
+    affectation(1, 4, 'proposee', 2),
+    affectation(2, 5, 'refusee', 3),
+  ];
+
+  const programme = (
+    coach: number,
+    athlete: number,
+    statut: ProgrammeStocke['statut'],
+    rang: number,
+    contenu: string,
+  ): ProgrammeStocke => ({
+    id: identifiant(),
+    coachId: u(coach),
+    athleteId: u(athlete),
+    titre: `Programme fictif ${rang + 1}`,
+    contenu,
+    statut,
+    creeLe: instant((80 + rang) * JOUR),
+    modifieLe: instant((81 + rang) * JOUR),
+    publieLe: statut === 'brouillon' ? null : instant((81 + rang) * JOUR),
+  });
+  const programmes: ProgrammeStocke[] = [
+    programme(1, 3, 'archive', 0, 'Programme fictif archivé.\nAucune allure cible.'),
+    programme(2, 3, 'publie', 1, `${'Consigne fictive. '.repeat(220)}`.slice(0, 4_000)),
+    programme(2, 3, 'brouillon', 2, texte(4_000) || 'Brouillon fictif.'),
+  ];
+
+  const evenement = (
+    action: ActionAudit,
+    acteurId: string,
+    acteurRole: RoleActeur,
+    cibleType: TypeCibleAudit,
+    cibleId: string,
+    decalage: number,
+    signalementId: string | null = null,
+  ): EvenementAudit => ({
+    id: identifiant(),
+    creeLe: instant(decalage),
+    action,
+    acteurId,
+    acteurRole,
+    cibleType,
+    cibleId,
+    signalementId,
+  });
+  const compteSupprime = identifiant();
+  const ancienCoach = identifiant();
+  const egal = 90 * JOUR;
+  const audit: EvenementAudit[] = [
+    evenement('coach.accorder', u(0), 'administrateur', 'membre', u(1), 6 * JOUR),
+    evenement('coach.accorder', u(0), 'administrateur', 'membre', u(2), 7 * JOUR),
+    evenement(
+      'affectation.proposer',
+      u(0),
+      'administrateur',
+      'affectation',
+      (affectations[0] as AffectationStockee).id,
+      10 * JOUR,
+    ),
+    evenement(
+      'affectation.terminer',
+      u(3),
+      'membre',
+      'affectation',
+      (affectations[0] as AffectationStockee).id,
+      40 * JOUR,
+    ),
+    // Deux décisions au même instant : l'ordre d'ajout les départage, dans les deux stockages.
+    evenement(
+      'contenu.masquer',
+      u(0),
+      'administrateur',
+      'sortie',
+      (sorties[7] as SortieStockee).id,
+      egal,
+      (signalements[0] as SignalementStocke).id,
+    ),
+    evenement(
+      'signalement.classer',
+      u(0),
+      'administrateur',
+      'sortie',
+      (sorties[7] as SortieStockee).id,
+      egal,
+      (signalements[1] as SignalementStocke).id,
+    ),
+    evenement(
+      'contenu.retablir',
+      u(0),
+      'administrateur',
+      'commentaire',
+      commentaireSignale?.id ?? identifiant(),
+      91 * JOUR,
+    ),
+    evenement('coach.retirer', u(0), 'administrateur', 'membre', ancienCoach, 92 * JOUR),
+    evenement('compte.supprimer', compteSupprime, 'membre', 'compte', compteSupprime, 93 * JOUR),
+    // Contestations (C2) : la trace vise la décision, par identifiant, sans aucun texte.
+    evenement('decision.contester', u(4), 'membre', 'decision', identifiant(), 94 * JOUR),
+    evenement('contestation.accepter', u(0), 'administrateur', 'decision', identifiant(), 94 * JOUR + 60 * MINUTE),
+    evenement('contestation.rejeter', u(0), 'administrateur', 'decision', identifiant(), 94 * JOUR + 90 * MINUTE),
+    // Mesure sur un profil (migration 0007) : la trace vise le compte, par identifiant.
+    evenement('profil.moderer', u(0), 'administrateur', 'membre', u(2), 95 * JOUR),
+  ];
+
+  // Jetons : empreintes fictives (aucun jeton réel ne leur correspond), un de chaque état.
+  const empreinte = (n: number) => createHash('sha256').update(`jeton-fictif-${graine}-${n}`).digest('hex');
+  const jetons: JetonStocke[] = [
+    {
+      empreinte: empreinte(4),
+      type: 'changement-adresse',
+      usagerId: u(7),
+      creeLe: instant(96 * JOUR + 8 * MINUTE),
+      expireLe: instant(97 * JOUR + 8 * MINUTE),
+      utiliseLe: null,
+      courrielARetablir: null,
+    },
+    {
+      empreinte: empreinte(1),
+      type: 'verification',
+      usagerId: u(2),
+      creeLe: instant(95 * JOUR),
+      expireLe: instant(97 * JOUR),
+      utiliseLe: null,
+      courrielARetablir: null,
+    },
+    {
+      empreinte: empreinte(2),
+      type: 'reinitialisation',
+      usagerId: u(3),
+      creeLe: instant(95 * JOUR),
+      expireLe: instant(95 * JOUR + 60 * MINUTE),
+      utiliseLe: instant(95 * JOUR + 12 * MINUTE),
+      courrielARetablir: null,
+    },
+    {
+      empreinte: empreinte(3),
+      type: 'reinitialisation',
+      usagerId: u(3),
+      creeLe: instant(95 * JOUR),
+      expireLe: instant(95 * JOUR + 60 * MINUTE),
+      utiliseLe: null,
+      courrielARetablir: null,
+    },
+    // Lien « Ce n'était pas moi », envoyé à l'ancienne adresse du compte 9 : il la garde, jusqu'à sa purge.
+    {
+      empreinte: empreinte(5),
+      type: 'retablissement-adresse',
+      usagerId: u(9),
+      creeLe: instant(96 * JOUR + 2 * MINUTE),
+      expireLe: instant(103 * JOUR + 2 * MINUTE),
+      utiliseLe: null,
+      courrielARetablir: 'test-ancienne-adresse-9@example.test',
+    },
+  ];
+
+  // Avis d'incident : texte fictif dans les deux langues, avec accents, retours à la ligne et un émoji.
+  const contenuAvis = (numero: number): ContenuAvis => ({
+    fr: {
+      circonstances: `Incident fictif n° ${numero}, pour les tests : aucune donnée réelle.\nDeuxième ligne, accentuée : « été ».`,
+      periode: 'Du 1er au 3 mars (période fictive)',
+      renseignements: 'Adresse courriel et pseudo (catégories fictives).',
+      consequences: 'Aucune : cet avis est fictif. 🏃',
+      mesures: 'Mesures fictives, pour vérifier la migration.',
+      conseils: 'Rien à faire : avis de test.',
+    },
+    en: {
+      circonstances: `Fictional incident no. ${numero}, for tests: no real data.`,
+      periode: 'March 1 to 3 (fictional period)',
+      renseignements: 'Email address and username (fictional categories).',
+      consequences: 'None: this notice is fictional.',
+      mesures: 'Fictional measures, to check the migration.',
+      conseils: 'Nothing to do: test notice.',
+    },
+  });
+  const avisEnvoye: AvisIncidentStocke = {
+    id: identifiant(),
+    creeLe: instant(95 * JOUR),
+    statut: 'envoye',
+    cible: 'choisis',
+    destinataires: [],
+    contenu: contenuAvis(1),
+    envoyeLe: instant(96 * JOUR + 10 * MINUTE),
+    nombre: 2,
+  };
+  const avisIncidents: AvisIncidentStocke[] = [
+    avisEnvoye,
+    {
+      id: identifiant(),
+      creeLe: instant(97 * JOUR),
+      statut: 'brouillon',
+      cible: 'choisis',
+      // Le compte supprimé depuis la préparation reste dans la liste ; il ne recevrait rien.
+      destinataires: [u(3), compteSupprime, u(5)],
+      contenu: contenuAvis(2),
+      envoyeLe: null,
+      nombre: null,
+    },
+    {
+      id: identifiant(),
+      creeLe: instant(97 * JOUR),
+      statut: 'brouillon',
+      cible: 'tous',
+      destinataires: [],
+      contenu: contenuAvis(3),
+      envoyeLe: null,
+      nombre: null,
+    },
+  ];
+  audit.push(evenement('avis.envoyer', u(0), 'administrateur', 'avis', avisEnvoye.id, 96 * JOUR + 10 * MINUTE));
+
+  // File d'envoi : tous les statuts, sans texte ; seuls les avis de changement (à l'ancienne adresse) et de
+  // rétablissement (à l'adresse remplacée) gardent une adresse, jusqu'à leur envoi ; seuls les messages d'un avis
+  // d'incident désignent cet avis.
+  const courriel = (
+    n: number,
+    modele: CourrielStocke['modele'],
+    statut: CourrielStocke['statut'],
+    usager: number,
+    tentatives: number,
+  ): CourrielStocke => ({
+    id: identifiant(),
+    modele,
+    usagerId: u(usager),
+    creeLe: instant(96 * JOUR + n * MINUTE),
+    aEnvoyerLe: instant(96 * JOUR + n * MINUTE + tentatives * 5 * MINUTE),
+    perimeLe: instant(96 * JOUR + n * MINUTE + 60 * MINUTE),
+    statut,
+    tentatives,
+    verrouilleLe: statut === 'en-cours' ? instant(96 * JOUR + n * MINUTE + 30_000) : null,
+    traiteLe: ['envoye', 'echec', 'annule'].includes(statut) ? instant(96 * JOUR + n * MINUTE + 45_000) : null,
+    erreur: statut === 'echec' || tentatives > 0 ? 'smtp-421' : null,
+    destinataire: null,
+    avisId: null,
+  });
+  const courriels: CourrielStocke[] = [
+    courriel(1, 'verification', 'envoye', 0, 1),
+    courriel(2, 'reinitialisation', 'en-attente', 3, 0),
+    courriel(3, 'mot-de-passe-modifie', 'en-cours', 3, 1),
+    courriel(4, 'verification', 'echec', 5, 5),
+    courriel(5, 'reinitialisation', 'annule', 6, 2),
+    courriel(6, 'moderation', 'envoye', 4, 1),
+    courriel(7, 'changement-adresse', 'envoye', 7, 1),
+    { ...courriel(8, 'adresse-modifiee', 'en-attente', 9, 0), destinataire: 'test-ancienne-adresse-10@example.test' },
+    { ...courriel(9, 'adresse-retablie', 'en-attente', 8, 0), destinataire: 'test-adresse-remplacee-8@example.test' },
+    { ...courriel(10, 'avis-incident', 'envoye', 2, 1), avisId: avisEnvoye.id },
+    { ...courriel(10, 'avis-incident', 'en-attente', 4, 0), avisId: avisEnvoye.id },
+  ];
+
+  // Consentements : accord santé actif, retiré, retiré puis redonné ; avertissement du coaching lu par l'athlète
+  // qui a accepté ses coachs (une seule ligne active par type, même après deux acceptations).
+  const consentement = (
+    usager: number,
+    type: ConsentementStocke['type'],
+    accorde: number,
+    retire: number | null,
+  ): ConsentementStocke => ({
+    id: identifiant(),
+    usagerId: u(usager),
+    type,
+    version: TEXTES_CONSENTEMENT[type].version,
+    accordeLe: instant(accorde * JOUR),
+    retireLe: retire === null ? null : instant(retire * JOUR),
+  });
+  const consentements: ConsentementStocke[] = [
+    consentement(3, 'avertissement-coaching', 11, null),
+    consentement(3, 'sante', 25, null),
+    consentement(4, 'sante', 27, 28),
+    consentement(5, 'sante', 26, 40),
+    consentement(5, 'sante', 41, null),
+  ];
+
+  // Décisions de modération (C2) : une par contenu masqué, avec chaque état de contestation ; une décision levée après
+  // une contestation acceptée ; une décision dont la sortie a été supprimée depuis ; des mesures sur des profils
+  // (migration 0007). Textes fictifs.
+  type MesuresFictives = Pick<
+    DecisionStockee,
+    'pseudoRemplace' | 'ancienPseudo' | 'pseudoAttribue' | 'presentationRetiree' | 'anciennePresentation'
+  >;
+  const SANS_MESURE: MesuresFictives = {
+    pseudoRemplace: false,
+    ancienPseudo: '',
+    pseudoAttribue: '',
+    presentationRetiree: false,
+    anciennePresentation: '',
+  };
+  const decision = (
+    cibleType: DecisionStockee['cibleType'],
+    cibleId: string,
+    sortieId: string | null,
+    auteurId: string,
+    rang: number,
+    contestation: DecisionStockee['contestation'],
+    signalementId: string | null = null,
+    mesures: MesuresFictives = SANS_MESURE,
+  ): DecisionStockee => {
+    const decideLe = (100 + rang) * JOUR;
+    const contestee = contestation !== 'aucune';
+    const repondue = contestation === 'acceptee' || contestation === 'rejetee';
+    return {
+      id: identifiant(),
+      signalementId,
+      cibleType,
+      cibleId,
+      sortieId,
+      auteurId,
+      regle: (REGLES_COMMUNAUTE[rang % REGLES_COMMUNAUTE.length] as (typeof REGLES_COMMUNAUTE)[number]).id,
+      explication: `Explication fictive ${rang + 1} : ce contenu enfreint la règle citée.`,
+      decideLe: instant(decideLe),
+      etat: contestation === 'acceptee' ? 'levee' : 'en-vigueur',
+      leveeLe: contestation === 'acceptee' ? instant(decideLe + 2 * JOUR) : null,
+      contestation,
+      contestationTexte: contestee ? `Contestation fictive ${rang + 1} : ce contenu respecte les règles.` : '',
+      contesteLe: contestee ? instant(decideLe + JOUR) : null,
+      reponse: repondue ? `Réponse fictive ${rang + 1} de l’équipe.` : '',
+      reponduLe: repondue ? instant(decideLe + 2 * JOUR) : null,
+      ...mesures,
+    };
+  };
+  const contestations: DecisionStockee['contestation'][] = ['ouverte', 'rejetee', 'aucune'];
+  const decisions: DecisionStockee[] = sorties
+    .filter((s) => s.masquee)
+    .map((s, i) => decision('sortie', s.id, s.id, s.auteurId, i, contestations[i % 3] ?? 'aucune'));
+  for (const s of sorties) {
+    for (const c of s.commentaires) {
+      if (c.masque) decisions.push(decision('commentaire', c.id, s.id, c.auteurId, decisions.length, 'aucune'));
+    }
+  }
+  const retablie = partagees.find((s) => !s.masquee && s.id !== sortieSignalee.id);
+  if (retablie) {
+    decisions.push(decision('sortie', retablie.id, retablie.id, retablie.auteurId, decisions.length, 'acceptee'));
+  }
+  const signalementTraite = signalements[signalements.length - 1] as SignalementStocke;
+  decisions.push(
+    decision('sortie', sortieSupprimee, sortieSupprimee, u(10), decisions.length, 'aucune', signalementTraite.id),
+  );
+  // Profils (migration 0007). Le pseudo attribué garde ici la marque « test- » des comptes fictifs, que l'outil de
+  // migration exige ; l'application attribue « membre- » suivi de 6 chiffres hexadécimaux.
+  const profil = (i: number) => usagers[i] as UsagerStocke;
+  const retirerPseudo = (i: number, attribue: string): string => {
+    const ancien = profil(i).pseudo;
+    profil(i).pseudo = attribue;
+    profil(i).pseudoNormalise = normaliserPseudo(attribue);
+    return ancien;
+  };
+  const retirerPresentation = (i: number): string => {
+    const ancienne = profil(i).biographie;
+    profil(i).biographie = '';
+    return ancienne;
+  };
+  // Pseudo remplacé et présentation retirée, sans contestation : les deux sont gardés.
+  const attribue2 = 'test-membre-0a1b2c';
+  decisions.push(
+    decision('membre', u(2), null, u(2), decisions.length, 'aucune', null, {
+      pseudoRemplace: true,
+      ancienPseudo: retirerPseudo(2, attribue2),
+      pseudoAttribue: attribue2,
+      presentationRetiree: true,
+      anciennePresentation: retirerPresentation(2),
+    }),
+  );
+  // Présentation retirée, contestation ouverte : la présentation est gardée jusqu'à la réponse.
+  decisions.push(
+    decision('membre', u(1), null, u(1), decisions.length, 'ouverte', null, {
+      ...SANS_MESURE,
+      presentationRetiree: true,
+      anciennePresentation: retirerPresentation(1),
+    }),
+  );
+  // Pseudo remplacé, contestation acceptée : le pseudo d'origine a été rendu, la décision ne le garde plus.
+  decisions.push(
+    decision('membre', u(11), null, u(11), decisions.length, 'acceptee', null, {
+      ...SANS_MESURE,
+      pseudoRemplace: true,
+      pseudoAttribue: 'test-membre-3d4e5f',
+    }),
+  );
+  // Présentation retirée, contestation rejetée : le texte retiré n'est plus gardé ; une nouvelle présentation a été
+  // écrite depuis.
+  decisions.push(
+    decision('membre', u(4), null, u(4), decisions.length, 'rejetee', null, {
+      ...SANS_MESURE,
+      presentationRetiree: true,
+    }),
+  );
+
+  return {
+    version: 1,
+    usagers,
+    sessions,
+    sorties,
+    blocages,
+    signalements,
+    audit,
+    plans,
+    coachs,
+    affectations,
+    programmes,
+    jetons,
+    courriels,
+    consentements,
+    decisions,
+    avisIncidents,
+  };
+}

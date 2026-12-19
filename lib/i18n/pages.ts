@@ -1,0 +1,139 @@
+/**
+ * Pages traduites et aiguillage des adresses entre les langues. Module pur : le proxy (proxy.ts), le serveur et le
+ * navigateur l'utilisent.
+ *
+ * Une page n'entre dans la liste qu'avec sa traduction complète : textes, titre et description. Une page absente
+ * n'existe qu'en français. Depuis une page anglaise, un lien vers elle mène à la page française, chargée en entier
+ * et signalée comme française (components/i18n/Langue.tsx) ; son adresse « /en/… » répond 404, en anglais, avec un
+ * lien vers la version française.
+ */
+import { defaultLocale, intlLocale, langueDuChemin, localePath, type Locale } from './locales';
+
+type AutreLangue = Exclude<Locale, typeof defaultLocale>;
+
+const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
+  en: [
+    '/',
+    // Comptes (docs/decisions.md, « Comptes en anglais ») : pages hors indexation, absentes de la carte du site.
+    '/compte/connexion',
+    '/compte/inscription',
+    '/compte/mot-de-passe-oublie',
+    '/compte/reinitialiser',
+    '/compte/verifier',
+    '/compte/changer-adresse',
+    '/compte/retablir-adresse',
+    '/compte/politique',
+    // Pages légales (docs/decisions.md, « Pages légales en anglais ») : traduction du texte français en vigueur, à
+    // relire ; contenu dans lib/contenu/legal-en.ts.
+    '/legal/confidentialite',
+    '/legal/conditions',
+    '/legal/avertissement-sante',
+    '/legal/licences',
+    // Rubrique BENEX ATHLETIC (docs/decisions.md, « Rubrique BENEX ATHLETIC en anglais ») : l'abonnement et le plan du site ont leurs
+    // textes dans lib/i18n/textes ; les questions fréquentes et le contact, dans lib/contenu/runax-en.ts. La page
+    // Athlète et coach n'est pas traduite : son palmarès attend la validation du coach.
+    '/abonnement',
+    '/faq',
+    '/contact',
+    '/plan-du-site',
+    // Rubrique S'entraîner et outils (docs/decisions.md, « Outils en anglais ») : les pages de la rubrique dans
+    // lib/contenu/entrainement-en.ts, les textes des outils dans lib/i18n/textes/outils.ts. Le générateur de plan et
+    // l'import d'une sortie restent en français : ils mènent à Mon espace, qui n'est pas traduit.
+    '/entrainement',
+    '/outils',
+    '/outils/chronometre',
+    '/outils/intervalles',
+    '/outils/allure',
+    // Rubrique Apprendre (docs/decisions.md, « Cours en anglais ») : la page de la rubrique, les six fiches de cours et
+    // Méthodes du monde dans lib/contenu/apprendre-en.ts ; la vidéothèque, ses textes dans lib/i18n/textes/videos.ts et
+    // son catalogue dans lib/contenu/videos-en.ts. Les fiches de santé vers lesquelles elle renvoie restent en français.
+    '/apprendre',
+    '/apprendre/cours/foulee-et-cadence',
+    '/apprendre/cours/progresser-sans-se-blesser',
+    '/apprendre/cours/fractionne-sur-piste',
+    '/apprendre/cours/sortie-longue',
+    '/apprendre/cours/allures-et-efforts',
+    '/apprendre/cours/echauffement-et-retour-au-calme',
+    '/apprendre/methodes-du-monde',
+    '/videos',
+    '/espaces',
+    '/espaces/athlete',
+    '/espaces/pro',
+    '/espaces/admin',
+    '/espaces/ai',
+    '/espaces/academy',
+    '/espaces/communaute',
+    '/espaces/camps',
+    '/espaces/performance',
+  ],
+};
+
+/** Pages traduites dans une langue autre que le français, par leur chemin français. */
+export function pagesTraduites(langue: AutreLangue): readonly string[] {
+  return PAGES_TRADUITES[langue];
+}
+
+/** Sépare le chemin de sa requête et de son ancre : « /a?b#c » donne « /a » et « ?b#c ». */
+function separer(href: string): [string, string] {
+  const i = href.search(/[?#]/);
+  return i === -1 ? [href, ''] : [href.slice(0, i), href.slice(i)];
+}
+
+/** Vrai si la page (chemin français, requête et ancre permises) existe dans cette langue. */
+export function pageTraduite(langue: Locale, page: string): boolean {
+  if (langue === defaultLocale) return true;
+  return PAGES_TRADUITES[langue].includes(separer(page)[0]);
+}
+
+/**
+ * Cible d'un lien interne écrit avec le chemin français de la page, vu depuis une page dans `langue` : la page dans
+ * cette langue si elle y est traduite, sinon la page française. `langue` de la cible : celle de la page atteinte ;
+ * null pour un lien externe ou une ancre, laissés tels quels. Un chemin déjà préfixé garde sa langue.
+ */
+export function cibleDuLien(langue: Locale, href: string): { href: string; langue: Locale | null } {
+  if (!href.startsWith('/') || href.startsWith('//')) return { href, langue: null };
+  const [chemin, suite] = separer(href);
+  const prefixe = langueDuChemin(chemin).langue;
+  if (prefixe !== defaultLocale) return { href, langue: prefixe };
+  if (langue === defaultLocale || !pageTraduite(langue, chemin)) return { href, langue: defaultLocale };
+  return { href: `${localePath(langue, chemin)}${suite}`, langue };
+}
+
+/**
+ * Décision du proxy pour une adresse demandée : la langue à rendre et, pour une page traduite, le chemin de la page
+ * à rendre (la route est la même qu'en français ; seule la langue change). Une langue non servie, ou une page non
+ * traduite, n'est pas réécrite : l'adresse « /en/… » ne correspond à aucune route et répond 404 (en français si
+ * l'anglais n'est pas servi, en anglais sinon).
+ */
+export function aiguiller(chemin: string, langues: readonly Locale[]): { langue: Locale; page: string | null } {
+  const { langue, page } = langueDuChemin(chemin);
+  if (langue === defaultLocale) return { langue, page: null };
+  if (!langues.includes(langue)) return { langue: defaultLocale, page: null };
+  return { langue, page: pageTraduite(langue, page) ? page : null };
+}
+
+/** Langue que le serveur donne à une adresse : celle de son préfixe si elle est servie, sinon le français. */
+export function langueServiePour(chemin: string, langues: readonly Locale[]): Locale {
+  return aiguiller(chemin, langues).langue;
+}
+
+/**
+ * Liens canonique et hreflang d'une page (métadonnées Next, résolues sur l'adresse publique). Les liens hreflang
+ * n'apparaissent que si la page existe dans au moins deux langues servies : rien ne renvoie vers une langue non publiée.
+ */
+export function alternatesDe(
+  page: string,
+  langue: Locale,
+  langues: readonly Locale[],
+): { canonical: string; languages?: Record<string, string> } {
+  const canonical = localePath(langue, page);
+  const versions = langues.filter((l) => pageTraduite(l, page));
+  if (versions.length < 2) return { canonical };
+  return {
+    canonical,
+    languages: {
+      ...Object.fromEntries(versions.map((l) => [intlLocale[l], localePath(l, page)])),
+      'x-default': localePath(defaultLocale, page),
+    },
+  };
+}

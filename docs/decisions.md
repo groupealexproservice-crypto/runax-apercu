@@ -1,0 +1,1458 @@
+# Journal des choix techniques
+
+Ce journal consigne les choix techniques faits pendant le développement, avec leur raison et la façon de revenir en
+arrière. Il ne remplace pas les décisions qui appartiennent à RUNAX (prix, fournisseurs, domaine, nom, ouverture au
+public) : celles-ci restent dans `docs/a-confirmer.md` et dans le dossier du lot A, et aucune n'est prise ici.
+
+Les numéros D… renvoient au dossier du lot A (par exemple D4 : PostgreSQL géré, hébergé à Montréal ; D16 : envoi des
+courriels depuis un sous-domaine dédié). Les portes G… sont les étapes qui demandent un accord écrit (G5 : migration
+des données réelles).
+
+## A2 · PostgreSQL local et en intégration continue
+
+### Une interface de dépôts, deux adaptateurs (A2.1, A2.3)
+
+- **Choix** : les règles métier passent par une interface de dépôts (`lib/serveur/depots/`). Deux adaptateurs la
+  réalisent : le fichier JSON (par défaut) et PostgreSQL (`RUNAX_STOCKAGE=postgres`).
+- **Raison** : les règles sont écrites une seule fois et les mêmes suites de tests tournent sur les deux stockages
+  (`tests/partages/`). Le fichier reste le stockage par défaut tant que la porte G5 n'est pas franchie.
+- **Retour arrière** : retirer `RUNAX_STOCKAGE=postgres`.
+
+### Migrations en fichiers SQL, appliquées par un script du dépôt (A2.2)
+
+- **Choix** : `db/migrations/NNNN_nom.sql`, appliqués par `scripts/db-migrer.mjs` : une transaction par migration, un
+  verrou consultatif, une empreinte par fichier ; une migration modifiée après son application est refusée.
+- **Raison** : le besoin est simple (appliquer des fichiers dans l'ordre, une seule fois) et ne justifie pas une
+  dépendance de plus. Le SQL reste lisible tel qu'il est exécuté.
+- **Retour arrière** : aucune migration descendante n'est écrite. Avant une migration en production, une sauvegarde
+  chiffrée est une étape bloquante (A3, section « Sauvegardes chiffrées et restauration »).
+
+### Conventions du schéma (A2.2)
+
+- **Choix** : identifiants en texte (ceux du fichier JSON, repris tels quels), colonne `ordre` pour garder l'ordre
+  d'insertion, suppression en cascade des données d'un compte (la trace d'équipe reste), unicités et contraintes
+  partielles dans la base (courriel, pseudo normalisé, une affectation ouverte par athlète, un signalement ouvert par
+  personne et par contenu).
+- **Raison** : la migration des données copie les identifiants sans les transformer, et les pages gardent le même
+  ordre d'affichage sur les deux stockages. Les règles d'unicité tiennent même sous écritures simultanées.
+
+### Niveaux d'isolation (A2.3, A2.4)
+
+- **Choix** : une écriture est une transaction READ COMMITTED avec `SELECT … FOR UPDATE` là où une règle relit avant
+  d'écrire, rejouée au plus trois fois sur conflit de sérialisation ou interblocage ; une lecture est une transaction
+  REPEATABLE READ en lecture seule.
+- **Raison** : les verrous de ligne protègent exactement les règles qui en ont besoin (limite de plans, affectation
+  ouverte, comptes en double, versions de programme, signalements en double). Les tests d'écritures simultanées
+  échouent si l'on retire un de ces verrous.
+
+### Refus de démarrer sur une base qui n'est pas à jour (A2.3)
+
+- **Choix** : avec PostgreSQL, le serveur vérifie au démarrage que la base répond et que son schéma est à la version
+  du code (`VERSION_SCHEMA`) ; sinon il s'arrête avant la première requête. La chaîne de connexion n'est jamais
+  affichée.
+- **Raison** : une erreur de configuration se voit au déploiement, pas chez une personne qui utilise la plateforme.
+
+### Verrou optimiste des programmes (A2.4)
+
+- **Choix** : une modification de programme transmet la version lue avec la page ; si le programme a changé entre-temps,
+  l'écriture est refusée et le texte saisi reste affiché.
+- **Raison** : le coach publie ce qu'il a vu, même avec deux onglets ou deux appareils.
+
+### Outil de migration des données (A2.5)
+
+- **Choix** : `lib/serveur/migration/` et `npm run donnees:migrer` : analyse complète avant import, import tout ou rien
+  dans une base vide, relecture et comparaison d'empreintes SHA-256 avant validation, export vers un nouveau fichier
+  sans écrasement. Mode d'emploi : `docs/migration-donnees.md`.
+- **Garde-fou** : seules passent les données dont tous les comptes sont marqués comme fictifs (courriel en
+  `@example.test`, pseudo en `test-`). Le lever demande l'accord écrit de la porte G5 et une modification du code,
+  relue.
+- **Raison** : une donnée que PostgreSQL refuserait ou modifierait en silence (caractère nul, demi-paire de
+  substitution, date impossible, précision au-delà de la milliseconde, nombre infini) est signalée avant l'import, sans
+  afficher sa valeur.
+- **Exécution des scripts TypeScript** : `scripts/chargeur-ts.mjs` et la suppression des types intégrée à Node 22,
+  plutôt qu'une dépendance comme tsx. `erasableSyntaxOnly` dans `tsconfig.json` interdit la syntaxe que Node ne sait
+  pas supprimer (propriétés de paramètre, enums) ; une classe existante (`ErreurEnvoiCourriel`) a été réécrite pour
+  s'y conformer, sans changement de comportement.
+
+### Intégration continue (A2.2 à A2.5)
+
+- **Choix** : un job `postgres` avec un PostgreSQL 16 jetable. Les tests qui demandent une base y sont obligatoires
+  (`RUNAX_EXIGER_POSTGRES=1`) ; en local, sans `RUNAX_TEST_DATABASE_URL`, ils sont sautés. Le job applique les
+  migrations deux fois, lance les tests, répète la migration des données deux fois, puis fait tourner la plateforme
+  construite et les parcours navigateur sur PostgreSQL.
+- **Raison** : un test sauté en CI passerait pour un test réussi.
+
+## Domaine du site (13 décembre 2026)
+
+### Le nom reste RUNAX ; seul le domaine est réglable
+
+- **Décision de RUNAX** (13 décembre 2026) : le nom reste RUNAX. Seule l'extension du domaine changera
+  (`runax.<extension>`), choisie à la mise en ligne. Une première version rendait aussi le nom configurable ; elle a
+  été retirée avant tout commit, à la demande de RUNAX.
+- **Choix** : l'adresse publique vient de `NEXT_PUBLIC_SITE_URL`, comme avant ; `lib/plateforme.ts` en déduit le domaine
+  principal (hôte sans `www.`), ou le lit dans `RUNAX_DOMAINE_PRINCIPAL` quand le site est servi depuis un autre
+  sous-domaine. Aucune extension n'est imposée : le contrôle porte sur la forme (https, nom de domaine), pas sur le nom.
+- **Raison** : une seule variable à renseigner le jour de la mise en ligne, et aucun domaine à chercher dans le code.
+- **Retour arrière** : aucun ; sans variable, le comportement hors production est inchangé (`http://localhost:3000`).
+
+### Règle D16 vérifiée de façon générique
+
+- **Choix** : en production, l'expéditeur des courriels doit être sur un sous-domaine strict du domaine principal, et
+  ni sur le domaine principal ni sur l'hôte du site (`www.` compris). Avant, le contrôle comparait à une valeur écrite
+  en dur (`courriel.runax.ca`).
+- **Raison** : la règle D16 reste la même (réputation d'envoi isolée du domaine principal) quel que soit le domaine
+  choisi. Un domaine qui imite la fin du nom (`fauxrunax.example`) est refusé, comme un domaine sans rapport.
+- **Retour arrière** : revenir à une constante ; les tests de `tests/unit/courriel.test.ts` décrivent les cas refusés.
+
+### Adresse publique lue au démarrage, jamais figée au build
+
+- **Choix** : `robots.txt` et `sitemap.xml` sont rendus à la demande (`dynamic = 'force-dynamic'`), comme toutes les
+  pages. `proxy.ts` lit l'adresse dans `lib/config.ts` (lecture au démarrage) au lieu de `process.env.NEXT_PUBLIC_…`
+  écrit en toutes lettres, que Next.js remplace par sa valeur au moment du build.
+- **Raison** : sans cela, un build fait avant de connaître le domaine aurait gardé `localhost` dans le sitemap, le
+  robots.txt et la politique de sécurité. Un changement de domaine ne demande qu'un redémarrage.
+- **Retour arrière** : retirer `dynamic` ; il faudrait alors refaire le build à chaque changement d'adresse.
+- **Contrôle au démarrage** : en production, une adresse absente, en http ou sans nom de domaine arrête le serveur.
+  Tous les refus (adresse, courriels, stockage) sont écrits dans le journal avant l'arrêt, pour tout corriger en une
+  seule relance.
+
+## Comptes autonomes (A1, 2e partie, 13 décembre 2026)
+
+### File d'envoi en base, sans adresse, sans texte et sans jeton
+
+- **Choix** : une table `courriels` reçoit chaque message à envoyer, écrit dans la même transaction que la modification
+  qui le motive (inscription, demande de lien, changement de mot de passe). Elle ne garde que le modèle, le compte, les
+  dates, le statut, le nombre d'essais et un code d'erreur court. L'adresse, la langue et le pseudo sont relus dans le
+  compte au moment de l'envoi ; le texte est composé à ce moment-là.
+- **Raison** : un message n'est jamais perdu si le serveur s'arrête, et la file ne devient pas une seconde copie des
+  données personnelles. Un compte supprimé emporte ses messages (suppression en cascade).
+- **Retour arrière** : la migration 0002 ajoute deux tables et deux colonnes, sans toucher aux données existantes ; les
+  retirer ne casse que les fonctions de cette étape.
+
+### Jeton créé à l'envoi, transmis dans le fragment de l'adresse
+
+- **Choix** : le jeton d'un lien est créé par la tâche d'envoi, au dernier moment, et seule son empreinte SHA-256 est
+  écrite. Le lien porte le jeton après `#` (`/compte/reinitialiser#jeton=…`) ; la page le lit, le retire de la barre
+  d'adresse et l'envoie dans le corps du formulaire.
+- **Raison** : la base ne contient jamais de jeton utilisable ; le fragment n'est envoyé ni au serveur ni dans l'en-tête
+  Referer, donc il n'apparaît dans aucun journal d'accès, chez l'hébergeur comme chez un intermédiaire.
+- **Conséquence** : ces deux pages demandent JavaScript (un message l'explique s'il est désactivé).
+
+### Au moins une fois, jamais depuis une transaction
+
+- **Choix** : réservation, envoi et bilan en trois temps ; reprise d'un message bloqué « en-cours » après 10 minutes.
+- **Raison** : une transaction PostgreSQL peut être rejouée (interblocage) ; un envoi fait depuis une transaction
+  pourrait partir deux fois ou partir pour une écriture annulée. La reprise accepte, rarement, un double envoi plutôt
+  qu'une perte silencieuse ; un double lien reste sans danger (chacun sert une fois, le premier utilisé invalide l'autre).
+
+### Même réponse et même durée pour une adresse inconnue
+
+- **Choix** : la demande de lien rend le même message, après une seconde au moins, que l'adresse ait un compte ou non.
+  Les limites par IP et par courriel valent pour toute adresse ; la limite par compte (trois liens par heure) ignore la
+  demande sans le dire.
+- **Raison** : ne pas permettre de vérifier si une adresse a un compte RUNAX (énumération), ni par le texte ni par le
+  temps de réponse. La seconde couvre largement le travail fait pour une adresse connue (quelques requêtes, aucun
+  envoi : l'envoi est différé).
+
+### Adresse confirmée pour partager et commenter
+
+- **Choix** : partager une sortie avec les membres et commenter exigent une adresse confirmée. Le journal privé, l'export
+  et la suppression du compte restent accessibles sans confirmation.
+- **Raison** : limiter les comptes jetables dans la communauté sans priver quiconque de ses propres données.
+- **Retour arrière** : retirer l'appel à `exigerAdresseConfirmee` dans `lib/serveur/journal.ts` et
+  `lib/serveur/communaute.ts`.
+
+### Tâches planifiées dans le processus de l'application
+
+- **Choix** : `instrumentation.ts` démarre un minuteur (60 secondes par défaut) qui traite la file puis purge les
+  données expirées. `RUNAX_TACHES_INTERVALLE_S=0` les arrête sur une instance.
+- **Raison** : aucun service externe à créer ni à payer ; le verrou `FOR UPDATE SKIP LOCKED` permet plusieurs instances
+  sans double traitement. Si l'hébergeur retenu propose un planificateur, la même fonction (`tourDeTaches`) pourra y
+  être branchée.
+
+### Stockage fichier : une file d'écriture pour tout le processus
+
+- **Constat** (parcours navigateur de cette étape) : Next.js compile `lib/serveur/stockage.ts` en plusieurs exemplaires ;
+  les tâches planifiées (démarrées par `instrumentation.ts`) avaient leur propre file d'écriture, distincte de celle des
+  pages et des actions. Une transaction des tâches pouvait relire le fichier avant une écriture de l'application, puis
+  le réécrire après elle : l'écriture de l'application était perdue (une adresse confirmée, une copie de plan).
+- **Choix** : la file est rangée sur l'objet global du processus, une par fichier ; une transaction qui ne change rien ne
+  réécrit plus le fichier. Un test unitaire reproduit le défaut avec deux magasins sur le même dossier : il échoue sur
+  l'ancien code et passe sur le nouveau.
+- **PostgreSQL** n'est pas concerné : la base sérialise elle-même les écritures.
+
+## Sauvegardes chiffrées et restauration (A3, 13 décembre 2026)
+
+Politique, procédure et mesures : `docs/sauvegardes.md`.
+
+### Sauvegarde logique dans un instantané partagé
+
+- **Choix** : `pg_dump` au format personnalisé, lancé avec l'instantané exporté d'une transaction REPEATABLE READ en
+  lecture seule, dans laquelle les empreintes du manifeste (nombre de lignes et SHA-256 par table) sont aussi calculées.
+- **Raison** : le fichier et le manifeste décrivent les mêmes données, même sous écritures, donc une restauration peut
+  être vérifiée table par table. Une sauvegarde logique se restaure chez n'importe quel fournisseur, ce que ne permet
+  pas l'instantané d'un fournisseur ; elle complète les sauvegardes du fournisseur (14 jours), sans les remplacer.
+- **Retour arrière** : les commandes `npm run sauvegarde:*` sont indépendantes de l'application ; ne pas les planifier
+  suffit à les désactiver.
+
+### Chiffrement AES-256-GCM avec le module crypto de Node
+
+- **Choix** : chiffrement en flux, sans dépendance ni binaire externe (ni `gpg`, ni `age`). L'en-tête (format,
+  identifiant de clé, vecteur aléatoire) est authentifié avec le contenu. La clé (32 octets) vient de
+  `RUNAX_SAUVEGARDE_CLE` ; les anciennes clés, de `RUNAX_SAUVEGARDE_CLES_PRECEDENTES`, choisies d'après l'identifiant
+  écrit dans l'en-tête.
+- **Raison** : rien à installer chez l'hébergeur, une seule clé à garder, et toute altération est détectée avant
+  qu'un octet déchiffré ne soit gardé. La rotation n'oblige pas à rechiffrer les anciennes sauvegardes.
+- **Limite** : 32 Gio par fichier (marge sous la limite d'AES-GCM).
+
+### Manifeste en clair, sans donnée personnelle
+
+- **Choix** : un manifeste JSON à côté de chaque fichier chiffré : empreinte SHA-256 du fichier, identifiant de la clé,
+  versions, migrations, nombre de lignes et empreinte de chaque table.
+- **Raison** : le contrôle horaire vérifie l'âge et l'intégrité des sauvegardes sans avoir besoin de la clé ; seule la
+  restauration la demande.
+
+### Restauration dans une base vierge seulement
+
+- **Choix** : la base visée vient de `RUNAX_RESTAURATION_DATABASE_URL` (jamais de `RUNAX_DATABASE_URL`), son nom doit
+  être retapé (`--base`), et elle doit être vide. La restauration se fait en une seule transaction, puis chaque table
+  est comparée au manifeste.
+- **Raison** : aucune commande ne peut écraser la base en service par erreur, et une restauration incomplète ou
+  différente se voit tout de suite.
+- **Séquences** : PostgreSQL ne les fige pas dans un instantané ; la valeur notée est une borne inférieure que la base
+  restaurée doit atteindre. Le test des écritures pendant la sauvegarde a montré qu'une égalité stricte échouait à tort.
+
+### Outils de la même version majeure que le serveur
+
+- **Choix** : `pg_dump` doit avoir la version majeure du serveur ; `pg_restore` et le serveur cible, une version au
+  moins égale à celle de la sauvegarde. `RUNAX_SAUVEGARDE_PG_BIN` désigne le dossier des outils si le `PATH` ne
+  convient pas. La CI installe les outils 16 depuis le dépôt officiel de PostgreSQL (apt.postgresql.org) : l'image
+  Ubuntu 26.04 des exécuteurs ne fournit que la version 18, ce qu'a révélé le premier passage de cette étape.
+- **Raison** : un `pg_dump` plus récent écrit des réglages inconnus d'un serveur plus ancien. Le refus arrive avant
+  toute écriture plutôt qu'au milieu d'une restauration.
+
+### Sauvegarde obligatoire avant une migration en production
+
+- **Choix** : `npm run db:migrer` lance `npm run sauvegarde:creer -- --raison avant-migration` juste avant d'appliquer des
+  migrations en attente sur une base qui en a déjà. En production, un échec arrête tout et `--sans-sauvegarde` est
+  refusé ; hors production, la sauvegarde est faite si elle est configurée.
+- **Raison** : c'est l'étape bloquante prévue par le plan ; aucune migration descendante n'est écrite (A2.2).
+
+### Alerte par la couche d'envoi existante et par le code de sortie
+
+- **Choix** : `npm run sauvegarde:controler -- --alerter` envoie l'alerte par la couche des courriels et se termine avec
+  le code 1 ; un échec de `creer` est noté dans `etat.json` et alerte aussi.
+- **Raison** : aucun service de surveillance à créer. Le code de sortie reste un signal si le courriel ne peut pas
+  partir (mode console, fournisseur indisponible).
+
+## Application installable (A5, 13 décembre 2026)
+
+Règles et procédure : `docs/application-installable.md`.
+
+### Aucune page dans les caches
+
+- **Choix** : le service worker laisse toutes les navigations au réseau et ne garde que la page hors ligne, sa feuille
+  de style, le logo officiel et les fichiers construits de Next.js (`/_next/static/`).
+- **Raison** : les pages sont personnalisées (connexion, Mon espace, communauté, données de santé déclarées). Garder des
+  pages exposerait des renseignements personnels sur un appareil partagé ou perdu, et obligerait à vider les caches à
+  la déconnexion sans garantie. Le prix : aucune page n'est lisible hors ligne.
+- **Retour en arrière** : `RUNAX_PWA_DESACTIVEE=true` retire le service worker et ses caches chez les visiteurs, sans
+  nouveau build.
+
+### Service worker écrit à la main, sans bibliothèque
+
+- **Choix** : `public/sw.js`, une centaine de lignes, testé tel quel dans un contexte isolé (`tests/unit/service-worker.test.ts`).
+- **Raison** : les règles tiennent en quatre cas ; une bibliothèque (Workbox, Serwist) ajouterait une dépendance, une
+  étape de build et des stratégies de cache que nous n'utilisons pas. Le fichier reste lisible par un relecteur.
+- **Retour en arrière** : remplacer `public/sw.js` ; le composant d'enregistrement ne change pas.
+
+### Icônes produites depuis le logo officiel
+
+- **Choix** : `npm run icones` (`scripts/generer-icones.mjs`, avec `sharp`, déjà installé par Next.js) extrait le
+  symbole du logo officiel après en avoir vérifié l'empreinte, puis écrit les PNG ; `npm run verif` contrôle leurs
+  tailles et la liste fermée des fichiers de `public/`.
+- **Raison** : aucune image dessinée à la main ni inventée ; la règle « `public/` ne contient que des fichiers
+  approuvés » reste vérifiée automatiquement.
+
+### Interrupteur de secours lu au démarrage
+
+- **Choix** : `RUNAX_PWA_DESACTIVEE` est lu à l'exécution (toutes les pages sont rendues à la demande), comme
+  l'adresse publique.
+- **Raison** : un problème de cache chez les visiteurs doit pouvoir être coupé par un simple redémarrage.
+
+## Conformité dans le code, première partie (C1, 13 décembre 2026)
+
+Ce qui est en place et ce qui reste à valider : `docs/conformite.md` et `docs/a-confirmer.md`.
+
+### Âge vérifié par la date de naissance, jamais gardée
+
+- **Choix** : l'inscription demande le pays ou la région de résidence et la date de naissance. Le serveur calcule l'âge
+  révolu (un 29 février prend un an le 1er mars les années communes) et le compare au minimum du pays. Seuls le pays
+  et l'âge minimal appliqué sont gardés ; la date de naissance n'est ni enregistrée, ni journalisée, ni renvoyée au
+  formulaire après un refus.
+- **Raison** : une case « j'ai au moins 14 ans » ne permet pas d'appliquer un âge qui change selon le pays, et suggère
+  la réponse attendue. Un filtre neutre ne dit pas d'avance quel âge est demandé. Garder la date de naissance n'est
+  pas nécessaire à cette vérification (minimisation).
+- **Remplace** la constante `AGE_MINIMUM` (14 ans) de `lib/domain/comptes.ts`, retirée : l'âge vient désormais de la
+  configuration par pays. Le message d'erreur du champ d'âge visait un champ qui n'existait pas dans le formulaire ;
+  il est corrigé au passage. Les comptes créés avant C1 reçoivent 14 ans (`AGE_COMPTES_ANTERIEURS`), l'âge qu'ils
+  avaient déclaré.
+
+### Âge minimal réglable par pays, de 13 à 16 ans
+
+- **Choix** : une table par défaut dans le code (`lib/domain/age.ts`), remplaçable pays par pays par
+  `RUNAX_AGE_MINIMUM_PAR_PAYS` et `RUNAX_AGE_MINIMUM_AUTRES`. Un code inconnu ou un âge hors de 13 à 16 ans empêche le
+  serveur de démarrer (`verifierDemarrage`, deux cas ajoutés à `npm run verif:demarrage`).
+- **Raison** : la plateforme est internationale et les âges peuvent changer après l'avis du juriste sans nouveau
+  build. Refuser de démarrer évite qu'une faute de frappe ouvre l'inscription à un âge non prévu.
+
+### Registre des consentements, sans effacement au retrait
+
+- **Choix** : une table `consentements` (migration `0003_conformite.sql`) : type, version du texte, date d'accord,
+  date de retrait. Le retrait date la ligne au lieu de la supprimer ; un index unique partiel garantit un seul accord
+  actif par personne et par type. Un texte modifié change de version, et l'accord précédent ne compte plus.
+- **Raison** : il faut pouvoir prouver qu'un accord a été donné, sur quel texte et jusqu'à quand. La ligne disparaît
+  avec le compte (suppression en cascade).
+
+### Fréquence cardiaque gardée seulement avec l'accord « sante »
+
+- **Choix** : deux colonnes sur la sortie (`fc_moyenne`, `fc_max`, 25 à 250 bpm, maximum au moins égal à la moyenne).
+  Elles ne sont remplies que pour un fichier importé, si l'accord en cours est relu dans la transaction d'écriture.
+  Retirer l'accord efface ces colonnes dans la même transaction. Aucune vue d'un autre membre, du coach ou de l'équipe
+  ne les lit ; un test parcourt chaque vue pour le vérifier.
+- **Raison** : c'est une donnée de santé (catégorie particulière du RGPD, renseignement sensible de la Loi 25). Le
+  formulaire ne l'envoie pas sans accord, et le serveur ne s'y fie pas : il vérifie lui-même. Les autres mesures de
+  la montre (cadence, puissance, température) ne sont ni lues ni gardées.
+
+### Avertissement du coaching accepté avec le suivi
+
+- **Choix** : accepter une proposition de coaching exige la case « J'ai lu cet avertissement et je l'accepte ». Le
+  serveur refuse sinon ; l'accord est inscrit au registre (« avertissement-coaching ») dans la même transaction que
+  l'activation du suivi. Refuser une proposition ne demande rien.
+- **Raison** : la preuve que l'avertissement a été lu doit exister dès que le suivi commence, et pas avant.
+
+### Choix des témoins daté et versionné
+
+- **Choix** : le bandeau garde `{ choix, version, date }` dans le navigateur ; le choix est redemandé après six mois ou
+  quand la version du bandeau change. Il n'est jamais envoyé au serveur.
+- **Raison** : RUNAX n'a aujourd'hui aucun témoin soumis à consentement ; la date et la version suffisent à prouver le
+  choix et à le redemander quand un outil s'ajoute. Six mois suit la recommandation de la CNIL, à confirmer.
+
+## Modération motivée (C2, 13 décembre 2026)
+
+### Une décision de retrait gardée à part, avec son exposé des motifs
+
+- **Choix** : une table `decisions_moderation` (migration `0004_moderation.sql`) plutôt que des colonnes sur le
+  signalement. Une ligne par retrait d'une sortie ou d'un commentaire : règle, explication, date, état, puis
+  contestation et réponse. Le signalement d'origine est une simple référence, sans clé étrangère.
+- **Raison** : plusieurs signalements peuvent viser le même contenu, et un seul retrait les ferme tous. La décision
+  appartient à l'auteur du contenu : elle doit rester lisible si la personne qui a signalé supprime son compte, et
+  disparaître avec le compte de l'auteur (suppression en cascade).
+
+### Règle et explication exigées pour masquer, et seulement pour masquer
+
+- **Choix** : « Masquer le contenu » exige l'une des six règles de la communauté et une explication de 10 à 1000
+  caractères. « Classer sans suite » et « Rétablir » n'en demandent pas. Le serveur valide, pas seulement le formulaire.
+- **Raison** : c'est le contenu minimal d'un exposé des motifs (DSA, article 17). Classer ne restreint rien ; rétablir
+  lève la décision existante.
+
+### Une contestation par décision, pendant 183 jours
+
+- **Choix** : l'auteur conteste une fois, tant que la décision est en vigueur, que le contenu existe et dans les
+  183 jours qui suivent la décision. L'équipe accepte (le contenu revient, la décision est levée) ou rejette, avec une
+  réponse écrite obligatoire. La page de l'équipe conseille de confier la contestation à une autre personne que celle
+  qui a décidé ; le code ne l'impose pas, faute de savoir combien de personnes composeront l'équipe.
+- **Raison** : six mois est le minimum de l'article 20 du DSA, que RUNAX applique sans y être tenue (article 19). Une
+  seule contestation évite une boucle sans fin ; la réponse écrite sert de motif à son tour.
+
+### Un avis par courriel sans détail, la décision dans Mon espace
+
+- **Choix** : le modèle de courriel « moderation » dit seulement qu'une décision concerne le compte et renvoie à
+  Mon espace › Modération. Au plus un avis par heure et par personne (limite de la file) ; le lien expire après
+  30 jours.
+- **Raison** : un courriel peut être lu par d'autres ou transféré ; le détail reste derrière la connexion. Tant que
+  l'envoi réel n'est pas autorisé, la page suffit à informer l'auteur.
+
+### La personne qui a signalé voit la suite, pas les motifs
+
+- **Choix** : un libellé par état du signalement, plus « rétabli après réexamen » quand le contenu retiré revient. Ni
+  l'explication adressée à l'auteur, ni la contestation, ni la réponse ne lui sont montrées.
+- **Raison** : l'article 16 du DSA demande d'informer la personne qui signale de la décision ; l'exposé des motifs
+  est destiné à l'auteur et peut le concerner personnellement.
+
+### Date de fermeture des signalements
+
+- **Choix** : colonne `ferme_le`, remplie à la fermeture ; la base exige qu'un signalement soit fermé si et seulement
+  s'il a cette date. Les signalements déjà fermés prennent leur date de création.
+- **Raison** : sans date, impossible de mesurer les délais de traitement ni de fixer une durée de conservation. La date
+  réelle des anciens signalements n'a pas été gardée ; aucune donnée réelle n'existe encore.
+
+## Durées de conservation et réapplication des suppressions (C3, 13 décembre 2026)
+
+### Un seul module pour les durées
+
+- **Choix** : `lib/domain/conservation.ts` décrit chaque catégorie (données, durée écrite, jours, mode d'application).
+  La purge planifiée lit les jours ; la politique de confidentialité génère sa liste à partir des mêmes lignes. Les
+  durées techniques restent à leur place (session, liens, rotation, témoins) ; un test vérifie qu'elles concordent.
+- **Raison** : une durée écrite dans la politique et une durée appliquée par le serveur ne doivent pas pouvoir diverger.
+  L'ancienne constante `CONSERVATION_MS` de `lib/serveur/taches.ts`, qui ne couvrait que les courriels, est retirée :
+  sa seule durée (30 jours) est reprise dans le module.
+
+### Durées proposées, à confirmer
+
+- **Choix** : signalements fermés et décisions levées 1 an ; journal de l'équipe 2 ans ; traces de courriels 30 jours ;
+  compte et contenus tant que le compte existe. Aucune purge des comptes inactifs.
+- **Raison** : 1 an laisse le temps de traiter une plainte ou une demande d'accès sur une décision de modération ;
+  2 ans pour le journal dépasse toute sauvegarde restaurable et couvre la preuve des suppressions. Une purge des comptes
+  inactifs demande un préavis par courriel, donc l'envoi réel (D3-b) et une décision de RUNAX sur le délai : elle n'est
+  pas construite. Ces durées sont des propositions ; le juriste les fixe.
+
+### Garder une décision levée tant que sa contestation attend
+
+- **Choix** : la purge ne retire pas une décision levée dont la contestation est encore ouverte (l'équipe peut rétablir
+  un contenu pendant qu'une contestation attend sa réponse).
+- **Raison** : la réponse à une contestation doit pouvoir être donnée et lue ; la décision part un an après, une fois la
+  contestation fermée.
+
+### Une ligne par suppression dans le journal du serveur
+
+- **Choix** : après la validation de la suppression d'un compte, le serveur écrit sur sa sortie standard
+  `runax:suppression-compte evenement=… compte=… le=…` : identifiants internes et date, sans pseudo, courriel ni
+  guillemet. La ligne reprend l'entrée « compte.supprimer » du journal de l'équipe (même identifiant, même date).
+- **Raison** : le cas le plus courant de restauration est la perte de la base ; son journal est alors perdu avec elle.
+  Les journaux de l'hébergeur survivent à la base. Sans guillemet, la ligne reste lisible même enveloppée dans le JSON
+  d'un hébergeur. Écrite après la validation, elle ne trace jamais une suppression annulée.
+
+### Réapplication idempotente, compte par compte
+
+- **Choix** : `npm run sauvegarde:suppressions` fusionne les sources (journaux du serveur, ancien journal de l'équipe),
+  supprime chaque compte encore présent dans sa propre transaction avec le même enchaînement que la suppression normale
+  (`retirerCompte`), puis réinscrit l'entrée d'origine. Un compte absent est compté, pas retraité. `--essai` n'écrit
+  rien ; la base visée doit être renommée (`--base`) comme pour la restauration ; un dossier JSON sans données est
+  refusé.
+- **Raison** : une interruption laisse les comptes déjà traités supprimés, et la commande peut être relancée. Réinscrire
+  l'entrée d'origine garde la preuve de la suppression dans la base restaurée, à sa vraie date.
+
+## Positions GPS à l'import (C4, 13 décembre 2026)
+
+### Un choix exprès gardé dans le navigateur
+
+- **Choix** : avant tout import, la personne choisit « Ne pas utiliser les positions » ou « Utiliser les positions,
+  dans ce navigateur seulement » ; rien n'est coché d'avance et le champ du fichier reste désactivé avant le choix. Le
+  choix est gardé dans le navigateur (`localStorage`) et se change à tout moment ; il n'est pas inscrit au registre des
+  accords du serveur.
+- **Raison** : les positions ne quittent jamais l'appareil ; RUNAX ne les traite pas, il n'a donc rien à prouver. Le
+  registre des accords (C1) reste réservé à ce que le serveur garde (fréquence cardiaque, avertissement du coaching).
+  Un choix gardé évite de redemander à chaque fichier, sans rien décider à la place de la personne.
+
+### Positions ignorées plutôt qu'effacées à la lecture
+
+- **Choix** : le fichier est lu en entier dans le navigateur ; sans accord, `chiffresImport` n'utilise aucune latitude
+  ni longitude (durée, date, dénivelé, fréquence cardiaque et totaux de la montre seulement). Un test vérifie que les
+  chiffres sont les mêmes où que la trace se trouve.
+- **Raison** : changer d'avis ne demande pas de choisir de nouveau le fichier ; la garantie qui compte (aucune position
+  dans un calcul, un affichage ou un envoi) est vérifiée par les tests unitaires et le parcours navigateur.
+
+### Zones créées depuis le fichier, sans carte ni adresse
+
+- **Choix** : une zone se crée autour du départ ou de l'arrivée du fichier importé, avec un rayon de 200 m à 1,6 km ; son
+  centre est décalé au hasard (générateur cryptographique du navigateur) d'au plus la moitié du rayon. Pas de saisie
+  d'adresse, pas de fond de carte.
+- **Raison** : chercher une adresse ou charger des tuiles de carte enverrait le lieu à protéger à un service tiers. Le
+  décalage empêche de retrouver le lieu au centre du cercle masqué, tout en le gardant masqué avec une marge d'au moins
+  la moitié du rayon. Le départ ou l'arrivée d'une sortie est presque toujours le lieu à cacher.
+
+### Début et fin masqués par défaut, chiffres inchangés
+
+- **Choix** : 200 m masqués au début et à la fin du tracé par défaut (réglable jusqu'à 1 km, ou rien) ; les zones et ce
+  masque ne touchent que le tracé, pas la distance ni la durée.
+- **Raison** : réglage le plus protecteur par défaut sans intervention (Loi 25, article 9.1), comme les grandes
+  applications de course ; des chiffres amputés de quelques centaines de mètres fausseraient le journal et les plans.
+
+### Totaux des fichiers TCX et saisie des valeurs manquantes
+
+- **Choix** : sans les positions, la distance vient des totaux de la montre : session FIT (déjà lue) et, nouveau, somme
+  des tours d'un TCX (`totauxTcx`). Un GPX n'a pas de totaux : la distance reste à saisir. Le formulaire du journal
+  s'affiche avec les valeurs connues et demande de compléter les autres, au lieu de refuser l'enregistrement.
+- **Raison** : ne pas utiliser les positions ne doit pas empêcher de garder sa sortie ; la personne déclare elle-même la
+  distance qu'elle connaît.
+
+### Profil d'altitude en bandeau
+
+- **Choix** : le profil d'altitude de l'import est affiché en 3:1 (il était carré, sur toute la largeur).
+- **Raison** : sur ordinateur, il occupait plus de 700 pixels de haut pour une courbe lisible sur 250 ; vu en vérifiant
+  l'écran de C4.
+
+## Brouillons juridiques (13 décembre 2026)
+
+### Écrits à partir du code, pas d'un modèle
+
+- **Choix** : chaque phrase des brouillons (`docs/juridique/`) décrit ce que fait le code, vérifié dans les fichiers
+  cités en fin de document. Ce qui n'existe pas est marqué « à compléter », « à décider » ou « à construire », et les
+  points de droit portent une « Note pour le juriste ».
+- **Raison** : une politique générique promettrait des fonctions absentes (suspension de compte, formulaire de
+  contact, droits « en un clic » qui n'existent pas) ou en tairait d'autres ; le juriste doit relire ce que le service
+  fait vraiment.
+
+### Les éléments chiffrés viennent du code et sont vérifiés par un test
+
+- **Choix** : durées de conservation, âge par pays, règles de la communauté, textes et versions des accords et prix de
+  l'abonnement sont repris mot pour mot ; `tests/unit/juridique.test.ts` le vérifie, ainsi que l'existence des fichiers
+  cités. Les durées ont une version anglaise dans `lib/domain/conservation.ts` (`lignesConservation('en')`).
+- **Raison** : une durée changée dans le code sans changer les textes, ou l'inverse, rendrait la politique fausse sans
+  que personne le voie. La version anglaise vit à côté de la française pour la même raison, et servira au site anglais.
+- **Limite** : les textes des accords n'existent qu'en français dans le code ; pour l'anglais, le test vérifie leurs
+  versions, pas leur traduction. Les règles de la communauté ont une version anglaise depuis le 15 décembre 2026
+  (`REGLES_COMMUNAUTE_EN`, `lib/domain/moderation.ts`), reprise mot pour mot par le brouillon anglais (vérifié).
+
+### Français d'abord, anglais traduit
+
+- **Choix** : les deux langues ont la même structure, section par section ; la version française prévaut (Charte de la
+  langue française pour le Québec), l'anglais est une traduction pour la relecture et le futur site en anglais.
+- **Raison** : le site est en français ; le juriste relit une seule version de référence.
+
+### Termes interdits vérifiés aussi dans les brouillons, en anglais compris
+
+- **Choix** : `npm run verif` analyse `docs/juridique` (fichiers `.md`) et cherche aussi « founder », « olympic »,
+  « mediterranean » et « 20 times champion ».
+- **Raison** : ces textes seront publiés ; la consigne éditoriale (« athlète et coach », jamais « fondateur ») vaut dans
+  les deux langues.
+
+### Les manques sont dits plutôt que comblés à la hâte
+
+- **Choix** : les brouillons signalent, sans les construire dans cette étape, la suspension d'un compte, la
+  suppression par l'équipe du compte d'un enfant, le signalement ouvert aux personnes sans compte, et une règle propre
+  aux mineurs (« 18 ans ou plus ? »).
+- **Raison** : ce sont des choix de RUNAX et du juriste (motifs, préavis, contestation, données gardées) ; les
+  construire avant la décision risquerait de les construire mal. Ils sont listés dans `docs/a-confirmer.md`.
+
+## Outils de l'équipe (13 décembre 2026)
+
+Les procédures écrites ont montré deux manques que l'équipe ne pouvait pas contourner : supprimer le compte d'un enfant
+sous l'âge minimal, ou d'une personne qui ne peut plus se connecter, et fermer toutes les sessions après une fuite
+possible. Les deux sont construits ; la suspension d'un compte reste une décision de RUNAX.
+
+### Recherche exacte, sans adresse affichée
+
+- **Choix** : `/administration/comptes` cherche un compte par son pseudo ou son adresse courriel complets (majuscules
+  ignorées). La page ne liste jamais les comptes et n'affiche jamais l'adresse.
+- **Raison** : l'équipe part d'une demande précise ; une recherche partielle ou une liste exposerait les comptes des
+  autres, et la personne qui écrit connaît déjà l'adresse.
+
+### Même suppression que celle de la personne, au nom de l'équipe
+
+- **Choix** : la suppression appelle `retirerCompte`, comme celle que fait la personne, et laisse la même trace : une
+  entrée « Compte supprimé » au journal des décisions, au nom de « Équipe RUNAX », et la ligne
+  `runax:suppression-compte` du journal du serveur.
+- **Raison** : une seule liste de données à effacer, déjà testée sur les deux stockages ; la réapplication après une
+  restauration (`npm run sauvegarde:suppressions`) reprend ces suppressions sans changement.
+
+### Pseudo retapé et registre coché ; le motif reste hors de la plateforme
+
+- **Choix** : il faut retaper le pseudo et cocher « La demande et son motif … sont consignés dans le registre des
+  demandes ». Le motif n'est pas enregistré dans la plateforme.
+- **Raison** : l'effet est immédiat et définitif ; retaper le pseudo évite de supprimer le mauvais compte. Le journal
+  des décisions ne contient aucun texte saisi, et un motif comme l'âge d'un enfant est un renseignement sur la personne
+  dont le compte vient d'être supprimé : il reste dans le registre, à accès limité.
+
+### Ni son propre compte, ni un compte de l'équipe
+
+- **Choix** : la suppression est refusée pour le compte connecté et pour tout compte dont l'adresse figure dans
+  `RUNAX_ADMIN_EMAILS`.
+- **Raison** : son propre compte se supprime depuis Mon espace, avec son mot de confirmation ; un membre de l'équipe ne
+  doit pas pouvoir en écarter un autre sans changer la configuration du serveur.
+
+### Aucun avis envoyé par la plateforme
+
+- **Choix** : aucun courriel n'est envoyé après la suppression ; l'équipe répond elle-même à la personne ou au parent.
+- **Raison** : l'adresse disparaît avec le compte ; la garder pour envoyer un avis contredirait la suppression, et la
+  réponse dépend du cas (enfant, parent, personne sans accès).
+
+### Révocation de toutes les sessions en ligne de commande
+
+- **Choix** : `npm run sessions:revoquer -- --toutes`, lancée sur le serveur ; sans `--toutes`, la commande refuse
+  d'agir. Aucun bouton dans l'administration.
+- **Raison** : elle sert pendant un incident, quand l'administration elle-même peut être en cause, et déconnecte tout
+  le monde, équipe comprise. Avec le fichier JSON, le serveur doit être arrêté pendant la commande, faute de verrou
+  entre processus.
+
+## Route de santé (13 décembre 2026)
+
+### Une lecture minimale, pas un état détaillé
+
+- **Choix** : `/api/sante` lit un compte par un identifiant vide (il n'existe jamais) et répond seulement « ok » (200)
+  ou « indisponible » (503).
+- **Raison** : la surveillance de l'hébergeur a besoin d'un oui ou d'un non. Une réponse détaillée (version, nombre de
+  comptes, état de la file) renseignerait n'importe qui sur la plateforme ; la cause d'un échec va dans le journal du
+  serveur, réduite au nom et au code de l'erreur, car un message du pilote PostgreSQL peut citer l'hôte de la base.
+
+### Délai de 3 s et résultat gardé 5 s
+
+- **Choix** : au-delà de 3 s, le stockage est déclaré indisponible ; un résultat, bon ou mauvais, est réutilisé 5 s.
+- **Raison** : une base bloquée ne doit pas bloquer la surveillance, et la route étant publique, des appels répétés ne
+  doivent pas multiplier les lectures : une seule par période, quel que soit le nombre d'appels.
+
+### Ni schéma ni file des courriels
+
+- **Choix** : la route ne vérifie ni la version du schéma ni la file des courriels.
+- **Raison** : le schéma est vérifié au démarrage, et le serveur refuse de démarrer s'il n'est pas à jour ; la file a
+  ses propres traces. Les ajouter rendrait la route plus lente sans dire mieux si le service répond.
+
+## Nouvel accord à la politique (13 décembre 2026)
+
+### Un compte sur une version antérieure garde sa session, mais Mon espace lui reste fermé
+
+- **Choix** : quand `POLITIQUE_VERSION` change, un compte qui avait accepté une autre version reste connecté. Toutes
+  les pages de Mon espace le renvoient vers `/compte/politique`, qui montre ce qui change (`POLITIQUE_CHANGEMENTS`), le
+  lien vers la politique complète et la même case qu'à l'inscription. Les actions des membres le traitent comme une
+  personne non connectée tant qu'il n'a pas accepté ; un avis en haut de chaque page le lui explique.
+- **Raison** : l'accord enregistré à l'inscription porte sur un texte daté. Laisser utiliser le compte sous un texte
+  que la personne n'a pas vu reviendrait à appliquer la nouvelle version sans son accord. La déconnecter, au contraire,
+  l'empêcherait d'exercer ses droits si elle refuse.
+
+### Les droits restent ouverts sans le nouvel accord
+
+- **Choix** : restent possibles sans accepter : l'export (`/mon-espace/export`), la page Confidentialité et données
+  (retrait d'un accord, suppression du compte) et la déconnexion. Un nouvel accord particulier (fréquence cardiaque)
+  attend, lui, l'accord à la politique en vigueur.
+- **Raison** : refuser la nouvelle version ne doit coûter ni l'accès à ses données ni la possibilité de partir ; retirer
+  un accord doit rester aussi simple que le donner. Accorder un nouvel accès à ses données de santé sous un texte non
+  accepté n'aurait pas de sens.
+
+### Deux fonctions d'identification plutôt qu'un contrôle dans chaque page
+
+- **Choix** : `usagerCourant()` ne reconnaît plus un compte sur une version antérieure ; `usagerConnecte()` le reconnaît
+  et ne sert qu'aux pages et actions qui doivent rester ouvertes. `exigerUsager(suite, { memeSansAccord })` applique la
+  règle pure `renvoiPagePrivee` (`lib/domain/comptes.ts`).
+- **Raison** : les pages et actions existantes (40 appels à `usagerCourant()`, 16 pages par `exigerUsager`) appliquent
+  la règle sans être modifiées ; une page oubliée reste fermée plutôt qu'ouverte. Les exceptions sont peu nombreuses et
+  nommées (9 appels à `usagerConnecte()`).
+
+### La version et la date remplacent les précédentes
+
+- **Choix** : le nouvel accord remplace `politiqueVersion` et `consentementLe` du compte ; aucune table ni migration.
+  La version envoyée par la page doit être celle en vigueur, sinon la page est à relire.
+- **Raison** : le compte doit prouver l'accord au texte en vigueur ; le texte de chaque version reste dans l'historique
+  du dépôt de code. Garder l'historique des versions acceptées par compte demanderait une migration : à décider avec le
+  juriste (`docs/a-confirmer.md`).
+
+### Parcours navigateur sur PostgreSQL seulement
+
+- **Choix** : le parcours `tests/e2e/politique.spec.ts` remet un compte sur une version antérieure directement dans la
+  base, puis vérifie le renvoi, les droits ouverts et l'accord. Il est sauté sur le fichier JSON ; la CI le joue sur
+  PostgreSQL.
+- **Raison** : le fichier JSON est partagé par les parcours qui tournent en parallèle : une écriture extérieure au
+  serveur pourrait effacer celle d'un autre parcours. Aucune porte dérobée de test n'est ajoutée au code de la
+  plateforme. La règle elle-même est testée sur les deux stockages (tests unitaires et PostgreSQL).
+
+## Fiche des codes visuels (13 décembre 2026)
+
+### Fiche hors du dépôt public
+
+- **Choix** : la fiche des codes visuels préparée pour le passage de design et d'animation est un document privé, que
+  RUNAX transmet. Le dépôt n'en garde que le résumé public de `docs/directive-internationale.md` (section 9 bis).
+- **Raison** : la fiche cite des brouillons internes non validés et des points encore à l'étude. Le dépôt est public :
+  un brouillon publié ici pourrait passer pour une décision.
+
+### Ce qui fait foi
+
+- **Choix** : les consignes de construction priment, puis la maquette validée (branche `plateforme-v1-theme`, dossier
+  `reference/`). Le code suit ces deux sources ; un écart est corrigé ou justifié par écrit, comme `--muted-2` à
+  `#8e8c86` au lieu de `#77756f`, pour tenir le contraste de 4,5:1.
+- **Raison** : c'est l'ordre que fixent les consignes elles-mêmes. Les brouillons marketing restent des propositions
+  tant que RUNAX ne les a pas validés par écrit.
+
+## Passage de design, partie décidée (13 décembre 2026)
+
+### Ce qui est aligné sur la maquette
+
+- **Choix** : en-tête à 84 px (64 px sur mobile), logo à 146 px (118 px sur mobile), menu à 13,5 px avec 28 px
+  d'écart ; boutons de 52 px de haut à 14 px ; surtitres, chapô à 18 px et badges aux tailles de la maquette ; cartes
+  au rayon de 18 px, bordées d'orange au survol sans se soulever ; panneaux au rayon de 20 px ; puces qui passent en
+  craie au survol ; en-têtes de page sur fond graphite uni, sans halo orange ; titres en graisse 700, 800 pour le seul
+  titre de l'accueil ; pied de page avec le logo à 170 px et la signature à 24 px ; bouton du menu mobile sans contour.
+- **Raison** : la maquette validée tranche ces valeurs (`docs/directive-internationale.md`, section 9 bis). Sur
+  l'accueil, le surtitre était un badge qui sortait de l'écran sur mobile ; il devient un surtitre, comme dans la
+  maquette.
+
+### En-tête aux largeurs que la maquette ne montre pas
+
+- **Choix** : la maquette dessine l'en-tête à 1440 px et sur mobile seulement. Entre 1181 et 1439 px, et à toute
+  largeur pour une personne connectée (« Mon espace » et « Se déconnecter » à droite), le menu se resserre : texte à
+  13 px, écarts réduits, logo de 112 à 140 px. Mesuré de 320 à 1920 px, en visiteur et connecté : rien ne déborde de
+  l'écran, rien ne sort des marges, aucun lien ne passe sur deux lignes (46 cas sur 46).
+- **Raison** : aux tailles de la maquette, le menu débordait de l'écran de 84 px à 1181 px ; pour une personne
+  connectée, les liens de droite sortaient de la marge de 33 à 40 px, même à 1920 px. Garder la navigation visible
+  vaut mieux que la cacher plus tôt derrière le bouton du menu.
+
+### Espacements corrigés pendant la comparaison
+
+- **Choix** : la signature du pied de page prend sa taille (une règle plus précise la ramenait à 14 px en gris) ; 18 px
+  séparent le chapô des pages de leur badge d'état ; une ligne sépare les titres de section de leur contenu dans les
+  pages de contenu et sur l'abonnement.
+- **Raison** : défauts visibles sur les captures côte à côte, présents avant ce passage.
+
+### Ce qui reste volontairement en l'état
+
+- **Choix** : les durées et courbes d'animation (150, 260 et 520 ms) ; le titre de l'accueil ; la composition de
+  l'accueil (recherche, « À la une », rail de catégories, vidéo), la mise en page de l'abonnement (section claire, carte
+  de prix à onglets), le bandeau de navigation mobile et les filtres de l'académie ; le bouton du menu mobile à 44 px
+  et les puces à 40 px, au lieu de 40 et 38 px dans la maquette.
+- **Raison** : l'énergie du mouvement et le titre de l'accueil restent à décider par RUNAX (section 9 bis de la
+  directive) ; ces compositions demandent des contenus ou des fonctions qui n'existent pas encore, et les construire
+  vides ferait passer une maquette pour une fonction réelle. Les cibles tactiles restent un peu plus grandes que dans la
+  maquette pour le confort au toucher : WCAG 2.2 demande au moins 24 px (critère 2.5.8) et conseille 44 px (2.5.5).
+
+## Changement de l'adresse courriel (14 décembre 2026)
+
+### Demande et confirmation
+
+- **Choix** : depuis Mon espace › Sécurité, la nouvelle adresse et le mot de passe actuel. La réponse est la même que
+  l'adresse soit libre ou non. Un lien valable 24 heures part vers la nouvelle adresse ; le compte ne la prend qu'au clic
+  sur « Confirmer ma nouvelle adresse ». La confirmation remplace et confirme l'adresse, rend inutilisables les liens de
+  mot de passe, de confirmation et de changement encore en attente, et met en file un avis vers l'ancienne adresse. Les
+  sessions restent ouvertes : le mot de passe n'a pas changé.
+- **Raison** : le mot de passe exigé empêche une session restée ouverte sur un appareil partagé de détourner le compte ;
+  la réponse uniforme ne révèle pas quelles adresses ont un compte ; le lien prouve que la personne reçoit la nouvelle
+  adresse, et le clic évite qu'un logiciel qui inspecte les liens d'un courriel confirme à sa place. Les liens en
+  attente ont pu partir vers l'ancienne adresse : ils ne doivent plus rien changer.
+
+### Pas de double confirmation : un lien « Ce n'était pas moi »
+
+- **Choix** : l'ancienne adresse n'a pas à approuver le changement. Elle reçoit un avis avec un lien valable 7 jours
+  qui la rétablit, avec un nouveau mot de passe, et ferme toutes les sessions. L'adresse remplacée reçoit alors un avis
+  sans lien, qui ne contient ni l'adresse rétablie ni aucun mot de passe.
+- **Raison** : sans double authentification, l'OWASP conseille de confirmer aussi le changement depuis l'ancienne
+  adresse. Mais perdre l'accès à l'ancienne boîte est l'une des premières raisons de changer d'adresse : la personne
+  serait bloquée. Le lien de rétablissement couvre le vol du mot de passe, que le seul avis ne couvrait pas : l'auteur
+  du changement aurait gardé le compte, puisque « mot de passe oublié » écrit à l'adresse du compte, devenue la sienne.
+  C'est la pratique des grands services, qui joignent un lien d'annulation à l'avis de changement.
+- **Risque accepté** : si l'ancienne boîte est elle-même compromise, la personne qui la lit peut rétablir l'ancienne
+  adresse pendant 7 jours. Le formulaire du changement annonce ce lien.
+
+### Réserve de l'ancienne adresse et ordre des liens
+
+- **Choix** : tant que l'avis attend son envoi ou que son lien vaut, l'ancienne adresse reste réservée au compte :
+  l'inscription la refuse avec le message habituel, et un autre compte ne peut pas la prendre par un changement. Après
+  plusieurs changements, l'adresse la plus ancienne a le dernier mot : son lien rend inutilisables les liens de
+  rétablissement plus récents, pas l'inverse. Une réinitialisation ou un changement du mot de passe ne retirent pas ce
+  lien.
+- **Raison** : sans réserve, l'auteur du changement pourrait créer un compte avec l'ancienne adresse pour bloquer le
+  rétablissement ; sans ordre, il pourrait enchaîner deux changements et reprendre le compte avec le lien reçu à sa
+  première adresse. Il connaît le mot de passe : le changer ne doit pas lui permettre d'annuler le lien.
+- **Cas restant** : si l'ancienne adresse appartient malgré tout à un autre compte (sauvegarde restaurée), le
+  rétablissement est refusé sans rien changer, et la page demande d'écrire à l'équipe. Passé les 7 jours, l'équipe n'a
+  pas d'outil pour rendre l'adresse (`docs/mise-en-ligne.md`, section 8).
+
+### Garde de l'ancienne adresse
+
+- **Choix** : l'ancienne adresse n'est pas une colonne du compte, comme le proposait la conception du 13 décembre. Elle
+  vit dans l'avis en file (`courriels.destinataire`), effacée dès l'envoi, puis dans le lien de rétablissement
+  (`jetons.courriel_a_retablir`), retiré 7 jours plus tard. La catégorie « Adresse quittée » de
+  `lib/domain/conservation.ts` le dit, dans la politique et le registre. Une nouvelle adresse jamais confirmée est
+  retirée après 2 jours. Les types et gabarits s'appellent `changement-adresse`, `adresse-modifiee`,
+  `retablissement-adresse` et `adresse-retablie` (migration 0005).
+- **Raison** : chaque adresse est gardée là où elle sert, pour la durée de ce qu'elle sert, et rien ne reste dans le
+  compte. Le lien a besoin de l'adresse qu'il rétablit.
+
+### Droits de l'équipe
+
+- **Choix** : l'administration exige une adresse de `RUNAX_ADMIN_EMAILS` **confirmée** (`estAdministrateur`,
+  `lib/serveur/vue.ts` ; `faitPartieDeLEquipe`, `lib/serveur/equipe.ts`).
+- **Raison** : défaut antérieur, trouvé pendant ce travail : quelqu'un qui créait un compte avec l'adresse d'une
+  personne de l'équipe, sans en recevoir les courriels, obtenait l'administration. Un compte de l'équipe qui change
+  d'adresse perd aussi l'administration tant que la nouvelle n'est pas dans la variable.
+
+### Verrous
+
+- **Choix** : chaque transaction verrouille le compte avant le lien.
+- **Raison** : le même ordre partout évite que la confirmation, le rétablissement et la file d'envoi s'attendent
+  mutuellement sur PostgreSQL.
+- **Retour arrière** : retirer le formulaire de Sécurité et les pages `/compte/changer-adresse` et
+  `/compte/retablir-adresse` ; la migration 0005 n'ajoute que des colonnes, des index et des contraintes, qui peuvent
+  rester.
+
+## Avis d'incident de confidentialité (14 décembre 2026)
+
+Outil de l'étape « Aviser les personnes » de la procédure des incidents (`docs/procedures/incidents-confidentialite.md`,
+section 3.4), qui manquait à la liste de mise en ligne (section 8). Repères suivis, à relire par un juriste : Loi 25 et
+règlement sur les incidents de confidentialité (contenu de l'avis à la personne), RGPD, articles 33.3 et 34.
+
+### Un texte écrit une fois, en six rubriques, dans les deux langues
+
+- **Choix** : l'équipe écrit le texte une fois, en français et en anglais, dans six rubriques obligatoires : ce qui
+  s'est passé ; date ou période ; renseignements touchés ; conséquences possibles ; ce que RUNAX a fait ou va faire ; ce
+  que la personne peut faire. Les coordonnées ne s'écrivent pas : le gabarit ajoute la personne responsable de la
+  protection des renseignements personnels (`PRIVACY_OFFICER_NAME`, `PRIVACY_OFFICER_EMAIL`), sinon l'adresse de
+  contact. Chaque compte reçoit la langue de ses courriels.
+- **Raison** : les rubriques suivent ce que la loi demande dans l'avis ; un champ vide bloque la préparation, ce qui
+  évite un avis incomplet. Un texte unique, sans champ propre à chaque personne, ne peut pas révéler les
+  renseignements d'une personne à une autre ; le formulaire le rappelle. Les coordonnées tirées de la configuration
+  restent justes même quand la personne responsable change.
+
+### Aucun lien dans le courriel
+
+- **Choix** : le courriel ne contient ni lien de connexion, ni bouton ; il rappelle que RUNAX ne demande jamais le mot
+  de passe. Seule exception : sans adresse de contact configurée, il renvoie à la page de contact du site.
+- **Raison** : après un incident, les messages qui imitent l'organisation touchée sont courants ; un avis sans lien est
+  plus facile à distinguer d'un faux et n'habitue pas les personnes à cliquer.
+
+### Préparer, relire, puis confirmer
+
+- **Choix** : la préparation ne fait rien partir. La page de l'avis montre le courriel tel qu'il partira dans chaque
+  langue (le même gabarit que la file d'envoi) et le nombre de comptes qui le recevraient maintenant. L'envoi exige une
+  case (« inscrit au registre des incidents, risque de préjudice sérieux ») et le mot `ENVOYER`. Une version préparée
+  s'envoie dans les 7 jours, puis elle est retirée ; un avis envoyé ne se modifie plus : une correction passe par un
+  nouvel avis.
+- **Raison** : un envoi à tous les comptes ne se rattrape pas ; la relecture du texte exact et une confirmation écrite
+  évitent l'envoi par mégarde ou d'une version incomplète. La case rappelle les deux conditions de l'avis sans que la
+  plateforme garde l'évaluation, qui reste dans le registre. Une version de plus de 7 jours risque de ne plus décrire la
+  situation.
+
+### Comptes visés : tous, ou une liste exacte
+
+- **Choix** : tous les comptes, ou une liste de pseudos ou d'adresses exactes (1 000 au plus), normalisés comme à la
+  connexion ; une ligne qui ne correspond à aucun compte bloque la préparation, et le message cite les lignes en cause.
+  La liste ne sert que jusqu'à l'envoi : elle est alors vidée, et chaque compte a son message dans la file. Un compte
+  supprimé depuis la préparation ne reçoit rien et ne compte plus. Les comptes dont l'adresse n'est pas confirmée
+  reçoivent aussi l'avis.
+- **Raison** : une ligne ignorée en silence laisserait une personne sans avis. Garder la liste après l'envoi
+  doublerait l'information que la file garde déjà, compte par compte. L'adresse non confirmée est la seule que RUNAX
+  ait pour joindre la personne ; le message ne révèle que le pseudo, déjà présent dans le courriel de confirmation
+  envoyé à la même adresse.
+
+### La file relit le texte ; les durées
+
+- **Choix** : la file garde un message par compte (`modele = 'avis-incident'`, `avis_id`), sans texte ni adresse, et
+  compose le courriel au moment de l'envoi à partir de l'avis, dans la langue du compte ; un message dont l'avis n'est
+  plus « envoyé » est annulé. Les messages se périment après 30 jours. Le texte de l'avis est gardé 60 jours après
+  l'envoi, puis retiré avec ses messages (`ON DELETE CASCADE`). L'export des données d'un compte avisé reprend le texte
+  reçu. Le journal de l'équipe note « Avis d'incident envoyé », sans texte ; le journal du serveur, un nombre.
+- **Raison** : 60 jours couvrent la péremption des messages (30 jours) puis la trace des messages traités (30 jours) :
+  le texte reste disponible tant qu'un message peut exister, pour l'export et pour le suivi de l'équipe (envoyés, en
+  échec, annulés). La copie durable va dans le registre des incidents, hors de la plateforme : la page le rappelle. Un
+  test vérifie cette cohérence (`tests/unit/conservation.test.ts`).
+- **Retour arrière** : retirer les pages `/administration/avis` ; la migration 0006 ajoute une table, une colonne, des
+  index et des contraintes, qui peuvent rester.
+
+## Mesures sur un profil signalé (14 décembre 2026)
+
+Suite donnée à un profil signalé, qui manquait à la liste de mise en ligne (section 8) : jusqu'ici, l'équipe pouvait
+seulement classer le signalement d'un profil. Même cadre que les contenus masqués (décision motivée, avis, contestation,
+articles 16, 17 et 20 du DSA), à relire par un juriste (`docs/a-confirmer.md`).
+
+### Deux mesures, sans toucher au compte
+
+- **Choix** : l'équipe choisit une mesure ou les deux : remplacer le pseudo par un pseudo neutre (`membre-` et six
+  caractères hexadécimaux tirés au hasard, parmi les pseudos libres et non retirés, en 8 essais au plus), retirer la
+  présentation. La visibilité du profil, les sorties, les commentaires et le compte ne changent pas. La décision cite
+  une règle et une explication, comme pour un contenu ; une case vide ou aucune mesure cochée bloque la décision. La
+  personne visée lit la décision dans Mon espace › Modération et reçoit un avis sans détail par courriel. La personne
+  qui a signalé lit « mesure prise sur le profil ».
+- **Raison** : le pseudo et la présentation sont les seuls textes libres d'un profil, donc ce qu'un signalement de
+  profil vise. Masquer tout le profil ou fermer le compte reviendrait à une suspension, que RUNAX n'a pas encore décidée
+  (`docs/a-confirmer.md`, point 6). Le pseudo neutre ne dit rien de la décision ni de la personne, et chaque pseudo
+  reste unique.
+
+### Le pseudo retiré reste indisponible tant que la décision est en vigueur
+
+- **Choix** : la décision garde le pseudo retiré, et personne ne peut le prendre, même la personne visée : l'inscription
+  refuse avec le message habituel, Mon espace › Profil répond « Ce pseudo n'est pas disponible ». La personne peut
+  aussitôt choisir un autre pseudo ou écrire une autre présentation. Le pseudo retiré redevient libre quand la décision
+  est levée ou quand le compte est supprimé : la décision part avec le compte.
+- **Raison** : sans ce blocage, la personne reprendrait le pseudo aussitôt, ou un autre compte le prendrait pour se
+  faire passer pour elle. Garder une liste de pseudos interdits après la suppression du compte garderait une donnée
+  d'une personne partie : à trancher par RUNAX avec le juriste.
+
+### La présentation retirée est gardée le temps de la contestation
+
+- **Choix** : le texte retiré reste dans la décision pour pouvoir le rendre. Il est effacé quand l'équipe rejette la
+  contestation, rendu quand elle l'accepte, ou effacé par la purge planifiée 183 jours après la décision s'il n'y a pas
+  eu de contestation (`CONSERVATION.profilRetire`). L'export des données de la personne contient le pseudo et la
+  présentation retirés tant qu'ils sont gardés ; le journal de l'équipe note « Mesure prise sur un profil »
+  (`profil.moderer`) sans aucun des deux.
+- **Raison** : une décision annulée ne doit pas obliger la personne à réécrire sa présentation ; au-delà du délai de
+  contestation, rien ne justifie de garder le texte.
+
+### Contestation acceptée : ce qui est rendu
+
+- **Choix** : le pseudo d'origine revient seulement si la personne porte encore le pseudo neutre et que personne n'a
+  pris l'ancien entre-temps ; la présentation revient seulement si la personne n'en a pas écrit une autre. La décision
+  est levée et ne garde plus aucun des deux textes. « Rétablir » ne s'applique pas à un profil : la mesure se lève par
+  la contestation.
+- **Raison** : la contestation ne doit ni écraser ce que la personne a choisi pendant la mesure, ni prendre le pseudo
+  d'un autre membre.
+
+### Plusieurs décisions sur un même profil
+
+- **Choix** : un profil peut porter plusieurs décisions en vigueur, par exemple une présentation retirée, puis un
+  nouveau pseudo remplacé. L'index « une décision en vigueur par contenu » ne vaut plus que pour les sorties et les
+  commentaires. Chaque décision se lit et se conteste séparément ; Mon espace compte les mesures sur le profil à part
+  des contenus masqués.
+- **Raison** : chaque décision vise ce que le profil montrait à un moment donné ; les fusionner ferait perdre le motif
+  de chacune.
+- **Retour arrière** : retirer les mesures du formulaire de décision des signalements de profil ; la migration 0007
+  ajoute des colonnes, un index et des contraintes, qui peuvent rester. Le code antérieur ne sait pas lire une décision
+  sur un profil : un retour arrière se fait avant la première.
+
+## Limitation des tentatives partagée (14 décembre 2026)
+
+Dernier manque technique de la liste de mise en ligne (section 8) qui ne dépend d'aucune décision de RUNAX : la
+limitation des tentatives était gardée dans la mémoire de chaque processus. Avec plusieurs instances, chacune comptait
+à part (trois instances laissaient passer trois fois la limite), et un redémarrage remettait tout à zéro.
+
+### Compter dans la base avec PostgreSQL, en mémoire avec le fichier JSON
+
+- **Choix** : la limitation passe par les dépôts (`d.limitation`), comme le reste des données. Avec PostgreSQL, chaque
+  tentative acceptée est une ligne de la table `limitation_tentatives` (migration 0008) ; avec le fichier JSON, une
+  entrée d'une table en mémoire, propre au fichier de données et partagée par les exemplaires du module que Next.js
+  compile. Les mêmes tests passent sur les deux (`tests/partages/limitation.ts`).
+- **Raison** : PostgreSQL est la seule base partagée prévue (D4) ; ajouter un service de cache (Redis ou autre) serait un
+  compte et un coût de plus. Le fichier JSON ne sert de toute façon qu'un seul processus.
+
+### Un verrou consultatif par clé
+
+- **Choix** : compter puis écrire se fait sous `pg_advisory_xact_lock(726120261, hashtext(empreinte))`, libéré à la fin
+  de la transaction. L'espace de verrous à deux entiers ne croise pas celui des migrations (un seul entier).
+- **Raison** : en READ COMMITTED, deux transactions qui comptent en même temps verraient le même nombre et
+  écriraient toutes deux : la limite serait dépassée sous une rafale. Le verrou ne bloque que les tentatives sur la
+  même clé. Testé : 30 tentatives simultanées sur trois instances, maximum 5, exactement 5 acceptées ; sans le verrou,
+  ce test échoue.
+
+### Empreinte de la clé, table non journalisée, une heure au plus
+
+- **Choix** : seule l'empreinte SHA-256 de la clé (adresse IP, courriel saisi ou identifiant du compte, préfixés par le
+  formulaire) est écrite ; la table refuse autre chose qu'une empreinte. Elle est non journalisée (`UNLOGGED`) : son
+  contenu n'est ni copié vers un serveur de secours, ni gardé après un arrêt brutal de PostgreSQL, ni sauvegardé
+  (`pg_dump --no-unlogged-table-data` ; la vérification d'une restauration ne compare que les tables permanentes). La
+  fenêtre d'une limite est bornée à une heure, et la tâche planifiée efface chaque minute les tentatives plus anciennes.
+- **Raison** : une empreinte sans secret n'est pas anonyme (une adresse IPv4 se retrouve par essais en peu de temps) ;
+  la protection tient donc à la durée courte et à l'absence de copie. Une empreinte avec une clé secrète (HMAC)
+  résisterait mieux à la fuite de la seule base, mais ajouterait une clé à garder et à renouveler ; pour des lignes qui
+  vivent une heure et ne sont dans aucune copie, le gain est faible. À revoir si le juriste le demande. Perdre le
+  compte après un arrêt brutal ou un basculement laisse au pire passer une limite de plus : c'est acceptable pour un
+  compteur d'une heure. La table grossit au plus d'une heure de tentatives acceptées ; la table en mémoire du fichier
+  JSON garde son ancienne borne (vidée au-delà de 10 000 clés).
+
+### Une tentative refusée n'est pas comptée
+
+- **Choix** : comme avant, seule une tentative acceptée s'inscrit. Une personne bloquée retrouve un essai dès que la
+  plus ancienne tentative sort de la fenêtre.
+- **Raison** : compter les refus prolongerait le blocage sans fin sous une attaque, y compris pour la personne dont
+  l'adresse est visée, et ferait grossir la table au rythme de l'attaque.
+- **Retour arrière** : remettre l'ancienne limitation en mémoire dans `lib/serveur/limitation.ts` ; la table peut rester
+  (elle se vide seule en une heure). La politique de confidentialité publiée ne parle pas de cette limitation : le
+  changement ne demande pas de nouvel accord (`POLITIQUE_VERSION` inchangée). Les brouillons juridiques, eux, sont
+  corrigés : ils promettaient « jamais écrites sur disque ».
+
+## Interface en anglais : mécanisme (14 décembre 2026)
+
+Publier l'anglais au lancement est une décision de RUNAX (D7, `docs/directive-internationale.md` : « Décider selon le
+marché visé »). Ce lot construit le mécanisme et traduit la mise en page commune (en-tête, pied de page, bandeau de
+témoins, Alex, avis de politique, page introuvable) et l'accueil. L'anglais reste éteint par défaut : rien n'est servi
+en anglais tant que RUNAX ne l'a pas décidé et que les textes n'ont pas été relus.
+
+### L'anglais ne s'allume que par la configuration
+
+- **Choix** : `RUNAX_LANGUES`, lu au démarrage (`lib/config.ts`), liste les langues servies ; le français l'est
+  toujours. Vide ou `fr` : `/en` répond 404, en français, et rien ne mène à l'anglais (ni lien, ni `hreflang`, ni entrée
+  du plan du site) ; le sélecteur garde son affichage d'attente « FR · EN ». `fr,en` : l'anglais est servi pour les
+  pages traduites. Une valeur inconnue (par exemple `fr,eng`) empêche le serveur de démarrer.
+- **Raison** : comme le domaine, l'interrupteur se change sans nouveau build ; une faute de frappe ne doit pas laisser
+  croire qu'une langue est publiée. La constante `publishedLocales` (`lib/i18n/locales.ts`), qui disait « français
+  seulement » sans être lue nulle part, est retirée : la configuration la remplace.
+
+### Le français sans préfixe, l'anglais sous « /en »
+
+- **Choix** : les adresses françaises ne changent pas. Une page anglaise vit sous `/en/…` (`/en` pour l'accueil). Pas
+  de détection de la langue du navigateur (`Accept-Language`) ni de témoin de langue : l'adresse porte la langue.
+- **Raison** : aucune adresse existante ne bouge (liens, partages, plan du site). Une adresse donne toujours la même
+  page, ce que demandent les liens `hreflang` des moteurs de recherche, et aucun témoin de plus n'est à déclarer. Une
+  redirection selon le navigateur enverrait des visiteurs vers des pages pas encore traduites.
+
+### Une réécriture dans le proxy plutôt qu'un dossier « app/[lang] »
+
+- **Choix** : `proxy.ts` réécrit `/en/x` vers la route `x` d'une page traduite et pose la langue dans un en-tête de
+  requête (`x-runax-langue`). Il la pose toujours, d'après l'adresse : une valeur envoyée par le navigateur est
+  écrasée. Le serveur la lit avec `langueDeLaRequete()`, les composants du navigateur dans le contexte posé par la mise
+  en page (`useLangue()`). Le proxy s'exécute aussi sur les préchargements de `next/link` des pages anglaises, qui
+  doivent être réécrits comme la page ; ceux des pages françaises restent hors du proxy, comme avant (vérifié avec
+  `unstable_doesMiddlewareMatch`, `tests/unit/proxy.test.ts`).
+- **Raison** : le guide de Next.js propose un segment `app/[lang]`. Il aurait fallu déplacer les 45 pages, les routes
+  de métadonnées et les invalidations, et réécrire de toute façon les adresses françaises sans préfixe. La réécriture
+  ne coûte rien aux pages françaises et une page passe en anglais quand sa traduction est prête. `next/root-params`
+  (lire `[lang]` dans la mise en page) ne s'utilise pas dans les actions serveur, qui ont besoin de la langue pour
+  leurs redirections.
+- **Limite et parades** : une navigation côté client (`next/link`, `router.push`, `history.pushState`) ne rend pas de
+  nouveau la mise en page racine. Vers une page d'une autre langue, l'en-tête, le pied de page et l'attribut `lang`
+  resteraient dans l'ancienne langue (constaté : lien `next/link` de `/en` vers `/apprendre`, `lang` resté `en-CA`).
+  D'où deux parades : (1) tout lien qui change de langue est une balise `a`, qui recharge la page (sélecteur de langue,
+  lien vers une page non traduite, avec `Lien`) ; (2) un filet de sécurité, `GardienLangue`, recharge la page une fois
+  si la langue de l'adresse du navigateur diffère de celle de la mise en page. Les erreurs volontaires l'ont montré :
+  sans l'une ou sans l'autre, le lien vers une page non traduite mène encore à une page entièrement française ; sans
+  les deux, la mise en page reste anglaise. Une redirection après une action serveur, elle, rend de nouveau tout
+  l'arbre (constaté sans rechargement : après le nouvel accord donné sur la page française, le retour vers `/en` est
+  entièrement en anglais).
+
+### Une liste des pages traduites ; une page non traduite répond 404 en anglais
+
+- **Choix** : `lib/i18n/pages.ts` liste les pages traduites (aujourd'hui l'accueil). Une page n'y entre qu'avec sa
+  traduction complète (textes, titre, description). Depuis une page anglaise, un lien vers une page non traduite mène
+  à la page française, signalée par une pastille « FR » (« (in French) » pour les lecteurs d'écran) ; `/en/…` d'une
+  page non traduite répond 404 en anglais, avec un lien vers la version française.
+- **Raison** : ne montrer ni une page à moitié traduite, ni une page française sous une adresse anglaise (contenu en
+  double, `hreflang` faux). Le visiteur sait qu'il change de langue avant de cliquer.
+- **Constat, antérieur à ce lot** : Next.js envoie toute page 404 de ce site dans sa coquille d'erreur
+  (`<html id="__next_error__">`), sans contenu ni attribut `lang` ; le navigateur affiche ensuite la page introuvable,
+  dans la bonne langue, à partir des données jointes à la réponse. Le statut 404 est juste, mais sans JavaScript la
+  page reste vide. Constaté aussi sur le commit précédent, y compris sans `connection()` dans la mise en page ; la
+  cause dans Next.js n'est pas établie. Le contrôle de démarrage vérifie donc le titre dans la réponse, et les parcours
+  navigateur la langue affichée.
+
+### Liens hreflang, plan du site, robots.txt et données structurées
+
+- **Choix** : les liens `hreflang` (avec `x-default` vers la page française) et les entrées anglaises du plan du site
+  n'apparaissent que si l'anglais est servi et la page traduite. `robots.txt` ferme aussi `/en/compte`,
+  `/en/administration` et les autres chemins hors indexation quand l'anglais est servi. La description du site, les données structurées et
+  `og:locale` suivent la langue de la page.
+- **Raison** : rien ne doit renvoyer vers une langue non publiée, et une page anglaise ne doit pas se décrire en
+  français.
+
+### Textes anglais à relire
+
+- **Choix** : les libellés de la mise en page (`messages/en.json`) et les textes de l'accueil
+  (`lib/i18n/textes/accueil.ts`) sont traduits dans ce lot, sans relecture humaine. Un test vérifie que l'anglais a
+  exactement les clés du français, sans texte vide, avec les mêmes variables, et qu'aucun terme interdit n'y figure.
+  Le texte sur le coach n'emploie pas de pronom. L'accueil français gagne une ligne « Version anglaise : en
+  préparation » dans la liste de ce qui se prépare ; ses autres textes sont inchangés.
+- **Raison** : la relecture par une personne dont l'anglais est la langue de travail est un préalable à la publication
+  (`docs/a-confirmer.md`, point 7).
+
+### Deux serveurs pour les parcours navigateur
+
+- **Choix** : les parcours démarrent un second serveur (port 3101) avec `RUNAX_LANGUES=fr,en` ; le premier garde la
+  configuration par défaut. Le contrôle de démarrage ajoute trois cas : langue inconnue refusée, `/en` en 404 français
+  par défaut, `/en` servi en anglais avec `fr,en`.
+- **Raison** : tester les deux états réels de la configuration sans changer celui des autres parcours.
+- **Retour arrière** : laisser `RUNAX_LANGUES` vide éteint l'anglais sans nouveau build. Retirer le mécanisme revient au
+  commit précédent : aucune donnée, aucune migration et aucun témoin ne sont touchés.
+
+## Comptes en anglais (15 décembre 2026)
+
+Deuxième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit les huit pages
+des comptes : connexion, inscription, mot de passe oublié, les quatre pages ouvertes par un lien reçu par courriel
+(nouveau mot de passe, confirmation de l'adresse, nouvelle adresse, « Ce n'était pas moi ») et le nouvel accord à la
+politique. Il traduit aussi les messages de leurs formulaires et des actions du serveur. Mon espace, la communauté, les
+pages légales, les cours et les outils restent en français ; depuis une page anglaise, leurs liens y mènent, signalés
+« FR ».
+
+### Une seule source pour les textes : les dictionnaires
+
+- **Choix** : les textes des pages, des champs, des règles de validation et des messages renvoyés par les actions sont
+  dans `messages/fr.json` et `messages/en.json` (section `account`, clés typées). Le français reprend mot pour mot les
+  textes d'avant ; seule différence, une espace avant le point-virgule du lien d'export sur la page du nouvel accord,
+  comme dans les autres lignes de la liste. Les durées des liens (60 minutes, 48 heures, 24 heures) viennent des
+  constantes des courriels (`VALIDITE_LIEN_MINUTES`) au lieu d'être écrites dans les phrases.
+- **Raison** : un seul endroit à relire et à tenir à jour. Le test des dictionnaires (mêmes clés, mêmes variables,
+  aucun texte vide, aucun terme interdit) couvre ces textes, et une durée changée ne laisse plus de phrase fausse.
+
+### Un lien dans une phrase : des balises
+
+- **Choix** : une phrase qui contient un lien l'écrit entre balises, par exemple « J’ai lu la
+  `<privacy>politique de confidentialité</privacy>` du `{date}` ». `texteRiche` (`components/i18n/riche.tsx`)
+  remplace chaque balise par le lien que la page choisit. Le texte n'est jamais lu comme du HTML : une balise sans
+  rendu n'affiche que son contenu, et un chevron reste un caractère. Un test vérifie que chaque texte a les mêmes
+  balises dans chaque langue, toutes fermées.
+- **Raison** : l'ordre des mots change d'une langue à l'autre (« la politique de confidentialité du 13 décembre 2026 »,
+  « the privacy policy dated December 13, 2026 »). Couper la phrase en morceaux autour du lien empêcherait une
+  traduction naturelle.
+
+### Erreurs du serveur : le français pour les journaux, la clé pour l'affichage
+
+- **Choix** : `ErreurMetier.traduite(clé, variables)` garde son message en français (journaux, tests existants) et
+  retient sa clé ; l'action l'affiche dans la langue de la page avec `erreur.dans(langue)`. Les règles de validation
+  (`validerInscription`, `validerConnexion`, `validerMotDePasse`…) reçoivent la langue, le français par défaut. Une
+  erreur sans clé, pas encore traduite (par exemple le blocage entre membres), garde son texte français dans toutes
+  les langues.
+- **Raison** : les messages viennent du serveur, pas de la page. La langue de la requête les choisit au dernier moment,
+  sans changer le comportement des modules métier ni leurs tests.
+
+### Redirections dans la langue de la page
+
+- **Choix** : les redirections des actions et des pages passent par `adresseDansLaLangue` : la page dans la langue de
+  la requête si elle y est traduite, sinon la page française. Une connexion depuis `/en/compte/connexion?suite=%2Fen`
+  revient à `/en` ; une inscription depuis la page anglaise mène à Mon espace, en français pour l'instant ; une page
+  privée demandée sans session renvoie à la connexion dans la langue de la requête.
+- **Raison** : la personne reste dans sa langue tant que la page existe. Une redirection après une action serveur rend
+  de nouveau toute la mise en page : le changement de langue y est complet (section précédente).
+
+### Langue des courriels et de leurs liens
+
+- **Choix** : une inscription faite sur la page anglaise règle sur l'anglais la langue des courriels du compte
+  (modifiable dans Mon espace, rubrique Sécurité). Les liens d'un courriel mènent aux pages dans la langue du courriel
+  si cette langue est servie (`RUNAX_LANGUES`) et la page traduite, sinon aux pages françaises. Le courriel reste écrit
+  dans la langue du compte, servie ou non, comme avant.
+- **Raison** : une personne qui s'inscrit en anglais lit ses courriels en anglais et arrive sur des pages en anglais.
+  Tant que l'anglais n'est pas publié, aucun lien ne mène à une adresse qui répondrait 404.
+
+### Pays nommés dans la langue de la page
+
+- **Choix** : la liste des pays de l'inscription garde ses codes et ses âges ; chaque choix a un nom anglais
+  (`NOMS_ANGLAIS`, `lib/domain/age.ts`). Ordre affiché : le Canada d'abord (Québec, puis les autres provinces et
+  territoires), les autres pays dans l'ordre alphabétique de la langue de la page, « Autre pays » à la fin. En
+  français, l'ordre est celui d'avant (vérifié par un test). Le refus pour l'âge nomme le pays dans la langue de la
+  page.
+- **Raison** : une liste anglaise dans l'ordre alphabétique français serait difficile à parcourir (« Germany » en tête
+  sous la lettre A d'« Allemagne »). L'âge appliqué suit le code, jamais le nom affiché.
+
+### Hors indexation ; les pages légales restent en français
+
+- **Choix** : les huit pages restent hors indexation dans chaque langue (`noindex`, `/en/compte` fermé dans
+  `robots.txt` quand l'anglais est servi), sans liens `hreflang` et hors du plan du site. Les pages légales ne sont pas
+  encore traduites : depuis l'inscription et le nouvel accord en anglais, leurs liens mènent aux pages françaises,
+  signalées.
+- **Raison** : une page de compte n'a rien à faire dans un moteur de recherche. Un accord donné en anglais n'a de sens
+  qu'avec une politique lisible en anglais : la publication des pages légales anglaises, à partir des brouillons de
+  `docs/juridique/` relus par le juriste, doit précéder l'ouverture des comptes en anglais.
+- **Suite** (15 décembre 2026) : les pages légales sont traduites (section « Pages légales en anglais », plus bas) ;
+  depuis les comptes en anglais, leurs liens mènent aux pages anglaises. La traduction porte sur la version courte
+  publiée, pas sur les brouillons ; sa relecture par le juriste précède toujours l'ouverture des comptes en anglais.
+
+### Correction au passage
+
+- La page de connexion calculait l'erreur du champ « Mot de passe » (« Entrez votre mot de passe. ») sans la
+  transmettre au champ : seul le message général s'affichait. Corrigé ; le parcours anglais le vérifie (champ marqué
+  invalide, message sous le champ).
+
+### Dictionnaires importés avec l'attribut « type: json »
+
+- **Choix** : `lib/i18n/messages.ts` importe les dictionnaires avec `with { type: 'json' }`.
+- **Raison** : les modules du serveur et du domaine lisent maintenant les dictionnaires. Node exige cet attribut pour
+  charger un fichier JSON, contrairement à Next.js et Vitest. Sans lui, les commandes `npm run sauvegarde:*` (lancées
+  par Node) et les parcours navigateur qui importent un module du domaine s'arrêtaient au chargement (constaté). Un
+  crochet dans `scripts/chargeur-ts.mjs` réglait les scripts mais pas les parcours ; l'attribut écrit dans le code règle
+  les deux, sans crochet ni dépendance.
+
+### Parcours navigateur
+
+- **Choix** : le second serveur (anglais servi) joue la connexion, l'inscription, le nouvel accord et le mot de passe
+  oublié en anglais ; les deux derniers sur PostgreSQL seulement (ils modifient la base ou lisent la file commune des
+  courriels). Chaque page des comptes est aussi vérifiée en anglais : statut 200, `lang="en-CA"`, aucune violation WCAG
+  2.2 AA.
+- **Limite** : dans les parcours, seul le premier serveur (français seul) traite la file des courriels ; les liens qu'il
+  écrit mènent aux pages françaises. Le parcours ouvre la page anglaise avec le même jeton. En production, toutes les
+  instances ont la même configuration : les liens suivent la langue du courriel.
+- **Retour arrière** : retirer les pages de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet les adresses anglaises des
+  comptes en 404, sans nouvelle donnée ni migration ; les textes français ne changent pas.
+
+## Pages légales en anglais (15 décembre 2026)
+
+Troisième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit les quatre
+pages légales publiées : politique de confidentialité, conditions d'utilisation, avertissement santé, licences et
+crédits. Elles répondent sous `/en/legal/…` seulement si l'anglais est servi ; le texte français ne change pas.
+
+### La traduction du texte en vigueur, pas des brouillons
+
+- **Choix** : chaque page anglaise (`lib/contenu/legal-en.ts`) traduit la version courte publiée en français
+  (`lib/contenu/runax.ts`), section pour section et paragraphe pour paragraphe. Les brouillons longs de
+  `docs/juridique/` restent les documents à faire relire ; ils ne sont pas publiés. Le vocabulaire suit les brouillons
+  anglais et les durées de conservation (« activities », « username », « profile description ») ; les noms des écrans
+  suivent l'interface (« My space », « Import a run »).
+- **Raison** : les deux langues doivent dire la même chose. Publier en anglais le brouillon long, non relu, pendant que
+  le français garde la version courte donnerait deux textes différents. Quand la version longue sera adoptée, les deux
+  langues seront remplacées ensemble (`docs/juridique/README.md`, « Après la relecture »).
+- **Vérifié par les tests** : même nombre de sections, de paragraphes et de lignes de liste que la page française, même
+  mention santé, même étiquette, titres distincts ; aucun texte recopié tel quel de la page française (sauf le titre
+  « Logo », identique dans les deux langues), aucun mot français courant, aucun terme interdit ; « diagnosis »
+  n'apparaît que nié.
+
+### Les éléments chiffrés viennent du code, dans chaque langue
+
+- **Choix** : la liste des durées de conservation est `lignesConservation('en')`. Les règles de la communauté viennent
+  de `REGLES_COMMUNAUTE_EN` (`lib/domain/moderation.ts`), une traduction ajoutée à côté des règles françaises et reprise
+  mot pour mot par le brouillon anglais des conditions (vérifié par `tests/unit/juridique.test.ts`). Le prix vient de
+  `PRIX_ABONNEMENT_HT_CENTS` (« CA$35 per month, plus taxes »).
+- **Raison** : une durée, une règle ou un prix changé dans le code change les deux langues en même temps.
+
+### Une traduction signalée, liée à la version française
+
+- **Choix** : sous le titre, chaque page anglaise porte la phrase « This page is a translation of the French version. »
+  Les mots « French version » mènent à la page française (`hreflang="fr-CA"`, chargée en entier : changement de langue).
+  L'étiquette de la page dit « Template to be validated by a lawyer before publication. Translation to be reviewed. » La
+  page ne dit pas laquelle des deux versions prévaut.
+- **Raison** : la personne sait qu'elle lit une traduction et peut lire l'original. Dire quelle version prévaut est une
+  question de droit : la Charte de la langue française (article 55) encadre la langue des contrats d'adhésion, comme les
+  conditions d'utilisation, et demande de remettre d'abord leur version française. La question est posée au juriste
+  (`docs/a-confirmer.md`, point 7) ; elle n'est pas tranchée dans le code.
+
+### Pas de repli sur le français sous une adresse anglaise
+
+- **Choix** : `trouverContenu(adresse, langue)` (`lib/contenu/index.ts`) ne cherche que parmi les traductions de la
+  langue demandée. La route des contenus (`app/[...slug]/page.tsx`) rend la page dans la langue de la requête, avec son
+  adresse canonique et ses versions liées (`alternatesDe`). Un test vérifie que chaque page légale listée dans
+  `PAGES_TRADUITES` a sa traduction, et que chaque traduction y est listée.
+- **Raison** : comme pour les autres pages, jamais de page française sous une adresse anglaise.
+
+### La mention santé dans la langue de la page
+
+- **Choix** : `HealthNote` devient un composant client : son texte vient des dictionnaires (`health.*`) et son lien
+  passe par `Lien`, vers l'avertissement santé dans la langue de la page s'il y est traduit, sinon vers la page
+  française, signalée. Le fil d'Ariane et les noms des zones de `ContenuPage` viennent aussi des dictionnaires. En
+  français, le rendu ne change pas.
+- **Raison** : la mention santé est obligatoire sur chaque plan et chaque contenu de prévention ; une page anglaise ne
+  doit pas l'afficher en français.
+
+### Plan du site et liens depuis les comptes
+
+- **Choix** : quand l'anglais est servi et l'indexation ouverte, le plan du site donne les deux versions de chaque page
+  légale, liées par `hreflang`, comme l'accueil. Depuis l'inscription et le nouvel accord en anglais, le lien de la
+  politique mène maintenant à la page anglaise, sans le badge « FR ».
+- **Raison** : la personne lit la politique dans la langue où elle s'inscrit. L'ouverture de l'inscription en anglais
+  attend toujours la relecture de la traduction par le juriste (`docs/mise-en-ligne.md`, point 2.5).
+- **Suite** (15 décembre 2026) : le plan du site est traduit à son tour (section « Rubrique RUNAX en anglais », plus
+  bas). Le fil d'Ariane des pages légales anglaises y mène en anglais, sans la marque « FR », et le parcours navigateur
+  le vérifie.
+
+### Parcours navigateur
+
+- **Choix** : le second serveur (anglais servi) ouvre la politique anglaise : titre, étiquette, phrase de traduction et
+  lien vers la page française (`hreflang`), première durée de conservation, fil d'Ariane (accueil anglais, plan du site
+  en français, signalé), adresse canonique et version française liée, lien du pied de page vers les conditions
+  anglaises ; puis une règle de la communauté, la mention santé et son lien, et le passage à la version française, qui
+  renvoie à l'anglaise. Chaque page légale anglaise est aussi vérifiée : statut 200, `lang="en-CA"`, aucune violation
+  WCAG 2.2 AA.
+- **Retour arrière** : retirer les quatre adresses de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet `/en/legal/…` en
+  404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées. Les textes français ne changent
+  pas.
+
+## Rubrique RUNAX en anglais (15 décembre 2026)
+
+Quatrième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit le plan du
+site, les questions fréquentes, le contact et l'abonnement. Ils répondent sous `/en/…` seulement si l'anglais est
+servi ; les textes français ne changent pas, sauf l'espace avant « % » (plus bas).
+
+### Ce qui est traduit, ce qui ne l'est pas
+
+- **Choix** : les questions fréquentes et le contact sont des pages de contenu : leur traduction est dans
+  `lib/contenu/runax-en.ts`, vérifiée par les mêmes tests que les pages légales (même forme que la page française, aucun
+  texte recopié tel quel sauf le surtitre « Contact », aucun mot français courant, aucun terme interdit). L'adresse de
+  contact vient de la configuration (`CONTACT_EMAIL`) dans les deux langues. L'abonnement et le plan du site ont leur
+  propre route : leurs textes sont dans `lib/i18n/textes/`, avec le même type dans les deux langues. La page Athlète et
+  coach n'est pas traduite.
+- **Raison** : le palmarès de cette page attend la validation du coach ; le traduire maintenant doublerait un texte non
+  validé. Depuis une page anglaise, son lien mène à la page française, signalée.
+
+### Un titre anglais pour chaque page de la carte du site
+
+- **Choix** : chaque entrée de `lib/navigation.ts` a un titre anglais obligatoire (`titleEn`), même pour une page non
+  traduite ; `titreDeLaPage(page, langue)` donne le titre dans la langue de la page. Le plan du site anglais affiche ces
+  titres. Le lien d'une page non traduite mène à la page française et porte la marque « FR », avec « (in French) » pour
+  les lecteurs d'écran ; une phrase sous le titre l'explique (« Pages marked FR are in French. »).
+- **Raison** : c'est la règle de l'en-tête et du pied de page anglais depuis la première partie (libellés anglais,
+  marque « FR »). Le titre obligatoire empêche d'ajouter une page à la carte sans lui : le code ne compile pas.
+- **Vérifié par les tests** : aucun titre vide ; seul « Contact » est identique dans les deux langues ; aucun mot
+  français courant ; le titre anglais d'une page traduite est celui que sa page affiche (abonnement, plan du site,
+  questions fréquentes, pages légales).
+
+### Prix, taxes et montants écrits à la manière de chaque langue
+
+- **Choix** : `formaterMontant(cents, langue)` écrit « 40,24 $ » en français, comme avant, et « CA$40.24 » en anglais ;
+  `formaterTaux(taux, langue)` écrit « 9,975 % » et « 9.975% » (`lib/domain/taxes.ts`). La page anglaise nomme les taxes
+  « GST » et « QST ». Les montants restent calculés par `calculerTaxesQuebec` ; le prix des descriptions et des
+  questions fréquentes vient de `PRIX_ABONNEMENT_HT_CENTS`.
+- **Raison** : « CA$ » précise la devise, comme dans les conditions d'utilisation anglaises. Un prix ou un taux changé
+  dans le code change les deux langues en même temps.
+- **Changement en français** : les taux de la page Abonnement viennent maintenant de `TAUX_TPS` et `TAUX_TVQ`, écrits
+  avec une espace insécable avant « % », comme les montants avant « $ ». L'affichage est le même ; le taux ne peut
+  simplement plus être coupé en fin de ligne.
+
+### Le contact reste hors indexation
+
+- **Choix** : `/contact` reste dans `CHEMINS_HORS_INDEX` (`lib/seo.ts`) : `robots.txt` ferme aussi `/en/contact` quand
+  l'anglais est servi, et le sitemap ne le donne dans aucune langue. Le plan du site, les questions fréquentes et
+  l'abonnement y figurent dans les deux langues, liés par `hreflang`, une fois l'indexation ouverte.
+
+### Recherche d'Alex
+
+- **Choix** : la recherche de pages lit les titres des deux langues et les mots-clés ; elle affiche le titre et
+  l'adresse dans la langue de la page. Elle reste une recherche de pages, sans intelligence artificielle ni conseil.
+
+### Parcours navigateur
+
+- **Choix** : le second serveur (anglais servi) ouvre le plan du site anglais (titre, phrase sous le titre avec le
+  nombre de pages tiré de la carte, lien anglais vers la politique, lien vers le chronomètre et vers la page Athlète et
+  coach françaises, signalés, adresse canonique et version française liée), les questions fréquentes (prix tiré du code,
+  lien vers la version française), le contact, puis l'abonnement : chaque ligne du tableau comparée au calcul du code
+  écrit à l'anglaise, total « CA$40.24 », paiement toujours désactivé, lien de l'en-tête en anglais ; enfin la page
+  française de l'abonnement, dont le total reste « 40,24 $ ». Chaque page anglaise est aussi vérifiée : statut 200,
+  `lang="en-CA"`, aucune violation WCAG 2.2 AA.
+- **Suite** (15 décembre 2026) : les outils sont traduits à leur tour (section « Outils en anglais », plus bas). Dans le
+  plan du site anglais, le parcours vérifie maintenant que le lien du chronomètre mène à la page anglaise, sans la
+  marque « FR », et prend l'import d'une sortie, resté en français, comme exemple de lien signalé.
+- **Retour arrière** : retirer les quatre adresses de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet ces adresses
+  anglaises en 404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées. Les textes
+  français ne changent pas.
+
+## Outils en anglais (15 décembre 2026)
+
+Cinquième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit la rubrique
+S'entraîner, la page des outils, le chronomètre, le minuteur d'intervalles et le calculateur d'allure. Ces pages
+répondent sous `/en/…` seulement si l'anglais est servi. Deux textes français de la rubrique, l'un faux, l'autre périmé,
+sont corrigés au passage (plus bas).
+
+### Ce qui est traduit, ce qui ne l'est pas
+
+- **Choix** : la rubrique et la page des outils sont des pages de contenu : leur traduction est dans
+  `lib/contenu/entrainement-en.ts`, vérifiée par les mêmes tests que les autres pages de contenu (même forme que la page
+  française, cartes et mention « Exemple » comprises, aucun texte recopié tel quel, aucun mot français courant, aucun
+  terme interdit). Les trois outils ont leur propre route : leurs textes sont dans `lib/i18n/textes/outils.ts`, avec le
+  même type dans les deux langues, et leurs composants lisent la langue de la page (`useLangue`). Le générateur de plan
+  (`/entrainement/plans`) et l'import d'une sortie (`/outils/import`) restent en français.
+- **Raison** : ces deux pages mènent à Mon espace (le plan s'y enregistre, la sortie importée s'y garde), qui n'est pas
+  traduit : la démarche commencerait en anglais et finirait en français. Depuis une page anglaise, leur lien mène à la
+  page française, avec la marque « FR ». Les trois outils, eux, se suffisent à eux-mêmes : ils calculent dans le
+  navigateur, sans compte.
+
+### Nombres écrits à la manière de chaque langue
+
+- **Choix** : `formaterChrono(ms, langue)` (`lib/domain/chrono.ts`) sépare les centièmes par une virgule en français
+  (« 1:01,23 ») et par un point en anglais (« 1:01.23 ») ; l'écart entre deux tours suit la même règle.
+  `formaterVitesse(kmh, langue)` (`lib/domain/temps.ts`) écrit « 12,0 km/h » et « 12.0 km/h ».
+  `libelleDistance(distance, langue)` (`lib/domain/riegel.ts`) donne « 1 500 m » et « 1,500 m », « Semi-marathon » et
+  « Half marathon ». Les allures (« 5:00 /km ») et les temps (« 1:23:45 ») s'écrivent de la même façon dans les deux
+  langues. Le français reste la langue par défaut de ces fonctions : un appel sans langue donne l'affichage d'avant.
+- **Raison** : c'est la règle des montants et des taux de la quatrième partie (« CA$40.24 », « 9.975% ») : un nombre se
+  lit à la manière de la langue de la page.
+
+### Messages du minuteur
+
+- **Choix** : `validerIntervalles(saisie, langue)` (`lib/domain/intervalles.ts`) rend son message dans la langue de la
+  page. Les bornes des messages viennent de `LIMITES_INTERVALLES` dans les deux langues, comme celles de la phrase
+  « Bornes » sous le minuteur ; la borne haute, écrite « 1 heure » et « 1 hour », est vérifiée par les tests
+  (3 600 secondes). Les messages français ne changent pas.
+- **Raison** : une borne changée dans le code change les deux langues en même temps ; un message oublié en français sur
+  une page anglaise se verrait dans les tests.
+
+### Les nombres placés dans une phrase : `remplir`
+
+- **Choix** : une phrase qui contient un nombre (« Repetitions left after this one: {n}. ») porte des marques `{nom}`,
+  remplacées par `remplir(texte, valeurs)` (`lib/i18n/remplir.ts`). Une marque sans valeur reste visible.
+- **Raison** : l'ordre des mots change d'une langue à l'autre ; une phrase coupée en morceaux dans le composant ne se
+  traduit pas. Les tests vérifient que chaque texte a les mêmes marques dans les deux langues, et que seuls trois mots y
+  sont identiques : « Pause », « Effort » et « Distance ».
+
+### Corrigé au passage, en français
+
+- La carte du générateur de plan disait « Quatre étapes : objectif, disponibilités, plan de douze semaines ou moins. »
+  Le générateur a trois étapes (objectif, disponibilités, plan) et fait des plans de 4 à 24 semaines. La carte dit
+  maintenant « Trois étapes : objectif, disponibilités, puis un plan de 4 à 24 semaines. », avec les durées tirées de
+  `LIMITES_PLAN` (`lib/domain/plan.ts`) dans les deux langues.
+- La rubrique disait que « le suivi personnel de vos séances, le calendrier et la synchronisation avec une montre »
+  n'étaient pas encore ouverts. Mon espace garde pourtant les sorties et les plans d'exemple, avec un calendrier. Le
+  paragraphe dit maintenant ce qui existe, et que la synchronisation avec une montre n'est pas ouverte : l'import d'un
+  fichier la remplace pour l'instant.
+
+### Titres des pages
+
+- **Choix** : le test qui compare le titre anglais de la carte du site (`titleEn`, `lib/navigation.ts`) au titre de sa
+  page couvre maintenant toutes les pages traduites, de contenu ou à route propre (abonnement, plan du site, outils) :
+  le titre anglais de la carte reprend celui de la page anglaise si, et seulement si, le titre français de la carte
+  reprend celui de la page française.
+
+### Parcours navigateur
+
+- **Choix** : le second serveur (anglais servi) ouvre la rubrique anglaise (titre, lien vers le générateur de plan
+  français, signalé, durées tirées du code, lien vers les outils), la page des outils (lien anglais vers le chronomètre,
+  lien vers l'import français, signalé, fil d'Ariane), puis le chronomètre (départ, deux tours, pause : temps au
+  centième séparé par un point, écart signé), le minuteur (message anglais pour une saisie hors bornes, qui disparaît
+  une fois la saisie corrigée ; durée totale « 8:00 ») et le calculateur (« 5:00 /km », « 12.0 km/h », distances en
+  anglais, message pour un temps illisible) ; enfin la page française du calculateur, qui garde « 12,0 km/h » et
+  « Semi-marathon ». Chaque page anglaise est aussi vérifiée : statut 200, `lang="en-CA"`, aucune violation WCAG 2.2 AA.
+- **Retour arrière** : retirer les cinq adresses de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet ces adresses anglaises
+  en 404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées. Les deux corrections
+  françaises ne dépendent pas de l'anglais et restent.
+
+## Cours en anglais (15 décembre 2026)
+
+Sixième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit la rubrique
+Apprendre, ses six fiches de cours, la page Méthodes du monde et la vidéothèque. Ces pages répondent sous `/en/…`
+seulement si l'anglais est servi. Les cartes de la vidéothèque, qui annonçaient un renvoi vers une fiche écrite sans
+offrir de lien, en ont maintenant un, dans les deux langues (plus bas).
+
+### Ce qui est traduit, ce qui ne l'est pas
+
+- **Choix** : la rubrique, les six fiches de cours et la page Méthodes du monde sont des pages de contenu : leur
+  traduction est dans `lib/contenu/apprendre-en.ts`, vérifiée par les mêmes tests que les autres pages de contenu (même
+  forme que la page française, cartes, étiquettes et mention santé comprises, aucun texte recopié tel quel, aucun mot
+  français courant, aucun terme interdit). La vidéothèque a sa propre route : les textes de l'écran sont dans
+  `lib/i18n/textes/videos.ts`, le titre, le résumé et les mots-clés de chaque entrée dans `lib/contenu/videos-en.ts` ;
+  le thème, le niveau, la durée visée, l'état et la fiche de chaque entrée restent ceux du catalogue
+  (`lib/contenu/videos.ts`), communs aux deux langues. La rubrique Santé du coureur reste en français.
+- **Raison** : la rubrique Santé est traitée à part, dans une partie suivante : ses fiches touchent au corps
+  (information générale, jamais un diagnostic) et deux d'entre elles, « Récupération et auto-massage » et « Renforcement
+  du coureur », portent encore la mention « À valider par un kinésithérapeute ». Depuis une page anglaise, un lien vers
+  une fiche de santé mène à la page française, avec la marque « FR ».
+
+### Les cartes de la vidéothèque renvoient à leur fiche écrite
+
+- **Choix** : chaque entrée du catalogue porte l'adresse de sa fiche écrite (`fiche`, type `ItemVideo` dans
+  `lib/domain/videotheque.ts`), écrite avec le chemin français. La carte y renvoie par « Lire la fiche écrite » (« Read
+  the written guide »), un lien qui suit la langue de la page : la fiche anglaise si elle est traduite, sinon la
+  française, signalée « FR ». Le lien est décrit par le titre de la carte (`aria-describedby`) : un lecteur d'écran
+  distingue ainsi les neuf liens au même texte.
+- **Raison** : la page française annonçait déjà « chaque contenu renvoie à sa fiche écrite », sans aucun lien. C'est
+  corrigé dans les deux langues. Les tests vérifient que chaque fiche existe et figure dans la carte du site, et que
+  chaque fiche de cours et la page Méthodes du monde ont exactement une entrée.
+
+### Thèmes, recherche et tri dans la langue de la page
+
+- **Choix** : `nomTheme(theme, langue)` (`lib/domain/videotheque.ts`) nomme les neuf thèmes dans la langue de la page
+  (« Strength training », « Steeplechase and track »…) ; seul « Trail » est le même dans les deux langues. La recherche
+  porte sur le titre, le résumé, les mots-clés et le nom du thème dans cette langue ; le tri par titre suit l'ordre
+  alphabétique de la langue. `videosDansLaLangue(langue)` (`lib/contenu/videos.ts`) donne le catalogue traduit et refuse
+  une entrée sans traduction anglaise, au lieu de l'afficher en français.
+- **Raison** : sur la page anglaise, « intervals » doit trouver le fractionné, et « fractionné » ne doit rien trouver :
+  la page n'affiche aucun mot français. Une entrée ajoutée au catalogue sans sa traduction fait échouer les tests avant
+  la mise en ligne.
+
+### Données structurées des fiches de cours
+
+- **Choix** : `coursJsonLd(page, siteUrl, langue)` (`lib/donnees-structurees.ts`) donne, sur une fiche anglaise,
+  l'adresse anglaise (`/en/apprendre/cours/…`) et la langue `en-CA` ; la fiche française garde son adresse et `fr-CA`.
+- **Raison** : la langue y était fixée à `fr-CA` ; une fiche anglaise se serait présentée aux moteurs de recherche comme
+  une page française, avec l'adresse de la page française.
+
+### Corrigé au passage, sur l'accueil anglais
+
+- La ligne d'état de l'accueil anglais disait « English version: in progress; most pages are still in French only ».
+  Avec ce lot, 23 des 33 pages de la carte du site sont en anglais ; elle dit maintenant « English version: in progress;
+  links to pages still in French are marked FR ».
+
+### Exemple de page restée en français, dans les tests
+
+- **Choix** : les tests qui prenaient la rubrique Apprendre comme exemple de page restée en français (aiguillage des
+  adresses, page introuvable sous `/en/…`, lien signalé « FR » depuis l'accueil anglais) prennent maintenant la rubrique
+  Santé (`/sante`, `/en/sante`). Sur une page anglaise, la recherche d'Alex mène, pour « massage », à la fiche française
+  « Recovery and self-massage », signalée, et pour « fractionné », à la fiche anglaise « Track intervals », sans la
+  marque.
+
+### Titres des pages
+
+- **Choix** : le test qui compare le titre anglais de la carte du site au titre de sa page couvre aussi les huit pages
+  de la rubrique Apprendre et la vidéothèque, soit 22 pages (l'accueil, dont le titre est le nom du site, n'y entre
+  pas).
+
+### Parcours navigateur
+
+- **Choix** : le second serveur (anglais servi) ouvre la rubrique anglaise (titre, lien vers la vidéothèque, carte
+  « Progress without injury » qui mène à sa fiche), puis la fiche (titre, mention santé, fil d'Ariane, version française
+  liée, adresse canonique, données structurées en `en-CA` avec l'adresse anglaise), enfin la vidéothèque (titre, adresse
+  canonique, fil d'Ariane, ligne d'état, première carte dans l'ordre anglais). La recherche « intervals » y trouve la
+  carte du fractionné (« Target length: 6 min · Steeplechase and track · Intermediate »), dont le lien mène à la fiche
+  anglaise, sans la marque « FR », décrit par le titre de la carte ; le thème « Strength training » mène à la fiche
+  française du renforcement, signalée ; « fractionné » ne trouve rien. La vidéothèque française garde ses textes et
+  renvoie à la fiche française par « Lire la fiche écrite ». Chaque page anglaise est aussi vérifiée : statut 200,
+  `lang="en-CA"`, aucune violation WCAG 2.2 AA.
+- **Retour arrière** : retirer les neuf adresses de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet ces adresses anglaises
+  en 404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées. Le lien de chaque carte vers
+  sa fiche et la ligne d'état de l'accueil anglais ne dépendent pas de ce retrait et restent.

@@ -1,0 +1,465 @@
+/* BENEX ATHLETIC — styles propres aux pages : accueil, outils, vidéothèque, générateur de plan, abonnement. */
+
+.h1-page {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: var(--display-md);
+  line-height: 0.95;
+  margin: 0;
+}
+
+.link-inline {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--chalk);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--accent-line);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.link-inline:hover {
+  text-decoration-color: var(--accent);
+}
+
+.ftr__cookie-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Accueil */
+.home-hero {
+  position: relative;
+  padding: clamp(56px, 9vw, 120px) 0 clamp(40px, 6vw, 80px);
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+.home-hero > .wrap {
+  position: relative;
+  z-index: 1;
+}
+.home-hero h1 {
+  font-size: var(--display-xl);
+  font-weight: 800;
+  line-height: 0.86;
+  margin: 22px 0 26px;
+  max-width: 13ch;
+}
+.home-hero .btn-row {
+  margin-top: 32px;
+}
+
+.statut-liste {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-5);
+}
+.statut-liste > div {
+  background: var(--graphite-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: var(--sp-5);
+}
+.statut-liste h2 {
+  font-size: var(--fs-xl);
+  margin-bottom: var(--sp-3);
+}
+.statut-liste ul {
+  margin: 0;
+  padding-left: 1.1em;
+  color: var(--muted);
+  display: grid;
+  gap: 6px;
+}
+
+/* Listes et blocs de contenu */
+.prose h2 {
+  margin-top: var(--sp-7);
+}
+.prose h2:first-child {
+  margin-top: 0;
+}
+.prose ul {
+  padding-left: 1.2em;
+  display: grid;
+  gap: 8px;
+}
+.prose li::marker {
+  color: var(--accent);
+}
+.sections-contenu > * + * {
+  margin-top: var(--sp-7);
+}
+.sections-contenu > section > * + * {
+  margin-top: 1em;
+}
+.sections-contenu .badge {
+  margin-bottom: var(--sp-3);
+}
+
+/* Outils */
+.outil {
+  display: grid;
+  gap: var(--sp-5);
+  background: var(--graphite-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: clamp(20px, 3vw, 32px);
+}
+.outil__grille {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: end;
+}
+.outil__resultat {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--display-md);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--chalk);
+}
+.outil__etiquette {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.outil__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+.chrono-affichage {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(3.5rem, 2rem + 9vw, 8rem);
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--chalk);
+}
+.phase {
+  border-radius: var(--r-md);
+  padding: var(--sp-5);
+  text-align: center;
+  border: 1px solid var(--line-2);
+}
+.phase--effort {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+.phase--recuperation {
+  background: var(--graphite-3);
+}
+.phase__titre {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--display-sm);
+  text-transform: uppercase;
+  margin: 0;
+}
+.phase__temps {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(3rem, 2rem + 6vw, 6rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.barre {
+  height: 10px;
+  background: var(--graphite-3);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+.barre > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width var(--t-fast) linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .barre > span {
+    transition: none;
+  }
+}
+
+.resume-grille {
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.resume-grille li {
+  background: var(--graphite-3);
+  border-radius: var(--r-md);
+  padding: var(--sp-4);
+}
+.resume-grille strong {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--display-sm);
+  font-variant-numeric: tabular-nums;
+}
+.resume-grille span {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.zone-import {
+  display: grid;
+  gap: var(--sp-3);
+  justify-items: start;
+  padding: var(--sp-5);
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-md);
+}
+
+.profil-svg {
+  width: 100%;
+  height: auto;
+  /* Le dessin est étiré (preserveAspectRatio « none ») : un bandeau bas plutôt qu'un carré de toute la largeur. */
+  aspect-ratio: 3 / 1;
+  display: block;
+  background: var(--graphite-3);
+  border-radius: var(--r-md);
+}
+
+/* Import : choix exprès pour les positions GPS et zones de confidentialité (C4) */
+.choix-gps {
+  display: grid;
+  gap: var(--sp-3);
+}
+.choix-gps legend,
+.zones-gps__ajout legend {
+  font-weight: 700;
+  color: var(--chalk);
+  margin-bottom: var(--sp-2);
+}
+.choix-gps__option {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.choix-gps__option input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+.choix-gps__option label {
+  font-weight: 600;
+  color: var(--chalk);
+  cursor: pointer;
+}
+.choix-gps:disabled .choix-gps__option label {
+  cursor: default;
+}
+.zones-gps > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--chalk);
+}
+.zones-gps__contenu {
+  display: grid;
+  gap: var(--sp-4);
+  margin-top: var(--sp-3);
+}
+.zones-gps__ajout {
+  display: grid;
+  gap: var(--sp-3);
+}
+.zones-gps__liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.zones-gps__liste li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.trace-figure {
+  margin: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.trace-svg {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  aspect-ratio: 1;
+  display: block;
+  background: var(--graphite-3);
+  border-radius: var(--r-md);
+}
+
+/* Plan d'exemple */
+.etapes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.etapes li {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+}
+.etapes li[aria-current='step'] {
+  color: var(--ink);
+  background: var(--chalk);
+  border-color: var(--chalk);
+}
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  cursor: pointer;
+}
+.plan-semaine {
+  background: var(--graphite-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: var(--sp-5);
+}
+.plan-semaine h3 {
+  font-size: var(--fs-xl);
+  margin-bottom: var(--sp-3);
+}
+.plan-semaine ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--sp-3);
+}
+.plan-semaine li {
+  border-top: 1px solid var(--line);
+  padding-top: var(--sp-3);
+}
+.plan-semaine p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+/* Vidéothèque */
+.video-filtres {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  align-items: end;
+  margin-bottom: var(--sp-6);
+}
+.video-liste {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.video-carte {
+  background: var(--graphite-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: var(--sp-5);
+  display: grid;
+  gap: var(--sp-3);
+  align-content: start;
+}
+.video-carte h3 {
+  font-size: var(--fs-xl);
+  margin: 0;
+}
+.video-carte p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.video-carte__meta {
+  font-size: var(--fs-xs);
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+.video-espace {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-md);
+  background: repeating-linear-gradient(135deg, var(--graphite-3) 0 12px, var(--graphite-2) 12px 24px);
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+  padding: var(--sp-3);
+}
+
+/* Abonnement */
+.prix-tableau {
+  width: min(560px, 100%);
+}
+.prix-tableau td:last-child,
+.prix-tableau th:last-child {
+  text-align: right;
+}
+.prix-total td {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--display-sm);
+  color: var(--chalk);
+}
+
+@media (max-width: 760px) {
+  .statut-liste {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Les éléments d'outil peuvent rétrécir sur téléphone : aucun débordement horizontal. */
+.outil > *,
+.outil__grille > *,
+.zone-import {
+  min-width: 0;
+  max-width: 100%;
+}
+.zone-import input[type='file'] {
+  max-width: 100%;
+  font: inherit;
+}
+.outil {
+  grid-template-columns: minmax(0, 1fr);
+}
+.zone-import input[type='file'] {
+  width: 100%;
+}
