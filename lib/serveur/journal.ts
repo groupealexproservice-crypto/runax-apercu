@@ -113,9 +113,10 @@ export interface SortieLue {
 }
 
 /**
- * Lecture d'une sortie et de son dessin. L'athlète propriétaire et le coach d'une affectation active
- * lisent sans journal. Un administrateur lit, et chaque lecture est inscrite au journal d'audit.
- * La fréquence cardiaque reste réservée à l'athlète.
+ * Lecture d'une sortie et de son dessin. L'athlète propriétaire lit la sienne. Le coach d'une
+ * affectation active lit les sorties hors origine Strava. Un administrateur lit une sortie partagée,
+ * ou une sortie privée seulement si un signalement ouvert la vise. Chaque lecture d'administrateur
+ * est inscrite au journal d'audit. La fréquence cardiaque reste réservée à l'athlète.
  */
 export async function sortiePourLecteur(
   lecteur: { id: string; estAdmin: boolean },
@@ -132,10 +133,15 @@ export async function sortiePourLecteur(
     ),
   );
   if (affecte) {
+    if (sortie.origine === 'strava') return null;
     const vue = versJournal(sortie);
     return { sortie: { ...vue, fcMoyenne: null, fcMax: null, ressenti: '', notes: '' }, proprietaire: false };
   }
   if (!lecteur.estAdmin) return null;
+  const signalee = await stockage.lire(async (d) =>
+    (await d.signalements.sortiesSignalees([sortie.id])).has(sortie.id),
+  );
+  if (sortie.partage !== 'membres' && !signalee) return null;
   await stockage.transaction((d) =>
     noterEvenement(d, {
       action: 'trace.lire',
@@ -162,7 +168,9 @@ export async function journalPourCoach(
     ),
   );
   if (!affecte) return null;
-  const sorties = await stockage.lire((d) => d.sorties.deAuteur(athleteId));
+  const sorties = (await stockage.lire((d) => d.sorties.deAuteur(athleteId))).filter(
+    (sortie) => sortie.origine !== 'strava',
+  );
   return sorties.sort(parDateDecroissante).map((sortie) => {
     const vue = versJournal(sortie);
     return { ...vue, fcMoyenne: null, fcMax: null, ressenti: '', notes: '' };

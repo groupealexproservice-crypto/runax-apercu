@@ -375,6 +375,9 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         fcMoyenne: s.fcMoyenne,
         fcMax: s.fcMax,
         origine: s.origine,
+        // Dessin normalisé, sans latitude ni longitude. Null si aucun tracé n’est gardé.
+        traceGps: s.traceGps,
+        traceMasquee: s.traceMasquee,
         partage: s.partage,
         partageLe: s.partageLe,
         creeLe: s.creeLe,

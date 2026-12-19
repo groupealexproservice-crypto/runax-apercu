@@ -1,10 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { validerBilan } from '@/lib/domain/recuperation';
 import { dateDuJour } from '@/lib/domain/validation';
 import { stockageDe } from '@/lib/serveur/depots';
-import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 export async function enregistrerBilan(formData: FormData): Promise<void> {
@@ -16,7 +16,7 @@ export async function enregistrerBilan(formData: FormData): Promise<void> {
     qualite: String(formData.get('qualite') ?? ''),
     note: String(formData.get('note') ?? ''),
   });
-  if (!validation.ok) throw new ErreurMetier(validation.message);
+  if (!validation.ok) redirect(`/mon-espace?bilan=${encodeURIComponent(validation.message)}`);
   await stockageDe().transaction(async (d) => {
     await d.bilansRecuperation.enregistrer({
       athleteId: usager.id,

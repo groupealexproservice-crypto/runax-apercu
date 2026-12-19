@@ -76,6 +76,10 @@ export default async function Page({
                     <button className="btn btn--primary" type="submit" name="decision" value="validee">
                       Valider
                     </button>
+                  </form>
+                  <form action={deciderAlerteCoach} className="btn-row">
+                    <input type="hidden" name="athleteId" value={id} />
+                    <input type="hidden" name="alerteId" value={alerte.id} />
                     <label>
                       Motif
                       <select name="note" required defaultValue="">

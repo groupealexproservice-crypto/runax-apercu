@@ -21,8 +21,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ bilan?: string | string[] }> }) {
   const usager = await exigerUsager('/mon-espace');
+  const { bilan } = await searchParams;
+  const messagesBilan = new Set([
+    'Le bilan contient une valeur hors des bornes.',
+    'La note ne doit pas dépasser 300 caractères.',
+    'Indiquez au moins une valeur, ou laissez le bilan vide.',
+  ]);
+  const erreurBilan = typeof bilan === 'string' && messagesBilan.has(bilan) ? bilan : null;
   const sorties = await journalDe(usager.id);
   const aujourdhui = dateDuJour(new Date());
   const seances = sorties.map((s) => ({ date: s.date, distanceM: s.distanceM, dureeS: s.dureeS, rpe: s.rpe }));
@@ -148,7 +155,14 @@ export default async function Page() {
               {bilanDuJour.qualiteSommeil !== null ? ` Sommeil ${bilanDuJour.qualiteSommeil}/5.` : ''}
             </p>
           ) : (
-            <FormulaireBilan date={aujourdhui} />
+            <>
+              {erreurBilan ? (
+                <p className="form-status form-status--error" role="alert">
+                  {erreurBilan}
+                </p>
+              ) : null}
+              <FormulaireBilan date={aujourdhui} />
+            </>
           )}
           <p className="small">
             Sommeil :{' '}
