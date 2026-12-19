@@ -204,7 +204,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
     enregistrer({ ...reglages, utiliserPositions: utiliser });
     setAnnonce(
       utiliser
-        ? 'Les positions des fichiers seront utilisées, dans ce navigateur seulement.'
+        ? 'Les positions des fichiers seront utilisées. Le fichier brut reste sur cet appareil.'
         : 'Les positions des fichiers ne seront pas utilisées.',
     );
   };
@@ -242,6 +242,10 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
 
   const charger = async (source: File | undefined) => {
     if (!source) return;
+    if (source.size > 10 * 1024 * 1024) {
+      setErreur('Ce fichier dépasse 10 Mo.');
+      return;
+    }
     setLecture(true);
     setErreur(null);
     setFichier(null);
@@ -249,7 +253,15 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
     try {
       const nom = source.name.toLowerCase();
       if (nom.endsWith('.fit')) {
-        const { points, session } = parserFit(new Uint8Array(await source.arrayBuffer()));
+        const tampon = new Uint8Array(await source.arrayBuffer());
+        let points;
+        let session;
+        try {
+          ({ points, session } = parserFit(tampon));
+        } finally {
+          tampon.fill(0);
+        }
+        if (points.length > 100_000) throw new Error('trop de points');
         setFichier({
           nom: source.name,
           points,
@@ -257,10 +269,12 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
           dureeTotaleS: session.dureeS ?? null,
         });
       } else if (nom.endsWith('.gpx') || nom.endsWith('.tcx')) {
-        const texte = await source.text();
+        let texte: string | null = await source.text();
         const tcx = nom.endsWith('.tcx');
         const points = tcx ? parserTcx(texte) : parserGpx(texte);
         const totaux = tcx ? totauxTcx(texte) : { distanceM: null, dureeS: null };
+        texte = null;
+        if (points.length > 100_000) throw new Error('trop de points');
         if (points.length < 2 && totaux.distanceM === null && totaux.dureeS === null) {
           throw new Error('trop peu de points');
         }
@@ -290,7 +304,8 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
         <legend>Positions GPS du fichier</legend>
         <p id={`${id}-gps-aide`} className="outil__etiquette">
           Un fichier de sortie contient vos positions, souvent avec le lieu de départ. Choisissez s’il faut les
-          utiliser. Dans les deux cas, elles restent sur cet appareil : BENEX ATHLETIC ne les reçoit jamais.
+          utiliser. Le fichier brut reste sur cet appareil. Si vous enregistrez la sortie après avoir choisi d’utiliser
+          les positions, les points partent pour le rognage serveur. Aucune latitude ni longitude n’est gardée.
         </p>
         <div className="choix-gps__option">
           <input
@@ -319,10 +334,11 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
             aria-describedby={`${id}-gps-oui-detail`}
           />
           <div>
-            <label htmlFor={`${id}-gps-oui`}>Utiliser les positions, dans ce navigateur seulement</label>
+            <label htmlFor={`${id}-gps-oui`}>Utiliser les positions</label>
             <p id={`${id}-gps-oui-detail`} className="outil__etiquette">
               La distance, l’allure par kilomètre, le profil d’altitude et le tracé sont calculés ici, sur votre
-              appareil. Vos zones de confidentialité masquent une partie du tracé.
+              appareil. Vos zones de confidentialité masquent une partie du tracé. Si vous enregistrez la sortie, les
+              points partent pour le rognage serveur ; aucune latitude ni longitude n’est gardée.
             </p>
           </div>
         </div>
@@ -612,8 +628,9 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
             ) : valeursJournal ? (
               <>
                 <p className="outil__etiquette">
-                  Seuls la date, les chiffres et le titre sont enregistrés. Aucune position n’est envoyée : la trace GPS
-                  n’est pas conservée, et la sortie reste privée jusqu’à ce que vous la partagiez.
+                  La date, les chiffres et le titre sont enregistrés. Si vous avez choisi d’utiliser les positions, le
+                  serveur rogne 200 m au départ et à l’arrivée, puis ne garde qu’un dessin sans coordonnées. La sortie
+                  reste privée jusqu’à ce que vous la partagiez. Le tracé n’est pas partagé.
                 </p>
                 {valeursManquantes ? (
                   <p className="callout">
@@ -639,7 +656,16 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
                   key={`${fichier.nom}-${fichier.points.length}-${String(choix)}`}
                   action={enregistrerImport}
                   valeurs={valeursJournal}
-                  champsCaches={frequences}
+                  champsCaches={{
+                    ...frequences,
+                    ...(choix === true && fichier.points.length >= 2
+                      ? {
+                          pointsGps: JSON.stringify(
+                            fichier.points.map((point) => ({ lat: point.lat, lon: point.lon })),
+                          ),
+                        }
+                      : {}),
+                  }}
                   libelleBouton="Enregistrer dans mon journal"
                 />
               </>

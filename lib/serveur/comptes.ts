@@ -375,6 +375,9 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         fcMoyenne: s.fcMoyenne,
         fcMax: s.fcMax,
         origine: s.origine,
+        // Dessin normalisé, sans latitude ni longitude. Null si aucun tracé n’est gardé.
+        traceGps: s.traceGps,
+        traceMasquee: s.traceMasquee,
         partage: s.partage,
         partageLe: s.partageLe,
         creeLe: s.creeLe,
@@ -554,6 +557,7 @@ export async function retirerCompte(d: Depots, usagerId: string): Promise<void> 
   await d.alertesSuivi.supprimerDe(usagerId);
   await d.preferencesRappels.supprimerDe(usagerId);
   await d.rappelsEnvoyes.supprimerDe(usagerId);
+  await d.bilansRecuperation.supprimerDe(usagerId);
   await d.usagers.supprimer(usagerId);
 }
 

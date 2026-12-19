@@ -18,27 +18,26 @@ export default async function Page() {
     <>
       <PageHero
         kicker="Mon espace"
-        title="Mon journal"
-        lead={`${sorties.length} sortie${sorties.length > 1 ? 's' : ''}. Chaque sortie reste privée jusqu’à ce que vous la partagiez.`}
-        crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/mon-espace', label: 'Mon espace' },
-          { label: 'Mon journal' },
-        ]}
+        title="Activités"
+        lead={`${sorties.length} sortie${sorties.length > 1 ? 's' : ''}. Chaque sortie reste privée jusqu’à ce que vous la partagiez. Un tracé simplifié, sans coordonnées, s’affiche seulement s’il a été gardé.`}
+        crumbs={[{ href: '/', label: 'Accueil' }, { href: '/mon-espace', label: 'Mon espace' }, { label: 'Activités' }]}
       />
       <section className="sec">
         <div className="wrap">
           <div className="btn-row">
             <Link className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
-              Ajouter une sortie
+              Enregistrer une sortie
             </Link>
             <Link className="btn btn--ghost" href="/outils/import">
-              Importer un fichier FIT, GPX ou TCX
+              Importer GPX / FIT
             </Link>
           </div>
+          <p className="small">
+            Repères indicatifs d’entraînement — ne remplacent pas un avis médical. Votre coach valide tout ajustement.
+          </p>
           {sorties.length === 0 ? (
             <p className="callout">
-              Aucune sortie pour l’instant. Ajoutez votre première sortie ou importez le résumé d’un fichier de montre.
+              Aucune activité enregistrée. Importez un fichier GPX/FIT ou saisissez votre première sortie.
             </p>
           ) : (
             <ul className="liste-sorties">
@@ -52,6 +51,10 @@ export default async function Page() {
                     distanceM={s.distanceM}
                     dureeS={s.dureeS}
                     allure={s.allure}
+                    rpe={s.rpe}
+                    deniveleM={s.deniveleM}
+                    trace={s.traceGps}
+                    traceMasquee={s.traceMasquee}
                     pied={<span>{s.partage === 'membres' ? 'Partagée avec les membres' : 'Privée'}</span>}
                   />
                 </li>

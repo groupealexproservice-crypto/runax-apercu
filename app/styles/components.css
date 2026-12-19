@@ -30,7 +30,7 @@
   color: var(--ink);
 }
 .btn--primary:hover {
-  background: #ff7552;
+  background: #e34402;
 }
 .btn--ghost {
   border-color: var(--line-2);
@@ -40,12 +40,13 @@
   border-color: var(--chalk);
 }
 .btn--light {
-  background: var(--chalk);
-  color: var(--ink);
+  background: var(--inverse);
+  color: var(--inverse-text);
 }
 .btn--dark {
-  background: var(--graphite);
-  color: var(--chalk);
+  background: var(--graphite-0);
+  color: var(--ink);
+  border-color: var(--line);
 }
 .btn--sm {
   min-height: 40px;
@@ -70,6 +71,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 24px;
+  padding: 4px 0;
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -77,7 +80,7 @@
 }
 .link-arrow::after {
   content: '→';
-  color: var(--accent);
+  color: var(--accent-ink);
   transition: transform var(--t-fast) var(--ease);
 }
 .link-arrow:hover::after {
@@ -100,9 +103,9 @@
   border: 1px solid;
 }
 .badge--example {
-  color: var(--accent);
-  border-color: rgba(255, 96, 56, 0.45);
-  background: rgba(255, 96, 56, 0.12);
+  color: var(--accent-ink);
+  border-color: rgba(194, 65, 12, 0.35);
+  background: var(--accent-soft);
 }
 .badge--confirm {
   color: var(--warn);
@@ -112,7 +115,7 @@
 .badge--neutral {
   color: var(--chalk);
   border-color: var(--line-2);
-  background: rgba(10, 10, 12, 0.6);
+  background: var(--graphite-1);
 }
 .badge--solid {
   color: var(--ink);
@@ -138,7 +141,7 @@
   font-weight: 600;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #e7e5e0;
+  color: var(--accent-ink);
 }
 @media (max-width: 760px) {
   .kicker {
@@ -162,7 +165,7 @@
   font-weight: 700;
   font-size: 1rem;
   letter-spacing: 0.14em;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .sec {
   padding-block: clamp(56px, 8vw, 112px);
@@ -171,7 +174,7 @@
   padding-block: clamp(36px, 5vw, 64px);
 }
 .sec--light {
-  background: var(--chalk);
+  background: var(--graphite-1);
   color: var(--ink);
 }
 .sec-head {
@@ -196,7 +199,7 @@
 }
 .lead {
   font-size: 1.125rem;
-  color: #d0cec9;
+  color: var(--ink);
   max-width: 560px;
 }
 .sec--light .lead,
@@ -222,7 +225,7 @@
   position: relative;
   padding: clamp(48px, 6vw, 84px) 0 clamp(36px, 5vw, 64px);
   border-bottom: 1px solid var(--line);
-  background: var(--graphite);
+  background: var(--graphite-0);
   overflow: hidden;
 }
 .page-hero h1 {
@@ -248,7 +251,12 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(10, 10, 12, 0.96) 0%, rgba(10, 10, 12, 0.7) 55%, rgba(10, 10, 12, 0.3));
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(255, 255, 255, 0.78) 55%,
+    rgba(255, 255, 255, 0.4)
+  );
 }
 .page-hero > .wrap {
   position: relative;
@@ -381,20 +389,20 @@ a.card:hover,
   border-radius: var(--r-pill);
   border: 1px solid var(--line-2);
   background: transparent;
-  color: #d6d4cf;
+  color: var(--muted);
   font-size: 0.8125rem;
   letter-spacing: 0.02em;
 }
 .chip:hover {
-  background: var(--chalk);
-  color: var(--ink);
-  border-color: var(--chalk);
+  background: var(--inverse);
+  color: var(--inverse-text);
+  border-color: var(--inverse);
 }
 .chip[aria-pressed='true'],
 .chip.is-on {
-  background: var(--chalk);
-  color: var(--ink);
-  border-color: var(--chalk);
+  background: var(--inverse);
+  color: var(--inverse-text);
+  border-color: var(--inverse);
 }
 
 /* Formulaires */
@@ -442,10 +450,10 @@ a.card:hover,
   border-color: transparent;
 }
 .input[aria-invalid='true'] {
-  border-color: #ff8a6a;
+  border-color: #9a3412;
 }
 .field__error {
-  color: #ff9a80;
+  color: #9a3412;
   font-size: 0.8125rem;
 }
 .field__hint {
@@ -458,7 +466,7 @@ a.card:hover,
   align-items: flex-start;
   font-size: 0.875rem;
   line-height: 1.5;
-  color: #d6d4cf;
+  color: var(--ink);
 }
 .check input {
   width: 22px;
@@ -500,7 +508,7 @@ fieldset {
   background: rgba(255, 96, 56, 0.07);
   padding: 16px 20px;
   border-radius: 0 12px 12px 0;
-  color: #d6d4cf;
+  color: var(--ink);
   font-size: 0.9375rem;
 }
 .callout strong {
@@ -604,7 +612,7 @@ fieldset {
 .prose {
   max-width: 72ch;
   font-size: 1.0625rem;
-  color: #d9d7d2;
+  color: var(--ink);
 }
 .prose > * + * {
   margin-top: 1em;

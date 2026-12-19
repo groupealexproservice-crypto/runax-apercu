@@ -60,7 +60,9 @@ export default async function Page({
           <HealthNote />
 
           <h2>Alertes à valider</h2>
-          <p>Valider, ajuster ou ignorer n’écrit rien dans le programme. Ajuster envoie votre note dans le fil.</p>
+          <p>
+            Valider, ajuster ou ignorer n’écrit rien dans le programme. Ajuster ouvre un brouillon, sans rien publier.
+          </p>
           {ouvertes.length === 0 ? (
             <p>Aucune alerte ouverte.</p>
           ) : (
@@ -71,23 +73,35 @@ export default async function Page({
                   <form action={deciderAlerteCoach} className="btn-row">
                     <input type="hidden" name="athleteId" value={id} />
                     <input type="hidden" name="alerteId" value={alerte.id} />
-                    <button className="btn btn--primary" type="submit" name="decision" value="validee_envoyee">
+                    <button className="btn btn--primary" type="submit" name="decision" value="validee">
                       Valider
                     </button>
+                  </form>
+                  <form action={deciderAlerteCoach} className="btn-row">
+                    <input type="hidden" name="athleteId" value={id} />
+                    <input type="hidden" name="alerteId" value={alerte.id} />
+                    <label>
+                      Motif
+                      <select name="note" required defaultValue="">
+                        <option value="" disabled>
+                          Choisir
+                        </option>
+                        <option value="Déjà vu avec l’athlète">Déjà vu avec l’athlète</option>
+                        <option value="Hors sujet">Hors sujet</option>
+                        <option value="Données insuffisantes">Données insuffisantes</option>
+                      </select>
+                    </label>
                     <button className="btn btn--ghost" type="submit" name="decision" value="ignoree">
                       Ignorer
                     </button>
                   </form>
                   <form action={deciderAlerteCoach}>
                     <input type="hidden" name="athleteId" value={id} />
+                    <input type="hidden" name="correspondant" value={espace.athleteId} />
                     <input type="hidden" name="alerteId" value={alerte.id} />
-                    <input type="hidden" name="decision" value="ajustee_envoyee" />
-                    <label>
-                      Note d’ajustement
-                      <textarea name="note" required maxLength={2000} />
-                    </label>
+                    <input type="hidden" name="decision" value="ajustee" />
                     <button className="btn btn--ghost" type="submit">
-                      Envoyer l’ajustement
+                      Ajuster
                     </button>
                   </form>
                 </li>

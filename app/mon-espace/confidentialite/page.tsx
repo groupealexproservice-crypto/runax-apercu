@@ -101,7 +101,10 @@ export default async function Page() {
             <ul className="liste-regles">
               <li>Vos sorties : seulement celles que vous partagez, avec leur titre, leurs chiffres et leurs notes.</li>
               <li>Votre profil : seulement s’il est public.</li>
-              <li>Aucune position GPS : les traces ne sont jamais conservées, seulement le résumé de la sortie.</li>
+              <li>
+                Aucun tracé n’est montré aux autres membres. Le dessin gardé ne contient pas de coordonnées. Votre
+                coach, pendant un suivi actif, peut le lire. Vous pouvez l’effacer depuis la sortie.
+              </li>
               <li>Aucune donnée de santé : la fréquence cardiaque n’est jamais montrée aux membres ni aux coachs.</li>
             </ul>
           </section>

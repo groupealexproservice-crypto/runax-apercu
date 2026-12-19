@@ -56,7 +56,8 @@ export function alertesFatigue(seances: readonly SeanceCharge[], aujourdhui: str
   }
   const chargeRecente = somme(recentes);
   const chargePrecedente = somme(precedentes);
-  if (chargePrecedente > 0 && chargeRecente > chargePrecedente * HAUSSE_CHARGE) {
+  const seancesNoteesAvant = precedentes.filter((s) => s.rpe !== null).length;
+  if (seancesNoteesAvant >= 2 && chargePrecedente > 0 && chargeRecente > chargePrecedente * HAUSSE_CHARGE) {
     alertes.push({
       code: 'charge-hausse',
       message: `Charge des 7 derniers jours (${chargeRecente}) au-dessus de la semaine précédente (${chargePrecedente}).`,

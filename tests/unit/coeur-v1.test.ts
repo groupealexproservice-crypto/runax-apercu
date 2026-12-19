@@ -52,6 +52,7 @@ describe('charge et alertes', () => {
   it('signale deux efforts élevés et une hausse de charge', () => {
     const seances = [
       { date: '2026-12-01', rpe: 5, dureeS: 3600 },
+      { date: '2026-12-02', rpe: 5, dureeS: 1800 },
       { date: '2026-12-10', rpe: 8, dureeS: 3600 },
       { date: '2026-12-11', rpe: 9, dureeS: 3600 },
     ];

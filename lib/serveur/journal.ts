@@ -7,8 +7,10 @@ import { randomUUID } from 'node:crypto';
 import { accordEnCours, frequencesGardables, type Frequences } from '@/lib/domain/consentements';
 import { chargeSeance } from '@/lib/domain/charge';
 import { indicateurs, libelleType, peutPartager, type OrigineSortie, type SortieValidee } from '@/lib/domain/sorties';
+import { noterEvenement } from './audit';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
+import { tracePourStockage } from './trace-gps';
 import type { SortieStockee } from './modele';
 import { exigerAdresseConfirmee } from './securite-compte';
 
@@ -37,6 +39,8 @@ export interface SortieJournal {
   fcMax: number | null;
   ressenti: string;
   rpe: number | null;
+  traceGps: SortieStockee['traceGps'];
+  traceMasquee: boolean;
   charge: number | null;
   origine: OrigineSortie;
   partage: Partage;
@@ -64,6 +68,8 @@ function versJournal(s: SortieStockee): SortieJournal {
     fcMax: s.fcMax,
     ressenti: s.ressenti,
     rpe: s.rpe,
+    traceGps: s.traceGps ?? null,
+    traceMasquee: s.traceMasquee === true,
     charge: chargeSeance(s.rpe, s.dureeS),
     origine: s.origine,
     partage: s.partage,
@@ -101,9 +107,80 @@ export async function sortieDeJournal(
   return sortie && sortie.auteurId === usagerId ? versJournal(sortie) : null;
 }
 
+export interface SortieLue {
+  sortie: SortieJournal;
+  proprietaire: boolean;
+}
+
+/**
+ * Lecture d'une sortie et de son dessin. L'athlète propriétaire lit la sienne. Le coach d'une
+ * affectation active lit les sorties hors origine Strava. Un administrateur lit une sortie partagée,
+ * ou une sortie privée seulement si un signalement ouvert la vise. Chaque lecture d'administrateur
+ * est inscrite au journal d'audit. La fréquence cardiaque reste réservée à l'athlète.
+ */
+export async function sortiePourLecteur(
+  lecteur: { id: string; estAdmin: boolean },
+  sortieId: string,
+  options?: OptionsStockage,
+): Promise<SortieLue | null> {
+  const stockage = stockageDe(options);
+  const sortie = await stockage.lire((d) => d.sorties.parId(sortieId));
+  if (!sortie) return null;
+  if (sortie.auteurId === lecteur.id) return { sortie: versJournal(sortie), proprietaire: true };
+  const affecte = await stockage.lire(async (d) =>
+    (await d.affectations.deAthlete(sortie.auteurId)).some(
+      (affectation) => affectation.coachId === lecteur.id && affectation.statut === 'active',
+    ),
+  );
+  if (affecte) {
+    if (sortie.origine === 'strava') return null;
+    const vue = versJournal(sortie);
+    return { sortie: { ...vue, fcMoyenne: null, fcMax: null, ressenti: '', notes: '' }, proprietaire: false };
+  }
+  if (!lecteur.estAdmin) return null;
+  const signalee = await stockage.lire(async (d) =>
+    (await d.signalements.sortiesSignalees([sortie.id])).has(sortie.id),
+  );
+  if (sortie.partage !== 'membres' && !signalee) return null;
+  await stockage.transaction((d) =>
+    noterEvenement(d, {
+      action: 'trace.lire',
+      acteurId: lecteur.id,
+      acteurRole: 'administrateur',
+      cibleType: 'sortie',
+      cibleId: sortie.id,
+    }),
+  );
+  const vue = versJournal(sortie);
+  return { sortie: { ...vue, fcMoyenne: null, fcMax: null, ressenti: '', notes: '' }, proprietaire: false };
+}
+
+/** Journal d'un athlète, lu par son coach assigné. Sans fréquence cardiaque. */
+export async function journalPourCoach(
+  coachId: string,
+  athleteId: string,
+  options?: OptionsStockage,
+): Promise<SortieJournal[] | null> {
+  const stockage = stockageDe(options);
+  const affecte = await stockage.lire(async (d) =>
+    (await d.affectations.deAthlete(athleteId)).some(
+      (affectation) => affectation.coachId === coachId && affectation.statut === 'active',
+    ),
+  );
+  if (!affecte) return null;
+  const sorties = (await stockage.lire((d) => d.sorties.deAuteur(athleteId))).filter(
+    (sortie) => sortie.origine !== 'strava',
+  );
+  return sorties.sort(parDateDecroissante).map((sortie) => {
+    const vue = versJournal(sortie);
+    return { ...vue, fcMoyenne: null, fcMax: null, ressenti: '', notes: '' };
+  });
+}
+
 /**
  * Crée une sortie privée. La fréquence cardiaque d'un fichier importé n'est gardée qu'avec l'accord « sante » en
- * cours, relu dans la transaction : sans accord, elle est ignorée sans message (le formulaire ne l'envoie pas).
+ * cours, relu dans la transaction après le verrou du compte : sans accord, elle est ignorée sans message (le
+ * formulaire ne l'envoie pas). Le verrou sérialise cette lecture avec le retrait de l'accord.
  */
 export async function creerSortie(
   usagerId: string,
@@ -111,10 +188,12 @@ export async function creerSortie(
   origine: OrigineSortie,
   options?: OptionsCreationSortie,
   frequences?: Frequences,
+  pointsBruts?: readonly { lat: number; lon: number }[],
 ): Promise<string> {
   const id = randomUUID();
   const maintenant = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
+    if (!(await d.usagers.verrouiller(usagerId))) throw new ErreurMetier('Compte introuvable.');
     if (options?.refuserDoublon) {
       const proches = (await d.sorties.deAuteur(usagerId)).filter(
         (sortie) =>
@@ -130,6 +209,7 @@ export async function creerSortie(
         fc = frequencesGardables(frequences.fcMoyenne, frequences.fcMax);
       }
     }
+    const traceGps = origine === 'fichier' && pointsBruts ? tracePourStockage(pointsBruts) : null;
     await d.sorties.inserer({
       id,
       auteurId: usagerId,
@@ -143,6 +223,8 @@ export async function creerSortie(
       ressenti: valeur.ressenti,
       rpe: valeur.rpe,
       ...fc,
+      traceGps,
+      traceMasquee: origine === 'fichier' && Boolean(pointsBruts && pointsBruts.length >= 2) && traceGps === null,
       origine,
       partage: 'prive',
       partageLe: null,
@@ -184,6 +266,14 @@ export async function modifierSortie(
  * Supprime la sortie et ses réactions. Les signalements qui la visaient, ou visaient un de ses commentaires,
  * sont marqués comme sans objet : l'équipe ne voit plus le contenu.
  */
+/** Efface le dessin seulement. La sortie et ses chiffres restent. */
+export async function supprimerTrace(usagerId: string, sortieId: string, options?: OptionsStockage): Promise<void> {
+  await stockageDe(options).transaction(async (d) => {
+    const sortie = await sortieDeUsager(d, usagerId, sortieId);
+    await d.sorties.definirTrace(sortie.id, null);
+  });
+}
+
 export async function supprimerSortie(usagerId: string, sortieId: string, options?: OptionsStockage): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
     const sortie = await sortieDeUsager(d, usagerId, sortieId);

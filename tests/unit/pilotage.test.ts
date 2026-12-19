@@ -57,6 +57,7 @@ describe('signaux de suivi', () => {
     const signaux = signauxDeSuivi(
       [
         seance({ date: '2026-12-10', rpe: 4, dureeS: 1800 }),
+        seance({ date: '2026-12-09', rpe: 4, dureeS: 1800 }),
         seance({ date: '2026-12-17', rpe: 8, dureeS: 3600 }),
         seance({ date: JOUR, rpe: 8, dureeS: 3600 }),
       ],
@@ -193,10 +194,11 @@ describe('écriture du pilotage', () => {
         detail: '2 séances à effort ressenti 8 ou plus sur 7 jours.',
         detecteeLe: '2026-12-18T15:00:00.000Z',
         decideeLe: null,
+        motifDecision: null,
       });
     });
     await deciderAlerte('coach', 'alerte-1', 'validee_envoyee', '', options);
-    await expect(deciderAlerte('coach', 'alerte-1', 'ignoree', '', options)).rejects.toThrow(/déjà décidée/);
+    await expect(deciderAlerte('coach', 'alerte-1', 'ignoree', 'Hors sujet', options)).rejects.toThrow(/déjà décidée/);
     const messages = await stockage.lire((d) => d.messagesCoach.duFil('athlete', 'coach'));
     expect(messages).toHaveLength(1);
   });

@@ -17,8 +17,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#0a0a0c',
-    theme_color: '#0a0a0c',
+    background_color: '#ffffff',
+    theme_color: '#ffffff',
     categories: ['sports', 'health', 'education'],
     icons: [
       { src: '/icones/runax-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

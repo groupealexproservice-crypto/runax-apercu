@@ -37,13 +37,19 @@ export async function deciderAlerteCoach(formData: FormData): Promise<void> {
   const usager = await exigerUsager(`/mon-espace/coach/athletes/${athleteId}`);
   const alerteId = typeof formData.get('alerteId') === 'string' ? String(formData.get('alerteId')) : '';
   const note = typeof formData.get('note') === 'string' ? String(formData.get('note')) : '';
+  const decision = String(formData.get('decision') ?? '');
+  const correspondant = typeof formData.get('correspondant') === 'string' ? String(formData.get('correspondant')) : '';
   try {
-    await deciderAlerte(usager.id, alerteId, lireDecision(String(formData.get('decision') ?? '')), note);
+    await deciderAlerte(usager.id, alerteId, lireDecision(decision), note);
   } catch (erreur) {
     if (!(erreur instanceof ErreurMetier)) throw erreur;
     redirect(`/mon-espace/coach/athletes/${athleteId}?avis=alerte`);
   }
   revalidatePath(`/mon-espace/coach/athletes/${athleteId}`);
+  revalidatePath('/mon-espace/coach');
   revalidatePath('/mon-espace/pilotage');
+  if ((decision === 'ajustee' || decision === 'ajustee_envoyee') && correspondant !== '') {
+    redirect(`/mon-espace/messages/${correspondant}?brouillon=1`);
+  }
   redirect(`/mon-espace/coach/athletes/${athleteId}`);
 }

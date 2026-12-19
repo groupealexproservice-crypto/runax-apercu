@@ -34,6 +34,7 @@ export const FICHIERS_PUBLICS = [
   'public/hors-ligne.html',
   'public/hors-ligne.css',
   'public/sw.js',
+  'public/images/coureur-hero.jpg',
 ];
 
 /** Extrait le symbole du logo officiel (cercle et croisement), sans le mot « RUNAX ». */

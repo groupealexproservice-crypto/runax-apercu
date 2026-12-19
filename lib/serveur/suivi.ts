@@ -108,6 +108,7 @@ export async function suiviDesAthletes(
 export interface FilCoach {
   athleteId: string;
   coachId: string;
+  affectationId: string;
   messages: MessageCoachStocke[];
   ecriture: boolean;
 }
@@ -144,14 +145,32 @@ async function paireDe(
   d: Depots,
   lecteurId: string,
   correspondantId: string,
-): Promise<{ athleteId: string; coachId: string; active: boolean; lisible: boolean } | null> {
+): Promise<{
+  athleteId: string;
+  coachId: string;
+  affectationId: string;
+  active: boolean;
+  lisible: boolean;
+} | null> {
   const commeAthlete = (await d.affectations.deAthlete(lecteurId)).filter((a) => a.coachId === correspondantId);
-  if (commeAthlete.length > 0) {
-    return { athleteId: lecteurId, coachId: correspondantId, ...droitsDuFil(commeAthlete.map((a) => a.statut)) };
+  const retenueAthlete = affectationRetenue(commeAthlete);
+  if (retenueAthlete) {
+    return {
+      athleteId: lecteurId,
+      coachId: correspondantId,
+      affectationId: retenueAthlete.id,
+      ...droitsDuFil(commeAthlete.map((a) => a.statut)),
+    };
   }
   const commeCoach = (await d.affectations.deCoach(lecteurId)).filter((a) => a.athleteId === correspondantId);
-  if (commeCoach.length > 0) {
-    return { athleteId: correspondantId, coachId: lecteurId, ...droitsDuFil(commeCoach.map((a) => a.statut)) };
+  const retenueCoach = affectationRetenue(commeCoach);
+  if (retenueCoach) {
+    return {
+      athleteId: correspondantId,
+      coachId: lecteurId,
+      affectationId: retenueCoach.id,
+      ...droitsDuFil(commeCoach.map((a) => a.statut)),
+    };
   }
   return null;
 }
@@ -165,9 +184,14 @@ async function filDePaire(
   active: boolean,
 ): Promise<FilCoach | null> {
   if (!peutLireFil(lecteurId, athleteId, coachId, estAdmin)) return null;
+  const affectation = affectationRetenue(
+    (await d.affectations.deAthlete(athleteId)).filter((candidate) => candidate.coachId === coachId),
+  );
+  if (!affectation) return null;
   return {
     athleteId,
     coachId,
+    affectationId: affectation.id,
     messages: await d.messagesCoach.duFil(athleteId, coachId),
     ecriture: peutEcrireFil(lecteurId, athleteId, coachId, estAdmin, active),
   };

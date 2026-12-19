@@ -90,8 +90,8 @@ les plus protecteurs pour tous :
 
 - profil privé et sorties privées par défaut ; partager demande une action expresse et une adresse confirmée ;
 - rien n'est visible sans être connecté, et les pages de la communauté ne sont pas proposées aux moteurs de recherche ;
-- aucune position GPS n'est recueillie ni partagée, aucun suivi en direct ; les fichiers de montre sont lus dans le
-  navigateur, et le tracé affiché masque le début et la fin de la trace ;
+- aucun suivi GPS en direct ; les fichiers de montre sont lus dans le navigateur ; un tracé gardé ne contient ni
+  latitude ni longitude, et le début comme la fin sont rognés de 200 m avant l'écriture ;
 - pas de messagerie entre membres de la communauté : les échanges visibles se limitent aux commentaires sur les
   sorties partagées. Un fil de suivi n'existe qu'entre un athlète et le coach qui lui est assigné ; l'équipe autorisée
   peut le lire. Ce fil n'accepte ni photo ni vidéo ;

@@ -30,6 +30,7 @@ const TABLES = [
   'alertes_suivi',
   'preferences_rappels',
   'rappels_envoyes',
+  'bilans_recuperation',
 ];
 
 /**

@@ -152,7 +152,13 @@ const parseur = new XMLParser({
   parseTagValue: false,
   parseAttributeValue: false,
   trimValues: true,
+  processEntities: false,
 });
+
+/** Refuse un XML qui déclare une DTD ou une entité, avant toute analyse. */
+export function xmlSansEntite(xml: string): boolean {
+  return !/<!DOCTYPE/i.test(xml) && !/<!ENTITY/i.test(xml);
+}
 
 function enfants(noeud: unknown, cle: string): Noeud[] {
   if (!noeud || typeof noeud !== 'object') return [];
@@ -183,6 +189,7 @@ function horodatage(valeur: string | undefined): number | undefined {
 
 /** Points d'un fichier GPX 1.0 ou 1.1 (trkpt, avec fréquence cardiaque si l'extension TrackPointExtension est présente). */
 export function parserGpx(xml: string): PointTrace[] {
+  if (!xmlSansEntite(xml)) throw new Error('xml refuse');
   const doc: unknown = parseur.parse(xml);
   const points: PointTrace[] = [];
   for (const gpx of enfants(doc, 'gpx')) {
@@ -209,6 +216,7 @@ export function parserGpx(xml: string): PointTrace[] {
  * Null pour une valeur absente ou nulle.
  */
 export function totauxTcx(xml: string): { distanceM: number | null; dureeS: number | null } {
+  if (!xmlSansEntite(xml)) throw new Error('xml refuse');
   const doc: unknown = parseur.parse(xml);
   let distanceM = 0;
   let dureeS = 0;
@@ -229,6 +237,7 @@ export function totauxTcx(xml: string): { distanceM: number | null; dureeS: numb
 
 /** Points d'un fichier TCX (Garmin Training Center), avec altitude et fréquence cardiaque. */
 export function parserTcx(xml: string): PointTrace[] {
+  if (!xmlSansEntite(xml)) throw new Error('xml refuse');
   const doc: unknown = parseur.parse(xml);
   const points: PointTrace[] = [];
   for (const tcx of enfants(doc, 'TrainingCenterDatabase')) {

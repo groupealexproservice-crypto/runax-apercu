@@ -12,8 +12,15 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function Page({ params }: { params: Promise<{ correspondant: string }> }) {
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ correspondant: string }>;
+  searchParams: Promise<{ brouillon?: string }>;
+}) {
   const { correspondant } = await params;
+  const { brouillon } = await searchParams;
   const usager = await exigerUsager(`/mon-espace/messages/${correspondant}`);
   const fil = await filPour(usager.id, correspondant, usager.estAdmin);
   if (!fil) notFound();
@@ -46,6 +53,14 @@ export default async function Page({ params }: { params: Promise<{ correspondant
               </li>
             ))}
           </ol>
+          {brouillon === '1' ? (
+            <p className="callout" role="status">
+              Brouillon d’ajustement. Rien n’est envoyé tant que vous n’écrivez pas, et aucun programme n’est publié.{' '}
+              {usager.id === fil.coachId ? (
+                <Link href={`/mon-espace/coach/athletes/${fil.affectationId}`}>Modifier le programme</Link>
+              ) : null}
+            </p>
+          ) : null}
           {fil.ecriture ? (
             <FormulaireMessage correspondant={correspondant} />
           ) : (

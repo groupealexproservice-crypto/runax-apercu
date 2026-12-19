@@ -210,6 +210,13 @@ export interface SortieStockee {
   ressenti: string;
   /** Effort ressenti de 1 à 10. Null si la personne ne l'a pas indiqué. */
   rpe: number | null;
+  /**
+   * Dessin normalisé, sans latitude ni longitude. Null si la sortie n'a pas de tracé, ou si le rognage
+   * de confidentialité ne laisse pas assez de points.
+   */
+  traceGps?: import('@/lib/domain/trace-stockee').TraceStockee | null;
+  /** Vrai seulement si un import a été rogné et qu’aucun dessin publiable n’est resté. */
+  traceMasquee?: boolean;
   origine: 'saisie' | 'fichier' | 'strava';
   partage: 'prive' | 'membres';
   partageLe: string | null;
@@ -382,6 +389,19 @@ export interface AlerteSuiviStockee {
   detail: string;
   detecteeLe: string;
   decideeLe: string | null;
+  /** Motif d'un refus. Null tant que l'alerte n'est pas ignorée. */
+  motifDecision?: string | null;
+}
+
+/** Bilan de récupération d'un jour. Une valeur non saisie reste nulle. */
+export interface BilanRecuperationStocke {
+  athleteId: string;
+  dateBilan: string;
+  fatigue: number | null;
+  sommeilMin: number | null;
+  qualiteSommeil: number | null;
+  note: string | null;
+  saisiLe: string;
 }
 
 /** Rappel choisi par la personne. Inactif tant qu'elle ne l'a pas demandé. */
@@ -435,6 +455,8 @@ export interface Donnees {
   alertesSuivi?: AlerteSuiviStockee[];
   preferencesRappels?: PreferenceRappelStockee[];
   rappelsEnvoyes?: RappelEnvoyeStocke[];
+  /** Bilans de récupération (migration 0014). Absents des fichiers plus anciens. */
+  bilansRecuperation?: BilanRecuperationStocke[];
 }
 
 /**
@@ -475,6 +497,12 @@ export function completerDonnees(d: Donnees): Donnees {
     brut.fcMax ??= null;
     brut.ressenti ??= '';
     brut.rpe ??= null;
+    brut.traceGps ??= null;
+    brut.traceMasquee ??= false;
+  }
+  for (const alerte of d.alertesSuivi ?? []) {
+    const brut = alerte as Partial<AlerteSuiviStockee> & AlerteSuiviStockee;
+    brut.motifDecision ??= null;
   }
   d.profils ??= [];
   d.abonnements ??= [];
@@ -484,6 +512,7 @@ export function completerDonnees(d: Donnees): Donnees {
   d.alertesSuivi ??= [];
   d.preferencesRappels ??= [];
   d.rappelsEnvoyes ??= [];
+  d.bilansRecuperation ??= [];
   for (const signalement of d.signalements) {
     // Modération (C2) : la date de fermeture n'était pas gardée ; la date du signalement la remplace, comme dans la
     // migration 0004.
@@ -528,5 +557,6 @@ export function donneesVides(): Donnees {
     alertesSuivi: [],
     preferencesRappels: [],
     rappelsEnvoyes: [],
+    bilansRecuperation: [],
   };
 }
