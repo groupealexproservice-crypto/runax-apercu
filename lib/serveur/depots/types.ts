@@ -50,7 +50,10 @@ export interface OptionsLecture {
   verrouiller?: boolean;
 }
 
-export type ChampsProfil = Pick<UsagerStocke, 'pseudo' | 'pseudoNormalise' | 'biographie' | 'profilPublic'>;
+export type ChampsProfil = Pick<UsagerStocke, 'pseudo' | 'pseudoNormalise' | 'biographie' | 'profilPublic'> & {
+  /** Absent : le prénom déjà enregistré reste inchangé. */
+  prenom?: string;
+};
 export type ChampsSortie = Pick<
   SortieStockee,
   'date' | 'type' | 'titre' | 'distanceM' | 'dureeS' | 'deniveleM' | 'notes' | 'ressenti' | 'rpe' | 'modifieLe'

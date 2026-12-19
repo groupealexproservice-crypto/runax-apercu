@@ -40,10 +40,10 @@ export function SeancesStructurees({
               value="accepter"
               disabled={decisionEnCours}
             >
-              Accepter l’écart
+              Accepter
             </button>
             <button className="btn btn--ghost" type="submit" name="decision" value="refuser" disabled={decisionEnCours}>
-              Refuser l’écart
+              Refuser
             </button>
           </form>
           <MessageForm etat={decision} id="decision-allure" />

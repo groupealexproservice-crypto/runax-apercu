@@ -3,13 +3,15 @@
 import { useActionState, useId } from 'react';
 import { ChampCase, ChampTexte, ChampZone, MessageForm } from '@/components/ui/Champs';
 import { sauverProfil } from '@/lib/actions/compte';
-import { BIOGRAPHIE_MAX } from '@/lib/domain/comptes';
+import { BIOGRAPHIE_MAX, PRENOM_MAX } from '@/lib/domain/comptes';
 
 export function FormulaireProfil({
+  prenom,
   pseudo,
   biographie,
   profilPublic,
 }: {
+  prenom: string;
   pseudo: string;
   biographie: string;
   profilPublic: boolean;
@@ -22,6 +24,16 @@ export function FormulaireProfil({
   return (
     <form action={action} className="form" noValidate>
       <MessageForm etat={etat} id={`${id}-message`} />
+      <ChampTexte
+        id={`${id}-prenom`}
+        nom="prenom"
+        label="Prénom"
+        defaut={v ? v.prenom : prenom}
+        erreur={e.prenom}
+        autoComplete="given-name"
+        maxLength={PRENOM_MAX}
+        indice="Facultatif. S’il est vide, l’écran Aujourd’hui affiche seulement « Bonjour »."
+      />
       <ChampTexte
         id={`${id}-pseudo`}
         nom="pseudo"

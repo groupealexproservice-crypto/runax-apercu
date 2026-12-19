@@ -301,6 +301,7 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
     if (!('secondFacteurCodes' in champs)) champs.secondFacteurCodes = null;
     if (!('secondFacteurActiveLe' in champs)) champs.secondFacteurActiveLe = null;
     if (!('secondFacteurDernierPas' in champs)) champs.secondFacteurDernierPas = null;
+    if (!('prenom' in champs)) champs.prenom = '';
   }
   for (const champs of objets('courriels')) {
     if (!('destinataire' in champs)) champs.destinataire = null;
@@ -321,6 +322,12 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
     if (!('fcMax' in champs)) champs.fcMax = null;
     if (!('ressenti' in champs)) champs.ressenti = '';
     if (!('rpe' in champs)) champs.rpe = null;
+    if (!('cadenceMoyenne' in champs)) champs.cadenceMoyenne = null;
+    if (!('empreinteFichier' in champs)) champs.empreinteFichier = null;
+    if (!('tours' in champs)) champs.tours = null;
+    if (!('passages' in champs)) champs.passages = null;
+    if (!('traceGps' in champs)) champs.traceGps = null;
+    if (!('traceMasquee' in champs)) champs.traceMasquee = false;
   }
   for (const champs of objets('abonnements')) {
     if (!('evenementLe' in champs)) champs.evenementLe = null;

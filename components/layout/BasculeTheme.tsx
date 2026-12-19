@@ -39,7 +39,13 @@ export function BasculeTheme() {
   };
 
   return (
-    <button type="button" className="hdr__link theme-bascule" onClick={basculer} aria-pressed={theme === 'sombre'}>
+    <button
+      type="button"
+      className="hdr__link theme-bascule"
+      onClick={basculer}
+      aria-pressed={theme === 'sombre'}
+      aria-label={theme === 'sombre' ? t('nav.themeLight') : t('nav.themeDark')}
+    >
       {theme === 'sombre' ? t('nav.themeLight') : t('nav.themeDark')}
     </button>
   );

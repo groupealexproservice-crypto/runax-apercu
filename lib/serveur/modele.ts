@@ -21,6 +21,8 @@ export interface UsagerStocke {
   id: string;
   pseudo: string;
   pseudoNormalise: string;
+  /** Prénom d’affichage. Vide : l’écran Aujourd’hui dit seulement « Bonjour ». */
+  prenom?: string;
   courriel: string;
   motDePasse: string;
   profilPublic: boolean;
@@ -212,6 +214,8 @@ export interface SortieStockee {
   empreinteFichier?: string | null;
   /** Tours du fichier, sans coordonnées. Null si le fichier n'en contient pas. */
   tours?: import('@/lib/domain/tours').ToursStockes | null;
+  /** Temps de passage au kilomètre, en secondes. Null si le fichier ne permet pas de les lire. */
+  passages?: import('@/lib/domain/passages').PassagesStockes | null;
   /** Ressenti libre, distinct des notes partagées. Vide si la sortie est antérieure au cœur V1. */
   ressenti: string;
   /** Effort ressenti de 1 à 10. Null si la personne ne l'a pas indiqué. */
@@ -487,6 +491,7 @@ export function completerDonnees(d: Donnees): Donnees {
     brut.secondFacteurCodes ??= null;
     brut.secondFacteurActiveLe ??= null;
     brut.secondFacteurDernierPas ??= null;
+    brut.prenom ??= '';
   }
   for (const courriel of d.courriels ?? []) {
     const brut = courriel as Partial<CourrielStocke> & CourrielStocke;
@@ -508,6 +513,7 @@ export function completerDonnees(d: Donnees): Donnees {
     brut.cadenceMoyenne ??= null;
     brut.empreinteFichier ??= null;
     brut.tours ??= null;
+    brut.passages ??= null;
   }
   for (const alerte of d.alertesSuivi ?? []) {
     const brut = alerte as Partial<AlerteSuiviStockee> & AlerteSuiviStockee;

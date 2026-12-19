@@ -419,7 +419,7 @@
 }
 
 .espace {
-  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
 }
 .menu-espace ul {
   gap: 4px;
@@ -445,7 +445,7 @@
 
 @media (max-width: 860px) {
   body:has(.espace) {
-    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
   .home-hero__grille,
   .grille-semaine {
@@ -459,10 +459,12 @@
     display: none;
   }
   body:has(.espace) .alex-fab {
-    bottom: calc(80px + env(safe-area-inset-bottom));
+    top: calc(68px + env(safe-area-inset-top));
+    bottom: auto;
   }
   body:has(.espace) .alex-panel {
-    bottom: calc(140px + env(safe-area-inset-bottom));
+    top: calc(120px + env(safe-area-inset-top));
+    bottom: auto;
   }
   .espace__menu {
     position: fixed;

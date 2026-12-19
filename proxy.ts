@@ -11,8 +11,33 @@ import { aiguiller } from '@/lib/i18n/pages';
  *    404. L'en-tête est toujours posé ici, d'après l'adresse : une valeur envoyée par le navigateur est écrasée ;
  * 3. sécurité : politique CSP stricte avec un nonce unique par requête (aucun script ni style inline sans nonce).
  */
+/** 1 Mio pour une action publique. 10 Mio seulement pour un import déjà muni du cookie de session. */
+const LIMITE_ACTION_PUBLIQUE = 1024 * 1024;
+const LIMITE_ACTION_IMPORT = 10 * 1024 * 1024;
+
+function corpsActionTropGrand(request: NextRequest, pathname: string): boolean {
+  if (!request.headers.get('next-action')) return false;
+  const brut = request.headers.get('content-length');
+  // Sans longueur annoncée, la limite globale de Next reste le plafond. Une longueur trop grande est refusée ici,
+  // avant que l’action ne lise le corps.
+  if (brut === null) return false;
+  if (!/^\d{1,9}$/.test(brut)) return true;
+  const taille = Number(brut);
+  const session = request.cookies.get('runax-session')?.value;
+  const pageImport = pathname === '/outils/import' || pathname === '/en/outils/import';
+  const plafond = session && pageImport ? LIMITE_ACTION_IMPORT : LIMITE_ACTION_PUBLIQUE;
+  return taille > plafond;
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (corpsActionTropGrand(request, pathname)) {
+    return new NextResponse('Corps trop volumineux.', {
+      status: 413,
+      headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+    });
+  }
 
   if (pathname === '/fr' || pathname.startsWith('/fr/')) {
     const url = request.nextUrl.clone();

@@ -160,7 +160,8 @@ test.describe('Application installable', () => {
       await page.getByLabel(/politique de confidentialité/).check();
       await page.getByRole('button', { name: 'Créer mon compte' }).click();
       await expect(page).toHaveURL(/\/mon-espace$/);
-      await expect(page.getByRole('heading', { level: 1, name: `Bonjour, ${pseudo}` })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'Bonjour', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).not.toContainText(pseudo);
 
       // Navigations complètes, servies par le service worker (réseau seulement).
       for (const chemin of ['/mon-espace', '/mon-espace/securite', '/mon-espace/confidentialite', '/communaute']) {

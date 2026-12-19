@@ -44,7 +44,7 @@ import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0015';
+export const VERSION_SCHEMA = '0016';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -106,7 +106,7 @@ function champsAMettreAJour(champs: Record<string, unknown>, colonnes: Record<st
   return [morceaux.join(', '), valeurs];
 }
 
-const COLONNES_USAGER = `id, pseudo, pseudo_normalise AS "pseudoNormalise", courriel, mot_de_passe AS "motDePasse",
+const COLONNES_USAGER = `id, pseudo, pseudo_normalise AS "pseudoNormalise", prenom, courriel, mot_de_passe AS "motDePasse",
   profil_public AS "profilPublic", biographie, cree_le AS "creeLe", politique_version AS "politiqueVersion",
   consentement_le AS "consentementLe", courriel_verifie_le AS "courrielVerifieLe", langue, pays,
   age_minimum AS "ageMinimum", courriel_en_attente AS "courrielEnAttente",
@@ -128,7 +128,7 @@ const COLONNES_SESSION = `empreinte, usager_id AS "usagerId", cree_le AS "creeLe
 const COLONNES_SORTIE = `id, auteur_id AS "auteurId", date_sortie AS "date", type_sortie AS "type", titre,
   distance_m AS "distanceM", duree_s AS "dureeS", denivele_m AS "deniveleM", notes, fc_moyenne AS "fcMoyenne",
   fc_max AS "fcMax", cadence_moyenne AS "cadenceMoyenne", empreinte_fichier AS "empreinteFichier",
-  tours_json AS "tours", ressenti, rpe, trace_gps_json AS "traceGps", trace_masquee AS "traceMasquee", origine, partage, partage_le AS "partageLe", masquee,
+  tours_json AS "tours", passages_json AS "passages", ressenti, rpe, trace_gps_json AS "traceGps", trace_masquee AS "traceMasquee", origine, partage, partage_le AS "partageLe", masquee,
   cree_le AS "creeLe", modifie_le AS "modifieLe"`;
 
 const COLONNES_PROFIL = `usager_id AS "usagerId", discipline, objectif, niveau, volume_hebdo_min AS "volumeHebdoMin",
@@ -345,15 +345,16 @@ export function depotsSurClient(client: Client): Depots {
       async inserer(u) {
         await requete(
           client,
-          `INSERT INTO usagers (id, pseudo, pseudo_normalise, courriel, mot_de_passe, profil_public, biographie, cree_le,
+          `INSERT INTO usagers (id, pseudo, pseudo_normalise, prenom, courriel, mot_de_passe, profil_public, biographie, cree_le,
              politique_version, consentement_le, courriel_verifie_le, langue, pays, age_minimum, courriel_en_attente,
              courriel_en_attente_le, second_facteur_secret, second_facteur_codes, second_facteur_active_le,
              second_facteur_dernier_pas)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
           [
             u.id,
             u.pseudo,
             u.pseudoNormalise,
+            u.prenom ?? '',
             u.courriel,
             u.motDePasse,
             u.profilPublic,
@@ -377,8 +378,9 @@ export function depotsSurClient(client: Client): Depots {
       async modifierProfil(id, champs) {
         await requete(
           client,
-          'UPDATE usagers SET pseudo = $2, pseudo_normalise = $3, biographie = $4, profil_public = $5 WHERE id = $1',
-          [id, champs.pseudo, champs.pseudoNormalise, champs.biographie, champs.profilPublic],
+          `UPDATE usagers SET pseudo = $2, pseudo_normalise = $3, biographie = $4, profil_public = $5,
+             prenom = COALESCE($6, prenom) WHERE id = $1`,
+          [id, champs.pseudo, champs.pseudoNormalise, champs.biographie, champs.profilPublic, champs.prenom ?? null],
         );
       },
       async modifierMotDePasse(id, motDePasse) {
@@ -491,8 +493,8 @@ export function depotsSurClient(client: Client): Depots {
         await requete(
           client,
           `INSERT INTO sorties (id, auteur_id, date_sortie, type_sortie, titre, distance_m, duree_s, denivele_m, notes,
-             fc_moyenne, fc_max, cadence_moyenne, empreinte_fichier, tours_json, ressenti, rpe, trace_gps_json, trace_masquee, origine, partage, partage_le, masquee, cree_le, modifie_le)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)`,
+             fc_moyenne, fc_max, cadence_moyenne, empreinte_fichier, tours_json, passages_json, ressenti, rpe, trace_gps_json, trace_masquee, origine, partage, partage_le, masquee, cree_le, modifie_le)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)`,
           [
             s.id,
             s.auteurId,
@@ -508,6 +510,7 @@ export function depotsSurClient(client: Client): Depots {
             s.cadenceMoyenne ?? null,
             s.empreinteFichier ?? null,
             s.tours ? JSON.stringify(s.tours) : null,
+            s.passages ? JSON.stringify(s.passages) : null,
             s.ressenti,
             s.rpe,
             s.traceGps ? JSON.stringify(s.traceGps) : null,

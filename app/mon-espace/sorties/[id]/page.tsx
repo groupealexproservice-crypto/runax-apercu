@@ -6,9 +6,10 @@ import { PageHero } from '@/components/ui/PageHero';
 import { supprimerMaSortie } from '@/lib/actions/journal';
 import { peutPartager } from '@/lib/domain/sorties';
 import { formaterKm } from '@/lib/domain/formats';
-import { formaterTemps } from '@/lib/domain/temps';
+import { formaterAllure, formaterTemps } from '@/lib/domain/temps';
 import { formaterDateLongue } from '@/lib/domain/validation';
-import { sortiePourLecteur } from '@/lib/serveur/journal';
+import { journalDe, sortiePourLecteur } from '@/lib/serveur/journal';
+import { recordsDuJournal, recordsParDistance } from '@/lib/domain/records';
 import { TraceSvg } from '@/components/espace/TraceSvg';
 import { supprimerTraceSortie } from '@/lib/actions/journal';
 import { exigerUsager } from '@/lib/serveur/vue';
@@ -25,6 +26,28 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!lue) notFound();
   const sortie = lue.sortie;
   const proprietaire = lue.proprietaire;
+  const journal = proprietaire ? await journalDe(usager.id) : [];
+  const fiches = journal.map((item) => ({
+    titre: item.titre,
+    date: item.date,
+    distanceM: item.distanceM,
+    dureeS: item.dureeS,
+    allure: item.allure,
+  }));
+  const records = recordsDuJournal(fiches);
+  const parDistance = recordsParDistance(fiches);
+  const memeSortie = (record: { titre: string; date: string; distanceM: number; dureeS: number } | null) =>
+    record !== null &&
+    record.titre === sortie.titre &&
+    record.date === sortie.date &&
+    record.distanceM === sortie.distanceM &&
+    record.dureeS === sortie.dureeS;
+  const recordsDeCetteSortie = [
+    memeSortie(records.distance) ? 'plus longue distance' : null,
+    memeSortie(records.duree) ? 'plus longue durée' : null,
+    memeSortie(records.allure) ? 'meilleure allure' : null,
+    ...parDistance.filter((item) => memeSortie(item.sortie)).map((item) => item.label),
+  ].filter((item): item is string => item !== null);
 
   return (
     <>
@@ -94,6 +117,49 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </li>
           </ul>
 
+          {sortie.traceGps ? (
+            <TraceSvg trace={sortie.traceGps} titre={`Tracé de ${sortie.titre}, sans fond de carte`} />
+          ) : null}
+          {sortie.traceMasquee ? <p>Tracé masqué pour confidentialité</p> : null}
+          {proprietaire && sortie.traceGps ? (
+            <form action={supprimerTraceSortie}>
+              <input type="hidden" name="sortieId" value={sortie.id} />
+              <button className="btn btn--ghost" type="submit">
+                Supprimer le tracé
+              </button>
+            </form>
+          ) : null}
+
+          {recordsDeCetteSortie.length > 0 ? (
+            <p className="callout">Record personnel calculé sur votre journal : {recordsDeCetteSortie.join(', ')}.</p>
+          ) : null}
+
+          {sortie.passages && sortie.passages.secondes.length > 0 ? (
+            <div className="table-wrap">
+              <table className="table">
+                <caption>Temps de passage au kilomètre. Aucune coordonnée n’est conservée.</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Kilomètre</th>
+                    <th scope="col">Temps</th>
+                    <th scope="col">Allure</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortie.passages.secondes.map((secondes, index) => (
+                    <tr key={index}>
+                      <td>{index + 1}</td>
+                      <td>{formaterTemps(secondes)}</td>
+                      <td>{formaterAllure(secondes)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : sortie.origine === 'fichier' ? (
+            <p className="small">Aucun temps de passage au kilomètre n’a été lu dans ce fichier.</p>
+          ) : null}
+
           {sortie.tours && sortie.tours.items.length > 0 ? (
             <div className="table-wrap">
               <table className="table">
@@ -120,19 +186,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 </tbody>
               </table>
             </div>
-          ) : null}
-
-          {sortie.traceGps ? (
-            <TraceSvg trace={sortie.traceGps} titre={`Tracé de ${sortie.titre}, sans fond de carte`} />
-          ) : null}
-          {sortie.traceMasquee ? <p>Tracé masqué pour confidentialité</p> : null}
-          {proprietaire && sortie.traceGps ? (
-            <form action={supprimerTraceSortie}>
-              <input type="hidden" name="sortieId" value={sortie.id} />
-              <button className="btn btn--ghost" type="submit">
-                Supprimer le tracé
-              </button>
-            </form>
           ) : null}
 
           <p className="small">

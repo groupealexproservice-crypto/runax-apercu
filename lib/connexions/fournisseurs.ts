@@ -16,7 +16,7 @@ export interface FournisseurConnexion {
 }
 
 const CLES_REQUISES =
-  'Non connecté. Les clés partenaire sont requises. Aucune donnée n’est lue tant que la connexion n’est pas ouverte.';
+  'Non connecté — accès partenaire requis. Aucune donnée n’est lue tant que la connexion n’est pas ouverte.';
 
 export const FOURNISSEURS: readonly FournisseurConnexion[] = [
   {
@@ -31,7 +31,7 @@ export const FOURNISSEURS: readonly FournisseurConnexion[] = [
     nom: 'Strava',
     etat: 'non_connecte',
     description:
-      'Non connecté — clés partenaire requises. Les données Strava ne seront jamais partagées avec d’autres membres ni utilisées par l’intelligence artificielle.',
+      'Non connecté — accès partenaire requis. Les données Strava ne seront jamais partagées avec d’autres membres ni utilisées par l’intelligence artificielle.',
   },
   {
     id: 'garmin',
@@ -79,6 +79,6 @@ export const FOURNISSEURS: readonly FournisseurConnexion[] = [
 
 export const LIBELLES_ETAT: Record<EtatConnexion, string> = {
   disponible: 'Disponible',
-  non_connecte: 'Non connecté — clés partenaire requises',
+  non_connecte: 'Non connecté — accès partenaire requis',
   non_prevu: 'Non prévu',
 };

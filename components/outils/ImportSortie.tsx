@@ -25,6 +25,7 @@ import { parserFit } from '@/lib/domain/fit';
 import { TITRE_MAX } from '@/lib/domain/sorties';
 import { formaterAllure, formaterTemps } from '@/lib/domain/temps';
 import { parserGpx, parserTcx, totauxTcx } from '@/lib/domain/traces';
+import { passagesDepuisKilometres } from '@/lib/domain/passages';
 import { toursTcx, type TourLu } from '@/lib/domain/tours';
 import { dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
 
@@ -727,6 +728,9 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
                     empreinteFichier: fichier.empreinte,
                     ...(chiffres.cadenceMoyenne !== null ? { cadenceMoyenne: String(chiffres.cadenceMoyenne) } : {}),
                     ...(fichier.tours.length > 0 ? { tours: JSON.stringify({ v: 1, items: fichier.tours }) } : {}),
+                    ...(passagesDepuisKilometres(chiffres.kilometres)
+                      ? { passages: JSON.stringify(passagesDepuisKilometres(chiffres.kilometres)) }
+                      : {}),
                     ...(choix === true && fichier.points.length >= 2
                       ? {
                           pointsGps: JSON.stringify(

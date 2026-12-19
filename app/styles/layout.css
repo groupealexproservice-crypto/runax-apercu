@@ -83,10 +83,13 @@
 .theme-bascule {
   min-width: 44px;
   min-height: 44px;
-  border: 0;
-  background: transparent;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--graphite-0);
   color: var(--chalk);
   cursor: pointer;
+  font-weight: 600;
 }
 .hdr__link:hover {
   color: var(--chalk);
@@ -215,6 +218,15 @@
 @media (max-width: 520px) {
   .hdr__act .hide-sm {
     display: none;
+  }
+  .hdr__logo img {
+    width: 92px;
+  }
+  .hdr__act {
+    gap: 6px;
+  }
+  .theme-bascule {
+    padding: 0 8px;
   }
 }
 
@@ -394,6 +406,24 @@
 @media (max-width: 520px) {
   .alex-fab small {
     display: none;
+  }
+}
+@media (max-width: 860px) {
+  /* Rangée réservée sous l’en-tête : le contenu ne passe pas sous Alex. */
+  .hdr {
+    padding-bottom: 56px;
+  }
+  .alex-fab {
+    top: calc(112px + env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: auto;
+    min-height: 44px;
+    box-shadow: none;
+  }
+  .alex-panel {
+    top: calc(164px + env(safe-area-inset-top));
+    bottom: auto;
+    max-height: min(620px, calc(100vh - 176px));
   }
 }
 /* Pendant la saisie, le bouton Alex se retire : il ne doit pas masquer le champ qui a le focus. */

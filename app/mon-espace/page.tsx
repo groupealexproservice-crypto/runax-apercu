@@ -11,6 +11,7 @@ import { programmesPubliesPour } from '@/lib/serveur/coaching';
 import { stockageDe } from '@/lib/serveur/depots';
 import { journalDe } from '@/lib/serveur/journal';
 import { posteDe } from '@/lib/serveur/pilotage';
+import { salutation } from '@/lib/domain/comptes';
 import { profilDe } from '@/lib/serveur/comptes';
 import { profilCoureurDe } from '@/lib/serveur/suivi';
 import { decisionsPourAuteur } from '@/lib/serveur/moderation';
@@ -54,7 +55,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
     <section className="sec sec--tight">
       <div className="wrap">
         <p className="kicker">Aujourd’hui</p>
-        <h1>Bonjour, {usager.pseudo}</h1>
+        <h1>{salutation(profil?.prenom)}</h1>
         <p className="small">
           <Link href="/mon-espace/profil">Profil</Link>
         </p>

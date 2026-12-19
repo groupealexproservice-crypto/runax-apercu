@@ -8,6 +8,7 @@ import { accordEnCours, frequencesGardables, type Frequences } from '@/lib/domai
 import { chargeSeance } from '@/lib/domain/charge';
 import { estDoublon, estEmpreinteFichier } from '@/lib/domain/doublons';
 import { toursSansFrequence, type ToursStockes } from '@/lib/domain/tours';
+import type { PassagesStockes } from '@/lib/domain/passages';
 import { indicateurs, libelleType, peutPartager, type OrigineSortie, type SortieValidee } from '@/lib/domain/sorties';
 import { noterEvenement } from './audit';
 import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
@@ -27,6 +28,7 @@ export interface DetailsImport {
   cadenceMoyenne: number | null;
   empreinteFichier: string | null;
   tours: ToursStockes | null;
+  passages?: PassagesStockes | null;
 }
 
 export interface SortieJournal {
@@ -44,6 +46,7 @@ export interface SortieJournal {
   fcMax: number | null;
   cadenceMoyenne: number | null;
   tours: ToursStockes | null;
+  passages: PassagesStockes | null;
   ressenti: string;
   rpe: number | null;
   traceGps: SortieStockee['traceGps'];
@@ -75,6 +78,7 @@ function versJournal(s: SortieStockee): SortieJournal {
     fcMax: s.fcMax,
     cadenceMoyenne: s.cadenceMoyenne ?? null,
     tours: s.tours ?? null,
+    passages: s.passages ?? null,
     ressenti: s.ressenti,
     rpe: s.rpe,
     traceGps: s.traceGps ?? null,
@@ -246,6 +250,7 @@ export async function creerSortie(
     const toursBruts = origine === 'fichier' ? (details?.tours ?? null) : null;
     const tours =
       toursBruts && toursBruts.items.length > 0 ? (accordSante ? toursBruts : toursSansFrequence(toursBruts)) : null;
+    const passages = origine === 'fichier' ? (details?.passages ?? null) : null;
     const traceGps = origine === 'fichier' && pointsBruts ? tracePourStockage(pointsBruts) : null;
     try {
       await d.sorties.inserer({
@@ -264,6 +269,7 @@ export async function creerSortie(
         cadenceMoyenne: cadence,
         empreinteFichier: empreinte,
         tours,
+        passages,
         traceGps,
         traceMasquee: origine === 'fichier' && Boolean(pointsBruts && pointsBruts.length >= 2) && traceGps === null,
         origine,

@@ -42,6 +42,7 @@ function sortie(id: string, auteurId: string, champs: Partial<SortieStockee> = {
     cadenceMoyenne: null,
     empreinteFichier: null,
     tours: null,
+    passages: null,
     origine: 'saisie',
     partage: 'membres',
     partageLe: T0,

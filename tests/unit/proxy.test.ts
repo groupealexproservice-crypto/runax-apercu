@@ -96,6 +96,36 @@ describe('langue et réécriture', () => {
     expect(reponse.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
   });
 
+  it('refuse un corps d’action trop grand sans session, et laisse passer l’import connecté sous 10 Mio', () => {
+    const trop = proxy(
+      new NextRequest(`${SITE}/compte/inscription`, {
+        method: 'POST',
+        headers: { 'next-action': 'abc', 'content-length': String(1024 * 1024 + 1) },
+      }),
+    );
+    expect(trop.status).toBe(413);
+
+    const importOk = proxy(
+      new NextRequest(`${SITE}/outils/import`, {
+        method: 'POST',
+        headers: {
+          'next-action': 'abc',
+          'content-length': String(2 * 1024 * 1024),
+          cookie: 'runax-session=jeton-de-test',
+        },
+      }),
+    );
+    expect(importOk.status).not.toBe(413);
+
+    const importSansSession = proxy(
+      new NextRequest(`${SITE}/outils/import`, {
+        method: 'POST',
+        headers: { 'next-action': 'abc', 'content-length': String(2 * 1024 * 1024) },
+      }),
+    );
+    expect(importSansSession.status).toBe(413);
+  });
+
   it('« /fr/... » redirige toujours vers l’adresse sans préfixe', () => {
     expect(getRedirectUrl(proxy(new NextRequest(`${SITE}/fr/outils?x=1`)))).toBe(`${SITE}/outils?x=1`);
     expect(getRedirectUrl(proxy(new NextRequest(`${SITE}/fr`)))).toBe(`${SITE}/`);

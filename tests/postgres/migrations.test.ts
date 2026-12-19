@@ -57,6 +57,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0013_pilotage.sql',
   '0014_traces_bilans.sql',
   '0015_import_tours.sql',
+  '0016_prenom_passages.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

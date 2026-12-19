@@ -11,6 +11,7 @@ import {
   validerBiographie,
   validerConnexion,
   validerInscription,
+  validerPrenom,
   validerPseudo,
 } from '@/lib/domain/comptes';
 import { ageRevolu } from '@/lib/domain/age';
@@ -141,16 +142,22 @@ export async function sauverProfil(_etat: EtatForm, formData: FormData): Promise
   const t = getT(langue);
   const usager = await usagerCourant();
   if (!usager) return { message: t('account.errors.signInToEditProfile') };
-  const valeurs = valeursDe(formData, ['pseudo', 'biographie', 'profilPublic']);
+  const valeurs = valeursDe(formData, ['prenom', 'pseudo', 'biographie', 'profilPublic']);
+  const prenom = validerPrenom(texteDe(formData, 'prenom'));
   const pseudo = validerPseudo(texteDe(formData, 'pseudo'), langue);
   const biographie = validerBiographie(texteDe(formData, 'biographie'), langue);
-  if (!pseudo.ok || !biographie.ok) {
-    const erreurs = [...(pseudo.ok ? [] : pseudo.erreurs), ...(biographie.ok ? [] : biographie.erreurs)];
+  if (!prenom.ok || !pseudo.ok || !biographie.ok) {
+    const erreurs = [
+      ...(prenom.ok ? [] : prenom.erreurs),
+      ...(pseudo.ok ? [] : pseudo.erreurs),
+      ...(biographie.ok ? [] : biographie.erreurs),
+    ];
     return { erreurs: erreursPar(erreurs), message: t('forms.fixFields'), valeurs };
   }
   try {
     await modifierProfil(usager.id, {
       pseudo: pseudo.valeur,
+      prenom: prenom.valeur,
       biographie: biographie.valeur,
       profilPublic: caseCochee(formData, 'profilPublic'),
     });
