@@ -5,18 +5,19 @@
  * La chaîne de connexion n'est jamais affichée.
  */
 import pg from 'pg';
+import { choixMigrationApercu } from './choix-base-apercu.mjs';
 import { appliquerMigrations } from './moteur-migrations.mjs';
 
-const heberge = (process.env.CURSOR_APP_ID?.trim() ?? '') !== '';
-const url = process.env.DATABASE_URL_UNPOOLED?.trim() || process.env.DATABASE_URL?.trim() || '';
-if (!heberge || url === '') {
-  console.log('Migrations de l’aperçu : rien à faire hors hébergement, ou base pas encore posée.');
+const choix = choixMigrationApercu(process.env);
+if (choix.action === 'rien') {
+  console.log(choix.message);
   process.exit(0);
 }
-if (!/^postgres(ql)?:\/\//.test(url)) {
-  console.error('Migrations de l’aperçu arrêtées : la chaîne doit commencer par postgres:// ou postgresql://.');
+if (choix.action === 'refus') {
+  console.error(`Migrations de l’aperçu arrêtées : ${choix.message}`);
   process.exit(1);
 }
+const url = choix.url;
 
 const client = new pg.Client({
   connectionString: url,

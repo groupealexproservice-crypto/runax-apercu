@@ -23,6 +23,7 @@ import { ErreurConfigurationPlateforme, lireIdentitePlateforme } from '@/lib/pla
 import { ErreurConfigurationCourriel, lireConfigurationCourriel, lireEnvironnement } from './courriel/configuration';
 import { ErreurConfigurationStockage, lireConfigurationStockage } from './depots/configuration';
 import { VERSION_SCHEMA } from './depots/postgres';
+import { choixMigrationApercu } from '../../scripts/choix-base-apercu.mjs';
 import { appliquerMigrations } from '../../scripts/moteur-migrations.mjs';
 
 type Env = Record<string, string | undefined>;
@@ -106,18 +107,6 @@ export async function etatBasePostgres(client: pg.ClientBase): Promise<string | 
  * Hors de cet hébergement, rien n'est fait. Ce n'est pas la production : la sauvegarde obligatoire
  * reste celle de `npm run db:migrer` quand RUNAX_ENVIRONNEMENT=production.
  */
-const URL_POSTGRES = /^postgres(ql)?:\/\//;
-
-/** Connexion directe si l'hébergeur en donne une : un pooler de transactions lâcherait mal le verrou. */
-function urlDeMigration(env: Env, urlApplication: string): string {
-  const directe = env.DATABASE_URL_UNPOOLED?.trim() ?? '';
-  if (directe === '') return urlApplication;
-  if (!URL_POSTGRES.test(directe)) {
-    throw new ErreurConfigurationStockage('DATABASE_URL_UNPOOLED doit commencer par postgres:// ou postgresql://.');
-  }
-  return directe;
-}
-
 function dossierMigrations(): string | null {
   const dossier = join(process.cwd(), 'db', 'migrations');
   return existsSync(join(dossier, '0001_schema_initial.sql')) ? dossier : null;
@@ -131,6 +120,12 @@ export async function migrerBaseHebergee(
   if ((env.CURSOR_APP_ID?.trim() ?? '') === '') return;
   const configuration = lireConfigurationStockage(env);
   if (configuration.type !== 'postgres') return;
+  const choix = choixMigrationApercu(env);
+  if (choix.action !== 'migrer') {
+    journal.error(`[démarrage] Migrations refusées sur l’aperçu hébergé : ${choix.message}`);
+    arreter(1);
+    return;
+  }
   const dossier = dossierMigrations();
   if (dossier === null) {
     journal.error('[démarrage] Migrations introuvables sur l’aperçu hébergé.');
@@ -138,7 +133,7 @@ export async function migrerBaseHebergee(
     return;
   }
   const client = new pg.Client({
-    connectionString: urlDeMigration(env, configuration.url),
+    connectionString: choix.url,
     application_name: 'runax-migrations',
     connectionTimeoutMillis: 10_000,
   });
