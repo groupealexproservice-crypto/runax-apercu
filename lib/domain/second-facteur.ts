@@ -17,8 +17,9 @@ export function secretSecondFacteur(): string {
 
 export function codesSecours(): { clairs: string[]; haches: string[] } {
   const clairs = Array.from({ length: NOMBRE_CODES_SECOURS }, () => {
-    const brut = encoderBase32(randomBytes(5)).slice(0, 10).toLowerCase();
-    return `${brut.slice(0, 5)}-${brut.slice(5)}`;
+    // 16 octets : l'empreinte SHA-256 ne se retrouve pas par essai si le fichier est lu.
+    const brut = encoderBase32(randomBytes(16)).toLowerCase();
+    return brut.replace(/(.{4})(?=.)/g, '$1-');
   });
   return { clairs, haches: clairs.map(empreinteCodeSecours) };
 }

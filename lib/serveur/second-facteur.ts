@@ -15,6 +15,7 @@ import {
 import { authentifier, ouvrirSession } from './comptes';
 import { maintenantDe, stockageDe, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
+import { autoriser } from './limitation';
 import { verifierMotDePasse } from './mots-de-passe';
 import type { JetonStocke } from './modele';
 import { DUREE_JETON_MS } from './securite-compte';
@@ -22,6 +23,12 @@ import { DUREE_SESSION_MS, empreinteJeton, nouveauJeton } from './sessions';
 
 export type ResultatConnexion =
   { etape: 'session'; usagerId: string; jeton: string } | { etape: 'second-facteur'; usagerId: string; defi: string };
+
+/** Dix essais de code par compte et par quart d'heure, quel que soit le nombre de défis ouverts. */
+const ESSAIS_DEFI_COMPTE = 10;
+const FENETRE_DEFI_COMPTE_MS = 15 * 60 * 1000;
+
+export type ResultatDefi = { usagerId: string; jeton: string } | 'limite' | null;
 
 export interface Enrolement {
   secret: string;
@@ -49,18 +56,21 @@ export async function commencerConnexion(
  * Le compte est verrouillé avant le jeton, comme le changement de mot de passe : les deux s'excluent.
  * La session est écrite dans la même transaction que la consommation du défi.
  */
-export async function confirmerDefi(
-  defi: string,
-  code: string,
-  options?: OptionsStockage,
-): Promise<{ usagerId: string; jeton: string } | null> {
+export async function confirmerDefi(defi: string, code: string, options?: OptionsStockage): Promise<ResultatDefi> {
   const empreinte = empreinteJeton(defi);
   const maintenant = maintenantDe(options);
+  const apercu = await stockageDe(options).lire((d) => d.jetons.parEmpreinte(empreinte));
+  if (!defiOuvert(apercu, maintenant)) return null;
+  if (
+    !(await autoriser(`second-facteur-compte:${apercu.usagerId}`, ESSAIS_DEFI_COMPTE, FENETRE_DEFI_COMPTE_MS, options))
+  ) {
+    return 'limite';
+  }
   const jetonSession = nouveauJeton();
   const usagerId = await stockageDe(options).transaction(async (d) => {
-    const apercu = await d.jetons.parEmpreinte(empreinte);
-    if (!defiOuvert(apercu, maintenant)) return null;
-    const usager = await d.usagers.parId(apercu.usagerId, { verrouiller: true });
+    const ouvert = await d.jetons.parEmpreinte(empreinte);
+    if (!defiOuvert(ouvert, maintenant)) return null;
+    const usager = await d.usagers.parId(ouvert.usagerId, { verrouiller: true });
     const jeton = await d.jetons.parEmpreinte(empreinte, { verrouiller: true });
     if (!defiOuvert(jeton, maintenant)) return null;
     if (!usager?.secondFacteurSecret || usager.secondFacteurActiveLe === null) return null;
@@ -121,9 +131,14 @@ export async function preparerSecondFacteur(
   return { secret, uri: uriTotp(secret, courriel), codes: secours.clairs };
 }
 
-/** Le premier code juste active le second facteur. Les codes de secours ont déjà été montrés. */
-export async function activerSecondFacteur(usagerId: string, code: string, options?: OptionsStockage): Promise<void> {
+/**
+ * Le premier code juste active le second facteur. Les codes de secours ont déjà été montrés.
+ * Toutes les sessions ouvertes avant cette confirmation sont fermées : une session prise sans second facteur
+ * ne survit pas. La session renvoyée est celle de l'appareil qui vient de confirmer le code.
+ */
+export async function activerSecondFacteur(usagerId: string, code: string, options?: OptionsStockage): Promise<string> {
   const maintenant = maintenantDe(options);
+  const jeton = nouveauJeton();
   const ok = await stockageDe(options).transaction(async (d) => {
     const usager = await d.usagers.parId(usagerId, { verrouiller: true });
     if (!usager?.secondFacteurSecret || usager.secondFacteurActiveLe !== null) return false;
@@ -136,9 +151,17 @@ export async function activerSecondFacteur(usagerId: string, code: string, optio
       maintenant.toISOString(),
       pas,
     );
+    await d.sessions.supprimerDe(usagerId);
+    await d.sessions.inserer({
+      empreinte: empreinteJeton(jeton),
+      usagerId,
+      creeLe: maintenant.toISOString(),
+      expireLe: new Date(maintenant.getTime() + DUREE_SESSION_MS).toISOString(),
+    });
     return true;
   });
   if (!ok) throw ErreurMetier.traduite('account.errors.secondFactorCode');
+  return jeton;
 }
 
 /** Mot de passe et code juste : retire le secret, les codes et les défis encore ouverts. */

@@ -9,6 +9,7 @@ import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { autoriser } from '@/lib/serveur/limitation';
+import { poserSession } from '@/lib/serveur/cookie-session';
 import { activerSecondFacteur, preparerSecondFacteur, retirerSecondFacteur } from '@/lib/serveur/second-facteur';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { texteDe, type EtatForm } from './formulaire';
@@ -52,7 +53,8 @@ export async function activerMonSecondFacteur(_etat: EtatForm, formData: FormDat
     return { message: t('account.errors.tooManyAttempts') };
   }
   try {
-    await activerSecondFacteur(usager.id, code);
+    const jeton = await activerSecondFacteur(usager.id, code);
+    await poserSession(jeton);
   } catch (erreur) {
     if (erreur instanceof ErreurMetier) return { erreurs: { code: erreur.dans(langue) }, message: erreur.dans(langue) };
     throw erreur;

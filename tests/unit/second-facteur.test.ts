@@ -6,7 +6,13 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { codeTotp, empreinteCodeSecours, pasTotpValide, totpValide } from '@/lib/domain/second-facteur';
+import {
+  codeTotp,
+  empreinteCodeSecours,
+  normaliserCodeSecours,
+  pasTotpValide,
+  totpValide,
+} from '@/lib/domain/second-facteur';
 import { connecter, creerCompte, exporterDonnees } from '@/lib/serveur/comptes';
 import type { Stockage } from '@/lib/serveur/depots';
 import { creerStockageJson } from '@/lib/serveur/depots/json';
@@ -21,6 +27,7 @@ import {
   preparerSecondFacteur,
   retirerSecondFacteur,
 } from '@/lib/serveur/second-facteur';
+import { empreinteJeton } from '@/lib/serveur/sessions';
 import { changerMotDePasse } from '@/lib/serveur/securite-compte';
 import { QUEBEC } from '../partages/stockages';
 
@@ -86,6 +93,7 @@ describe('second facteur sur un compte', () => {
     );
     const enrolement = await preparerSecondFacteur(usagerId, MOT_DE_PASSE, options());
     expect(enrolement.codes).toHaveLength(8);
+    expect(normaliserCodeSecours(enrolement.codes[0] ?? '')).toHaveLength(26);
     expect(enrolement.uri).toContain(enrolement.secret);
     expect(await etatSecondFacteur(usagerId, options())).toBe('en-attente');
     expect(await connecter({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, options())).not.toBeNull();
@@ -111,7 +119,8 @@ describe('second facteur sur un compte', () => {
     expect(await confirmerDefi(defi.defi, '000000', plusTard())).toBeNull();
     expect(await confirmerDefi(defi.defi, codeCourant(enrolement.secret, MAINTENANT), plusTard())).toBeNull();
     const session = await confirmerDefi(defi.defi, codeCourant(enrolement.secret, PLUS_TARD), plusTard());
-    expect(session?.usagerId).toBe(usagerId);
+    if (!session || session === 'limite') throw new Error('session attendue');
+    expect(session.usagerId).toBe(usagerId);
     expect(await confirmerDefi(defi.defi, codeCourant(enrolement.secret, PLUS_TARD), plusTard())).toBeNull();
 
     const rejoue = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, plusTard());
@@ -150,5 +159,37 @@ describe('second facteur sur un compte', () => {
     ).toBeNull();
     const suivant = await commencerConnexion({ courriel: 'second@example.test', motDePasse: NOUVEAU }, plusTard());
     expect(suivant?.etape).toBe('second-facteur');
+  });
+
+  it('ferme les sessions ouvertes avant l’activation', async () => {
+    const cree = await creerCompte(
+      {
+        pseudo: 'test-second',
+        courriel: 'second@example.test',
+        motDePasse: MOT_DE_PASSE,
+        ...QUEBEC,
+      },
+      options(),
+    );
+    const enrolement = await preparerSecondFacteur(cree.usagerId, MOT_DE_PASSE, options());
+    const session = await activerSecondFacteur(cree.usagerId, codeCourant(enrolement.secret, MAINTENANT), options());
+    expect(await stockage.lire((d) => d.sessions.parEmpreinte(empreinteJeton(cree.jeton)))).toBeNull();
+    expect((await stockage.lire((d) => d.sessions.parEmpreinte(empreinteJeton(session))))?.usagerId).toBe(
+      cree.usagerId,
+    );
+  });
+
+  it('bloque les codes après dix essais sur le compte, même avec un nouveau défi', async () => {
+    const usagerId = await compte();
+    const enrolement = await preparerSecondFacteur(usagerId, MOT_DE_PASSE, options());
+    await activerSecondFacteur(usagerId, codeCourant(enrolement.secret, MAINTENANT), options());
+    const defi = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, plusTard());
+    if (defi?.etape !== 'second-facteur') throw new Error('défi attendu');
+    for (let essai = 0; essai < 10; essai++) {
+      expect(await confirmerDefi(defi.defi, '000000', plusTard())).toBeNull();
+    }
+    const autre = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, plusTard());
+    if (autre?.etape !== 'second-facteur') throw new Error('défi attendu');
+    expect(await confirmerDefi(autre.defi, codeCourant(enrolement.secret, PLUS_TARD), plusTard())).toBe('limite');
   });
 });

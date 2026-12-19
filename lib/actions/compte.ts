@@ -92,6 +92,10 @@ export async function seConnecter(_etat: EtatForm, formData: FormData): Promise<
       return { message: t('account.errors.tooManyAttempts'), valeurs };
     }
     const session = await confirmerDefi(defi, code);
+    if (session === 'limite') {
+      await effacerDefi();
+      return { message: t('account.errors.tooManyAttempts'), valeurs };
+    }
     if (!session) return { message: t('account.errors.secondFactorCode'), etape: 'second-facteur', valeurs };
     await effacerDefi();
     await poserSession(session.jeton);
