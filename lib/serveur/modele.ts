@@ -44,6 +44,20 @@ export interface UsagerStocke {
   courrielEnAttente: string | null;
   /** Instant de cette demande : un lien créé avant ne sert plus ; la purge planifiée retire la demande après 7 jours. */
   courrielEnAttenteLe: string | null;
+  /**
+   * Secret TOTP (base32) du second facteur. Null tant qu'il n'est pas préparé. Jamais exporté, jamais envoyé par
+   * courriel. Avec `secondFacteurCodes`, ou ni l'un ni l'autre.
+   */
+  secondFacteurSecret: string | null;
+  /** Empreintes JSON des codes de secours. Null avec le secret. */
+  secondFacteurCodes: string | null;
+  /** Instant de confirmation du premier code. Null : préparé, mais la connexion n'exige pas encore le second facteur. */
+  secondFacteurActiveLe: string | null;
+  /**
+   * Dernière période TOTP acceptée (pas de 30 secondes). Une période égale ou plus ancienne est refusée.
+   * Null tant qu'aucun code n'a été accepté.
+   */
+  secondFacteurDernierPas: number | null;
 }
 
 /**
@@ -73,6 +87,7 @@ export const TYPES_JETON = [
   'verification',
   'changement-adresse',
   'retablissement-adresse',
+  'second-facteur',
 ] as const;
 export type TypeJeton = (typeof TYPES_JETON)[number];
 
@@ -340,6 +355,11 @@ export function completerDonnees(d: Donnees): Donnees {
     // Changement d'adresse (migration 0005) : aucune demande en cours.
     brut.courrielEnAttente ??= null;
     brut.courrielEnAttenteLe ??= null;
+    // Second facteur (migration 0009) : aucun secret tant qu'il n'a pas été préparé.
+    brut.secondFacteurSecret ??= null;
+    brut.secondFacteurCodes ??= null;
+    brut.secondFacteurActiveLe ??= null;
+    brut.secondFacteurDernierPas ??= null;
   }
   for (const courriel of d.courriels ?? []) {
     const brut = courriel as Partial<CourrielStocke> & CourrielStocke;

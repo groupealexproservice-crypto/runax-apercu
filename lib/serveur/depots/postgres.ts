@@ -36,7 +36,7 @@ import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0008';
+export const VERSION_SCHEMA = '0009';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -102,7 +102,9 @@ const COLONNES_USAGER = `id, pseudo, pseudo_normalise AS "pseudoNormalise", cour
   profil_public AS "profilPublic", biographie, cree_le AS "creeLe", politique_version AS "politiqueVersion",
   consentement_le AS "consentementLe", courriel_verifie_le AS "courrielVerifieLe", langue, pays,
   age_minimum AS "ageMinimum", courriel_en_attente AS "courrielEnAttente",
-  courriel_en_attente_le AS "courrielEnAttenteLe"`;
+  courriel_en_attente_le AS "courrielEnAttenteLe",
+  second_facteur_secret AS "secondFacteurSecret", second_facteur_codes AS "secondFacteurCodes",
+  second_facteur_active_le AS "secondFacteurActiveLe", second_facteur_dernier_pas AS "secondFacteurDernierPas"`;
 
 const COLONNES_JETON = `empreinte, type_jeton AS "type", usager_id AS "usagerId", cree_le AS "creeLe",
   expire_le AS "expireLe", utilise_le AS "utiliseLe", courriel_a_retablir AS "courrielARetablir"`;
@@ -302,8 +304,9 @@ export function depotsSurClient(client: Client): Depots {
           client,
           `INSERT INTO usagers (id, pseudo, pseudo_normalise, courriel, mot_de_passe, profil_public, biographie, cree_le,
              politique_version, consentement_le, courriel_verifie_le, langue, pays, age_minimum, courriel_en_attente,
-             courriel_en_attente_le)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+             courriel_en_attente_le, second_facteur_secret, second_facteur_codes, second_facteur_active_le,
+             second_facteur_dernier_pas)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
           [
             u.id,
             u.pseudo,
@@ -321,6 +324,10 @@ export function depotsSurClient(client: Client): Depots {
             u.ageMinimum,
             u.courrielEnAttente,
             u.courrielEnAttenteLe,
+            u.secondFacteurSecret,
+            u.secondFacteurCodes,
+            u.secondFacteurActiveLe,
+            u.secondFacteurDernierPas,
           ],
         );
       },
@@ -378,6 +385,15 @@ export function depotsSurClient(client: Client): Depots {
           version,
           instant,
         ]);
+      },
+      async definirSecondFacteur(id, secret, codes, activeLe, dernierPas) {
+        await requete(
+          client,
+          `UPDATE usagers SET second_facteur_secret = $2, second_facteur_codes = $3, second_facteur_active_le = $4,
+             second_facteur_dernier_pas = $5
+           WHERE id = $1`,
+          [id, secret, codes, activeLe, dernierPas],
+        );
       },
       async supprimer(id) {
         await requete(client, 'DELETE FROM usagers WHERE id = $1', [id]);

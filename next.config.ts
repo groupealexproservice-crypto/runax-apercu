@@ -14,6 +14,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Les fichiers SQL sont lus sur disque par le moteur de migrations, embarqué dans le serveur.
+  outputFileTracingIncludes: {
+    '*': ['./db/migrations/**/*'],
+  },
   reactStrictMode: true,
   images: {
     formats: ['image/avif', 'image/webp'],

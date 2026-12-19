@@ -131,6 +131,10 @@ export function genererDonneesFictives(graine = 1): Donnees {
       // Un compte a un changement d'adresse en cours : lien envoyé à la nouvelle adresse, pas encore ouvert.
       courrielEnAttente: i === 7 ? `${pseudo.toLowerCase()}-nouvelle@example.test` : null,
       courrielEnAttenteLe: i === 7 ? instant(96 * JOUR + 7 * MINUTE) : null,
+      secondFacteurSecret: null,
+      secondFacteurCodes: null,
+      secondFacteurActiveLe: null,
+      secondFacteurDernierPas: null,
     };
   });
   const u = (i: number) => (usagers[i] as UsagerStocke).id;

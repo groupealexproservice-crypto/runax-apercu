@@ -1,7 +1,8 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { verifierBaseAuDemarrage, verifierDemarrage } from '@/lib/serveur/demarrage';
+import { choixMigrationApercu } from '../../scripts/choix-base-apercu.mjs';
+import { migrerBaseHebergee, verifierBaseAuDemarrage, verifierDemarrage } from '@/lib/serveur/demarrage';
 import { ErreurConfigurationStockage, lireConfigurationStockage } from '@/lib/serveur/depots/configuration';
 import { VERSION_SCHEMA } from '@/lib/serveur/depots/postgres';
 
@@ -31,6 +32,36 @@ describe('configuration du stockage', () => {
 
   it('ignore la chaîne de connexion tant que PostgreSQL n’est pas demandé', () => {
     expect(lireConfigurationStockage({ RUNAX_DATABASE_URL: 'postgresql://runax@localhost/runax_test' })).toEqual({
+      type: 'json',
+    });
+    expect(
+      lireConfigurationStockage({
+        DATABASE_URL: 'postgresql://runax@localhost/runax_test',
+      }),
+    ).toEqual({ type: 'json' });
+  });
+
+  it('sur l’aperçu hébergé, prend DATABASE_URL quand aucun stockage n’est choisi', () => {
+    expect(
+      lireConfigurationStockage({
+        CURSOR_APP_ID: 'apercu',
+        DATABASE_URL: ' postgresql://runax@localhost/runax_test ',
+      }),
+    ).toEqual({ type: 'postgres', url: 'postgresql://runax@localhost/runax_test' });
+    expect(
+      lireConfigurationStockage({
+        CURSOR_APP_ID: 'apercu',
+        RUNAX_STOCKAGE: 'json',
+        DATABASE_URL: 'postgresql://runax@localhost/runax_test',
+      }),
+    ).toEqual({ type: 'json' });
+    expect(
+      messageDe(() => lireConfigurationStockage({ CURSOR_APP_ID: 'apercu', DATABASE_URL: 'mysql://localhost/runax' })),
+    ).toMatch(/postgres:\/\/ ou postgresql:\/\//);
+    expect(messageDe(() => lireConfigurationStockage({ CURSOR_APP_ID: 'apercu' }))).toMatch(
+      /DATABASE_URL est obligatoire/,
+    );
+    expect(lireConfigurationStockage({ CURSOR_APP_ID: 'apercu', NEXT_PHASE: 'phase-production-build' })).toEqual({
       type: 'json',
     });
   });
@@ -75,6 +106,77 @@ describe('contrôle du stockage au démarrage', () => {
       expect(arreter).toHaveBeenCalledWith(1);
       expect(String(journal.error.mock.calls[0]?.[0])).toMatch(/Configuration du stockage refusée/);
     }
+  });
+
+  it('ne migre pas hors de l’aperçu hébergé', async () => {
+    await expect(migrerBaseHebergee({})).resolves.toBeUndefined();
+  });
+
+  it('choisit la base de l’aperçu sans mélanger le stockage explicite et la base gérée', () => {
+    expect(
+      choixMigrationApercu({
+        CURSOR_APP_ID: 'apercu',
+        DATABASE_URL: 'postgresql://pool@127.0.0.1/pool',
+        DATABASE_URL_UNPOOLED: 'postgresql://direct@127.0.0.1/direct',
+      }),
+    ).toEqual({ action: 'migrer', url: 'postgresql://direct@127.0.0.1/direct' });
+    expect(
+      choixMigrationApercu({
+        CURSOR_APP_ID: 'apercu',
+        RUNAX_STOCKAGE: 'postgres',
+        RUNAX_DATABASE_URL: 'postgresql://app@127.0.0.1/app',
+        DATABASE_URL_UNPOOLED: 'postgresql://direct@127.0.0.1/direct',
+      }),
+    ).toEqual({ action: 'migrer', url: 'postgresql://app@127.0.0.1/app' });
+    expect(
+      choixMigrationApercu({
+        CURSOR_APP_ID: 'apercu',
+        RUNAX_STOCKAGE: 'json',
+        DATABASE_URL: 'postgresql://pool@127.0.0.1/pool',
+      }).action,
+    ).toBe('rien');
+    const refus = choixMigrationApercu({
+      CURSOR_APP_ID: 'apercu',
+      DATABASE_URL: 'postgresql://pool@127.0.0.1/pool',
+      DATABASE_URL_UNPOOLED: `mysql://secret-unpooled@127.0.0.1/x`,
+    });
+    expect(refus).toEqual({
+      action: 'refus',
+      message: 'DATABASE_URL_UNPOOLED doit commencer par postgres:// ou postgresql://.',
+    });
+    expect(JSON.stringify(refus)).not.toContain('secret-unpooled');
+  });
+
+  it('arrête l’aperçu si la chaîne directe est invalide, sans la laisser s’échapper', async () => {
+    const { arreter, journal } = sondes();
+    await expect(
+      migrerBaseHebergee(
+        {
+          CURSOR_APP_ID: 'apercu',
+          DATABASE_URL: 'postgresql://runax@127.0.0.1:1/runax',
+          DATABASE_URL_UNPOOLED: `mysql://${MOT_DE_PASSE_FICTIF}@127.0.0.1/x`,
+        },
+        arreter,
+        journal,
+      ),
+    ).resolves.toBeUndefined();
+    expect(arreter).toHaveBeenCalledWith(1);
+    const message = String(journal.error.mock.calls[0]?.[0]);
+    expect(message).toMatch(/DATABASE_URL_UNPOOLED/);
+    expect(message).not.toContain(MOT_DE_PASSE_FICTIF);
+  });
+
+  it('refuse de migrer l’aperçu sans base, et n’écrit pas la chaîne dans le journal', async () => {
+    const { arreter, journal } = sondes();
+    const url = `postgresql://runax:${MOT_DE_PASSE_FICTIF}@127.0.0.1:1/runax_test`;
+    await migrerBaseHebergee({ CURSOR_APP_ID: 'apercu', DATABASE_URL: url }, arreter, journal);
+    expect(arreter).toHaveBeenCalledWith(1);
+    const message = String(journal.error.mock.calls[0]?.[0]);
+    expect(message).toMatch(/Migrations refusées/);
+    expect(message).not.toContain(MOT_DE_PASSE_FICTIF);
+    await expect(migrerBaseHebergee({ CURSOR_APP_ID: 'apercu' }, arreter, journal)).rejects.toThrow(
+      /DATABASE_URL est obligatoire/,
+    );
   });
 
   it('laisse démarrer le fichier JSON sans interroger de base', async () => {

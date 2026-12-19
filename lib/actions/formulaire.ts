@@ -9,6 +9,13 @@ export interface EtatForm {
   message?: string;
   erreurs?: Record<string, string>;
   reussi?: boolean;
+  /** Connexion arrêtée après le mot de passe, le temps du code du second facteur. */
+  etape?: 'second-facteur';
+  /**
+   * Secret et codes de secours, montrés une seule fois à la préparation du second facteur.
+   * Ils ne sont pas remis dans un champ de formulaire.
+   */
+  enrolement?: { secret: string; uri: string; codes: string[] };
   /**
    * Valeurs soumises, renvoyées à la page pour que React ne vide pas les champs après l'action.
    * Jamais de mot de passe ici.
