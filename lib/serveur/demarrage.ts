@@ -18,6 +18,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import pg from 'pg';
 import { ErreurConfigurationAge, lireConfigurationAges } from '@/lib/domain/age';
+import { clesPaiementManquantes } from '@/lib/domain/paiement';
 import { ErreurConfigurationLangues, lireConfigurationLangues } from '@/lib/i18n/locales';
 import { ErreurConfigurationPlateforme, lireIdentitePlateforme } from '@/lib/plateforme';
 import { ErreurConfigurationCourriel, lireConfigurationCourriel, lireEnvironnement } from './courriel/configuration';
@@ -78,6 +79,13 @@ export function verifierDemarrage(
   } catch (erreur) {
     if (!(erreur instanceof ErreurConfigurationLangues)) throw erreur;
     journal.error(`[démarrage] Langues refusées : ${erreur.message}`);
+    refuse = true;
+  }
+  const clesPaiement = clesPaiementManquantes(env);
+  if (clesPaiement.length > 0) {
+    journal.error(
+      `[démarrage] Paiement refusé : ${clesPaiement.join(', ')} manquent alors que STRIPE_PAYMENTS_ENABLED=true.`,
+    );
     refuse = true;
   }
   if (refuse) arreter(1);
