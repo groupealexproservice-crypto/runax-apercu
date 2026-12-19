@@ -14,6 +14,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Les migrations sont lues sur disque au démarrage de l'aperçu hébergé.
+  outputFileTracingIncludes: {
+    '*': ['./db/migrations/**/*'],
+  },
   reactStrictMode: true,
   images: {
     formats: ['image/avif', 'image/webp'],

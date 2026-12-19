@@ -14,6 +14,7 @@
  * Aucune variable ne permet de sauter ces contrôles. Next.js 16.5.1 n'appelle pas register() pendant `next build`
  * (vérifié le 12 décembre 2026) : la compilation n'est donc pas concernée.
  */
+import { join } from 'node:path';
 import pg from 'pg';
 import { ErreurConfigurationAge, lireConfigurationAges } from '@/lib/domain/age';
 import { ErreurConfigurationLangues, lireConfigurationLangues } from '@/lib/i18n/locales';
@@ -96,6 +97,29 @@ export async function etatBasePostgres(client: pg.ClientBase): Promise<string | 
     return `schéma en version ${version}, plus récent que ce code (${VERSION_SCHEMA}) : déployez la version correspondante.`;
   }
   return null;
+}
+
+/**
+ * Sur l'aperçu hébergé seulement : applique les migrations avant le contrôle de schéma.
+ * Hors de cet hébergement, rien n'est fait. Ce n'est pas la production : la sauvegarde obligatoire
+ * reste celle de `npm run db:migrer` quand RUNAX_ENVIRONNEMENT=production.
+ */
+export async function migrerBaseHebergee(env: Env = process.env): Promise<void> {
+  if ((env.CURSOR_APP_ID?.trim() ?? '') === '') return;
+  const configuration = lireConfigurationStockage(env);
+  if (configuration.type !== 'postgres') return;
+  const { appliquerMigrations } = await import('../../scripts/db-migrer.mjs');
+  const client = new pg.Client({
+    connectionString: configuration.url,
+    application_name: 'runax-migrations',
+    connectionTimeoutMillis: 10_000,
+  });
+  try {
+    await client.connect();
+    await appliquerMigrations(client, { dossier: join(process.cwd(), 'db', 'migrations') });
+  } finally {
+    await client.end().catch(() => {});
+  }
 }
 
 /** Avec RUNAX_STOCKAGE=postgres : la base répond et son schéma est à jour. Sans effet avec le fichier JSON. */

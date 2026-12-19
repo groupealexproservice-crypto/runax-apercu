@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { verifierBaseAuDemarrage, verifierDemarrage } from '@/lib/serveur/demarrage';
+import { migrerBaseHebergee, verifierBaseAuDemarrage, verifierDemarrage } from '@/lib/serveur/demarrage';
 import { ErreurConfigurationStockage, lireConfigurationStockage } from '@/lib/serveur/depots/configuration';
 import { VERSION_SCHEMA } from '@/lib/serveur/depots/postgres';
 
@@ -33,6 +33,30 @@ describe('configuration du stockage', () => {
     expect(lireConfigurationStockage({ RUNAX_DATABASE_URL: 'postgresql://runax@localhost/runax_test' })).toEqual({
       type: 'json',
     });
+    expect(
+      lireConfigurationStockage({
+        DATABASE_URL: 'postgresql://runax@localhost/runax_test',
+      }),
+    ).toEqual({ type: 'json' });
+  });
+
+  it('sur l’aperçu hébergé, prend DATABASE_URL quand aucun stockage n’est choisi', () => {
+    expect(
+      lireConfigurationStockage({
+        CURSOR_APP_ID: 'apercu',
+        DATABASE_URL: ' postgresql://runax@localhost/runax_test ',
+      }),
+    ).toEqual({ type: 'postgres', url: 'postgresql://runax@localhost/runax_test' });
+    expect(
+      lireConfigurationStockage({
+        CURSOR_APP_ID: 'apercu',
+        RUNAX_STOCKAGE: 'json',
+        DATABASE_URL: 'postgresql://runax@localhost/runax_test',
+      }),
+    ).toEqual({ type: 'json' });
+    expect(
+      messageDe(() => lireConfigurationStockage({ CURSOR_APP_ID: 'apercu', DATABASE_URL: 'mysql://localhost/runax' })),
+    ).toMatch(/postgres:\/\/ ou postgresql:\/\//);
   });
 
   it('choisit PostgreSQL sur demande explicite', () => {
@@ -75,6 +99,11 @@ describe('contrôle du stockage au démarrage', () => {
       expect(arreter).toHaveBeenCalledWith(1);
       expect(String(journal.error.mock.calls[0]?.[0])).toMatch(/Configuration du stockage refusée/);
     }
+  });
+
+  it('ne migre pas hors de l’aperçu hébergé', async () => {
+    await expect(migrerBaseHebergee({})).resolves.toBeUndefined();
+    await expect(migrerBaseHebergee({ CURSOR_APP_ID: 'apercu' })).resolves.toBeUndefined();
   });
 
   it('laisse démarrer le fichier JSON sans interroger de base', async () => {
