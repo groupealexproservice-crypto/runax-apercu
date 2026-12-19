@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useActionState, useId } from 'react';
 import { ChampChoix, ChampTexte, ChampZone, MessageForm } from '@/components/ui/Champs';
 import type { EtatForm } from '@/lib/actions/formulaire';
-import { NOTES_MAX, TITRE_MAX, TYPES_SORTIE, type SaisieSortie } from '@/lib/domain/sorties';
+import { NOTES_MAX, RESSENTI_MAX, TITRE_MAX, TYPES_SORTIE, type SaisieSortie } from '@/lib/domain/sorties';
 
 export interface ValeursSortie extends Partial<SaisieSortie> {
   sortieId?: string;
@@ -92,6 +92,25 @@ export function FormulaireSortie({
         defaut={v.denivele ?? ''}
         erreur={e.denivele}
         inputMode="numeric"
+      />
+      <ChampTexte
+        id={`${id}-rpe`}
+        nom="rpe"
+        label="Effort ressenti, de 1 à 10 (facultatif)"
+        defaut={v.rpe ?? ''}
+        erreur={e.rpe}
+        inputMode="numeric"
+        indice="1 est très facile, 10 est maximal. La charge de la séance est cet effort multiplié par la durée."
+      />
+      <ChampZone
+        id={`${id}-ressenti`}
+        nom="ressenti"
+        label="Ressenti (facultatif)"
+        defaut={v.ressenti ?? ''}
+        erreur={e.ressenti}
+        maxLength={RESSENTI_MAX}
+        rows={3}
+        indice="Ce texte reste dans votre journal. Il n’est pas copié dans les notes partagées."
       />
       <ChampZone
         id={`${id}-notes`}

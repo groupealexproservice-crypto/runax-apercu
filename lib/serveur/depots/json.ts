@@ -86,6 +86,10 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
   d.consentements ??= [];
   d.decisions ??= [];
   d.avisIncidents ??= [];
+  d.profils ??= [];
+  d.abonnements ??= [];
+  d.evenementsPaiement ??= [];
+  d.messagesCoach ??= [];
   const audit = d.audit;
   const plans = d.plans;
   const coachs = d.coachs;
@@ -870,6 +874,88 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         return remplacer(
           avisIncidents,
           avisIncidents.filter((a) => !retires.has(a.id)),
+        );
+      },
+    },
+
+    profils: {
+      async de(usagerId) {
+        return copieOuNull(d.profils?.find((p) => p.usagerId === usagerId));
+      },
+      async dePlusieurs(ids) {
+        const voulus = new Set(ids);
+        return (d.profils ?? []).filter((p) => voulus.has(p.usagerId)).map(copie);
+      },
+      async enregistrer(profil) {
+        const liste = d.profils ?? [];
+        const rang = liste.findIndex((p) => p.usagerId === profil.usagerId);
+        if (rang === -1) liste.push(copie(profil));
+        else liste[rang] = copie(profil);
+        d.profils = liste;
+      },
+      async supprimerDe(usagerId) {
+        d.profils = (d.profils ?? []).filter((p) => p.usagerId !== usagerId);
+      },
+    },
+
+    abonnements: {
+      async de(usagerId) {
+        return copieOuNull(d.abonnements?.find((a) => a.usagerId === usagerId));
+      },
+      async parClient(clientStripe) {
+        return copieOuNull(d.abonnements?.find((a) => a.clientStripe === clientStripe));
+      },
+      async enregistrer(abonnement) {
+        const liste = d.abonnements ?? [];
+        if (
+          abonnement.clientStripe !== null &&
+          liste.some((a) => a.usagerId !== abonnement.usagerId && a.clientStripe === abonnement.clientStripe)
+        ) {
+          throw new ErreurConflit('abonnements_client_stripe_key');
+        }
+        const rang = liste.findIndex((a) => a.usagerId === abonnement.usagerId);
+        if (rang === -1) liste.push(copie(abonnement));
+        else liste[rang] = copie(abonnement);
+        d.abonnements = liste;
+      },
+      async lister() {
+        return (d.abonnements ?? []).map(copie);
+      },
+      async supprimerDe(usagerId) {
+        d.abonnements = (d.abonnements ?? []).filter((a) => a.usagerId !== usagerId);
+      },
+    },
+
+    evenementsPaiement: {
+      async noter(evenement) {
+        const liste = d.evenementsPaiement ?? [];
+        if (liste.some((e) => e.id === evenement.id)) return false;
+        liste.push(copie(evenement));
+        d.evenementsPaiement = liste;
+        return true;
+      },
+    },
+
+    messagesCoach: {
+      async duFil(athleteId, coachId) {
+        return (d.messagesCoach ?? []).filter((m) => m.athleteId === athleteId && m.coachId === coachId).map(copie);
+      },
+      async recents(limite) {
+        return (d.messagesCoach ?? [])
+          .map((message, rang) => ({ message, rang }))
+          .sort((a, b) => b.message.creeLe.localeCompare(a.message.creeLe) || b.rang - a.rang)
+          .slice(0, limite)
+          .map(({ message }) => copie(message));
+      },
+      async inserer(message) {
+        const liste = d.messagesCoach ?? [];
+        if (liste.some((m) => m.id === message.id)) throw new ErreurConflit('messages_coach_pkey');
+        liste.push(copie(message));
+        d.messagesCoach = liste;
+      },
+      async supprimerDe(usagerId) {
+        d.messagesCoach = (d.messagesCoach ?? []).filter(
+          (m) => m.athleteId !== usagerId && m.coachId !== usagerId && m.auteurId !== usagerId,
         );
       },
     },

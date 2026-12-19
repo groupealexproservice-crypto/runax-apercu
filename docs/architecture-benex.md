@@ -21,7 +21,7 @@ Le nom public est `lib/ecosysteme/marque.ts`. Les variables d’environnement ga
 
 ## Offre
 
-Le coaching humain coûte 35 $ CA par mois, avant taxes (TPS et TVQ au Québec, `lib/domain/taxes.ts`). Le paiement n’est pas activé : aucune carte n’est demandée. `STRIPE_PAYMENTS_ENABLED=true` exige `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` et `STRIPE_PRICE_ID_MONTHLY`, sinon le serveur ne démarre pas (`lib/domain/paiement.ts`). Le parcours Checkout, le webhook et le portail de facturation ne sont pas encore branchés. Les autres prix (formations, stages, options) ne sont pas en vente.
+Le coaching humain coûte 35 $ CA par mois, avant taxes (TPS et TVQ au Québec, `lib/domain/taxes.ts`). Sans `STRIPE_PAYMENTS_ENABLED=true` et les trois clés `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID_MONTHLY`, aucune carte n’est demandée et le serveur refuse de démarrer si le drapeau est vrai alors qu’une clé manque. Quand le paiement est ouvert, Checkout, le webhook idempotent et le portail de facturation sont branchés (`lib/serveur/abonnement.ts`, `app/api/stripe/webhook/route.ts`). Les autres prix (formations, stages, options) ne sont pas en vente.
 
 ## Compte
 

@@ -5,6 +5,7 @@ import { config } from '@/lib/config';
 import { siteEtOrganisationJsonLd } from '@/lib/donnees-structurees';
 import { alternatesDe } from '@/lib/i18n/pages';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { ESPACES } from '@/lib/ecosysteme/espaces';
 import { textesAccueil } from '@/lib/i18n/textes/accueil';
 
 /** Page traduite (lib/i18n/pages.ts) : adresse canonique dans sa langue, et liens hreflang si l'anglais est publié. */
@@ -35,6 +36,28 @@ export default async function Accueil() {
               {t.espaces}
             </Lien>
           </div>
+        </div>
+      </section>
+
+      <section className="sec sec--tight" aria-labelledby="espaces-titre">
+        <div className="wrap">
+          <p className="kicker">{langue === 'en' ? 'Eight spaces, one account' : 'Huit espaces, un seul compte'}</p>
+          <h2 id="espaces-titre" className="h1-page" style={{ marginTop: 16 }}>
+            {langue === 'en' ? 'The running ecosystem' : 'L’écosystème de la course'}
+          </h2>
+          <ul className="bande-espaces">
+            {ESPACES.map((espace) => (
+              <li key={espace.id}>
+                <article className="card">
+                  <p className="card__meta">{espace.phase.toUpperCase()}</p>
+                  <h3>
+                    <Lien href={espace.href}>{espace.titre[langue]}</Lien>
+                  </h3>
+                  <p>{espace.resume[langue]}</p>
+                </article>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

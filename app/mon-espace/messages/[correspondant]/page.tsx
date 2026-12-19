@@ -1,0 +1,61 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { FormulaireMessage } from '@/components/espace/FormulaireMessage';
+import { PageHero } from '@/components/ui/PageHero';
+import { formaterDateLongue } from '@/lib/domain/validation';
+import { filPour } from '@/lib/serveur/suivi';
+import { exigerUsager } from '@/lib/serveur/vue';
+
+export const metadata: Metadata = {
+  title: 'Fil',
+  robots: { index: false, follow: false },
+};
+
+export default async function Page({ params }: { params: Promise<{ correspondant: string }> }) {
+  const { correspondant } = await params;
+  const usager = await exigerUsager(`/mon-espace/messages/${correspondant}`);
+  const fil = await filPour(usager.id, correspondant, usager.estAdmin);
+  if (!fil) notFound();
+  return (
+    <>
+      <PageHero
+        kicker="Message direct"
+        title="Fil de suivi"
+        lead="Seules les personnes de cette affectation, ou l’équipe autorisée, lisent ces messages."
+        crumbs={[
+          { href: '/', label: 'Accueil' },
+          { href: '/mon-espace', label: 'Mon espace' },
+          { href: '/mon-espace/messages', label: 'Messages' },
+          { label: 'Fil' },
+        ]}
+      />
+      <section className="sec">
+        <div className="wrap--narrow">
+          {fil.messages.length === 0 ? <p className="callout">Aucun message pour l’instant.</p> : null}
+          <ol className="liste-sorties">
+            {fil.messages.map((message) => (
+              <li key={message.id}>
+                <article className="carte-sortie">
+                  <p className="carte-sortie__meta">
+                    {message.auteurId === usager.id ? 'Vous' : 'Correspondant'} ·{' '}
+                    {formaterDateLongue(message.creeLe.slice(0, 10))}
+                  </p>
+                  <p>{message.texte}</p>
+                </article>
+              </li>
+            ))}
+          </ol>
+          {fil.ecriture ? (
+            <FormulaireMessage correspondant={correspondant} />
+          ) : (
+            <p className="small">Ce fil est en lecture : l’affectation n’est plus active.</p>
+          )}
+          <p>
+            <Link href="/mon-espace/messages">Tous les fils</Link>
+          </p>
+        </div>
+      </section>
+    </>
+  );
+}

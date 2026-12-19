@@ -33,6 +33,8 @@ function sortie(id: string, auteurId: string, champs: Partial<SortieStockee> = {
     dureeS: 1500,
     deniveleM: null,
     notes: '',
+    ressenti: '',
+    rpe: null,
     fcMoyenne: null,
     fcMax: null,
     origine: 'saisie',
@@ -348,6 +350,8 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
           dureeS: 3600,
           deniveleM: 250,
           notes: 'Notes de test',
+          ressenti: 'Jambes lourdes',
+          rpe: 7,
           modifieLe: T1,
         });
         await d.sorties.definirPartage('s1', 'prive', null);

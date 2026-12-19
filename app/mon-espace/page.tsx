@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageHero } from '@/components/ui/PageHero';
+import { alertesFatigue, chargeSeance } from '@/lib/domain/charge';
 import { formaterKm } from '@/lib/domain/formats';
-import { formaterDateLongue } from '@/lib/domain/validation';
+import { ajouterJoursIso, dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
 import { estCoach } from '@/lib/serveur/coaching';
 import { profilDe } from '@/lib/serveur/comptes';
 import { journalDe } from '@/lib/serveur/journal';
@@ -20,6 +21,16 @@ export default async function Page() {
   const distanceTotaleM = sorties.reduce((somme, s) => somme + s.distanceM, 0);
   const partagees = sorties.filter((s) => s.partage === 'membres').length;
   const derniere = sorties[0];
+  const aujourdhui = dateDuJour(new Date());
+  const seuil = ajouterJoursIso(aujourdhui, -7);
+  const alertes = alertesFatigue(
+    sorties.map((s) => ({ date: s.date, rpe: s.rpe, dureeS: s.dureeS })),
+    aujourdhui,
+  );
+  const charge7 = sorties.reduce((total, s) => {
+    if (s.date <= seuil || s.date > aujourdhui) return total;
+    return total + (chargeSeance(s.rpe, s.dureeS) ?? 0);
+  }, 0);
   const coach = await estCoach(usager.id);
   const profil = await profilDe(usager.id);
   const enVigueur = (await decisionsPourAuteur(usager.id)).filter((x) => x.etat === 'en-vigueur');
@@ -68,13 +79,30 @@ export default async function Page() {
               </Link>
             </p>
           ) : null}
+          {alertes.length > 0 ? (
+            <div className="callout callout--warn" role="status">
+              <p>
+                <strong>Charge à surveiller</strong>
+              </p>
+              <ul>
+                {alertes.map((alerte) => (
+                  <li key={alerte.code}>{alerte.message}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <div className="grid grid--3">
-            <article className="card">
+            <article className="card carte-suivi">
               <h2 className="carte-titre">Sorties au journal</h2>
               <p className="num">{sorties.length}</p>
               <p className="small">{partagees} partagée(s) avec les membres</p>
             </article>
-            <article className="card">
+            <article className="card carte-suivi">
+              <h2 className="carte-titre">Charge sur 7 jours</h2>
+              <p className="num">{charge7}</p>
+              <p className="small">Points : effort ressenti × minutes. Les séances sans effort ne comptent pas.</p>
+            </article>
+            <article className="card carte-suivi">
               <h2 className="carte-titre">Distance totale</h2>
               <p className="num">{formaterKm(distanceTotaleM)} km</p>
             </article>
@@ -104,6 +132,12 @@ export default async function Page() {
             </Link>
             <Link className="btn btn--ghost" href="/mon-espace/coaching">
               Mon coaching
+            </Link>
+            <Link className="btn btn--ghost" href="/mon-espace/onboarding">
+              Profil de coureur
+            </Link>
+            <Link className="btn btn--ghost" href="/mon-espace/messages">
+              Messages
             </Link>
             {coach ? (
               <Link className="btn btn--ghost" href="/mon-espace/coach">

@@ -17,6 +17,7 @@ import { CIBLES_AVIS, STATUTS_AVIS } from '@/lib/domain/avis-incident';
 import { STATUTS_AFFECTATION, STATUTS_PROGRAMME } from '@/lib/domain/coaching';
 import { TYPES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { ETATS_DECISION, IDS_REGLES, STATUTS_CONTESTATION, TYPES_CIBLE_DECISION } from '@/lib/domain/moderation';
+import { STATUTS_ABONNEMENT } from '@/lib/domain/paiement';
 import { LANGUES_COURRIEL, MODELES_COURRIEL, STATUTS_COURRIEL, TYPES_JETON } from '../modele';
 
 export type Nature =
@@ -111,6 +112,8 @@ export const COLLECTIONS = {
       notes: texte,
       fcMoyenne: nombreOuNul,
       fcMax: nombreOuNul,
+      ressenti: texte,
+      rpe: nombreOuNul,
       origine: liste(['saisie', 'fichier', 'strava']),
       partage: liste(['prive', 'membres']),
       partageLe: horodatageOuNul,
@@ -310,6 +313,60 @@ export const COLLECTIONS = {
     },
     uniques: [['id']],
     comptes: ['auteurId'],
+    identifiant: 'id',
+    facultative: true,
+  },
+  profils: {
+    champs: {
+      usagerId: texte,
+      discipline: texte,
+      objectif: texte,
+      niveau: texte,
+      volumeHebdoMin: nombre,
+      disponibilites: texte,
+      historique: texte,
+      misAJourLe: horodatage,
+    },
+    uniques: [['usagerId']],
+    comptes: ['usagerId'],
+    identifiant: 'usagerId',
+    facultative: true,
+  },
+  abonnements: {
+    champs: {
+      usagerId: texte,
+      statut: liste(STATUTS_ABONNEMENT),
+      clientStripe: texteOuNul,
+      abonnementStripe: texteOuNul,
+      misAJourLe: horodatage,
+    },
+    uniques: [['usagerId']],
+    comptes: ['usagerId'],
+    identifiant: 'usagerId',
+    facultative: true,
+  },
+  evenementsPaiement: {
+    champs: {
+      id: texte,
+      typeEvenement: texte,
+      recuLe: horodatage,
+    },
+    uniques: [['id']],
+    comptes: [],
+    identifiant: 'id',
+    facultative: true,
+  },
+  messagesCoach: {
+    champs: {
+      id: texte,
+      athleteId: texte,
+      coachId: texte,
+      auteurId: texte,
+      texte: texte,
+      creeLe: horodatage,
+    },
+    uniques: [['id']],
+    comptes: ['athleteId', 'coachId', 'auteurId'],
     identifiant: 'id',
     facultative: true,
   },

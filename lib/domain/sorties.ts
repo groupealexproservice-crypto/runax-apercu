@@ -38,6 +38,7 @@ export const DUREE_MAX_S = 72 * 3600;
 export const DENIVELE_MAX_M = 10000;
 export const TITRE_MAX = 80;
 export const NOTES_MAX = 1000;
+export const RESSENTI_MAX = 500;
 export const DATE_PLANCHER = '2000-01-01';
 
 export interface SaisieSortie {
@@ -48,6 +49,9 @@ export interface SaisieSortie {
   duree: string;
   denivele: string;
   notes: string;
+  /** Facultatifs : un formulaire ancien ne les envoie pas. */
+  ressenti?: string;
+  rpe?: string;
 }
 
 export interface SortieValidee {
@@ -58,6 +62,8 @@ export interface SortieValidee {
   dureeS: number;
   deniveleM: number | null;
   notes: string;
+  ressenti: string;
+  rpe: number | null;
 }
 
 export function libelleType(id: string): string {
@@ -128,6 +134,20 @@ export function validerSortie(saisie: SaisieSortie, aujourdhui: string): Resulta
     erreurs.push({ champ: 'notes', message: `Les notes ne doivent pas dépasser ${NOTES_MAX} caractères.` });
   }
 
+  const ressenti = nettoyerTexte(saisie.ressenti ?? '', true);
+  if ([...ressenti].length > RESSENTI_MAX) {
+    erreurs.push({ champ: 'ressenti', message: `Le ressenti ne doit pas dépasser ${RESSENTI_MAX} caractères.` });
+  }
+  const rpeBrut = (saisie.rpe ?? '').trim();
+  let rpe: number | null = null;
+  if (rpeBrut !== '') {
+    if (!/^(10|[1-9])$/.test(rpeBrut)) {
+      erreurs.push({ champ: 'rpe', message: 'L’effort ressenti est un nombre entier de 1 à 10.' });
+    } else {
+      rpe = Number(rpeBrut);
+    }
+  }
+
   if (erreurs.length > 0 || km === null || dureeS === null || !estType(type)) return echec(erreurs);
 
   const titreFinal = titre !== '' ? titre : `${libelleType(type)}, ${formaterDateLongue(date)}`;
@@ -139,6 +159,8 @@ export function validerSortie(saisie: SaisieSortie, aujourdhui: string): Resulta
     dureeS,
     deniveleM,
     notes,
+    ressenti,
+    rpe,
   });
 }
 

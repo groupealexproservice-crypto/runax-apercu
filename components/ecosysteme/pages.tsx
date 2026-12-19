@@ -4,6 +4,7 @@ import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { CAMPS_PUBLIES, placesPrises, type Camp } from '@/lib/domain/camps';
 import { syntheseCharge, type Charge } from '@/lib/domain/performance';
+import { paiementPret } from '@/lib/domain/paiement';
 import { PRIX_ABONNEMENT_HT_CENTS, formaterMontant } from '@/lib/domain/taxes';
 import { ESPACES, HUB_HREF, TITRE_HUB, espaceParId, type Espace, type EspaceId } from '@/lib/ecosysteme/espaces';
 import { positionnementDe, signatureDe } from '@/lib/ecosysteme/marque';
@@ -215,8 +216,16 @@ export async function PageHub() {
         <div className="wrap">
           <p>
             {langue === 'en'
-              ? `One account for every space. Human coaching is ${prix} per month before tax. Payment is not switched on.`
-              : `Un seul compte pour tous les espaces. Le coaching humain coûte ${prix} par mois, avant taxes. Le paiement n’est pas activé.`}{' '}
+              ? `One account for every space. Human coaching is ${prix} per month before tax. ${
+                  paiementPret(process.env)
+                    ? 'Payment is open.'
+                    : 'Payment is not open on this preview. No card is requested.'
+                }`
+              : `Un seul compte pour tous les espaces. Le coaching humain coûte ${prix} par mois, avant taxes. ${
+                  paiementPret(process.env)
+                    ? 'Le paiement est ouvert.'
+                    : 'Le paiement n’est pas ouvert sur cet aperçu. Aucune carte n’est demandée.'
+                }`}{' '}
             <Lien href="/abonnement">{langue === 'en' ? 'See the price' : 'Voir le prix'}</Lien>
           </p>
           <ul className="grid grid--4 espaces">

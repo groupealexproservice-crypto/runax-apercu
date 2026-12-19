@@ -51,6 +51,8 @@ const SORTIE: SortieValidee = {
   dureeS: 3000,
   deniveleM: 40,
   notes: 'Donnée de test, sans valeur réelle.',
+  ressenti: '',
+  rpe: null,
 };
 
 /** Tous les nombres d'une valeur, à toute profondeur : sert à vérifier qu'une fréquence n'a pas fui sous un autre nom. */

@@ -118,6 +118,8 @@ function sortie(id: string, auteurId: string): SortieStockee {
     dureeS: 1500,
     deniveleM: null,
     notes: '',
+    ressenti: '',
+    rpe: null,
     fcMoyenne: null,
     fcMax: null,
     origine: 'saisie',

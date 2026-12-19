@@ -1,12 +1,17 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ActionsPaiement } from '@/components/abonnement/ActionsPaiement';
 import { Badge } from '@/components/ui/Badge';
 import { PageHero } from '@/components/ui/PageHero';
 import { config } from '@/lib/config';
+import { paiementPret } from '@/lib/domain/paiement';
 import { calculerTaxesQuebec, formaterMontant, PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
 import { getT } from '@/lib/i18n/messages';
 import { alternatesDe } from '@/lib/i18n/pages';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesAbonnement } from '@/lib/i18n/textes/abonnement';
+import { abonnementDe } from '@/lib/serveur/abonnement';
+import { usagerCourant } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts) : titre, description et adresse canonique dans la langue de la requête. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,11 +24,18 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ paiement?: string | string[] }> }) {
   const langue = await langueDeLaRequete();
   const t = textesAbonnement[langue];
   const taxes = calculerTaxesQuebec(PRIX_ABONNEMENT_HT_CENTS);
   const montant = (cents: number) => formaterMontant(cents, langue);
+  const pret = paiementPret(process.env);
+  const usager = pret ? await usagerCourant() : null;
+  const abonnement = usager ? await abonnementDe(usager.id) : null;
+  const { paiement } = await searchParams;
+  const retour = paiement === 'retour';
+  const annule = paiement === 'annule';
+  const anglais = langue === 'en';
 
   return (
     <>
@@ -34,7 +46,7 @@ export default async function Page() {
         crumbs={[{ href: '/', label: getT(langue)('nav.home') }, { label: t.metaTitre }]}
       >
         <p>
-          <Badge variant="confirm">{t.badge}</Badge>
+          <Badge variant="confirm">{pret ? (anglais ? 'Payment open' : 'Paiement ouvert') : t.badge}</Badge>
         </p>
       </PageHero>
 
@@ -83,11 +95,46 @@ export default async function Page() {
             </ul>
           </section>
 
-          <p>
-            <span className="btn btn--primary" aria-disabled="true">
-              {t.bouton}
-            </span>
-          </p>
+          {retour ? (
+            <p className="callout" role="status">
+              {anglais
+                ? 'Stripe sent you back. The coaching status appears here once the payment notice is received. No charge is confirmed on this page alone.'
+                : 'Stripe vous a renvoyé ici. Le statut du coaching s’affiche lorsque l’avis de paiement est reçu. Cette page seule ne confirme aucun débit.'}
+            </p>
+          ) : null}
+          {annule ? (
+            <p className="callout" role="status">
+              {anglais
+                ? 'The payment page was closed. Nothing was charged.'
+                : 'La page de paiement a été fermée. Rien n’a été débité.'}
+            </p>
+          ) : null}
+          {abonnement ? (
+            <p>
+              {anglais ? 'Current status' : 'Statut actuel'} : <strong>{abonnement.statut}</strong>
+            </p>
+          ) : null}
+          {pret && usager ? (
+            <ActionsPaiement
+              portail={abonnement?.clientStripe != null}
+              libellePayer={anglais ? 'Continue to secure payment' : 'Continuer vers le paiement sécurisé'}
+              libellePortail={anglais ? 'Manage or cancel the subscription' : 'Gérer ou annuler l’abonnement'}
+            />
+          ) : null}
+          {pret && !usager ? (
+            <p>
+              <Link href="/compte/connexion?suite=/abonnement">
+                {anglais ? 'Sign in to continue to payment' : 'Connectez-vous pour continuer vers le paiement'}
+              </Link>
+            </p>
+          ) : null}
+          {!pret ? (
+            <p>
+              {anglais
+                ? 'Payment is not open on this preview. No card is requested.'
+                : 'Le paiement n’est pas ouvert sur cet aperçu. Aucune carte n’est demandée.'}
+            </p>
+          ) : null}
         </div>
       </section>
     </>

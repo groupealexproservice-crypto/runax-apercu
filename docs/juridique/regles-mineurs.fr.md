@@ -92,13 +92,15 @@ les plus protecteurs pour tous :
 - rien n'est visible sans être connecté, et les pages de la communauté ne sont pas proposées aux moteurs de recherche ;
 - aucune position GPS n'est recueillie ni partagée, aucun suivi en direct ; les fichiers de montre sont lus dans le
   navigateur, et le tracé affiché masque le début et la fin de la trace ;
-- aucune messagerie privée : les échanges se limitent aux commentaires sur les sorties partagées, visibles des membres
-  connectés ;
+- pas de messagerie entre membres de la communauté : les échanges visibles se limitent aux commentaires sur les
+  sorties partagées. Un fil de suivi n'existe qu'entre un athlète et le coach qui lui est assigné ; l'équipe autorisée
+  peut le lire. Ce fil n'accepte ni photo ni vidéo ;
 - blocage et signalement sur chaque sortie, commentaire et profil ; modération faite par des personnes ;
 - aucune publicité, aucune mesure d'audience, aucun profilage, aucune recommandation automatique ;
 - la fréquence cardiaque n'est gardée qu'avec un accord exprès, et elle n'est visible que par la personne ;
-- un coach ne voit que le pseudo de l'athlète et les programmes qu'il rédige ; le suivi ne commence qu'après l'accord
-  de l'athlète.
+- un coach, après l'accord de l'athlète, voit le pseudo, les programmes, le profil de coureur écrit par l'athlète,
+  les alertes de charge (effort ressenti et durée) et le fil de ce suivi. Il ne voit ni la fréquence cardiaque ni la
+  position.
 
 ## 5. Ce qui reste à décider
 

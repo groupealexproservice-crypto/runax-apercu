@@ -7,7 +7,8 @@
 ## 1. Ce qui peut être signalé et par qui
 
 - **Contenus** : une sortie partagée (titre et notes), un commentaire, un profil (pseudo et présentation). BENEX ATHLETIC ne
-  reçoit ni photo ni vidéo de membres ; il n'existe pas de messages privés.
+  reçoit ni photo ni vidéo de membres. Il n'existe pas de messagerie entre membres. Un fil de suivi Athlète ↔ Coach
+  existe : seules les personnes de l'affectation et l'équipe autorisée le lisent.
 - **Membres connectés** : bouton « Signaler », avec un motif (contenu inapproprié ou offensant, harcèlement ou menace,
   renseignements personnels publiés, spam ou publicité, autre raison) et des précisions facultatives. Ils suivent
   ensuite l'état de leur signalement dans Mon espace › Modération (« Vos signalements »).

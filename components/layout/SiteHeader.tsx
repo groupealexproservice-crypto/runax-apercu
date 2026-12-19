@@ -5,6 +5,7 @@ import { useRef } from 'react';
 import { Lien, SelecteurLangue, useT } from '@/components/i18n/Langue';
 import { Marque } from '@/components/ui/Marque';
 import { seDeconnecter } from '@/lib/actions/compte';
+import { ESPACES } from '@/lib/ecosysteme/espaces';
 import { langueDuChemin } from '@/lib/i18n/locales';
 import type { MessageKey } from '@/lib/i18n/messages';
 
@@ -31,12 +32,13 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
   const chemin = usePathname();
   const menu = useRef<HTMLDialogElement>(null);
   const t = useT();
+  const langue = langueDuChemin(chemin).langue;
 
   return (
     <header className={connecte ? 'hdr hdr--connecte' : 'hdr'}>
       <div className="wrap hdr__in">
         <Lien href="/" className="hdr__logo" aria-label={t('a11y.home')}>
-          <Marque langue={langueDuChemin(chemin).langue} signature={false} />
+          <Marque langue={langue} signature={false} />
         </Lien>
 
         <nav className="hdr__nav" aria-label={t('a11y.mainNav')}>
@@ -80,11 +82,18 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
           </button>
         </div>
       </div>
+      <nav className="hdr__espaces" aria-label={langue === 'en' ? 'BENEX ATHLETIC spaces' : 'Espaces BENEX ATHLETIC'}>
+        {ESPACES.map((espace) => (
+          <Lien key={espace.id} href={espace.href} aria-current={estActif(chemin, espace.href) ? 'page' : undefined}>
+            {espace.titre[langue]}
+          </Lien>
+        ))}
+      </nav>
 
       <dialog id="menu-m" ref={menu} className="menu-m" aria-label={t('a11y.mainNav')}>
         <div className="wrap">
           <div className="menu-m__top">
-            <Marque langue={langueDuChemin(chemin).langue} signature={false} />
+            <Marque langue={langue} signature={false} />
             <button
               type="button"
               className="menu-m__close"
@@ -104,6 +113,13 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
                     aria-current={estActif(chemin, l.href) ? 'page' : undefined}
                   >
                     {t(l.cle)}
+                  </Lien>
+                </li>
+              ))}
+              {ESPACES.map((espace) => (
+                <li key={espace.id}>
+                  <Lien href={espace.href} onClick={() => menu.current?.close()}>
+                    {espace.titre[langue]}
                   </Lien>
                 </li>
               ))}

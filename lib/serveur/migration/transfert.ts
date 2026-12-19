@@ -101,6 +101,14 @@ export async function importerDonnees(d: Depots, donnees: Donnees): Promise<void
   for (const courriel of donnees.courriels ?? []) await d.courriels.inserer(courriel);
   for (const consentement of donnees.consentements ?? []) await d.consentements.inserer(consentement);
   for (const decision of donnees.decisions ?? []) await d.decisions.inserer(decision);
+  for (const profil of donnees.profils ?? []) await d.profils.enregistrer(profil);
+  for (const abonnement of donnees.abonnements ?? []) await d.abonnements.enregistrer(abonnement);
+  for (const evenement of donnees.evenementsPaiement ?? []) {
+    if (!(await d.evenementsPaiement.noter(evenement))) {
+      throw new ErreurMigration(`Événement de paiement ${evenement.id} écarté comme doublon : import interrompu.`);
+    }
+  }
+  for (const message of donnees.messagesCoach ?? []) await d.messagesCoach.inserer(message);
 }
 
 function exigerAnalysePropre(donnees: unknown): { analyse: RapportAnalyse; source: Donnees } {
@@ -303,6 +311,8 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   for (const champs of objets('sorties')) {
     if (!('fcMoyenne' in champs)) champs.fcMoyenne = null;
     if (!('fcMax' in champs)) champs.fcMax = null;
+    if (!('ressenti' in champs)) champs.ressenti = '';
+    if (!('rpe' in champs)) champs.rpe = null;
   }
   return brut;
 }

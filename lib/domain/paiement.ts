@@ -50,3 +50,88 @@ export function statutDepuisStripe(statut: string): StatutAbonnement | null {
       return null;
   }
 }
+
+/**
+ * Statut local après un événement Stripe. Null : l'événement est noté, l'abonnement ne change pas.
+ * `checkout.session.completed` n'ouvre le coaching que si le paiement de la session est reçu.
+ */
+export function statutApresEvenement(type: string, statutObjet: string | null): StatutAbonnement | null {
+  switch (type) {
+    case 'checkout.session.completed':
+      return statutObjet === 'paid' || statutObjet === 'no_payment_required' ? 'actif' : 'incomplet';
+    case 'customer.subscription.deleted':
+      return 'resilie';
+    case 'invoice.payment_failed':
+      return 'impaye';
+    case 'customer.subscription.updated':
+    case 'customer.subscription.created':
+      return statutObjet === null ? null : statutDepuisStripe(statutObjet);
+    default:
+      return null;
+  }
+}
+
+export interface EvenementPaiementLu {
+  id: string;
+  type: string;
+  usagerId: string | null;
+  clientStripe: string | null;
+  abonnementStripe: string | null;
+  /** Statut Stripe ou `payment_status` d'une session. */
+  statutObjet: string | null;
+}
+
+function texte(valeur: unknown): string | null {
+  return typeof valeur === 'string' && valeur.trim() !== '' ? valeur : null;
+}
+
+function metaUsager(objet: Record<string, unknown>): string | null {
+  const meta = objet.metadata;
+  if (meta === null || typeof meta !== 'object') return null;
+  return texte((meta as Record<string, unknown>).usagerId);
+}
+
+/** Lit l'identifiant, le compte et le statut utiles d'un événement Stripe. Null si la forme ne permet pas l'idempotence. */
+export function lireEvenementStripe(brut: unknown): EvenementPaiementLu | null {
+  if (brut === null || typeof brut !== 'object') return null;
+  const evenement = brut as Record<string, unknown>;
+  const id = texte(evenement.id);
+  const type = texte(evenement.type);
+  const data = evenement.data;
+  if (id === null || type === null || data === null || typeof data !== 'object') return null;
+  const objet = (data as Record<string, unknown>).object;
+  if (objet === null || typeof objet !== 'object') return null;
+  const ligne = objet as Record<string, unknown>;
+  const usagerId = metaUsager(ligne);
+  if (type === 'checkout.session.completed') {
+    return {
+      id,
+      type,
+      usagerId,
+      clientStripe: texte(ligne.customer),
+      abonnementStripe: texte(ligne.subscription),
+      statutObjet: texte(ligne.payment_status),
+    };
+  }
+  if (type === 'invoice.payment_failed') {
+    return {
+      id,
+      type,
+      usagerId,
+      clientStripe: texte(ligne.customer),
+      abonnementStripe: texte(ligne.subscription),
+      statutObjet: null,
+    };
+  }
+  if (type.startsWith('customer.subscription.')) {
+    return {
+      id,
+      type,
+      usagerId,
+      clientStripe: texte(ligne.customer),
+      abonnementStripe: texte(ligne.id),
+      statutObjet: texte(ligne.status),
+    };
+  }
+  return { id, type, usagerId, clientStripe: texte(ligne.customer), abonnementStripe: null, statutObjet: null };
+}
