@@ -32,6 +32,7 @@ export function SuiviDirect() {
   const accumule = useRef(0);
   const watch = useRef<number | null>(null);
   const phaseRef = useRef<Phase>('pret');
+  const interrompu = useRef(false);
   const [etat, action] = useActionState(enregistrerSuivi, {});
 
   useEffect(() => {
@@ -63,8 +64,11 @@ export function SuiviDirect() {
     watch.current = navigator.geolocation.watchPosition(
       (position) => {
         if (phaseRef.current !== 'course') return;
-        setGpsInterrompu(false);
-        setMessageGps('Position autorisée. Les coordonnées ne sont pas conservées.');
+        setMessageGps(
+          interrompu.current
+            ? 'Position revenue. La distance reste modifiable, car une partie de la sortie n’a pas été mesurée.'
+            : 'Position autorisée. Les coordonnées ne sont pas conservées.',
+        );
         setPoints((actuels) => [
           ...actuels,
           { lat: position.coords.latitude, lon: position.coords.longitude, t: Date.now() },
@@ -73,6 +77,7 @@ export function SuiviDirect() {
       (erreur) => {
         if (phaseRef.current === 'pret' || phaseRef.current === 'fini') return;
         if (erreur.code === erreur.PERMISSION_DENIED) {
+          interrompu.current = true;
           setGpsInterrompu(true);
           setMessageGps('Position retirée. La distance déjà mesurée est proposée à la fin : vous pouvez la corriger.');
           return;
@@ -145,7 +150,8 @@ export function SuiviDirect() {
 
   const pointsGardes = pointsSuiviEnvoyables(points);
   const distanceM = distanceSuiviM(pointsGardes);
-  const traceUtilisable = gps === 'accepte' && !gpsInterrompu && pointsGardes.length >= 2 && distanceM >= 100;
+  const pointsEnvoyables = gps === 'accepte' && pointsGardes.length >= 2;
+  const traceUtilisable = pointsEnvoyables && !gpsInterrompu && distanceM >= 100;
   const distanceKm = traceUtilisable ? (distanceM / 1000).toFixed(2).replace('.', ',') : distanceSaisie;
 
   return (
@@ -211,16 +217,27 @@ export function SuiviDirect() {
               />
             </>
           ) : (
-            <label>
-              Distance en km
-              <input
-                name="distance"
-                value={distanceSaisie}
-                onChange={(event) => setDistanceSaisie(event.target.value)}
-                inputMode="decimal"
-                required
-              />
-            </label>
+            <>
+              <label>
+                Distance en km
+                <input
+                  name="distance"
+                  value={distanceSaisie}
+                  onChange={(event) => setDistanceSaisie(event.target.value)}
+                  inputMode="decimal"
+                  required
+                />
+              </label>
+              {pointsEnvoyables ? (
+                <input
+                  type="hidden"
+                  name="pointsGps"
+                  value={JSON.stringify(
+                    reduirePointsSuivi(pointsGardes).map((point) => ({ lat: point.lat, lon: point.lon, t: point.t })),
+                  )}
+                />
+              ) : null}
+            </>
           )}
           <p className="small">
             À l’enregistrement, le serveur rogne 200 m au départ et à l’arrivée. Aucune latitude ni longitude n’est
