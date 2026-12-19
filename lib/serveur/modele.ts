@@ -205,6 +205,10 @@ export interface SortieStockee {
    */
   fcMoyenne: number | null;
   fcMax: number | null;
+  /** Ressenti libre, distinct des notes partagées. Vide si la sortie est antérieure au cœur V1. */
+  ressenti: string;
+  /** Effort ressenti de 1 à 10. Null si la personne ne l'a pas indiqué. */
+  rpe: number | null;
   origine: 'saisie' | 'fichier' | 'strava';
   partage: 'prive' | 'membres';
   partageLe: string | null;
@@ -312,6 +316,49 @@ export interface ProgrammeStocke {
   publieLe: string | null;
 }
 
+/** Profil d'onboarding du coureur. Une ligne par compte. */
+export interface ProfilCoureurStocke {
+  usagerId: string;
+  discipline: string;
+  objectif: string;
+  niveau: string;
+  volumeHebdoMin: number;
+  disponibilites: string;
+  historique: string;
+  misAJourLe: string;
+}
+
+/** Abonnement au coaching humain. Une ligne par compte. */
+export interface AbonnementStocke {
+  usagerId: string;
+  statut: 'aucun' | 'incomplet' | 'actif' | 'impaye' | 'resilie';
+  clientStripe: string | null;
+  abonnementStripe: string | null;
+  misAJourLe: string;
+  /**
+   * Horodatage Stripe du dernier avis appliqué. Null si l'état vient d'une réception sans horloge Stripe :
+   * l'heure de réception ne sert pas à écarter un avis plus récent.
+   */
+  evenementLe: string | null;
+}
+
+/** Événement Stripe déjà traité. L'identifiant Stripe est la clé d'idempotence. */
+export interface EvenementPaiementStocke {
+  id: string;
+  typeEvenement: string;
+  recuLe: string;
+}
+
+/** Message du fil Athlète ↔ Coach. */
+export interface MessageCoachStocke {
+  id: string;
+  athleteId: string;
+  coachId: string;
+  auteurId: string;
+  texte: string;
+  creeLe: string;
+}
+
 export interface Donnees {
   version: 1;
   usagers: UsagerStocke[];
@@ -336,6 +383,11 @@ export interface Donnees {
   decisions?: DecisionStockee[];
   /** Avis d'incident de confidentialité (migration 0006). Absents des fichiers plus anciens. */
   avisIncidents?: AvisIncidentStocke[];
+  /** Cœur V1 (migration 0010). Absents des fichiers plus anciens. */
+  profils?: ProfilCoureurStocke[];
+  abonnements?: AbonnementStocke[];
+  evenementsPaiement?: EvenementPaiementStocke[];
+  messagesCoach?: MessageCoachStocke[];
 }
 
 /**
@@ -374,7 +426,13 @@ export function completerDonnees(d: Donnees): Donnees {
     const brut = sortie as Partial<SortieStockee> & SortieStockee;
     brut.fcMoyenne ??= null;
     brut.fcMax ??= null;
+    brut.ressenti ??= '';
+    brut.rpe ??= null;
   }
+  d.profils ??= [];
+  d.abonnements ??= [];
+  d.evenementsPaiement ??= [];
+  d.messagesCoach ??= [];
   for (const signalement of d.signalements) {
     // Modération (C2) : la date de fermeture n'était pas gardée ; la date du signalement la remplace, comme dans la
     // migration 0004.
@@ -411,5 +469,9 @@ export function donneesVides(): Donnees {
     consentements: [],
     decisions: [],
     avisIncidents: [],
+    profils: [],
+    abonnements: [],
+    evenementsPaiement: [],
+    messagesCoach: [],
   };
 }

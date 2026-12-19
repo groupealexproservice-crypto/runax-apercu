@@ -12,7 +12,18 @@ import { caseCochee, erreursPar, MESSAGE_CORRIGER, texteDe, valeursDe, type Etat
 
 const UNE_HEURE = 60 * 60 * 1000;
 const SORTIES_PAR_HEURE = 100;
-const CHAMPS_SORTIE = ['sortieId', 'date', 'type', 'titre', 'distance', 'duree', 'denivele', 'notes'] as const;
+const CHAMPS_SORTIE = [
+  'sortieId',
+  'date',
+  'type',
+  'titre',
+  'distance',
+  'duree',
+  'denivele',
+  'notes',
+  'ressenti',
+  'rpe',
+] as const;
 
 function saisieDe(formData: FormData): SaisieSortie {
   return {
@@ -23,6 +34,8 @@ function saisieDe(formData: FormData): SaisieSortie {
     duree: texteDe(formData, 'duree'),
     denivele: texteDe(formData, 'denivele'),
     notes: texteDe(formData, 'notes'),
+    ressenti: texteDe(formData, 'ressenti'),
+    rpe: texteDe(formData, 'rpe'),
   };
 }
 

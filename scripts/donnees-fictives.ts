@@ -35,8 +35,12 @@ import type {
   CommentaireStocke,
   ConsentementStocke,
   CourrielStocke,
+  AbonnementStocke,
   DecisionStockee,
   Donnees,
+  EvenementPaiementStocke,
+  MessageCoachStocke,
+  ProfilCoureurStocke,
   JetonStocke,
   PlanStocke,
   ProgrammeStocke,
@@ -179,6 +183,8 @@ export function genererDonneesFictives(graine = 1): Donnees {
       dureeS: durees[i % durees.length] as number,
       deniveleM: i % 4 === 0 ? null : ([0, 12.5, 1_234.5, 10_000][i % 4] ?? null),
       notes: i === 1 ? `${'Notes fictives longues. '.repeat(42)}`.slice(0, 1_000) : texte(1_000),
+      ressenti: i % 5 === 0 ? 'Ressenti fictif, pour les tests.' : '',
+      rpe: i % 3 === 0 ? (i % 10) + 1 : null,
       // Fréquence cardiaque : seulement sur un fichier importé, et seulement avec un accord « sante » actif.
       fcMoyenne: origine === 'fichier' && RANGS_ACCORD_SANTE.has(auteur) ? 128 + (i % 23) : null,
       fcMax: origine === 'fichier' && RANGS_ACCORD_SANTE.has(auteur) ? 128 + (i % 23) + 31 : null,
@@ -680,6 +686,50 @@ export function genererDonneesFictives(graine = 1): Donnees {
     }),
   );
 
+  const profils: ProfilCoureurStocke[] = [
+    {
+      usagerId: u(3),
+      discipline: 'route',
+      objectif: 'Objectif fictif : tenir 40 minutes sans marcher.',
+      niveau: 'debut',
+      volumeHebdoMin: 90,
+      disponibilites: 'Mardi et jeudi, données fictives.',
+      historique: 'Historique fictif. Aucune performance réelle.',
+      misAJourLe: instant(20 * JOUR),
+    },
+  ];
+  const abonnements: AbonnementStocke[] = [
+    {
+      usagerId: u(3),
+      statut: 'actif',
+      clientStripe: 'cus_fictif_3',
+      abonnementStripe: 'sub_fictif_3',
+      misAJourLe: instant(21 * JOUR),
+      evenementLe: null,
+    },
+    {
+      usagerId: u(4),
+      statut: 'impaye',
+      clientStripe: null,
+      abonnementStripe: null,
+      misAJourLe: instant(22 * JOUR),
+      evenementLe: null,
+    },
+  ];
+  const evenementsPaiement: EvenementPaiementStocke[] = [
+    { id: 'evt_fictif_1', typeEvenement: 'customer.subscription.updated', recuLe: instant(21 * JOUR) },
+  ];
+  const messagesCoach: MessageCoachStocke[] = [
+    {
+      id: identifiant(),
+      athleteId: u(3),
+      coachId: u(2),
+      auteurId: u(3),
+      texte: 'Message fictif de l’athlète vers le coach.',
+      creeLe: instant(23 * JOUR),
+    },
+  ];
+
   return {
     version: 1,
     usagers,
@@ -697,5 +747,9 @@ export function genererDonneesFictives(graine = 1): Donnees {
     consentements,
     decisions,
     avisIncidents,
+    profils,
+    abonnements,
+    evenementsPaiement,
+    messagesCoach,
   };
 }

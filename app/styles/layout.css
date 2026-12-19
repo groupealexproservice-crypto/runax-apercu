@@ -542,3 +542,56 @@ body:has(input:focus, select:focus, textarea:focus) .alex-fab {
   padding: 0;
   margin-top: 28px;
 }
+.hdr__espaces {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 0 var(--gutter) 12px;
+  scrollbar-width: none;
+}
+.hdr__espaces::-webkit-scrollbar {
+  display: none;
+}
+.hdr__espaces a {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--muted);
+  padding: 6px 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid transparent;
+}
+.hdr__espaces a[aria-current='page'] {
+  color: var(--chalk);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+.bande-espaces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  list-style: none;
+  padding: 0;
+  margin: 32px 0 0;
+}
+.bande-espaces article {
+  height: 100%;
+  border-top: 2px solid var(--accent);
+}
+.carte-suivi .num {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+}
+@media (max-width: 900px) {
+  .bande-espaces {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .bande-espaces {
+    grid-template-columns: 1fr;
+  }
+}

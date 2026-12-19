@@ -16,8 +16,12 @@ import type { EvenementAudit } from '@/lib/domain/audit';
 import type { TypeConsentement } from '@/lib/domain/consentements';
 import type { TypeCibleDecision } from '@/lib/domain/moderation';
 import type {
+  AbonnementStocke,
   AffectationStockee,
   AvisIncidentStocke,
+  EvenementPaiementStocke,
+  MessageCoachStocke,
+  ProfilCoureurStocke,
   BlocageStocke,
   CoachStocke,
   CommentaireStocke,
@@ -45,7 +49,7 @@ export interface OptionsLecture {
 export type ChampsProfil = Pick<UsagerStocke, 'pseudo' | 'pseudoNormalise' | 'biographie' | 'profilPublic'>;
 export type ChampsSortie = Pick<
   SortieStockee,
-  'date' | 'type' | 'titre' | 'distanceM' | 'dureeS' | 'deniveleM' | 'notes' | 'modifieLe'
+  'date' | 'type' | 'titre' | 'distanceM' | 'dureeS' | 'deniveleM' | 'notes' | 'ressenti' | 'rpe' | 'modifieLe'
 >;
 export type ChampsAffectation = Partial<Pick<AffectationStockee, 'statut' | 'repondueLe' | 'termineeLe'>>;
 export type ChampsProgrammeStocke = Partial<
@@ -391,6 +395,34 @@ export interface DepotLimitation {
   purgerAvant(avant: Date): Promise<number>;
 }
 
+export interface DepotProfils {
+  de(usagerId: string): Promise<ProfilCoureurStocke | null>;
+  dePlusieurs(ids: readonly string[]): Promise<ProfilCoureurStocke[]>;
+  enregistrer(profil: ProfilCoureurStocke): Promise<void>;
+  supprimerDe(usagerId: string): Promise<void>;
+}
+
+export interface DepotAbonnements {
+  de(usagerId: string): Promise<AbonnementStocke | null>;
+  parClient(clientStripe: string): Promise<AbonnementStocke | null>;
+  enregistrer(abonnement: AbonnementStocke): Promise<void>;
+  lister(): Promise<AbonnementStocke[]>;
+  supprimerDe(usagerId: string): Promise<void>;
+}
+
+export interface DepotEvenementsPaiement {
+  /** Enregistre l'événement. Faux si cet identifiant a déjà été traité. */
+  noter(evenement: EvenementPaiementStocke): Promise<boolean>;
+}
+
+export interface DepotMessagesCoach {
+  duFil(athleteId: string, coachId: string): Promise<MessageCoachStocke[]>;
+  deAuteur(auteurId: string): Promise<MessageCoachStocke[]>;
+  recents(limite: number): Promise<MessageCoachStocke[]>;
+  inserer(message: MessageCoachStocke): Promise<void>;
+  supprimerDe(usagerId: string): Promise<void>;
+}
+
 export interface Depots {
   usagers: DepotUsagers;
   sessions: DepotSessions;
@@ -407,6 +439,10 @@ export interface Depots {
   consentements: DepotConsentements;
   decisions: DepotDecisions;
   avisIncidents: DepotAvisIncidents;
+  profils: DepotProfils;
+  abonnements: DepotAbonnements;
+  evenementsPaiement: DepotEvenementsPaiement;
+  messagesCoach: DepotMessagesCoach;
   limitation: DepotLimitation;
 }
 

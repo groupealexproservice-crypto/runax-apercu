@@ -623,6 +623,9 @@ function verifierConformite(analyse: Analyse, collections: Record<NomCollection,
         );
       }
     }
+    if (typeof sortie.rpe === 'number' && !(Number.isInteger(sortie.rpe) && sortie.rpe >= 1 && sortie.rpe <= 10)) {
+      horsBornes(contexte, 'rpe', 'Effort ressenti attendu : un entier de 1 à 10, ou vide.');
+    }
     if (typeof sortie.fcMoyenne === 'number' && typeof sortie.fcMax === 'number' && sortie.fcMax < sortie.fcMoyenne) {
       horsBornes(contexte, 'fcMax', 'Fréquence cardiaque maximale inférieure à la moyenne.');
     }

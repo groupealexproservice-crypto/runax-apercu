@@ -5,6 +5,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { accordEnCours, frequencesGardables, type Frequences } from '@/lib/domain/consentements';
+import { chargeSeance } from '@/lib/domain/charge';
 import { indicateurs, libelleType, peutPartager, type OrigineSortie, type SortieValidee } from '@/lib/domain/sorties';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
@@ -26,6 +27,9 @@ export interface SortieJournal {
   /** Fréquence cardiaque : vue de l'autrice seulement (ce journal n'est jamais montré à quelqu'un d'autre). */
   fcMoyenne: number | null;
   fcMax: number | null;
+  ressenti: string;
+  rpe: number | null;
+  charge: number | null;
   origine: OrigineSortie;
   partage: Partage;
   partageLe: string | null;
@@ -50,6 +54,9 @@ function versJournal(s: SortieStockee): SortieJournal {
     notes: s.notes,
     fcMoyenne: s.fcMoyenne,
     fcMax: s.fcMax,
+    ressenti: s.ressenti,
+    rpe: s.rpe,
+    charge: chargeSeance(s.rpe, s.dureeS),
     origine: s.origine,
     partage: s.partage,
     partageLe: s.partageLe,
@@ -116,6 +123,8 @@ export async function creerSortie(
       dureeS: valeur.dureeS,
       deniveleM: valeur.deniveleM,
       notes: valeur.notes,
+      ressenti: valeur.ressenti,
+      rpe: valeur.rpe,
       ...fc,
       origine,
       partage: 'prive',
@@ -147,6 +156,8 @@ export async function modifierSortie(
       dureeS: valeur.dureeS,
       deniveleM: valeur.deniveleM,
       notes: valeur.notes,
+      ressenti: valeur.ressenti,
+      rpe: valeur.rpe,
       modifieLe,
     });
   });

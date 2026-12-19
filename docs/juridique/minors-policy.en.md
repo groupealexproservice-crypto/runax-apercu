@@ -93,12 +93,14 @@ the most protective for everyone:
 - nothing is visible without signing in, and community pages are not offered to search engines;
 - no GPS position is collected or shared, no live tracking; watch files are read in the browser, and the outline shown
   hides the start and end of the track;
-- no private messaging: exchanges are limited to comments on shared activities, visible to signed-in members;
+- no messaging between community members: visible exchanges are limited to comments on shared activities. A coaching
+  thread exists only between an athlete and their assigned coach; the authorized team can read it. The thread takes
+  neither photos nor videos;
 - blocking and reporting on every activity, comment and profile; moderation is done by people;
 - no advertising, no audience measurement, no profiling, no automatic recommendation;
 - heart rate is only kept with express consent, and it is only visible to the person;
-- a coach only sees the athlete's username and the programmes they write; coaching only starts after the athlete
-  agrees.
+- after the athlete agrees, a coach sees the username, the programmes, the runner profile the athlete wrote, the load
+  alerts (perceived effort and duration) and that coaching thread. The coach does not see heart rate or position.
 
 ## 5. Still to be decided
 

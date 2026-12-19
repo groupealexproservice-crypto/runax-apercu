@@ -357,7 +357,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     }
     await expect(tableau.getByRole('row', { name: /^Total per month/ })).toContainText('CA$40.24');
     await expect(page.getByText('Payment not activated')).toBeVisible();
-    await expect(page.locator('main .btn[aria-disabled="true"]')).toHaveText('Coming soon');
+    await expect(page.getByText('No card is requested')).toBeVisible();
     await expect(page.locator('header a[href="/en/abonnement"]').first()).toBeAttached();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/abonnement$/);
 

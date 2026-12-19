@@ -101,6 +101,14 @@ export async function importerDonnees(d: Depots, donnees: Donnees): Promise<void
   for (const courriel of donnees.courriels ?? []) await d.courriels.inserer(courriel);
   for (const consentement of donnees.consentements ?? []) await d.consentements.inserer(consentement);
   for (const decision of donnees.decisions ?? []) await d.decisions.inserer(decision);
+  for (const profil of donnees.profils ?? []) await d.profils.enregistrer(profil);
+  for (const abonnement of donnees.abonnements ?? []) await d.abonnements.enregistrer(abonnement);
+  for (const evenement of donnees.evenementsPaiement ?? []) {
+    if (!(await d.evenementsPaiement.noter(evenement))) {
+      throw new ErreurMigration(`Événement de paiement ${evenement.id} écarté comme doublon : import interrompu.`);
+    }
+  }
+  for (const message of donnees.messagesCoach ?? []) await d.messagesCoach.inserer(message);
 }
 
 function exigerAnalysePropre(donnees: unknown): { analyse: RapportAnalyse; source: Donnees } {
@@ -268,7 +276,9 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   // courriels en français, pays inconnu, âge minimal de 14 ans, aucun changement d'adresse en cours, aucune fréquence
   // cardiaque, aucun message lié à un avis, décision sans mesure sur un profil. Une entrée qui n'est pas un objet reste
   // telle quelle : l'analyse la signalera.
-  const objets = (cle: 'usagers' | 'sorties' | 'courriels' | 'jetons' | 'decisions'): Record<string, unknown>[] => {
+  const objets = (
+    cle: 'usagers' | 'sorties' | 'courriels' | 'jetons' | 'decisions' | 'abonnements',
+  ): Record<string, unknown>[] => {
     const liste = (brut as Record<string, unknown> | null)?.[cle];
     return Array.isArray(liste)
       ? liste.filter((e): e is Record<string, unknown> => e !== null && typeof e === 'object' && !Array.isArray(e))
@@ -303,6 +313,11 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   for (const champs of objets('sorties')) {
     if (!('fcMoyenne' in champs)) champs.fcMoyenne = null;
     if (!('fcMax' in champs)) champs.fcMax = null;
+    if (!('ressenti' in champs)) champs.ressenti = '';
+    if (!('rpe' in champs)) champs.rpe = null;
+  }
+  for (const champs of objets('abonnements')) {
+    if (!('evenementLe' in champs)) champs.evenementLe = null;
   }
   return brut;
 }

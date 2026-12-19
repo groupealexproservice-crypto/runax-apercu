@@ -57,6 +57,7 @@ export interface ProgrammeAthlete {
 /** Un athlète rattaché au coach : son pseudo et le nombre de programmes publiés. */
 export interface AthleteDeCoach {
   affectationId: string;
+  athleteId: string;
   athletePseudo: string;
   statut: StatutAffectation;
   proposeeLe: string;
@@ -419,6 +420,7 @@ export async function athletesDeCoach(coachId: string, options?: OptionsStockage
     return ouvertes
       .map((a) => ({
         affectationId: a.id,
+        athleteId: a.athleteId,
         athletePseudo: pseudoDe(a.athleteId),
         statut: a.statut,
         proposeeLe: a.proposeeLe,

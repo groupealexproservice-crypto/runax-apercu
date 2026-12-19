@@ -1085,6 +1085,8 @@ describe('communauté réservée aux adresses confirmées', () => {
     dureeS: 1800,
     deniveleM: null,
     notes: '',
+    ressenti: '',
+    rpe: null,
   };
 
   it('partager une sortie et commenter exigent une adresse confirmée', async () => {

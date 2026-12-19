@@ -14,6 +14,7 @@ import { noterEvenement } from './audit';
 import { ligneSuppression } from './journal-suppressions';
 import { retirerPlansDe } from './plans-enregistres';
 import { coachingPourExport, retirerCoachingDe } from './coaching';
+import { annulerAbonnementStripe } from './stripe-http';
 import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import { calculFictif, hacherMotDePasse, verifierMotDePasse } from './mots-de-passe';
@@ -368,6 +369,8 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         dureeS: s.dureeS,
         deniveleM: s.deniveleM,
         notes: s.notes,
+        ressenti: s.ressenti,
+        rpe: s.rpe,
         // Fréquence cardiaque (battements par minute) : présente seulement avec l'accord « sante ».
         fcMoyenne: s.fcMoyenne,
         fcMax: s.fcMax,
@@ -428,6 +431,9 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
       })),
       plansEnregistres: plans.map((p) => ({ creeLe: p.creeLe, titre: p.titre, plan: p.plan })),
       coaching,
+      profilCoureur: await profilCoureurExporte(d, usagerId),
+      abonnement: await abonnementExporte(d, usagerId),
+      messagesCoach: await messagesExporte(d, usagerId),
     };
   });
 }
@@ -439,6 +445,62 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
  * N'écrit pas le journal de l'équipe : supprimerCompte l'écrit, la réapplication après restauration aussi
  * (lib/serveur/sauvegarde/suppressions.ts).
  */
+async function profilCoureurExporte(d: Depots, usagerId: string): Promise<Record<string, unknown> | null> {
+  const profil = await d.profils.de(usagerId);
+  if (!profil) return null;
+  return {
+    discipline: profil.discipline,
+    objectif: profil.objectif,
+    niveau: profil.niveau,
+    volumeHebdoMin: profil.volumeHebdoMin,
+    disponibilites: profil.disponibilites,
+    historique: profil.historique,
+    misAJourLe: profil.misAJourLe,
+  };
+}
+
+async function abonnementExporte(d: Depots, usagerId: string): Promise<Record<string, unknown> | null> {
+  const abonnement = await d.abonnements.de(usagerId);
+  if (!abonnement) return null;
+  // Le statut et la date suffisent. Les identifiants Stripe restent sur le serveur.
+  return { statut: abonnement.statut, misAJourLe: abonnement.misAJourLe };
+}
+
+async function messagesExporte(d: Depots, usagerId: string): Promise<Record<string, unknown>[]> {
+  const affectations = [...(await d.affectations.deAthlete(usagerId)), ...(await d.affectations.deCoach(usagerId))];
+  const vus = new Set<string>();
+  const fils: Record<string, unknown>[] = [];
+  const pousser = async (athleteId: string, coachId: string, role: 'athlete' | 'coach' | 'equipe') => {
+    const cle = `${athleteId}:${coachId}`;
+    if (vus.has(cle)) return;
+    vus.add(cle);
+    const messages = await d.messagesCoach.duFil(athleteId, coachId);
+    fils.push({
+      role,
+      messages: messages.map((m) => ({
+        texte: m.texte,
+        creeLe: m.creeLe,
+        ecritParMoi: m.auteurId === usagerId,
+      })),
+    });
+  };
+  for (const affectation of affectations) {
+    await pousser(affectation.athleteId, affectation.coachId, affectation.athleteId === usagerId ? 'athlete' : 'coach');
+  }
+  // Un message écrit par l'équipe dans un fil dont elle n'est pas partie : il figure dans son export.
+  for (const message of await d.messagesCoach.deAuteur(usagerId)) {
+    await pousser(message.athleteId, message.coachId, 'equipe');
+  }
+  return fils;
+}
+
+/** Coupe la facturation Stripe avant de retirer le compte, pour qu'aucun prélèvement ne continue. */
+export async function couperAbonnementStripe(usagerId: string, options?: OptionsStockage): Promise<void> {
+  const abonnement = await stockageDe(options).lire((d) => d.abonnements.de(usagerId));
+  if (!abonnement?.abonnementStripe) return;
+  await annulerAbonnementStripe(abonnement.abonnementStripe);
+}
+
 export async function retirerCompte(d: Depots, usagerId: string): Promise<void> {
   await d.usagers.verrouiller(usagerId);
   const sortiesRetirees = (await d.sorties.deAuteur(usagerId)).map((s) => s.id);
@@ -462,6 +524,9 @@ export async function retirerCompte(d: Depots, usagerId: string): Promise<void> 
   await d.decisions.supprimerDeAuteur(usagerId);
   await retirerPlansDe(d, usagerId);
   await retirerCoachingDe(d, usagerId);
+  await d.profils.supprimerDe(usagerId);
+  await d.abonnements.supprimerDe(usagerId);
+  await d.messagesCoach.supprimerDe(usagerId);
   await d.usagers.supprimer(usagerId);
 }
 
@@ -476,6 +541,7 @@ export interface OptionsSuppressionCompte extends OptionsStockage {
  * permet de réappliquer la suppression si une sauvegarde plus ancienne est restaurée (lib/serveur/journal-suppressions.ts).
  */
 export async function supprimerCompte(usagerId: string, options?: OptionsSuppressionCompte): Promise<void> {
+  await couperAbonnementStripe(usagerId, options);
   const maintenant = maintenantDe(options);
   const evenement = await stockageDe(options).transaction(async (d) => {
     await retirerCompte(d, usagerId);
