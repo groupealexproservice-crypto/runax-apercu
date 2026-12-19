@@ -75,6 +75,7 @@ export interface ProgrammeCoach {
 
 export interface EspaceCoach {
   affectationId: string;
+  athleteId: string;
   athletePseudo: string;
   programmes: ProgrammeCoach[];
 }
@@ -451,7 +452,12 @@ export async function espaceCoachPour(
       }))
       .sort((x, y) => y.modifieLe.localeCompare(x.modifieLe));
     const pseudoDe = await pseudosDe(d, [affectation.athleteId], COMPTE_SUPPRIME);
-    return { affectationId, athletePseudo: pseudoDe(affectation.athleteId), programmes };
+    return {
+      affectationId,
+      athleteId: affectation.athleteId,
+      athletePseudo: pseudoDe(affectation.athleteId),
+      programmes,
+    };
   });
 }
 

@@ -1,12 +1,12 @@
 /* BENEX ATHLETIC — jetons et base. Une seule source de vérité pour couleurs, typographies, espacements et durées. */
 :root {
   /* Couleurs de marque */
-  --graphite: #111114;
-  --graphite-0: #0a0a0c;
-  --graphite-1: #131316;
-  --graphite-2: #17171b;
-  --graphite-3: #1f1f24;
-  --line: #2a2a30;
+  --graphite: #101013;
+  --graphite-0: #070708;
+  --graphite-1: #121216;
+  --graphite-2: #17171c;
+  --graphite-3: #1e1e24;
+  --line: #2e2e36;
   --line-2: #3a3a42;
   --chalk: #f5f4f1;
   --chalk-2: #e9e7e2;

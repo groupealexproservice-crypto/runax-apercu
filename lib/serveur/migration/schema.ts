@@ -18,6 +18,7 @@ import { STATUTS_AFFECTATION, STATUTS_PROGRAMME } from '@/lib/domain/coaching';
 import { TYPES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { ETATS_DECISION, IDS_REGLES, STATUTS_CONTESTATION, TYPES_CIBLE_DECISION } from '@/lib/domain/moderation';
 import { STATUTS_ABONNEMENT } from '@/lib/domain/paiement';
+import { CODES_ALERTE, STATUTS_ALERTE } from '@/lib/domain/pilotage';
 import { LANGUES_COURRIEL, MODELES_COURRIEL, STATUTS_COURRIEL, TYPES_JETON } from '../modele';
 
 export type Nature =
@@ -326,6 +327,7 @@ export const COLLECTIONS = {
       disponibilites: texte,
       historique: texte,
       misAJourLe: horodatage,
+      modulesTermines: texte,
     },
     uniques: [['usagerId']],
     comptes: ['usagerId'],
@@ -368,6 +370,61 @@ export const COLLECTIONS = {
     },
     uniques: [['id']],
     comptes: ['athleteId', 'coachId', 'auteurId'],
+    identifiant: 'id',
+    facultative: true,
+  },
+  synthesesHebdo: {
+    champs: {
+      usagerId: texte,
+      fin: { type: 'date' },
+      seancesRpe: nombre,
+      charge: nombre,
+      suffisant: booleen,
+      calculeLe: horodatage,
+    },
+    uniques: [['usagerId', 'fin']],
+    comptes: ['usagerId'],
+    identifiant: 'usagerId',
+    facultative: true,
+  },
+  alertesSuivi: {
+    champs: {
+      id: texte,
+      athleteId: texte,
+      code: liste(CODES_ALERTE),
+      statut: liste(STATUTS_ALERTE),
+      fenetreFin: { type: 'date' },
+      detail: texte,
+      detecteeLe: horodatage,
+      decideeLe: horodatageOuNul,
+    },
+    uniques: [['id']],
+    comptes: ['athleteId'],
+    identifiant: 'id',
+    facultative: true,
+  },
+  preferencesRappels: {
+    champs: {
+      usagerId: texte,
+      actif: booleen,
+      delaiJours: nombre,
+      misAJourLe: horodatage,
+    },
+    uniques: [['usagerId']],
+    comptes: ['usagerId'],
+    identifiant: 'usagerId',
+    facultative: true,
+  },
+  rappelsEnvoyes: {
+    champs: {
+      id: texte,
+      usagerId: texte,
+      creeLe: horodatage,
+      luLe: horodatageOuNul,
+      motif: texte,
+    },
+    uniques: [['id']],
+    comptes: ['usagerId'],
     identifiant: 'id',
     facultative: true,
   },

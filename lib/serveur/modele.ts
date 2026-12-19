@@ -10,6 +10,7 @@ import type { PlanEnregistre } from '@/lib/domain/plans-enregistres';
 import type { TypeConsentement } from '@/lib/domain/consentements';
 import type { EtatDecision, RegleCommunaute, StatutContestation, TypeCibleDecision } from '@/lib/domain/moderation';
 import { AGE_COMPTES_ANTERIEURS } from '@/lib/domain/age';
+import type { CodeAlerte, StatutAlerte } from '@/lib/domain/pilotage';
 
 /** Plan enregistré dans Mon espace, rattaché à sa propriétaire. */
 export interface PlanStocke extends PlanEnregistre {
@@ -326,6 +327,8 @@ export interface ProfilCoureurStocke {
   disponibilites: string;
   historique: string;
   misAJourLe: string;
+  /** Identifiants de modules d'académie lus, séparés par un espace. */
+  modulesTermines: string;
 }
 
 /** Abonnement au coaching humain. Une ligne par compte. */
@@ -359,6 +362,45 @@ export interface MessageCoachStocke {
   creeLe: string;
 }
 
+/** Synthèse des 7 jours, écrite par la tâche ou à l'ouverture du poste. `charge` vaut 0 si les données manquent. */
+export interface SyntheseHebdoStockee {
+  usagerId: string;
+  fin: string;
+  seancesRpe: number;
+  charge: number;
+  suffisant: boolean;
+  calculeLe: string;
+}
+
+/** Alerte de suivi. Le passage à un statut final est une décision du coach. Le programme n'est pas touché. */
+export interface AlerteSuiviStockee {
+  id: string;
+  athleteId: string;
+  code: CodeAlerte;
+  statut: StatutAlerte;
+  fenetreFin: string;
+  detail: string;
+  detecteeLe: string;
+  decideeLe: string | null;
+}
+
+/** Rappel choisi par la personne. Inactif tant qu'elle ne l'a pas demandé. */
+export interface PreferenceRappelStockee {
+  usagerId: string;
+  actif: boolean;
+  delaiJours: number;
+  misAJourLe: string;
+}
+
+/** Rappel déjà créé par la tâche. `luLe` vide tant que la personne ne l'a pas vu. */
+export interface RappelEnvoyeStocke {
+  id: string;
+  usagerId: string;
+  creeLe: string;
+  luLe: string | null;
+  motif: string;
+}
+
 export interface Donnees {
   version: 1;
   usagers: UsagerStocke[];
@@ -388,6 +430,11 @@ export interface Donnees {
   abonnements?: AbonnementStocke[];
   evenementsPaiement?: EvenementPaiementStocke[];
   messagesCoach?: MessageCoachStocke[];
+  /** Poste de pilotage (migration 0013). Absents des fichiers plus anciens. */
+  synthesesHebdo?: SyntheseHebdoStockee[];
+  alertesSuivi?: AlerteSuiviStockee[];
+  preferencesRappels?: PreferenceRappelStockee[];
+  rappelsEnvoyes?: RappelEnvoyeStocke[];
 }
 
 /**
@@ -433,6 +480,10 @@ export function completerDonnees(d: Donnees): Donnees {
   d.abonnements ??= [];
   d.evenementsPaiement ??= [];
   d.messagesCoach ??= [];
+  d.synthesesHebdo ??= [];
+  d.alertesSuivi ??= [];
+  d.preferencesRappels ??= [];
+  d.rappelsEnvoyes ??= [];
   for (const signalement of d.signalements) {
     // Modération (C2) : la date de fermeture n'était pas gardée ; la date du signalement la remplace, comme dans la
     // migration 0004.
@@ -473,5 +524,9 @@ export function donneesVides(): Donnees {
     abonnements: [],
     evenementsPaiement: [],
     messagesCoach: [],
+    synthesesHebdo: [],
+    alertesSuivi: [],
+    preferencesRappels: [],
+    rappelsEnvoyes: [],
   };
 }

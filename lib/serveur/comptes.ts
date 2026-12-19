@@ -434,6 +434,28 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
       profilCoureur: await profilCoureurExporte(d, usagerId),
       abonnement: await abonnementExporte(d, usagerId),
       messagesCoach: await messagesExporte(d, usagerId),
+      pilotage: {
+        syntheses: (await d.synthesesHebdo.deUsager(usagerId)).map((s) => ({
+          fin: s.fin,
+          seancesRpe: s.seancesRpe,
+          charge: s.suffisant ? s.charge : null,
+          suffisant: s.suffisant,
+        })),
+        alertes: (await d.alertesSuivi.deAthlete(usagerId)).map((a) => ({
+          code: a.code,
+          statut: a.statut,
+          fenetreFin: a.fenetreFin,
+          detail: a.detail,
+          detecteeLe: a.detecteeLe,
+          decideeLe: a.decideeLe,
+        })),
+        preference: await d.preferencesRappels.de(usagerId),
+        rappels: (await d.rappelsEnvoyes.deUsager(usagerId)).map((r) => ({
+          creeLe: r.creeLe,
+          luLe: r.luLe,
+          motif: r.motif,
+        })),
+      },
     };
   });
 }
@@ -456,6 +478,7 @@ async function profilCoureurExporte(d: Depots, usagerId: string): Promise<Record
     disponibilites: profil.disponibilites,
     historique: profil.historique,
     misAJourLe: profil.misAJourLe,
+    modulesTermines: profil.modulesTermines ?? '',
   };
 }
 
@@ -527,6 +550,10 @@ export async function retirerCompte(d: Depots, usagerId: string): Promise<void> 
   await d.profils.supprimerDe(usagerId);
   await d.abonnements.supprimerDe(usagerId);
   await d.messagesCoach.supprimerDe(usagerId);
+  await d.synthesesHebdo.supprimerDe(usagerId);
+  await d.alertesSuivi.supprimerDe(usagerId);
+  await d.preferencesRappels.supprimerDe(usagerId);
+  await d.rappelsEnvoyes.supprimerDe(usagerId);
   await d.usagers.supprimer(usagerId);
 }
 

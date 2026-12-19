@@ -40,6 +40,10 @@ import type {
   Donnees,
   EvenementPaiementStocke,
   MessageCoachStocke,
+  AlerteSuiviStockee,
+  PreferenceRappelStockee,
+  RappelEnvoyeStocke,
+  SyntheseHebdoStockee,
   ProfilCoureurStocke,
   JetonStocke,
   PlanStocke,
@@ -696,6 +700,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
       disponibilites: 'Mardi et jeudi, données fictives.',
       historique: 'Historique fictif. Aucune performance réelle.',
       misAJourLe: instant(20 * JOUR),
+      modulesTermines: '',
     },
   ];
   const abonnements: AbonnementStocke[] = [
@@ -729,6 +734,40 @@ export function genererDonneesFictives(graine = 1): Donnees {
       creeLe: instant(23 * JOUR),
     },
   ];
+  const synthesesHebdo: SyntheseHebdoStockee[] = [
+    {
+      usagerId: u(3),
+      fin: '2026-01-28',
+      seancesRpe: 2,
+      charge: 80,
+      suffisant: true,
+      calculeLe: instant(24 * JOUR),
+    },
+  ];
+  const alertesSuivi: AlerteSuiviStockee[] = [
+    {
+      id: identifiant(),
+      athleteId: u(3),
+      code: 'rpe-eleve',
+      statut: 'a_valider_coach',
+      fenetreFin: '2026-01-28',
+      detail: 'Alerte fictive : deux séances à effort élevé.',
+      detecteeLe: instant(24 * JOUR),
+      decideeLe: null,
+    },
+  ];
+  const preferencesRappels: PreferenceRappelStockee[] = [
+    { usagerId: u(3), actif: false, delaiJours: 3, misAJourLe: instant(24 * JOUR) },
+  ];
+  const rappelsEnvoyes: RappelEnvoyeStocke[] = [
+    {
+      id: identifiant(),
+      usagerId: u(3),
+      creeLe: instant(25 * JOUR),
+      luLe: null,
+      motif: 'Rappel fictif : aucune séance notée depuis 3 jours.',
+    },
+  ];
 
   return {
     version: 1,
@@ -751,5 +790,9 @@ export function genererDonneesFictives(graine = 1): Donnees {
     abonnements,
     evenementsPaiement,
     messagesCoach,
+    synthesesHebdo,
+    alertesSuivi,
+    preferencesRappels,
+    rappelsEnvoyes,
   };
 }

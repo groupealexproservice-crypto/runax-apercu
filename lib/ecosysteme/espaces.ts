@@ -71,19 +71,19 @@ export const ESPACES: readonly Espace[] = [
   {
     id: 'ai',
     href: '/espaces/ai',
-    entree: '/entrainement/plans',
+    entree: '/mon-espace/pilotage',
     phase: 'v3',
     etat: 'moteur',
     titre: { fr: 'Aide au plan', en: 'Planning aid' },
     resume: {
-      fr: 'Repères et plan d’exemple. L’aide prépare le travail du coach. Elle ne le remplace pas.',
-      en: 'Reference points and a sample plan. The aid prepares the coach’s work. It does not replace the coach.',
+      fr: 'Synthèse des séances notées, alertes à valider par le coach, rappels. Aucun modèle payant n’est appelé.',
+      en: 'Weekly load from logged sessions, alerts a coach must confirm, and reminders. No paid model is called.',
     },
   },
   {
     id: 'academy',
     href: '/espaces/academy',
-    entree: '/apprendre',
+    entree: '/mon-espace/academie',
     phase: 'v2',
     etat: 'apercu',
     titre: { fr: 'Académie', en: 'Academy' },
@@ -119,7 +119,7 @@ export const ESPACES: readonly Espace[] = [
   {
     id: 'performance',
     href: '/espaces/performance',
-    entree: '/mon-espace/sorties',
+    entree: '/mon-espace/performance',
     phase: 'v2',
     etat: 'apercu',
     titre: { fr: 'Charge', en: 'Training load' },

@@ -314,6 +314,7 @@ describe('export du compte', () => {
         disponibilites: 'Mardi',
         historique: 'Trois sorties.',
         misAJourLe: '2026-12-12T15:00:00.000Z',
+        modulesTermines: '',
       });
       await d.abonnements.enregistrer({
         usagerId: 'athlete',

@@ -19,6 +19,7 @@ export const CHEMINS_HORS_INDEX = [
   '/mon-espace',
   '/compte',
   '/administration',
+  '/api',
   '/communaute/sorties',
   '/communaute/membres',
 ] as const;

@@ -130,9 +130,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
             </p>
           ) : null}
           {!pret ? (
-            <p>
-              {anglais ? 'Payment stays closed on this preview.' : 'Le paiement reste fermé sur cet aperçu.'}
-            </p>
+            <p>{anglais ? 'Payment stays closed on this preview.' : 'Le paiement reste fermé sur cet aperçu.'}</p>
           ) : null}
         </div>
       </section>

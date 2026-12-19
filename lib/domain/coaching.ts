@@ -110,6 +110,7 @@ export const AVIS_COACHING = {
   'programme-brouillon': 'Programme repassé en brouillon. L’athlète ne le voit plus.',
   'programme-publie': 'Programme publié. L’athlète le voit pendant que le suivi est actif.',
   'programme-archive': 'Programme archivé. L’athlète ne le voit plus.',
+  alerte: 'Cette alerte n’a pas pu être décidée. Rechargez la page et réessayez.',
 } as const;
 
 export type CodeAvisCoaching = keyof typeof AVIS_COACHING;

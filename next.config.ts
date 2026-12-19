@@ -6,6 +6,7 @@ const securityHeaders = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+  { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
   {
     key: 'Permissions-Policy',
     value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), screen-wake-lock=(self), interest-cohort=()',
@@ -24,7 +25,24 @@ const nextConfig: NextConfig = {
     deviceSizes: [360, 480, 640, 828, 1080, 1280, 1600, 1920],
   },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    const prive = [
+      { key: 'Cache-Control', value: 'private, no-store' },
+      { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+    ];
+    const api = [
+      { key: 'Cache-Control', value: 'no-store' },
+      { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+    ];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      { source: '/api/:path*', headers: api },
+      { source: '/mon-espace/:path*', headers: prive },
+      { source: '/administration/:path*', headers: prive },
+      { source: '/compte/:path*', headers: prive },
+      { source: '/en/mon-espace/:path*', headers: prive },
+      { source: '/en/administration/:path*', headers: prive },
+      { source: '/en/compte/:path*', headers: prive },
+    ];
   },
 };
 

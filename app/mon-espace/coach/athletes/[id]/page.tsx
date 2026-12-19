@@ -6,6 +6,10 @@ import { MessageForm } from '@/components/ui/Champs';
 import { HealthNote } from '@/components/ui/HealthNote';
 import { PageHero } from '@/components/ui/PageHero';
 import { changerStatutProgrammeCoach } from '@/lib/actions/coaching';
+import { deciderAlerteCoach } from '@/lib/actions/pilotage';
+import { TexteMarkdown } from '@/components/contenu/TexteMarkdown';
+import { alerteOuverte } from '@/lib/domain/pilotage';
+import { posteDe } from '@/lib/serveur/pilotage';
 import {
   avisCoaching,
   libelleActionProgramme,
@@ -35,6 +39,8 @@ export default async function Page({
   if (!espace) notFound();
   const { avis } = await searchParams;
   const avisTexte = avisCoaching(avis);
+  const poste = await posteDe(espace.athleteId);
+  const ouvertes = poste.alertes.filter((alerte) => alerteOuverte(alerte.statut));
 
   return (
     <>
@@ -53,6 +59,42 @@ export default async function Page({
           {avisTexte ? <MessageForm etat={{ reussi: true, message: avisTexte }} id="avis-coaching" /> : null}
           <HealthNote />
 
+          <h2>Alertes à valider</h2>
+          <p>Valider, ajuster ou ignorer n’écrit rien dans le programme. Ajuster envoie votre note dans le fil.</p>
+          {ouvertes.length === 0 ? (
+            <p>Aucune alerte ouverte.</p>
+          ) : (
+            <ul>
+              {ouvertes.map((alerte) => (
+                <li key={alerte.id}>
+                  <p>{alerte.detail}</p>
+                  <form action={deciderAlerteCoach} className="btn-row">
+                    <input type="hidden" name="athleteId" value={id} />
+                    <input type="hidden" name="alerteId" value={alerte.id} />
+                    <button className="btn btn--primary" type="submit" name="decision" value="validee_envoyee">
+                      Valider
+                    </button>
+                    <button className="btn btn--ghost" type="submit" name="decision" value="ignoree">
+                      Ignorer
+                    </button>
+                  </form>
+                  <form action={deciderAlerteCoach}>
+                    <input type="hidden" name="athleteId" value={id} />
+                    <input type="hidden" name="alerteId" value={alerte.id} />
+                    <input type="hidden" name="decision" value="ajustee_envoyee" />
+                    <label>
+                      Note d’ajustement
+                      <textarea name="note" required maxLength={2000} />
+                    </label>
+                    <button className="btn btn--ghost" type="submit">
+                      Envoyer l’ajustement
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+
           <h2>Nouveau programme</h2>
           <FormulaireProgramme affectationId={id} />
 
@@ -69,7 +111,7 @@ export default async function Page({
                       {p.publieLe ? ` · dernière publication le ${formaterDateLongue(p.publieLe.slice(0, 10))}` : ''}
                     </p>
                     <h3 className="carte-sortie__titre">{p.titre}</h3>
-                    <p className="texte-libre">{p.contenu}</p>
+                    <TexteMarkdown source={p.contenu} />
                     <div className="btn-row">
                       {statutsAccessibles(p.statut).map((statut) => (
                         <BoutonCoaching

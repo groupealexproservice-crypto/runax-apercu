@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageHero } from '@/components/ui/PageHero';
-import { alertesFatigue, chargeSeance } from '@/lib/domain/charge';
+import { modulesProposes, nombreModulesLus } from '@/lib/domain/academie';
+import { alertesFatigue } from '@/lib/domain/charge';
 import { formaterKm } from '@/lib/domain/formats';
-import { ajouterJoursIso, dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
+import { chargeRecente, semainesDe } from '@/lib/domain/fenetres';
+import { dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
 import { estCoach } from '@/lib/serveur/coaching';
 import { profilDe } from '@/lib/serveur/comptes';
 import { journalDe } from '@/lib/serveur/journal';
+import { profilCoureurDe } from '@/lib/serveur/suivi';
 import { decisionsPourAuteur } from '@/lib/serveur/moderation';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -22,17 +25,16 @@ export default async function Page() {
   const partagees = sorties.filter((s) => s.partage === 'membres').length;
   const derniere = sorties[0];
   const aujourdhui = dateDuJour(new Date());
-  const seuil = ajouterJoursIso(aujourdhui, -7);
+  const seances = sorties.map((s) => ({ date: s.date, distanceM: s.distanceM, dureeS: s.dureeS, rpe: s.rpe }));
   const alertes = alertesFatigue(
-    sorties.map((s) => ({ date: s.date, rpe: s.rpe, dureeS: s.dureeS })),
+    seances.map((s) => ({ date: s.date, rpe: s.rpe, dureeS: s.dureeS })),
     aujourdhui,
   );
-  const charge7 = sorties.reduce((total, s) => {
-    if (s.date <= seuil || s.date > aujourdhui) return total;
-    return total + (chargeSeance(s.rpe, s.dureeS) ?? 0);
-  }, 0);
+  const charge7 = chargeRecente(seances, aujourdhui);
+  const semaine = semainesDe(seances, aujourdhui, 1)[0];
   const coach = await estCoach(usager.id);
   const profil = await profilDe(usager.id);
+  const coureur = await profilCoureurDe(usager.id);
   const enVigueur = (await decisionsPourAuteur(usager.id)).filter((x) => x.etat === 'en-vigueur');
   const masques = enVigueur.filter((x) => x.contenu.type !== 'membre').length;
   const surProfil = enVigueur.length - masques;
@@ -42,7 +44,7 @@ export default async function Page() {
       <PageHero
         kicker="Mon espace"
         title={`Bonjour, ${usager.pseudo}`}
-        lead="Votre journal, votre profil et vos réglages de confidentialité."
+        lead="Votre semaine, votre journal et les modules que vous avez lus."
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Mon espace' }]}
       />
       <section className="sec">
@@ -105,6 +107,17 @@ export default async function Page() {
             <article className="card carte-suivi">
               <h2 className="carte-titre">Distance totale</h2>
               <p className="num">{formaterKm(distanceTotaleM)} km</p>
+              <p className="small">
+                {formaterKm(semaine?.distanceM ?? 0)} km sur les 7 derniers jours.{' '}
+                <Link href="/mon-espace/performance">Voir les 8 semaines</Link>
+              </p>
+            </article>
+            <article className="card carte-suivi">
+              <h2 className="carte-titre">Académie</h2>
+              <p className="num">
+                {nombreModulesLus(coureur?.modulesTermines ?? '', coureur)}/{modulesProposes(coureur).length}
+              </p>
+              <p className="small">Modules lus parmi ceux proposés à votre profil.</p>
             </article>
             <article className="card">
               <h2 className="carte-titre">Dernière sortie</h2>
@@ -123,6 +136,12 @@ export default async function Page() {
           <div className="btn-row">
             <Link className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
               Ajouter une sortie
+            </Link>
+            <Link className="btn btn--ghost" href="/mon-espace/performance">
+              Performance
+            </Link>
+            <Link className="btn btn--ghost" href="/mon-espace/academie">
+              Académie
             </Link>
             <Link className="btn btn--ghost" href="/outils/import">
               Importer un fichier

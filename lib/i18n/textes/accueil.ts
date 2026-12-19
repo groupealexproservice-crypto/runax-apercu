@@ -6,11 +6,11 @@
 import type { Locale } from '@/lib/i18n/locales';
 
 const fr = {
-  kicker: "Piste · route · trail · Montréal, en français d'abord",
-  titre: 'Apprendre à courir mieux.',
-  lead: "Cours, vidéos, plans d'exemple, outils de calcul et repères santé pour la course à pied. Ce qui est prêt est indiqué. Ce qui ne l'est pas aussi.",
-  commencer: 'Commencer par les cours',
-  essayer: 'Essayer un outil',
+  kicker: 'BENEX ATHLETIC · THE COMPLETE RUNNING ECOSYSTEM',
+  titre: 'Train smarter. Run stronger. Go further.',
+  lead: 'Un coaching humain et personnalisé en course à pied, structuré par un athlète international. 35 CAD / mois.',
+  commencer: 'Commencer le coaching',
+  essayer: "Découvrir l'approche",
   espaces: 'Les huit espaces',
   etat: {
     kicker: 'État du site',
@@ -60,19 +60,37 @@ const fr = {
   coach: {
     titre: 'Athlète et coach',
     texte:
-      'Alexandre Ben Amor, athlète et coach, est derrière ces contenus. Son parcours et son palmarès sont présentés avec précaution sur sa page.',
+      "Athlète international de 3 000 m steeple et entraîneur de course à pied depuis 2015. Une approche forgée sur la piste, fondée sur la régularité, la maîtrise de l'allure et la longévité.",
     lien: "Lire la page de l'athlète et coach",
+  },
+  approche: {
+    titre: "L'exigence de la piste. La clarté d'un vrai suivi.",
+    texte:
+      "Progresser en course à pied ne repose ni sur le hasard ni sur un plan générique. BENEX ATHLETIC rassemble la rigueur de l'entraînement de haut niveau et l'accompagnement humain, pour chaque coureur qui veut durer et franchir un cap.",
+    offreTitre: "Un plan qui s'adapte à vous. Un coach qui vous répond.",
+    offre: ['Sur mesure, route ou piste', 'Suivi humain direct', 'Tarif unique, 35 CAD / mois, taxes en sus'],
+    rejoindre: 'Rejoindre le coaching',
+    athlete:
+      "Athlète international de 3 000 m steeple et entraîneur de course à pied depuis 2015. Une approche forgée sur la piste, fondée sur la régularité, la maîtrise de l'allure et la longévité.",
+    piliers: [
+      { titre: '01 · Structurer', texte: 'La semaine part de ce qui est noté dans le journal.' },
+      { titre: '02 · Ajuster', texte: 'Seul le coach change un programme publié.' },
+      { titre: '03 · Durer', texte: 'La charge est une somme. Rien n’est complété à la place d’une séance.' },
+    ],
+    cloture: 'Prêt à courir avec méthode ?',
+    prix: '35 CAD / mois',
+    demarrer: 'Démarrer maintenant',
   },
 };
 
 export type TextesAccueil = typeof fr;
 
 const en: TextesAccueil = {
-  kicker: 'Track · road · trail · Montréal, French first',
-  titre: 'Learn to run better.',
-  lead: "Lessons, videos, sample plans, calculators and health guidance for running. What's ready is labelled. So is what isn't.",
-  commencer: 'Start with the lessons',
-  essayer: 'Try a tool',
+  kicker: 'BENEX ATHLETIC · THE COMPLETE RUNNING ECOSYSTEM',
+  titre: 'Train smarter. Run stronger. Go further.',
+  lead: 'Personalized human running coaching, built by an international athlete. 35 CAD / month.',
+  commencer: 'Start coaching',
+  essayer: 'Explore the approach',
   espaces: 'The eight spaces',
   etat: {
     kicker: 'Site status',
@@ -122,8 +140,26 @@ const en: TextesAccueil = {
   coach: {
     titre: 'Athlete and coach',
     texte:
-      "Alexandre Ben Amor, athlete and coach, is behind this content. The athlete and coach page presents Alexandre's background and results with care.",
+      'International 3,000m steeplechase athlete and running coach since 2015. A track-forged method built on consistency, pacing, and longevity.',
     lien: 'Read the athlete and coach page',
+  },
+  approche: {
+    titre: 'Track discipline. Real human guidance.',
+    texte:
+      'Progress in running is never accidental, and never generic. BENEX ATHLETIC brings high-level training rigor together with real human coaching, for runners who want to last and move forward.',
+    offreTitre: 'A plan built around you. A coach who actually listens.',
+    offre: ['Tailored to road or track', 'Direct human follow-up', 'One price, 35 CAD / month, taxes extra'],
+    rejoindre: 'Join coaching',
+    athlete:
+      'International 3,000m steeplechase athlete and running coach since 2015. A track-forged method built on consistency, pacing, and longevity.',
+    piliers: [
+      { titre: '01 · Structure', texte: 'The week follows what you actually logged.' },
+      { titre: '02 · Adapt', texte: 'Only the coach changes a published plan.' },
+      { titre: '03 · Endure', texte: 'Load is a sum of real sessions. Nothing is filled in.' },
+    ],
+    cloture: 'Ready to train with purpose?',
+    prix: '35 CAD / month',
+    demarrer: 'Get started',
   },
 };
 
