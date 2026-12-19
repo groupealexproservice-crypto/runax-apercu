@@ -194,6 +194,19 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
       expect(await frequencesDe(apres)).toEqual(SANS_FC);
     });
 
+    it('un import et un retrait lancés ensemble ne laissent aucune fréquence', async () => {
+      for (let i = 0; i < 8; i += 1) {
+        await accorderConsentement('autrice', 'sante', options());
+        const [sortieId] = await Promise.all([
+          creerSortie('autrice', { ...SORTIE, titre: `Import concurrent ${i}` }, 'fichier', options(), FC),
+          retirerConsentement('autrice', 'sante', options()),
+        ]);
+        expect(await frequencesDe(sortieId)).toEqual(SANS_FC);
+        const restantes = await stockage.lire((d) => d.sorties.deAuteur('autrice'));
+        expect(restantes.every((sortie) => sortie.fcMoyenne === null && sortie.fcMax === null)).toBe(true);
+      }
+    });
+
     it('refuse un accord pour un compte qui n’existe pas', async () => {
       await expect(accorderConsentement('inconnu', 'sante', options())).rejects.toThrow('Compte introuvable.');
       await expect(retirerConsentement('inconnu', 'sante', options())).rejects.toThrow('Compte introuvable.');

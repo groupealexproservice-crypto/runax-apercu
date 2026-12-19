@@ -179,7 +179,8 @@ export async function journalPourCoach(
 
 /**
  * Crée une sortie privée. La fréquence cardiaque d'un fichier importé n'est gardée qu'avec l'accord « sante » en
- * cours, relu dans la transaction : sans accord, elle est ignorée sans message (le formulaire ne l'envoie pas).
+ * cours, relu dans la transaction après le verrou du compte : sans accord, elle est ignorée sans message (le
+ * formulaire ne l'envoie pas). Le verrou sérialise cette lecture avec le retrait de l'accord.
  */
 export async function creerSortie(
   usagerId: string,
@@ -192,6 +193,7 @@ export async function creerSortie(
   const id = randomUUID();
   const maintenant = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
+    if (!(await d.usagers.verrouiller(usagerId))) throw new ErreurMetier('Compte introuvable.');
     if (options?.refuserDoublon) {
       const proches = (await d.sorties.deAuteur(usagerId)).filter(
         (sortie) =>
