@@ -63,12 +63,15 @@ export function SuiviDirect() {
     watch.current = navigator.geolocation.watchPosition(
       (position) => {
         if (phaseRef.current !== 'course') return;
+        setGpsInterrompu(false);
+        setMessageGps('Position autorisée. Les coordonnées ne sont pas conservées.');
         setPoints((actuels) => [
           ...actuels,
           { lat: position.coords.latitude, lon: position.coords.longitude, t: Date.now() },
         ]);
       },
       (erreur) => {
+        if (phaseRef.current === 'pret' || phaseRef.current === 'fini') return;
         if (erreur.code === erreur.PERMISSION_DENIED) {
           setGpsInterrompu(true);
           setMessageGps('Position retirée. La distance déjà mesurée est proposée à la fin : vous pouvez la corriger.');
@@ -133,8 +136,9 @@ export function SuiviDirect() {
     phaseRef.current = 'fini';
     setEcoule(accumule.current);
     arreterWatch();
-    if (gpsInterrompu && distanceSuiviM(pointsSuiviEnvoyables(points)) >= 100) {
-      setDistanceSaisie((distanceSuiviM(pointsSuiviEnvoyables(points)) / 1000).toFixed(2).replace('.', ','));
+    const mesuree = distanceSuiviM(pointsSuiviEnvoyables(points));
+    if (gpsInterrompu && mesuree >= 100) {
+      setDistanceSaisie((mesuree / 1000).toFixed(2).replace('.', ','));
     }
     setPhase('fini');
   }
