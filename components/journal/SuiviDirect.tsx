@@ -9,6 +9,7 @@ import {
   reduirePointsSuivi,
   type PointSuivi,
 } from '@/lib/domain/suivi-direct';
+import { DISTANCE_MIN_TRACE_M } from '@/lib/domain/trace-stockee';
 
 type Phase = 'pret' | 'course' | 'pause' | 'fini';
 
@@ -150,8 +151,8 @@ export function SuiviDirect() {
 
   const pointsGardes = pointsSuiviEnvoyables(points);
   const distanceM = distanceSuiviM(pointsGardes);
-  const pointsEnvoyables = gps === 'accepte' && pointsGardes.length >= 2;
-  const traceUtilisable = pointsEnvoyables && !gpsInterrompu && distanceM >= 100;
+  const pointsEnvoyables = gps === 'accepte' && pointsGardes.length >= 2 && distanceM > DISTANCE_MIN_TRACE_M;
+  const traceUtilisable = gps === 'accepte' && !gpsInterrompu && pointsGardes.length >= 2 && distanceM >= 100;
   const distanceKm = traceUtilisable ? (distanceM / 1000).toFixed(2).replace('.', ',') : distanceSaisie;
 
   return (
@@ -208,13 +209,15 @@ export function SuiviDirect() {
           {traceUtilisable ? (
             <>
               <input type="hidden" name="distance" value={(distanceM / 1000).toFixed(2).replace('.', ',')} />
-              <input
-                type="hidden"
-                name="pointsGps"
-                value={JSON.stringify(
-                  reduirePointsSuivi(pointsGardes).map((point) => ({ lat: point.lat, lon: point.lon, t: point.t })),
-                )}
-              />
+              {pointsEnvoyables ? (
+                <input
+                  type="hidden"
+                  name="pointsGps"
+                  value={JSON.stringify(
+                    reduirePointsSuivi(pointsGardes).map((point) => ({ lat: point.lat, lon: point.lon, t: point.t })),
+                  )}
+                />
+              ) : null}
             </>
           ) : (
             <>
