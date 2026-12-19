@@ -86,6 +86,7 @@ export const COLLECTIONS = {
       secondFacteurSecret: texteOuNul,
       secondFacteurCodes: texteOuNul,
       secondFacteurActiveLe: horodatageOuNul,
+      secondFacteurDernierPas: nombreOuNul,
     },
     uniques: [['id'], ['courriel'], ['pseudoNormalise']],
     comptes: [],

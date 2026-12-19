@@ -10,9 +10,16 @@
 ALTER TABLE usagers ADD COLUMN second_facteur_secret text;
 ALTER TABLE usagers ADD COLUMN second_facteur_codes text;
 ALTER TABLE usagers ADD COLUMN second_facteur_active_le timestamptz;
+-- Dernière période TOTP acceptée (pas de 30 secondes). Une période égale ou plus ancienne est refusée.
+ALTER TABLE usagers ADD COLUMN second_facteur_dernier_pas integer;
 ALTER TABLE usagers ADD CONSTRAINT usagers_second_facteur
   CHECK (
-    (second_facteur_secret IS NULL AND second_facteur_codes IS NULL AND second_facteur_active_le IS NULL)
+    (
+      second_facteur_secret IS NULL
+      AND second_facteur_codes IS NULL
+      AND second_facteur_active_le IS NULL
+      AND second_facteur_dernier_pas IS NULL
+    )
     OR (second_facteur_secret IS NOT NULL AND second_facteur_codes IS NOT NULL)
   );
 

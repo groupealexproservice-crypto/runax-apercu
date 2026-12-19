@@ -6,7 +6,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { codeTotp, empreinteCodeSecours, totpValide } from '@/lib/domain/second-facteur';
+import { codeTotp, empreinteCodeSecours, pasTotpValide, totpValide } from '@/lib/domain/second-facteur';
 import { connecter, creerCompte, exporterDonnees } from '@/lib/serveur/comptes';
 import type { Stockage } from '@/lib/serveur/depots';
 import { creerStockageJson } from '@/lib/serveur/depots/json';
@@ -21,12 +21,15 @@ import {
   preparerSecondFacteur,
   retirerSecondFacteur,
 } from '@/lib/serveur/second-facteur';
+import { changerMotDePasse } from '@/lib/serveur/securite-compte';
 import { QUEBEC } from '../partages/stockages';
 
 vi.mock('server-only', () => ({}));
 
 const MOT_DE_PASSE = 'une phrase de passe de test';
+const NOUVEAU = 'une autre phrase de passe de test';
 const MAINTENANT = new Date('2026-12-18T15:00:00.000Z');
+const PLUS_TARD = new Date(MAINTENANT.getTime() + 30_000);
 
 /** Secret de l'annexe B du RFC 6238 (« 12345678901234567890 » en base32). À 59 s, 6 chiffres : 287082. */
 const SECRET_RFC = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
@@ -39,6 +42,11 @@ describe('TOTP', () => {
     expect(totpValide(SECRET_RFC, '287082', new Date(59_000 + 30_000))).toBe(true);
     expect(totpValide(SECRET_RFC, '000000', new Date(59_000))).toBe(false);
     expect(totpValide(SECRET_RFC, '28708', new Date(59_000))).toBe(false);
+    const pas = pasTotpValide(SECRET_RFC, '287082', new Date(59_000), null);
+    expect(pas).toBe(1);
+    expect(pasTotpValide(SECRET_RFC, '287082', new Date(59_000), pas)).toBeNull();
+    const suivant = new Date(89_000);
+    expect(pasTotpValide(SECRET_RFC, codeTotp(SECRET_RFC, suivant), suivant, pas)).toBe(2);
   });
 });
 
@@ -46,6 +54,7 @@ describe('second facteur sur un compte', () => {
   let dossier = '';
   let stockage: Stockage;
   const options = () => ({ stockage, maintenant: MAINTENANT });
+  const plusTard = () => ({ stockage, maintenant: PLUS_TARD });
 
   beforeEach(async () => {
     dossier = await mkdtemp(path.join(os.tmpdir(), 'runax-second-facteur-'));
@@ -96,21 +105,26 @@ describe('second facteur sur un compte', () => {
     const enrolement = await preparerSecondFacteur(usagerId, MOT_DE_PASSE, options());
     await activerSecondFacteur(usagerId, codeCourant(enrolement.secret, MAINTENANT), options());
 
-    const defi = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, options());
+    const defi = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, plusTard());
     expect(defi?.etape).toBe('second-facteur');
     if (defi?.etape !== 'second-facteur') throw new Error('défi attendu');
-    expect(await confirmerDefi(defi.defi, '000000', options())).toBeNull();
-    const session = await confirmerDefi(defi.defi, codeCourant(enrolement.secret, MAINTENANT), options());
+    expect(await confirmerDefi(defi.defi, '000000', plusTard())).toBeNull();
+    expect(await confirmerDefi(defi.defi, codeCourant(enrolement.secret, MAINTENANT), plusTard())).toBeNull();
+    const session = await confirmerDefi(defi.defi, codeCourant(enrolement.secret, PLUS_TARD), plusTard());
     expect(session?.usagerId).toBe(usagerId);
-    expect(await confirmerDefi(defi.defi, codeCourant(enrolement.secret, MAINTENANT), options())).toBeNull();
+    expect(await confirmerDefi(defi.defi, codeCourant(enrolement.secret, PLUS_TARD), plusTard())).toBeNull();
 
-    const autre = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, options());
+    const rejoue = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, plusTard());
+    if (rejoue?.etape !== 'second-facteur') throw new Error('défi attendu');
+    expect(await confirmerDefi(rejoue.defi, codeCourant(enrolement.secret, PLUS_TARD), plusTard())).toBeNull();
+
+    const autre = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, plusTard());
     if (autre?.etape !== 'second-facteur') throw new Error('défi attendu');
     const secours = enrolement.codes[0] ?? '';
-    expect(await confirmerDefi(autre.defi, secours, options())).not.toBeNull();
-    const encore = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, options());
+    expect(await confirmerDefi(autre.defi, secours, plusTard())).not.toBeNull();
+    const encore = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, plusTard());
     if (encore?.etape !== 'second-facteur') throw new Error('défi attendu');
-    expect(await confirmerDefi(encore.defi, secours.replace('-', ''), options())).toBeNull();
+    expect(await confirmerDefi(encore.defi, secours.replace('-', ''), plusTard())).toBeNull();
     expect(empreinteCodeSecours(secours)).toHaveLength(64);
   });
 
@@ -118,8 +132,23 @@ describe('second facteur sur un compte', () => {
     const usagerId = await compte();
     const enrolement = await preparerSecondFacteur(usagerId, MOT_DE_PASSE, options());
     await activerSecondFacteur(usagerId, codeCourant(enrolement.secret, MAINTENANT), options());
-    await retirerSecondFacteur(usagerId, MOT_DE_PASSE, codeCourant(enrolement.secret, MAINTENANT), options());
+    await retirerSecondFacteur(usagerId, MOT_DE_PASSE, enrolement.codes[0] ?? '', options());
     expect(await etatSecondFacteur(usagerId, options())).toBe('inactif');
     expect(await connecter({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, options())).not.toBeNull();
+  });
+
+  it('un changement de mot de passe retire le défi déjà ouvert', async () => {
+    const usagerId = await compte();
+    const enrolement = await preparerSecondFacteur(usagerId, MOT_DE_PASSE, options());
+    await activerSecondFacteur(usagerId, codeCourant(enrolement.secret, MAINTENANT), options());
+    const defi = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, plusTard());
+    if (defi?.etape !== 'second-facteur') throw new Error('défi attendu');
+    await changerMotDePasse(usagerId, { actuel: MOT_DE_PASSE, nouveau: NOUVEAU }, plusTard());
+    expect(await confirmerDefi(defi.defi, codeCourant(enrolement.secret, PLUS_TARD), plusTard())).toBeNull();
+    expect(
+      await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, plusTard()),
+    ).toBeNull();
+    const suivant = await commencerConnexion({ courriel: 'second@example.test', motDePasse: NOUVEAU }, plusTard());
+    expect(suivant?.etape).toBe('second-facteur');
   });
 });

@@ -53,6 +53,11 @@ export interface UsagerStocke {
   secondFacteurCodes: string | null;
   /** Instant de confirmation du premier code. Null : préparé, mais la connexion n'exige pas encore le second facteur. */
   secondFacteurActiveLe: string | null;
+  /**
+   * Dernière période TOTP acceptée (pas de 30 secondes). Une période égale ou plus ancienne est refusée.
+   * Null tant qu'aucun code n'a été accepté.
+   */
+  secondFacteurDernierPas: number | null;
 }
 
 /**
@@ -354,6 +359,7 @@ export function completerDonnees(d: Donnees): Donnees {
     brut.secondFacteurSecret ??= null;
     brut.secondFacteurCodes ??= null;
     brut.secondFacteurActiveLe ??= null;
+    brut.secondFacteurDernierPas ??= null;
   }
   for (const courriel of d.courriels ?? []) {
     const brut = courriel as Partial<CourrielStocke> & CourrielStocke;

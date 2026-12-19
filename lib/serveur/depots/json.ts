@@ -193,12 +193,13 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
           usager.consentementLe = instant;
         }
       },
-      async definirSecondFacteur(id, secret, codes, activeLe) {
+      async definirSecondFacteur(id, secret, codes, activeLe, dernierPas) {
         const usager = d.usagers.find((u) => u.id === id);
         if (!usager) return;
         usager.secondFacteurSecret = secret;
         usager.secondFacteurCodes = codes;
         usager.secondFacteurActiveLe = activeLe;
+        usager.secondFacteurDernierPas = dernierPas;
       },
       async supprimer(id) {
         d.usagers = d.usagers.filter((u) => u.id !== id);

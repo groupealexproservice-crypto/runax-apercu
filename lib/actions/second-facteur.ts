@@ -4,8 +4,9 @@
  * Activation et retrait du second facteur, depuis Mon espace. Le secret et les codes de secours ne sont renvoyés
  * qu'une fois, à la préparation.
  */
+import { redirect } from 'next/navigation';
 import { getT } from '@/lib/i18n/messages';
-import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { autoriser } from '@/lib/serveur/limitation';
 import { activerSecondFacteur, preparerSecondFacteur, retirerSecondFacteur } from '@/lib/serveur/second-facteur';
@@ -31,7 +32,7 @@ export async function preparerMonSecondFacteur(_etat: EtatForm, formData: FormDa
   }
   try {
     const enrolement = await preparerSecondFacteur(usager.id, motDePasse);
-    return { enrolement, message: t('account.secondFactor.pending') };
+    return { enrolement, reussi: true, message: t('account.secondFactor.pending') };
   } catch (erreur) {
     if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
     throw erreur;
@@ -56,7 +57,7 @@ export async function activerMonSecondFacteur(_etat: EtatForm, formData: FormDat
     if (erreur instanceof ErreurMetier) return { erreurs: { code: erreur.dans(langue) }, message: erreur.dans(langue) };
     throw erreur;
   }
-  return { reussi: true, message: t('account.secondFactor.enabled') };
+  redirect(await adresseDansLaLangue('/mon-espace/securite?facteur=actif'));
 }
 
 export async function retirerMonSecondFacteur(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
@@ -78,5 +79,5 @@ export async function retirerMonSecondFacteur(_etat: EtatForm, formData: FormDat
     if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
     throw erreur;
   }
-  return { reussi: true, message: t('account.secondFactor.disabled') };
+  redirect(await adresseDansLaLangue('/mon-espace/securite?facteur=retire'));
 }

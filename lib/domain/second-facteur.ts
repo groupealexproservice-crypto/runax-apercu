@@ -43,13 +43,28 @@ export function codeTotp(secret: string, instant: Date, decalage = 0): string {
   return String(binaire % 10 ** CHIFFRES).padStart(CHIFFRES, '0');
 }
 
+/** Période de 30 secondes. `decalage` décale d'autant de périodes. */
+export function pasTotp(instant: Date, decalage = 0): number {
+  return Math.floor(instant.getTime() / 1000 / PERIODE_S) + decalage;
+}
+
+/**
+ * Période acceptée, ou null. La fenêtre est la période courante, la précédente et la suivante.
+ * Une période déjà acceptée, ou plus ancienne, est refusée : le même code ne sert qu'une fois.
+ */
+export function pasTotpValide(secret: string, code: string, instant: Date, dernierPas: number | null): number | null {
+  if (!/^\d{6}$/.test(code)) return null;
+  for (let decalage = -FENETRE; decalage <= FENETRE; decalage++) {
+    const pas = pasTotp(instant, decalage);
+    if (dernierPas !== null && pas <= dernierPas) continue;
+    if (egaux(code, codeTotp(secret, instant, decalage))) return pas;
+  }
+  return null;
+}
+
 /** Vrai si le code est celui de la période courante, de la précédente ou de la suivante. */
 export function totpValide(secret: string, code: string, instant: Date): boolean {
-  if (!/^\d{6}$/.test(code)) return false;
-  for (let decalage = -FENETRE; decalage <= FENETRE; decalage++) {
-    if (egaux(code, codeTotp(secret, instant, decalage))) return true;
-  }
-  return false;
+  return pasTotpValide(secret, code, instant, null) !== null;
 }
 
 export function uriTotp(secret: string, courriel: string): string {

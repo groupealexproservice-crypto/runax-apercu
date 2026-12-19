@@ -15,13 +15,13 @@ export function FormulaireSecondFacteur({ etat }: { etat: 'inactif' | 'en-attent
   return (
     <>
       <p>{etat === 'en-attente' ? t('account.secondFactor.leadPending') : t('account.secondFactor.leadOff')}</p>
-      <FormulairePreparation />
+      <FormulairePreparation afficherConfirmation={etat !== 'en-attente'} />
       {etat === 'en-attente' ? <FormulaireActivation /> : null}
     </>
   );
 }
 
-function FormulairePreparation() {
+function FormulairePreparation({ afficherConfirmation }: { afficherConfirmation: boolean }) {
   const [etat, action, enCours] = useActionState(preparerMonSecondFacteur, {});
   const t = useT();
   const id = useId();
@@ -72,7 +72,7 @@ function FormulairePreparation() {
           </ul>
         </div>
       ) : null}
-      {etat.enrolement ? <FormulaireActivation /> : null}
+      {etat.enrolement && afficherConfirmation ? <FormulaireActivation /> : null}
     </>
   );
 }

@@ -7,9 +7,9 @@ import {
   codesSecours,
   empreinteCodeSecours,
   lireCodes,
+  pasTotpValide,
   secretSecondFacteur,
   serialiserCodes,
-  totpValide,
   uriTotp,
 } from '@/lib/domain/second-facteur';
 import { authentifier, ouvrirSession } from './comptes';
@@ -18,7 +18,7 @@ import { ErreurMetier } from './erreurs';
 import { verifierMotDePasse } from './mots-de-passe';
 import type { JetonStocke } from './modele';
 import { DUREE_JETON_MS } from './securite-compte';
-import { empreinteJeton, nouveauJeton } from './sessions';
+import { DUREE_SESSION_MS, empreinteJeton, nouveauJeton } from './sessions';
 
 export type ResultatConnexion =
   { etape: 'session'; usagerId: string; jeton: string } | { etape: 'second-facteur'; usagerId: string; defi: string };
@@ -40,11 +40,15 @@ export async function commencerConnexion(
     const session = await ouvrirSession(usager.id, options);
     return session ? { etape: 'session', ...session } : null;
   }
-  const defi = await poserDefi(usager.id, options);
+  const defi = await poserDefi(usager.id, usager.motDePasse, options);
   return defi ? { etape: 'second-facteur', usagerId: usager.id, defi } : null;
 }
 
-/** Code TOTP ou code de secours du défi en cours. Une session, ou null. Un code de secours ne sert qu'une fois. */
+/**
+ * Code TOTP ou code de secours du défi en cours. Une session, ou null. Un code de secours ne sert qu'une fois.
+ * Le compte est verrouillé avant le jeton, comme le changement de mot de passe : les deux s'excluent.
+ * La session est écrite dans la même transaction que la consommation du défi.
+ */
 export async function confirmerDefi(
   defi: string,
   code: string,
@@ -52,30 +56,48 @@ export async function confirmerDefi(
 ): Promise<{ usagerId: string; jeton: string } | null> {
   const empreinte = empreinteJeton(defi);
   const maintenant = maintenantDe(options);
+  const jetonSession = nouveauJeton();
   const usagerId = await stockageDe(options).transaction(async (d) => {
+    const apercu = await d.jetons.parEmpreinte(empreinte);
+    if (!defiOuvert(apercu, maintenant)) return null;
+    const usager = await d.usagers.parId(apercu.usagerId, { verrouiller: true });
     const jeton = await d.jetons.parEmpreinte(empreinte, { verrouiller: true });
     if (!defiOuvert(jeton, maintenant)) return null;
-    const usager = await d.usagers.parId(jeton.usagerId, { verrouiller: true });
     if (!usager?.secondFacteurSecret || usager.secondFacteurActiveLe === null) return null;
-    if (totpValide(usager.secondFacteurSecret, code.trim(), maintenant)) {
-      await d.jetons.marquerUtilise(empreinte, maintenant.toISOString());
-      return usager.id;
+    const pas = pasTotpValide(usager.secondFacteurSecret, code.trim(), maintenant, usager.secondFacteurDernierPas);
+    if (pas !== null) {
+      await d.usagers.definirSecondFacteur(
+        usager.id,
+        usager.secondFacteurSecret,
+        usager.secondFacteurCodes,
+        usager.secondFacteurActiveLe,
+        pas,
+      );
+    } else {
+      const haches = lireCodes(usager.secondFacteurCodes);
+      const empreinteCode = empreinteCodeSecours(code);
+      const reste = haches.filter((hache) => hache !== empreinteCode);
+      if (reste.length === haches.length) return null;
+      await d.usagers.definirSecondFacteur(
+        usager.id,
+        usager.secondFacteurSecret,
+        serialiserCodes(reste),
+        usager.secondFacteurActiveLe,
+        usager.secondFacteurDernierPas,
+      );
     }
-    const haches = lireCodes(usager.secondFacteurCodes);
-    const empreinteCode = empreinteCodeSecours(code);
-    const reste = haches.filter((hache) => hache !== empreinteCode);
-    if (reste.length === haches.length) return null;
-    await d.usagers.definirSecondFacteur(
-      usager.id,
-      usager.secondFacteurSecret,
-      serialiserCodes(reste),
-      usager.secondFacteurActiveLe,
-    );
     await d.jetons.marquerUtilise(empreinte, maintenant.toISOString());
+    await d.sessions.supprimerExpirees(maintenant);
+    await d.sessions.inserer({
+      empreinte: empreinteJeton(jetonSession),
+      usagerId: usager.id,
+      creeLe: maintenant.toISOString(),
+      expireLe: new Date(maintenant.getTime() + DUREE_SESSION_MS).toISOString(),
+    });
     return usager.id;
   });
   if (!usagerId) return null;
-  return ouvrirSession(usagerId, options);
+  return { usagerId, jeton: jetonSession };
 }
 
 /** Prépare un secret et des codes de secours. Le second facteur n'est pas encore exigé à la connexion. */
@@ -93,7 +115,7 @@ export async function preparerSecondFacteur(
     if (!(await verifierMotDePasse(motDePasse, usager.motDePasse))) {
       throw ErreurMetier.traduite('account.errors.currentPasswordWrong');
     }
-    await d.usagers.definirSecondFacteur(usagerId, secret, serialiserCodes(secours.haches), null);
+    await d.usagers.definirSecondFacteur(usagerId, secret, serialiserCodes(secours.haches), null, null);
     return usager.courriel;
   });
   return { secret, uri: uriTotp(secret, courriel), codes: secours.clairs };
@@ -105,12 +127,14 @@ export async function activerSecondFacteur(usagerId: string, code: string, optio
   const ok = await stockageDe(options).transaction(async (d) => {
     const usager = await d.usagers.parId(usagerId, { verrouiller: true });
     if (!usager?.secondFacteurSecret || usager.secondFacteurActiveLe !== null) return false;
-    if (!totpValide(usager.secondFacteurSecret, code.trim(), maintenant)) return false;
+    const pas = pasTotpValide(usager.secondFacteurSecret, code.trim(), maintenant, usager.secondFacteurDernierPas);
+    if (pas === null) return false;
     await d.usagers.definirSecondFacteur(
       usagerId,
       usager.secondFacteurSecret,
       usager.secondFacteurCodes,
       maintenant.toISOString(),
+      pas,
     );
     return true;
   });
@@ -134,11 +158,11 @@ export async function retirerSecondFacteur(
     if (!(await verifierMotDePasse(motDePasse, usager.motDePasse))) {
       throw ErreurMetier.traduite('account.errors.currentPasswordWrong');
     }
-    const totp = totpValide(usager.secondFacteurSecret, code.trim(), maintenant);
+    const pas = pasTotpValide(usager.secondFacteurSecret, code.trim(), maintenant, usager.secondFacteurDernierPas);
     const haches = lireCodes(usager.secondFacteurCodes);
     const empreinteCode = empreinteCodeSecours(code);
-    if (!totp && !haches.includes(empreinteCode)) throw ErreurMetier.traduite('account.errors.secondFactorCode');
-    await d.usagers.definirSecondFacteur(usagerId, null, null, null);
+    if (pas === null && !haches.includes(empreinteCode)) throw ErreurMetier.traduite('account.errors.secondFactorCode');
+    await d.usagers.definirSecondFacteur(usagerId, null, null, null, null);
     await d.jetons.supprimerNonUtilises(usagerId, 'second-facteur');
   });
 }
@@ -152,11 +176,17 @@ export async function etatSecondFacteur(
   return usager.secondFacteurActiveLe === null ? 'en-attente' : 'actif';
 }
 
-async function poserDefi(usagerId: string, options?: OptionsStockage): Promise<string | null> {
+async function poserDefi(
+  usagerId: string,
+  empreinteMotDePasse: string,
+  options?: OptionsStockage,
+): Promise<string | null> {
   const defi = nouveauJeton();
   const maintenant = maintenantDe(options);
   const pose = await stockageDe(options).transaction(async (d) => {
-    if (!(await d.usagers.verrouiller(usagerId))) return false;
+    const usager = await d.usagers.parId(usagerId, { verrouiller: true });
+    // Le mot de passe a pu changer depuis la vérification : on ne pose pas un défi pour l'ancien.
+    if (!usager || usager.motDePasse !== empreinteMotDePasse || usager.secondFacteurActiveLe === null) return false;
     await d.jetons.supprimerNonUtilises(usagerId, 'second-facteur');
     const jeton: JetonStocke = {
       empreinte: empreinteJeton(defi),

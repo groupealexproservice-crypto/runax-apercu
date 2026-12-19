@@ -86,7 +86,7 @@ export async function seConnecter(_etat: EtatForm, formData: FormData): Promise<
   const code = texteDe(formData, 'code').trim();
   if (code !== '') {
     const defi = await lireDefi();
-    if (!defi) return { message: t('account.errors.signInForSecondFactor'), etape: 'second-facteur', valeurs };
+    if (!defi) return { message: t('account.errors.signInForSecondFactor'), valeurs };
     if (!(await autoriser(`second-facteur:${defi}`, 5, 5 * 60 * 1000))) {
       await effacerDefi();
       return { message: t('account.errors.tooManyAttempts'), valeurs };
@@ -116,7 +116,7 @@ export async function seConnecter(_etat: EtatForm, formData: FormData): Promise<
   if (!resultat) return { message: t('account.errors.wrongCredentials'), valeurs };
   if (resultat.etape === 'second-facteur') {
     await poserDefi(resultat.defi);
-    return { etape: 'second-facteur', message: t('account.signIn.codeLead'), valeurs };
+    return { etape: 'second-facteur', reussi: true, message: t('account.signIn.codeLead'), valeurs };
   }
   await poserSession(resultat.jeton);
   redirect(await adresseDansLaLangue(suite));

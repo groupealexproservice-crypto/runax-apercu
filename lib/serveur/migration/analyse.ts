@@ -819,13 +819,22 @@ function verifierMesuresProfil(
 function verifierSecondFacteur(analyse: Analyse, collections: Record<NomCollection, Record<string, unknown>[]>) {
   collections.usagers.forEach((usager, position) => {
     const contexte = contexteDe('usagers', position, usager);
-    const { secondFacteurSecret, secondFacteurCodes, secondFacteurActiveLe } = usager;
-    if (secondFacteurSecret === undefined && secondFacteurCodes === undefined && secondFacteurActiveLe === undefined) {
+    const { secondFacteurSecret, secondFacteurCodes, secondFacteurActiveLe, secondFacteurDernierPas } = usager;
+    if (
+      secondFacteurSecret === undefined &&
+      secondFacteurCodes === undefined &&
+      secondFacteurActiveLe === undefined &&
+      secondFacteurDernierPas === undefined
+    ) {
       return;
     }
     const secret = typeof secondFacteurSecret === 'string';
     const codes = typeof secondFacteurCodes === 'string';
-    if (secret !== codes || (typeof secondFacteurActiveLe === 'string' && !secret)) {
+    if (
+      secret !== codes ||
+      (typeof secondFacteurActiveLe === 'string' && !secret) ||
+      (typeof secondFacteurDernierPas === 'number' && !secret)
+    ) {
       analyse.probleme(
         contexte,
         contexte.collection,

@@ -101,6 +101,7 @@ export async function creerCompte(
       secondFacteurSecret: null,
       secondFacteurCodes: null,
       secondFacteurActiveLe: null,
+      secondFacteurDernierPas: null,
     };
     try {
       await d.usagers.inserer(usager);

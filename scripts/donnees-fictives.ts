@@ -134,6 +134,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
       secondFacteurSecret: null,
       secondFacteurCodes: null,
       secondFacteurActiveLe: null,
+      secondFacteurDernierPas: null,
     };
   });
   const u = (i: number) => (usagers[i] as UsagerStocke).id;

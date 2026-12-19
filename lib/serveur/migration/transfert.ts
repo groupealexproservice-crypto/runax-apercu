@@ -284,6 +284,7 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
     if (!('secondFacteurSecret' in champs)) champs.secondFacteurSecret = null;
     if (!('secondFacteurCodes' in champs)) champs.secondFacteurCodes = null;
     if (!('secondFacteurActiveLe' in champs)) champs.secondFacteurActiveLe = null;
+    if (!('secondFacteurDernierPas' in champs)) champs.secondFacteurDernierPas = null;
   }
   for (const champs of objets('courriels')) {
     if (!('destinataire' in champs)) champs.destinataire = null;

@@ -104,7 +104,7 @@ const COLONNES_USAGER = `id, pseudo, pseudo_normalise AS "pseudoNormalise", cour
   age_minimum AS "ageMinimum", courriel_en_attente AS "courrielEnAttente",
   courriel_en_attente_le AS "courrielEnAttenteLe",
   second_facteur_secret AS "secondFacteurSecret", second_facteur_codes AS "secondFacteurCodes",
-  second_facteur_active_le AS "secondFacteurActiveLe"`;
+  second_facteur_active_le AS "secondFacteurActiveLe", second_facteur_dernier_pas AS "secondFacteurDernierPas"`;
 
 const COLONNES_JETON = `empreinte, type_jeton AS "type", usager_id AS "usagerId", cree_le AS "creeLe",
   expire_le AS "expireLe", utilise_le AS "utiliseLe", courriel_a_retablir AS "courrielARetablir"`;
@@ -304,8 +304,9 @@ export function depotsSurClient(client: Client): Depots {
           client,
           `INSERT INTO usagers (id, pseudo, pseudo_normalise, courriel, mot_de_passe, profil_public, biographie, cree_le,
              politique_version, consentement_le, courriel_verifie_le, langue, pays, age_minimum, courriel_en_attente,
-             courriel_en_attente_le, second_facteur_secret, second_facteur_codes, second_facteur_active_le)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
+             courriel_en_attente_le, second_facteur_secret, second_facteur_codes, second_facteur_active_le,
+             second_facteur_dernier_pas)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
           [
             u.id,
             u.pseudo,
@@ -326,6 +327,7 @@ export function depotsSurClient(client: Client): Depots {
             u.secondFacteurSecret,
             u.secondFacteurCodes,
             u.secondFacteurActiveLe,
+            u.secondFacteurDernierPas,
           ],
         );
       },
@@ -384,12 +386,13 @@ export function depotsSurClient(client: Client): Depots {
           instant,
         ]);
       },
-      async definirSecondFacteur(id, secret, codes, activeLe) {
+      async definirSecondFacteur(id, secret, codes, activeLe, dernierPas) {
         await requete(
           client,
-          `UPDATE usagers SET second_facteur_secret = $2, second_facteur_codes = $3, second_facteur_active_le = $4
+          `UPDATE usagers SET second_facteur_secret = $2, second_facteur_codes = $3, second_facteur_active_le = $4,
+             second_facteur_dernier_pas = $5
            WHERE id = $1`,
-          [id, secret, codes, activeLe],
+          [id, secret, codes, activeLe, dernierPas],
         );
       },
       async supprimer(id) {

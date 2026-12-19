@@ -103,10 +103,16 @@ export interface DepotUsagers {
   /** Nouvel accord à la politique de confidentialité : cette version et cet instant remplacent les précédents. */
   accepterPolitique(id: string, version: string, instant: string): Promise<void>;
   /**
-   * Secret TOTP, empreintes JSON des codes de secours, et date d'activation. Les trois vides retirent le second
-   * facteur. Un secret sans date le prépare sans l'exiger à la connexion.
+   * Secret TOTP, empreintes JSON des codes de secours, date d'activation, et dernière période acceptée.
+   * Tout vide retire le second facteur. Un secret sans date le prépare sans l'exiger à la connexion.
    */
-  definirSecondFacteur(id: string, secret: string | null, codes: string | null, activeLe: string | null): Promise<void>;
+  definirSecondFacteur(
+    id: string,
+    secret: string | null,
+    codes: string | null,
+    activeLe: string | null,
+    dernierPas: number | null,
+  ): Promise<void>;
   supprimer(id: string): Promise<void>;
 }
 

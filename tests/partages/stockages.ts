@@ -50,6 +50,7 @@ export function usagerDeTest(id: string, pseudo = `test-${id}`, creeLe = '2026-1
     secondFacteurSecret: null,
     secondFacteurCodes: null,
     secondFacteurActiveLe: null,
+    secondFacteurDernierPas: null,
   };
 }
 
