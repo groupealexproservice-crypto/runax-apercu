@@ -45,7 +45,7 @@ export default async function Page() {
   return (
     <>
       <PageHero
-        kicker="Équipe RUNAX"
+        kicker="Équipe BENEX ATHLETIC"
         title="Signalements"
         lead={`${ouverts} signalement${ouverts > 1 ? 's' : ''} ouvert${ouverts > 1 ? 's' : ''}. Lisez le contenu avant de décider.`}
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Signalements' }]}

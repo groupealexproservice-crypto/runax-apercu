@@ -1,9 +1,9 @@
 {
   "meta": {
-    "siteName": "RUNAX",
-    "tagline": "Beyond your limits",
-    "defaultTitle": "RUNAX — Learn to run, train with method",
-    "defaultDescription": "Written lessons, calculators, sample plans and health guidance for running: track, road and trail. Born in Montréal, French first."
+    "siteName": "BENEX ATHLETIC",
+    "tagline": "Train smarter. Run stronger. Go further.",
+    "defaultTitle": "BENEX ATHLETIC — Learn to run, train with method",
+    "defaultDescription": "The complete running ecosystem. Human coaching at CA$35 per month before tax. Born in Montréal."
   },
   "a11y": {
     "skip": "Skip to content",
@@ -12,7 +12,7 @@
     "openMenu": "Open the menu",
     "closeMenu": "Close the menu",
     "breadcrumb": "Breadcrumb",
-    "home": "RUNAX home",
+    "home": "BENEX ATHLETIC home",
     "inFrench": "(in French)"
   },
   "nav": {
@@ -22,11 +22,12 @@
     "health": "Health",
     "community": "Community",
     "videos": "Videos",
-    "subscription": "Subscription",
+    "spaces": "Spaces",
+    "subscription": "Coaching",
     "mySpace": "My space",
     "signIn": "Sign in",
     "signOut": "Sign out",
-    "subscribe": "Subscribe",
+    "subscribe": "Coaching CA$35",
     "languageFr": "FR",
     "languageEn": "EN",
     "languageEnSoon": "EN — coming soon",
@@ -37,10 +38,10 @@
     "pitch": "Learn to run better, train with method, take care of your body. Born in Montréal, for runners everywhere.",
     "learn": "Learn",
     "train": "Train",
-    "runax": "RUNAX",
+    "runax": "BENEX ATHLETIC",
     "legal": "Legal",
     "cookies": "Manage cookies",
-    "rights": "RUNAX. All rights reserved.",
+    "rights": "BENEX ATHLETIC. All rights reserved.",
     "preview": "Unindexed preview: nothing is officially published yet.",
     "language": "Français · English coming soon",
     "links": {
@@ -54,6 +55,7 @@
       "coach": "Athlete and coach",
       "montreal": "Free group run in Montréal",
       "faq": "Frequently asked questions",
+      "spaces": "The eight spaces",
       "contact": "Contact",
       "privacy": "Privacy",
       "terms": "Terms of use",
@@ -66,7 +68,7 @@
     "example": "Sample",
     "toConfirm": "To be confirmed",
     "toProvide": "To be provided",
-    "videoToProduce": "RUNAX video to be produced",
+    "videoToProduce": "BENEX ATHLETIC video to be produced",
     "photoToProvide": "Photo to be provided",
     "toValidatePhysio": "To be validated by a physiotherapist",
     "estimate": "Estimate",
@@ -91,7 +93,7 @@
     "title": "Alex",
     "subtitle": "automated assistant",
     "soon": "coming soon",
-    "disclaimer": "Alex is an automated assistant from RUNAX. It does not replace a coach or a health professional.",
+    "disclaimer": "Alex is an automated assistant from BENEX ATHLETIC. It does not replace a coach or a health professional.",
     "disabled": "Alex is not enabled yet. This search only finds a page of the site, without artificial intelligence and without advice.",
     "searchLabel": "What are you looking for?",
     "searchPlaceholder": "E.g. fractionné, steeple, mollets",
@@ -101,7 +103,7 @@
   },
   "cookies": {
     "title": "Cookies",
-    "text": "RUNAX only uses the cookies the site needs to work. No audience measurement or advertising tool is installed. If such a tool is added later, it will only load with your consent. Your choice is kept in this browser for six months, then asked again.",
+    "text": "BENEX ATHLETIC only uses the cookies the site needs to work. No audience measurement or advertising tool is installed. If such a tool is added later, it will only load with your consent. Your choice is kept in this browser for six months, then asked again.",
     "accept": "Accept all",
     "refuse": "Reject all",
     "customize": "Customize",
@@ -171,7 +173,7 @@
     },
     "signIn": {
       "title": "Sign in",
-      "description": "Sign in to your RUNAX member account.",
+      "description": "Sign in to your BENEX ATHLETIC member account.",
       "lead": "Access your log, your profile and the community.",
       "passwordSaved": "Password saved. All your sessions have been closed: sign in with the new password.",
       "addressRestored": "Address restored and password saved. All sessions on the account have been closed: sign in with the address that received the link and the new password.",
@@ -183,7 +185,7 @@
     "signUp": {
       "title": "Create my account",
       "metaTitle": "Create an account",
-      "description": "Create a RUNAX member account: private run log, profile and community.",
+      "description": "Create a BENEX ATHLETIC member account: private run log, profile and community.",
       "lead": "A personal log of your runs, a profile and the community. Everything is private by default.",
       "crumb": "Create an account",
       "alreadyMember": "Already a member? <signIn>Sign in</signIn>",
@@ -193,7 +195,7 @@
     },
     "forgot": {
       "title": "Forgotten password",
-      "description": "Receive a link to choose a new RUNAX password.",
+      "description": "Receive a link to choose a new BENEX ATHLETIC password.",
       "lead": "Enter your account's email address: you will receive a link to choose a new password.",
       "validity": "The link works only once and stays valid for {minutes} minutes. <signIn>Back to sign-in</signIn>",
       "submit": "Get a link",
@@ -202,7 +204,7 @@
     "reset": {
       "title": "Choose a new password",
       "metaTitle": "New password",
-      "description": "Choose a new RUNAX password from the link received by email.",
+      "description": "Choose a new BENEX ATHLETIC password from the link received by email.",
       "lead": "This link comes from the email you requested. It works only once.",
       "submit": "Save the new password",
       "pending": "Saving…",
@@ -211,7 +213,7 @@
     "verify": {
       "title": "Confirm my email address",
       "metaTitle": "Confirm my address",
-      "description": "Confirm the email address of a RUNAX account.",
+      "description": "Confirm the email address of a BENEX ATHLETIC account.",
       "lead": "A confirmed address lets you share your runs and comment in the community.",
       "submit": "Confirm my address",
       "pending": "Confirming…",
@@ -220,8 +222,8 @@
     "newAddress": {
       "title": "Confirm my new email address",
       "metaTitle": "Confirm my new address",
-      "description": "Confirm the new email address of a RUNAX account.",
-      "lead": "Once confirmed, the new address is used to sign in and to receive RUNAX emails. The previous one receives a notice.",
+      "description": "Confirm the new email address of a BENEX ATHLETIC account.",
+      "lead": "Once confirmed, the new address is used to sign in and to receive BENEX ATHLETIC emails. The previous one receives a notice.",
       "submit": "Confirm my new address",
       "pending": "Confirming…",
       "seeSecurity": "See account security"
@@ -229,7 +231,7 @@
     "restore": {
       "title": "It wasn't me: restore my address",
       "metaTitle": "Restore my address",
-      "description": "Restore the previous email address of a RUNAX account after a change you did not make.",
+      "description": "Restore the previous email address of a BENEX ATHLETIC account after a change you did not make.",
       "lead": "This link comes from the notice sent to your previous address after a change. It works only once.",
       "submit": "Restore my address",
       "pending": "Restoring…",
@@ -238,7 +240,7 @@
     "policy": {
       "title": "The privacy policy has changed",
       "metaTitle": "New privacy policy",
-      "description": "New agreement to the RUNAX privacy policy.",
+      "description": "New agreement to the BENEX ATHLETIC privacy policy.",
       "lead": "To keep using your account, read what changes and accept the version dated {date}.",
       "crumb": "New policy",
       "changes": "What changes",
@@ -264,7 +266,7 @@
       "currentPasswordMissing": "Enter your current password.",
       "country": "Choose your country or region of residence.",
       "birthDate": "Enter your date of birth (day, month and year).",
-      "tooYoung": "RUNAX is open from age {age} for {country}. You cannot create an account yet.",
+      "tooYoung": "BENEX ATHLETIC is open from age {age} for {country}. You cannot create an account yet.",
       "policyRequired": "Read the privacy policy, then tick the box to continue.",
       "policyBox": "Tick the box to accept the current version.",
       "policyChanged": "The policy changed after this page was opened. Reload it to read the new version.",
@@ -284,8 +286,8 @@
       "samePassword": "Choose a new password, different from the current one.",
       "passwordChangedMeanwhile": "The password changed in the meantime. Reload the page and start again.",
       "sameAddress": "This is already your account's address.",
-      "addressTaken": "This address is already linked to another RUNAX account: the change was not made. Your account keeps its current address.",
-      "restoreImpossible": "This address is now linked to another RUNAX account: it could not be restored. Write to the RUNAX team from this address, and keep the email that contained this link.",
+      "addressTaken": "This address is already linked to another BENEX ATHLETIC account: the change was not made. Your account keeps its current address.",
+      "restoreImpossible": "This address is now linked to another BENEX ATHLETIC account: it could not be restored. Write to the BENEX ATHLETIC team from this address, and keep the email that contained this link.",
       "confirmAddressFirst": "First confirm your email address: open the link received when you signed up, or request a new one from My space.",
       "emailLanguage": "Choose French or English.",
       "signInToEditProfile": "Sign in to edit your profile.",
@@ -305,7 +307,7 @@
       "passwordChanged": "Password changed. Your other devices are signed out; a confirmation email will be sent in the next few minutes.",
       "changeRequested": "A confirmation link will be sent to {address} in the next few minutes; it is valid for {hours} hours. Your current address remains the account's address until you open that link.",
       "changeCancelled": "Request cancelled: the link sent no longer works. Your address does not change.",
-      "newAddressConfirmed": "New address confirmed: sign in with it from now on; your RUNAX emails will arrive there. A notice will be sent to the previous address.",
+      "newAddressConfirmed": "New address confirmed: sign in with it from now on; your BENEX ATHLETIC emails will arrive there. A notice will be sent to the previous address.",
       "emailLanguageSaved": "Email language saved."
     }
   }

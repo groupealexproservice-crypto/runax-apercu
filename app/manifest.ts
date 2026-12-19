@@ -9,8 +9,8 @@ import { DESCRIPTION_SITE } from '@/lib/seo';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'RUNAX',
-    short_name: 'RUNAX',
+    name: 'BENEX ATHLETIC',
+    short_name: 'BENEX ATHLETIC',
     description: DESCRIPTION_SITE,
     lang: 'fr-CA',
     dir: 'ltr',

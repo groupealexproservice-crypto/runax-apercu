@@ -95,7 +95,7 @@ export interface AffectationEquipe {
   termineeLe: string | null;
 }
 
-const MESSAGE_EQUIPE = 'Accès réservé à l’équipe RUNAX.';
+const MESSAGE_EQUIPE = 'Accès réservé à l’équipe BENEX ATHLETIC.';
 const MESSAGE_SANS_PSEUDO = 'Aucun compte ne porte ce pseudo.';
 const MESSAGE_PAS_COACH = 'Ce compte n’a pas le rôle coach.';
 const MESSAGE_SUIVI_NON_ACTIF = 'Ce suivi n’est pas actif.';
@@ -111,7 +111,7 @@ const MESSAGE_VERSION =
   'Ce programme a été modifié entre-temps, dans un autre onglet ou sur un autre appareil. Rechargez la page pour partir de sa dernière version.';
 const COMPTE_SUPPRIME = 'compte supprimé';
 
-/** Seule l'équipe RUNAX peut accorder le rôle, proposer une affectation ou la terminer. */
+/** Seule l'équipe BENEX ATHLETIC peut accorder le rôle, proposer une affectation ou la terminer. */
 function exigerEquipe(vue: Vue): string {
   if (!vue.estAdmin || vue.usagerId === null) throw new ErreurMetier(MESSAGE_EQUIPE);
   return vue.usagerId;

@@ -1,6 +1,6 @@
 /**
  * Choix de témoins (cookies) du bandeau (conformité, C1). Il est gardé dans le navigateur seulement (localStorage),
- * jamais envoyé au serveur : RUNAX n'a aujourd'hui aucun témoin soumis à consentement.
+ * jamais envoyé au serveur : BENEX ATHLETIC n'a aujourd'hui aucun témoin soumis à consentement.
  *
  * - Preuve du choix : la valeur, la version du bandeau et la date, gardées ensemble.
  * - Le choix est redemandé après DUREE_CHOIX_MOIS mois (la CNIL recommande de garder le choix, accord ou refus,

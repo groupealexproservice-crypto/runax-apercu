@@ -41,7 +41,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <div className="wrap--narrow">
           {sortie.masquee && sortie.estAuteur ? (
             <p className="callout callout--warn">
-              Cette sortie a été masquée par l’équipe RUNAX. Elle n’est plus visible des autres membres.{' '}
+              Cette sortie a été masquée par l’équipe BENEX ATHLETIC. Elle n’est plus visible des autres membres.{' '}
               <Link href="/mon-espace/moderation">Lire la décision et la contester</Link>
             </p>
           ) : null}
@@ -103,7 +103,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   <p className="commentaire__entete">
                     <strong>{c.auteur.pseudo}</strong> ·{' '}
                     <time dateTime={c.creeLe}>{formaterDateLongue(c.creeLe.slice(0, 10))}</time>
-                    {c.masque ? <span className="badge badge--neutral">Masqué par RUNAX</span> : null}
+                    {c.masque ? <span className="badge badge--neutral">Masqué par BENEX ATHLETIC</span> : null}
                     {c.masque && c.estMoi ? (
                       <>
                         {' '}

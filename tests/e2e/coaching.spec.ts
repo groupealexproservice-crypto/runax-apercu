@@ -46,7 +46,7 @@ async function refuserTemoins(page: Page): Promise<void> {
 }
 
 async function verifierAccessibilite(page: Page): Promise<void> {
-  await expect(page).toHaveTitle(/RUNAX/);
+  await expect(page).toHaveTitle(/BENEX ATHLETIC/);
   const resultat = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(resultat.violations.map((violation) => violation.id)).toEqual([]);
 }

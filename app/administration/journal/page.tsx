@@ -28,7 +28,7 @@ export default async function Page() {
   return (
     <>
       <PageHero
-        kicker="Équipe RUNAX"
+        kicker="Équipe BENEX ATHLETIC"
         title="Journal des décisions"
         lead={`${evenements.length} décision${pluriel} inscrite${pluriel}, les plus récentes d’abord. Le journal ne contient aucun texte saisi par les personnes.`}
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Journal des décisions' }]}

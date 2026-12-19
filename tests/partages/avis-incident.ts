@@ -11,7 +11,7 @@
  *   vide la liste des comptes choisis. Un deuxième envoi, une version de plus de 7 jours et un avis dont aucun compte
  *   n'existe plus sont refusés, sans rien mettre en file.
  * - Dans la file, chaque compte reçoit le texte de sa langue, avec les coordonnées de la personne responsable ou, à
- *   défaut, le contact de RUNAX. Un message qui ne renvoie pas à un avis envoyé ne part pas. Le journal du serveur ne
+ *   défaut, le contact de BENEX ATHLETIC. Un message qui ne renvoie pas à un avis envoyé ne part pas. Le journal du serveur ne
  *   reçoit que des nombres.
  * - Seule une version préparée s'abandonne. La purge retire les versions préparées après 7 jours et les avis envoyés
  *   après 60 jours, avec leurs messages. L'export des données d'un compte reprend le texte qu'il a reçu.
@@ -48,7 +48,7 @@ const EQUIPE: Vue = { usagerId: 'equipe', estAdmin: true };
 const MEMBRE: Vue = { usagerId: 'ana', estAdmin: false };
 const CONTACT = 'https://runax.example.test/contact';
 const RESPONSABLE = 'Responsable de test, vie-privee@example.test';
-const REFUS_EQUIPE = 'Accès réservé à l’équipe RUNAX.';
+const REFUS_EQUIPE = 'Accès réservé à l’équipe BENEX ATHLETIC.';
 /** Durées annoncées (7 jours pour une version préparée, 60 jours pour un avis envoyé), écrites en clair ici. */
 const VALIDITE_BROUILLON = 7;
 const CONSERVATION_ENVOYES = 60;
@@ -406,8 +406,8 @@ export function suiteAvisIncident(fabrique: FabriqueStockage): void {
       expect([...parAdresse.keys()].sort()).toEqual(['ana@example.test', 'ben@example.test']);
       const fr = parAdresse.get('ana@example.test');
       const en = parAdresse.get('ben@example.test');
-      expect(fr?.sujet).toBe('Avis d’incident de confidentialité concernant votre compte RUNAX');
-      expect(en?.sujet).toBe('Privacy incident notice about your RUNAX account');
+      expect(fr?.sujet).toBe('Avis d’incident de confidentialité concernant votre compte BENEX ATHLETIC');
+      expect(en?.sujet).toBe('Privacy incident notice about your BENEX ATHLETIC account');
       expect(fr?.texte).toContain('Bonjour test-Ana,');
       expect(en?.texte).toContain('Hello test-ben,');
       for (const rubrique of RUBRIQUES_AVIS) {
@@ -417,7 +417,7 @@ export function suiteAvisIncident(fabrique: FabriqueStockage): void {
         expect(en?.texte).not.toContain(texte('fr', rubrique));
       }
       expect(fr?.texte).toContain(
-        `écrivez à la personne responsable de la protection des renseignements personnels de RUNAX :\n${RESPONSABLE}`,
+        `écrivez à la personne responsable de la protection des renseignements personnels de BENEX ATHLETIC :\n${RESPONSABLE}`,
       );
       expect(en?.texte).toContain(RESPONSABLE);
       // Aucun lien : la personne avisée n'a rien à ouvrir, et un faux avis se reconnaît plus facilement.
@@ -425,7 +425,7 @@ export function suiteAvisIncident(fabrique: FabriqueStockage): void {
         expect(message?.texte).not.toContain(CONTACT);
         expect(message?.texte).not.toMatch(/https?:\/\//);
       }
-      expect(fr?.texte).toContain('RUNAX ne vous demandera jamais votre mot de passe.');
+      expect(fr?.texte).toContain('BENEX ATHLETIC ne vous demandera jamais votre mot de passe.');
 
       expect(await avisPourEquipe(EQUIPE, id, { stockage, maintenant: plus(MINUTE) })).toMatchObject({
         bilan: { 'en-attente': 0, 'en-cours': 0, envoye: 2, echec: 0, annule: 0 },
@@ -433,7 +433,7 @@ export function suiteAvisIncident(fabrique: FabriqueStockage): void {
       expect(lignes.join('\n')).not.toMatch(/example\.test|test-Ana|test-ben|Texte de test|Test text/);
     });
 
-    it('sans personne responsable désignée, renvoie au contact de RUNAX', async () => {
+    it('sans personne responsable désignée, renvoie au contact de BENEX ATHLETIC', async () => {
       const stockage = await nouveauStockage();
       await envoyer(stockage, await preparer(stockage, saisie('choisis', 'test-ana\nben@example.test')));
       const envoi = creerEnvoiMemoire();
@@ -447,7 +447,7 @@ export function suiteAvisIncident(fabrique: FabriqueStockage): void {
       });
       const fr = envoi.messages.find((m) => m.a === 'ana@example.test');
       const en = envoi.messages.find((m) => m.a === 'ben@example.test');
-      expect(fr?.texte).toContain(`Pour en savoir plus, écrivez à l’équipe RUNAX :\n${CONTACT}`);
+      expect(fr?.texte).toContain(`Pour en savoir plus, écrivez à l’équipe BENEX ATHLETIC :\n${CONTACT}`);
       expect(fr?.texte).not.toContain('personne responsable');
       expect(en?.texte).toContain(CONTACT);
     });

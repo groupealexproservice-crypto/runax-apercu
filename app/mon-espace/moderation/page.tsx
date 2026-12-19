@@ -43,7 +43,7 @@ export default async function Page() {
       <PageHero
         kicker="Mon espace"
         title="Modération"
-        lead="Les décisions de l’équipe RUNAX sur vos contenus, et la suite donnée à vos signalements."
+        lead="Les décisions de l’équipe BENEX ATHLETIC sur vos contenus, et la suite donnée à vos signalements."
         crumbs={[
           { href: '/', label: 'Accueil' },
           { href: '/mon-espace', label: 'Mon espace' },

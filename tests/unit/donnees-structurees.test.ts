@@ -23,13 +23,13 @@ describe('Données structurées de l’accueil', () => {
     expect(organisation).toMatchObject({
       '@type': 'Organization',
       '@id': `${SITE}/#organisation`,
-      name: 'RUNAX',
+      name: 'BENEX ATHLETIC',
       url: SITE,
       description: DESCRIPTION_SITE,
     });
     expect(site).toMatchObject({
       '@type': 'WebSite',
-      name: 'RUNAX',
+      name: 'BENEX ATHLETIC',
       url: SITE,
       inLanguage: 'fr-CA',
       publisher: { '@id': `${SITE}/#organisation` },
@@ -56,7 +56,7 @@ describe('Données structurées des fiches de cours', () => {
         url: `${SITE}${fiche.href}`,
         inLanguage: 'fr-CA',
         isAccessibleForFree: true,
-        provider: { '@type': 'Organization', name: 'RUNAX' },
+        provider: { '@type': 'Organization', name: 'BENEX ATHLETIC' },
       });
       sansInterdit(donnees);
     }
@@ -73,7 +73,7 @@ describe('Données structurées des fiches de cours', () => {
         url: `${SITE}/en${fiche.href}`,
         inLanguage: 'en-CA',
         isAccessibleForFree: true,
-        provider: { '@type': 'Organization', name: 'RUNAX', url: SITE },
+        provider: { '@type': 'Organization', name: 'BENEX ATHLETIC', url: SITE },
       });
       sansInterdit(donnees);
     }

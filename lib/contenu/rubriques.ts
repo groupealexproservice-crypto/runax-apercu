@@ -5,14 +5,14 @@ export const apprendreIndex: ContenuPage = {
   href: '/apprendre',
   kicker: 'Apprendre',
   titre: 'Apprendre à courir',
-  lead: 'Des fiches écrites pour comprendre la course à pied, en attendant les vidéos RUNAX.',
+  lead: 'Des fiches écrites pour comprendre la course à pied, en attendant les vidéos BENEX ATHLETIC.',
   etiquette: { variante: 'neutral', texte: 'Fiches écrites · vidéos à produire' },
   sections: [
     {
       titre: 'Par où commencer',
       paragraphes: [
         "Commencez par la fiche sur la charge d'entraînement : c'est la base de toute progression. Les fiches suivantes couvrent la technique, la vitesse et l'endurance.",
-        "Les vidéos correspondantes sont à produire. Aucune vidéo RUNAX n'est publiée à ce jour : la vidéothèque affiche clairement l'état de chaque contenu.",
+        "Les vidéos correspondantes sont à produire. Aucune vidéo BENEX ATHLETIC n'est publiée à ce jour : la vidéothèque affiche clairement l'état de chaque contenu.",
       ],
     },
   ],
@@ -104,7 +104,7 @@ export const outilsIndex: ContenuPage = {
       paragraphes: [
         "Le chronomètre et le minuteur sont des aides d'entraînement : ils ne remplacent pas un chronométrage officiel.",
         "Le calculateur d'allure donne une estimation. Une prédiction n'est jamais une promesse de performance.",
-        "L'import lit un fichier GPX, TCX ou FIT déjà enregistré sur votre appareil. Le fichier n'est pas envoyé à RUNAX.",
+        "L'import lit un fichier GPX, TCX ou FIT déjà enregistré sur votre appareil. Le fichier n'est pas envoyé à BENEX ATHLETIC.",
       ],
     },
   ],

@@ -17,7 +17,7 @@ test.describe('Données structurées', () => {
 
     const donnees = JSON.parse(scripts[0] ?? '') as { '@graph': { '@type': string; name: string }[] };
     expect(donnees['@graph'].map((noeud) => noeud['@type'])).toEqual(['Organization', 'WebSite']);
-    expect(donnees['@graph'].every((noeud) => noeud.name === 'RUNAX')).toBe(true);
+    expect(donnees['@graph'].every((noeud) => noeud.name === 'BENEX ATHLETIC')).toBe(true);
     expect(scripts[0]).not.toMatch(/aggregateRating|"review"|"offers"/);
   });
 
@@ -29,7 +29,7 @@ test.describe('Données structurées', () => {
     expect(JSON.parse(scripts[0] ?? '')).toMatchObject({
       '@type': 'Course',
       name: 'Foulée et cadence : courir plus léger',
-      provider: { '@type': 'Organization', name: 'RUNAX' },
+      provider: { '@type': 'Organization', name: 'BENEX ATHLETIC' },
     });
   });
 });

@@ -64,7 +64,7 @@ export function AccordSante({
           <ChampCase
             id={`${id}-accord`}
             nom="accord"
-            label="J’accepte que RUNAX garde la fréquence cardiaque de mes sorties importées, aux conditions ci-dessus."
+            label="J’accepte que BENEX ATHLETIC garde la fréquence cardiaque de mes sorties importées, aux conditions ci-dessus."
             erreur={e.accord}
           />
           <div className="btn-row">

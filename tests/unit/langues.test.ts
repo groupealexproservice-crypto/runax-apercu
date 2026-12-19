@@ -42,6 +42,7 @@ import {
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { aiguiller, alternatesDe, cibleDuLien, langueServiePour, pageTraduite, pagesTraduites } from '@/lib/i18n/pages';
+import { titreDeEspace } from '@/lib/ecosysteme/espaces';
 import { textesAbonnement } from '@/lib/i18n/textes/abonnement';
 import { textesAccueil } from '@/lib/i18n/textes/accueil';
 import { textesOutils } from '@/lib/i18n/textes/outils';
@@ -287,12 +288,12 @@ describe('messages des comptes', () => {
     };
     const anglais = validerInscription(entree, ages, '2026-12-15', 'en');
     expect(anglais.ok ? [] : anglais.erreurs.map((e) => e.message)).toEqual([
-      `RUNAX is open from age ${quebec?.age} for Canada — Quebec. You cannot create an account yet.`,
+      `BENEX ATHLETIC is open from age ${quebec?.age} for Canada — Quebec. You cannot create an account yet.`,
       'Read the privacy policy, then tick the box to continue.',
     ]);
     const francais = validerInscription(entree, ages, '2026-12-15', 'fr');
     expect(francais.ok ? [] : francais.erreurs.map((e) => e.message)).toEqual([
-      `RUNAX est ouvert à partir de ${quebec?.age} ans pour Canada — Québec. Vous ne pouvez pas encore créer de compte.`,
+      `BENEX ATHLETIC est ouvert à partir de ${quebec?.age} ans pour Canada — Québec. Vous ne pouvez pas encore créer de compte.`,
       'Lisez la politique de confidentialité, puis cochez la case pour continuer.',
     ]);
   });
@@ -502,7 +503,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
         '/outils/allure': textesOutils[langue].allure.metaTitre,
         '/videos': textesVideos[langue].metaTitre,
       };
-      return textes[href] ?? trouverContenu(href, langue)?.titre;
+      return textes[href] ?? titreDeEspace(href, langue) ?? trouverContenu(href, langue)?.titre;
     };
     // Le titre anglais de la carte du site suit sa page comme en français : le même que le titre de la page si le
     // titre français est celui de la page française (« Chronomètre »), un autre sinon (« Outils » et « Outils pour le

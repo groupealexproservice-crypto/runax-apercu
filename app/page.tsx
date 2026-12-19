@@ -31,6 +31,9 @@ export default async function Accueil() {
             <Lien className="btn btn--ghost" href="/outils">
               {t.essayer}
             </Lien>
+            <Lien className="btn btn--ghost" href="/espaces">
+              {t.espaces}
+            </Lien>
           </div>
         </div>
       </section>

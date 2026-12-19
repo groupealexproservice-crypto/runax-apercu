@@ -23,7 +23,7 @@ const PRODUCTION_VALIDE: Record<string, string | undefined> = {
   RUNAX_SMTP_UTILISATEUR: 'identifiant-fictif',
   RUNAX_SMTP_MOT_DE_PASSE: 'valeur-fictive',
   NEXT_PUBLIC_SITE_URL: 'https://www.runax.example',
-  RUNAX_COURRIEL_EXPEDITEUR: 'RUNAX <ne-pas-repondre@courriel.runax.example>',
+  RUNAX_COURRIEL_EXPEDITEUR: 'BENEX ATHLETIC <ne-pas-repondre@courriel.runax.example>',
 };
 
 const MESSAGE = { a: 'personne@example.test', sujet: 'Essai', texte: 'Bonjour' };
@@ -135,7 +135,7 @@ describe('contrôles des messages', () => {
   });
 
   it('extrait l’adresse de l’expéditeur', () => {
-    expect(extraireAdresse('RUNAX <ne-pas-repondre@courriel.runax.example>')).toBe(
+    expect(extraireAdresse('BENEX ATHLETIC <ne-pas-repondre@courriel.runax.example>')).toBe(
       'ne-pas-repondre@courriel.runax.example',
     );
     expect(extraireAdresse('"Nom, Inc. (essai)" <a@example.test>')).toBe('a@example.test');
@@ -284,14 +284,14 @@ describe('adaptateur SMTP, avec un capteur local', () => {
   it('remet le message au capteur, accents compris', async () => {
     const { identifiant } = await envoiVersCapteur().envoyer({
       a: 'personne@example.test',
-      sujet: 'Réinitialiser votre mot de passe RUNAX',
+      sujet: 'Réinitialiser votre mot de passe BENEX ATHLETIC',
       texte: 'Bonjour, voici un lien d’essai : https://exemple.test/réinitialiser',
     });
     expect(identifiant).toMatch(/^<.+>$/);
     const recu = dernier();
     expect(recu.de).toBe('ne-pas-repondre@example.test');
     expect(recu.pour).toEqual(['personne@example.test']);
-    expect(entete(recu.brut, 'Subject')).toBe('Réinitialiser votre mot de passe RUNAX');
+    expect(entete(recu.brut, 'Subject')).toBe('Réinitialiser votre mot de passe BENEX ATHLETIC');
     expect(corps(recu.brut)).toContain('voici un lien d’essai : https://exemple.test/réinitialiser');
   });
 

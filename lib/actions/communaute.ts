@@ -89,9 +89,9 @@ export async function signalerContenu(_etat: EtatForm, formData: FormData): Prom
       texteDe(formData, 'precision'),
     );
     if (resultat === 'deja') {
-      return { reussi: true, message: 'Vous avez déjà signalé ce contenu. L’équipe RUNAX l’examinera.' };
+      return { reussi: true, message: 'Vous avez déjà signalé ce contenu. L’équipe BENEX ATHLETIC l’examinera.' };
     }
-    return { reussi: true, message: 'Merci. Le signalement a été envoyé à l’équipe RUNAX.' };
+    return { reussi: true, message: 'Merci. Le signalement a été envoyé à l’équipe BENEX ATHLETIC.' };
   } catch (erreur) {
     if (erreur instanceof ErreurMetier) {
       return { erreurs: erreursPar([{ champ: 'motif', message: erreur.message }]), message: erreur.message, valeurs };

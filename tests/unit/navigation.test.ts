@@ -14,6 +14,15 @@ const ROUTES_DEDIEES = new Set([
   '/abonnement',
   '/communaute',
   '/plan-du-site',
+  '/espaces',
+  '/espaces/athlete',
+  '/espaces/pro',
+  '/espaces/admin',
+  '/espaces/ai',
+  '/espaces/academy',
+  '/espaces/communaute',
+  '/espaces/camps',
+  '/espaces/performance',
 ]);
 
 describe('carte du site', () => {

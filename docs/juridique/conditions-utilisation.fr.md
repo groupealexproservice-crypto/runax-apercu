@@ -1,15 +1,15 @@
-# Conditions d'utilisation de RUNAX — brouillon
+# Conditions d'utilisation de BENEX ATHLETIC — brouillon
 
 > **Brouillon à faire relire par un juriste. Ne pas publier tel quel.**
 > Version de travail du 13 décembre 2026, écrite à partir de ce que fait le code. Les passages `[À COMPLÉTER : …]`
-> sont à remplir par RUNAX ; les notes « Note pour le juriste » signalent un choix à trancher. La page publiée sur le
+> sont à remplir par BENEX ATHLETIC ; les notes « Note pour le juriste » signalent un choix à trancher. La page publiée sur le
 > site (`/legal/conditions`) reste la version courte actuelle jusqu'à l'adoption de ce texte. Version anglaise :
 > `terms-of-use.en.md`.
 
 ## 1. Objet
 
-Ces conditions encadrent l'accès au site RUNAX, à son application installable et à ses contenus, avec ou sans compte.
-RUNAX est exploité par `[À COMPLÉTER : dénomination légale, adresse, NEQ]` (« RUNAX », « nous »).
+Ces conditions encadrent l'accès au site BENEX ATHLETIC, à son application installable et à ses contenus, avec ou sans compte.
+BENEX ATHLETIC est exploité par `[À COMPLÉTER : dénomination légale, adresse, NEQ]` (« BENEX ATHLETIC », « nous »).
 
 En créant un compte, vous acceptez ces conditions et la politique de confidentialité ; la date et la version
 acceptées sont gardées avec votre compte. Sans compte, l'usage du site vaut acceptation des sections qui vous
@@ -33,7 +33,7 @@ concernent (sections 5, 9 et 11 à 14).
 - Vous pouvez télécharger vos données et supprimer votre compte à tout moment, depuis Mon espace › Confidentialité et
   données. La suppression est définitive.
 
-## 4. Ce que propose RUNAX aujourd'hui
+## 4. Ce que propose BENEX ATHLETIC aujourd'hui
 
 - **Apprendre** : cours, méthodes, prévention et vidéothèque. Les fiches vidéo sont annoncées « à produire » tant
   qu'aucune vidéo n'est publiée.
@@ -42,7 +42,7 @@ concernent (sections 5, 9 et 11 à 14).
 - **Journal** : vos sorties, privées par défaut, et des plans d'exemple que vous enregistrez.
 - **Communauté** : partage de sorties avec les membres connectés, bravos, commentaires, profils, blocage et
   signalement.
-- **Coaching** : un coach désigné par l'équipe RUNAX peut vous proposer un suivi ; il ne commence qu'après votre
+- **Coaching** : un coach désigné par l'équipe BENEX ATHLETIC peut vous proposer un suivi ; il ne commence qu'après votre
   accord et l'acceptation de l'avertissement de responsabilité (section 6).
 
 Ne sont **pas** offerts aujourd'hui : le paiement et l'abonnement, la connexion automatique d'une montre ou d'une
@@ -56,7 +56,7 @@ activé. Les conditions de résiliation seront publiées avant l'ouverture des p
 
 Aucun paiement n'est demandé aujourd'hui, et aucune carte n'est enregistrée.
 
-> **Note pour le juriste** : RUNAX a défini des offres de coaching à 109 $ CA et 199 $ CA par mois et des formations à
+> **Note pour le juriste** : BENEX ATHLETIC a défini des offres de coaching à 109 $ CA et 199 $ CA par mois et des formations à
 > 129 $ CA au plus. Elles ne sont pas vendues sur la plateforme. Avant l'ouverture des paiements, il faudra écrire
 > leurs conditions de vente : contenu de chaque offre, durée, renouvellement, résiliation et remboursement (Loi sur la
 > protection du consommateur du Québec, contrats à exécution successive et contrats conclus à distance ; droit de
@@ -68,7 +68,7 @@ Aucun paiement n'est demandé aujourd'hui, et aucune carte n'est enregistrée.
   diagnostic et ne remplacent ni un avis médical, ni un traitement.
 - Les plans sont des exemples de structure, générés à partir de vos réponses, tant qu'un coach ne les a pas validés.
   Ils ne tiennent pas compte de votre historique médical. Une allure cible n'est présentée comme confirmée que si le
-  coach RUNAX l'a validée.
+  coach BENEX ATHLETIC l'a validée.
 - En cas de douleur, de blessure, d'essoufflement inhabituel, de malaise, de palpitations ou de tout signe
   inquiétant, arrêtez l'effort et consultez un professionnel de la santé. Avant de commencer ou de reprendre
   l'entraînement, en cas de maladie cardiaque, respiratoire ou métabolique ou de grossesse, demandez l'avis de votre
@@ -81,12 +81,12 @@ Aucun paiement n'est demandé aujourd'hui, et aucune carte n'est enregistrée.
   votre courriel, ni votre fréquence cardiaque. Vous pouvez mettre fin au suivi à tout moment.
 
 > **Note pour le juriste** : vérifier la portée de l'avertissement face à la responsabilité d'un coach pour une faute
-> dans ses consignes, et ce que RUNAX doit exiger des coachs (qualification, assurance).
+> dans ses consignes, et ce que BENEX ATHLETIC doit exiger des coachs (qualification, assurance).
 
 ## 7. Vos contenus
 
 - Vous gardez tous vos droits sur ce que vous publiez : sorties, titres, notes, commentaires, présentation.
-- En partageant une sortie ou en commentant, vous autorisez RUNAX à héberger ce contenu et à le montrer aux membres
+- En partageant une sortie ou en commentant, vous autorisez BENEX ATHLETIC à héberger ce contenu et à le montrer aux membres
   connectés, gratuitement, pour toute la durée du partage. Cette autorisation n'est pas exclusive et ne permet aucun
   autre usage (aucune publicité, aucune revente, aucun entraînement d'intelligence artificielle).
 - Vous pouvez retirer une sortie du fil, supprimer vos commentaires ou supprimer votre compte : le contenu n'est alors
@@ -113,7 +113,7 @@ Vous pouvez bloquer un membre : il ne voit plus vos sorties, vos commentaires ni
 - Tout membre connecté peut signaler une sortie, un commentaire ou un profil depuis la page concernée. Pour un
   contenu illégal, toute personne peut aussi écrire à `[À COMPLÉTER : adresse de contact]` en indiquant le contenu, la
   raison et ses coordonnées.
-- Chaque signalement est examiné par une personne de l'équipe RUNAX : aucun outil automatisé ne détecte ni ne retire
+- Chaque signalement est examiné par une personne de l'équipe BENEX ATHLETIC : aucun outil automatisé ne détecte ni ne retire
   de contenu.
 - Si un contenu enfreint une règle, l'équipe le masque. Si un profil enfreint une règle par son pseudo ou sa
   présentation, l'équipe remplace le pseudo par un pseudo neutre, retire la présentation, ou les deux ; le reste du
@@ -128,7 +128,7 @@ Vous pouvez bloquer un membre : il ne voit plus vos sorties, vos commentaires ni
   personne a remplacés entre-temps. Si elle est rejetée, la présentation retirée est effacée.
 - La personne qui a signalé suit l'état de son signalement dans Mon espace › Modération : en cours d'examen, contenu
   retiré ou mesure prise sur le profil, examiné sans retrait, ou décision levée après réexamen. Pour contester une
-  décision de ne pas retirer un contenu, elle peut écrire à RUNAX depuis la page de contact.
+  décision de ne pas retirer un contenu, elle peut écrire à BENEX ATHLETIC depuis la page de contact.
 - Ces voies internes ne privent personne de ses autres recours, notamment devant les tribunaux ou, dans l'Union
   européenne, auprès d'un organisme de règlement extrajudiciaire des litiges certifié.
 
@@ -146,12 +146,12 @@ Vous pouvez bloquer un membre : il ne voit plus vos sorties, vos commentaires ni
 
 Vous pouvez fermer votre compte à tout moment (section 3).
 
-`[À DÉCIDER : RUNAX peut-il suspendre ou fermer le compte d'un membre qui enfreint gravement ou de façon répétée ces
+`[À DÉCIDER : BENEX ATHLETIC peut-il suspendre ou fermer le compte d'un membre qui enfreint gravement ou de façon répétée ces
 conditions ? Si oui : motifs, avis préalable, durée, contestation.]` Cette fonction n'existe pas aujourd'hui.
 
 ## 11. Propriété intellectuelle
 
-Les contenus RUNAX (textes, cours, plans, logo, marque) appartiennent à RUNAX. Vous pouvez les
+Les contenus BENEX ATHLETIC (textes, cours, plans, logo, marque) appartiennent à BENEX ATHLETIC. Vous pouvez les
 consulter pour votre usage personnel ; toute autre reproduction demande notre accord écrit. Les éléments de tiers
 (polices, logiciels libres) et leurs licences sont listés sur la page des licences du site.
 
@@ -165,7 +165,7 @@ perturber le service.
 
 - Le service est en cours d'ouverture. Il peut être interrompu pour maintenance ou en cas de panne ; nous faisons des
   copies de sauvegarde chiffrées et pouvons restaurer le service.
-- RUNAX ne répond pas d'une blessure ou d'un dommage qui résulterait d'un entraînement suivi sans respecter les
+- BENEX ATHLETIC ne répond pas d'une blessure ou d'un dommage qui résulterait d'un entraînement suivi sans respecter les
   avertissements de santé (section 6), sous réserve de ce que la loi interdit d'exclure.
 
 > **Note pour le juriste** : la Loi sur la protection du consommateur du Québec, le Code civil du Québec (art. 1474)

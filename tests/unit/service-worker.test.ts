@@ -199,7 +199,7 @@ describe('Service worker : installation et activation', () => {
     expect(sw.self.skipWaiting).not.toHaveBeenCalled();
   });
 
-  it('supprime les caches RUNAX des versions précédentes, garde le sien et ceux qui ne sont pas à RUNAX', async () => {
+  it('supprime les caches BENEX ATHLETIC des versions précédentes, garde le sien et ceux qui ne sont pas à BENEX ATHLETIC', async () => {
     const sw = charger();
     await sw.caches.open('runax-statique-v0');
     await sw.caches.open('runax-ancien');

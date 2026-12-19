@@ -31,7 +31,7 @@ const MESSAGE_PROFIL =
 
 export async function appliquerDecision(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const usager = await usagerCourant();
-  if (!usager?.estAdmin) return { message: 'Action réservée à l’équipe RUNAX.' };
+  if (!usager?.estAdmin) return { message: 'Action réservée à l’équipe BENEX ATHLETIC.' };
   const decision = texteDe(formData, 'decision') as DecisionSignalement;
   if (!DECISIONS.includes(decision)) return { message: 'Décision inconnue.' };
   const valeurs = valeursDe(formData, ['regle', 'explication', 'pseudo', 'presentation']);
@@ -65,7 +65,7 @@ export async function appliquerDecision(_etat: EtatForm, formData: FormData): Pr
 
 export async function repondreAContestation(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const usager = await usagerCourant();
-  if (!usager?.estAdmin) return { message: 'Action réservée à l’équipe RUNAX.' };
+  if (!usager?.estAdmin) return { message: 'Action réservée à l’équipe BENEX ATHLETIC.' };
   const choix = texteDe(formData, 'choix');
   const valeurs = valeursDe(formData, ['reponse', 'choix']);
   const erreurs: Record<string, string> = {};
@@ -97,7 +97,7 @@ export async function repondreAContestation(_etat: EtatForm, formData: FormData)
   };
 }
 
-const MESSAGE_EQUIPE = 'Action réservée à l’équipe RUNAX.';
+const MESSAGE_EQUIPE = 'Action réservée à l’équipe BENEX ATHLETIC.';
 
 /** L'équipe retrouve un compte par son pseudo ou son adresse exacte (procédure des demandes de droits). */
 export async function chercherCompteEquipe(

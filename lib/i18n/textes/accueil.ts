@@ -1,7 +1,7 @@
 /**
  * Textes de la page d'accueil, par langue. La version anglaise a le même type que la version française : un texte
  * oublié ne compile pas, et tests/unit/langues.test.ts vérifie qu'aucun n'est vide et que les listes ont la même
- * longueur. Traduction à relire par RUNAX avant de publier l'anglais (docs/a-confirmer.md).
+ * longueur. Traduction à relire par BENEX ATHLETIC avant de publier l'anglais (docs/a-confirmer.md).
  */
 import type { Locale } from '@/lib/i18n/locales';
 
@@ -11,6 +11,7 @@ const fr = {
   lead: "Cours, vidéos, plans d'exemple, outils de calcul et repères santé pour la course à pied. Ce qui est prêt est indiqué. Ce qui ne l'est pas aussi.",
   commencer: 'Commencer par les cours',
   essayer: 'Essayer un outil',
+  espaces: 'Les huit espaces',
   etat: {
     kicker: 'État du site',
     titre: "Ce qui est prêt, ce qui ne l'est pas",
@@ -23,10 +24,10 @@ const fr = {
     ],
     preparation: 'En préparation',
     enPreparation: [
-      "Vidéos RUNAX : à produire, aucune n'est publiée",
+      "Vidéos BENEX ATHLETIC : à produire, aucune n'est publiée",
       'Comptes membres et profils : en aperçu, pas encore ouverts au public',
       'Partage de sorties et communauté : en aperçu, pas encore ouverts au public',
-      'Abonnement : paiement non activé',
+      'Coaching humain à 35 $ CA par mois, avant taxes : paiement non activé',
       'Connexions directes aux montres : non ouvertes',
       'Version anglaise : en préparation',
     ],
@@ -72,6 +73,7 @@ const en: TextesAccueil = {
   lead: "Lessons, videos, sample plans, calculators and health guidance for running. What's ready is labelled. So is what isn't.",
   commencer: 'Start with the lessons',
   essayer: 'Try a tool',
+  espaces: 'The eight spaces',
   etat: {
     kicker: 'Site status',
     titre: "What's ready, what isn't",
@@ -84,10 +86,10 @@ const en: TextesAccueil = {
     ],
     preparation: 'In preparation',
     enPreparation: [
-      'RUNAX videos: to be produced, none published yet',
+      'BENEX ATHLETIC videos: to be produced, none published yet',
       'Member accounts and profiles: in preview, not yet open to the public',
       'Run sharing and community: in preview, not yet open to the public',
-      'Subscription: payment not enabled',
+      'Human coaching at CA$35 per month before tax: payment not enabled',
       'Direct watch connections: not open',
       'English version: in progress; links to pages still in French are marked FR',
     ],

@@ -396,9 +396,9 @@ function cibleEquipe(contexte: ContexteEquipe, vue: Vue, g: SignalementStocke): 
   };
 }
 
-/** Signalements pour l'équipe RUNAX : les ouverts d'abord, puis les plus récents. */
+/** Signalements pour l'équipe BENEX ATHLETIC : les ouverts d'abord, puis les plus récents. */
 export async function signalementsPourEquipe(vue: Vue, options?: OptionsStockage): Promise<SignalementEquipe[]> {
-  if (!vue.estAdmin) throw new ErreurMetier('Accès réservé à l’équipe RUNAX.');
+  if (!vue.estAdmin) throw new ErreurMetier('Accès réservé à l’équipe BENEX ATHLETIC.');
   return stockageDe(options).lire(async (d) => {
     const signalements = await d.signalements.tous();
     const sortieIds = signalements.flatMap((g) => {
@@ -466,7 +466,7 @@ export async function traiterSignalement(
   motifs: MotifsRetrait = {},
   options?: OptionsStockage,
 ): Promise<void> {
-  if (!vue.estAdmin || vue.usagerId === null) throw new ErreurMetier('Accès réservé à l’équipe RUNAX.');
+  if (!vue.estAdmin || vue.usagerId === null) throw new ErreurMetier('Accès réservé à l’équipe BENEX ATHLETIC.');
   const acteurId = vue.usagerId;
   const raisons = decision === 'masquer' ? validerDecision(motifs.regle ?? '', motifs.explication ?? '') : null;
   if (raisons && !raisons.ok) throw new ErreurMetier(raisons.erreurs[0]?.message ?? 'Décision incomplète.');

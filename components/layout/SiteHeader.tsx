@@ -3,12 +3,13 @@
 import { usePathname } from 'next/navigation';
 import { useRef } from 'react';
 import { Lien, SelecteurLangue, useT } from '@/components/i18n/Langue';
-import { Logo } from '@/components/ui/Logo';
+import { Marque } from '@/components/ui/Marque';
 import { seDeconnecter } from '@/lib/actions/compte';
 import { langueDuChemin } from '@/lib/i18n/locales';
 import type { MessageKey } from '@/lib/i18n/messages';
 
 const liens: { href: string; cle: MessageKey }[] = [
+  { href: '/espaces', cle: 'nav.spaces' },
   { href: '/apprendre', cle: 'nav.learn' },
   { href: '/videos', cle: 'nav.videos' },
   { href: '/entrainement', cle: 'nav.train' },
@@ -35,7 +36,7 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
     <header className={connecte ? 'hdr hdr--connecte' : 'hdr'}>
       <div className="wrap hdr__in">
         <Lien href="/" className="hdr__logo" aria-label={t('a11y.home')}>
-          <Logo width={146} alt="RUNAX" />
+          <Marque langue={langueDuChemin(chemin).langue} signature={false} />
         </Lien>
 
         <nav className="hdr__nav" aria-label={t('a11y.mainNav')}>
@@ -83,7 +84,7 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
       <dialog id="menu-m" ref={menu} className="menu-m" aria-label={t('a11y.mainNav')}>
         <div className="wrap">
           <div className="menu-m__top">
-            <Logo width={118} alt="RUNAX" />
+            <Marque langue={langueDuChemin(chemin).langue} signature={false} />
             <button
               type="button"
               className="menu-m__close"

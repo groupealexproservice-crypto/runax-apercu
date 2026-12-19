@@ -8,7 +8,7 @@ import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 import { caseCochee, erreursPar, MESSAGE_CORRIGER, texteDe, valeursDe, type EtatForm } from './formulaire';
 
-const MESSAGE_EQUIPE = 'Action réservée à l’équipe RUNAX.';
+const MESSAGE_EQUIPE = 'Action réservée à l’équipe BENEX ATHLETIC.';
 const CHAMPS_TEXTE = LANGUES_AVIS.flatMap((langue) => RUBRIQUES_AVIS.map((rubrique) => nomChamp(langue, rubrique)));
 
 /** L'équipe prépare un avis : rien ne part à cette étape ; la page de l'avis permet de le relire, puis de l'envoyer. */

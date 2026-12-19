@@ -29,7 +29,7 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/legal/conditions',
     '/legal/avertissement-sante',
     '/legal/licences',
-    // Rubrique RUNAX (docs/decisions.md, « Rubrique RUNAX en anglais ») : l'abonnement et le plan du site ont leurs
+    // Rubrique BENEX ATHLETIC (docs/decisions.md, « Rubrique BENEX ATHLETIC en anglais ») : l'abonnement et le plan du site ont leurs
     // textes dans lib/i18n/textes ; les questions fréquentes et le contact, dans lib/contenu/runax-en.ts. La page
     // Athlète et coach n'est pas traduite : son palmarès attend la validation du coach.
     '/abonnement',
@@ -56,6 +56,15 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/apprendre/cours/echauffement-et-retour-au-calme',
     '/apprendre/methodes-du-monde',
     '/videos',
+    '/espaces',
+    '/espaces/athlete',
+    '/espaces/pro',
+    '/espaces/admin',
+    '/espaces/ai',
+    '/espaces/academy',
+    '/espaces/communaute',
+    '/espaces/camps',
+    '/espaces/performance',
   ],
 };
 

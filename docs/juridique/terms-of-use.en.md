@@ -1,15 +1,15 @@
-# RUNAX Terms of Use — draft
+# BENEX ATHLETIC Terms of Use — draft
 
 > **Draft for review by a lawyer. Do not publish as is.**
 > Working version of December 13, 2026, written from what the code does. Passages marked `[TO BE COMPLETED: …]` are
-> for RUNAX to fill in; "Note for the lawyer" flags a choice to be made. The page published on the site
+> for BENEX ATHLETIC to fill in; "Note for the lawyer" flags a choice to be made. The page published on the site
 > (`/legal/conditions`, French only) remains the current short version until this text is adopted. French version:
 > `conditions-utilisation.fr.md`, which prevails. Screen names are translated; the site is currently in French only.
 
 ## 1. Purpose
 
-These terms govern access to the RUNAX site, its installable app and its content, with or without an account. RUNAX
-is operated by `[TO BE COMPLETED: legal name, address, NEQ]` ("RUNAX", "we").
+These terms govern access to the BENEX ATHLETIC site, its installable app and its content, with or without an account. BENEX ATHLETIC
+is operated by `[TO BE COMPLETED: legal name, address, NEQ]` ("BENEX ATHLETIC", "we").
 
 By creating an account, you accept these terms and the privacy policy; the date and version accepted are kept with
 your account. Without an account, using the site means accepting the sections that concern you (sections 5, 9 and 11
@@ -33,7 +33,7 @@ to 14).
 - You can download your data and delete your account at any time, from My space › Privacy and data. Deletion is
   final.
 
-## 4. What RUNAX offers today
+## 4. What BENEX ATHLETIC offers today
 
 - **Learn**: courses, methods, injury prevention and a video library. Video entries are marked "to be produced" as
   long as no video is published.
@@ -41,7 +41,7 @@ to 14).
 - **Log**: your activities, private by default, and example plans you save.
 - **Community**: sharing activities with signed-in members, kudos ("bravos"), comments, profiles, blocking and
   reporting.
-- **Coaching**: a coach appointed by the RUNAX team may propose to follow you; it only starts after your agreement and
+- **Coaching**: a coach appointed by the BENEX ATHLETIC team may propose to follow you; it only starts after your agreement and
   your acceptance of the coaching liability notice (section 6).
 
 **Not** offered today: payment and subscription, automatic connection of a watch or an app (Strava, Garmin or
@@ -55,7 +55,7 @@ enabled yet. Cancellation terms will be published before payments open.
 
 No payment is requested today, and no card is stored.
 
-> **Note for the lawyer**: RUNAX has defined coaching offers at CA$109 and CA$199 per month and courses at CA$129 at
+> **Note for the lawyer**: BENEX ATHLETIC has defined coaching offers at CA$109 and CA$199 per month and courses at CA$129 at
 > most. They are not sold on the platform. Before payments open, their terms of sale must be written: content of each
 > offer, duration, renewal, cancellation and refund (Quebec Consumer Protection Act, contracts involving sequential
 > performance and distance contracts; right of withdrawal for people in the European Union), taxes outside Quebec, and
@@ -66,7 +66,7 @@ No payment is requested today, and no card is stored.
 - Health, injury prevention and recovery content is general information. It makes no diagnosis and replaces neither
   medical advice nor treatment.
 - Plans are examples of structure, generated from your answers, until a coach has validated them. They do not take
-  your medical history into account. A target pace is shown as confirmed only if the RUNAX coach has validated it.
+  your medical history into account. A target pace is shown as confirmed only if the BENEX ATHLETIC coach has validated it.
 - In case of pain, injury, unusual shortness of breath, feeling unwell, palpitations or any worrying sign, stop
   exercising and see a health professional. Before starting or resuming training, if you have a heart, respiratory or
   metabolic condition or are pregnant, ask your doctor.
@@ -78,12 +78,12 @@ No payment is requested today, and no card is stored.
   activities, nor your email, nor your heart rate. You can end the coaching at any time.
 
 > **Note for the lawyer**: check the scope of the notice regarding a coach's liability for a fault in their
-> instructions, and what RUNAX must require from coaches (qualifications, insurance).
+> instructions, and what BENEX ATHLETIC must require from coaches (qualifications, insurance).
 
 ## 7. Your content
 
 - You keep all your rights to what you publish: activities, titles, notes, comments, bio.
-- By sharing an activity or commenting, you allow RUNAX to host that content and show it to signed-in members, free
+- By sharing an activity or commenting, you allow BENEX ATHLETIC to host that content and show it to signed-in members, free
   of charge, for as long as it is shared. This permission is non-exclusive and allows no other use (no advertising, no
   resale, no training of artificial intelligence).
 - You can remove an activity from the feed, delete your comments or delete your account: the content is then no
@@ -109,7 +109,7 @@ You can block a member: they no longer see your activities, your comments or you
 - Any signed-in member can report an activity, a comment or a profile from the page concerned. For illegal content,
   anyone can also write to `[TO BE COMPLETED: contact address]` stating the content, the reason and their contact
   details.
-- Each report is reviewed by a person on the RUNAX team: no automated tool detects or removes content.
+- Each report is reviewed by a person on the BENEX ATHLETIC team: no automated tool detects or removes content.
 - If content breaks a rule, the team hides it. If a profile breaks a rule through its username or its description,
   the team replaces the username with a neutral one, removes the description, or both; the rest of the profile and the
   activities do not change. Nobody, including the person concerned, can take the removed username again while the
@@ -123,7 +123,7 @@ You can block a member: they no longer see your activities, your comments or you
   person has replaced in the meantime. If it is rejected, the removed description is erased.
 - The person who reported follows the status of their report in My space › Moderation: under review, content removed
   or measure taken on the profile, reviewed without removal, or decision lifted after review. To contest a decision
-  not to remove content, they can write to RUNAX from the contact page.
+  not to remove content, they can write to BENEX ATHLETIC from the contact page.
 - These internal channels do not deprive anyone of their other remedies, in particular before the courts or, in the
   European Union, before a certified out-of-court dispute settlement body.
 
@@ -140,12 +140,12 @@ You can block a member: they no longer see your activities, your comments or you
 
 You can close your account at any time (section 3).
 
-`[TO BE DECIDED: may RUNAX suspend or close the account of a member who seriously or repeatedly breaches these terms?
+`[TO BE DECIDED: may BENEX ATHLETIC suspend or close the account of a member who seriously or repeatedly breaches these terms?
 If so: grounds, prior notice, duration, appeal.]` This feature does not exist today.
 
 ## 11. Intellectual property
 
-RUNAX content (texts, courses, plans, logo, brand) belongs to RUNAX. You may view it for your personal use; any other
+BENEX ATHLETIC content (texts, courses, plans, logo, brand) belongs to BENEX ATHLETIC. You may view it for your personal use; any other
 reproduction requires our written consent. Third-party elements (fonts, open-source software) and their licences are
 listed on the site's licences page.
 
@@ -158,7 +158,7 @@ automatically; extract community content in bulk; disrupt the service.
 
 - The service is being opened. It may be interrupted for maintenance or in case of failure; we make encrypted backup
   copies and can restore the service.
-- RUNAX is not liable for an injury or damage resulting from training done without following the health warnings
+- BENEX ATHLETIC is not liable for an injury or damage resulting from training done without following the health warnings
   (section 6), subject to what the law does not allow to be excluded.
 
 > **Note for the lawyer**: the Quebec Consumer Protection Act, the Civil Code of Québec (art. 1474) and European Union

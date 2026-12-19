@@ -74,7 +74,7 @@ export function libelleCible(cible: TypeCibleAudit): string {
 }
 
 export function libelleActeur(role: RoleActeur): string {
-  return role === 'administrateur' ? 'Équipe RUNAX' : 'Membre';
+  return role === 'administrateur' ? 'Équipe BENEX ATHLETIC' : 'Membre';
 }
 
 /**

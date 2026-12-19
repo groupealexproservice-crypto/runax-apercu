@@ -41,7 +41,7 @@ describe('journal d’audit : libellés', () => {
     expect(libelleAction('avis.envoyer')).toBe('Avis d’incident envoyé');
     expect(libelleCible('avis')).toBe('un avis d’incident de confidentialité');
     expect(libelleCible('commentaire')).toBe('un commentaire');
-    expect(libelleActeur('administrateur')).toBe('Équipe RUNAX');
+    expect(libelleActeur('administrateur')).toBe('Équipe BENEX ATHLETIC');
     expect(libelleActeur('membre')).toBe('Membre');
   });
 });

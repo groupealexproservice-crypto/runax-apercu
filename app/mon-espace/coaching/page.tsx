@@ -31,7 +31,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
       <PageHero
         kicker="Mon espace"
         title="Mon coaching"
-        lead="Le coaching est attribué par l’équipe RUNAX. Vous acceptez ou refusez chaque proposition, et vous pouvez mettre fin au suivi à tout moment."
+        lead="Le coaching est attribué par l’équipe BENEX ATHLETIC. Vous acceptez ou refusez chaque proposition, et vous pouvez mettre fin au suivi à tout moment."
         crumbs={[
           { href: '/', label: 'Accueil' },
           { href: '/mon-espace', label: 'Mon espace' },

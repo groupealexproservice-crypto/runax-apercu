@@ -6,7 +6,7 @@ import type { ContenuPage } from './types';
 export const athleteEtCoach: ContenuPage = {
   href: '/athlete-et-coach',
   parent: { href: '/', titre: 'Accueil' },
-  kicker: 'RUNAX',
+  kicker: 'BENEX ATHLETIC',
   titre: 'Alexandre Ben Amor, athlète et coach',
   lead: 'Athlète et coach. Il a couru au niveau international sur piste, en particulier au 3 000 m steeple.',
   etiquette: { variante: 'confirm', texte: 'Palmarès à valider par le coach avant publication' },
@@ -45,7 +45,7 @@ export const faq: ContenuPage = {
       ],
     },
     {
-      titre: 'Puis-je utiliser RUNAX sur mon téléphone ?',
+      titre: 'Puis-je utiliser BENEX ATHLETIC sur mon téléphone ?',
       paragraphes: [
         "Le site fonctionne dans le navigateur de votre téléphone. Aucune application n'est publiée dans l'App Store ni dans Google Play.",
       ],
@@ -74,7 +74,7 @@ export const faq: ContenuPage = {
 export const contact: ContenuPage = {
   href: '/contact',
   kicker: 'Contact',
-  titre: 'Écrire à RUNAX',
+  titre: 'Écrire à BENEX ATHLETIC',
   lead: "Le formulaire de contact n'est pas encore ouvert. En attendant, voici l'adresse de contact.",
   etiquette: { variante: 'neutral', texte: 'Formulaire bientôt disponible' },
   sections: [
@@ -157,8 +157,8 @@ export const legal: ContenuPage[] = [
           'Si vous enregistrez des sorties : la date, le type, le titre, la distance, la durée, le dénivelé et les notes que vous saisissez. Une sortie est privée par défaut.',
           'Si vous participez à la communauté : votre pseudo, votre présentation, le caractère public ou non de votre profil, les sorties que vous partagez, les bravos, vos commentaires et vos signalements.',
           'Si l’équipe masque un de vos contenus ou prend une mesure sur votre profil : la décision de modération (contenu ou mesure visés, règle appliquée, explication de l’équipe, dates), puis votre contestation éventuelle et la réponse de l’équipe. Pour une mesure sur le profil, la décision garde aussi le pseudo retiré, tant qu’elle est en vigueur, pour que personne ne le reprenne, et la présentation retirée, le temps de la contestation, pour pouvoir vous la rendre.',
-          'Les fichiers GPX, TCX et FIT importés dans l’outil Importer une sortie sont analysés dans votre navigateur. Avant le premier import, vous choisissez si leurs positions GPS peuvent servir au calcul (distance, allure par kilomètre, profil, tracé) ; sans votre accord, aucune position n’entre dans un calcul ni dans un affichage. Dans les deux cas, la trace n’est ni envoyée à RUNAX ni conservée : seuls les chiffres et la date que vous choisissez d’enregistrer le sont.',
-          'Données de santé : la fréquence cardiaque (moyenne et maximale) d’un fichier importé n’est gardée qu’avec votre accord exprès, donné dans Mon espace › Confidentialité et données. Sans cet accord, elle n’est jamais envoyée à RUNAX. Vous pouvez retirer l’accord à tout moment : les valeurs gardées sont alors effacées.',
+          'Les fichiers GPX, TCX et FIT importés dans l’outil Importer une sortie sont analysés dans votre navigateur. Avant le premier import, vous choisissez si leurs positions GPS peuvent servir au calcul (distance, allure par kilomètre, profil, tracé) ; sans votre accord, aucune position n’entre dans un calcul ni dans un affichage. Dans les deux cas, la trace n’est ni envoyée à BENEX ATHLETIC ni conservée : seuls les chiffres et la date que vous choisissez d’enregistrer le sont.',
+          'Données de santé : la fréquence cardiaque (moyenne et maximale) d’un fichier importé n’est gardée qu’avec votre accord exprès, donné dans Mon espace › Confidentialité et données. Sans cet accord, elle n’est jamais envoyée à BENEX ATHLETIC. Vous pouvez retirer l’accord à tout moment : les valeurs gardées sont alors effacées.',
           'Accords : chaque accord particulier (données de santé, avertissement de responsabilité du coaching) est gardé avec sa date et la version du texte lu, même après son retrait, pour en garder la preuve tant que le compte existe.',
           'Aucune position GPS n’est enregistrée sur votre compte, et aucune position n’est partagée. Le site ne peut pas demander la position de votre appareil. Le tracé affiché par l’outil d’import masque le début et la fin de la trace (200 m par défaut, réglable), et les zones de confidentialité que vous créez autour d’un lieu (votre domicile, par exemple).',
         ],
@@ -168,18 +168,18 @@ export const legal: ContenuPage[] = [
         paragraphes: [
           'Un témoin de session (runax-session) garde votre connexion pendant 30 jours. Il est nécessaire au fonctionnement du compte ; il ne sert ni à la publicité ni à la mesure d’audience. Côté serveur, seule une empreinte de la session est conservée.',
           'Aucun outil de mesure d’audience ni de publicité n’est installé. Le bandeau de témoins vous permet de refuser les témoins non essentiels. Votre choix est mémorisé dans votre navigateur, avec sa date, pendant six mois ; il vous est ensuite redemandé.',
-          'Pour que RUNAX puisse s’installer comme une application et afficher une page quand la connexion manque, votre navigateur garde une copie de cette page hors ligne et des fichiers techniques du site (scripts, styles, polices). Ces fichiers sont les mêmes pour tout le monde et ne contiennent aucun renseignement sur vous : aucune page de votre espace ni de la communauté n’est gardée sur votre appareil. Vous pouvez les effacer en supprimant les données du site dans votre navigateur.',
-          'L’outil Importer une sortie garde aussi dans votre navigateur, à votre demande, votre choix pour les positions GPS et vos zones de confidentialité. Rien de cela n’est envoyé à RUNAX ; vous pouvez l’effacer à tout moment depuis l’outil.',
+          'Pour que BENEX ATHLETIC puisse s’installer comme une application et afficher une page quand la connexion manque, votre navigateur garde une copie de cette page hors ligne et des fichiers techniques du site (scripts, styles, polices). Ces fichiers sont les mêmes pour tout le monde et ne contiennent aucun renseignement sur vous : aucune page de votre espace ni de la communauté n’est gardée sur votre appareil. Vous pouvez les effacer en supprimant les données du site dans votre navigateur.',
+          'L’outil Importer une sortie garde aussi dans votre navigateur, à votre demande, votre choix pour les positions GPS et vos zones de confidentialité. Rien de cela n’est envoyé à BENEX ATHLETIC ; vous pouvez l’effacer à tout moment depuis l’outil.',
         ],
       },
       {
         titre: 'Qui voit quoi',
         paragraphes: [
           'Une sortie privée n’est visible que de vous. Une sortie partagée est visible des membres connectés, dans le fil de la communauté. Les personnes non connectées ne voient aucune sortie de membre.',
-          'L’équipe RUNAX ne consulte une sortie privée que lorsqu’elle fait l’objet d’un signalement ouvert. Une sortie ou un commentaire signalé peut être masqué par l’équipe. Sur un profil signalé, l’équipe peut remplacer le pseudo par un pseudo neutre ou retirer la présentation ; le reste du profil et les sorties ne changent pas.',
+          'L’équipe BENEX ATHLETIC ne consulte une sortie privée que lorsqu’elle fait l’objet d’un signalement ouvert. Une sortie ou un commentaire signalé peut être masqué par l’équipe. Sur un profil signalé, l’équipe peut remplacer le pseudo par un pseudo neutre ou retirer la présentation ; le reste du profil et les sorties ne changent pas.',
           'Quand un contenu est masqué ou qu’une mesure est prise sur un profil, la personne visée lit dans Mon espace › Modération la règle appliquée et l’explication de l’équipe, et peut contester. La personne qui a signalé ne lui est jamais nommée ; elle voit seulement la suite donnée à son signalement, sans l’explication adressée à la personne visée.',
           'Vous pouvez bloquer un membre : il ne voit plus vos sorties, vos commentaires ni votre profil, et réciproquement.',
-          'La fréquence cardiaque n’est visible que par vous, même sur une sortie partagée : ni les membres, ni les coachs, ni l’équipe RUNAX ne la voient.',
+          'La fréquence cardiaque n’est visible que par vous, même sur une sortie partagée : ni les membres, ni les coachs, ni l’équipe BENEX ATHLETIC ne la voient.',
         ],
       },
       {
@@ -227,7 +227,7 @@ export const legal: ContenuPage[] = [
     sections: [
       {
         titre: 'Objet',
-        paragraphes: ["Ces conditions encadrent l'accès au site RUNAX et à ses contenus."],
+        paragraphes: ["Ces conditions encadrent l'accès au site BENEX ATHLETIC et à ses contenus."],
       },
       {
         titre: 'Abonnement',
@@ -251,17 +251,17 @@ export const legal: ContenuPage[] = [
       {
         titre: 'Signalement, retrait et contestation',
         paragraphes: [
-          'Tout membre connecté peut signaler une sortie, un commentaire ou un profil depuis la page concernée. Chaque signalement est examiné par une personne de l’équipe RUNAX : aucun outil automatisé ne décide d’un retrait.',
+          'Tout membre connecté peut signaler une sortie, un commentaire ou un profil depuis la page concernée. Chaque signalement est examiné par une personne de l’équipe BENEX ATHLETIC : aucun outil automatisé ne décide d’un retrait.',
           'Si un contenu enfreint une règle, l’équipe le masque. Si un profil enfreint une règle par son pseudo ou sa présentation, l’équipe remplace le pseudo par un pseudo neutre, retire la présentation, ou les deux ; le pseudo retiré ne peut être repris par personne, y compris la personne visée, tant que la décision est en vigueur. La personne visée reçoit un courriel d’avis, sans détail, et lit dans Mon espace › Modération l’exposé des motifs : le contenu ou la mesure visés, la règle appliquée et l’explication de l’équipe. Le nom de la personne qui a signalé n’est jamais communiqué.',
           'La personne visée peut contester la décision une fois, gratuitement, depuis Mon espace, pendant six mois après la décision. Une personne de l’équipe réexamine le contenu ou le profil et répond sur la même page ; si la contestation est acceptée, le contenu est rétabli, ou le pseudo et la présentation d’origine sont rendus, sauf ceux que la personne a remplacés entre-temps. Si elle est rejetée, la présentation retirée est effacée.',
-          'La personne qui a signalé suit l’état de son signalement dans Mon espace › Modération : en cours d’examen, contenu retiré ou mesure prise sur le profil, examiné sans retrait, ou décision levée après réexamen. Pour contester une décision de ne pas retirer un contenu, elle peut écrire à RUNAX depuis la page de contact.',
+          'La personne qui a signalé suit l’état de son signalement dans Mon espace › Modération : en cours d’examen, contenu retiré ou mesure prise sur le profil, examiné sans retrait, ou décision levée après réexamen. Pour contester une décision de ne pas retirer un contenu, elle peut écrire à BENEX ATHLETIC depuis la page de contact.',
           'Ces voies internes ne privent personne de ses autres recours, notamment devant les tribunaux ou, dans l’Union européenne, auprès d’un organisme de règlement extrajudiciaire des litiges certifié.',
         ],
       },
       {
         titre: 'Propriété intellectuelle',
         paragraphes: [
-          'Les contenus RUNAX appartiennent à RUNAX. Les éléments de tiers sont listés sur la page des licences.',
+          'Les contenus BENEX ATHLETIC appartiennent à BENEX ATHLETIC. Les éléments de tiers sont listés sur la page des licences.',
         ],
       },
     ],
@@ -304,7 +304,7 @@ export const legal: ContenuPage[] = [
     sections: [
       {
         titre: 'Logo',
-        paragraphes: ['Le logo RUNAX est un fichier fourni, utilisé sans modification.'],
+        paragraphes: ['Le logo BENEX ATHLETIC est un fichier fourni, utilisé sans modification.'],
       },
       {
         titre: 'Polices',
@@ -313,7 +313,7 @@ export const legal: ContenuPage[] = [
       {
         titre: 'Images et vidéos',
         paragraphes: [
-          "Aucune photo ni vidéo de tiers n'est utilisée actuellement. Les emplacements de médias sont marqués « Photo à fournir » ou « Vidéo RUNAX à produire ».",
+          "Aucune photo ni vidéo de tiers n'est utilisée actuellement. Les emplacements de médias sont marqués « Photo à fournir » ou « Vidéo BENEX ATHLETIC à produire ».",
         ],
       },
     ],

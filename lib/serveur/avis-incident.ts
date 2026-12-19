@@ -1,5 +1,5 @@
 /**
- * Avis aux personnes touchées par un incident de confidentialité : outil de l'équipe RUNAX
+ * Avis aux personnes touchées par un incident de confidentialité : outil de l'équipe BENEX ATHLETIC
  * (docs/procedures/incidents-confidentialite.md, section 3.4 ; lib/domain/avis-incident.ts pour le texte).
  *
  * 1. Préparation : la personne de l'équipe écrit le texte en français et en anglais, rubrique par rubrique, et choisit
@@ -37,7 +37,7 @@ import type { AvisIncidentStocke, StatutCourriel } from './modele';
 import { PEREMPTION_MS } from './securite-compte';
 
 const JOUR_MS = 24 * 60 * 60 * 1000;
-const MESSAGE_EQUIPE = 'Accès réservé à l’équipe RUNAX.';
+const MESSAGE_EQUIPE = 'Accès réservé à l’équipe BENEX ATHLETIC.';
 
 /** Avis montrés sur la page de l'outil, du plus récent au plus ancien. */
 export const LIMITE_AVIS = 20;
@@ -102,7 +102,7 @@ function exigerEquipe(vue: Vue): string {
 /**
  * Coordonnées citées dans l'avis : la personne responsable de la protection des renseignements personnels, quand elle
  * est désignée (PRIVACY_OFFICER_EMAIL, avec PRIVACY_OFFICER_NAME s'il est rempli). Null sinon : le courriel renvoie
- * alors à l'adresse de contact de RUNAX.
+ * alors à l'adresse de contact de BENEX ATHLETIC.
  */
 export function coordonneesResponsable(): string | null {
   const { name, email } = config.privacyOfficer;

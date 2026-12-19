@@ -5,9 +5,10 @@
 
 import type { ContenuPage } from '@/lib/contenu/types';
 import { intlLocale, localePath, type Locale } from '@/lib/i18n/locales';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { descriptionSite } from '@/lib/seo';
 
-const NOM = 'RUNAX';
+const NOM = MARQUE;
 const CONTEXTE = 'https://schema.org';
 
 /** L'organisation et le site, liés entre eux, pour la page d'accueil, dans la langue de la page. */

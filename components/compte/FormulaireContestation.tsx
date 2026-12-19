@@ -22,7 +22,7 @@ export function FormulaireContestation({ decisionId }: { decisionId: string }) {
           id={`${id}-texte`}
           nom="texte"
           label="Pourquoi contestez-vous cette décision ?"
-          indice="Une personne de l’équipe RUNAX réexamine le contenu et vous répond sur cette page. Vous ne pouvez contester qu’une fois."
+          indice="Une personne de l’équipe BENEX ATHLETIC réexamine le contenu et vous répond sur cette page. Vous ne pouvez contester qu’une fois."
           defaut={etat.valeurs?.texte ?? ''}
           erreur={e.texte}
           maxLength={CONTESTATION_MAX}

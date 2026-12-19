@@ -149,7 +149,7 @@ describe('gabarits des courriels', () => {
     const fr = composerCourriel(modele, 'fr', variablesDe('fr'));
     const en = composerCourriel(modele, 'en', variablesDe('en'));
     for (const contenu of [fr, en]) {
-      expect(contenu.sujet).toContain('RUNAX');
+      expect(contenu.sujet).toContain('BENEX ATHLETIC');
       expect(contenu.texte).toContain('test-gabarit');
       expect(contenu.sujet).not.toMatch(/[\r\n]/);
     }
@@ -253,7 +253,7 @@ describe('vérification de l’adresse', () => {
     expect(bilan).toEqual({ envoyes: 1, reportes: 0, echecs: 0, annules: 0 });
     expect(envoi.messages).toHaveLength(1);
     expect(envoi.messages[0]?.a).toBe('lien@example.test');
-    expect(envoi.messages[0]?.sujet).toBe('Confirmez votre adresse courriel RUNAX');
+    expect(envoi.messages[0]?.sujet).toBe('Confirmez votre adresse courriel BENEX ATHLETIC');
     const jeton = jetonDuDernierLien('/compte/verifier');
     const brut = await readFile(path.join(dossier, NOM_FICHIER), 'utf8');
     expect(brut).not.toContain(jeton);
@@ -317,7 +317,7 @@ describe('vérification de l’adresse', () => {
     const { usagerId } = await inscrire('anglais');
     await changerLangueCourriels(usagerId, 'en', options());
     await traiterFileCourriels(optionsFile());
-    expect(envoi.messages[0]?.sujet).toBe('Confirm your RUNAX email address');
+    expect(envoi.messages[0]?.sujet).toBe('Confirm your BENEX ATHLETIC email address');
     await expect(changerLangueCourriels(usagerId, 'de', options())).rejects.toThrow(ErreurMetier);
   });
 
@@ -329,12 +329,12 @@ describe('vérification de l’adresse', () => {
     expect(dernierTexte()).toContain(`${ADRESSE_SITE}/en/compte/verifier#jeton=`);
     await changerMotDePasse(usagerId, { actuel: MOT_DE_PASSE, nouveau: NOUVEAU }, options());
     await traiterFileCourriels(optionsFile({ langues: ['fr', 'en'] }));
-    expect(envoi.messages.at(-1)?.sujet).toBe('Your RUNAX password was changed');
+    expect(envoi.messages.at(-1)?.sujet).toBe('Your BENEX ATHLETIC password was changed');
     expect(dernierTexte()).toContain(`${ADRESSE_SITE}/en/compte/mot-de-passe-oublie`);
     // Anglais non servi (réglage par défaut) : le courriel reste en anglais, ses liens mènent aux pages françaises.
     await inscrire('liens-sans-anglais', 'en');
     await traiterFileCourriels(optionsFile({ langues: ['fr'] }));
-    expect(envoi.messages.at(-1)?.sujet).toBe('Confirm your RUNAX email address');
+    expect(envoi.messages.at(-1)?.sujet).toBe('Confirm your BENEX ATHLETIC email address');
     expect(dernierTexte()).toContain(`${ADRESSE_SITE}/compte/verifier#jeton=`);
     expect(dernierTexte()).not.toContain('/en/');
     // Compte en français : pages françaises, même si l'anglais est servi.
@@ -398,7 +398,7 @@ describe('mot de passe oublié', () => {
     await demanderReinitialisation('reinit@example.test', options());
     await traiterFileCourriels(optionsFile());
     const jeton = jetonDuDernierLien('/compte/reinitialiser');
-    expect(envoi.messages.at(-1)?.sujet).toBe('Réinitialiser votre mot de passe RUNAX');
+    expect(envoi.messages.at(-1)?.sujet).toBe('Réinitialiser votre mot de passe BENEX ATHLETIC');
 
     avancer(5 * MINUTE);
     await reinitialiserMotDePasse(jeton, NOUVEAU, options());
@@ -411,7 +411,7 @@ describe('mot de passe oublié', () => {
 
     await traiterFileCourriels(optionsFile());
     const notification = envoi.messages.at(-1);
-    expect(notification?.sujet).toBe('Votre mot de passe RUNAX a été modifié');
+    expect(notification?.sujet).toBe('Votre mot de passe BENEX ATHLETIC a été modifié');
     expect(notification?.texte).not.toContain(NOUVEAU);
     expect(notification?.texte).not.toContain(MOT_DE_PASSE);
     expect(notification?.texte).toContain(`${ADRESSE_SITE}/compte/mot-de-passe-oublie`);
@@ -485,7 +485,7 @@ describe('changement du mot de passe', () => {
       MESSAGE_LIEN_INVALIDE,
     );
     await traiterFileCourriels(optionsFile());
-    expect(envoi.messages.at(-1)?.sujet).toBe('Votre mot de passe RUNAX a été modifié');
+    expect(envoi.messages.at(-1)?.sujet).toBe('Votre mot de passe BENEX ATHLETIC a été modifié');
     expect(envoi.messages.at(-1)?.texte).not.toContain(NOUVEAU);
   });
 });
@@ -525,7 +525,7 @@ describe('changement de l’adresse courriel', () => {
     await traiterFileCourriels(optionsFile());
     const lien = envoi.messages.at(-1);
     expect(lien?.a).toBe('nouvelle@example.test');
-    expect(lien?.sujet).toBe('Confirmez la nouvelle adresse de votre compte RUNAX');
+    expect(lien?.sujet).toBe('Confirmez la nouvelle adresse de votre compte BENEX ATHLETIC');
     const jeton = jetonDuDernierLien('/compte/changer-adresse');
     // Le lien ne sert ni à confirmer l'adresse, ni à choisir un mot de passe.
     await expect(confirmerAdresse(jeton, options())).rejects.toThrow(MESSAGE_LIEN_INVALIDE);
@@ -558,7 +558,7 @@ describe('changement de l’adresse courriel', () => {
     await traiterFileCourriels(optionsFile());
     const avis = envoi.messages.at(-1);
     expect(avis?.a).toBe('ancienne@example.test');
-    expect(avis?.sujet).toBe('L’adresse courriel de votre compte RUNAX a été changée');
+    expect(avis?.sujet).toBe('L’adresse courriel de votre compte BENEX ATHLETIC a été changée');
     expect(avis?.texte).toContain(CONTACT);
     expect(avis?.texte).toContain(`${ADRESSE_SITE}/compte/retablir-adresse#jeton=`);
     expect(avis?.texte).not.toContain('nouvelle@example.test');
@@ -754,7 +754,7 @@ describe('« Ce n’était pas moi » : rétablir l’ancienne adresse', () => {
     await traiterFileCourriels(optionsFile());
     const nouveaux = envoi.messages.slice(envoisAvant);
     expect(nouveaux.map((m) => [m.a, m.sujet])).toEqual([
-      ['victime-tiers@example.test', 'Votre compte RUNAX n’utilise plus cette adresse'],
+      ['victime-tiers@example.test', 'Votre compte BENEX ATHLETIC n’utilise plus cette adresse'],
     ]);
     expect(nouveaux[0]?.texte).not.toContain('#jeton=');
     expect(nouveaux[0]?.texte).not.toContain('victime@example.test');
@@ -809,7 +809,7 @@ describe('« Ce n’était pas moi » : rétablir l’ancienne adresse', () => {
   it('l’adresse la plus ancienne garde le dernier mot : une suite de changements ne rend pas le compte à son auteur', async () => {
     const usagerId = await compteDetourne('chaine', ['chaine-tiers-1@example.test', 'chaine-tiers-2@example.test']);
     const liens = envoi.messages
-      .filter((m) => m.sujet === 'L’adresse courriel de votre compte RUNAX a été changée')
+      .filter((m) => m.sujet === 'L’adresse courriel de votre compte BENEX ATHLETIC a été changée')
       .map((m) => ({ a: m.a, jeton: /retablir-adresse#jeton=([A-Za-z0-9_-]+)/.exec(m.texte)?.[1] ?? '' }));
     expect(liens.map((l) => l.a)).toEqual(['chaine@example.test', 'chaine-tiers-1@example.test']);
     const [premier, second] = liens;

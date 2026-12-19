@@ -271,7 +271,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
     return {
       exporteLe,
       portee:
-        'Données de votre compte RUNAX. Le mot de passe, les jetons de session et les liens envoyés par courriel ne sont jamais inclus.',
+        'Données de votre compte BENEX ATHLETIC. Le mot de passe, les jetons de session et les liens envoyés par courriel ne sont jamais inclus.',
       compte: {
         pseudo: usager.pseudo,
         courriel: usager.courriel,

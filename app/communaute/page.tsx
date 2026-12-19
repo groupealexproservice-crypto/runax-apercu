@@ -8,14 +8,14 @@ import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 export const metadata: Metadata = {
   title: 'Communauté',
   description:
-    'La communauté RUNAX : des sorties que les membres choisissent de partager, des bravos et des commentaires. Rien n’est partagé sans accord.',
+    'La communauté BENEX ATHLETIC : des sorties que les membres choisissent de partager, des bravos et des commentaires. Rien n’est partagé sans accord.',
   alternates: { canonical: '/communaute' },
 };
 
 const REGLES = [
   'Partage privé par défaut : une sortie n’apparaît dans le fil que si vous la partagez, et vous pouvez la retirer à tout moment.',
   'Aucune position GPS n’est partagée. Seuls le titre, les chiffres et les notes de la sortie sont visibles.',
-  'Vous pouvez bloquer un membre et signaler un contenu. L’équipe RUNAX examine chaque signalement.',
+  'Vous pouvez bloquer un membre et signaler un contenu. L’équipe BENEX ATHLETIC examine chaque signalement.',
   'Les données importées depuis Strava ne sont jamais affichées à d’autres membres.',
 ];
 
@@ -28,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
     <>
       <PageHero
         kicker="Communauté"
-        title="La communauté RUNAX"
+        title="La communauté BENEX ATHLETIC"
         lead="Les sorties que les membres choisissent de partager, avec des bravos et des commentaires."
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Communauté' }]}
       />

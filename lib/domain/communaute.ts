@@ -75,7 +75,7 @@ export function estDansLeFil(sortie: SortieVisibilite, vue: Vue, blocages: Bloca
 
 /**
  * Page d'une sortie : l'auteur la voit toujours ; les autres seulement si elle est dans le fil.
- * L'équipe RUNAX voit une sortie partagée (y compris masquée) et une sortie privée seulement si elle est signalée.
+ * L'équipe BENEX ATHLETIC voit une sortie partagée (y compris masquée) et une sortie privée seulement si elle est signalée.
  */
 export function sortieVisible(sortie: SortieVisibilite, vue: Vue, blocages: Blocage[]): boolean {
   if (vue.usagerId !== null && sortie.auteurId === vue.usagerId) return true;

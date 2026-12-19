@@ -7,7 +7,7 @@
  * - art. 17 : l'auteur reçoit un exposé des motifs (mesure prise, faits, règle appliquée, décision humaine sans outil
  *   automatisé, voie de contestation) ;
  * - art. 20 : contestation possible pendant au moins six mois. Les micro et petites entreprises en sont dispensées
- *   (art. 19), mais RUNAX l'offre quand même.
+ *   (art. 19), mais BENEX ATHLETIC l'offre quand même.
  */
 import { echec, nettoyerTexte, reussi, type ErreurChamp, type Resultat } from './validation';
 
@@ -113,7 +113,7 @@ export type TypeCibleDecision = (typeof TYPES_CIBLE_DECISION)[number];
 /**
  * Mesures sur un profil signalé. Le profil reste en ligne : seul ce qui enfreint une règle est retiré, et la personne
  * peut choisir aussitôt un autre pseudo ou une autre présentation (Mon espace › Profil). La suspension d'un compte est
- * une autre décision, qui reste à prendre par RUNAX (docs/mise-en-ligne.md).
+ * une autre décision, qui reste à prendre par BENEX ATHLETIC (docs/mise-en-ligne.md).
  */
 export interface MesuresProfil {
   /** Remplacer le pseudo par un pseudo neutre attribué par le serveur. */
@@ -156,14 +156,14 @@ export function avisMesuresProfil(mesures: { pseudoRemplace: boolean; presentati
         ? 'remplacé votre pseudo par un pseudo neutre'
         : 'retiré votre présentation';
   return (
-    `L’équipe RUNAX a ${fait}, après un signalement. Vous pouvez choisir un autre pseudo ou écrire une autre ` +
+    `L’équipe BENEX ATHLETIC a ${fait}, après un signalement. Vous pouvez choisir un autre pseudo ou écrire une autre ` +
     'présentation, dans le respect des règles de la communauté' +
     (mesures.pseudoRemplace ? ' ; le pseudo retiré ne peut pas être repris.' : '.')
   );
 }
 
 /** Phrase de l'exposé des motifs sur la façon dont la décision a été prise. */
-export const DECISION_HUMAINE = 'Décision prise par une personne de l’équipe RUNAX, sans outil automatisé.';
+export const DECISION_HUMAINE = 'Décision prise par une personne de l’équipe BENEX ATHLETIC, sans outil automatisé.';
 
 export function estRegle(id: string): id is RegleCommunaute {
   return (IDS_REGLES as readonly string[]).includes(id);

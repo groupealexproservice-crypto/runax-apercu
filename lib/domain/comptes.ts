@@ -25,8 +25,8 @@ export const POLITIQUE_VERSION = '2026-12-13';
  * langue de l'interface (mêmes points, dans le même ordre).
  */
 export const POLITIQUE_CHANGEMENTS: Readonly<Record<Locale, readonly string[]>> = {
-  fr: ['Première version publiée de la politique de confidentialité de RUNAX.'],
-  en: ['First published version of the RUNAX privacy policy.'],
+  fr: ['Première version publiée de la politique de confidentialité de BENEX ATHLETIC.'],
+  en: ['First published version of the BENEX ATHLETIC privacy policy.'],
 };
 export const MOT_CONFIRMATION_SUPPRESSION = 'SUPPRIMER';
 
@@ -34,7 +34,7 @@ export const MOT_CONFIRMATION_SUPPRESSION = 'SUPPRIMER';
 export const PSEUDO_REGLE = /^[A-Za-z0-9][A-Za-z0-9_-]{2,23}$/;
 
 /**
- * Pseudos réservés : aucun membre ne doit pouvoir laisser croire qu'il parle au nom de RUNAX ou du coach.
+ * Pseudos réservés : aucun membre ne doit pouvoir laisser croire qu'il parle au nom de BENEX ATHLETIC ou du coach.
  * Liste à compléter au besoin, en minuscules et sans accents.
  */
 export const PSEUDOS_RESERVES: ReadonlySet<string> = new Set([

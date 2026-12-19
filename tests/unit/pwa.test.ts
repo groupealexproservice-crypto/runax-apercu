@@ -21,9 +21,9 @@ function lire(chemin: string): string {
 describe('Manifeste de l’application', () => {
   const m = manifest();
 
-  it('garde le nom RUNAX et des adresses relatives, sans domaine figé', () => {
-    expect(m.name).toBe('RUNAX');
-    expect(m.short_name).toBe('RUNAX');
+  it('garde le nom BENEX ATHLETIC et des adresses relatives, sans domaine figé', () => {
+    expect(m.name).toBe('BENEX ATHLETIC');
+    expect(m.short_name).toBe('BENEX ATHLETIC');
     expect(m.id).toBe('/');
     expect(m.start_url).toBe('/');
     expect(m.scope).toBe('/');

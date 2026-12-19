@@ -1,0 +1,80 @@
+/**
+ * Indicateurs de charge à partir du journal. Ce n'est pas un diagnostic : seulement des sommes
+ * et une comparaison des deux semaines civiles (lundi au dimanche) autour d'une date fournie.
+ */
+
+export interface SeanceCharge {
+  date: string;
+  distanceM: number;
+  dureeS: number;
+}
+
+export type Charge = 'vide' | 'reprise' | 'hausse' | 'stable' | 'baisse';
+
+export interface SyntheseCharge {
+  sorties: number;
+  distanceM: number;
+  dureeS: number;
+  semaineM: number;
+  semainePrecedenteM: number;
+  charge: Charge;
+}
+
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Lundi de la semaine civile de `dateIso`, ou null si la date n'est pas AAAA-MM-JJ. */
+export function lundiDe(dateIso: string): string | null {
+  const m = DATE.exec(dateIso);
+  if (!m) return null;
+  const annee = Number(m[1]);
+  const mois = Number(m[2]);
+  const jour = Number(m[3]);
+  const utc = new Date(Date.UTC(annee, mois - 1, jour));
+  if (utc.getUTCFullYear() !== annee || utc.getUTCMonth() !== mois - 1 || utc.getUTCDate() !== jour) return null;
+  const delta = utc.getUTCDay() === 0 ? -6 : 1 - utc.getUTCDay();
+  utc.setUTCDate(utc.getUTCDate() + delta);
+  return utc.toISOString().slice(0, 10);
+}
+
+function ajouterJours(dateIso: string, jours: number): string {
+  const [annee, mois, jour] = dateIso.split('-').map(Number);
+  const utc = new Date(Date.UTC(annee ?? 0, (mois ?? 1) - 1, jour ?? 1));
+  utc.setUTCDate(utc.getUTCDate() + jours);
+  return utc.toISOString().slice(0, 10);
+}
+
+export function syntheseCharge(seances: readonly SeanceCharge[], aujourdhui: string): SyntheseCharge {
+  const lundi = lundiDe(aujourdhui);
+  const debutPrecedent = lundi ? ajouterJours(lundi, -7) : null;
+  let sorties = 0;
+  let distanceM = 0;
+  let dureeS = 0;
+  let semaineM = 0;
+  let semainePrecedenteM = 0;
+  for (const seance of seances) {
+    if (!lundiDe(seance.date) || seance.distanceM < 0 || seance.dureeS < 0) continue;
+    sorties += 1;
+    distanceM += seance.distanceM;
+    dureeS += seance.dureeS;
+    if (lundi && seance.date >= lundi && seance.date <= aujourdhui) semaineM += seance.distanceM;
+    if (debutPrecedent && lundi && seance.date >= debutPrecedent && seance.date < lundi) {
+      semainePrecedenteM += seance.distanceM;
+    }
+  }
+  return {
+    sorties,
+    distanceM,
+    dureeS,
+    semaineM,
+    semainePrecedenteM,
+    charge: chargeDe(sorties, semaineM, semainePrecedenteM),
+  };
+}
+
+function chargeDe(sorties: number, semaine: number, precedente: number): Charge {
+  if (sorties === 0) return 'vide';
+  if (precedente === 0) return semaine > 0 ? 'reprise' : 'stable';
+  if (semaine * 10 > precedente * 11) return 'hausse';
+  if (semaine * 10 < precedente * 9) return 'baisse';
+  return 'stable';
+}

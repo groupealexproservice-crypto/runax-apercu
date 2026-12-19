@@ -29,6 +29,6 @@ export async function contesterUneDecision(_etat: EtatForm, formData: FormData):
   revalidatePath('/mon-espace/moderation');
   return {
     reussi: true,
-    message: 'Contestation envoyée. L’équipe RUNAX l’examinera et vous répondra sur cette page.',
+    message: 'Contestation envoyée. L’équipe BENEX ATHLETIC l’examinera et vous répondra sur cette page.',
   };
 }

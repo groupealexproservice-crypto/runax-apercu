@@ -117,7 +117,7 @@ export function suiteEquipe(fabrique: FabriqueStockage): void {
       await expect(chercherCompte(EQUIPE, 'enfant@example', { stockage })).rejects.toThrow(ErreurMetier);
       await expect(chercherCompte(EQUIPE, '   ', { stockage })).rejects.toThrow('Indiquez le pseudo');
       await expect(chercherCompte({ usagerId: 'autre', estAdmin: false }, 'test-enfant', { stockage })).rejects.toThrow(
-        'Accès réservé à l’équipe RUNAX.',
+        'Accès réservé à l’équipe BENEX ATHLETIC.',
       );
     });
 
@@ -183,7 +183,7 @@ export function suiteEquipe(fabrique: FabriqueStockage): void {
 
       await expect(
         supprimerCompteParEquipe({ usagerId: 'autre', estAdmin: false }, 'enfant', 'test-Enfant', options),
-      ).rejects.toThrow('Accès réservé à l’équipe RUNAX.');
+      ).rejects.toThrow('Accès réservé à l’équipe BENEX ATHLETIC.');
       await expect(supprimerCompteParEquipe(EQUIPE, 'equipe', 'test-equipe', options)).rejects.toThrow(
         'Pour supprimer votre propre compte',
       );

@@ -1,5 +1,5 @@
 /**
- * Domaine de la plateforme, lu dans la configuration. Le nom reste RUNAX ; seul le domaine changera, choisi à la mise
+ * Domaine de la plateforme, lu dans la configuration. Le nom reste BENEX ATHLETIC ; seul le domaine changera, choisi à la mise
  * en ligne (décision du 13 décembre 2026, docs/decisions.md). Aucun contrôle ne fixe donc le domaine en dur.
  *
  * - NEXT_PUBLIC_SITE_URL : adresse publique (lib/config.ts). En production, elle est obligatoire et en https.

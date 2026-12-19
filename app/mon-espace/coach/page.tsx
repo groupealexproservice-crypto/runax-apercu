@@ -33,7 +33,7 @@ export default async function Page() {
         <div className="wrap">
           {athletes.length === 0 ? (
             <p className="callout">
-              Aucun athlète rattaché pour l’instant. L’équipe RUNAX rattache les athlètes à chaque coach.
+              Aucun athlète rattaché pour l’instant. L’équipe BENEX ATHLETIC rattache les athlètes à chaque coach.
             </p>
           ) : (
             <ul className="liste-sorties">

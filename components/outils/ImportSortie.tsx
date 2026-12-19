@@ -40,7 +40,7 @@ function libelleMetres(metres: number): string {
 
 /*
  * Réglages GPS (choix exprès et zones de confidentialité) : gardés dans ce navigateur seulement, jamais envoyés à
- * RUNAX (lib/domain/confidentialite-gps.ts). Même mécanisme que le bandeau de témoins.
+ * BENEX ATHLETIC (lib/domain/confidentialite-gps.ts). Même mécanisme que le bandeau de témoins.
  */
 const CHANGEMENT = 'runax:confidentialite-gps';
 /** Réglages valables pour cette page seulement, quand le navigateur refuse d'écrire (navigation privée, blocage). */
@@ -290,7 +290,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
         <legend>Positions GPS du fichier</legend>
         <p id={`${id}-gps-aide`} className="outil__etiquette">
           Un fichier de sortie contient vos positions, souvent avec le lieu de départ. Choisissez s’il faut les
-          utiliser. Dans les deux cas, elles restent sur cet appareil : RUNAX ne les reçoit jamais.
+          utiliser. Dans les deux cas, elles restent sur cet appareil : BENEX ATHLETIC ne les reçoit jamais.
         </p>
         <div className="choix-gps__option">
           <input
@@ -338,7 +338,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
             <p className="outil__etiquette">
               Une zone masque le tracé autour d’un lieu que vous choisissez, votre domicile par exemple. Son centre est
               décalé au hasard, pour que la forme du masque ne désigne pas le lieu exact. Les zones sont gardées dans ce
-              navigateur seulement : RUNAX ne les reçoit pas. Elles ne changent ni la distance ni la durée.
+              navigateur seulement : BENEX ATHLETIC ne les reçoit pas. Elles ne changent ni la distance ni la durée.
             </p>
             <div className="field">
               <label htmlFor={`${id}-masque`}>Masquer le début et la fin de chaque tracé</label>
@@ -447,8 +447,8 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
         />
         <p id={`${id}-fichier-aide`} className="outil__etiquette">
           {choix === null ? 'Choisissez d’abord, ci-dessus, si les positions du fichier peuvent être utilisées. ' : ''}
-          Le fichier est analysé dans votre navigateur. Il n&apos;est pas envoyé à RUNAX et rien n&apos;est conservé sur
-          votre compte.
+          Le fichier est analysé dans votre navigateur. Il n&apos;est pas envoyé à BENEX ATHLETIC et rien n&apos;est
+          conservé sur votre compte.
         </p>
       </div>
 

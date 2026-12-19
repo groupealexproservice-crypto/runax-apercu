@@ -52,7 +52,7 @@ describe('règles de la communauté', () => {
   });
 
   it('la décision se dit humaine, sans outil automatisé', () => {
-    expect(DECISION_HUMAINE).toContain('personne de l’équipe RUNAX');
+    expect(DECISION_HUMAINE).toContain('personne de l’équipe BENEX ATHLETIC');
     expect(DECISION_HUMAINE).toContain('sans outil automatisé');
   });
 });
@@ -170,17 +170,17 @@ describe('mesures sur un profil', () => {
     const suite =
       ', après un signalement. Vous pouvez choisir un autre pseudo ou écrire une autre présentation, dans le respect des règles de la communauté';
     expect(avisMesuresProfil({ pseudoRemplace: true, presentationRetiree: true })).toBe(
-      'L’équipe RUNAX a remplacé votre pseudo par un pseudo neutre et retiré votre présentation' +
+      'L’équipe BENEX ATHLETIC a remplacé votre pseudo par un pseudo neutre et retiré votre présentation' +
         suite +
         ' ; le pseudo retiré ne peut pas être repris.',
     );
     expect(avisMesuresProfil({ pseudoRemplace: true, presentationRetiree: false })).toBe(
-      'L’équipe RUNAX a remplacé votre pseudo par un pseudo neutre' +
+      'L’équipe BENEX ATHLETIC a remplacé votre pseudo par un pseudo neutre' +
         suite +
         ' ; le pseudo retiré ne peut pas être repris.',
     );
     expect(avisMesuresProfil({ pseudoRemplace: false, presentationRetiree: true })).toBe(
-      'L’équipe RUNAX a retiré votre présentation' + suite + '.',
+      'L’équipe BENEX ATHLETIC a retiré votre présentation' + suite + '.',
     );
   });
 

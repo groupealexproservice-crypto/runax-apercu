@@ -2,13 +2,13 @@
 
 > **Draft for review by a lawyer. Do not publish as is.**
 > Working version of December 13, 2026, written from what the code does. Passages marked `[TO BE COMPLETED: …]` or
-> `[TO BE DECIDED: …]` are for RUNAX to settle; "Note for the lawyer" flags a point to check. French version:
+> `[TO BE DECIDED: …]` are for BENEX ATHLETIC to settle; "Note for the lawyer" flags a point to check. French version:
 > `regles-mineurs.fr.md`, which prevails. Screen names and messages are translated; the site is currently in French
 > only.
 
 ## 1. Principle
 
-RUNAX is not intended for children. To create an account, you must have reached the minimum age set for your country
+BENEX ATHLETIC is not intended for children. To create an account, you must have reached the minimum age set for your country
 or region of residence, between 13 and 16. **No parental consent is provided for**: a person under that age cannot
 create an account, even with a parent's agreement.
 
@@ -74,7 +74,7 @@ or names an unknown country.
 - At sign-up, the person chooses their country or region of residence and enters their date of birth. The server
   computes the age in completed years and compares it with the country's minimum.
 - The form does not say in advance which age is required. After a refusal, the date entered is not sent back into the
-  form, and the message states the required age: "RUNAX is open from 14 for Canada — Quebec. You cannot create an
+  form, and the message states the required age: "BENEX ATHLETIC is open from 14 for Canada — Quebec. You cannot create an
   account yet."
 - **The date of birth is never kept.** The account only keeps the country and the minimum age applied.
 - No identity document is requested. It is a declaration: nothing technically prevents a new attempt with another
@@ -86,7 +86,7 @@ or names an unknown country.
 
 ## 4. Protections that apply to everyone
 
-RUNAX does not keep the date of birth: it therefore does not know which members are minors. The default settings are
+BENEX ATHLETIC does not keep the date of birth: it therefore does not know which members are minors. The default settings are
 the most protective for everyone:
 
 - profile and activities private by default; sharing requires an express action and a confirmed address;
@@ -118,7 +118,7 @@ presence or agreement of a parent, waiver.]`
 
 ## 6. If a child has created an account
 
-If RUNAX learns that an account belongs to a person under the minimum age (report from a parent or a member, or
+If BENEX ATHLETIC learns that an account belongs to a person under the minimum age (report from a parent or a member, or
 finding by the team), the account is deleted and the person or their parent is informed.
 
 The team deletes the account from the « Comptes » administration page (`app/administration/comptes/page.tsx`). It

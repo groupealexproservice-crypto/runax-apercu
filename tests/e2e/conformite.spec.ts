@@ -31,7 +31,7 @@ async function ouvrir(browser: Browser, testInfo: TestInfo): Promise<Session> {
 }
 
 async function verifierAccessibilite(page: Page): Promise<void> {
-  await expect(page).toHaveTitle(/RUNAX/);
+  await expect(page).toHaveTitle(/BENEX ATHLETIC/);
   const resultat = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(resultat.violations.map((violation) => violation.id)).toEqual([]);
 }
@@ -67,7 +67,7 @@ function gpxFictif(): Buffer {
   }).join('\n');
   return Buffer.from(
     `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="RUNAX essai" xmlns="http://www.topografix.com/GPX/1/1"
+<gpx version="1.1" creator="BENEX ATHLETIC essai" xmlns="http://www.topografix.com/GPX/1/1"
   xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">
   <trk><name>Trace fictive</name><trkseg>
 ${points}
@@ -106,7 +106,9 @@ test('l’inscription refuse un âge sous le minimum du pays choisi et ne renvoi
     await remplirInscription(page, pseudo, 'FR', naissanceA14AnsEtDemi());
     await page.getByRole('button', { name: 'Créer mon compte' }).click();
     await expect(
-      page.getByText('RUNAX est ouvert à partir de 15 ans pour France. Vous ne pouvez pas encore créer de compte.'),
+      page.getByText(
+        'BENEX ATHLETIC est ouvert à partir de 15 ans pour France. Vous ne pouvez pas encore créer de compte.',
+      ),
     ).toBeVisible();
     await expect(page).toHaveURL(/\/compte\/inscription$/);
     await expect(page.getByLabel('Date de naissance')).toHaveValue('');
@@ -140,7 +142,7 @@ test('la fréquence cardiaque d’un fichier n’est gardée qu’avec l’accor
     // 2. L'accord exige la case cochée.
     await page.getByRole('button', { name: 'Donner mon accord' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Cochez la case pour donner votre accord' })).toBeVisible();
-    await page.getByLabel(/J’accepte que RUNAX garde la fréquence cardiaque/).check();
+    await page.getByLabel(/J’accepte que BENEX ATHLETIC garde la fréquence cardiaque/).check();
     await page.getByRole('button', { name: 'Donner mon accord' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Accord enregistré' })).toBeVisible();
     await expect(page.getByText(/Accord donné le/)).toBeVisible();
@@ -232,7 +234,7 @@ test('les positions d’un fichier ne servent qu’après un choix exprès, les 
     expect(masques).toBeGreaterThanOrEqual(6);
     await verifierAccessibilite(page);
 
-    // 5. Après rechargement : le choix et la zone sont gardés par le navigateur, pas par RUNAX.
+    // 5. Après rechargement : le choix et la zone sont gardés par le navigateur, pas par BENEX ATHLETIC.
     await page.reload();
     await expect(avec).toBeChecked();
     await expect(page.locator('summary', { hasText: 'début et fin masqués sur 200 m, 1 zone' })).toBeVisible();

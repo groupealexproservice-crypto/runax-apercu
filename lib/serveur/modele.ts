@@ -265,7 +265,7 @@ export interface DecisionStockee {
   anciennePresentation: string;
 }
 
-/** Rôle coach accordé par l'équipe RUNAX. Un compte n'obtient jamais ce rôle à l'inscription. */
+/** Rôle coach accordé par l'équipe BENEX ATHLETIC. Un compte n'obtient jamais ce rôle à l'inscription. */
 export interface CoachStocke {
   usagerId: string;
   accordeLe: string;

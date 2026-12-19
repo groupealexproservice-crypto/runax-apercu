@@ -47,7 +47,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   return (
     <>
       <PageHero
-        kicker="Équipe RUNAX"
+        kicker="Équipe BENEX ATHLETIC"
         title="Avis d’incident"
         lead="Aviser les personnes touchées par un incident de confidentialité qui présente un risque de préjudice sérieux."
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Avis d’incident' }]}
@@ -83,7 +83,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
           {coordonneesResponsable() === null ? (
             <p className="callout callout--warn" role="note">
               La personne responsable de la protection des renseignements personnels n’est pas désignée
-              (PRIVACY_OFFICER_EMAIL) : l’avis renverra à l’adresse de contact de RUNAX.
+              (PRIVACY_OFFICER_EMAIL) : l’avis renverra à l’adresse de contact de BENEX ATHLETIC.
             </p>
           ) : null}
           <h2 className="carte-titre">Avis récents</h2>

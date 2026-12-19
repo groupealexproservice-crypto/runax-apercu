@@ -1,5 +1,5 @@
 /**
- * Confidentialité des positions GPS (conformité, C4). Tout se passe sur l'appareil de la personne ; RUNAX ne reçoit
+ * Confidentialité des positions GPS (conformité, C4). Tout se passe sur l'appareil de la personne ; BENEX ATHLETIC ne reçoit
  * jamais de position :
  * - le site ne peut pas demander la position de l'appareil (en-tête Permissions-Policy « geolocation=() ») ;
  * - l'import d'un fichier ne renvoie au serveur que des chiffres (date, distance, durée, dénivelé, et la fréquence

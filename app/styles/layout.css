@@ -1,4 +1,4 @@
-/* RUNAX — en-tête, menu mobile, pied de page, Alex, bandeau de témoins */
+/* BENEX ATHLETIC — en-tête, menu mobile, pied de page, Alex, bandeau de témoins */
 
 .hdr {
   position: sticky;
@@ -517,4 +517,28 @@ body:has(input:focus, select:focus, textarea:focus) .alex-fab {
   margin-top: 4px;
   font-size: 0.8125rem;
   color: var(--muted);
+}
+.marque {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1;
+  color: inherit;
+}
+.marque__nom {
+  font-family: var(--font-barlow), sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-size: 1.05rem;
+}
+.marque__sig {
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.espaces {
+  list-style: none;
+  padding: 0;
+  margin-top: 28px;
 }

@@ -50,7 +50,7 @@ export default async function Page() {
                   <strong>
                     {masques === 1 ? 'Un de vos contenus est masqué' : `${masques} de vos contenus sont masqués`}
                   </strong>{' '}
-                  par l’équipe RUNAX.{' '}
+                  par l’équipe BENEX ATHLETIC.{' '}
                 </>
               ) : null}
               {surProfil > 0 ? (
@@ -60,7 +60,7 @@ export default async function Page() {
                       ? 'Une mesure s’applique à votre profil'
                       : `${surProfil} mesures s’appliquent à votre profil`}
                   </strong>{' '}
-                  par décision de l’équipe RUNAX.{' '}
+                  par décision de l’équipe BENEX ATHLETIC.{' '}
                 </>
               ) : null}
               <Link href="/mon-espace/moderation">

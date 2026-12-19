@@ -85,7 +85,7 @@ describe('plan du site et robots.txt', () => {
       },
     });
     // Une entrée de plus qu'en français seul par page traduite et indexable (l'accueil, les pages légales, la
-    // rubrique RUNAX, les outils et la rubrique Apprendre) ; les pages des comptes et le contact, hors indexation, n'y
+    // rubrique BENEX ATHLETIC, les outils et la rubrique Apprendre) ; les pages des comptes et le contact, hors indexation, n'y
     // sont dans aucune langue.
     const traduitesIndexables = pagesTraduites('en').filter(
       (page) => !estHorsIndex(page) && sitePages.some((p) => p.href === page),
@@ -113,6 +113,15 @@ describe('plan du site et robots.txt', () => {
       '/apprendre/cours/echauffement-et-retour-au-calme',
       '/apprendre/methodes-du-monde',
       '/videos',
+      '/espaces',
+      '/espaces/athlete',
+      '/espaces/pro',
+      '/espaces/admin',
+      '/espaces/ai',
+      '/espaces/academy',
+      '/espaces/communaute',
+      '/espaces/camps',
+      '/espaces/performance',
     ]);
     expect(entrees.some((e) => e.url.endsWith('/contact'))).toBe(false);
     // Le générateur de plan et l'import d'une sortie, non traduits, restent seuls, en français.

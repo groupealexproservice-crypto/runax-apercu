@@ -1,5 +1,5 @@
 /**
- * Outils de l'équipe RUNAX sur les comptes, prévus par les procédures (docs/procedures/) :
+ * Outils de l'équipe BENEX ATHLETIC sur les comptes, prévus par les procédures (docs/procedures/) :
  *
  * - retrouver un compte par son pseudo ou par son adresse exacte, sans jamais lister les adresses ;
  * - supprimer un compte à la place de la personne (enfant sous l'âge minimal, demande dont l'identité a été vérifiée),
@@ -22,7 +22,7 @@ import { ErreurMetier } from './erreurs';
 import { ligneSuppression } from './journal-suppressions';
 import type { UsagerStocke } from './modele';
 
-const MESSAGE_EQUIPE = 'Accès réservé à l’équipe RUNAX.';
+const MESSAGE_EQUIPE = 'Accès réservé à l’équipe BENEX ATHLETIC.';
 
 /** Ce que l'équipe voit d'un compte avant de le supprimer : jamais son adresse ni son mot de passe. */
 export interface CompteTrouve {

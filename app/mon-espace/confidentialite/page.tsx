@@ -55,8 +55,8 @@ export default async function Page() {
           <section aria-labelledby="sante-titre">
             <h2 id="sante-titre">Données de santé</h2>
             <p>
-              Les fichiers de montre contiennent souvent la fréquence cardiaque. RUNAX ne la garde qu’avec votre accord
-              exprès, et elle n’est visible que par vous.
+              Les fichiers de montre contiennent souvent la fréquence cardiaque. BENEX ATHLETIC ne la garde qu’avec
+              votre accord exprès, et elle n’est visible que par vous.
             </p>
             <AccordSante
               accordeLe={actif ? formatDate.format(new Date(actif.accordeLe)) : null}

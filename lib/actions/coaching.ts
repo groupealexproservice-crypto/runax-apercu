@@ -20,7 +20,7 @@ import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 import { caseCochee, texteDe, type EtatForm } from './formulaire';
 
 const MESSAGE_CONNEXION = 'Connectez-vous pour continuer.';
-const MESSAGE_EQUIPE = 'Action réservée à l’équipe RUNAX.';
+const MESSAGE_EQUIPE = 'Action réservée à l’équipe BENEX ATHLETIC.';
 
 /** Avis affiché sur la page après un changement de statut de programme. */
 const CODES_STATUT: Record<StatutProgramme, CodeAvisCoaching> = {

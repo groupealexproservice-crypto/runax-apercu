@@ -1,7 +1,7 @@
 /**
  * Rôle coach sans paiement : règles pures, sans accès aux données ni à l'horloge.
  *
- * - Le rôle est accordé par l'équipe RUNAX, jamais à l'inscription.
+ * - Le rôle est accordé par l'équipe BENEX ATHLETIC, jamais à l'inscription.
  * - L'équipe rattache une athlète à un coach. L'affectation n'est active qu'après l'accord de l'athlète.
  * - Un programme n'est visible de l'athlète que publié, pendant une affectation active.
  * - Le coach ne voit que le pseudo de ses athlètes et les programmes qu'il a rédigés.

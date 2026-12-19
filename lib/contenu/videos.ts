@@ -3,7 +3,7 @@ import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { videosEn } from './videos-en';
 
 /**
- * Catalogue de la vidéothèque. Aucune vidéo RUNAX n'est publiée : chaque entrée est « à produire »
+ * Catalogue de la vidéothèque. Aucune vidéo BENEX ATHLETIC n'est publiée : chaque entrée est « à produire »
  * et renvoie à la fiche écrite correspondante (`fiche`). Les durées sont des cibles de tournage, pas des durées réelles.
  */
 export const videosCatalogue: ItemVideo[] = [

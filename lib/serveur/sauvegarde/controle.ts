@@ -83,12 +83,12 @@ export async function envoyerAlerte(
   envoi: EnvoiCourriel,
 ): Promise<void> {
   const texte = [
-    'Le contrôle des sauvegardes RUNAX signale un problème :',
+    'Le contrôle des sauvegardes BENEX ATHLETIC signale un problème :',
     '',
     ...raisons.map((r) => `- ${r}`),
     '',
     'Que faire : vérifier la tâche planifiée de sauvegarde et le dossier des sauvegardes, relancer une sauvegarde',
     '(npm run sauvegarde:creer), puis refaire le contrôle. Procédure complète : docs/sauvegardes.md.',
   ].join('\n');
-  await envoi.envoyer({ a: destinataire, sujet: 'RUNAX : alerte de sauvegarde', texte });
+  await envoi.envoyer({ a: destinataire, sujet: 'BENEX ATHLETIC : alerte de sauvegarde', texte });
 }

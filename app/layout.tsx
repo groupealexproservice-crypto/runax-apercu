@@ -18,6 +18,7 @@ import { config } from '@/lib/config';
 import { intlLocale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { descriptionSite } from '@/lib/seo';
 import { usagerConnecte } from '@/lib/serveur/vue';
 
@@ -44,13 +45,13 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(config.siteUrl),
     title: {
       default: getT(langue)('meta.defaultTitle'),
-      template: '%s · RUNAX',
+      template: `%s · ${MARQUE}`,
     },
     description: descriptionSite(langue),
-    applicationName: 'RUNAX',
+    applicationName: MARQUE,
     robots: config.indexable ? { index: true, follow: true } : { index: false, follow: false, nocache: true },
     openGraph: {
-      siteName: 'RUNAX',
+      siteName: MARQUE,
       locale: intlLocale[langue].replace('-', '_'),
       type: 'website',
     },

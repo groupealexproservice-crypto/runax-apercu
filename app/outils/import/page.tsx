@@ -8,7 +8,8 @@ import { usagerCourant } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
   title: 'Importer une sortie',
-  description: "Résumé d'une sortie GPX, TCX ou FIT, analysée dans votre navigateur. Rien n'est envoyé à RUNAX.",
+  description:
+    "Résumé d'une sortie GPX, TCX ou FIT, analysée dans votre navigateur. Rien n'est envoyé à BENEX ATHLETIC.",
   alternates: { canonical: '/outils/import' },
   robots: { index: false, follow: true },
 };

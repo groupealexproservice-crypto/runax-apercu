@@ -1,4 +1,8 @@
-# RUNAX — plateforme de course à pied
+# BENEX ATHLETIC — plateforme de course à pied
+
+THE COMPLETE RUNNING ECOSYSTEM. Train smarter. Run stronger. Go further.
+
+Les huit espaces, le nom public et l’offre de coaching humain à 35 $ CA par mois (avant taxes) sont décrits dans [`docs/architecture-benex.md`](docs/architecture-benex.md).
 
 Plateforme francophone (Montréal) pour apprendre à courir, s'entraîner avec méthode et prendre soin de son corps :
 cours, vidéothèque, plans d'exemple, outils de calcul, repères santé, journal de sorties et communauté. Piste, route et trail.
@@ -99,7 +103,7 @@ migrée.
 - `lib/serveur/courriel/` : couche d'envoi des courriels (console, mémoire, SMTP), sa configuration et les gabarits français et anglais.
 - `lib/serveur/securite-compte.ts`, `lib/serveur/file-courriels.ts`, `lib/serveur/taches.ts` : confirmation et changement de l'adresse (avec le lien « Ce n'était pas moi » envoyé à l'ancienne), mot de passe oublié et changé, file d'envoi et tâches planifiées (envoi, purges selon les durées de `lib/domain/conservation.ts`). Aucun message réel ne part tant qu'aucun fournisseur n'est configuré.
 - `instrumentation.ts` : contrôles au démarrage du serveur (adresse publique, courriels, stockage, état de la base PostgreSQL, âges minimaux, langues servies), puis démarrage des tâches planifiées.
-- `lib/plateforme.ts` : adresse publique et domaine principal, lus dans la configuration. Le nom reste RUNAX ; seule l'extension du domaine changera, sans modifier le code (`docs/deploiement.md`, section « Domaine »).
+- `lib/plateforme.ts` : adresse publique et domaine principal, lus dans la configuration. Le nom reste BENEX ATHLETIC ; seule l'extension du domaine changera, sans modifier le code (`docs/deploiement.md`, section « Domaine »).
 - `lib/actions/` : actions serveur des formulaires. Chacune vérifie elle-même l'identité et les droits.
 - `lib/connexions/` : état des connexions aux montres (aucune connexion active).
 - `lib/contenu/` : textes des pages et catalogue de vidéos. Toute page publiée y figure et dans `lib/navigation.ts`. Traductions anglaises : pages légales (`legal-en.ts`), questions fréquentes et contact (`runax-en.ts`), rubrique S'entraîner et page des outils (`entrainement-en.ts`), rubrique Apprendre, cours et Méthodes du monde (`apprendre-en.ts`), textes de la vidéothèque (`videos-en.ts`).
