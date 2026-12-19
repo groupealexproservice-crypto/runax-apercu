@@ -32,6 +32,8 @@
     "languageEn": "EN",
     "languageEnSoon": "EN — coming soon",
     "languageLabel": "Language",
+    "themeDark": "Dark",
+    "themeLight": "Light",
     "tools": "Tools"
   },
   "footer": {

@@ -1,0 +1,95 @@
+/**
+ * Allures d'entraînement calculées à partir d'une sortie réelle du journal.
+ * La formule de Riegel estime un temps sur une autre distance. Ce n'est pas une promesse de course,
+ * et aucune allure n'est produite sans une sortie d'au moins 1 km, avec une durée réelle.
+ */
+
+import { predireRiegel } from './riegel';
+
+export interface SortieReference {
+  titre: string;
+  date: string;
+  distanceM: number;
+  dureeS: number;
+}
+
+export interface ZoneAllure {
+  id: string;
+  label: string;
+  /** Allure cible, en secondes par kilomètre. */
+  allureSKm: number;
+}
+
+export interface AlluresCalculees {
+  reference: SortieReference;
+  zones: ZoneAllure[];
+}
+
+const DISTANCE_MIN_M = 1000;
+
+/** Distances standard, en mètres, pour choisir la référence la plus proche d'une course. */
+const DISTANCES_REFERENCE_M = [1500, 3000, 5000, 10000, 21097.5, 42195] as const;
+
+const OBJECTIF_KM: Record<string, number> = {
+  '800m': 0.8,
+  '1500m': 1.5,
+  '3000m': 3,
+  '3000m-steeple': 3,
+  '5000m': 5,
+  '10000m': 10,
+  '5km': 5,
+  '10km': 10,
+  semi: 21.0975,
+  marathon: 42.195,
+};
+
+function procheDistance(distanceM: number): boolean {
+  return DISTANCES_REFERENCE_M.some((cible) => Math.abs(distanceM - cible) / cible <= 0.03);
+}
+
+/**
+ * Choisit la sortie de référence : la plus récente parmi celles proches d'une distance standard,
+ * sinon la plus récente d'au moins 1 km. Null si le journal n'en contient aucune.
+ */
+export function referenceDuJournal(sorties: readonly SortieReference[]): SortieReference | null {
+  const valides = sorties.filter((sortie) => sortie.distanceM >= DISTANCE_MIN_M && sortie.dureeS > 0);
+  const proches = valides.filter((sortie) => procheDistance(sortie.distanceM));
+  const candidates = proches.length > 0 ? proches : valides;
+  let choisie: SortieReference | null = null;
+  for (const sortie of candidates) {
+    if (!choisie || sortie.date > choisie.date) choisie = sortie;
+  }
+  return choisie;
+}
+
+function allurePredite(reference: SortieReference, distanceKm: number): number {
+  const temps = predireRiegel(reference.dureeS, reference.distanceM / 1000, distanceKm);
+  return temps / distanceKm;
+}
+
+/**
+ * Zones déterministes dérivées de la référence :
+ * fractionné court = allure prédite sur 1 500 m ; fractionné long = 5 km ; seuil = 10 km ;
+ * endurance active = marathon ; endurance fondamentale = marathon × 1,15 ;
+ * sortie longue = endurance fondamentale ; récupération = fondamentale × 1,08 ;
+ * allure spécifique = distance de l'objectif, ou de la référence si l'objectif n'a pas de distance.
+ */
+export function alluresDepuisReference(reference: SortieReference, objectif: string): AlluresCalculees | null {
+  if (reference.distanceM < DISTANCE_MIN_M || reference.dureeS <= 0) return null;
+  const objectifKm = OBJECTIF_KM[objectif] ?? reference.distanceM / 1000;
+  const marathon = allurePredite(reference, 42.195);
+  const fondamentale = marathon * 1.15;
+  return {
+    reference,
+    zones: [
+      { id: 'fractionne-court', label: 'Fractionné court', allureSKm: allurePredite(reference, 1.5) },
+      { id: 'fractionne-long', label: 'Fractionné long', allureSKm: allurePredite(reference, 5) },
+      { id: 'seuil', label: 'Seuil / tempo', allureSKm: allurePredite(reference, 10) },
+      { id: 'specifique', label: 'Allure spécifique', allureSKm: allurePredite(reference, objectifKm) },
+      { id: 'active', label: 'Endurance active', allureSKm: marathon },
+      { id: 'fondamentale', label: 'Endurance fondamentale', allureSKm: fondamentale },
+      { id: 'longue', label: 'Sortie longue', allureSKm: fondamentale },
+      { id: 'recuperation', label: 'Récupération', allureSKm: fondamentale * 1.08 },
+    ],
+  };
+}

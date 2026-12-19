@@ -220,6 +220,7 @@ describe('chiffres selon le choix exprès', () => {
       dMoinsM: 0,
       fcMoyenne: 150,
       fcMax: 160,
+      cadenceMoyenne: null,
       debut: '2026-12-10T12:00:00.000Z',
       kilometres: [],
       profil: [],
@@ -266,6 +267,7 @@ describe('résumé sans positions', () => {
       dMoinsM: 0,
       fcMoyenne: 150,
       fcMax: 160,
+      cadenceMoyenne: null,
       debut: '2026-12-10T12:00:00.000Z',
     });
   });
@@ -277,6 +279,7 @@ describe('résumé sans positions', () => {
       dMoinsM: 0,
       fcMoyenne: null,
       fcMax: null,
+      cadenceMoyenne: null,
       debut: null,
     });
   });

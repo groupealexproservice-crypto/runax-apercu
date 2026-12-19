@@ -41,10 +41,10 @@
   pointer-events: none;
   background: linear-gradient(
     90deg,
-    #ffffff 0%,
-    #ffffff 46%,
-    rgba(255, 255, 255, 0.78) 70%,
-    rgba(255, 255, 255, 0.4) 100%
+    var(--graphite-0) 0%,
+    var(--graphite-0) 46%,
+    color-mix(in srgb, var(--graphite-0) 78%, transparent) 70%,
+    color-mix(in srgb, var(--graphite-0) 40%, transparent) 100%
   );
 }
 

@@ -1,7 +1,7 @@
 /* Expérience produit claire : vitrine, espace athlète, espace coach. */
 
 .hdr {
-  background: #ffffff;
+  background: var(--graphite-0);
 }
 .hdr__logo {
   background: transparent;
@@ -196,7 +196,7 @@
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 12px;
-  background: #fff;
+  background: var(--graphite-2);
 }
 @media (max-width: 860px) {
   .cockpit,
@@ -298,13 +298,13 @@
   padding: 0 16px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--graphite-2);
   color: var(--ink);
   font-weight: 700;
 }
 .objectifs button[aria-selected='true'] {
   background: var(--inverse);
-  color: #fff;
+  color: var(--inverse-text);
   border-color: var(--inverse);
 }
 .grille-semaine {
@@ -317,7 +317,7 @@
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fff;
+  background: var(--graphite-2);
 }
 .grille-semaine h3 {
   font-size: 0.95rem;
@@ -340,7 +340,7 @@
 .seance-jour,
 .carte-activite,
 .carte-coach {
-  background: #fff;
+  background: var(--graphite-2);
   border: 1px solid var(--line);
   border-radius: 20px;
   padding: 18px;
@@ -386,7 +386,7 @@
   max-width: 720px;
   height: auto;
   margin: 12px 0 20px;
-  background: #fff;
+  background: var(--graphite-2);
   border: 1px solid var(--line);
   border-radius: 16px;
 }
@@ -472,7 +472,7 @@
     z-index: 35;
     border-top: 1px solid var(--line);
     border-bottom: 0;
-    background: #ffffff;
+    background: var(--graphite-0);
     padding-bottom: env(safe-area-inset-bottom);
   }
   .menu-espace ul {
@@ -501,6 +501,21 @@
     min-height: 44px;
     padding: 0 4px;
   }
+}
+
+html[data-theme='sombre'] .bloc--echauffement,
+html[data-theme='sombre'] .badge-rpe--ok {
+  background: #064e3b;
+  color: #d1fae5;
+}
+html[data-theme='sombre'] .bloc--corps,
+html[data-theme='sombre'] .badge-rpe--haut {
+  background: #431407;
+  color: #ffedd5;
+}
+html[data-theme='sombre'] .bloc--recup {
+  background: #1e3a8a;
+  color: #dbeafe;
 }
 
 @media (min-width: 861px) {

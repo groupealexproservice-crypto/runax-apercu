@@ -593,6 +593,7 @@ test('un plan d’exemple se garde dans Mon espace, puis se supprime', async ({ 
     await membreSession.page.getByRole('button', { name: 'Continuer' }).click();
     await membreSession.page.getByLabel(/Durée du plan/).fill('12');
     await membreSession.page.getByRole('button', { name: "Générer le plan d'exemple" }).click();
+    await membreSession.page.getByRole('checkbox', { name: /Je valide cette modification/ }).check();
     await membreSession.page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
     await expect(membreSession.page.getByRole('heading', { name: titreModifie })).toBeVisible();
     await expect(membreSession.page.getByText(mention).first()).toBeVisible();

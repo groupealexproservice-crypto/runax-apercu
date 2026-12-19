@@ -80,6 +80,14 @@
   white-space: nowrap;
   padding: 10px 2px;
 }
+.theme-bascule {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--chalk);
+  cursor: pointer;
+}
 .hdr__link:hover {
   color: var(--chalk);
 }

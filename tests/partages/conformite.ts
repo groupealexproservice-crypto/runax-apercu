@@ -304,6 +304,8 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
       const detail = await sortieCommunautaire(MEMBRE, sortieId, options());
       expect(detail?.id).toBe(sortieId);
       sansFrequence(detail);
+      const partage = JSON.stringify({ fil, detail });
+      expect(partage).not.toMatch(/"lat"|"lon"|"traceGps"|"points"/);
       const profil = await profilPublic(MEMBRE, 'test-autrice', options());
       expect(profil?.sorties.map((c) => c.id)).toEqual([sortieId]);
       sansFrequence(profil);

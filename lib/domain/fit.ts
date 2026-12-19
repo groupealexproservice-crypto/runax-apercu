@@ -1,5 +1,5 @@
 /**
- * Décodeur FIT (Garmin, Suunto, COROS, Polar) : lit les messages « record » (trace) et « session » (totaux).
+ * Décodeur FIT (Garmin, Suunto, COROS, Polar) : lit les messages « record » (trace), « lap » (tours) et « session » (totaux).
  * Implémentation minimale du protocole FIT : en-tête, définitions locales, données, en-têtes compressés
  * (horodatage relatif), champs de développeur ignorés. Valeurs invalides détectées et écartées.
  * Non couvert : messages propriétaires, fichiers chiffrés, vérification du CRC.
@@ -10,11 +10,20 @@ import type { PointTrace } from './traces';
 /** Époque FIT : 31 décembre 1989, 00:00 UTC. */
 const EPOQUE_FIT_S = Date.UTC(1989, 11, 31) / 1000;
 const MESSAGE_RECORD = 20;
+const MESSAGE_LAP = 19;
 const MESSAGE_SESSION = 18;
+
+export interface TourFit {
+  distanceM: number | null;
+  dureeS: number | null;
+  fcMoyenne: number | null;
+  cadence: number | null;
+}
 
 export interface ResultatFit {
   points: PointTrace[];
   session: { distanceM?: number; dureeS?: number; sport?: number };
+  tours: TourFit[];
 }
 
 interface ChampDef {
@@ -141,6 +150,7 @@ export function parserFit(octets: Uint8Array): ResultatFit {
 
   const definitions = new Map<number, Definition>();
   const points: PointTrace[] = [];
+  const tours: TourFit[] = [];
   const session: ResultatFit['session'] = {};
   let dernierTs: number | undefined;
   let pos = tailleEnTete;
@@ -159,6 +169,19 @@ export function parserFit(octets: Uint8Array): ResultatFit {
         lon: lon * (180 / 2147483648),
         ele: alt === undefined ? undefined : alt / 5 - 500,
         fc: valeurs.get(3),
+        cad: valeurs.get(4),
+      });
+    } else if (def.globale === MESSAGE_LAP) {
+      if (tours.length >= 200) return;
+      const dist = valeurs.get(9);
+      const duree = valeurs.get(8) ?? valeurs.get(7);
+      const fc = valeurs.get(15);
+      const cad = valeurs.get(17);
+      tours.push({
+        distanceM: dist === undefined ? null : Math.round(dist / 100),
+        dureeS: duree === undefined ? null : Math.round(duree / 1000),
+        fcMoyenne: fc === undefined || fc < 25 || fc > 250 ? null : fc,
+        cadence: cad === undefined || cad < 20 || cad > 300 ? null : cad,
       });
     } else if (def.globale === MESSAGE_SESSION) {
       const dist = valeurs.get(9);
@@ -219,5 +242,5 @@ export function parserFit(octets: Uint8Array): ResultatFit {
       pos = suite;
     }
   }
-  return { points, session };
+  return { points, session, tours };
 }

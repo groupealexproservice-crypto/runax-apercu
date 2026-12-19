@@ -16,7 +16,7 @@ import {
   type SemaineSuivie,
 } from '@/lib/domain/fenetres';
 import { ajouterJoursIso, dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
-import { recordsDuJournal } from '@/lib/domain/records';
+import { recordsDuJournal, recordsParDistance } from '@/lib/domain/records';
 import { journalDe } from '@/lib/serveur/journal';
 import { profilCoureurDe } from '@/lib/serveur/suivi';
 import { exigerUsager } from '@/lib/serveur/vue';
@@ -29,7 +29,8 @@ export const metadata: Metadata = {
 export default async function Page({ searchParams }: { searchParams: Promise<{ periode?: string }> }) {
   const usager = await exigerUsager('/mon-espace/performance');
   const { periode: periodeBrute } = await searchParams;
-  const periode = periodeBrute === 'mois' || periodeBrute === 'annee' ? periodeBrute : 'semaine';
+  const periode =
+    periodeBrute === 'jour' || periodeBrute === 'mois' || periodeBrute === 'annee' ? periodeBrute : 'semaine';
   const sorties = await journalDe(usager.id);
   const profil = await profilCoureurDe(usager.id);
   const aujourdhui = dateDuJour(new Date());
@@ -58,6 +59,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const seulementAnciennes =
     horsFenetre && debutPeriode !== undefined && sorties.every((sortie) => sortie.date <= debutPeriode);
   const records = recordsDuJournal(sorties);
+  const recordsDistance = recordsParDistance(sorties);
+  const sortiesDuJour = sorties.filter((sortie) => sortie.date === aujourdhui);
+  const metresDuJour = sortiesDuJour.reduce((somme, sortie) => somme + sortie.distanceM, 0);
+  const dureeDuJour = sortiesDuJour.reduce((somme, sortie) => somme + sortie.dureeS, 0);
   const parType = new Map<string, { seances: number; distanceM: number }>();
   for (const sortie of sorties) {
     const actuel = parType.get(sortie.typeLibelle) ?? { seances: 0, distanceM: 0 };
@@ -100,6 +105,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
               <nav className="btn-row" aria-label="Période">
                 <Link
                   className="btn btn--ghost"
+                  href="/mon-espace/performance?periode=jour"
+                  aria-current={periode === 'jour' ? 'page' : undefined}
+                >
+                  Jour
+                </Link>
+                <Link
+                  className="btn btn--ghost"
                   href="/mon-espace/performance?periode=semaine"
                   aria-current={periode === 'semaine' ? 'page' : undefined}
                 >
@@ -120,14 +132,24 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
                   Année
                 </Link>
               </nav>
-              <h2>
-                {periode === 'semaine'
-                  ? 'Kilomètres par jour'
-                  : periode === 'mois'
-                    ? 'Kilomètres par semaine'
-                    : 'Kilomètres par mois'}
-              </h2>
-              <HistogrammeKm barres={barresKm(sorties, aujourdhui, periode)} />
+              {periode === 'jour' ? (
+                <p>
+                  Aujourd’hui : {sortiesDuJour.length} sortie{sortiesDuJour.length > 1 ? 's' : ''},{' '}
+                  {formaterKm(metresDuJour)} km, {formaterEntier(Math.round(dureeDuJour / 60))} min. Ces totaux viennent
+                  uniquement du journal.
+                </p>
+              ) : (
+                <>
+                  <h2>
+                    {periode === 'semaine'
+                      ? 'Kilomètres par jour'
+                      : periode === 'mois'
+                        ? 'Kilomètres par semaine'
+                        : 'Kilomètres par mois'}
+                  </h2>
+                  <HistogrammeKm barres={barresKm(sorties, aujourdhui, periode)} />
+                </>
+              )}
               <JaugeCharge
                 charge={seances
                   .filter((seance) => seance.date > ajouterJoursIso(aujourdhui, -7) && seance.date <= aujourdhui)
@@ -224,6 +246,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
               ) : (
                 <p>Aucun record : le journal est vide.</p>
               )}
+              <h2>Records par distance</h2>
+              <ul>
+                {recordsDistance.map((record) => (
+                  <li key={record.id}>
+                    {record.label} :{' '}
+                    {record.sortie
+                      ? `${record.sortie.allure}, ${record.sortie.titre}`
+                      : 'aucune sortie entre la distance et 2 % de plus'}
+                  </li>
+                ))}
+              </ul>
               <div className="table-scroll">
                 <table className="table-charge">
                   <caption>
@@ -292,7 +325,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
 function barresKm(
   sorties: { date: string; distanceM: number }[],
   aujourdhui: string,
-  periode: 'semaine' | 'mois' | 'annee',
+  periode: 'semaine' | 'mois' | 'annee' | 'jour',
 ): { cle: string; km: number }[] {
   if (periode === 'semaine') {
     return Array.from({ length: 7 }, (_, index) => {

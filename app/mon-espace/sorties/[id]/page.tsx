@@ -78,6 +78,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 <span>Fréquence cardiaque maximale</span>
               </li>
             ) : null}
+            {sortie.cadenceMoyenne !== null ? (
+              <li>
+                <strong>{sortie.cadenceMoyenne}</strong>
+                <span>Cadence moyenne</span>
+              </li>
+            ) : null}
             <li>
               <strong>{sortie.nbBravos}</strong>
               <span>Bravos reçus</span>
@@ -87,6 +93,34 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               <span>Commentaires</span>
             </li>
           </ul>
+
+          {sortie.tours && sortie.tours.items.length > 0 ? (
+            <div className="table-wrap">
+              <table className="table">
+                <caption>Tours enregistrés depuis le fichier. Aucune coordonnée n’est conservée.</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Tour</th>
+                    <th scope="col">Distance</th>
+                    <th scope="col">Durée</th>
+                    {proprietaire ? <th scope="col">Fréquence</th> : null}
+                    <th scope="col">Cadence</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortie.tours.items.map((tour, index) => (
+                    <tr key={index}>
+                      <td>{index + 1}</td>
+                      <td>{tour.distanceM !== null ? `${formaterKm(tour.distanceM)} km` : '—'}</td>
+                      <td>{tour.dureeS !== null ? formaterTemps(tour.dureeS) : '—'}</td>
+                      {proprietaire ? <td>{tour.fcMoyenne !== null ? `${tour.fcMoyenne} bpm` : '—'}</td> : null}
+                      <td>{tour.cadence !== null ? String(tour.cadence) : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
 
           {sortie.traceGps ? (
             <TraceSvg trace={sortie.traceGps} titre={`Tracé de ${sortie.titre}, sans fond de carte`} />

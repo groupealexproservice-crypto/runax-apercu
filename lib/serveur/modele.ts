@@ -206,6 +206,12 @@ export interface SortieStockee {
    */
   fcMoyenne: number | null;
   fcMax: number | null;
+  /** Cadence moyenne lue dans le fichier. Null si le fichier ne la donne pas. */
+  cadenceMoyenne?: number | null;
+  /** SHA-256 du fichier importé, pour refuser un second envoi du même fichier. Null hors import. */
+  empreinteFichier?: string | null;
+  /** Tours du fichier, sans coordonnées. Null si le fichier n'en contient pas. */
+  tours?: import('@/lib/domain/tours').ToursStockes | null;
   /** Ressenti libre, distinct des notes partagées. Vide si la sortie est antérieure au cœur V1. */
   ressenti: string;
   /** Effort ressenti de 1 à 10. Null si la personne ne l'a pas indiqué. */
@@ -499,6 +505,9 @@ export function completerDonnees(d: Donnees): Donnees {
     brut.rpe ??= null;
     brut.traceGps ??= null;
     brut.traceMasquee ??= false;
+    brut.cadenceMoyenne ??= null;
+    brut.empreinteFichier ??= null;
+    brut.tours ??= null;
   }
   for (const alerte of d.alertesSuivi ?? []) {
     const brut = alerte as Partial<AlerteSuiviStockee> & AlerteSuiviStockee;

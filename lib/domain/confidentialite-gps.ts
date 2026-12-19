@@ -16,6 +16,7 @@
  *
  * Toute fonction future qui afficherait ou partagerait une trace doit passer par masquerTrace (docs/conformite.md).
  */
+import { cadenceMoyenne } from './tours';
 import {
   denivele,
   distanceHaversineM,
@@ -158,7 +159,7 @@ export function masquerTrace(
   let total = 0;
   points.forEach((p, i) => {
     const precedent = points[i - 1];
-    if (precedent) total += distanceHaversineM(precedent, p);
+    if (precedent && !p.debutSegment) total += distanceHaversineM(precedent, p);
     cumul.push(total);
   });
   const masque = reglages.masqueDepartArriveeM;
@@ -222,6 +223,8 @@ export interface ResumeSansPositions {
   dMoinsM: number;
   fcMoyenne: number | null;
   fcMax: number | null;
+  /** Null si aucun point ne porte de cadence. */
+  cadenceMoyenne: number | null;
   debut: string | null;
 }
 
@@ -229,7 +232,9 @@ export interface ResumeSansPositions {
  * Ce qu'un fichier donne sans ses positions : durée et date (horodatages), dénivelé (altitudes) et fréquence
  * cardiaque. Ni distance, ni allure par kilomètre, ni profil : ils demandent les positions.
  */
-export function resumerSansPositions(points: readonly Pick<PointTrace, 't' | 'ele' | 'fc'>[]): ResumeSansPositions {
+export function resumerSansPositions(
+  points: readonly Pick<PointTrace, 't' | 'ele' | 'fc' | 'cad'>[],
+): ResumeSansPositions {
   const temps = points.flatMap((p) => (p.t === undefined ? [] : [p.t]));
   const premier = temps[0];
   const dernier = temps[temps.length - 1];
@@ -243,6 +248,7 @@ export function resumerSansPositions(points: readonly Pick<PointTrace, 't' | 'el
       ? Math.round(frequences.reduce((somme, fc) => somme + fc, 0) / frequences.length)
       : null,
     fcMax: frequences.length ? Math.max(...frequences) : null,
+    cadenceMoyenne: cadenceMoyenne(points),
     debut: premier === undefined ? null : new Date(premier).toISOString(),
   };
 }
@@ -265,6 +271,7 @@ export interface ChiffresImport {
   dMoinsM: number | null;
   fcMoyenne: number | null;
   fcMax: number | null;
+  cadenceMoyenne: number | null;
   debut: string | null;
   kilometres: Kilometre[];
   profil: ResumeSortie['profil'];
@@ -292,6 +299,7 @@ export function chiffresImport(fichier: FichierLu, utiliserPositions: boolean): 
       dMoinsM: avecAltitude ? r.dMoinsM : null,
       fcMoyenne: r.fcMoyenne,
       fcMax: r.fcMax,
+      cadenceMoyenne: cadenceMoyenne(fichier.points),
       debut: r.debut,
       kilometres: r.kilometres,
       profil: r.profil,
@@ -312,6 +320,7 @@ export function chiffresImport(fichier: FichierLu, utiliserPositions: boolean): 
     dMoinsM: avecAltitude ? s.dMoinsM : null,
     fcMoyenne: s.fcMoyenne,
     fcMax: s.fcMax,
+    cadenceMoyenne: s.cadenceMoyenne,
     debut: s.debut,
     kilometres: [],
     profil: [],

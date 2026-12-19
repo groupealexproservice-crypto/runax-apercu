@@ -195,6 +195,9 @@ export function genererDonneesFictives(graine = 1): Donnees {
       // Fréquence cardiaque : seulement sur un fichier importé, et seulement avec un accord « sante » actif.
       fcMoyenne: origine === 'fichier' && RANGS_ACCORD_SANTE.has(auteur) ? 128 + (i % 23) : null,
       fcMax: origine === 'fichier' && RANGS_ACCORD_SANTE.has(auteur) ? 128 + (i % 23) + 31 : null,
+      cadenceMoyenne: null,
+      empreinteFichier: null,
+      tours: null,
       origine,
       partage: partagee ? 'membres' : 'prive',
       partageLe: partagee ? new Date(creeLe + 5 * MINUTE).toISOString() : null,

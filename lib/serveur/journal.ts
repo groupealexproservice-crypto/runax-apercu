@@ -6,6 +6,8 @@
 import { randomUUID } from 'node:crypto';
 import { accordEnCours, frequencesGardables, type Frequences } from '@/lib/domain/consentements';
 import { chargeSeance } from '@/lib/domain/charge';
+import { estDoublon, estEmpreinteFichier } from '@/lib/domain/doublons';
+import { toursSansFrequence, type ToursStockes } from '@/lib/domain/tours';
 import { indicateurs, libelleType, peutPartager, type OrigineSortie, type SortieValidee } from '@/lib/domain/sorties';
 import { noterEvenement } from './audit';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
@@ -16,12 +18,15 @@ import { exigerAdresseConfirmee } from './securite-compte';
 
 export type Partage = 'prive' | 'membres';
 
-/** Un second fichier trop proche d'une séance déjà notée n'est pas réécrit. */
-const ECART_DISTANCE_M = 50;
-const ECART_DUREE_S = 60;
-
 export interface OptionsCreationSortie extends OptionsStockage {
   refuserDoublon?: boolean;
+}
+
+/** Chiffres d'un fichier, gardés seulement s'ils étaient dans le fichier. */
+export interface DetailsImport {
+  cadenceMoyenne: number | null;
+  empreinteFichier: string | null;
+  tours: ToursStockes | null;
 }
 
 export interface SortieJournal {
@@ -37,6 +42,8 @@ export interface SortieJournal {
   /** Fréquence cardiaque : vue de l'autrice seulement (ce journal n'est jamais montré à quelqu'un d'autre). */
   fcMoyenne: number | null;
   fcMax: number | null;
+  cadenceMoyenne: number | null;
+  tours: ToursStockes | null;
   ressenti: string;
   rpe: number | null;
   traceGps: SortieStockee['traceGps'];
@@ -66,6 +73,8 @@ function versJournal(s: SortieStockee): SortieJournal {
     notes: s.notes,
     fcMoyenne: s.fcMoyenne,
     fcMax: s.fcMax,
+    cadenceMoyenne: s.cadenceMoyenne ?? null,
+    tours: s.tours ?? null,
     ressenti: s.ressenti,
     rpe: s.rpe,
     traceGps: s.traceGps ?? null,
@@ -135,7 +144,10 @@ export async function sortiePourLecteur(
   if (affecte) {
     if (sortie.origine === 'strava') return null;
     const vue = versJournal(sortie);
-    return { sortie: { ...vue, fcMoyenne: null, fcMax: null, ressenti: '', notes: '' }, proprietaire: false };
+    return {
+      sortie: { ...vue, fcMoyenne: null, fcMax: null, tours: toursSansFrequence(vue.tours), ressenti: '', notes: '' },
+      proprietaire: false,
+    };
   }
   if (!lecteur.estAdmin) return null;
   const signalee = await stockage.lire(async (d) =>
@@ -152,7 +164,10 @@ export async function sortiePourLecteur(
     }),
   );
   const vue = versJournal(sortie);
-  return { sortie: { ...vue, fcMoyenne: null, fcMax: null, ressenti: '', notes: '' }, proprietaire: false };
+  return {
+    sortie: { ...vue, fcMoyenne: null, fcMax: null, tours: toursSansFrequence(vue.tours), ressenti: '', notes: '' },
+    proprietaire: false,
+  };
 }
 
 /** Journal d'un athlète, lu par son coach assigné. Sans fréquence cardiaque. */
@@ -173,7 +188,7 @@ export async function journalPourCoach(
   );
   return sorties.sort(parDateDecroissante).map((sortie) => {
     const vue = versJournal(sortie);
-    return { ...vue, fcMoyenne: null, fcMax: null, ressenti: '', notes: '' };
+    return { ...vue, fcMoyenne: null, fcMax: null, tours: toursSansFrequence(vue.tours), ressenti: '', notes: '' };
   });
 }
 
@@ -189,26 +204,49 @@ export async function creerSortie(
   options?: OptionsCreationSortie,
   frequences?: Frequences,
   pointsBruts?: readonly { lat: number; lon: number }[],
+  details?: DetailsImport,
 ): Promise<string> {
   const id = randomUUID();
   const maintenant = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
+<<<<<<< HEAD
     if (!(await d.usagers.verrouiller(usagerId))) throw new ErreurMetier('Compte introuvable.');
+    const empreinte =
+      origine === 'fichier' && details?.empreinteFichier && estEmpreinteFichier(details.empreinteFichier)
+        ? details.empreinteFichier
+        : null;
     if (options?.refuserDoublon) {
-      const proches = (await d.sorties.deAuteur(usagerId)).filter(
-        (sortie) =>
-          sortie.date === valeur.date &&
-          Math.abs(sortie.distanceM - valeur.distanceM) <= ECART_DISTANCE_M &&
-          Math.abs(sortie.dureeS - valeur.dureeS) <= ECART_DUREE_S,
-      );
-      if (proches.length > 0) throw new ErreurMetier('Cette sortie est déjà dans le journal.');
+      const existantes = await d.sorties.deAuteur(usagerId);
+      if (
+        estDoublon(existantes, {
+          date: valeur.date,
+          distanceM: valeur.distanceM,
+          dureeS: valeur.dureeS,
+          empreinteFichier: empreinte,
+        })
+      ) {
+        throw new ErreurMetier('Cette sortie est déjà dans le journal.');
+      }
     }
+    const accordSante = accordEnCours(await d.consentements.de(usagerId), 'sante');
     let fc: Frequences = { fcMoyenne: null, fcMax: null };
     if (origine === 'fichier' && frequences && (frequences.fcMoyenne !== null || frequences.fcMax !== null)) {
-      if (accordEnCours(await d.consentements.de(usagerId), 'sante')) {
+      if (accordSante) {
         fc = frequencesGardables(frequences.fcMoyenne, frequences.fcMax);
       }
     }
+    const cadence =
+      origine === 'fichier' &&
+      details?.cadenceMoyenne !== null &&
+      details?.cadenceMoyenne !== undefined &&
+      Number.isInteger(details.cadenceMoyenne) &&
+      details.cadenceMoyenne >= 20 &&
+      details.cadenceMoyenne <= 300
+        ? details.cadenceMoyenne
+        : null;
+    const toursBruts = origine === 'fichier' ? (details?.tours ?? null) : null;
+    const tours =
+      toursBruts && toursBruts.items.length > 0 ? (accordSante ? toursBruts : toursSansFrequence(toursBruts)) : null;
     const traceGps = origine === 'fichier' && pointsBruts ? tracePourStockage(pointsBruts) : null;
     await d.sorties.inserer({
       id,
@@ -223,6 +261,9 @@ export async function creerSortie(
       ressenti: valeur.ressenti,
       rpe: valeur.rpe,
       ...fc,
+      cadenceMoyenne: cadence,
+      empreinteFichier: empreinte,
+      tours,
       traceGps,
       traceMasquee: origine === 'fichier' && Boolean(pointsBruts && pointsBruts.length >= 2) && traceGps === null,
       origine,

@@ -44,7 +44,7 @@ import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0014';
+export const VERSION_SCHEMA = '0015';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -127,7 +127,8 @@ const COLONNES_SESSION = `empreinte, usager_id AS "usagerId", cree_le AS "creeLe
 
 const COLONNES_SORTIE = `id, auteur_id AS "auteurId", date_sortie AS "date", type_sortie AS "type", titre,
   distance_m AS "distanceM", duree_s AS "dureeS", denivele_m AS "deniveleM", notes, fc_moyenne AS "fcMoyenne",
-  fc_max AS "fcMax", ressenti, rpe, trace_gps_json AS "traceGps", trace_masquee AS "traceMasquee", origine, partage, partage_le AS "partageLe", masquee,
+  fc_max AS "fcMax", cadence_moyenne AS "cadenceMoyenne", empreinte_fichier AS "empreinteFichier",
+  tours_json AS "tours", ressenti, rpe, trace_gps_json AS "traceGps", trace_masquee AS "traceMasquee", origine, partage, partage_le AS "partageLe", masquee,
   cree_le AS "creeLe", modifie_le AS "modifieLe"`;
 
 const COLONNES_PROFIL = `usager_id AS "usagerId", discipline, objectif, niveau, volume_hebdo_min AS "volumeHebdoMin",
@@ -490,8 +491,8 @@ export function depotsSurClient(client: Client): Depots {
         await requete(
           client,
           `INSERT INTO sorties (id, auteur_id, date_sortie, type_sortie, titre, distance_m, duree_s, denivele_m, notes,
-             fc_moyenne, fc_max, ressenti, rpe, trace_gps_json, trace_masquee, origine, partage, partage_le, masquee, cree_le, modifie_le)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
+             fc_moyenne, fc_max, cadence_moyenne, empreinte_fichier, tours_json, ressenti, rpe, trace_gps_json, trace_masquee, origine, partage, partage_le, masquee, cree_le, modifie_le)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)`,
           [
             s.id,
             s.auteurId,
@@ -504,6 +505,9 @@ export function depotsSurClient(client: Client): Depots {
             s.notes,
             s.fcMoyenne,
             s.fcMax,
+            s.cadenceMoyenne ?? null,
+            s.empreinteFichier ?? null,
+            s.tours ? JSON.stringify(s.tours) : null,
             s.ressenti,
             s.rpe,
             s.traceGps ? JSON.stringify(s.traceGps) : null,

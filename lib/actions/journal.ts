@@ -6,6 +6,8 @@ import { validerSortie, type OrigineSortie, type SaisieSortie } from '@/lib/doma
 import { dateDuJour } from '@/lib/domain/validation';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { lirePointsBruts } from '@/lib/domain/trace-stockee';
+import { lireTours } from '@/lib/domain/tours';
+import { estEmpreinteFichier } from '@/lib/domain/doublons';
 import {
   creerSortie,
   definirPartage,
@@ -84,6 +86,16 @@ async function enregistrer(formData: FormData, origine: OrigineSortie): Promise<
     if (origine === 'fichier' && pointsBruts !== '' && points === null) {
       return { message: 'Les points du fichier n’ont pas pu être lus.', valeurs };
     }
+    const empreinteBrute = texteDe(formData, 'empreinteFichier').trim();
+    if (origine === 'fichier' && empreinteBrute !== '' && !estEmpreinteFichier(empreinteBrute)) {
+      return { message: 'L’empreinte du fichier n’a pas pu être lue.', valeurs };
+    }
+    const toursBruts = texteDe(formData, 'tours');
+    const tours = origine === 'fichier' && toursBruts !== '' ? lireTours(toursBruts) : null;
+    if (origine === 'fichier' && toursBruts !== '' && tours === null) {
+      return { message: 'Les tours du fichier n’ont pas pu être lus.', valeurs };
+    }
+    const cadence = origine === 'fichier' ? entierOuNul(formData, 'cadenceMoyenne') : null;
     return {
       id: await creerSortie(
         usager.id,
@@ -92,6 +104,13 @@ async function enregistrer(formData: FormData, origine: OrigineSortie): Promise<
         origine === 'fichier' ? { refuserDoublon: true } : undefined,
         frequences,
         points ?? undefined,
+        origine === 'fichier'
+          ? {
+              cadenceMoyenne: cadence,
+              empreinteFichier: empreinteBrute === '' ? null : empreinteBrute,
+              tours,
+            }
+          : undefined,
       ),
     };
   } catch (erreur) {
