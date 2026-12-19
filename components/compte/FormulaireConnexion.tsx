@@ -4,6 +4,7 @@ import { useActionState, useId } from 'react';
 import { useT } from '@/components/i18n/Langue';
 import { ChampTexte, MessageForm } from '@/components/ui/Champs';
 import { seConnecter } from '@/lib/actions/compte';
+import { LONGUEUR_SAISIE_CODE } from '@/lib/domain/saisie-code';
 
 export function FormulaireConnexion({ suite }: { suite: string }) {
   const [etat, action, enCours] = useActionState(seConnecter, {});
@@ -35,7 +36,7 @@ export function FormulaireConnexion({ suite }: { suite: string }) {
           requis
           autoComplete="one-time-code"
           inputMode="text"
-          maxLength={32}
+          maxLength={LONGUEUR_SAISIE_CODE}
         />
       ) : (
         <ChampTexte

@@ -93,6 +93,7 @@ describe('second facteur sur un compte', () => {
     );
     const enrolement = await preparerSecondFacteur(usagerId, MOT_DE_PASSE, options());
     expect(enrolement.codes).toHaveLength(8);
+    expect(enrolement.codes[0]).toHaveLength(32);
     expect(normaliserCodeSecours(enrolement.codes[0] ?? '')).toHaveLength(26);
     expect(enrolement.uri).toContain(enrolement.secret);
     expect(await etatSecondFacteur(usagerId, options())).toBe('en-attente');
@@ -130,7 +131,9 @@ describe('second facteur sur un compte', () => {
     const autre = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, plusTard());
     if (autre?.etape !== 'second-facteur') throw new Error('défi attendu');
     const secours = enrolement.codes[0] ?? '';
-    expect(await confirmerDefi(autre.defi, secours, plusTard())).not.toBeNull();
+    const colle = `\n${secours.replaceAll('-', ' ')} `;
+    expect(colle.length).toBeGreaterThan(32);
+    expect(await confirmerDefi(autre.defi, colle, plusTard())).not.toBeNull();
     const encore = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, plusTard());
     if (encore?.etape !== 'second-facteur') throw new Error('défi attendu');
     expect(await confirmerDefi(encore.defi, secours.replace('-', ''), plusTard())).toBeNull();

@@ -8,6 +8,7 @@ import {
   preparerMonSecondFacteur,
   retirerMonSecondFacteur,
 } from '@/lib/actions/second-facteur';
+import { LONGUEUR_SAISIE_CODE } from '@/lib/domain/saisie-code';
 
 export function FormulaireSecondFacteur({ etat }: { etat: 'inactif' | 'en-attente' | 'actif' }) {
   const t = useT();
@@ -93,7 +94,7 @@ function FormulaireActivation() {
         requis
         autoComplete="one-time-code"
         inputMode="text"
-        maxLength={32}
+        maxLength={LONGUEUR_SAISIE_CODE}
       />
       <div className="btn-row">
         <button type="submit" className="btn btn--primary" disabled={enCours}>
@@ -127,7 +128,7 @@ function FormulaireRetrait() {
         requis
         autoComplete="one-time-code"
         inputMode="text"
-        maxLength={32}
+        maxLength={LONGUEUR_SAISIE_CODE}
       />
       <div className="btn-row">
         <button type="submit" className="btn" disabled={enCours}>
