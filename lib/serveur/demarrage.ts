@@ -14,7 +14,8 @@
  * Aucune variable ne permet de sauter ces contrôles. Next.js 16.5.1 n'appelle pas register() pendant `next build`
  * (vérifié le 12 décembre 2026) : la compilation n'est donc pas concernée.
  */
-import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import pg from 'pg';
 import { ErreurConfigurationAge, lireConfigurationAges } from '@/lib/domain/age';
 import { ErreurConfigurationLangues, lireConfigurationLangues } from '@/lib/i18n/locales';
@@ -22,6 +23,7 @@ import { ErreurConfigurationPlateforme, lireIdentitePlateforme } from '@/lib/pla
 import { ErreurConfigurationCourriel, lireConfigurationCourriel, lireEnvironnement } from './courriel/configuration';
 import { ErreurConfigurationStockage, lireConfigurationStockage } from './depots/configuration';
 import { VERSION_SCHEMA } from './depots/postgres';
+import { appliquerMigrations } from '../../scripts/moteur-migrations.mjs';
 
 type Env = Record<string, string | undefined>;
 type Journal = Pick<Console, 'error' | 'warn'>;
@@ -104,6 +106,23 @@ export async function etatBasePostgres(client: pg.ClientBase): Promise<string | 
  * Hors de cet hébergement, rien n'est fait. Ce n'est pas la production : la sauvegarde obligatoire
  * reste celle de `npm run db:migrer` quand RUNAX_ENVIRONNEMENT=production.
  */
+const URL_POSTGRES = /^postgres(ql)?:\/\//;
+
+/** Connexion directe si l'hébergeur en donne une : un pooler de transactions lâcherait mal le verrou. */
+function urlDeMigration(env: Env, urlApplication: string): string {
+  const directe = env.DATABASE_URL_UNPOOLED?.trim() ?? '';
+  if (directe === '') return urlApplication;
+  if (!URL_POSTGRES.test(directe)) {
+    throw new ErreurConfigurationStockage('DATABASE_URL_UNPOOLED doit commencer par postgres:// ou postgresql://.');
+  }
+  return directe;
+}
+
+function dossierMigrations(): string | null {
+  const dossier = join(process.cwd(), 'db', 'migrations');
+  return existsSync(join(dossier, '0001_schema_initial.sql')) ? dossier : null;
+}
+
 export async function migrerBaseHebergee(
   env: Env = process.env,
   arreter: (code: number) => void = (code) => process.exit(code),
@@ -112,15 +131,27 @@ export async function migrerBaseHebergee(
   if ((env.CURSOR_APP_ID?.trim() ?? '') === '') return;
   const configuration = lireConfigurationStockage(env);
   if (configuration.type !== 'postgres') return;
-  // Le script reste hors du paquet Next : il lit db/migrations sur disque.
-  const resultat = spawnSync(process.execPath, ['scripts/db-migrer.mjs'], {
-    cwd: process.cwd(),
-    env: { ...process.env, RUNAX_DATABASE_URL: configuration.url, RUNAX_STOCKAGE: 'postgres' },
-    stdio: 'inherit',
-  });
-  if (resultat.status !== 0) {
-    journal.error('[démarrage] Migrations refusées sur l’aperçu hébergé.');
+  const dossier = dossierMigrations();
+  if (dossier === null) {
+    journal.error('[démarrage] Migrations introuvables sur l’aperçu hébergé.');
     arreter(1);
+    return;
+  }
+  const client = new pg.Client({
+    connectionString: urlDeMigration(env, configuration.url),
+    application_name: 'runax-migrations',
+    connectionTimeoutMillis: 10_000,
+  });
+  try {
+    await client.connect();
+    await appliquerMigrations(client, { dossier });
+  } catch (erreur) {
+    journal.error(
+      `[démarrage] Migrations refusées sur l’aperçu hébergé : ${erreur instanceof Error ? erreur.message : String(erreur)}`,
+    );
+    arreter(1);
+  } finally {
+    await client.end().catch(() => {});
   }
 }
 

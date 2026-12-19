@@ -14,7 +14,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // Les migrations sont lues sur disque au démarrage de l'aperçu hébergé.
+  // Les fichiers SQL sont lus sur disque par le moteur de migrations, embarqué dans le serveur.
   outputFileTracingIncludes: {
     '*': ['./db/migrations/**/*'],
   },
