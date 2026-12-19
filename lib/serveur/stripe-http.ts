@@ -47,17 +47,54 @@ export async function urlCheckout(
   return postStripe('checkout/sessions', corps);
 }
 
-/** Annule tout de suite l'abonnement Stripe. Sans paiement ouvert, ne contacte pas Stripe. */
+const MESSAGE_ANNULATION = 'L’abonnement n’a pas pu être annulé. Le compte n’a pas été retiré.';
+
+/**
+ * Vrai quand Stripe indique que l'abonnement est déjà annulé ou introuvable.
+ * Une seconde annulation, ou une annulation faite dans le portail, ne doit pas bloquer la suppression du compte.
+ */
+export function reponseStripeDejaAnnulee(statutHttp: number, corps: unknown): boolean {
+  if (statutHttp === 404) return true;
+  if (corps === null || typeof corps !== 'object') return false;
+  const ligne = corps as { error?: { code?: unknown; message?: unknown }; status?: unknown };
+  const code = typeof ligne.error?.code === 'string' ? ligne.error.code : '';
+  const message = typeof ligne.error?.message === 'string' ? ligne.error.message : '';
+  if (code === 'resource_missing') return true;
+  if (/already canceled|already cancelled/i.test(message)) return true;
+  const statut = typeof ligne.status === 'string' ? ligne.status : '';
+  return statut === 'canceled' || statut === 'incomplete_expired';
+}
+
+async function lireCorps(reponse: Response): Promise<unknown> {
+  try {
+    return (await reponse.json()) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Annule l'abonnement Stripe avant la suppression du compte.
+ * La clé secrète suffit : le tunnel peut être fermé alors qu'un abonnement existe encore.
+ * Sans clé, aucun appel. Un abonnement déjà annulé est accepté.
+ */
 export async function annulerAbonnementStripe(abonnementStripe: string): Promise<void> {
   const cle = config.stripe.secretKey;
-  if (!paiementPret(process.env) || cle === undefined) return;
-  const reponse = await fetch(`https://api.stripe.com/v1/subscriptions/${encodeURIComponent(abonnementStripe)}`, {
-    method: 'DELETE',
-    headers: { Authorization: `Bearer ${cle}` },
-  });
-  if (!reponse.ok) {
-    throw new ErreurMetier('L’abonnement n’a pas pu être annulé. Le compte n’a pas été retiré.');
+  if (cle === undefined) return;
+  const entetes = { Authorization: `Bearer ${cle}` };
+  const url = `https://api.stripe.com/v1/subscriptions/${encodeURIComponent(abonnementStripe)}`;
+  const lecture = await fetch(url, { headers: entetes });
+  const lu = await lireCorps(lecture);
+  if (!lecture.ok) {
+    if (reponseStripeDejaAnnulee(lecture.status, lu)) return;
+    throw new ErreurMetier(MESSAGE_ANNULATION);
   }
+  if (reponseStripeDejaAnnulee(lecture.status, lu)) return;
+  const suppression = await fetch(url, { method: 'DELETE', headers: entetes });
+  if (suppression.ok) return;
+  const erreur = await lireCorps(suppression);
+  if (reponseStripeDejaAnnulee(suppression.status, erreur)) return;
+  throw new ErreurMetier(MESSAGE_ANNULATION);
 }
 
 export async function urlPortail(clientStripe: string): Promise<string> {

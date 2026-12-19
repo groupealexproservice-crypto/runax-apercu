@@ -705,6 +705,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
       clientStripe: 'cus_fictif_3',
       abonnementStripe: 'sub_fictif_3',
       misAJourLe: instant(21 * JOUR),
+      evenementLe: null,
     },
     {
       usagerId: u(4),
@@ -712,6 +713,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
       clientStripe: null,
       abonnementStripe: null,
       misAJourLe: instant(22 * JOUR),
+      evenementLe: null,
     },
   ];
   const evenementsPaiement: EvenementPaiementStocke[] = [

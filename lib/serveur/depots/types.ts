@@ -417,6 +417,7 @@ export interface DepotEvenementsPaiement {
 
 export interface DepotMessagesCoach {
   duFil(athleteId: string, coachId: string): Promise<MessageCoachStocke[]>;
+  deAuteur(auteurId: string): Promise<MessageCoachStocke[]>;
   recents(limite: number): Promise<MessageCoachStocke[]>;
   inserer(message: MessageCoachStocke): Promise<void>;
   supprimerDe(usagerId: string): Promise<void>;

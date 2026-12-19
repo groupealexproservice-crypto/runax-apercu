@@ -53,15 +53,16 @@ export async function appliquerEvenementPaiement(brut: unknown, options?: Option
     }
     if (usagerId === null || !(await d.usagers.parId(usagerId))) return 'ignore';
     const actuel = await d.abonnements.de(usagerId);
-    // L'horloge de l'événement Stripe, pas celle de la réception : un avis en retard ne réécrit pas un état plus récent.
+    // Seule l'horloge Stripe déjà retenue écarte un avis plus ancien. L'heure de réception ne le fait pas.
     const instantEvenement = lu.creeLe === null ? maintenant : new Date(lu.creeLe * 1000).toISOString();
-    if (actuel && lu.creeLe !== null && actuel.misAJourLe > instantEvenement) return 'ignore';
+    if (actuel?.evenementLe && lu.creeLe !== null && actuel.evenementLe > instantEvenement) return 'ignore';
     await d.abonnements.enregistrer({
       usagerId,
       statut,
       clientStripe: lu.clientStripe ?? actuel?.clientStripe ?? null,
       abonnementStripe: lu.abonnementStripe ?? actuel?.abonnementStripe ?? null,
       misAJourLe: instantEvenement,
+      evenementLe: lu.creeLe === null ? (actuel?.evenementLe ?? null) : instantEvenement,
     });
     return 'applique';
   });

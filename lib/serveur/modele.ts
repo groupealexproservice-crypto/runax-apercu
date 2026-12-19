@@ -335,6 +335,11 @@ export interface AbonnementStocke {
   clientStripe: string | null;
   abonnementStripe: string | null;
   misAJourLe: string;
+  /**
+   * Horodatage Stripe du dernier avis appliqué. Null si l'état vient d'une réception sans horloge Stripe :
+   * l'heure de réception ne sert pas à écarter un avis plus récent.
+   */
+  evenementLe: string | null;
 }
 
 /** Événement Stripe déjà traité. L'identifiant Stripe est la clé d'idempotence. */

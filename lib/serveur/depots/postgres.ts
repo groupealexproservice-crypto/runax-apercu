@@ -130,7 +130,7 @@ const COLONNES_PROFIL = `usager_id AS "usagerId", discipline, objectif, niveau, 
   disponibilites, historique, mis_a_jour_le AS "misAJourLe"`;
 
 const COLONNES_ABONNEMENT = `usager_id AS "usagerId", statut, client_stripe AS "clientStripe",
-  abonnement_stripe AS "abonnementStripe", mis_a_jour_le AS "misAJourLe"`;
+  abonnement_stripe AS "abonnementStripe", mis_a_jour_le AS "misAJourLe", evenement_le AS "evenementLe"`;
 
 const COLONNES_EVENEMENT_PAIEMENT = `id, type_evenement AS "typeEvenement", recu_le AS "recuLe"`;
 
@@ -1258,11 +1258,12 @@ export function depotsSurClient(client: Client): Depots {
       async enregistrer(a) {
         await requete(
           client,
-          `INSERT INTO abonnements (usager_id, statut, client_stripe, abonnement_stripe, mis_a_jour_le)
-           VALUES ($1, $2, $3, $4, $5)
+          `INSERT INTO abonnements (usager_id, statut, client_stripe, abonnement_stripe, mis_a_jour_le, evenement_le)
+           VALUES ($1, $2, $3, $4, $5, $6)
            ON CONFLICT (usager_id) DO UPDATE SET statut = EXCLUDED.statut, client_stripe = EXCLUDED.client_stripe,
-             abonnement_stripe = EXCLUDED.abonnement_stripe, mis_a_jour_le = EXCLUDED.mis_a_jour_le`,
-          [a.usagerId, a.statut, a.clientStripe, a.abonnementStripe, a.misAJourLe],
+             abonnement_stripe = EXCLUDED.abonnement_stripe, mis_a_jour_le = EXCLUDED.mis_a_jour_le,
+             evenement_le = EXCLUDED.evenement_le`,
+          [a.usagerId, a.statut, a.clientStripe, a.abonnementStripe, a.misAJourLe, a.evenementLe],
         );
       },
       lister: () => lignes<AbonnementStocke>(client, `SELECT ${COLONNES_ABONNEMENT} FROM abonnements ORDER BY ordre`),
@@ -1289,6 +1290,12 @@ export function depotsSurClient(client: Client): Depots {
           client,
           `SELECT ${COLONNES_MESSAGE} FROM messages_coach WHERE athlete_id = $1 AND coach_id = $2 ORDER BY ordre`,
           [athleteId, coachId],
+        ),
+      deAuteur: (auteurId) =>
+        lignes<MessageCoachStocke>(
+          client,
+          `SELECT ${COLONNES_MESSAGE} FROM messages_coach WHERE auteur_id = $1 ORDER BY ordre`,
+          [auteurId],
         ),
       recents: (limite) =>
         lignes<MessageCoachStocke>(

@@ -469,20 +469,27 @@ async function abonnementExporte(d: Depots, usagerId: string): Promise<Record<st
 async function messagesExporte(d: Depots, usagerId: string): Promise<Record<string, unknown>[]> {
   const affectations = [...(await d.affectations.deAthlete(usagerId)), ...(await d.affectations.deCoach(usagerId))];
   const vus = new Set<string>();
-  const fils = [];
-  for (const affectation of affectations) {
-    const cle = `${affectation.athleteId}:${affectation.coachId}`;
-    if (vus.has(cle)) continue;
+  const fils: Record<string, unknown>[] = [];
+  const pousser = async (athleteId: string, coachId: string, role: 'athlete' | 'coach' | 'equipe') => {
+    const cle = `${athleteId}:${coachId}`;
+    if (vus.has(cle)) return;
     vus.add(cle);
-    const messages = await d.messagesCoach.duFil(affectation.athleteId, affectation.coachId);
+    const messages = await d.messagesCoach.duFil(athleteId, coachId);
     fils.push({
-      role: affectation.athleteId === usagerId ? 'athlete' : 'coach',
+      role,
       messages: messages.map((m) => ({
         texte: m.texte,
         creeLe: m.creeLe,
         ecritParMoi: m.auteurId === usagerId,
       })),
     });
+  };
+  for (const affectation of affectations) {
+    await pousser(affectation.athleteId, affectation.coachId, affectation.athleteId === usagerId ? 'athlete' : 'coach');
+  }
+  // Un message écrit par l'équipe dans un fil dont elle n'est pas partie : il figure dans son export.
+  for (const message of await d.messagesCoach.deAuteur(usagerId)) {
+    await pousser(message.athleteId, message.coachId, 'equipe');
   }
   return fils;
 }

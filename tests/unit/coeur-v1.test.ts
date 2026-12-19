@@ -4,6 +4,7 @@ import { peutEcrireFil, peutLireFil, validerMessage } from '@/lib/domain/message
 import { validerOnboarding } from '@/lib/domain/onboarding';
 import { lireEvenementStripe, paiementPret, statutApresEvenement } from '@/lib/domain/paiement';
 import { appliquerEvenementPaiement } from '@/lib/serveur/abonnement';
+import { reponseStripeDejaAnnulee } from '@/lib/serveur/stripe-http';
 import { exporterDonnees } from '@/lib/serveur/comptes';
 import { depotsSurDonnees } from '@/lib/serveur/depots/json';
 import type { Stockage } from '@/lib/serveur/depots';
@@ -172,6 +173,42 @@ describe('abonnement', () => {
     expect(await appliquerEvenementPaiement(tardif, options)).toBe('ignore');
     expect((await stockage.lire((d) => d.abonnements.de('u1')))?.statut).toBe('resilie');
   });
+
+  it('n’écarte pas un avis Stripe parce que l’état précédent n’a que l’heure de réception', async () => {
+    const stockage = stockageMemoire();
+    await stockage.transaction(async (d) => {
+      await d.usagers.inserer(usagerDeTest('u1'));
+    });
+    const options = { stockage, maintenant: new Date('2026-12-12T15:00:00.000Z') };
+    const sansHorloge = {
+      id: 'evt_sans_horloge',
+      type: 'invoice.payment_failed',
+      data: { object: { customer: 'cus_1', subscription: 'sub_1', metadata: { usagerId: 'u1' } } },
+    };
+    const suivant = {
+      id: 'evt_suivant',
+      type: 'customer.subscription.updated',
+      created: 1_700_000_300,
+      data: { object: { id: 'sub_1', customer: 'cus_1', metadata: { usagerId: 'u1' }, status: 'active' } },
+    };
+    expect(await appliquerEvenementPaiement(sansHorloge, options)).toBe('applique');
+    expect(await appliquerEvenementPaiement(suivant, options)).toBe('applique');
+    expect((await stockage.lire((d) => d.abonnements.de('u1')))?.statut).toBe('actif');
+  });
+});
+
+describe('annulation Stripe déjà faite', () => {
+  it('accepte un abonnement déjà annulé ou introuvable', () => {
+    expect(reponseStripeDejaAnnulee(404, { error: { code: 'resource_missing' } })).toBe(true);
+    expect(
+      reponseStripeDejaAnnulee(400, {
+        error: { message: 'You cannot cancel a subscription that is already canceled.' },
+      }),
+    ).toBe(true);
+    expect(reponseStripeDejaAnnulee(200, { status: 'canceled' })).toBe(true);
+    expect(reponseStripeDejaAnnulee(200, { status: 'active' })).toBe(false);
+    expect(reponseStripeDejaAnnulee(500, { error: { message: 'unavailable' } })).toBe(false);
+  });
 });
 
 function usagerDeTest(id: string): UsagerStocke {
@@ -224,6 +261,10 @@ describe('fil athlète et coach', () => {
 
     await stockage.transaction(async (d) => {
       await d.affectations.modifier('proposee', { statut: 'terminee', termineeLe: '2026-12-02T00:00:00.000Z' });
+    });
+    expect(await filPour('coach', 'athlete', false, options)).toMatchObject({ ecriture: false });
+
+    await stockage.transaction(async (d) => {
       await d.affectations.inserer(affectation('ouverte', 'active'));
     });
     expect(await filPour('coach', 'athlete', false, options)).toMatchObject({ ecriture: true });
@@ -280,6 +321,7 @@ describe('export du compte', () => {
         clientStripe: 'cus_secret',
         abonnementStripe: 'sub_secret',
         misAJourLe: '2026-12-12T15:00:00.000Z',
+        evenementLe: null,
       });
       await d.affectations.inserer(affectation('ouverte', 'active'));
       await d.messagesCoach.inserer({
@@ -297,5 +339,26 @@ describe('export du compte', () => {
     expect(exporte.abonnement).toEqual({ statut: 'actif', misAJourLe: '2026-12-12T15:00:00.000Z' });
     expect(exporte.sorties).toMatchObject([{ ressenti: 'Jambes lourdes.', rpe: 9 }]);
     expect(exporte.messagesCoach).toMatchObject([{ messages: [{ texte: 'On allège dimanche.', ecritParMoi: true }] }]);
+
+    await stockage.transaction(async (d) => {
+      await d.usagers.inserer(usagerDeTest('admin'));
+      await d.messagesCoach.inserer({
+        id: 'm-admin',
+        athleteId: 'athlete',
+        coachId: 'coach',
+        auteurId: 'admin',
+        texte: 'Je note l’allègement.',
+        creeLe: '2026-12-18T19:00:00.000Z',
+      });
+    });
+    const exportAdmin = await exporterDonnees('admin', options);
+    expect(exportAdmin.messagesCoach).toMatchObject([
+      {
+        role: 'equipe',
+        messages: expect.arrayContaining([
+          { texte: 'Je note l’allègement.', creeLe: '2026-12-18T19:00:00.000Z', ecritParMoi: true },
+        ]),
+      },
+    ]);
   });
 });

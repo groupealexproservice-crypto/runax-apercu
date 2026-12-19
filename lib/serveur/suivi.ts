@@ -74,22 +74,41 @@ function affectationRetenue<T extends { statut: string }>(candidats: T[]): T | u
   return candidats.find((a) => a.statut === 'active') ?? candidats[0];
 }
 
+/** Lecture après accord (suivi en cours ou terminé). Écriture seulement pendant le suivi. */
+function droitsDuFil(statuts: readonly string[]): { active: boolean; lisible: boolean } {
+  const active = statuts.includes('active');
+  return { active, lisible: active || statuts.includes('terminee') };
+}
+
+/** Une ligne par correspondant : le suivi en cours, sinon le dernier suivi terminé. */
+function filsLisibles<T extends { statut: string }>(affectations: T[], cle: (affectation: T) => string): T[] {
+  const parCle = new Map<string, T[]>();
+  for (const affectation of affectations) {
+    const id = cle(affectation);
+    const liste = parCle.get(id) ?? [];
+    liste.push(affectation);
+    parCle.set(id, liste);
+  }
+  const retenues: T[] = [];
+  for (const liste of parCle.values()) {
+    const retenue = liste.find((a) => a.statut === 'active') ?? liste.find((a) => a.statut === 'terminee');
+    if (retenue) retenues.push(retenue);
+  }
+  return retenues;
+}
+
 async function paireDe(
   d: Depots,
   lecteurId: string,
   correspondantId: string,
-): Promise<{ athleteId: string; coachId: string; active: boolean } | null> {
-  const commeAthlete = affectationRetenue(
-    (await d.affectations.deAthlete(lecteurId)).filter((a) => a.coachId === correspondantId),
-  );
-  if (commeAthlete) {
-    return { athleteId: lecteurId, coachId: correspondantId, active: commeAthlete.statut === 'active' };
+): Promise<{ athleteId: string; coachId: string; active: boolean; lisible: boolean } | null> {
+  const commeAthlete = (await d.affectations.deAthlete(lecteurId)).filter((a) => a.coachId === correspondantId);
+  if (commeAthlete.length > 0) {
+    return { athleteId: lecteurId, coachId: correspondantId, ...droitsDuFil(commeAthlete.map((a) => a.statut)) };
   }
-  const commeCoach = affectationRetenue(
-    (await d.affectations.deCoach(lecteurId)).filter((a) => a.athleteId === correspondantId),
-  );
-  if (commeCoach) {
-    return { athleteId: correspondantId, coachId: lecteurId, active: commeCoach.statut === 'active' };
+  const commeCoach = (await d.affectations.deCoach(lecteurId)).filter((a) => a.athleteId === correspondantId);
+  if (commeCoach.length > 0) {
+    return { athleteId: correspondantId, coachId: lecteurId, ...droitsDuFil(commeCoach.map((a) => a.statut)) };
   }
   return null;
 }
@@ -119,8 +138,8 @@ export async function filPour(
 ): Promise<FilCoach | null> {
   return stockageDe(options).lire(async (d) => {
     const paire = await paireDe(d, lecteurId, correspondantId);
-    // Sans accord de l'athlète, le fil n'existe pas pour les deux personnes. L'équipe autorisée peut encore le lire.
-    if (!paire || (!estAdmin && !paire.active)) return null;
+    // Sans accord, le fil reste fermé. Un suivi terminé reste lisible. L'équipe autorisée peut toujours le lire.
+    if (!paire || (!estAdmin && !paire.lisible)) return null;
     return filDePaire(d, lecteurId, paire.athleteId, paire.coachId, estAdmin, paire.active);
   });
 }
@@ -134,11 +153,10 @@ export async function filPourEquipe(
   options?: OptionsStockage,
 ): Promise<FilCoach | null> {
   return stockageDe(options).lire(async (d) => {
-    const affectation = affectationRetenue(
-      (await d.affectations.deAthlete(athleteId)).filter((a) => a.coachId === coachId),
-    );
-    if (!affectation || (!estAdmin && affectation.statut !== 'active')) return null;
-    return filDePaire(d, lecteurId, athleteId, coachId, estAdmin, affectation.statut === 'active');
+    const affectations = (await d.affectations.deAthlete(athleteId)).filter((a) => a.coachId === coachId);
+    const droits = droitsDuFil(affectations.map((a) => a.statut));
+    if (affectations.length === 0 || (!estAdmin && !droits.lisible)) return null;
+    return filDePaire(d, lecteurId, athleteId, coachId, estAdmin, droits.active);
   });
 }
 
@@ -146,12 +164,14 @@ export interface Correspondant {
   id: string;
   pseudo: string;
   role: 'coach' | 'athlete';
+  /** Suivi terminé : le fil se lit, il ne reçoit plus de message. */
+  clos: boolean;
 }
 
 export async function correspondantsDe(usagerId: string, options?: OptionsStockage): Promise<Correspondant[]> {
   return stockageDe(options).lire(async (d) => {
-    const commeAthlete = (await d.affectations.deAthlete(usagerId)).filter((a) => a.statut === 'active');
-    const commeCoach = (await d.affectations.deCoach(usagerId)).filter((a) => a.statut === 'active');
+    const commeAthlete = filsLisibles(await d.affectations.deAthlete(usagerId), (a) => a.coachId);
+    const commeCoach = filsLisibles(await d.affectations.deCoach(usagerId), (a) => a.athleteId);
     const ids = [...commeAthlete.map((a) => a.coachId), ...commeCoach.map((a) => a.athleteId)];
     const usagers = await d.usagers.parIds(ids);
     const pseudoDe = new Map(usagers.map((u) => [u.id, u.pseudo]));
@@ -160,11 +180,13 @@ export async function correspondantsDe(usagerId: string, options?: OptionsStocka
         id: a.coachId,
         pseudo: pseudoDe.get(a.coachId) ?? 'Coach',
         role: 'coach' as const,
+        clos: a.statut !== 'active',
       })),
       ...commeCoach.map((a) => ({
         id: a.athleteId,
         pseudo: pseudoDe.get(a.athleteId) ?? 'Athlète',
         role: 'athlete' as const,
+        clos: a.statut !== 'active',
       })),
     ];
   });

@@ -940,6 +940,9 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
       async duFil(athleteId, coachId) {
         return (d.messagesCoach ?? []).filter((m) => m.athleteId === athleteId && m.coachId === coachId).map(copie);
       },
+      async deAuteur(auteurId) {
+        return (d.messagesCoach ?? []).filter((m) => m.auteurId === auteurId).map(copie);
+      },
       async recents(limite) {
         return (d.messagesCoach ?? [])
           .map((message, rang) => ({ message, rang }))

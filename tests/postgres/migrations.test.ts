@@ -47,6 +47,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0008_limitation_tentatives.sql',
   '0009_second_facteur.sql',
   '0010_coeur_v1.sql',
+  '0011_abonnement_evenement.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

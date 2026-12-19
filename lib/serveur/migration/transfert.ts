@@ -276,7 +276,9 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   // courriels en français, pays inconnu, âge minimal de 14 ans, aucun changement d'adresse en cours, aucune fréquence
   // cardiaque, aucun message lié à un avis, décision sans mesure sur un profil. Une entrée qui n'est pas un objet reste
   // telle quelle : l'analyse la signalera.
-  const objets = (cle: 'usagers' | 'sorties' | 'courriels' | 'jetons' | 'decisions'): Record<string, unknown>[] => {
+  const objets = (
+    cle: 'usagers' | 'sorties' | 'courriels' | 'jetons' | 'decisions' | 'abonnements',
+  ): Record<string, unknown>[] => {
     const liste = (brut as Record<string, unknown> | null)?.[cle];
     return Array.isArray(liste)
       ? liste.filter((e): e is Record<string, unknown> => e !== null && typeof e === 'object' && !Array.isArray(e))
@@ -313,6 +315,9 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
     if (!('fcMax' in champs)) champs.fcMax = null;
     if (!('ressenti' in champs)) champs.ressenti = '';
     if (!('rpe' in champs)) champs.rpe = null;
+  }
+  for (const champs of objets('abonnements')) {
+    if (!('evenementLe' in champs)) champs.evenementLe = null;
   }
   return brut;
 }

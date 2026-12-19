@@ -29,7 +29,9 @@ export default async function Page() {
               {correspondants.map((c) => (
                 <li key={`${c.role}-${c.id}`}>
                   <article className="carte-sortie">
-                    <p className="carte-sortie__meta">{c.role === 'coach' ? 'Coach' : 'Athlète'}</p>
+                    <p className="carte-sortie__meta">
+                      {c.clos ? 'Suivi terminé' : c.role === 'coach' ? 'Coach' : 'Athlète'}
+                    </p>
                     <h2 className="carte-sortie__titre">
                       <Link href={`/mon-espace/messages/${c.id}`}>{c.pseudo}</Link>
                     </h2>

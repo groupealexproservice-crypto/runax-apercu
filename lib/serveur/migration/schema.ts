@@ -339,6 +339,7 @@ export const COLLECTIONS = {
       clientStripe: texteOuNul,
       abonnementStripe: texteOuNul,
       misAJourLe: horodatage,
+      evenementLe: horodatageOuNul,
     },
     uniques: [['usagerId']],
     comptes: ['usagerId'],
