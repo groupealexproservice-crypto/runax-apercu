@@ -4,7 +4,7 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(10, 10, 12, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: saturate(140%) blur(10px);
   -webkit-backdrop-filter: saturate(140%) blur(10px);
   border-bottom: 1px solid var(--line);
@@ -13,7 +13,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  background: linear-gradient(180deg, rgba(10, 10, 12, 0.85), rgba(10, 10, 12, 0));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0));
   border-bottom-color: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -40,7 +40,7 @@
   font-weight: 500;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: #d6d4cf;
+  color: var(--muted);
 }
 .hdr__nav a {
   display: inline-block;
@@ -49,11 +49,11 @@
   white-space: nowrap;
 }
 .hdr__nav a:hover {
-  color: #fff;
+  color: var(--chalk);
 }
 .hdr__nav a[aria-current='page'],
 .hdr__nav a[data-active='true'] {
-  color: #fff;
+  color: var(--chalk);
   border-color: var(--accent);
 }
 .hdr__act {
@@ -81,7 +81,7 @@
   padding: 10px 2px;
 }
 .hdr__link:hover {
-  color: #fff;
+  color: var(--chalk);
 }
 .burger {
   display: none;
@@ -262,11 +262,11 @@
 .menu-m nav a span {
   font-family: var(--font-display);
   font-size: 0.875rem;
-  color: var(--accent);
+  color: var(--accent-ink);
   letter-spacing: 0.14em;
 }
 .menu-m nav a[aria-current='page'] {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .menu-m__foot {
   display: grid;
@@ -276,7 +276,7 @@
 
 /* Pied de page */
 .ftr {
-  background: #070708;
+  background: var(--graphite-1);
   border-top: 1px solid var(--line);
   padding: clamp(48px, 7vw, 80px) 0 calc(28px + env(safe-area-inset-bottom));
   margin-top: 0;
@@ -325,7 +325,7 @@
   display: inline-block;
   padding: 6px 0;
   font-size: 0.875rem;
-  color: #cfcdc8;
+  color: var(--muted);
   text-decoration: none;
   background: none;
   border: 0;
@@ -333,7 +333,7 @@
 }
 .ftr__col a:hover,
 .ftr__col button:hover {
-  color: #fff;
+  color: var(--chalk);
 }
 .ftr__bot {
   display: flex;
@@ -492,7 +492,7 @@ body:has(input:focus, select:focus, textarea:focus) .alex-fab {
 }
 .cookie p {
   font-size: 0.875rem;
-  color: #cfcdc8;
+  color: var(--muted);
 }
 .cookie__actions {
   display: grid;

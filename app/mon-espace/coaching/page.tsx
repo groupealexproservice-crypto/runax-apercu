@@ -31,18 +31,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
     <>
       <PageHero
         kicker="Mon espace"
-        title="Mon coaching"
+        title="Plan"
         lead="Le coaching est attribué par l’équipe BENEX ATHLETIC. Vous acceptez ou refusez chaque proposition, et vous pouvez mettre fin au suivi à tout moment."
-        crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/mon-espace', label: 'Mon espace' },
-          { label: 'Mon coaching' },
-        ]}
+        crumbs={[{ href: '/', label: 'Accueil' }, { href: '/mon-espace', label: 'Mon espace' }, { label: 'Plan' }]}
       />
       <section className="sec">
         <div className="wrap">
           {avisTexte ? <MessageForm etat={{ reussi: true, message: avisTexte }} id="avis-coaching" /> : null}
           <HealthNote />
+          <p className="callout">
+            Coaching humain : 35 $ CA/mois + taxes. Le paiement reste fermé sur cet aperçu.{' '}
+            <Link href="/mon-espace/messages">Ouvrir les messages</Link>
+          </p>
           {coach ? (
             <p className="small">
               Vous avez aussi le rôle coach : <Link href="/mon-espace/coach">ouvrir l’espace coach</Link>.

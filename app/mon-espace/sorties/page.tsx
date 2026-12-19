@@ -18,22 +18,18 @@ export default async function Page() {
     <>
       <PageHero
         kicker="Mon espace"
-        title="Mon journal"
-        lead={`${sorties.length} sortie${sorties.length > 1 ? 's' : ''}. Chaque sortie reste privée jusqu’à ce que vous la partagiez.`}
-        crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/mon-espace', label: 'Mon espace' },
-          { label: 'Mon journal' },
-        ]}
+        title="Activités"
+        lead={`${sorties.length} sortie${sorties.length > 1 ? 's' : ''}. Chaque sortie reste privée jusqu’à ce que vous la partagiez. Les positions GPS ne sont pas conservées : aucun tracé n’est dessiné ici.`}
+        crumbs={[{ href: '/', label: 'Accueil' }, { href: '/mon-espace', label: 'Mon espace' }, { label: 'Activités' }]}
       />
       <section className="sec">
         <div className="wrap">
           <div className="btn-row">
             <Link className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
-              Ajouter une sortie
+              Enregistrer une sortie
             </Link>
             <Link className="btn btn--ghost" href="/outils/import">
-              Importer un fichier FIT, GPX ou TCX
+              Importer GPX / FIT
             </Link>
           </div>
           {sorties.length === 0 ? (
@@ -52,6 +48,7 @@ export default async function Page() {
                     distanceM={s.distanceM}
                     dureeS={s.dureeS}
                     allure={s.allure}
+                    rpe={s.rpe}
                     pied={<span>{s.partage === 'membres' ? 'Partagée avec les membres' : 'Privée'}</span>}
                   />
                 </li>

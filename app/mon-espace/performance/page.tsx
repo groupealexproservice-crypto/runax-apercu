@@ -16,6 +16,7 @@ import {
   type SemaineSuivie,
 } from '@/lib/domain/fenetres';
 import { dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
+import { recordsDuJournal } from '@/lib/domain/records';
 import { journalDe } from '@/lib/serveur/journal';
 import { profilCoureurDe } from '@/lib/serveur/suivi';
 import { exigerUsager } from '@/lib/serveur/vue';
@@ -54,6 +55,14 @@ export default async function Page() {
   const seulementFutures = horsFenetre && sorties.every((sortie) => sortie.date > aujourdhui);
   const seulementAnciennes =
     horsFenetre && debutPeriode !== undefined && sorties.every((sortie) => sortie.date <= debutPeriode);
+  const records = recordsDuJournal(sorties);
+  const parType = new Map<string, { seances: number; distanceM: number }>();
+  for (const sortie of sorties) {
+    const actuel = parType.get(sortie.typeLibelle) ?? { seances: 0, distanceM: 0 };
+    actuel.seances += 1;
+    actuel.distanceM += sortie.distanceM;
+    parType.set(sortie.typeLibelle, actuel);
+  }
 
   return (
     <>
@@ -131,7 +140,36 @@ export default async function Page() {
                       : `Aucune séance n’entre dans les ${SEMAINES_SUIVI} fenêtres affichées. Les totaux sont à zéro.`}
                 </p>
               ) : null}
+              <h2>Kilomètres par fenêtre de 7 jours</h2>
+              <Histogramme semaines={semaines} />
+              <h2>Charge RPE</h2>
               <Courbe semaines={semaines} />
+              <h2>Répartition par type</h2>
+              <ul>
+                {[...parType.entries()].map(([type, total]) => (
+                  <li key={type}>
+                    {type} · {total.seances} · {formaterKm(total.distanceM)} km
+                  </li>
+                ))}
+              </ul>
+              <h2>Records du journal</h2>
+              {records.distance && records.duree ? (
+                <ul>
+                  <li>
+                    Plus longue distance : {formaterKm(records.distance.distanceM)} km, {records.distance.titre}
+                  </li>
+                  <li>
+                    Plus longue durée : {Math.round(records.duree.dureeS / 60)} min, {records.duree.titre}
+                  </li>
+                  <li>
+                    {records.allure
+                      ? `Allure la plus rapide, à partir de 1 km : ${records.allure.allure}, ${records.allure.titre}`
+                      : 'Aucune sortie d’au moins 1 km pour une allure record.'}
+                  </li>
+                </ul>
+              ) : (
+                <p>Aucun record : le journal est vide.</p>
+              )}
               <div className="table-scroll">
                 <table className="table-charge">
                   <caption>
@@ -197,6 +235,29 @@ export default async function Page() {
   );
 }
 
+function Histogramme({ semaines }: { semaines: SemaineSuivie[] }) {
+  const largeur = 720;
+  const hauteur = 220;
+  const marge = 28;
+  const maximum = Math.max(1, ...semaines.map((semaine) => semaine.distanceM));
+  const largeurBarre = (largeur - marge * 2) / Math.max(semaines.length, 1) - 8;
+  return (
+    <svg
+      className="histo"
+      viewBox={`0 0 ${largeur} ${hauteur}`}
+      role="img"
+      aria-label="Histogramme des kilomètres par fenêtre de sept jours"
+    >
+      {semaines.map((semaine, index) => {
+        const hauteurBarre = (semaine.distanceM / maximum) * (hauteur - marge * 2);
+        const x = marge + index * ((largeur - marge * 2) / semaines.length);
+        const y = hauteur - marge - hauteurBarre;
+        return <rect key={semaine.fin} x={x} y={y} width={Math.max(largeurBarre, 4)} height={hauteurBarre} />;
+      })}
+    </svg>
+  );
+}
+
 function Courbe({ semaines }: { semaines: SemaineSuivie[] }) {
   const largeur = 720;
   const hauteur = 220;
@@ -217,7 +278,7 @@ function Courbe({ semaines }: { semaines: SemaineSuivie[] }) {
     >
       <polyline points={points.map((point) => `${point.x},${point.y}`).join(' ')} />
       {points.map((point) => (
-        <circle key={point.fin} cx={point.x} cy={point.y} r="3.5" fill="#ff6038" />
+        <circle key={point.fin} cx={point.x} cy={point.y} r="3.5" fill="#fc4c02" />
       ))}
     </svg>
   );

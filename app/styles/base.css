@@ -1,25 +1,28 @@
 /* BENEX ATHLETIC — jetons et base. Une seule source de vérité pour couleurs, typographies, espacements et durées. */
 :root {
-  /* Couleurs de marque */
-  --graphite: #101013;
-  --graphite-0: #070708;
-  --graphite-1: #121216;
-  --graphite-2: #17171c;
-  --graphite-3: #1e1e24;
-  --line: #2e2e36;
-  --line-2: #3a3a42;
-  --chalk: #f5f4f1;
-  --chalk-2: #e9e7e2;
-  --muted: #a7a5a0;
-  /* Gris secondaire éclairci par rapport à la maquette (#77756f) pour tenir 4,5:1 sur le fond. */
-  --muted-2: #8e8c86;
-  --accent: #ff6038;
-  --accent-soft: rgba(255, 96, 56, 0.14);
-  --accent-line: rgba(255, 96, 56, 0.5);
-  --warn: #f2c14e;
-  --ok: #7fd19b;
-  --ink: #111114;
-  --ink-muted: #4d4b46;
+  /* Palette claire : blanc, noir profond, accent sport. Les petits textes orange et verts sont assombris pour 4,5:1. */
+  --graphite: #0b0d10;
+  --graphite-0: #ffffff;
+  --graphite-1: #f6f7f9;
+  --graphite-2: #ffffff;
+  --graphite-3: #f6f7f9;
+  --line: #e5e7eb;
+  --line-2: #e5e7eb;
+  --chalk: #0b0d10;
+  --chalk-2: #0b0d10;
+  --muted: #525866;
+  --muted-2: #525866;
+  --accent: #fc4c02;
+  --accent-ink: #9a3412;
+  --accent-soft: rgba(252, 76, 2, 0.12);
+  --accent-line: rgba(194, 65, 12, 0.55);
+  --warn: #92400e;
+  --ok: #047857;
+  --ok-vif: #10b981;
+  --ink: #0b0d10;
+  --ink-muted: #525866;
+  --inverse: #0b0d10;
+  --inverse-text: #ffffff;
 
   /* Typographie */
   --font-display: var(--font-barlow), 'Oswald', 'Arial Narrow', sans-serif;
@@ -71,7 +74,7 @@ html {
   text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-h) + 16px);
   background: var(--graphite-0);
-  color-scheme: dark;
+  color-scheme: light;
 }
 html,
 body {
@@ -153,8 +156,8 @@ ol {
   left: 12px;
   top: -80px;
   z-index: 100;
-  background: var(--chalk);
-  color: var(--ink);
+  background: var(--inverse);
+  color: var(--inverse-text);
   padding: 12px 18px;
   border-radius: var(--r-pill);
   font-weight: 600;

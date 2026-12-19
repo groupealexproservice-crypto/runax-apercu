@@ -13,6 +13,7 @@ export function CarteSortie({
   distanceM,
   dureeS,
   allure,
+  rpe,
   pied,
 }: {
   href: string;
@@ -22,6 +23,7 @@ export function CarteSortie({
   distanceM: number;
   dureeS: number;
   allure: string;
+  rpe?: number | null;
   pied?: ReactNode;
 }) {
   return (
@@ -46,6 +48,15 @@ export function CarteSortie({
           <dd>{allure}</dd>
         </div>
       </dl>
+      {rpe !== undefined ? (
+        <p>
+          {rpe === null ? (
+            <span className="badge-rpe">RPE non noté</span>
+          ) : (
+            <span className={rpe >= 8 ? 'badge-rpe badge-rpe--haut' : 'badge-rpe badge-rpe--ok'}>RPE {rpe}</span>
+          )}
+        </p>
+      ) : null}
       {pied ? <div className="carte-sortie__pied">{pied}</div> : null}
     </article>
   );

@@ -7,6 +7,9 @@ import { libelleDiscipline, libelleNiveau } from '@/lib/domain/onboarding';
 import { dateDuJour } from '@/lib/domain/validation';
 import { athletesDeCoach, estCoach } from '@/lib/serveur/coaching';
 import { suiviDesAthletes } from '@/lib/serveur/suivi';
+import { alerteOuverte } from '@/lib/domain/pilotage';
+import { deciderAlerteCoach } from '@/lib/actions/pilotage';
+import { posteDe } from '@/lib/serveur/pilotage';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -20,6 +23,13 @@ export default async function Page() {
   if (!(await estCoach(usager.id))) notFound();
   const athletes = await athletesDeCoach(usager.id);
   const suivis = new Map((await suiviDesAthletes(usager.id, dateDuJour(new Date()))).map((s) => [s.athleteId, s]));
+  const postes = new Map(
+    await Promise.all(
+      athletes
+        .filter((athlete) => athlete.statut === 'active')
+        .map(async (athlete) => [athlete.athleteId, await posteDe(athlete.athleteId)] as const),
+    ),
+  );
 
   return (
     <>
@@ -48,6 +58,7 @@ export default async function Page() {
                       {libelleStatutAffectation(a.statut)} · {a.nbProgrammesPublies} programme(s) publié(s)
                     </p>
                     <h2 className="carte-sortie__titre">{a.athletePseudo}</h2>
+                    {a.statut === 'active' ? <StatutAlertes alertes={postes.get(a.athleteId)?.alertes ?? []} /> : null}
                     {a.statut === 'active' ? (
                       <>
                         {suivis.get(a.athleteId)?.profil ? (
@@ -70,6 +81,34 @@ export default async function Page() {
                         ) : (
                           <p className="small">Aucune alerte de charge sur 7 jours.</p>
                         )}
+                        {(postes.get(a.athleteId)?.alertes ?? [])
+                          .filter((alerte) => alerteOuverte(alerte.statut))
+                          .map((alerte) => (
+                            <div key={alerte.id} className="btn-row">
+                              <form action={deciderAlerteCoach}>
+                                <input type="hidden" name="athleteId" value={a.affectationId} />
+                                <input type="hidden" name="alerteId" value={alerte.id} />
+                                <button
+                                  className="btn btn--primary"
+                                  type="submit"
+                                  name="decision"
+                                  value="validee_envoyee"
+                                >
+                                  Valider
+                                </button>
+                              </form>
+                              <form action={deciderAlerteCoach}>
+                                <input type="hidden" name="athleteId" value={a.affectationId} />
+                                <input type="hidden" name="alerteId" value={alerte.id} />
+                                <button className="btn btn--ghost" type="submit" name="decision" value="ignoree">
+                                  Ignorer
+                                </button>
+                              </form>
+                              <Link className="btn btn--ghost" href={`/mon-espace/coach/athletes/${a.affectationId}`}>
+                                Ajuster
+                              </Link>
+                            </div>
+                          ))}
                         <p>
                           <Link href={`/mon-espace/coach/athletes/${a.affectationId}`}>Ouvrir le suivi</Link>
                           {' · '}
@@ -90,4 +129,15 @@ export default async function Page() {
       </section>
     </>
   );
+}
+
+function StatutAlertes({ alertes }: { alertes: { statut: string; code: string }[] }) {
+  const ouvertes = alertes.filter((alerte) => alerte.statut === 'detectee' || alerte.statut === 'a_valider_coach');
+  const rouge = ouvertes.some((alerte) => alerte.code === 'mots-cles' || alerte.statut === 'a_valider_coach');
+  const classe = ouvertes.length === 0 ? '' : rouge ? ' pastille-statut--rouge' : ' pastille-statut--ambre';
+  const texte =
+    ouvertes.length === 0
+      ? 'Aucune alerte ouverte'
+      : `${ouvertes.length} alerte${ouvertes.length > 1 ? 's' : ''} ouverte${ouvertes.length > 1 ? 's' : ''}`;
+  return <p className={`pastille-statut${classe}`}>{texte}</p>;
 }

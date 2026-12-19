@@ -29,8 +29,8 @@ describe('Manifeste de l’application', () => {
     expect(m.scope).toBe('/');
     expect(m.display).toBe('standalone');
     expect(m.lang).toBe('fr-CA');
-    expect(m.theme_color).toBe('#0a0a0c');
-    expect(m.background_color).toBe('#0a0a0c');
+    expect(m.theme_color).toBe('#ffffff');
+    expect(m.background_color).toBe('#ffffff');
     expect(JSON.stringify(m)).not.toMatch(/https?:|runax\.ca|www\./);
   });
 
