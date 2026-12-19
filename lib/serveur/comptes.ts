@@ -98,6 +98,9 @@ export async function creerCompte(
       ageMinimum: entree.ageMinimum,
       courrielEnAttente: null,
       courrielEnAttenteLe: null,
+      secondFacteurSecret: null,
+      secondFacteurCodes: null,
+      secondFacteurActiveLe: null,
     };
     try {
       await d.usagers.inserer(usager);
@@ -114,30 +117,47 @@ export async function creerCompte(
   return { usagerId, jeton };
 }
 
-export async function connecter(
+/**
+ * Mot de passe exact : le compte, sans ouvrir de session. Null si le courriel ou le mot de passe ne convient pas.
+ * Un compte absent coûte le même calcul qu'un mot de passe faux.
+ */
+export async function authentifier(
   entree: { courriel: string; motDePasse: string },
   options?: OptionsStockage,
-): Promise<{ usagerId: string; jeton: string } | null> {
-  const stockage = stockageDe(options);
-  const usager = await stockage.lire((d) => d.usagers.parCourriel(entree.courriel));
+): Promise<UsagerStocke | null> {
+  const usager = await stockageDe(options).lire((d) => d.usagers.parCourriel(entree.courriel));
   if (!usager) {
     await calculFictif(entree.motDePasse);
     return null;
   }
   const exact = await verifierMotDePasse(entree.motDePasse, usager.motDePasse);
-  if (!exact) return null;
+  return exact ? usager : null;
+}
 
+/** Ouvre une session pour un compte déjà authentifié. Faux si le compte a disparu entre-temps. */
+export async function ouvrirSession(
+  usagerId: string,
+  options?: OptionsStockage,
+): Promise<{ usagerId: string; jeton: string } | null> {
   const jeton = nouveauJeton();
   const maintenant = maintenantDe(options);
-  const usagerId = usager.id;
-  const ouverte = await stockage.transaction(async (d) => {
-    // Le compte a pu être supprimé entre la vérification et l'ouverture de la session.
+  const ouverte = await stockageDe(options).transaction(async (d) => {
     if (!(await d.usagers.verrouiller(usagerId))) return false;
     await d.sessions.supprimerExpirees(maintenant);
     await d.sessions.inserer(nouvelleSession(usagerId, jeton, maintenant));
     return true;
   });
   return ouverte ? { usagerId, jeton } : null;
+}
+
+export async function connecter(
+  entree: { courriel: string; motDePasse: string },
+  options?: OptionsStockage,
+): Promise<{ usagerId: string; jeton: string } | null> {
+  const usager = await authentifier(entree, options);
+  // Le second facteur actif refuse une session sur le seul mot de passe : la connexion passe par le défi.
+  if (!usager || usager.secondFacteurActiveLe !== null) return null;
+  return ouvrirSession(usager.id, options);
 }
 
 export async function fermerSession(jeton: string, options?: OptionsStockage): Promise<void> {
@@ -271,7 +291,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
     return {
       exporteLe,
       portee:
-        'Données de votre compte BENEX ATHLETIC. Le mot de passe, les jetons de session et les liens envoyés par courriel ne sont jamais inclus.',
+        'Données de votre compte BENEX ATHLETIC. Le mot de passe, le secret du second facteur, les codes de secours, les jetons de session et les liens envoyés par courriel ne sont jamais inclus.',
       compte: {
         pseudo: usager.pseudo,
         courriel: usager.courriel,
@@ -290,6 +310,8 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
           usager.courrielEnAttente === null
             ? null
             : { nouvelleAdresse: usager.courrielEnAttente, demandeLe: usager.courrielEnAttenteLe },
+        // Actif ou non. Le secret et les codes de secours restent sur le serveur.
+        secondFacteurActif: usager.secondFacteurActiveLe !== null,
         // Anciennes adresses que le lien « Ce n'était pas moi », envoyé après un changement, rétablit ; le lien lui-même
         // n'est jamais inclus. Retirées avec leur lien, une fois expiré.
         adressesARetablir: jetons.flatMap((j) =>

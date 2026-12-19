@@ -43,6 +43,8 @@ export const DUREE_JETON_MS: Record<TypeJeton, number> = {
   verification: VALIDITE_LIEN_MINUTES.verification * MINUTE,
   'changement-adresse': VALIDITE_LIEN_MINUTES['changement-adresse'] * MINUTE,
   'retablissement-adresse': VALIDITE_LIEN_MINUTES['retablissement-adresse'] * MINUTE,
+  // Défi après un mot de passe juste : cinq minutes, sans courriel.
+  'second-facteur': 5 * MINUTE,
 };
 
 /** Au-delà, un message resté en file n'est plus envoyé : un lien demandé il y a longtemps n'a plus de sens. */
@@ -179,6 +181,7 @@ export async function reinitialiserMotDePasse(
       await d.jetons.supprimerNonUtilises(usager.id, 'changement-adresse');
     }
     await d.sessions.supprimerDe(usager.id);
+    await d.jetons.supprimerNonUtilises(usager.id, 'second-facteur');
     await mettreEnFile(d, usager.id, 'mot-de-passe-modifie', maintenant);
   });
 }
@@ -219,6 +222,7 @@ export async function changerMotDePasse(
       expireLe: new Date(maintenant.getTime() + DUREE_SESSION_MS).toISOString(),
     });
     await d.jetons.supprimerNonUtilises(usagerId, 'reinitialisation');
+    await d.jetons.supprimerNonUtilises(usagerId, 'second-facteur');
     await mettreEnFile(d, usagerId, 'mot-de-passe-modifie', maintenant);
   });
   return { jeton };

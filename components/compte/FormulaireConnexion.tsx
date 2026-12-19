@@ -26,18 +26,37 @@ export function FormulaireConnexion({ suite }: { suite: string }) {
         requis
         autoComplete="email"
       />
-      <ChampTexte
-        id={`${id}-motdepasse`}
-        nom="motDePasse"
-        type="password"
-        label={t('account.fields.password')}
-        erreur={e.motDePasse}
-        requis
-        autoComplete="current-password"
-      />
+      {etat.etape === 'second-facteur' ? (
+        <ChampTexte
+          id={`${id}-code`}
+          nom="code"
+          label={t('account.signIn.codeLabel')}
+          erreur={e.code}
+          requis
+          autoComplete="one-time-code"
+          inputMode="text"
+          maxLength={32}
+        />
+      ) : (
+        <ChampTexte
+          id={`${id}-motdepasse`}
+          nom="motDePasse"
+          type="password"
+          label={t('account.fields.password')}
+          erreur={e.motDePasse}
+          requis
+          autoComplete="current-password"
+        />
+      )}
       <div className="btn-row">
         <button type="submit" className="btn btn--primary" disabled={enCours}>
-          {enCours ? t('account.signIn.pending') : t('account.signIn.submit')}
+          {enCours
+            ? etat.etape === 'second-facteur'
+              ? t('account.signIn.codePending')
+              : t('account.signIn.pending')
+            : etat.etape === 'second-facteur'
+              ? t('account.signIn.codeSubmit')
+              : t('account.signIn.submit')}
         </button>
       </div>
     </form>

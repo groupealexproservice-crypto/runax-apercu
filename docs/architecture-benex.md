@@ -23,6 +23,10 @@ Le nom public est `lib/ecosysteme/marque.ts`. Les variables d’environnement ga
 
 Le coaching humain coûte 35 $ CA par mois, avant taxes (TPS et TVQ au Québec, `lib/domain/taxes.ts`). Le paiement n’est pas activé : aucune carte n’est demandée. Les autres prix (formations, stages, options) ne sont pas en vente.
 
+## Compte
+
+Le second facteur est facultatif (`lib/domain/second-facteur.ts`). Une application d’authentification (code à 6 chiffres, 30 secondes) et huit codes de secours. Tant qu’il n’est pas confirmé, la connexion reste sur le mot de passe. Une fois actif, le mot de passe juste ouvre un défi de cinq minutes, pas une session. Le secret et les codes ne sortent pas dans l’export du compte.
+
 ## Ce qui n’est pas réécrit
 
 Comptes, sessions, journal, communauté, modération, conformité, courriels, PostgreSQL et les tests qui les couvrent restent en place. L’application Node précédente (GPS, carte) est archivée sur `archive-avant-refonte-application`. Elle n’est pas le socle de cette version.

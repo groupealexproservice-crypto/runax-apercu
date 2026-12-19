@@ -1,0 +1,125 @@
+/**
+ * Second facteur : TOTP (RFC 6238), codes de secours, et le parcours sur le fichier JSON.
+ * Aucun courriel n'est envoyé. Comptes de test : pseudo « test-… », adresse en example.test.
+ */
+import { mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { codeTotp, empreinteCodeSecours, totpValide } from '@/lib/domain/second-facteur';
+import { connecter, creerCompte, exporterDonnees } from '@/lib/serveur/comptes';
+import type { Stockage } from '@/lib/serveur/depots';
+import { creerStockageJson } from '@/lib/serveur/depots/json';
+import { ErreurMetier } from '@/lib/serveur/erreurs';
+import { creerMagasin } from '@/lib/serveur/stockage';
+import {
+  activerSecondFacteur,
+  codeCourant,
+  commencerConnexion,
+  confirmerDefi,
+  etatSecondFacteur,
+  preparerSecondFacteur,
+  retirerSecondFacteur,
+} from '@/lib/serveur/second-facteur';
+import { QUEBEC } from '../partages/stockages';
+
+vi.mock('server-only', () => ({}));
+
+const MOT_DE_PASSE = 'une phrase de passe de test';
+const MAINTENANT = new Date('2026-12-18T15:00:00.000Z');
+
+/** Secret de l'annexe B du RFC 6238 (« 12345678901234567890 » en base32). À 59 s, 6 chiffres : 287082. */
+const SECRET_RFC = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+
+describe('TOTP', () => {
+  it('reproduit le vecteur SHA-1 du RFC 6238, sur 6 chiffres', () => {
+    expect(codeTotp(SECRET_RFC, new Date(59_000))).toBe('287082');
+    expect(codeTotp(SECRET_RFC, new Date(1_111_111_109_000))).toBe('081804');
+    expect(totpValide(SECRET_RFC, '287082', new Date(59_000))).toBe(true);
+    expect(totpValide(SECRET_RFC, '287082', new Date(59_000 + 30_000))).toBe(true);
+    expect(totpValide(SECRET_RFC, '000000', new Date(59_000))).toBe(false);
+    expect(totpValide(SECRET_RFC, '28708', new Date(59_000))).toBe(false);
+  });
+});
+
+describe('second facteur sur un compte', () => {
+  let dossier = '';
+  let stockage: Stockage;
+  const options = () => ({ stockage, maintenant: MAINTENANT });
+
+  beforeEach(async () => {
+    dossier = await mkdtemp(path.join(os.tmpdir(), 'runax-second-facteur-'));
+    stockage = creerStockageJson(creerMagasin(dossier));
+  });
+
+  afterEach(async () => {
+    await rm(dossier, { recursive: true, force: true });
+  });
+
+  async function compte(): Promise<string> {
+    const cree = await creerCompte(
+      {
+        pseudo: 'test-second',
+        courriel: 'second@example.test',
+        motDePasse: MOT_DE_PASSE,
+        ...QUEBEC,
+      },
+      options(),
+    );
+    return cree.usagerId;
+  }
+
+  it('laisse la connexion au mot de passe tant que le premier code n’a pas confirmé le secret', async () => {
+    const usagerId = await compte();
+    expect(await etatSecondFacteur(usagerId, options())).toBe('inactif');
+    await expect(preparerSecondFacteur(usagerId, 'mauvais mot de passe assez long', options())).rejects.toBeInstanceOf(
+      ErreurMetier,
+    );
+    const enrolement = await preparerSecondFacteur(usagerId, MOT_DE_PASSE, options());
+    expect(enrolement.codes).toHaveLength(8);
+    expect(enrolement.uri).toContain(enrolement.secret);
+    expect(await etatSecondFacteur(usagerId, options())).toBe('en-attente');
+    expect(await connecter({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, options())).not.toBeNull();
+
+    await activerSecondFacteur(usagerId, codeCourant(enrolement.secret, MAINTENANT), options());
+    expect(await etatSecondFacteur(usagerId, options())).toBe('actif');
+    expect(await connecter({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, options())).toBeNull();
+
+    const exporte = JSON.stringify(await exporterDonnees(usagerId, options()));
+    expect(exporte).not.toContain(enrolement.secret);
+    expect(exporte).not.toContain(enrolement.codes[0]);
+    expect(exporte).toContain('"secondFacteurActif":true');
+  });
+
+  it('ouvre une session avec le code TOTP, puis une fois avec un code de secours, puis plus', async () => {
+    const usagerId = await compte();
+    const enrolement = await preparerSecondFacteur(usagerId, MOT_DE_PASSE, options());
+    await activerSecondFacteur(usagerId, codeCourant(enrolement.secret, MAINTENANT), options());
+
+    const defi = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, options());
+    expect(defi?.etape).toBe('second-facteur');
+    if (defi?.etape !== 'second-facteur') throw new Error('défi attendu');
+    expect(await confirmerDefi(defi.defi, '000000', options())).toBeNull();
+    const session = await confirmerDefi(defi.defi, codeCourant(enrolement.secret, MAINTENANT), options());
+    expect(session?.usagerId).toBe(usagerId);
+    expect(await confirmerDefi(defi.defi, codeCourant(enrolement.secret, MAINTENANT), options())).toBeNull();
+
+    const autre = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, options());
+    if (autre?.etape !== 'second-facteur') throw new Error('défi attendu');
+    const secours = enrolement.codes[0] ?? '';
+    expect(await confirmerDefi(autre.defi, secours, options())).not.toBeNull();
+    const encore = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, options());
+    if (encore?.etape !== 'second-facteur') throw new Error('défi attendu');
+    expect(await confirmerDefi(encore.defi, secours.replace('-', ''), options())).toBeNull();
+    expect(empreinteCodeSecours(secours)).toHaveLength(64);
+  });
+
+  it('retire le second facteur avec un code, et la connexion reprend sur le mot de passe', async () => {
+    const usagerId = await compte();
+    const enrolement = await preparerSecondFacteur(usagerId, MOT_DE_PASSE, options());
+    await activerSecondFacteur(usagerId, codeCourant(enrolement.secret, MAINTENANT), options());
+    await retirerSecondFacteur(usagerId, MOT_DE_PASSE, codeCourant(enrolement.secret, MAINTENANT), options());
+    expect(await etatSecondFacteur(usagerId, options())).toBe('inactif');
+    expect(await connecter({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, options())).not.toBeNull();
+  });
+});

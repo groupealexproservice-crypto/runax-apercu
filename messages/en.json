@@ -180,7 +180,29 @@
       "forgot": "Forgot your password?",
       "noAccount": "No account yet? <signUp>Create my account</signUp>",
       "submit": "Sign in",
-      "pending": "Signing in…"
+      "pending": "Signing in…",
+      "codeLabel": "Authentication code",
+      "codeLead": "Enter the 6-digit code from your authenticator app, or a recovery code.",
+      "codeSubmit": "Confirm and sign in",
+      "codePending": "Checking…"
+    },
+    "secondFactor": {
+      "leadOff": "An authenticator app can be required at sign-in, along with the password.",
+      "leadOn": "Sign-in asks for a code from your authenticator app, or a recovery code.",
+      "leadPending": "Setup is waiting. Enter a code from the app to turn it on, or start again to get new recovery codes.",
+      "password": "Current password",
+      "start": "Set up",
+      "starting": "Preparing…",
+      "secret": "Key to enter in the app",
+      "codes": "Recovery codes. Keep them. They are shown only this once.",
+      "confirm": "Turn on",
+      "confirming": "Checking…",
+      "disable": "Turn off",
+      "disabling": "Turning off…",
+      "enabled": "Two-factor authentication is on.",
+      "disabled": "Two-factor authentication is off.",
+      "pending": "Key and recovery codes are ready. Add them to your app, then confirm with a code.",
+      "code": "Code"
     },
     "signUp": {
       "title": "Create my account",
@@ -296,7 +318,10 @@
       "signInToChangePassword": "Sign in to change your password.",
       "signInForNewLink": "Sign in to request a new link.",
       "signInToChangeAddress": "Sign in to change your email address.",
-      "signInToEditSettings": "Sign in to change your settings."
+      "signInToEditSettings": "Sign in to change your settings.",
+      "secondFactorAlready": "Two-factor authentication is already on. Turn it off before setting it up again.",
+      "secondFactorCode": "This code is not valid. Check the authenticator app, or use a recovery code.",
+      "signInForSecondFactor": "Sign in again with your password, then enter the code."
     },
     "success": {
       "profileSaved": "Profile saved.",

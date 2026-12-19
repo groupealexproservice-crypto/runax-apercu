@@ -89,6 +89,8 @@ const PAGES_JETON: Record<TypeJeton, string> = {
   verification: '/compte/verifier',
   'changement-adresse': '/compte/changer-adresse',
   'retablissement-adresse': '/compte/retablir-adresse',
+  // Défi de connexion : il ne part dans aucun courriel. La page n'est là que pour le type exhaustif.
+  'second-facteur': '/compte/connexion',
 };
 
 /** Modèles qui portent un lien à usage unique, et le type de leur jeton. */

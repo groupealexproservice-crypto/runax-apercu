@@ -4,9 +4,11 @@ import { FormulaireChangementAdresse } from '@/components/compte/FormulaireChang
 import { FormulaireChangementMotDePasse } from '@/components/compte/FormulaireChangementMotDePasse';
 import { FormulaireLangueCourriels } from '@/components/compte/FormulaireLangueCourriels';
 import { FormulaireRenvoiConfirmation } from '@/components/compte/FormulaireRenvoiConfirmation';
+import { FormulaireSecondFacteur } from '@/components/compte/FormulaireSecondFacteur';
 import { PageHero } from '@/components/ui/PageHero';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { profilDe } from '@/lib/serveur/comptes';
+import { etatSecondFacteur } from '@/lib/serveur/second-facteur';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -17,13 +19,14 @@ export const metadata: Metadata = {
 export default async function Page() {
   const usager = await exigerUsager('/mon-espace/securite');
   const profil = await profilDe(usager.id);
+  const secondFacteur = await etatSecondFacteur(usager.id);
 
   return (
     <>
       <PageHero
         kicker="Mon espace"
         title="Sécurité du compte"
-        lead="Adresse courriel, langue des courriels et mot de passe."
+        lead="Adresse courriel, langue des courriels, mot de passe et second facteur."
         crumbs={[{ href: '/', label: 'Accueil' }, { href: '/mon-espace', label: 'Mon espace' }, { label: 'Sécurité' }]}
       />
       <section className="sec">
@@ -65,6 +68,11 @@ export default async function Page() {
           <section aria-labelledby="mdp-titre">
             <h2 id="mdp-titre">Mot de passe</h2>
             <FormulaireChangementMotDePasse titreId="mdp-titre" />
+          </section>
+
+          <section aria-labelledby="second-facteur-titre">
+            <h2 id="second-facteur-titre">Second facteur</h2>
+            <FormulaireSecondFacteur etat={secondFacteur} />
           </section>
         </div>
       </section>

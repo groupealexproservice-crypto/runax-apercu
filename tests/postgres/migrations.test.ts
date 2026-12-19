@@ -41,6 +41,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0006_avis_incident.sql',
   '0007_moderation_profils.sql',
   '0008_limitation_tentatives.sql',
+  '0009_second_facteur.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */
