@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageHero } from '@/components/ui/PageHero';
-import { idsTermines, modulesProposes } from '@/lib/domain/academie';
+import { modulesProposes, nombreModulesLus } from '@/lib/domain/academie';
 import { alertesFatigue } from '@/lib/domain/charge';
 import { formaterKm } from '@/lib/domain/formats';
 import { chargeRecente, semainesDe } from '@/lib/domain/fenetres';
@@ -115,7 +115,7 @@ export default async function Page() {
             <article className="card carte-suivi">
               <h2 className="carte-titre">Académie</h2>
               <p className="num">
-                {idsTermines(coureur?.modulesTermines ?? '').length}/{modulesProposes(coureur).length}
+                {nombreModulesLus(coureur?.modulesTermines ?? '', coureur)}/{modulesProposes(coureur).length}
               </p>
               <p className="small">Modules lus parmi ceux proposés à votre profil.</p>
             </article>

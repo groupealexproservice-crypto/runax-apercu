@@ -155,6 +155,12 @@ export function modulesProposes(profil: ProfilAcademie | null): ModuleAcademie[]
   return MODULES.filter((module) => moduleVisible(module, profil));
 }
 
+/** Modules lus qui sont encore proposés au profil actuel. Un module devenu hors profil ne compte plus. */
+export function nombreModulesLus(modulesTermines: string, profil: ProfilAcademie | null): number {
+  const lus = new Set(idsTermines(modulesTermines));
+  return modulesProposes(profil).filter((module) => lus.has(module.id)).length;
+}
+
 /** Ce qu’il reste à faire avant de pouvoir marquer le module. `pret` suit les mêmes règles que la décision. */
 export function suiteDuModule(
   module: ModuleAcademie,

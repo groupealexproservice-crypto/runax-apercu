@@ -441,7 +441,8 @@ export interface DepotAlertesSuivi {
   deAthlete(athleteId: string): Promise<AlerteSuiviStockee[]>;
   ouvertes(): Promise<AlerteSuiviStockee[]>;
   inserer(alerte: AlerteSuiviStockee): Promise<void>;
-  decider(id: string, statut: AlerteSuiviStockee['statut'], decideeLe: string): Promise<void>;
+  /** Faux si l’alerte n’était plus ouverte : une seconde décision ne doit rien réécrire. */
+  decider(id: string, statut: AlerteSuiviStockee['statut'], decideeLe: string): Promise<boolean>;
   promouvoir(id: string): Promise<void>;
   supprimerDe(usagerId: string): Promise<void>;
 }

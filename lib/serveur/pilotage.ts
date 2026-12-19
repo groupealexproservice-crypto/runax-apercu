@@ -52,6 +52,7 @@ export async function actualiserCompte(
   aujourdhui: string,
   maintenant: string,
 ): Promise<void> {
+  if (!(await d.usagers.verrouiller(usagerId))) return;
   const sorties = await d.sorties.deAuteur(usagerId);
   const pourAlerte = visiblesCoach(sorties).map(seanceDe);
   const synthese = syntheseHebdo(pourAlerte, aujourdhui);
@@ -68,13 +69,15 @@ export async function actualiserCompte(
   const publie = await programmePublie(d, usagerId);
   const deja = await d.alertesSuivi.deAthlete(usagerId);
   for (const signal of signauxDeSuivi(pourAlerte, aujourdhui, publie)) {
-    const memeJour = deja.filter((alerte) => alerte.code === signal.code && alerte.fenetreFin === aujourdhui);
-    const ouverte = memeJour.find((alerte) => alerteOuverte(alerte.statut));
+    const ouverte = deja.find((alerte) => alerte.code === signal.code && alerteOuverte(alerte.statut));
     if (ouverte) {
       if ((signal.immediat || actif) && ouverte.statut === 'detectee') await d.alertesSuivi.promouvoir(ouverte.id);
       continue;
     }
-    if (memeJour.length > 0) continue;
+    const dejaDecideeAujourdhui = deja.some(
+      (alerte) => alerte.code === signal.code && alerte.fenetreFin === aujourdhui && !alerteOuverte(alerte.statut),
+    );
+    if (dejaDecideeAujourdhui) continue;
     await d.alertesSuivi.inserer({
       id: randomUUID(),
       athleteId: usagerId,
@@ -99,7 +102,7 @@ export async function actualiserCompte(
   const recente = sorties.some((sortie) => sortie.date > seuil && sortie.date <= aujourdhui);
   if (recente) return;
   const dernier = await d.rappelsEnvoyes.dernier(usagerId);
-  if (dernier && dernier.creeLe.slice(0, 10) > seuil) return;
+  if (dernier && dateDuJour(new Date(dernier.creeLe)) > seuil) return;
   await d.rappelsEnvoyes.inserer({
     id: randomUUID(),
     usagerId,
@@ -192,22 +195,27 @@ export async function deciderAlerte(
   await stockageDe(options).transaction(async (d) => {
     const alerte = await d.alertesSuivi.de(alerteId);
     if (!alerte) throw new ErreurMetier('Alerte introuvable.');
-    const affectation = (await d.affectations.deAthlete(alerte.athleteId)).find(
+    if (!(await d.usagers.verrouiller(alerte.athleteId))) throw new ErreurMetier('Alerte introuvable.');
+    const courante = await d.alertesSuivi.de(alerteId);
+    if (!courante) throw new ErreurMetier('Alerte introuvable.');
+    const affectation = (await d.affectations.deAthlete(courante.athleteId)).find(
       (candidat) => candidat.coachId === coachId && candidat.statut === 'active',
     );
     if (!affectation) throw new ErreurMetier('Ce suivi ne vous est pas ouvert.');
-    if (!alerteOuverte(alerte.statut)) throw new ErreurMetier('Cette alerte est déjà décidée.');
-    await d.alertesSuivi.decider(alerteId, decision, decideeLe);
+    if (!alerteOuverte(courante.statut)) throw new ErreurMetier('Cette alerte est déjà décidée.');
+    if (!(await d.alertesSuivi.decider(alerteId, decision, decideeLe))) {
+      throw new ErreurMetier('Cette alerte est déjà décidée.');
+    }
     if (decision === 'ignoree') return;
     const validation = validerMessage(
       decision === 'validee_envoyee'
-        ? `${alerte.detail} Le coach confirme l’alerte. Le programme n’est pas modifié.`
+        ? `${courante.detail} Le coach confirme l’alerte. Le programme n’est pas modifié.`
         : texte,
     );
     if (!validation.ok) throw new ErreurMetier(validation.erreurs[0]?.message ?? 'Message refusé.');
     await d.messagesCoach.inserer({
       id: randomUUID(),
-      athleteId: alerte.athleteId,
+      athleteId: courante.athleteId,
       coachId,
       auteurId: coachId,
       texte: validation.valeur,

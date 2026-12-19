@@ -1020,9 +1020,10 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
       },
       async decider(id, statut, decideeLe) {
         const alerte = (d.alertesSuivi ?? []).find((a) => a.id === id);
-        if (!alerte || (alerte.statut !== 'detectee' && alerte.statut !== 'a_valider_coach')) return;
+        if (!alerte || (alerte.statut !== 'detectee' && alerte.statut !== 'a_valider_coach')) return false;
         alerte.statut = statut;
         alerte.decideeLe = decideeLe;
+        return true;
       },
       async promouvoir(id) {
         const alerte = (d.alertesSuivi ?? []).find((a) => a.id === id);

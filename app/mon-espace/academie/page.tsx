@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FormulaireModule } from '@/components/academie/FormulaireModule';
 import { PageHero } from '@/components/ui/PageHero';
-import { idsTermines, modulesProposes, suiteDuModule } from '@/lib/domain/academie';
+import { idsTermines, modulesProposes, nombreModulesLus, suiteDuModule } from '@/lib/domain/academie';
 import { libelleDiscipline, libelleNiveau } from '@/lib/domain/onboarding';
 import { journalDe } from '@/lib/serveur/journal';
 import { profilCoureurDe } from '@/lib/serveur/suivi';
@@ -20,7 +20,7 @@ export default async function Page() {
   const vu = profil ? { discipline: profil.discipline, niveau: profil.niveau } : null;
   const modules = modulesProposes(vu);
   const lus = new Set(idsTermines(profil?.modulesTermines ?? ''));
-  const termines = modules.filter((module) => lus.has(module.id)).length;
+  const termines = nombreModulesLus(profil?.modulesTermines ?? '', vu);
   const avecRpe = sorties.some((sortie) => sortie.rpe !== null);
 
   return (

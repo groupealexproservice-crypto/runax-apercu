@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { signauxDeSuivi, statutInitial, syntheseHebdo, type SeancePilotage } from '@/lib/domain/pilotage';
 import { rendreMarkdown } from '@/lib/domain/markdown';
 import { acwrDe, monotonieDe } from '@/lib/domain/fenetres';
+import { depotsSurDonnees } from '@/lib/serveur/depots/json';
+import type { Stockage } from '@/lib/serveur/depots';
+import { donneesVides, type SortieStockee, type UsagerStocke } from '@/lib/serveur/modele';
+import { actualiserCompte, deciderAlerte } from '@/lib/serveur/pilotage';
 
 const JOUR = '2026-12-18';
 
@@ -47,6 +51,154 @@ describe('signaux de suivi', () => {
   it('signale l’absence de séance quand un programme est publié', () => {
     const signaux = signauxDeSuivi([], JOUR, true);
     expect(signaux.map((s) => s.code)).toContain('silence');
+  });
+
+  it('signale une charge au-dessus de 1,30 fois la semaine précédente', () => {
+    const signaux = signauxDeSuivi(
+      [
+        seance({ date: '2026-12-10', rpe: 4, dureeS: 1800 }),
+        seance({ date: '2026-12-17', rpe: 8, dureeS: 3600 }),
+        seance({ date: JOUR, rpe: 8, dureeS: 3600 }),
+      ],
+      JOUR,
+      false,
+    );
+    expect(signaux.map((s) => s.code)).toContain('charge-hausse');
+  });
+});
+
+function stockageMemoire(): { stockage: Stockage; donnees: ReturnType<typeof donneesVides> } {
+  const donnees = donneesVides();
+  return {
+    donnees,
+    stockage: {
+      type: 'json',
+      lire: (action) => action(depotsSurDonnees(donnees)),
+      transaction: (action) => action(depotsSurDonnees(donnees)),
+      fermer: async () => {},
+    },
+  };
+}
+
+function compte(id: string): UsagerStocke {
+  return {
+    id,
+    pseudo: id,
+    pseudoNormalise: id,
+    courriel: `${id}@example.test`,
+    motDePasse: 'x',
+    profilPublic: false,
+    biographie: '',
+    creeLe: '2026-12-01T00:00:00.000Z',
+    politiqueVersion: '1',
+    consentementLe: '2026-12-01T00:00:00.000Z',
+    courrielVerifieLe: '2026-12-01T00:00:00.000Z',
+    langue: 'fr',
+    pays: 'CA-QC',
+    ageMinimum: 14,
+    courrielEnAttente: null,
+    courrielEnAttenteLe: null,
+    secondFacteurSecret: null,
+    secondFacteurCodes: null,
+    secondFacteurActiveLe: null,
+    secondFacteurDernierPas: null,
+  };
+}
+
+function sortie(id: string, date: string, rpe: number): SortieStockee {
+  return {
+    id,
+    auteurId: 'athlete',
+    date,
+    type: 'route',
+    titre: id,
+    distanceM: 5000,
+    dureeS: 1800,
+    deniveleM: null,
+    notes: '',
+    fcMoyenne: null,
+    fcMax: null,
+    ressenti: '',
+    rpe,
+    origine: 'saisie',
+    partage: 'prive',
+    partageLe: null,
+    bravos: [],
+    commentaires: [],
+    masquee: false,
+    creeLe: `${date}T12:00:00.000Z`,
+    modifieLe: `${date}T12:00:00.000Z`,
+  };
+}
+
+describe('écriture du pilotage', () => {
+  it('garde une seule alerte ouverte quand la même condition continue le lendemain', async () => {
+    const { stockage } = stockageMemoire();
+    await stockage.transaction(async (d) => {
+      await d.usagers.inserer(compte('athlete'));
+      await d.sorties.inserer(sortie('s1', '2026-12-17', 9));
+      await d.sorties.inserer(sortie('s2', '2026-12-18', 8));
+      await actualiserCompte(d, 'athlete', '2026-12-18', '2026-12-18T15:00:00.000Z');
+      await actualiserCompte(d, 'athlete', '2026-12-19', '2026-12-19T15:00:00.000Z');
+      const ouvertes = (await d.alertesSuivi.deAthlete('athlete')).filter((alerte) => alerte.code === 'rpe-eleve');
+      expect(ouvertes).toHaveLength(1);
+      expect(ouvertes[0]?.statut).toBe('detectee');
+    });
+  });
+
+  it('compte le jour du rappel à Montréal, pas la date UTC', async () => {
+    const { stockage } = stockageMemoire();
+    await stockage.transaction(async (d) => {
+      await d.usagers.inserer(compte('athlete'));
+      await d.preferencesRappels.enregistrer({
+        usagerId: 'athlete',
+        actif: true,
+        delaiJours: 1,
+        misAJourLe: '2026-12-18T12:00:00.000Z',
+      });
+      await d.rappelsEnvoyes.inserer({
+        id: 'r1',
+        usagerId: 'athlete',
+        creeLe: '2026-12-19T04:30:00.000Z',
+        luLe: null,
+        motif: 'Aucune séance notée depuis 1 jours.',
+      });
+      await actualiserCompte(d, 'athlete', '2026-12-19', '2026-12-19T16:00:00.000Z');
+      expect(await d.rappelsEnvoyes.deUsager('athlete')).toHaveLength(2);
+    });
+  });
+
+  it('refuse une seconde décision et n’écrit qu’un message', async () => {
+    const { stockage } = stockageMemoire();
+    const options = { stockage, maintenant: new Date('2026-12-18T15:00:00.000Z') };
+    await stockage.transaction(async (d) => {
+      await d.usagers.inserer(compte('athlete'));
+      await d.usagers.inserer(compte('coach'));
+      await d.affectations.inserer({
+        id: 'aff-1',
+        coachId: 'coach',
+        athleteId: 'athlete',
+        statut: 'active',
+        proposeeLe: '2026-12-01T00:00:00.000Z',
+        proposeeParId: 'coach',
+        repondueLe: '2026-12-01T00:00:00.000Z',
+        termineeLe: null,
+      });
+      await d.alertesSuivi.inserer({
+        id: 'alerte-1',
+        athleteId: 'athlete',
+        code: 'rpe-eleve',
+        statut: 'a_valider_coach',
+        fenetreFin: '2026-12-18',
+        detail: '2 séances à effort ressenti 8 ou plus sur 7 jours.',
+        detecteeLe: '2026-12-18T15:00:00.000Z',
+        decideeLe: null,
+      });
+    });
+    await deciderAlerte('coach', 'alerte-1', 'validee_envoyee', '', options);
+    await expect(deciderAlerte('coach', 'alerte-1', 'ignoree', '', options)).rejects.toThrow(/déjà décidée/);
+    const messages = await stockage.lire((d) => d.messagesCoach.duFil('athlete', 'coach'));
+    expect(messages).toHaveLength(1);
   });
 });
 

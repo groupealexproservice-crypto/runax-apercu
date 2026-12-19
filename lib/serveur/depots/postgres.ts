@@ -1391,12 +1391,13 @@ export function depotsSurClient(client: Client): Depots {
         );
       },
       async decider(id, statut, decideeLe) {
-        await requete(
+        const resultat = await requete(
           client,
           `UPDATE alertes_suivi SET statut = $2, decidee_le = $3
            WHERE id = $1 AND statut IN ('detectee', 'a_valider_coach')`,
           [id, statut, decideeLe],
         );
+        return resultat.rowCount === 1;
       },
       async promouvoir(id) {
         await requete(

@@ -83,7 +83,8 @@ export function signauxDeSuivi(
   programmePublie: boolean,
 ): SignalPilotage[] {
   const recentes = seances.filter((seance) => dansFenetre(seance.date, aujourdhui));
-  const signaux: SignalPilotage[] = alertesFatigue(recentes, aujourdhui).map((alerte) => ({
+  // La hausse compare les 7 jours aux 7 précédents : alertesFatigue a besoin des deux fenêtres.
+  const signaux: SignalPilotage[] = alertesFatigue(seances, aujourdhui).map((alerte) => ({
     code: alerte.code,
     detail: alerte.message,
     immediat: false,

@@ -39,7 +39,7 @@ export default async function Page({
   if (!espace) notFound();
   const { avis } = await searchParams;
   const avisTexte = avisCoaching(avis);
-  const poste = await posteDe(id);
+  const poste = await posteDe(espace.athleteId);
   const ouvertes = poste.alertes.filter((alerte) => alerteOuverte(alerte.statut));
 
   return (

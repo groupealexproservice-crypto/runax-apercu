@@ -50,6 +50,10 @@ export default async function Page() {
   );
   const maximum = Math.max(1, ...bandes.map((bande) => bande.seances));
   const horsFenetre = sorties.length > 0 && semaines.every((semaine) => semaine.seances === 0);
+  const debutPeriode = semaines[0]?.debutExclus;
+  const seulementFutures = horsFenetre && sorties.every((sortie) => sortie.date > aujourdhui);
+  const seulementAnciennes =
+    horsFenetre && debutPeriode !== undefined && sorties.every((sortie) => sortie.date <= debutPeriode);
 
   return (
     <>
@@ -120,7 +124,11 @@ export default async function Page() {
               </p>
               {horsFenetre ? (
                 <p>
-                  Vos séances sont plus anciennes que les {SEMAINES_SUIVI} fenêtres affichées. Les totaux sont à zéro.
+                  {seulementFutures
+                    ? 'Des séances sont datées après aujourd’hui. Elles n’entrent pas encore dans les fenêtres affichées. Les totaux sont à zéro.'
+                    : seulementAnciennes
+                      ? `Vos séances sont plus anciennes que les ${SEMAINES_SUIVI} fenêtres affichées. Les totaux sont à zéro.`
+                      : `Aucune séance n’entre dans les ${SEMAINES_SUIVI} fenêtres affichées. Les totaux sont à zéro.`}
                 </p>
               ) : null}
               <Courbe semaines={semaines} />

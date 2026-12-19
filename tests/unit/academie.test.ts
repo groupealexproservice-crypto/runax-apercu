@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { deciderProgression, modulesProposes, suiteDuModule, moduleParId } from '@/lib/domain/academie';
+import {
+  deciderProgression,
+  modulesProposes,
+  nombreModulesLus,
+  suiteDuModule,
+  moduleParId,
+} from '@/lib/domain/academie';
 import { exporterDonnees } from '@/lib/serveur/comptes';
 import { depotsSurDonnees } from '@/lib/serveur/depots/json';
 import type { Stockage } from '@/lib/serveur/depots';
@@ -52,6 +58,11 @@ describe('modules proposés', () => {
     const piste = modulesProposes({ discipline: 'piste', niveau: 'confirme' }).map((module) => module.id);
     expect(piste).toContain('seance-piste');
     expect(piste).not.toContain('seance-trail');
+  });
+
+  it('ne compte un module lu que s’il est encore proposé au profil', () => {
+    expect(nombreModulesLus('lire-leffort seance-piste', PROFIL)).toBe(1);
+    expect(nombreModulesLus('lire-leffort seance-piste', { discipline: 'piste', niveau: 'confirme' })).toBe(2);
   });
 
   it('refuse un module inconnu, un module hors profil, et l’effort non pratiqué', () => {

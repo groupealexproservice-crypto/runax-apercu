@@ -27,7 +27,7 @@ export async function enregistrerOnboarding(
 ): Promise<void> {
   const misAJourLe = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
-    if (!(await d.usagers.parId(usagerId))) throw new ErreurMetier('Compte introuvable.');
+    if (!(await d.usagers.verrouiller(usagerId))) throw new ErreurMetier('Compte introuvable.');
     const actuel = await d.profils.de(usagerId);
     await d.profils.enregistrer({
       usagerId,
@@ -46,7 +46,7 @@ export async function enregistrerProgressionAcademie(
 ): Promise<void> {
   const misAJourLe = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
-    if (!(await d.usagers.parId(usagerId))) throw new ErreurMetier('Compte introuvable.');
+    if (!(await d.usagers.verrouiller(usagerId))) throw new ErreurMetier('Compte introuvable.');
     const profil = await d.profils.de(usagerId);
     const sorties = await d.sorties.deAuteur(usagerId);
     const decision = deciderProgression({
