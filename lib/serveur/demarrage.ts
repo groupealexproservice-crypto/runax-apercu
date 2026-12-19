@@ -14,7 +14,7 @@
  * Aucune variable ne permet de sauter ces contrôles. Next.js 16.5.1 n'appelle pas register() pendant `next build`
  * (vérifié le 12 décembre 2026) : la compilation n'est donc pas concernée.
  */
-import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import pg from 'pg';
 import { ErreurConfigurationAge, lireConfigurationAges } from '@/lib/domain/age';
 import { ErreurConfigurationLangues, lireConfigurationLangues } from '@/lib/i18n/locales';
@@ -104,21 +104,23 @@ export async function etatBasePostgres(client: pg.ClientBase): Promise<string | 
  * Hors de cet hébergement, rien n'est fait. Ce n'est pas la production : la sauvegarde obligatoire
  * reste celle de `npm run db:migrer` quand RUNAX_ENVIRONNEMENT=production.
  */
-export async function migrerBaseHebergee(env: Env = process.env): Promise<void> {
+export async function migrerBaseHebergee(
+  env: Env = process.env,
+  arreter: (code: number) => void = (code) => process.exit(code),
+  journal: Journal = console,
+): Promise<void> {
   if ((env.CURSOR_APP_ID?.trim() ?? '') === '') return;
   const configuration = lireConfigurationStockage(env);
   if (configuration.type !== 'postgres') return;
-  const { appliquerMigrations } = await import('../../scripts/db-migrer.mjs');
-  const client = new pg.Client({
-    connectionString: configuration.url,
-    application_name: 'runax-migrations',
-    connectionTimeoutMillis: 10_000,
+  // Le script reste hors du paquet Next : il lit db/migrations sur disque.
+  const resultat = spawnSync(process.execPath, ['scripts/db-migrer.mjs'], {
+    cwd: process.cwd(),
+    env: { ...process.env, RUNAX_DATABASE_URL: configuration.url, RUNAX_STOCKAGE: 'postgres' },
+    stdio: 'inherit',
   });
-  try {
-    await client.connect();
-    await appliquerMigrations(client, { dossier: join(process.cwd(), 'db', 'migrations') });
-  } finally {
-    await client.end().catch(() => {});
+  if (resultat.status !== 0) {
+    journal.error('[démarrage] Migrations refusées sur l’aperçu hébergé.');
+    arreter(1);
   }
 }
 

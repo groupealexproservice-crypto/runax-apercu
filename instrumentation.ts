@@ -6,14 +6,7 @@ export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
   const { migrerBaseHebergee, verifierBaseAuDemarrage, verifierDemarrage } = await import('./lib/serveur/demarrage');
   verifierDemarrage();
-  try {
-    await migrerBaseHebergee();
-  } catch (erreur) {
-    console.error(
-      `[démarrage] Migrations refusées : ${erreur instanceof Error ? erreur.message : String(erreur)}`,
-    );
-    process.exit(1);
-  }
+  await migrerBaseHebergee();
   await verifierBaseAuDemarrage();
   const { demarrerTaches, intervalleTaches } = await import('./lib/serveur/taches');
   const intervalle = intervalleTaches();
