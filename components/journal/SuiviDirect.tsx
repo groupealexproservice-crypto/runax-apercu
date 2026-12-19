@@ -23,6 +23,7 @@ function dureeChamp(secondes: number): string {
 export function SuiviDirect() {
   const [phase, setPhase] = useState<Phase>('pret');
   const [gps, setGps] = useState<'inconnu' | 'accepte' | 'refuse'>('inconnu');
+  const [gpsInterrompu, setGpsInterrompu] = useState(false);
   const [messageGps, setMessageGps] = useState('');
   const [points, setPoints] = useState<PointSuivi[]>([]);
   const [ecoule, setEcoule] = useState(0);
@@ -69,10 +70,8 @@ export function SuiviDirect() {
       },
       (erreur) => {
         if (erreur.code === erreur.PERMISSION_DENIED) {
-          setGps((actuel) => (actuel === 'accepte' ? actuel : 'refuse'));
-          setMessageGps(
-            'Position refusée. Le chronomètre continue : indiquez la distance à la fin si le GPS n’a pas mesuré la sortie.',
-          );
+          setGpsInterrompu(true);
+          setMessageGps('Position retirée. La distance déjà mesurée est proposée à la fin : vous pouvez la corriger.');
           return;
         }
         setMessageGps('Position momentanément indisponible. La distance déjà mesurée est conservée.');
@@ -134,12 +133,15 @@ export function SuiviDirect() {
     phaseRef.current = 'fini';
     setEcoule(accumule.current);
     arreterWatch();
+    if (gpsInterrompu && distanceSuiviM(pointsSuiviEnvoyables(points)) >= 100) {
+      setDistanceSaisie((distanceSuiviM(pointsSuiviEnvoyables(points)) / 1000).toFixed(2).replace('.', ','));
+    }
     setPhase('fini');
   }
 
   const pointsGardes = pointsSuiviEnvoyables(points);
   const distanceM = distanceSuiviM(pointsGardes);
-  const traceUtilisable = gps === 'accepte' && pointsGardes.length >= 2 && distanceM >= 100;
+  const traceUtilisable = gps === 'accepte' && !gpsInterrompu && pointsGardes.length >= 2 && distanceM >= 100;
   const distanceKm = traceUtilisable ? (distanceM / 1000).toFixed(2).replace('.', ',') : distanceSaisie;
 
   return (
