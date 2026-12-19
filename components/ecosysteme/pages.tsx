@@ -219,12 +219,12 @@ export async function PageHub() {
               ? `One account for every space. Human coaching is ${prix} per month before tax. ${
                   paiementPret(process.env)
                     ? 'Payment is open.'
-                    : 'Payment is not open on this preview. No card is requested.'
+                    : 'Payment stays closed on this preview.'
                 }`
               : `Un seul compte pour tous les espaces. Le coaching humain coûte ${prix} par mois, avant taxes. ${
                   paiementPret(process.env)
                     ? 'Le paiement est ouvert.'
-                    : 'Le paiement n’est pas ouvert sur cet aperçu. Aucune carte n’est demandée.'
+                    : 'Le paiement reste fermé sur cet aperçu.'
                 }`}{' '}
             <Lien href="/abonnement">{langue === 'en' ? 'See the price' : 'Voir le prix'}</Lien>
           </p>

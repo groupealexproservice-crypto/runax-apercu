@@ -131,9 +131,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           ) : null}
           {!pret ? (
             <p>
-              {anglais
-                ? 'Payment is not open on this preview. No card is requested.'
-                : 'Le paiement n’est pas ouvert sur cet aperçu. Aucune carte n’est demandée.'}
+              {anglais ? 'Payment stays closed on this preview.' : 'Le paiement reste fermé sur cet aperçu.'}
             </p>
           ) : null}
         </div>
