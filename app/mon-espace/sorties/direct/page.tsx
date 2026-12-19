@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { SuiviDirect } from '@/components/journal/SuiviDirect';
 import { PageHero } from '@/components/ui/PageHero';
-import { dateDuJour } from '@/lib/domain/validation';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -26,7 +25,7 @@ export default async function Page() {
       />
       <section className="sec">
         <div className="wrap--narrow">
-          <SuiviDirect date={dateDuJour(new Date())} />
+          <SuiviDirect />
         </div>
       </section>
     </>

@@ -38,6 +38,27 @@ export function allureSuivi(distanceM: number, dureeS: number): string {
   return `${ajuste.minutes}:${String(ajuste.secondes).padStart(2, '0')} /km`;
 }
 
+/**
+ * Retire les points dont l’heure ne progresse pas, et ceux qui impliquent plus de 100 km/h.
+ * Le serveur refuse toute la trace si un seul de ces sauts reste.
+ */
+export function pointsSuiviEnvoyables(points: readonly PointSuivi[]): PointSuivi[] {
+  const gardes: PointSuivi[] = [];
+  for (const point of points) {
+    const precedent = gardes.at(-1);
+    if (!precedent) {
+      gardes.push({ ...point });
+      continue;
+    }
+    if (point.t <= precedent.t) continue;
+    const secondes = (point.t - precedent.t) / 1000;
+    const metres = distanceHaversineM(precedent, point);
+    if (secondes <= 0 || metres / secondes > VITESSE_MAX_M_S) continue;
+    gardes.push({ ...point });
+  }
+  return gardes;
+}
+
 /** Garde au plus POINTS_SUIVI_MAX points, en conservant le départ et l'arrivée. */
 export function reduirePointsSuivi(points: readonly PointSuivi[]): PointSuivi[] {
   if (points.length <= POINTS_SUIVI_MAX) return points.map((point) => ({ ...point }));

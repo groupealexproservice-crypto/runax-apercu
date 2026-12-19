@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { recordsParDistance } from '@/lib/domain/records';
 import { classementDistance, validerNomSocial } from '@/lib/domain/social';
-import { allureSuivi, distanceSuiviM, reduirePointsSuivi } from '@/lib/domain/suivi-direct';
+import { allureSuivi, distanceSuiviM, pointsSuiviEnvoyables, reduirePointsSuivi } from '@/lib/domain/suivi-direct';
+import { estDateIso } from '@/lib/domain/validation';
 
 describe('suivi en direct', () => {
   it('additionne une trace courte et ignore un saut trop rapide', () => {
@@ -22,6 +23,20 @@ describe('suivi en direct', () => {
     expect(reduits).toHaveLength(2000);
     expect(reduits[0]).toEqual(points[0]);
     expect(reduits.at(-1)).toEqual(points.at(-1));
+  });
+
+  it('retire un saut GPS sans jeter le reste de la trace', () => {
+    const points = [
+      { lat: 45.5, lon: -73.6, t: 0 },
+      { lat: 45.501, lon: -73.6, t: 60_000 },
+      { lat: 46.5, lon: -73.6, t: 61_000 },
+      { lat: 45.502, lon: -73.6, t: 120_000 },
+    ];
+    const gardes = pointsSuiviEnvoyables(points);
+    expect(gardes).toHaveLength(3);
+    expect(gardes.map((point) => point.t)).toEqual([0, 60_000, 120_000]);
+    expect(estDateIso('2026-02-31')).toBe(false);
+    expect(estDateIso('2026-02-28')).toBe(true);
   });
 });
 

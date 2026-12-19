@@ -2,7 +2,13 @@
 
 import { useActionState, useEffect, useRef, useState } from 'react';
 import { enregistrerSuivi } from '@/lib/actions/suivi';
-import { allureSuivi, distanceSuiviM, reduirePointsSuivi, type PointSuivi } from '@/lib/domain/suivi-direct';
+import {
+  allureSuivi,
+  distanceSuiviM,
+  pointsSuiviEnvoyables,
+  reduirePointsSuivi,
+  type PointSuivi,
+} from '@/lib/domain/suivi-direct';
 
 type Phase = 'pret' | 'course' | 'pause' | 'fini';
 
@@ -14,7 +20,7 @@ function dureeChamp(secondes: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export function SuiviDirect({ date }: { date: string }) {
+export function SuiviDirect() {
   const [phase, setPhase] = useState<Phase>('pret');
   const [gps, setGps] = useState<'inconnu' | 'accepte' | 'refuse'>('inconnu');
   const [messageGps, setMessageGps] = useState('');
@@ -24,7 +30,12 @@ export function SuiviDirect({ date }: { date: string }) {
   const debut = useRef<number | null>(null);
   const accumule = useRef(0);
   const watch = useRef<number | null>(null);
+  const phaseRef = useRef<Phase>('pret');
   const [etat, action] = useActionState(enregistrerSuivi, {});
+
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
 
   useEffect(() => {
     if (phase !== 'course') return;
@@ -41,8 +52,38 @@ export function SuiviDirect({ date }: { date: string }) {
     };
   }, []);
 
+  function arreterWatch() {
+    if (watch.current !== null) navigator.geolocation.clearWatch(watch.current);
+    watch.current = null;
+  }
+
+  function demarrerWatch() {
+    if (!navigator.geolocation || watch.current !== null) return;
+    watch.current = navigator.geolocation.watchPosition(
+      (position) => {
+        if (phaseRef.current !== 'course') return;
+        setPoints((actuels) => [
+          ...actuels,
+          { lat: position.coords.latitude, lon: position.coords.longitude, t: Date.now() },
+        ]);
+      },
+      (erreur) => {
+        if (erreur.code === erreur.PERMISSION_DENIED) {
+          setGps((actuel) => (actuel === 'accepte' ? actuel : 'refuse'));
+          setMessageGps(
+            'Position refusée. Le chronomètre continue : indiquez la distance à la fin si le GPS n’a pas mesuré la sortie.',
+          );
+          return;
+        }
+        setMessageGps('Position momentanément indisponible. La distance déjà mesurée est conservée.');
+      },
+      { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 },
+    );
+  }
+
   function demarrerChrono() {
     debut.current = Date.now();
+    phaseRef.current = 'course';
     setPhase('course');
   }
 
@@ -57,20 +98,8 @@ export function SuiviDirect({ date }: { date: string }) {
       () => {
         setGps('accepte');
         setMessageGps('Position autorisée. Les coordonnées ne sont pas conservées.');
-        watch.current = navigator.geolocation.watchPosition(
-          (position) => {
-            setPoints((actuels) => [
-              ...actuels,
-              { lat: position.coords.latitude, lon: position.coords.longitude, t: Date.now() },
-            ]);
-          },
-          () => {
-            setGps('refuse');
-            setMessageGps('Position refusée. Le chronomètre continue sans distance GPS.');
-          },
-          { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 },
-        );
         demarrerChrono();
+        demarrerWatch();
       },
       () => {
         setGps('refuse');
@@ -84,13 +113,17 @@ export function SuiviDirect({ date }: { date: string }) {
   function pause() {
     if (debut.current !== null) accumule.current += Math.floor((Date.now() - debut.current) / 1000);
     debut.current = null;
+    phaseRef.current = 'pause';
+    arreterWatch();
     setEcoule(accumule.current);
     setPhase('pause');
   }
 
   function reprendre() {
     debut.current = Date.now();
+    phaseRef.current = 'course';
     setPhase('course');
+    if (gps === 'accepte') demarrerWatch();
   }
 
   function terminer() {
@@ -98,14 +131,16 @@ export function SuiviDirect({ date }: { date: string }) {
       accumule.current += Math.floor((Date.now() - debut.current) / 1000);
     }
     debut.current = null;
+    phaseRef.current = 'fini';
     setEcoule(accumule.current);
-    if (watch.current !== null) navigator.geolocation.clearWatch(watch.current);
-    watch.current = null;
+    arreterWatch();
     setPhase('fini');
   }
 
-  const distanceM = distanceSuiviM(points);
-  const distanceKm = gps === 'accepte' ? (distanceM / 1000).toFixed(2).replace('.', ',') : distanceSaisie;
+  const pointsGardes = pointsSuiviEnvoyables(points);
+  const distanceM = distanceSuiviM(pointsGardes);
+  const traceUtilisable = gps === 'accepte' && pointsGardes.length >= 2 && distanceM >= 100;
+  const distanceKm = traceUtilisable ? (distanceM / 1000).toFixed(2).replace('.', ',') : distanceSaisie;
 
   return (
     <div className="panel">
@@ -156,17 +191,16 @@ export function SuiviDirect({ date }: { date: string }) {
       </div>
       {phase === 'fini' ? (
         <form action={action} className="form">
-          <input type="hidden" name="date" value={date} />
           <input type="hidden" name="titre" value="Sortie chronométrée" />
           <input type="hidden" name="duree" value={dureeChamp(Math.max(ecoule, 1))} />
-          {gps === 'accepte' ? (
+          {traceUtilisable ? (
             <>
               <input type="hidden" name="distance" value={(distanceM / 1000).toFixed(2).replace('.', ',')} />
               <input
                 type="hidden"
                 name="pointsGps"
                 value={JSON.stringify(
-                  reduirePointsSuivi(points).map((point) => ({ lat: point.lat, lon: point.lon, t: point.t })),
+                  reduirePointsSuivi(pointsGardes).map((point) => ({ lat: point.lat, lon: point.lon, t: point.t })),
                 )}
               />
             </>

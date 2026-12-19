@@ -31,6 +31,13 @@ const TABLES = [
   'preferences_rappels',
   'rappels_envoyes',
   'bilans_recuperation',
+  'clubs',
+  'club_membres',
+  'challenges',
+  'challenge_participants',
+  'evenements_sportifs',
+  'evenement_participants',
+  'signalements_social',
 ];
 
 /**

@@ -23,7 +23,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const moi = membres.some((membre) => membre.usagerId === usager.id);
   const fin = dateDuJour(new Date());
   const debut = ajouterJoursIso(fin, -27);
-  const rangs = await classementClub(id, debut, fin);
+  const rangs = await classementClub(id, debut, fin, usager.id);
   const pseudos = await stockageDe().lire(async (d) => {
     const noms = new Map<string, string>();
     for (const rang of rangs) {

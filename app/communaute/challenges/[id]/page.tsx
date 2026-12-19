@@ -18,9 +18,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const usager = await exigerUsager(`/communaute/challenges/${id}`);
   const challenge = await stockageDe().lire((d) => d.social.challenge(id));
   if (!challenge || challenge.masque) notFound();
+  if (challenge.clubId) {
+    const club = await stockageDe().lire((d) => d.social.club(challenge.clubId ?? ''));
+    if (!club || club.masque) notFound();
+  }
   const participants = await stockageDe().lire((d) => d.social.participantsChallenge(id));
   const moi = participants.some((item) => item.usagerId === usager.id);
-  const rangs = await classementChallenge(id);
+  const rangs = await classementChallenge(id, usager.id);
   const pseudos = await stockageDe().lire(async (d) => {
     const noms = new Map<string, string>();
     for (const rang of rangs) {

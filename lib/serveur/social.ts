@@ -3,6 +3,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { validerSignalement } from '@/lib/domain/communaute';
 import { classementDistance, validerDescriptionSociale, validerNomSocial } from '@/lib/domain/social';
+import { estDateIso } from '@/lib/domain/validation';
 import { ErreurConflit, maintenantDe, stockageDe, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { ChallengeStocke, ClubStocke, EvenementSportifStocke, SignalementSocialStocke } from './modele';
@@ -65,8 +66,25 @@ export async function quitterClub(usagerId: string, clubId: string, options?: Op
   });
 }
 
+async function clubMasque(
+  d: { social: { club(id: string): Promise<{ masque: boolean } | null> } },
+  clubId: string | null,
+) {
+  if (!clubId) return false;
+  const club = await d.social.club(clubId);
+  return !club || club.masque;
+}
+
 export async function challengesVisibles(options?: OptionsStockage): Promise<ChallengeStocke[]> {
-  return stockageDe(options).lire(async (d) => (await d.social.challenges()).filter((challenge) => !challenge.masque));
+  return stockageDe(options).lire(async (d) => {
+    const visibles: ChallengeStocke[] = [];
+    for (const challenge of await d.social.challenges()) {
+      if (challenge.masque) continue;
+      if (await clubMasque(d, challenge.clubId)) continue;
+      visibles.push(challenge);
+    }
+    return visibles;
+  });
 }
 
 export async function creerChallenge(
@@ -78,11 +96,7 @@ export async function creerChallenge(
   const description = validerDescriptionSociale(saisie.description);
   if (!titre.ok) throw new ErreurMetier(titre.erreurs[0]?.message ?? 'Titre invalide.');
   if (!description.ok) throw new ErreurMetier(description.erreurs[0]?.message ?? 'Description invalide.');
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(saisie.debut) ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(saisie.fin) ||
-    saisie.fin < saisie.debut
-  ) {
+  if (!estDateIso(saisie.debut) || !estDateIso(saisie.fin) || saisie.fin < saisie.debut) {
     throw new ErreurMetier('Indiquez une période valide.');
   }
   const id = randomUUID();
@@ -117,7 +131,9 @@ export async function rejoindreChallenge(
 ): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
     const challenge = await d.social.challenge(challengeId);
-    if (!challenge || challenge.masque) throw new ErreurMetier('Ce challenge n’est pas disponible.');
+    if (!challenge || challenge.masque || (await clubMasque(d, challenge.clubId))) {
+      throw new ErreurMetier('Ce challenge n’est pas disponible.');
+    }
     if (challenge.clubId) {
       const membre = await d.social.membre(challenge.clubId, usagerId);
       if (!membre) throw new ErreurMetier('Ce challenge est réservé aux membres du club.');
@@ -160,7 +176,7 @@ export async function creerEvenement(
   if (!titre.ok) throw new ErreurMetier(titre.erreurs[0]?.message ?? 'Titre invalide.');
   if (!lieu.ok) throw new ErreurMetier('Indiquez un lieu de 3 à 80 caractères.');
   if (!description.ok) throw new ErreurMetier(description.erreurs[0]?.message ?? 'Description invalide.');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(saisie.debutLe)) throw new ErreurMetier('Indiquez une date.');
+  if (!estDateIso(saisie.debutLe)) throw new ErreurMetier('Indiquez une date.');
   const id = randomUUID();
   const maintenant = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
@@ -210,9 +226,27 @@ export async function quitterEvenement(
   });
 }
 
-export async function classementClub(clubId: string, debut: string, fin: string, options?: OptionsStockage) {
+async function idsBloques(
+  d: { blocages: { impliquant(usagerId: string): Promise<{ auteurId: string; cibleId: string }[]> } },
+  lecteurId: string,
+): Promise<Set<string>> {
+  const bloques = new Set<string>();
+  for (const blocage of await d.blocages.impliquant(lecteurId)) {
+    bloques.add(blocage.auteurId === lecteurId ? blocage.cibleId : blocage.auteurId);
+  }
+  return bloques;
+}
+
+export async function classementClub(
+  clubId: string,
+  debut: string,
+  fin: string,
+  lecteurId: string,
+  options?: OptionsStockage,
+) {
   return stockageDe(options).lire(async (d) => {
-    const membres = await d.social.membres(clubId);
+    const bloques = await idsBloques(d, lecteurId);
+    const membres = (await d.social.membres(clubId)).filter((membre) => !bloques.has(membre.usagerId));
     const sorties = [];
     for (const membre of membres) {
       const journal = await d.sorties.deAuteur(membre.usagerId);
@@ -235,11 +269,14 @@ export async function classementClub(clubId: string, debut: string, fin: string,
   });
 }
 
-export async function classementChallenge(challengeId: string, options?: OptionsStockage) {
+export async function classementChallenge(challengeId: string, lecteurId: string, options?: OptionsStockage) {
   return stockageDe(options).lire(async (d) => {
     const challenge = await d.social.challenge(challengeId);
-    if (!challenge) return [];
-    const participants = await d.social.participantsChallenge(challengeId);
+    if (!challenge || challenge.masque || (await clubMasque(d, challenge.clubId))) return [];
+    const bloques = await idsBloques(d, lecteurId);
+    const participants = (await d.social.participantsChallenge(challengeId)).filter(
+      (participant) => !bloques.has(participant.usagerId),
+    );
     const sorties = [];
     for (const participant of participants) {
       const journal = await d.sorties.deAuteur(participant.usagerId);
@@ -280,6 +317,12 @@ export async function signalerSocial(
           ? await d.social.challenge(cibleId)
           : await d.social.evenement(cibleId);
     if (!existe || existe.masque) throw new ErreurMetier('Ce contenu n’est plus disponible.');
+    if (cibleType === 'challenge') {
+      const challenge = await d.social.challenge(cibleId);
+      if (challenge && (await clubMasque(d, challenge.clubId))) {
+        throw new ErreurMetier('Ce contenu n’est plus disponible.');
+      }
+    }
     try {
       await d.social.insererSignalement({
         id: randomUUID(),
