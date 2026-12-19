@@ -62,7 +62,12 @@ export function passagesConcordants(
   dureeS: number,
 ): PassagesStockes | null {
   if (!passages) return null;
-  if (passages.secondes.length !== Math.floor(distanceM / 1000)) return null;
+  const kilometres = Math.floor(distanceM / 1000);
+  const compte = passages.secondes.length;
+  // La distance enregistrée est arrondie au mètre. Une trace de 1 999,6 m devient 2 000 m
+  // alors que le dernier kilomètre n’a pas été atteint : le passage déjà lu reste valide.
+  const dernierKilometreNonAtteint = distanceM > 0 && distanceM % 1000 === 0 && compte === kilometres - 1;
+  if (compte !== kilometres && !dernierKilometreNonAtteint) return null;
   const somme = passages.secondes.reduce((total, secondes) => total + secondes, 0);
   if (somme > dureeS + passages.secondes.length) return null;
   return passages;

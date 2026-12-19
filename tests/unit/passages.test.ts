@@ -41,4 +41,14 @@ describe('passages au kilomètre', () => {
     expect(passagesConcordants(passages, 1500, 700)).toBeNull();
     expect(passagesConcordants(passages, 2400, 500)).toBeNull();
   });
+
+  it('garde le passage d’une trace juste sous le kilomètre arrondi', () => {
+    const passages = { v: 1 as const, secondes: [300] };
+    expect(passagesConcordants(passages, 2000, 700)).toEqual(passages);
+    expect(passagesConcordants(passages, 1999, 700)).toEqual(passages);
+    expect(passagesConcordants({ v: 1, secondes: [300, 310] }, 2000, 700)).toEqual({
+      v: 1,
+      secondes: [300, 310],
+    });
+  });
 });
