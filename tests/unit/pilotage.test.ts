@@ -224,6 +224,13 @@ describe('markdown assaini', () => {
     expect(assainirHtml('<!-- <img src=x onerror=alert(1)> -->')).toBe('');
     expect(rendreMarkdown('**fort**')).toContain('<strong>fort</strong>');
   });
+
+  it('garde une comparaison et n’encode un lien qu’une fois', () => {
+    expect(assainirHtml('< 5 km et <strong>fort</strong>')).toBe('&lt; 5 km et <strong>fort</strong>');
+    expect(assainirHtml('<a href="/mon-espace?a=1&amp;b=2">x</a>')).toBe('<a href="/mon-espace?a=1&amp;b=2">x</a>');
+    expect(assainirHtml('<a href="&#106;avascript:alert(1)">x</a>')).not.toContain('<a');
+    expect(assainirHtml('<a href="&#47;&#47;evil.test">x</a>')).not.toContain('<a');
+  });
 });
 
 describe('lectures de charge', () => {

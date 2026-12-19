@@ -9,9 +9,37 @@ import { Marked } from 'marked';
 const moteur = new Marked({ gfm: false, async: false });
 const BALISES = new Set(['p', 'br', 'strong', 'em', 'ul', 'ol', 'li', 'a']);
 
+/** Le navigateur décode les entités avant de suivre le lien. On les lit d’abord. */
+function decoderEntites(valeur: string): string {
+  let courant = valeur;
+  for (let tour = 0; tour < 5; tour += 1) {
+    const suivant = courant.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (tout, nom: string) => {
+      const codeNom = nom.toLowerCase();
+      if (codeNom === 'amp') return '&';
+      if (codeNom === 'lt') return '<';
+      if (codeNom === 'gt') return '>';
+      if (codeNom === 'quot') return '"';
+      if (codeNom === 'apos') return "'";
+      const code = codeNom.startsWith('#x')
+        ? Number.parseInt(codeNom.slice(2), 16)
+        : Number.parseInt(codeNom.slice(1), 10);
+      if (!Number.isFinite(code) || code < 0 || code > 0x10ffff) return tout;
+      return String.fromCodePoint(code);
+    });
+    if (suivant === courant) return courant;
+    courant = suivant;
+  }
+  return courant;
+}
+
+function hrefNet(href: string): string {
+  return decoderEntites(href).replace(/[\u0000-\u0020]+/g, '');
+}
+
 function adresseSure(href: string): boolean {
-  if (href.startsWith('/') && !href.startsWith('//')) return true;
-  return /^https?:\/\//i.test(href);
+  const cible = hrefNet(href);
+  if (cible.startsWith('/') && !cible.startsWith('//') && !cible.startsWith('/\\')) return true;
+  return /^https?:\/\//i.test(cible);
 }
 
 function echapperAttribut(valeur: string): string {
@@ -51,7 +79,7 @@ function baliseSure(brut: string): string {
   if (nom !== 'a') return `<${nom}>`;
   const href = hrefDe(corps.slice(nom.length));
   if (!adresseSure(href)) return '';
-  return `<a href="${echapperAttribut(href)}">`;
+  return `<a href="${echapperAttribut(hrefNet(href))}">`;
 }
 
 /** Retire les scripts et ne garde que les balises complètes de la liste. */
@@ -67,6 +95,13 @@ export function assainirHtml(html: string): string {
   while (index < source.length) {
     if (source[index] !== '<') {
       sortie += source[index];
+      index += 1;
+      continue;
+    }
+    const suivant = source[index + 1];
+    const nomCommence = suivant === '/' ? /[a-zA-Z]/.test(source[index + 2] ?? '') : /[a-zA-Z]/.test(suivant ?? '');
+    if (!nomCommence) {
+      sortie += '&lt;';
       index += 1;
       continue;
     }
