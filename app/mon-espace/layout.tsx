@@ -26,6 +26,18 @@ export default async function LayoutEspace({ children }: { children: ReactNode }
             <Link href="/mon-espace/securite">Sécurité</Link>
             {' · '}
             <Link href="/mon-espace/academie">Académie</Link>
+            {' · '}
+            <Link href="/mon-espace/plans">Plans enregistrés</Link>
+            {' · '}
+            <Link href="/mon-espace/onboarding">Profil de coureur</Link>
+            {' · '}
+            <Link href="/mon-espace/connexions">Connexions</Link>
+            {' · '}
+            <Link href="/mon-espace/confidentialite">Confidentialité</Link>
+            {' · '}
+            <Link href="/mon-espace/moderation">Modération</Link>
+            {' · '}
+            <Link href="/communaute">Communauté</Link>
             {coach ? (
               <>
                 {' · '}

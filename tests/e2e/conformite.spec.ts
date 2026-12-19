@@ -83,7 +83,7 @@ const FICHIER_GPX = { name: 'trace-fictive.gpx', mimeType: 'application/gpx+xml'
 function choixGps(page: Page) {
   return {
     sans: page.getByLabel('Ne pas utiliser les positions', { exact: true }),
-    avec: page.getByLabel('Utiliser les positions, dans ce navigateur seulement', { exact: true }),
+    avec: page.getByLabel('Utiliser les positions', { exact: true }),
     fichier: page.getByLabel('Choisir un fichier GPX, TCX ou FIT'),
   };
 }
@@ -175,7 +175,7 @@ test('la fréquence cardiaque d’un fichier n’est gardée qu’avec l’accor
   }
 });
 
-test('les positions d’un fichier ne servent qu’après un choix exprès, les zones restent dans le navigateur et aucune position n’est envoyée', async ({
+test('les positions d’un fichier ne servent qu’après un choix exprès, les zones restent dans le navigateur et le tracé gardé ne contient pas de coordonnées', async ({
   browser,
 }, testInfo) => {
   testInfo.setTimeout(120_000);
@@ -246,12 +246,18 @@ test('les positions d’un fichier ne servent qu’après un choix exprès, les 
       zones: [{ rayonM: 800 }],
     });
 
-    // 6. Enregistrement : seuls les chiffres partent ; aucune requête ne contient une position, le fichier ou les zones.
+    // 6. Enregistrement : le fichier et les zones ne partent pas. Les points servent au rognage serveur.
+    //    Cette trace fictive mesure environ 1,1 km : après 200 m de chaque côté, un dessin peut être gardé.
     await fichier.setInputFiles({ ...FICHIER_GPX, buffer: gpxFictif() });
     await page.getByRole('button', { name: 'Enregistrer dans mon journal' }).click();
     await expect(page).toHaveURL(/\/mon-espace\/sorties\/[0-9a-f-]{36}$/);
     expect(envois.length).toBeGreaterThan(0);
-    for (const corps of envois) expect(corps).not.toMatch(/45\.5\d|-73\.6|trkpt|runax-confidentialite-gps|zone-/);
+    for (const corps of envois) expect(corps).not.toMatch(/trkpt|runax-confidentialite-gps|zone-/);
+    await expect(
+      page
+        .getByRole('img', { name: /Tracé de .+, sans fond de carte/ })
+        .or(page.getByText('Tracé masqué pour confidentialité')),
+    ).toBeVisible();
 
     // 7. Effacer les réglages : le choix est redemandé avant tout nouvel import.
     await page.goto('/outils/import');

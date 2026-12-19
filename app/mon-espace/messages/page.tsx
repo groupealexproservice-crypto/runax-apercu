@@ -15,15 +15,17 @@ export default async function Page() {
   return (
     <>
       <PageHero
-        kicker="Athlète et coach"
-        title="Messages"
+        kicker="Coach"
+        title="Alexandre Ben Amor · Athlète et coach"
         lead="Un fil n’est ouvert qu’entre un athlète et le coach qui lui est assigné. Personne d’autre ne le lit, sauf l’équipe autorisée."
         crumbs={[{ href: '/', label: 'Accueil' }, { href: '/mon-espace', label: 'Mon espace' }, { label: 'Messages' }]}
       />
       <section className="sec">
         <div className="wrap--narrow">
           {correspondants.length === 0 ? (
-            <p className="callout">Aucun suivi actif. Le fil s’ouvre lorsque l’affectation est acceptée.</p>
+            <p className="callout">
+              Écrivez à votre coach pour partager votre objectif, vos disponibilités et vos sensations.
+            </p>
           ) : (
             <ul className="liste-sorties">
               {correspondants.map((c) => (

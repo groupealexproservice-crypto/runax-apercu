@@ -20,7 +20,8 @@ export type ActionAudit =
   | 'contestation.accepter'
   | 'contestation.rejeter'
   | 'avis.envoyer'
-  | 'profil.moderer';
+  | 'profil.moderer'
+  | 'trace.lire';
 
 export type TypeCibleAudit = 'sortie' | 'commentaire' | 'membre' | 'compte' | 'affectation' | 'decision' | 'avis';
 
@@ -53,6 +54,7 @@ const LIBELLES_ACTION: Record<ActionAudit, string> = {
   'contestation.rejeter': 'Contestation rejetée',
   'avis.envoyer': 'Avis d’incident envoyé',
   'profil.moderer': 'Mesure prise sur un profil',
+  'trace.lire': 'Tracé consulté',
 };
 
 const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {

@@ -8,7 +8,9 @@ import { peutPartager } from '@/lib/domain/sorties';
 import { formaterKm } from '@/lib/domain/formats';
 import { formaterTemps } from '@/lib/domain/temps';
 import { formaterDateLongue } from '@/lib/domain/validation';
-import { sortieDeJournal } from '@/lib/serveur/journal';
+import { sortiePourLecteur } from '@/lib/serveur/journal';
+import { TraceSvg } from '@/components/espace/TraceSvg';
+import { supprimerTraceSortie } from '@/lib/actions/journal';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -19,8 +21,10 @@ export const metadata: Metadata = {
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const usager = await exigerUsager(`/mon-espace/sorties/${id}`);
-  const sortie = await sortieDeJournal(usager.id, id);
-  if (!sortie) notFound();
+  const lue = await sortiePourLecteur(usager, id);
+  if (!lue) notFound();
+  const sortie = lue.sortie;
+  const proprietaire = lue.proprietaire;
 
   return (
     <>
@@ -84,6 +88,19 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </li>
           </ul>
 
+          {sortie.traceGps ? (
+            <TraceSvg trace={sortie.traceGps} titre={`Tracé de ${sortie.titre}, sans fond de carte`} />
+          ) : null}
+          {sortie.traceMasquee ? <p>Tracé masqué pour confidentialité</p> : null}
+          {proprietaire && sortie.traceGps ? (
+            <form action={supprimerTraceSortie}>
+              <input type="hidden" name="sortieId" value={sortie.id} />
+              <button className="btn btn--ghost" type="submit">
+                Supprimer le tracé
+              </button>
+            </form>
+          ) : null}
+
           <p className="small">
             Origine : {sortie.origine === 'fichier' ? 'fichier de montre importé' : 'saisie à la main'}.
           </p>
@@ -117,43 +134,51 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </p>
           ) : null}
 
-          <section aria-labelledby="partage-titre">
-            <h2 id="partage-titre">Partage avec la communauté</h2>
-            <p>
-              {sortie.partage === 'membres' && sortie.partageLe
-                ? `Partagée avec les membres connectés depuis le ${formaterDateLongue(sortie.partageLe.slice(0, 10))}.`
-                : 'Privée : seulement dans votre journal.'}
-            </p>
-            <FormulairePartage sortieId={sortie.id} partage={sortie.partage} autorise={peutPartager(sortie.origine)} />
-            {sortie.partage === 'membres' ? (
-              <p>
-                <Link href={`/communaute/sorties/${sortie.id}`}>Voir la sortie dans la communauté</Link>
-              </p>
-            ) : null}
-          </section>
-
-          <section aria-labelledby="gestion-titre">
-            <h2 id="gestion-titre">Modifier ou supprimer</h2>
-            <div className="btn-row">
-              <Link className="btn btn--ghost" href={`/mon-espace/sorties/${sortie.id}/modifier`}>
-                Modifier la sortie
-              </Link>
-            </div>
-            <details className="signalement">
-              <summary>Supprimer la sortie</summary>
-              <form action={supprimerMaSortie} className="form">
-                <input type="hidden" name="sortieId" value={sortie.id} />
-                <p className="field__hint">
-                  Cette action efface la sortie, ses bravos et ses commentaires. Elle est définitive.
+          {proprietaire ? (
+            <>
+              <section aria-labelledby="partage-titre">
+                <h2 id="partage-titre">Partage avec la communauté</h2>
+                <p>
+                  {sortie.partage === 'membres' && sortie.partageLe
+                    ? `Partagée avec les membres connectés depuis le ${formaterDateLongue(sortie.partageLe.slice(0, 10))}.`
+                    : 'Privée : seulement dans votre journal.'}
                 </p>
+                <FormulairePartage
+                  sortieId={sortie.id}
+                  partage={sortie.partage}
+                  autorise={peutPartager(sortie.origine)}
+                />
+                {sortie.partage === 'membres' ? (
+                  <p>
+                    <Link href={`/communaute/sorties/${sortie.id}`}>Voir la sortie dans la communauté</Link>
+                  </p>
+                ) : null}
+              </section>
+
+              <section aria-labelledby="gestion-titre">
+                <h2 id="gestion-titre">Modifier ou supprimer</h2>
                 <div className="btn-row">
-                  <button type="submit" className="btn btn--ghost">
-                    Supprimer définitivement
-                  </button>
+                  <Link className="btn btn--ghost" href={`/mon-espace/sorties/${sortie.id}/modifier`}>
+                    Modifier la sortie
+                  </Link>
                 </div>
-              </form>
-            </details>
-          </section>
+                <details className="signalement">
+                  <summary>Supprimer la sortie</summary>
+                  <form action={supprimerMaSortie} className="form">
+                    <input type="hidden" name="sortieId" value={sortie.id} />
+                    <p className="field__hint">
+                      Cette action efface la sortie, ses bravos et ses commentaires. Elle est définitive.
+                    </p>
+                    <div className="btn-row">
+                      <button type="submit" className="btn btn--ghost">
+                        Supprimer définitivement
+                      </button>
+                    </div>
+                  </form>
+                </details>
+              </section>
+            </>
+          ) : null}
         </div>
       </section>
     </>

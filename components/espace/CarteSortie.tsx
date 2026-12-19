@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { formaterKm } from '@/lib/domain/formats';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { formaterTemps } from '@/lib/domain/temps';
+import { TraceSvg } from '@/components/espace/TraceSvg';
+import type { TraceStockee } from '@/lib/domain/trace-stockee';
 
 /** Carte d'une sortie : titre cliquable, chiffres principaux, et une ligne de détails optionnelle. */
 export function CarteSortie({
@@ -14,6 +16,9 @@ export function CarteSortie({
   dureeS,
   allure,
   rpe,
+  deniveleM,
+  trace,
+  traceMasquee,
   pied,
 }: {
   href: string;
@@ -24,6 +29,9 @@ export function CarteSortie({
   dureeS: number;
   allure: string;
   rpe?: number | null;
+  deniveleM?: number | null;
+  trace?: TraceStockee | null;
+  traceMasquee?: boolean;
   pied?: ReactNode;
 }) {
   return (
@@ -34,6 +42,8 @@ export function CarteSortie({
       <h3 className="carte-sortie__titre">
         <Link href={href}>{titre}</Link>
       </h3>
+      {trace ? <TraceSvg trace={trace} titre={`Tracé de ${titre}, sans fond de carte`} /> : null}
+      {traceMasquee ? <p className="small">Tracé masqué pour confidentialité</p> : null}
       <dl className="carte-sortie__chiffres">
         <div>
           <dt>Distance</dt>
@@ -48,6 +58,7 @@ export function CarteSortie({
           <dd>{allure}</dd>
         </div>
       </dl>
+      {deniveleM !== undefined && deniveleM !== null ? <p className="small">D+ {deniveleM} m</p> : null}
       {rpe !== undefined ? (
         <p>
           {rpe === null ? (

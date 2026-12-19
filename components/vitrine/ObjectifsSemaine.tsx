@@ -1,8 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import type { SemainePlan } from '@/lib/domain/plan';
-import { NOMS_JOURS } from '@/lib/domain/plan';
 
 const ONGLETS = [
   { id: '5km', fr: '5 km', en: '5 km' },
@@ -13,23 +11,75 @@ const ONGLETS = [
 
 type ObjectifId = (typeof ONGLETS)[number]['id'];
 
-export function ObjectifsSemaine({
-  semaines,
-  langue,
-}: {
-  semaines: Record<ObjectifId, SemainePlan>;
-  langue: 'fr' | 'en';
-}) {
+const JOURS_FR = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as const;
+const JOURS_EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
+
+const SEMAINES: Record<
+  ObjectifId,
+  { focusFr: string; focusEn: string; jours: readonly (readonly [string, string] | null)[] }
+> = {
+  '5km': {
+    focusFr: 'Vitesse, économie de course et régularité',
+    focusEn: 'Speed, running economy and consistency',
+    jours: [
+      null,
+      ['Fractionné court', 'Short intervals'],
+      null,
+      ['Endurance fondamentale', 'Easy aerobic'],
+      null,
+      ['Allure spécifique 5 km', '5 km pace'],
+      ['Sortie longue facile', 'Easy long run'],
+    ],
+  },
+  '10km': {
+    focusFr: 'Seuil aérobie, tenue d’allure et progression maîtrisée',
+    focusEn: 'Aerobic threshold, pace control and steady progress',
+    jours: [
+      null,
+      ['Seuil / Tempo', 'Threshold / Tempo'],
+      null,
+      ['Endurance fondamentale', 'Easy aerobic'],
+      null,
+      ['Intervalles 1 000 m', '1 000 m intervals'],
+      ['Sortie longue', 'Long run'],
+    ],
+  },
+  semi: {
+    focusFr: 'Endurance spécifique, résistance musculaire et gestion d’effort',
+    focusEn: 'Specific endurance, muscular resistance and effort control',
+    jours: [
+      null,
+      ['Intervalles au seuil', 'Threshold intervals'],
+      ['Footing de récupération', 'Recovery jog'],
+      null,
+      ['Allure semi-marathon', 'Half marathon pace'],
+      null,
+      ['Sortie longue progressive', 'Progressive long run'],
+    ],
+  },
+  marathon: {
+    focusFr: 'Volume structuré, économie à l’allure cible et récupération',
+    focusEn: 'Structured volume, economy at goal pace and recovery',
+    jours: [
+      null,
+      ['Qualité / Seuil', 'Quality / Threshold'],
+      ['Endurance fondamentale', 'Easy aerobic'],
+      null,
+      ['Allure marathon', 'Marathon pace'],
+      ['Récupération active', 'Active recovery'],
+      ['Sortie longue', 'Long run'],
+    ],
+  },
+};
+
+export function ObjectifsSemaine({ langue }: { langue: 'fr' | 'en' }) {
   const [objectif, setObjectif] = useState<ObjectifId>('10km');
-  const semaine = semaines[objectif];
-  const jours = NOMS_JOURS.map((nom, index) => {
-    const seance = semaine.seances.find((item) => item.jour === index);
-    return { nom, seance };
-  });
+  const semaine = SEMAINES[objectif];
+  const anglais = langue === 'en';
 
   return (
     <div>
-      <div className="objectifs" role="tablist" aria-label={langue === 'en' ? 'Goal' : 'Objectif'}>
+      <div className="objectifs" role="tablist" aria-label={anglais ? 'Goal' : 'Objectif'}>
         {ONGLETS.map((onglet) => (
           <button
             key={onglet.id}
@@ -38,27 +88,27 @@ export function ObjectifsSemaine({
             aria-selected={objectif === onglet.id}
             onClick={() => setObjectif(onglet.id)}
           >
-            {langue === 'en' ? onglet.en : onglet.fr}
+            {anglais ? onglet.en : onglet.fr}
           </button>
         ))}
       </div>
+      <p className="bandeau-exemple">
+        {anglais
+          ? 'Indicative sample structure. Your paces, volumes and training days are personalized by your human coach after assessment — 35 CAD/month + taxes.'
+          : 'Exemple indicatif de structure. Vos allures, volumes et jours d’entraînement sont personnalisés par votre coach humain après évaluation — 35 $ CA/mois + taxes.'}
+      </p>
+      <p className="small">{anglais ? semaine.focusEn : semaine.focusFr}</p>
       <div className="grille-semaine">
-        {jours.map(({ nom, seance }) => (
-          <article key={nom}>
-            <p className="card__meta">{langue === 'en' ? nomAnglais(nom) : nom}</p>
-            <h3>
-              {seance
-                ? langue === 'en'
-                  ? titreAnglais(seance.titre)
-                  : seance.titre
-                : langue === 'en'
-                  ? 'Rest'
-                  : 'Repos'}
-            </h3>
+        {semaine.jours.map((seance, index) => (
+          <article key={JOURS_FR[index]}>
+            <p className="card__meta">{anglais ? JOURS_EN[index] : JOURS_FR[index]}</p>
+            <h3>{seance ? (anglais ? seance[1] : seance[0]) : anglais ? 'Rest' : 'Repos'}</h3>
             <p>
               {seance
-                ? `${seance.dureeMin} min`
-                : langue === 'en'
+                ? anglais
+                  ? 'Sample session.'
+                  : 'Séance d’exemple.'
+                : anglais
                   ? 'No session in this sample.'
                   : 'Pas de séance dans cet exemple.'}
             </p>
@@ -67,29 +117,4 @@ export function ObjectifsSemaine({
       </div>
     </div>
   );
-}
-
-function nomAnglais(nom: string): string {
-  const noms: Record<string, string> = {
-    Lundi: 'Monday',
-    Mardi: 'Tuesday',
-    Mercredi: 'Wednesday',
-    Jeudi: 'Thursday',
-    Vendredi: 'Friday',
-    Samedi: 'Saturday',
-    Dimanche: 'Sunday',
-  };
-  return noms[nom] ?? nom;
-}
-
-function titreAnglais(titre: string): string {
-  const titres: Record<string, string> = {
-    'Footing facile': 'Easy run',
-    Fractionné: 'Intervals',
-    Seuil: 'Threshold',
-    Côtes: 'Hills',
-    'Sortie longue': 'Long run',
-    Repos: 'Rest',
-  };
-  return titres[titre] ?? titre;
 }

@@ -22,7 +22,7 @@ export default async function Page() {
     <PageOutil
       langue={defaultLocale}
       titre="Importer une sortie"
-      lead="Résumé d'une sortie enregistrée sur votre montre ou votre téléphone. Le fichier GPX, TCX ou FIT est lu dans votre navigateur uniquement. Les connexions directes Garmin, COROS et Apple Santé ne sont pas ouvertes : l'export de fichier reste le chemin."
+      lead="Résumé d'une sortie enregistrée sur votre montre ou votre téléphone. Le fichier GPX, TCX ou FIT est lu dans votre navigateur. Si vous enregistrez la sortie après avoir choisi d’utiliser les positions, les points partent pour le rognage serveur, et seul un dessin sans coordonnées est gardé. Les connexions directes Garmin, COROS et Apple Santé ne sont pas ouvertes : l'export de fichier reste le chemin."
     >
       <ImportSortie connecte={usager !== null} accordSante={accordSante} />
     </PageOutil>

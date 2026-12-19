@@ -61,26 +61,30 @@ We only collect what serves a feature you use. The table says why, and on what l
 - No automated decision: every content removal is decided by a person on the BENEX ATHLETIC team.
 - No artificial intelligence is applied to your data. The Alex assistant, when shown, only searches the site's pages,
   in your browser; it receives no data from your account.
-- No GPS position is collected: the site cannot ask for your device's location, and there is no live tracking.
+- The site cannot ask for your device's location, and there is no live tracking. A saved track keeps no latitude or longitude.
 - No payment data: payment is not enabled.
 - No watch or third-party app is connected (Strava, Garmin or other). If a Strava connection is ever opened, its data
   will neither be shown to other members nor used by artificial intelligence, including data derived from it.
-- No photo or file is uploaded to BENEX ATHLETIC.
+- No photo is uploaded. A watch file is not kept: it is read in the browser, then dropped.
 
 ## 5. Watch files and GPS positions
 
-GPX, TCX and FIT files you open in the "Import an activity" tool are read **in your browser**. Neither the file, nor
-the track, nor any position is sent to BENEX ATHLETIC.
+GPX, TCX and FIT files you open in the "Import an activity" tool are read **in your browser**. The raw file is not kept.
+The site cannot ask for your device's location, and there is no live tracking.
 
 - Before the first import, you choose whether the file's GPS positions may be used for the calculation (distance, pace
   per kilometre, elevation profile, outline). Nothing is ticked in advance. Without your consent, no position goes into
   a calculation or a display: the distance then comes from the totals recorded by the watch, or you type it.
-- The outline shown, without a background map, hides the start and end of the track (200 m by default; you can choose
+- The outline shown in the tool, without a background map, hides the start and end of the track (200 m by default; you can choose
   nothing, 500 m or 1 km) and the privacy zones you create around the start or end of a file (your home, for
   example). The centre of a zone is shifted at random so as not to reveal the exact place.
-- Your choice and your zones stay in this browser; you erase them from the tool.
-- If you save the activity, only the date, title, distance, duration and elevation gain are sent, plus the heart rate
-  if your "health data" consent is active.
+- Your choice and your zones stay in this browser; you erase them from the tool. Zones are not sent.
+- If you save the activity after choosing to use positions, the points are sent so the server can trim 200 m at the
+  start and 200 m at the end. If 600 m or less remains, no drawing is kept. Otherwise BENEX ATHLETIC keeps only a
+  normalised drawing, with no latitude or longitude. You can delete that drawing without deleting the activity.
+  Heart rate is sent only if your "health data" consent is active.
+- The drawing can be read by you, by the coach of an active follow-up, and by the BENEX ATHLETIC team. Each team read
+  is written to the decision log, without a coordinate.
 
 Zones only protect what BENEX ATHLETIC displays: a file you share elsewhere keeps all its positions.
 
@@ -102,14 +106,14 @@ non-essential tool will only load after your consent.
 
 ## 7. Who sees your data
 
-| Who                                      | What they see                                                                                                                                 |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Someone without an account               | No member activity, no profile, no comment                                                                                                    |
-| Signed-in members                        | The activities you share, your comments and kudos, and your profile if it is public. Nothing, either way, if one of you has blocked the other |
-| A coach who follows you                  | Your username and the programmes they wrote for you. Not your profile, your activities or your email                                          |
-| The BENEX ATHLETIC team (administration) | Reports, shared activities and comments; a private activity only if it is the subject of an open report                                       |
-| Nobody but you                           | Your heart rate, your private activities, your plans, your email, your consents                                                               |
-| Our processors (section 8)               | The data they host or transmit for us, with no right to use it for themselves                                                                 |
+| Who                                      | What they see                                                                                                                                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Someone without an account               | No member activity, no profile, no comment                                                                                                                                                        |
+| Signed-in members                        | The activities you share, your comments and kudos, and your profile if it is public. Nothing, either way, if one of you has blocked the other                                                     |
+| A coach who follows you                  | Your username, programmes, logged sessions (date, distance, duration, effort), recovery notes you enter, and the track drawing if one was kept. Not your email, heart rate, latitude or longitude |
+| The BENEX ATHLETIC team (administration) | Reports, shared activities and comments; a private activity only if it is the subject of an open report. Reading a track is written to the log                                                    |
+| Nobody but you                           | Your heart rate, your plans, your email, your consents                                                                                                                                            |
+| Our processors (section 8)               | The data they host or transmit for us, with no right to use it for themselves                                                                                                                     |
 
 An activity is private by default, and so is your profile. Sharing an activity requires an action on your part, and
 your address must be confirmed to share or comment. Community pages are not offered to search engines.

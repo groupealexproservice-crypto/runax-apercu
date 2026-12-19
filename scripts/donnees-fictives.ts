@@ -43,6 +43,7 @@ import type {
   AlerteSuiviStockee,
   PreferenceRappelStockee,
   RappelEnvoyeStocke,
+  BilanRecuperationStocke,
   SyntheseHebdoStockee,
   ProfilCoureurStocke,
   JetonStocke,
@@ -189,6 +190,8 @@ export function genererDonneesFictives(graine = 1): Donnees {
       notes: i === 1 ? `${'Notes fictives longues. '.repeat(42)}`.slice(0, 1_000) : texte(1_000),
       ressenti: i % 5 === 0 ? 'Ressenti fictif, pour les tests.' : '',
       rpe: i % 3 === 0 ? (i % 10) + 1 : null,
+      traceGps: null,
+      traceMasquee: false,
       // Fréquence cardiaque : seulement sur un fichier importé, et seulement avec un accord « sante » actif.
       fcMoyenne: origine === 'fichier' && RANGS_ACCORD_SANTE.has(auteur) ? 128 + (i % 23) : null,
       fcMax: origine === 'fichier' && RANGS_ACCORD_SANTE.has(auteur) ? 128 + (i % 23) + 31 : null,
@@ -752,6 +755,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
       statut: 'a_valider_coach',
       fenetreFin: '2026-01-28',
       detail: 'Alerte fictive : deux séances à effort élevé.',
+      motifDecision: null,
       detecteeLe: instant(24 * JOUR),
       decideeLe: null,
     },
@@ -794,5 +798,16 @@ export function genererDonneesFictives(graine = 1): Donnees {
     alertesSuivi,
     preferencesRappels,
     rappelsEnvoyes,
+    bilansRecuperation: [
+      {
+        athleteId: u(3),
+        dateBilan: '2026-01-28',
+        fatigue: 3,
+        sommeilMin: null,
+        qualiteSommeil: null,
+        note: null,
+        saisiLe: instant(24 * JOUR),
+      },
+    ] satisfies BilanRecuperationStocke[],
   };
 }

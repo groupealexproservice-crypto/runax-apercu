@@ -271,6 +271,13 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         const s = sortie(id);
         if (s) s.masquee = masquee;
       },
+      async definirTrace(id, trace) {
+        const s = sortie(id);
+        if (s) {
+          s.traceGps = trace;
+          s.traceMasquee = false;
+        }
+      },
       async supprimer(id) {
         d.sorties = d.sorties.filter((s) => s.id !== id);
       },
@@ -1018,11 +1025,12 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         liste.push(copie(alerte));
         d.alertesSuivi = liste;
       },
-      async decider(id, statut, decideeLe) {
+      async decider(id, statut, decideeLe, motifDecision = null) {
         const alerte = (d.alertesSuivi ?? []).find((a) => a.id === id);
         if (!alerte || (alerte.statut !== 'detectee' && alerte.statut !== 'a_valider_coach')) return false;
         alerte.statut = statut;
         alerte.decideeLe = decideeLe;
+        alerte.motifDecision = motifDecision;
         return true;
       },
       async promouvoir(id) {
@@ -1073,6 +1081,27 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
       },
       async supprimerDe(usagerId) {
         d.rappelsEnvoyes = (d.rappelsEnvoyes ?? []).filter((r) => r.usagerId !== usagerId);
+      },
+    },
+
+    bilansRecuperation: {
+      async de(athleteId, dateBilan) {
+        return copieOuNull(
+          (d.bilansRecuperation ?? []).find((b) => b.athleteId === athleteId && b.dateBilan === dateBilan),
+        );
+      },
+      async deAthlete(athleteId) {
+        return (d.bilansRecuperation ?? []).filter((b) => b.athleteId === athleteId).map(copie);
+      },
+      async enregistrer(bilan) {
+        const liste = d.bilansRecuperation ?? [];
+        const index = liste.findIndex((b) => b.athleteId === bilan.athleteId && b.dateBilan === bilan.dateBilan);
+        if (index >= 0) liste[index] = copie(bilan);
+        else liste.push(copie(bilan));
+        d.bilansRecuperation = liste;
+      },
+      async supprimerDe(athleteId) {
+        d.bilansRecuperation = (d.bilansRecuperation ?? []).filter((b) => b.athleteId !== athleteId);
       },
     },
 

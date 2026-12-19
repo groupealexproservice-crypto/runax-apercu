@@ -99,7 +99,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
 
           <h2>Programmes publiés</h2>
           {programmes.length === 0 ? (
-            <p className="callout">Aucun programme publié pour l’instant.</p>
+            <p className="callout">Votre plan personnalisé s’affichera ici dès validation par votre coach humain.</p>
           ) : (
             <ul className="liste-sorties">
               {programmes.map((p) => (

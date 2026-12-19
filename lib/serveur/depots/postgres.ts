@@ -44,7 +44,7 @@ import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0013';
+export const VERSION_SCHEMA = '0014';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -127,8 +127,8 @@ const COLONNES_SESSION = `empreinte, usager_id AS "usagerId", cree_le AS "creeLe
 
 const COLONNES_SORTIE = `id, auteur_id AS "auteurId", date_sortie AS "date", type_sortie AS "type", titre,
   distance_m AS "distanceM", duree_s AS "dureeS", denivele_m AS "deniveleM", notes, fc_moyenne AS "fcMoyenne",
-  fc_max AS "fcMax", ressenti, rpe, origine, partage, partage_le AS "partageLe", masquee, cree_le AS "creeLe",
-  modifie_le AS "modifieLe"`;
+  fc_max AS "fcMax", ressenti, rpe, trace_gps_json AS "traceGps", trace_masquee AS "traceMasquee", origine, partage, partage_le AS "partageLe", masquee,
+  cree_le AS "creeLe", modifie_le AS "modifieLe"`;
 
 const COLONNES_PROFIL = `usager_id AS "usagerId", discipline, objectif, niveau, volume_hebdo_min AS "volumeHebdoMin",
   disponibilites, historique, mis_a_jour_le AS "misAJourLe", modules_termines AS "modulesTermines"`;
@@ -145,7 +145,7 @@ const COLONNES_SYNTHESE = `usager_id AS "usagerId", fin::text AS fin, seances_rp
   calcule_le AS "calculeLe"`;
 
 const COLONNES_ALERTE = `id, athlete_id AS "athleteId", code, statut, fenetre_fin::text AS "fenetreFin", detail,
-  detectee_le AS "detecteeLe", decidee_le AS "decideeLe"`;
+  detectee_le AS "detecteeLe", decidee_le AS "decideeLe", motif_decision AS "motifDecision"`;
 
 const COLONNES_PREFERENCE = `usager_id AS "usagerId", actif, delai_jours AS "delaiJours", mis_a_jour_le AS "misAJourLe"`;
 
@@ -269,6 +269,11 @@ export async function lireToutesLesDonnees(client: Client): Promise<Donnees> {
     alertesSuivi: await tout<AlerteSuiviStockee>(COLONNES_ALERTE, 'alertes_suivi'),
     preferencesRappels: await tout<PreferenceRappelStockee>(COLONNES_PREFERENCE, 'preferences_rappels'),
     rappelsEnvoyes: await tout<RappelEnvoyeStocke>(COLONNES_RAPPEL, 'rappels_envoyes'),
+    bilansRecuperation: await tout(
+      `athlete_id AS "athleteId", date_bilan::text AS "dateBilan", fatigue, sommeil_min AS "sommeilMin",
+       qualite_sommeil AS "qualiteSommeil", note, saisi_le AS "saisiLe"`,
+      'bilans_recuperation',
+    ),
   };
 }
 
@@ -485,8 +490,8 @@ export function depotsSurClient(client: Client): Depots {
         await requete(
           client,
           `INSERT INTO sorties (id, auteur_id, date_sortie, type_sortie, titre, distance_m, duree_s, denivele_m, notes,
-             fc_moyenne, fc_max, ressenti, rpe, origine, partage, partage_le, masquee, cree_le, modifie_le)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
+             fc_moyenne, fc_max, ressenti, rpe, trace_gps_json, trace_masquee, origine, partage, partage_le, masquee, cree_le, modifie_le)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
           [
             s.id,
             s.auteurId,
@@ -501,6 +506,8 @@ export function depotsSurClient(client: Client): Depots {
             s.fcMax,
             s.ressenti,
             s.rpe,
+            s.traceGps ? JSON.stringify(s.traceGps) : null,
+            s.traceMasquee === true,
             s.origine,
             s.partage,
             s.partageLe,
@@ -526,6 +533,12 @@ export function depotsSurClient(client: Client): Depots {
           id,
           partage,
           partageLe,
+        ]);
+      },
+      async definirTrace(id, trace) {
+        await requete(client, 'UPDATE sorties SET trace_gps_json = $2, trace_masquee = false WHERE id = $1', [
+          id,
+          trace ? JSON.stringify(trace) : null,
         ]);
       },
       async definirMasquee(id, masquee) {
@@ -1385,17 +1398,17 @@ export function depotsSurClient(client: Client): Depots {
       async inserer(a) {
         await requete(
           client,
-          `INSERT INTO alertes_suivi (id, athlete_id, code, statut, fenetre_fin, detail, detectee_le, decidee_le)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-          [a.id, a.athleteId, a.code, a.statut, a.fenetreFin, a.detail, a.detecteeLe, a.decideeLe],
+          `INSERT INTO alertes_suivi (id, athlete_id, code, statut, fenetre_fin, detail, detectee_le, decidee_le, motif_decision)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [a.id, a.athleteId, a.code, a.statut, a.fenetreFin, a.detail, a.detecteeLe, a.decideeLe, a.motifDecision],
         );
       },
-      async decider(id, statut, decideeLe) {
+      async decider(id, statut, decideeLe, motifDecision = null) {
         const resultat = await requete(
           client,
-          `UPDATE alertes_suivi SET statut = $2, decidee_le = $3
+          `UPDATE alertes_suivi SET statut = $2, decidee_le = $3, motif_decision = $4
            WHERE id = $1 AND statut IN ('detectee', 'a_valider_coach')`,
-          [id, statut, decideeLe],
+          [id, statut, decideeLe, motifDecision],
         );
         return resultat.rowCount === 1;
       },
@@ -1464,6 +1477,38 @@ export function depotsSurClient(client: Client): Depots {
       },
       async supprimerDe(usagerId) {
         await requete(client, 'DELETE FROM rappels_envoyes WHERE usager_id = $1', [usagerId]);
+      },
+    },
+
+    bilansRecuperation: {
+      de: (athleteId, dateBilan) =>
+        ligne(
+          client,
+          `SELECT athlete_id AS "athleteId", date_bilan::text AS "dateBilan", fatigue, sommeil_min AS "sommeilMin",
+                  qualite_sommeil AS "qualiteSommeil", note, saisi_le AS "saisiLe"
+           FROM bilans_recuperation WHERE athlete_id = $1 AND date_bilan = $2`,
+          [athleteId, dateBilan],
+        ),
+      deAthlete: (athleteId) =>
+        lignes(
+          client,
+          `SELECT athlete_id AS "athleteId", date_bilan::text AS "dateBilan", fatigue, sommeil_min AS "sommeilMin",
+                  qualite_sommeil AS "qualiteSommeil", note, saisi_le AS "saisiLe"
+           FROM bilans_recuperation WHERE athlete_id = $1 ORDER BY date_bilan`,
+          [athleteId],
+        ),
+      async enregistrer(b) {
+        await requete(
+          client,
+          `INSERT INTO bilans_recuperation (athlete_id, date_bilan, fatigue, sommeil_min, qualite_sommeil, note, saisi_le)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)
+           ON CONFLICT (athlete_id, date_bilan) DO UPDATE SET fatigue = EXCLUDED.fatigue, sommeil_min = EXCLUDED.sommeil_min,
+             qualite_sommeil = EXCLUDED.qualite_sommeil, note = EXCLUDED.note, saisi_le = EXCLUDED.saisi_le`,
+          [b.athleteId, b.dateBilan, b.fatigue, b.sommeilMin, b.qualiteSommeil, b.note, b.saisiLe],
+        );
+      },
+      async supprimerDe(athleteId) {
+        await requete(client, 'DELETE FROM bilans_recuperation WHERE athlete_id = $1', [athleteId]);
       },
     },
 

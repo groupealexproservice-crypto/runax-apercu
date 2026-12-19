@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BandeauSemaine } from '@/components/espace/BandeauSemaine';
+import { FormulaireBilan } from '@/components/espace/FormulaireBilan';
 import { TexteMarkdown } from '@/components/contenu/TexteMarkdown';
 import { formaterKm } from '@/lib/domain/formats';
 import { semainesDe } from '@/lib/domain/fenetres';
+import { libelleSommeil } from '@/lib/domain/recuperation';
 import { dateDuJour } from '@/lib/domain/validation';
 import { programmesPubliesPour } from '@/lib/serveur/coaching';
+import { stockageDe } from '@/lib/serveur/depots';
 import { journalDe } from '@/lib/serveur/journal';
 import { posteDe } from '@/lib/serveur/pilotage';
 import { profilDe } from '@/lib/serveur/comptes';
@@ -37,12 +40,17 @@ export default async function Page() {
   const minutesVisees = coureur?.volumeHebdoMin ?? null;
   const volumePct =
     minutesVisees && minutesVisees > 0 ? Math.min(100, Math.round((minutesFaites / minutesVisees) * 100)) : null;
+  const bilans = await stockageDe().lire((d) => d.bilansRecuperation.deAthlete(usager.id));
+  const bilanDuJour = bilans.find((bilan) => bilan.dateBilan === aujourdhui);
 
   return (
     <section className="sec sec--tight">
       <div className="wrap">
         <p className="kicker">Aujourd’hui</p>
         <h1>Bonjour, {usager.pseudo}</h1>
+        <p className="small">
+          <Link href="/mon-espace/profil">Profil</Link>
+        </p>
         {profil && profil.courrielVerifieLe === null ? (
           <p className="callout callout--warn" role="note">
             <strong>Confirmez votre adresse courriel</strong> pour partager vos sorties et commenter.{' '}
@@ -78,38 +86,36 @@ export default async function Page() {
         <BandeauSemaine aujourdhui={aujourdhui} datesCourues={sorties.map((sortie) => sortie.date)} />
 
         <article className="seance-jour" style={{ marginTop: 20 }}>
-          <p className="kicker">Séance du jour</p>
-          {programme ? (
-            <>
-              <h2>{programme.titre}</h2>
-              <p className="small">
-                Programme publié par {programme.coachPseudo}. Le texte ci-dessous est celui du coach.
-              </p>
-              <TexteMarkdown source={programme.contenu} />
-            </>
-          ) : duJour.length > 0 ? (
+          <p className="kicker">Entraînement du jour</p>
+          {duJour.length > 0 ? (
             <>
               <h2>{duJour[0]?.titre}</h2>
-              <p>
-                {formaterKm(duJour[0]?.distanceM ?? 0)} km déjà au journal aujourd’hui. Aucun programme publié ne décrit
-                une séance pour ce jour.
-              </p>
+              <p>{formaterKm(duJour[0]?.distanceM ?? 0)} km déjà au journal aujourd’hui.</p>
             </>
           ) : (
             <>
-              <h2>Aucune séance prescrite</h2>
-              <p>Aucun programme publié. Enregistrez une sortie, ou importez un fichier de montre.</p>
-              <div className="btn-row">
-                <Link className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
-                  Enregistrer une sortie
-                </Link>
-                <Link className="btn btn--ghost" href="/outils/import">
-                  Importer GPX / FIT
-                </Link>
-              </div>
+              <h2>Aucune séance planifiée aujourd’hui.</h2>
+              <p>Votre coach prépare votre semaine après votre bilan initial.</p>
             </>
           )}
+          <div className="btn-row">
+            <Link className="btn btn--primary btn--plein" href="/mon-espace/sorties/nouvelle">
+              Enregistrer
+            </Link>
+            <Link className="btn btn--ghost" href="/outils/import">
+              Importer GPX / FIT
+            </Link>
+          </div>
         </article>
+
+        {programme ? (
+          <article className="seance-jour" style={{ marginTop: 16 }}>
+            <p className="kicker">Programme publié</p>
+            <h2>{programme.titre}</h2>
+            <p className="small">Texte du coach {programme.coachPseudo}. Ce n’est pas une séance datée.</p>
+            <TexteMarkdown source={programme.contenu} />
+          </article>
+        ) : null}
 
         <article className="seance-jour" style={{ marginTop: 16 }}>
           <p className="kicker">Volume des 7 derniers jours</p>
@@ -130,6 +136,35 @@ export default async function Page() {
               ? `Synthèse RPE : ${poste.synthese.seancesRpe} séances notées, charge ${poste.synthese.charge}.`
               : 'Données insuffisantes pour la synthèse RPE.'}{' '}
             <Link href="/mon-espace/pilotage">Ouvrir la synthèse RPE</Link>
+          </p>
+        </article>
+
+        <article className="seance-jour" style={{ marginTop: 16 }}>
+          <p className="kicker">Bilan de récupération</p>
+          {bilanDuJour ? (
+            <p>
+              Bilan du jour enregistré.
+              {bilanDuJour.fatigue !== null ? ` Fatigue ${bilanDuJour.fatigue}/5.` : ''}
+              {bilanDuJour.qualiteSommeil !== null ? ` Sommeil ${bilanDuJour.qualiteSommeil}/5.` : ''}
+            </p>
+          ) : (
+            <FormulaireBilan date={aujourdhui} />
+          )}
+          <p className="small">
+            Sommeil :{' '}
+            {libelleSommeil(
+              bilans.map((bilan) => ({
+                date: bilan.dateBilan,
+                fatigue: bilan.fatigue,
+                sommeilMin: bilan.sommeilMin,
+                qualiteSommeil: bilan.qualiteSommeil,
+                note: bilan.note,
+              })),
+              aujourdhui,
+            )}
+          </p>
+          <p className="small">
+            Repères indicatifs d’entraînement — ne remplacent pas un avis médical. Votre coach valide tout ajustement.
           </p>
         </article>
       </div>

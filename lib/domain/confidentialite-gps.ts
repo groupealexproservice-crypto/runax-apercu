@@ -1,9 +1,8 @@
 /**
- * Confidentialité des positions GPS (conformité, C4). Tout se passe sur l'appareil de la personne ; BENEX ATHLETIC ne reçoit
- * jamais de position :
+ * Confidentialité des positions GPS (conformité, C4).
  * - le site ne peut pas demander la position de l'appareil (en-tête Permissions-Policy « geolocation=() ») ;
- * - l'import d'un fichier ne renvoie au serveur que des chiffres (date, distance, durée, dénivelé, et la fréquence
- *   cardiaque avec l'accord « sante »).
+ * - le fichier brut reste dans le navigateur ; les points ne partent que si la personne enregistre la sortie après
+ *   avoir choisi d'utiliser les positions, et le serveur ne garde qu'un dessin sans latitude ni longitude.
  *
  * Ce module, pur et testé, porte les trois garanties de l'import :
  * - **Choix exprès** : les positions d'un fichier ne servent au calcul que si la personne l'a choisi. Sinon, seuls les

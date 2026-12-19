@@ -11,14 +11,32 @@ export const RPE_JOUR_ELEVE = 7;
 export const JOURS_RPE_CONSECUTIFS = 3;
 export const MOTS_ESCALADE = ['douleur', 'blessure', 'tendinite', 'epuise'] as const;
 
-export const CODES_ALERTE = ['charge-hausse', 'rpe-eleve', 'rpe-consecutif', 'silence', 'mots-cles'] as const;
+export const CODES_ALERTE = [
+  'charge-hausse',
+  'rpe-eleve',
+  'rpe-consecutif',
+  'silence',
+  'mots-cles',
+  'fatigue-elevee',
+  'sommeil-bas',
+  'surcharge-combinee',
+  'fatigue-persistante',
+] as const;
 export type CodeAlerte = (typeof CODES_ALERTE)[number];
 
-export const STATUTS_ALERTE = ['detectee', 'a_valider_coach', 'validee_envoyee', 'ajustee_envoyee', 'ignoree'] as const;
+export const STATUTS_ALERTE = [
+  'detectee',
+  'a_valider_coach',
+  'validee_envoyee',
+  'ajustee_envoyee',
+  'ignoree',
+  'validee',
+  'ajustee',
+] as const;
 export type StatutAlerte = (typeof STATUTS_ALERTE)[number];
 
 export const STATUTS_ALERTE_OUVERTS: readonly StatutAlerte[] = ['detectee', 'a_valider_coach'];
-export const DECISIONS_COACH = ['validee_envoyee', 'ajustee_envoyee', 'ignoree'] as const;
+export const DECISIONS_COACH = ['validee_envoyee', 'ajustee_envoyee', 'ignoree', 'validee', 'ajustee'] as const;
 export type DecisionCoach = (typeof DECISIONS_COACH)[number];
 
 export interface SeancePilotage extends SeanceCharge {

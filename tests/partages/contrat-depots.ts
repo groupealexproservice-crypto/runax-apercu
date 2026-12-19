@@ -35,6 +35,8 @@ function sortie(id: string, auteurId: string, champs: Partial<SortieStockee> = {
     notes: '',
     ressenti: '',
     rpe: null,
+    traceGps: null,
+    traceMasquee: false,
     fcMoyenne: null,
     fcMax: null,
     origine: 'saisie',

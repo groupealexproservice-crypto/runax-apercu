@@ -103,6 +103,114 @@
   color: var(--ink);
   padding: clamp(28px, 5vw, 72px) 0 clamp(36px, 6vw, 80px);
 }
+.hero-visuel {
+  position: relative;
+}
+.hero-visuel img {
+  width: 100%;
+  height: auto;
+  border-radius: 24px;
+  display: block;
+}
+.hero-visuel .telephone {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: min(46%, 220px);
+}
+.bandeau-exemple {
+  margin: 12px 0;
+  color: var(--muted);
+}
+.blocs-seance {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.bloc {
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-weight: 700;
+}
+.bloc--echauffement {
+  background: #ecfdf5;
+  color: #065f46;
+}
+.bloc--corps {
+  background: #fff7ed;
+  color: #9a3412;
+}
+.bloc--recup {
+  background: #eff6ff;
+  color: #1e3a8a;
+}
+.trace-carte {
+  width: 100%;
+  height: auto;
+  background: #f6f7f9;
+  border-radius: 16px;
+  margin: 12px 0;
+}
+.btn--plein {
+  width: 100%;
+}
+.bilan-jour {
+  display: grid;
+  gap: 10px;
+}
+.bilan-jour fieldset {
+  border: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.cockpit {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: 24px;
+}
+.liste-athletes {
+  list-style: none;
+  padding: 0;
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #f6f7f9;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.kpi-grille {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.kpi-grille article {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px;
+  background: #fff;
+}
+@media (max-width: 860px) {
+  .cockpit,
+  .kpi-grille {
+    grid-template-columns: 1fr;
+  }
+}
+.bilan-jour label {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .home-hero__grille {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(260px, 0.8fr);
@@ -273,8 +381,11 @@
 }
 
 .histo {
+  display: block;
   width: 100%;
+  max-width: 720px;
   height: auto;
+  margin: 12px 0 20px;
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -333,6 +444,9 @@
 }
 
 @media (max-width: 860px) {
+  body:has(.espace) {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
   .home-hero__grille,
   .grille-semaine {
     grid-template-columns: 1fr;

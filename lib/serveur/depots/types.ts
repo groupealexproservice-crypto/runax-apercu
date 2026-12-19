@@ -236,6 +236,7 @@ export interface DepotSorties {
   modifier(id: string, champs: ChampsSortie): Promise<void>;
   definirPartage(id: string, partage: SortieStockee['partage'], partageLe: string | null): Promise<void>;
   definirMasquee(id: string, masquee: boolean): Promise<void>;
+  definirTrace(id: string, trace: SortieStockee['traceGps']): Promise<void>;
   supprimer(id: string): Promise<void>;
   supprimerDeAuteur(auteurId: string): Promise<void>;
   ajouterBravo(sortieId: string, usagerId: string): Promise<void>;
@@ -442,7 +443,12 @@ export interface DepotAlertesSuivi {
   ouvertes(): Promise<AlerteSuiviStockee[]>;
   inserer(alerte: AlerteSuiviStockee): Promise<void>;
   /** Faux si l’alerte n’était plus ouverte : une seconde décision ne doit rien réécrire. */
-  decider(id: string, statut: AlerteSuiviStockee['statut'], decideeLe: string): Promise<boolean>;
+  decider(
+    id: string,
+    statut: AlerteSuiviStockee['statut'],
+    decideeLe: string,
+    motifDecision?: string | null,
+  ): Promise<boolean>;
   promouvoir(id: string): Promise<void>;
   supprimerDe(usagerId: string): Promise<void>;
 }
@@ -452,6 +458,13 @@ export interface DepotPreferencesRappels {
   actives(): Promise<PreferenceRappelStockee[]>;
   enregistrer(preference: PreferenceRappelStockee): Promise<void>;
   supprimerDe(usagerId: string): Promise<void>;
+}
+
+export interface DepotBilans {
+  de(athleteId: string, dateBilan: string): Promise<import('../modele').BilanRecuperationStocke | null>;
+  deAthlete(athleteId: string): Promise<import('../modele').BilanRecuperationStocke[]>;
+  enregistrer(bilan: import('../modele').BilanRecuperationStocke): Promise<void>;
+  supprimerDe(athleteId: string): Promise<void>;
 }
 
 export interface DepotRappels {
@@ -486,6 +499,7 @@ export interface Depots {
   alertesSuivi: DepotAlertesSuivi;
   preferencesRappels: DepotPreferencesRappels;
   rappelsEnvoyes: DepotRappels;
+  bilansRecuperation: DepotBilans;
   limitation: DepotLimitation;
 }
 

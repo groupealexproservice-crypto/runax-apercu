@@ -437,21 +437,21 @@ Ce qui est en place et ce qui reste à valider : `docs/conformite.md` et `docs/a
 
 ### Un choix exprès gardé dans le navigateur
 
-- **Choix** : avant tout import, la personne choisit « Ne pas utiliser les positions » ou « Utiliser les positions,
-  dans ce navigateur seulement » ; rien n'est coché d'avance et le champ du fichier reste désactivé avant le choix. Le
-  choix est gardé dans le navigateur (`localStorage`) et se change à tout moment ; il n'est pas inscrit au registre des
-  accords du serveur.
-- **Raison** : les positions ne quittent jamais l'appareil ; RUNAX ne les traite pas, il n'a donc rien à prouver. Le
-  registre des accords (C1) reste réservé à ce que le serveur garde (fréquence cardiaque, avertissement du coaching).
-  Un choix gardé évite de redemander à chaque fichier, sans rien décider à la place de la personne.
+- **Choix** : avant tout import, la personne choisit « Ne pas utiliser les positions » ou « Utiliser les positions » ;
+  rien n'est coché d'avance et le champ du fichier reste désactivé avant le choix. Le choix est gardé dans le
+  navigateur (`localStorage`) et se change à tout moment ; il n'est pas inscrit au registre des accords du serveur.
+- **Raison** : le fichier brut reste sur l'appareil. Si la personne enregistre la sortie après avoir choisi d'utiliser
+  les positions, les points partent pour le rognage serveur de 200 m, puis seul un dessin sans latitude ni longitude
+  est gardé. Le registre des accords (C1) reste réservé à ce que le serveur garde (fréquence cardiaque, avertissement
+  du coaching). Un choix gardé évite de redemander à chaque fichier, sans rien décider à la place de la personne.
 
 ### Positions ignorées plutôt qu'effacées à la lecture
 
 - **Choix** : le fichier est lu en entier dans le navigateur ; sans accord, `chiffresImport` n'utilise aucune latitude
   ni longitude (durée, date, dénivelé, fréquence cardiaque et totaux de la montre seulement). Un test vérifie que les
   chiffres sont les mêmes où que la trace se trouve.
-- **Raison** : changer d'avis ne demande pas de choisir de nouveau le fichier ; la garantie qui compte (aucune position
-  dans un calcul, un affichage ou un envoi) est vérifiée par les tests unitaires et le parcours navigateur.
+- **Raison** : changer d'avis ne demande pas de choisir de nouveau le fichier. Sans accord, aucune position n'entre
+  dans un calcul ni dans un envoi. Avec accord et enregistrement, le serveur rogne la trace et ne garde qu'un dessin.
 
 ### Zones créées depuis le fichier, sans carte ni adresse
 

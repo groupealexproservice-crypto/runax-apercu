@@ -467,11 +467,11 @@ textes des accords et le prix sont repris mot pour mot, et `tests/unit/juridique
 La conformité dans le code (tâche #86) est faite, en visant le RGPD, qui couvre aussi la Loi 25 :
 
 - **C4, positions GPS à l'import** : choix exprès avant tout import (« Ne pas utiliser les positions » ou « Utiliser les
-  positions, dans ce navigateur seulement »), rien de coché d'avance ; sans accord, aucune position dans un calcul ou un
+  positions »), rien de coché d'avance ; sans accord, aucune position dans un calcul ou un
   affichage (distance tirée des totaux FIT ou TCX, ou saisie) ; zones de confidentialité et masque du début et de la fin
-  (200 m par défaut) gardés dans le navigateur ; tracé sans fond de carte ni coordonnée ; aucune position, aucun fichier
-  et aucun réglage envoyés au serveur (vérifié par un parcours navigateur). Voir `docs/conformite.md`, section
-  « Positions GPS à l'import », et `lib/domain/confidentialite-gps.ts`.
+  (200 m par défaut) gardés dans le navigateur ; à l'enregistrement, rognage serveur de 200 m puis dessin sans
+  latitude ni longitude ; fichier brut et réglages non gardés. Voir `docs/conformite.md`, section
+  « Positions GPS à l'import », `lib/domain/confidentialite-gps.ts` et `lib/domain/trace-stockee.ts`.
 - **C3, conservation** : durées dans un seul module (`lib/domain/conservation.ts`), purge planifiée des signalements
   fermés et des décisions levées (1 an) et du journal de l'équipe (2 ans), liste de la politique générée depuis le
   module ; ligne `runax:suppression-compte` dans le journal du serveur à chaque suppression de compte, et commande

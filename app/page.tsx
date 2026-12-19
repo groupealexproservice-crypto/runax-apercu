@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { Lien } from '@/components/i18n/Langue';
-import { BandeauSemaine } from '@/components/espace/BandeauSemaine';
 import { ObjectifsSemaine } from '@/components/vitrine/ObjectifsSemaine';
 import { DonneesStructurees } from '@/components/seo/DonneesStructurees';
 import { config } from '@/lib/config';
-import { genererPlan, type SemainePlan } from '@/lib/domain/plan';
-import { dateDuJour } from '@/lib/domain/validation';
 import { siteEtOrganisationJsonLd } from '@/lib/donnees-structurees';
 import { alternatesDe } from '@/lib/i18n/pages';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
@@ -16,31 +14,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { alternates: alternatesDe('/', langue, config.langues) };
 }
 
-const DUREE_EXEMPLE = { '5km': 150, '10km': 180, semi: 240, marathon: 300 } as const;
-
-function semaineExemple(objectif: '5km' | '10km' | 'semi' | 'marathon'): SemainePlan {
-  return genererPlan({
-    discipline: 'route',
-    objectif,
-    niveau: 'intermediaire',
-    semaines: 8,
-    joursDisponibles: [1, 2, 3, 5, 6],
-    sortieLongueJour: 6,
-    dureeDepartMin: DUREE_EXEMPLE[objectif],
-  }).semaines[0] as SemainePlan;
-}
-
 export default async function Accueil() {
   const langue = await langueDeLaRequete();
   const t = textesAccueil[langue];
   const anglais = langue === 'en';
-  const semaines = {
-    '5km': semaineExemple('5km'),
-    '10km': semaineExemple('10km'),
-    semi: semaineExemple('semi'),
-    marathon: semaineExemple('marathon'),
-  };
-  const aujourdhui = dateDuJour(new Date());
 
   return (
     <>
@@ -54,46 +31,41 @@ export default async function Accueil() {
               Run stronger. <br />
               Go further.
             </h1>
-            <p className="lead">{t.lead}</p>
+            <p className="lead">
+              {anglais
+                ? 'Personalized human running coaching. 35 CAD/month + taxes.'
+                : 'Coaching course à pied personnalisé et humain. 35 $ CA/mois (+ taxes).'}
+            </p>
             <div className="btn-row">
               <Lien className="btn btn--primary" href="/abonnement">
-                {t.commencer}
+                {anglais ? 'Start · 35 CAD/month + taxes' : 'Commencer · 35 $ CA/mois + taxes'}
               </Lien>
               <Lien className="btn btn--ghost" href="/compte/connexion">
                 {anglais ? 'Sign in' : 'Connexion'}
               </Lien>
             </div>
+            <ObjectifsSemaine langue={anglais ? 'en' : 'fr'} />
           </div>
-          <div className="telephone" aria-label={anglais ? 'Sample Today screen' : 'Écran Aujourd’hui, exemple'}>
-            <div className="telephone__barre" aria-hidden="true" />
-            <p className="kicker">{anglais ? 'Sample' : 'Exemple'}</p>
-            <h2>{anglais ? 'Today' : 'Aujourd’hui'}</h2>
-            <BandeauSemaine aujourdhui={aujourdhui} datesCourues={[]} />
-            <article className="seance-jour" style={{ marginTop: 14 }}>
-              <p className="card__meta">{anglais ? 'Sample session' : 'Séance d’exemple'}</p>
-              <h3>{anglais ? 'Threshold' : 'Seuil'}</h3>
-              <p className="small">
-                {anglais
-                  ? 'Warm-up, main set, cool-down. A coach replaces this sample.'
-                  : 'Échauffement, corps, retour au calme. Le coach remplace cet exemple.'}
-              </p>
-            </article>
+          <div className="hero-visuel">
+            <Image
+              src="/images/coureur-hero.jpg"
+              alt={anglais ? 'Runner in daylight' : 'Coureuse en plein jour'}
+              width={1280}
+              height={960}
+              priority
+              sizes="(max-width: 860px) 100vw, 42vw"
+            />
+            <div className="telephone" aria-label={anglais ? 'Sample session' : 'Séance, exemple'}>
+              <div className="telephone__barre" aria-hidden="true" />
+              <p className="kicker">{anglais ? 'Sample' : 'Exemple'}</p>
+              <h2>{anglais ? 'Workout' : 'Entraînement'}</h2>
+              <ol className="blocs-seance">
+                <li className="bloc bloc--echauffement">{anglais ? 'Warm-up' : 'Échauffement'}</li>
+                <li className="bloc bloc--corps">{anglais ? 'Main set' : 'Corps'}</li>
+                <li className="bloc bloc--recup">{anglais ? 'Cool-down' : 'Récupération'}</li>
+              </ol>
+            </div>
           </div>
-        </div>
-      </section>
-
-      <section className="sec" aria-labelledby="objectif-titre">
-        <div className="wrap">
-          <p className="kicker">{anglais ? 'Sample week' : 'Semaine type'}</p>
-          <h2 id="objectif-titre" className="h1-page">
-            {anglais ? 'Pick a goal' : 'Choisissez un objectif'}
-          </h2>
-          <p className="lead">
-            {anglais
-              ? 'Sample week structure, before a human coach personalizes it. 35 CAD / month, taxes extra.'
-              : 'Exemple de structure de semaine, avant personnalisation par le coach humain. 35 $ CA/mois + taxes.'}
-          </p>
-          <ObjectifsSemaine semaines={semaines} langue={anglais ? 'en' : 'fr'} />
         </div>
       </section>
 
@@ -131,7 +103,7 @@ export default async function Accueil() {
           </p>
           <p>
             <Lien className="btn btn--primary" href="/abonnement">
-              {t.approche.demarrer}
+              {anglais ? 'Start · 35 CAD/month + taxes' : 'Commencer · 35 $ CA/mois + taxes'}
             </Lien>
           </p>
         </div>

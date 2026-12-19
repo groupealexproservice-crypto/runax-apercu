@@ -5,7 +5,15 @@ import { redirect } from 'next/navigation';
 import { validerSortie, type OrigineSortie, type SaisieSortie } from '@/lib/domain/sorties';
 import { dateDuJour } from '@/lib/domain/validation';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
-import { creerSortie, definirPartage, modifierSortie, supprimerSortie, type Partage } from '@/lib/serveur/journal';
+import { lirePointsBruts } from '@/lib/domain/trace-stockee';
+import {
+  creerSortie,
+  definirPartage,
+  modifierSortie,
+  supprimerSortie,
+  supprimerTrace,
+  type Partage,
+} from '@/lib/serveur/journal';
 import { autoriser } from '@/lib/serveur/limitation';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { caseCochee, erreursPar, MESSAGE_CORRIGER, texteDe, valeursDe, type EtatForm } from './formulaire';
@@ -68,6 +76,14 @@ async function enregistrer(formData: FormData, origine: OrigineSortie): Promise<
       origine === 'fichier'
         ? { fcMoyenne: entierOuNul(formData, 'fcMoyenne'), fcMax: entierOuNul(formData, 'fcMax') }
         : undefined;
+    const pointsBruts = texteDe(formData, 'pointsGps');
+    if (origine === 'fichier' && pointsBruts.length > 10 * 1024 * 1024) {
+      return { message: 'Ce fichier dépasse 10 Mo.', valeurs };
+    }
+    const points = origine === 'fichier' && pointsBruts !== '' ? lirePointsBruts(pointsBruts) : undefined;
+    if (origine === 'fichier' && pointsBruts !== '' && points === null) {
+      return { message: 'Les points du fichier n’ont pas pu être lus.', valeurs };
+    }
     return {
       id: await creerSortie(
         usager.id,
@@ -75,6 +91,7 @@ async function enregistrer(formData: FormData, origine: OrigineSortie): Promise<
         origine,
         origine === 'fichier' ? { refuserDoublon: true } : undefined,
         frequences,
+        points ?? undefined,
       ),
     };
   } catch (erreur) {
@@ -103,6 +120,19 @@ export async function enregistrerImport(_etat: EtatForm, formData: FormData): Pr
     redirect(`/mon-espace/sorties/${resultat.id}`);
   }
   return resultat;
+}
+
+export async function supprimerTraceSortie(formData: FormData): Promise<void> {
+  const usager = await usagerCourant();
+  if (!usager) redirect('/compte/connexion?suite=/mon-espace/sorties');
+  const sortieId = texteDe(formData, 'sortieId');
+  try {
+    await supprimerTrace(usager.id, sortieId);
+  } catch (erreur) {
+    if (!(erreur instanceof ErreurMetier)) throw erreur;
+  }
+  revalidatePath('/mon-espace/sorties');
+  revalidatePath(`/mon-espace/sorties/${sortieId}`);
 }
 
 export async function supprimerMaSortie(formData: FormData): Promise<void> {

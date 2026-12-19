@@ -68,22 +68,26 @@ juridique.
 - Aucune montre ni application tierce n'est connectée (Strava, Garmin ou autre). Si une connexion à Strava est
   ouverte un jour, ses données ne seront ni montrées à d'autres membres ni utilisées par une intelligence artificielle,
   y compris les données qui en sont dérivées.
-- Aucune photo ni aucun fichier n'est téléversé sur BENEX ATHLETIC.
+- Aucune photo n'est téléversée. Un fichier de montre n'est pas conservé : il est lu dans le navigateur, puis oublié.
 
 ## 5. Fichiers de montre et positions GPS
 
 Les fichiers GPX, TCX et FIT que vous ouvrez dans l'outil « Importer une sortie » sont lus **dans votre navigateur**.
-Ni le fichier, ni la trace, ni aucune position ne sont envoyés à BENEX ATHLETIC.
+Le fichier brut n'est pas gardé. Le site ne peut pas demander la position de l'appareil, et il n'y a pas de suivi en direct.
 
 - Avant le premier import, vous choisissez si les positions GPS du fichier peuvent servir au calcul (distance, allure
   par kilomètre, profil d'altitude, tracé). Rien n'est coché d'avance. Sans votre accord, aucune position n'entre dans
   un calcul ni dans un affichage : la distance vient alors des totaux enregistrés par la montre, ou vous la saisissez.
-- Le tracé affiché, sans fond de carte, masque le début et la fin de la trace (200 m par défaut ; vous pouvez choisir
+- Le tracé affiché dans l'outil, sans fond de carte, masque le début et la fin de la trace (200 m par défaut ; vous pouvez choisir
   rien, 500 m ou 1 km) et les zones de confidentialité que vous créez autour du départ ou de l'arrivée d'un fichier
   (votre domicile, par exemple). Le centre d'une zone est décalé au hasard pour ne pas désigner le lieu exact.
-- Votre choix et vos zones restent dans ce navigateur ; vous les effacez depuis l'outil.
-- Si vous enregistrez la sortie, seuls partent la date, le titre, la distance, la durée et le dénivelé, et la fréquence
-  cardiaque si votre accord « données de santé » est en cours.
+- Votre choix et vos zones restent dans ce navigateur ; vous les effacez depuis l'outil. Les zones ne sont pas envoyées.
+- Si vous enregistrez la sortie après avoir choisi d'utiliser les positions, les points partent vers le serveur pour un
+  rognage de 200 m au départ et à l'arrivée. Si la distance restante est de 600 m ou moins, aucun dessin n'est gardé.
+  Sinon, BENEX ATHLETIC conserve seulement un dessin normalisé, sans latitude ni longitude. Vous pouvez effacer ce
+  dessin sans effacer la sortie. La fréquence cardiaque part seulement si votre accord « données de santé » est en cours.
+- Le dessin peut être lu par vous, par le coach d'un suivi actif, et par l'équipe BENEX ATHLETIC. Chaque lecture par
+  l'équipe est inscrite au journal des décisions, sans coordonnée.
 
 Les zones ne protègent que ce que BENEX ATHLETIC affiche : un fichier que vous partagez ailleurs garde toutes ses positions.
 
@@ -105,14 +109,14 @@ tout outil futur non essentiel ne se chargera qu'après votre accord.
 
 ## 7. Qui voit vos données
 
-| Qui                                      | Ce qu'il voit                                                                                                                                      |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Personne sans compte                     | Aucune sortie de membre, aucun profil, aucun commentaire                                                                                           |
-| Membres connectés                        | Les sorties que vous partagez, vos commentaires et vos bravos, et votre profil s'il est public. Rien, dans les deux sens, si l'un a bloqué l'autre |
-| Un coach qui vous suit                   | Votre pseudo et les programmes qu'il a rédigés pour vous. Ni votre profil, ni vos sorties, ni votre courriel                                       |
-| L'équipe BENEX ATHLETIC (administration) | Les signalements, les sorties partagées et les commentaires ; une sortie privée seulement si elle fait l'objet d'un signalement ouvert             |
-| Personne, sauf vous                      | Votre fréquence cardiaque, vos sorties privées, vos plans, votre courriel, vos accords                                                             |
-| Nos sous-traitants (section 8)           | Les données qu'ils hébergent ou transmettent pour nous, sans droit de s'en servir pour eux-mêmes                                                   |
+| Qui                                      | Ce qu'il voit                                                                                                                                                                                                                                                  |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Personne sans compte                     | Aucune sortie de membre, aucun profil, aucun commentaire                                                                                                                                                                                                       |
+| Membres connectés                        | Les sorties que vous partagez, vos commentaires et vos bravos, et votre profil s'il est public. Rien, dans les deux sens, si l'un a bloqué l'autre                                                                                                             |
+| Un coach qui vous suit                   | Votre pseudo, les programmes, les séances du journal (date, distance, durée, effort), les bilans de récupération que vous saisissez, et le dessin du tracé s'il a été gardé. Ni votre courriel, ni votre fréquence cardiaque, ni une latitude ou une longitude |
+| L'équipe BENEX ATHLETIC (administration) | Les signalements, les sorties partagées et les commentaires ; une sortie privée seulement si elle fait l'objet d'un signalement ouvert. La lecture d'un tracé est inscrite au journal                                                                          |
+| Personne, sauf vous                      | Votre fréquence cardiaque, vos plans, votre courriel, vos accords                                                                                                                                                                                              |
+| Nos sous-traitants (section 8)           | Les données qu'ils hébergent ou transmettent pour nous, sans droit de s'en servir pour eux-mêmes                                                                                                                                                               |
 
 Une sortie est privée par défaut, et votre profil aussi. Partager une sortie demande une action de votre part, et
 votre adresse doit être confirmée pour partager ou commenter. Les pages de la communauté ne sont pas proposées aux

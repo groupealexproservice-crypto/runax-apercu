@@ -54,6 +54,7 @@ export const TABLES = [
   'courriels',
   'consentements',
   'decisions_moderation',
+  'bilans_recuperation',
 ] as const;
 
 export type Table = (typeof TABLES)[number];
@@ -113,6 +114,7 @@ export async function importerDonnees(d: Depots, donnees: Donnees): Promise<void
   for (const alerte of donnees.alertesSuivi ?? []) await d.alertesSuivi.inserer(alerte);
   for (const preference of donnees.preferencesRappels ?? []) await d.preferencesRappels.enregistrer(preference);
   for (const rappel of donnees.rappelsEnvoyes ?? []) await d.rappelsEnvoyes.inserer(rappel);
+  for (const bilan of donnees.bilansRecuperation ?? []) await d.bilansRecuperation.enregistrer(bilan);
 }
 
 function exigerAnalysePropre(donnees: unknown): { analyse: RapportAnalyse; source: Donnees } {

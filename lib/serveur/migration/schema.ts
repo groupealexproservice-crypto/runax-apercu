@@ -29,7 +29,7 @@ export type Nature =
   | { type: 'date' }
   | { type: 'liste'; valeurs: readonly string[] }
   /** Objet JSON (plan enregistré, texte d'un avis d'incident) : colonne json, relue telle quelle. */
-  | { type: 'objet' }
+  | { type: 'objet'; nul?: true }
   | { type: 'identifiants' }
   | { type: 'commentaires' };
 
@@ -115,6 +115,8 @@ export const COLLECTIONS = {
       fcMax: nombreOuNul,
       ressenti: texte,
       rpe: nombreOuNul,
+      traceGps: { type: 'objet', nul: true },
+      traceMasquee: booleen,
       origine: liste(['saisie', 'fichier', 'strava']),
       partage: liste(['prive', 'membres']),
       partageLe: horodatageOuNul,
@@ -397,10 +399,26 @@ export const COLLECTIONS = {
       detail: texte,
       detecteeLe: horodatage,
       decideeLe: horodatageOuNul,
+      motifDecision: texteOuNul,
     },
     uniques: [['id']],
     comptes: ['athleteId'],
     identifiant: 'id',
+    facultative: true,
+  },
+  bilansRecuperation: {
+    champs: {
+      athleteId: texte,
+      dateBilan: { type: 'date' },
+      fatigue: nombreOuNul,
+      sommeilMin: nombreOuNul,
+      qualiteSommeil: nombreOuNul,
+      note: texteOuNul,
+      saisiLe: horodatage,
+    },
+    uniques: [['athleteId', 'dateBilan']],
+    comptes: ['athleteId'],
+    identifiant: 'athleteId',
     facultative: true,
   },
   preferencesRappels: {

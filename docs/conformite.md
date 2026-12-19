@@ -145,13 +145,12 @@ Loi 25, article 23 (destruction quand la finalité est accomplie).
 Repères suivis, à relire par un juriste : RGPD, articles 5.1.c (minimisation) et 25 (protection des données dès la
 conception et par défaut) ; Loi 25, article 9.1 (paramètres de confidentialité les plus protecteurs par défaut).
 
-- **Rien ne part** : un fichier GPX, TCX ou FIT est lu dans le navigateur. RUNAX ne reçoit ni position, ni fichier, ni
-  réglage : seuls la date, les chiffres et le titre partent, et seulement si la personne enregistre la sortie (avec la
-  fréquence cardiaque si l'accord « données de santé » est en cours). Le site ne peut pas demander la position de
-  l'appareil (`Permissions-Policy: geolocation=()`). Un parcours navigateur le vérifie : aucune requête ne contient une
-  coordonnée, le contenu du fichier ou les réglages.
-- **Choix exprès avant l'import** : « Ne pas utiliser les positions » ou « Utiliser les positions, dans ce navigateur
-  seulement ». Rien n'est coché d'avance et le fichier ne peut pas être choisi avant. Sans accord, aucune latitude ni
+- **Le fichier ne part pas** : un fichier GPX, TCX ou FIT est lu dans le navigateur, plafonné à 10 Mo et 100 000 points,
+  et le XML qui déclare une DTD ou une entité est refusé. Le fichier brut n'est pas gardé. Si la personne a choisi
+  d'utiliser les positions et enregistre la sortie, les points partent pour le rognage serveur. Le site ne peut pas
+  demander la position de l'appareil (`Permissions-Policy: geolocation=()`). Un parcours navigateur vérifie que le
+  fichier et les réglages ne partent pas, et que le dessin gardé ne contient pas de coordonnée.
+- **Choix exprès avant l'import** : « Ne pas utiliser les positions » ou « Utiliser les positions ». Rien n'est coché d'avance et le fichier ne peut pas être choisi avant. Sans accord, aucune latitude ni
   longitude n'entre dans un calcul ou un affichage (`chiffresImport`, testé : mêmes chiffres où que la trace se trouve) ;
   la distance vient des totaux de la montre (FIT, TCX) ou est saisie par la personne. Avec accord : distance, allure par
   kilomètre, profil d'altitude et tracé, calculés sur l'appareil. Le choix se change à tout moment.
@@ -159,15 +158,17 @@ conception et par défaut) ; Loi 25, article 9.1 (paramètres de confidentialit�
   200 m, 500 m, 1 km), et tout point situé dans une zone (rayon de 200 m à 1,6 km, 10 zones au plus) créée autour du
   départ ou de l'arrivée d'un fichier. Le centre d'une zone est décalé au hasard d'au plus la moitié du rayon : le lieu
   choisi reste masqué avec une marge, et la forme du masque ne le désigne pas. Le tracé est dessiné sans fond de carte
-  ni coordonnée (repère de 0 à 100). Les zones ne changent ni la distance ni la durée.
+  ni coordonnée. Le dessin gardé est un repère entier de 0 à 1000 sur 600. Les zones ne changent ni la distance ni la
+  durée.
 - **Gardé sur l'appareil** : choix et zones restent dans le navigateur (`localStorage`, clé `runax-confidentialite-gps`)
   et s'effacent depuis l'outil (« Effacer mes réglages GPS de ce navigateur »). Ils sont gardés à la demande de la
   personne, pour la fonction qu'elle utilise : nous les traitons comme strictement nécessaires, sans passer par le
-  bandeau de témoins ; **à confirmer par le juriste** (`docs/a-confirmer.md`). Aucune preuve du choix n'est gardée côté
-  serveur : RUNAX ne reçoit aucune position, il n'y a pas de traitement à prouver.
+  bandeau de témoins ; **à confirmer par le juriste** (`docs/a-confirmer.md`). Le choix lui-même n'est pas envoyé. Les
+  points ne partent que si la personne enregistre la sortie après avoir choisi d'utiliser les positions.
 - **Règle pour la suite** : toute fonction qui afficherait ou partagerait une trace (carte, communauté, application
   mobile) doit passer par `masquerTrace` (`lib/domain/confidentialite-gps.ts`) et appliquer les zones de la personne.
-  Envoyer une trace au serveur demanderait un nouvel accord, une mise à jour de la politique et de l'EFVP.
+  Le dessin gardé passe par le rognage serveur de 200 m, puis une projection sans latitude ni longitude
+  (`lib/domain/trace-stockee.ts`). Une distance restante de 600 m ou moins, ou moins de deux points, laisse le tracé vide.
 - **Limites, dites dans l'outil ou ici** : les zones ne protègent que ce que RUNAX affiche ; un fichier partagé ailleurs
   garde toutes ses positions. Les zones sont propres à chaque navigateur et ne suivent pas la personne d'un appareil à
   l'autre. Une trace qui longe le bord d'une zone en laisse deviner la présence, pas le centre.

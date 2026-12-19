@@ -14,10 +14,13 @@ import {
   type DecisionCoach,
   type SeancePilotage,
 } from '@/lib/domain/pilotage';
+import { signauxRecuperation } from '@/lib/domain/recuperation';
 import { ajouterJoursIso, dateDuJour } from '@/lib/domain/validation';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { AlerteSuiviStockee, PreferenceRappelStockee, RappelEnvoyeStocke, SortieStockee } from './modele';
+
+export const MOTIFS_IGNORE = ['Déjà vu avec l’athlète', 'Hors sujet', 'Données insuffisantes'];
 
 const DELAI_MIN = 1;
 const DELAI_MAX = 14;
@@ -56,6 +59,13 @@ export async function actualiserCompte(
   const sorties = await d.sorties.deAuteur(usagerId);
   const pourAlerte = visiblesCoach(sorties).map(seanceDe);
   const synthese = syntheseHebdo(pourAlerte, aujourdhui);
+  const bilans = (await d.bilansRecuperation.deAthlete(usagerId)).map((bilan) => ({
+    date: bilan.dateBilan,
+    fatigue: bilan.fatigue,
+    sommeilMin: bilan.sommeilMin,
+    qualiteSommeil: bilan.qualiteSommeil,
+    note: bilan.note,
+  }));
   await d.synthesesHebdo.enregistrer({
     usagerId,
     fin: synthese.fin,
@@ -68,7 +78,16 @@ export async function actualiserCompte(
   const actif = await coachActif(d, usagerId);
   const publie = await programmePublie(d, usagerId);
   const deja = await d.alertesSuivi.deAthlete(usagerId);
-  for (const signal of signauxDeSuivi(pourAlerte, aujourdhui, publie)) {
+  const signauxCharge = signauxDeSuivi(pourAlerte, aujourdhui, publie);
+  const signaux = [
+    ...signauxCharge,
+    ...signauxRecuperation(
+      bilans,
+      aujourdhui,
+      signauxCharge.map((signal) => signal.code),
+    ).map((signal) => ({ code: signal.code, detail: signal.detail, immediat: signal.rouge })),
+  ];
+  for (const signal of signaux) {
     const ouverte = deja.find((alerte) => alerte.code === signal.code && alerteOuverte(alerte.statut));
     if (ouverte) {
       if ((signal.immediat || actif) && ouverte.statut === 'detectee') await d.alertesSuivi.promouvoir(ouverte.id);
@@ -87,6 +106,7 @@ export async function actualiserCompte(
       detail: signal.detail,
       detecteeLe: maintenant,
       decideeLe: null,
+      motifDecision: null,
     });
   }
 
@@ -186,10 +206,12 @@ export async function deciderAlerte(
   note: string,
   options?: OptionsStockage,
 ): Promise<void> {
-  const texte = decision === 'ignoree' ? '' : decision === 'ajustee_envoyee' ? note.trim() : '';
-  if (decision === 'ajustee_envoyee') {
-    const validation = validerMessage(texte);
-    if (!validation.ok) throw new ErreurMetier(validation.erreurs[0]?.message ?? 'Note refusée.');
+  const motif = decision === 'ignoree' ? note.trim() : '';
+  if (decision === 'ignoree' && motif === '') {
+    throw new ErreurMetier('Choisissez un motif pour ignorer cette alerte.');
+  }
+  if (decision === 'ignoree' && !MOTIFS_IGNORE.includes(motif)) {
+    throw new ErreurMetier('Motif inconnu.');
   }
   const decideeLe = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
@@ -203,15 +225,18 @@ export async function deciderAlerte(
     );
     if (!affectation) throw new ErreurMetier('Ce suivi ne vous est pas ouvert.');
     if (!alerteOuverte(courante.statut)) throw new ErreurMetier('Cette alerte est déjà décidée.');
-    if (!(await d.alertesSuivi.decider(alerteId, decision, decideeLe))) {
+    const statut =
+      decision === 'validee' || decision === 'validee_envoyee'
+        ? 'validee'
+        : decision === 'ajustee' || decision === 'ajustee_envoyee'
+          ? 'ajustee'
+          : 'ignoree';
+    if (!(await d.alertesSuivi.decider(alerteId, statut, decideeLe, statut === 'ignoree' ? motif : null))) {
       throw new ErreurMetier('Cette alerte est déjà décidée.');
     }
-    if (decision === 'ignoree') return;
-    const validation = validerMessage(
-      decision === 'validee_envoyee'
-        ? `${courante.detail} Le coach confirme l’alerte. Le programme n’est pas modifié.`
-        : texte,
-    );
+    // Ajuster ouvre le brouillon : aucun message n'est envoyé et aucun programme n'est publié.
+    if (statut === 'ignoree' || statut === 'ajustee') return;
+    const validation = validerMessage(`${courante.detail} Le coach confirme l’alerte. Le programme n’est pas modifié.`);
     if (!validation.ok) throw new ErreurMetier(validation.erreurs[0]?.message ?? 'Message refusé.');
     await d.messagesCoach.inserer({
       id: randomUUID(),

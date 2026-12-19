@@ -19,7 +19,7 @@ export default async function Page() {
       <PageHero
         kicker="Mon espace"
         title="Activités"
-        lead={`${sorties.length} sortie${sorties.length > 1 ? 's' : ''}. Chaque sortie reste privée jusqu’à ce que vous la partagiez. Les positions GPS ne sont pas conservées : aucun tracé n’est dessiné ici.`}
+        lead={`${sorties.length} sortie${sorties.length > 1 ? 's' : ''}. Chaque sortie reste privée jusqu’à ce que vous la partagiez. Un tracé simplifié, sans coordonnées, s’affiche seulement s’il a été gardé.`}
         crumbs={[{ href: '/', label: 'Accueil' }, { href: '/mon-espace', label: 'Mon espace' }, { label: 'Activités' }]}
       />
       <section className="sec">
@@ -32,9 +32,12 @@ export default async function Page() {
               Importer GPX / FIT
             </Link>
           </div>
+          <p className="small">
+            Repères indicatifs d’entraînement — ne remplacent pas un avis médical. Votre coach valide tout ajustement.
+          </p>
           {sorties.length === 0 ? (
             <p className="callout">
-              Aucune sortie pour l’instant. Ajoutez votre première sortie ou importez le résumé d’un fichier de montre.
+              Aucune activité enregistrée. Importez un fichier GPX/FIT ou saisissez votre première sortie.
             </p>
           ) : (
             <ul className="liste-sorties">
@@ -49,6 +52,9 @@ export default async function Page() {
                     dureeS={s.dureeS}
                     allure={s.allure}
                     rpe={s.rpe}
+                    deniveleM={s.deniveleM}
+                    trace={s.traceGps}
+                    traceMasquee={s.traceMasquee}
                     pied={<span>{s.partage === 'membres' ? 'Partagée avec les membres' : 'Privée'}</span>}
                   />
                 </li>

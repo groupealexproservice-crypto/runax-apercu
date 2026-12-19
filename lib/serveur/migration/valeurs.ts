@@ -19,6 +19,7 @@ export const ACTIONS_AUDIT = [
   'contestation.rejeter',
   'avis.envoyer',
   'profil.moderer',
+  'trace.lire',
 ] as const satisfies readonly ActionAudit[];
 
 export const ROLES_ACTEUR = ['administrateur', 'membre'] as const satisfies readonly RoleActeur[];
