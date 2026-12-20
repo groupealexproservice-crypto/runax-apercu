@@ -5,6 +5,7 @@ import { CarteSortie } from '@/components/espace/CarteSortie';
 import { FormulaireSignalement } from '@/components/communaute/FormulaireSignalement';
 import { PageHero } from '@/components/ui/PageHero';
 import { bloquerMembre } from '@/lib/actions/communaute';
+import { libelleType } from '@/lib/domain/sorties';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { profilPublic } from '@/lib/serveur/communaute';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
@@ -54,7 +55,7 @@ export default async function Page({ params }: { params: Promise<{ pseudo: strin
                   <CarteSortie
                     href={`/communaute/sorties/${s.id}`}
                     titre={s.titre}
-                    type={s.typeLibelle}
+                    type={libelleType(s.type)}
                     date={s.date}
                     distanceM={s.distanceM}
                     dureeS={s.dureeS}

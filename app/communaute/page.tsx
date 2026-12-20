@@ -1,71 +1,76 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { CarteSortie } from '@/components/espace/CarteSortie';
+import { Lien } from '@/components/i18n/Langue';
+import { Badge } from '@/components/ui/Badge';
 import { PageHero } from '@/components/ui/PageHero';
+import { config } from '@/lib/config';
+import { libelleType } from '@/lib/domain/sorties';
+import { getT } from '@/lib/i18n/messages';
+import { alternatesDe } from '@/lib/i18n/pages';
+import { accorder, remplir } from '@/lib/i18n/remplir';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesCommunaute } from '@/lib/i18n/textes/communaute';
 import { filCommunautaire } from '@/lib/serveur/communaute';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Communauté',
-  description:
-    'La communauté RUNAX : des sorties que les membres choisissent de partager, des bravos et des commentaires. Rien n’est partagé sans accord.',
-  alternates: { canonical: '/communaute' },
-};
+/** Page traduite (lib/i18n/pages.ts) : titre, description et adresse canonique dans la langue de la requête. */
+export async function generateMetadata(): Promise<Metadata> {
+  const langue = await langueDeLaRequete();
+  const t = textesCommunaute[langue];
+  return {
+    title: t.metaTitre,
+    description: t.description,
+    alternates: alternatesDe('/communaute', langue, config.langues),
+  };
+}
 
-const REGLES = [
-  'Partage privé par défaut : une sortie n’apparaît dans le fil que si vous la partagez, et vous pouvez la retirer à tout moment.',
-  'Aucune position GPS n’est partagée. Seuls le titre, les chiffres et les notes de la sortie sont visibles.',
-  'Vous pouvez bloquer un membre et signaler un contenu. L’équipe RUNAX examine chaque signalement.',
-  'Les données importées depuis Strava ne sont jamais affichées à d’autres membres.',
-];
-
+/**
+ * Les liens suivent la langue de la page (Lien) : la page d'une sortie, le profil d'un membre et Mon espace, pas encore
+ * traduits, mènent aux pages françaises, signalées comme telles. Titres et pseudos restent ceux des membres.
+ */
 export default async function Page({ searchParams }: { searchParams: Promise<{ page?: string | string[] }> }) {
   const { page } = await searchParams;
+  const langue = await langueDeLaRequete();
+  const t = textesCommunaute[langue];
   const usager = await usagerCourant();
   const fil = usager ? await filCommunautaire(vueDe(usager), Number(typeof page === 'string' ? page : '1')) : null;
 
   return (
     <>
       <PageHero
-        kicker="Communauté"
-        title="La communauté RUNAX"
-        lead="Les sorties que les membres choisissent de partager, avec des bravos et des commentaires."
-        crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Communauté' }]}
+        kicker={t.kicker}
+        title={t.titre}
+        lead={t.lead}
+        crumbs={[{ href: '/', label: getT(langue)('nav.home') }, { label: t.metaTitre }]}
       />
       <section className="sec">
         <div className="wrap">
           {usager ? (
             <div className="btn-row">
-              <Link className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
-                Ajouter une sortie
-              </Link>
-              <Link className="btn btn--ghost" href="/mon-espace/sorties">
-                Mon journal
-              </Link>
+              <Lien className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
+                {t.membre.ajouter}
+              </Lien>
+              <Lien className="btn btn--ghost" href="/mon-espace/sorties">
+                {t.membre.journal}
+              </Lien>
             </div>
           ) : (
             <div className="callout">
-              <p>
-                Le fil est réservé aux membres connectés. Créez un compte pour partager vos sorties, ou connectez-vous
-                pour voir celles des autres membres.
-              </p>
+              <p>{t.invitation.texte}</p>
               <div className="btn-row">
-                <Link className="btn btn--primary" href="/compte/inscription">
-                  Créer un compte
-                </Link>
-                <Link className="btn btn--ghost" href="/compte/connexion?suite=/communaute">
-                  Se connecter
-                </Link>
+                <Lien className="btn btn--primary" href="/compte/inscription">
+                  {t.invitation.creer}
+                </Lien>
+                <Lien className="btn btn--ghost" href="/compte/connexion?suite=/communaute">
+                  {t.invitation.connecter}
+                </Lien>
               </div>
             </div>
           )}
 
           {fil ? (
             fil.elements.length === 0 ? (
-              <p className="callout">
-                Aucune sortie partagée pour l’instant. Les sorties apparaissent ici lorsqu’un membre choisit de les
-                partager.
-              </p>
+              <p className="callout">{t.filVide}</p>
             ) : (
               <ul className="liste-sorties">
                 {fil.elements.map((c) => (
@@ -73,19 +78,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
                     <CarteSortie
                       href={`/communaute/sorties/${c.id}`}
                       titre={c.titre}
-                      type={c.typeLibelle}
+                      type={libelleType(c.type, langue)}
                       date={c.date}
                       distanceM={c.distanceM}
                       dureeS={c.dureeS}
                       allure={c.allure}
+                      langue={langue}
                       pied={
                         <span>
-                          par{' '}
-                          <Link href={`/communaute/membres/${encodeURIComponent(c.auteur.pseudo)}`}>
+                          {t.carte.par}{' '}
+                          <Lien href={`/communaute/membres/${encodeURIComponent(c.auteur.pseudo)}`}>
                             {c.auteur.pseudo}
-                          </Link>{' '}
-                          · {c.nbBravos} bravo{c.nbBravos > 1 ? 's' : ''} · {c.nbCommentaires} commentaire
-                          {c.nbCommentaires > 1 ? 's' : ''}
+                          </Lien>{' '}
+                          · {accorder(t.carte.bravos, c.nbBravos, langue)} ·{' '}
+                          {accorder(t.carte.commentaires, c.nbCommentaires, langue)}
                         </span>
                       }
                     />
@@ -96,12 +102,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
           ) : null}
 
           {fil && fil.pages > 1 ? (
-            <nav aria-label="Pages du fil" className="pagination">
-              {fil.page > 1 ? <Link href={`/communaute?page=${fil.page - 1}`}>Page précédente</Link> : null}
-              <span>
-                Page {fil.page} sur {fil.pages}
-              </span>
-              {fil.page < fil.pages ? <Link href={`/communaute?page=${fil.page + 1}`}>Page suivante</Link> : null}
+            <nav aria-label={t.pagination.nom} className="pagination">
+              {fil.page > 1 ? <Lien href={`/communaute?page=${fil.page - 1}`}>{t.pagination.precedente}</Lien> : null}
+              <span>{remplir(t.pagination.position, { page: fil.page, pages: fil.pages })}</span>
+              {fil.page < fil.pages ? (
+                <Lien href={`/communaute?page=${fil.page + 1}`}>{t.pagination.suivante}</Lien>
+              ) : null}
             </nav>
           ) : null}
         </div>
@@ -109,9 +115,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
 
       <section className="sec sec--tight" aria-labelledby="regles-titre">
         <div className="wrap">
-          <h2 id="regles-titre">Règles de la communauté</h2>
+          <h2 id="regles-titre">{t.regles.titre}</h2>
           <ul className="liste-regles">
-            {REGLES.map((r) => (
+            {t.regles.liste.map((r) => (
               <li key={r}>{r}</li>
             ))}
           </ul>
@@ -120,13 +126,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
 
       <section className="sec sec--tight" aria-labelledby="montreal-titre">
         <div className="wrap">
-          <h2 id="montreal-titre">Sortie de groupe à Montréal</h2>
+          <h2 id="montreal-titre">{t.montreal.titre}</h2>
           <p>
-            Une sortie de groupe ouverte et gratuite. Le lieu, le jour et l’heure sont encore à confirmer.{' '}
-            <span className="badge badge--confirm">À confirmer</span>
+            {t.montreal.texte} <Badge variant="confirm">{getT(langue)('labels.toConfirm')}</Badge>
           </p>
           <p>
-            <Link href="/communaute/sortie-montreal">Voir les détails à confirmer</Link>
+            <Lien href="/communaute/sortie-montreal">{t.montreal.lien}</Lien>
           </p>
         </div>
       </section>

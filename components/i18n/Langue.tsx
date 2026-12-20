@@ -9,7 +9,7 @@ import {
   useEffect,
   useMemo,
   type AnchorHTMLAttributes,
-  type ReactNode,
+  type PropsWithChildren,
 } from 'react';
 import { defaultLocale, intlLocale, langueDuChemin, localePath, nomsDesLangues, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
@@ -25,7 +25,7 @@ interface ValeurLangue {
 const ContexteLangue = createContext<ValeurLangue>({ langue: defaultLocale, langues: [defaultLocale] });
 
 /** Posé par la mise en page racine : les composants du navigateur lisent la langue ici, jamais dans un témoin. */
-export function FournisseurLangue({ langue, langues, children }: ValeurLangue & { children: ReactNode }) {
+export function FournisseurLangue({ langue, langues, children }: PropsWithChildren<ValeurLangue>) {
   const valeur = useMemo(() => ({ langue, langues }), [langue, langues]);
   return <ContexteLangue value={valeur}>{children}</ContexteLangue>;
 }

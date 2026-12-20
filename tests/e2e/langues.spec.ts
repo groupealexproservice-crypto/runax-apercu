@@ -115,10 +115,13 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     const sante = page.locator('header .hdr__nav a[href="/en/sante"]');
     await expect(sante).toHaveText('Health');
     await expect(sante).not.toHaveAttribute('hreflang');
-    const communaute = page.locator('header .hdr__nav a[href="/communaute"]');
-    await expect(communaute).toHaveAttribute('hreflang', 'fr-CA');
-    await expect(communaute).toContainText('Community');
-    await expect(communaute.locator('.visually-hidden')).toHaveText('(in French)');
+    const communaute = page.locator('header .hdr__nav a[href="/en/communaute"]');
+    await expect(communaute).toHaveText('Community');
+    await expect(communaute).not.toHaveAttribute('hreflang');
+    const coach = page.locator('footer a[href="/athlete-et-coach"]');
+    await expect(coach).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(coach).toContainText('Athlete and coach');
+    await expect(coach.locator('.visually-hidden')).toHaveText('(in French)');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en$/);
     await expect(page.locator('link[rel="alternate"][hreflang="fr-CA"]')).toHaveAttribute('href', /:\d+\/?$/);
     await expect(page.locator('link[rel="alternate"][hreflang="en-CA"]')).toHaveAttribute('href', /\/en$/);
@@ -152,10 +155,10 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await page.goto('/en');
     await page.getByRole('button', { name: 'Reject all' }).click();
     await page
-      .getByRole('main')
-      .getByRole('link', { name: /^Community/ })
+      .locator('footer')
+      .getByRole('link', { name: /^Athlete and coach/ })
       .click();
-    await expect(page).toHaveURL(/\/communaute$/);
+    await expect(page).toHaveURL(/\/athlete-et-coach$/);
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
     await expect(page.getByRole('link', { name: 'Aller au contenu' })).toBeAttached();
   });
@@ -176,11 +179,14 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
   test('une page non traduite répond 404 sous /en, en anglais, avec un lien vers la version française', async ({
     page,
   }) => {
-    const reponse = await page.goto('/en/communaute');
+    const reponse = await page.goto('/en/athlete-et-coach');
     expect(reponse?.status()).toBe(404);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
-    await expect(page.getByRole('link', { name: 'Read the French version' })).toHaveAttribute('href', '/communaute');
+    await expect(page.getByRole('link', { name: 'Read the French version' })).toHaveAttribute(
+      'href',
+      '/athlete-et-coach',
+    );
     await verifierAccessibilite(page);
     const inconnue = await page.goto('/en/cette-page-nexiste-pas');
     expect(inconnue?.status()).toBe(404);
@@ -202,12 +208,17 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await expect(resultat).toHaveAttribute('href', '/en/sante/recuperation-et-auto-massage');
     await expect(resultat).toContainText('Recovery and self-massage');
     await expect(resultat).not.toHaveAttribute('hreflang');
-    // Titre anglais de la carte du site, même si la page elle-même reste en français ; le lien mène à elle, signalé.
     await page.getByRole('searchbox').fill('free group');
     const sortie = page.locator('.alex-results a').first();
-    await expect(sortie).toHaveAttribute('href', '/communaute/sortie-montreal');
-    await expect(sortie).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(sortie).toHaveAttribute('href', '/en/communaute/sortie-montreal');
     await expect(sortie).toContainText('Free group run in Montréal');
+    await expect(sortie).not.toHaveAttribute('hreflang');
+    // Titre anglais de la carte du site, même si la page elle-même reste en français ; le lien mène à elle, signalé.
+    await page.getByRole('searchbox').fill('garmin');
+    const importer = page.locator('.alex-results a').first();
+    await expect(importer).toHaveAttribute('href', '/outils/import');
+    await expect(importer).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(importer).toContainText('Import a run (GPX, TCX, FIT)');
     // Un mot français trouve aussi la page ; traduite, elle mène à sa version anglaise.
     await page.getByRole('searchbox').fill('fractionné');
     const cours = page.locator('.alex-results a').first();
@@ -593,6 +604,155 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Renforcement du coureur');
     await expect(page.getByRole('note')).toContainText('kinésithérapeute');
+  });
+
+  test('communauté en anglais, sans session : invitation, règles, sortie de Montréal à confirmer et version française', async ({
+    page,
+  }) => {
+    await page.goto('/en/communaute');
+    await page.getByRole('button', { name: 'Reject all' }).click();
+    await expect(page).toHaveTitle('Community · RUNAX');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('The RUNAX community');
+    const principal = page.getByRole('main');
+    await expect(principal.getByText(/^The feed is for signed-in members\./)).toBeVisible();
+    // Les pages des comptes sont traduites : la connexion ramène au fil, en anglais.
+    await expect(principal.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
+      'href',
+      '/en/compte/inscription',
+    );
+    await expect(principal.getByRole('link', { name: 'Sign in', exact: true })).toHaveAttribute(
+      'href',
+      '/en/compte/connexion?suite=/communaute',
+    );
+    await expect(page.getByRole('heading', { level: 2, name: 'Community rules' })).toBeVisible();
+    await expect(principal.locator('.liste-regles li')).toHaveCount(4);
+    await expect(principal.locator('.liste-regles')).toContainText('Data imported from Strava is never shown');
+    // La sortie de groupe garde sa marque « à confirmer » ; son lien mène à la page anglaise.
+    const montreal = page.locator('section[aria-labelledby="montreal-titre"]');
+    await expect(montreal.getByRole('heading')).toHaveText('Group run in Montréal');
+    await expect(montreal.locator('.badge--confirm')).toHaveText('To be confirmed');
+    const details = montreal.getByRole('link', { name: 'See the details to be confirmed' });
+    await expect(details).toHaveAttribute('href', '/en/communaute/sortie-montreal');
+    await expect(details).not.toHaveAttribute('hreflang');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/communaute$/);
+    await expect(page.locator('link[rel="alternate"][hreflang="fr-CA"]')).toHaveAttribute('href', /:\d+\/communaute$/);
+    await details.click();
+
+    // Page de la sortie de Montréal : rien d'annoncé comme décidé, mention santé, fil d'Ariane, version française.
+    await expect(page).toHaveURL(/\/en\/communaute\/sortie-montreal$/);
+    await expect(page).toHaveTitle('Free group run in Montréal · RUNAX');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Free group run in Montréal');
+    await expect(page.getByText('To be confirmed', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Still to be confirmed' })).toBeVisible();
+    await expect(page.getByText('Registration is not open yet.', { exact: false })).toBeVisible();
+    await expect(page.getByRole('note')).toContainText('General information; if you have pain or an injury');
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a[href="/en/communaute"]')).toHaveText(
+      'Community',
+    );
+    await verifierAccessibilite(page);
+    const versionFrancaise = page.getByRole('link', { name: 'French version' });
+    await expect(versionFrancaise).toHaveAttribute('href', '/communaute/sortie-montreal');
+    await expect(versionFrancaise).toHaveAttribute('hreflang', 'fr-CA');
+    await versionFrancaise.click();
+    await expect(page).toHaveURL(/:\d+\/communaute\/sortie-montreal$/);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sortie gratuite à Montréal');
+  });
+
+  test('communauté en anglais, membre sans sortie partagée : fil vide, liens vers Mon espace signalés en français', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(
+      enPostgres(),
+      'Parcours joué sur le fichier JSON seulement : sur PostgreSQL, la base est commune aux deux serveurs et le fil ' +
+        'contient les sorties partagées par les autres parcours.',
+    );
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    try {
+      await inscrireEnAnglais(page, `test-langue-${randomBytes(3).toString('hex')}`);
+      await page.goto('/en/communaute');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(
+        page.getByText('No shared runs yet. Runs appear here when a member chooses to share them.'),
+      ).toBeVisible();
+      await expect(page.getByRole('main').getByRole('link', { name: 'Create an account' })).toHaveCount(0);
+      // Mon espace n'est pas encore traduit : ses liens mènent aux pages françaises, signalées.
+      const ajouter = page.getByRole('main').getByRole('link', { name: /^Add a run/ });
+      await expect(ajouter).toHaveAttribute('href', '/mon-espace/sorties/nouvelle');
+      await expect(ajouter).toHaveAttribute('hreflang', 'fr-CA');
+      await expect(ajouter.locator('.visually-hidden')).toHaveText('(in French)');
+      const journal = page.getByRole('main').getByRole('link', { name: /^My log/ });
+      await expect(journal).toHaveAttribute('href', '/mon-espace/sorties');
+      await expect(journal).toHaveAttribute('hreflang', 'fr-CA');
+      await verifierAccessibilite(page);
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  test('communauté en anglais : une sortie partagée avec consentement apparaît dans le fil anglais, chiffres et date en anglais', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(
+      !enPostgres(),
+      'Parcours joué sur PostgreSQL seulement : partager exige une adresse confirmée, et le second serveur ne traite ' +
+        'pas la file des courriels ; avec PostgreSQL, la file est commune et le premier serveur l’envoie.',
+    );
+    testInfo.setTimeout(120_000);
+    const auteur = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const lecteur = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const suffixe = randomBytes(3).toString('hex');
+    const pseudo = `test-langue-${suffixe}`;
+    const titre = `Sortie de test ${suffixe}`;
+    try {
+      // L'auteur s'inscrit en anglais et confirme son adresse ; le courriel est en anglais.
+      await inscrireEnAnglais(auteur, pseudo);
+      const message = await attendreCourriel(`${pseudo}@example.test`, '/compte/verifier#jeton=');
+      expect(message.sujet).toBe('Confirm your RUNAX email address');
+      await auteur.goto(`/en${lienDe(message, '/compte/verifier')}`);
+      await auteur.getByRole('button', { name: 'Confirm my address' }).click();
+      await expect(auteur.getByRole('status').filter({ hasText: 'Address confirmed' })).toBeVisible();
+
+      // Mon espace reste en français : la sortie se saisit et se partage sur les pages françaises, avec l'accord.
+      await auteur.goto('/mon-espace/sorties/nouvelle');
+      await auteur.getByLabel('Date de la sortie').fill('2026-11-15');
+      await auteur.getByLabel('Type de sortie').selectOption('longue');
+      await auteur.getByLabel('Titre (facultatif)').fill(titre);
+      await auteur.getByLabel('Distance (km)').fill('10,2');
+      await auteur.getByLabel('Durée').fill('52:30');
+      await auteur.getByRole('button', { name: 'Enregistrer la sortie' }).click();
+      await expect(auteur).toHaveURL(/\/mon-espace\/sorties\/[0-9a-f-]{36}$/);
+      const sortieId = auteur.url().split('/').pop() ?? '';
+      await auteur.getByLabel('Partagée avec les membres connectés').check();
+      await auteur.getByLabel(/Je comprends que le titre/).check();
+      await auteur.getByRole('button', { name: 'Enregistrer la visibilité' }).click();
+      await expect(auteur.getByRole('status').filter({ hasText: 'Sortie partagée' })).toBeVisible();
+
+      // Un autre membre, inscrit en anglais, voit la carte en anglais ; titre et pseudo restent ceux de l'auteur.
+      await inscrireEnAnglais(lecteur, `test-langue-${randomBytes(3).toString('hex')}`);
+      await lecteur.goto('/en/communaute');
+      const carte = lecteur.getByRole('article').filter({ hasText: titre });
+      await expect(carte.locator('.carte-sortie__meta')).toHaveText('Long run · November 15, 2026');
+      await expect(carte.locator('dt')).toHaveText(['Distance', 'Duration', 'Pace']);
+      await expect(carte.locator('dd')).toHaveText(['10.2 km', '52:30', '5:09 /km']);
+      await expect(carte.locator('.carte-sortie__pied')).toContainText(`by ${pseudo}`);
+      await expect(carte.locator('.carte-sortie__pied')).toContainText('· 0 kudos · 0 comments');
+      // La page d'une sortie et le profil d'un membre restent en français : leurs liens y mènent, signalés.
+      const profil = carte.locator('.carte-sortie__pied a');
+      await expect(profil).toHaveAttribute('href', `/communaute/membres/${pseudo}`);
+      await expect(profil).toHaveAttribute('hreflang', 'fr-CA');
+      const lien = carte.getByRole('link', { name: new RegExp(`^${titre}`) });
+      await expect(lien).toHaveAttribute('href', `/communaute/sorties/${sortieId}`);
+      await expect(lien).toHaveAttribute('hreflang', 'fr-CA');
+      await verifierAccessibilite(lecteur);
+      await lien.click();
+      await expect(lecteur).toHaveURL(new RegExp(`/communaute/sorties/${sortieId}$`));
+      await expect(lecteur.locator('html')).toHaveAttribute('lang', 'fr-CA');
+      await expect(lecteur.getByRole('heading', { level: 1 })).toHaveText(titre);
+    } finally {
+      await auteur.context().close();
+      await lecteur.context().close();
+    }
   });
 
   test('connexion en anglais : erreurs des champs, refus, puis retour à la page demandée dans sa langue', async ({

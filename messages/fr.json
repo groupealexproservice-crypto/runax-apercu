@@ -86,6 +86,11 @@
     "related": "Pages liées",
     "translation": "Cette page est une traduction de la <french>version française</french>."
   },
+  "run": {
+    "distance": "Distance",
+    "duration": "Durée",
+    "pace": "Allure"
+  },
   "alex": {
     "fab": "Alex",
     "title": "Alex",

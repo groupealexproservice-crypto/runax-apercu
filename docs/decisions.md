@@ -1515,3 +1515,93 @@ Montréal et la page Athlète et coach.
   garde sa mention. Chaque page anglaise est aussi vérifiée : statut 200, `lang="en-CA"`, aucune violation WCAG 2.2 AA.
 - **Retour arrière** : retirer les cinq adresses de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet ces adresses anglaises
   en 404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées « FR ».
+
+## Communauté en anglais (20 décembre 2026)
+
+Huitième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit la page de la
+communauté (le fil des sorties partagées, `/communaute`) et la page de la sortie de groupe gratuite à Montréal
+(`/communaute/sortie-montreal`). Ces pages répondent sous `/en/…` seulement si l'anglais est servi. Avec ce lot, 30 des
+33 pages de la carte du site sont en anglais ; restent en français le générateur de plan, l'import d'une sortie et la
+page Athlète et coach. Restent aussi en français, hors de la carte du site : la page d'une sortie partagée
+(`/communaute/sorties/…`), le profil d'un membre (`/communaute/membres/…`) et Mon espace.
+
+### Ce qui est traduit, et comment
+
+- **Choix** : la page de la communauté a sa propre route, car elle lit la session et le fil : ses textes sont dans
+  `lib/i18n/textes/communaute.ts`, même forme dans les deux langues, vérifiée par un test (marques `{n}`, `{page}` et
+  `{pages}` conservées, aucun texte recopié tel quel, aucun mot français courant, aucun terme interdit). Le titre, la
+  description, l'adresse canonique et les versions liées (`hreflang`) suivent la langue de la page (`generateMetadata`,
+  `alternatesDe`). La sortie de Montréal est une page de contenu : sa traduction est dans `lib/contenu/runax-en.ts`
+  (`sortieMontrealEn`), vérifiée par les tests des pages de contenu.
+- **Vocabulaire** : l'interface dit « runs » pour les sorties et « log » pour le journal (« My log »), comme les pages
+  déjà traduites ; « kudos » pour les bravos, le mot de la politique de confidentialité anglaise, invariable (« 1
+  kudos », « 2 kudos »).
+
+### Nombres, pluriels, dates et distances dans la langue de la page
+
+- **Choix** : un texte qui dépend d'un nombre s'écrit sous deux formes (`un`, `plusieurs`) ; `accorder`
+  (`lib/i18n/remplir.ts`) choisit la forme selon la règle de la langue (`Intl.PluralRules`) : en français, 0 et 1
+  prennent le singulier (« 0 commentaire ») ; en anglais, 1 seulement (« 0 comments », « 1 comment »). Le nombre s'écrit
+  à la manière de la langue (« 1 500 », « 1,500 »).
+- **Choix** : la carte d'une sortie (`components/espace/CarteSortie.tsx`) reçoit la langue de la page : libellés
+  (`run.*` dans `messages/*.json` : « Distance », « Duration », « Pace »), date (`formaterDateLongue(date, langue)` :
+  « 15 novembre 2026 », « November 15, 2026 ») et distance (`formaterKm(distanceM, langue)` : « 10,2 », « 10.2 »). Le
+  type de la sortie est nommé dans la langue de la page par `libelleType(type, langue)` (`lib/domain/sorties.ts` :
+  « Sortie longue », « Long run ») ; un type inconnu s'appelle « Autre », « Other ». Pour cela, le fil
+  (`lib/serveur/communaute.ts`) renvoie l'identifiant du type (`type`) au lieu de son nom français (`typeLibelle`) ; la
+  page d'une sortie et le profil d'un membre le nomment en français avec la même fonction. Mon espace
+  (`lib/serveur/journal.ts`) ne change pas. Les deux fonctions de format gardent le français par défaut : les autres
+  pages n'ont pas changé.
+- **Raison** : les pages anglaises écrivent les nombres, les dates et les distances à l'anglaise, comme les outils et
+  l'abonnement (« Outils en anglais », « Rubrique RUNAX en anglais »).
+- **Test** : un test unitaire rend la carte dans les deux langues sous `FournisseurLangue` ; pour cela, les enfants de
+  ce fournisseur deviennent facultatifs dans son type (`PropsWithChildren`, comme pour tout fournisseur React), sans
+  effet à l'exécution.
+
+### Pages restées en français, signalées
+
+- **Choix** : la page d'une sortie partagée, le profil d'un membre et Mon espace restent en français : leurs formulaires
+  (bravo, commentaire, signalement, ajout d'une sortie) et leurs messages seront traduits dans un lot suivant. Depuis la
+  page anglaise, les liens vers elles (titre d'une carte, pseudo de l'auteur, « Add a run », « My log ») mènent à la
+  page française, avec la marque « FR » et la mention « (in French) » pour les lecteurs d'écran (`Lien`,
+  `components/i18n/Langue.tsx`). La carte d'une sortie emploie aussi `Lien` pour son titre : dans Mon espace, page
+  française, rien ne change.
+- **Raison** : un lien honnête vers la page française vaut mieux qu'une page à moitié traduite.
+
+### Sortie de Montréal : toujours à confirmer
+
+- **Choix** : la page anglaise garde la marque « To be confirmed », sur sa carte et sur sa page, et la même liste de ce
+  qui reste à confirmer (lieu, jour et heure, distances et allures, inscription et places). Elle n'ajoute aucun détail.
+- **Raison** : aucun détail n'est inventé ; les détails de la sortie sont une décision de RUNAX
+  (`docs/mise-en-ligne.md`, point 1.7), à reporter dans les deux langues une fois confirmés.
+
+### Exemple de page restée en français, dans les tests
+
+- **Choix** : les tests qui prenaient la rubrique Communauté comme exemple de page restée en français prennent
+  maintenant la page Athlète et coach : `/en/athlete-et-coach` répond 404 avec un lien vers la version française, et le
+  lien du pied de page anglais est signalé « FR ». Pour Alex, la recherche « garmin » mène à la page française « Import
+  a run (GPX, TCX, FIT) », signalée ; la recherche « free group » mène maintenant à la page anglaise de la sortie de
+  Montréal.
+
+### Titres des pages
+
+- **Choix** : le test qui compare le titre anglais de la carte du site au titre de sa page couvre aussi la page de la
+  communauté et la sortie de Montréal, soit 29 pages.
+
+### Parcours navigateur
+
+- **Choix** : sur le second serveur (anglais servi), sans session, la page anglaise invite à créer un compte ou à se
+  connecter (la connexion ramène au fil, dans sa langue), donne les quatre règles et la carte de la sortie de Montréal
+  marquée « To be confirmed » ; la page de la sortie a son titre, sa liste de ce qui reste à confirmer, sa mention
+  santé, son fil d'Ariane et sa version française. Un membre sans sortie partagée voit le fil vide en anglais et des
+  liens vers Mon espace signalés « FR » (stockage fichier seulement : avec PostgreSQL, la base est commune aux deux
+  serveurs et le fil contient les sorties des autres parcours). Avec PostgreSQL, une sortie partagée avec consentement
+  par un autre membre apparaît dans le fil anglais (« Long run · November 15, 2026 », « 10.2 km », « 52:30 »,
+  « 5:09 /km », « by … · 0 kudos · 0 comments ») et son lien mène à la page française de la sortie, signalée. Ce
+  parcours ne tourne qu'avec PostgreSQL : partager exige une adresse confirmée, et le second serveur ne traite pas la
+  file des courriels ; avec PostgreSQL, la file est commune et le premier serveur l'envoie. Chaque page anglaise est
+  aussi vérifiée : `lang="en-CA"`, aucune violation WCAG 2.2 AA.
+- **Retour arrière** : retirer `/communaute` et `/communaute/sortie-montreal` de `PAGES_TRADUITES` (`lib/i18n/pages.ts`)
+  remet ces adresses anglaises en 404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées
+  « FR ». `accorder`, `libelleType` et la langue de `formaterDateLongue` et `formaterKm` peuvent rester : le français
+  est leur valeur par défaut.

@@ -64,6 +64,11 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/sante/recuperation-et-auto-massage',
     '/sante/mobilite',
     '/sante/renforcement',
+    // Communauté (docs/decisions.md, « Communauté en anglais ») : la page du fil, ses textes dans
+    // lib/i18n/textes/communaute.ts, et la sortie de groupe à Montréal dans lib/contenu/runax-en.ts. La page d'une
+    // sortie, le profil d'un membre et Mon espace restent en français : leurs liens y mènent, signalés.
+    '/communaute',
+    '/communaute/sortie-montreal',
   ],
 };
 

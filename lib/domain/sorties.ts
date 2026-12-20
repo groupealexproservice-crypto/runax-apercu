@@ -3,6 +3,7 @@
  * Fonctions pures. La date du jour est toujours fournie par l'appelant.
  */
 
+import type { Locale } from '@/lib/i18n/locales';
 import { formaterAllure, parseTemps, vitesseKmh } from './temps';
 import {
   ajouterJoursIso,
@@ -15,14 +16,15 @@ import {
   type Resultat,
 } from './validation';
 
+/** Types de sortie, nommés dans chaque langue de l'interface. */
 export const TYPES_SORTIE = [
-  { id: 'facile', libelle: 'Sortie facile' },
-  { id: 'longue', libelle: 'Sortie longue' },
-  { id: 'fractionne', libelle: 'Fractionné' },
-  { id: 'tempo', libelle: 'Allure tempo' },
-  { id: 'cotes', libelle: 'Côtes' },
-  { id: 'course', libelle: 'Course' },
-  { id: 'autre', libelle: 'Autre' },
+  { id: 'facile', libelle: 'Sortie facile', libelleEn: 'Easy run' },
+  { id: 'longue', libelle: 'Sortie longue', libelleEn: 'Long run' },
+  { id: 'fractionne', libelle: 'Fractionné', libelleEn: 'Intervals' },
+  { id: 'tempo', libelle: 'Allure tempo', libelleEn: 'Tempo run' },
+  { id: 'cotes', libelle: 'Côtes', libelleEn: 'Hills' },
+  { id: 'course', libelle: 'Course', libelleEn: 'Race' },
+  { id: 'autre', libelle: 'Autre', libelleEn: 'Other' },
 ] as const;
 
 export type TypeSortie = (typeof TYPES_SORTIE)[number]['id'];
@@ -60,8 +62,11 @@ export interface SortieValidee {
   notes: string;
 }
 
-export function libelleType(id: string): string {
-  return TYPES_SORTIE.find((t) => t.id === id)?.libelle ?? 'Autre';
+/** Nom d'un type de sortie dans la langue de la page ; un type inconnu s'appelle « Autre » (« Other »). */
+export function libelleType(id: string, langue: Locale = 'fr'): string {
+  const type = TYPES_SORTIE.find((t) => t.id === id);
+  if (!type) return langue === 'en' ? 'Other' : 'Autre';
+  return langue === 'en' ? type.libelleEn : type.libelle;
 }
 
 function estType(id: string): id is TypeSortie {

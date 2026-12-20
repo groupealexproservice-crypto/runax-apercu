@@ -5,6 +5,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
+import { CarteSortie } from '@/components/espace/CarteSortie';
+import { FournisseurLangue } from '@/components/i18n/Langue';
 import { balisesDe, texteRiche } from '@/components/i18n/riche';
 import { config } from '@/lib/config';
 import { contenusTraduits, trouverContenu } from '@/lib/contenu';
@@ -22,14 +24,17 @@ import {
   paysChoisi,
 } from '@/lib/domain/age';
 import { formaterChrono } from '@/lib/domain/chrono';
+import { formaterKm } from '@/lib/domain/formats';
 import { MOT_DE_PASSE_MIN, validerConnexion, validerInscription, validerMotDePasse } from '@/lib/domain/comptes';
 import { lignesConservation } from '@/lib/domain/conservation';
 import { LIMITES_INTERVALLES, validerIntervalles } from '@/lib/domain/intervalles';
 import { REGLES_COMMUNAUTE, REGLES_COMMUNAUTE_EN } from '@/lib/domain/moderation';
 import { LIMITES_PLAN } from '@/lib/domain/plan';
 import { DISTANCES_CALCUL, libelleDistance } from '@/lib/domain/riegel';
+import { TYPES_SORTIE, libelleType } from '@/lib/domain/sorties';
 import { PRIX_ABONNEMENT_HT_CENTS, TAUX_TPS, TAUX_TVQ, formaterTaux } from '@/lib/domain/taxes';
 import { formaterVitesse } from '@/lib/domain/temps';
+import { formaterDateLongue } from '@/lib/domain/validation';
 import { THEMES, filtrerVideos, nomTheme, trierVideos, type Theme } from '@/lib/domain/videotheque';
 import {
   ErreurConfigurationLangues,
@@ -40,10 +45,11 @@ import {
   type Locale,
 } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
-import { remplir } from '@/lib/i18n/remplir';
+import { accorder, remplir } from '@/lib/i18n/remplir';
 import { aiguiller, alternatesDe, cibleDuLien, langueServiePour, pageTraduite, pagesTraduites } from '@/lib/i18n/pages';
 import { textesAbonnement } from '@/lib/i18n/textes/abonnement';
 import { textesAccueil } from '@/lib/i18n/textes/accueil';
+import { textesCommunaute } from '@/lib/i18n/textes/communaute';
 import { textesOutils } from '@/lib/i18n/textes/outils';
 import { textesPlanDuSite } from '@/lib/i18n/textes/plan-du-site';
 import { textesVideos } from '@/lib/i18n/textes/videos';
@@ -125,8 +131,9 @@ describe('adresses par langue', () => {
     expect(aiguiller('/', deux)).toEqual({ langue: 'fr', page: null });
     expect(aiguiller('/en', deux)).toEqual({ langue: 'en', page: '/' });
     expect(aiguiller('/en/sante', deux)).toEqual({ langue: 'en', page: '/sante' });
+    expect(aiguiller('/en/communaute', deux)).toEqual({ langue: 'en', page: '/communaute' });
     // Page non traduite : pas de réécriture, donc 404, en anglais.
-    expect(aiguiller('/en/communaute', deux)).toEqual({ langue: 'en', page: null });
+    expect(aiguiller('/en/athlete-et-coach', deux)).toEqual({ langue: 'en', page: null });
     // Anglais non servi : 404 en français, comme toute adresse inconnue.
     expect(aiguiller('/en', fr)).toEqual({ langue: 'fr', page: null });
     expect(aiguiller('/entrainement', deux)).toEqual({ langue: 'fr', page: null });
@@ -145,7 +152,9 @@ describe('adresses par langue', () => {
     expect(cibleDuLien('en', '/?a=1#b')).toEqual({ href: '/en?a=1#b', langue: 'en' });
     expect(cibleDuLien('en', '/apprendre')).toEqual({ href: '/en/apprendre', langue: 'en' });
     expect(cibleDuLien('en', '/sante')).toEqual({ href: '/en/sante', langue: 'en' });
-    expect(cibleDuLien('en', '/communaute')).toEqual({ href: '/communaute', langue: 'fr' });
+    // Le fil et ses pages suivent la langue ; la page d'une sortie, non traduite, mène au français.
+    expect(cibleDuLien('en', '/communaute?page=2')).toEqual({ href: '/en/communaute?page=2', langue: 'en' });
+    expect(cibleDuLien('en', '/communaute/sorties/abc')).toEqual({ href: '/communaute/sorties/abc', langue: 'fr' });
     expect(cibleDuLien('fr', '/')).toEqual({ href: '/', langue: 'fr' });
     expect(cibleDuLien('en', '/en/sante')).toEqual({ href: '/en/sante', langue: 'en' });
     expect(cibleDuLien('en', 'https://example.test/')).toEqual({ href: 'https://example.test/', langue: null });
@@ -159,7 +168,7 @@ describe('adresses par langue', () => {
       canonical: '/en',
       languages: { 'fr-CA': '/', 'en-CA': '/en', 'x-default': '/' },
     });
-    expect(alternatesDe('/communaute', 'fr', ['fr', 'en'])).toEqual({ canonical: '/communaute' });
+    expect(alternatesDe('/athlete-et-coach', 'fr', ['fr', 'en'])).toEqual({ canonical: '/athlete-et-coach' });
   });
 
   it('chaque page traduite a sa route, et figure dans la carte du site sauf si elle est hors indexation', () => {
@@ -329,11 +338,11 @@ describe('messages des comptes', () => {
 const RESTE_FRANCAIS =
   /[«»]|\s[:;?!]|\b(le|la|les|de|des|du|un|une|au|aux|et|ou|est|sont|sera|vous|votre|vos|sur|pour|dans|avec|sans|pas|ne|que|qui|ce|cette)\b/i;
 
-describe('pages de contenu en anglais (légal, questions fréquentes, contact, rubriques S’entraîner, Apprendre, Santé)', () => {
+describe('pages de contenu en anglais (légal, questions fréquentes, contact, sortie de Montréal, rubriques S’entraîner, Apprendre, Santé)', () => {
   const legales = pagesTraduites('en').filter((page) => page.startsWith('/legal/'));
   const traduites = contenusTraduits('en').map((page) => page.href);
 
-  it('les pages légales, les questions fréquentes, le contact et les rubriques S’entraîner, Apprendre et Santé ont leur page anglaise ; aucune traduction sans être servie, aucun repli', () => {
+  it('les pages légales, les questions fréquentes, le contact, la sortie de Montréal et les rubriques S’entraîner, Apprendre et Santé ont leur page anglaise ; aucune traduction sans être servie, aucun repli', () => {
     expect(legales).toEqual([
       '/legal/confidentialite',
       '/legal/conditions',
@@ -344,6 +353,7 @@ describe('pages de contenu en anglais (légal, questions fréquentes, contact, r
       ...legales,
       '/faq',
       '/contact',
+      '/communaute/sortie-montreal',
       '/entrainement',
       '/outils',
       '/apprendre',
@@ -366,9 +376,9 @@ describe('pages de contenu en anglais (légal, questions fréquentes, contact, r
       expect(pageTraduite('en', href), href).toBe(true);
     }
     expect(contenusTraduits('fr')).toEqual([]);
-    // Une page non traduite n'est jamais servie en français sous une adresse anglaise : la sortie de groupe de la
-    // communauté, pas encore traduite, et la page Athlète et coach, dont le palmarès attend la validation du coach.
-    for (const href of ['/communaute/sortie-montreal', '/athlete-et-coach']) {
+    // Une page non traduite n'est jamais servie en français sous une adresse anglaise : la page Athlète et coach,
+    // dont le palmarès attend la validation du coach.
+    for (const href of ['/athlete-et-coach']) {
       expect(trouverContenu(href, 'en'), href).toBeUndefined();
       expect(pageTraduite('en', href), href).toBe(false);
       expect(trouverContenu(href)?.href, href).toBe(href);
@@ -508,6 +518,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
         '/outils/intervalles': textesOutils[langue].intervalles.metaTitre,
         '/outils/allure': textesOutils[langue].allure.metaTitre,
         '/videos': textesVideos[langue].metaTitre,
+        '/communaute': textesCommunaute[langue].metaTitre,
       };
       return textes[href] ?? trouverContenu(href, langue)?.titre;
     };
@@ -515,7 +526,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
     // titre français est celui de la page française (« Chronomètre »), un autre sinon (« Outils » et « Outils pour le
     // coureur »). L'accueil, dont le titre est le nom du site, et les pages des comptes, hors carte, n'y entrent pas.
     const comparees = pagesTraduites('en').filter((href) => href !== '/' && sitePages.some((p) => p.href === href));
-    expect(comparees.length).toBeGreaterThanOrEqual(27);
+    expect(comparees.length).toBeGreaterThanOrEqual(29);
     for (const href of comparees) {
       const page = sitePages.find((p) => p.href === href);
       const francais = titreAffiche(href, 'fr');
@@ -714,5 +725,105 @@ describe('cours et vidéothèque en anglais', () => {
     for (const interdit of ['olympic', 'founder', 'champion', 'guarantee', 'diagnos']) {
       expect(tout).not.toContain(interdit);
     }
+  });
+});
+
+describe('communauté en anglais (page du fil, carte d’une sortie)', () => {
+  it('les textes de la page ont la même forme et les mêmes marques dans chaque langue, sans texte vide ni reste de français', () => {
+    const francais = feuilles(textesCommunaute.fr);
+    const anglais = feuilles(textesCommunaute.en);
+    // Mêmes chemins : une règle ou une forme oubliée se verrait (« regles.liste.3 », « carte.bravos.un »).
+    expect([...anglais.keys()].sort()).toEqual([...francais.keys()].sort());
+    for (const [cle, texte] of anglais) {
+      expect(texte.trim(), cle).not.toBe('');
+      expect(variables(texte), cle).toEqual(variables(francais.get(cle) ?? ''));
+      expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
+    }
+    expect([...anglais].filter(([cle, texte]) => francais.get(cle) === texte).map(([cle]) => cle)).toEqual([]);
+    const tout = [...anglais.values()].join('\n').toLowerCase();
+    for (const interdit of ['olympic', 'founder', 'champion', 'guarantee', 'diagnos']) {
+      expect(tout).not.toContain(interdit);
+    }
+    // Le vocabulaire des pages anglaises déjà traduites : « kudos », comme la politique de confidentialité.
+    expect(textesCommunaute.en.carte.bravos).toEqual({ un: '{n} kudos', plusieurs: '{n} kudos' });
+  });
+
+  it('les nombres du fil s’accordent selon la langue : 0 et 1 au singulier en français, 1 seulement en anglais', () => {
+    const carteFr = textesCommunaute.fr.carte;
+    const carteEn = textesCommunaute.en.carte;
+    expect([0, 1, 2].map((n) => accorder(carteFr.commentaires, n, 'fr'))).toEqual([
+      '0 commentaire',
+      '1 commentaire',
+      '2 commentaires',
+    ]);
+    expect([0, 1, 2].map((n) => accorder(carteEn.commentaires, n, 'en'))).toEqual([
+      '0 comments',
+      '1 comment',
+      '2 comments',
+    ]);
+    expect([0, 1, 3].map((n) => accorder(carteFr.bravos, n, 'fr'))).toEqual(['0 bravo', '1 bravo', '3 bravos']);
+    expect(accorder(carteEn.bravos, 1, 'en')).toBe('1 kudos');
+    // Le nombre s'écrit à la manière de la langue.
+    expect(accorder(carteEn.commentaires, 1500, 'en')).toBe('1,500 comments');
+    expect(accorder(carteFr.commentaires, 1500, 'fr')).toMatch(/^1\s500 commentaires$/u);
+  });
+
+  it('types de sortie, date et distance dans la langue de la page', () => {
+    expect(TYPES_SORTIE.map((t) => libelleType(t.id, 'en'))).toEqual([
+      'Easy run',
+      'Long run',
+      'Intervals',
+      'Tempo run',
+      'Hills',
+      'Race',
+      'Other',
+    ]);
+    expect(TYPES_SORTIE.map((t) => libelleType(t.id))).toEqual(TYPES_SORTIE.map((t) => t.libelle));
+    // Un type inconnu (donnée ancienne) se nomme « Autre » ou « Other ».
+    expect(libelleType('inconnu')).toBe('Autre');
+    expect(libelleType('inconnu', 'en')).toBe('Other');
+    expect(formaterDateLongue('2026-12-20', 'en')).toBe('December 20, 2026');
+    expect(formaterDateLongue('2026-12-20')).toBe('20 décembre 2026');
+    expect(formaterDateLongue('pas une date', 'en')).toBe('pas une date');
+    expect(formaterKm(10200, 'en')).toBe('10.2');
+    expect(formaterKm(10200)).toBe('10,2');
+    expect(formaterKm(1234567, 'en')).toBe('1,234.57');
+  });
+
+  it('la carte d’une sortie s’écrit dans la langue de la page ; son lien vers la page française est signalé', () => {
+    const carte = (langue: Locale) =>
+      html(
+        createElement(
+          FournisseurLangue,
+          { langue, langues: ['fr', 'en'] },
+          createElement(CarteSortie, {
+            href: '/communaute/sorties/abc',
+            titre: 'Sortie de test',
+            type: libelleType('longue', langue),
+            date: '2026-12-20',
+            distanceM: 10200,
+            dureeS: 3150,
+            allure: '5:09 /km',
+            langue,
+          }),
+        ),
+      );
+    const anglais = carte('en');
+    expect(anglais).toContain('Long run · ');
+    expect(anglais).toContain('>December 20, 2026</time>');
+    expect(anglais).toContain('<dt>Distance</dt><dd>10.2 km</dd>');
+    expect(anglais).toContain('<dt>Duration</dt><dd>52:30</dd>');
+    expect(anglais).toContain('<dt>Pace</dt><dd>5:09 /km</dd>');
+    // La page d'une sortie n'est pas traduite : le lien mène au français, signalé « FR » et « (in French) ».
+    expect(anglais).toMatch(/<a href="\/communaute\/sorties\/abc" hrefLang="fr-CA">Sortie de test<span/i);
+    expect(anglais).toContain('<span class="visually-hidden"> (in French)</span>');
+    const francais = carte('fr');
+    expect(francais).toContain('Sortie longue · ');
+    expect(francais).toContain('>20 décembre 2026</time>');
+    expect(francais).toContain('<dt>Distance</dt><dd>10,2 km</dd>');
+    expect(francais).toContain('<dt>Durée</dt><dd>52:30</dd>');
+    expect(francais).toContain('<dt>Allure</dt><dd>5:09 /km</dd>');
+    expect(francais).toContain('<a href="/communaute/sorties/abc">Sortie de test</a>');
+    expect(francais).not.toContain('hrefLang');
   });
 });

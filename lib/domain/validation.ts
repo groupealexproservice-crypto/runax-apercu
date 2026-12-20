@@ -3,6 +3,8 @@
  * Toute saisie est revalidée côté serveur ; la validation du navigateur n'est qu'une aide.
  */
 
+import { intlLocale, type Locale } from '@/lib/i18n/locales';
+
 export interface ErreurChamp {
   champ: string;
   message: string;
@@ -60,8 +62,10 @@ export function dateDuJour(maintenant: Date): string {
   }).format(maintenant);
 }
 
-/** Date lisible en français : « 12 décembre 2026 ». */
-export function formaterDateLongue(date: string): string {
+/** Date lisible dans la langue de la page : « 12 décembre 2026 », « December 12, 2026 ». */
+export function formaterDateLongue(date: string, langue: Locale = 'fr'): string {
   if (!estDateIso(date)) return date;
-  return new Intl.DateTimeFormat('fr-CA', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
+  return new Intl.DateTimeFormat(intlLocale[langue], { dateStyle: 'long', timeZone: 'UTC' }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
 }

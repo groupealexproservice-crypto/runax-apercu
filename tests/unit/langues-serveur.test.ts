@@ -47,7 +47,9 @@ describe('langue de la requête', () => {
     expect(await adresseDansLaLangue('/')).toBe('/en');
     expect(await adresseDansLaLangue('/apprendre')).toBe('/en/apprendre');
     expect(await adresseDansLaLangue('/sante')).toBe('/en/sante');
-    expect(await adresseDansLaLangue('/communaute')).toBe('/communaute');
+    // Retour après la connexion (suite=/communaute) : le fil, traduit ; la page d'une sortie reste française.
+    expect(await adresseDansLaLangue('/communaute')).toBe('/en/communaute');
+    expect(await adresseDansLaLangue('/communaute/sorties/abc')).toBe('/communaute/sorties/abc');
   });
 });
 
@@ -75,10 +77,10 @@ describe('plan du site et robots.txt', () => {
       },
     };
     expect(entrees.find((e) => e.url === `${URL_SITE}/en/legal/confidentialite`)?.alternates).toEqual(legale);
-    // Une page non traduite reste seule, en français.
-    expect(entrees.find((e) => e.url === `${URL_SITE}/communaute`)).toBeDefined();
-    expect(entrees.find((e) => e.url === `${URL_SITE}/communaute`)?.alternates).toBeUndefined();
-    expect(entrees.some((e) => e.url === `${URL_SITE}/en/communaute`)).toBe(false);
+    // La page de la communauté, traduite, figure dans les deux langues, liées entre elles.
+    expect(entrees.find((e) => e.url === `${URL_SITE}/en/communaute`)?.alternates).toEqual({
+      languages: { 'fr-CA': `${URL_SITE}/communaute`, 'en-CA': `${URL_SITE}/en/communaute` },
+    });
     // Une fiche de cours traduite figure dans les deux langues, liées entre elles.
     expect(entrees.find((e) => e.url === `${URL_SITE}/en/apprendre/cours/sortie-longue`)?.alternates).toEqual({
       languages: {
@@ -87,8 +89,8 @@ describe('plan du site et robots.txt', () => {
       },
     });
     // Une entrée de plus qu'en français seul par page traduite et indexable (l'accueil, les pages légales, la
-    // rubrique RUNAX, les outils, les rubriques Apprendre et Santé) ; les pages des comptes et le contact, hors
-    // indexation, n'y sont dans aucune langue.
+    // rubrique RUNAX, les outils, les rubriques Apprendre, Santé et Communauté) ; les pages des comptes et le contact,
+    // hors indexation, n'y sont dans aucune langue.
     const traduitesIndexables = pagesTraduites('en').filter(
       (page) => !estHorsIndex(page) && sitePages.some((p) => p.href === page),
     );
@@ -120,6 +122,8 @@ describe('plan du site et robots.txt', () => {
       '/sante/recuperation-et-auto-massage',
       '/sante/mobilite',
       '/sante/renforcement',
+      '/communaute',
+      '/communaute/sortie-montreal',
     ]);
     expect(entrees.some((e) => e.url.endsWith('/contact'))).toBe(false);
     // Le générateur de plan et l'import d'une sortie, non traduits, restent seuls, en français.
@@ -127,7 +131,7 @@ describe('plan du site et robots.txt', () => {
       expect(entrees.some((e) => e.url === `${URL_SITE}/en${page}`)).toBe(false);
     }
     expect(entrees.find((e) => e.url === `${URL_SITE}/entrainement/plans`)?.alternates).toBeUndefined();
-    // La page Athlète et coach, non traduite (palmarès à valider), reste seule, en français.
+    // Une page non traduite reste seule, en français : la page Athlète et coach (palmarès à valider).
     expect(entrees.find((e) => e.url === `${URL_SITE}/athlete-et-coach`)?.alternates).toBeUndefined();
     expect(entrees.some((e) => e.url === `${URL_SITE}/en/athlete-et-coach`)).toBe(false);
     etat.config.langues = ['fr'];

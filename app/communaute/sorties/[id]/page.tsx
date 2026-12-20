@@ -6,6 +6,7 @@ import { FormulaireSignalement } from '@/components/communaute/FormulaireSignale
 import { PageHero } from '@/components/ui/PageHero';
 import { basculerBravo, bloquerMembre, supprimerCommentaire } from '@/lib/actions/communaute';
 import { formaterKm } from '@/lib/domain/formats';
+import { libelleType } from '@/lib/domain/sorties';
 import { formaterTemps } from '@/lib/domain/temps';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { sortieCommunautaire } from '@/lib/serveur/communaute';
@@ -28,7 +29,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <>
       <PageHero
-        kicker={sortie.typeLibelle}
+        kicker={libelleType(sortie.type)}
         title={sortie.titre}
         lead={`Par ${sortie.auteur.pseudo} · ${formaterDateLongue(sortie.date)}`}
         crumbs={[

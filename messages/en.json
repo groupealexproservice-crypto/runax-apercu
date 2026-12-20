@@ -86,6 +86,11 @@
     "related": "Related pages",
     "translation": "This page is a translation of the <french>French version</french>."
   },
+  "run": {
+    "distance": "Distance",
+    "duration": "Duration",
+    "pace": "Pace"
+  },
   "alex": {
     "fab": "Alex",
     "title": "Alex",
