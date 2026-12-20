@@ -81,7 +81,15 @@ export function suitePlansEnregistres(fabrique: FabriqueStockage): void {
       for (let i = 0; i < LIMITE_PLANS_PAR_COMPTE; i++) {
         await enregistrerPlanPour('a', PARAMETRES, options(LUNDI));
       }
-      await expect(enregistrerPlanPour('a', PARAMETRES, options(LUNDI))).rejects.toBeInstanceOf(ErreurMetier);
+      const refus = await enregistrerPlanPour('a', PARAMETRES, options(LUNDI)).catch((erreur: unknown) => erreur);
+      if (!(refus instanceof ErreurMetier)) throw new Error('Plan de trop accepté');
+      // Message en français (journaux, Mon espace) ; le générateur anglais l'affiche dans sa langue.
+      expect(refus.message).toBe(
+        `Vous avez déjà ${LIMITE_PLANS_PAR_COMPTE} plans enregistrés. Supprimez-en un pour en ajouter un autre.`,
+      );
+      expect(refus.dans('en')).toBe(
+        `You already have ${LIMITE_PLANS_PAR_COMPTE} saved plans. Delete one to add another.`,
+      );
       expect(await plansDe('a', { stockage })).toHaveLength(LIMITE_PLANS_PAR_COMPTE);
       await enregistrerPlanPour('b', PARAMETRES, options(LUNDI));
       expect(await plansDe('b', { stockage })).toHaveLength(1);

@@ -2,9 +2,11 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { createElement, Fragment, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
+import { GenerateurPlan } from '@/components/entrainement/GenerateurPlan';
+import { PlanAffiche } from '@/components/entrainement/PlanAffiche';
 import { CarteSortie } from '@/components/espace/CarteSortie';
 import { FournisseurLangue } from '@/components/i18n/Langue';
 import { balisesDe, texteRiche } from '@/components/i18n/riche';
@@ -32,7 +34,18 @@ import { REGLAGES_GPS_PAR_DEFAUT, type ReglagesGps } from '@/lib/domain/confiden
 import { lignesConservation } from '@/lib/domain/conservation';
 import { LIMITES_INTERVALLES, validerIntervalles } from '@/lib/domain/intervalles';
 import { REGLES_COMMUNAUTE, REGLES_COMMUNAUTE_EN } from '@/lib/domain/moderation';
-import { LIMITES_PLAN } from '@/lib/domain/plan';
+import {
+  LIMITES_PLAN,
+  NOMS_JOURS,
+  OBJECTIFS,
+  genererPlan,
+  libelleObjectif,
+  nomJour,
+  validerParametres,
+  type ParametresPlan,
+  type PlanGenere,
+} from '@/lib/domain/plan';
+import { parametresDepuisChamps, titreDuPlan, type ChampsPlan } from '@/lib/domain/plans-enregistres';
 import { DISTANCES_CALCUL, libelleDistance } from '@/lib/domain/riegel';
 import { TYPES_SORTIE, libelleType, validerSortie, type SaisieSortie } from '@/lib/domain/sorties';
 import { PRIX_ABONNEMENT_HT_CENTS, TAUX_TPS, TAUX_TVQ, formaterTaux } from '@/lib/domain/taxes';
@@ -56,11 +69,16 @@ import { textesCommunaute } from '@/lib/i18n/textes/communaute';
 import { textesImport } from '@/lib/i18n/textes/import';
 import { textesOutils } from '@/lib/i18n/textes/outils';
 import { textesPlanDuSite } from '@/lib/i18n/textes/plan-du-site';
+import { textesPlans } from '@/lib/i18n/textes/plans';
 import { textesVideos } from '@/lib/i18n/textes/videos';
 import { sitePages, titreDeLaPage, type SiteSection } from '@/lib/navigation';
 import { estHorsIndex } from '@/lib/seo';
 import { verifierDemarrage } from '@/lib/serveur/demarrage';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
+
+// Le générateur de plan importe ses actions serveur ; son rendu statique n'en a pas besoin (parcours navigateur :
+// tests/e2e/langues.spec.ts).
+vi.mock('@/lib/actions/plans', () => ({ enregistrerPlan: async () => ({}), modifierMonPlan: async () => ({}) }));
 
 /** Chaque texte d'un dictionnaire, par chemin (« nav.learn », « etat.disponibles.0 »). */
 function feuilles(valeur: unknown, prefixe = ''): Map<string, string> {
@@ -387,9 +405,9 @@ describe('pages de contenu en anglais (légal, questions fréquentes, contact, s
       expect(pageTraduite('en', href), href).toBe(false);
       expect(trouverContenu(href)?.href, href).toBe(href);
     }
-    // Le générateur de plan, qui mène à Mon espace, reste en français ; l'import d'une sortie est traduit (« Import en
-    // anglais »), avec ses textes dans lib/i18n/textes/import.ts plutôt qu'une page de contenu.
-    expect(pageTraduite('en', '/entrainement/plans')).toBe(false);
+    // Le générateur de plan et l'import d'une sortie sont traduits (« Générateur de plan en anglais », « Import en
+    // anglais »), avec leurs textes dans lib/i18n/textes plutôt qu'une page de contenu.
+    expect(pageTraduite('en', '/entrainement/plans')).toBe(true);
     expect(pageTraduite('en', '/outils/import')).toBe(true);
   });
 
@@ -524,6 +542,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
         '/outils/intervalles': textesOutils[langue].intervalles.metaTitre,
         '/outils/allure': textesOutils[langue].allure.metaTitre,
         '/outils/import': textesImport[langue].metaTitre,
+        '/entrainement/plans': textesPlans[langue].metaTitre,
         '/videos': textesVideos[langue].metaTitre,
         '/communaute': textesCommunaute[langue].metaTitre,
       };
@@ -533,7 +552,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
     // titre français est celui de la page française (« Chronomètre »), un autre sinon (« Outils » et « Outils pour le
     // coureur »). L'accueil, dont le titre est le nom du site, et les pages des comptes, hors carte, n'y entrent pas.
     const comparees = pagesTraduites('en').filter((href) => href !== '/' && sitePages.some((p) => p.href === href));
-    expect(comparees.length).toBeGreaterThanOrEqual(30);
+    expect(comparees.length).toBeGreaterThanOrEqual(31);
     for (const href of comparees) {
       const page = sitePages.find((p) => p.href === href);
       const francais = titreAffiche(href, 'fr');
@@ -1013,5 +1032,242 @@ describe('import d’une sortie en anglais (textes, libellés calculés, formula
     expect(francais).toMatch(/<option value="longue" selected="">Sortie longue<\/option>/);
     expect(francais).toMatch(/<a [^>]*href="\/mon-espace\/sorties"[^>]*>Annuler<\/a>/);
     expect(francais).not.toMatch(/hrefLang/i);
+  });
+});
+
+describe('générateur de plan en anglais (textes, objectifs, jours, séances, vérification, rendu)', () => {
+  const PARAMETRES: ParametresPlan = {
+    discipline: 'route',
+    objectif: '10km',
+    niveau: 'intermediaire',
+    semaines: 8,
+    joursDisponibles: [1, 3, 5, 6],
+    sortieLongueJour: 6,
+    dureeDepartMin: 60,
+  };
+  const CHAMPS: ChampsPlan = {
+    discipline: 'route',
+    objectif: '10km',
+    niveau: 'intermediaire',
+    semaines: '8',
+    joursDisponibles: ['1', '3', '5', '6'],
+    sortieLongueJour: '6',
+    dureeDepartMin: '60',
+  };
+  const JOURS = [0, 1, 2, 3, 4, 5, 6] as const;
+  /** Texte rendu sans les séparateurs de React entre deux textes voisins. */
+  const sansSeparateurs = (texte: string) => texte.replaceAll('<!-- -->', '');
+
+  it('les textes du générateur ont la même forme, les mêmes marques et les mêmes liens dans chaque langue, sans reste de français', () => {
+    const francais = feuilles(textesPlans.fr);
+    const anglais = feuilles(textesPlans.en);
+    expect([...anglais.keys()].sort()).toEqual([...francais.keys()].sort());
+    for (const [cle, texte] of anglais) {
+      expect(texte.trim(), cle).not.toBe('');
+      expect(variables(texte), cle).toEqual(variables(francais.get(cle) ?? ''));
+      expect(balisesDe(texte), cle).toEqual(balisesDe(francais.get(cle) ?? ''));
+      expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
+    }
+    // Mots communs aux deux langues : « Plan », « Discipline », « Trail », « base » et l'unité « min ».
+    expect([...anglais].filter(([cle, texte]) => francais.get(cle) === texte).map(([cle]) => cle)).toEqual([
+      'etapes.plan',
+      'discipline',
+      'disciplines.trail',
+      'affichage.phases.base',
+      'affichage.duree',
+    ]);
+    const tout = [...anglais.values()].join('\n').toLowerCase();
+    for (const interdit of ['olympic', 'founder', 'champion', 'guarantee', 'diagnos']) {
+      expect(tout).not.toContain(interdit);
+    }
+    // Un plan reste un exemple, à valider par un entraîneur, dans les deux langues ; le vocabulaire des pages déjà
+    // traduites : « Train », « My space ».
+    expect(textesPlans.en.affichage.badge).toBe('Sample: to be approved by a coach before use');
+    expect(textesPlans.en.titre).toBe('Create a plan (sample)');
+    expect(textesPlans.en.kicker).toBe('Train');
+    expect(textesPlans.en.enregistrement.enregistrer).toBe('Save to My space');
+  });
+
+  it('objectifs, jours, séances et messages de la vérification s’écrivent dans la langue demandée ; le français reste celui d’avant', () => {
+    expect(OBJECTIFS.map((o) => libelleObjectif(o, 'en'))).toEqual([
+      '800 m',
+      '1,500 m',
+      '3,000 m',
+      '3,000 m steeplechase',
+      '5,000 m',
+      '10,000 m',
+      '5 km',
+      '10 km',
+      'Half marathon',
+      'Marathon',
+      'Trail',
+      'Ultra trail',
+    ]);
+    expect(OBJECTIFS.map((o) => libelleObjectif(o))).toEqual(OBJECTIFS.map((o) => o.label));
+    expect(JOURS.map((j) => nomJour(j, 'en'))).toEqual([
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ]);
+    expect(JOURS.map((j) => nomJour(j))).toEqual([...NOMS_JOURS]);
+
+    const probleme = (p: Partial<ParametresPlan>, langue?: Locale) =>
+      validerParametres({ ...PARAMETRES, ...p }, langue);
+    expect(probleme({ semaines: 3 }, 'en')).toBe('The plan lasts between 4 and 24 weeks.');
+    expect(probleme({ joursDisponibles: [1] }, 'en')).toBe('Choose between 2 and 6 days per week.');
+    expect(probleme({ discipline: 'piste' }, 'en')).toBe('The goal does not match the chosen discipline.');
+    expect(probleme({ dureeDepartMin: 30 }, 'en')).toBe('The first week lasts between 60 and 600 minutes.');
+    // Français par défaut, mot pour mot celui d'avant.
+    expect(probleme({ semaines: 3 })).toBe('Le plan dure entre 4 et 24 semaines.');
+    expect(probleme({ joursDisponibles: [1] }, 'fr')).toBe('Choisissez entre 2 et 6 jours par semaine.');
+    expect(probleme({ discipline: 'piste' })).toBe("L'objectif ne correspond pas à la discipline choisie.");
+    expect(probleme({ dureeDepartMin: 30 })).toBe('La durée de la première semaine va de 60 à 600 minutes.');
+
+    // Même plan dans les deux langues : seuls les titres et les descriptions des séances changent.
+    const forme = (plan: PlanGenere) =>
+      plan.semaines.map((s) => [
+        s.phase,
+        s.allegee,
+        s.dureeTotaleMin,
+        s.seances.map((x) => [x.jour, x.type, x.dureeMin]),
+      ]);
+    const pistes = { ...PARAMETRES, discipline: 'piste' as const, objectif: '1500m' };
+    const trails = { ...PARAMETRES, discipline: 'trail' as const, objectif: 'trail' };
+    for (const parametres of [PARAMETRES, pistes, trails]) {
+      const anglais = genererPlan(parametres, 'en');
+      expect(forme(anglais)).toEqual(forme(genererPlan(parametres)));
+      expect(anglais.exemple).toBe(true);
+      for (const seance of anglais.semaines.flatMap((s) => s.seances)) {
+        expect(seance.titre).not.toMatch(RESTE_FRANCAIS);
+        expect(seance.description).not.toMatch(RESTE_FRANCAIS);
+        expect(seance.description.toLowerCase()).not.toMatch(/olympic|guarantee|diagnos/);
+      }
+    }
+    const titres = (plan: PlanGenere) => plan.semaines[0]?.seances.map((s) => `${nomJour(s.jour, 'en')} ${s.titre}`);
+    expect(titres(genererPlan(PARAMETRES, 'en'))).toEqual([
+      'Tuesday Threshold',
+      'Thursday Easy run',
+      'Saturday Easy run',
+      'Sunday Long run',
+    ]);
+    expect(genererPlan(pistes, 'en').semaines[0]?.seances[0]?.titre).toBe('Intervals');
+    expect(genererPlan(trails, 'en').semaines[0]?.seances[0]?.titre).toBe('Hills');
+    expect(genererPlan(PARAMETRES).semaines[0]?.seances.map((s) => s.titre)).toEqual([
+      'Seuil',
+      'Footing facile',
+      'Footing facile',
+      'Sortie longue',
+    ]);
+    expect(genererPlan(PARAMETRES, 'en').semaines[0]?.seances[3]?.description).toBe(
+      'Endurance at an easy pace. No speed goal: the aim is to keep going for the whole duration.',
+    );
+    expect(() => genererPlan({ ...PARAMETRES, semaines: 30 }, 'en')).toThrow('The plan lasts between 4 and 24 weeks.');
+  });
+
+  it('les champs d’un plan à enregistrer sont vérifiés dans la langue de la page ; le plan enregistré reste en français', () => {
+    const erreur = (champs: Partial<ChampsPlan>, langue?: Locale) => {
+      const resultat = parametresDepuisChamps({ ...CHAMPS, ...champs }, langue);
+      return 'erreur' in resultat ? resultat.erreur : null;
+    };
+    expect(erreur({ discipline: 'natation' }, 'en')).toBe('Unknown discipline.');
+    expect(erreur({ niveau: 'pro' }, 'en')).toBe('Unknown level.');
+    expect(erreur({ semaines: '8.5' }, 'en')).toBe('The plan length must be a whole number of weeks.');
+    expect(erreur({ joursDisponibles: ['1', '9'] }, 'en')).toBe('Unknown day of the week.');
+    expect(erreur({ sortieLongueJour: '7' }, 'en')).toBe('Unknown long run day.');
+    expect(erreur({ dureeDepartMin: '61.5' }, 'en')).toBe('The first week duration must be a whole number of minutes.');
+    expect(erreur({ semaines: '30' }, 'en')).toBe('The plan lasts between 4 and 24 weeks.');
+    expect(erreur({ sortieLongueJour: '7' })).toBe('Jour de la sortie longue inconnu.');
+    expect(erreur({ semaines: '30' }, 'fr')).toBe('Le plan dure entre 4 et 24 semaines.');
+    // Mêmes paramètres vérifiés dans les deux langues ; le titre du plan enregistré reste en français.
+    expect(parametresDepuisChamps(CHAMPS, 'en')).toEqual(parametresDepuisChamps(CHAMPS));
+    expect(titreDuPlan(PARAMETRES)).toBe('10 km · 8 semaines · 4 jours par semaine');
+    // Messages de l'enregistrement, dans chaque langue.
+    expect(getT('en')('plan.save.signIn')).toBe('Sign in to save a plan to My space.');
+    expect(getT('en')('plan.save.saved')).toBe('Plan saved to My space.');
+    expect(getT('fr')('plan.save.saved')).toBe('Plan enregistré dans Mon espace.');
+    for (const [cle, texte] of feuilles(en.plan)) expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
+  });
+
+  it('un plan s’affiche dans la langue de la page, avec la mention « exemple » ; Mon espace l’affiche en français', () => {
+    const rendu = (langue: Locale) =>
+      sansSeparateurs(
+        html(
+          createElement(
+            FournisseurLangue,
+            { langue, langues: ['fr', 'en'] },
+            createElement(PlanAffiche, { plan: genererPlan(PARAMETRES, langue), langue }),
+          ),
+        ),
+      );
+    const anglais = rendu('en');
+    for (const texte of [
+      'Sample: to be approved by a coach before use',
+      'Structure generated from your answers. No target pace is calculated here;',
+      'Week 1</h3>',
+      'Week 4 · lighter</h3>',
+      'Phase: base · total volume ',
+      'Phase: taper · total volume ',
+    ]) {
+      expect(anglais, texte).toContain(texte);
+    }
+    expect(anglais).toMatch(/<strong>Tuesday: Threshold<\/strong> · \d+ min/);
+    expect(anglais).toMatch(/<strong>Sunday: Long run<\/strong> · \d+ min/);
+    expect(anglais).not.toMatch(/Semaine|Exemple|allégée|Footing|Sortie longue|Mardi|Dimanche|volume total/);
+    const francais = rendu('fr');
+    for (const texte of [
+      'Exemple : à valider par un entraîneur avant usage',
+      'Semaine 1</h3>',
+      'Semaine 4 · allégée</h3>',
+      'Phase : base · volume total ',
+      'Phase : affûtage · volume total ',
+    ]) {
+      expect(francais, texte).toContain(texte);
+    }
+    expect(francais).toMatch(/<strong>Mardi : Seuil<\/strong> · \d+ min/);
+    // Sans langue, l'affichage reste français (Mon espace n'est pas traduit).
+    const parDefaut = sansSeparateurs(html(createElement(PlanAffiche, { plan: genererPlan(PARAMETRES) })));
+    expect(parDefaut).toMatch(/<strong>Dimanche : Sortie longue<\/strong> · \d+ min/);
+  });
+
+  it('le générateur s’écrit dans la langue de la page : étapes, disciplines, objectifs et niveaux', () => {
+    const generateur = (langue: Locale) =>
+      sansSeparateurs(
+        html(
+          createElement(
+            FournisseurLangue,
+            { langue, langues: ['fr', 'en'] },
+            createElement(GenerateurPlan, { connecte: false }),
+          ),
+        ),
+      );
+    const anglais = generateur('en');
+    expect(anglais).toContain('aria-label="Plan steps"');
+    for (const texte of [
+      '1. Goal',
+      '2. Availability',
+      '3. Plan',
+      'Track',
+      'Road',
+      'Trail',
+      'Beginner',
+      'Intermediate',
+    ]) {
+      expect(anglais, texte).toContain(texte);
+    }
+    expect(anglais).toContain('<option value="semi">Half marathon</option>');
+    expect(anglais).toContain('<option value="10km" selected="">10 km</option>');
+    expect(anglais).toMatch(/<button[^>]*>Continue<\/button>/);
+    expect(anglais).not.toMatch(/Étapes|Objectif|Disponibilités|Piste|Débutant|Semi-marathon|Continuer/);
+    const francais = generateur('fr');
+    expect(francais).toContain('aria-label="Étapes du plan"');
+    for (const texte of ['1. Objectif', '2. Disponibilités', 'Piste', 'Route', 'Débutant', 'Intermédiaire', 'Avancé']) {
+      expect(francais, texte).toContain(texte);
+    }
+    expect(francais).toContain('<option value="semi">Semi-marathon</option>');
+    expect(francais).toMatch(/<button[^>]*>Continuer<\/button>/);
   });
 });

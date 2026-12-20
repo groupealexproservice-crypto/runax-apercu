@@ -4,7 +4,8 @@
  *
  * Chaque fonction accepte un stockage et une date pour les tests ; l'application utilise le stockage de l'instance.
  * La limite de plans par compte est vérifiée sous verrou de la ligne du compte : deux enregistrements simultanés
- * ne peuvent pas la dépasser.
+ * ne peuvent pas la dépasser. Le refus pour la limite est traduit (messages/*.json, « plan.save.limit ») : le
+ * générateur, traduit, l'affiche dans la langue de la page. Les plans restent générés en français (Mon espace).
  */
 
 import { randomUUID } from 'node:crypto';
@@ -15,7 +16,6 @@ import { ErreurMetier } from './erreurs';
 import type { PlanStocke } from './modele';
 
 const MESSAGE_INTROUVABLE = 'Ce plan est introuvable.';
-const MESSAGE_LIMITE = `Vous avez déjà ${LIMITE_PLANS_PAR_COMPTE} plans enregistrés. Supprimez-en un pour en ajouter un autre.`;
 
 function versPlan(stocke: PlanStocke): PlanEnregistre {
   return { id: stocke.id, creeLe: stocke.creeLe, titre: stocke.titre, plan: stocke.plan };
@@ -26,7 +26,9 @@ function versPlan(stocke: PlanStocke): PlanEnregistre {
  * verrouillage de la ligne du compte.
  */
 async function verifierLimite(d: Depots, usagerId: string): Promise<void> {
-  if ((await d.plans.compterDe(usagerId)) >= LIMITE_PLANS_PAR_COMPTE) throw new ErreurMetier(MESSAGE_LIMITE);
+  if ((await d.plans.compterDe(usagerId)) >= LIMITE_PLANS_PAR_COMPTE) {
+    throw ErreurMetier.traduite('plan.save.limit', { max: LIMITE_PLANS_PAR_COMPTE });
+  }
 }
 
 /**

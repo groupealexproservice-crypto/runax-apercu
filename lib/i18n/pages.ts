@@ -37,17 +37,21 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/contact',
     '/plan-du-site',
     // Rubrique S'entraîner et outils (docs/decisions.md, « Outils en anglais ») : les pages de la rubrique dans
-    // lib/contenu/entrainement-en.ts, les textes des outils dans lib/i18n/textes/outils.ts. Le générateur de plan reste
-    // en français : il mène à Mon espace, qui n'est pas traduit.
+    // lib/contenu/entrainement-en.ts, les textes des outils dans lib/i18n/textes/outils.ts.
     '/entrainement',
     '/outils',
     '/outils/chronometre',
     '/outils/intervalles',
     '/outils/allure',
-    // Import d'une sortie (docs/decisions.md, « Import en anglais ») : ses textes dans lib/i18n/textes/import.ts, ceux du
-    // formulaire et de sa validation dans messages/*.json (« run »). Page hors indexation (lib/seo.ts). La sortie
+    // Import d'une sortie (docs/decisions.md, « Import en anglais ») : ses textes dans lib/i18n/textes/import.ts, ceux
+    // du formulaire et de sa validation dans messages/*.json (« run »). Page hors indexation (lib/seo.ts). La sortie
     // enregistrée s'ouvre dans Mon espace, en français.
     '/outils/import',
+    // Générateur de plan (docs/decisions.md, « Générateur de plan en anglais ») : ses textes dans
+    // lib/i18n/textes/plans.ts ; objectifs, jours et séances dans lib/domain/plan.ts ; messages de la vérification et
+    // de l'enregistrement dans messages/*.json (« plan »). Un plan enregistré l'est en français : Mon espace n'est pas
+    // traduit, ses liens y mènent, signalés.
+    '/entrainement/plans',
     // Rubrique Apprendre (docs/decisions.md, « Cours en anglais ») : la page de la rubrique, les six fiches de cours et
     // Méthodes du monde dans lib/contenu/apprendre-en.ts ; la vidéothèque, ses textes dans lib/i18n/textes/videos.ts et
     // son catalogue dans lib/contenu/videos-en.ts.

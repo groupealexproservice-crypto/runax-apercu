@@ -3,9 +3,12 @@
  *
  * Un plan enregistré est un instantané : il ne change pas si le générateur évolue, et il n'est jamais
  * présenté comme un plan validé par un entraîneur. Son contenu est toujours généré par le serveur, à partir
- * de paramètres vérifiés : le navigateur ne fournit jamais les séances.
+ * de paramètres vérifiés : le navigateur ne fournit jamais les séances. Le plan enregistré et son titre restent en
+ * français (Mon espace n'est pas traduit) ; les messages de la vérification suivent la langue de la page.
  */
 
+import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { getT } from '@/lib/i18n/messages';
 import {
   OBJECTIFS,
   validerParametres,
@@ -59,21 +62,23 @@ function jourValide(texte: string): Jour | null {
 /**
  * Lit les champs d'un formulaire et renvoie des paramètres vérifiés, ou le premier problème rencontré.
  * La sortie longue et la durée de départ sont facultatives : un champ vide ne les renseigne pas.
- * Les bornes de la durée et de la durée du plan sont celles du générateur (`validerParametres`).
+ * Les bornes de la durée et de la durée du plan sont celles du générateur (`validerParametres`). Les messages sont
+ * dans la langue demandée (français par défaut).
  */
-export function parametresDepuisChamps(champs: ChampsPlan): ResultatParametres {
+export function parametresDepuisChamps(champs: ChampsPlan, langue: Locale = defaultLocale): ResultatParametres {
+  const t = getT(langue);
   const discipline = DISCIPLINES.find((d) => d === champs.discipline);
-  if (!discipline) return { erreur: 'Discipline inconnue.' };
+  if (!discipline) return { erreur: t('plan.errors.discipline') };
   const niveau = NIVEAUX.find((n) => n === champs.niveau);
-  if (!niveau) return { erreur: 'Niveau inconnu.' };
+  if (!niveau) return { erreur: t('plan.errors.level') };
   if (champs.semaines.trim() === '' || !Number.isInteger(Number(champs.semaines))) {
-    return { erreur: 'La durée du plan doit être un nombre entier de semaines.' };
+    return { erreur: t('plan.errors.weeksInteger') };
   }
 
   const jours: Jour[] = [];
   for (const texte of champs.joursDisponibles) {
     const jour = jourValide(texte);
-    if (jour === null) return { erreur: 'Jour de la semaine inconnu.' };
+    if (jour === null) return { erreur: t('plan.errors.day') };
     if (!jours.includes(jour)) jours.push(jour);
   }
   jours.sort((a, b) => a - b);
@@ -88,18 +93,18 @@ export function parametresDepuisChamps(champs: ChampsPlan): ResultatParametres {
 
   if (champs.sortieLongueJour.trim() !== '') {
     const longue = jourValide(champs.sortieLongueJour);
-    if (longue === null) return { erreur: 'Jour de la sortie longue inconnu.' };
+    if (longue === null) return { erreur: t('plan.errors.longRunDay') };
     parametres.sortieLongueJour = longue;
   }
   if (champs.dureeDepartMin.trim() !== '') {
     const duree = Number(champs.dureeDepartMin);
     if (!Number.isInteger(duree)) {
-      return { erreur: 'La durée de la première semaine doit être un nombre entier de minutes.' };
+      return { erreur: t('plan.errors.firstWeekInteger') };
     }
     parametres.dureeDepartMin = duree;
   }
 
-  const probleme = validerParametres(parametres);
+  const probleme = validerParametres(parametres, langue);
   if (probleme) return { erreur: probleme };
   return { parametres };
 }

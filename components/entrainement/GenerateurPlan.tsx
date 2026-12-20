@@ -1,43 +1,28 @@
 'use client';
 
-import Link from 'next/link';
 import { useActionState, useMemo, useState } from 'react';
 import { PlanAffiche } from '@/components/entrainement/PlanAffiche';
+import { Lien, useLangue } from '@/components/i18n/Langue';
+import { texteRiche } from '@/components/i18n/riche';
 import { enregistrerPlan, modifierMonPlan } from '@/lib/actions/plans';
 import {
   LIMITES_PLAN,
   OBJECTIFS,
   genererPlan,
+  libelleObjectif,
+  nomJour,
   validerParametres,
   type Discipline,
   type Jour,
   type Niveau,
   type ParametresPlan,
 } from '@/lib/domain/plan';
+import { remplir } from '@/lib/i18n/remplir';
+import { textesPlans } from '@/lib/i18n/textes/plans';
 
-const JOURS: { valeur: Jour; nom: string }[] = [
-  { valeur: 0, nom: 'Lundi' },
-  { valeur: 1, nom: 'Mardi' },
-  { valeur: 2, nom: 'Mercredi' },
-  { valeur: 3, nom: 'Jeudi' },
-  { valeur: 4, nom: 'Vendredi' },
-  { valeur: 5, nom: 'Samedi' },
-  { valeur: 6, nom: 'Dimanche' },
-];
-
-const DISCIPLINES: { valeur: Discipline; nom: string }[] = [
-  { valeur: 'piste', nom: 'Piste' },
-  { valeur: 'route', nom: 'Route' },
-  { valeur: 'trail', nom: 'Trail' },
-];
-
-const NIVEAUX: { valeur: Niveau; nom: string }[] = [
-  { valeur: 'debutant', nom: 'Débutant' },
-  { valeur: 'intermediaire', nom: 'Intermédiaire' },
-  { valeur: 'avance', nom: 'Avancé' },
-];
-
-const ETAPES = ['Objectif', 'Disponibilités', 'Plan'] as const;
+const JOURS: readonly Jour[] = [0, 1, 2, 3, 4, 5, 6];
+const DISCIPLINES: readonly Discipline[] = ['piste', 'route', 'trail'];
+const NIVEAUX: readonly Niveau[] = ['debutant', 'intermediaire', 'avance'];
 
 const DEFAUT: ParametresPlan = {
   discipline: 'route',
@@ -51,7 +36,8 @@ const DEFAUT: ParametresPlan = {
 
 /**
  * Enregistre le plan affiché dans Mon espace, ou les modifications d'un plan existant. Seuls les paramètres sont
- * envoyés : le serveur régénère le plan et ne retient que ce qu'il a lui-même produit.
+ * envoyés : le serveur régénère le plan et ne retient que ce qu'il a lui-même produit (en français : Mon espace n'est
+ * pas traduit). Les liens vers Mon espace, depuis une page anglaise, mènent à la page française, signalée.
  */
 function EnregistrementPlan({
   parametres,
@@ -63,12 +49,14 @@ function EnregistrementPlan({
   planId?: string;
 }) {
   const [etat, action, enCours] = useActionState(planId ? modifierMonPlan : enregistrerPlan, {});
+  const t = textesPlans[useLangue()].enregistrement;
 
   if (!connecte) {
     return (
       <p>
-        <Link href="/compte/connexion?suite=/entrainement/plans">Connectez-vous</Link> pour garder ce plan dans Mon
-        espace.
+        {texteRiche(t.connexion, {
+          connexion: (contenu) => <Lien href="/compte/connexion?suite=/entrainement/plans">{contenu}</Lien>,
+        })}
       </p>
     );
   }
@@ -87,7 +75,7 @@ function EnregistrementPlan({
       <input type="hidden" name="dureeDepartMin" value={parametres.dureeDepartMin ?? ''} />
       <div className="btn-row">
         <button type="submit" className="btn btn--primary" disabled={enCours || etat.reussi === true}>
-          {planId ? 'Enregistrer les modifications' : 'Enregistrer dans Mon espace'}
+          {planId ? t.enregistrerModifications : t.enregistrer}
         </button>
       </div>
       {etat.message ? (
@@ -95,7 +83,7 @@ function EnregistrementPlan({
           className={`form-status ${etat.reussi ? 'form-status--ok' : 'form-status--error'}`}
           role={etat.reussi ? 'status' : 'alert'}
         >
-          {etat.message} {etat.reussi ? <Link href="/mon-espace/plans">Voir mes plans</Link> : null}
+          {etat.message} {etat.reussi ? <Lien href="/mon-espace/plans">{t.voirPlans}</Lien> : null}
         </p>
       ) : null}
     </form>
@@ -108,13 +96,20 @@ export interface PlanAModifier {
   parametres: ParametresPlan;
 }
 
+/**
+ * Générateur de plan d'exemple, dans la langue de la page (lib/i18n/textes/plans.ts) : libellés, objectifs, jours,
+ * messages de la validation et plan généré. Dans Mon espace (modification d'un plan), la page est en français.
+ */
 export function GenerateurPlan({ connecte, modification }: { connecte: boolean; modification?: PlanAModifier }) {
+  const langue = useLangue();
+  const t = textesPlans[langue];
   const [etape, setEtape] = useState(0);
   const [p, setP] = useState<ParametresPlan>(modification?.parametres ?? DEFAUT);
   const [genere, setGenere] = useState<ReturnType<typeof genererPlan> | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
 
   const objectifs = useMemo(() => OBJECTIFS.filter((o) => o.discipline === p.discipline), [p.discipline]);
+  const etapes = [t.etapes.objectif, t.etapes.disponibilites, t.etapes.plan];
 
   const majDiscipline = (d: Discipline) => {
     const premier = OBJECTIFS.find((o) => o.discipline === d);
@@ -132,13 +127,13 @@ export function GenerateurPlan({ connecte, modification }: { connecte: boolean; 
   };
 
   const generer = () => {
-    const probleme = validerParametres(p);
+    const probleme = validerParametres(p, langue);
     if (probleme) {
       setErreur(probleme);
       return;
     }
     setErreur(null);
-    setGenere(genererPlan(p));
+    setGenere(genererPlan(p, langue));
     setEtape(2);
   };
 
@@ -147,13 +142,12 @@ export function GenerateurPlan({ connecte, modification }: { connecte: boolean; 
     else if (etape === 1) generer();
   };
 
-  const nomJour = (j: Jour) => JOURS.find((x) => x.valeur === j)?.nom ?? '';
   const sortiesPossibles = [...p.joursDisponibles].sort((a, b) => a - b);
 
   return (
     <div className="outil">
-      <ol className="etapes" aria-label="Étapes du plan">
-        {ETAPES.map((nom, i) => (
+      <ol className="etapes" aria-label={t.etapes.legende}>
+        {etapes.map((nom, i) => (
           <li key={nom} aria-current={i === etape ? 'step' : undefined}>
             {i + 1}. {nom}
           </li>
@@ -163,25 +157,25 @@ export function GenerateurPlan({ connecte, modification }: { connecte: boolean; 
       {etape === 0 ? (
         <form className="outil" onSubmit={(e) => e.preventDefault()}>
           <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 'var(--sp-3)' }}>
-            <legend style={{ marginBottom: 'var(--sp-2)', fontWeight: 600 }}>Discipline</legend>
-            <div className="checks" role="radiogroup" aria-label="Discipline">
+            <legend style={{ marginBottom: 'var(--sp-2)', fontWeight: 600 }}>{t.discipline}</legend>
+            <div className="checks" role="radiogroup" aria-label={t.discipline}>
               {DISCIPLINES.map((d) => (
-                <label key={d.valeur}>
+                <label key={d}>
                   <input
                     type="radio"
                     name="discipline"
-                    value={d.valeur}
-                    checked={p.discipline === d.valeur}
-                    onChange={() => majDiscipline(d.valeur)}
+                    value={d}
+                    checked={p.discipline === d}
+                    onChange={() => majDiscipline(d)}
                   />
-                  {d.nom}
+                  {t.disciplines[d]}
                 </label>
               ))}
             </div>
           </fieldset>
 
           <label className="field">
-            <span>Objectif</span>
+            <span>{t.objectif}</span>
             <select
               className="select"
               value={p.objectif}
@@ -189,25 +183,25 @@ export function GenerateurPlan({ connecte, modification }: { connecte: boolean; 
             >
               {objectifs.map((o) => (
                 <option key={o.id} value={o.id}>
-                  {o.label}
+                  {libelleObjectif(o, langue)}
                 </option>
               ))}
             </select>
           </label>
 
           <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 'var(--sp-3)' }}>
-            <legend style={{ marginBottom: 'var(--sp-2)', fontWeight: 600 }}>Niveau</legend>
-            <div className="checks" role="radiogroup" aria-label="Niveau">
+            <legend style={{ marginBottom: 'var(--sp-2)', fontWeight: 600 }}>{t.niveau}</legend>
+            <div className="checks" role="radiogroup" aria-label={t.niveau}>
               {NIVEAUX.map((n) => (
-                <label key={n.valeur}>
+                <label key={n}>
                   <input
                     type="radio"
                     name="niveau"
-                    value={n.valeur}
-                    checked={p.niveau === n.valeur}
-                    onChange={() => setP((x) => ({ ...x, niveau: n.valeur }))}
+                    value={n}
+                    checked={p.niveau === n}
+                    onChange={() => setP((x) => ({ ...x, niveau: n }))}
                   />
-                  {n.nom}
+                  {t.niveaux[n]}
                 </label>
               ))}
             </div>
@@ -215,7 +209,7 @@ export function GenerateurPlan({ connecte, modification }: { connecte: boolean; 
 
           <div className="btn-row">
             <button type="button" className="btn btn--primary" onClick={suivant}>
-              Continuer
+              {t.continuer}
             </button>
           </div>
         </form>
@@ -224,9 +218,7 @@ export function GenerateurPlan({ connecte, modification }: { connecte: boolean; 
       {etape === 1 ? (
         <form className="outil" onSubmit={(e) => e.preventDefault()}>
           <label className="field">
-            <span>
-              Durée du plan (semaines, de {LIMITES_PLAN.semainesMin} à {LIMITES_PLAN.semainesMax})
-            </span>
+            <span>{remplir(t.semaines, { min: LIMITES_PLAN.semainesMin, max: LIMITES_PLAN.semainesMax })}</span>
             <input
               className="input"
               type="number"
@@ -239,24 +231,20 @@ export function GenerateurPlan({ connecte, modification }: { connecte: boolean; 
 
           <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 'var(--sp-3)' }}>
             <legend style={{ marginBottom: 'var(--sp-2)', fontWeight: 600 }}>
-              Jours disponibles ({LIMITES_PLAN.joursMin} à {LIMITES_PLAN.joursMax})
+              {remplir(t.jours, { min: LIMITES_PLAN.joursMin, max: LIMITES_PLAN.joursMax })}
             </legend>
             <div className="checks">
               {JOURS.map((j) => (
-                <label key={j.valeur}>
-                  <input
-                    type="checkbox"
-                    checked={p.joursDisponibles.includes(j.valeur)}
-                    onChange={() => basculerJour(j.valeur)}
-                  />
-                  {j.nom}
+                <label key={j}>
+                  <input type="checkbox" checked={p.joursDisponibles.includes(j)} onChange={() => basculerJour(j)} />
+                  {nomJour(j, langue)}
                 </label>
               ))}
             </div>
           </fieldset>
 
           <label className="field">
-            <span>Jour de la sortie longue</span>
+            <span>{t.sortieLongue}</span>
             <select
               className="select"
               value={p.sortieLongueJour ?? ''}
@@ -264,14 +252,14 @@ export function GenerateurPlan({ connecte, modification }: { connecte: boolean; 
             >
               {sortiesPossibles.map((j) => (
                 <option key={j} value={j}>
-                  {nomJour(j)}
+                  {nomJour(j, langue)}
                 </option>
               ))}
             </select>
           </label>
 
           <label className="field">
-            <span>Durée visée pour la première semaine (minutes)</span>
+            <span>{t.dureeDepart}</span>
             <input
               className="input"
               type="number"
@@ -291,10 +279,10 @@ export function GenerateurPlan({ connecte, modification }: { connecte: boolean; 
 
           <div className="btn-row">
             <button type="button" className="btn btn--ghost" onClick={() => setEtape(0)}>
-              Précédent
+              {t.precedent}
             </button>
             <button type="button" className="btn btn--primary" onClick={suivant}>
-              Générer le plan d&apos;exemple
+              {t.generer}
             </button>
           </div>
         </form>
@@ -302,11 +290,11 @@ export function GenerateurPlan({ connecte, modification }: { connecte: boolean; 
 
       {etape === 2 && genere ? (
         <div className="outil">
-          <PlanAffiche plan={genere} />
+          <PlanAffiche plan={genere} langue={langue} />
           <EnregistrementPlan parametres={genere.parametres} connecte={connecte} planId={modification?.planId} />
           <div className="btn-row">
             <button type="button" className="btn btn--ghost" onClick={() => setEtape(1)}>
-              Modifier les paramètres
+              {t.modifierParametres}
             </button>
             <button
               type="button"
@@ -316,7 +304,7 @@ export function GenerateurPlan({ connecte, modification }: { connecte: boolean; 
                 setEtape(0);
               }}
             >
-              Recommencer
+              {t.recommencer}
             </button>
           </div>
         </div>

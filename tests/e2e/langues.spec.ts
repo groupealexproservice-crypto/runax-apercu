@@ -6,6 +6,7 @@ import { lignesConservation } from '../../lib/domain/conservation';
 import { LIMITES_INTERVALLES } from '../../lib/domain/intervalles';
 import { REGLES_COMMUNAUTE_EN } from '../../lib/domain/moderation';
 import { LIMITES_PLAN } from '../../lib/domain/plan';
+import { LIMITE_PLANS_PAR_COMPTE } from '../../lib/domain/plans-enregistres';
 import {
   PRIX_ABONNEMENT_HT_CENTS,
   TAUX_TPS,
@@ -215,10 +216,16 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await expect(sortie).toContainText('Free group run in Montréal');
     await expect(sortie).not.toHaveAttribute('hreflang');
     // Titre anglais de la carte du site, même si la page elle-même reste en français ; le lien mène à elle, signalé.
+    await page.getByRole('searchbox').fill('palmarès');
+    const coach = page.locator('.alex-results a').first();
+    await expect(coach).toHaveAttribute('href', '/athlete-et-coach');
+    await expect(coach).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(coach).toContainText('Athlete and coach');
+    // Le générateur de plan est traduit (« Générateur de plan en anglais ») : le lien mène à sa page anglaise.
     await page.getByRole('searchbox').fill('questionnaire');
     const generateur = page.locator('.alex-results a').first();
-    await expect(generateur).toHaveAttribute('href', '/entrainement/plans');
-    await expect(generateur).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(generateur).toHaveAttribute('href', '/en/entrainement/plans');
+    await expect(generateur).not.toHaveAttribute('hreflang');
     await expect(generateur).toContainText('Create a plan (sample)');
     // L'import d'une sortie est traduit (« Import en anglais ») : le lien mène à sa page anglaise.
     await page.getByRole('searchbox').fill('garmin');
@@ -334,8 +341,8 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       .getByRole('link', { name: 'Privacy policy' });
     await expect(confidentialite).toHaveAttribute('href', '/en/legal/confidentialite');
     await expect(confidentialite).not.toHaveAttribute('hreflang');
-    // Le chronomètre et l'import d'une sortie sont traduits (« Outils en anglais », « Import en anglais ») ; le
-    // générateur de plan reste en français, signalé.
+    // Le chronomètre, l'import d'une sortie et le générateur de plan sont traduits (« Outils en anglais », « Import
+    // en anglais », « Générateur de plan en anglais ») : leurs liens restent en anglais.
     const entrainement = plan.getByRole('navigation', { name: 'Train' });
     const chronometre = entrainement.getByRole('link', { name: 'Stopwatch', exact: true });
     await expect(chronometre).toHaveAttribute('href', '/en/outils/chronometre');
@@ -343,12 +350,13 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     const importer = entrainement.getByRole('link', { name: 'Import a run (GPX, TCX, FIT)', exact: true });
     await expect(importer).toHaveAttribute('href', '/en/outils/import');
     await expect(importer).not.toHaveAttribute('hreflang');
-    const generateur = entrainement.getByRole('link', { name: /^Create a plan \(sample\)/ });
-    await expect(generateur).toHaveAttribute('href', '/entrainement/plans');
-    await expect(generateur).toHaveAttribute('hreflang', 'fr-CA');
-    await expect(generateur.locator('.visually-hidden')).toHaveText('(in French)');
-    // La page Athlète et coach n'est pas traduite (palmarès à valider) : son lien mène à la page française.
-    await expect(plan.getByRole('link', { name: /^Athlete and coach/ })).toHaveAttribute('hreflang', 'fr-CA');
+    const generateur = entrainement.getByRole('link', { name: 'Create a plan (sample)', exact: true });
+    await expect(generateur).toHaveAttribute('href', '/en/entrainement/plans');
+    await expect(generateur).not.toHaveAttribute('hreflang');
+    // La page Athlète et coach n'est pas traduite (palmarès à valider) : son lien mène à la page française, signalé.
+    const coach = plan.getByRole('link', { name: /^Athlete and coach/ });
+    await expect(coach).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(coach.locator('.visually-hidden')).toHaveText('(in French)');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/plan-du-site$/);
     await expect(page.locator('link[rel="alternate"][hreflang="fr-CA"]')).toHaveAttribute(
       'href',
@@ -404,13 +412,14 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
   test('outils en anglais : rubrique, chronomètre au centième, minuteur et allure écrits à l’anglaise', async ({
     page,
   }) => {
-    // Page de la rubrique : le générateur de plan reste en français, signalé ; la durée du plan vient du code.
+    // Page de la rubrique : le générateur de plan est traduit, son lien reste en anglais ; la durée du plan vient du
+    // code.
     await page.goto('/en/entrainement');
     await page.getByRole('button', { name: 'Reject all' }).click();
     await expect(page).toHaveTitle('Train with method · RUNAX');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Train with method');
-    const plan = page.locator('main a[href="/entrainement/plans"]');
-    await expect(plan).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(page.locator('main a[href="/en/entrainement/plans"]')).not.toHaveAttribute('hreflang');
+    await expect(page.locator('main a[href="/entrainement/plans"]')).toHaveCount(0);
     await expect(page.locator('main')).toContainText(
       `a plan of ${LIMITES_PLAN.semainesMin} to ${LIMITES_PLAN.semainesMax} weeks`,
     );
@@ -959,6 +968,194 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('trace-fictive');
       await expect(page.getByText('150 bpm')).toBeVisible();
       await expect(page.getByText('160 bpm')).toBeVisible();
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  test('générateur de plan en anglais, sans session : étapes, objectifs, jours, refus de la vérification et plan d’exemple en anglais', async ({
+    page,
+  }) => {
+    await page.goto('/en/entrainement/plans');
+    await page.getByRole('button', { name: 'Reject all' }).click();
+    await expect(page).toHaveTitle('Create a training plan (sample) · RUNAX');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create a plan (sample)');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/entrainement\/plans$/);
+    await expect(page.locator('link[rel="alternate"][hreflang="fr-CA"]')).toHaveAttribute(
+      'href',
+      /:\d+\/entrainement\/plans$/,
+    );
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a[href="/en/entrainement"]')).toHaveText(
+      'Train',
+    );
+
+    // 1. Objectif : disciplines, objectifs nommés à l'anglaise, niveaux.
+    const etapes = page.getByRole('list', { name: 'Plan steps' });
+    await expect(etapes.locator('li')).toHaveText(['1. Goal', '2. Availability', '3. Plan']);
+    await expect(etapes.locator('li[aria-current="step"]')).toHaveText('1. Goal');
+    const objectif = page.getByLabel(/^Goal/);
+    await expect(objectif.locator('option')).toHaveText(['5 km', '10 km', 'Half marathon', 'Marathon']);
+    await page.getByLabel('Track', { exact: true }).check();
+    await expect(objectif.locator('option')).toHaveText([
+      '800 m',
+      '1,500 m',
+      '3,000 m',
+      '3,000 m steeplechase',
+      '5,000 m',
+      '10,000 m',
+    ]);
+    await page.getByLabel('Road', { exact: true }).check();
+    await objectif.selectOption('10km');
+    const niveaux = page.getByRole('radiogroup', { name: 'Level' });
+    await expect(niveaux.locator('label')).toHaveText(['Beginner', 'Intermediate', 'Advanced']);
+    await expect(niveaux.getByLabel('Intermediate')).toBeChecked();
+    await verifierAccessibilite(page);
+    await page.getByRole('button', { name: 'Continue' }).click();
+
+    // 2. Disponibilités : bornes tirées du code, jours en anglais ; un seul jour est refusé, en anglais.
+    await expect(etapes.locator('li[aria-current="step"]')).toHaveText('2. Availability');
+    await expect(
+      page.getByLabel(`Plan length (weeks, from ${LIMITES_PLAN.semainesMin} to ${LIMITES_PLAN.semainesMax})`),
+    ).toHaveValue('8');
+    const jours = page.getByRole('group', {
+      name: `Available days (${LIMITES_PLAN.joursMin} to ${LIMITES_PLAN.joursMax})`,
+    });
+    await expect(jours.locator('label')).toHaveText([
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ]);
+    await expect(page.getByLabel('Long run day').locator('option')).toHaveText([
+      'Tuesday',
+      'Thursday',
+      'Saturday',
+      'Sunday',
+    ]);
+    await expect(page.getByLabel('Target duration for the first week (minutes)')).toHaveValue('60');
+    for (const jour of ['Tuesday', 'Thursday', 'Saturday']) await jours.getByLabel(jour).uncheck();
+    await page.getByRole('button', { name: 'Generate the sample plan' }).click();
+    // Next.js annonce aussi les changements de page par un « alert » : le message se cherche par son texte.
+    await expect(page.getByRole('alert').filter({ hasText: 'Choose between 2 and 6 days per week.' })).toBeVisible();
+    await verifierAccessibilite(page);
+    for (const jour of ['Tuesday', 'Thursday', 'Saturday']) await jours.getByLabel(jour).check();
+    await page.getByRole('button', { name: 'Generate the sample plan' }).click();
+
+    // 3. Plan d'exemple : mention, semaines, phases et séances en anglais.
+    await expect(etapes.locator('li[aria-current="step"]')).toHaveText('3. Plan');
+    await expect(page.getByText('Sample: to be approved by a coach before use')).toBeVisible();
+    const semaines = page.locator('article.plan-semaine');
+    await expect(semaines).toHaveCount(8);
+    await expect(semaines.first().getByRole('heading')).toHaveText('Week 1');
+    await expect(semaines.first()).toContainText(/Phase: base · total volume \d+ min/);
+    await expect(semaines.first().locator('li strong')).toHaveText([
+      'Tuesday: Threshold',
+      'Thursday: Easy run',
+      'Saturday: Easy run',
+      'Sunday: Long run',
+    ]);
+    await expect(semaines.first().locator('li').last()).toContainText(
+      /· \d+ min\s*Endurance at an easy pace\. No speed goal: the aim is to keep going for the whole duration\./,
+    );
+    await expect(semaines.nth(3).getByRole('heading')).toHaveText('Week 4 · lighter');
+    await expect(semaines.last()).toContainText('Phase: taper');
+    await expect(page.getByRole('main')).not.toContainText(/Semaine|Exemple|Footing|Sortie longue|Mardi|Dimanche/);
+
+    // 4. Sans session : la connexion, traduite, ramène au générateur.
+    const invitation = page.getByRole('main').locator('p').filter({ hasText: 'to keep this plan in My space.' });
+    await expect(invitation).toHaveText('Sign in to keep this plan in My space.');
+    const connexion = invitation.getByRole('link', { name: 'Sign in' });
+    await expect(connexion).toHaveAttribute('href', '/en/compte/connexion?suite=/entrainement/plans');
+    await expect(connexion).not.toHaveAttribute('hreflang');
+    await verifierAccessibilite(page);
+
+    // 5. Retour aux paramètres, puis au début.
+    await page.getByRole('button', { name: 'Change the settings' }).click();
+    await expect(etapes.locator('li[aria-current="step"]')).toHaveText('2. Availability');
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(etapes.locator('li[aria-current="step"]')).toHaveText('1. Goal');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Generate the sample plan' }).click();
+    await page.getByRole('button', { name: 'Start over' }).click();
+    await expect(etapes.locator('li[aria-current="step"]')).toHaveText('1. Goal');
+  });
+
+  test('générateur de plan en anglais, membre connecté : messages du serveur en anglais, plan gardé en français dans Mon espace', async ({
+    browser,
+  }, testInfo) => {
+    testInfo.setTimeout(150_000);
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const enregistrer = page.getByRole('button', { name: 'Save to My space' });
+    /** Revient aux paramètres et régénère le plan : le formulaire d'enregistrement repart de zéro. */
+    const regenerer = async () => {
+      await page.getByRole('button', { name: 'Change the settings' }).click();
+      await page.getByRole('button', { name: 'Generate the sample plan' }).click();
+    };
+    try {
+      await inscrireEnAnglais(page, `test-langue-${randomBytes(3).toString('hex')}`);
+      await page.goto('/en/entrainement/plans');
+      await page.getByLabel(/^Goal/).selectOption('semi');
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await page.getByRole('button', { name: 'Generate the sample plan' }).click();
+
+      // 1. Paramètres modifiés dans la page : le serveur les vérifie et répond dans la langue de la page.
+      await page.locator('input[type="hidden"][name="semaines"]').evaluate((champ: HTMLInputElement) => {
+        champ.value = '30';
+      });
+      await enregistrer.click();
+      await expect(page.getByRole('alert').filter({ hasText: 'The plan lasts between 4 and 24 weeks.' })).toBeVisible();
+
+      // 2. Enregistré : confirmation en anglais ; le lien vers Mon espace mène à la page française, signalée.
+      await regenerer();
+      await enregistrer.click();
+      const confirmation = page.getByRole('status').filter({ hasText: 'Plan saved to My space.' });
+      await expect(confirmation).toBeVisible();
+      await expect(enregistrer).toBeDisabled();
+      const voir = confirmation.getByRole('link', { name: /^View my plans/ });
+      await expect(voir).toHaveAttribute('href', '/mon-espace/plans');
+      await expect(voir).toHaveAttribute('hreflang', 'fr-CA');
+      await expect(voir.locator('.visually-hidden')).toHaveText('(in French)');
+      await verifierAccessibilite(page);
+
+      // 3. Limite de plans par compte : le refus est en anglais.
+      for (let i = 1; i < LIMITE_PLANS_PAR_COMPTE; i++) {
+        await regenerer();
+        await enregistrer.click();
+        await expect(page.getByRole('status').filter({ hasText: 'Plan saved to My space.' })).toBeVisible();
+      }
+      await regenerer();
+      await enregistrer.click();
+      await expect(
+        page.getByRole('alert').filter({
+          hasText: `You already have ${LIMITE_PLANS_PAR_COMPTE} saved plans. Delete one to add another.`,
+        }),
+      ).toBeVisible();
+
+      // 4. Mon espace n'est pas traduit : le plan enregistré y est en français, titre et séances compris.
+      await page.goto('/mon-espace/plans');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
+      await page
+        .getByRole('link', { name: 'Semi-marathon · 8 semaines · 4 jours par semaine', exact: true })
+        .first()
+        .click();
+      await expect(page.getByText('Exemple : à valider par un entraîneur avant usage').first()).toBeVisible();
+      await expect(page.locator('article.plan-semaine').first().locator('li strong')).toHaveText([
+        'Mardi : Seuil',
+        'Jeudi : Footing facile',
+        'Samedi : Footing facile',
+        'Dimanche : Sortie longue',
+      ]);
+
+      // 5. Session fermée entre la génération et l'enregistrement : l'invitation à se connecter est en anglais.
+      await page.goto('/en/entrainement/plans');
+      await page.getByRole('button', { name: 'Continue' }).click();
+      await page.getByRole('button', { name: 'Generate the sample plan' }).click();
+      await page.context().clearCookies();
+      await enregistrer.click();
+      await expect(page.getByRole('alert').filter({ hasText: 'Sign in to save a plan to My space.' })).toBeVisible();
     } finally {
       await page.context().close();
     }

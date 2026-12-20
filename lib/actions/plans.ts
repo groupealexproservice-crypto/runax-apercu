@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { parametresDepuisChamps, type ChampsPlan } from '@/lib/domain/plans-enregistres';
+import { getT } from '@/lib/i18n/messages';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { dupliquerPlanDe, enregistrerPlanPour, modifierPlanDe, supprimerPlanDe } from '@/lib/serveur/plans-enregistres';
 import { usagerCourant } from '@/lib/serveur/vue';
@@ -21,22 +23,27 @@ function champsDepuisFormulaire(formData: FormData): ChampsPlan {
   };
 }
 
-/** Enregistre le plan affiché, à partir de ses paramètres : le serveur le régénère et le vérifie. */
+/**
+ * Enregistre le plan affiché, à partir de ses paramètres : le serveur le régénère et le vérifie. Les messages suivent
+ * la langue de la page du générateur ; le plan enregistré reste en français (Mon espace n'est pas traduit).
+ */
 export async function enregistrerPlan(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
   const usager = await usagerCourant();
-  if (!usager) return { message: 'Connectez-vous pour enregistrer un plan dans Mon espace.' };
+  if (!usager) return { message: t('plan.save.signIn') };
 
-  const analyse = parametresDepuisChamps(champsDepuisFormulaire(formData));
+  const analyse = parametresDepuisChamps(champsDepuisFormulaire(formData), langue);
   if ('erreur' in analyse) return { message: analyse.erreur };
 
   try {
     await enregistrerPlanPour(usager.id, analyse.parametres);
   } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.message };
+    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
     throw erreur;
   }
   revalidatePath('/mon-espace/plans');
-  return { reussi: true, message: 'Plan enregistré dans Mon espace.' };
+  return { reussi: true, message: t('plan.save.saved') };
 }
 
 /**

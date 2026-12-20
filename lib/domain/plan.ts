@@ -2,7 +2,13 @@
  * Générateur de plan : fonction pure, testée, séparée de l'interface.
  * Ce sont des EXEMPLES de structure : chaque plan affiché porte la mention « Exemple »
  * et doit être validé par un entraîneur avant usage. Aucune allure cible n'est calculée ici.
+ * Les textes (objectifs, jours, séances, messages de la validation) existent en français et en anglais ; le
+ * français est la langue par défaut : un plan enregistré dans Mon espace, qui n'est pas traduit, reste en
+ * français. Les messages de la validation sont dans messages/*.json (« plan.errors »).
  */
+
+import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { getT } from '@/lib/i18n/messages';
 
 export type Discipline = 'piste' | 'route' | 'trail';
 export type Niveau = 'debutant' | 'intermediaire' | 'avance';
@@ -14,23 +20,30 @@ export type TypeSeance = 'footing' | 'fractionne' | 'seuil' | 'cotes' | 'sortie-
 export interface ObjectifPlan {
   id: string;
   label: string;
+  /** Nom anglais (« 1,500 m », « Half marathon »). */
+  labelEn: string;
   discipline: Discipline;
 }
 
 export const OBJECTIFS: readonly ObjectifPlan[] = [
-  { id: '800m', label: '800 m', discipline: 'piste' },
-  { id: '1500m', label: '1 500 m', discipline: 'piste' },
-  { id: '3000m', label: '3 000 m', discipline: 'piste' },
-  { id: '3000m-steeple', label: '3 000 m steeple', discipline: 'piste' },
-  { id: '5000m', label: '5 000 m', discipline: 'piste' },
-  { id: '10000m', label: '10 000 m', discipline: 'piste' },
-  { id: '5km', label: '5 km', discipline: 'route' },
-  { id: '10km', label: '10 km', discipline: 'route' },
-  { id: 'semi', label: 'Semi-marathon', discipline: 'route' },
-  { id: 'marathon', label: 'Marathon', discipline: 'route' },
-  { id: 'trail', label: 'Trail', discipline: 'trail' },
-  { id: 'ultra-trail', label: 'Ultra-trail', discipline: 'trail' },
+  { id: '800m', label: '800 m', labelEn: '800 m', discipline: 'piste' },
+  { id: '1500m', label: '1 500 m', labelEn: '1,500 m', discipline: 'piste' },
+  { id: '3000m', label: '3 000 m', labelEn: '3,000 m', discipline: 'piste' },
+  { id: '3000m-steeple', label: '3 000 m steeple', labelEn: '3,000 m steeplechase', discipline: 'piste' },
+  { id: '5000m', label: '5 000 m', labelEn: '5,000 m', discipline: 'piste' },
+  { id: '10000m', label: '10 000 m', labelEn: '10,000 m', discipline: 'piste' },
+  { id: '5km', label: '5 km', labelEn: '5 km', discipline: 'route' },
+  { id: '10km', label: '10 km', labelEn: '10 km', discipline: 'route' },
+  { id: 'semi', label: 'Semi-marathon', labelEn: 'Half marathon', discipline: 'route' },
+  { id: 'marathon', label: 'Marathon', labelEn: 'Marathon', discipline: 'route' },
+  { id: 'trail', label: 'Trail', labelEn: 'Trail', discipline: 'trail' },
+  { id: 'ultra-trail', label: 'Ultra-trail', labelEn: 'Ultra trail', discipline: 'trail' },
 ];
+
+/** Nom de l'objectif dans une langue. */
+export function libelleObjectif(objectif: ObjectifPlan, langue: Locale = defaultLocale): string {
+  return langue === 'en' ? objectif.labelEn : objectif.label;
+}
 
 export interface ParametresPlan {
   discipline: Discipline;
@@ -88,16 +101,41 @@ export const NOMS_JOURS: readonly [string, string, string, string, string, strin
   'Dimanche',
 ];
 
-const TITRES: Record<TypeSeance, string> = {
-  footing: 'Footing facile',
-  fractionne: 'Fractionné',
-  seuil: 'Seuil',
-  cotes: 'Côtes',
-  'sortie-longue': 'Sortie longue',
-  repos: 'Repos',
+const NOMS_JOURS_EN: readonly [string, string, string, string, string, string, string] = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+/** Nom d'un jour dans une langue. */
+export function nomJour(jour: Jour, langue: Locale = defaultLocale): string {
+  return (langue === 'en' ? NOMS_JOURS_EN : NOMS_JOURS)[jour];
+}
+
+const TITRES: Record<Locale, Record<TypeSeance, string>> = {
+  fr: {
+    footing: 'Footing facile',
+    fractionne: 'Fractionné',
+    seuil: 'Seuil',
+    cotes: 'Côtes',
+    'sortie-longue': 'Sortie longue',
+    repos: 'Repos',
+  },
+  en: {
+    footing: 'Easy run',
+    fractionne: 'Intervals',
+    seuil: 'Threshold',
+    cotes: 'Hills',
+    'sortie-longue': 'Long run',
+    repos: 'Rest',
+  },
 };
 
-const DESCRIPTIONS: Record<TypeSeance, string> = {
+const DESCRIPTIONS_FR: Record<TypeSeance, string> = {
   footing: 'Allure de conversation. Le volume de base, sans effort forcé.',
   fractionne:
     'Répétitions courtes et rapides avec récupération complète. Échauffement et retour au calme obligatoires.',
@@ -107,23 +145,37 @@ const DESCRIPTIONS: Record<TypeSeance, string> = {
   repos: 'Repos complet ou mobilité douce. Le corps se reconstruit pendant les jours de repos.',
 };
 
-export function validerParametres(p: ParametresPlan): string | null {
+const DESCRIPTIONS: Record<Locale, Record<TypeSeance, string>> = {
+  fr: DESCRIPTIONS_FR,
+  en: {
+    footing: 'Conversational pace. Your base volume, without forcing the effort.',
+    fractionne: 'Short, fast repeats with full recovery. Warm-up and cool-down required.',
+    seuil: 'Sustained effort, hard but controlled. You can say a few words, not a full sentence.',
+    cotes: 'Short, strong climbs, slow descent. Running form comes first.',
+    'sortie-longue': 'Endurance at an easy pace. No speed goal: the aim is to keep going for the whole duration.',
+    repos: 'Full rest or gentle mobility. The body rebuilds on rest days.',
+  },
+};
+
+/** Premier problème des paramètres, dans la langue demandée (français par défaut), ou null. */
+export function validerParametres(p: ParametresPlan, langue: Locale = defaultLocale): string | null {
+  const t = getT(langue);
   if (!Number.isInteger(p.semaines) || p.semaines < LIMITES_PLAN.semainesMin || p.semaines > LIMITES_PLAN.semainesMax) {
-    return `Le plan dure entre ${LIMITES_PLAN.semainesMin} et ${LIMITES_PLAN.semainesMax} semaines.`;
+    return t('plan.errors.weeks', { min: LIMITES_PLAN.semainesMin, max: LIMITES_PLAN.semainesMax });
   }
   const jours = [...new Set(p.joursDisponibles)];
   if (jours.length < LIMITES_PLAN.joursMin || jours.length > LIMITES_PLAN.joursMax) {
-    return `Choisissez entre ${LIMITES_PLAN.joursMin} et ${LIMITES_PLAN.joursMax} jours par semaine.`;
+    return t('plan.errors.days', { min: LIMITES_PLAN.joursMin, max: LIMITES_PLAN.joursMax });
   }
   if (!OBJECTIFS.some((o) => o.id === p.objectif && o.discipline === p.discipline)) {
-    return "L'objectif ne correspond pas à la discipline choisie.";
+    return t('plan.errors.goal');
   }
   const duree = p.dureeDepartMin;
   if (
     duree !== undefined &&
     (!Number.isInteger(duree) || duree < LIMITES_PLAN.dureeDepartMin || duree > LIMITES_PLAN.dureeDepartMax)
   ) {
-    return `La durée de la première semaine va de ${LIMITES_PLAN.dureeDepartMin} à ${LIMITES_PLAN.dureeDepartMax} minutes.`;
+    return t('plan.errors.firstWeek', { min: LIMITES_PLAN.dureeDepartMin, max: LIMITES_PLAN.dureeDepartMax });
   }
   return null;
 }
@@ -150,8 +202,14 @@ function choisirJourClé(jours: Jour[], longue: Jour): Jour | null {
   return restants[0] ?? null;
 }
 
-export function genererPlan(p: ParametresPlan): PlanGenere {
-  const erreur = validerParametres(p);
+/**
+ * Génère le plan d'exemple. Titres et descriptions des séances dans la langue demandée : le générateur suit la page,
+ * un plan enregistré est généré en français (Mon espace n'est pas traduit).
+ */
+export function genererPlan(p: ParametresPlan, langue: Locale = defaultLocale): PlanGenere {
+  const erreur = validerParametres(p, langue);
+  const titres = TITRES[langue];
+  const descriptions = DESCRIPTIONS[langue];
   if (erreur) throw new RangeError(erreur);
 
   const jours = [...new Set(p.joursDisponibles)].sort((a, b) => a - b) as Jour[];
@@ -172,19 +230,19 @@ export function genererPlan(p: ParametresPlan): PlanGenere {
         return {
           jour,
           type: 'sortie-longue',
-          titre: TITRES['sortie-longue'],
+          titre: titres['sortie-longue'],
           dureeMin,
-          description: DESCRIPTIONS['sortie-longue'],
+          description: descriptions['sortie-longue'],
         };
       }
       if (cle !== null && jour === cle && !allegee) {
         const dureeMin = Math.round(volume * 0.2);
-        return { jour, type: typeCle, titre: TITRES[typeCle], dureeMin, description: DESCRIPTIONS[typeCle] };
+        return { jour, type: typeCle, titre: titres[typeCle], dureeMin, description: descriptions[typeCle] };
       }
       const restantes = jours.length - 1 - (cle !== null && !allegee ? 1 : 0);
       const dureeMin = Math.max(20, Math.round((volume * (allegee ? 0.65 : 0.45)) / Math.max(1, restantes)));
       const type: TypeSeance = 'footing';
-      return { jour, type, titre: TITRES[type], dureeMin, description: DESCRIPTIONS[type] };
+      return { jour, type, titre: titres[type], dureeMin, description: descriptions[type] };
     });
     semaines.push({
       numero: i + 1,

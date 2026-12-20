@@ -51,17 +51,17 @@ serveur de démarrer.
   politique), les quatre pages légales (confidentialité, conditions, avertissement santé, licences), le plan du site,
   les questions fréquentes, le contact, l'abonnement, la rubrique S'entraîner, la page des outils, trois outils
   (chronomètre, minuteur d'intervalles, calculateur d'allure), la rubrique Apprendre, ses six cours, la page Méthodes du
-  monde, la vidéothèque, la rubrique Santé et ses quatre fiches, la page de la communauté, la sortie de Montréal et
-  l'import d'une sortie, avec la mise en page commune (en-tête, pied de page, bandeau de témoins, Alex, avis de
-  politique, page introuvable). Les autres répondent 404 sous `/en/…`, avec un lien vers la version française ; depuis
-  une page anglaise, un lien vers elles mène à la page française, signalée « FR ».
+  monde, la vidéothèque, la rubrique Santé et ses quatre fiches, la page de la communauté, la sortie de Montréal,
+  l'import d'une sortie et le générateur de plan, avec la mise en page commune (en-tête, pied de page, bandeau de
+  témoins, Alex, avis de politique, page introuvable). Les autres répondent 404 sous `/en/…`, avec un lien vers la
+  version française ; depuis une page anglaise, un lien vers elles mène à la page française, signalée « FR ».
 - Les liens d'un courriel mènent aux pages dans la langue du compte si cette langue est servie, sinon aux pages
   françaises. Toutes les instances doivent donc avoir la même valeur de `RUNAX_LANGUES`.
 - Publier l'anglais est une décision de RUNAX (D7, `docs/directive-internationale.md`) et les textes anglais sont à
   relire avant (`docs/a-confirmer.md`). La traduction des pages légales doit être relue par le juriste avant d'ouvrir
   l'inscription en anglais. Choix techniques : `docs/decisions.md`, « Interface en anglais », « Comptes en anglais »,
   « Pages légales en anglais », « Rubrique RUNAX en anglais », « Outils en anglais », « Cours en anglais », « Santé en
-  anglais », « Communauté en anglais » et « Import en anglais ».
+  anglais », « Communauté en anglais », « Import en anglais » et « Générateur de plan en anglais ».
 
 ## Données des comptes et du journal
 

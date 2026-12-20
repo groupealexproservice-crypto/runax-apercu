@@ -120,6 +120,25 @@
       "rateLimited": "You have saved many runs in a short time. Try again later."
     }
   },
+  "plan": {
+    "errors": {
+      "weeks": "The plan lasts between {min} and {max} weeks.",
+      "days": "Choose between {min} and {max} days per week.",
+      "goal": "The goal does not match the chosen discipline.",
+      "firstWeek": "The first week lasts between {min} and {max} minutes.",
+      "discipline": "Unknown discipline.",
+      "level": "Unknown level.",
+      "weeksInteger": "The plan length must be a whole number of weeks.",
+      "day": "Unknown day of the week.",
+      "longRunDay": "Unknown long run day.",
+      "firstWeekInteger": "The first week duration must be a whole number of minutes."
+    },
+    "save": {
+      "signIn": "Sign in to save a plan to My space.",
+      "saved": "Plan saved to My space.",
+      "limit": "You already have {max} saved plans. Delete one to add another."
+    }
+  },
   "alex": {
     "fab": "Alex",
     "title": "Alex",

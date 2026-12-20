@@ -1691,3 +1691,78 @@ membre.
 - **Retour arrière** : retirer `/outils/import` de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet l'adresse anglaise en
   404 ; les liens des pages anglaises mènent de nouveau à la page française, signalée « FR ». La langue de
   `validerSortie` et du formulaire peut rester : le français est leur valeur par défaut.
+
+## Générateur de plan en anglais (20 décembre 2026)
+
+Dixième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit le générateur de
+plan d'exemple (`/entrainement/plans`) : les trois étapes, les disciplines, les objectifs, les niveaux, les jours, les
+messages de la vérification, le plan affiché et les messages de l'enregistrement. La page répond sous
+`/en/entrainement/plans` seulement si l'anglais est servi ; elle est indexable, comme en français. Avec ce lot, 32 des
+33 pages de la carte du site sont en anglais ; seule la page Athlète et coach reste en français (palmarès à valider).
+Restent aussi en français, hors de la carte du site : Mon espace, la page d'une sortie partagée et le profil d'un
+membre.
+
+### Ce qui est traduit, et comment
+
+- **Choix** : les textes de la page et de l'affichage d'un plan sont dans `lib/i18n/textes/plans.ts`, même forme dans
+  les deux langues, vérifiée par un test (marques `{nom}` et balise du lien de connexion conservées, aucun texte vide,
+  aucun mot français courant, aucun terme interdit ; seuls « Plan », « Discipline », « Trail », « base » et « {duree}
+  min » s'écrivent pareil dans les deux langues). Le français reprend mot pour mot les textes d'avant. Les bornes (4 à
+  24 semaines, 2 à 6 jours, 60 à 600 minutes) viennent toujours du code (`LIMITES_PLAN`).
+- **Choix** : le domaine (`lib/domain/plan.ts`) nomme les objectifs (`libelleObjectif` : « 1,500 m », « 3,000 m
+  steeplechase », « Half marathon ») et les jours (`nomJour` : « Monday »…« Sunday ») dans la langue demandée ;
+  `validerParametres` et `genererPlan` reçoivent la langue, en français par défaut. Le plan généré a la même structure
+  dans les deux langues : seuls les titres et les descriptions des séances changent (« Easy run », « Threshold », « Long
+  run »), et un test le vérifie pour les trois disciplines. Aucune allure cible n'est calculée, dans aucune langue, et
+  la mention « Sample: to be approved by a coach before use » remplace « Exemple : à valider par un entraîneur avant
+  usage ».
+- **Vocabulaire** : « Train » pour la rubrique, « My space », « sample » pour « exemple », « taper » et « build » pour
+  les phases, comme les pages déjà traduites ; orthographe canadienne.
+
+### Enregistrement : messages dans la langue de la page, plan gardé en français
+
+- **Choix** : l'action d'enregistrement (`enregistrerPlan`, `lib/actions/plans.ts`) lit la langue de la page qui envoie
+  le formulaire et répond dans cette langue : invitation à se connecter, paramètres refusés par la vérification du
+  serveur (`parametresDepuisChamps`, messages dans `messages/*.json`, « plan.errors »), confirmation (« Plan saved to My
+  space. ») et refus pour la limite de plans par compte, devenu une erreur traduite
+  (`ErreurMetier.traduite('plan.save.limit')`, texte français inchangé pour les journaux).
+- **Choix** : le plan enregistré, lui, est généré en français, avec son titre (« Semi-marathon · 8 semaines · 4 jours
+  par semaine »), comme avant : Mon espace n'est pas traduit, et un plan enregistré est un instantané qui ne change pas
+  quand il est relu. La modification d'un plan (`modifierMonPlan`) se fait dans Mon espace et reste en français.
+- **Raison** : un plan affiché en anglais dans Mon espace, au milieu d'une page française, serait une page à moitié
+  traduite ; quand Mon espace sera traduit, la question de la langue des plans déjà enregistrés se posera avec lui.
+
+### Mon espace reste en français, signalé
+
+- **Choix** : depuis le générateur anglais, le lien « View my plans » mène à la page française de Mon espace, avec la
+  marque « FR » et la mention « (in French) » pour les lecteurs d'écran (`Lien`). Le lien de connexion mène à la page
+  anglaise et ramène au générateur, dans sa langue.
+
+### Exemple de page restée en français, dans les tests
+
+- **Choix** : les tests qui prenaient le générateur comme exemple de lien signalé « FR » prennent maintenant la page
+  Athlète et coach : pour Alex, la recherche « palmarès » mène à la page française « Athlete and coach », signalée ; la
+  recherche « questionnaire » mène maintenant à la page anglaise du générateur. Le plan du site anglais et la rubrique
+  S'entraîner lient le générateur anglais, sans marque. Dans `/sitemap.xml`, une fois l'indexation ouverte, le
+  générateur figure dans les deux langues, liées entre elles.
+
+### Titres des pages
+
+- **Choix** : le test qui compare le titre anglais de la carte du site au titre de sa page couvre aussi le générateur,
+  soit 31 pages.
+
+### Parcours navigateur
+
+- **Choix** : sur le second serveur (anglais servi), sans session, la page anglaise a son titre, son adresse canonique,
+  sa version française et son fil d'Ariane ; les étapes, les disciplines, les objectifs (« 1,500 m », « 3,000 m
+  steeplechase »), les niveaux et les jours sont en anglais ; un seul jour choisi est refusé en anglais (« Choose
+  between 2 and 6 days per week. ») ; le plan d'exemple affiche sa mention, huit semaines, « Week 4 · lighter », les
+  phases et les séances en anglais (« Tuesday: Threshold ») ; le lien de connexion mène à la page anglaise. Un membre
+  connecté voit le serveur refuser des paramètres modifiés dans la page, en anglais, puis la confirmation, le lien
+  « View my plans » signalé « FR », le refus du onzième plan et l'invitation à se reconnecter après une session fermée,
+  tous en anglais ; dans Mon espace, en français, le plan garde son titre et ses séances en français. Les deux parcours
+  tournent avec le fichier JSON et avec PostgreSQL ; le parcours français d'un plan gardé dans Mon espace reste
+  inchangé.
+- **Retour arrière** : retirer `/entrainement/plans` de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet l'adresse anglaise
+  en 404 ; les liens des pages anglaises mènent de nouveau à la page française, signalée « FR ». La langue du domaine et
+  de l'action peut rester : le français est leur valeur par défaut.

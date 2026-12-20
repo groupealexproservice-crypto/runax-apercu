@@ -120,6 +120,25 @@
       "rateLimited": "Vous avez enregistré beaucoup de sorties en peu de temps. Réessayez plus tard."
     }
   },
+  "plan": {
+    "errors": {
+      "weeks": "Le plan dure entre {min} et {max} semaines.",
+      "days": "Choisissez entre {min} et {max} jours par semaine.",
+      "goal": "L'objectif ne correspond pas à la discipline choisie.",
+      "firstWeek": "La durée de la première semaine va de {min} à {max} minutes.",
+      "discipline": "Discipline inconnue.",
+      "level": "Niveau inconnu.",
+      "weeksInteger": "La durée du plan doit être un nombre entier de semaines.",
+      "day": "Jour de la semaine inconnu.",
+      "longRunDay": "Jour de la sortie longue inconnu.",
+      "firstWeekInteger": "La durée de la première semaine doit être un nombre entier de minutes."
+    },
+    "save": {
+      "signIn": "Connectez-vous pour enregistrer un plan dans Mon espace.",
+      "saved": "Plan enregistré dans Mon espace.",
+      "limit": "Vous avez déjà {max} plans enregistrés. Supprimez-en un pour en ajouter un autre."
+    }
+  },
   "alex": {
     "fab": "Alex",
     "title": "Alex",

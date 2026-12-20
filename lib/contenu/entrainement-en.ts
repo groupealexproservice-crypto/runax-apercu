@@ -1,7 +1,7 @@
 /**
  * Rubrique « S'entraîner » en anglais : la page de la rubrique et la page Outils (docs/decisions.md, « Outils en
  * anglais »). Même adresse, même structure et mêmes liens que les pages françaises de lib/contenu/rubriques.ts ; le
- * générateur de plan reste en français (lien signalé « FR »), l'import d'une sortie est traduit (« Import en
+ * générateur de plan et l'import d'une sortie sont traduits (« Générateur de plan en anglais », « Import en
  * anglais »). Les durées du plan viennent du code. Traduction à relire par RUNAX avant de publier l'anglais
  * (docs/a-confirmer.md, point 7).
  */
