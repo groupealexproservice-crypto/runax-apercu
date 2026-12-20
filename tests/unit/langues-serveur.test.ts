@@ -126,10 +126,10 @@ describe('plan du site et robots.txt', () => {
       '/communaute/sortie-montreal',
     ]);
     expect(entrees.some((e) => e.url.endsWith('/contact'))).toBe(false);
-    // Le générateur de plan et l'import d'une sortie, non traduits, restent seuls, en français.
-    for (const page of ['/entrainement/plans', '/outils/import']) {
-      expect(entrees.some((e) => e.url === `${URL_SITE}/en${page}`)).toBe(false);
-    }
+    // Le générateur de plan, non traduit, reste seul, en français ; l'import d'une sortie, traduit mais hors
+    // indexation comme le contact, n'y est dans aucune langue.
+    expect(entrees.some((e) => e.url === `${URL_SITE}/en/entrainement/plans`)).toBe(false);
+    expect(entrees.some((e) => e.url.endsWith('/outils/import'))).toBe(false);
     expect(entrees.find((e) => e.url === `${URL_SITE}/entrainement/plans`)?.alternates).toBeUndefined();
     // Une page non traduite reste seule, en français : la page Athlète et coach (palmarès à valider).
     expect(entrees.find((e) => e.url === `${URL_SITE}/athlete-et-coach`)?.alternates).toBeUndefined();

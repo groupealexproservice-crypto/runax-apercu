@@ -8,6 +8,8 @@ import fr from '@/messages/fr.json';
 import { CarteSortie } from '@/components/espace/CarteSortie';
 import { FournisseurLangue } from '@/components/i18n/Langue';
 import { balisesDe, texteRiche } from '@/components/i18n/riche';
+import { FormulaireSortie } from '@/components/journal/FormulaireSortie';
+import { bilanMasque, descriptionProfil, libelleMetres, resumeReglages } from '@/components/outils/libelles-import';
 import { config } from '@/lib/config';
 import { contenusTraduits, trouverContenu } from '@/lib/contenu';
 import { coursFiches, methodesDuMonde } from '@/lib/contenu/apprendre';
@@ -26,12 +28,13 @@ import {
 import { formaterChrono } from '@/lib/domain/chrono';
 import { formaterKm } from '@/lib/domain/formats';
 import { MOT_DE_PASSE_MIN, validerConnexion, validerInscription, validerMotDePasse } from '@/lib/domain/comptes';
+import { REGLAGES_GPS_PAR_DEFAUT, type ReglagesGps } from '@/lib/domain/confidentialite-gps';
 import { lignesConservation } from '@/lib/domain/conservation';
 import { LIMITES_INTERVALLES, validerIntervalles } from '@/lib/domain/intervalles';
 import { REGLES_COMMUNAUTE, REGLES_COMMUNAUTE_EN } from '@/lib/domain/moderation';
 import { LIMITES_PLAN } from '@/lib/domain/plan';
 import { DISTANCES_CALCUL, libelleDistance } from '@/lib/domain/riegel';
-import { TYPES_SORTIE, libelleType } from '@/lib/domain/sorties';
+import { TYPES_SORTIE, libelleType, validerSortie, type SaisieSortie } from '@/lib/domain/sorties';
 import { PRIX_ABONNEMENT_HT_CENTS, TAUX_TPS, TAUX_TVQ, formaterTaux } from '@/lib/domain/taxes';
 import { formaterVitesse } from '@/lib/domain/temps';
 import { formaterDateLongue } from '@/lib/domain/validation';
@@ -50,6 +53,7 @@ import { aiguiller, alternatesDe, cibleDuLien, langueServiePour, pageTraduite, p
 import { textesAbonnement } from '@/lib/i18n/textes/abonnement';
 import { textesAccueil } from '@/lib/i18n/textes/accueil';
 import { textesCommunaute } from '@/lib/i18n/textes/communaute';
+import { textesImport } from '@/lib/i18n/textes/import';
 import { textesOutils } from '@/lib/i18n/textes/outils';
 import { textesPlanDuSite } from '@/lib/i18n/textes/plan-du-site';
 import { textesVideos } from '@/lib/i18n/textes/videos';
@@ -383,8 +387,10 @@ describe('pages de contenu en anglais (légal, questions fréquentes, contact, s
       expect(pageTraduite('en', href), href).toBe(false);
       expect(trouverContenu(href)?.href, href).toBe(href);
     }
-    // Le générateur de plan et l'import d'une sortie, qui mènent à Mon espace, restent en français.
-    for (const href of ['/entrainement/plans', '/outils/import']) expect(pageTraduite('en', href), href).toBe(false);
+    // Le générateur de plan, qui mène à Mon espace, reste en français ; l'import d'une sortie est traduit (« Import en
+    // anglais »), avec ses textes dans lib/i18n/textes/import.ts plutôt qu'une page de contenu.
+    expect(pageTraduite('en', '/entrainement/plans')).toBe(false);
+    expect(pageTraduite('en', '/outils/import')).toBe(true);
   });
 
   it('la traduction suit le texte français section pour section, paragraphe pour paragraphe', () => {
@@ -517,6 +523,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
         '/outils/chronometre': textesOutils[langue].chronometre.metaTitre,
         '/outils/intervalles': textesOutils[langue].intervalles.metaTitre,
         '/outils/allure': textesOutils[langue].allure.metaTitre,
+        '/outils/import': textesImport[langue].metaTitre,
         '/videos': textesVideos[langue].metaTitre,
         '/communaute': textesCommunaute[langue].metaTitre,
       };
@@ -526,7 +533,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
     // titre français est celui de la page française (« Chronomètre »), un autre sinon (« Outils » et « Outils pour le
     // coureur »). L'accueil, dont le titre est le nom du site, et les pages des comptes, hors carte, n'y entrent pas.
     const comparees = pagesTraduites('en').filter((href) => href !== '/' && sitePages.some((p) => p.href === href));
-    expect(comparees.length).toBeGreaterThanOrEqual(29);
+    expect(comparees.length).toBeGreaterThanOrEqual(30);
     for (const href of comparees) {
       const page = sitePages.find((p) => p.href === href);
       const francais = titreAffiche(href, 'fr');
@@ -825,5 +832,186 @@ describe('communauté en anglais (page du fil, carte d’une sortie)', () => {
     expect(francais).toContain('<dt>Allure</dt><dd>5:09 /km</dd>');
     expect(francais).toContain('<a href="/communaute/sorties/abc">Sortie de test</a>');
     expect(francais).not.toContain('hrefLang');
+  });
+});
+
+/** Restes de français dans un formulaire anglais rendu (les identifiants des options, « longue », sont permis). */
+const RESTE_FRANCAIS_FORMULAIRE = />[^<]*\b(Date de|Titre|Durée|facultatif|Annuler|Enregistr)[^<]*</;
+
+describe('import d’une sortie en anglais (textes, libellés calculés, formulaire et validation)', () => {
+  const reglages = (masqueDepartArriveeM: ReglagesGps['masqueDepartArriveeM'], zones: number): ReglagesGps => ({
+    ...REGLAGES_GPS_PAR_DEFAUT,
+    utiliserPositions: true,
+    masqueDepartArriveeM,
+    zones: Array.from({ length: zones }, (_, i) => ({
+      id: `zone-${i}`,
+      lat: 45.5,
+      lon: -73.6,
+      rayonM: 800,
+      creeLe: '2026-12-20T12:00:00.000Z',
+    })),
+  });
+
+  it('les textes de la page ont la même forme, les mêmes marques et les mêmes liens dans chaque langue, sans reste de français', () => {
+    const francais = feuilles(textesImport.fr);
+    const anglais = feuilles(textesImport.en);
+    expect([...anglais.keys()].sort()).toEqual([...francais.keys()].sort());
+    for (const [cle, texte] of anglais) {
+      expect(texte.trim(), cle).not.toBe('');
+      expect(variables(texte), cle).toEqual(variables(francais.get(cle) ?? ''));
+      expect(balisesDe(texte), cle).toEqual(balisesDe(francais.get(cle) ?? ''));
+      expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
+    }
+    // Mots communs aux deux langues : « zone » et « Distance ».
+    expect([...anglais].filter(([cle, texte]) => francais.get(cle) === texte).map(([cle]) => cle)).toEqual([
+      'reglages.zones.un',
+      'reglages.zones.plusieurs',
+      'resume.distance',
+    ]);
+    const tout = [...anglais.values()].join('\n').toLowerCase();
+    for (const interdit of ['olympic', 'founder', 'champion', 'guarantee', 'diagnos']) {
+      expect(tout).not.toContain(interdit);
+    }
+    // Le vocabulaire des pages anglaises déjà traduites : « log », « run », « privacy zones ».
+    expect(textesImport.en.journal.bouton).toBe('Save to my log');
+    expect(textesImport.en.bilan.zones).toBe('privacy zones');
+  });
+
+  it('distances, bilan des points masqués et résumé des réglages s’écrivent dans la langue de la page', () => {
+    expect(libelleMetres(800, 'en')).toBe('800 m');
+    expect(libelleMetres(1500, 'en')).toBe('1.5 km');
+    expect(libelleMetres(1500, 'fr')).toBe('1,5 km');
+    expect(libelleMetres(1000, 'fr')).toBe('1 km');
+    // Aucun point, un point, plusieurs : 1 au singulier dans les deux langues.
+    expect(bilanMasque(0, 11, reglages(200, 0), 'en')).toBe('No points hidden.');
+    expect(bilanMasque(0, 11, reglages(200, 0), 'fr')).toBe('Aucun point masqué.');
+    expect(bilanMasque(1, 11, reglages(200, 0), 'en')).toBe('1 point out of 11 hidden (start and end of the track).');
+    expect(bilanMasque(1, 11, reglages(200, 0), 'fr')).toBe('1 point sur 11 masqué (début et fin de la trace).');
+    expect(bilanMasque(4, 11, reglages(200, 0), 'fr')).toBe('4 points sur 11 masqués (début et fin de la trace).');
+    expect(bilanMasque(6, 11, reglages(200, 1), 'en')).toBe(
+      '6 points out of 11 hidden (start and end of the track, privacy zones).',
+    );
+    expect(bilanMasque(6, 11, reglages(0, 1), 'fr')).toBe('6 points sur 11 masqués (zones de confidentialité).');
+    // Le total s'écrit à la manière de la langue.
+    expect(bilanMasque(2, 1500, reglages(200, 0), 'en')).toBe(
+      '2 points out of 1,500 hidden (start and end of the track).',
+    );
+    expect(bilanMasque(2, 1500, reglages(200, 0), 'fr')).toMatch(/^2 points sur 1\s500 masqués/u);
+    expect(resumeReglages(reglages(200, 0), 'en')).toBe('start and end hidden over 200 m, no zones');
+    expect(resumeReglages(reglages(200, 1), 'fr')).toBe('début et fin masqués sur 200 m, 1 zone');
+    expect(resumeReglages(reglages(0, 2), 'en')).toBe('start and end visible, 2 zones');
+    expect(resumeReglages(reglages(1000, 0), 'fr')).toBe('début et fin masqués sur 1 km, aucune zone');
+    expect(descriptionProfil(1112, { min: 30, max: 40 }, 9, 'en')).toBe(
+      'Elevation profile over 1.11 km, between 30 and 40 m, elevation gain 9 m.',
+    );
+    expect(descriptionProfil(1112, { min: 30, max: 40 }, 9, 'fr')).toBe(
+      "Profil d'altitude sur 1,11 km, entre 30 et 40 m, dénivelé positif 9 m.",
+    );
+  });
+
+  it('la validation d’une sortie répond dans la langue demandée ; le français reste mot pour mot celui d’avant', () => {
+    const saisie = (valeurs: Partial<SaisieSortie> = {}): SaisieSortie => ({
+      date: '2026-12-10',
+      type: 'autre',
+      titre: '',
+      distance: '1.1',
+      duree: '5:00',
+      denivele: '',
+      notes: '',
+      ...valeurs,
+    });
+    const erreurs = (langue: Locale) => {
+      const resultat = validerSortie(
+        saisie({ date: '2027-01-15', type: 'piscine', titre: 'a'.repeat(81), distance: 'dix', duree: '52' }),
+        '2026-12-20',
+        langue,
+      );
+      if (resultat.ok) throw new Error('Saisie acceptée à tort');
+      return resultat.erreurs.map((e) => `${e.champ} : ${e.message}`);
+    };
+    expect(erreurs('en')).toEqual([
+      'date : The date cannot be in the future.',
+      'type : Choose the type of run.',
+      'titre : The title must not exceed 80 characters.',
+      'distance : Enter a distance between 0.1 and 300 km, for example 10.2.',
+      'duree : Enter the duration as h:mm:ss or mm:ss, for example 52:30.',
+    ]);
+    expect(erreurs('fr')).toEqual([
+      'date : La date ne peut pas être dans le futur.',
+      'type : Choisissez le type de sortie.',
+      'titre : Le titre ne doit pas dépasser 80 caractères.',
+      'distance : Indiquez une distance entre 0,1 et 300 km, par exemple 10,2.',
+      'duree : Indiquez la durée sous la forme h:mm:ss ou mm:ss, par exemple 52:30.',
+    ]);
+    // La langue par défaut reste le français : Mon espace, non traduit, n'a rien à passer.
+    const parDefaut = validerSortie(saisie({ date: '' }), '2026-12-20');
+    expect(parDefaut.ok ? [] : parDefaut.erreurs.map((e) => e.message)).toEqual(['Indiquez la date de la sortie.']);
+    const anglais = validerSortie(saisie({ denivele: '-5', notes: 'n'.repeat(1001) }), '2026-12-20', 'en');
+    expect(anglais.ok ? [] : anglais.erreurs.map((e) => e.message)).toEqual([
+      'Elevation gain is a whole number of metres, at most 10000.',
+      'Notes must not exceed 1000 characters.',
+    ]);
+    // Titre laissé vide : titre automatique dans la langue de la page, enregistré tel quel.
+    const titre = (langue: Locale) => {
+      const resultat = validerSortie(saisie(), '2026-12-20', langue);
+      return resultat.ok ? resultat.valeur.titre : null;
+    };
+    expect(titre('en')).toBe('Other, December 10, 2026');
+    expect(titre('fr')).toBe('Autre, 10 décembre 2026');
+  });
+
+  it('le formulaire d’une sortie s’écrit dans la langue de la page ; son bouton Annuler suit la langue', () => {
+    const formulaire = (langue: Locale) =>
+      html(
+        createElement(
+          FournisseurLangue,
+          { langue, langues: ['fr', 'en'] },
+          createElement(FormulaireSortie, {
+            action: async () => ({}),
+            valeurs: { type: 'longue' },
+            libelleBouton: langue === 'en' ? textesImport.en.journal.bouton : textesImport.fr.journal.bouton,
+            annulerHref: '/mon-espace/sorties',
+          }),
+        ),
+      );
+    const anglais = formulaire('en');
+    for (const texte of [
+      'Run date',
+      'Run type',
+      'Title (optional)',
+      'Leave blank for an automatic title. 80 characters maximum.',
+      'Distance (km)',
+      'For example 10.2.',
+      'Duration',
+      'Format h:mm:ss or mm:ss, for example 52:30.',
+      'Elevation gain in metres (optional)',
+      'Notes (optional)',
+      'How it felt, weather, route. These notes are visible only if you share the run.',
+      'Save to my log',
+    ]) {
+      expect(anglais, texte).toContain(texte);
+    }
+    expect(anglais).toMatch(/<option value="longue" selected="">Long run<\/option>/);
+    expect(anglais).toContain('<option value="autre">Other</option>');
+    // Mon espace n'est pas traduit : depuis une page anglaise, Annuler mène à la page française, signalée.
+    expect(anglais).toMatch(/<a href="\/mon-espace\/sorties" hrefLang="fr-CA" class="btn btn--ghost">Cancel<span/i);
+    expect(anglais).not.toMatch(RESTE_FRANCAIS_FORMULAIRE);
+    const francais = formulaire('fr');
+    for (const texte of [
+      'Date de la sortie',
+      'Type de sortie',
+      'Titre (facultatif)',
+      'Laissez vide pour un titre automatique. 80 caractères au maximum.',
+      'Par exemple 10,2.',
+      'Format h:mm:ss ou mm:ss, par exemple 52:30.',
+      'Dénivelé positif en mètres (facultatif)',
+      'Ressenti, météo, parcours. Ces notes ne sont visibles que si vous partagez la sortie.',
+      'Enregistrer dans mon journal',
+    ]) {
+      expect(francais, texte).toContain(texte);
+    }
+    expect(francais).toMatch(/<option value="longue" selected="">Sortie longue<\/option>/);
+    expect(francais).toMatch(/<a [^>]*href="\/mon-espace\/sorties"[^>]*>Annuler<\/a>/);
+    expect(francais).not.toMatch(/hrefLang/i);
   });
 });

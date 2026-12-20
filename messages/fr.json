@@ -89,7 +89,36 @@
   "run": {
     "distance": "Distance",
     "duration": "Durée",
-    "pace": "Allure"
+    "pace": "Allure",
+    "form": {
+      "date": "Date de la sortie",
+      "type": "Type de sortie",
+      "title": "Titre (facultatif)",
+      "titleHint": "Laissez vide pour un titre automatique. {max} caractères au maximum.",
+      "distance": "Distance (km)",
+      "distanceHint": "Par exemple 10,2.",
+      "duration": "Durée",
+      "durationHint": "Format h:mm:ss ou mm:ss, par exemple 52:30.",
+      "elevation": "Dénivelé positif en mètres (facultatif)",
+      "notes": "Notes (facultatif)",
+      "notesHint": "Ressenti, météo, parcours. Ces notes ne sont visibles que si vous partagez la sortie.",
+      "saving": "Enregistrement…",
+      "cancel": "Annuler"
+    },
+    "errors": {
+      "date": "Indiquez la date de la sortie.",
+      "future": "La date ne peut pas être dans le futur.",
+      "type": "Choisissez le type de sortie.",
+      "titleTooLong": "Le titre ne doit pas dépasser {max} caractères.",
+      "distance": "Indiquez une distance entre 0,1 et {max} km, par exemple 10,2.",
+      "duration": "Indiquez la durée sous la forme h:mm:ss ou mm:ss, par exemple 52:30.",
+      "elevation": "Le dénivelé positif est un nombre entier de mètres, au plus {max}.",
+      "notesTooLong": "Les notes ne doivent pas dépasser {max} caractères."
+    },
+    "save": {
+      "signIn": "Connectez-vous pour enregistrer une sortie.",
+      "rateLimited": "Vous avez enregistré beaucoup de sorties en peu de temps. Réessayez plus tard."
+    }
   },
   "alex": {
     "fab": "Alex",

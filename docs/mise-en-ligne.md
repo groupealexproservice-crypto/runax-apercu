@@ -32,9 +32,9 @@ boutique Shopify actuelle ne sont pas concernés par cette liste et ne doivent p
    commune, l'accueil, les pages des comptes, les quatre pages légales, le plan du site, les questions fréquentes, le
    contact, l'abonnement, la rubrique S'entraîner, trois outils (chronomètre, minuteur d'intervalles, calculateur
    d'allure), la rubrique Apprendre avec ses six cours et la page Méthodes du monde, la vidéothèque, la rubrique Santé
-   avec ses quatre fiches, la page de la communauté et la sortie de Montréal (toujours « à confirmer ») sont
-   traduits ; la page d'une sortie partagée, le profil d'un membre et Mon espace restent en français.
-   `docs/a-confirmer.md`, point 7.
+   avec ses quatre fiches, la page de la communauté, la sortie de Montréal (toujours « à confirmer ») et l'import d'une
+   sortie sont traduits ; le générateur de plan, la page Athlète et coach, la page d'une sortie partagée, le profil d'un
+   membre et Mon espace restent en français. `docs/a-confirmer.md`, point 7.
 
 ## 2. Faire évaluer et relire
 
@@ -49,16 +49,17 @@ boutique Shopify actuelle ne sont pas concernés par cette liste et ne doivent p
    fiches marquées « À valider par un kinésithérapeute » gardent cette marque dans les deux langues tant que la
    relecture n'est pas faite.
 4. **Coach** : le palmarès et les repères d'allure publiés.
-5. **Textes anglais**, si l'anglais est servi (point 1.8) : relecture des libellés et des messages des comptes
-   (`messages/en.json`), des pages traduites (`lib/i18n/textes/`, `lib/contenu/legal-en.ts`, `lib/contenu/runax-en.ts`,
-   `lib/contenu/entrainement-en.ts`, `lib/contenu/apprendre-en.ts`, `lib/contenu/videos-en.ts`,
-   `lib/contenu/sante-en.ts`), des noms des thèmes de la vidéothèque (`lib/domain/videotheque.ts`), des noms des types
-   de sortie (`lib/domain/sorties.ts`), des messages du minuteur d'intervalles (`lib/domain/intervalles.ts`), des noms
-   des distances du calculateur d'allure (`lib/domain/riegel.ts`), des titres anglais de la carte du site
-   (`lib/navigation.ts`) et des noms des pays (`lib/domain/age.ts`) par une personne dont l'anglais est la langue de
-   travail. Les pages légales anglaises, traduction de la version courte publiée en français, sont à faire relire par le
-   juriste avant d'ouvrir l'inscription en anglais, avec la question de la langue des conditions (`docs/a-confirmer.md`,
-   point 7). Quand la version longue des brouillons sera adoptée, les deux langues seront remplacées ensemble.
+5. **Textes anglais**, si l'anglais est servi (point 1.8) : relecture des libellés et des messages des comptes et du
+   formulaire d'une sortie (`messages/en.json`), des pages traduites (`lib/i18n/textes/`, `lib/contenu/legal-en.ts`,
+   `lib/contenu/runax-en.ts`, `lib/contenu/entrainement-en.ts`, `lib/contenu/apprendre-en.ts`,
+   `lib/contenu/videos-en.ts`, `lib/contenu/sante-en.ts`), des noms des thèmes de la vidéothèque
+   (`lib/domain/videotheque.ts`), des noms des types de sortie (`lib/domain/sorties.ts`), des messages du minuteur
+   d'intervalles (`lib/domain/intervalles.ts`), des noms des distances du calculateur d'allure (`lib/domain/riegel.ts`),
+   des titres anglais de la carte du site (`lib/navigation.ts`) et des noms des pays (`lib/domain/age.ts`) par une
+   personne dont l'anglais est la langue de travail. Les pages légales anglaises, traduction de la version courte
+   publiée en français, sont à faire relire par le juriste avant d'ouvrir l'inscription en anglais, avec la question de
+   la langue des conditions (`docs/a-confirmer.md`, point 7). Quand la version longue des brouillons sera adoptée, les
+   deux langues seront remplacées ensemble.
 
 ## 3. Acheter et ouvrir les comptes chez les fournisseurs (accord écrit pour chaque ligne)
 
@@ -161,12 +162,13 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
     donne les montants à l'anglaise (« CA$40.24 » pour le total), `/en/outils/allure` donne la vitesse à l'anglaise
     (« 12.0 km/h » pour 5 km en 25:00), `/en/videos` cherche en anglais (« intervals » trouve la carte du fractionné,
     dont le lien mène à la fiche anglaise), `/en/sante/renforcement` porte la marque « To be validated by a
-    physiotherapist », `/en/communaute/sortie-montreal` porte la marque « To be confirmed », un courriel d'un compte
-    réglé en anglais mène aux pages anglaises, et une fois l'indexation ouverte (point 6), `/sitemap.xml` donne les deux
-    versions de l'accueil, des pages légales, du plan du site, des questions fréquentes, de l'abonnement, de la rubrique
-    S'entraîner, de la page des outils, des trois outils traduits, de la rubrique Apprendre, de ses six cours, de la
-    page Méthodes du monde, de la vidéothèque, de la rubrique Santé, de ses quatre fiches, de la page de la communauté
-    et de la sortie de Montréal.
+    physiotherapist », `/en/communaute/sortie-montreal` porte la marque « To be confirmed », `/en/outils/import` résume
+    un fichier à l'anglaise (« 1.11 km ») sans l'envoyer, un courriel d'un compte réglé en anglais mène aux pages
+    anglaises, et une fois l'indexation ouverte (point 6), `/sitemap.xml` donne les deux versions de l'accueil, des
+    pages légales, du plan du site, des questions fréquentes, de l'abonnement, de la rubrique S'entraîner, de la page
+    des outils, des trois outils traduits, de la rubrique Apprendre, de ses six cours, de la page Méthodes du monde, de
+    la vidéothèque, de la rubrique Santé, de ses quatre fiches, de la page de la communauté et de la sortie de Montréal,
+    mais ni l'import d'une sortie ni le contact, hors indexation.
 
 ## 6. Ouvrir (accord écrit)
 
@@ -203,4 +205,4 @@ Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit êt
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
 | Suspension d'un compte                                                                                                                                                                                                                                                                                                                                                                                                                                                        | selon la décision du point 1.5                      |
 | Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte)                                                                                                                                                                                                                                                                                                                 | à décider : cas rare, l'avis part dès le changement |
-| Interface en anglais : mécanisme, mise en page commune, accueil, comptes, pages légales, plan du site, questions fréquentes, contact, abonnement, rubrique S'entraîner, trois outils, rubrique Apprendre, cours, vidéothèque, rubrique Santé, page de la communauté et sortie de Montréal construits, éteints par défaut ; générateur de plan, import d'une sortie, Mon espace, page d'une sortie partagée, profil d'un membre et page Athlète et coach en français seulement | l'ouverture hors des pays francophones (point 1.8)  |
+| Interface en anglais : mécanisme, mise en page commune, accueil, comptes, pages légales, plan du site, questions fréquentes, contact, abonnement, rubrique S'entraîner, trois outils, rubrique Apprendre, cours, vidéothèque, rubrique Santé, page de la communauté, sortie de Montréal et import d'une sortie construits, éteints par défaut ; générateur de plan, Mon espace, page d'une sortie partagée, profil d'un membre et page Athlète et coach en français seulement | l'ouverture hors des pays francophones (point 1.8)  |

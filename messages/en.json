@@ -89,7 +89,36 @@
   "run": {
     "distance": "Distance",
     "duration": "Duration",
-    "pace": "Pace"
+    "pace": "Pace",
+    "form": {
+      "date": "Run date",
+      "type": "Run type",
+      "title": "Title (optional)",
+      "titleHint": "Leave blank for an automatic title. {max} characters maximum.",
+      "distance": "Distance (km)",
+      "distanceHint": "For example 10.2.",
+      "duration": "Duration",
+      "durationHint": "Format h:mm:ss or mm:ss, for example 52:30.",
+      "elevation": "Elevation gain in metres (optional)",
+      "notes": "Notes (optional)",
+      "notesHint": "How it felt, weather, route. These notes are visible only if you share the run.",
+      "saving": "Saving…",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "date": "Enter the date of the run.",
+      "future": "The date cannot be in the future.",
+      "type": "Choose the type of run.",
+      "titleTooLong": "The title must not exceed {max} characters.",
+      "distance": "Enter a distance between 0.1 and {max} km, for example 10.2.",
+      "duration": "Enter the duration as h:mm:ss or mm:ss, for example 52:30.",
+      "elevation": "Elevation gain is a whole number of metres, at most {max}.",
+      "notesTooLong": "Notes must not exceed {max} characters."
+    },
+    "save": {
+      "signIn": "Sign in to save a run.",
+      "rateLimited": "You have saved many runs in a short time. Try again later."
+    }
   },
   "alex": {
     "fab": "Alex",

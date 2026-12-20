@@ -1605,3 +1605,89 @@ page Athlète et coach. Restent aussi en français, hors de la carte du site : l
   remet ces adresses anglaises en 404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées
   « FR ». `accorder`, `libelleType` et la langue de `formaterDateLongue` et `formaterKm` peuvent rester : le français
   est leur valeur par défaut.
+
+## Import en anglais (20 décembre 2026)
+
+Neuvième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit l'import d'une
+sortie (`/outils/import`) : le choix exprès pour les positions GPS, les zones de confidentialité, le résumé du fichier
+et l'enregistrement dans le journal, avec le formulaire d'une sortie et les messages de sa validation. La page répond
+sous `/en/outils/import` seulement si l'anglais est servi, et reste hors indexation dans les deux langues. Avec ce lot,
+31 des 33 pages de la carte du site sont en anglais ; restent en français le générateur de plan et la page Athlète et
+coach. Restent aussi en français, hors de la carte du site : Mon espace, la page d'une sortie partagée et le profil d'un
+membre.
+
+### Ce qui est traduit, et comment
+
+- **Choix** : les textes de la page sont dans `lib/i18n/textes/import.ts`, même forme dans les deux langues, vérifiée
+  par un test (marques `{nom}` et balises des liens conservées, aucun texte vide, aucun mot français courant, aucun
+  terme interdit ; seuls « Distance » et « {n} zone » s'écrivent pareil dans les deux langues). Le français reprend mot
+  pour mot les textes d'avant. Les libellés calculés (mètres et kilomètres, bilan des points masqués, résumé des
+  réglages GPS, description du profil d'altitude) sont dans `components/outils/libelles-import.ts`, module pur testé
+  dans les deux langues : « 1,5 km » et « 1.5 km », « 4 points sur 11 masqués » et « 4 points out of 11 hidden », un
+  seul point au singulier dans les deux langues. Les dates (zone ajoutée, accord santé) suivent la langue de la page
+  (`formaterDateLongue`).
+- **Vocabulaire** : « runs », « log » (« Save to my log ») et « route » pour le tracé, comme les pages déjà traduites ;
+  « privacy zones », comme la politique de confidentialité anglaise ; orthographe canadienne (« kilometre », « centre »,
+  « analyzed »).
+
+### Formulaire d'une sortie et validation, dans la langue de la page
+
+- **Choix** : le formulaire d'une sortie (`components/journal/FormulaireSortie.tsx`) prend ses libellés dans
+  `messages/*.json` (« run.form ») et nomme les types de sortie avec `libelleType(type, langue)`. La validation
+  (`validerSortie`, `lib/domain/sorties.ts`) reçoit la langue et prend ses messages dans « run.errors », bornes
+  comprises (marque `{max}`, valeur tirée du code). L'action (`lib/actions/journal.ts`) lit la langue de la page qui
+  envoie le formulaire (`langueDeLaRequete`) et répond dans cette langue (« Correct the fields shown. », « Enter a
+  distance between 0.1 and 300 km, for example 10.2. »). Le français reste mot pour mot celui d'avant et reste la langue
+  par défaut : Mon espace, qui emploie le même formulaire, ne change pas.
+- **Choix** : si le titre est laissé vide, le titre automatique (type et date) s'écrit dans la langue de la page
+  (« Other, December 10, 2026 ») et s'enregistre tel quel, comme un titre écrit par le membre : il ne change pas quand
+  la sortie est lue dans l'autre langue.
+- **Raison** : un formulaire anglais qui répond en français serait une page à moitié traduite ; un titre enregistré est
+  une donnée du membre, pas un texte de l'interface.
+
+### Mon espace reste en français, signalé
+
+- **Choix** : la sortie enregistrée s'ouvre dans Mon espace, qui n'est pas traduit : depuis l'import en anglais, la
+  redirection mène à la page française (`adresseDansLaLangue`). Les liens vers Mon espace (« Manage my consent »,
+  « Privacy and data ») mènent à la page française, avec la marque « FR » et la mention « (in French) » pour les
+  lecteurs d'écran (`Lien`, `components/i18n/Langue.tsx`). Le bouton « Annuler » du formulaire emploie aussi `Lien` :
+  dans Mon espace, page française, rien ne change ; l'import n'en affiche pas. Les liens vers les comptes (« create an
+  account », « sign in ») mènent aux pages anglaises, et la connexion ramène à l'import, dans sa langue.
+- **Raison** : un lien honnête vers la page française vaut mieux qu'une page à moitié traduite ; Mon espace sera traduit
+  dans un lot suivant.
+
+### Hors indexation
+
+- **Choix** : la page garde sa consigne `noindex, follow` dans les deux langues et n'entre pas dans `/sitemap.xml`
+  (`CHEMINS_HORS_INDEX`, `lib/seo.ts` ; `robots.txt` couvre aussi l'adresse anglaise). Sa version anglaise a son adresse
+  canonique et ses versions liées (`hreflang`), comme le contact.
+
+### Exemple de page restée en français, dans les tests
+
+- **Choix** : les tests qui prenaient l'import d'une sortie comme exemple de lien signalé « FR » prennent maintenant le
+  générateur de plan : pour Alex, la recherche « questionnaire » mène à la page française « Create a plan (sample) »,
+  signalée ; la recherche « garmin » mène maintenant à la page anglaise de l'import. Le plan du site anglais et la page
+  des outils lient l'import anglais, sans marque.
+
+### Titres des pages
+
+- **Choix** : le test qui compare le titre anglais de la carte du site au titre de sa page couvre aussi l'import, soit
+  30 pages.
+
+### Parcours navigateur
+
+- **Choix** : sur le second serveur (anglais servi), sans session, la page anglaise a son titre, sa consigne
+  `noindex, follow`, son adresse canonique, sa version française et son fil d'Ariane ; le fichier reste désactivé
+  jusqu'au choix exprès ; un fichier illisible est annoncé en anglais ; le résumé d'une trace fictive s'écrit à
+  l'anglaise (« 1.11 km », « 150 bpm », temps et allure par kilomètre, « 4 points out of 11 hidden (start and end of the
+  track). », description du profil) ; une zone ajoutée autour du départ est annoncée, datée à l'anglaise, puis retirée ;
+  les liens d'invitation mènent aux comptes anglais ; effacer les réglages GPS redemande le choix. Un membre connecté,
+  sans les positions, voit le formulaire et l'erreur de distance en anglais (l'adresse reste `/en/outils/import`), puis
+  la sortie s'ouvre dans Mon espace, en français, avec le titre automatique « Other, December 10, 2026 » et sans
+  fréquence cardiaque ; après l'accord santé donné sur la page française, un nouvel import garde la fréquence cardiaque
+  avec la sortie (« 150 bpm », « 160 bpm »). Les deux parcours tournent avec le fichier JSON et avec PostgreSQL. Chaque
+  page anglaise est aussi vérifiée : `lang="en-CA"`, aucune violation WCAG 2.2 AA. La trace fictive est partagée avec
+  les parcours de conformité (`tests/e2e/fichiers.ts`).
+- **Retour arrière** : retirer `/outils/import` de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet l'adresse anglaise en
+  404 ; les liens des pages anglaises mènent de nouveau à la page française, signalée « FR ». La langue de
+  `validerSortie` et du formulaire peut rester : le français est leur valeur par défaut.

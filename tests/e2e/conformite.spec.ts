@@ -1,12 +1,13 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { devices, expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
+import { FICHIER_GPX, gpxFictif } from './fichiers';
 
 /**
  * Parcours de conformité (C1, C4) : âge minimal selon le pays, accord pour la fréquence cardiaque d'un fichier importé
  * et retrait de cet accord, échéance du choix des témoins, choix exprès pour les positions GPS d'un fichier et zones
  * de confidentialité gardées dans le navigateur. Les comptes sont des comptes de test (pseudos « test-… », adresses
- * en .test) ; le fichier GPX est fabriqué ici : une trace fictive de onze points.
+ * en .test) ; le fichier GPX est fabriqué par les parcours (tests/e2e/fichiers.ts) : une trace fictive de onze points.
  */
 
 interface Session {
@@ -56,28 +57,6 @@ function naissanceA14AnsEtDemi(): string {
   date.setUTCMonth(date.getUTCMonth() - 6);
   return date.toISOString().slice(0, 10);
 }
-
-/** Trace fictive : onze points, 30 s d'écart, environ 111 m entre deux points ; fréquence de 140 à 160 bpm. */
-function gpxFictif(): Buffer {
-  const points = Array.from({ length: 11 }, (_, i) => {
-    const heure = new Date(Date.UTC(2026, 11, 10, 12, 0, i * 30)).toISOString().replace('.000Z', 'Z');
-    return `<trkpt lat="${(45.5 + i * 0.001).toFixed(4)}" lon="-73.6000"><ele>${30 + i}</ele><time>${heure}</time>
-      <extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>${140 + 2 * i}</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions>
-    </trkpt>`;
-  }).join('\n');
-  return Buffer.from(
-    `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="RUNAX essai" xmlns="http://www.topografix.com/GPX/1/1"
-  xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">
-  <trk><name>Trace fictive</name><trkseg>
-${points}
-  </trkseg></trk>
-</gpx>`,
-    'utf8',
-  );
-}
-
-const FICHIER_GPX = { name: 'trace-fictive.gpx', mimeType: 'application/gpx+xml' };
 
 /** Les deux choix exprès de l'import (C4) ; rien ne peut être choisi avant l'hydratation de la page. */
 function choixGps(page: Page) {

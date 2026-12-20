@@ -1,7 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useId, useMemo, useState, useSyncExternalStore } from 'react';
+import { Lien, useLangue } from '@/components/i18n/Langue';
+import { texteRiche } from '@/components/i18n/riche';
 import { FormulaireSortie, type ValeursSortie } from '@/components/journal/FormulaireSortie';
 import { enregistrerImport } from '@/lib/actions/journal';
 import {
@@ -26,16 +27,13 @@ import { TITRE_MAX } from '@/lib/domain/sorties';
 import { formaterAllure, formaterTemps } from '@/lib/domain/temps';
 import { parserGpx, parserTcx, totauxTcx } from '@/lib/domain/traces';
 import { dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
+import type { Locale } from '@/lib/i18n/locales';
+import { remplir } from '@/lib/i18n/remplir';
+import { textesImport } from '@/lib/i18n/textes/import';
+import { bilanMasque, descriptionProfil, formatsImport, libelleMetres, resumeReglages } from './libelles-import';
 
 interface Fichier extends FichierLu {
   nom: string;
-}
-
-const nf = new Intl.NumberFormat('fr-CA', { maximumFractionDigits: 2 });
-const nf0 = new Intl.NumberFormat('fr-CA', { maximumFractionDigits: 0 });
-
-function libelleMetres(metres: number): string {
-  return metres >= 1000 ? `${nf.format(metres / 1000)} km` : `${nf0.format(metres)} m`;
 }
 
 /*
@@ -103,7 +101,7 @@ function nouvelIdentifiant(): string {
   return `zone-${Array.from(valeurs, (v) => v.toString(36)).join('-')}`;
 }
 
-function profilSvg(chiffres: ChiffresImport): { chemin: string; description: string } | null {
+function profilSvg(chiffres: ChiffresImport, langue: Locale): { chemin: string; description: string } | null {
   const profil = chiffres.profil;
   if (profil.length < 2) return null;
   const dernier = profil[profil.length - 1];
@@ -120,8 +118,7 @@ function profilSvg(chiffres: ChiffresImport): { chemin: string; description: str
       return `${i === 0 ? 'M' : 'L'}${x.toFixed(2)} ${y.toFixed(2)}`;
     })
     .join(' ');
-  const description = `Profil d'altitude sur ${nf.format(distanceMax / 1000)} km, entre ${nf0.format(min)} et ${nf0.format(max)} m, dénivelé positif ${nf0.format(chiffres.dPlusM ?? 0)} m.`;
-  return { chemin, description };
+  return { chemin, description: descriptionProfil(distanceMax, { min, max }, chiffres.dPlusM ?? 0, langue) };
 }
 
 /** Date de la sortie d'après le fichier ; date du jour si le fichier n'en contient pas de valable. */
@@ -133,7 +130,8 @@ function dateDuFichier(debut: string | null): string {
 /**
  * Valeurs proposées au journal : chiffres et date du fichier, titre tiré du nom du fichier. Rien d'autre (ni position,
  * ni trace) n'est repris. Une valeur que le fichier ne donne pas (la distance sans les positions, par exemple) reste à
- * saisir ; la personne peut tout modifier avant d'enregistrer.
+ * saisir ; la personne peut tout modifier avant d'enregistrer. La distance s'écrit avec un point, lu dans les deux
+ * langues (lireNombre).
  */
 function valeursPourJournal(nom: string, chiffres: ChiffresImport): ValeursSortie {
   return {
@@ -160,27 +158,15 @@ function champsFrequences(chiffres: ChiffresImport, accordSante: string | null):
   };
 }
 
-function bilanMasque(masques: number, total: number, reglages: ReglagesGps): string {
-  if (masques === 0) return 'Aucun point masqué.';
-  const raisons = [
-    ...(reglages.masqueDepartArriveeM > 0 ? ['début et fin de la trace'] : []),
-    ...(reglages.zones.length > 0 ? ['zones de confidentialité'] : []),
-  ].join(', ');
-  const pluriel = masques > 1;
-  return `${nf0.format(masques)} ${pluriel ? 'points' : 'point'} sur ${nf0.format(total)} ${pluriel ? 'masqués' : 'masqué'} (${raisons}).`;
-}
-
-function resumeReglages(reglages: ReglagesGps): string {
-  const masque =
-    reglages.masqueDepartArriveeM > 0
-      ? `début et fin masqués sur ${libelleMetres(reglages.masqueDepartArriveeM)}`
-      : 'début et fin visibles';
-  const zones = reglages.zones.length;
-  return `${masque}, ${zones === 0 ? 'aucune zone' : `${zones} ${zones > 1 ? 'zones' : 'zone'}`}`;
-}
-
+/**
+ * Import d'une sortie, dans la langue de la page (lib/i18n/textes/import.ts). Les liens vers Mon espace, non traduit,
+ * mènent à la page française, signalée (Lien).
+ */
 export function ImportSortie({ connecte, accordSante }: { connecte: boolean; accordSante: string | null }) {
   const id = useId();
+  const langue = useLangue();
+  const t = textesImport[langue];
+  const { nf, nf0 } = formatsImport(langue);
   const pret = useSyncExternalStore(sansAbonnement, pretAuClient, pasPretAuServeur);
   const brut = useSyncExternalStore(abonner, lireBrut, aucunReglageAuServeur);
   const reglages = useMemo(() => decoder(brut), [brut]);
@@ -202,11 +188,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
 
   const choisir = (utiliser: boolean) => {
     enregistrer({ ...reglages, utiliserPositions: utiliser });
-    setAnnonce(
-      utiliser
-        ? 'Les positions des fichiers seront utilisées, dans ce navigateur seulement.'
-        : 'Les positions des fichiers ne seront pas utilisées.',
-    );
+    setAnnonce(utiliser ? t.gps.annonceAvec : t.gps.annonceSans);
   };
 
   const changerMasque = (valeur: string) => {
@@ -226,18 +208,20 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
     const zone = creerZone(point, rayon, { id: nouvelIdentifiant(), maintenant: new Date(), hasard: hasardSur });
     enregistrer({ ...reglages, zones: [...reglages.zones, zone] });
     setAnnonce(
-      `Zone ajoutée autour ${ou === 'depart' ? 'du départ' : 'de l’arrivée'} de ce fichier, rayon ${libelleMetres(rayon)}. Elle est gardée dans ce navigateur seulement.`,
+      remplir(ou === 'depart' ? t.zones.annonceDepart : t.zones.annonceArrivee, {
+        rayon: libelleMetres(rayon, langue),
+      }),
     );
   };
 
   const retirerZone = (zoneId: string, rang: number) => {
     enregistrer({ ...reglages, zones: reglages.zones.filter((z) => z.id !== zoneId) });
-    setAnnonce(`Zone ${rang} retirée.`);
+    setAnnonce(remplir(t.zones.annonceRetrait, { rang }));
   };
 
   const effacerReglages = () => {
     ecrireBrut(null);
-    setAnnonce('Réglages GPS effacés de ce navigateur. Choisissez de nouveau avant d’importer un fichier.');
+    setAnnonce(t.zones.annonceEffacement);
   };
 
   const charger = async (source: File | undefined) => {
@@ -269,28 +253,26 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
         throw new Error('extension non prise en charge');
       }
     } catch {
-      setErreur(
-        "Ce fichier n'a pas pu être lu. Vérifiez qu'il s'agit d'un export GPX, TCX ou FIT, non chiffré, qui contient une trace avec au moins deux points ou les totaux d'une séance.",
-      );
+      setErreur(t.fichier.erreur);
     } finally {
       setLecture(false);
     }
   };
 
-  const profil = chiffres ? profilSvg(chiffres) : null;
+  const profil = chiffres ? profilSvg(chiffres, langue) : null;
   const valeursJournal = fichier && chiffres ? valeursPourJournal(fichier.nom, chiffres) : null;
   const frequences = chiffres ? champsFrequences(chiffres, accordSante) : {};
   const fichierAvecFrequence = chiffres !== null && (chiffres.fcMoyenne !== null || chiffres.fcMax !== null);
   const valeursManquantes = valeursJournal !== null && (valeursJournal.distance === '' || valeursJournal.duree === '');
   const zonesPleines = reglages.zones.length >= ZONES_MAX;
+  const bilan = masque && fichier ? bilanMasque(masque.masques, fichier.points.length, reglages, langue) : '';
 
   return (
     <div className="outil">
       <fieldset className="choix-gps" disabled={!pret} aria-describedby={`${id}-gps-aide`}>
-        <legend>Positions GPS du fichier</legend>
+        <legend>{t.gps.legende}</legend>
         <p id={`${id}-gps-aide`} className="outil__etiquette">
-          Un fichier de sortie contient vos positions, souvent avec le lieu de départ. Choisissez s’il faut les
-          utiliser. Dans les deux cas, elles restent sur cet appareil : RUNAX ne les reçoit jamais.
+          {t.gps.aide}
         </p>
         <div className="choix-gps__option">
           <input
@@ -302,10 +284,9 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
             aria-describedby={`${id}-gps-non-detail`}
           />
           <div>
-            <label htmlFor={`${id}-gps-non`}>Ne pas utiliser les positions</label>
+            <label htmlFor={`${id}-gps-non`}>{t.gps.sans}</label>
             <p id={`${id}-gps-non-detail`} className="outil__etiquette">
-              Seuls la date, la durée, le dénivelé, la fréquence cardiaque et les totaux enregistrés par la montre
-              (fichiers FIT et TCX) sont repris. Sans ces totaux, vous saisissez la distance.
+              {t.gps.sansDetail}
             </p>
           </div>
         </div>
@@ -319,29 +300,22 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
             aria-describedby={`${id}-gps-oui-detail`}
           />
           <div>
-            <label htmlFor={`${id}-gps-oui`}>Utiliser les positions, dans ce navigateur seulement</label>
+            <label htmlFor={`${id}-gps-oui`}>{t.gps.avec}</label>
             <p id={`${id}-gps-oui-detail`} className="outil__etiquette">
-              La distance, l’allure par kilomètre, le profil d’altitude et le tracé sont calculés ici, sur votre
-              appareil. Vos zones de confidentialité masquent une partie du tracé.
+              {t.gps.avecDetail}
             </p>
           </div>
         </div>
-        <p className="outil__etiquette">
-          Votre choix est gardé dans ce navigateur ; vous pouvez le changer à tout moment.
-        </p>
+        <p className="outil__etiquette">{t.gps.garde}</p>
       </fieldset>
 
       {choix === true ? (
         <details className="zones-gps">
-          <summary>Zones de confidentialité : {resumeReglages(reglages)}</summary>
+          <summary>{remplir(t.zones.resume, { resume: resumeReglages(reglages, langue) })}</summary>
           <div className="zones-gps__contenu">
-            <p className="outil__etiquette">
-              Une zone masque le tracé autour d’un lieu que vous choisissez, votre domicile par exemple. Son centre est
-              décalé au hasard, pour que la forme du masque ne désigne pas le lieu exact. Les zones sont gardées dans ce
-              navigateur seulement : RUNAX ne les reçoit pas. Elles ne changent ni la distance ni la durée.
-            </p>
+            <p className="outil__etiquette">{t.zones.intro}</p>
             <div className="field">
-              <label htmlFor={`${id}-masque`}>Masquer le début et la fin de chaque tracé</label>
+              <label htmlFor={`${id}-masque`}>{t.zones.masque}</label>
               <select
                 id={`${id}-masque`}
                 className="select"
@@ -350,7 +324,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
               >
                 {MASQUES_DEPART_ARRIVEE_M.map((m) => (
                   <option key={m} value={m}>
-                    {m === 0 ? 'Ne rien masquer' : `Sur ${libelleMetres(m)}`}
+                    {m === 0 ? t.zones.rienMasquer : remplir(t.zones.masqueSur, { distance: libelleMetres(m, langue) })}
                   </option>
                 ))}
               </select>
@@ -360,28 +334,31 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
                 {reglages.zones.map((zone, i) => (
                   <li key={zone.id}>
                     <span>
-                      Zone {i + 1} : rayon {libelleMetres(zone.rayonM)}, ajoutée le{' '}
-                      {formaterDateLongue(zone.creeLe.slice(0, 10))}.
+                      {remplir(t.zones.zone, {
+                        rang: i + 1,
+                        rayon: libelleMetres(zone.rayonM, langue),
+                        date: formaterDateLongue(zone.creeLe.slice(0, 10), langue),
+                      })}
                     </span>
                     <button
                       type="button"
                       className="btn btn--ghost btn--sm"
                       onClick={() => retirerZone(zone.id, i + 1)}
-                      aria-label={`Retirer la zone ${i + 1}`}
+                      aria-label={remplir(t.zones.retirerZone, { rang: i + 1 })}
                     >
-                      Retirer
+                      {t.zones.retirer}
                     </button>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="outil__etiquette">Aucune zone pour l’instant.</p>
+              <p className="outil__etiquette">{t.zones.aucune}</p>
             )}
             {fichier && fichier.points.length > 0 ? (
               <fieldset className="zones-gps__ajout">
-                <legend>Ajouter une zone autour d’un lieu de ce fichier</legend>
+                <legend>{t.zones.ajout}</legend>
                 <div className="field">
-                  <label htmlFor={`${id}-rayon`}>Rayon de la zone</label>
+                  <label htmlFor={`${id}-rayon`}>{t.zones.rayon}</label>
                   <select
                     id={`${id}-rayon`}
                     className="select"
@@ -390,7 +367,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
                   >
                     {RAYONS_ZONE_M.map((r) => (
                       <option key={r} value={r}>
-                        {libelleMetres(r)}
+                        {libelleMetres(r, langue)}
                       </option>
                     ))}
                   </select>
@@ -402,7 +379,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
                     onClick={() => ajouterZone('depart')}
                     disabled={zonesPleines}
                   >
-                    Autour du départ
+                    {t.zones.autourDepart}
                   </button>
                   <button
                     type="button"
@@ -410,23 +387,19 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
                     onClick={() => ajouterZone('arrivee')}
                     disabled={zonesPleines}
                   >
-                    Autour de l’arrivée
+                    {t.zones.autourArrivee}
                   </button>
                 </div>
                 {zonesPleines ? (
-                  <p className="outil__etiquette">
-                    {ZONES_MAX} zones au plus : retirez-en une pour en ajouter une autre.
-                  </p>
+                  <p className="outil__etiquette">{remplir(t.zones.pleines, { max: ZONES_MAX })}</p>
                 ) : null}
               </fieldset>
             ) : (
-              <p className="outil__etiquette">
-                Pour ajouter une zone, importez un fichier qui part de ce lieu ou qui y arrive.
-              </p>
+              <p className="outil__etiquette">{t.zones.sansFichier}</p>
             )}
             <p>
               <button type="button" className="link-inline" onClick={effacerReglages}>
-                Effacer mes réglages GPS de ce navigateur
+                {t.zones.effacer}
               </button>
             </p>
           </div>
@@ -435,7 +408,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
 
       <div className="zone-import">
         <label htmlFor={`${id}-fichier`}>
-          <strong>Choisir un fichier GPX, TCX ou FIT</strong>
+          <strong>{t.fichier.choisir}</strong>
         </label>
         <input
           id={`${id}-fichier`}
@@ -446,9 +419,8 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
           aria-describedby={`${id}-fichier-aide`}
         />
         <p id={`${id}-fichier-aide`} className="outil__etiquette">
-          {choix === null ? 'Choisissez d’abord, ci-dessus, si les positions du fichier peuvent être utilisées. ' : ''}
-          Le fichier est analysé dans votre navigateur. Il n&apos;est pas envoyé à RUNAX et rien n&apos;est conservé sur
-          votre compte.
+          {choix === null ? `${t.fichier.choixDabord} ` : ''}
+          {t.fichier.aide}
         </p>
       </div>
 
@@ -458,7 +430,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
 
       {lecture ? (
         <p className="outil__etiquette" role="status">
-          Lecture du fichier…
+          {t.fichier.lecture}
         </p>
       ) : null}
       {erreur ? (
@@ -467,54 +439,52 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
         </p>
       ) : null}
 
-      {fichier && choix === null ? (
-        <p className="callout">Choisissez si les positions du fichier peuvent être utilisées pour voir le résumé.</p>
-      ) : null}
+      {fichier && choix === null ? <p className="callout">{t.fichier.choixRequis}</p> : null}
 
       {fichier && chiffres ? (
         <section aria-labelledby={`${id}-res`} className="outil">
           <h2 id={`${id}-res`} style={{ fontSize: 'var(--fs-xl)', margin: 0 }}>
-            Résumé de {fichier.nom}
+            {remplir(t.resume.titre, { nom: fichier.nom })}
           </h2>
 
           {chiffres.positionsUtilisees ? null : (
             <p className="outil__etiquette">
               {choix === true
-                ? 'Ce fichier ne contient pas de trace GPS : seuls les totaux de la séance sont affichés.'
+                ? t.resume.sansTrace
                 : chiffres.distanceM !== null
-                  ? 'Positions non utilisées : la distance vient des totaux enregistrés par la montre. Ni allure par kilomètre, ni profil, ni tracé.'
-                  : 'Positions non utilisées : ce fichier ne donne pas la distance sans elles. Saisissez-la avant d’enregistrer si vous la connaissez.'}
+                  ? t.resume.sansPositionsAvecTotaux
+                  : t.resume.sansPositionsSansDistance}
             </p>
           )}
 
           <ul className="resume-grille">
             <li>
               <strong>{chiffres.distanceM !== null ? `${nf.format(chiffres.distanceM / 1000)} km` : '—'}</strong>
-              <span>Distance</span>
+              <span>{t.resume.distance}</span>
             </li>
             <li>
               <strong>{chiffres.dureeS !== null ? formaterTemps(chiffres.dureeS) : '—'}</strong>
-              <span>Durée</span>
+              <span>{t.resume.duree}</span>
             </li>
             <li>
               <strong>{chiffres.allureSKm ? formaterAllure(chiffres.allureSKm).replace(' /km', '') : '—'}</strong>
-              <span>Allure moyenne /km</span>
+              <span>{t.resume.allure}</span>
             </li>
             <li>
               <strong>{chiffres.dPlusM !== null ? `+${nf0.format(chiffres.dPlusM)} m` : '—'}</strong>
-              <span>Dénivelé positif</span>
+              <span>{t.resume.dPlus}</span>
             </li>
             <li>
               <strong>{chiffres.dMoinsM !== null ? `−${nf0.format(chiffres.dMoinsM)} m` : '—'}</strong>
-              <span>Dénivelé négatif</span>
+              <span>{t.resume.dMoins}</span>
             </li>
             <li>
               <strong>{chiffres.fcMoyenne ? `${nf0.format(chiffres.fcMoyenne)} bpm` : '—'}</strong>
-              <span>Fréquence cardiaque moyenne</span>
+              <span>{t.resume.fcMoyenne}</span>
             </li>
             <li>
               <strong>{chiffres.fcMax ? `${nf0.format(chiffres.fcMax)} bpm` : '—'}</strong>
-              <span>Fréquence cardiaque maximale</span>
+              <span>{t.resume.fcMax}</span>
             </li>
           </ul>
 
@@ -525,7 +495,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
                   className="trace-svg"
                   viewBox="0 0 100 100"
                   role="img"
-                  aria-label={`Tracé de la sortie, sans fond de carte. ${bilanMasque(masque.masques, fichier.points.length, reglages)}`}
+                  aria-label={remplir(t.resume.traceImage, { bilan })}
                 >
                   <path
                     d={chemin}
@@ -537,15 +507,10 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
                     vectorEffect="non-scaling-stroke"
                   />
                 </svg>
-                <figcaption className="outil__etiquette">
-                  Tracé sans fond de carte, nord en haut. {bilanMasque(masque.masques, fichier.points.length, reglages)}
-                </figcaption>
+                <figcaption className="outil__etiquette">{remplir(t.resume.traceLegende, { bilan })}</figcaption>
               </figure>
             ) : (
-              <p className="outil__etiquette">
-                Tracé entièrement masqué par vos réglages de confidentialité.{' '}
-                {bilanMasque(masque.masques, fichier.points.length, reglages)}
-              </p>
+              <p className="outil__etiquette">{remplir(t.resume.traceMasque, { bilan })}</p>
             )
           ) : null}
 
@@ -566,19 +531,19 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
                   vectorEffect="non-scaling-stroke"
                 />
               </svg>
-              <figcaption className="outil__etiquette">Profil d&apos;altitude, du départ à l&apos;arrivée.</figcaption>
+              <figcaption className="outil__etiquette">{t.resume.profilLegende}</figcaption>
             </figure>
           ) : null}
 
           {chiffres.kilometres.length > 0 ? (
             <div className="table-wrap">
               <table className="table">
-                <caption>Temps et allure par kilomètre</caption>
+                <caption>{t.resume.tableau}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Kilomètre</th>
-                    <th scope="col">Temps</th>
-                    <th scope="col">Allure</th>
+                    <th scope="col">{t.resume.kilometre}</th>
+                    <th scope="col">{t.resume.temps}</th>
+                    <th scope="col">{t.resume.allureColonne}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -594,45 +559,38 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
             </div>
           ) : null}
 
-          <p className="outil__etiquette">
-            Le résumé reflète l&apos;enregistrement de la montre ou du téléphone : un signal GPS faible ou une pause mal
-            enregistrée le modifient. Il ne remplace pas une mesure officielle.
-          </p>
+          <p className="outil__etiquette">{t.resume.avertissement}</p>
 
           <section aria-labelledby={`${id}-journal`} className="outil">
             <h3 id={`${id}-journal`} style={{ fontSize: 'var(--fs-lg)', margin: 0 }}>
-              Garder cette sortie dans mon journal
+              {t.journal.titre}
             </h3>
             {!connecte ? (
               <p className="callout">
-                Pour garder ce résumé dans un journal personnel, <Link href="/compte/inscription">créez un compte</Link>{' '}
-                ou <Link href="/compte/connexion?suite=/outils/import">connectez-vous</Link>. Rien n’est enregistré sans
-                votre accord.
+                {texteRiche(t.journal.invitation, {
+                  inscription: (contenu) => <Lien href="/compte/inscription">{contenu}</Lien>,
+                  connexion: (contenu) => <Lien href="/compte/connexion?suite=/outils/import">{contenu}</Lien>,
+                })}
               </p>
             ) : valeursJournal ? (
               <>
-                <p className="outil__etiquette">
-                  Seuls la date, les chiffres et le titre sont enregistrés. Aucune position n’est envoyée : la trace GPS
-                  n’est pas conservée, et la sortie reste privée jusqu’à ce que vous la partagiez.
-                </p>
-                {valeursManquantes ? (
-                  <p className="callout">
-                    Complétez la distance et la durée que le fichier ne donne pas avant d’enregistrer.
-                  </p>
-                ) : null}
+                <p className="outil__etiquette">{t.journal.gardes}</p>
+                {valeursManquantes ? <p className="callout">{t.journal.manquantes}</p> : null}
                 {fichierAvecFrequence && Object.keys(frequences).length > 0 && accordSante ? (
                   <p className="outil__etiquette">
-                    La fréquence cardiaque sera gardée avec la sortie, visible uniquement par vous, selon votre accord
-                    du {formaterDateLongue(accordSante.slice(0, 10))}.{' '}
-                    <Link href="/mon-espace/confidentialite#sante-titre">Gérer mon accord</Link>
+                    {remplir(t.journal.frequenceGardee, {
+                      date: formaterDateLongue(accordSante.slice(0, 10), langue),
+                    })}{' '}
+                    <Lien href="/mon-espace/confidentialite#sante-titre">{t.journal.gererAccord}</Lien>
                   </p>
                 ) : null}
                 {fichierAvecFrequence && !accordSante ? (
                   <p className="callout">
-                    La fréquence cardiaque n’est pas gardée : c’est une donnée de santé. Pour la garder dans votre
-                    journal, donnez d’abord votre accord dans{' '}
-                    <Link href="/mon-espace/confidentialite#sante-titre">Confidentialité et données</Link>, puis
-                    importez de nouveau le fichier.
+                    {texteRiche(t.journal.frequenceNonGardee, {
+                      confidentialite: (contenu) => (
+                        <Lien href="/mon-espace/confidentialite#sante-titre">{contenu}</Lien>
+                      ),
+                    })}
                   </p>
                 ) : null}
                 <FormulaireSortie
@@ -640,7 +598,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
                   action={enregistrerImport}
                   valeurs={valeursJournal}
                   champsCaches={frequences}
-                  libelleBouton="Enregistrer dans mon journal"
+                  libelleBouton={t.journal.bouton}
                 />
               </>
             ) : null}

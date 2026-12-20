@@ -4,11 +4,13 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { validerSortie, type OrigineSortie, type SaisieSortie } from '@/lib/domain/sorties';
 import { dateDuJour } from '@/lib/domain/validation';
+import { getT } from '@/lib/i18n/messages';
+import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { creerSortie, definirPartage, modifierSortie, supprimerSortie, type Partage } from '@/lib/serveur/journal';
 import { autoriser } from '@/lib/serveur/limitation';
 import { usagerCourant } from '@/lib/serveur/vue';
-import { caseCochee, erreursPar, MESSAGE_CORRIGER, texteDe, valeursDe, type EtatForm } from './formulaire';
+import { caseCochee, erreursPar, texteDe, valeursDe, type EtatForm } from './formulaire';
 
 const UNE_HEURE = 60 * 60 * 1000;
 const SORTIES_PAR_HEURE = 100;
@@ -33,13 +35,19 @@ function entierOuNul(formData: FormData, nom: string): number | null {
   return Number(brut);
 }
 
-/** Crée ou modifie une sortie (selon la présence de `sortieId`). Renvoie l'identifiant ou l'état d'erreur. */
+/**
+ * Crée ou modifie une sortie (selon la présence de `sortieId`). Renvoie l'identifiant ou l'état d'erreur. Messages
+ * dans la langue de la page qui envoie le formulaire (messages/*.json, « run ») : l'import d'une sortie est traduit,
+ * les pages de Mon espace sont en français.
+ */
 async function enregistrer(formData: FormData, origine: OrigineSortie): Promise<EtatForm | { id: string }> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
   const usager = await usagerCourant();
-  if (!usager) return { message: 'Connectez-vous pour enregistrer une sortie.' };
+  if (!usager) return { message: t('run.save.signIn') };
   const valeurs = valeursDe(formData, CHAMPS_SORTIE);
-  const validation = validerSortie(saisieDe(formData), dateDuJour(new Date()));
-  if (!validation.ok) return { erreurs: erreursPar(validation.erreurs), message: MESSAGE_CORRIGER, valeurs };
+  const validation = validerSortie(saisieDe(formData), dateDuJour(new Date()), langue);
+  if (!validation.ok) return { erreurs: erreursPar(validation.erreurs), message: t('forms.fixFields'), valeurs };
 
   const sortieId = texteDe(formData, 'sortieId');
   try {
@@ -48,7 +56,7 @@ async function enregistrer(formData: FormData, origine: OrigineSortie): Promise<
       return { id: sortieId };
     }
     if (!(await autoriser(`sortie:${usager.id}`, SORTIES_PAR_HEURE, UNE_HEURE))) {
-      return { message: 'Vous avez enregistré beaucoup de sorties en peu de temps. Réessayez plus tard.', valeurs };
+      return { message: t('run.save.rateLimited'), valeurs };
     }
     // Fréquence cardiaque : seulement pour un fichier importé ; creerSortie la garde seulement avec l'accord « sante ».
     const frequences =
@@ -57,7 +65,7 @@ async function enregistrer(formData: FormData, origine: OrigineSortie): Promise<
         : undefined;
     return { id: await creerSortie(usager.id, validation.valeur, origine, undefined, frequences) };
   } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.message, valeurs };
+    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
     throw erreur;
   }
 }
@@ -66,20 +74,21 @@ export async function enregistrerSortie(_etat: EtatForm, formData: FormData): Pr
   const resultat = await enregistrer(formData, 'saisie');
   if ('id' in resultat) {
     revalidatePath('/mon-espace/sorties');
-    redirect(`/mon-espace/sorties/${resultat.id}`);
+    redirect(await adresseDansLaLangue(`/mon-espace/sorties/${resultat.id}`));
   }
   return resultat;
 }
 
 /**
  * Enregistre le résumé d'un fichier importé (FIT, GPX ou TCX) : seuls les chiffres, la date et le titre sont gardés,
- * plus la fréquence cardiaque moyenne et maximale si la personne a donné son accord « sante ».
+ * plus la fréquence cardiaque moyenne et maximale si la personne a donné son accord « sante ». La page de la sortie,
+ * dans Mon espace, n'est pas traduite : depuis l'import en anglais, la redirection mène à la page française.
  */
 export async function enregistrerImport(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const resultat = await enregistrer(formData, 'fichier');
   if ('id' in resultat) {
     revalidatePath('/mon-espace/sorties');
-    redirect(`/mon-espace/sorties/${resultat.id}`);
+    redirect(await adresseDansLaLangue(`/mon-espace/sorties/${resultat.id}`));
   }
   return resultat;
 }

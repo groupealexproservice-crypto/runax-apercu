@@ -18,6 +18,7 @@ import { localePath } from '../../lib/i18n/locales';
 import { pagesTraduites } from '../../lib/i18n/pages';
 import { sitePages } from '../../lib/navigation';
 import { attendreCourriel, lienDe } from './courriels';
+import { FICHIER_GPX, gpxFictif } from './fichiers';
 import { PORT_LANGUES_E2E } from './serveurs';
 
 /**
@@ -214,10 +215,16 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await expect(sortie).toContainText('Free group run in Montréal');
     await expect(sortie).not.toHaveAttribute('hreflang');
     // Titre anglais de la carte du site, même si la page elle-même reste en français ; le lien mène à elle, signalé.
+    await page.getByRole('searchbox').fill('questionnaire');
+    const generateur = page.locator('.alex-results a').first();
+    await expect(generateur).toHaveAttribute('href', '/entrainement/plans');
+    await expect(generateur).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(generateur).toContainText('Create a plan (sample)');
+    // L'import d'une sortie est traduit (« Import en anglais ») : le lien mène à sa page anglaise.
     await page.getByRole('searchbox').fill('garmin');
     const importer = page.locator('.alex-results a').first();
-    await expect(importer).toHaveAttribute('href', '/outils/import');
-    await expect(importer).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(importer).toHaveAttribute('href', '/en/outils/import');
+    await expect(importer).not.toHaveAttribute('hreflang');
     await expect(importer).toContainText('Import a run (GPX, TCX, FIT)');
     // Un mot français trouve aussi la page ; traduite, elle mène à sa version anglaise.
     await page.getByRole('searchbox').fill('fractionné');
@@ -327,15 +334,19 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       .getByRole('link', { name: 'Privacy policy' });
     await expect(confidentialite).toHaveAttribute('href', '/en/legal/confidentialite');
     await expect(confidentialite).not.toHaveAttribute('hreflang');
-    // Le chronomètre est traduit (« Outils en anglais ») ; l'import d'une sortie reste en français, signalé.
+    // Le chronomètre et l'import d'une sortie sont traduits (« Outils en anglais », « Import en anglais ») ; le
+    // générateur de plan reste en français, signalé.
     const entrainement = plan.getByRole('navigation', { name: 'Train' });
     const chronometre = entrainement.getByRole('link', { name: 'Stopwatch', exact: true });
     await expect(chronometre).toHaveAttribute('href', '/en/outils/chronometre');
     await expect(chronometre).not.toHaveAttribute('hreflang');
-    const importer = entrainement.getByRole('link', { name: /^Import a run/ });
-    await expect(importer).toHaveAttribute('href', '/outils/import');
-    await expect(importer).toHaveAttribute('hreflang', 'fr-CA');
-    await expect(importer.locator('.visually-hidden')).toHaveText('(in French)');
+    const importer = entrainement.getByRole('link', { name: 'Import a run (GPX, TCX, FIT)', exact: true });
+    await expect(importer).toHaveAttribute('href', '/en/outils/import');
+    await expect(importer).not.toHaveAttribute('hreflang');
+    const generateur = entrainement.getByRole('link', { name: /^Create a plan \(sample\)/ });
+    await expect(generateur).toHaveAttribute('href', '/entrainement/plans');
+    await expect(generateur).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(generateur.locator('.visually-hidden')).toHaveText('(in French)');
     // La page Athlète et coach n'est pas traduite (palmarès à valider) : son lien mène à la page française.
     await expect(plan.getByRole('link', { name: /^Athlete and coach/ })).toHaveAttribute('hreflang', 'fr-CA');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/plan-du-site$/);
@@ -405,11 +416,13 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     );
     await expect(page.locator('main a[href="/en/outils"]')).toBeVisible();
 
-    // Page Outils : les trois outils traduits restent en anglais ; l'import mène à la page française.
+    // Page Outils : les quatre outils sont traduits, leurs liens restent en anglais.
     await page.goto('/en/outils');
     await expect(page).toHaveTitle('Tools for runners · RUNAX');
     await expect(page.locator('main a[href="/en/outils/chronometre"]')).not.toHaveAttribute('hreflang');
-    await expect(page.locator('main a[href="/outils/import"]')).toHaveAttribute('hreflang', 'fr-CA');
+    await expect(page.locator('main a[href="/en/outils/import"]')).toHaveCount(1);
+    await expect(page.locator('main a[href="/en/outils/import"]')).not.toHaveAttribute('hreflang');
+    await expect(page.locator('main a[href="/outils/import"]')).toHaveCount(0);
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a[href="/en/entrainement"]')).toHaveText(
       'Train',
     );
@@ -752,6 +765,202 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     } finally {
       await auteur.context().close();
       await lecteur.context().close();
+    }
+  });
+
+  test('import en anglais, sans session : choix exprès, résumé et zones écrits à l’anglaise, liens vers les comptes anglais', async ({
+    page,
+  }) => {
+    await page.goto('/en/outils/import');
+    await page.getByRole('button', { name: 'Reject all' }).click();
+    await expect(page).toHaveTitle('Import a run · RUNAX');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Import a run');
+    // Hors indexation dans les deux langues (lib/seo.ts) : la page le dit elle-même, au-delà du réglage de l'aperçu.
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, follow');
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/outils\/import$/);
+    await expect(page.locator('link[rel="alternate"][hreflang="fr-CA"]')).toHaveAttribute(
+      'href',
+      /:\d+\/outils\/import$/,
+    );
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a[href="/en/outils"]')).toHaveText(
+      'Tools',
+    );
+
+    // 1. Aucun choix : le fichier ne peut pas encore être choisi.
+    const sans = page.getByLabel('Do not use the positions', { exact: true });
+    const avec = page.getByLabel('Use the positions, in this browser only', { exact: true });
+    const fichier = page.getByLabel('Choose a GPX, TCX or FIT file');
+    await expect(sans).toBeEnabled();
+    await expect(fichier).toBeDisabled();
+    await expect(page.getByText(/^First choose, above, whether the file positions can be used\./)).toBeVisible();
+    await verifierAccessibilite(page);
+
+    // 2. Un fichier illisible : message en anglais.
+    await avec.check();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'File positions will be used, in this browser only.' }),
+    ).toBeVisible();
+    await fichier.setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('aucune trace') });
+    // Next.js annonce aussi les changements de page par un « alert » : le message se cherche par son texte.
+    await expect(page.getByRole('alert').filter({ hasText: 'This file could not be read.' })).toHaveText(
+      /^This file could not be read\. Check that it is an unencrypted GPX, TCX or FIT export/,
+    );
+
+    // 3. Résumé : nombres à l'anglaise, temps par kilomètre, tracé sans fond de carte, début et fin masqués (200 m).
+    await fichier.setInputFiles({ ...FICHIER_GPX, buffer: gpxFictif() });
+    await expect(page.getByRole('heading', { name: 'Summary of trace-fictive.gpx' })).toBeVisible();
+    const grille = page.locator('.resume-grille');
+    await expect(grille.locator('span')).toHaveText([
+      'Distance',
+      'Duration',
+      'Average pace /km',
+      'Elevation gain',
+      'Elevation loss',
+      'Average heart rate',
+      'Maximum heart rate',
+    ]);
+    await expect(grille.locator('strong').first()).toHaveText(/^1\.1\d km$/);
+    await expect(grille.locator('strong').nth(5)).toHaveText('150 bpm');
+    const tableau = page.getByRole('table', { name: 'Time and pace per kilometre' });
+    await expect(tableau.locator('th')).toHaveText(['Kilometre', 'Time', 'Pace']);
+    await expect(page.getByRole('img', { name: /^Route of the run, without a map background\./ })).toBeVisible();
+    await expect(page.getByText('4 points out of 11 hidden (start and end of the track).')).toBeVisible();
+    await expect(
+      page.getByRole('img', {
+        name: /^Elevation profile over 1\.1\d km, between 30 and 40 m, elevation gain \d+ m\.$/,
+      }),
+    ).toBeVisible();
+
+    // 4. Zones de confidentialité : réglages résumés, zone de 800 m autour du départ, puis retirée.
+    const zones = page.locator('details.zones-gps');
+    await zones.locator('summary').click();
+    await expect(zones.locator('summary')).toHaveText('Privacy zones: start and end hidden over 200 m, no zones');
+    const masque = page.getByLabel('Hide the start and end of each route');
+    await expect(masque).toHaveValue('200');
+    await expect(masque.locator('option')).toHaveText(['Hide nothing', 'Over 200 m', 'Over 500 m', 'Over 1 km']);
+    await page.getByLabel('Zone radius').selectOption('800');
+    await page.getByRole('button', { name: 'Around the start' }).click();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Zone added around the start of this file, radius 800 m.' }),
+    ).toBeVisible();
+    await expect(page.getByText(/^Zone 1: radius 800 m, added on [A-Z][a-z]+ \d{1,2}, \d{4}\.$/)).toBeVisible();
+    await expect(page.getByText(/points out of 11 hidden \(start and end of the track, privacy zones\)/)).toBeVisible();
+    await expect(zones.locator('summary')).toHaveText('Privacy zones: start and end hidden over 200 m, 1 zone');
+    await page.getByRole('button', { name: 'Remove zone 1' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Zone 1 removed.' })).toBeVisible();
+    await expect(page.getByText('No zones yet.')).toBeVisible();
+
+    // 5. Sans session : les liens mènent aux pages des comptes, traduites ; la connexion ramène à l'import.
+    await expect(page.getByRole('heading', { name: 'Keep this run in my log' })).toBeVisible();
+    const invitation = page.locator('.callout').filter({ hasText: 'To keep this summary in a personal log' });
+    await expect(invitation.getByRole('link', { name: 'create an account' })).toHaveAttribute(
+      'href',
+      '/en/compte/inscription',
+    );
+    const connexion = invitation.getByRole('link', { name: 'sign in' });
+    await expect(connexion).toHaveAttribute('href', '/en/compte/connexion?suite=/outils/import');
+    await expect(connexion).not.toHaveAttribute('hreflang');
+    await verifierAccessibilite(page);
+
+    // 6. Effacer les réglages : le choix est redemandé, en anglais.
+    await zones.getByRole('button', { name: 'Clear my GPS settings from this browser' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'GPS settings cleared from this browser.' })).toBeVisible();
+    await expect(avec).not.toBeChecked();
+    await expect(fichier).toBeDisabled();
+    await expect(page.getByText('Choose whether the file positions can be used to see the summary.')).toBeVisible();
+  });
+
+  test('import en anglais, membre connecté : formulaire et erreurs en anglais, fréquence cardiaque avec l’accord, sortie ouverte dans Mon espace en français', async ({
+    browser,
+  }, testInfo) => {
+    testInfo.setTimeout(120_000);
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    try {
+      await inscrireEnAnglais(page, `test-langue-${randomBytes(3).toString('hex')}`);
+      const fichier = page.getByLabel('Choose a GPX, TCX or FIT file');
+
+      // 1. Sans les positions ni l'accord « santé » : distance à saisir, fréquence non gardée, lien signalé.
+      await page.goto('/en/outils/import');
+      await page.getByLabel('Do not use the positions', { exact: true }).check();
+      await fichier.setInputFiles({ ...FICHIER_GPX, buffer: gpxFictif() });
+      await expect(page.getByRole('heading', { name: 'Summary of trace-fictive.gpx' })).toBeVisible();
+      await expect(
+        page.getByText(/^Positions not used: this file does not give the distance without them\./),
+      ).toBeVisible();
+      await expect(page.getByText(/^Only the date, the figures and the title are saved\./)).toBeVisible();
+      await expect(
+        page.getByText('Before saving, fill in the distance and duration that the file does not give.'),
+      ).toBeVisible();
+      const nonGardee = page.locator('.callout').filter({ hasText: 'Heart rate is not kept: it is health data.' });
+      const confidentialite = nonGardee.getByRole('link', { name: /^Privacy and data/ });
+      await expect(confidentialite).toHaveAttribute('href', '/mon-espace/confidentialite#sante-titre');
+      await expect(confidentialite).toHaveAttribute('hreflang', 'fr-CA');
+      await expect(confidentialite.locator('.visually-hidden')).toHaveText('(in French)');
+
+      // 2. Formulaire en anglais : libellés, types de sortie, valeurs tirées du fichier.
+      await expect(page.getByLabel('Run date')).toHaveValue('2026-12-10');
+      const type = page.getByLabel('Run type');
+      await expect(type).toHaveValue('autre');
+      await expect(type.locator('option')).toHaveText([
+        'Easy run',
+        'Long run',
+        'Intervals',
+        'Tempo run',
+        'Hills',
+        'Race',
+        'Other',
+      ]);
+      await expect(page.getByLabel('Title (optional)')).toHaveValue('trace-fictive');
+      await expect(page.getByText('Leave blank for an automatic title. 80 characters maximum.')).toBeVisible();
+      await expect(page.getByLabel('Distance (km)')).toHaveValue('');
+      await expect(page.getByLabel('Duration', { exact: true })).toHaveValue('5:00');
+      await expect(page.getByLabel('Elevation gain in metres (optional)')).toHaveValue(/^\d+$/);
+      await verifierAccessibilite(page);
+
+      // 3. Le serveur répond dans la langue de la page : message du formulaire et erreur du champ.
+      await page.getByLabel('Title (optional)').fill('');
+      await page.getByRole('button', { name: 'Save to my log' }).click();
+      await expect(page.getByRole('alert').filter({ hasText: 'Correct the fields shown.' })).toBeVisible();
+      await expect(page.getByText('Enter a distance between 0.1 and 300 km, for example 10.2.')).toBeVisible();
+      await expect(page).toHaveURL(/\/en\/outils\/import$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await verifierAccessibilite(page);
+
+      // 4. Enregistrée : la sortie s'ouvre dans Mon espace, en français ; son titre automatique est en anglais, et la
+      //    fréquence cardiaque n'est pas gardée.
+      await page.getByLabel('Distance (km)').fill('1.1');
+      await page.getByRole('button', { name: 'Save to my log' }).click();
+      await expect(page).toHaveURL(/:\d+\/mon-espace\/sorties\/[0-9a-f-]{36}$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Other, December 10, 2026');
+      await expect(page.getByText('150 bpm')).toHaveCount(0);
+
+      // 5. Accord « santé » donné sur la page française de Mon espace.
+      await page.goto('/mon-espace/confidentialite');
+      await page.getByLabel(/J’accepte que RUNAX garde la fréquence cardiaque/).check();
+      await page.getByRole('button', { name: 'Donner mon accord' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Accord enregistré' })).toBeVisible();
+
+      // 6. De retour sur l'import anglais : le choix est gardé, l'accord est rappelé avec sa date en anglais.
+      await page.goto('/en/outils/import');
+      await expect(page.getByLabel('Do not use the positions', { exact: true })).toBeChecked();
+      await fichier.setInputFiles({ ...FICHIER_GPX, buffer: gpxFictif() });
+      await expect(
+        page.getByText(
+          /^Heart rate will be kept with the run, visible only to you, under your consent of [A-Z][a-z]+ \d{1,2}, \d{4}\./,
+        ),
+      ).toBeVisible();
+      const gerer = page.getByRole('link', { name: /^Manage my consent/ });
+      await expect(gerer).toHaveAttribute('href', '/mon-espace/confidentialite#sante-titre');
+      await expect(gerer).toHaveAttribute('hreflang', 'fr-CA');
+      await page.getByLabel('Distance (km)').fill('1.1');
+      await page.getByRole('button', { name: 'Save to my log' }).click();
+      await expect(page).toHaveURL(/:\d+\/mon-espace\/sorties\/[0-9a-f-]{36}$/);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('trace-fictive');
+      await expect(page.getByText('150 bpm')).toBeVisible();
+      await expect(page.getByText('160 bpm')).toBeVisible();
+    } finally {
+      await page.context().close();
     }
   });
 

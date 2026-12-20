@@ -1,9 +1,11 @@
 /**
  * Sorties du journal personnel : types, validation de la saisie, indicateurs calculés.
- * Fonctions pures. La date du jour est toujours fournie par l'appelant.
+ * Fonctions pures. La date du jour est toujours fournie par l'appelant. Les messages de la validation sont dans
+ * messages/*.json (section « run.errors ») et se rendent dans la langue demandée, en français par défaut.
  */
 
-import type { Locale } from '@/lib/i18n/locales';
+import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { getT } from '@/lib/i18n/messages';
 import { formaterAllure, parseTemps, vitesseKmh } from './temps';
 import {
   ajouterJoursIso,
@@ -80,49 +82,49 @@ export function lireNombre(brut: string): number | null {
   return Number(texte);
 }
 
-export function validerSortie(saisie: SaisieSortie, aujourdhui: string): Resultat<SortieValidee> {
+/**
+ * Valide la saisie d'une sortie. Messages dans la langue de la page ; le titre automatique (type et date, si le titre
+ * est laissé vide) aussi : il est enregistré tel quel, comme un titre écrit par le membre.
+ */
+export function validerSortie(
+  saisie: SaisieSortie,
+  aujourdhui: string,
+  langue: Locale = defaultLocale,
+): Resultat<SortieValidee> {
+  const t = getT(langue);
   const erreurs: ErreurChamp[] = [];
 
   const date = saisie.date.trim();
   if (!estDateIso(date) || date < DATE_PLANCHER) {
-    erreurs.push({ champ: 'date', message: 'Indiquez la date de la sortie.' });
+    erreurs.push({ champ: 'date', message: t('run.errors.date') });
   } else if (date > ajouterJoursIso(aujourdhui, 1)) {
-    erreurs.push({ champ: 'date', message: 'La date ne peut pas être dans le futur.' });
+    erreurs.push({ champ: 'date', message: t('run.errors.future') });
   }
 
   const type = saisie.type.trim();
-  if (!estType(type)) erreurs.push({ champ: 'type', message: 'Choisissez le type de sortie.' });
+  if (!estType(type)) erreurs.push({ champ: 'type', message: t('run.errors.type') });
 
   const titre = nettoyerTexte(saisie.titre);
   if ([...titre].length > TITRE_MAX) {
-    erreurs.push({ champ: 'titre', message: `Le titre ne doit pas dépasser ${TITRE_MAX} caractères.` });
+    erreurs.push({ champ: 'titre', message: t('run.errors.titleTooLong', { max: TITRE_MAX }) });
   }
 
   const km = lireNombre(saisie.distance);
   if (km === null || km <= 0 || km > DISTANCE_MAX_KM) {
-    erreurs.push({
-      champ: 'distance',
-      message: `Indiquez une distance entre 0,1 et ${DISTANCE_MAX_KM} km, par exemple 10,2.`,
-    });
+    erreurs.push({ champ: 'distance', message: t('run.errors.distance', { max: DISTANCE_MAX_KM }) });
   }
 
   const duree = saisie.duree.trim();
   const dureeS = duree.includes(':') ? parseTemps(duree) : null;
   if (dureeS === null || dureeS <= 0 || dureeS > DUREE_MAX_S) {
-    erreurs.push({
-      champ: 'duree',
-      message: 'Indiquez la durée sous la forme h:mm:ss ou mm:ss, par exemple 52:30.',
-    });
+    erreurs.push({ champ: 'duree', message: t('run.errors.duration') });
   }
 
   const denivelBrut = saisie.denivele.trim();
   let deniveleM: number | null = null;
   if (denivelBrut !== '') {
     if (!/^\d+$/.test(denivelBrut) || Number(denivelBrut) > DENIVELE_MAX_M) {
-      erreurs.push({
-        champ: 'denivele',
-        message: `Le dénivelé positif est un nombre entier de mètres, au plus ${DENIVELE_MAX_M}.`,
-      });
+      erreurs.push({ champ: 'denivele', message: t('run.errors.elevation', { max: DENIVELE_MAX_M }) });
     } else {
       deniveleM = Number(denivelBrut);
     }
@@ -130,12 +132,12 @@ export function validerSortie(saisie: SaisieSortie, aujourdhui: string): Resulta
 
   const notes = nettoyerTexte(saisie.notes, true);
   if ([...notes].length > NOTES_MAX) {
-    erreurs.push({ champ: 'notes', message: `Les notes ne doivent pas dépasser ${NOTES_MAX} caractères.` });
+    erreurs.push({ champ: 'notes', message: t('run.errors.notesTooLong', { max: NOTES_MAX }) });
   }
 
   if (erreurs.length > 0 || km === null || dureeS === null || !estType(type)) return echec(erreurs);
 
-  const titreFinal = titre !== '' ? titre : `${libelleType(type)}, ${formaterDateLongue(date)}`;
+  const titreFinal = titre !== '' ? titre : `${libelleType(type, langue)}, ${formaterDateLongue(date, langue)}`;
   return reussi({
     date,
     type,
