@@ -1,8 +1,8 @@
 # Passation de la plateforme
 
-_Mise à jour : 15 décembre 2026, vers 15 h 21 UTC, après les cours en anglais (interface en anglais, 6e partie :
-rubrique Apprendre, six cours, Méthodes du monde, vidéothèque). Ce document se suffit à lui-même : il permet de
-reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
+_Mise à jour : 20 décembre 2026, vers 16 h 05 UTC, après la rubrique Santé en anglais (interface en anglais, 7e partie :
+rubrique Santé du coureur et ses quatre fiches). Ce document se suffit à lui-même : il permet de reprendre le travail
+sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
 changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`, sans modifier le code
@@ -112,12 +112,13 @@ dans `docs/decisions.md`.
 | Interface en anglais (3e partie) : pages légales       | Fait, éteinte par défaut (D7 ; relecture : RUNAX et juriste)         | `4bf1e20`                                                        |
 | Interface en anglais (4e partie) : rubrique RUNAX      | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `7d9a214`                                                        |
 | Interface en anglais (5e partie) : outils              | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `1e32eda`                                                        |
-| Interface en anglais (6e partie) : cours               | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | voir `git log` (commit « Interface en anglais (6e partie) »)     |
+| Interface en anglais (6e partie) : cours               | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `d6151ba`                                                        |
+| Interface en anglais (7e partie) : santé               | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | voir `git log` (commit « Interface en anglais (7e partie) »)     |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 15 décembre 2026, après les cours en anglais)
+## 5. Tests et résultats (dernière mesure : 20 décembre 2026, après la santé en anglais)
 
 La répétition de migration et l'exercice de restauration datent de la limitation partagée : l'interface anglaise ne
 touche ni aux données ni aux sauvegardes (le compte garde la langue de ses courriels, comme avant).
@@ -128,7 +129,7 @@ touche ni aux données ni aux sauvegardes (le compte garde la langue de ses cour
 | Tests unitaires (`npm test`)                             | 755 réussis, 44 fichiers                                                                                                                       |
 | Tests PostgreSQL (`npm run test:postgres`)               | 201 réussis, 18 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                    |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0008), dont trois cas de langue                                                       |
-| Parcours navigateur (`npm run e2e`)                      | 228 sur PostgreSQL ; 222 sur le fichier JSON, où trois parcours propres à PostgreSQL (6 essais) sont sautés ; second serveur avec `fr,en`      |
+| Parcours navigateur (`npm run e2e`)                      | 240 sur PostgreSQL ; 234 sur le fichier JSON, où trois parcours propres à PostgreSQL (6 essais) sont sautés ; second serveur avec `fr,en`      |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée) |
 | Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 209 lignes : sauvegarde 0,44 s, restauration vérifiée 0,58 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)   |
 
@@ -250,9 +251,22 @@ sur la page anglaise, titre du document en français, données structurées d'un
 fiche sans description, adresse canonique française. En préparant le lot, les tests qui prenaient la rubrique Apprendre
 comme exemple de page restée en français prennent maintenant la rubrique Santé.
 
-Dernière CI verte mesurée avant ce commit : `1e32eda`, outils en anglais (exécution 49568632642 : 749 unitaires, 201
-PostgreSQL, parcours 202 sur le fichier JSON et 208 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20, exercice de
-restauration sur 50 209 lignes : restauration vérifiée 0,83 s). La CI de chaque commit poussé est visible dans l'onglet
+Pour la rubrique Santé en anglais, vingt-huit erreurs volontaires (dix-neuf dans les tests unitaires, neuf dans des
+versions construites, parcours navigateur) font chacune échouer au moins un test : fiche traduite mais retirée des pages
+traduites, traductions retirées du registre, paragraphe français recopié, élément de liste oublié, marque « à valider
+par un kinésithérapeute » changée en simple information, carte sans sa marque, fiche « physio » passée en mention
+générale, « guarantee » ou « diagnosis » dans le texte anglais, titre différent de la carte du site, fil d'Ariane vers
+une autre rubrique, deux sections au même titre, mot français laissé, espace avant les deux-points, rubrique retirée du
+plan du site, adresse anglaise mal écrite, langue absente d'une fiche, Communauté servie en anglais sans traduction,
+fiche de la vidéothèque non traduite ; mention « physio », marque des cartes et marque de la page absentes des pages
+traduites, lien de la mention santé vers l'avertissement français, fiche listée sans traduction (404 au lieu de 200),
+Communauté servie en anglais (200 au lieu de 404), lien « Health » de l'en-tête, résultat d'Alex et lien de la
+vidéothèque restés en français. En préparant le lot, les tests qui prenaient la rubrique Santé comme exemple de page
+restée en français prennent maintenant la rubrique Communauté.
+
+Dernière CI verte mesurée avant ce commit : `d6151ba`, cours en anglais (exécution 49574668907 : 755 unitaires, 201
+PostgreSQL, parcours 222 sur le fichier JSON et 228 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20, exercice de
+restauration sur 50 209 lignes : restauration vérifiée 0,94 s). La CI de chaque commit poussé est visible dans l'onglet
 Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
@@ -296,16 +310,17 @@ dédié, jamais depuis le domaine principal.
   actives (`RUNAX_TACHES_INTERVALLE_S` différent de 0), sinon aucun courriel ne part et rien n'est purgé.
 - **Interface anglaise partielle et non relue** : le mécanisme, la mise en page commune, l'accueil, les pages des
   comptes, les quatre pages légales, le plan du site, les questions fréquentes, le contact, l'abonnement, la rubrique
-  S'entraîner, trois outils, la rubrique Apprendre, les cours et la vidéothèque existent, éteints par défaut
-  (`RUNAX_LANGUES`). Allumer l'anglais sans relecture publierait une traduction non vérifiée. Les pages légales
+  S'entraîner, trois outils, la rubrique Apprendre, les cours, la vidéothèque et la rubrique Santé existent, éteints par
+  défaut (`RUNAX_LANGUES`). Allumer l'anglais sans relecture publierait une traduction non vérifiée. Les pages légales
   anglaises traduisent la version courte publiée : le juriste doit les relire avant l'ouverture de l'inscription en
   anglais, avec la question de la langue des conditions (Charte de la langue française, article 55 ;
-  `docs/a-confirmer.md`, point 7). Après une inscription en anglais, Mon espace s'ouvre en français, comme le générateur
-  de plan et l'import d'une sortie, qui y mènent ; les fiches de santé restent en français, signalées « FR » depuis les
-  pages anglaises. Toutes les instances doivent servir les mêmes langues : les liens des courriels en dépendent. La
-  parade à la navigation côté client entre deux langues (balise `a` et gardien) dépend du comportement de Next.js :
-  après une mise à jour de Next.js, repasser `tests/e2e/langues.spec.ts` (`docs/decisions.md`, « Interface en
-  anglais »).
+  `docs/a-confirmer.md`, point 7). Les deux fiches de santé marquées « à valider par un kinésithérapeute » le restent
+  dans les deux langues : la relecture vaudra pour les deux. Après une inscription en anglais, Mon espace s'ouvre en
+  français, comme le générateur de plan et l'import d'une sortie, qui y mènent ; la communauté et la page Athlète et
+  coach restent en français, signalées « FR » depuis les pages anglaises. Toutes les instances doivent servir les mêmes
+  langues : les liens des courriels en dépendent. La parade à la navigation côté client entre deux langues (balise `a`
+  et gardien) dépend du comportement de Next.js : après une mise à jour de Next.js, repasser `tests/e2e/langues.spec.ts`
+  (`docs/decisions.md`, « Interface en anglais »).
 - **Stockage fichier** : un seul processus et un dossier persistant ; pas d'hébergement sans état tant que PostgreSQL
   n'est pas hébergé.
 - **Domaine** : un changement ne demande qu'un redémarrage (adresse lue au démarrage, vérifié). Le sous-domaine
@@ -342,14 +357,20 @@ ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration
 production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-fusion.md`, après accord écrit.
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans l'ordre
-proposé : suite de l'interface en anglais si RUNAX décide de la servir (D7 : rubrique Santé, en information seulement,
-puis le générateur de plan, l'import d'une sortie, Mon espace et la communauté ; la page Athlète et coach après la
-validation du palmarès ; les pages légales, la rubrique RUNAX, les outils, les cours et la vidéothèque sont traduits, à
-relire) ; suspension d'un compte, selon la décision du point 1.5. Les choix de design qui attendent RUNAX sont dans
-`docs/directive-internationale.md`, section 9 bis.
+proposé : suite de l'interface en anglais si RUNAX décide de la servir (D7 : la rubrique Communauté et la sortie de
+Montréal, puis le générateur de plan, l'import d'une sortie et Mon espace ; la page Athlète et coach après la validation
+du palmarès ; les pages légales, la rubrique RUNAX, les outils, les cours, la vidéothèque et la rubrique Santé sont
+traduits, à relire) ; suspension d'un compte, selon la décision du point 1.5. Les choix de design qui attendent RUNAX
+sont dans `docs/directive-internationale.md`, section 9 bis.
 
 Fait depuis la mise à jour précédente :
 
+- **Interface en anglais, 7e partie : santé** (éteinte par défaut) : la rubrique Santé du coureur et ses quatre fiches
+  répondent sous `/en/…`, en information générale, jamais un diagnostic. Les deux fiches marquées « À valider par un
+  kinésithérapeute » gardent cette marque et la mention santé complète en anglais ; la relecture du kinésithérapeute
+  vaudra pour les deux langues. Le lien « Health » de l'en-tête, l'accueil, Alex et la vidéothèque mènent maintenant aux
+  pages anglaises ; 28 des 33 pages de la carte du site existent en anglais. Choix et raisons : `docs/decisions.md`,
+  « Santé en anglais ».
 - **Interface en anglais, 6e partie : cours et vidéothèque** (éteinte par défaut) : la rubrique Apprendre, ses six
   cours, la page Méthodes du monde et la vidéothèque répondent sous `/en/…`. La vidéothèque nomme ses thèmes dans la
   langue de la page, où se font aussi la recherche et le tri ; une entrée sans traduction fait échouer les tests au lieu

@@ -69,7 +69,7 @@ describe('langue et réécriture', () => {
 
   it('anglais servi : une page non traduite n’est pas réécrite (404 en anglais)', () => {
     etat.config.langues = ['fr', 'en'];
-    const reponse = proxy(new NextRequest(`${SITE}/en/sante`));
+    const reponse = proxy(new NextRequest(`${SITE}/en/communaute`));
     expect(isRewrite(reponse)).toBe(false);
     expect(enteteTransmis(reponse, 'x-runax-langue')).toBe('en');
   });

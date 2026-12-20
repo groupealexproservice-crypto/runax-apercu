@@ -124,8 +124,9 @@ describe('adresses par langue', () => {
     const deux = ['fr', 'en'] as const;
     expect(aiguiller('/', deux)).toEqual({ langue: 'fr', page: null });
     expect(aiguiller('/en', deux)).toEqual({ langue: 'en', page: '/' });
+    expect(aiguiller('/en/sante', deux)).toEqual({ langue: 'en', page: '/sante' });
     // Page non traduite : pas de réécriture, donc 404, en anglais.
-    expect(aiguiller('/en/sante', deux)).toEqual({ langue: 'en', page: null });
+    expect(aiguiller('/en/communaute', deux)).toEqual({ langue: 'en', page: null });
     // Anglais non servi : 404 en français, comme toute adresse inconnue.
     expect(aiguiller('/en', fr)).toEqual({ langue: 'fr', page: null });
     expect(aiguiller('/entrainement', deux)).toEqual({ langue: 'fr', page: null });
@@ -143,7 +144,8 @@ describe('adresses par langue', () => {
     expect(cibleDuLien('en', '/')).toEqual({ href: '/en', langue: 'en' });
     expect(cibleDuLien('en', '/?a=1#b')).toEqual({ href: '/en?a=1#b', langue: 'en' });
     expect(cibleDuLien('en', '/apprendre')).toEqual({ href: '/en/apprendre', langue: 'en' });
-    expect(cibleDuLien('en', '/sante')).toEqual({ href: '/sante', langue: 'fr' });
+    expect(cibleDuLien('en', '/sante')).toEqual({ href: '/en/sante', langue: 'en' });
+    expect(cibleDuLien('en', '/communaute')).toEqual({ href: '/communaute', langue: 'fr' });
     expect(cibleDuLien('fr', '/')).toEqual({ href: '/', langue: 'fr' });
     expect(cibleDuLien('en', '/en/sante')).toEqual({ href: '/en/sante', langue: 'en' });
     expect(cibleDuLien('en', 'https://example.test/')).toEqual({ href: 'https://example.test/', langue: null });
@@ -157,7 +159,7 @@ describe('adresses par langue', () => {
       canonical: '/en',
       languages: { 'fr-CA': '/', 'en-CA': '/en', 'x-default': '/' },
     });
-    expect(alternatesDe('/sante', 'fr', ['fr', 'en'])).toEqual({ canonical: '/sante' });
+    expect(alternatesDe('/communaute', 'fr', ['fr', 'en'])).toEqual({ canonical: '/communaute' });
   });
 
   it('chaque page traduite a sa route, et figure dans la carte du site sauf si elle est hors indexation', () => {
@@ -327,11 +329,11 @@ describe('messages des comptes', () => {
 const RESTE_FRANCAIS =
   /[«»]|\s[:;?!]|\b(le|la|les|de|des|du|un|une|au|aux|et|ou|est|sont|sera|vous|votre|vos|sur|pour|dans|avec|sans|pas|ne|que|qui|ce|cette)\b/i;
 
-describe('pages de contenu en anglais (légal, questions fréquentes, contact, rubriques S’entraîner et Apprendre)', () => {
+describe('pages de contenu en anglais (légal, questions fréquentes, contact, rubriques S’entraîner, Apprendre, Santé)', () => {
   const legales = pagesTraduites('en').filter((page) => page.startsWith('/legal/'));
   const traduites = contenusTraduits('en').map((page) => page.href);
 
-  it('les pages légales, les questions fréquentes, le contact et les rubriques S’entraîner et Apprendre ont leur page anglaise ; aucune traduction sans être servie, aucun repli', () => {
+  it('les pages légales, les questions fréquentes, le contact et les rubriques S’entraîner, Apprendre et Santé ont leur page anglaise ; aucune traduction sans être servie, aucun repli', () => {
     expect(legales).toEqual([
       '/legal/confidentialite',
       '/legal/conditions',
@@ -352,6 +354,11 @@ describe('pages de contenu en anglais (légal, questions fréquentes, contact, r
       '/apprendre/cours/allures-et-efforts',
       '/apprendre/cours/echauffement-et-retour-au-calme',
       '/apprendre/methodes-du-monde',
+      '/sante',
+      '/sante/prevenir-les-blessures',
+      '/sante/recuperation-et-auto-massage',
+      '/sante/mobilite',
+      '/sante/renforcement',
     ]);
     for (const href of traduites) {
       expect(trouverContenu(href, 'en')?.locale, href).toBe('en');
@@ -359,9 +366,9 @@ describe('pages de contenu en anglais (légal, questions fréquentes, contact, r
       expect(pageTraduite('en', href), href).toBe(true);
     }
     expect(contenusTraduits('fr')).toEqual([]);
-    // Une page non traduite n'est jamais servie en français sous une adresse anglaise : la rubrique Santé, pas encore
-    // traduite, et la page Athlète et coach, dont le palmarès attend la validation du coach.
-    for (const href of ['/sante', '/sante/renforcement', '/athlete-et-coach']) {
+    // Une page non traduite n'est jamais servie en français sous une adresse anglaise : la sortie de groupe de la
+    // communauté, pas encore traduite, et la page Athlète et coach, dont le palmarès attend la validation du coach.
+    for (const href of ['/communaute/sortie-montreal', '/athlete-et-coach']) {
       expect(trouverContenu(href, 'en'), href).toBeUndefined();
       expect(pageTraduite('en', href), href).toBe(false);
       expect(trouverContenu(href)?.href, href).toBe(href);
@@ -508,7 +515,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
     // titre français est celui de la page française (« Chronomètre »), un autre sinon (« Outils » et « Outils pour le
     // coureur »). L'accueil, dont le titre est le nom du site, et les pages des comptes, hors carte, n'y entrent pas.
     const comparees = pagesTraduites('en').filter((href) => href !== '/' && sitePages.some((p) => p.href === href));
-    expect(comparees.length).toBeGreaterThanOrEqual(22);
+    expect(comparees.length).toBeGreaterThanOrEqual(27);
     for (const href of comparees) {
       const page = sitePages.find((p) => p.href === href);
       const francais = titreAffiche(href, 'fr');
@@ -659,10 +666,8 @@ describe('cours et vidéothèque en anglais', () => {
     for (const fiche of [...coursFiches, methodesDuMonde]) {
       expect(videosCatalogue.filter((v) => v.fiche === fiche.href).length, fiche.href).toBe(1);
     }
-    expect(videosCatalogue.filter((v) => !pageTraduite('en', v.fiche)).map((v) => v.fiche)).toEqual([
-      '/sante/renforcement',
-      '/sante/recuperation-et-auto-massage',
-    ]);
+    // Depuis la traduction de la rubrique Santé, chaque fiche vers laquelle renvoie la vidéothèque existe en anglais.
+    expect(videosCatalogue.filter((v) => !pageTraduite('en', v.fiche)).map((v) => v.fiche)).toEqual([]);
   });
 
   it('les thèmes ont leur nom dans chaque langue ; recherche et tri se font dans la langue de la page', () => {

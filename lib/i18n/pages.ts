@@ -46,7 +46,7 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/outils/allure',
     // Rubrique Apprendre (docs/decisions.md, « Cours en anglais ») : la page de la rubrique, les six fiches de cours et
     // Méthodes du monde dans lib/contenu/apprendre-en.ts ; la vidéothèque, ses textes dans lib/i18n/textes/videos.ts et
-    // son catalogue dans lib/contenu/videos-en.ts. Les fiches de santé vers lesquelles elle renvoie restent en français.
+    // son catalogue dans lib/contenu/videos-en.ts.
     '/apprendre',
     '/apprendre/cours/foulee-et-cadence',
     '/apprendre/cours/progresser-sans-se-blesser',
@@ -56,6 +56,14 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/apprendre/cours/echauffement-et-retour-au-calme',
     '/apprendre/methodes-du-monde',
     '/videos',
+    // Rubrique Santé (docs/decisions.md, « Santé en anglais ») : la page de la rubrique et ses quatre fiches dans
+    // lib/contenu/sante-en.ts. Information générale, jamais un diagnostic ; deux fiches gardent la mention « à valider
+    // par un kinésithérapeute ».
+    '/sante',
+    '/sante/prevenir-les-blessures',
+    '/sante/recuperation-et-auto-massage',
+    '/sante/mobilite',
+    '/sante/renforcement',
   ],
 };
 

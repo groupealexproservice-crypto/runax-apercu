@@ -1456,3 +1456,62 @@ offrir de lien, en ont maintenant un, dans les deux langues (plus bas).
 - **Retour arrière** : retirer les neuf adresses de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet ces adresses anglaises
   en 404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées. Le lien de chaque carte vers
   sa fiche et la ligne d'état de l'accueil anglais ne dépendent pas de ce retrait et restent.
+
+## Santé en anglais (20 décembre 2026)
+
+Septième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit la rubrique
+Santé du coureur et ses quatre fiches : prévenir les blessures, récupération et auto-massage, mobilité, renforcement.
+Ces pages répondent sous `/en/…` seulement si l'anglais est servi. Avec ce lot, 28 des 33 pages de la carte du site sont
+en anglais ; restent en français le générateur de plan, l'import d'une sortie, la rubrique Communauté, la sortie de
+Montréal et la page Athlète et coach.
+
+### Ce qui est traduit, et comment
+
+- **Choix** : la rubrique et ses fiches sont des pages de contenu : leur traduction est dans `lib/contenu/sante-en.ts`,
+  vérifiée par les mêmes tests que les autres pages de contenu (même forme que la page française, cartes, étiquettes et
+  mention santé comprises, aucun texte recopié tel quel, aucun mot français courant, aucun terme interdit). Les deux
+  fiches marquées « À valider par un kinésithérapeute » (« Récupération et auto-massage », « Renforcement du coureur »)
+  gardent cette marque en anglais (« To be validated by a physiotherapist »), sur leur carte et sur leur page, ainsi que
+  la mention santé complète (« Content to be validated by a physiotherapist. »).
+- **Raison** : traduire ne change pas l'état de relecture. La relecture d'un kinésithérapeute reste à faire
+  (`docs/mise-en-ligne.md`, point 2.3) ; elle vaudra pour les deux langues, car le texte anglais suit le français phrase
+  pour phrase, sans rien ajouter.
+
+### Information, jamais un diagnostic
+
+- **Choix** : l'anglais n'emploie ni « diagnosis » ni « guarantee », termes refusés par les tests des pages anglaises :
+  « Information, not medical advice », « It does not replace a medical assessment », « These are cautious suggestions
+  and promise nothing ». Il dit « physiotherapist » là où le français nomme le physiothérapeute ou le kinésithérapeute,
+  et suit l'orthographe canadienne déjà employée ailleurs (« recognized », « program »).
+- **Raison** : règle du projet : les éléments médicaux sont de l'information ou de l'auto-déclaration, jamais un
+  diagnostic, et rien n'est promis.
+
+### Liens vers la rubrique depuis les pages anglaises
+
+- Le lien « Health » de l'en-tête, la carte « Runner health » de l'accueil anglais, les résultats d'Alex et le lien
+  « Read the written guide » des cartes de la vidéothèque mènent maintenant aux pages anglaises, sans la marque « FR ».
+  Chaque fiche vers laquelle renvoie la vidéothèque existe désormais en anglais ; un test le vérifie.
+
+### Exemple de page restée en français, dans les tests
+
+- **Choix** : les tests qui prenaient la rubrique Santé comme exemple de page restée en français (aiguillage des
+  adresses, page introuvable sous `/en/…`, lien signalé « FR » depuis l'en-tête et l'accueil anglais, plan du site)
+  prennent maintenant la rubrique Communauté (`/communaute`, `/en/communaute`). La recherche d'Alex « free group » mène
+  à la page française « Free group run in Montréal », signalée. La page Athlète et coach reste l'autre exemple (palmarès
+  à valider).
+
+### Titres des pages
+
+- **Choix** : le test qui compare le titre anglais de la carte du site au titre de sa page couvre aussi les cinq pages
+  de la rubrique, soit 27 pages (l'accueil, dont le titre est le nom du site, n'y entre pas).
+
+### Parcours navigateur
+
+- **Choix** : le second serveur (anglais servi) ouvre la rubrique anglaise (titre, mention santé courte, deux cartes
+  marquées « To be validated by a physiotherapist », la carte « Mobility » sans marque), suit la carte du renforcement
+  jusqu'à sa fiche (titre, marque, mention santé complète et son lien vers l'avertissement santé anglais, fil d'Ariane,
+  version française liée, adresse canonique, version française dans les liens `hreflang`), vérifie qu'une fiche
+  d'information générale (« Preventing injuries ») n'a que la mention courte, puis charge la version française, qui
+  garde sa mention. Chaque page anglaise est aussi vérifiée : statut 200, `lang="en-CA"`, aucune violation WCAG 2.2 AA.
+- **Retour arrière** : retirer les cinq adresses de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet ces adresses anglaises
+  en 404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées « FR ».

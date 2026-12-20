@@ -46,7 +46,8 @@ describe('langue de la requête', () => {
     expect(await langueDeLaRequete()).toBe('en');
     expect(await adresseDansLaLangue('/')).toBe('/en');
     expect(await adresseDansLaLangue('/apprendre')).toBe('/en/apprendre');
-    expect(await adresseDansLaLangue('/sante')).toBe('/sante');
+    expect(await adresseDansLaLangue('/sante')).toBe('/en/sante');
+    expect(await adresseDansLaLangue('/communaute')).toBe('/communaute');
   });
 });
 
@@ -75,8 +76,9 @@ describe('plan du site et robots.txt', () => {
     };
     expect(entrees.find((e) => e.url === `${URL_SITE}/en/legal/confidentialite`)?.alternates).toEqual(legale);
     // Une page non traduite reste seule, en français.
-    expect(entrees.find((e) => e.url === `${URL_SITE}/sante`)?.alternates).toBeUndefined();
-    expect(entrees.some((e) => e.url === `${URL_SITE}/en/sante`)).toBe(false);
+    expect(entrees.find((e) => e.url === `${URL_SITE}/communaute`)).toBeDefined();
+    expect(entrees.find((e) => e.url === `${URL_SITE}/communaute`)?.alternates).toBeUndefined();
+    expect(entrees.some((e) => e.url === `${URL_SITE}/en/communaute`)).toBe(false);
     // Une fiche de cours traduite figure dans les deux langues, liées entre elles.
     expect(entrees.find((e) => e.url === `${URL_SITE}/en/apprendre/cours/sortie-longue`)?.alternates).toEqual({
       languages: {
@@ -85,8 +87,8 @@ describe('plan du site et robots.txt', () => {
       },
     });
     // Une entrée de plus qu'en français seul par page traduite et indexable (l'accueil, les pages légales, la
-    // rubrique RUNAX, les outils et la rubrique Apprendre) ; les pages des comptes et le contact, hors indexation, n'y
-    // sont dans aucune langue.
+    // rubrique RUNAX, les outils, les rubriques Apprendre et Santé) ; les pages des comptes et le contact, hors
+    // indexation, n'y sont dans aucune langue.
     const traduitesIndexables = pagesTraduites('en').filter(
       (page) => !estHorsIndex(page) && sitePages.some((p) => p.href === page),
     );
@@ -113,6 +115,11 @@ describe('plan du site et robots.txt', () => {
       '/apprendre/cours/echauffement-et-retour-au-calme',
       '/apprendre/methodes-du-monde',
       '/videos',
+      '/sante',
+      '/sante/prevenir-les-blessures',
+      '/sante/recuperation-et-auto-massage',
+      '/sante/mobilite',
+      '/sante/renforcement',
     ]);
     expect(entrees.some((e) => e.url.endsWith('/contact'))).toBe(false);
     // Le générateur de plan et l'import d'une sortie, non traduits, restent seuls, en français.
