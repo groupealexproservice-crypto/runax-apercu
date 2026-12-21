@@ -38,6 +38,27 @@ test('Alex est désactivé par défaut et ne propose que la recherche de pages',
   await expect(page.getByRole('searchbox')).toBeVisible();
 });
 
+test('la sortie longue suit le jour choisi, le lundi compris, et la liste montre le jour du plan', async ({ page }) => {
+  await page.goto('/entrainement/plans');
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  const jours = page.getByRole('group', { name: /^Jours disponibles/ });
+  const longue = page.getByLabel('Jour de la sortie longue');
+  await expect(longue.locator('option:checked')).toHaveText('Dimanche');
+  // Le jour de la sortie longue décoché : la liste montre le dernier jour coché, celui que le plan prendra.
+  await jours.getByLabel('Dimanche').uncheck();
+  await expect(longue.locator('option:checked')).toHaveText('Samedi');
+  await jours.getByLabel('Dimanche').check();
+  await expect(longue.locator('option:checked')).toHaveText('Dimanche');
+  // Le lundi (premier jour de la semaine) se choisit comme les autres.
+  await jours.getByLabel('Lundi').check();
+  await longue.selectOption({ label: 'Lundi' });
+  await page.getByRole('button', { name: /Générer le plan/ }).click();
+  const semaines = page.locator('article.plan-semaine');
+  await expect(semaines).toHaveCount(8);
+  await expect(semaines.first().locator('li strong').first()).toHaveText('Lundi : Sortie longue');
+  await expect(semaines.first().locator('li strong').filter({ hasText: 'Sortie longue' })).toHaveCount(1);
+});
+
 test('le calculateur d’allure donne une allure et des estimations', async ({ page }) => {
   await page.goto('/outils/allure');
   await page.getByLabel('Temps réalisé').fill('25:00');

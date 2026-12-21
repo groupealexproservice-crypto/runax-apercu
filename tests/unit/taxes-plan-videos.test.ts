@@ -7,7 +7,13 @@ import {
   formaterMontant,
   formaterTaux,
 } from '@/lib/domain/taxes';
-import { genererPlan, seancesDuresAdjacentes, validerParametres, type ParametresPlan } from '@/lib/domain/plan';
+import {
+  genererPlan,
+  jourDeSortieLongue,
+  seancesDuresAdjacentes,
+  validerParametres,
+  type ParametresPlan,
+} from '@/lib/domain/plan';
 import { filtrerVideos, trierVideos, type ItemVideo } from '@/lib/domain/videotheque';
 
 describe('taxes du Québec', () => {
@@ -70,6 +76,27 @@ describe('générateur de plan (exemple)', () => {
     expect(premiere?.seances.find((s) => s.type === 'sortie-longue')?.jour).toBe(6);
     expect(premiere?.seances.find((s) => s.type === 'seuil')?.jour).toBe(0);
     expect(seancesDuresAdjacentes(plan)).toBe(0);
+  });
+
+  it('place la sortie longue le jour choisi, le lundi (jour 0) compris', () => {
+    for (const choisi of [0, 2, 4, 6] as const) {
+      const plan = genererPlan({ ...base, sortieLongueJour: choisi });
+      expect(plan.parametres.sortieLongueJour).toBe(choisi);
+      for (const semaine of plan.semaines) {
+        expect(semaine.seances.filter((s) => s.type === 'sortie-longue').map((s) => s.jour)).toEqual([choisi]);
+      }
+      expect(seancesDuresAdjacentes(plan)).toBe(0);
+    }
+  });
+
+  it('prend le dernier jour disponible quand le jour choisi ne l’est pas', () => {
+    expect(jourDeSortieLongue([1, 3, 5], 0)).toBe(5);
+    expect(jourDeSortieLongue([5, 1, 3], undefined)).toBe(5);
+    expect(jourDeSortieLongue([3, 0], 0)).toBe(0);
+    expect(jourDeSortieLongue([], 2)).toBeUndefined();
+    const plan = genererPlan({ ...base, joursDisponibles: [1, 3, 5], sortieLongueJour: 0 });
+    expect(plan.parametres.sortieLongueJour).toBe(5);
+    expect(plan.semaines[0]?.seances.find((s) => s.type === 'sortie-longue')?.jour).toBe(5);
   });
 
   it('allège une semaine sur quatre, avec moins de volume que la précédente', () => {

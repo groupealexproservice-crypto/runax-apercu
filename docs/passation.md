@@ -1,8 +1,8 @@
 # Passation de la plateforme
 
-_Mise à jour : 21 décembre 2026, vers 20 h 48 UTC, après une correction de l'outil de migration (date de fermeture des
-anciens signalements), qui suit Mon espace en anglais, troisième partie. Ce document se suffit à lui-même : il permet de
-reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
+_Mise à jour : 21 décembre 2026, vers 21 h 03 UTC, après une correction du générateur de plan (sortie longue choisie le
+lundi). Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique des conversations. Il est
+mis à jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
 changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`, sans modifier le code
@@ -120,24 +120,25 @@ dans `docs/decisions.md`.
 | Interface en anglais (11e partie) : Mon espace (début)           | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `cf1697c`                                                        |
 | Interface en anglais (12e partie) : Mon espace (suite)           | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `b952d7c`                                                        |
 | Interface en anglais (13e partie) : Mon espace (confidentialité) | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `0ff4f69`                                                        |
-| Outil de migration : anciens signalements fermés                 | Fait (aucune donnée réelle concernée)                                | voir `git log` (commit « Outil de migration »)                   |
+| Outil de migration : anciens signalements fermés                 | Fait (aucune donnée réelle concernée)                                | `e55021a`                                                        |
+| Générateur de plan : sortie longue du lundi                      | Fait (les plans enregistrés ne changent pas)                         | voir `git log` (commit « Générateur de plan »)                   |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 21 décembre 2026, après la correction de l'outil de migration)
+## 5. Tests et résultats (dernière mesure : 21 décembre 2026, après la correction du générateur de plan)
 
-La répétition de migration et l'exercice de restauration ont été refaits après la correction de l'outil de migration.
-Depuis la migration 0009 (langue du texte lu avec chaque accord), les données fictives comptent un accord donné sur le
-texte anglais.
+La répétition de migration et l'exercice de restauration ont été refaits après la correction de l'outil de migration ;
+celle du générateur de plan ne touche ni les données ni la base. Depuis la migration 0009 (langue du texte lu avec
+chaque accord), les données fictives comptent un accord donné sur le texte anglais.
 
 | Suite                                                    | Résultat                                                                                                                                                                                               |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                                                                              |
-| Tests unitaires (`npm test`)                             | 807 réussis, 45 fichiers                                                                                                                                                                               |
+| Tests unitaires (`npm test`)                             | 809 réussis, 45 fichiers                                                                                                                                                                               |
 | Tests PostgreSQL (`npm run test:postgres`)               | 205 réussis, 18 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                            |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0009), dont trois cas de langue                                                                                                               |
-| Parcours navigateur (`npm run e2e`)                      | 266 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 260 sur le fichier JSON, où quatre parcours propres à PostgreSQL (8 essais) sont sautés ; second serveur avec `fr,en` |
+| Parcours navigateur (`npm run e2e`)                      | 268 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 262 sur le fichier JSON, où quatre parcours propres à PostgreSQL (8 essais) sont sautés ; second serveur avec `fr,en` |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée)                                                         |
 | Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 210 lignes : sauvegarde 0,78 s, restauration vérifiée 1,14 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)                                                           |
 
@@ -383,9 +384,14 @@ complétés autrement que par l'application. Dans l'application : un champ compl
 que l'outil complète déjà ou dans une autre. Les cinq qui touchent la date de fermeture font aussi échouer l'import dans
 PostgreSQL ; sans la correction, cet import échoue sur la contrainte `signalements_ferme_si_traite`, sans rien écrire.
 
-Dernière CI verte mesurée avant ce commit : `0ff4f69`, Mon espace en anglais, troisième partie (exécution 50892050092 :
-805 unitaires, 204 PostgreSQL, parcours 260 sur le fichier JSON et 266 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20,
-exercice de restauration sur 50 210 lignes : restauration vérifiée 0,88 s). La CI de chaque commit poussé est visible
+Pour la correction du générateur de plan, cinq erreurs volontaires font chacune échouer au moins un test : le lundi de
+nouveau ignoré (tests unitaires et parcours navigateur) ; le générateur revenu à son ancienne condition, le premier jour
+disponible pris au lieu du dernier, un jour choisi gardé alors qu'il n'est plus disponible (tests unitaires) ; la liste
+du formulaire revenue au jour choisi même décoché (parcours navigateur).
+
+Dernière CI verte mesurée avant ce commit : `e55021a`, correction de l'outil de migration (exécution 50895758596 : 807
+unitaires, 205 PostgreSQL, parcours 260 sur le fichier JSON et 266 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20,
+exercice de restauration sur 50 210 lignes : restauration vérifiée 0,91 s). La CI de chaque commit poussé est visible
 dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
@@ -494,6 +500,12 @@ Montréal et trois parties de Mon espace sont traduits, à relire) ; suspension 
 
 Fait depuis la mise à jour précédente :
 
+- **Générateur de plan : sortie longue du lundi** : une sortie longue choisie le lundi était ignorée (le lundi porte le
+  numéro 0, que le générateur prenait pour une absence de choix) et tombait le dernier jour disponible. Une seule règle
+  (`jourDeSortieLongue`) sert désormais au générateur et à la liste du formulaire, qui montre toujours le jour du plan,
+  même quand le jour choisi a été décoché. Les plans enregistrés ne changent pas. Une question sur l'enchaînement d'une
+  semaine à l'autre est posée au coach (`docs/a-confirmer.md`). Choix et raisons : `docs/decisions.md`, « Générateur de
+  plan : sortie longue du lundi ».
 - **Outil de migration : anciens signalements fermés** : l'outil (`lireFichierDonnees`) donne maintenant à un
   signalement fermé écrit avant la modération (C2), sans date de fermeture, sa date de création, comme l'application
   (`completerDonnees`) et la migration 0004. L'import de tels fichiers échouait sur une contrainte de la base, sans rien

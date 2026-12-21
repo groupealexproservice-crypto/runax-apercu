@@ -9,6 +9,7 @@ import {
   LIMITES_PLAN,
   OBJECTIFS,
   genererPlan,
+  jourDeSortieLongue,
   libelleObjectif,
   nomJour,
   validerParametres,
@@ -247,7 +248,7 @@ export function GenerateurPlan({ connecte, modification }: { connecte: boolean; 
             <span>{t.sortieLongue}</span>
             <select
               className="select"
-              value={p.sortieLongueJour ?? ''}
+              value={jourDeSortieLongue(p.joursDisponibles, p.sortieLongueJour) ?? ''}
               onChange={(e) => setP((x) => ({ ...x, sortieLongueJour: Number(e.target.value) as Jour }))}
             >
               {sortiesPossibles.map((j) => (

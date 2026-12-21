@@ -17,6 +17,11 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
 - Le palmarès publié sur le site (`lib/contenu/runax.ts`, page « Athlète et coach ») est : 5 fois champion de France ; 12 fois champion de Tunisie ; deux participations aux championnats du monde, dont une finale ; finaliste aux championnats d'Afrique ; meilleure performance 8:33.23 au 3 000 m steeple (Montbéliard, 1er juin 2016). **À valider par le coach.**
 - Deux versions du brief ne donnent pas les mêmes chiffres. La section 2.2 du prompt final donne 12 titres de champion de Tunisie, comme le site. Une autre version du brief donne 20 titres de champion de Tunisie et un titre de champion de la Méditerranée, que le site ne reprend pas. Le coach doit confirmer le nombre de titres et dire si le titre de champion de la Méditerranée est établi.
 - Le titre affiché est « athlète et coach ». Le mot « fondateur » ne doit pas apparaître.
+- **Plan d'exemple** (`lib/domain/plan.ts`) : deux séances dures (séance clé, sortie longue) ne se suivent jamais dans
+  une même semaine, mais le passage d'une semaine à l'autre n'est pas regardé. Avec une sortie longue le dimanche, la
+  séance clé peut tomber le lundi suivant ; avec une sortie longue le lundi, possible depuis le 21 décembre 2026, elle
+  peut tomber le dimanche d'avant. Le coach doit dire s'il faut aussi éviter ces cas ; changer la règle changerait des
+  plans déjà générés.
 
 ## Sortie gratuite à Montréal
 

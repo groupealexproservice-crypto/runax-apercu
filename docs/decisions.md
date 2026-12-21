@@ -2064,3 +2064,30 @@ schéma de la base.
   PostgreSQL.
 - **Retour arrière** : retirer la boucle des signalements de `lireFichierDonnees`, avec les tests qui l'exigent ;
   l'import de ces anciens fichiers échoue de nouveau sur la contrainte de la base, sans rien écrire.
+
+## Générateur de plan : sortie longue du lundi (21 décembre 2026)
+
+Correction d'un bogue du générateur de plan d'exemple, trouvé en préparant la quatorzième partie de l'interface en
+anglais.
+
+- **Constat** : le générateur ne gardait le jour choisi pour la sortie longue que si sa valeur était « vraie » en
+  JavaScript (`p.sortieLongueJour && …`). Le lundi porte le numéro 0 : choisi dans la liste, il était ignoré, et la
+  sortie longue tombait le dernier jour disponible alors que la liste affichait « Lundi ». La liste avait un second
+  écart : quand le jour de la sortie longue était décoché, elle montrait le premier jour restant, alors que le plan
+  prenait le dernier.
+- **Choix** : une seule règle, `jourDeSortieLongue` (`lib/domain/plan.ts`) : le jour choisi s'il fait partie des jours
+  disponibles, le lundi compris, sinon le dernier jour disponible. Le générateur l'applique, et la liste du formulaire
+  affiche le jour qu'elle donne : le jour montré est toujours celui du plan. Le choix reste en mémoire : si son jour est
+  coché de nouveau, il revient.
+- **Plans enregistrés** : aucun ne change. Un plan enregistré garde ses séances et, dans ses paramètres, le jour que le
+  générateur a réellement utilisé (jamais le lundi, puisqu'il était ignoré) ; le régénérer redonne le même plan.
+- **Hors de cette correction** : la règle « deux séances dures ne se suivent jamais » ne regarde que l'intérieur d'une
+  semaine. Avec une sortie longue le dimanche, la séance clé peut tomber le lundi suivant ; avec une sortie longue le
+  lundi, désormais possible, elle peut tomber le dimanche d'avant. Changer la règle changerait des plans déjà générés :
+  la question est posée au coach (`docs/a-confirmer.md`, « Coach et palmarès »).
+- **Erreurs volontaires** : cinq erreurs introduites une à une font chacune échouer au moins un test : le lundi de
+  nouveau ignoré par la règle (tests unitaires et parcours navigateur) ; le générateur revenu à son ancienne condition,
+  le premier jour disponible pris au lieu du dernier, un jour choisi gardé alors qu'il n'est plus disponible (tests
+  unitaires) ; la liste revenue au jour choisi même décoché (parcours navigateur).
+- **Retour arrière** : revenir à l'ancienne condition dans `genererPlan` et à `p.sortieLongueJour` dans la liste ; les
+  tests ajoutés échouent alors.

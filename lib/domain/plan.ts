@@ -203,6 +203,17 @@ function choisirJourClé(jours: Jour[], longue: Jour): Jour | null {
 }
 
 /**
+ * Jour de la sortie longue : celui choisi s'il fait partie des jours disponibles (le lundi, jour 0, compris), sinon le
+ * dernier jour disponible. Le générateur et la liste du formulaire suivent cette règle : le jour affiché est celui du
+ * plan.
+ */
+export function jourDeSortieLongue(jours: readonly Jour[], choisi: Jour | undefined): Jour | undefined {
+  if (choisi !== undefined && jours.includes(choisi)) return choisi;
+  const tries = [...jours].sort((a, b) => a - b);
+  return tries[tries.length - 1];
+}
+
+/**
  * Génère le plan d'exemple. Titres et descriptions des séances dans la langue demandée : le générateur suit la page,
  * un plan enregistré est généré en français (« Mes plans », dans Mon espace, n'est pas traduit).
  */
@@ -213,8 +224,8 @@ export function genererPlan(p: ParametresPlan, langue: Locale = defaultLocale): 
   if (erreur) throw new RangeError(erreur);
 
   const jours = [...new Set(p.joursDisponibles)].sort((a, b) => a - b) as Jour[];
-  const longue: Jour =
-    p.sortieLongueJour && jours.includes(p.sortieLongueJour) ? p.sortieLongueJour : (jours[jours.length - 1] as Jour);
+  // Au moins deux jours disponibles (validerParametres) : la sortie longue a toujours un jour.
+  const longue = jourDeSortieLongue(jours, p.sortieLongueJour) as Jour;
   const cle = choisirJourClé(jours, longue);
   const base = p.dureeDepartMin ?? 60;
   const niveauFacteur = p.niveau === 'debutant' ? 0.85 : p.niveau === 'avance' ? 1.15 : 1;
