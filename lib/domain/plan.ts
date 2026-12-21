@@ -3,7 +3,7 @@
  * Ce sont des EXEMPLES de structure : chaque plan affiché porte la mention « Exemple »
  * et doit être validé par un entraîneur avant usage. Aucune allure cible n'est calculée ici.
  * Les textes (objectifs, jours, séances, messages de la validation) existent en français et en anglais ; le
- * français est la langue par défaut : un plan enregistré dans Mon espace, qui n'est pas traduit, reste en
+ * français est la langue par défaut : un plan enregistré dans Mon espace (« Mes plans », pas traduit) reste en
  * français. Les messages de la validation sont dans messages/*.json (« plan.errors »).
  */
 
@@ -204,7 +204,7 @@ function choisirJourClé(jours: Jour[], longue: Jour): Jour | null {
 
 /**
  * Génère le plan d'exemple. Titres et descriptions des séances dans la langue demandée : le générateur suit la page,
- * un plan enregistré est généré en français (Mon espace n'est pas traduit).
+ * un plan enregistré est généré en français (« Mes plans », dans Mon espace, n'est pas traduit).
  */
 export function genererPlan(p: ParametresPlan, langue: Locale = defaultLocale): PlanGenere {
   const erreur = validerParametres(p, langue);

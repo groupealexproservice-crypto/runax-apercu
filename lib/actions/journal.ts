@@ -37,8 +37,8 @@ function entierOuNul(formData: FormData, nom: string): number | null {
 
 /**
  * Crée ou modifie une sortie (selon la présence de `sortieId`). Renvoie l'identifiant ou l'état d'erreur. Messages
- * dans la langue de la page qui envoie le formulaire (messages/*.json, « run ») : l'import d'une sortie est traduit,
- * les pages de Mon espace sont en français.
+ * dans la langue de la page qui envoie le formulaire (messages/*.json, « run ») : l'import d'une sortie, la nouvelle
+ * sortie et sa modification, dans Mon espace, sont traduits.
  */
 async function enregistrer(formData: FormData, origine: OrigineSortie): Promise<EtatForm | { id: string }> {
   const langue = await langueDeLaRequete();
@@ -82,7 +82,7 @@ export async function enregistrerSortie(_etat: EtatForm, formData: FormData): Pr
 /**
  * Enregistre le résumé d'un fichier importé (FIT, GPX ou TCX) : seuls les chiffres, la date et le titre sont gardés,
  * plus la fréquence cardiaque moyenne et maximale si la personne a donné son accord « sante ». La page de la sortie,
- * dans Mon espace, n'est pas traduite : depuis l'import en anglais, la redirection mène à la page française.
+ * dans Mon espace, est traduite : depuis l'import en anglais, la redirection mène à sa page anglaise.
  */
 export async function enregistrerImport(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const resultat = await enregistrer(formData, 'fichier');
@@ -93,9 +93,10 @@ export async function enregistrerImport(_etat: EtatForm, formData: FormData): Pr
   return resultat;
 }
 
+/** Supprime une sortie du journal, puis revient au journal, dans la langue de la page. */
 export async function supprimerMaSortie(formData: FormData): Promise<void> {
   const usager = await usagerCourant();
-  if (!usager) redirect('/compte/connexion?suite=/mon-espace/sorties');
+  if (!usager) redirect(await adresseDansLaLangue('/compte/connexion?suite=/mon-espace/sorties'));
   try {
     await supprimerSortie(usager.id, texteDe(formData, 'sortieId'));
   } catch (erreur) {
@@ -103,12 +104,15 @@ export async function supprimerMaSortie(formData: FormData): Promise<void> {
   }
   revalidatePath('/mon-espace/sorties');
   revalidatePath('/communaute');
-  redirect('/mon-espace/sorties');
+  redirect(await adresseDansLaLangue('/mon-espace/sorties'));
 }
 
+/** Change la visibilité d'une sortie ; messages dans la langue de la page (messages/*.json, « run.share »). */
 export async function changerPartage(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
   const usager = await usagerCourant();
-  if (!usager) return { message: 'Connectez-vous pour modifier le partage.' };
+  if (!usager) return { message: t('run.share.signIn') };
   const sortieId = texteDe(formData, 'sortieId');
   const partage: Partage = texteDe(formData, 'partage') === 'membres' ? 'membres' : 'prive';
   const valeurs = { partage };
@@ -116,7 +120,8 @@ export async function changerPartage(_etat: EtatForm, formData: FormData): Promi
     await definirPartage(usager.id, sortieId, partage, caseCochee(formData, 'consentement'));
   } catch (erreur) {
     if (erreur instanceof ErreurMetier) {
-      return { erreurs: { consentement: erreur.message }, message: erreur.message, valeurs };
+      const message = erreur.dans(langue);
+      return { erreurs: { consentement: message }, message, valeurs };
     }
     throw erreur;
   }
@@ -124,10 +129,7 @@ export async function changerPartage(_etat: EtatForm, formData: FormData): Promi
   revalidatePath('/communaute');
   return {
     reussi: true,
-    message:
-      partage === 'membres'
-        ? 'Sortie partagée avec les membres dans le fil de la communauté.'
-        : 'Sortie retirée du fil. Elle reste visible seulement dans votre journal.',
+    message: partage === 'membres' ? t('run.share.shared') : t('run.share.unshared'),
     valeurs,
   };
 }

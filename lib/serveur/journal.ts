@@ -68,7 +68,7 @@ function parDateDecroissante(a: SortieStockee, b: SortieStockee): number {
 /** La sortie de cette personne, verrouillée jusqu'à la fin de la transaction. Introuvable si elle est à une autre. */
 async function sortieDeUsager(d: Depots, usagerId: string, sortieId: string): Promise<SortieStockee> {
   const sortie = await d.sorties.parId(sortieId, { verrouiller: true });
-  if (!sortie || sortie.auteurId !== usagerId) throw new ErreurMetier('Cette sortie est introuvable.');
+  if (!sortie || sortie.auteurId !== usagerId) throw ErreurMetier.traduite('run.save.notFound');
   return sortie;
 }
 
@@ -187,10 +187,10 @@ export async function definirPartage(
       return;
     }
     if (!consenti) {
-      throw new ErreurMetier('Cochez la case pour confirmer le partage de cette sortie avec les membres.');
+      throw ErreurMetier.traduite('run.share.consent');
     }
     if (!peutPartager(sortie.origine)) {
-      throw new ErreurMetier('Cette sortie ne peut pas être partagée avec les membres.');
+      throw ErreurMetier.traduite('run.share.notAllowed');
     }
     await exigerAdresseConfirmee(d, usagerId);
     if (sortie.partage !== 'membres') {

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { createElement, Fragment, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -8,8 +8,10 @@ import fr from '@/messages/fr.json';
 import { GenerateurPlan } from '@/components/entrainement/GenerateurPlan';
 import { PlanAffiche } from '@/components/entrainement/PlanAffiche';
 import { CarteSortie } from '@/components/espace/CarteSortie';
+import { MenuEspace } from '@/components/espace/MenuEspace';
 import { FournisseurLangue } from '@/components/i18n/Langue';
 import { balisesDe, texteRiche } from '@/components/i18n/riche';
+import { FormulairePartage } from '@/components/journal/FormulairePartage';
 import { FormulaireSortie } from '@/components/journal/FormulaireSortie';
 import { bilanMasque, descriptionProfil, libelleMetres, resumeReglages } from '@/components/outils/libelles-import';
 import { config } from '@/lib/config';
@@ -60,12 +62,13 @@ import {
   localePath,
   type Locale,
 } from '@/lib/i18n/locales';
-import { getT } from '@/lib/i18n/messages';
+import { getT, type MessageKey } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
 import { aiguiller, alternatesDe, cibleDuLien, langueServiePour, pageTraduite, pagesTraduites } from '@/lib/i18n/pages';
 import { textesAbonnement } from '@/lib/i18n/textes/abonnement';
 import { textesAccueil } from '@/lib/i18n/textes/accueil';
 import { textesCommunaute } from '@/lib/i18n/textes/communaute';
+import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesImport } from '@/lib/i18n/textes/import';
 import { textesOutils } from '@/lib/i18n/textes/outils';
 import { textesPlanDuSite } from '@/lib/i18n/textes/plan-du-site';
@@ -79,6 +82,19 @@ import { ErreurMetier } from '@/lib/serveur/erreurs';
 // Le générateur de plan importe ses actions serveur ; son rendu statique n'en a pas besoin (parcours navigateur :
 // tests/e2e/langues.spec.ts).
 vi.mock('@/lib/actions/plans', () => ({ enregistrerPlan: async () => ({}), modifierMonPlan: async () => ({}) }));
+// Mon espace : le formulaire de partage importe ses actions serveur ; le menu reconnaît la page en cours à son adresse
+// (usePathname, simulé ici ; parcours navigateur : tests/e2e/langues.spec.ts).
+vi.mock('@/lib/actions/journal', () => ({
+  changerPartage: async () => ({}),
+  enregistrerImport: async () => ({}),
+  enregistrerSortie: async () => ({}),
+  supprimerMaSortie: async () => undefined,
+}));
+const navigation = vi.hoisted(() => ({ chemin: '/' }));
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  usePathname: () => navigation.chemin,
+}));
 
 /** Chaque texte d'un dictionnaire, par chemin (« nav.learn », « etat.disponibles.0 »). */
 function feuilles(valeur: unknown, prefixe = ''): Map<string, string> {
@@ -217,7 +233,7 @@ describe('adresses par langue', () => {
       href: '/en/compte/reinitialiser#jeton=abc',
       langue: 'en',
     });
-    // Mon espace reste en français : le lien y mène, signalé comme français.
+    // Les pages de Mon espace pas encore traduites restent en français : le lien y mène, signalé comme français.
     expect(cibleDuLien('en', '/mon-espace/securite')).toEqual({ href: '/mon-espace/securite', langue: 'fr' });
   });
 });
@@ -962,7 +978,7 @@ describe('import d’une sortie en anglais (textes, libellés calculés, formula
       'distance : Indiquez une distance entre 0,1 et 300 km, par exemple 10,2.',
       'duree : Indiquez la durée sous la forme h:mm:ss ou mm:ss, par exemple 52:30.',
     ]);
-    // La langue par défaut reste le français : Mon espace, non traduit, n'a rien à passer.
+    // La langue par défaut reste le français.
     const parDefaut = validerSortie(saisie({ date: '' }), '2026-12-20');
     expect(parDefaut.ok ? [] : parDefaut.erreurs.map((e) => e.message)).toEqual(['Indiquez la date de la sortie.']);
     const anglais = validerSortie(saisie({ denivele: '-5', notes: 'n'.repeat(1001) }), '2026-12-20', 'en');
@@ -1012,8 +1028,9 @@ describe('import d’une sortie en anglais (textes, libellés calculés, formula
     }
     expect(anglais).toMatch(/<option value="longue" selected="">Long run<\/option>/);
     expect(anglais).toContain('<option value="autre">Other</option>');
-    // Mon espace n'est pas traduit : depuis une page anglaise, Annuler mène à la page française, signalée.
-    expect(anglais).toMatch(/<a href="\/mon-espace\/sorties" hrefLang="fr-CA" class="btn btn--ghost">Cancel<span/i);
+    // Le journal est traduit : depuis une page anglaise, Annuler mène au journal anglais, sans marque « FR ».
+    expect(anglais).toMatch(/<a [^>]*href="\/en\/mon-espace\/sorties"[^>]*>Cancel<\/a>/);
+    expect(anglais).not.toMatch(/hrefLang/i);
     expect(anglais).not.toMatch(RESTE_FRANCAIS_FORMULAIRE);
     const francais = formulaire('fr');
     for (const texte of [
@@ -1192,7 +1209,7 @@ describe('générateur de plan en anglais (textes, objectifs, jours, séances, v
     for (const [cle, texte] of feuilles(en.plan)) expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
   });
 
-  it('un plan s’affiche dans la langue de la page, avec la mention « exemple » ; Mon espace l’affiche en français', () => {
+  it('un plan s’affiche dans la langue de la page, avec la mention « exemple » ; « Mes plans » l’affiche en français', () => {
     const rendu = (langue: Locale) =>
       sansSeparateurs(
         html(
@@ -1228,7 +1245,7 @@ describe('générateur de plan en anglais (textes, objectifs, jours, séances, v
       expect(francais, texte).toContain(texte);
     }
     expect(francais).toMatch(/<strong>Mardi : Seuil<\/strong> · \d+ min/);
-    // Sans langue, l'affichage reste français (Mon espace n'est pas traduit).
+    // Sans langue, l'affichage reste français (« Mes plans » n'est pas traduit).
     const parDefaut = sansSeparateurs(html(createElement(PlanAffiche, { plan: genererPlan(PARAMETRES) })));
     expect(parDefaut).toMatch(/<strong>Dimanche : Sortie longue<\/strong> · \d+ min/);
   });
@@ -1269,5 +1286,347 @@ describe('générateur de plan en anglais (textes, objectifs, jours, séances, v
     }
     expect(francais).toContain('<option value="semi">Semi-marathon</option>');
     expect(francais).toMatch(/<button[^>]*>Continuer<\/button>/);
+  });
+});
+
+describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une sortie, partage)', () => {
+  /** Routes de l'application (dossiers de app/ avec page.tsx ou route.ts), écrites comme le dossier : « /a/[id] ». */
+  function routesDe(dossier: string, prefixe = ''): string[] {
+    const routes: string[] = [];
+    for (const entree of readdirSync(dossier, { withFileTypes: true })) {
+      if (entree.isFile() && ['page.tsx', 'route.ts'].includes(entree.name))
+        routes.push(prefixe === '' ? '/' : prefixe);
+      // Un groupe « (nom) » ne compte pas dans l'adresse ; un dossier « _nom » n'est pas une route.
+      if (entree.isDirectory() && !entree.name.startsWith('_')) {
+        const segment = /^\(.+\)$/.test(entree.name) ? '' : `/${entree.name}`;
+        routes.push(...routesDe(path.join(dossier, entree.name), `${prefixe}${segment}`));
+      }
+    }
+    return routes;
+  }
+
+  /** Liens d'un rendu : adresse, langue signalée, page en cours et texte visible (sans la marque « FR »). */
+  function liensDe(rendu: string) {
+    return [...rendu.matchAll(/<a ([^>]*)>(.*?)<\/a>/g)].map(([, attributs = '', contenu = '']) => ({
+      href: /\bhref="([^"]*)"/.exec(attributs)?.[1] ?? null,
+      hrefLang: /\bhrefLang="([^"]*)"/.exec(attributs)?.[1] ?? null,
+      courant: /\baria-current="([^"]*)"/.exec(attributs)?.[1] ?? null,
+      texte: contenu.replace(/<span[^]*$/, ''),
+    }));
+  }
+
+  /** Rendu d'un composant de Mon espace dans une langue, à une adresse donnée (usePathname simulé). */
+  function rendu(langue: Locale, chemin: string, element: ReactNode): string {
+    navigation.chemin = chemin;
+    return html(createElement(FournisseurLangue, { langue, langues: ['fr', 'en'] }, element));
+  }
+
+  it('un segment entre crochets vaut pour un seul segment non vide : la page d’une sortie et sa modification suivent la langue, pas les autres pages de Mon espace', () => {
+    for (const page of [
+      '/mon-espace',
+      '/mon-espace/sorties',
+      '/mon-espace/sorties/nouvelle',
+      '/mon-espace/sorties/abc',
+      '/mon-espace/sorties/abc/modifier',
+      '/mon-espace/sorties/abc?x=1#partage',
+    ]) {
+      expect(pageTraduite('en', page), page).toBe(true);
+    }
+    // Ni un segment vide, ni deux segments à la place d'un seul, ni une page sous la modification.
+    for (const page of [
+      '/mon-espace/sorties/',
+      '/mon-espace/sorties//modifier',
+      '/mon-espace/sorties/abc/def',
+      '/mon-espace/sorties/abc/def/modifier',
+      '/mon-espace/sorties/abc/modifier/x',
+      '/mon-espace/sortie/abc',
+    ]) {
+      expect(pageTraduite('en', page), page).toBe(false);
+    }
+    // Les autres pages de Mon espace restent en français, segment variable compris ; le français existe toujours.
+    for (const page of [
+      '/mon-espace/profil',
+      '/mon-espace/connexions',
+      '/mon-espace/confidentialite',
+      '/mon-espace/moderation',
+      '/mon-espace/securite',
+      '/mon-espace/plans',
+      '/mon-espace/plans/abc',
+      '/mon-espace/plans/abc/modifier',
+      '/mon-espace/plans/abc/calendrier',
+      '/mon-espace/coaching',
+      '/mon-espace/coach',
+      '/mon-espace/coach/athletes/abc',
+    ]) {
+      expect(pageTraduite('en', page), page).toBe(false);
+      expect(pageTraduite('fr', page), page).toBe(true);
+    }
+    expect(cibleDuLien('en', '/mon-espace/sorties/abc/modifier')).toEqual({
+      href: '/en/mon-espace/sorties/abc/modifier',
+      langue: 'en',
+    });
+    expect(cibleDuLien('en', '/mon-espace/sorties/abc#partage')).toEqual({
+      href: '/en/mon-espace/sorties/abc#partage',
+      langue: 'en',
+    });
+    expect(cibleDuLien('en', '/mon-espace/plans/abc')).toEqual({ href: '/mon-espace/plans/abc', langue: 'fr' });
+    expect(cibleDuLien('fr', '/mon-espace/sorties/abc')).toEqual({ href: '/mon-espace/sorties/abc', langue: 'fr' });
+    const deux = ['fr', 'en'] as const;
+    expect(aiguiller('/en/mon-espace', deux)).toEqual({ langue: 'en', page: '/mon-espace' });
+    expect(aiguiller('/en/mon-espace/sorties/abc/modifier', deux)).toEqual({
+      langue: 'en',
+      page: '/mon-espace/sorties/abc/modifier',
+    });
+    // Adresse inconnue ou page non traduite : pas de réécriture, donc 404 en anglais ; en français sans l'anglais.
+    expect(aiguiller('/en/mon-espace/sorties/abc/def', deux)).toEqual({ langue: 'en', page: null });
+    expect(aiguiller('/en/mon-espace/plans/abc', deux)).toEqual({ langue: 'en', page: null });
+    expect(aiguiller('/en/mon-espace/sorties/abc', ['fr'])).toEqual({ langue: 'fr', page: null });
+  });
+
+  it('chaque route couverte par la liste y figure elle-même : un segment entre crochets ne traduit aucune page sœur par mégarde', () => {
+    const routes = routesDe(path.join(process.cwd(), 'app'));
+    // Garde-fou : la lecture des dossiers trouve les routes de Mon espace, segments variables et export compris.
+    for (const route of [
+      '/mon-espace',
+      '/mon-espace/export',
+      '/mon-espace/sorties/nouvelle',
+      '/mon-espace/sorties/[id]',
+      '/mon-espace/sorties/[id]/modifier',
+      '/mon-espace/plans',
+      '/mon-espace/plans/[id]',
+    ]) {
+      expect(routes, route).toContain(route);
+    }
+    const liste = new Set(pagesTraduites('en'));
+    const couvertes = routes.filter((route) => pageTraduite('en', route));
+    for (const route of couvertes) expect(liste.has(route), route).toBe(true);
+    // Les cinq pages traduites de Mon espace, et elles seules.
+    expect(couvertes.filter((route) => route.startsWith('/mon-espace')).sort()).toEqual([
+      '/mon-espace',
+      '/mon-espace/sorties',
+      '/mon-espace/sorties/[id]',
+      '/mon-espace/sorties/[id]/modifier',
+      '/mon-espace/sorties/nouvelle',
+    ]);
+  });
+
+  it('les textes de Mon espace ont la même forme, les mêmes marques et les mêmes liens dans chaque langue, sans reste de français', () => {
+    const francais = feuilles(textesEspace.fr);
+    const anglais = feuilles(textesEspace.en);
+    expect([...anglais.keys()].sort()).toEqual([...francais.keys()].sort());
+    for (const [cle, texte] of anglais) {
+      expect(texte.trim(), cle).not.toBe('');
+      expect(variables(texte), cle).toEqual(variables(francais.get(cle) ?? ''));
+      expect(balisesDe(texte), cle).toEqual(balisesDe(francais.get(cle) ?? ''));
+      expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
+    }
+    // Mots communs aux deux langues : « Distance » et « Notes ».
+    expect([...anglais].filter(([cle, texte]) => francais.get(cle) === texte).map(([cle]) => cle)).toEqual([
+      'sortie.distance',
+      'sortie.notes',
+    ]);
+    const tout = [...anglais.values()].join('\n').toLowerCase();
+    for (const interdit of ['olympic', 'founder', 'champion', 'guarantee', 'diagnos']) {
+      expect(tout).not.toContain(interdit);
+    }
+    // Le vocabulaire des pages déjà traduites : « My space », « My log », « Add a run », « kudos », « Privacy… ».
+    for (const langue of ['fr', 'en'] as const) {
+      expect(textesEspace[langue].menu.journal).toBe(textesCommunaute[langue].membre.journal);
+      expect(textesEspace[langue].tableau.ajouter).toBe(textesCommunaute[langue].membre.ajouter);
+      // Le refus d'une sortie non partageable est le message de l'action, dans chaque langue.
+      expect(textesEspace[langue].partage.impossible).toBe(getT(langue)('run.share.notAllowed'));
+    }
+    expect(textesEspace.en.menu.nom).toBe('My space');
+    expect(textesEspace.en.sortie.bravos).toBe('Kudos received');
+    expect(textesEspace.en.sortie.sante).toContain('<lien>Privacy and data</lien>');
+    // Le consentement au partage dit ce que verront les membres, dans les deux langues, sans rien de plus.
+    expect(textesEspace.fr.partage.consentement).toBe(
+      'Je comprends que le titre, la distance, la durée, le dénivelé et les notes de cette sortie seront visibles des membres connectés. Je peux la retirer à tout moment.',
+    );
+    expect(textesEspace.en.partage.consentement).toBe(
+      'I understand that the title, distance, duration, elevation gain and notes of this run will be visible to signed-in members. I can remove it at any time.',
+    );
+  });
+
+  it('les nombres de Mon espace s’accordent selon la langue : 0 et 1 au singulier en français, 1 seulement en anglais', () => {
+    const lead = (langue: Locale) => [0, 1, 2, 12].map((n) => accorder(textesEspace[langue].journal.lead, n, langue));
+    expect(lead('en')).toEqual([
+      '0 runs. Each run stays private until you share it.',
+      '1 run. Each run stays private until you share it.',
+      '2 runs. Each run stays private until you share it.',
+      '12 runs. Each run stays private until you share it.',
+    ]);
+    expect(lead('fr')).toEqual([
+      '0 sortie. Chaque sortie reste privée jusqu’à ce que vous la partagiez.',
+      '1 sortie. Chaque sortie reste privée jusqu’à ce que vous la partagiez.',
+      '2 sorties. Chaque sortie reste privée jusqu’à ce que vous la partagiez.',
+      '12 sorties. Chaque sortie reste privée jusqu’à ce que vous la partagiez.',
+    ]);
+    expect(accorder(textesEspace.en.journal.lead, 1200, 'en')).toBe(
+      '1,200 runs. Each run stays private until you share it.',
+    );
+    const { en: t, fr: f } = { en: textesEspace.en.tableau, fr: textesEspace.fr.tableau };
+    expect([1, 3].map((n) => accorder(t.masques, n, 'en'))).toEqual([
+      'One of your items is hidden',
+      '3 of your items are hidden',
+    ]);
+    expect([1, 3].map((n) => accorder(f.masques, n, 'fr'))).toEqual([
+      'Un de vos contenus est masqué',
+      '3 de vos contenus sont masqués',
+    ]);
+    expect([1, 2].map((n) => accorder(t.mesures, n, 'en'))).toEqual([
+      'A measure applies to your profile',
+      '2 measures apply to your profile',
+    ]);
+    expect([1, 2].map((n) => accorder(f.mesures, n, 'fr'))).toEqual([
+      'Une mesure s’applique à votre profil',
+      '2 mesures s’appliquent à votre profil',
+    ]);
+    expect([1, 2].map((n) => accorder(t.lireDecisions, n, 'en'))).toEqual([
+      'Read the decision and appeal it',
+      'Read the decisions and appeal them',
+    ]);
+    expect([1, 2].map((n) => accorder(f.lireDecisions, n, 'fr'))).toEqual([
+      'Lire la décision et la contester',
+      'Lire les décisions et les contester',
+    ]);
+    expect(remplir(t.partagees, { n: 0 })).toBe('0 shared with members');
+    expect(remplir(f.partagees, { n: 2 })).toBe('2 partagée(s) avec les membres');
+    expect(remplir(t.titre, { pseudo: 'test-coureur' })).toBe('Hello, test-coureur');
+    expect(remplir(f.titre, { pseudo: 'test-coureur' })).toBe('Bonjour, test-coureur');
+    // La date du partage s'écrit à la manière de la langue.
+    expect(remplir(textesEspace.en.sortie.partageeDepuis, { date: formaterDateLongue('2026-11-15', 'en') })).toBe(
+      'Shared with signed-in members since November 15, 2026.',
+    );
+    expect(remplir(textesEspace.fr.sortie.partageeDepuis, { date: formaterDateLongue('2026-11-15', 'fr') })).toBe(
+      'Partagée avec les membres connectés depuis le 15 novembre 2026.',
+    );
+  });
+
+  it('le menu s’écrit dans la langue de la page ; ses liens la suivent, et la page en cours se reconnaît à son chemin français', () => {
+    const anglais = rendu('en', '/en/mon-espace/sorties', createElement(MenuEspace));
+    expect(anglais).toContain('<nav aria-label="My space" class="menu-espace">');
+    expect(liensDe(anglais)).toEqual([
+      { href: '/en/mon-espace', hrefLang: null, courant: null, texte: 'Dashboard' },
+      { href: '/en/mon-espace/sorties', hrefLang: null, courant: 'page', texte: 'My log' },
+      { href: '/en/mon-espace/sorties/nouvelle', hrefLang: null, courant: null, texte: 'New run' },
+      { href: '/mon-espace/profil', hrefLang: 'fr-CA', courant: null, texte: 'My profile' },
+      { href: '/mon-espace/connexions', hrefLang: 'fr-CA', courant: null, texte: 'Connections' },
+      { href: '/mon-espace/confidentialite', hrefLang: 'fr-CA', courant: null, texte: 'Privacy' },
+      { href: '/mon-espace/moderation', hrefLang: 'fr-CA', courant: null, texte: 'Moderation' },
+      { href: '/mon-espace/securite', hrefLang: 'fr-CA', courant: null, texte: 'Security' },
+      { href: '/en/communaute', hrefLang: null, courant: null, texte: 'Community' },
+    ]);
+    // Chaque lien vers une page restée française porte la marque « FR » et le dit aux lecteurs d'écran.
+    const marque =
+      '<span class="lien-langue" aria-hidden="true">FR</span><span class="visually-hidden"> (in French)</span>';
+    expect(anglais.split(marque).length - 1).toBe(5);
+    // L'adresse vue après la réécriture (« /mon-espace ») désigne la même page que « /en/mon-espace ».
+    for (const chemin of ['/en/mon-espace', '/mon-espace']) {
+      const courants = liensDe(rendu('en', chemin, createElement(MenuEspace))).filter((l) => l.courant === 'page');
+      expect(
+        courants.map((l) => l.texte),
+        chemin,
+      ).toEqual(['Dashboard']);
+    }
+    // La page d'une sortie n'est pas une entrée du menu : aucune page en cours.
+    const sortie = liensDe(rendu('en', '/en/mon-espace/sorties/abc', createElement(MenuEspace)));
+    expect(sortie.filter((l) => l.courant !== null)).toEqual([]);
+    const francais = rendu('fr', '/mon-espace/profil', createElement(MenuEspace));
+    expect(francais).toContain('<nav aria-label="Mon espace" class="menu-espace">');
+    expect(francais).not.toMatch(/hrefLang/i);
+    expect(liensDe(francais).map((l) => [l.href, l.courant, l.texte])).toEqual([
+      ['/mon-espace', null, 'Tableau de bord'],
+      ['/mon-espace/sorties', null, 'Mon journal'],
+      ['/mon-espace/sorties/nouvelle', null, 'Nouvelle sortie'],
+      ['/mon-espace/profil', 'page', 'Mon profil'],
+      ['/mon-espace/connexions', null, 'Connexions'],
+      ['/mon-espace/confidentialite', null, 'Confidentialité'],
+      ['/mon-espace/moderation', null, 'Modération'],
+      ['/mon-espace/securite', null, 'Sécurité'],
+      ['/communaute', null, 'Communauté'],
+    ]);
+  });
+
+  it('le formulaire de partage s’écrit dans la langue de la page ; rien n’est partagé sans la case, et une sortie non partageable le dit', () => {
+    const formulaire = (langue: Locale, partage: 'prive' | 'membres', autorise: boolean) =>
+      rendu(langue, '/', createElement(FormulairePartage, { sortieId: 'sortie-test', partage, autorise }));
+    /** Balise d'un champ du formulaire, quel que soit l'ordre de ses attributs. */
+    const champ = (rendu: string, ...attributs: string[]) =>
+      [...rendu.matchAll(/<input [^>]*>/g)]
+        .map(([balise]) => balise)
+        .find((b) => attributs.every((a) => b.includes(a)));
+    const anglais = formulaire('en', 'prive', true);
+    for (const texte of [
+      '>Run visibility</legend>',
+      '/>Private: only in my log</label>',
+      '/>Shared with signed-in members</label>',
+      `>${textesEspace.en.partage.consentement}</label>`,
+      '<button type="submit" class="btn btn--primary">Save visibility</button>',
+    ]) {
+      expect(anglais, texte).toContain(texte);
+    }
+    expect(champ(anglais, 'type="hidden"', 'name="sortieId"', 'value="sortie-test"')).toBeDefined();
+    expect(champ(anglais, 'type="radio"', 'value="prive"')).toContain('checked=""');
+    expect(champ(anglais, 'type="radio"', 'value="membres"')).not.toMatch(/checked|disabled/);
+    expect(champ(anglais, 'type="checkbox"', 'name="consentement"')).not.toContain('checked');
+    expect(anglais).not.toMatch(RESTE_FRANCAIS_FORMULAIRE);
+    expect(anglais).not.toMatch(/Visibilité|Privée|Partagée|Enregistrer/);
+    const francais = formulaire('fr', 'membres', true);
+    for (const texte of [
+      '>Visibilité de la sortie</legend>',
+      '/>Privée : seulement dans mon journal</label>',
+      '/>Partagée avec les membres connectés</label>',
+      `>${textesEspace.fr.partage.consentement}</label>`,
+      '<button type="submit" class="btn btn--primary">Enregistrer la visibilité</button>',
+    ]) {
+      expect(francais, texte).toContain(texte);
+    }
+    expect(champ(francais, 'type="radio"', 'value="prive"')).not.toContain('checked');
+    expect(champ(francais, 'type="radio"', 'value="membres"')).toContain('checked=""');
+    // Sortie non partageable (origine Strava) : le choix « membres » est fermé, sans case, et la raison est dite.
+    const ferme = formulaire('en', 'prive', false);
+    expect(champ(ferme, 'type="radio"', 'value="membres"')).toContain('disabled=""');
+    expect(champ(ferme, 'type="checkbox"')).toBeUndefined();
+    expect(ferme).toContain('<p class="callout callout--warn">This run cannot be shared with members.</p>');
+    expect(ferme).toContain('<button type="submit" class="btn btn--primary" disabled="">Save visibility</button>');
+  });
+
+  it('les messages du partage et d’une sortie introuvable existent dans les deux langues ; l’erreur garde sa clé et se traduit', () => {
+    const attendus: [MessageKey, string, string][] = [
+      ['run.save.notFound', 'Cette sortie est introuvable.', 'This run cannot be found.'],
+      ['run.share.signIn', 'Connectez-vous pour modifier le partage.', 'Sign in to change sharing.'],
+      [
+        'run.share.shared',
+        'Sortie partagée avec les membres dans le fil de la communauté.',
+        'Run shared with members in the community feed.',
+      ],
+      [
+        'run.share.unshared',
+        'Sortie retirée du fil. Elle reste visible seulement dans votre journal.',
+        'Run removed from the feed. It stays visible only in your log.',
+      ],
+      [
+        'run.share.consent',
+        'Cochez la case pour confirmer le partage de cette sortie avec les membres.',
+        'Tick the box to confirm sharing this run with members.',
+      ],
+      [
+        'run.share.notAllowed',
+        'Cette sortie ne peut pas être partagée avec les membres.',
+        'This run cannot be shared with members.',
+      ],
+    ];
+    for (const [cle, francais, anglais] of attendus) {
+      expect(getT('fr')(cle), cle).toBe(francais);
+      expect(getT('en')(cle), cle).toBe(anglais);
+      const erreur = ErreurMetier.traduite(cle);
+      expect([erreur.cle, erreur.message, erreur.dans('fr'), erreur.dans('en')], cle).toEqual([
+        cle,
+        francais,
+        francais,
+        anglais,
+      ]);
+    }
   });
 });

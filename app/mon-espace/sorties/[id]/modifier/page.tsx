@@ -4,32 +4,39 @@ import { FormulaireSortie } from '@/components/journal/FormulaireSortie';
 import { PageHero } from '@/components/ui/PageHero';
 import { enregistrerSortie } from '@/lib/actions/journal';
 import { formaterTemps } from '@/lib/domain/temps';
+import { getT } from '@/lib/i18n/messages';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesEspace } from '@/lib/i18n/textes/espace';
 import { sortieDeJournal } from '@/lib/serveur/journal';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Modifier la sortie',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts, chemin dynamique), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = textesEspace[await langueDeLaRequete()].modifier;
+  return { title: t.metaTitre, robots: { index: false, follow: false } };
+}
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const usager = await exigerUsager(`/mon-espace/sorties/${id}/modifier`);
   const sortie = await sortieDeJournal(usager.id, id);
   if (!sortie) notFound();
+  const langue = await langueDeLaRequete();
+  const textes = textesEspace[langue];
+  const t = textes.modifier;
 
   return (
     <>
       <PageHero
-        kicker="Mon journal"
-        title="Modifier la sortie"
-        lead="Corrigez les chiffres ou le titre. Le partage ne change pas."
+        kicker={textes.fil.journal}
+        title={t.titre}
+        lead={t.lead}
         crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/mon-espace', label: 'Mon espace' },
-          { href: '/mon-espace/sorties', label: 'Mon journal' },
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/mon-espace', label: textes.fil.espace },
+          { href: '/mon-espace/sorties', label: textes.fil.journal },
           { href: `/mon-espace/sorties/${sortie.id}`, label: sortie.titre },
-          { label: 'Modifier' },
+          { label: t.fil },
         ]}
       />
       <section className="sec">
@@ -46,7 +53,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               denivele: sortie.deniveleM === null ? '' : String(sortie.deniveleM),
               notes: sortie.notes,
             }}
-            libelleBouton="Enregistrer les modifications"
+            libelleBouton={t.bouton}
             annulerHref={`/mon-espace/sorties/${sortie.id}`}
           />
         </div>

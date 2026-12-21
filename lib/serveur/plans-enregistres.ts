@@ -5,7 +5,7 @@
  * Chaque fonction accepte un stockage et une date pour les tests ; l'application utilise le stockage de l'instance.
  * La limite de plans par compte est vérifiée sous verrou de la ligne du compte : deux enregistrements simultanés
  * ne peuvent pas la dépasser. Le refus pour la limite est traduit (messages/*.json, « plan.save.limit ») : le
- * générateur, traduit, l'affiche dans la langue de la page. Les plans restent générés en français (Mon espace).
+ * générateur, traduit, l'affiche dans la langue de la page. Les plans restent générés en français (« Mes plans »).
  */
 
 import { randomUUID } from 'node:crypto';

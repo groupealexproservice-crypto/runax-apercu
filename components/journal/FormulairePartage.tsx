@@ -1,12 +1,15 @@
 'use client';
 
 import { useActionState, useId } from 'react';
+import { useLangue, useT } from '@/components/i18n/Langue';
 import { ChampCase, MessageForm } from '@/components/ui/Champs';
 import { changerPartage } from '@/lib/actions/journal';
+import { textesEspace } from '@/lib/i18n/textes/espace';
 
 /**
  * Partage d'une sortie avec les membres. Rien n'est partagé sans la case de consentement.
- * `autorise` est faux pour une sortie qui ne peut pas être partagée (origine Strava, par exemple).
+ * `autorise` est faux pour une sortie qui ne peut pas être partagée (origine Strava, par exemple). Textes dans la
+ * langue de la page (lib/i18n/textes/espace.ts) ; les messages de l'action suivent la même langue.
  */
 export function FormulairePartage({
   sortieId,
@@ -19,6 +22,8 @@ export function FormulairePartage({
 }) {
   const [etat, action, enCours] = useActionState(changerPartage, {});
   const id = useId();
+  const t = textesEspace[useLangue()].partage;
+  const tr = useT();
   const actuel = etat.valeurs?.partage ?? partage;
   const e = etat.erreurs ?? {};
 
@@ -27,11 +32,11 @@ export function FormulairePartage({
       <input type="hidden" name="sortieId" value={sortieId} />
       <MessageForm etat={etat} id={`${id}-message`} />
       <fieldset className="field" style={{ border: 0, margin: 0, padding: 0 }}>
-        <legend style={{ fontWeight: 700, marginBottom: 8 }}>Visibilité de la sortie</legend>
+        <legend style={{ fontWeight: 700, marginBottom: 8 }}>{t.legende}</legend>
         <div className="checks">
           <label className="check">
             <input type="radio" name="partage" value="prive" defaultChecked={actuel !== 'membres'} />
-            Privée : seulement dans mon journal
+            {t.prive}
           </label>
           <label className="check">
             <input
@@ -41,23 +46,18 @@ export function FormulairePartage({
               defaultChecked={actuel === 'membres'}
               disabled={!autorise}
             />
-            Partagée avec les membres connectés
+            {t.membres}
           </label>
         </div>
       </fieldset>
       {autorise ? (
-        <ChampCase
-          id={`${id}-consentement`}
-          nom="consentement"
-          label="Je comprends que le titre, la distance, la durée, le dénivelé et les notes de cette sortie seront visibles des membres connectés. Je peux la retirer à tout moment."
-          erreur={e.consentement}
-        />
+        <ChampCase id={`${id}-consentement`} nom="consentement" label={t.consentement} erreur={e.consentement} />
       ) : (
-        <p className="callout callout--warn">Cette sortie ne peut pas être partagée avec les membres.</p>
+        <p className="callout callout--warn">{t.impossible}</p>
       )}
       <div className="btn-row">
         <button type="submit" className="btn btn--primary" disabled={enCours || !autorise}>
-          {enCours ? 'Enregistrement…' : 'Enregistrer la visibilité'}
+          {enCours ? tr('run.form.saving') : t.bouton}
         </button>
       </div>
     </form>

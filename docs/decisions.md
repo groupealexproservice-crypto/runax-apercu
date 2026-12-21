@@ -1766,3 +1766,82 @@ membre.
 - **Retour arrière** : retirer `/entrainement/plans` de `PAGES_TRADUITES` (`lib/i18n/pages.ts`) remet l'adresse anglaise
   en 404 ; les liens des pages anglaises mènent de nouveau à la page française, signalée « FR ». La langue du domaine et
   de l'action peut rester : le français est leur valeur par défaut.
+
+## Mon espace en anglais, première partie (20 décembre 2026)
+
+Onzième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit le cœur de Mon
+espace : le menu, le tableau de bord, le journal, la nouvelle sortie, la page d'une sortie, sa modification et son
+partage avec la communauté. Ces pages répondent sous `/en/mon-espace/…` seulement si l'anglais est servi ; elles
+demandent une session et restent hors indexation dans les deux langues (balise `robots` et `robots.txt`), hors du plan
+du site. Les autres pages de Mon espace (profil, connexions, confidentialité, modération, sécurité, « Mes plans »,
+coaching et espace coach) restent en français pour l'instant, comme la page d'une sortie partagée, le profil d'un membre
+et la page Athlète et coach.
+
+### Ce qui est traduit, et comment
+
+- **Choix** : les textes sont dans `lib/i18n/textes/espace.ts`, même forme dans les deux langues, vérifiée par un test
+  (marques `{nom}` et balise du lien vers la confidentialité conservées, aucun texte vide, aucun mot français courant,
+  aucun terme interdit ; seuls « Distance » et « Notes » s'écrivent pareil dans les deux langues). Le français reprend
+  mot pour mot les textes d'avant, vérifié phrase par phrase contre les pages d'avant. Les nombres s'accordent avec
+  `accorder` (« 0 sortie », « 0 runs ») ; dates, distances, allures et types de sortie s'écrivent dans la langue de la
+  page (`formaterDateLongue`, `formaterKm`, `libelleType`, carte d'une sortie).
+- **Vocabulaire** : « My space », « My log », « Add a run », « kudos », « signed-in members » et « Privacy and data »,
+  comme les pages déjà traduites. Le consentement au partage dit en anglais exactement ce que dit le français : le
+  titre, la distance, la durée, le dénivelé et les notes seront visibles des membres connectés, et la sortie peut être
+  retirée à tout moment ; un test vérifie les deux textes mot pour mot.
+
+### Adresses à segment variable
+
+- **Choix** : la liste des pages traduites (`PAGES_TRADUITES`, `lib/i18n/pages.ts`) accepte un segment entre crochets,
+  comme les routes de Next.js : « /mon-espace/sorties/[id] » vaut pour un seul segment non vide,
+  « /mon-espace/sorties/[id]/modifier » pour la modification. Le proxy réécrit donc `/en/mon-espace/sorties/<id>` vers
+  la même route, requête comprise ; `/en/mon-espace/sorties/<id>/autre` et `/en/mon-espace/plans/<id>` ne sont pas
+  réécrites et répondent 404, en anglais.
+- **Garde-fou** : un segment variable couvre aussi les pages sœurs (« /mon-espace/sorties/nouvelle »). Un test lit les
+  routes de `app/` (pages et gestionnaires de route) et vérifie que chaque route couverte par la liste y figure
+  elle-même : une page ajoutée plus tard à côté de la page d'une sortie ne peut pas devenir anglaise par mégarde.
+
+### Menu : page en cours et pages restées en français
+
+- **Choix** : le menu de Mon espace s'écrit dans la langue de la page. La page en cours (`aria-current`) se reconnaît à
+  son chemin français (`usePagePublique`), que l'adresse vue soit « /en/mon-espace » ou celle de la réécriture. Les
+  liens vers les pages traduites restent en anglais ; ceux vers le profil, les connexions, la confidentialité, la
+  modération et la sécurité mènent à la page française, avec la marque « FR » et la mention « (in French) » pour les
+  lecteurs d'écran (`Lien`). De même, sur le tableau de bord, « Get a new link », « My saved plans », « My coaching » et
+  « Coach area » sont signalés « FR » ; sur la page d'une sortie, « Read the decision and appeal it », « View the run in
+  the community » et le lien « Privacy and data » de la note sur la fréquence cardiaque le sont aussi.
+
+### Partage et messages des actions
+
+- **Choix** : les actions du journal répondent dans la langue de la page. La suppression d'une sortie ramène au journal
+  dans la langue de la page (`adresseDansLaLangue`), comme l'invitation à se connecter. Le changement de visibilité
+  (`changerPartage`) répond en anglais : invitation à se connecter, confirmation du partage ou du retrait, refus. Les
+  refus du serveur (`definirPartage`, `lib/serveur/journal.ts`) deviennent des erreurs traduites
+  (`ErreurMetier.traduite`, messages dans `messages/*.json`, « run.share » et « run.save.notFound »), au texte français
+  inchangé : case de consentement non cochée, sortie non partageable (origine Strava), sortie introuvable ; le refus
+  pour une adresse à confirmer avait déjà sa clé. Un test vérifie chaque refus : sa clé, son texte français et son texte
+  anglais.
+- **Rien ne change dans les règles** : partager exige toujours la case de consentement et une adresse confirmée ; rendre
+  une sortie privée n'exige ni l'une ni l'autre ; une sortie importée de Strava ne se partage pas.
+
+### Inscription, import et plans
+
+- **Choix** : après l'inscription ou la connexion depuis une page anglaise, Mon espace s'ouvre en anglais
+  (`/en/mon-espace`). Une sortie importée depuis la page anglaise s'ouvre dans sa page anglaise ; sa note sur la
+  fréquence cardiaque, donnée de santé visible de la seule personne, y est en anglais. Un plan enregistré depuis le
+  générateur anglais reste gardé en français dans « Mes plans », qui n'est pas traduit (« Générateur de plan en
+  anglais »).
+
+### Parcours navigateur
+
+- **Choix** : sur le second serveur (anglais servi), un nouveau parcours suit une personne inscrite en anglais : renvoi
+  vers la connexion anglaise sans session ; tableau de bord (titre, balise `robots`, note de l'adresse à confirmer,
+  journal vide, menu avec la page en cours et les liens signalés) ; journal vide ; formulaire vide refusé ; sortie
+  enregistrée (« 10.2 km », « 5:09 /km », origine, fil d'Ariane) ; partage refusé sans la case, puis pour l'adresse à
+  confirmer ; modification ; journal et tableau de bord mis à jour ; page française de la même sortie ; sortie inconnue
+  en 404, en anglais ; suppression et retour au journal anglais. Il tourne avec le fichier JSON et avec PostgreSQL. Le
+  parcours de la communauté (PostgreSQL) partage maintenant la sortie depuis Mon espace en anglais : confirmation,
+  retrait, nouveau partage, et le lien « View the run in the community » signalé « FR ».
+- **Retour arrière** : retirer les cinq entrées « /mon-espace… » de `PAGES_TRADUITES` remet les adresses anglaises en
+  404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées « FR ». Les textes et les
+  messages traduits peuvent rester : le français est leur valeur par défaut.

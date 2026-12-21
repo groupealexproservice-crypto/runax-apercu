@@ -36,8 +36,8 @@ const DEFAUT: ParametresPlan = {
 
 /**
  * Enregistre le plan affiché dans Mon espace, ou les modifications d'un plan existant. Seuls les paramètres sont
- * envoyés : le serveur régénère le plan et ne retient que ce qu'il a lui-même produit (en français : Mon espace n'est
- * pas traduit). Les liens vers Mon espace, depuis une page anglaise, mènent à la page française, signalée.
+ * envoyés : le serveur régénère le plan et ne retient que ce qu'il a lui-même produit (en français : « Mes plans »
+ * n'est pas traduit). Les liens vers « Mes plans », depuis une page anglaise, mènent à la page française, signalée.
  */
 function EnregistrementPlan({
   parametres,

@@ -1,45 +1,52 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { CarteSortie } from '@/components/espace/CarteSortie';
+import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
+import { libelleType } from '@/lib/domain/sorties';
+import { getT } from '@/lib/i18n/messages';
+import { accorder } from '@/lib/i18n/remplir';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesEspace } from '@/lib/i18n/textes/espace';
 import { journalDe } from '@/lib/serveur/journal';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Mon journal',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = textesEspace[await langueDeLaRequete()].journal;
+  return { title: t.metaTitre, robots: { index: false, follow: false } };
+}
 
 export default async function Page() {
   const usager = await exigerUsager('/mon-espace/sorties');
+  const langue = await langueDeLaRequete();
+  const textes = textesEspace[langue];
+  const t = textes.journal;
   const sorties = await journalDe(usager.id);
 
   return (
     <>
       <PageHero
-        kicker="Mon espace"
-        title="Mon journal"
-        lead={`${sorties.length} sortie${sorties.length > 1 ? 's' : ''}. Chaque sortie reste privée jusqu’à ce que vous la partagiez.`}
+        kicker={textes.fil.espace}
+        title={t.titre}
+        lead={accorder(t.lead, sorties.length, langue)}
         crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/mon-espace', label: 'Mon espace' },
-          { label: 'Mon journal' },
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/mon-espace', label: textes.fil.espace },
+          { label: t.titre },
         ]}
       />
       <section className="sec">
         <div className="wrap">
           <div className="btn-row">
-            <Link className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
-              Ajouter une sortie
-            </Link>
-            <Link className="btn btn--ghost" href="/outils/import">
-              Importer un fichier FIT, GPX ou TCX
-            </Link>
+            <Lien className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
+              {textes.tableau.ajouter}
+            </Lien>
+            <Lien className="btn btn--ghost" href="/outils/import">
+              {t.importer}
+            </Lien>
           </div>
           {sorties.length === 0 ? (
-            <p className="callout">
-              Aucune sortie pour l’instant. Ajoutez votre première sortie ou importez le résumé d’un fichier de montre.
-            </p>
+            <p className="callout">{t.vide}</p>
           ) : (
             <ul className="liste-sorties">
               {sorties.map((s) => (
@@ -47,12 +54,13 @@ export default async function Page() {
                   <CarteSortie
                     href={`/mon-espace/sorties/${s.id}`}
                     titre={s.titre}
-                    type={s.typeLibelle}
+                    type={libelleType(s.type, langue)}
                     date={s.date}
                     distanceM={s.distanceM}
                     dureeS={s.dureeS}
                     allure={s.allure}
-                    pied={<span>{s.partage === 'membres' ? 'Partagée avec les membres' : 'Privée'}</span>}
+                    langue={langue}
+                    pied={<span>{s.partage === 'membres' ? t.partagee : t.privee}</span>}
                   />
                 </li>
               ))}

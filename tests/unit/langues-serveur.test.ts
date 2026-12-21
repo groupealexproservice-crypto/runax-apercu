@@ -50,6 +50,14 @@ describe('langue de la requête', () => {
     // Retour après la connexion (suite=/communaute) : le fil, traduit ; la page d'une sortie reste française.
     expect(await adresseDansLaLangue('/communaute')).toBe('/en/communaute');
     expect(await adresseDansLaLangue('/communaute/sorties/abc')).toBe('/communaute/sorties/abc');
+    // Mon espace : le journal et la page d'une sortie suivent la langue (retour après une suppression, une
+    // connexion) ; « Mes plans » reste en français.
+    expect(await adresseDansLaLangue('/mon-espace/sorties')).toBe('/en/mon-espace/sorties');
+    expect(await adresseDansLaLangue('/mon-espace/sorties/abc')).toBe('/en/mon-espace/sorties/abc');
+    expect(await adresseDansLaLangue('/compte/connexion?suite=/mon-espace/sorties')).toBe(
+      '/en/compte/connexion?suite=/mon-espace/sorties',
+    );
+    expect(await adresseDansLaLangue('/mon-espace/plans')).toBe('/mon-espace/plans');
   });
 });
 
@@ -90,7 +98,7 @@ describe('plan du site et robots.txt', () => {
     });
     // Une entrée de plus qu'en français seul par page traduite et indexable (l'accueil, les pages légales, la
     // rubrique RUNAX, les outils, le générateur de plan, les rubriques Apprendre, Santé et Communauté) ; les pages
-    // des comptes, le contact et l'import d'une sortie, hors indexation, n'y sont dans aucune langue.
+    // des comptes, le contact, l'import d'une sortie et Mon espace, hors indexation, n'y sont dans aucune langue.
     const traduitesIndexables = pagesTraduites('en').filter(
       (page) => !estHorsIndex(page) && sitePages.some((p) => p.href === page),
     );
@@ -135,6 +143,8 @@ describe('plan du site et robots.txt', () => {
     expect(entrees.find((e) => e.url === `${URL_SITE}/entrainement/plans`)?.alternates).toEqual(generateur);
     expect(entrees.find((e) => e.url === `${URL_SITE}/en/entrainement/plans`)?.alternates).toEqual(generateur);
     expect(entrees.some((e) => e.url.endsWith('/outils/import'))).toBe(false);
+    // Mon espace, traduit en partie, reste hors du plan du site dans les deux langues.
+    expect(entrees.some((e) => e.url.includes('/mon-espace'))).toBe(false);
     // Une page non traduite reste seule, en français : la page Athlète et coach (palmarès à valider).
     expect(entrees.find((e) => e.url === `${URL_SITE}/athlete-et-coach`)?.alternates).toBeUndefined();
     expect(entrees.some((e) => e.url === `${URL_SITE}/en/athlete-et-coach`)).toBe(false);
@@ -146,6 +156,8 @@ describe('plan du site et robots.txt', () => {
     expect(interdits).toContain('/compte');
     expect(interdits).toContain('/en/compte');
     expect(interdits).toContain('/en/contact');
+    expect(interdits).toContain('/mon-espace');
+    expect(interdits).toContain('/en/mon-espace');
   });
 
   it('rien n’est ouvert à l’indexation tant que l’aperçu n’est pas validé', () => {

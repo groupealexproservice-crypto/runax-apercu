@@ -4,7 +4,7 @@
  * Un plan enregistré est un instantané : il ne change pas si le générateur évolue, et il n'est jamais
  * présenté comme un plan validé par un entraîneur. Son contenu est toujours généré par le serveur, à partir
  * de paramètres vérifiés : le navigateur ne fournit jamais les séances. Le plan enregistré et son titre restent en
- * français (Mon espace n'est pas traduit) ; les messages de la vérification suivent la langue de la page.
+ * français (« Mes plans » n'est pas traduit) ; les messages de la vérification suivent la langue de la page.
  */
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';

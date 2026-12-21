@@ -1111,6 +1111,48 @@ describe('communauté réservée aux adresses confirmées', () => {
     await confirmerAdresse(jetonLecteur ?? '', options());
     await commenter(vueLecteur, sortieId, 'Bravo !', options());
   });
+
+  it('chaque refus du partage porte la clé de son message, montré dans la langue de la page', async () => {
+    const auteur = await inscrire('partage');
+    const autre = await inscrire('autre-partage');
+    const sortieId = await creerSortie(auteur.usagerId, sortie, 'saisie', options());
+    const strava = await creerSortie(auteur.usagerId, sortie, 'strava', options());
+    const refus = async (promesse: Promise<unknown>) => {
+      const erreur = await promesse.then(
+        () => null,
+        (e: unknown) => e,
+      );
+      expect(erreur).toBeInstanceOf(ErreurMetier);
+      const metier = erreur as ErreurMetier;
+      return [metier.cle, metier.message, metier.dans('en')];
+    };
+    // Sans la case de consentement, rien n'est partagé.
+    expect(await refus(definirPartage(auteur.usagerId, sortieId, 'membres', false, options()))).toEqual([
+      'run.share.consent',
+      'Cochez la case pour confirmer le partage de cette sortie avec les membres.',
+      'Tick the box to confirm sharing this run with members.',
+    ]);
+    // Une sortie importée de Strava ne se partage pas, même avec la case.
+    expect(await refus(definirPartage(auteur.usagerId, strava, 'membres', true, options()))).toEqual([
+      'run.share.notAllowed',
+      'Cette sortie ne peut pas être partagée avec les membres.',
+      'This run cannot be shared with members.',
+    ]);
+    // Adresse pas encore confirmée.
+    expect(await refus(definirPartage(auteur.usagerId, sortieId, 'membres', true, options()))).toEqual([
+      'account.errors.confirmAddressFirst',
+      MESSAGE_ADRESSE_A_CONFIRMER,
+      'First confirm your email address: open the link received when you signed up, or request a new one from My space.',
+    ]);
+    // La sortie d'une autre personne est introuvable, même pour la rendre privée.
+    expect(await refus(definirPartage(autre.usagerId, sortieId, 'prive', false, options()))).toEqual([
+      'run.save.notFound',
+      'Cette sortie est introuvable.',
+      'This run cannot be found.',
+    ]);
+    // Rendre sa sortie privée ne demande ni la case ni une adresse confirmée.
+    await definirPartage(auteur.usagerId, sortieId, 'prive', false, options());
+  });
 });
 
 describe('tâches planifiées', () => {

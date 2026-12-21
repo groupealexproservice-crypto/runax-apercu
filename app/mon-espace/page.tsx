@@ -1,21 +1,28 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { formaterKm } from '@/lib/domain/formats';
 import { formaterDateLongue } from '@/lib/domain/validation';
+import { getT } from '@/lib/i18n/messages';
+import { accorder, remplir } from '@/lib/i18n/remplir';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesEspace } from '@/lib/i18n/textes/espace';
 import { estCoach } from '@/lib/serveur/coaching';
 import { profilDe } from '@/lib/serveur/comptes';
 import { journalDe } from '@/lib/serveur/journal';
 import { decisionsPourAuteur } from '@/lib/serveur/moderation';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Mon espace',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = textesEspace[await langueDeLaRequete()].tableau;
+  return { title: t.metaTitre, robots: { index: false, follow: false } };
+}
 
 export default async function Page() {
   const usager = await exigerUsager('/mon-espace');
+  const langue = await langueDeLaRequete();
+  const t = textesEspace[langue].tableau;
   const sorties = await journalDe(usager.id);
   const distanceTotaleM = sorties.reduce((somme, s) => somme + s.distanceM, 0);
   const partagees = sorties.filter((s) => s.partage === 'membres').length;
@@ -29,91 +36,78 @@ export default async function Page() {
   return (
     <>
       <PageHero
-        kicker="Mon espace"
-        title={`Bonjour, ${usager.pseudo}`}
-        lead="Votre journal, votre profil et vos réglages de confidentialité."
-        crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Mon espace' }]}
+        kicker={t.kicker}
+        title={remplir(t.titre, { pseudo: usager.pseudo })}
+        lead={t.lead}
+        crumbs={[{ href: '/', label: getT(langue)('nav.home') }, { label: textesEspace[langue].fil.espace }]}
       />
       <section className="sec">
         <div className="wrap">
           {profil && profil.courrielVerifieLe === null ? (
             <p className="callout callout--warn" role="note">
-              <strong>Confirmez votre adresse courriel</strong> pour partager vos sorties et commenter dans la
-              communauté : ouvrez le lien reçu à l’inscription.{' '}
-              <Link href="/mon-espace/securite">Recevoir un nouveau lien</Link>
+              <strong>{t.confirmerFort}</strong> {t.confirmerSuite}{' '}
+              <Lien href="/mon-espace/securite">{t.nouveauLien}</Lien>
             </p>
           ) : null}
           {enVigueur.length > 0 ? (
             <p className="callout callout--warn" role="note">
               {masques > 0 ? (
                 <>
-                  <strong>
-                    {masques === 1 ? 'Un de vos contenus est masqué' : `${masques} de vos contenus sont masqués`}
-                  </strong>{' '}
-                  par l’équipe RUNAX.{' '}
+                  <strong>{accorder(t.masques, masques, langue)}</strong> {t.parEquipe}{' '}
                 </>
               ) : null}
               {surProfil > 0 ? (
                 <>
-                  <strong>
-                    {surProfil === 1
-                      ? 'Une mesure s’applique à votre profil'
-                      : `${surProfil} mesures s’appliquent à votre profil`}
-                  </strong>{' '}
-                  par décision de l’équipe RUNAX.{' '}
+                  <strong>{accorder(t.mesures, surProfil, langue)}</strong> {t.parDecision}{' '}
                 </>
               ) : null}
-              <Link href="/mon-espace/moderation">
-                {enVigueur.length === 1 ? 'Lire la décision et la contester' : 'Lire les décisions et les contester'}
-              </Link>
+              <Lien href="/mon-espace/moderation">{accorder(t.lireDecisions, enVigueur.length, langue)}</Lien>
             </p>
           ) : null}
           <div className="grid grid--3">
             <article className="card">
-              <h2 className="carte-titre">Sorties au journal</h2>
+              <h2 className="carte-titre">{t.sorties}</h2>
               <p className="num">{sorties.length}</p>
-              <p className="small">{partagees} partagée(s) avec les membres</p>
+              <p className="small">{remplir(t.partagees, { n: partagees })}</p>
             </article>
             <article className="card">
-              <h2 className="carte-titre">Distance totale</h2>
-              <p className="num">{formaterKm(distanceTotaleM)} km</p>
+              <h2 className="carte-titre">{t.distance}</h2>
+              <p className="num">{formaterKm(distanceTotaleM, langue)} km</p>
             </article>
             <article className="card">
-              <h2 className="carte-titre">Dernière sortie</h2>
+              <h2 className="carte-titre">{t.derniere}</h2>
               {derniere ? (
                 <>
                   <p>
-                    <Link href={`/mon-espace/sorties/${derniere.id}`}>{derniere.titre}</Link>
+                    <Lien href={`/mon-espace/sorties/${derniere.id}`}>{derniere.titre}</Lien>
                   </p>
-                  <p className="small">{formaterDateLongue(derniere.date)}</p>
+                  <p className="small">{formaterDateLongue(derniere.date, langue)}</p>
                 </>
               ) : (
-                <p>Aucune sortie pour l’instant.</p>
+                <p>{t.aucune}</p>
               )}
             </article>
           </div>
           <div className="btn-row">
-            <Link className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
-              Ajouter une sortie
-            </Link>
-            <Link className="btn btn--ghost" href="/outils/import">
-              Importer un fichier
-            </Link>
-            <Link className="btn btn--ghost" href="/mon-espace/plans">
-              Mes plans enregistrés
-            </Link>
-            <Link className="btn btn--ghost" href="/mon-espace/coaching">
-              Mon coaching
-            </Link>
+            <Lien className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
+              {t.ajouter}
+            </Lien>
+            <Lien className="btn btn--ghost" href="/outils/import">
+              {t.importer}
+            </Lien>
+            <Lien className="btn btn--ghost" href="/mon-espace/plans">
+              {t.plans}
+            </Lien>
+            <Lien className="btn btn--ghost" href="/mon-espace/coaching">
+              {t.coaching}
+            </Lien>
             {coach ? (
-              <Link className="btn btn--ghost" href="/mon-espace/coach">
-                Espace coach
-              </Link>
+              <Lien className="btn btn--ghost" href="/mon-espace/coach">
+                {t.coach}
+              </Lien>
             ) : null}
           </div>
-          <p className="small">
-            La communauté ne voit que les sorties que vous partagez explicitement, avec votre accord.
-          </p>
+          <p className="small">{t.communaute}</p>
         </div>
       </section>
     </>

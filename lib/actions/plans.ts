@@ -25,7 +25,7 @@ function champsDepuisFormulaire(formData: FormData): ChampsPlan {
 
 /**
  * Enregistre le plan affiché, à partir de ses paramètres : le serveur le régénère et le vérifie. Les messages suivent
- * la langue de la page du générateur ; le plan enregistré reste en français (Mon espace n'est pas traduit).
+ * la langue de la page du générateur ; le plan enregistré reste en français (« Mes plans » n'est pas traduit).
  */
 export async function enregistrerPlan(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();

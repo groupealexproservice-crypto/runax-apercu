@@ -117,7 +117,15 @@
     },
     "save": {
       "signIn": "Sign in to save a run.",
-      "rateLimited": "You have saved many runs in a short time. Try again later."
+      "rateLimited": "You have saved many runs in a short time. Try again later.",
+      "notFound": "This run cannot be found."
+    },
+    "share": {
+      "signIn": "Sign in to change sharing.",
+      "shared": "Run shared with members in the community feed.",
+      "unshared": "Run removed from the feed. It stays visible only in your log.",
+      "consent": "Tick the box to confirm sharing this run with members.",
+      "notAllowed": "This run cannot be shared with members."
     }
   },
   "plan": {

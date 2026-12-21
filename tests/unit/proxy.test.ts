@@ -74,6 +74,21 @@ describe('langue et réécriture', () => {
     expect(enteteTransmis(reponse, 'x-runax-langue')).toBe('en');
   });
 
+  it('anglais servi : la page d’une sortie de Mon espace et sa modification sont réécrites avec leur segment variable et leur requête ; « Mes plans » ne l’est pas', () => {
+    etat.config.langues = ['fr', 'en'];
+    const reponse = proxy(new NextRequest(`${SITE}/en/mon-espace/sorties/abc/modifier?x=1`));
+    expect(isRewrite(reponse)).toBe(true);
+    expect(getRewrittenUrl(reponse)).toBe(`${SITE}/mon-espace/sorties/abc/modifier?x=1`);
+    expect(enteteTransmis(reponse, 'x-runax-langue')).toBe('en');
+    const sortie = proxy(new NextRequest(`${SITE}/en/mon-espace/sorties/abc`));
+    expect(isRewrite(sortie)).toBe(true);
+    expect(getRewrittenUrl(sortie)).toBe(`${SITE}/mon-espace/sorties/abc`);
+    expect(enteteTransmis(sortie, 'x-runax-langue')).toBe('en');
+    const plan = proxy(new NextRequest(`${SITE}/en/mon-espace/plans/abc`));
+    expect(isRewrite(plan)).toBe(false);
+    expect(enteteTransmis(plan, 'x-runax-langue')).toBe('en');
+  });
+
   it('anglais non servi : « /en » n’est pas réécrit et la langue reste le français (404 en français)', () => {
     const reponse = proxy(new NextRequest(`${SITE}/en`));
     expect(isRewrite(reponse)).toBe(false);

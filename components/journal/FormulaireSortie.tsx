@@ -14,7 +14,7 @@ type ActionSortie = (etat: EtatForm, formData: FormData) => Promise<EtatForm>;
 
 /**
  * Saisie d'une sortie : création, modification, ou enregistrement d'un résumé importé. Textes dans la langue de la
- * page (messages/*.json, « run.form ») : l'import d'une sortie est traduit, Mon espace est en français.
+ * page (messages/*.json, « run.form ») : l'import d'une sortie, la nouvelle sortie et sa modification sont traduits.
  */
 export function FormulaireSortie({
   action,

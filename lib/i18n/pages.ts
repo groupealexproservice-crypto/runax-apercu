@@ -2,10 +2,12 @@
  * Pages traduites et aiguillage des adresses entre les langues. Module pur : le proxy (proxy.ts), le serveur et le
  * navigateur l'utilisent.
  *
- * Une page n'entre dans la liste qu'avec sa traduction complète : textes, titre et description. Une page absente
- * n'existe qu'en français. Depuis une page anglaise, un lien vers elle mène à la page française, chargée en entier
- * et signalée comme française (components/i18n/Langue.tsx) ; son adresse « /en/… » répond 404, en anglais, avec un
- * lien vers la version française.
+ * Une page n'entre dans la liste qu'avec sa traduction complète : textes, titre et description. Un segment entre
+ * crochets (« /mon-espace/sorties/[id] ») vaut pour n'importe quel segment non vide, comme la route de Next.js ; il
+ * couvre donc aussi une page sœur (« /mon-espace/sorties/nouvelle ») : un test vérifie que chaque route couverte
+ * figure elle-même dans la liste. Une page absente n'existe qu'en français. Depuis une page anglaise, un lien vers
+ * elle mène à la page française, chargée en entier et signalée comme française (components/i18n/Langue.tsx) ; son
+ * adresse « /en/… » répond 404, en anglais, avec un lien vers la version française.
  */
 import { defaultLocale, intlLocale, langueDuChemin, localePath, type Locale } from './locales';
 
@@ -45,12 +47,12 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/outils/allure',
     // Import d'une sortie (docs/decisions.md, « Import en anglais ») : ses textes dans lib/i18n/textes/import.ts, ceux
     // du formulaire et de sa validation dans messages/*.json (« run »). Page hors indexation (lib/seo.ts). La sortie
-    // enregistrée s'ouvre dans Mon espace, en français.
+    // enregistrée s'ouvre sur sa page de Mon espace, dans la langue de l'import.
     '/outils/import',
     // Générateur de plan (docs/decisions.md, « Générateur de plan en anglais ») : ses textes dans
     // lib/i18n/textes/plans.ts ; objectifs, jours et séances dans lib/domain/plan.ts ; messages de la vérification et
-    // de l'enregistrement dans messages/*.json (« plan »). Un plan enregistré l'est en français : Mon espace n'est pas
-    // traduit, ses liens y mènent, signalés.
+    // de l'enregistrement dans messages/*.json (« plan »). Un plan enregistré l'est en français : « Mes plans », dans
+    // Mon espace, n'est pas traduit ; ses liens y mènent, signalés.
     '/entrainement/plans',
     // Rubrique Apprendre (docs/decisions.md, « Cours en anglais ») : la page de la rubrique, les six fiches de cours et
     // Méthodes du monde dans lib/contenu/apprendre-en.ts ; la vidéothèque, ses textes dans lib/i18n/textes/videos.ts et
@@ -74,9 +76,18 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/sante/renforcement',
     // Communauté (docs/decisions.md, « Communauté en anglais ») : la page du fil, ses textes dans
     // lib/i18n/textes/communaute.ts, et la sortie de groupe à Montréal dans lib/contenu/runax-en.ts. La page d'une
-    // sortie, le profil d'un membre et Mon espace restent en français : leurs liens y mènent, signalés.
+    // sortie partagée et le profil d'un membre restent en français : leurs liens y mènent, signalés.
     '/communaute',
     '/communaute/sortie-montreal',
+    // Mon espace, 1re partie (docs/decisions.md, « Mon espace en anglais ») : menu, tableau de bord, journal, nouvelle
+    // sortie, page d'une sortie, sa modification et son partage ; textes dans lib/i18n/textes/espace.ts, messages des
+    // actions dans messages/*.json (« run »). Pages privées, hors indexation. Les autres pages de Mon espace
+    // restent en français : leurs liens y mènent, signalés.
+    '/mon-espace',
+    '/mon-espace/sorties',
+    '/mon-espace/sorties/nouvelle',
+    '/mon-espace/sorties/[id]',
+    '/mon-espace/sorties/[id]/modifier',
   ],
 };
 
@@ -91,10 +102,27 @@ function separer(href: string): [string, string] {
   return i === -1 ? [href, ''] : [href.slice(0, i), href.slice(i)];
 }
 
+/**
+ * Vrai si le chemin correspond à une entrée de la liste : le même chemin, ou, pour une entrée avec un segment entre
+ * crochets, le même nombre de segments et un segment non vide à la place de chaque segment entre crochets.
+ */
+function correspond(entree: string, chemin: string): boolean {
+  if (!entree.includes('[')) return entree === chemin;
+  const attendus = entree.split('/');
+  const segments = chemin.split('/');
+  return (
+    attendus.length === segments.length &&
+    attendus.every((attendu, i) =>
+      attendu.startsWith('[') && attendu.endsWith(']') ? segments[i] !== '' : attendu === segments[i],
+    )
+  );
+}
+
 /** Vrai si la page (chemin français, requête et ancre permises) existe dans cette langue. */
 export function pageTraduite(langue: Locale, page: string): boolean {
   if (langue === defaultLocale) return true;
-  return PAGES_TRADUITES[langue].includes(separer(page)[0]);
+  const chemin = separer(page)[0];
+  return PAGES_TRADUITES[langue].some((entree) => correspond(entree, chemin));
 }
 
 /**

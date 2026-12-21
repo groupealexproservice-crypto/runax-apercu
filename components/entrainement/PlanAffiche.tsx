@@ -7,7 +7,7 @@ import { textesPlans } from '@/lib/i18n/textes/plans';
 
 /**
  * Rendu d'un plan d'exemple. Le générateur et « Mes plans » affichent le même contenu, avec la même mise en garde.
- * Les libellés suivent la langue reçue (français par défaut : Mon espace n'est pas traduit) ; le titre et la
+ * Les libellés suivent la langue reçue (français par défaut : « Mes plans » n'est pas traduit) ; le titre et la
  * description des séances sont ceux du plan, générés dans la langue de la page (lib/domain/plan.ts) ou, pour un plan
  * enregistré, gardés tels quels en français.
  */

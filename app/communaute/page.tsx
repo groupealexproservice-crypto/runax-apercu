@@ -25,8 +25,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Les liens suivent la langue de la page (Lien) : la page d'une sortie, le profil d'un membre et Mon espace, pas encore
- * traduits, mènent aux pages françaises, signalées comme telles. Titres et pseudos restent ceux des membres.
+ * Les liens suivent la langue de la page (Lien) : la page d'une sortie partagée et le profil d'un membre, pas encore
+ * traduits, mènent aux pages françaises, signalées comme telles ; le journal et la nouvelle sortie, dans Mon espace,
+ * sont traduits. Titres et pseudos restent ceux des membres.
  */
 export default async function Page({ searchParams }: { searchParams: Promise<{ page?: string | string[] }> }) {
   const { page } = await searchParams;

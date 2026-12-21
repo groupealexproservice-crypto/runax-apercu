@@ -117,7 +117,15 @@
     },
     "save": {
       "signIn": "Connectez-vous pour enregistrer une sortie.",
-      "rateLimited": "Vous avez enregistré beaucoup de sorties en peu de temps. Réessayez plus tard."
+      "rateLimited": "Vous avez enregistré beaucoup de sorties en peu de temps. Réessayez plus tard.",
+      "notFound": "Cette sortie est introuvable."
+    },
+    "share": {
+      "signIn": "Connectez-vous pour modifier le partage.",
+      "shared": "Sortie partagée avec les membres dans le fil de la communauté.",
+      "unshared": "Sortie retirée du fil. Elle reste visible seulement dans votre journal.",
+      "consent": "Cochez la case pour confirmer le partage de cette sortie avec les membres.",
+      "notAllowed": "Cette sortie ne peut pas être partagée avec les membres."
     }
   },
   "plan": {

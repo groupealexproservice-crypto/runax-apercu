@@ -159,8 +159,8 @@ function champsFrequences(chiffres: ChiffresImport, accordSante: string | null):
 }
 
 /**
- * Import d'une sortie, dans la langue de la page (lib/i18n/textes/import.ts). Les liens vers Mon espace, non traduit,
- * mènent à la page française, signalée (Lien).
+ * Import d'une sortie, dans la langue de la page (lib/i18n/textes/import.ts). Le lien vers la page Confidentialité de
+ * Mon espace, pas encore traduite, mène à la page française, signalée (Lien).
  */
 export function ImportSortie({ connecte, accordSante }: { connecte: boolean; accordSante: string | null }) {
   const id = useId();

@@ -3,26 +3,33 @@ import { FormulaireSortie } from '@/components/journal/FormulaireSortie';
 import { PageHero } from '@/components/ui/PageHero';
 import { enregistrerSortie } from '@/lib/actions/journal';
 import { dateDuJour } from '@/lib/domain/validation';
+import { getT } from '@/lib/i18n/messages';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesEspace } from '@/lib/i18n/textes/espace';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Nouvelle sortie',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = textesEspace[await langueDeLaRequete()].nouvelle;
+  return { title: t.metaTitre, robots: { index: false, follow: false } };
+}
 
 export default async function Page() {
   await exigerUsager('/mon-espace/sorties/nouvelle');
+  const langue = await langueDeLaRequete();
+  const textes = textesEspace[langue];
+  const t = textes.nouvelle;
   return (
     <>
       <PageHero
-        kicker="Mon journal"
-        title="Nouvelle sortie"
-        lead="Saisissez les chiffres de votre sortie. Elle reste privée jusqu’à ce que vous la partagiez."
+        kicker={textes.fil.journal}
+        title={t.titre}
+        lead={t.lead}
         crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/mon-espace', label: 'Mon espace' },
-          { href: '/mon-espace/sorties', label: 'Mon journal' },
-          { label: 'Nouvelle sortie' },
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/mon-espace', label: textes.fil.espace },
+          { href: '/mon-espace/sorties', label: textes.fil.journal },
+          { label: t.titre },
         ]}
       />
       <section className="sec">
@@ -30,7 +37,7 @@ export default async function Page() {
           <FormulaireSortie
             action={enregistrerSortie}
             valeurs={{ date: dateDuJour(new Date()) }}
-            libelleBouton="Enregistrer la sortie"
+            libelleBouton={t.bouton}
             annulerHref="/mon-espace/sorties"
           />
         </div>
