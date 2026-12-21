@@ -1845,3 +1845,88 @@ et la page Athlète et coach.
 - **Retour arrière** : retirer les cinq entrées « /mon-espace… » de `PAGES_TRADUITES` remet les adresses anglaises en
   404 ; les liens des pages anglaises mènent de nouveau aux pages françaises, signalées « FR ». Les textes et les
   messages traduits peuvent rester : le français est leur valeur par défaut.
+
+## Mon espace en anglais, deuxième partie (21 décembre 2026)
+
+Douzième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit trois pages de
+Mon espace : le profil, avec la liste des membres bloqués ; les connexions de montres et d'applications ; la sécurité du
+compte (adresse courriel, langue des courriels, mot de passe). Elles répondent sous `/en/mon-espace/profil`,
+`/en/mon-espace/connexions` et `/en/mon-espace/securite` seulement si l'anglais est servi ; elles demandent une session
+et restent hors indexation dans les deux langues. La confidentialité, la modération, « Mes plans », le coaching et
+l'espace coach restent en français pour l'instant, comme la page d'une sortie partagée, le profil d'un membre et la page
+Athlète et coach : leurs liens y mènent, signalés « FR ».
+
+### Ce qui est traduit, et comment
+
+- **Choix** : les textes sont dans `lib/i18n/textes/reglages.ts`, même forme dans les deux langues, vérifiée par un test
+  (marques `{nom}` et balises `<fort>` et `<adresse>` conservées, aucun texte vide, aucun texte resté le même d'une
+  langue à l'autre, aucun mot français courant, aucun terme interdit). Le français reprend mot pour mot les textes
+  d'avant, vérifié phrase par phrase contre les pages d'avant ; une seule phrase française est nouvelle, sous la langue
+  des courriels (plus bas). Les libellés communs aux pages des comptes (« Pseudo public », « Nouveau mot de passe »,
+  « Confirmez le nouveau mot de passe ») viennent de `messages/*.json` (« account.fields »), comme les réponses des
+  actions, déjà traduites avec les comptes (« Comptes en anglais »).
+- **Vocabulaire** : celui du menu et du tableau de bord déjà traduits (« My profile », « Connections », « Security »,
+  « Import a file », « Get a new link », « Read the decision and appeal it »), vérifié par un test ; « Bio » pour la
+  présentation, « Unblock » pour débloquer, « Account security » pour le titre.
+
+### Connexions : noms de marque et descriptions
+
+- **Choix** : `lib/connexions/fournisseurs.ts` ne garde que ce qui ne se traduit pas : l'identifiant, le nom de marque
+  (Strava, Garmin Connect, COROS, Polar, Suunto ; aucun pour l'import de fichiers, nommé dans la langue de la page),
+  l'état et la description à afficher (celle de l'import, celle de Strava, ou celle qui vaut pour tous les fournisseurs
+  en attente d'approbation). Les libellés des états (`LIBELLES_ETAT`) et les champs `nom` et `description` sont retirés
+  de ce fichier : leurs textes sont passés, mot pour mot, dans `lib/i18n/textes/reglages.ts`, et la page Connexions
+  était leur seul usage. Rien ne change dans ce qui est affiché en français.
+- **Rien ne change dans les règles** : seul l'import de fichiers est disponible ; chaque autre fournisseur reste « en
+  attente d'approbation » ; la description de Strava dit, dans les deux langues, que ses données ne seront jamais
+  partagées avec d'autres membres ni utilisées par l'intelligence artificielle. Un test vérifie l'état et la description
+  de chaque carte.
+
+### Sécurité du compte
+
+- **Adresse en attente** : l'avis d'un changement d'adresse en attente affiche l'adresse demandée à la place de la
+  balise `<adresse>`. L'adresse n'entre jamais dans le texte analysé par `texteRiche` : une adresse qui contiendrait une
+  balise reste du texte, vérifié par un test.
+- **Durée du lien de rétablissement** : la note du formulaire de changement d'adresse écrivait « 7 jours » en dur. La
+  durée vient maintenant de `VALIDITE_LIEN_MINUTES` (`lib/serveur/courriel/gabarits.ts`, lien envoyé à l'ancienne
+  adresse), calculée par la page et donnée au formulaire : le texte ne peut plus contredire le lien. Le texte affiché ne
+  change pas (7 jours).
+- **Langue des courriels** : le choix reste distinct de la langue des pages. Son indice disait « Les pages du site
+  restent en français pour l'instant. » ; il le dit toujours tant que le site n'est servi qu'en français
+  (`RUNAX_LANGUES`). Quand l'anglais est servi, la phrase serait fausse : l'indice dit alors « La langue des pages se
+  choisit à part, en haut de la page. » (« The language of the pages is chosen separately, at the top of the page. »),
+  seule phrase française nouvelle de ce lot. Dans la liste, chaque langue garde son nom dans sa langue, suivi au besoin
+  de son nom dans la langue de la page (« English (anglais) », « Français (French) »).
+
+### Profil : avis des mesures et déblocage
+
+- **Avis des mesures** : l'avis d'une mesure de l'équipe sur un profil (`avisMesuresProfil`, `lib/domain/moderation.ts`)
+  s'écrit dans la langue de la page. La langue est un paramètre obligatoire, sans valeur par défaut : un appel qui
+  l'oublierait ne compilerait pas, ce qui compte parce qu'aucun parcours anglais ne passe par une mesure. Le texte
+  français est inchangé (test).
+- **Déblocage** : débloquer un membre depuis Mon profil ramène à la page dans sa langue (`adresseDansLaLangue`). Le
+  retour reste un chemin du site validé par `suiteSure` ; toute autre adresse ramène à Mon profil (test). Le bouton
+  « Bloquer » de la page d'un membre, qui reste en français, ne change pas.
+- **Liens** : le lien vers sa page publique (« see how other members see it ») et celui vers la décision de modération
+  mènent aux pages françaises, signalés « FR ».
+
+### Parcours navigateur et erreurs volontaires
+
+- **Choix** : sur le second serveur (anglais servi), un nouveau parcours suit une personne inscrite en anglais : renvoi
+  vers la connexion anglaise sans session ; profil (titre, balise `robots`, fil d'Ariane, page en cours du menu, refus
+  du serveur, enregistrement, page publique signalée « FR ») ; un second membre ouvre son profil, est bloqué depuis sa
+  page publique (française), puis débloqué depuis Mon profil en anglais, qui reste en anglais ; connexions (cartes,
+  états, mention de Strava, lien vers l'import anglais) ; sécurité : nouveau lien de confirmation (48 hours), changement
+  d'adresse refusé, demandé (24 hours, lien de rétablissement de 7 days), avis en attente avec la date à l'anglaise,
+  puis annulé ; langue des courriels changée ; mot de passe refusé deux fois, puis changé, l'appareil restant connecté ;
+  page française de la sécurité avec le choix enregistré. Il tourne avec le fichier JSON et avec PostgreSQL ; les
+  contrôles d'accessibilité (WCAG 2.2 AA) passent sur les trois pages. Le parcours de la communauté (PostgreSQL) vérifie
+  en plus « Address confirmed on <date>. » après la confirmation de l'adresse.
+- **Erreurs volontaires** : quarante erreurs introduites une à une dans les textes, les formulaires, la liste des pages
+  traduites, les fournisseurs, l'avis des mesures et le déblocage font échouer les tests unitaires (ou la vérification
+  des types, pour l'avis sans langue) ; onze erreurs dans les pages, construites une à une, font échouer les parcours.
+  Deux contrôles ont été ajoutés après une première lecture : la description de chaque carte des connexions et la durée
+  du lien de rétablissement donnée au formulaire.
+- **Retour arrière** : retirer les trois entrées de `PAGES_TRADUITES` remet ces adresses anglaises en 404 ; les liens
+  des pages anglaises mènent de nouveau aux pages françaises, signalées « FR ». Les textes traduits peuvent rester : le
+  français est leur valeur par défaut.

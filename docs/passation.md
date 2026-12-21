@@ -1,9 +1,8 @@
 # Passation de la plateforme
 
-_Mise à jour : 21 décembre 2026, vers 12 h 40 UTC, après Mon espace en anglais, première partie (interface en anglais,
-11e partie : menu, tableau de bord, journal, nouvelle sortie, page d'une sortie, sa modification et son partage). Ce
-document se suffit à lui-même : il permet de reprendre le travail sans l'historique des conversations. Il est mis à jour
-à la fin de chaque étape._
+_Mise à jour : 21 décembre 2026, vers 13 h 30 UTC, après Mon espace en anglais, deuxième partie (interface en anglais,
+12e partie : profil, connexions et sécurité du compte). Ce document se suffit à lui-même : il permet de reprendre le
+travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
 changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`, sans modifier le code
@@ -118,12 +117,13 @@ dans `docs/decisions.md`.
 | Interface en anglais (8e partie) : communauté          | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `658aed0`                                                        |
 | Interface en anglais (9e partie) : import d'une sortie | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `4f68cd2`                                                        |
 | Interface en anglais (10e partie) : générateur de plan | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `85f8bbb`                                                        |
-| Interface en anglais (11e partie) : Mon espace (début) | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | voir `git log` (commit « Interface en anglais (11e partie) »)    |
+| Interface en anglais (11e partie) : Mon espace (début) | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `cf1697c`                                                        |
+| Interface en anglais (12e partie) : Mon espace (suite) | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | voir `git log` (commit « Interface en anglais (12e partie) »)    |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 20 décembre 2026, après Mon espace en anglais, première partie)
+## 5. Tests et résultats (dernière mesure : 21 décembre 2026, après Mon espace en anglais, deuxième partie)
 
 La répétition de migration et l'exercice de restauration datent de la limitation partagée : l'interface anglaise ne
 touche ni aux données ni aux sauvegardes (le compte garde la langue de ses courriels, comme avant).
@@ -131,10 +131,10 @@ touche ni aux données ni aux sauvegardes (le compte garde la langue de ses cour
 | Suite                                                    | Résultat                                                                                                                                                                                               |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                                                                              |
-| Tests unitaires (`npm test`)                             | 777 réussis, 44 fichiers                                                                                                                                                                               |
+| Tests unitaires (`npm test`)                             | 785 réussis, 44 fichiers                                                                                                                                                                               |
 | Tests PostgreSQL (`npm run test:postgres`)               | 201 réussis, 18 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                            |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0008), dont trois cas de langue                                                                                                               |
-| Parcours navigateur (`npm run e2e`)                      | 262 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 256 sur le fichier JSON, où quatre parcours propres à PostgreSQL (8 essais) sont sautés ; second serveur avec `fr,en` |
+| Parcours navigateur (`npm run e2e`)                      | 264 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 258 sur le fichier JSON, où quatre parcours propres à PostgreSQL (8 essais) sont sautés ; second serveur avec `fr,en` |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée)                                                         |
 | Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 209 lignes : sauvegarde 0,44 s, restauration vérifiée 0,58 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)                                                           |
 
@@ -328,9 +328,28 @@ distance ou fil d'Ariane de la page d'une sortie en français, retour au journal
 confirmation du partage affichés en français, lien de la note santé qui ignore la langue. Le test du proxy laissait
 passer le retrait de la page d'une sortie (deux autres fichiers le prenaient) : il vérifie maintenant sa réécriture.
 
-Dernière CI verte mesurée avant ce commit : `85f8bbb`, générateur de plan en anglais (exécution 50681688804 : 768
-unitaires, 201 PostgreSQL, parcours 254 sur le fichier JSON et 260 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20,
-exercice de restauration sur 50 209 lignes : restauration vérifiée 0,98 s). La CI de chaque commit poussé est visible
+Pour la deuxième partie de Mon espace en anglais, cinquante et une erreurs volontaires (quarante dans les tests
+unitaires ou la vérification des types, onze dans des versions construites, parcours navigateur) font chacune échouer au
+moins un test : sécurité, profil ou connexions retirés des pages traduites, confidentialité ajoutée aux pages traduites,
+phrase anglaise restée en partie en français ou identique au français, balise `<adresse>` ou `<fort>` oubliée, marques
+`{jours}`, `{date}`, `{min}` ou `{max}` oubliées ou remplacées par un nombre écrit, texte français changé, Strava sans
+la mention de l'IA (dans chaque langue), « Import a file » ou « Get a new link » différents du tableau de bord,
+« guaranteed » dans le texte anglais, Strava affiché « disponible », Garmin décrit comme l'import de fichiers, nom de
+marque perdu, avis anglais des mesures faux ou toujours en français, avis français changé, page du profil qui oublie la
+langue de l'avis (refusée par la vérification des types), déblocage qui revient à la page française ou accepte un retour
+hors du site, chaque formulaire toujours en français, libellés écrits en dur en français, longueurs minimale et maximale
+fausses dans les indices, libellé donné au bouton de renvoi ignoré, durée du lien de rétablissement écrite dans le
+formulaire, suite de l'indice de la langue des courriels inversée ; page du profil, des connexions ou de la sécurité
+toujours en français, page du profil ouverte à l'indexation, lien vers la page publique non signalé, déblocage qui
+revient à la page française, lien de l'import qui ignore la langue, date de la demande en attente ou de la confirmation
+de l'adresse écrite à la française, durée du lien de rétablissement tirée d'un autre lien, indice de la langue des
+courriels qui ignore les langues servies. Avant ces essais, deux contrôles ont été ajoutés, faute de quoi deux de ces
+erreurs passaient (la description de chaque carte des connexions, la durée du lien de rétablissement donnée au
+formulaire), et l'avis des mesures exige maintenant sa langue : aucun parcours anglais ne passe par une mesure.
+
+Dernière CI verte mesurée avant ce commit : `cf1697c`, Mon espace en anglais, première partie (exécution 50802711844 :
+777 unitaires, 201 PostgreSQL, parcours 256 sur le fichier JSON et 262 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20,
+exercice de restauration sur 50 209 lignes : restauration vérifiée 0,73 s). La CI de chaque commit poussé est visible
 dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
@@ -375,22 +394,22 @@ dédié, jamais depuis le domaine principal.
 - **Interface anglaise partielle et non relue** : le mécanisme, la mise en page commune, l'accueil, les pages des
   comptes, les quatre pages légales, le plan du site, les questions fréquentes, le contact, l'abonnement, la rubrique
   S'entraîner, trois outils, l'import d'une sortie, le générateur de plan, la rubrique Apprendre, les cours, la
-  vidéothèque, la rubrique Santé, la page de la communauté, la sortie de Montréal et une première partie de Mon espace
-  (tableau de bord, journal, page d'une sortie) existent, éteints par défaut (`RUNAX_LANGUES`). Allumer l'anglais sans
-  relecture publierait une traduction non vérifiée. Les pages légales anglaises traduisent la version courte publiée :
-  le juriste doit les relire avant l'ouverture de l'inscription en anglais, avec la question de la langue des conditions
-  (Charte de la langue française, article 55 ; `docs/a-confirmer.md`, point 7). Les deux fiches de santé marquées « à
-  valider par un kinésithérapeute » le restent dans les deux langues : la relecture vaudra pour les deux ; de même, la
-  sortie de Montréal reste « à confirmer » et un plan d'exemple « à valider par un entraîneur » dans les deux langues.
-  Après une inscription en anglais, Mon espace s'ouvre en anglais ; son profil, ses connexions, sa confidentialité, sa
-  modération, sa sécurité, « Mes plans » et le coaching restent en français, signalés « FR ». Une sortie importée depuis
-  la page anglaise s'ouvre dans sa page anglaise, et son titre automatique reste dans la langue de l'import (« Other,
-  December 10, 2026 ») ; un plan enregistré depuis le générateur anglais est gardé en français dans « Mes plans », titre
-  et séances compris. La page d'une sortie partagée, le profil d'un membre et la page Athlète et coach restent en
-  français, signalés « FR » depuis les pages anglaises. Toutes les instances doivent servir les mêmes langues : les
-  liens des courriels en dépendent. La parade à la navigation côté client entre deux langues (balise `a` et gardien)
-  dépend du comportement de Next.js : après une mise à jour de Next.js, repasser `tests/e2e/langues.spec.ts`
-  (`docs/decisions.md`, « Interface en anglais »).
+  vidéothèque, la rubrique Santé, la page de la communauté, la sortie de Montréal et deux parties de Mon espace (tableau
+  de bord, journal, page d'une sortie ; profil, connexions, sécurité du compte) existent, éteints par défaut
+  (`RUNAX_LANGUES`). Allumer l'anglais sans relecture publierait une traduction non vérifiée. Les pages légales
+  anglaises traduisent la version courte publiée : le juriste doit les relire avant l'ouverture de l'inscription en
+  anglais, avec la question de la langue des conditions (Charte de la langue française, article 55 ;
+  `docs/a-confirmer.md`, point 7). Les deux fiches de santé marquées « à valider par un kinésithérapeute » le restent
+  dans les deux langues : la relecture vaudra pour les deux ; de même, la sortie de Montréal reste « à confirmer » et un
+  plan d'exemple « à valider par un entraîneur » dans les deux langues. Après une inscription en anglais, Mon espace
+  s'ouvre en anglais ; sa confidentialité, sa modération, « Mes plans » et le coaching restent en français, signalés
+  « FR ». Une sortie importée depuis la page anglaise s'ouvre dans sa page anglaise, et son titre automatique reste dans
+  la langue de l'import (« Other, December 10, 2026 ») ; un plan enregistré depuis le générateur anglais est gardé en
+  français dans « Mes plans », titre et séances compris. La page d'une sortie partagée, le profil d'un membre et la page
+  Athlète et coach restent en français, signalés « FR » depuis les pages anglaises. Toutes les instances doivent servir
+  les mêmes langues : les liens des courriels en dépendent, comme l'indice sous la langue des courriels. La parade à la
+  navigation côté client entre deux langues (balise `a` et gardien) dépend du comportement de Next.js : après une mise à
+  jour de Next.js, repasser `tests/e2e/langues.spec.ts` (`docs/decisions.md`, « Interface en anglais »).
 - **Stockage fichier** : un seul processus et un dossier persistant ; pas d'hébergement sans état tant que PostgreSQL
   n'est pas hébergé.
 - **Domaine** : un changement ne demande qu'un redémarrage (adresse lue au démarrage, vérifié). Le sous-domaine
@@ -428,15 +447,27 @@ production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans l'ordre
 proposé : suite de l'interface en anglais si RUNAX décide de la servir (D7 : le reste de Mon espace, dans cet ordre :
-profil, connexions, confidentialité et sécurité ; « Mes plans », calendrier d'un plan et coaching ; modération et espace
-coach ; puis la page d'une sortie partagée et le profil d'un membre ; la page Athlète et coach après la validation du
-palmarès ; les pages légales, la rubrique RUNAX, les outils, l'import d'une sortie, le générateur de plan, les cours, la
-vidéothèque, la rubrique Santé, la page de la communauté, la sortie de Montréal et la première partie de Mon espace sont
-traduits, à relire) ; suspension d'un compte, selon la décision du point 1.5. Les choix de design qui attendent RUNAX
-sont dans `docs/directive-internationale.md`, section 9 bis.
+confidentialité et données, dont le consentement santé, versionné, avec la langue du texte accepté à décider avec le
+juriste ; « Mes plans », calendrier d'un plan et coaching ; modération et espace coach ; puis la page d'une sortie
+partagée et le profil d'un membre ; la page Athlète et coach après la validation du palmarès ; les pages légales, la
+rubrique RUNAX, les outils, l'import d'une sortie, le générateur de plan, les cours, la vidéothèque, la rubrique Santé,
+la page de la communauté, la sortie de Montréal et deux parties de Mon espace sont traduits, à relire) ; suspension d'un
+compte, selon la décision du point 1.5. Les choix de design qui attendent RUNAX sont dans
+`docs/directive-internationale.md`, section 9 bis.
 
 Fait depuis la mise à jour précédente :
 
+- **Interface en anglais, 12e partie : Mon espace, deuxième partie** (éteinte par défaut) : le profil (avec les membres
+  bloqués), les connexions et la sécurité du compte répondent sous `/en/mon-espace/profil`, `/en/mon-espace/connexions`
+  et `/en/mon-espace/securite`, hors indexation dans les deux langues. Formulaires, réponses du serveur, avis d'un
+  changement d'adresse en attente (l'adresse n'entre jamais dans le texte analysé) et dates s'écrivent dans la langue de
+  la page ; l'avis d'une mesure sur un profil aussi, sa langue étant devenue obligatoire. Débloquer un membre ramène à
+  Mon profil dans sa langue. Les connexions gardent leurs noms de marque ; leurs états et descriptions sont traduits
+  (Strava : jamais partagé avec d'autres membres ni utilisé par l'IA, dans les deux langues). La durée du lien de
+  rétablissement vient de sa validité réelle (7 jours) au lieu d'être écrite dans le formulaire ; sous la langue des
+  courriels, l'indice dit que la langue des pages se choisit à part quand l'anglais est servi. La confidentialité, la
+  modération, « Mes plans » et le coaching restent en français, signalés « FR ». Choix et raisons : `docs/decisions.md`,
+  « Mon espace en anglais, deuxième partie ».
 - **Interface en anglais, 11e partie : Mon espace, première partie** (éteinte par défaut) : le tableau de bord, le
   journal, la nouvelle sortie, la page d'une sortie, sa modification et son partage répondent sous `/en/mon-espace/…`,
   hors indexation dans les deux langues comme hors du plan du site. Le menu s'écrit dans la langue de la page et

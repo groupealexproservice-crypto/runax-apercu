@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { suiteSure } from '@/lib/domain/comptes';
+import { adresseDansLaLangue } from '@/lib/i18n/serveur';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { bloquer, debloquer } from '@/lib/serveur/comptes';
 import {
@@ -114,10 +115,11 @@ export async function bloquerMembre(formData: FormData): Promise<void> {
   redirect(retour);
 }
 
+/** Le retour (un chemin français validé) se rend dans la langue de la page : Mon profil est traduit. */
 export async function debloquerMembre(formData: FormData): Promise<void> {
   const retour = suiteSure(texteDe(formData, 'retour'), '/mon-espace/profil');
   const usager = await usagerCourant();
   if (usager) await debloquer(usager.id, texteDe(formData, 'cibleId'));
   revalidatePath('/mon-espace/profil');
-  redirect(retour);
+  redirect(await adresseDansLaLangue(retour));
 }

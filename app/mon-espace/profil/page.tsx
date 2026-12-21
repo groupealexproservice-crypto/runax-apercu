@@ -1,20 +1,27 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { Lien } from '@/components/i18n/Langue';
 import { debloquerMembre } from '@/lib/actions/communaute';
 import { FormulaireProfil } from '@/components/compte/FormulaireProfil';
 import { PageHero } from '@/components/ui/PageHero';
 import { avisMesuresProfil } from '@/lib/domain/moderation';
+import { getT } from '@/lib/i18n/messages';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesEspace } from '@/lib/i18n/textes/espace';
+import { textesReglages } from '@/lib/i18n/textes/reglages';
 import { blocagesDe, profilDe } from '@/lib/serveur/comptes';
 import { mesuresSurMonProfil } from '@/lib/serveur/moderation';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Mon profil',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = textesReglages[await langueDeLaRequete()].profil;
+  return { title: t.metaTitre, robots: { index: false, follow: false } };
+}
 
 export default async function Page() {
   const usager = await exigerUsager('/mon-espace/profil');
+  const langue = await langueDeLaRequete();
+  const t = textesReglages[langue].profil;
   const [profil, bloques, mesures] = await Promise.all([
     profilDe(usager.id),
     blocagesDe(usager.id),
@@ -24,22 +31,22 @@ export default async function Page() {
   return (
     <>
       <PageHero
-        kicker="Mon espace"
-        title="Mon profil"
-        lead="Votre profil n’est visible que si vous l’ouvrez aux membres connectés. Il est fermé par défaut."
+        kicker={textesEspace[langue].fil.espace}
+        title={t.titre}
+        lead={t.lead}
         crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/mon-espace', label: 'Mon espace' },
-          { label: 'Mon profil' },
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/mon-espace', label: textesEspace[langue].fil.espace },
+          { label: t.titre },
         ]}
       />
       <section className="sec">
         <div className="wrap--narrow">
           {mesures ? (
             <div className="callout" role="note">
-              <p>{avisMesuresProfil(mesures)}</p>
+              <p>{avisMesuresProfil(mesures, langue)}</p>
               <p>
-                <Link href="/mon-espace/moderation">Lire la décision et la contester</Link>
+                <Lien href="/mon-espace/moderation">{t.lireDecision}</Lien>
               </p>
             </div>
           ) : null}
@@ -52,27 +59,26 @@ export default async function Page() {
           ) : null}
           {profil?.profilPublic ? (
             <p className="small">
-              Votre page publique :{' '}
-              <Link href={`/communaute/membres/${encodeURIComponent(profil.pseudo)}`}>
-                voir comment les autres membres la voient
-              </Link>
+              {t.pagePublique}{' '}
+              <Lien href={`/communaute/membres/${encodeURIComponent(profil.pseudo)}`}>{t.voirPage}</Lien>
             </p>
           ) : null}
 
           <section aria-labelledby="bloques-titre">
-            <h2 id="bloques-titre">Membres bloqués</h2>
+            <h2 id="bloques-titre">{t.bloques}</h2>
             {bloques.length === 0 ? (
-              <p>Aucun membre bloqué.</p>
+              <p>{t.aucunBloque}</p>
             ) : (
               <ul className="liste-simple">
                 {bloques.map((b) => (
                   <li key={b.id}>
+                    {/* Le retour est le chemin français : l'action le rend dans la langue de la page. */}
                     <form action={debloquerMembre} className="ligne-formulaire">
                       <input type="hidden" name="cibleId" value={b.id} />
                       <input type="hidden" name="retour" value="/mon-espace/profil" />
                       <span>{b.pseudo}</span>
                       <button type="submit" className="btn btn--ghost btn--sm">
-                        Débloquer
+                        {t.debloquer}
                       </button>
                     </form>
                   </li>

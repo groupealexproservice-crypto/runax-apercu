@@ -1,10 +1,14 @@
 'use client';
 
 import { useActionState, useId } from 'react';
+import { useLangue, useT } from '@/components/i18n/Langue';
 import { ChampCase, ChampTexte, ChampZone, MessageForm } from '@/components/ui/Champs';
 import { sauverProfil } from '@/lib/actions/compte';
 import { BIOGRAPHIE_MAX } from '@/lib/domain/comptes';
+import { remplir } from '@/lib/i18n/remplir';
+import { textesReglages } from '@/lib/i18n/textes/reglages';
 
+/** Textes dans la langue de la page (lib/i18n/textes/reglages.ts) ; les messages de l'action suivent la même langue. */
 export function FormulaireProfil({
   pseudo,
   biographie,
@@ -16,6 +20,8 @@ export function FormulaireProfil({
 }) {
   const [etat, action, enCours] = useActionState(sauverProfil, {});
   const id = useId();
+  const t = textesReglages[useLangue()].formulaireProfil;
+  const tr = useT();
   const v = etat.valeurs;
   const e = etat.erreurs ?? {};
 
@@ -25,32 +31,32 @@ export function FormulaireProfil({
       <ChampTexte
         id={`${id}-pseudo`}
         nom="pseudo"
-        label="Pseudo public"
+        label={tr('account.fields.username')}
         defaut={v ? v.pseudo : pseudo}
         erreur={e.pseudo}
         requis
         autoComplete="username"
         maxLength={24}
-        indice="De 3 à 24 caractères : lettres, chiffres, tirets ou tirets bas."
+        indice={t.pseudoIndice}
       />
       <ChampZone
         id={`${id}-biographie`}
         nom="biographie"
-        label="Présentation"
+        label={t.presentation}
         defaut={v ? v.biographie : biographie}
         erreur={e.biographie}
         maxLength={BIOGRAPHIE_MAX}
-        indice={`${BIOGRAPHIE_MAX} caractères au maximum. Visible seulement si votre profil est public.`}
+        indice={remplir(t.presentationIndice, { max: BIOGRAPHIE_MAX })}
       />
       <ChampCase
         id={`${id}-public`}
         nom="profilPublic"
-        label="Rendre mon profil visible aux membres connectés"
+        label={t.public}
         defaut={v ? v.profilPublic === 'on' : profilPublic}
       />
       <div className="btn-row">
         <button type="submit" className="btn btn--primary" disabled={enCours}>
-          {enCours ? 'Enregistrement…' : 'Enregistrer le profil'}
+          {enCours ? t.enCours : t.bouton}
         </button>
       </div>
     </form>

@@ -14,6 +14,29 @@ vi.mock('next/headers', () => ({
   headers: async () => ({ get: (nom: string) => etat.entetes.get(nom) ?? null }),
 }));
 vi.mock('@/lib/config', () => ({ config: etat.config }));
+// Déblocage d'un membre depuis Mon profil : le compte, le stockage et la redirection sont simulés.
+const deblocage = vi.hoisted(() => ({ debloques: [] as [string, string][] }));
+vi.mock('@/lib/serveur/vue', () => ({ usagerCourant: async () => ({ id: 'compte-test' }), vueDe: () => null }));
+vi.mock('@/lib/serveur/comptes', () => ({
+  bloquer: async () => undefined,
+  debloquer: async (id: string, cible: string) => {
+    deblocage.debloques.push([id, cible]);
+  },
+}));
+vi.mock('@/lib/serveur/communaute', () => ({
+  basculerBravo: async () => undefined,
+  commenter: async () => undefined,
+  signaler: async () => undefined,
+  supprimerCommentaire: async () => undefined,
+}));
+vi.mock('@/lib/serveur/limitation', () => ({ autoriser: async () => true }));
+vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  redirect: (adresse: string) => {
+    throw new Error(`redirection vers ${adresse}`);
+  },
+}));
 
 const { langueDeLaRequete, adresseDansLaLangue } = await import('@/lib/i18n/serveur');
 const { default: sitemap } = await import('@/app/sitemap');
@@ -21,6 +44,7 @@ const { default: robots } = await import('@/app/robots');
 const { CHEMINS_HORS_INDEX, estHorsIndex } = await import('@/lib/seo');
 const { pagesTraduites } = await import('@/lib/i18n/pages');
 const { sitePages } = await import('@/lib/navigation');
+const { debloquerMembre } = await import('@/lib/actions/communaute');
 
 const URL_SITE = etat.config.siteUrl;
 
@@ -58,6 +82,40 @@ describe('langue de la requête', () => {
       '/en/compte/connexion?suite=/mon-espace/sorties',
     );
     expect(await adresseDansLaLangue('/mon-espace/plans')).toBe('/mon-espace/plans');
+    // Deuxième partie : profil, connexions et sécurité suivent la langue ; la confidentialité reste en français.
+    expect(await adresseDansLaLangue('/mon-espace/profil')).toBe('/en/mon-espace/profil');
+    expect(await adresseDansLaLangue('/mon-espace/connexions')).toBe('/en/mon-espace/connexions');
+    expect(await adresseDansLaLangue('/mon-espace/securite')).toBe('/en/mon-espace/securite');
+    expect(await adresseDansLaLangue('/mon-espace/confidentialite')).toBe('/mon-espace/confidentialite');
+  });
+
+  it('débloquer un membre depuis Mon profil ramène à la page dans sa langue ; un retour hors du site est écarté', async () => {
+    const formulaire = (retour: string) => {
+      const donnees = new FormData();
+      donnees.set('cibleId', 'membre-bloque');
+      donnees.set('retour', retour);
+      return donnees;
+    };
+    deblocage.debloques.length = 0;
+    etat.config.langues = ['fr', 'en'];
+    etat.entetes.set('x-runax-langue', 'en');
+    await expect(debloquerMembre(formulaire('/mon-espace/profil'))).rejects.toThrow(
+      /^redirection vers \/en\/mon-espace\/profil$/,
+    );
+    expect(deblocage.debloques).toEqual([['compte-test', 'membre-bloque']]);
+    await expect(debloquerMembre(formulaire('https://exemple.test/piege'))).rejects.toThrow(
+      /^redirection vers \/en\/mon-espace\/profil$/,
+    );
+    // Depuis la page française, ou sans l'anglais servi : le retour reste français.
+    etat.entetes.set('x-runax-langue', 'fr');
+    await expect(debloquerMembre(formulaire('/mon-espace/profil'))).rejects.toThrow(
+      /^redirection vers \/mon-espace\/profil$/,
+    );
+    etat.entetes.set('x-runax-langue', 'en');
+    etat.config.langues = ['fr'];
+    await expect(debloquerMembre(formulaire('/mon-espace/profil'))).rejects.toThrow(
+      /^redirection vers \/mon-espace\/profil$/,
+    );
   });
 });
 

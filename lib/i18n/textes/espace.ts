@@ -2,10 +2,10 @@
  * Textes de Mon espace, première partie : menu, tableau de bord, journal, nouvelle sortie, page d'une sortie, sa
  * modification et son partage, par langue. Même type dans les deux langues : un texte oublié ne compile pas, et
  * tests/unit/langues.test.ts vérifie qu'aucun n'est vide, que les marques « {nom} » et les balises des liens
- * (« <lien> ») sont les mêmes. Le français reprend mot pour mot les textes d'avant la traduction. Les pages de Mon
- * espace qui ne sont pas encore traduites (profil, connexions, confidentialité, modération, sécurité, plans,
- * coaching) restent en français : leurs liens y mènent, signalés « FR ». Traduction à relire (docs/a-confirmer.md,
- * point 7).
+ * (« <lien> ») sont les mêmes. Le français reprend mot pour mot les textes d'avant la traduction. Le profil, les
+ * connexions et la sécurité du compte ont leurs textes dans lib/i18n/textes/reglages.ts. Les pages de Mon espace qui
+ * ne sont pas encore traduites (confidentialité, modération, plans, coaching) restent en français : leurs liens y
+ * mènent, signalés « FR ». Traduction à relire (docs/a-confirmer.md, point 7).
  */
 import type { Locale } from '@/lib/i18n/locales';
 import type { Formes } from '@/lib/i18n/remplir';

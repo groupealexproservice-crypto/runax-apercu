@@ -9,6 +9,8 @@
  * - art. 20 : contestation possible pendant au moins six mois. Les micro et petites entreprises en sont dispensées
  *   (art. 19), mais RUNAX l'offre quand même.
  */
+import type { Locale } from '@/lib/i18n/locales';
+import { remplir } from '@/lib/i18n/remplir';
 import { echec, nettoyerTexte, reussi, type ErreurChamp, type Resultat } from './validation';
 
 /**
@@ -144,22 +146,45 @@ export function validerMesuresProfil(mesures: MesuresProfil, biographie: string)
   return reussi({ pseudo: mesures.pseudo, presentation: mesures.presentation });
 }
 
+/** Textes de l'avis des mesures sur un profil, par langue (traduction à relire : docs/a-confirmer.md, point 7). */
+const AVIS_MESURES: Record<
+  Locale,
+  { deux: string; pseudo: string; presentation: string; phrase: string; pseudoRetire: string }
+> = {
+  fr: {
+    deux: 'remplacé votre pseudo par un pseudo neutre et retiré votre présentation',
+    pseudo: 'remplacé votre pseudo par un pseudo neutre',
+    presentation: 'retiré votre présentation',
+    phrase:
+      'L’équipe RUNAX a {fait}, après un signalement. Vous pouvez choisir un autre pseudo ou écrire une autre ' +
+      'présentation, dans le respect des règles de la communauté',
+    pseudoRetire: ' ; le pseudo retiré ne peut pas être repris.',
+  },
+  en: {
+    deux: 'replaced your username with a neutral username and removed your bio',
+    pseudo: 'replaced your username with a neutral username',
+    presentation: 'removed your bio',
+    phrase:
+      'The RUNAX team {fait}, following a report. You can choose another username or write another bio, in line ' +
+      'with the community rules',
+    pseudoRetire: '; the removed username cannot be used again.',
+  },
+};
+
 /**
- * Avis montré dans Mon espace › Profil tant qu'une mesure est en vigueur. Il ne parle du pseudo retiré que si le pseudo
- * a été remplacé : une présentation retirée seule ne rend aucun pseudo indisponible.
+ * Avis montré dans Mon espace › Profil tant qu'une mesure est en vigueur, dans la langue de la page. La langue n'a pas
+ * de valeur par défaut : un appel qui l'oublie ne compile pas (aucun parcours anglais ne passe par une mesure). Il ne
+ * parle du pseudo retiré que si le pseudo a été remplacé : une présentation retirée seule ne rend aucun pseudo
+ * indisponible.
  */
-export function avisMesuresProfil(mesures: { pseudoRemplace: boolean; presentationRetiree: boolean }): string {
+export function avisMesuresProfil(
+  mesures: { pseudoRemplace: boolean; presentationRetiree: boolean },
+  langue: Locale,
+): string {
+  const t = AVIS_MESURES[langue];
   const fait =
-    mesures.pseudoRemplace && mesures.presentationRetiree
-      ? 'remplacé votre pseudo par un pseudo neutre et retiré votre présentation'
-      : mesures.pseudoRemplace
-        ? 'remplacé votre pseudo par un pseudo neutre'
-        : 'retiré votre présentation';
-  return (
-    `L’équipe RUNAX a ${fait}, après un signalement. Vous pouvez choisir un autre pseudo ou écrire une autre ` +
-    'présentation, dans le respect des règles de la communauté' +
-    (mesures.pseudoRemplace ? ' ; le pseudo retiré ne peut pas être repris.' : '.')
-  );
+    mesures.pseudoRemplace && mesures.presentationRetiree ? t.deux : mesures.pseudoRemplace ? t.pseudo : t.presentation;
+  return remplir(t.phrase, { fait }) + (mesures.pseudoRemplace ? t.pseudoRetire : '.');
 }
 
 /** Phrase de l'exposé des motifs sur la façon dont la décision a été prise. */

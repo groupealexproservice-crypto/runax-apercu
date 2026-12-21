@@ -5,6 +5,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
+import { FormulaireAnnulationChangementAdresse } from '@/components/compte/FormulaireAnnulationChangementAdresse';
+import { FormulaireChangementAdresse } from '@/components/compte/FormulaireChangementAdresse';
+import { FormulaireChangementMotDePasse } from '@/components/compte/FormulaireChangementMotDePasse';
+import { FormulaireLangueCourriels } from '@/components/compte/FormulaireLangueCourriels';
+import { FormulaireProfil } from '@/components/compte/FormulaireProfil';
+import { FormulaireRenvoiConfirmation } from '@/components/compte/FormulaireRenvoiConfirmation';
 import { GenerateurPlan } from '@/components/entrainement/GenerateurPlan';
 import { PlanAffiche } from '@/components/entrainement/PlanAffiche';
 import { CarteSortie } from '@/components/espace/CarteSortie';
@@ -15,6 +21,7 @@ import { FormulairePartage } from '@/components/journal/FormulairePartage';
 import { FormulaireSortie } from '@/components/journal/FormulaireSortie';
 import { bilanMasque, descriptionProfil, libelleMetres, resumeReglages } from '@/components/outils/libelles-import';
 import { config } from '@/lib/config';
+import { FOURNISSEURS } from '@/lib/connexions/fournisseurs';
 import { contenusTraduits, trouverContenu } from '@/lib/contenu';
 import { coursFiches, methodesDuMonde } from '@/lib/contenu/apprendre';
 import type { ContenuPage } from '@/lib/contenu/types';
@@ -73,6 +80,7 @@ import { textesImport } from '@/lib/i18n/textes/import';
 import { textesOutils } from '@/lib/i18n/textes/outils';
 import { textesPlanDuSite } from '@/lib/i18n/textes/plan-du-site';
 import { textesPlans } from '@/lib/i18n/textes/plans';
+import { textesReglages } from '@/lib/i18n/textes/reglages';
 import { textesVideos } from '@/lib/i18n/textes/videos';
 import { sitePages, titreDeLaPage, type SiteSection } from '@/lib/navigation';
 import { estHorsIndex } from '@/lib/seo';
@@ -89,6 +97,15 @@ vi.mock('@/lib/actions/journal', () => ({
   enregistrerImport: async () => ({}),
   enregistrerSortie: async () => ({}),
   supprimerMaSortie: async () => undefined,
+}));
+// Mon espace, deuxième partie : les formulaires du profil et de la sécurité importent leurs actions serveur.
+vi.mock('@/lib/actions/compte', () => ({ sauverProfil: async () => ({}) }));
+vi.mock('@/lib/actions/securite', () => ({
+  annulerMonChangementAdresse: async () => ({}),
+  changerMonMotDePasse: async () => ({}),
+  choisirLangueCourriels: async () => ({}),
+  demanderMonChangementAdresse: async () => ({}),
+  renvoyerMaConfirmation: async () => ({}),
 }));
 const navigation = vi.hoisted(() => ({ chemin: '/' }));
 vi.mock('next/navigation', async (importOriginal) => ({
@@ -233,8 +250,13 @@ describe('adresses par langue', () => {
       href: '/en/compte/reinitialiser#jeton=abc',
       langue: 'en',
     });
-    // Les pages de Mon espace pas encore traduites restent en français : le lien y mène, signalé comme français.
-    expect(cibleDuLien('en', '/mon-espace/securite')).toEqual({ href: '/mon-espace/securite', langue: 'fr' });
+    // La page Sécurité de Mon espace est traduite : le lien « My space, Security section » y mène en anglais. Une page
+    // de Mon espace pas encore traduite reste en français : le lien y mène, signalé comme français.
+    expect(cibleDuLien('en', '/mon-espace/securite')).toEqual({ href: '/en/mon-espace/securite', langue: 'en' });
+    expect(cibleDuLien('en', '/mon-espace/confidentialite')).toEqual({
+      href: '/mon-espace/confidentialite',
+      langue: 'fr',
+    });
   });
 });
 
@@ -1329,6 +1351,10 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/sorties/abc',
       '/mon-espace/sorties/abc/modifier',
       '/mon-espace/sorties/abc?x=1#partage',
+      // Deuxième partie : profil, connexions et sécurité du compte.
+      '/mon-espace/profil',
+      '/mon-espace/connexions',
+      '/mon-espace/securite',
     ]) {
       expect(pageTraduite('en', page), page).toBe(true);
     }
@@ -1343,13 +1369,13 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     ]) {
       expect(pageTraduite('en', page), page).toBe(false);
     }
-    // Les autres pages de Mon espace restent en français, segment variable compris ; le français existe toujours.
+    // Les pages de Mon espace pas encore traduites restent en français, segment variable compris ; le français existe
+    // toujours.
     for (const page of [
-      '/mon-espace/profil',
-      '/mon-espace/connexions',
+      '/mon-espace/profil/abc',
+      '/mon-espace/securite/abc',
       '/mon-espace/confidentialite',
       '/mon-espace/moderation',
-      '/mon-espace/securite',
       '/mon-espace/plans',
       '/mon-espace/plans/abc',
       '/mon-espace/plans/abc/modifier',
@@ -1370,6 +1396,11 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       langue: 'en',
     });
     expect(cibleDuLien('en', '/mon-espace/plans/abc')).toEqual({ href: '/mon-espace/plans/abc', langue: 'fr' });
+    expect(cibleDuLien('en', '/mon-espace/securite')).toEqual({ href: '/en/mon-espace/securite', langue: 'en' });
+    expect(cibleDuLien('en', '/mon-espace/confidentialite')).toEqual({
+      href: '/mon-espace/confidentialite',
+      langue: 'fr',
+    });
     expect(cibleDuLien('fr', '/mon-espace/sorties/abc')).toEqual({ href: '/mon-espace/sorties/abc', langue: 'fr' });
     const deux = ['fr', 'en'] as const;
     expect(aiguiller('/en/mon-espace', deux)).toEqual({ langue: 'en', page: '/mon-espace' });
@@ -1380,6 +1411,8 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     // Adresse inconnue ou page non traduite : pas de réécriture, donc 404 en anglais ; en français sans l'anglais.
     expect(aiguiller('/en/mon-espace/sorties/abc/def', deux)).toEqual({ langue: 'en', page: null });
     expect(aiguiller('/en/mon-espace/plans/abc', deux)).toEqual({ langue: 'en', page: null });
+    expect(aiguiller('/en/mon-espace/profil', deux)).toEqual({ langue: 'en', page: '/mon-espace/profil' });
+    expect(aiguiller('/en/mon-espace/confidentialite', deux)).toEqual({ langue: 'en', page: null });
     expect(aiguiller('/en/mon-espace/sorties/abc', ['fr'])).toEqual({ langue: 'fr', page: null });
   });
 
@@ -1400,9 +1433,12 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     const liste = new Set(pagesTraduites('en'));
     const couvertes = routes.filter((route) => pageTraduite('en', route));
     for (const route of couvertes) expect(liste.has(route), route).toBe(true);
-    // Les cinq pages traduites de Mon espace, et elles seules.
+    // Les huit pages traduites de Mon espace, et elles seules.
     expect(couvertes.filter((route) => route.startsWith('/mon-espace')).sort()).toEqual([
       '/mon-espace',
+      '/mon-espace/connexions',
+      '/mon-espace/profil',
+      '/mon-espace/securite',
       '/mon-espace/sorties',
       '/mon-espace/sorties/[id]',
       '/mon-espace/sorties/[id]/modifier',
@@ -1510,17 +1546,20 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       { href: '/en/mon-espace', hrefLang: null, courant: null, texte: 'Dashboard' },
       { href: '/en/mon-espace/sorties', hrefLang: null, courant: 'page', texte: 'My log' },
       { href: '/en/mon-espace/sorties/nouvelle', hrefLang: null, courant: null, texte: 'New run' },
-      { href: '/mon-espace/profil', hrefLang: 'fr-CA', courant: null, texte: 'My profile' },
-      { href: '/mon-espace/connexions', hrefLang: 'fr-CA', courant: null, texte: 'Connections' },
+      { href: '/en/mon-espace/profil', hrefLang: null, courant: null, texte: 'My profile' },
+      { href: '/en/mon-espace/connexions', hrefLang: null, courant: null, texte: 'Connections' },
       { href: '/mon-espace/confidentialite', hrefLang: 'fr-CA', courant: null, texte: 'Privacy' },
       { href: '/mon-espace/moderation', hrefLang: 'fr-CA', courant: null, texte: 'Moderation' },
-      { href: '/mon-espace/securite', hrefLang: 'fr-CA', courant: null, texte: 'Security' },
+      { href: '/en/mon-espace/securite', hrefLang: null, courant: null, texte: 'Security' },
       { href: '/en/communaute', hrefLang: null, courant: null, texte: 'Community' },
     ]);
     // Chaque lien vers une page restée française porte la marque « FR » et le dit aux lecteurs d'écran.
     const marque =
       '<span class="lien-langue" aria-hidden="true">FR</span><span class="visually-hidden"> (in French)</span>';
-    expect(anglais.split(marque).length - 1).toBe(5);
+    expect(anglais.split(marque).length - 1).toBe(2);
+    // La page Sécurité, traduite, se reconnaît comme page en cours à son adresse anglaise.
+    const securite = liensDe(rendu('en', '/en/mon-espace/securite', createElement(MenuEspace)));
+    expect(securite.filter((l) => l.courant === 'page').map((l) => l.texte)).toEqual(['Security']);
     // L'adresse vue après la réécriture (« /mon-espace ») désigne la même page que « /en/mon-espace ».
     for (const chemin of ['/en/mon-espace', '/mon-espace']) {
       const courants = liensDe(rendu('en', chemin, createElement(MenuEspace))).filter((l) => l.courant === 'page');
@@ -1628,5 +1667,244 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
         anglais,
       ]);
     }
+  });
+});
+
+describe('Mon espace en anglais, deuxième partie (profil, connexions, sécurité du compte)', () => {
+  /** Rendu d'un formulaire dans une langue, les deux langues servies. */
+  function rendu(langue: Locale, element: ReactNode): string {
+    return html(createElement(FournisseurLangue, { langue, langues: ['fr', 'en'] }, element));
+  }
+  /** Mots des formulaires d'avant la traduction : aucun ne doit rester dans le rendu anglais. */
+  const RESTE_FRANCAIS_REGLAGES =
+    /Pseudo|Présentation|Rendre|Enregistr|dresse|Mot de passe|mot de passe|Recevoir|Annuler|Demande…|caractères|anglais\)|Les pages/;
+  const enGras = (contenu: string) => createElement('strong', null, contenu);
+
+  it('les textes du profil, des connexions et de la sécurité ont la même forme, les mêmes marques et les mêmes balises dans chaque langue, sans reste de français', () => {
+    const francais = feuilles(textesReglages.fr);
+    const anglais = feuilles(textesReglages.en);
+    expect([...anglais.keys()].sort()).toEqual([...francais.keys()].sort());
+    for (const [cle, texte] of anglais) {
+      expect(texte.trim(), cle).not.toBe('');
+      expect(variables(texte), cle).toEqual(variables(francais.get(cle) ?? ''));
+      expect(balisesDe(texte), cle).toEqual(balisesDe(francais.get(cle) ?? ''));
+      expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
+    }
+    // Aucun texte n'est resté le même d'une langue à l'autre.
+    expect([...anglais].filter(([cle, texte]) => francais.get(cle) === texte).map(([cle]) => cle)).toEqual([]);
+    const tout = [...anglais.values()].join('\n').toLowerCase();
+    for (const interdit of ['olympic', 'founder', 'champion', 'guarantee', 'diagnos']) {
+      expect(tout).not.toContain(interdit);
+    }
+    // Le vocabulaire du menu et du tableau de bord de Mon espace, dans chaque langue.
+    for (const langue of ['fr', 'en'] as const) {
+      const t = textesReglages[langue];
+      const e = textesEspace[langue];
+      expect(t.profil.titre).toBe(e.menu.profil);
+      expect(t.connexions.titre).toBe(e.menu.connexions);
+      expect(t.securite.fil).toBe(e.menu.securite);
+      expect(t.profil.lireDecision).toBe(e.sortie.lireDecision);
+      expect(t.connexions.importer).toBe(e.tableau.importer);
+      // Le lien du tableau de bord (« Get a new link ») mène au bouton du même nom.
+      expect(t.renvoi.bouton).toBe(e.tableau.nouveauLien);
+      expect(t.changementAdresse.actuel).toBe(t.motDePasse.actuel);
+    }
+    // Strava : ni partage avec les autres membres ni usage par l'intelligence artificielle, dans les deux langues.
+    expect(textesReglages.fr.connexions.descriptions.strava).toContain(
+      'jamais partagées avec d’autres membres ni utilisées par l’intelligence artificielle',
+    );
+    expect(textesReglages.en.connexions.descriptions.strava).toContain(
+      'never be shared with other members or used by artificial intelligence',
+    );
+  });
+
+  it('connexions : seul l’import de fichiers est disponible ; chaque fournisseur a son état et sa description dans chaque langue, et garde son nom de marque', () => {
+    expect(FOURNISSEURS.filter((f) => f.etat === 'disponible').map((f) => f.id)).toEqual(['fichier']);
+    // Chaque carte garde sa description : l'import pour le fichier, la mention de l'IA pour Strava, l'attente d'une
+    // approbation pour les autres (jamais la description de l'import pour un fournisseur qui n'est pas branché).
+    expect(FOURNISSEURS.map((f) => [f.id, f.texte])).toEqual([
+      ['fichier', 'fichier'],
+      ['strava', 'strava'],
+      ['garmin', 'approbation'],
+      ['coros', 'approbation'],
+      ['polar', 'approbation'],
+      ['suunto', 'approbation'],
+    ]);
+    for (const langue of ['fr', 'en'] as const) {
+      const t = textesReglages[langue].connexions;
+      for (const f of FOURNISSEURS) {
+        expect(t.etats[f.etat], `${langue} ${f.id}`).not.toBe('');
+        expect(t.descriptions[f.texte], `${langue} ${f.id}`).not.toBe('');
+      }
+    }
+    const cartes = (langue: Locale) => {
+      const t = textesReglages[langue].connexions;
+      return FOURNISSEURS.map((f) => [f.marque ?? t.fichier, t.etats[f.etat]]);
+    };
+    expect(cartes('en')).toEqual([
+      ['FIT, GPX or TCX file', 'Available'],
+      ['Strava', 'Awaiting approval'],
+      ['Garmin Connect', 'Awaiting approval'],
+      ['COROS', 'Awaiting approval'],
+      ['Polar', 'Awaiting approval'],
+      ['Suunto', 'Awaiting approval'],
+    ]);
+    expect(cartes('fr')).toEqual([
+      ['Fichier FIT, GPX ou TCX', 'Disponible'],
+      ['Strava', 'En attente d’approbation'],
+      ['Garmin Connect', 'En attente d’approbation'],
+      ['COROS', 'En attente d’approbation'],
+      ['Polar', 'En attente d’approbation'],
+      ['Suunto', 'En attente d’approbation'],
+    ]);
+    expect(textesReglages.fr.connexions.etats.non_prevu).toBe('Non prévu');
+    expect(textesReglages.en.connexions.etats.non_prevu).toBe('Not planned');
+  });
+
+  it('le formulaire du profil s’écrit dans la langue de la page ; le français reste celui d’avant la traduction', () => {
+    const formulaire = (langue: Locale) =>
+      rendu(langue, createElement(FormulaireProfil, { pseudo: 'test-coureur', biographie: '', profilPublic: false }));
+    const anglais = formulaire('en');
+    for (const texte of [
+      '>Public username</label>',
+      'class="field__hint">3 to 24 characters: letters, digits, hyphens or underscores.</p>',
+      'value="test-coureur"',
+      '>Bio</label>',
+      'class="field__hint">Up to 300 characters. Visible only if your profile is public.</p>',
+      '>Make my profile visible to signed-in members</label>',
+      '<button type="submit" class="btn btn--primary">Save the profile</button>',
+    ]) {
+      expect(anglais, texte).toContain(texte);
+    }
+    expect(anglais).not.toMatch(RESTE_FRANCAIS_REGLAGES);
+    const francais = formulaire('fr');
+    for (const texte of [
+      '>Pseudo public</label>',
+      'class="field__hint">De 3 à 24 caractères : lettres, chiffres, tirets ou tirets bas.</p>',
+      '>Présentation</label>',
+      'class="field__hint">300 caractères au maximum. Visible seulement si votre profil est public.</p>',
+      '>Rendre mon profil visible aux membres connectés</label>',
+      '<button type="submit" class="btn btn--primary">Enregistrer le profil</button>',
+    ]) {
+      expect(francais, texte).toContain(texte);
+    }
+  });
+
+  it('les formulaires de la sécurité s’écrivent dans la langue de la page ; le français reste celui d’avant la traduction', () => {
+    const adresse = (langue: Locale) =>
+      rendu(langue, createElement(FormulaireChangementAdresse, { titreId: 'titre-test', joursRetablissement: 7 }));
+    const motDePasse = (langue: Locale) =>
+      rendu(langue, createElement(FormulaireChangementMotDePasse, { titreId: 'titre-test' }));
+    const langueCourriels = (langue: Locale, courriels: string, pagesTraduites: boolean) =>
+      rendu(langue, createElement(FormulaireLangueCourriels, { langue: courriels, pagesTraduites }));
+    const renvoi = (langue: Locale) => rendu(langue, createElement(FormulaireRenvoiConfirmation));
+    const annulation = (langue: Locale) => rendu(langue, createElement(FormulaireAnnulationChangementAdresse));
+
+    const anglais = [
+      adresse('en'),
+      motDePasse('en'),
+      langueCourriels('en', 'en', true),
+      renvoi('en'),
+      annulation('en'),
+    ].join('\n');
+    for (const texte of [
+      'aria-labelledby="titre-test"',
+      '>New email address</label>',
+      '<button type="submit" class="btn btn--primary">Get a link at this address</button>',
+      '<p class="small">Your current address remains the account address until you open the link received at the new address. A notice is then sent to the previous one, with a link valid for 7 days that lets you restore it if you did not make this change.</p>',
+      '>Current password</label>',
+      '>New password</label>',
+      `class="field__hint">At least ${MOT_DE_PASSE_MIN} characters.</p>`,
+      '>Confirm the new password</label>',
+      '<button type="submit" class="btn btn--primary">Change the password</button>',
+      '<p class="small">Your other devices will be signed out. This device stays signed in.</p>',
+      '>Language of account emails</label>',
+      'class="field__hint">Address confirmation, password reset link and password change notice. The language of the pages is chosen separately, at the top of the page.</p>',
+      '<option value="fr">Français (French)</option>',
+      '<option value="en" selected="">English</option>',
+      '<button type="submit" class="btn btn--ghost">Save the language</button>',
+      '<button type="submit" class="btn btn--ghost">Get a new link</button>',
+      '<button type="submit" class="btn btn--ghost">Cancel this request</button>',
+    ]) {
+      expect(anglais, texte).toContain(texte);
+    }
+    expect(anglais).not.toMatch(RESTE_FRANCAIS_REGLAGES);
+    // Les deux champs « Current password » ont chacun leur formulaire, nommé par son titre.
+    expect(anglais.split('>Current password</label>').length - 1).toBe(2);
+
+    const francais = [
+      adresse('fr'),
+      motDePasse('fr'),
+      langueCourriels('fr', 'fr', false),
+      renvoi('fr'),
+      annulation('fr'),
+    ].join('\n');
+    for (const texte of [
+      '>Nouvelle adresse courriel</label>',
+      '<button type="submit" class="btn btn--primary">Recevoir un lien à cette adresse</button>',
+      '<p class="small">Votre adresse actuelle reste celle du compte jusqu’à ce que vous ouvriez le lien reçu à la nouvelle adresse. Un avis part ensuite vers l’ancienne, avec un lien valable 7 jours qui permet de la rétablir si ce changement n’était pas le vôtre.</p>',
+      '>Mot de passe actuel</label>',
+      '>Nouveau mot de passe</label>',
+      `class="field__hint">${MOT_DE_PASSE_MIN} caractères minimum.</p>`,
+      '>Confirmez le nouveau mot de passe</label>',
+      '<button type="submit" class="btn btn--primary">Changer le mot de passe</button>',
+      '<p class="small">Vos autres appareils seront déconnectés. Cet appareil reste connecté.</p>',
+      '>Langue des courriels du compte</label>',
+      // Site servi en français seulement (configuration par défaut) : l'indice d'avant la traduction, mot pour mot.
+      'class="field__hint">Confirmation d’adresse, lien de réinitialisation et avis de changement du mot de passe. Les pages du site restent en français pour l’instant.</p>',
+      '<option value="fr" selected="">Français</option>',
+      '<option value="en">English (anglais)</option>',
+      '<button type="submit" class="btn btn--ghost">Enregistrer la langue</button>',
+      '<button type="submit" class="btn btn--ghost">Recevoir un nouveau lien</button>',
+      '<button type="submit" class="btn btn--ghost">Annuler cette demande</button>',
+    ]) {
+      expect(francais, texte).toContain(texte);
+    }
+    // Site servi aussi en anglais : la langue des pages se choisit à part, et l'indice le dit.
+    expect(langueCourriels('fr', 'en', true)).toContain(
+      'class="field__hint">Confirmation d’adresse, lien de réinitialisation et avis de changement du mot de passe. La langue des pages se choisit à part, en haut de la page.</p>',
+    );
+    expect(langueCourriels('en', 'fr', false)).toContain('<option value="fr" selected="">Français (French)</option>');
+    // La durée du lien de rétablissement est celle que donne la page, jamais une valeur écrite dans le formulaire.
+    expect(
+      rendu('en', createElement(FormulaireChangementAdresse, { titreId: 'titre-test', joursRetablissement: 3 })),
+    ).toContain('with a link valid for 3 days that lets you restore it');
+    // Un libellé donné remplace celui du bouton de renvoi.
+    expect(rendu('en', createElement(FormulaireRenvoiConfirmation, { libelle: 'Libellé de test' }))).toContain(
+      '<button type="submit" class="btn btn--ghost">Libellé de test</button>',
+    );
+  });
+
+  it('la page Sécurité : l’adresse demandée remplace sa balise sans être lue comme du texte balisé ; dates écrites dans la langue', () => {
+    /** Ce que la page affiche pour un changement d'adresse en attente. */
+    const enAttente = (langue: Locale, adresse: string) =>
+      html(
+        texteRiche(
+          remplir(textesReglages[langue].securite.enAttente, { date: formaterDateLongue('2026-12-21', langue) }),
+          { fort: enGras, adresse: () => createElement('span', { className: 'adresse-courriel' }, adresse) },
+        ),
+      );
+    expect(enAttente('en', 'nouvelle@example.test')).toBe(
+      '<strong>Address change pending.</strong> On December 21, 2026, you asked to use <span class="adresse-courriel">nouvelle@example.test</span>. Open the link sent to that address to confirm; until then, your account keeps the address above.',
+    );
+    expect(enAttente('fr', 'nouvelle@example.test')).toBe(
+      '<strong>Changement d’adresse en attente.</strong> Le 21 décembre 2026, vous avez demandé à utiliser <span class="adresse-courriel">nouvelle@example.test</span>. Ouvrez le lien envoyé à cette adresse pour confirmer ; d’ici là, votre compte garde l’adresse ci-dessus.',
+    );
+    // Une adresse qui contiendrait une balise reste du texte : elle n'entre jamais dans le texte analysé.
+    expect(enAttente('en', '<b>x</b>@example.test')).toContain(
+      '<span class="adresse-courriel">&lt;b&gt;x&lt;/b&gt;@example.test</span>',
+    );
+    expect(html(texteRiche(textesReglages.en.securite.aConfirmer, { fort: enGras }))).toBe(
+      '<strong>Address not confirmed yet.</strong> Open the link you received when you signed up. Without a confirmed address, you cannot share your runs or comment in the community.',
+    );
+    expect(html(texteRiche(textesReglages.fr.securite.aConfirmer, { fort: enGras }))).toBe(
+      '<strong>Adresse à confirmer.</strong> Ouvrez le lien reçu à l’inscription. Sans adresse confirmée, vous ne pouvez ni partager vos sorties ni commenter dans la communauté.',
+    );
+    expect(remplir(textesReglages.en.securite.confirmee, { date: formaterDateLongue('2026-12-21', 'en') })).toBe(
+      'Address confirmed on December 21, 2026.',
+    );
+    expect(remplir(textesReglages.fr.securite.confirmee, { date: formaterDateLongue('2026-12-21', 'fr') })).toBe(
+      'Adresse confirmée le 21 décembre 2026.',
+    );
   });
 });

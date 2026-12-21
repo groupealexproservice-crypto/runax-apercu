@@ -169,18 +169,36 @@ describe('mesures sur un profil', () => {
   it('l’avis dans Mon profil nomme les mesures prises, et ne parle du pseudo retiré que s’il a été remplacé', () => {
     const suite =
       ', après un signalement. Vous pouvez choisir un autre pseudo ou écrire une autre présentation, dans le respect des règles de la communauté';
-    expect(avisMesuresProfil({ pseudoRemplace: true, presentationRetiree: true })).toBe(
+    expect(avisMesuresProfil({ pseudoRemplace: true, presentationRetiree: true }, 'fr')).toBe(
       'L’équipe RUNAX a remplacé votre pseudo par un pseudo neutre et retiré votre présentation' +
         suite +
         ' ; le pseudo retiré ne peut pas être repris.',
     );
-    expect(avisMesuresProfil({ pseudoRemplace: true, presentationRetiree: false })).toBe(
+    expect(avisMesuresProfil({ pseudoRemplace: true, presentationRetiree: false }, 'fr')).toBe(
       'L’équipe RUNAX a remplacé votre pseudo par un pseudo neutre' +
         suite +
         ' ; le pseudo retiré ne peut pas être repris.',
     );
-    expect(avisMesuresProfil({ pseudoRemplace: false, presentationRetiree: true })).toBe(
+    expect(avisMesuresProfil({ pseudoRemplace: false, presentationRetiree: true }, 'fr')).toBe(
       'L’équipe RUNAX a retiré votre présentation' + suite + '.',
+    );
+  });
+
+  it('l’avis dans Mon profil se lit aussi en anglais, dans les trois mêmes cas', () => {
+    const suite =
+      ', following a report. You can choose another username or write another bio, in line with the community rules';
+    expect(avisMesuresProfil({ pseudoRemplace: true, presentationRetiree: true }, 'en')).toBe(
+      'The RUNAX team replaced your username with a neutral username and removed your bio' +
+        suite +
+        '; the removed username cannot be used again.',
+    );
+    expect(avisMesuresProfil({ pseudoRemplace: true, presentationRetiree: false }, 'en')).toBe(
+      'The RUNAX team replaced your username with a neutral username' +
+        suite +
+        '; the removed username cannot be used again.',
+    );
+    expect(avisMesuresProfil({ pseudoRemplace: false, presentationRetiree: true }, 'en')).toBe(
+      'The RUNAX team removed your bio' + suite + '.',
     );
   });
 

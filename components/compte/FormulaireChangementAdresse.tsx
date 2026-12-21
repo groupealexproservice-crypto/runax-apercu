@@ -1,16 +1,28 @@
 'use client';
 
 import { useActionState, useId } from 'react';
+import { useLangue } from '@/components/i18n/Langue';
 import { ChampTexte, MessageForm } from '@/components/ui/Champs';
 import { demanderMonChangementAdresse } from '@/lib/actions/securite';
+import { remplir } from '@/lib/i18n/remplir';
+import { textesReglages } from '@/lib/i18n/textes/reglages';
 
 /**
  * Demande de changement d'adresse : la nouvelle adresse et le mot de passe actuel. `titreId` nomme le formulaire par
- * son titre : la page en compte un autre avec un champ « Mot de passe actuel ».
+ * son titre : la page en compte un autre avec un champ « Mot de passe actuel ». `joursRetablissement` est la durée de
+ * validité du lien envoyé à l'ancienne adresse, donnée par la page (lib/serveur/courriel/gabarits.ts). Textes dans la
+ * langue de la page (lib/i18n/textes/reglages.ts) ; les messages de l'action suivent la même langue.
  */
-export function FormulaireChangementAdresse({ titreId }: { titreId: string }) {
+export function FormulaireChangementAdresse({
+  titreId,
+  joursRetablissement,
+}: {
+  titreId: string;
+  joursRetablissement: number;
+}) {
   const [etat, action, enCours] = useActionState(demanderMonChangementAdresse, {});
   const id = useId();
+  const t = textesReglages[useLangue()].changementAdresse;
   const v = etat.valeurs ?? {};
   const e = etat.erreurs ?? {};
 
@@ -22,7 +34,7 @@ export function FormulaireChangementAdresse({ titreId }: { titreId: string }) {
         id={`${id}-nouvelle`}
         nom="nouvelle"
         type="email"
-        label="Nouvelle adresse courriel"
+        label={t.nouvelle}
         defaut={etat.reussi ? '' : (v.nouvelle ?? '')}
         erreur={e.nouvelle}
         requis
@@ -32,21 +44,17 @@ export function FormulaireChangementAdresse({ titreId }: { titreId: string }) {
         id={`${id}-mot-de-passe`}
         nom="motDePasse"
         type="password"
-        label="Mot de passe actuel"
+        label={t.actuel}
         erreur={e.motDePasse}
         requis
         autoComplete="current-password"
       />
       <div className="btn-row">
         <button type="submit" className="btn btn--primary" disabled={enCours}>
-          {enCours ? 'Envoi du lien…' : 'Recevoir un lien à cette adresse'}
+          {enCours ? t.enCours : t.bouton}
         </button>
       </div>
-      <p className="small">
-        Votre adresse actuelle reste celle du compte jusqu’à ce que vous ouvriez le lien reçu à la nouvelle adresse. Un
-        avis part ensuite vers l’ancienne, avec un lien valable 7 jours qui permet de la rétablir si ce changement
-        n’était pas le vôtre.
-      </p>
+      <p className="small">{remplir(t.note, { jours: joursRetablissement })}</p>
     </form>
   );
 }

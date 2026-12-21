@@ -4,60 +4,29 @@
  *
  * Aucune clé, aucun identifiant d'application n'est demandé ni enregistré ici. Un connecteur ne pourra être
  * ajouté qu'avec une approbation écrite du fournisseur, et ses données seront traitées selon docs/conformite.md.
+ *
+ * Les textes affichés (nom de l'import de fichiers, état, description) sont dans la langue de la page
+ * (lib/i18n/textes/reglages.ts) ; seuls les noms de marque, qui ne se traduisent pas, restent ici.
  */
 
 export type EtatConnexion = 'disponible' | 'en_attente' | 'non_prevu';
 
+/** Description d'un fournisseur : la sienne, ou celle qui vaut pour tous ceux qui attendent une approbation. */
+export type TexteFournisseur = 'fichier' | 'strava' | 'approbation';
+
 export interface FournisseurConnexion {
   id: string;
-  nom: string;
+  /** Nom de marque, le même dans chaque langue ; null pour l'import de fichiers, nommé dans la langue de la page. */
+  marque: string | null;
   etat: EtatConnexion;
-  description: string;
+  texte: TexteFournisseur;
 }
 
 export const FOURNISSEURS: readonly FournisseurConnexion[] = [
-  {
-    id: 'fichier',
-    nom: 'Fichier FIT, GPX ou TCX',
-    etat: 'disponible',
-    description:
-      'Importez le résumé d’une sortie exportée depuis votre montre ou votre téléphone. Le fichier est lu dans votre navigateur ; seuls les chiffres, la date et le titre sont enregistrés si vous le choisissez.',
-  },
-  {
-    id: 'strava',
-    nom: 'Strava',
-    etat: 'en_attente',
-    description:
-      'Aucune connexion n’est ouverte. Les données Strava ne seront jamais partagées avec d’autres membres ni utilisées par l’intelligence artificielle.',
-  },
-  {
-    id: 'garmin',
-    nom: 'Garmin Connect',
-    etat: 'en_attente',
-    description: 'Aucune connexion n’est ouverte. L’accès dépend de l’approbation du fournisseur.',
-  },
-  {
-    id: 'coros',
-    nom: 'COROS',
-    etat: 'en_attente',
-    description: 'Aucune connexion n’est ouverte. L’accès dépend de l’approbation du fournisseur.',
-  },
-  {
-    id: 'polar',
-    nom: 'Polar',
-    etat: 'en_attente',
-    description: 'Aucune connexion n’est ouverte. L’accès dépend de l’approbation du fournisseur.',
-  },
-  {
-    id: 'suunto',
-    nom: 'Suunto',
-    etat: 'en_attente',
-    description: 'Aucune connexion n’est ouverte. L’accès dépend de l’approbation du fournisseur.',
-  },
+  { id: 'fichier', marque: null, etat: 'disponible', texte: 'fichier' },
+  { id: 'strava', marque: 'Strava', etat: 'en_attente', texte: 'strava' },
+  { id: 'garmin', marque: 'Garmin Connect', etat: 'en_attente', texte: 'approbation' },
+  { id: 'coros', marque: 'COROS', etat: 'en_attente', texte: 'approbation' },
+  { id: 'polar', marque: 'Polar', etat: 'en_attente', texte: 'approbation' },
+  { id: 'suunto', marque: 'Suunto', etat: 'en_attente', texte: 'approbation' },
 ];
-
-export const LIBELLES_ETAT: Record<EtatConnexion, string> = {
-  disponible: 'Disponible',
-  en_attente: 'En attente d’approbation',
-  non_prevu: 'Non prévu',
-};

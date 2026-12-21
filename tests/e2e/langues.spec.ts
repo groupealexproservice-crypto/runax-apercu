@@ -734,6 +734,10 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await auteur.goto(`/en${lienDe(message, '/compte/verifier')}`);
       await auteur.getByRole('button', { name: 'Confirm my address' }).click();
       await expect(auteur.getByRole('status').filter({ hasText: 'Address confirmed' })).toBeVisible();
+      // La page Sécurité, en anglais, date la confirmation à l'anglaise ; l'avis « à confirmer » a disparu.
+      await auteur.goto('/en/mon-espace/securite');
+      await expect(auteur.getByText(/^Address confirmed on [A-Z][a-z]+ \d{1,2}, \d{4}\.$/)).toBeVisible();
+      await expect(auteur.getByRole('note').filter({ hasText: 'Address not confirmed yet.' })).toHaveCount(0);
 
       // La sortie se saisit et se partage sur les pages anglaises de Mon espace, avec l'accord ; réponses en anglais.
       await auteur.goto('/en/mon-espace/sorties/nouvelle');
@@ -823,9 +827,10 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Hello, ${pseudo}`);
       const aConfirmer = page.getByRole('note').filter({ hasText: 'Confirm your email address' });
       await expect(aConfirmer).toContainText('to share your runs and comment in the community');
-      const nouveauLien = aConfirmer.getByRole('link', { name: /^Get a new link/ });
-      await expect(nouveauLien).toHaveAttribute('href', '/mon-espace/securite');
-      await expect(nouveauLien).toHaveAttribute('hreflang', 'fr-CA');
+      // La page Sécurité est traduite : le lien y mène en anglais, sans marque « FR ».
+      const nouveauLien = aConfirmer.getByRole('link', { name: 'Get a new link', exact: true });
+      await expect(nouveauLien).toHaveAttribute('href', '/en/mon-espace/securite');
+      await expect(nouveauLien).not.toHaveAttribute('hreflang');
       await expect(page.getByText('No runs yet.', { exact: true })).toBeVisible();
       await expect(page.getByText('0 shared with members', { exact: true })).toBeVisible();
       const plans = page.getByRole('main').getByRole('link', { name: /^My saved plans/ });
@@ -838,9 +843,14 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         '/en/mon-espace/sorties',
       );
       await expect(menu.getByRole('link', { name: 'New run', exact: true })).not.toHaveAttribute('hreflang');
-      const securite = menu.getByRole('link', { name: /^Security/ });
-      await expect(securite).toHaveAttribute('href', '/mon-espace/securite');
-      await expect(securite).toHaveAttribute('hreflang', 'fr-CA');
+      await expect(menu.getByRole('link', { name: 'Security', exact: true })).toHaveAttribute(
+        'href',
+        '/en/mon-espace/securite',
+      );
+      // La confidentialité, pas encore traduite, mène à la page française, signalée.
+      const confidentialite = menu.getByRole('link', { name: /^Privacy/ });
+      await expect(confidentialite).toHaveAttribute('href', '/mon-espace/confidentialite');
+      await expect(confidentialite).toHaveAttribute('hreflang', 'fr-CA');
       await expect(menu.getByRole('link', { name: 'Community', exact: true })).toHaveAttribute(
         'href',
         '/en/communaute',
@@ -976,6 +986,209 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page.getByText('0 runs. Each run stays private until you share it.')).toBeVisible();
     } finally {
       await page.context().close();
+    }
+  });
+
+  test('Mon espace en anglais, deuxième partie : profil, membre débloqué, connexions et sécurité du compte', async ({
+    browser,
+  }, testInfo) => {
+    testInfo.setTimeout(180_000);
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const autre = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const pseudo = `test-langue-${randomBytes(3).toString('hex')}`;
+    const pseudoAutre = `test-langue-${randomBytes(3).toString('hex')}`;
+    try {
+      // 1. Sans session, la page demandée renvoie à la connexion anglaise.
+      await page.goto('/en/mon-espace/securite');
+      await expect(page).toHaveURL(/\/en\/compte\/connexion\?suite=%2Fmon-espace%2Fsecurite$/);
+      const motDePasse = await inscrireEnAnglais(page, pseudo);
+
+      // 2. Profil : textes, refus du serveur et enregistrement en anglais ; la page publique, française, est signalée.
+      await page.goto('/en/mon-espace/profil');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(page).toHaveTitle('My profile · RUNAX');
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('My profile');
+      await expect(
+        page.getByText('Your profile is visible only if you open it to signed-in members. It is closed by default.'),
+      ).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a')).toHaveText(['Home', 'My space']);
+      await expect(
+        page.getByRole('navigation', { name: 'My space' }).getByRole('link', { name: 'My profile', exact: true }),
+      ).toHaveAttribute('aria-current', 'page');
+      await expect(page.getByText('No blocked members.', { exact: true })).toBeVisible();
+      await page.getByLabel('Public username').fill('x');
+      await page.getByRole('button', { name: 'Save the profile' }).click();
+      await expect(page.getByRole('alert').filter({ hasText: 'Correct the fields shown.' })).toBeVisible();
+      await expect(page.getByText(/^A username has 3 to 24 characters/)).toBeVisible();
+      await page.getByLabel('Public username').fill(pseudo);
+      await page.getByLabel('Bio', { exact: true }).fill('Test bio.');
+      await page.getByLabel('Make my profile visible to signed-in members').check();
+      await page.getByRole('button', { name: 'Save the profile' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
+      await page.reload();
+      await expect(page.getByLabel('Bio', { exact: true })).toHaveValue('Test bio.');
+      const publique = page.getByRole('link', { name: /^see how other members see it/ });
+      await expect(publique).toHaveAttribute('href', `/communaute/membres/${pseudo}`);
+      await expect(publique).toHaveAttribute('hreflang', 'fr-CA');
+      await verifierAccessibilite(page);
+
+      // 3. Un autre membre ouvre son profil ; il est bloqué depuis sa page publique (française), puis débloqué depuis
+      // Mon profil en anglais : le retour reste sur la page anglaise.
+      await inscrireEnAnglais(autre, pseudoAutre);
+      await autre.goto('/en/mon-espace/profil');
+      await autre.getByLabel('Make my profile visible to signed-in members').check();
+      await autre.getByRole('button', { name: 'Save the profile' }).click();
+      await expect(autre.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
+      await page.goto(`/communaute/membres/${pseudoAutre}`);
+      const bloquer = page.getByRole('button', { name: `Bloquer ${pseudoAutre}` });
+      await bloquer.click();
+      await expect(bloquer).toHaveCount(0);
+      await page.goto('/en/mon-espace/profil');
+      const bloques = page.getByRole('region', { name: 'Blocked members' });
+      await expect(bloques.getByText(pseudoAutre, { exact: true })).toBeVisible();
+      await bloques.getByRole('button', { name: 'Unblock', exact: true }).click();
+      await expect(bloques.getByText('No blocked members.', { exact: true })).toBeVisible();
+      await expect(page).toHaveURL(/\/en\/mon-espace\/profil$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+
+      // 4. Connexions : chaque fournisseur, son état et sa description en anglais ; l'import mène à la page anglaise.
+      await page.goto('/en/mon-espace/connexions');
+      await expect(page).toHaveTitle('Connections · RUNAX');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Connections');
+      await expect(
+        page.getByText('No watch or app is connected automatically for now. File import works.'),
+      ).toBeVisible();
+      const cartes = page.getByRole('main').getByRole('article');
+      await expect(cartes.getByRole('heading', { level: 2 })).toHaveText([
+        'FIT, GPX or TCX file',
+        'Strava',
+        'Garmin Connect',
+        'COROS',
+        'Polar',
+        'Suunto',
+      ]);
+      await expect(cartes.locator('.badge')).toHaveText([
+        'Available',
+        'Awaiting approval',
+        'Awaiting approval',
+        'Awaiting approval',
+        'Awaiting approval',
+        'Awaiting approval',
+      ]);
+      await expect(cartes.filter({ hasText: 'Strava' })).toContainText(
+        'never be shared with other members or used by artificial intelligence',
+      );
+      const importer = page.getByRole('main').getByRole('link', { name: 'Import a file', exact: true });
+      await expect(importer).toHaveAttribute('href', '/en/outils/import');
+      await expect(importer).not.toHaveAttribute('hreflang');
+      await expect(page.getByText(/^A provider is added here only after it has given its approval\./)).toBeVisible();
+      await verifierAccessibilite(page);
+
+      // 5. Sécurité : adresse à confirmer et nouveau lien ; chaque réponse du serveur est en anglais.
+      await page.goto('/en/mon-espace/securite');
+      await expect(page).toHaveTitle('Account security · RUNAX');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Account security');
+      await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a')).toHaveText(['Home', 'My space']);
+      await expect(
+        page.getByRole('navigation', { name: 'My space' }).getByRole('link', { name: 'Security', exact: true }),
+      ).toHaveAttribute('aria-current', 'page');
+      await expect(page.locator('p.adresse-courriel')).toHaveText(`${pseudo}@example.test`);
+      await expect(page.getByRole('note').filter({ hasText: 'Address not confirmed yet.' })).toContainText(
+        'Without a confirmed address, you cannot share your runs or comment in the community.',
+      );
+      await page.getByRole('button', { name: 'Get a new link', exact: true }).click();
+      await expect(
+        page
+          .getByRole('status')
+          .filter({ hasText: 'A new link will be sent in the next few minutes. It stays valid for 48 hours.' }),
+      ).toBeVisible();
+
+      // 6. Changement d'adresse : refusé avec un mauvais mot de passe, demandé, puis annulé ; l'adresse ne change pas.
+      const formulaireAdresse = page.getByRole('form', { name: 'Change your address' });
+      const nouvelle = `${pseudo}-nouvelle@example.test`;
+      await expect(formulaireAdresse).toContainText('with a link valid for 7 days that lets you restore it');
+      await formulaireAdresse.getByLabel('New email address').fill(nouvelle);
+      await formulaireAdresse.getByLabel('Current password').fill(`${motDePasse}-faux`);
+      await formulaireAdresse.getByRole('button', { name: 'Get a link at this address' }).click();
+      await expect(
+        formulaireAdresse.getByRole('alert').filter({ hasText: 'The current password is incorrect.' }),
+      ).toBeVisible();
+      await formulaireAdresse.getByLabel('New email address').fill(nouvelle);
+      await formulaireAdresse.getByLabel('Current password').fill(motDePasse);
+      await formulaireAdresse.getByRole('button', { name: 'Get a link at this address' }).click();
+      await expect(
+        page.getByRole('status').filter({
+          hasText: `A confirmation link will be sent to ${nouvelle} in the next few minutes; it is valid for 24 hours.`,
+        }),
+      ).toBeVisible();
+      await page.reload();
+      const enAttente = page.getByRole('note').filter({ hasText: 'Address change pending.' });
+      await expect(enAttente).toContainText(
+        /^Address change pending\. On [A-Z][a-z]+ \d{1,2}, \d{4}, you asked to use /,
+      );
+      await expect(enAttente.locator('.adresse-courriel')).toHaveText(nouvelle);
+      await expect(enAttente).toContainText(
+        'Open the link sent to that address to confirm; until then, your account keeps the address above.',
+      );
+      await expect(page.locator('p.adresse-courriel')).toHaveText(`${pseudo}@example.test`);
+      await verifierAccessibilite(page);
+      await enAttente.getByRole('button', { name: 'Cancel this request' }).click();
+      await expect(page.getByRole('note').filter({ hasText: 'Address change pending.' })).toHaveCount(0);
+      await page.reload();
+      await expect(page.getByRole('note').filter({ hasText: 'Address change pending.' })).toHaveCount(0);
+
+      // 7. Langue des courriels : l'anglais, choisi à l'inscription, puis le français ; l'indice dit que la langue
+      // des pages se choisit à part.
+      await expect(page.getByLabel('Language of account emails')).toHaveValue('en');
+      await expect(
+        page.getByText(
+          'Address confirmation, password reset link and password change notice. The language of the pages is chosen separately, at the top of the page.',
+        ),
+      ).toBeVisible();
+      await page.getByLabel('Language of account emails').selectOption('fr');
+      await page.getByRole('button', { name: 'Save the language' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Email language saved.' })).toBeVisible();
+      await page.reload();
+      await expect(page.getByLabel('Language of account emails')).toHaveValue('fr');
+
+      // 8. Mot de passe : refusé (mot de passe actuel faux, puis confirmation différente), puis changé ; cet appareil
+      // reste connecté.
+      const formulaireMotDePasse = page.getByRole('form', { name: 'Password', exact: true });
+      const nouveau = randomBytes(12).toString('base64url');
+      const remplirMotDePasse = async (actuel: string, confirmation: string) => {
+        await formulaireMotDePasse.getByLabel('Current password').fill(actuel);
+        await formulaireMotDePasse.getByLabel('New password', { exact: true }).fill(nouveau);
+        await formulaireMotDePasse.getByLabel('Confirm the new password').fill(confirmation);
+        await formulaireMotDePasse.getByRole('button', { name: 'Change the password' }).click();
+      };
+      await expect(formulaireMotDePasse).toContainText(
+        'Your other devices will be signed out. This device stays signed in.',
+      );
+      await remplirMotDePasse(`${motDePasse}-faux`, nouveau);
+      await expect(
+        formulaireMotDePasse.getByRole('alert').filter({ hasText: 'The current password is incorrect.' }),
+      ).toBeVisible();
+      await remplirMotDePasse(motDePasse, `${nouveau}-autre`);
+      await expect(formulaireMotDePasse.getByText('The two passwords do not match.')).toBeVisible();
+      await remplirMotDePasse(motDePasse, nouveau);
+      await expect(
+        page.getByRole('status').filter({ hasText: /^Password changed\. Your other devices are signed out/ }),
+      ).toBeVisible();
+      await page.reload();
+      await expect(page).toHaveURL(/\/en\/mon-espace\/securite$/);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Account security');
+      await verifierAccessibilite(page);
+
+      // 9. La même page reste en français à son adresse française, avec le choix enregistré.
+      await page.goto('/mon-espace/securite');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sécurité du compte');
+      await expect(page.getByLabel('Langue des courriels du compte')).toHaveValue('fr');
+      await expect(page.getByText(/La langue des pages se choisit à part, en haut de la page\.$/)).toBeVisible();
+    } finally {
+      await page.context().close();
+      await autre.context().close();
     }
   });
 
@@ -1462,9 +1675,9 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
       await expect(page.getByRole('link', { name: 'Skip to content' })).toBeAttached();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Hello, ${pseudo}`);
-      // Compte créé depuis la page anglaise : ses courriels partent en anglais (page Sécurité, pas encore traduite).
-      await page.goto('/mon-espace/securite');
-      await expect(page.getByLabel('Langue des courriels du compte')).toHaveValue('en');
+      // Compte créé depuis la page anglaise : ses courriels partent en anglais (page Sécurité, en anglais).
+      await page.goto('/en/mon-espace/securite');
+      await expect(page.getByLabel('Language of account emails')).toHaveValue('en');
     } finally {
       await page.context().close();
     }

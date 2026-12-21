@@ -29,33 +29,33 @@ l'abonnement, la rubrique S'entraîner, la page des outils, trois outils (chrono
 calculateur d'allure), la rubrique Apprendre, ses six cours, la page Méthodes du monde, la vidéothèque, la rubrique
 Santé et ses quatre fiches, la page de la communauté, la sortie de Montréal, l'import d'une sortie, le générateur de
 plan et une première partie de Mon espace (menu, tableau de bord, journal, nouvelle sortie, page d'une sortie et sa
-modification ; une entrée de la liste peut avoir un segment variable, « /mon-espace/sorties/[id] », qui vaut pour un
-seul segment non vide). Leurs textes, ceux des formulaires et les messages renvoyés par les actions sont dans
-`messages/*.json` et `lib/i18n/textes/` ; un lien placé dans une phrase s'écrit entre balises, rendues par `texteRiche`
-(`components/i18n/riche.tsx`) ; un nombre placé dans une phrase s'écrit avec une marque `{nom}`, remplacée par `remplir`
-(`lib/i18n/remplir.ts`) ; un texte qui dépend d'un nombre a deux formes, choisies par `accorder` selon la règle de la
-langue (« 0 commentaire », « 0 comments »). Une erreur du serveur créée par `ErreurMetier.traduite()` garde son texte
-français pour les journaux et s'affiche dans la langue de la page avec `dans(langue)`. Les liens d'un courriel suivent
-la langue du compte si elle est servie. En anglais, les pages légales, les questions fréquentes, le contact, la rubrique
-S'entraîner, la page des outils, la rubrique Apprendre, les cours, la page Méthodes du monde, la rubrique Santé, ses
-fiches et la sortie de Montréal sont des pages de contenu (`lib/contenu/legal-en.ts`, `lib/contenu/runax-en.ts`,
-`lib/contenu/entrainement-en.ts`, `lib/contenu/apprendre-en.ts`, `lib/contenu/sante-en.ts`) : la route des contenus les
-trouve avec `trouverContenu(adresse, langue)`, sans repli sur la page française. Chaque page de la carte du site a un
-titre anglais (`titleEn`, `titreDeLaPage` dans `lib/navigation.ts`), affiché par le plan du site et la recherche d'Alex
-sur une page anglaise. Montants et taux : `formaterMontant` et `formaterTaux` (`lib/domain/taxes.ts`), dans la langue de
-la page ; de même pour les centièmes du chronomètre (`formaterChrono`), les vitesses (`formaterVitesse`), les distances
-(`libelleDistance`) et les messages du minuteur (`validerIntervalles`). La vidéothèque prend son catalogue dans la
-langue de la page (`videosDansLaLangue`, `lib/contenu/videos.ts`, sans repli sur le français) et nomme ses thèmes avec
-`nomTheme` (`lib/domain/videotheque.ts`). La carte d'une sortie écrit sa date, sa distance et son type dans la langue de
-la page (`formaterDateLongue`, `formaterKm`, `libelleType`). L'import d'une sortie écrit ses chiffres, son bilan des
-points masqués et ses dates dans la langue de la page (`components/outils/libelles-import.ts`) ; la validation d'une
-sortie (`validerSortie`) répond dans la langue de la page qui envoie le formulaire, en français par défaut. Le
-générateur de plan nomme objectifs, jours et séances dans la langue de la page (`libelleObjectif`, `nomJour`,
-`genererPlan`, `lib/domain/plan.ts`) ; un plan enregistré est généré en français, pour « Mes plans », qui n'est pas
-traduit. Choix et limites : `docs/decisions.md`, « Interface en anglais », « Comptes en anglais », « Pages légales en
-anglais », « Rubrique RUNAX en anglais », « Outils en anglais », « Cours en anglais », « Santé en anglais »,
-« Communauté en anglais », « Import en anglais », « Générateur de plan en anglais » et « Mon espace en anglais, première
-partie ».
+modification, puis profil, connexions et sécurité du compte ; une entrée de la liste peut avoir un segment variable,
+« /mon-espace/sorties/[id] », qui vaut pour un seul segment non vide). Leurs textes, ceux des formulaires et les
+messages renvoyés par les actions sont dans `messages/*.json` et `lib/i18n/textes/` ; un lien placé dans une phrase
+s'écrit entre balises, rendues par `texteRiche` (`components/i18n/riche.tsx`) ; un nombre placé dans une phrase s'écrit
+avec une marque `{nom}`, remplacée par `remplir` (`lib/i18n/remplir.ts`) ; un texte qui dépend d'un nombre a deux
+formes, choisies par `accorder` selon la règle de la langue (« 0 commentaire », « 0 comments »). Une erreur du serveur
+créée par `ErreurMetier.traduite()` garde son texte français pour les journaux et s'affiche dans la langue de la page
+avec `dans(langue)`. Les liens d'un courriel suivent la langue du compte si elle est servie. En anglais, les pages
+légales, les questions fréquentes, le contact, la rubrique S'entraîner, la page des outils, la rubrique Apprendre, les
+cours, la page Méthodes du monde, la rubrique Santé, ses fiches et la sortie de Montréal sont des pages de contenu
+(`lib/contenu/legal-en.ts`, `lib/contenu/runax-en.ts`, `lib/contenu/entrainement-en.ts`, `lib/contenu/apprendre-en.ts`,
+`lib/contenu/sante-en.ts`) : la route des contenus les trouve avec `trouverContenu(adresse, langue)`, sans repli sur la
+page française. Chaque page de la carte du site a un titre anglais (`titleEn`, `titreDeLaPage` dans
+`lib/navigation.ts`), affiché par le plan du site et la recherche d'Alex sur une page anglaise. Montants et taux :
+`formaterMontant` et `formaterTaux` (`lib/domain/taxes.ts`), dans la langue de la page ; de même pour les centièmes du
+chronomètre (`formaterChrono`), les vitesses (`formaterVitesse`), les distances (`libelleDistance`) et les messages du
+minuteur (`validerIntervalles`). La vidéothèque prend son catalogue dans la langue de la page (`videosDansLaLangue`,
+`lib/contenu/videos.ts`, sans repli sur le français) et nomme ses thèmes avec `nomTheme` (`lib/domain/videotheque.ts`).
+La carte d'une sortie écrit sa date, sa distance et son type dans la langue de la page (`formaterDateLongue`,
+`formaterKm`, `libelleType`). L'import d'une sortie écrit ses chiffres, son bilan des points masqués et ses dates dans
+la langue de la page (`components/outils/libelles-import.ts`) ; la validation d'une sortie (`validerSortie`) répond dans
+la langue de la page qui envoie le formulaire, en français par défaut. Le générateur de plan nomme objectifs, jours et
+séances dans la langue de la page (`libelleObjectif`, `nomJour`, `genererPlan`, `lib/domain/plan.ts`) ; un plan
+enregistré est généré en français, pour « Mes plans », qui n'est pas traduit. Choix et limites : `docs/decisions.md`,
+« Interface en anglais », « Comptes en anglais », « Pages légales en anglais », « Rubrique RUNAX en anglais », « Outils
+en anglais », « Cours en anglais », « Santé en anglais », « Communauté en anglais », « Import en anglais », « Générateur
+de plan en anglais », « Mon espace en anglais, première partie » et « Mon espace en anglais, deuxième partie ».
 
 ## Sécurité
 

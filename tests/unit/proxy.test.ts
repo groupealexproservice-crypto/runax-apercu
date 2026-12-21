@@ -89,6 +89,19 @@ describe('langue et réécriture', () => {
     expect(enteteTransmis(plan, 'x-runax-langue')).toBe('en');
   });
 
+  it('anglais servi : le profil, les connexions et la sécurité de Mon espace sont réécrits ; la confidentialité ne l’est pas', () => {
+    etat.config.langues = ['fr', 'en'];
+    for (const page of ['/mon-espace/profil', '/mon-espace/connexions', '/mon-espace/securite']) {
+      const reponse = proxy(new NextRequest(`${SITE}/en${page}`));
+      expect(isRewrite(reponse), page).toBe(true);
+      expect(getRewrittenUrl(reponse), page).toBe(`${SITE}${page}`);
+      expect(enteteTransmis(reponse, 'x-runax-langue'), page).toBe('en');
+    }
+    const confidentialite = proxy(new NextRequest(`${SITE}/en/mon-espace/confidentialite`));
+    expect(isRewrite(confidentialite)).toBe(false);
+    expect(enteteTransmis(confidentialite, 'x-runax-langue')).toBe('en');
+  });
+
   it('anglais non servi : « /en » n’est pas réécrit et la langue reste le français (404 en français)', () => {
     const reponse = proxy(new NextRequest(`${SITE}/en`));
     expect(isRewrite(reponse)).toBe(false);
