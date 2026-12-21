@@ -2037,7 +2037,7 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
     expect([t.historiqueTitre, t.historiqueAucun, t.historiqueLegende]).toEqual([
       'Historique de mes accords',
       'Aucun accord particulier pour l’instant.',
-      'Accords donnés, avec la version du texte lu',
+      'Accords donnés, avec la version du texte lu (dates à l’heure de Montréal)',
     ]);
     expect([t.colonneAccord, t.colonneVersion, t.colonneDonne, t.colonneRetire, t.enCours]).toEqual([
       'Accord',
@@ -2079,14 +2079,14 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
     // Accord en cours : la date dans la langue, le nombre de sorties accordé, le retrait ; pas de case à cocher.
     const date = formaterDateHeure(MATIN, 'en');
     expect(accord('en', date, true, 1)).toContain(
-      '<p><strong>Consent given on December 21, 2026 at 8:31 a.m.</strong> 1 run has heart rate data.</p>',
+      '<p><strong>Consent given on December 21, 2026 at 8:31 a.m. (Montréal time).</strong> 1 run has heart rate data.</p>',
     );
     expect(accord('en', date, true, 2)).toContain(
-      '<strong>Consent given on December 21, 2026 at 8:31 a.m.</strong> 2 runs have heart rate data.</p>',
+      '<strong>Consent given on December 21, 2026 at 8:31 a.m. (Montréal time).</strong> 2 runs have heart rate data.</p>',
     );
-    // L'heure anglaise finit par « a.m. » ou « p.m. » : un seul point termine la phrase.
+    // Le fuseau suit l'heure : sans lui, un membre d'un autre pays la lirait comme la sienne.
     expect(accord('en', formaterDateHeure('2026-07-01T16:05:00.000Z', 'en'), true, 1)).toContain(
-      '<strong>Consent given on July 1, 2026 at 12:05 p.m.</strong> 1 run has heart rate data.</p>',
+      '<strong>Consent given on July 1, 2026 at 12:05 p.m. (Montréal time).</strong> 1 run has heart rate data.</p>',
     );
     const avec = accord('en', date, true, 0);
     for (const texte of [
@@ -2117,7 +2117,7 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
     for (const texte of [
       `>${lu.titre}</h3>`,
       `>${lu.texte}</p>`,
-      '<p><strong>Accord donné le 21 décembre 2026 à 08 h 31.</strong> 2 sorties portent une fréquence cardiaque.</p>',
+      '<p><strong>Accord donné le 21 décembre 2026 à 08 h 31 (heure de Montréal).</strong> 2 sorties portent une fréquence cardiaque.</p>',
       '<p class="callout callout--warn">Le texte a changé depuis votre accord. Relisez-le : pour que vos prochains imports gardent la fréquence cardiaque, donnez de nouveau votre accord.</p>',
       '>J’accepte que RUNAX garde la fréquence cardiaque de mes sorties importées, aux conditions ci-dessus.</label>',
       '<button type="submit" class="btn btn--primary">Donner mon accord</button>',

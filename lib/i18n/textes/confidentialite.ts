@@ -73,7 +73,7 @@ const fr: TextesConfidentialite = {
       'Les fichiers de montre contiennent souvent la fréquence cardiaque. RUNAX ne la garde qu’avec votre accord exprès, et elle n’est visible que par vous.',
     historiqueTitre: 'Historique de mes accords',
     historiqueAucun: 'Aucun accord particulier pour l’instant.',
-    historiqueLegende: 'Accords donnés, avec la version du texte lu',
+    historiqueLegende: 'Accords donnés, avec la version du texte lu (dates à l’heure de Montréal)',
     colonneAccord: 'Accord',
     colonneVersion: 'Version',
     colonneDonne: 'Donné le',
@@ -92,7 +92,7 @@ const fr: TextesConfidentialite = {
     politique: 'Lire la politique de confidentialité',
   },
   accordSante: {
-    donne: 'Accord donné le {date}.',
+    donne: 'Accord donné le {date} (heure de Montréal).',
     sorties: {
       un: '{n} sortie porte une fréquence cardiaque.',
       plusieurs: '{n} sorties portent une fréquence cardiaque.',
@@ -131,7 +131,7 @@ const en: TextesConfidentialite = {
       'Watch files often contain heart rate. RUNAX keeps it only with your express consent, and it is visible only to you.',
     historiqueTitre: 'History of my consents',
     historiqueAucun: 'No specific consent yet.',
-    historiqueLegende: 'Consents given, with the version of the text read',
+    historiqueLegende: 'Consents given, with the version of the text read (dates in Montréal time)',
     colonneAccord: 'Consent',
     colonneVersion: 'Version',
     colonneDonne: 'Given on',
@@ -150,7 +150,7 @@ const en: TextesConfidentialite = {
     politique: 'Read the privacy policy',
   },
   accordSante: {
-    donne: 'Consent given on {date}.',
+    donne: 'Consent given on {date} (Montréal time).',
     sorties: {
       un: '{n} run has heart rate data.',
       plusieurs: '{n} runs have heart rate data.',

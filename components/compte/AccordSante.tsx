@@ -8,11 +8,6 @@ import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { accorder, remplir } from '@/lib/i18n/remplir';
 import { textesConfidentialite } from '@/lib/i18n/textes/confidentialite';
 
-/** Une heure anglaise finit par l'abréviation « a.m. » ou « p.m. » : son point termine aussi la phrase. */
-function unSeulPoint(phrase: string): string {
-  return phrase.replace(/\.\.$/, '.');
-}
-
 /**
  * Accord « sante » (fréquence cardiaque des sorties importées) : texte complet, case à cocher, puis retrait possible à
  * tout moment. Le retrait efface les valeurs gardées. Le texte présenté est celui de la langue de la page, la même que
@@ -52,7 +47,7 @@ export function AccordSante({
 
       {accordeLe ? (
         <p>
-          <strong>{unSeulPoint(remplir(t.donne, { date: accordeLe }))}</strong>{' '}
+          <strong>{remplir(t.donne, { date: accordeLe })}</strong>{' '}
           {sortiesConcernees > 0 ? accorder(t.sorties, sortiesConcernees, langue) : t.aucuneSortie}
         </p>
       ) : (

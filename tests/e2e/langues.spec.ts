@@ -1265,14 +1265,20 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         }),
       ).toBeVisible();
       await expect(
-        principal.getByText(/^Consent given on [A-Z][a-z]+ \d{1,2}, \d{4} at \d{1,2}:\d{2} [ap]\.m\.$/),
+        principal.getByText(
+          /^Consent given on [A-Z][a-z]+ \d{1,2}, \d{4} at \d{1,2}:\d{2} [ap]\.m\. \(Montréal time\)\.$/,
+        ),
       ).toBeVisible();
       await expect(principal.getByText(/No run has heart rate data yet\.$/)).toBeVisible();
       await expect(donner).toHaveCount(0);
-      const historique = principal.getByRole('table', { name: 'Consents given, with the version of the text read' });
+      const historique = principal.getByRole('table', {
+        name: 'Consents given, with the version of the text read (dates in Montréal time)',
+      });
       // Sur un écran étroit, le tableau défile : sa zone se rejoint au clavier (contrôle d'accessibilité sur mobile).
       await expect(
-        principal.getByRole('region', { name: 'Consents given, with the version of the text read' }),
+        principal.getByRole('region', {
+          name: 'Consents given, with the version of the text read (dates in Montréal time)',
+        }),
       ).toHaveAttribute('tabindex', '0');
       await expect(historique.getByRole('columnheader')).toHaveText(['Consent', 'Version', 'Given on', 'Withdrawn on']);
       await expect(historique.getByRole('row').nth(1).getByRole('cell')).toHaveText([
@@ -1303,10 +1309,12 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await page.goto('/mon-espace/confidentialite');
       await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Confidentialité et données');
-      await expect(page.getByText(/^Accord donné le \d{1,2} [a-zéû]+ \d{4} à \d{2} h \d{2}\.$/)).toBeVisible();
+      await expect(
+        page.getByText(/^Accord donné le \d{1,2} [a-zéû]+ \d{4} à \d{2} h \d{2} \(heure de Montréal\)\.$/),
+      ).toBeVisible();
       await expect(
         page
-          .getByRole('table', { name: 'Accords donnés, avec la version du texte lu' })
+          .getByRole('table', { name: 'Accords donnés, avec la version du texte lu (dates à l’heure de Montréal)' })
           .getByRole('row')
           .nth(1)
           .getByRole('cell'),
@@ -1428,11 +1436,13 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await expect(masque).toHaveValue('200');
     await expect(masque.locator('option')).toHaveText(['Hide nothing', 'Over 200 m', 'Over 500 m', 'Over 1 km']);
     await page.getByLabel('Zone radius').selectOption('800');
+    // Zone ajoutée un soir : 20 h 30 à Montréal, déjà le 22 décembre en UTC. La page donne le jour de Montréal.
+    await page.clock.setFixedTime('2026-12-22T01:30:00.000Z');
     await page.getByRole('button', { name: 'Around the start' }).click();
     await expect(
       page.getByRole('status').filter({ hasText: 'Zone added around the start of this file, radius 800 m.' }),
     ).toBeVisible();
-    await expect(page.getByText(/^Zone 1: radius 800 m, added on [A-Z][a-z]+ \d{1,2}, \d{4}\.$/)).toBeVisible();
+    await expect(page.getByText('Zone 1: radius 800 m, added on December 21, 2026.', { exact: true })).toBeVisible();
     await expect(page.getByText(/points out of 11 hidden \(start and end of the track, privacy zones\)/)).toBeVisible();
     await expect(zones.locator('summary')).toHaveText('Privacy zones: start and end hidden over 200 m, 1 zone');
     await page.getByRole('button', { name: 'Remove zone 1' }).click();
@@ -1465,7 +1475,8 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     testInfo.setTimeout(120_000);
     const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
     try {
-      await inscrireEnAnglais(page, `test-langue-${randomBytes(3).toString('hex')}`);
+      const pseudo = `test-langue-${randomBytes(3).toString('hex')}`;
+      await inscrireEnAnglais(page, pseudo);
       const fichier = page.getByLabel('Choose a GPX, TCX or FIT file');
 
       // 1. Sans les positions ni l'accord « santé » : distance à saisir, fréquence non gardée, lien vers la page
@@ -1533,16 +1544,32 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await page.getByLabel(/J’accepte que RUNAX garde la fréquence cardiaque/).check();
       await page.getByRole('button', { name: 'Donner mon accord' }).click();
       await expect(page.getByRole('status').filter({ hasText: 'Accord enregistré' })).toBeVisible();
+      // Avec PostgreSQL, l'accord est daté d'un soir : 20 h 30 à Montréal, déjà le 10 décembre en UTC.
+      let accordDu = /under your consent of [A-Z][a-z]+ \d{1,2}, \d{4}\./;
+      if (enPostgres()) {
+        const client = new pg.Client({
+          connectionString: process.env.RUNAX_DATABASE_URL,
+          application_name: 'runax-e2e',
+        });
+        try {
+          await client.connect();
+          const modifie = await client.query(
+            `UPDATE consentements AS c SET accorde_le = '2026-12-10T01:30:00Z'
+               FROM usagers AS u WHERE u.id = c.usager_id AND u.pseudo_normalise = $1`,
+            [pseudo],
+          );
+          expect(modifie.rowCount).toBe(1);
+        } finally {
+          await client.end().catch(() => undefined);
+        }
+        accordDu = /under your consent of December 9, 2026\./;
+      }
 
       // 6. De retour sur l'import anglais : le choix est gardé, l'accord est rappelé avec sa date en anglais.
       await page.goto('/en/outils/import');
       await expect(page.getByLabel('Do not use the positions', { exact: true })).toBeChecked();
       await fichier.setInputFiles({ ...FICHIER_GPX, buffer: gpxFictif() });
-      await expect(
-        page.getByText(
-          /^Heart rate will be kept with the run, visible only to you, under your consent of [A-Z][a-z]+ \d{1,2}, \d{4}\./,
-        ),
-      ).toBeVisible();
+      await expect(page.getByText(/^Heart rate will be kept with the run, visible only to you,/)).toHaveText(accordDu);
       const gerer = page.getByRole('link', { name: 'Manage my consent', exact: true });
       await expect(gerer).toHaveAttribute('href', '/en/mon-espace/confidentialite#sante-titre');
       await expect(gerer).not.toHaveAttribute('hreflang');
@@ -2128,7 +2155,9 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
 
       // 4. L'accord est gardé avec la langue du texte lu : historique en anglais, texte anglais dans l'export.
       await athlete.goto('/en/mon-espace/confidentialite');
-      const historique = athlete.getByRole('table', { name: 'Consents given, with the version of the text read' });
+      const historique = athlete.getByRole('table', {
+        name: 'Consents given, with the version of the text read (dates in Montréal time)',
+      });
       await expect(historique.getByRole('row').nth(1).getByRole('cell')).toHaveText([
         lu.textes.en.titre,
         lu.version,

@@ -6,7 +6,7 @@ import { FormulaireSignalement } from '@/components/communaute/FormulaireSignale
 import { PageHero } from '@/components/ui/PageHero';
 import { bloquerMembre } from '@/lib/actions/communaute';
 import { libelleType } from '@/lib/domain/sorties';
-import { formaterDateLongue } from '@/lib/domain/validation';
+import { formaterJour } from '@/lib/domain/validation';
 import { profilPublic } from '@/lib/serveur/communaute';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
@@ -38,7 +38,7 @@ export default async function Page({ params }: { params: Promise<{ pseudo: strin
       />
       <section className="sec">
         <div className="wrap">
-          <p className="small">Membre depuis le {formaterDateLongue(profil.creeLe.slice(0, 10))}.</p>
+          <p className="small">Membre depuis le {formaterJour(profil.creeLe, 'fr')}.</p>
           {profil.estMoi ? (
             <p className="callout">
               C’est votre page publique. <Link href="/mon-espace/profil">Modifier mon profil</Link>

@@ -5,7 +5,7 @@ import { FormulaireDecision } from '@/components/administration/FormulaireDecisi
 import { PageHero } from '@/components/ui/PageHero';
 import type { DecisionSignalement, SignalementEquipe } from '@/lib/serveur/communaute';
 import { signalementsPourEquipe } from '@/lib/serveur/communaute';
-import { formaterDateLongue } from '@/lib/domain/validation';
+import { formaterJour } from '@/lib/domain/validation';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -19,8 +19,8 @@ function statut(s: SignalementEquipe): string {
   return s.cible.type === 'membre' ? 'Mesure prise sur le profil' : 'Contenu masqué';
 }
 
-function dateCourte(iso: string): string {
-  return formaterDateLongue(iso.slice(0, 10));
+function date(instant: string): string {
+  return formaterJour(instant, 'fr');
 }
 
 /**
@@ -67,8 +67,8 @@ export default async function Page() {
                 <li key={s.id}>
                   <article className="carte-sortie">
                     <p className="carte-sortie__meta">
-                      {s.motif} · {dateCourte(s.creeLe)} · {statut(s)}
-                      {s.fermeLe ? ` le ${dateCourte(s.fermeLe)}` : ''}
+                      {s.motif} · {date(s.creeLe)} · {statut(s)}
+                      {s.fermeLe ? ` le ${date(s.fermeLe)}` : ''}
                     </p>
                     <h2 className="carte-sortie__titre">{s.cible.titre}</h2>
                     {s.cible.disponible ? (

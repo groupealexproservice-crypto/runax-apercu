@@ -312,7 +312,7 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 | `videotheque.ts`              | Filtres, recherche et tri dans la langue de la page, sans accents ni casse                         |
 | `traces.ts`, `fit.ts`         | Lecture GPX, TCX et FIT (points et totaux de la montre), résumé de sortie, profil d'altitude       |
 | `confidentialite-gps.ts`      | Choix exprès pour les positions, zones de confidentialité, masquage et tracé sans coordonnées (C4) |
-| `validation.ts`               | Champs de formulaire, dates du jour à Montréal, dates et heures dans la langue de la page          |
+| `validation.ts`               | Champs de formulaire ; jours et heures de Montréal, dans la langue de la page                      |
 | `comptes.ts`                  | Pseudo, courriel, mot de passe, pays et âge à l'inscription, politique                             |
 | `age.ts`                      | Âge minimal par pays (13 à 16 ans), réglable ; âge révolu calculé                                  |
 | `consentements.ts`            | Textes d'accord versionnés, dans chaque langue, accord en cours, bornes de la fréquence            |

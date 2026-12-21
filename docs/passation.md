@@ -1,8 +1,8 @@
 # Passation de la plateforme
 
-_Mise à jour : 21 décembre 2026, vers 21 h 46 UTC, après Mon espace en anglais, quatrième partie (interface en anglais,
-14e partie : plans enregistrés et coaching). Ce document se suffit à lui-même : il permet de reprendre le travail sans
-l'historique des conversations. Il est mis à jour à la fin de chaque étape._
+_Mise à jour : 21 décembre 2026, vers 22 h 07 UTC, après la correction des dates affichées (jour et heure de Montréal).
+Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique des conversations. Il est mis à
+jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
 changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`, sans modifier le code
@@ -122,22 +122,23 @@ dans `docs/decisions.md`.
 | Interface en anglais (13e partie) : Mon espace (confidentialité) | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `0ff4f69`                                                        |
 | Outil de migration : anciens signalements fermés                 | Fait (aucune donnée réelle concernée)                                | `e55021a`                                                        |
 | Générateur de plan : sortie longue du lundi                      | Fait (les plans enregistrés ne changent pas)                         | `4e40d95`                                                        |
-| Interface en anglais (14e partie) : Mon espace (plans, coaching) | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | voir `git log` (commit « Interface en anglais (14e partie) »)    |
+| Interface en anglais (14e partie) : Mon espace (plans, coaching) | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `0f03920`                                                        |
+| Dates affichées : jour et heure de Montréal                      | Fait (une personne d'un autre pays lit l'heure de Montréal)          | voir `git log` (commit « Dates affichées »)                      |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 21 décembre 2026, après Mon espace en anglais, quatrième partie)
+## 5. Tests et résultats (dernière mesure : 21 décembre 2026, après la correction des dates affichées)
 
 La répétition de migration et l'exercice de restauration ont été refaits après la correction de l'outil de migration ;
-les étapes suivantes (générateur de plan, plans et coaching en anglais) ne changent ni le schéma de la base, ni l'outil
-de migration, ni les sauvegardes. Depuis la migration 0009 (langue du texte lu avec chaque accord), les données fictives
-comptent un accord donné sur le texte anglais.
+les étapes suivantes (générateur de plan, plans et coaching en anglais, dates affichées) ne changent ni le schéma de la
+base, ni l'outil de migration, ni les sauvegardes. Depuis la migration 0009 (langue du texte lu avec chaque accord), les
+données fictives comptent un accord donné sur le texte anglais.
 
 | Suite                                                    | Résultat                                                                                                                                                                                             |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                                                                            |
-| Tests unitaires (`npm test`)                             | 838 réussis, 46 fichiers                                                                                                                                                                             |
+| Tests unitaires (`npm test`)                             | 859 réussis, 47 fichiers                                                                                                                                                                             |
 | Tests PostgreSQL (`npm run test:postgres`)               | 209 réussis, 18 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                          |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0009), dont trois cas de langue                                                                                                             |
 | Parcours navigateur (`npm run e2e`)                      | 276 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 266 sur le fichier JSON, où six parcours propres à PostgreSQL (12 essais) sont sautés ; second serveur avec `fr,en` |
@@ -408,9 +409,19 @@ coach non signalé, retour de connexion vers une autre page. En préparant ces e
 ne vérifiait que la page d'un plan, son calendrier et sa modification restent hors indexation ; un parcours le vérifie
 maintenant.
 
-Dernière CI verte mesurée avant ce commit : `4e40d95`, correction du générateur de plan (exécution 50898903945 : 809
-unitaires, 205 PostgreSQL, parcours 262 sur le fichier JSON et 268 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20,
-exercice de restauration sur 50 210 lignes : restauration vérifiée 1,11 s). La CI de chaque commit poussé est visible
+Pour les dates affichées, cinquante erreurs volontaires (quarante-six dans les tests unitaires, quatre dans des versions
+construites, parcours navigateur) font chacune échouer au moins un test : jour calculé en UTC ou avec un décalage fixe,
+date sans heure lue comme un instant, texte invalide mal rendu ; jour UTC remis, une page à la fois, dans la modération,
+les contestations, les signalements, les coachs, le compte trouvé par l'équipe, les programmes du coach, le coaching, la
+sécurité, le partage d'une sortie, le profil d'un membre et un commentaire ; date en français sur une page anglaise ;
+délai de contestation au jour seul ou sans fuseau ; courriels en heure UTC, sans fuseau ou avec celui de l'autre
+langue ; accord, historique, journal et avis sans fuseau ; année du pied de page en UTC ; date lue à l'heure de la
+machine ; dans le navigateur, zone de confidentialité et accord de l'import au jour UTC, historique anglais sans fuseau,
+délai au jour seul.
+
+Dernière CI verte mesurée avant ce commit : `0f03920`, plans et coaching en anglais (exécution 50906540109 : 838
+unitaires, 209 PostgreSQL, parcours 266 sur le fichier JSON et 276 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20,
+exercice de restauration sur 50 210 lignes : restauration vérifiée 0,93 s). La CI de chaque commit poussé est visible
 dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
@@ -511,17 +522,23 @@ ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration
 production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-fusion.md`, après accord écrit.
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans l'ordre
-proposé : dates tirées d'un instant (« Proposée le », « publié le », dates de la sécurité, de la modération, de
-l'administration et de l'import), qui affichent le jour UTC, donc le lendemain pour une action faite le soir à Montréal,
-à écrire au jour de Montréal ; suite de l'interface en anglais si RUNAX décide de la servir (D7 : modération et espace
-coach ; puis la page d'une sortie partagée et le profil d'un membre ; la page Athlète et coach après la validation du
-palmarès ; les pages légales, la rubrique RUNAX, les outils, l'import d'une sortie, le générateur de plan, les cours, la
-vidéothèque, la rubrique Santé, la page de la communauté, la sortie de Montréal et quatre parties de Mon espace sont
-traduits, à relire) ; suspension d'un compte, selon la décision du point 1.5. Les choix de design qui attendent RUNAX
-sont dans `docs/directive-internationale.md`, section 9 bis.
+proposé : suite de l'interface en anglais si RUNAX décide de la servir (D7 : modération et espace coach ; puis la page
+d'une sortie partagée et le profil d'un membre ; la page Athlète et coach après la validation du palmarès ; les pages
+légales, la rubrique RUNAX, les outils, l'import d'une sortie, le générateur de plan, les cours, la vidéothèque, la
+rubrique Santé, la page de la communauté, la sortie de Montréal et quatre parties de Mon espace sont traduits, à
+relire) ; suspension d'un compte, selon la décision du point 1.5. Les choix de design qui attendent RUNAX sont dans
+`docs/directive-internationale.md`, section 9 bis.
 
 Fait depuis la mise à jour précédente :
 
+- **Dates affichées : jour et heure de Montréal** : les pages qui donnent le jour d'un instant (partage, commentaire,
+  proposition et programme du coach, adresse confirmée, décision de modération, signalement, compte créé, zone de
+  confidentialité) écrivaient le jour UTC : une action faite un soir à Montréal portait la date du lendemain. Elles
+  donnent maintenant le jour de Montréal (`formaterJour`). Le délai pour contester une décision est donné avec son heure
+  de fin : la page promettait un jour de trop pour une décision prise un soir ; sa durée ne change pas. Partout où une
+  heure est écrite (accords, courriels d'un changement, journal et avis de l'équipe), son fuseau est dit. Un test lit
+  les sources et empêche le retour du jour UTC. Aucune donnée changée. Choix et raisons : `docs/decisions.md`, « Dates
+  d'un instant : jour et heure de Montréal ».
 - **Interface en anglais, 14e partie : Mon espace, quatrième partie** (éteinte par défaut) : les plans enregistrés
   (liste, plan, calendrier, modification, copie) et « Mon coaching » répondent sous `/en/mon-espace/plans…` et
   `/en/mon-espace/coaching`, hors indexation dans les deux langues. Un plan reste gardé en français : la page anglaise

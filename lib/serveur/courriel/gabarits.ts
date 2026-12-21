@@ -13,6 +13,7 @@
  * porte aucun lien ajouté par RUNAX.
  */
 import { RUBRIQUES_AVIS, TITRES_RUBRIQUES, type TexteAvis } from '@/lib/domain/avis-incident';
+import { formaterDateHeure } from '@/lib/domain/validation';
 import type { LangueCourriel, ModeleCourriel } from '../modele';
 
 /** Durées de validité des liens, en minutes : affichées dans les courriels et appliquées aux jetons. */
@@ -66,12 +67,13 @@ function duree(minutes: number, langue: LangueCourriel): string {
   return langue === 'fr' ? `${heures} heures` : `${heures} hours`;
 }
 
-function dateUtc(instant: Date, langue: LangueCourriel): string {
-  return new Intl.DateTimeFormat(langue === 'fr' ? 'fr-CA' : 'en-CA', {
-    dateStyle: 'long',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-  }).format(instant);
+/**
+ * « 21 décembre 2026 à 20 h 30 (heure de Montréal) », « December 21, 2026 at 8:30 p.m. (Montréal time) » : l'heure du
+ * site, avec son fuseau. Une personne doit reconnaître tout de suite un changement qu'elle vient de faire.
+ */
+function momentDe(instant: Date, langue: LangueCourriel): string {
+  const fuseau = langue === 'fr' ? 'heure de Montréal' : 'Montréal time';
+  return `${formaterDateHeure(instant.toISOString(), langue)} (${fuseau})`;
 }
 
 function exiger(valeur: string | undefined, nom: string): string {
@@ -149,13 +151,13 @@ export function composerCourriel(
     case 'mot-de-passe-modifie': {
       const lienOubli = exiger(variables.lienOubli, 'lienOubli');
       if (!variables.instant) throw new Error('Gabarit de courriel : variable instant manquante.');
-      const quand = dateUtc(variables.instant, langue);
+      const quand = momentDe(variables.instant, langue);
       return langue === 'fr'
         ? {
             sujet: 'Votre mot de passe RUNAX a été modifié',
             texte: [
               `Bonjour ${pseudo},`,
-              `Le mot de passe de votre compte RUNAX a été modifié le ${quand} (heure UTC). Toutes les sessions ouvertes ont été fermées.`,
+              `Le mot de passe de votre compte RUNAX a été modifié le ${quand}. Toutes les sessions ouvertes ont été fermées.`,
               'Si c’est bien vous, vous n’avez rien à faire.',
               `Si ce n’est pas vous, choisissez tout de suite un nouveau mot de passe depuis cette page :\n${lienOubli}`,
               'Pour votre sécurité, ce message ne contient jamais votre mot de passe.',
@@ -166,7 +168,7 @@ export function composerCourriel(
             sujet: 'Your RUNAX password was changed',
             texte: [
               `Hello ${pseudo},`,
-              `The password of your RUNAX account was changed on ${quand} (UTC). All open sessions were signed out.`,
+              `The password of your RUNAX account was changed on ${quand}. All open sessions were signed out.`,
               'If this was you, there is nothing else to do.',
               `If it wasn’t you, choose a new password right away from this page:\n${lienOubli}`,
               'For your security, this message never contains your password.',
@@ -205,14 +207,14 @@ export function composerCourriel(
       const lien = exiger(variables.lien, 'lien');
       const contact = exiger(variables.contact, 'contact');
       if (!variables.instant) throw new Error('Gabarit de courriel : variable instant manquante.');
-      const quand = dateUtc(variables.instant, langue);
+      const quand = momentDe(variables.instant, langue);
       const validite = duree(VALIDITE_LIEN_MINUTES['retablissement-adresse'], langue);
       return langue === 'fr'
         ? {
             sujet: 'L’adresse courriel de votre compte RUNAX a été changée',
             texte: [
               `Bonjour ${pseudo},`,
-              `L’adresse courriel de votre compte RUNAX a été changée le ${quand} (heure UTC). Ce message est envoyé à l’ancienne adresse ; les prochains messages iront à la nouvelle.`,
+              `L’adresse courriel de votre compte RUNAX a été changée le ${quand}. Ce message est envoyé à l’ancienne adresse ; les prochains messages iront à la nouvelle.`,
               'Si c’est bien vous, vous n’avez rien à faire.',
               'Si ce n’est pas vous, rétablissez cette adresse sans tarder depuis ce lien. Vous choisirez un nouveau mot de passe, et toutes les sessions ouvertes seront fermées :',
               lien,
@@ -225,7 +227,7 @@ export function composerCourriel(
             sujet: 'The email address of your RUNAX account was changed',
             texte: [
               `Hello ${pseudo},`,
-              `The email address of your RUNAX account was changed on ${quand} (UTC). This message is sent to the previous address; future messages will go to the new one.`,
+              `The email address of your RUNAX account was changed on ${quand}. This message is sent to the previous address; future messages will go to the new one.`,
               'If this was you, there is nothing else to do.',
               'If it wasn’t you, restore this address right away from this link. You will choose a new password, and all open sessions will be signed out:',
               lien,
@@ -238,13 +240,13 @@ export function composerCourriel(
     case 'adresse-retablie': {
       const contact = exiger(variables.contact, 'contact');
       if (!variables.instant) throw new Error('Gabarit de courriel : variable instant manquante.');
-      const quand = dateUtc(variables.instant, langue);
+      const quand = momentDe(variables.instant, langue);
       return langue === 'fr'
         ? {
             sujet: 'Votre compte RUNAX n’utilise plus cette adresse',
             texte: [
               `Bonjour ${pseudo},`,
-              `Le ${quand} (heure UTC), l’adresse précédente de votre compte RUNAX a été rétablie, depuis le lien envoyé à cette adresse précédente après le changement. Le compte n’utilise donc plus cette adresse-ci : ses sessions ont été fermées et son mot de passe a changé.`,
+              `Le ${quand}, l’adresse précédente de votre compte RUNAX a été rétablie, depuis le lien envoyé à cette adresse précédente après le changement. Le compte n’utilise donc plus cette adresse-ci : ses sessions ont été fermées et son mot de passe a changé.`,
               `Si vous pensez qu’il s’agit d’une erreur, écrivez à l’équipe RUNAX, depuis cette adresse :\n${contact}`,
               'Pour votre sécurité, ce message ne contient ni l’adresse rétablie ni aucun mot de passe.',
               SIGNATURE.fr,
@@ -254,7 +256,7 @@ export function composerCourriel(
             sujet: 'Your RUNAX account no longer uses this address',
             texte: [
               `Hello ${pseudo},`,
-              `On ${quand} (UTC), the previous address of your RUNAX account was restored, from the link sent to that previous address after the change. The account therefore no longer uses this address: its sessions were signed out and its password was changed.`,
+              `On ${quand}, the previous address of your RUNAX account was restored, from the link sent to that previous address after the change. The account therefore no longer uses this address: its sessions were signed out and its password was changed.`,
               `If you think this is a mistake, write to the RUNAX team, from this address:\n${contact}`,
               'For your security, this message contains neither the restored address nor any password.',
               SIGNATURE.en,

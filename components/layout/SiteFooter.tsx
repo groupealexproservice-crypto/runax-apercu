@@ -2,6 +2,7 @@ import { Lien } from '@/components/i18n/Langue';
 import { Logo } from '@/components/ui/Logo';
 import { CookieSettingsButton } from '@/components/layout/CookieBanner';
 import { config } from '@/lib/config';
+import { dateDuJour } from '@/lib/domain/validation';
 import type { Locale } from '@/lib/i18n/locales';
 import { getT, type MessageKey } from '@/lib/i18n/messages';
 
@@ -48,6 +49,8 @@ const colonnes: { titre: MessageKey; liens: { href: string; cle: MessageKey }[] 
 /** `langue` vient de la mise en page racine (lib/i18n/serveur.ts). */
 export function SiteFooter({ langue }: { langue: Locale }) {
   const t = getT(langue);
+  // Année en cours à Montréal : à l'heure UTC du serveur, elle changerait dès 19 h le 31 décembre.
+  const annee = dateDuJour(new Date()).slice(0, 4);
   return (
     <footer className="ftr">
       <div className="wrap">
@@ -72,7 +75,7 @@ export function SiteFooter({ langue }: { langue: Locale }) {
         </div>
         <div className="ftr__bot">
           <span>
-            © {new Date().getFullYear()} {t('footer.rights')}
+            © {annee} {t('footer.rights')}
           </span>
           <CookieSettingsButton />
           {config.indexable ? null : <span>{t('footer.preview')}</span>}

@@ -173,9 +173,9 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
     connexion, avec les liens vers les pages de Mon espace restées en français signalés « FR »,
     `/en/mon-espace/securite` donne la date de confirmation de l'adresse à l'anglaise et dit, sous la langue des
     courriels, que la langue des pages se choisit à part, `/en/mon-espace/confidentialite` présente l'accord « santé »
-    en anglais et le date à l'anglaise (« Consent given on December 21, 2026 at 8:31 a.m. »), l'export donne
-    `"langue": "en"` pour cet accord et la suppression du compte demande « DELETE », `/en/mon-espace/plans` montre en
-    anglais un plan enregistré depuis la page française et `/en/mon-espace/coaching` présente l'avertissement de
+    en anglais et le date à l'anglaise (« Consent given on December 21, 2026 at 8:31 a.m. (Montréal time). »), l'export
+    donne `"langue": "en"` pour cet accord et la suppression du compte demande « DELETE », `/en/mon-espace/plans` montre
+    en anglais un plan enregistré depuis la page française et `/en/mon-espace/coaching` présente l'avertissement de
     responsabilité en anglais, un courriel d'un compte réglé en anglais mène aux pages anglaises, et une fois
     l'indexation ouverte (point 6), `/sitemap.xml` donne les deux versions de l'accueil, des pages légales, du plan du
     site, des questions fréquentes, de l'abonnement, de la rubrique S'entraîner, de la page des outils, des trois outils

@@ -6,6 +6,7 @@ import { MessageForm } from '@/components/ui/Champs';
 import { PageHero } from '@/components/ui/PageHero';
 import { CONSERVATION } from '@/lib/domain/conservation';
 import { MOT_CONFIRMATION_AVIS, VALIDITE_BROUILLON_JOURS } from '@/lib/domain/avis-incident';
+import { formaterDateHeure } from '@/lib/domain/validation';
 import { avisRecents, coordonneesResponsable, type ResumeAvis } from '@/lib/serveur/avis-incident';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
@@ -18,16 +19,10 @@ const ETATS: Record<string, string> = {
   abandonne: 'Version abandonnée : rien n’est parti.',
 };
 
-const FORMAT_DATE = new Intl.DateTimeFormat('fr-CA', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'America/Montreal',
-});
-
 function etatDe(avis: ResumeAvis): string {
   if (avis.statut === 'envoye' && avis.envoyeLe !== null) {
     const messages = avis.nombre ?? 0;
-    return `Envoyé le ${FORMAT_DATE.format(new Date(avis.envoyeLe))} · ${messages} message${messages > 1 ? 's' : ''}`;
+    return `Envoyé le ${formaterDateHeure(avis.envoyeLe, 'fr')} · ${messages} message${messages > 1 ? 's' : ''}`;
   }
   return avis.perime
     ? `Version de plus de ${VALIDITE_BROUILLON_JOURS} jours, à refaire`
@@ -90,23 +85,28 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
           {avis.length === 0 ? (
             <p className="small">Aucun avis préparé ou envoyé pour l’instant.</p>
           ) : (
-            <ul className="liste-sorties">
-              {avis.map((a) => (
-                <li key={a.id}>
-                  <article className="carte-sortie">
-                    <p className="carte-sortie__meta">
-                      <time dateTime={a.creeLe}>Préparé le {FORMAT_DATE.format(new Date(a.creeLe))}</time>
-                      {' · '}
-                      {a.cible === 'tous' ? 'Tous les comptes' : 'Comptes choisis'}
-                    </p>
-                    <h3 className="carte-sortie__titre">
-                      <Link href={`/administration/avis/${a.id}`}>{a.apercu}</Link>
-                    </h3>
-                    <p className="small">{etatDe(a)}</p>
-                  </article>
-                </li>
-              ))}
-            </ul>
+            <>
+              <p className="small">
+                Les heures sont celles de Montréal ; le registre des incidents les note en heure UTC.
+              </p>
+              <ul className="liste-sorties">
+                {avis.map((a) => (
+                  <li key={a.id}>
+                    <article className="carte-sortie">
+                      <p className="carte-sortie__meta">
+                        <time dateTime={a.creeLe}>Préparé le {formaterDateHeure(a.creeLe, 'fr')}</time>
+                        {' · '}
+                        {a.cible === 'tous' ? 'Tous les comptes' : 'Comptes choisis'}
+                      </p>
+                      <h3 className="carte-sortie__titre">
+                        <Link href={`/administration/avis/${a.id}`}>{a.apercu}</Link>
+                      </h3>
+                      <p className="small">{etatDe(a)}</p>
+                    </article>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
           <FormulaireAvis />
         </div>

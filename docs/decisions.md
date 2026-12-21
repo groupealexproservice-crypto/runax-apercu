@@ -1959,7 +1959,8 @@ l'instant, comme la page d'une sortie partagée, le profil d'un membre et la pag
   dans la langue de la page, à l'heure de Montréal : « 21 décembre 2026 à 08 h 31 », « December 21, 2026 at 8:31 a.m. ».
   La langue n'a pas de valeur par défaut : un appel qui l'oublie ne compile pas. En anglais, l'heure finit par « a.m. »
   ou « p.m. » : la phrase « Consent given on {date}. » finissait par deux points (« 8:31 a.m.. »), défaut trouvé par un
-  test ; le point de l'abréviation termine maintenant aussi la phrase.
+  test ; le point de l'abréviation termine maintenant aussi la phrase. (Depuis, le fuseau suit l'heure et cette règle
+  n'est plus nécessaire : « Dates d'un instant : jour et heure de Montréal ».)
 - **Pluriel** : le nombre de sorties qui portent une fréquence cardiaque s'accorde avec `accorder`, comme ailleurs (« 1
   run has heart rate data », « 2 runs have heart rate data »).
 - **Historique** : les titres des accords sont dans la langue de la page, quelle que soit la langue du texte lu ; le
@@ -2182,3 +2183,43 @@ Athlète et coach.
 - **Retour arrière** : retirer une entrée de `PAGES_TRADUITES` remet son adresse anglaise en 404 ; les liens des pages
   anglaises mènent de nouveau à la page française, signalée « FR », et l'avertissement du coaching s'y accepte de
   nouveau en français. Les accords déjà donnés en anglais gardent leur langue. Aucune migration.
+
+## Dates d'un instant : jour et heure de Montréal (21 décembre 2026)
+
+Correction trouvée en relisant les dates des pages de la quatorzième partie de l'interface en anglais. Elle touche les
+pages françaises comme les pages anglaises.
+
+- **Constat** : les instants (création, partage, décision, accord) sont gardés en UTC, et dix-sept appels en affichaient
+  les dix premiers caractères : le jour UTC. À Montréal, dès 19 h en hiver et 20 h en été, c'est déjà celui du
+  lendemain. Une sortie partagée un soir, un commentaire, une proposition ou un programme du coach, une adresse
+  confirmée, une décision de modération, un signalement, une zone de confidentialité portaient donc la date du
+  lendemain. Le pied de page aurait changé d'année le 31 décembre à 19 h.
+- **Délai de contestation** : c'est le cas qui comptait le plus. Le délai de 183 jours finit à une heure précise, et la
+  page Modération donnait le jour UTC de cette heure : pour une décision prise un soir, elle promettait un jour de plus
+  que ce que le serveur accepte. Elle donne maintenant la date et l'heure de fin (« jusqu'au 1 décembre 2026 à 20 h 30
+  (heure de Montréal) »). La durée du délai ne change pas.
+- **Choix** : `formaterJour` (`lib/domain/validation.ts`) écrit le jour d'un instant à l'heure de Montréal, dans la
+  langue de la page ; la langue n'a pas de valeur par défaut. `formaterDateLongue` reste pour les dates du calendrier,
+  sans heure (jour d'une sortie, version d'un texte) : un instant y est rendu tel quel, ce qui se voit à l'écran au lieu
+  de donner un mauvais jour. L'année du pied de page suit aussi Montréal.
+- **Une heure se lit avec son fuseau** : l'accord « santé » et l'historique des accords le disent maintenant (« heure de
+  Montréal », « Montréal time »), comme les avis d'incident et le journal de l'équipe, qui étaient déjà à cette heure
+  sans le dire. Les courriels qui datent un changement (mot de passe, adresse, adresse rétablie) donnaient l'heure UTC,
+  exacte mais difficile à reconnaître pour la personne qui doit dire « ce n'était pas moi » : ils donnent l'heure de
+  Montréal. La procédure d'incident continue de demander l'heure UTC
+  (`docs/procedures/incidents-confidentialite.md`, 3.1) ; la liste des avis rappelle la différence à l'équipe.
+- **Pourquoi Montréal pour tout le monde** : c'est déjà l'heure du site (jour proposé pour une nouvelle sortie, jour
+  d'enregistrement d'un plan), et une page préparée par le serveur ne connaît pas le fuseau de l'appareil. **Limite** :
+  une personne d'un autre pays lit des jours et des heures de Montréal. Un fuseau choisi dans le profil le changerait
+  sans toucher aux données, gardées en UTC ; la question est posée à RUNAX (`docs/a-confirmer.md`, « Comptes et
+  communauté »).
+- **Tests** : `tests/unit/dates-affichees.test.ts` rend chaque page du serveur concernée avec des données du soir (20 h
+  30 ou 21 h 30 à Montréal) et vérifie qu'elle donne ce jour-là, jamais le lendemain, dans les deux langues quand la
+  page est traduite. Il lit aussi les sources de `app/` et de `components/` : aucun instant coupé à dix caractères,
+  aucune date lue à l'heure de la machine, et chaque format de date nomme son fuseau. Les deux dates de l'import d'une
+  sortie, écrites par le navigateur, sont vérifiées par les parcours anglais : zone ajoutée un soir (horloge du
+  navigateur réglée) et accord « santé » daté d'un soir dans la base (PostgreSQL).
+- **Erreurs volontaires** : cinquante erreurs introduites une à une font chacune échouer au moins un test, quarante-six
+  dans les tests unitaires et quatre dans des versions construites, jouées dans un navigateur.
+- **Retour arrière** : revenir au jour UTC demanderait de rétablir les anciens appels, et les tests ajoutés
+  échoueraient. Aucune migration, aucune donnée changée.

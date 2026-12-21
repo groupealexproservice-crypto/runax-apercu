@@ -69,6 +69,10 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
   pseudo retiré redevient libre quand le compte est supprimé) ; la suspension ou la fermeture d'un compte par l'équipe
   (point 6, aucune fonction aujourd'hui).
 - **Version de la politique** (`2026-12-13`, `POLITIQUE_VERSION`, changée en C1 : pays, date de naissance non gardée, fréquence cardiaque avec accord, registre des accords) : à confirmer avant ouverture. Une nouvelle version est enregistrée sur les nouveaux comptes, et les comptes existants doivent l'accepter à leur prochaine visite (`/compte/politique`, avec `POLITIQUE_CHANGEMENTS`). À trancher avec le juriste : prévenir aussi par courriel les comptes qui ne reviennent pas (aucun gabarit n'existe) et garder ou non l'historique des versions acceptées (seule la dernière est gardée).
+- **Jours et heures affichés** : à l'heure de Montréal pour tout le monde, avec son nom dès qu'une heure est écrite
+  (`docs/decisions.md`, « Dates d'un instant : jour et heure de Montréal »). Avec des membres d'autres pays, faut-il
+  montrer à chaque personne sa propre heure, d'après un fuseau choisi dans son profil ? Les données sont gardées en
+  UTC : rien ne serait à migrer.
 - **Profils publics** : privés par défaut. Les moteurs de recherche ne doivent pas indexer les pages de communauté (`/communaute/sorties`, `/communaute/membres`) ; `app/robots.ts` le demande et `app/sitemap.ts` les exclut.
 
 ## Légal et conformité

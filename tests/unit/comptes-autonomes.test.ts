@@ -175,7 +175,7 @@ describe('gabarits des courriels', () => {
     for (const langue of ['fr', 'en'] as const) {
       expect(avis(langue).texte).toContain(lien);
       expect(avis(langue).texte).toContain(CONTACT);
-      expect(avis(langue).texte).toContain('UTC');
+      expect(avis(langue).texte).toContain('Montréal');
     }
     expect(avis('fr').texte).toContain('valable 7 jours');
     expect(avis('en').texte).toContain('valid for 7 days');
@@ -190,10 +190,22 @@ describe('gabarits des courriels', () => {
         contact: CONTACT,
       });
       expect(contenu.texte).toContain(CONTACT);
-      expect(contenu.texte).toContain('UTC');
+      expect(contenu.texte).toContain('Montréal');
       expect(contenu.texte).not.toContain('#jeton=');
     }
     expect(composerCourriel('adresse-retablie', 'fr', variables).texte).toContain('ne contient ni l’adresse rétablie');
+  });
+
+  it('un courriel qui date un changement donne l’heure de Montréal, avec son fuseau', () => {
+    // 20 h 30 le 13 décembre à Montréal : en UTC, c'est déjà le 14.
+    const instant = new Date('2026-12-14T01:30:00.000Z');
+    for (const modele of ['mot-de-passe-modifie', 'adresse-modifiee', 'adresse-retablie'] as const) {
+      const texte = (langue: LangueCourriel) =>
+        composerCourriel(modele, langue, { ...variables, instant }).texte.replace(/[\u00a0\u202f]/g, ' ');
+      expect(texte('fr'), modele).toContain('13 décembre 2026 à 20 h 30 (heure de Montréal)');
+      expect(texte('en'), modele).toContain('December 13, 2026 at 8:30 p.m. (Montréal time)');
+      expect(texte('fr') + texte('en'), modele).not.toContain('UTC');
+    }
   });
 
   it('la notification de changement propose la page « mot de passe oublié » et ne porte aucun lien à usage unique', () => {

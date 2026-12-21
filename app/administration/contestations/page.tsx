@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { FormulaireReponseContestation } from '@/components/administration/FormulaireReponseContestation';
 import { PageHero } from '@/components/ui/PageHero';
-import { formaterDateLongue } from '@/lib/domain/validation';
+import { formaterJour } from '@/lib/domain/validation';
 import { contestationsPourEquipe } from '@/lib/serveur/moderation';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-function date(iso: string): string {
-  return formaterDateLongue(iso.slice(0, 10));
+function date(instant: string): string {
+  return formaterJour(instant, 'fr');
 }
 
 export default async function Page() {

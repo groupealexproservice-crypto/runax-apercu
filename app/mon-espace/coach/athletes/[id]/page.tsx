@@ -12,7 +12,7 @@ import {
   libelleStatutProgramme,
   statutsAccessibles,
 } from '@/lib/domain/coaching';
-import { formaterDateLongue } from '@/lib/domain/validation';
+import { formaterJour } from '@/lib/domain/validation';
 import { espaceCoachPour } from '@/lib/serveur/coaching';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -65,8 +65,8 @@ export default async function Page({
                 <li key={p.id}>
                   <article className="carte-sortie">
                     <p className="carte-sortie__meta">
-                      {libelleStatutProgramme(p.statut)} · modifié le {formaterDateLongue(p.modifieLe.slice(0, 10))}
-                      {p.publieLe ? ` · dernière publication le ${formaterDateLongue(p.publieLe.slice(0, 10))}` : ''}
+                      {libelleStatutProgramme(p.statut)} · modifié le {formaterJour(p.modifieLe, 'fr')}
+                      {p.publieLe ? ` · dernière publication le ${formaterJour(p.publieLe, 'fr')}` : ''}
                     </p>
                     <h3 className="carte-sortie__titre">{p.titre}</h3>
                     <p className="texte-libre">{p.contenu}</p>

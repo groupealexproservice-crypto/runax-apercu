@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { PageHero } from '@/components/ui/PageHero';
 import { libelleAction, libelleActeur, libelleCible } from '@/lib/domain/audit';
+import { formaterDateHeure } from '@/lib/domain/validation';
 import { journalPourEquipe } from '@/lib/serveur/audit';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
@@ -9,12 +10,6 @@ export const metadata: Metadata = {
   title: 'Journal des décisions',
   robots: { index: false, follow: false },
 };
-
-const FORMAT_DATE = new Intl.DateTimeFormat('fr-CA', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'America/Montreal',
-});
 
 export default async function Page() {
   const usager = await usagerCourant();
@@ -30,7 +25,7 @@ export default async function Page() {
       <PageHero
         kicker="Équipe RUNAX"
         title="Journal des décisions"
-        lead={`${evenements.length} décision${pluriel} inscrite${pluriel}, les plus récentes d’abord. Le journal ne contient aucun texte saisi par les personnes.`}
+        lead={`${evenements.length} décision${pluriel} inscrite${pluriel}, les plus récentes d’abord. Les heures sont celles de Montréal. Le journal ne contient aucun texte saisi par les personnes.`}
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Journal des décisions' }]}
       />
       <section className="sec">
@@ -43,7 +38,7 @@ export default async function Page() {
                 <li key={evenement.id}>
                   <article className="carte-sortie">
                     <p className="carte-sortie__meta">
-                      <time dateTime={evenement.creeLe}>{FORMAT_DATE.format(new Date(evenement.creeLe))}</time>
+                      <time dateTime={evenement.creeLe}>{formaterDateHeure(evenement.creeLe, 'fr')}</time>
                       {' · '}
                       {libelleActeur(evenement.acteurRole)}
                     </p>

@@ -8,7 +8,7 @@ import { HealthNote } from '@/components/ui/HealthNote';
 import { PageHero } from '@/components/ui/PageHero';
 import { repondreProposition, terminerMonSuivi } from '@/lib/actions/coaching';
 import { avisCoaching } from '@/lib/domain/coaching';
-import { formaterDateLongue } from '@/lib/domain/validation';
+import { formaterJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
@@ -66,7 +66,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
                 <li key={p.id}>
                   <article className="carte-sortie">
                     <p className="carte-sortie__meta">
-                      {remplir(t.proposeeLe, { date: formaterDateLongue(p.proposeeLe.slice(0, 10), langue) })}
+                      {remplir(t.proposeeLe, { date: formaterJour(p.proposeeLe, langue) })}
                     </p>
                     <h3 className="carte-sortie__titre">{remplir(t.coachPropose, { pseudo: p.coachPseudo })}</h3>
                     <p className="small">{t.rienPartage}</p>
@@ -118,7 +118,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
                     <p className="carte-sortie__meta">
                       {remplir(t.publiePar, {
                         pseudo: p.coachPseudo,
-                        date: formaterDateLongue(p.publieLe.slice(0, 10), langue),
+                        date: formaterJour(p.publieLe, langue),
                       })}
                     </p>
                     <h3 className="carte-sortie__titre">{p.titre}</h3>

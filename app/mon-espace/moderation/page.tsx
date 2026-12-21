@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { FormulaireContestation } from '@/components/compte/FormulaireContestation';
 import { PageHero } from '@/components/ui/PageHero';
 import { DECISION_HUMAINE, LIBELLES_CONTESTATION } from '@/lib/domain/moderation';
-import { formaterDateLongue } from '@/lib/domain/validation';
+import { formaterDateHeure, formaterJour } from '@/lib/domain/validation';
 import { decisionsPourAuteur, signalementsDe, type DecisionPourAuteur } from '@/lib/serveur/moderation';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-function date(iso: string): string {
-  return formaterDateLongue(iso.slice(0, 10));
+function date(instant: string): string {
+  return formaterJour(instant, 'fr');
 }
 
 /** Suite possible quand la décision n'a pas été contestée. */
@@ -110,7 +110,11 @@ export default async function Page() {
                     {x.contestation === 'aucune' ? (
                       x.contestable ? (
                         <>
-                          <p className="small">Vous pouvez contester cette décision jusqu’au {date(x.finDelai)}.</p>
+                          {/* Le délai finit à une heure précise : le jour seul en promettrait davantage. */}
+                          <p className="small">
+                            Vous pouvez contester cette décision jusqu’au {formaterDateHeure(x.finDelai, 'fr')} (heure
+                            de Montréal).
+                          </p>
                           <FormulaireContestation decisionId={x.id} />
                         </>
                       ) : (

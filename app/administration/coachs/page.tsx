@@ -8,7 +8,7 @@ import { MessageForm } from '@/components/ui/Champs';
 import { PageHero } from '@/components/ui/PageHero';
 import { retirerRoleCoachAction, terminerAffectationEquipe } from '@/lib/actions/coaching';
 import { affectationOuverte, avisCoaching, libelleStatutAffectation } from '@/lib/domain/coaching';
-import { formaterDateLongue } from '@/lib/domain/validation';
+import { formaterJour } from '@/lib/domain/validation';
 import { affectationsPourEquipe, coachsPourEquipe } from '@/lib/serveur/coaching';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
@@ -57,8 +57,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
                   <article className="carte-sortie">
                     <h3 className="carte-sortie__titre">{c.pseudo}</h3>
                     <p className="carte-sortie__meta">
-                      Rôle accordé le {formaterDateLongue(c.accordeLe.slice(0, 10))} · {c.nbAthletesActifs} athlète(s)
-                      actif(s)
+                      Rôle accordé le {formaterJour(c.accordeLe, 'fr')} · {c.nbAthletesActifs} athlète(s) actif(s)
                     </p>
                     <BoutonCoaching
                       action={retirerRoleCoachAction}
@@ -88,7 +87,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
                 <li key={a.id}>
                   <article className="carte-sortie">
                     <p className="carte-sortie__meta">
-                      {libelleStatutAffectation(a.statut)} · proposée le {formaterDateLongue(a.proposeeLe.slice(0, 10))}
+                      {libelleStatutAffectation(a.statut)} · proposée le {formaterJour(a.proposeeLe, 'fr')}
                     </p>
                     <h3 className="carte-sortie__titre">
                       Coach : {a.coachPseudo} · Athlète : {a.athletePseudo}

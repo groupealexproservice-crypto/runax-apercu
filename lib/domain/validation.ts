@@ -62,12 +62,28 @@ export function dateDuJour(maintenant: Date): string {
   }).format(maintenant);
 }
 
-/** Date lisible dans la langue de la page : « 12 décembre 2026 », « December 12, 2026 ». */
+/**
+ * Date du calendrier (« AAAA-MM-JJ », sans heure) lisible dans la langue de la page : « 12 décembre 2026 »,
+ * « December 12, 2026 ». Le jour d'un instant (date et heure) s'écrit avec `formaterJour`.
+ */
 export function formaterDateLongue(date: string, langue: Locale = 'fr'): string {
   if (!estDateIso(date)) return date;
   return new Intl.DateTimeFormat(intlLocale[langue], { dateStyle: 'long', timeZone: 'UTC' }).format(
     new Date(`${date}T00:00:00Z`),
   );
+}
+
+/**
+ * Jour d'un instant (ISO 8601), à l'heure de Montréal, dans la langue de la page : « 21 décembre 2026 »,
+ * « December 21, 2026 ». Les instants sont gardés en UTC : le soir, à Montréal, leurs dix premiers caractères donnent
+ * déjà le lendemain. La langue n'a pas de valeur par défaut : un appel qui l'oublie ne compile pas.
+ */
+export function formaterJour(instant: string, langue: Locale): string {
+  // Une date sans heure est déjà un jour ; lue comme un instant (minuit UTC), elle reculerait d'un jour.
+  if (estDateIso(instant)) return formaterDateLongue(instant, langue);
+  const date = new Date(instant);
+  if (Number.isNaN(date.getTime())) return instant;
+  return new Intl.DateTimeFormat(intlLocale[langue], { dateStyle: 'long', timeZone: 'America/Montreal' }).format(date);
 }
 
 /**

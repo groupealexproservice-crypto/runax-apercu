@@ -26,7 +26,7 @@ import { parserFit } from '@/lib/domain/fit';
 import { TITRE_MAX } from '@/lib/domain/sorties';
 import { formaterAllure, formaterTemps } from '@/lib/domain/temps';
 import { parserGpx, parserTcx, totauxTcx } from '@/lib/domain/traces';
-import { dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
+import { dateDuJour, formaterJour } from '@/lib/domain/validation';
 import type { Locale } from '@/lib/i18n/locales';
 import { remplir } from '@/lib/i18n/remplir';
 import { textesImport } from '@/lib/i18n/textes/import';
@@ -337,7 +337,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
                       {remplir(t.zones.zone, {
                         rang: i + 1,
                         rayon: libelleMetres(zone.rayonM, langue),
-                        date: formaterDateLongue(zone.creeLe.slice(0, 10), langue),
+                        date: formaterJour(zone.creeLe, langue),
                       })}
                     </span>
                     <button
@@ -579,7 +579,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
                 {fichierAvecFrequence && Object.keys(frequences).length > 0 && accordSante ? (
                   <p className="outil__etiquette">
                     {remplir(t.journal.frequenceGardee, {
-                      date: formaterDateLongue(accordSante.slice(0, 10), langue),
+                      date: formaterJour(accordSante, langue),
                     })}{' '}
                     <Lien href="/mon-espace/confidentialite#sante-titre">{t.journal.gererAccord}</Lien>
                   </p>

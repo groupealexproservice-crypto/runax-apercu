@@ -8,7 +8,7 @@ import { supprimerMaSortie } from '@/lib/actions/journal';
 import { libelleType, peutPartager } from '@/lib/domain/sorties';
 import { formaterKm } from '@/lib/domain/formats';
 import { formaterTemps } from '@/lib/domain/temps';
-import { formaterDateLongue } from '@/lib/domain/validation';
+import { formaterDateLongue, formaterJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
@@ -112,7 +112,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <h2 id="partage-titre">{t.partage}</h2>
             <p>
               {sortie.partage === 'membres' && sortie.partageLe
-                ? remplir(t.partageeDepuis, { date: formaterDateLongue(sortie.partageLe.slice(0, 10), langue) })
+                ? remplir(t.partageeDepuis, { date: formaterJour(sortie.partageLe, langue) })
                 : t.privee}
             </p>
             <FormulairePartage sortieId={sortie.id} partage={sortie.partage} autorise={peutPartager(sortie.origine)} />

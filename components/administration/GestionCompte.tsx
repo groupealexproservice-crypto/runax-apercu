@@ -4,7 +4,7 @@ import { useActionState, useId } from 'react';
 import { ChampCase, ChampTexte, MessageForm } from '@/components/ui/Champs';
 import { chercherCompteEquipe, supprimerCompteEquipe } from '@/lib/actions/administration';
 import type { EtatForm, EtatRechercheCompte } from '@/lib/actions/formulaire';
-import { formaterDateLongue } from '@/lib/domain/validation';
+import { formaterJour } from '@/lib/domain/validation';
 import type { CompteTrouve } from '@/lib/serveur/equipe';
 
 const RECHERCHE_INITIALE: EtatRechercheCompte = {};
@@ -54,7 +54,7 @@ function FicheCompte({ compte }: { compte: CompteTrouve }) {
         Compte trouvé : {compte.pseudo}
       </h2>
       <ul className="liste-regles">
-        <li>Créé le {formaterDateLongue(compte.creeLe.slice(0, 10))}</li>
+        <li>Créé le {formaterJour(compte.creeLe, 'fr')}</li>
         <li>
           Pays déclaré : {compte.pays ?? 'non demandé (compte créé avant le choix du pays)'} ; âge minimal appliqué :{' '}
           {compte.ageMinimum} ans

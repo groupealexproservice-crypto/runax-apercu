@@ -51,7 +51,8 @@ Dans `/administration/signalements` :
    - **Appliquer les mesures** (profil) : cocher au moins une mesure, choisir la règle et écrire l'explication, comme
      pour un contenu. Voir ci-dessous.
 4. La personne visée reçoit un courriel sans détail qui l'invite à se connecter ; elle trouve dans Mon espace ›
-   Modération la règle, l'explication et le bouton pour contester pendant **183 jours**.
+   Modération la règle, l'explication et le bouton pour contester pendant **183 jours**, avec la date et l'heure de fin
+   du délai (heure de Montréal).
 
 **Profil signalé** : l'équipe ne masque pas un compte. Si le pseudo ou la présentation enfreint une règle, elle choisit
 une mesure ou les deux :

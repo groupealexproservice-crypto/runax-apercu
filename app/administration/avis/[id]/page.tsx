@@ -7,6 +7,7 @@ import { PageHero } from '@/components/ui/PageHero';
 import { config } from '@/lib/config';
 import { LANGUES_AVIS, VALIDITE_BROUILLON_JOURS, type LangueAvis } from '@/lib/domain/avis-incident';
 import { CONSERVATION } from '@/lib/domain/conservation';
+import { formaterDateHeure } from '@/lib/domain/validation';
 import { avisPourEquipe, coordonneesResponsable, PSEUDOS_AFFICHES } from '@/lib/serveur/avis-incident';
 import { composerCourriel } from '@/lib/serveur/courriel/gabarits';
 import type { StatutCourriel } from '@/lib/serveur/modele';
@@ -16,12 +17,6 @@ export const metadata: Metadata = {
   title: 'Avis d’incident',
   robots: { index: false, follow: false },
 };
-
-const FORMAT_DATE = new Intl.DateTimeFormat('fr-CA', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-  timeZone: 'America/Montreal',
-});
 
 const TITRES_APERCU: Record<LangueAvis, string> = {
   fr: 'Courriel en français',
@@ -109,10 +104,10 @@ export default async function Page({
             <Link href="/administration/journal">Journal des décisions</Link>
           </p>
           <ul className="liste-regles">
-            <li>Préparé le {FORMAT_DATE.format(new Date(avis.creeLe))}</li>
+            <li>Préparé le {formaterDateHeure(avis.creeLe, 'fr')} (heure de Montréal)</li>
             {envoye && avis.envoyeLe !== null ? (
               <li>
-                Envoyé le {FORMAT_DATE.format(new Date(avis.envoyeLe))} : {avis.nombre} message
+                Envoyé le {formaterDateHeure(avis.envoyeLe, 'fr')} (heure de Montréal) : {avis.nombre} message
                 {avis.nombre > 1 ? 's' : ''} mis en file
               </li>
             ) : (
@@ -125,7 +120,8 @@ export default async function Page({
             )}
             {!envoye && avis.envoyerAvant !== null && !avis.perime ? (
               <li>
-                À envoyer avant le {FORMAT_DATE.format(new Date(avis.envoyerAvant))} ; au-delà, la version est retirée
+                À envoyer avant le {formaterDateHeure(avis.envoyerAvant, 'fr')} (heure de Montréal) ; au-delà, la
+                version est retirée
               </li>
             ) : null}
           </ul>

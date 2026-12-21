@@ -7,7 +7,7 @@ import { FormulaireLangueCourriels } from '@/components/compte/FormulaireLangueC
 import { FormulaireRenvoiConfirmation } from '@/components/compte/FormulaireRenvoiConfirmation';
 import { PageHero } from '@/components/ui/PageHero';
 import { config } from '@/lib/config';
-import { formaterDateLongue } from '@/lib/domain/validation';
+import { formaterJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
@@ -51,9 +51,7 @@ export default async function Page() {
             <h2 id="adresse-titre">{t.adresse}</h2>
             <p className="adresse-courriel">{usager.courriel}</p>
             {profil?.courrielVerifieLe ? (
-              <p className="small">
-                {remplir(t.confirmee, { date: formaterDateLongue(profil.courrielVerifieLe.slice(0, 10), langue) })}
-              </p>
+              <p className="small">{remplir(t.confirmee, { date: formaterJour(profil.courrielVerifieLe, langue) })}</p>
             ) : (
               <>
                 <p className="callout callout--warn" role="note">
@@ -68,7 +66,7 @@ export default async function Page() {
                   {/* L'adresse demandée n'entre pas dans le texte analysé : elle remplace la balise à l'affichage. */}
                   {texteRiche(
                     remplir(t.enAttente, {
-                      date: formaterDateLongue(profil.courrielEnAttenteLe.slice(0, 10), langue),
+                      date: formaterJour(profil.courrielEnAttenteLe, langue),
                     }),
                     {
                       fort: enGras,

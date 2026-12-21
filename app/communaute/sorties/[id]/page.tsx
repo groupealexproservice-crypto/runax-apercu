@@ -8,7 +8,7 @@ import { basculerBravo, bloquerMembre, supprimerCommentaire } from '@/lib/action
 import { formaterKm } from '@/lib/domain/formats';
 import { libelleType } from '@/lib/domain/sorties';
 import { formaterTemps } from '@/lib/domain/temps';
-import { formaterDateLongue } from '@/lib/domain/validation';
+import { formaterDateLongue, formaterJour } from '@/lib/domain/validation';
 import { sortieCommunautaire } from '@/lib/serveur/communaute';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
@@ -102,8 +102,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               {sortie.commentaires.map((c) => (
                 <li key={c.id} className={c.masque ? 'commentaire commentaire--masque' : 'commentaire'}>
                   <p className="commentaire__entete">
-                    <strong>{c.auteur.pseudo}</strong> ·{' '}
-                    <time dateTime={c.creeLe}>{formaterDateLongue(c.creeLe.slice(0, 10))}</time>
+                    <strong>{c.auteur.pseudo}</strong> · <time dateTime={c.creeLe}>{formaterJour(c.creeLe, 'fr')}</time>
                     {c.masque ? <span className="badge badge--neutral">Masqué par RUNAX</span> : null}
                     {c.masque && c.estMoi ? (
                       <>
