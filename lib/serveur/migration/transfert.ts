@@ -263,13 +263,15 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   } catch {
     throw new ErreurMigration(`Le fichier ${NOM_FICHIER} n'est pas un JSON lisible.`);
   }
-  // Fichier antérieur à l'A1 (2e partie), à la conformité (C1), au changement d'adresse, aux avis d'incident, aux
-  // mesures sur un profil ou à la langue des accords : mêmes valeurs par défaut que l'application (completerDonnees) :
-  // adresse non vérifiée, courriels en français, pays inconnu, âge minimal de 14 ans, aucun changement d'adresse en
-  // cours, aucune fréquence cardiaque, aucun message lié à un avis, décision sans mesure sur un profil, accord donné sur
-  // le texte français. Une entrée qui n'est pas un objet reste telle quelle : l'analyse la signalera.
+  // Fichier antérieur à l'A1 (2e partie), à la conformité (C1), à la modération (C2), au changement d'adresse, aux avis
+  // d'incident, aux mesures sur un profil ou à la langue des accords : mêmes valeurs par défaut que l'application
+  // (completerDonnees) : adresse non vérifiée, courriels en français, pays inconnu, âge minimal de 14 ans, aucun
+  // changement d'adresse en cours, aucune fréquence cardiaque, signalement fermé à sa date de création, aucun message
+  // lié à un avis, décision sans mesure sur un profil, accord donné sur le texte français. Une entrée qui n'est pas un
+  // objet reste telle quelle : l'analyse la signalera. Des tests vérifient que la liste suit celle de l'application
+  // (tests/unit/migration.test.ts).
   const objets = (
-    cle: 'usagers' | 'sorties' | 'courriels' | 'jetons' | 'decisions' | 'consentements',
+    cle: 'usagers' | 'sorties' | 'signalements' | 'courriels' | 'jetons' | 'decisions' | 'consentements',
   ): Record<string, unknown>[] => {
     const liste = (brut as Record<string, unknown> | null)?.[cle];
     return Array.isArray(liste)
@@ -290,6 +292,10 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   }
   for (const champs of objets('jetons')) {
     if (!('courrielARetablir' in champs)) champs.courrielARetablir = null;
+  }
+  for (const champs of objets('signalements')) {
+    // La date de fermeture n'était pas gardée : la date du signalement la remplace, comme dans la migration 0004.
+    if (!('fermeLe' in champs)) champs.fermeLe = champs.statut === 'ouvert' ? null : champs.creeLe;
   }
   for (const champs of objets('consentements')) {
     if (!('langue' in champs)) champs.langue = 'fr';

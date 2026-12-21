@@ -2,7 +2,7 @@
  * Outil de migration (A2.5) sur PostgreSQL : import tout ou rien, refus, retour au fichier, et mêmes lectures des
  * règles métier sur les deux stockages. Données fictives uniquement (scripts/donnees-fictives.ts).
  */
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import pg from 'pg';
@@ -27,9 +27,11 @@ import {
   compterLignes,
   ecrireDonneesJson,
   exporterDepuisPostgres,
+  lireFichierDonnees,
   MESSAGE_DONNEES_REELLES,
   migrerVersPostgres,
 } from '@/lib/serveur/migration/transfert';
+import type { Donnees } from '@/lib/serveur/modele';
 import { plansDe } from '@/lib/serveur/plans-enregistres';
 import { creerMagasin } from '@/lib/serveur/stockage';
 import { genererDonneesFictives } from '../../scripts/donnees-fictives';
@@ -93,6 +95,19 @@ decrireSiPostgres('migration des données vers PostgreSQL', () => {
     const ecrit = await ecrireDonneesJson(exportees, dossier);
     expect(ecrit.empreintes).toEqual(attendues);
     await expect(ecrireDonneesJson(exportees, dossier)).rejects.toThrow(/aucun écrasement/);
+  });
+
+  it('importe des signalements d’avant la modération (C2), complétés comme l’application les lit', async () => {
+    // L'analyse ne voit dans une date de fermeture absente qu'un champ facultatif : sans la valeur complétée par
+    // l'outil, un signalement fermé ferait échouer l'import sur la contrainte de la base (migration 0004).
+    const ancien = genererDonneesFictives(1) as unknown as { signalements: Record<string, unknown>[] };
+    expect(ancien.signalements.some((g) => g.statut !== 'ouvert')).toBe(true);
+    for (const g of ancien.signalements) delete g.fermeLe;
+    await writeFile(path.join(dossier, 'donnees.json'), JSON.stringify(ancien));
+    const lu = (await lireFichierDonnees(dossier)) as Donnees;
+    const resultat = await migrerVersPostgres(lu, base.pool, { baseConfirmee: nom });
+    expect(resultat.analyse.problemes).toEqual([]);
+    expect(await exporterDepuisPostgres(base.pool, nom)).toEqual(structuredClone(lu));
   });
 
   it('refuse une seconde migration sans rien changer', async () => {

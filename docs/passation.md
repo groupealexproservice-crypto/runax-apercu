@@ -1,8 +1,8 @@
 # Passation de la plateforme
 
-_Mise à jour : 21 décembre 2026, vers 20 h 28 UTC, après Mon espace en anglais, troisième partie (interface en anglais,
-13e partie : confidentialité et données). Ce document se suffit à lui-même : il permet de reprendre le travail sans
-l'historique des conversations. Il est mis à jour à la fin de chaque étape._
+_Mise à jour : 21 décembre 2026, vers 20 h 48 UTC, après une correction de l'outil de migration (date de fermeture des
+anciens signalements), qui suit Mon espace en anglais, troisième partie. Ce document se suffit à lui-même : il permet de
+reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
 changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`, sans modifier le code
@@ -119,25 +119,27 @@ dans `docs/decisions.md`.
 | Interface en anglais (10e partie) : générateur de plan           | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `85f8bbb`                                                        |
 | Interface en anglais (11e partie) : Mon espace (début)           | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `cf1697c`                                                        |
 | Interface en anglais (12e partie) : Mon espace (suite)           | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `b952d7c`                                                        |
-| Interface en anglais (13e partie) : Mon espace (confidentialité) | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | voir `git log` (commit « Interface en anglais (13e partie) »)    |
+| Interface en anglais (13e partie) : Mon espace (confidentialité) | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `0ff4f69`                                                        |
+| Outil de migration : anciens signalements fermés                 | Fait (aucune donnée réelle concernée)                                | voir `git log` (commit « Outil de migration »)                   |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 21 décembre 2026, après Mon espace en anglais, troisième partie)
+## 5. Tests et résultats (dernière mesure : 21 décembre 2026, après la correction de l'outil de migration)
 
-La répétition de migration et l'exercice de restauration ont été refaits après la migration 0009 (langue du texte lu
-avec chaque accord) : les données fictives comptent un accord donné sur le texte anglais.
+La répétition de migration et l'exercice de restauration ont été refaits après la correction de l'outil de migration.
+Depuis la migration 0009 (langue du texte lu avec chaque accord), les données fictives comptent un accord donné sur le
+texte anglais.
 
 | Suite                                                    | Résultat                                                                                                                                                                                               |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                                                                              |
-| Tests unitaires (`npm test`)                             | 805 réussis, 45 fichiers                                                                                                                                                                               |
-| Tests PostgreSQL (`npm run test:postgres`)               | 204 réussis, 18 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                            |
+| Tests unitaires (`npm test`)                             | 807 réussis, 45 fichiers                                                                                                                                                                               |
+| Tests PostgreSQL (`npm run test:postgres`)               | 205 réussis, 18 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                            |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0009), dont trois cas de langue                                                                                                               |
 | Parcours navigateur (`npm run e2e`)                      | 266 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 260 sur le fichier JSON, où quatre parcours propres à PostgreSQL (8 essais) sont sautés ; second serveur avec `fr,en` |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée)                                                         |
-| Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 210 lignes : sauvegarde 0,94 s, restauration vérifiée 0,97 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)                                                           |
+| Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 210 lignes : sauvegarde 0,78 s, restauration vérifiée 1,14 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)                                                           |
 
 Pendant C1, une première série navigateur sur le fichier JSON a donné 113 réussites sur 114 : le parcours du coaching
 sur Chromium a dépassé 180 s alors que le contrôle de démarrage tournait en même temps. Relancé seul, puis dans la
@@ -374,10 +376,17 @@ enregistré en français depuis la page anglaise, lien de la page du nouvel acco
 passage, deux de ces erreurs passaient (réponse du retrait quand le registre renvoie une erreur, avertissement « texte
 changé » avec un accord à jour) : deux contrôles ont été ajoutés, et la relance les détecte.
 
-Dernière CI verte mesurée avant ce commit : `b952d7c`, Mon espace en anglais, deuxième partie (exécution 50811014306 :
-785 unitaires, 201 PostgreSQL, parcours 258 sur le fichier JSON et 264 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20,
-exercice de restauration : restauration vérifiée 0,90 s). La CI de chaque commit poussé est visible dans l'onglet
-Actions du dépôt.
+Pour la correction de l'outil de migration, dix erreurs volontaires font chacune échouer au moins un test. Dans
+l'outil : date de fermeture non complétée, signalement fermé ou classé relu sans date, signalement ouvert relu comme
+fermé, date ajoutée aux sorties au lieu des signalements, langue des accords, âge minimal ou fréquence maximale
+complétés autrement que par l'application. Dans l'application : un champ complété par elle seule, dans une collection
+que l'outil complète déjà ou dans une autre. Les cinq qui touchent la date de fermeture font aussi échouer l'import dans
+PostgreSQL ; sans la correction, cet import échoue sur la contrainte `signalements_ferme_si_traite`, sans rien écrire.
+
+Dernière CI verte mesurée avant ce commit : `0ff4f69`, Mon espace en anglais, troisième partie (exécution 50892050092 :
+805 unitaires, 204 PostgreSQL, parcours 260 sur le fichier JSON et 266 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20,
+exercice de restauration sur 50 210 lignes : restauration vérifiée 0,88 s). La CI de chaque commit poussé est visible
+dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
 port 2525, rien ne sort de la machine) : confirmation de l'adresse, mot de passe oublié, lien déjà servi, courriel en
@@ -485,6 +494,12 @@ Montréal et trois parties de Mon espace sont traduits, à relire) ; suspension 
 
 Fait depuis la mise à jour précédente :
 
+- **Outil de migration : anciens signalements fermés** : l'outil (`lireFichierDonnees`) donne maintenant à un
+  signalement fermé écrit avant la modération (C2), sans date de fermeture, sa date de création, comme l'application
+  (`completerDonnees`) et la migration 0004. L'import de tels fichiers échouait sur une contrainte de la base, sans rien
+  écrire. Un test compare désormais chaque champ que l'application complète à la valeur lue par l'outil, dans toutes les
+  collections du fichier. Aucune donnée réelle n'est concernée. Choix et raisons : `docs/decisions.md`, « Outil de
+  migration : champs ajoutés après coup ».
 - **Interface en anglais, 13e partie : Mon espace, troisième partie** (éteinte par défaut) : la page Confidentialité et
   données répond sous `/en/mon-espace/confidentialite`, hors indexation dans les deux langues, et s'ouvre même sans
   accord à la nouvelle politique. L'accord « santé » est présenté et accepté dans la langue de la page : chaque texte

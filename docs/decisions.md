@@ -2032,3 +2032,35 @@ l'instant, comme la page d'une sortie partagée, le profil d'un membre et la pag
   français. La colonne `langue` reste : elle ne gêne pas. Le code d'avant ce lot refuse en revanche une base en 0009
   (« plus récente que ce code ») : revenir à ce code demanderait la sauvegarde prise par `db:migrer` juste avant la
   migration.
+
+## Outil de migration : champs ajoutés après coup (21 décembre 2026)
+
+Petite correction trouvée pendant la treizième partie de l'interface en anglais ; elle ne touche ni l'application ni le
+schéma de la base.
+
+- **Constat** : en relisant la documentation de l'outil de migration pour la treizième partie de l'interface en anglais,
+  un écart est apparu. L'application complète un signalement fermé écrit avant la modération (C2), qui n'a pas de date
+  de fermeture : la date du signalement la remplace (`completerDonnees`, comme la migration 0004). L'outil de migration
+  (`lireFichierDonnees`) ne le faisait pas. Son analyse n'y voyait qu'un champ facultatif absent (une remarque, sans
+  blocage), et l'import échouait sur la contrainte de la base `signalements_ferme_si_traite` (un signalement fermé a une
+  date de fermeture), sans rien écrire : la transaction est annulée (vérifié en retirant la correction). Aucune donnée
+  réelle n'est concernée aujourd'hui.
+- **Choix** : l'outil complète cette date comme l'application. Un nouveau test dresse la liste des champs ajoutés après
+  coup à partir de l'application elle-même : ceux que `completerDonnees` donne à une entrée qui ne les a pas, essayés
+  dans chaque collection du fichier. Il les retire des données fictives et vérifie que l'outil complète chacun avec la
+  même valeur que l'application ; un champ que l'application compléterait sans l'outil, même dans une autre collection,
+  le fait échouer. Seules les valeurs complétées y sont comparées : les données fictives contiennent des entrées qu'un
+  ancien fichier n'aurait pas (une décision sur un profil, par exemple), que l'analyse signale une fois leurs champs
+  retirés. Deux autres tests lisent, puis importent dans PostgreSQL, un fichier d'avant la modération : aucun problème à
+  l'analyse, et l'import relit les mêmes données.
+- **Limite** : comme pour les autres champs, l'outil ne complète qu'un champ absent. Une date de fermeture écrite nulle
+  pour un signalement fermé reste un problème signalé par l'analyse, là où l'application la remplacerait. L'application
+  n'écrit pas de tel fichier ; l'outil préfère refuser que deviner.
+- **Erreurs volontaires** : dix erreurs introduites une à une font chacune échouer au moins un test. Dans l'outil : date
+  de fermeture non complétée, signalement fermé ou classé relu sans date, signalement ouvert relu comme fermé, date
+  ajoutée aux sorties au lieu des signalements, langue des accords, âge minimal ou fréquence maximale complétés
+  autrement que par l'application. Dans l'application : un champ complété par elle seule, dans une collection que
+  l'outil complète déjà ou dans une autre. Les cinq qui touchent la date de fermeture font aussi échouer l'import dans
+  PostgreSQL.
+- **Retour arrière** : retirer la boucle des signalements de `lireFichierDonnees`, avec les tests qui l'exigent ;
+  l'import de ces anciens fichiers échoue de nouveau sur la contrainte de la base, sans rien écrire.

@@ -76,8 +76,11 @@ types du modèle, et ceux relus dans PostgreSQL.
 
 - **Forme** : version 1, collections connues, tableaux requis présents. Les collections ajoutées après coup (journal
   d'équipe, plans, coachs, affectations, programmes) peuvent manquer dans un ancien fichier : elles valent alors une
-  liste vide. Un accord sans langue, écrit avant la migration 0009, y est lu comme donné sur le texte français, comme
-  dans l'application (`completerDonnees`).
+  liste vide. Les champs ajoutés après coup y prennent les mêmes valeurs par défaut que dans l'application
+  (`completerDonnees`), et un test le vérifie champ par champ : par exemple, un accord sans langue a été donné sur le
+  texte français, et un signalement fermé sans date de fermeture l'a été à sa date de création, comme dans la
+  migration 0004. Seul un champ absent est complété : une valeur nulle là où elle est interdite reste un problème
+  signalé.
 - **Champs** : champ requis absent, champ inconnu, type, valeur hors de la liste permise (statuts, motifs, actions du
   journal, rôles, langues).
 - **Textes** : caractère nul (refusé par PostgreSQL) et demi-paire de substitution isolée (remplacée en silence à

@@ -17,7 +17,13 @@ import {
   lireFichierDonnees,
   MESSAGE_DONNEES_REELLES,
 } from '@/lib/serveur/migration/transfert';
-import { donneesVides, type DecisionStockee, type Donnees, type SortieStockee } from '@/lib/serveur/modele';
+import {
+  completerDonnees,
+  donneesVides,
+  type DecisionStockee,
+  type Donnees,
+  type SortieStockee,
+} from '@/lib/serveur/modele';
 import { creerMagasin } from '@/lib/serveur/stockage';
 import { genererDonneesFictives, MOT_DE_PASSE_INUTILISABLE } from '../../scripts/donnees-fictives';
 
@@ -37,6 +43,30 @@ function courrielDe(d: Brutes, modele: string): Brutes {
   const courriel = (d.courriels as Brutes[]).find((c) => c.modele === modele);
   if (!courriel) throw new Error(`Aucun message « ${modele} » dans les données fictives.`);
   return courriel;
+}
+
+/** Champs déjà donnés aux entrées d'essai, qui ne sont donc pas comptés comme ajoutés. */
+const CHAMPS_DONNES: Record<string, Brutes> = {
+  // La date de fermeture d'un signalement dépend de son statut et de sa date.
+  signalements: { statut: 'traite', creeLe: '2026-01-01T00:00:00.000Z' },
+};
+
+/**
+ * Champs ajoutés au fichier JSON après coup : ceux que l'application (completerDonnees) donne à une entrée qui ne les a
+ * pas, essayés dans chaque collection du fichier (donneesVides). La liste suit ainsi l'application.
+ */
+function champsAjoutesApresCoup(): Record<string, string[]> {
+  const entrees: Record<string, Brutes[]> = {};
+  for (const [cle, valeur] of Object.entries(donneesVides())) {
+    if (Array.isArray(valeur)) entrees[cle] = [{ ...CHAMPS_DONNES[cle] }];
+  }
+  completerDonnees(entrees as unknown as Donnees);
+  const ajoutes: Record<string, string[]> = {};
+  for (const [cle, liste] of Object.entries(entrees)) {
+    const champs = Object.keys(liste[0] ?? {}).filter((champ) => !(champ in (CHAMPS_DONNES[cle] ?? {})));
+    if (champs.length > 0) ajoutes[cle] = champs;
+  }
+  return ajoutes;
 }
 
 function sortieAvec(d: Brutes, critere: (s: SortieStockee) => boolean): { sortie: Brutes; position: number } {
@@ -720,6 +750,48 @@ describe('écriture vers un fichier JSON', () => {
     const application = await creerMagasin(dossier).lire();
     depotsSurDonnees(application);
     expect(application.consentements?.map((c) => c.langue)).toEqual(lu.consentements.map((c: Brutes) => c.langue));
+  });
+
+  it('complète chaque champ ajouté après coup comme l’application', async () => {
+    const ajoutes = champsAjoutesApresCoup();
+    // La liste vient de l'application ; elle compte notamment la date de fermeture et la langue des accords.
+    expect(ajoutes.signalements).toEqual(['fermeLe']);
+    expect(ajoutes.consentements).toEqual(['langue']);
+    const ancien = copie();
+    let retires = 0;
+    for (const [cle, champs] of Object.entries(ajoutes)) {
+      expect((ancien[cle] ?? []).length, cle).toBeGreaterThan(0);
+      for (const entree of ancien[cle] as Brutes[]) {
+        for (const champ of champs) {
+          if (champ in entree) retires += 1;
+          delete entree[champ];
+        }
+      }
+    }
+    expect(retires).toBeGreaterThan(0);
+    await writeFile(path.join(dossier, 'donnees.json'), JSON.stringify(ancien));
+    const lu = (await lireFichierDonnees(dossier)) as Brutes;
+    // L'application complète le fichier lu en ouvrant ses dépôts (depotsSurDonnees appelle completerDonnees).
+    const application = await creerMagasin(dossier).lire();
+    depotsSurDonnees(application);
+    const relue = application as unknown as Brutes;
+    // Seules les valeurs complétées sont comparées : une entrée qui se sert d'une fonction plus récente (une décision
+    // sur un profil, par exemple) n'existerait pas dans un ancien fichier, et l'analyse la signalerait.
+    for (const [cle, champs] of Object.entries(ajoutes)) {
+      const choisir = (liste: Brutes[]) => liste.map((e) => champs.map((c) => (c in e ? e[c] : 'absent')));
+      expect(choisir(lu[cle]), cle).toEqual(choisir(relue[cle]));
+    }
+  });
+
+  it('lit des signalements d’avant la modération (C2) comme fermés à leur date de création, comme l’application', async () => {
+    const ancien = copie();
+    // Des signalements ouverts et fermés : la date de fermeture dépend du statut.
+    expect(new Set(ancien.signalements.map((g: Brutes) => g.statut === 'ouvert'))).toEqual(new Set([true, false]));
+    for (const g of ancien.signalements) delete g.fermeLe;
+    await writeFile(path.join(dossier, 'donnees.json'), JSON.stringify(ancien));
+    const lu = (await lireFichierDonnees(dossier)) as Brutes;
+    expect(lu.signalements.every((g: Brutes) => g.fermeLe === (g.statut === 'ouvert' ? null : g.creeLe))).toBe(true);
+    expect(analyserDonnees(lu).problemes).toEqual([]);
   });
 
   it('refuse des données à problème ou des comptes non fictifs, sans créer de fichier', async () => {
