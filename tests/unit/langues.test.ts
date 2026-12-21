@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
+import { AcceptationCoaching } from '@/components/coaching/AcceptationCoaching';
 import { AccordSante } from '@/components/compte/AccordSante';
 import { FormulaireAnnulationChangementAdresse } from '@/components/compte/FormulaireAnnulationChangementAdresse';
 import { FormulaireChangementAdresse } from '@/components/compte/FormulaireChangementAdresse';
@@ -14,7 +15,7 @@ import { FormulaireProfil } from '@/components/compte/FormulaireProfil';
 import { FormulaireRenvoiConfirmation } from '@/components/compte/FormulaireRenvoiConfirmation';
 import { FormulaireSuppression } from '@/components/compte/FormulaireSuppression';
 import { GenerateurPlan } from '@/components/entrainement/GenerateurPlan';
-import { PlanAffiche } from '@/components/entrainement/PlanAffiche';
+import { PlanAffiche, TexteDuPlan } from '@/components/entrainement/PlanAffiche';
 import { CarteSortie } from '@/components/espace/CarteSortie';
 import { MenuEspace } from '@/components/espace/MenuEspace';
 import { FournisseurLangue } from '@/components/i18n/Langue';
@@ -84,10 +85,12 @@ import { accorder, remplir } from '@/lib/i18n/remplir';
 import { aiguiller, alternatesDe, cibleDuLien, langueServiePour, pageTraduite, pagesTraduites } from '@/lib/i18n/pages';
 import { textesAbonnement } from '@/lib/i18n/textes/abonnement';
 import { textesAccueil } from '@/lib/i18n/textes/accueil';
+import { textesCoaching } from '@/lib/i18n/textes/coaching';
 import { textesCommunaute } from '@/lib/i18n/textes/communaute';
 import { textesConfidentialite } from '@/lib/i18n/textes/confidentialite';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesImport } from '@/lib/i18n/textes/import';
+import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
 import { textesOutils } from '@/lib/i18n/textes/outils';
 import { textesPlanDuSite } from '@/lib/i18n/textes/plan-du-site';
 import { textesPlans } from '@/lib/i18n/textes/plans';
@@ -123,6 +126,9 @@ vi.mock('@/lib/actions/securite', () => ({
   demanderMonChangementAdresse: async () => ({}),
   renvoyerMaConfirmation: async () => ({}),
 }));
+// Mon espace, quatrième partie : l'acceptation d'un suivi importe son action serveur (réponses :
+// tests/unit/actions-plans-coaching.test.ts).
+vi.mock('@/lib/actions/coaching', () => ({ repondreProposition: async () => ({}) }));
 const navigation = vi.hoisted(() => ({ chemin: '/' }));
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
@@ -1224,7 +1230,7 @@ describe('générateur de plan en anglais (textes, objectifs, jours, séances, v
     expect(() => genererPlan({ ...PARAMETRES, semaines: 30 }, 'en')).toThrow('The plan lasts between 4 and 24 weeks.');
   });
 
-  it('les champs d’un plan à enregistrer sont vérifiés dans la langue de la page ; le plan enregistré reste en français', () => {
+  it('les champs d’un plan à enregistrer sont vérifiés dans la langue de la page ; le plan est gardé en français', () => {
     const erreur = (champs: Partial<ChampsPlan>, langue?: Locale) => {
       const resultat = parametresDepuisChamps({ ...CHAMPS, ...champs }, langue);
       return 'erreur' in resultat ? resultat.erreur : null;
@@ -1238,7 +1244,8 @@ describe('générateur de plan en anglais (textes, objectifs, jours, séances, v
     expect(erreur({ semaines: '30' }, 'en')).toBe('The plan lasts between 4 and 24 weeks.');
     expect(erreur({ sortieLongueJour: '7' })).toBe('Jour de la sortie longue inconnu.');
     expect(erreur({ semaines: '30' }, 'fr')).toBe('Le plan dure entre 4 et 24 semaines.');
-    // Mêmes paramètres vérifiés dans les deux langues ; le titre du plan enregistré reste en français.
+    // Mêmes paramètres vérifiés dans les deux langues ; le titre est gardé en français, et « Mes plans » le montre dans
+    // la langue de la page (planDansLaLangue, quatrième partie de Mon espace plus bas).
     expect(parametresDepuisChamps(CHAMPS, 'en')).toEqual(parametresDepuisChamps(CHAMPS));
     expect(titreDuPlan(PARAMETRES)).toBe('10 km · 8 semaines · 4 jours par semaine');
     // Messages de l'enregistrement, dans chaque langue.
@@ -1248,7 +1255,7 @@ describe('générateur de plan en anglais (textes, objectifs, jours, séances, v
     for (const [cle, texte] of feuilles(en.plan)) expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
   });
 
-  it('un plan s’affiche dans la langue de la page, avec la mention « exemple » ; « Mes plans » l’affiche en français', () => {
+  it('un plan s’affiche dans la langue de la page, avec la mention « exemple » ; sans langue, en français', () => {
     const rendu = (langue: Locale) =>
       sansSeparateurs(
         html(
@@ -1284,7 +1291,7 @@ describe('générateur de plan en anglais (textes, objectifs, jours, séances, v
       expect(francais, texte).toContain(texte);
     }
     expect(francais).toMatch(/<strong>Mardi : Seuil<\/strong> · \d+ min/);
-    // Sans langue, l'affichage reste français (« Mes plans » n'est pas traduit).
+    // Sans langue, l'affichage reste français.
     const parDefaut = sansSeparateurs(html(createElement(PlanAffiche, { plan: genererPlan(PARAMETRES) })));
     expect(parDefaut).toMatch(/<strong>Dimanche : Sortie longue<\/strong> · \d+ min/);
   });
@@ -1360,7 +1367,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     return html(createElement(FournisseurLangue, { langue, langues: ['fr', 'en'] }, element));
   }
 
-  it('un segment entre crochets vaut pour un seul segment non vide : la page d’une sortie et sa modification suivent la langue, pas les autres pages de Mon espace', () => {
+  it('un segment entre crochets vaut pour un seul segment non vide : une sortie, un plan, leur modification et le calendrier suivent la langue, pas la modération ni l’espace coach', () => {
     for (const page of [
       '/mon-espace',
       '/mon-espace/sorties',
@@ -1372,6 +1379,14 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/profil',
       '/mon-espace/connexions',
       '/mon-espace/securite',
+      // Quatrième partie : « Mes plans », un plan, son calendrier et sa modification, « Mon coaching ».
+      '/mon-espace/plans',
+      '/mon-espace/plans/abc',
+      '/mon-espace/plans/abc/modifier',
+      '/mon-espace/plans/abc/calendrier',
+      '/mon-espace/plans/abc/calendrier?debut=2027-01-04',
+      '/mon-espace/coaching',
+      '/mon-espace/coaching?avis=suivi-termine',
     ]) {
       expect(pageTraduite('en', page), page).toBe(true);
     }
@@ -1383,6 +1398,12 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/sorties/abc/def/modifier',
       '/mon-espace/sorties/abc/modifier/x',
       '/mon-espace/sortie/abc',
+      '/mon-espace/plans/',
+      '/mon-espace/plans//calendrier',
+      '/mon-espace/plans/abc/def',
+      '/mon-espace/plans/abc/def/calendrier',
+      '/mon-espace/plans/abc/calendrier/x',
+      '/mon-espace/plan/abc',
     ]) {
       expect(pageTraduite('en', page), page).toBe(false);
     }
@@ -1392,12 +1413,8 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/profil/abc',
       '/mon-espace/securite/abc',
       '/mon-espace/confidentialite/abc',
+      '/mon-espace/coaching/abc',
       '/mon-espace/moderation',
-      '/mon-espace/plans',
-      '/mon-espace/plans/abc',
-      '/mon-espace/plans/abc/modifier',
-      '/mon-espace/plans/abc/calendrier',
-      '/mon-espace/coaching',
       '/mon-espace/coach',
       '/mon-espace/coach/athletes/abc',
     ]) {
@@ -1412,7 +1429,14 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       href: '/en/mon-espace/sorties/abc#partage',
       langue: 'en',
     });
-    expect(cibleDuLien('en', '/mon-espace/plans/abc')).toEqual({ href: '/mon-espace/plans/abc', langue: 'fr' });
+    expect(cibleDuLien('en', '/mon-espace/plans/abc')).toEqual({ href: '/en/mon-espace/plans/abc', langue: 'en' });
+    expect(cibleDuLien('en', '/mon-espace/plans/abc/calendrier')).toEqual({
+      href: '/en/mon-espace/plans/abc/calendrier',
+      langue: 'en',
+    });
+    expect(cibleDuLien('en', '/mon-espace/coaching')).toEqual({ href: '/en/mon-espace/coaching', langue: 'en' });
+    // « Mon coaching » mène à l'espace coach, resté français : la fin du segment ne trompe pas la liste.
+    expect(cibleDuLien('en', '/mon-espace/coach')).toEqual({ href: '/mon-espace/coach', langue: 'fr' });
     expect(cibleDuLien('en', '/mon-espace/securite')).toEqual({ href: '/en/mon-espace/securite', langue: 'en' });
     // L'ancre suit le lien : l'import et la page d'une sortie mènent à la section des données de santé.
     expect(cibleDuLien('en', '/mon-espace/confidentialite#sante-titre')).toEqual({
@@ -1429,7 +1453,13 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     });
     // Adresse inconnue ou page non traduite : pas de réécriture, donc 404 en anglais ; en français sans l'anglais.
     expect(aiguiller('/en/mon-espace/sorties/abc/def', deux)).toEqual({ langue: 'en', page: null });
-    expect(aiguiller('/en/mon-espace/plans/abc', deux)).toEqual({ langue: 'en', page: null });
+    expect(aiguiller('/en/mon-espace/plans/abc/def', deux)).toEqual({ langue: 'en', page: null });
+    expect(aiguiller('/en/mon-espace/coach', deux)).toEqual({ langue: 'en', page: null });
+    expect(aiguiller('/en/mon-espace/plans/abc/calendrier', deux)).toEqual({
+      langue: 'en',
+      page: '/mon-espace/plans/abc/calendrier',
+    });
+    expect(aiguiller('/en/mon-espace/coaching', deux)).toEqual({ langue: 'en', page: '/mon-espace/coaching' });
     expect(aiguiller('/en/mon-espace/profil', deux)).toEqual({ langue: 'en', page: '/mon-espace/profil' });
     expect(aiguiller('/en/mon-espace/confidentialite', deux)).toEqual({
       langue: 'en',
@@ -1450,18 +1480,26 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/sorties/[id]/modifier',
       '/mon-espace/plans',
       '/mon-espace/plans/[id]',
+      '/mon-espace/plans/[id]/calendrier',
+      '/mon-espace/coach',
+      '/mon-espace/coaching',
     ]) {
       expect(routes, route).toContain(route);
     }
     const liste = new Set(pagesTraduites('en'));
     const couvertes = routes.filter((route) => pageTraduite('en', route));
     for (const route of couvertes) expect(liste.has(route), route).toBe(true);
-    // Les neuf pages traduites de Mon espace, et elles seules : l'export des données est une route de téléchargement,
-    // la même dans les deux langues.
+    // Les quatorze pages traduites de Mon espace, et elles seules : l'export des données est une route de
+    // téléchargement, la même dans les deux langues.
     expect(couvertes.filter((route) => route.startsWith('/mon-espace')).sort()).toEqual([
       '/mon-espace',
+      '/mon-espace/coaching',
       '/mon-espace/confidentialite',
       '/mon-espace/connexions',
+      '/mon-espace/plans',
+      '/mon-espace/plans/[id]',
+      '/mon-espace/plans/[id]/calendrier',
+      '/mon-espace/plans/[id]/modifier',
       '/mon-espace/profil',
       '/mon-espace/securite',
       '/mon-espace/sorties',
@@ -2127,5 +2165,215 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
     // Le soir à Montréal, le lendemain en temps universel : la date reste celle de Montréal.
     expect(formaterDateHeure('2026-12-22T03:15:00.000Z', 'en')).toBe('December 21, 2026 at 10:15 p.m.');
     expect(formaterDateHeure('pas une date', 'en')).toBe('pas une date');
+  });
+});
+
+describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon coaching »)', () => {
+  /** Rendu d'un composant dans une langue, les deux langues servies, sans les séparateurs de React. */
+  function rendu(langue: Locale, element: ReactNode): string {
+    return html(createElement(FournisseurLangue, { langue, langues: ['fr', 'en'] }, element)).replaceAll(
+      '<!-- -->',
+      '',
+    );
+  }
+  const PARAMETRES: ParametresPlan = {
+    discipline: 'route',
+    objectif: '10km',
+    niveau: 'intermediaire',
+    semaines: 8,
+    joursDisponibles: [1, 3, 5, 6],
+    sortieLongueJour: 6,
+    dureeDepartMin: 60,
+  };
+
+  it('les textes de ces pages ont la même forme, les mêmes marques et les mêmes balises dans chaque langue, sans reste de français', () => {
+    for (const textes of [textesMesPlans, textesCoaching]) {
+      const francais = feuilles(textes.fr);
+      const anglais = feuilles(textes.en);
+      expect([...anglais.keys()].sort()).toEqual([...francais.keys()].sort());
+      for (const [cle, texte] of anglais) {
+        expect(texte.trim(), cle).not.toBe('');
+        expect(variables(texte), cle).toEqual(variables(francais.get(cle) ?? ''));
+        expect(balisesDe(texte), cle).toEqual(balisesDe(francais.get(cle) ?? ''));
+        expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
+      }
+      // Aucun texte n'est commun aux deux langues.
+      expect([...anglais].filter(([cle, texte]) => francais.get(cle) === texte)).toEqual([]);
+      const tout = [...anglais.values()].join('\n').toLowerCase();
+      for (const interdit of ['olympic', 'founder', 'champion', 'guarantee', 'diagnos']) {
+        expect(tout).not.toContain(interdit);
+      }
+    }
+    // Le vocabulaire des pages déjà traduites : le tableau de bord nomme chaque page comme elle se nomme.
+    for (const langue of locales) {
+      expect(textesMesPlans[langue].liste.titre).toBe(textesEspace[langue].tableau.plans);
+      expect(textesCoaching[langue].titre).toBe(textesEspace[langue].tableau.coaching);
+    }
+    expect(textesEspace.en.tableau.coach).toBe('Coach area');
+    expect(textesCoaching.en.roleCoach).toContain('<lien>open the coach area</lien>');
+    // Un plan reste un exemple, non validé par un entraîneur, sur chaque page et dans chaque langue.
+    const mises = (t: (typeof textesMesPlans)[Locale]) => [
+      t.liste.lead,
+      t.liste.enregistre,
+      t.plan.lead,
+      t.modifier.lead,
+    ];
+    for (const texte of mises(textesMesPlans.fr))
+      expect(texte).toMatch(/validé par un entraîneur|valider par un entraîneur/);
+    for (const texte of mises(textesMesPlans.en)) expect(texte).toContain('approved by a coach');
+  });
+
+  it('le français de ces pages reprend mot pour mot celui d’avant la traduction', () => {
+    const { fil, liste, plan, calendrier, modifier } = textesMesPlans.fr;
+    expect(Object.values(fil)).toEqual(['Mes plans', 'Plan enregistré', 'Calendrier', 'Modifier']);
+    expect(Object.values(liste)).toEqual([
+      'Mes plans enregistrés',
+      'Mes plans enregistrés',
+      "Des plans d'exemple que vous avez gardés. Aucun n'est validé par un entraîneur.",
+      'Aucun plan enregistré pour l’instant.',
+      'Enregistré le {date} · exemple, non validé par un entraîneur',
+      '{n} plan(s) sur {max} possibles.',
+      'Créer un plan d’exemple',
+      'Retour à Mon espace',
+    ]);
+    // Seule la note d'un plan montré tel quel, « telQuEnregistre », est nouvelle : elle n'apparaît que sur une page
+    // d'une autre langue.
+    const { telQuEnregistre, ...avant } = plan;
+    expect(telQuEnregistre).toContain('en français');
+    expect(Object.values(avant)).toEqual([
+      'Plan enregistré',
+      "Plan d'exemple enregistré. Il doit être validé par un entraîneur avant usage.",
+      'Placer dans un calendrier',
+      'Modifier les paramètres',
+      "La copie garde le même contenu et s'ajoute à vos plans. Ce plan ne change pas.",
+      'Dupliquer ce plan',
+      'Vous avez {max} plans enregistrés. Supprimez-en un pour dupliquer celui-ci.',
+      'Supprimer ce plan',
+      'Ce plan est effacé de Mon espace. Cette action est définitive.',
+      'Supprimer définitivement ce plan',
+    ]);
+    expect(Object.values(calendrier)).toEqual([
+      'Calendrier du plan',
+      'Calendrier du plan',
+      'Lundi de la première semaine',
+      'Chaque séance est placée au jour prévu. Si la date choisie n’est pas un lundi, la semaine commence au lundi précédent. Le calendrier ne tient pas compte de vos autres engagements et n’envoie aucun rappel.',
+      'Afficher le calendrier',
+      'Date invalide : indiquez une date complète.',
+      'La semaine 1 commence le {date}.',
+      'Du {debut} au {fin}.',
+      ' : ',
+      'Retour au plan',
+    ]);
+    expect(Object.values(modifier)).toEqual([
+      'Modifier le plan',
+      'Modifier le plan',
+      "Les paramètres changent et le plan est régénéré à partir d'eux. Le plan reste un exemple, à valider par un entraîneur.",
+    ]);
+    expect(Object.values(textesCoaching.fr)).toEqual([
+      'Mon coaching',
+      'Mon coaching',
+      'Le coaching est attribué par l’équipe RUNAX. Vous acceptez ou refusez chaque proposition, et vous pouvez mettre fin au suivi à tout moment.',
+      'Mon coaching',
+      'Vous avez aussi le rôle coach : <lien>ouvrir l’espace coach</lien>.',
+      'Propositions',
+      'Aucune proposition en attente.',
+      'Proposée le {date}',
+      'Coach proposé : {pseudo}',
+      'Rien n’est partagé avec ce coach tant que vous n’avez pas accepté.',
+      'J’ai lu cet avertissement et je l’accepte.',
+      'Accepter',
+      'Refuser',
+      'Mon coach',
+      'Aucun coach rattaché pour l’instant.',
+      'Suivi actif',
+      'Mettre fin au suivi',
+      'Programmes publiés',
+      'Aucun programme publié pour l’instant.',
+      'Par {pseudo} · publié le {date}',
+    ]);
+  });
+
+  it('un plan montré tel quel, en français, est marqué comme français sur la page anglaise ; la mention santé suit la page', () => {
+    const telQuel = rendu(
+      'en',
+      createElement(PlanAffiche, { plan: genererPlan(PARAMETRES), langue: 'fr', languePage: 'en' }),
+    );
+    expect(telQuel).toMatch(/^<div class="outil" lang="fr-CA">/);
+    expect(telQuel).toContain('Exemple : à valider par un entraîneur avant usage');
+    expect(telQuel).toMatch(/<strong>Mardi : Seuil<\/strong> · \d+ min/);
+    // Mention santé en anglais, dans un bloc français : elle porte la langue de la page et mène à la page anglaise.
+    expect(telQuel).toContain('<p class="callout callout--warn" role="note" lang="en-CA">');
+    expect(telQuel).toContain(`<strong>${getT('en')('health.short')}</strong>`);
+    expect(telQuel).toContain('href="/en/legal/avertissement-sante"');
+    // Dans la langue de la page : aucune marque de langue, ni sur le plan ni sur la mention.
+    for (const langue of locales) {
+      const memeLangue = rendu(langue, createElement(PlanAffiche, { plan: genererPlan(PARAMETRES, langue), langue }));
+      expect(memeLangue, langue).toMatch(/^<div class="outil">/);
+      expect(memeLangue, langue).not.toContain(' lang=');
+    }
+    const texte = (langue: Locale, languePage: Locale) =>
+      html(createElement(TexteDuPlan, { texte: 'Seuil', langue, languePage }));
+    expect(texte('fr', 'en')).toBe('<span lang="fr-CA">Seuil</span>');
+    expect(texte('fr', 'fr')).toBe('Seuil');
+    expect(texte('en', 'en')).toBe('Seuil');
+  });
+
+  it('accepter un suivi : l’avertissement, la case et le bouton sont dans la langue de la page ; la case n’est jamais cochée d’avance', () => {
+    const { textes } = TEXTES_CONSENTEMENT['avertissement-coaching'];
+    for (const langue of locales) {
+      const t = textesCoaching[langue];
+      const acceptation = rendu(langue, createElement(AcceptationCoaching, { affectationId: 'affectation-test' }));
+      for (const attendu of [
+        `>${textes[langue].titre}</h4>`,
+        `>${textes[langue].texte}</p>`,
+        `>${t.caseAvertissement}</label>`,
+        `>${t.accepter}</button>`,
+        '<input type="hidden" name="affectationId" value="affectation-test"/>',
+        '<input type="hidden" name="reponse" value="accepter"/>',
+      ]) {
+        expect(acceptation, attendu).toContain(attendu);
+      }
+      const autre = langue === 'fr' ? 'en' : 'fr';
+      for (const absent of [textes[autre].titre, textes[autre].texte, textesCoaching[autre].caseAvertissement]) {
+        expect(acceptation, absent).not.toContain(absent);
+      }
+      expect(acceptation).toMatch(/<input [^>]*name="avertissement"[^>]*>/);
+      expect(acceptation).not.toContain('checked');
+    }
+  });
+
+  it('les réponses des actions existent dans les deux langues ; l’erreur garde sa clé et se traduit', () => {
+    const attendus: [MessageKey, string, string][] = [
+      ['plan.edit.signIn', 'Connectez-vous pour modifier un plan.', 'Sign in to edit a plan.'],
+      ['plan.notFound', 'Ce plan est introuvable.', 'This plan cannot be found.'],
+      ['coaching.signIn', 'Connectez-vous pour continuer.', 'Sign in to continue.'],
+      ['coaching.unknownAnswer', 'Réponse inconnue.', 'Unknown answer.'],
+      [
+        'coaching.disclaimer',
+        'Lisez l’avertissement de responsabilité, puis cochez la case pour accepter le suivi.',
+        'Read the liability notice, then tick the box to accept the coaching.',
+      ],
+      [
+        'coaching.proposalNotFound',
+        'Cette proposition est introuvable ou n’est plus en attente.',
+        'This proposal cannot be found or is no longer pending.',
+      ],
+      ['coaching.notCoach', 'Ce compte n’a pas le rôle coach.', 'This account does not have the coach role.'],
+      [
+        'coaching.followUpNotFound',
+        'Ce suivi est introuvable ou déjà terminé.',
+        'This coaching cannot be found or has already ended.',
+      ],
+    ];
+    for (const [cle, francais, anglais] of attendus) {
+      const erreur = ErreurMetier.traduite(cle);
+      expect([erreur.cle, erreur.message, erreur.dans('fr'), erreur.dans('en')], cle).toEqual([
+        cle,
+        francais,
+        francais,
+        anglais,
+      ]);
+    }
+    for (const [cle, texte] of feuilles(en.coaching)) expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
   });
 });

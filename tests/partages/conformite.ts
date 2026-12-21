@@ -17,7 +17,6 @@ import {
   athletesDeCoach,
   coachingDeAthlete,
   espaceCoachPour,
-  MESSAGE_AVERTISSEMENT,
   proposerAffectation,
   repondreAProposition,
 } from '@/lib/serveur/coaching';
@@ -223,11 +222,20 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
   });
 
   describe('avertissement de responsabilité du coaching', () => {
-    it('accepter sans l’avertissement est refusé et ne change rien', async () => {
+    it('accepter sans l’avertissement est refusé, avec un message traduit, et ne change rien', async () => {
       const affectationId = await proposerSuivi('test-athlete');
-      await expect(repondreAProposition('athlete', affectationId, true, options())).rejects.toThrow(
-        MESSAGE_AVERTISSEMENT,
+      const refus = await repondreAProposition('athlete', affectationId, true, options()).catch((e: unknown) => e);
+      expect(refus).toBeInstanceOf(ErreurMetier);
+      expect((refus as ErreurMetier).message).toBe(
+        'Lisez l’avertissement de responsabilité, puis cochez la case pour accepter le suivi.',
       );
+      expect((refus as ErreurMetier).dans('en')).toBe(
+        'Read the liability notice, then tick the box to accept the coaching.',
+      );
+      // La langue de la page ne remplace pas la case : le refus est le même.
+      await expect(
+        repondreAProposition('athlete', affectationId, true, { ...options(), langue: 'en' }),
+      ).rejects.toThrow(ErreurMetier);
       expect((await coachingDeAthlete('athlete', options())).propositions).toHaveLength(1);
       expect(await consentementsDe('athlete', options())).toEqual([]);
     });
@@ -240,7 +248,7 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
         expect.objectContaining({
           type: 'avertissement-coaching',
           version: TEXTES_CONSENTEMENT['avertissement-coaching'].version,
-          // Lu sur la page du coaching, servie en français seulement (lib/i18n/pages.ts).
+          // Sans précision, l'avertissement est celui de la page française.
           langue: 'fr',
           accordeLe: MAINTENANT.toISOString(),
           retireLe: null,
@@ -248,9 +256,31 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
       ]);
     });
 
-    it('refuser ne demande pas l’avertissement et n’inscrit rien', async () => {
+    it('lu sur la page anglaise, l’avertissement est inscrit en anglais ; l’export en redonne le texte anglais', async () => {
+      const texte = TEXTES_CONSENTEMENT['avertissement-coaching'];
       const affectationId = await proposerSuivi('test-athlete');
-      await repondreAProposition('athlete', affectationId, false, options());
+      await repondreAProposition('athlete', affectationId, true, {
+        ...options(),
+        avertissementLu: true,
+        langue: 'en',
+      });
+      expect((await coachingDeAthlete('athlete', options())).actifs).toHaveLength(1);
+      expect((await exporterDonnees('athlete', options())).consentements).toEqual([
+        {
+          type: 'avertissement-coaching',
+          titre: texte.textes.en.titre,
+          version: texte.version,
+          langue: 'en',
+          accordeLe: MAINTENANT.toISOString(),
+          retireLe: null,
+          texteLu: texte.textes.en.texte,
+        },
+      ]);
+    });
+
+    it('refuser ne demande pas l’avertissement et n’inscrit rien, quelle que soit la langue', async () => {
+      const affectationId = await proposerSuivi('test-athlete');
+      await repondreAProposition('athlete', affectationId, false, { ...options(), langue: 'en' });
       expect(await coachingDeAthlete('athlete', options())).toEqual({ propositions: [], actifs: [] });
       expect(await consentementsDe('athlete', options())).toEqual([]);
     });

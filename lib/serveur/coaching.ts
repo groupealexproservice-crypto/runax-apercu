@@ -4,6 +4,9 @@
  * Chaque écriture revérifie le rôle et le lien dans la transaction. Un coach ne lit que le pseudo de
  * ses athlètes et les programmes qu'il a rédigés ; une athlète ne lit que les programmes publiés par son coach
  * pendant une affectation active. Aucune sortie, donnée de santé ni position n'entre dans ce module.
+ *
+ * Les refus que l'athlète peut recevoir sont traduits (messages/*.json, « coaching ») : « Mon coaching » les affiche
+ * dans la langue de la page. Ceux du coach et de l'équipe, dont les pages sont en français, restent en français.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -18,6 +21,7 @@ import {
 } from '@/lib/domain/coaching';
 import { normaliserPseudo } from '@/lib/domain/comptes';
 import type { Vue } from '@/lib/domain/communaute';
+import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { noterEvenement } from './audit';
 import { accorderDans } from './consentements';
 import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
@@ -97,14 +101,9 @@ export interface AffectationEquipe {
 
 const MESSAGE_EQUIPE = 'Accès réservé à l’équipe RUNAX.';
 const MESSAGE_SANS_PSEUDO = 'Aucun compte ne porte ce pseudo.';
-const MESSAGE_PAS_COACH = 'Ce compte n’a pas le rôle coach.';
 const MESSAGE_SUIVI_NON_ACTIF = 'Ce suivi n’est pas actif.';
 const MESSAGE_SUIVI_TERMINE = 'Ce suivi n’est plus actif : ce programme ne peut plus être modifié ni publié.';
 const MESSAGE_PROGRAMME = 'Ce programme est introuvable.';
-const MESSAGE_PROPOSITION = 'Cette proposition est introuvable ou n’est plus en attente.';
-export const MESSAGE_AVERTISSEMENT =
-  'Lisez l’avertissement de responsabilité, puis cochez la case pour accepter le suivi.';
-const MESSAGE_SUIVI_FIN = 'Ce suivi est introuvable ou déjà terminé.';
 const MESSAGE_AFFECTATION = 'Cette affectation est introuvable ou déjà terminée.';
 const MESSAGE_DEJA_SUIVIE = 'Cette personne a déjà un coach ou une proposition en attente.';
 const MESSAGE_VERSION =
@@ -122,7 +121,7 @@ async function estCoachDans(d: Depots, usagerId: string): Promise<boolean> {
 }
 
 async function exigerCoach(d: Depots, usagerId: string): Promise<void> {
-  if (!(await estCoachDans(d, usagerId))) throw new ErreurMetier(MESSAGE_PAS_COACH);
+  if (!(await estCoachDans(d, usagerId))) throw ErreurMetier.traduite('coaching.notCoach');
 }
 
 function trouverParPseudo(d: Depots, pseudo: string): Promise<UsagerStocke | null> {
@@ -217,7 +216,7 @@ export async function retirerRoleCoach(vue: Vue, coachId: string, options?: Opti
   const acteur = exigerEquipe(vue);
   const maintenant = maintenantDe(options);
   await stockageDe(options).transaction(async (d) => {
-    if (!(await estCoachDans(d, coachId))) throw new ErreurMetier(MESSAGE_PAS_COACH);
+    if (!(await estCoachDans(d, coachId))) throw ErreurMetier.traduite('coaching.notCoach');
     await d.coachs.supprimer(coachId);
     for (const affectation of await d.affectations.deCoach(coachId)) {
       if (affectationOuverte(affectation.statut)) await terminerAffectation(d, affectation, maintenant);
@@ -316,27 +315,26 @@ export async function terminerAffectationParEquipe(
 /**
  * L'athlète accepte ou refuse une proposition qui la concerne ; rien n'est partagé avant son accord. Accepter exige
  * d'avoir lu l'avertissement de responsabilité : la case cochée est enregistrée dans le registre des consentements
- * (« avertissement-coaching »), dans la même transaction. Refuser ne demande rien.
+ * (« avertissement-coaching »), dans la même transaction, avec la langue du texte lu, celle de la page (français par
+ * défaut). Refuser ne demande rien.
  */
 export async function repondreAProposition(
   athleteId: string,
   affectationId: string,
   accepte: boolean,
-  options?: OptionsStockage & { avertissementLu?: boolean },
+  options?: OptionsStockage & { avertissementLu?: boolean; langue?: Locale },
 ): Promise<void> {
-  if (accepte && options?.avertissementLu !== true) throw new ErreurMetier(MESSAGE_AVERTISSEMENT);
+  if (accepte && options?.avertissementLu !== true) throw ErreurMetier.traduite('coaching.disclaimer');
   const maintenant = maintenantDe(options);
   await stockageDe(options).transaction(async (d) => {
     const affectation = await d.affectations.parId(affectationId, { verrouiller: true });
     if (!affectation || affectation.athleteId !== athleteId || affectation.statut !== 'proposee') {
-      throw new ErreurMetier(MESSAGE_PROPOSITION);
+      throw ErreurMetier.traduite('coaching.proposalNotFound');
     }
-    if (!(await estCoachDans(d, affectation.coachId))) throw new ErreurMetier(MESSAGE_PAS_COACH);
+    if (!(await estCoachDans(d, affectation.coachId))) throw ErreurMetier.traduite('coaching.notCoach');
     if (accepte) {
       await d.usagers.verrouiller(athleteId);
-      // L'avertissement se lit sur la page du coaching, servie en français seulement (lib/i18n/pages.ts) : le texte lu
-      // est le texte français.
-      await accorderDans(d, athleteId, 'avertissement-coaching', maintenant, 'fr');
+      await accorderDans(d, athleteId, 'avertissement-coaching', maintenant, options?.langue ?? defaultLocale);
     }
     await d.affectations.modifier(affectation.id, {
       statut: accepte ? 'active' : 'refusee',
@@ -355,7 +353,7 @@ export async function terminerMonCoaching(
   await stockageDe(options).transaction(async (d) => {
     const affectation = await d.affectations.parId(affectationId, { verrouiller: true });
     if (!affectation || affectation.athleteId !== athleteId || affectation.statut !== 'active') {
-      throw new ErreurMetier(MESSAGE_SUIVI_FIN);
+      throw ErreurMetier.traduite('coaching.followUpNotFound');
     }
     await terminerAffectation(d, affectation, maintenant);
   });

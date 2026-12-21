@@ -3,8 +3,8 @@
  * fichier JSON dans tests/unit, PostgreSQL dans tests/postgres.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { ParametresPlan } from '@/lib/domain/plan';
-import { LIMITE_PLANS_PAR_COMPTE } from '@/lib/domain/plans-enregistres';
+import { genererPlan, type ParametresPlan } from '@/lib/domain/plan';
+import { LIMITE_PLANS_PAR_COMPTE, planDansLaLangue } from '@/lib/domain/plans-enregistres';
 import type { Stockage } from '@/lib/serveur/depots';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import {
@@ -69,6 +69,22 @@ export function suitePlansEnregistres(fabrique: FabriqueStockage): void {
       expect(await planDe('b', enregistre.id, { stockage })).toBeNull();
       await expect(supprimerPlanDe('b', enregistre.id, { stockage })).rejects.toBeInstanceOf(ErreurMetier);
       expect(await plansDe('a', { stockage })).toHaveLength(1);
+    });
+
+    it('un plan introuvable est refusé avec un message traduit, pour chaque action', async () => {
+      const enregistre = await enregistrerPlanPour('a', PARAMETRES, options(LUNDI));
+      const appels = [
+        () => modifierPlanDe('b', enregistre.id, PARAMETRES, { stockage }),
+        () => dupliquerPlanDe('b', enregistre.id, { stockage }),
+        () => supprimerPlanDe('b', enregistre.id, { stockage }),
+      ];
+      for (const appel of appels) {
+        const refus = await appel().catch((erreur: unknown) => erreur);
+        if (!(refus instanceof ErreurMetier)) throw new Error('Un refus était attendu.');
+        expect(refus.message).toBe('Ce plan est introuvable.');
+        expect(refus.dans('en')).toBe('This plan cannot be found.');
+      }
+      expect(await planDe('a', enregistre.id, { stockage })).toEqual(enregistre);
     });
 
     it('supprime un plan de la personne', async () => {
@@ -147,6 +163,22 @@ export function suitePlansEnregistres(fabrique: FabriqueStockage): void {
       expect(copie.titre).toBe(`${original.titre} (copie)`);
       expect(copie.plan).toEqual(original.plan);
       expect(await plansDe('a', { stockage })).toHaveLength(2);
+    });
+
+    it('ce qui est enregistré se relit en anglais : contenu, titre et mention de copie, sans rien récrire', async () => {
+      const original = await enregistrerPlanPour('a', PARAMETRES, options(LUNDI));
+      const copie = await dupliquerPlanDe('a', original.id, options('2026-02-12T09:00:00Z'));
+      const seconde = await dupliquerPlanDe('a', copie.id, options('2026-02-13T09:00:00Z'));
+      const montres = (await plansDe('a', { stockage })).map((p) => planDansLaLangue(p, 'en'));
+      expect(montres.map((m) => [m.titre, m.langue])).toEqual([
+        ['10 km · 8 weeks · 4 days per week (copy) (copy)', 'en'],
+        ['10 km · 8 weeks · 4 days per week (copy)', 'en'],
+        ['10 km · 8 weeks · 4 days per week', 'en'],
+      ]);
+      // Relu depuis le stockage, l'instantané français suffit à retrouver le même plan en anglais.
+      for (const montre of montres) expect(montre.plan).toEqual(genererPlan(PARAMETRES, 'en'));
+      expect(await planDe('a', seconde.id, { stockage })).toEqual(seconde);
+      expect(seconde.titre).toBe(`${original.titre} (copie) (copie)`);
     });
 
     it('une copie se modifie sans toucher à l’original', async () => {

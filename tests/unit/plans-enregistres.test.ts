@@ -2,7 +2,14 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { parametresDepuisChamps, titreDuPlan, type ChampsPlan } from '@/lib/domain/plans-enregistres';
+import { OBJECTIFS, genererPlan, type ParametresPlan, type PlanGenere } from '@/lib/domain/plan';
+import {
+  parametresDepuisChamps,
+  planDansLaLangue,
+  titreDuPlan,
+  type ChampsPlan,
+  type PlanEnregistre,
+} from '@/lib/domain/plans-enregistres';
 import type { Stockage } from '@/lib/serveur/depots';
 import { creerStockageJson } from '@/lib/serveur/depots/json';
 import { donneesVides, type Donnees } from '@/lib/serveur/modele';
@@ -76,6 +83,120 @@ describe('Champs du formulaire de plan', () => {
 describe('Titre du plan', () => {
   it("résume l'objectif, la durée et le nombre de jours", () => {
     expect(titreDuPlan(PARAMETRES)).toBe('10 km · 8 semaines · 4 jours par semaine');
+  });
+
+  it("s'écrit aussi en anglais, avec le nom de l'objectif", () => {
+    expect(titreDuPlan(PARAMETRES, 'en')).toBe('10 km · 8 weeks · 4 days per week');
+    expect(titreDuPlan({ ...PARAMETRES, objectif: 'semi', semaines: 12 }, 'en')).toBe(
+      'Half marathon · 12 weeks · 4 days per week',
+    );
+  });
+});
+
+describe('Plan montré dans la langue de la page', () => {
+  /** Plan tel que le serveur l'enregistre : titre et séances en français. */
+  function enregistre(parametres: ParametresPlan = PARAMETRES): PlanEnregistre {
+    return {
+      id: 'plan-test',
+      creeLe: '2026-12-21T13:31:00.000Z',
+      titre: titreDuPlan(parametres),
+      plan: genererPlan(parametres),
+    };
+  }
+  /** L'instantané montré tel quel, en français. */
+  const telQuel = (plan: PlanEnregistre) => ({ titre: plan.titre, plan: plan.plan, langue: 'fr' });
+
+  it('page française : le plan enregistré, sans le régénérer', () => {
+    const plan = enregistre();
+    expect(planDansLaLangue(plan, 'fr')).toEqual(telQuel(plan));
+    // Même un plan que le générateur d'aujourd'hui ne redonnerait pas : c'est un instantané.
+    const ancien = {
+      ...plan,
+      titre: 'Titre de test',
+      plan: { ...plan.plan, semaines: plan.plan.semaines.slice(0, 3) },
+    };
+    expect(planDansLaLangue(ancien, 'fr').plan).toBe(ancien.plan);
+  });
+
+  it('page anglaise : le même plan, séance pour séance, pour chaque objectif de chaque discipline', () => {
+    let essais = 0;
+    for (const objectif of OBJECTIFS) {
+      for (const discipline of ['piste', 'route', 'trail'] as const) {
+        const parametres: ParametresPlan = { ...PARAMETRES, discipline, objectif: objectif.id };
+        let plan: PlanEnregistre;
+        try {
+          plan = enregistre(parametres);
+        } catch {
+          continue; // Objectif sans rapport avec la discipline : le générateur le refuse.
+        }
+        essais += 1;
+        const montre = planDansLaLangue(plan, 'en');
+        const cas = `${discipline} · ${objectif.id}`;
+        expect([montre.langue, montre.titre], cas).toEqual(['en', titreDuPlan(parametres, 'en')]);
+        expect(montre.plan, cas).toEqual(genererPlan(parametres, 'en'));
+        const chiffres = (p: PlanGenere) =>
+          p.semaines.map((s) => [s.numero, s.phase, s.allegee, s.seances.map((x) => [x.jour, x.type, x.dureeMin])]);
+        expect(chiffres(montre.plan), cas).toEqual(chiffres(plan.plan));
+      }
+    }
+    expect(essais).toBeGreaterThanOrEqual(OBJECTIFS.length);
+  });
+
+  it('les mentions « (copie) » du titre se traduisent, une par copie', () => {
+    const plan = enregistre();
+    const titres = ['', ' (copie)', ' (copie) (copie)', ' (copie) (copie) (copie)'].map(
+      (mentions) => planDansLaLangue({ ...plan, titre: plan.titre + mentions }, 'en').titre,
+    );
+    const base = '10 km · 8 weeks · 4 days per week';
+    expect(titres).toEqual([base, `${base} (copy)`, `${base} (copy) (copy)`, `${base} (copy) (copy) (copy)`]);
+  });
+
+  it("l'ordre des clés ne compte pas : seul le contenu dit si le plan est le même", () => {
+    const plan = enregistre();
+    const renverse = JSON.parse(JSON.stringify(plan.plan), (_cle, v: unknown) =>
+      v !== null && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).reverse()) : v,
+    ) as PlanGenere;
+    expect(Object.keys(renverse)).not.toEqual(Object.keys(plan.plan));
+    expect(planDansLaLangue({ ...plan, plan: renverse }, 'en')).toEqual(planDansLaLangue(plan, 'en'));
+    expect(planDansLaLangue({ ...plan, plan: renverse }, 'en').langue).toBe('en');
+  });
+
+  it('le générateur a changé depuis : le plan est montré tel quel, en français, plutôt que remplacé par un autre', () => {
+    const changements: [string, (plan: PlanGenere) => void][] = [
+      ['durée', (p) => (p.semaines[0]!.seances[0]!.dureeMin += 5)],
+      ['titre', (p) => (p.semaines[0]!.seances[0]!.titre = 'Séance de test')],
+      ['description', (p) => (p.semaines[7]!.seances[0]!.description = 'Texte de test.')],
+      ['jour', (p) => (p.semaines[0]!.seances[0]!.jour = 2)],
+      ['semaine en moins', (p) => p.semaines.pop()],
+      ['semaines inversées', (p) => p.semaines.reverse()],
+    ];
+    for (const [cas, changer] of changements) {
+      const plan = enregistre();
+      changer(plan.plan);
+      expect(planDansLaLangue(plan, 'en'), cas).toEqual(telQuel(plan));
+    }
+  });
+
+  it("un titre qui n'est pas celui des paramètres n'est pas traduit", () => {
+    const plan = enregistre();
+    for (const titre of [
+      'Mon plan de test',
+      `${plan.titre} (copie`,
+      `${plan.titre} (copy)`,
+      `${plan.titre} (copie) !`,
+      `${plan.titre}, repris`,
+      `Plan : ${plan.titre}`,
+    ]) {
+      expect(planDansLaLangue({ ...plan, titre }, 'en'), titre).toEqual({ titre, plan: plan.plan, langue: 'fr' });
+    }
+  });
+
+  it('des paramètres que le générateur refuse aujourd’hui ne font pas échouer la page', () => {
+    const parametres: ParametresPlan = { ...PARAMETRES, semaines: 2 };
+    expect(() => genererPlan(parametres)).toThrow();
+    const plan = { ...enregistre(), titre: titreDuPlan(parametres) };
+    plan.plan = { ...plan.plan, parametres };
+    expect(planDansLaLangue(plan, 'en')).toEqual(telQuel(plan));
   });
 });
 

@@ -1,27 +1,35 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { TexteDuPlan } from '@/components/entrainement/PlanAffiche';
+import { Lien } from '@/components/i18n/Langue';
 import { Badge } from '@/components/ui/Badge';
 import { PageHero } from '@/components/ui/PageHero';
 import { calendrierDuPlan, lundiDeLaSemaine } from '@/lib/domain/calendrier-plan';
+import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
+import { intlLocale, type Locale } from '@/lib/i18n/locales';
+import { getT } from '@/lib/i18n/messages';
+import { remplir } from '@/lib/i18n/remplir';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesEspace } from '@/lib/i18n/textes/espace';
+import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
+import { textesPlans } from '@/lib/i18n/textes/plans';
 import { planDe } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Calendrier du plan',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = textesMesPlans[await langueDeLaRequete()].calendrier;
+  return { title: t.metaTitre, robots: { index: false, follow: false } };
+}
 
-const FORMAT_JOUR = new Intl.DateTimeFormat('fr-CA', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  timeZone: 'UTC',
-});
-
-/** Date au format AAAA-MM-JJ, affichée en UTC : le fuseau du navigateur ne décale pas le jour. */
-function jourLisible(texte: string): string {
-  return FORMAT_JOUR.format(new Date(`${texte}T00:00:00Z`));
+/** Date au format AAAA-MM-JJ, affichée en UTC : le fuseau du serveur ne décale pas le jour. */
+function jourLisible(texte: string, langue: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale[langue], {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(`${texte}T00:00:00Z`));
 }
 
 interface Props {
@@ -33,72 +41,83 @@ export default async function Page({ params, searchParams }: Props) {
   const { id } = await params;
   const { debut } = await searchParams;
   const usager = await exigerUsager(`/mon-espace/plans/${id}/calendrier`);
+  const langue = await langueDeLaRequete();
+  const t = textesMesPlans[langue];
+  const affichage = textesPlans[langue].affichage;
   // Un plan qui n'appartient pas à cette personne est traité comme inexistant.
   const enregistre = await planDe(usager.id, id);
   if (!enregistre) notFound();
+  const montre = planDansLaLangue(enregistre, langue);
 
   const saisie = typeof debut === 'string' ? debut : '';
   const lundi = saisie === '' ? null : lundiDeLaSemaine(saisie);
-  const semaines = lundi !== null ? calendrierDuPlan(enregistre.plan, lundi) : null;
+  const semaines = lundi !== null ? calendrierDuPlan(montre.plan, lundi) : null;
 
   return (
     <>
       <PageHero
-        kicker="Mon espace"
-        title="Calendrier du plan"
-        lead={enregistre.titre}
+        kicker={textesEspace[langue].fil.espace}
+        title={t.calendrier.titre}
+        lead={<TexteDuPlan texte={montre.titre} langue={montre.langue} languePage={langue} />}
         crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/mon-espace', label: 'Mon espace' },
-          { href: '/mon-espace/plans', label: 'Mes plans' },
-          { href: `/mon-espace/plans/${enregistre.id}`, label: 'Plan enregistré' },
-          { label: 'Calendrier' },
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/mon-espace', label: textesEspace[langue].fil.espace },
+          { href: '/mon-espace/plans', label: t.fil.plans },
+          { href: `/mon-espace/plans/${enregistre.id}`, label: t.fil.plan },
+          { label: t.fil.calendrier },
         ]}
       />
       <section className="sec">
         <div className="wrap--narrow">
           <p>
-            <Badge variant="example">Exemple : à valider par un entraîneur avant usage</Badge>
+            <Badge variant="example">{affichage.badge}</Badge>
           </p>
+          {montre.langue === langue ? null : (
+            <p className="callout" role="note">
+              {t.plan.telQuEnregistre}
+            </p>
+          )}
           <form method="get" className="form">
             <label className="field">
-              <span>Lundi de la première semaine</span>
+              <span>{t.calendrier.debut}</span>
               <input className="input" type="date" name="debut" defaultValue={saisie} />
             </label>
-            <p className="field__hint">
-              Chaque séance est placée au jour prévu. Si la date choisie n’est pas un lundi, la semaine commence au
-              lundi précédent. Le calendrier ne tient pas compte de vos autres engagements et n’envoie aucun rappel.
-            </p>
+            <p className="field__hint">{t.calendrier.aide}</p>
             <div className="btn-row">
               <button type="submit" className="btn btn--primary">
-                Afficher le calendrier
+                {t.calendrier.afficher}
               </button>
             </div>
           </form>
 
           {saisie !== '' && lundi === null ? (
             <p className="form-status form-status--error" role="alert">
-              Date invalide : indiquez une date complète.
+              {t.calendrier.dateInvalide}
             </p>
           ) : null}
 
           {semaines && lundi !== null ? (
             <>
-              <p>La semaine 1 commence le {jourLisible(lundi)}.</p>
+              <p>{remplir(t.calendrier.premiereSemaine, { date: jourLisible(lundi, langue) })}</p>
               {semaines.map((semaine) => (
                 <article key={semaine.numero} className="plan-semaine">
                   <h2>
-                    Semaine {semaine.numero}
-                    {semaine.allegee ? ' · allégée' : ''}
+                    {remplir(affichage.semaine, { n: semaine.numero })}
+                    {semaine.allegee ? ` · ${affichage.allegee}` : ''}
                   </h2>
                   <p>
-                    Du {jourLisible(semaine.debut)} au {jourLisible(semaine.fin)}.
+                    {remplir(t.calendrier.periode, {
+                      debut: jourLisible(semaine.debut, langue),
+                      fin: jourLisible(semaine.fin, langue),
+                    })}
                   </p>
                   <ol>
                     {semaine.seances.map((seance) => (
                       <li key={seance.date}>
-                        <time dateTime={seance.date}>{jourLisible(seance.date)}</time> : {seance.titre} ·{' '}
-                        {seance.dureeMin} min
+                        <time dateTime={seance.date}>{jourLisible(seance.date, langue)}</time>
+                        {t.calendrier.avantSeance}
+                        <TexteDuPlan texte={seance.titre} langue={montre.langue} languePage={langue} /> ·{' '}
+                        {remplir(affichage.duree, { duree: seance.dureeMin })}
                       </li>
                     ))}
                   </ol>
@@ -108,9 +127,9 @@ export default async function Page({ params, searchParams }: Props) {
           ) : null}
 
           <div className="btn-row">
-            <Link className="btn btn--ghost" href={`/mon-espace/plans/${enregistre.id}`}>
-              Retour au plan
-            </Link>
+            <Lien className="btn btn--ghost" href={`/mon-espace/plans/${enregistre.id}`}>
+              {t.calendrier.retour}
+            </Lien>
           </div>
         </div>
       </section>

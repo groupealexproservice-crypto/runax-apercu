@@ -1,75 +1,85 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { PlanAffiche } from '@/components/entrainement/PlanAffiche';
+import { PlanAffiche, TexteDuPlan } from '@/components/entrainement/PlanAffiche';
+import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { dupliquerMonPlan, supprimerMonPlan } from '@/lib/actions/plans';
-import { LIMITE_PLANS_PAR_COMPTE } from '@/lib/domain/plans-enregistres';
+import { LIMITE_PLANS_PAR_COMPTE, planDansLaLangue } from '@/lib/domain/plans-enregistres';
+import { getT } from '@/lib/i18n/messages';
+import { remplir } from '@/lib/i18n/remplir';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesEspace } from '@/lib/i18n/textes/espace';
+import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
 import { planDe, plansDe } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Plan enregistré',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = textesMesPlans[await langueDeLaRequete()].plan;
+  return { title: t.metaTitre, robots: { index: false, follow: false } };
+}
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const usager = await exigerUsager(`/mon-espace/plans/${id}`);
+  const langue = await langueDeLaRequete();
+  const t = textesMesPlans[langue];
   // Un plan qui n'appartient pas à cette personne est traité comme inexistant.
   const enregistre = await planDe(usager.id, id);
   if (!enregistre) notFound();
   const nombre = (await plansDe(usager.id)).length;
+  const montre = planDansLaLangue(enregistre, langue);
 
   return (
     <>
       <PageHero
-        kicker="Mon espace"
-        title={enregistre.titre}
-        lead="Plan d'exemple enregistré. Il doit être validé par un entraîneur avant usage."
+        kicker={textesEspace[langue].fil.espace}
+        title={<TexteDuPlan texte={montre.titre} langue={montre.langue} languePage={langue} />}
+        lead={t.plan.lead}
         crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/mon-espace', label: 'Mon espace' },
-          { href: '/mon-espace/plans', label: 'Mes plans' },
-          { label: 'Plan enregistré' },
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/mon-espace', label: textesEspace[langue].fil.espace },
+          { href: '/mon-espace/plans', label: t.fil.plans },
+          { label: t.fil.plan },
         ]}
       />
       <section className="sec">
         <div className="wrap--narrow">
           <div className="btn-row">
-            <Link className="btn btn--primary" href={`/mon-espace/plans/${enregistre.id}/calendrier`}>
-              Placer dans un calendrier
-            </Link>
-            <Link className="btn btn--ghost" href={`/mon-espace/plans/${enregistre.id}/modifier`}>
-              Modifier les paramètres
-            </Link>
+            <Lien className="btn btn--primary" href={`/mon-espace/plans/${enregistre.id}/calendrier`}>
+              {t.plan.calendrier}
+            </Lien>
+            <Lien className="btn btn--ghost" href={`/mon-espace/plans/${enregistre.id}/modifier`}>
+              {t.plan.modifier}
+            </Lien>
           </div>
-          <PlanAffiche plan={enregistre.plan} />
+          {montre.langue === langue ? null : (
+            <p className="callout" role="note">
+              {t.plan.telQuEnregistre}
+            </p>
+          )}
+          <PlanAffiche plan={montre.plan} langue={montre.langue} languePage={langue} />
           {nombre < LIMITE_PLANS_PAR_COMPTE ? (
             <form action={dupliquerMonPlan} className="form">
               <input type="hidden" name="planId" value={enregistre.id} />
-              <p className="field__hint">
-                La copie garde le même contenu et s&apos;ajoute à vos plans. Ce plan ne change pas.
-              </p>
+              <p className="field__hint">{t.plan.copieTexte}</p>
               <div className="btn-row">
                 <button type="submit" className="btn btn--ghost">
-                  Dupliquer ce plan
+                  {t.plan.copier}
                 </button>
               </div>
             </form>
           ) : (
-            <p className="field__hint">
-              Vous avez {LIMITE_PLANS_PAR_COMPTE} plans enregistrés. Supprimez-en un pour dupliquer celui-ci.
-            </p>
+            <p className="field__hint">{remplir(t.plan.limite, { max: LIMITE_PLANS_PAR_COMPTE })}</p>
           )}
           <details className="signalement">
-            <summary>Supprimer ce plan</summary>
+            <summary>{t.plan.supprimerTitre}</summary>
             <form action={supprimerMonPlan} className="form">
               <input type="hidden" name="planId" value={enregistre.id} />
-              <p className="field__hint">Ce plan est effacé de Mon espace. Cette action est définitive.</p>
+              <p className="field__hint">{t.plan.supprimerTexte}</p>
               <div className="btn-row">
                 <button type="submit" className="btn btn--ghost">
-                  Supprimer définitivement ce plan
+                  {t.plan.supprimer}
                 </button>
               </div>
             </form>

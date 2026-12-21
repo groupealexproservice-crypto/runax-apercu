@@ -75,15 +75,21 @@ describe('langue de la requête', () => {
     expect(await adresseDansLaLangue('/communaute')).toBe('/en/communaute');
     expect(await adresseDansLaLangue('/communaute/sorties/abc')).toBe('/communaute/sorties/abc');
     // Mon espace : le journal et la page d'une sortie suivent la langue (retour après une suppression, une
-    // connexion) ; « Mes plans » reste en français.
+    // connexion).
     expect(await adresseDansLaLangue('/mon-espace/sorties')).toBe('/en/mon-espace/sorties');
     expect(await adresseDansLaLangue('/mon-espace/sorties/abc')).toBe('/en/mon-espace/sorties/abc');
     expect(await adresseDansLaLangue('/compte/connexion?suite=/mon-espace/sorties')).toBe(
       '/en/compte/connexion?suite=/mon-espace/sorties',
     );
-    expect(await adresseDansLaLangue('/mon-espace/plans')).toBe('/mon-espace/plans');
-    // Deuxième et troisième parties : profil, connexions, sécurité et confidentialité suivent la langue ; la
-    // modération reste en français.
+    // Deuxième, troisième et quatrième parties : profil, connexions, sécurité, confidentialité, « Mes plans » et
+    // « Mon coaching » suivent la langue, avec l'avis de leur requête ; la modération et l'espace coach restent en
+    // français.
+    expect(await adresseDansLaLangue('/mon-espace/plans')).toBe('/en/mon-espace/plans');
+    expect(await adresseDansLaLangue('/mon-espace/plans/abc')).toBe('/en/mon-espace/plans/abc');
+    expect(await adresseDansLaLangue('/mon-espace/coaching?avis=suivi-termine')).toBe(
+      '/en/mon-espace/coaching?avis=suivi-termine',
+    );
+    expect(await adresseDansLaLangue('/mon-espace/coach')).toBe('/mon-espace/coach');
     expect(await adresseDansLaLangue('/mon-espace/profil')).toBe('/en/mon-espace/profil');
     expect(await adresseDansLaLangue('/mon-espace/connexions')).toBe('/en/mon-espace/connexions');
     expect(await adresseDansLaLangue('/mon-espace/securite')).toBe('/en/mon-espace/securite');

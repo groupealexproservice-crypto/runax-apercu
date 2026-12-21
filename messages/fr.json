@@ -145,7 +145,11 @@
       "signIn": "Connectez-vous pour enregistrer un plan dans Mon espace.",
       "saved": "Plan enregistré dans Mon espace.",
       "limit": "Vous avez déjà {max} plans enregistrés. Supprimez-en un pour en ajouter un autre."
-    }
+    },
+    "edit": {
+      "signIn": "Connectez-vous pour modifier un plan."
+    },
+    "notFound": "Ce plan est introuvable."
   },
   "alex": {
     "fab": "Alex",
@@ -378,5 +382,13 @@
       "given": "Accord enregistré. La fréquence cardiaque de vos prochains imports sera gardée, visible uniquement par vous.",
       "withdrawn": "Accord retiré. Les fréquences cardiaques gardées ont été effacées."
     }
+  },
+  "coaching": {
+    "signIn": "Connectez-vous pour continuer.",
+    "unknownAnswer": "Réponse inconnue.",
+    "disclaimer": "Lisez l’avertissement de responsabilité, puis cochez la case pour accepter le suivi.",
+    "proposalNotFound": "Cette proposition est introuvable ou n’est plus en attente.",
+    "notCoach": "Ce compte n’a pas le rôle coach.",
+    "followUpNotFound": "Ce suivi est introuvable ou déjà terminé."
   }
 }

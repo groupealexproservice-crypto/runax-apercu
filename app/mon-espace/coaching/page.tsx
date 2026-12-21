@@ -1,25 +1,34 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { AcceptationCoaching } from '@/components/coaching/AcceptationCoaching';
 import { BoutonCoaching } from '@/components/coaching/BoutonCoaching';
+import { Lien } from '@/components/i18n/Langue';
+import { texteRiche } from '@/components/i18n/riche';
 import { MessageForm } from '@/components/ui/Champs';
 import { HealthNote } from '@/components/ui/HealthNote';
 import { PageHero } from '@/components/ui/PageHero';
 import { repondreProposition, terminerMonSuivi } from '@/lib/actions/coaching';
 import { avisCoaching } from '@/lib/domain/coaching';
 import { formaterDateLongue } from '@/lib/domain/validation';
+import { getT } from '@/lib/i18n/messages';
+import { remplir } from '@/lib/i18n/remplir';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesCoaching } from '@/lib/i18n/textes/coaching';
+import { textesEspace } from '@/lib/i18n/textes/espace';
 import { coachingDeAthlete, estCoach, programmesPubliesPour } from '@/lib/serveur/coaching';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Mon coaching',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. L'espace coach, lui, reste en français. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = textesCoaching[await langueDeLaRequete()];
+  return { title: t.metaTitre, robots: { index: false, follow: false } };
+}
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ avis?: string | string[] }> }) {
   const usager = await exigerUsager('/mon-espace/coaching');
+  const langue = await langueDeLaRequete();
+  const t = textesCoaching[langue];
   const { avis } = await searchParams;
-  const avisTexte = avisCoaching(avis);
+  const avisTexte = avisCoaching(avis, langue);
   const [{ propositions, actifs }, programmes, coach] = await Promise.all([
     coachingDeAthlete(usager.id),
     programmesPubliesPour(usager.id),
@@ -29,13 +38,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   return (
     <>
       <PageHero
-        kicker="Mon espace"
-        title="Mon coaching"
-        lead="Le coaching est attribué par l’équipe RUNAX. Vous acceptez ou refusez chaque proposition, et vous pouvez mettre fin au suivi à tout moment."
+        kicker={textesEspace[langue].fil.espace}
+        title={t.titre}
+        lead={t.lead}
         crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/mon-espace', label: 'Mon espace' },
-          { label: 'Mon coaching' },
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/mon-espace', label: textesEspace[langue].fil.espace },
+          { label: t.fil },
         ]}
       />
       <section className="sec">
@@ -44,27 +53,29 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
           <HealthNote />
           {coach ? (
             <p className="small">
-              Vous avez aussi le rôle coach : <Link href="/mon-espace/coach">ouvrir l’espace coach</Link>.
+              {texteRiche(t.roleCoach, { lien: (contenu) => <Lien href="/mon-espace/coach">{contenu}</Lien> })}
             </p>
           ) : null}
 
-          <h2>Propositions</h2>
+          <h2>{t.propositionsTitre}</h2>
           {propositions.length === 0 ? (
-            <p className="callout">Aucune proposition en attente.</p>
+            <p className="callout">{t.aucuneProposition}</p>
           ) : (
             <ul className="liste-sorties">
               {propositions.map((p) => (
                 <li key={p.id}>
                   <article className="carte-sortie">
-                    <p className="carte-sortie__meta">Proposée le {formaterDateLongue(p.proposeeLe.slice(0, 10))}</p>
-                    <h3 className="carte-sortie__titre">Coach proposé : {p.coachPseudo}</h3>
-                    <p className="small">Rien n’est partagé avec ce coach tant que vous n’avez pas accepté.</p>
+                    <p className="carte-sortie__meta">
+                      {remplir(t.proposeeLe, { date: formaterDateLongue(p.proposeeLe.slice(0, 10), langue) })}
+                    </p>
+                    <h3 className="carte-sortie__titre">{remplir(t.coachPropose, { pseudo: p.coachPseudo })}</h3>
+                    <p className="small">{t.rienPartage}</p>
                     <AcceptationCoaching affectationId={p.id} />
                     <div className="btn-row">
                       <BoutonCoaching
                         action={repondreProposition}
                         champs={{ affectationId: p.id, reponse: 'refuser' }}
-                        libelle="Refuser"
+                        libelle={t.refuser}
                         variante="secondaire"
                       />
                     </div>
@@ -74,20 +85,20 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             </ul>
           )}
 
-          <h2>Mon coach</h2>
+          <h2>{t.coachTitre}</h2>
           {actifs.length === 0 ? (
-            <p className="callout">Aucun coach rattaché pour l’instant.</p>
+            <p className="callout">{t.aucunCoach}</p>
           ) : (
             <ul className="liste-sorties">
               {actifs.map((a) => (
                 <li key={a.id}>
                   <article className="carte-sortie">
-                    <p className="carte-sortie__meta">Suivi actif</p>
+                    <p className="carte-sortie__meta">{t.suiviActif}</p>
                     <h3 className="carte-sortie__titre">{a.coachPseudo}</h3>
                     <BoutonCoaching
                       action={terminerMonSuivi}
                       champs={{ affectationId: a.id }}
-                      libelle="Mettre fin au suivi"
+                      libelle={t.terminer}
                       variante="secondaire"
                     />
                   </article>
@@ -96,16 +107,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             </ul>
           )}
 
-          <h2>Programmes publiés</h2>
+          <h2>{t.programmesTitre}</h2>
           {programmes.length === 0 ? (
-            <p className="callout">Aucun programme publié pour l’instant.</p>
+            <p className="callout">{t.aucunProgramme}</p>
           ) : (
             <ul className="liste-sorties">
               {programmes.map((p) => (
                 <li key={p.id}>
                   <article className="carte-sortie">
                     <p className="carte-sortie__meta">
-                      Par {p.coachPseudo} · publié le {formaterDateLongue(p.publieLe.slice(0, 10))}
+                      {remplir(t.publiePar, {
+                        pseudo: p.coachPseudo,
+                        date: formaterDateLongue(p.publieLe.slice(0, 10), langue),
+                      })}
                     </p>
                     <h3 className="carte-sortie__titre">{p.titre}</h3>
                     <p className="texte-libre">{p.contenu}</p>

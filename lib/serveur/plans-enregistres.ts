@@ -4,18 +4,22 @@
  *
  * Chaque fonction accepte un stockage et une date pour les tests ; l'application utilise le stockage de l'instance.
  * La limite de plans par compte est vérifiée sous verrou de la ligne du compte : deux enregistrements simultanés
- * ne peuvent pas la dépasser. Le refus pour la limite est traduit (messages/*.json, « plan.save.limit ») : le
- * générateur, traduit, l'affiche dans la langue de la page. Les plans restent générés en français (« Mes plans »).
+ * ne peuvent pas la dépasser. Les refus (limite atteinte, plan introuvable) sont traduits (messages/*.json, « plan ») :
+ * le générateur et « Mes plans » les affichent dans la langue de la page. Les plans sont gardés en français, et montrés
+ * dans la langue de la page (planDansLaLangue, lib/domain/plans-enregistres.ts).
  */
 
 import { randomUUID } from 'node:crypto';
 import { genererPlan, validerParametres, type ParametresPlan } from '@/lib/domain/plan';
-import { LIMITE_PLANS_PAR_COMPTE, titreDuPlan, type PlanEnregistre } from '@/lib/domain/plans-enregistres';
+import {
+  LIMITE_PLANS_PAR_COMPTE,
+  MENTION_COPIE,
+  titreDuPlan,
+  type PlanEnregistre,
+} from '@/lib/domain/plans-enregistres';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { PlanStocke } from './modele';
-
-const MESSAGE_INTROUVABLE = 'Ce plan est introuvable.';
 
 function versPlan(stocke: PlanStocke): PlanEnregistre {
   return { id: stocke.id, creeLe: stocke.creeLe, titre: stocke.titre, plan: stocke.plan };
@@ -72,7 +76,7 @@ export async function modifierPlanDe(
   const plan = genererPlan(parametres);
   return stockageDe(options).transaction(async (d) => {
     const cible = await d.plans.parIdDe(usagerId, planId);
-    if (!cible) throw new ErreurMetier(MESSAGE_INTROUVABLE);
+    if (!cible) throw ErreurMetier.traduite('plan.notFound');
     await d.plans.modifier(cible.id, { titre, plan });
     return versPlan({ ...cible, titre, plan });
   });
@@ -91,13 +95,13 @@ export async function dupliquerPlanDe(
   return stockageDe(options).transaction(async (d) => {
     await d.usagers.verrouiller(usagerId);
     const source = await d.plans.parIdDe(usagerId, planId);
-    if (!source) throw new ErreurMetier(MESSAGE_INTROUVABLE);
+    if (!source) throw ErreurMetier.traduite('plan.notFound');
     await verifierLimite(d, usagerId);
     const copie: PlanStocke = {
       id: randomUUID(),
       usagerId,
       creeLe: maintenant.toISOString(),
-      titre: `${source.titre} (copie)`,
+      titre: `${source.titre}${MENTION_COPIE.fr}`,
       plan: structuredClone(source.plan),
     };
     await d.plans.inserer(copie);
@@ -125,7 +129,7 @@ export async function planDe(
 export async function supprimerPlanDe(usagerId: string, planId: string, options?: OptionsStockage): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
     const plan = await d.plans.parIdDe(usagerId, planId);
-    if (!plan) throw new ErreurMetier(MESSAGE_INTROUVABLE);
+    if (!plan) throw ErreurMetier.traduite('plan.notFound');
     await d.plans.supprimer(plan.id);
   });
 }

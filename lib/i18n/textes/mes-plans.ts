@@ -1,0 +1,146 @@
+/**
+ * Textes de Mon espace, quatrième partie : « Mes plans » (liste, plan enregistré, calendrier, modification), par
+ * langue. Même type dans les deux langues : un texte oublié ne compile pas, et tests/unit/langues.test.ts vérifie
+ * qu'aucun n'est vide, que les marques « {nom} » sont les mêmes et que le français reprend mot pour mot les textes
+ * d'avant la traduction. Le plan lui-même (titre, séances) est gardé en français, tel qu'enregistré, et montré dans la
+ * langue de la page par planDansLaLangue (lib/domain/plans-enregistres.ts) ; le badge, les semaines et le générateur
+ * viennent de lib/i18n/textes/plans.ts ; les réponses des actions sont dans messages/*.json (« plan »). Traduction à
+ * relire (docs/a-confirmer.md, point 7).
+ */
+import type { Locale } from '@/lib/i18n/locales';
+
+interface TextesMesPlans {
+  fil: { plans: string; plan: string; calendrier: string; modifier: string };
+  liste: {
+    metaTitre: string;
+    titre: string;
+    lead: string;
+    aucun: string;
+    /** Marque « {date} » : date de l'enregistrement. */
+    enregistre: string;
+    /** Marques « {n} » (plans enregistrés) et « {max} » (limite par compte). */
+    compte: string;
+    creer: string;
+    retour: string;
+  };
+  plan: {
+    metaTitre: string;
+    lead: string;
+    calendrier: string;
+    modifier: string;
+    copieTexte: string;
+    copier: string;
+    /** Marque « {max} » : limite de plans par compte. */
+    limite: string;
+    supprimerTitre: string;
+    supprimerTexte: string;
+    supprimer: string;
+    /** Affiché quand le plan est montré tel qu'enregistré, en français (le générateur a changé depuis). */
+    telQuEnregistre: string;
+  };
+  calendrier: {
+    metaTitre: string;
+    titre: string;
+    debut: string;
+    aide: string;
+    afficher: string;
+    dateInvalide: string;
+    /** Marque « {date} » : lundi de la première semaine. */
+    premiereSemaine: string;
+    /** Marques « {debut} » et « {fin} ». */
+    periode: string;
+    /** Entre la date et le titre d'une séance : « lundi 4 janvier : Footing facile · 30 min ». */
+    avantSeance: string;
+    retour: string;
+  };
+  modifier: { metaTitre: string; titre: string; lead: string };
+}
+
+export const textesMesPlans: Record<Locale, TextesMesPlans> = {
+  fr: {
+    fil: { plans: 'Mes plans', plan: 'Plan enregistré', calendrier: 'Calendrier', modifier: 'Modifier' },
+    liste: {
+      metaTitre: 'Mes plans enregistrés',
+      titre: 'Mes plans enregistrés',
+      lead: "Des plans d'exemple que vous avez gardés. Aucun n'est validé par un entraîneur.",
+      aucun: 'Aucun plan enregistré pour l’instant.',
+      enregistre: 'Enregistré le {date} · exemple, non validé par un entraîneur',
+      compte: '{n} plan(s) sur {max} possibles.',
+      creer: 'Créer un plan d’exemple',
+      retour: 'Retour à Mon espace',
+    },
+    plan: {
+      metaTitre: 'Plan enregistré',
+      lead: "Plan d'exemple enregistré. Il doit être validé par un entraîneur avant usage.",
+      calendrier: 'Placer dans un calendrier',
+      modifier: 'Modifier les paramètres',
+      copieTexte: "La copie garde le même contenu et s'ajoute à vos plans. Ce plan ne change pas.",
+      copier: 'Dupliquer ce plan',
+      limite: 'Vous avez {max} plans enregistrés. Supprimez-en un pour dupliquer celui-ci.',
+      supprimerTitre: 'Supprimer ce plan',
+      supprimerTexte: 'Ce plan est effacé de Mon espace. Cette action est définitive.',
+      supprimer: 'Supprimer définitivement ce plan',
+      telQuEnregistre: 'Ce plan est montré tel qu’il a été enregistré, en français : le générateur a changé depuis.',
+    },
+    calendrier: {
+      metaTitre: 'Calendrier du plan',
+      titre: 'Calendrier du plan',
+      debut: 'Lundi de la première semaine',
+      aide: 'Chaque séance est placée au jour prévu. Si la date choisie n’est pas un lundi, la semaine commence au lundi précédent. Le calendrier ne tient pas compte de vos autres engagements et n’envoie aucun rappel.',
+      afficher: 'Afficher le calendrier',
+      dateInvalide: 'Date invalide : indiquez une date complète.',
+      premiereSemaine: 'La semaine 1 commence le {date}.',
+      periode: 'Du {debut} au {fin}.',
+      avantSeance: ' : ',
+      retour: 'Retour au plan',
+    },
+    modifier: {
+      metaTitre: 'Modifier le plan',
+      titre: 'Modifier le plan',
+      lead: "Les paramètres changent et le plan est régénéré à partir d'eux. Le plan reste un exemple, à valider par un entraîneur.",
+    },
+  },
+  en: {
+    fil: { plans: 'My plans', plan: 'Saved plan', calendrier: 'Calendar', modifier: 'Edit' },
+    liste: {
+      metaTitre: 'My saved plans',
+      titre: 'My saved plans',
+      lead: 'Sample plans you have kept. None of them is approved by a coach.',
+      aucun: 'No saved plan yet.',
+      enregistre: 'Saved on {date} · sample, not approved by a coach',
+      compte: 'Saved plans: {n} of {max}.',
+      creer: 'Create a sample plan',
+      retour: 'Back to My space',
+    },
+    plan: {
+      metaTitre: 'Saved plan',
+      lead: 'Saved sample plan. It must be approved by a coach before use.',
+      calendrier: 'Place in a calendar',
+      modifier: 'Edit the settings',
+      copieTexte: 'The copy keeps the same content and is added to your plans. This plan does not change.',
+      copier: 'Duplicate this plan',
+      limite: 'You have {max} saved plans. Delete one to duplicate this one.',
+      supprimerTitre: 'Delete this plan',
+      supprimerTexte: 'This plan is erased from My space. This cannot be undone.',
+      supprimer: 'Permanently delete this plan',
+      telQuEnregistre: 'This plan is shown as it was saved, in French: the plan generator has changed since then.',
+    },
+    calendrier: {
+      metaTitre: 'Plan calendar',
+      titre: 'Plan calendar',
+      debut: 'Monday of the first week',
+      aide: 'Each session is placed on its planned day. If the chosen date is not a Monday, the week starts on the Monday before. The calendar does not take your other commitments into account and sends no reminders.',
+      afficher: 'Show the calendar',
+      dateInvalide: 'Invalid date: enter a full date.',
+      premiereSemaine: 'Week 1 starts on {date}.',
+      periode: 'From {debut} to {fin}.',
+      avantSeance: ': ',
+      retour: 'Back to the plan',
+    },
+    modifier: {
+      metaTitre: 'Edit the plan',
+      titre: 'Edit the plan',
+      lead: 'The settings change and the plan is regenerated from them. The plan remains a sample, to be approved by a coach.',
+    },
+  },
+};

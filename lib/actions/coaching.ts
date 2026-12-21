@@ -3,12 +3,14 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { estStatutProgramme, type CodeAvisCoaching, type StatutProgramme } from '@/lib/domain/coaching';
+import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { getT } from '@/lib/i18n/messages';
+import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import {
   accorderRoleCoach,
   changerStatutProgramme,
   enregistrerProgramme,
-  MESSAGE_AVERTISSEMENT,
   modifierProgramme,
   proposerAffectation,
   repondreAProposition,
@@ -19,6 +21,7 @@ import {
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 import { caseCochee, texteDe, type EtatForm } from './formulaire';
 
+// Espace coach et administration : pages en français. L'athlète reçoit ses réponses dans la langue de sa page.
 const MESSAGE_CONNEXION = 'Connectez-vous pour continuer.';
 const MESSAGE_EQUIPE = 'Action réservée à l’équipe RUNAX.';
 
@@ -30,14 +33,18 @@ const CODES_STATUT: Record<StatutProgramme, CodeAvisCoaching> = {
 };
 
 /**
- * Exécute une action et renvoie son état. Une erreur métier devient un message affiché à la personne ;
- * les valeurs saisies sont renvoyées pour que le formulaire ne les perde pas.
+ * Exécute une action et renvoie son état. Une erreur métier devient un message affiché à la personne, dans la langue de
+ * sa page (français par défaut) ; les valeurs saisies sont renvoyées pour que le formulaire ne les perde pas.
  */
-async function executer(traitement: () => Promise<EtatForm>, valeurs?: Record<string, string>): Promise<EtatForm> {
+async function executer(
+  traitement: () => Promise<EtatForm>,
+  valeurs?: Record<string, string>,
+  langue: Locale = defaultLocale,
+): Promise<EtatForm> {
   try {
     return await traitement();
   } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.message, valeurs };
+    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
     throw erreur;
   }
 }
@@ -112,38 +119,58 @@ export async function terminerAffectationEquipe(_etat: EtatForm, formData: FormD
   redirect(adresseAvis('/administration/coachs', 'affectation-terminee'));
 }
 
-/** L'athlète accepte ou refuse une proposition de coach. */
+/**
+ * L'athlète accepte ou refuse une proposition de coach. Réponses et retour dans la langue de la page ; l'avertissement
+ * accepté est enregistré avec cette langue, celle du texte affiché (components/coaching/AcceptationCoaching.tsx).
+ */
 export async function repondreProposition(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
   const usager = await usagerCourant();
-  if (!usager) return { message: MESSAGE_CONNEXION };
+  if (!usager) return { message: t('coaching.signIn') };
   const reponse = texteDe(formData, 'reponse');
-  if (reponse !== 'accepter' && reponse !== 'refuser') return { message: 'Réponse inconnue.' };
+  if (reponse !== 'accepter' && reponse !== 'refuser') return { message: t('coaching.unknownAnswer') };
   const accepte = reponse === 'accepter';
   if (accepte && !caseCochee(formData, 'avertissement')) {
-    return { erreurs: { avertissement: MESSAGE_AVERTISSEMENT }, message: MESSAGE_AVERTISSEMENT };
+    const message = t('coaching.disclaimer');
+    return { erreurs: { avertissement: message }, message };
   }
-  const etat = await executer(async () => {
-    await repondreAProposition(usager.id, texteDe(formData, 'affectationId'), accepte, {
-      avertissementLu: caseCochee(formData, 'avertissement'),
-    });
-    rafraichir('/mon-espace/coaching');
-    return { reussi: true };
-  });
+  const etat = await executer(
+    async () => {
+      await repondreAProposition(usager.id, texteDe(formData, 'affectationId'), accepte, {
+        avertissementLu: caseCochee(formData, 'avertissement'),
+        langue,
+      });
+      rafraichir('/mon-espace/coaching');
+      return { reussi: true };
+    },
+    undefined,
+    langue,
+  );
   if (!etat.reussi) return etat;
-  redirect(adresseAvis('/mon-espace/coaching', accepte ? 'proposition-acceptee' : 'proposition-refusee'));
+  const avis = adresseAvis('/mon-espace/coaching', accepte ? 'proposition-acceptee' : 'proposition-refusee');
+  redirect(await adresseDansLaLangue(avis));
 }
 
-/** L'athlète met fin à son suivi. Ses programmes publiés ne lui sont plus visibles. */
+/**
+ * L'athlète met fin à son suivi. Ses programmes publiés ne lui sont plus visibles. Réponses et retour dans la langue de
+ * la page.
+ */
 export async function terminerMonSuivi(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
   const usager = await usagerCourant();
-  if (!usager) return { message: MESSAGE_CONNEXION };
-  const etat = await executer(async () => {
-    await terminerMonCoaching(usager.id, texteDe(formData, 'affectationId'));
-    rafraichir('/mon-espace/coaching');
-    return { reussi: true };
-  });
+  if (!usager) return { message: getT(langue)('coaching.signIn') };
+  const etat = await executer(
+    async () => {
+      await terminerMonCoaching(usager.id, texteDe(formData, 'affectationId'));
+      rafraichir('/mon-espace/coaching');
+      return { reussi: true };
+    },
+    undefined,
+    langue,
+  );
   if (!etat.reussi) return etat;
-  redirect(adresseAvis('/mon-espace/coaching', 'suivi-termine'));
+  redirect(await adresseDansLaLangue(adresseAvis('/mon-espace/coaching', 'suivi-termine')));
 }
 
 /** Le coach crée un programme en brouillon, ou modifie le sien. Rien n'est publié par cette action. */

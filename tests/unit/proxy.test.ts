@@ -74,7 +74,7 @@ describe('langue et réécriture', () => {
     expect(enteteTransmis(reponse, 'x-runax-langue')).toBe('en');
   });
 
-  it('anglais servi : la page d’une sortie de Mon espace et sa modification sont réécrites avec leur segment variable et leur requête ; « Mes plans » ne l’est pas', () => {
+  it('anglais servi : une sortie de Mon espace, un plan, leur modification et le calendrier sont réécrits avec leur segment variable et leur requête ; l’espace coach ne l’est pas', () => {
     etat.config.langues = ['fr', 'en'];
     const reponse = proxy(new NextRequest(`${SITE}/en/mon-espace/sorties/abc/modifier?x=1`));
     expect(isRewrite(reponse)).toBe(true);
@@ -84,9 +84,21 @@ describe('langue et réécriture', () => {
     expect(isRewrite(sortie)).toBe(true);
     expect(getRewrittenUrl(sortie)).toBe(`${SITE}/mon-espace/sorties/abc`);
     expect(enteteTransmis(sortie, 'x-runax-langue')).toBe('en');
-    const plan = proxy(new NextRequest(`${SITE}/en/mon-espace/plans/abc`));
-    expect(isRewrite(plan)).toBe(false);
-    expect(enteteTransmis(plan, 'x-runax-langue')).toBe('en');
+    for (const page of [
+      '/mon-espace/plans',
+      '/mon-espace/plans/abc',
+      '/mon-espace/plans/abc/modifier',
+      '/mon-espace/plans/abc/calendrier?debut=2027-01-04',
+      '/mon-espace/coaching?avis=suivi-termine',
+    ]) {
+      const plan = proxy(new NextRequest(`${SITE}/en${page}`));
+      expect(isRewrite(plan), page).toBe(true);
+      expect(getRewrittenUrl(plan), page).toBe(`${SITE}${page}`);
+      expect(enteteTransmis(plan, 'x-runax-langue'), page).toBe('en');
+    }
+    const coach = proxy(new NextRequest(`${SITE}/en/mon-espace/coach`));
+    expect(isRewrite(coach)).toBe(false);
+    expect(enteteTransmis(coach, 'x-runax-langue')).toBe('en');
   });
 
   it('anglais servi : le profil, les connexions, la sécurité et la confidentialité de Mon espace sont réécrits ; la modération ne l’est pas', () => {

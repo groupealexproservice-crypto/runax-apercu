@@ -7,6 +7,7 @@
  * - Le coach ne voit que le pseudo de ses athlètes et les programmes qu'il a rédigés.
  */
 
+import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { echec, nettoyerTexte, reussi, type Resultat } from './validation';
 
 export const STATUTS_AFFECTATION = ['proposee', 'active', 'refusee', 'terminee'] as const;
@@ -113,8 +114,26 @@ export const AVIS_COACHING = {
 
 export type CodeAvisCoaching = keyof typeof AVIS_COACHING;
 
-/** Texte de l'avis pour le code d'une adresse, ou null si le code est absent, inconnu ou répété. */
-export function avisCoaching(code: unknown): string | null {
+/**
+ * Les mêmes avis en anglais, pour « Mon coaching », traduit. L'administration et l'espace coach restent en français :
+ * leurs avis sont traduits aussi, pour qu'aucun code n'affiche du français sur une page anglaise.
+ */
+export const AVIS_COACHING_EN: Readonly<Record<CodeAvisCoaching, string>> = {
+  'role-retire': 'Coach role removed. The assignments of this coach are ended and the published programs are archived.',
+  'affectation-terminee': 'Assignment ended. The programs published for this athlete are archived.',
+  'proposition-acceptee': 'Coaching accepted. Your coach can now write for you.',
+  'proposition-refusee': 'Proposal declined. This coach sees nothing about you.',
+  'suivi-termine': 'Coaching ended. The published programs are no longer visible to you.',
+  'programme-brouillon': 'Program moved back to draft. The athlete no longer sees it.',
+  'programme-publie': 'Program published. The athlete sees it while the coaching is active.',
+  'programme-archive': 'Program archived. The athlete no longer sees it.',
+};
+
+/**
+ * Texte de l'avis pour le code d'une adresse, dans la langue demandée (français par défaut), ou null si le code est
+ * absent, inconnu ou répété.
+ */
+export function avisCoaching(code: unknown, langue: Locale = defaultLocale): string | null {
   if (typeof code !== 'string' || !Object.hasOwn(AVIS_COACHING, code)) return null;
-  return AVIS_COACHING[code as CodeAvisCoaching];
+  return (langue === 'en' ? AVIS_COACHING_EN : AVIS_COACHING)[code as CodeAvisCoaching];
 }

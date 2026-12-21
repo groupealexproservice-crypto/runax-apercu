@@ -1,60 +1,81 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { TexteDuPlan } from '@/components/entrainement/PlanAffiche';
+import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
-import { LIMITE_PLANS_PAR_COMPTE } from '@/lib/domain/plans-enregistres';
+import { LIMITE_PLANS_PAR_COMPTE, planDansLaLangue } from '@/lib/domain/plans-enregistres';
+import { intlLocale, type Locale } from '@/lib/i18n/locales';
+import { getT } from '@/lib/i18n/messages';
+import { remplir } from '@/lib/i18n/remplir';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesEspace } from '@/lib/i18n/textes/espace';
+import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
 import { plansDe } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Mes plans enregistrés',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = textesMesPlans[await langueDeLaRequete()].liste;
+  return { title: t.metaTitre, robots: { index: false, follow: false } };
+}
 
-const FORMAT_DATE = new Intl.DateTimeFormat('fr-CA', { dateStyle: 'medium', timeZone: 'America/Montreal' });
+/** Jour de l'enregistrement, à l'heure de Montréal : « 21 déc. 2026 », « Dec 21, 2026 ». */
+function jourDe(instant: string, langue: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale[langue], { dateStyle: 'medium', timeZone: 'America/Montreal' }).format(
+    new Date(instant),
+  );
+}
 
 export default async function Page() {
   const usager = await exigerUsager('/mon-espace/plans');
+  const langue = await langueDeLaRequete();
+  const t = textesMesPlans[langue];
   const plans = await plansDe(usager.id);
 
   return (
     <>
       <PageHero
-        kicker="Mon espace"
-        title="Mes plans enregistrés"
-        lead="Des plans d'exemple que vous avez gardés. Aucun n'est validé par un entraîneur."
-        crumbs={[{ href: '/', label: 'Accueil' }, { href: '/mon-espace', label: 'Mon espace' }, { label: 'Mes plans' }]}
+        kicker={textesEspace[langue].fil.espace}
+        title={t.liste.titre}
+        lead={t.liste.lead}
+        crumbs={[
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/mon-espace', label: textesEspace[langue].fil.espace },
+          { label: t.fil.plans },
+        ]}
       />
       <section className="sec">
         <div className="wrap">
           {plans.length === 0 ? (
-            <p>Aucun plan enregistré pour l’instant.</p>
+            <p>{t.liste.aucun}</p>
           ) : (
             <ul className="liste-sorties">
-              {plans.map((enregistre) => (
-                <li key={enregistre.id}>
-                  <article className="carte-sortie">
-                    <h2>
-                      <Link href={`/mon-espace/plans/${enregistre.id}`}>{enregistre.titre}</Link>
-                    </h2>
-                    <p className="small">
-                      Enregistré le {FORMAT_DATE.format(new Date(enregistre.creeLe))} · exemple, non validé par un
-                      entraîneur
-                    </p>
-                  </article>
-                </li>
-              ))}
+              {plans.map((enregistre) => {
+                const montre = planDansLaLangue(enregistre, langue);
+                return (
+                  <li key={enregistre.id}>
+                    <article className="carte-sortie">
+                      <h2>
+                        <Lien href={`/mon-espace/plans/${enregistre.id}`}>
+                          <TexteDuPlan texte={montre.titre} langue={montre.langue} languePage={langue} />
+                        </Lien>
+                      </h2>
+                      <p className="small">
+                        {remplir(t.liste.enregistre, { date: jourDe(enregistre.creeLe, langue) })}
+                      </p>
+                    </article>
+                  </li>
+                );
+              })}
             </ul>
           )}
-          <p className="small">
-            {plans.length} plan(s) sur {LIMITE_PLANS_PAR_COMPTE} possibles.
-          </p>
+          <p className="small">{remplir(t.liste.compte, { n: plans.length, max: LIMITE_PLANS_PAR_COMPTE })}</p>
           <div className="btn-row">
-            <Link className="btn btn--primary" href="/entrainement/plans">
-              Créer un plan d’exemple
-            </Link>
-            <Link className="btn btn--ghost" href="/mon-espace">
-              Retour à Mon espace
-            </Link>
+            <Lien className="btn btn--primary" href="/entrainement/plans">
+              {t.liste.creer}
+            </Lien>
+            <Lien className="btn btn--ghost" href="/mon-espace">
+              {t.liste.retour}
+            </Lien>
           </div>
         </div>
       </section>

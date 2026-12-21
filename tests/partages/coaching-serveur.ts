@@ -66,6 +66,13 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
     return (await stockage.lire((d) => d.affectations.toutes()))[0]?.id ?? '';
   }
 
+  /** Refus attendu : son message français (journaux, coach, équipe), puis celui de la page anglaise. */
+  async function messagesDuRefus(appel: Promise<unknown>): Promise<[string, string]> {
+    const refus = await appel.catch((erreur: unknown) => erreur);
+    if (!(refus instanceof ErreurMetier)) throw new Error('Un refus était attendu.');
+    return [refus.message, refus.dans('en')];
+  }
+
   beforeEach(async () => {
     base = await fabrique();
     stockage = base.stockage;
@@ -179,6 +186,30 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
       await expect(
         repondreAProposition('athlete', affectationId, true, { ...options(), avertissementLu: true }),
       ).rejects.toThrow('Cette proposition est introuvable ou n’est plus en attente.');
+    });
+
+    it('les refus que l’athlète peut recevoir sont traduits ; ceux de l’équipe restent en français', async () => {
+      const affectationId = await proposerEtRecuperer();
+      const accepte = { ...options(), avertissementLu: true };
+      expect(await messagesDuRefus(repondreAProposition('tiers', affectationId, true, accepte))).toEqual([
+        'Cette proposition est introuvable ou n’est plus en attente.',
+        'This proposal cannot be found or is no longer pending.',
+      ]);
+      expect(await messagesDuRefus(terminerMonCoaching('athlete', affectationId, options()))).toEqual([
+        'Ce suivi est introuvable ou déjà terminé.',
+        'This coaching cannot be found or has already ended.',
+      ]);
+      // Le rôle retiré pendant que la page de l'athlète est ouverte : sa proposition ne peut plus être acceptée.
+      await stockage.transaction((d) => d.coachs.supprimer('coach'));
+      expect(await messagesDuRefus(repondreAProposition('athlete', affectationId, true, accepte))).toEqual([
+        'Ce compte n’a pas le rôle coach.',
+        'This account does not have the coach role.',
+      ]);
+      const equipe = 'Cette affectation est introuvable ou déjà terminée.';
+      expect(await messagesDuRefus(terminerAffectationParEquipe(EQUIPE, 'inconnue', options()))).toEqual([
+        equipe,
+        equipe,
+      ]);
     });
 
     it('mettre fin au suivi archive les programmes publiés et laisse les brouillons', async () => {

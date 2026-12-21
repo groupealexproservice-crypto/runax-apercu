@@ -1,20 +1,38 @@
 import { Badge } from '@/components/ui/Badge';
 import { HealthNote } from '@/components/ui/HealthNote';
 import { nomJour, type PlanGenere } from '@/lib/domain/plan';
-import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { defaultLocale, intlLocale, type Locale } from '@/lib/i18n/locales';
 import { remplir } from '@/lib/i18n/remplir';
 import { textesPlans } from '@/lib/i18n/textes/plans';
 
 /**
- * Rendu d'un plan d'exemple. Le générateur et « Mes plans » affichent le même contenu, avec la même mise en garde.
- * Les libellés suivent la langue reçue (français par défaut : « Mes plans » n'est pas traduit) ; le titre et la
- * description des séances sont ceux du plan, générés dans la langue de la page (lib/domain/plan.ts) ou, pour un plan
- * enregistré, gardés tels quels en français.
+ * Titre ou séance d'un plan enregistré. Un plan gardé en français, montré tel quel sur une page anglaise parce que le
+ * générateur a changé depuis (planDansLaLangue, lib/domain/plans-enregistres.ts), y est marqué comme français : les
+ * lecteurs d'écran le prononcent dans sa langue (WCAG 3.1.2).
  */
-export function PlanAffiche({ plan, langue = defaultLocale }: { plan: PlanGenere; langue?: Locale }) {
+export function TexteDuPlan({ texte, langue, languePage }: { texte: string; langue: Locale; languePage: Locale }) {
+  return langue === languePage ? <>{texte}</> : <span lang={intlLocale[langue]}>{texte}</span>;
+}
+
+/**
+ * Rendu d'un plan d'exemple. Le générateur et « Mes plans » affichent le même contenu, avec la même mise en garde.
+ * Les libellés et les séances sont dans la langue du plan : celle de la page, ou le français d'un plan enregistré
+ * montré tel quel sur une page anglaise. Dans ce cas, le plan est marqué comme français, et la mention santé, qui suit
+ * toujours la page, dans la langue de la page.
+ */
+export function PlanAffiche({
+  plan,
+  langue = defaultLocale,
+  languePage = langue,
+}: {
+  plan: PlanGenere;
+  langue?: Locale;
+  languePage?: Locale;
+}) {
   const t = textesPlans[langue].affichage;
+  const autreLangue = langue !== languePage;
   return (
-    <div className="outil">
+    <div className="outil" lang={autreLangue ? intlLocale[langue] : undefined}>
       <p>
         <Badge variant="example">{t.badge}</Badge>
       </p>
@@ -37,7 +55,7 @@ export function PlanAffiche({ plan, langue = defaultLocale }: { plan: PlanGenere
           </ol>
         </article>
       ))}
-      <HealthNote physio />
+      <HealthNote physio lang={autreLangue ? intlLocale[languePage] : undefined} />
     </div>
   );
 }

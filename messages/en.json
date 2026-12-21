@@ -145,7 +145,11 @@
       "signIn": "Sign in to save a plan to My space.",
       "saved": "Plan saved to My space.",
       "limit": "You already have {max} saved plans. Delete one to add another."
-    }
+    },
+    "edit": {
+      "signIn": "Sign in to edit a plan."
+    },
+    "notFound": "This plan cannot be found."
   },
   "alex": {
     "fab": "Alex",
@@ -378,5 +382,13 @@
       "given": "Consent recorded. The heart rate of your next imports will be kept, visible only to you.",
       "withdrawn": "Consent withdrawn. The stored heart rate values have been erased."
     }
+  },
+  "coaching": {
+    "signIn": "Sign in to continue.",
+    "unknownAnswer": "Unknown answer.",
+    "disclaimer": "Read the liability notice, then tick the box to accept the coaching.",
+    "proposalNotFound": "This proposal cannot be found or is no longer pending.",
+    "notCoach": "This account does not have the coach role.",
+    "followUpNotFound": "This coaching cannot be found or has already ended."
   }
 }

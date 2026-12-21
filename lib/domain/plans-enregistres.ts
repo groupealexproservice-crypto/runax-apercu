@@ -3,14 +3,17 @@
  *
  * Un plan enregistré est un instantané : il ne change pas si le générateur évolue, et il n'est jamais
  * présenté comme un plan validé par un entraîneur. Son contenu est toujours généré par le serveur, à partir
- * de paramètres vérifiés : le navigateur ne fournit jamais les séances. Le plan enregistré et son titre restent en
- * français (« Mes plans » n'est pas traduit) ; les messages de la vérification suivent la langue de la page.
+ * de paramètres vérifiés : le navigateur ne fournit jamais les séances. Le plan et son titre sont gardés en français ;
+ * « Mes plans » les montre dans la langue de la page (planDansLaLangue). Les messages de la vérification suivent aussi
+ * la langue de la page.
  */
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import {
   OBJECTIFS,
+  genererPlan,
+  libelleObjectif,
   validerParametres,
   type Discipline,
   type Jour,
@@ -33,10 +36,68 @@ export interface PlanEnregistre {
   plan: PlanGenere;
 }
 
-/** Titre lisible, construit à partir des paramètres vérifiés. */
-export function titreDuPlan(parametres: ParametresPlan): string {
-  const objectif = OBJECTIFS.find((o) => o.id === parametres.objectif)?.label ?? parametres.objectif;
-  return `${objectif} · ${parametres.semaines} semaines · ${parametres.joursDisponibles.length} jours par semaine`;
+/** Titre lisible, construit à partir des paramètres vérifiés, dans une langue (français par défaut). */
+export function titreDuPlan(parametres: ParametresPlan, langue: Locale = defaultLocale): string {
+  const trouve = OBJECTIFS.find((o) => o.id === parametres.objectif);
+  const objectif = trouve ? libelleObjectif(trouve, langue) : parametres.objectif;
+  const { semaines } = parametres;
+  const jours = parametres.joursDisponibles.length;
+  // Au moins 4 semaines et 2 jours (LIMITES_PLAN) : toujours au pluriel.
+  return langue === 'en'
+    ? `${objectif} · ${semaines} weeks · ${jours} days per week`
+    : `${objectif} · ${semaines} semaines · ${jours} jours par semaine`;
+}
+
+/** Mention ajoutée au titre d'une copie, une fois par copie (« … (copie) (copie) » pour la copie d'une copie). */
+export const MENTION_COPIE: Record<Locale, string> = { fr: ' (copie)', en: ' (copy)' };
+
+/** Plan enregistré tel qu'il est montré dans une langue. */
+export interface PlanMontre {
+  titre: string;
+  plan: PlanGenere;
+  /** Langue du titre et des séances : celle de la page, ou le français de l'instantané. */
+  langue: Locale;
+}
+
+/**
+ * Forme canonique d'une valeur JSON : clés triées, champs indéfinis retirés. Deux plans au même contenu sont égaux,
+ * quel que soit l'ordre où leurs champs ont été écrits.
+ */
+function canonique(valeur: unknown): string {
+  return JSON.stringify(valeur, (_cle, v: unknown) =>
+    v !== null && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : v,
+  );
+}
+
+/**
+ * Plan enregistré montré dans la langue de la page. Le plan est gardé en français, tel que généré à l'enregistrement :
+ * un instantané. Dans une autre langue, il est régénéré à partir de ses paramètres, seulement si le générateur
+ * d'aujourd'hui redonne exactement cet instantané en français et si le titre est celui de ces paramètres (suivi des
+ * mentions « (copie) ») : la traduction montre alors le même plan, séance pour séance. Sinon (le générateur a changé
+ * depuis l'enregistrement), l'instantané est montré tel quel, en français.
+ */
+export function planDansLaLangue(enregistre: PlanEnregistre, langue: Locale): PlanMontre {
+  const telQuel: PlanMontre = { titre: enregistre.titre, plan: enregistre.plan, langue: defaultLocale };
+  if (langue === defaultLocale) return telQuel;
+  const { parametres } = enregistre.plan;
+  try {
+    const base = titreDuPlan(parametres);
+    if (!enregistre.titre.startsWith(base)) return telQuel;
+    const mentions = enregistre.titre.slice(base.length);
+    const copies = mentions.length / MENTION_COPIE.fr.length;
+    if (!Number.isInteger(copies) || mentions !== MENTION_COPIE.fr.repeat(copies)) return telQuel;
+    if (canonique(genererPlan(parametres)) !== canonique(enregistre.plan)) return telQuel;
+    return {
+      titre: titreDuPlan(parametres, langue) + MENTION_COPIE[langue].repeat(copies),
+      plan: genererPlan(parametres, langue),
+      langue,
+    };
+  } catch {
+    // Paramètres que le générateur d'aujourd'hui refuse : l'instantané reste le seul plan.
+    return telQuel;
+  }
 }
 
 /** Champs bruts d'un formulaire, avant vérification. */

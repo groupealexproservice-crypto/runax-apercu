@@ -37,8 +37,8 @@ const DEFAUT: ParametresPlan = {
 
 /**
  * Enregistre le plan affiché dans Mon espace, ou les modifications d'un plan existant. Seuls les paramètres sont
- * envoyés : le serveur régénère le plan et ne retient que ce qu'il a lui-même produit (en français : « Mes plans »
- * n'est pas traduit). Les liens vers « Mes plans », depuis une page anglaise, mènent à la page française, signalée.
+ * envoyés : le serveur régénère le plan et ne retient que ce qu'il a lui-même produit. Le plan est gardé en français ;
+ * « Mes plans » le montre dans la langue de la page.
  */
 function EnregistrementPlan({
   parametres,
@@ -99,7 +99,7 @@ export interface PlanAModifier {
 
 /**
  * Générateur de plan d'exemple, dans la langue de la page (lib/i18n/textes/plans.ts) : libellés, objectifs, jours,
- * messages de la validation et plan généré. Dans Mon espace (modification d'un plan), la page est en français.
+ * messages de la validation et plan généré. Dans Mon espace, le même formulaire modifie un plan enregistré.
  */
 export function GenerateurPlan({ connecte, modification }: { connecte: boolean; modification?: PlanAModifier }) {
   const langue = useLangue();

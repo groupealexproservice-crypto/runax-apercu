@@ -1,8 +1,8 @@
 # Passation de la plateforme
 
-_Mise à jour : 21 décembre 2026, vers 21 h 03 UTC, après une correction du générateur de plan (sortie longue choisie le
-lundi). Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique des conversations. Il est
-mis à jour à la fin de chaque étape._
+_Mise à jour : 21 décembre 2026, vers 21 h 46 UTC, après Mon espace en anglais, quatrième partie (interface en anglais,
+14e partie : plans enregistrés et coaching). Ce document se suffit à lui-même : il permet de reprendre le travail sans
+l'historique des conversations. Il est mis à jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
 changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`, sans modifier le code
@@ -121,26 +121,28 @@ dans `docs/decisions.md`.
 | Interface en anglais (12e partie) : Mon espace (suite)           | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `b952d7c`                                                        |
 | Interface en anglais (13e partie) : Mon espace (confidentialité) | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `0ff4f69`                                                        |
 | Outil de migration : anciens signalements fermés                 | Fait (aucune donnée réelle concernée)                                | `e55021a`                                                        |
-| Générateur de plan : sortie longue du lundi                      | Fait (les plans enregistrés ne changent pas)                         | voir `git log` (commit « Générateur de plan »)                   |
+| Générateur de plan : sortie longue du lundi                      | Fait (les plans enregistrés ne changent pas)                         | `4e40d95`                                                        |
+| Interface en anglais (14e partie) : Mon espace (plans, coaching) | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | voir `git log` (commit « Interface en anglais (14e partie) »)    |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 21 décembre 2026, après la correction du générateur de plan)
+## 5. Tests et résultats (dernière mesure : 21 décembre 2026, après Mon espace en anglais, quatrième partie)
 
 La répétition de migration et l'exercice de restauration ont été refaits après la correction de l'outil de migration ;
-celle du générateur de plan ne touche ni les données ni la base. Depuis la migration 0009 (langue du texte lu avec
-chaque accord), les données fictives comptent un accord donné sur le texte anglais.
+les étapes suivantes (générateur de plan, plans et coaching en anglais) ne changent ni le schéma de la base, ni l'outil
+de migration, ni les sauvegardes. Depuis la migration 0009 (langue du texte lu avec chaque accord), les données fictives
+comptent un accord donné sur le texte anglais.
 
-| Suite                                                    | Résultat                                                                                                                                                                                               |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                                                                              |
-| Tests unitaires (`npm test`)                             | 809 réussis, 45 fichiers                                                                                                                                                                               |
-| Tests PostgreSQL (`npm run test:postgres`)               | 205 réussis, 18 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                            |
-| Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0009), dont trois cas de langue                                                                                                               |
-| Parcours navigateur (`npm run e2e`)                      | 268 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 262 sur le fichier JSON, où quatre parcours propres à PostgreSQL (8 essais) sont sautés ; second serveur avec `fr,en` |
-| Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée)                                                         |
-| Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 210 lignes : sauvegarde 0,78 s, restauration vérifiée 1,14 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)                                                           |
+| Suite                                                    | Résultat                                                                                                                                                                                             |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                                                                            |
+| Tests unitaires (`npm test`)                             | 838 réussis, 46 fichiers                                                                                                                                                                             |
+| Tests PostgreSQL (`npm run test:postgres`)               | 209 réussis, 18 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                          |
+| Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0009), dont trois cas de langue                                                                                                             |
+| Parcours navigateur (`npm run e2e`)                      | 276 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 266 sur le fichier JSON, où six parcours propres à PostgreSQL (12 essais) sont sautés ; second serveur avec `fr,en` |
+| Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée)                                                       |
+| Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 210 lignes : sauvegarde 0,78 s, restauration vérifiée 1,14 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)                                                         |
 
 Pendant C1, une première série navigateur sur le fichier JSON a donné 113 réussites sur 114 : le parcours du coaching
 sur Chromium a dépassé 180 s alors que le contrôle de démarrage tournait en même temps. Relancé seul, puis dans la
@@ -389,9 +391,26 @@ nouveau ignoré (tests unitaires et parcours navigateur) ; le générateur reven
 disponible pris au lieu du dernier, un jour choisi gardé alors qu'il n'est plus disponible (tests unitaires) ; la liste
 du formulaire revenue au jour choisi même décoché (parcours navigateur).
 
-Dernière CI verte mesurée avant ce commit : `e55021a`, correction de l'outil de migration (exécution 50895758596 : 807
-unitaires, 205 PostgreSQL, parcours 260 sur le fichier JSON et 266 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20,
-exercice de restauration sur 50 210 lignes : restauration vérifiée 0,91 s). La CI de chaque commit poussé est visible
+Pour la quatrième partie de Mon espace en anglais, soixante-neuf erreurs volontaires (quarante-huit dans les tests
+unitaires, vingt et une dans des versions construites, parcours navigateur sur PostgreSQL) font chacune échouer au moins
+un test : liste, plan, calendrier, modification ou coaching retirés des pages traduites ; plan traduit sans vérifier que
+le générateur le redonne, comparaison sensible à l'ordre des champs, titre d'autres paramètres ou fin de titre inconnue
+acceptés, paramètres refusés qui font échouer la page, séances françaises dans le plan traduit, plan traduit annoncé
+comme français, mention « (copie) » perdue en anglais ou enregistrée en anglais ; avis du coaching en français, code
+d'avis emprunté aux propriétés de l'objet ; accord du coaching enregistré en français, langue non transmise par
+l'action, avertissement, case ou bouton toujours en français ; refus non traduits (plan introuvable, proposition
+introuvable, coach sans rôle, avertissement non lu, suivi terminé) ; réponses des actions, retours ou demande de
+connexion en français ; plan ou séance en français non marqués, mention santé anglaise prise pour du français ; texte
+anglais resté en français, marque `{max}` ou balise du lien vers l'espace coach perdues ; dans le navigateur : page
+ouverte à l'indexation, note « tel qu'enregistré » absente, plan gardé en français montré sans traduction, dates, avis
+ou titre de l'onglet en français, date impossible sans message, liste qui mène à la page française, lien vers l'espace
+coach non signalé, retour de connexion vers une autre page. En préparant ces erreurs, un manque est apparu : aucun test
+ne vérifiait que la page d'un plan, son calendrier et sa modification restent hors indexation ; un parcours le vérifie
+maintenant.
+
+Dernière CI verte mesurée avant ce commit : `4e40d95`, correction du générateur de plan (exécution 50898903945 : 809
+unitaires, 205 PostgreSQL, parcours 262 sur le fichier JSON et 268 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20,
+exercice de restauration sur 50 210 lignes : restauration vérifiée 1,11 s). La CI de chaque commit poussé est visible
 dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
@@ -436,24 +455,26 @@ dédié, jamais depuis le domaine principal.
 - **Interface anglaise partielle et non relue** : le mécanisme, la mise en page commune, l'accueil, les pages des
   comptes, les quatre pages légales, le plan du site, les questions fréquentes, le contact, l'abonnement, la rubrique
   S'entraîner, trois outils, l'import d'une sortie, le générateur de plan, la rubrique Apprendre, les cours, la
-  vidéothèque, la rubrique Santé, la page de la communauté, la sortie de Montréal et trois parties de Mon espace
-  (tableau de bord, journal, page d'une sortie ; profil, connexions, sécurité du compte ; confidentialité et données)
-  existent, éteints par défaut (`RUNAX_LANGUES`). Allumer l'anglais sans relecture publierait une traduction non
-  vérifiée. Les pages légales anglaises traduisent la version courte publiée : le juriste doit les relire avant
-  l'ouverture de l'inscription en anglais, avec la question de la langue des conditions (Charte de la langue française,
-  article 55 ; `docs/a-confirmer.md`, point 7), comme les textes anglais des accords (accord « santé », avertissement du
-  coaching) : chaque accord garde la version et la langue du texte lu (migration 0009). Les deux fiches de santé
-  marquées « à valider par un kinésithérapeute » le restent dans les deux langues : la relecture vaudra pour les deux ;
-  de même, la sortie de Montréal reste « à confirmer » et un plan d'exemple « à valider par un entraîneur » dans les
-  deux langues. Après une inscription en anglais, Mon espace s'ouvre en anglais ; sa modération, « Mes plans » et le
-  coaching restent en français, signalés « FR ». Une sortie importée depuis la page anglaise s'ouvre dans sa page
-  anglaise, et son titre automatique reste dans la langue de l'import (« Other, December 10, 2026 ») ; un plan
-  enregistré depuis le générateur anglais est gardé en français dans « Mes plans », titre et séances compris. La page
-  d'une sortie partagée, le profil d'un membre et la page Athlète et coach restent en français, signalés « FR » depuis
-  les pages anglaises. Toutes les instances doivent servir les mêmes langues : les liens des courriels en dépendent,
-  comme l'indice sous la langue des courriels. La parade à la navigation côté client entre deux langues (balise `a` et
-  gardien) dépend du comportement de Next.js : après une mise à jour de Next.js, repasser `tests/e2e/langues.spec.ts`
-  (`docs/decisions.md`, « Interface en anglais »).
+  vidéothèque, la rubrique Santé, la page de la communauté, la sortie de Montréal et quatre parties de Mon espace
+  (tableau de bord, journal, page d'une sortie ; profil, connexions, sécurité du compte ; confidentialité et données ;
+  plans enregistrés, coaching) existent, éteints par défaut (`RUNAX_LANGUES`). Allumer l'anglais sans relecture
+  publierait une traduction non vérifiée. Les pages légales anglaises traduisent la version courte publiée : le juriste
+  doit les relire avant l'ouverture de l'inscription en anglais, avec la question de la langue des conditions (Charte de
+  la langue française, article 55 ; `docs/a-confirmer.md`, point 7), comme les textes anglais des accords (accord
+  « santé », avertissement du coaching) : chaque accord garde la version et la langue du texte lu (migration 0009). Les
+  deux fiches de santé marquées « à valider par un kinésithérapeute » le restent dans les deux langues : la relecture
+  vaudra pour les deux ; de même, la sortie de Montréal reste « à confirmer » et un plan d'exemple « à valider par un
+  entraîneur » dans les deux langues. Après une inscription en anglais, Mon espace s'ouvre en anglais ; sa modération et
+  l'espace coach restent en français, signalés « FR ». L'avertissement du coaching s'accepte dans la langue de la page.
+  Une sortie importée depuis la page anglaise s'ouvre dans sa page anglaise, et son titre automatique reste dans la
+  langue de l'import (« Other, December 10, 2026 ») ; un plan enregistré est gardé en français et montré dans la langue
+  de la page ; si le générateur a changé depuis, la page anglaise le montre en français et le dit : toute correction du
+  générateur qui change des plans aura cet effet sur ceux d'avant. La page d'une sortie partagée, le profil d'un membre
+  et la page Athlète et coach restent en français, signalés « FR » depuis les pages anglaises. Toutes les instances
+  doivent servir les mêmes langues : les liens des courriels en dépendent, comme l'indice sous la langue des courriels.
+  La parade à la navigation côté client entre deux langues (balise `a` et gardien) dépend du comportement de Next.js :
+  après une mise à jour de Next.js, repasser `tests/e2e/langues.spec.ts` (`docs/decisions.md`, « Interface en
+  anglais »).
 - **Stockage fichier** : un seul processus et un dossier persistant ; pas d'hébergement sans état tant que PostgreSQL
   n'est pas hébergé.
 - **Domaine** : un changement ne demande qu'un redémarrage (adresse lue au démarrage, vérifié). Le sous-domaine
@@ -490,16 +511,26 @@ ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration
 production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-fusion.md`, après accord écrit.
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans l'ordre
-proposé : suite de l'interface en anglais si RUNAX décide de la servir (D7 : le reste de Mon espace, dans cet ordre :
-« Mes plans », calendrier d'un plan et coaching, où l'avertissement du coaching, déjà traduit, sera accepté dans la
-langue de la page ; modération et espace coach ; puis la page d'une sortie partagée et le profil d'un membre ; la page
-Athlète et coach après la validation du palmarès ; les pages légales, la rubrique RUNAX, les outils, l'import d'une
-sortie, le générateur de plan, les cours, la vidéothèque, la rubrique Santé, la page de la communauté, la sortie de
-Montréal et trois parties de Mon espace sont traduits, à relire) ; suspension d'un compte, selon la décision du point
-1.5. Les choix de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, section 9 bis.
+proposé : dates tirées d'un instant (« Proposée le », « publié le », dates de la sécurité, de la modération, de
+l'administration et de l'import), qui affichent le jour UTC, donc le lendemain pour une action faite le soir à Montréal,
+à écrire au jour de Montréal ; suite de l'interface en anglais si RUNAX décide de la servir (D7 : modération et espace
+coach ; puis la page d'une sortie partagée et le profil d'un membre ; la page Athlète et coach après la validation du
+palmarès ; les pages légales, la rubrique RUNAX, les outils, l'import d'une sortie, le générateur de plan, les cours, la
+vidéothèque, la rubrique Santé, la page de la communauté, la sortie de Montréal et quatre parties de Mon espace sont
+traduits, à relire) ; suspension d'un compte, selon la décision du point 1.5. Les choix de design qui attendent RUNAX
+sont dans `docs/directive-internationale.md`, section 9 bis.
 
 Fait depuis la mise à jour précédente :
 
+- **Interface en anglais, 14e partie : Mon espace, quatrième partie** (éteinte par défaut) : les plans enregistrés
+  (liste, plan, calendrier, modification, copie) et « Mon coaching » répondent sous `/en/mon-espace/plans…` et
+  `/en/mon-espace/coaching`, hors indexation dans les deux langues. Un plan reste gardé en français : la page anglaise
+  le régénère en anglais seulement si le générateur redonne exactement le plan gardé ; sinon elle le montre tel quel,
+  marqué comme français, et le dit. L'avertissement de responsabilité du coaching se lit et s'accepte dans la langue de
+  la page, et l'accord garde cette langue, sans nouvelle version du texte. Réponses, retours et refus que la personne
+  peut recevoir suivent la langue de la page ; les programmes du coach sont montrés tels qu'écrits. La modération,
+  l'espace coach et l'administration restent en français. Choix et raisons : `docs/decisions.md`, « Mon espace en
+  anglais, quatrième partie ».
 - **Générateur de plan : sortie longue du lundi** : une sortie longue choisie le lundi était ignorée (le lundi porte le
   numéro 0, que le générateur prenait pour une absence de choix) et tombait le dernier jour disponible. Une seule règle
   (`jourDeSortieLongue`) sert désormais au générateur et à la liste du formulaire, qui montre toujours le jour du plan,

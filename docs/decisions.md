@@ -2091,3 +2091,94 @@ anglais.
   unitaires) ; la liste revenue au jour choisi même décoché (parcours navigateur).
 - **Retour arrière** : revenir à l'ancienne condition dans `genererPlan` et à `p.sortieLongueJour` dans la liste ; les
   tests ajoutés échouent alors.
+
+## Mon espace en anglais, quatrième partie (21 décembre 2026)
+
+Quatorzième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit cinq pages
+de Mon espace : la liste des plans enregistrés, un plan, son calendrier, sa modification, et « Mon coaching »
+(proposition d'un coach, avertissement de responsabilité, suivi, programmes publiés). Elles répondent sous
+`/en/mon-espace/plans…` et `/en/mon-espace/coaching` seulement si l'anglais est servi ; elles demandent une session et
+restent hors indexation dans les deux langues. Les liens du tableau de bord (« My saved plans », « My coaching ») et du
+générateur (« View my plans ») y mènent maintenant, sans la marque « FR ». Restent en français : la modération et
+l'espace coach dans Mon espace, l'administration, la page d'une sortie partagée, le profil d'un membre et la page
+Athlète et coach.
+
+### Ce qui est traduit, et comment
+
+- **Choix** : les textes des plans sont dans `lib/i18n/textes/mes-plans.ts`, ceux du coaching dans
+  `lib/i18n/textes/coaching.ts`, même forme dans les deux langues, vérifiée par un test (marques `{nom}` et balise du
+  lien vers l'espace coach conservées, aucun texte vide, aucun mot français courant, aucun terme interdit). Le français
+  reprend mot pour mot les textes d'avant, vérifié par un test. Les réponses des actions et les refus que la personne
+  peut recevoir sont dans `messages/*.json` (« plan », « coaching ») ; un nouveau fichier,
+  `tests/unit/actions-plans-coaching.test.ts`, vérifie chaque réponse et chaque retour des actions, dans les deux
+  langues.
+- **Vocabulaire** : celui des pages déjà traduites (« My space », « sample », « approved by a coach », « Week 4 ·
+  lighter », « coach area ») ; « liability notice » pour l'avertissement de responsabilité, comme dans le registre
+  anglais ; « program » pour un programme, à la canadienne.
+- **Dates** : le jour où un plan a été enregistré s'écrit à l'heure de Montréal (« 21 déc. 2026 », « Dec 21, 2026 ») ;
+  les jours du calendrier, qui n'ont pas d'heure, ne sont jamais décalés (« lundi 4 janvier », « Monday, January 4 »).
+- **Retours** : modifier, dupliquer ou supprimer un plan, répondre à une proposition ou mettre fin au suivi ramène à la
+  page dans sa langue. Sans session, la connexion s'ouvre dans cette langue et ramène à la page demandée. Un plan
+  supprimé ou qui appartient à quelqu'un d'autre répond 404 dans la langue de la page.
+- **Programmes du coach** : montrés tels que le coach les a écrits, sans traduction. Leur langue n'est pas connue ; la
+  page ne prétend donc pas la connaître auprès des lecteurs d'écran.
+
+### Plan enregistré : gardé en français, montré dans la langue de la page
+
+- **Choix** : un plan enregistré reste gardé en français, titre et séances compris, comme depuis la dixième partie. Sur
+  une page anglaise, `planDansLaLangue` (`lib/domain/plans-enregistres.ts`) le régénère en anglais à partir de ses
+  paramètres, à deux conditions : le générateur d'aujourd'hui redonne exactement, en français, le plan gardé ; et le
+  titre est celui de ces paramètres, suivi ou non de la mention « (copie) ». La traduction montre alors le même plan,
+  séance pour séance. Rien n'est réécrit, ni dans la base ni dans le fichier.
+- **Si le générateur a changé depuis** : le plan est montré tel qu'il a été gardé, en français, avec une note (« This
+  plan is shown as it was saved, in French: the plan generator has changed since then. »). Un plan n'est jamais remplacé
+  par un autre sans le dire. Son titre et ses séances sont marqués comme français pour les lecteurs d'écran
+  (WCAG 3.1.2), dans la liste, sur sa page et dans le calendrier ; la mention santé, placée dans le même bloc, reste
+  dans la langue de la page.
+- **Raison** : garder le plan dans la langue de la page le figerait dans cette langue ; le garder dans les deux
+  demanderait une migration et ne réglerait pas le cas des plans déjà enregistrés ; traduire ses séances mot à mot
+  demanderait un second jeu de textes, à tenir égal à celui du générateur.
+- **Limite** : une future correction du générateur qui change des plans fera apparaître en français, sur les pages
+  anglaises, ceux qui ont été enregistrés avant elle. La correction de la sortie longue du lundi n'en touche aucun
+  (section précédente). La comparaison porte sur le contenu, pas sur l'ordre des champs.
+- **Copie et modification** : la mention « (copie) » est gardée en français et montrée « (copy) » en anglais, une fois
+  par copie. La page anglaise de modification reprend le formulaire du générateur, déjà traduit ; le serveur régénère et
+  garde le plan en français, et ses refus suivent la langue de la page.
+
+### Coaching : avertissement accepté dans la langue de la page
+
+- **Choix** : l'avertissement de responsabilité s'affiche dans la langue de la page, et l'accord est enregistré avec
+  cette langue, dans la même transaction que le début du suivi (`repondreAProposition`). La treizième partie
+  l'enregistrait toujours avec « fr », seul texte affiché alors. La version ne change pas : le texte anglais existait
+  déjà sous cette version (annexe B du registre anglais), et aucun nouvel accord n'est demandé. L'historique et l'export
+  n'ont pas eu à changer : ils donnent déjà la langue et le texte lu.
+- **Relecture** : avec ce lot, le texte anglais de l'avertissement devient visible pour la première fois, si l'anglais
+  est servi. Il fait partie des textes à faire relire par le juriste avant (`docs/a-confirmer.md`, point 7).
+- **Refus** : ceux que l'athlète peut recevoir suivent la langue de la page (case non cochée, réponse inconnue,
+  proposition introuvable, coach qui n'a plus son rôle, suivi déjà terminé, session fermée). Ceux du coach et de
+  l'équipe restent en français, la langue de leurs pages.
+- **Avis après une décision** : ils viennent toujours d'une liste fixe de codes, jamais d'un texte de l'adresse. Chaque
+  code a maintenant son texte anglais, y compris ceux des pages de l'équipe et du coach : aucune adresse ne peut faire
+  afficher du français sur la page anglaise.
+- **Rôle coach** : la personne qui a aussi le rôle coach voit, sur « My coaching », le lien vers l'espace coach, signalé
+  « FR ».
+
+### Parcours navigateur et erreurs volontaires
+
+- **Choix** : quatre nouveaux parcours sur le second serveur (anglais servi). Plans : renvoi vers la connexion anglaise
+  sans session, liste vide, plan enregistré depuis le générateur anglais, plan ouvert, modification (un refus du serveur
+  puis douze semaines), copie relue en anglais puis en français, calendrier et date impossible, suppression, puis 404 en
+  anglais. Plan que le générateur ne redonne plus : le parcours change la durée d'une séance dans la base, comme si le
+  générateur avait changé, et vérifie la note et les marques de langue ; il est donc réservé à PostgreSQL. Coaching sans
+  proposition : page vide et avis d'une liste fixe. Coaching complet : proposition, avertissement en anglais, refus sans
+  la case, accord enregistré avec « en » (historique et export), programme publié, fin du suivi, puis refus d'une
+  nouvelle proposition ; il est réservé à PostgreSQL, parce que l'équipe doit confirmer son adresse et que le second
+  serveur n'envoie pas de courriel. Les contrôles d'accessibilité (WCAG 2.2 AA) passent sur chaque page, sur ordinateur
+  et sur téléphone.
+- **Erreurs volontaires** : soixante-neuf erreurs introduites une à une font chacune échouer au moins un test,
+  quarante-huit dans les tests unitaires et vingt et une dans des versions construites, jouées dans un navigateur sur
+  PostgreSQL. En les préparant, un manque est apparu : aucun test ne vérifiait que la page d'un plan, son calendrier et
+  sa modification restent hors indexation ; le premier parcours le vérifie maintenant.
+- **Retour arrière** : retirer une entrée de `PAGES_TRADUITES` remet son adresse anglaise en 404 ; les liens des pages
+  anglaises mènent de nouveau à la page française, signalée « FR », et l'avertissement du coaching s'y accepte de
+  nouveau en français. Les accords déjà donnés en anglais gardent leur langue. Aucune migration.

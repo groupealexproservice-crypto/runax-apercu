@@ -46,9 +46,10 @@ Ce document liste ce qui est en place et ce qui reste à faire. Il ne remplace p
   Quand la version change, un compte sur une version antérieure est renvoyé vers `/compte/politique` (ce qui change,
   lien vers le texte complet, case à cocher) avant d'utiliser Mon espace ou les fonctions des membres ; l'export, le
   retrait d'un accord, la suppression du compte et la déconnexion lui restent ouverts (`docs/decisions.md`).
-- **Avertissement de responsabilité du coaching** : accepter un suivi exige de cocher « J'ai lu cet avertissement et
-  je l'accepte » ; l'acceptation est inscrite au registre dans la même transaction que le début du suivi. Le texte
-  rappelle que le coaching est un accompagnement sportif, pas un suivi médical.
+- **Avertissement de responsabilité du coaching** : accepter un suivi exige de cocher « J'ai lu cet avertissement et je
+  l'accepte » ; l'acceptation est inscrite au registre, avec la version et la langue du texte lu, dans la même
+  transaction que le début du suivi. Le texte rappelle que le coaching est un accompagnement sportif, pas un suivi
+  médical.
 - **Analyse avant migration** : l'outil de migration refuse des données hors bornes (âge, pays, fréquence) et une
   fréquence cardiaque sans accord actif ou hors d'un fichier importé (règles `hors-bornes` et `sans-accord`).
 

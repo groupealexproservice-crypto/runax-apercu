@@ -51,8 +51,8 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/outils/import',
     // Générateur de plan (docs/decisions.md, « Générateur de plan en anglais ») : ses textes dans
     // lib/i18n/textes/plans.ts ; objectifs, jours et séances dans lib/domain/plan.ts ; messages de la vérification et
-    // de l'enregistrement dans messages/*.json (« plan »). Un plan enregistré l'est en français : « Mes plans », dans
-    // Mon espace, n'est pas traduit ; ses liens y mènent, signalés.
+    // de l'enregistrement dans messages/*.json (« plan »). Un plan enregistré est gardé en français ; « Mes plans »,
+    // dans Mon espace, le montre dans la langue de la page.
     '/entrainement/plans',
     // Rubrique Apprendre (docs/decisions.md, « Cours en anglais ») : la page de la rubrique, les six fiches de cours et
     // Méthodes du monde dans lib/contenu/apprendre-en.ts ; la vidéothèque, ses textes dans lib/i18n/textes/videos.ts et
@@ -81,8 +81,8 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/communaute/sortie-montreal',
     // Mon espace, 1re partie (docs/decisions.md, « Mon espace en anglais ») : menu, tableau de bord, journal, nouvelle
     // sortie, page d'une sortie, sa modification et son partage ; textes dans lib/i18n/textes/espace.ts, messages des
-    // actions dans messages/*.json (« run »). Pages privées, hors indexation. Les autres pages de Mon espace
-    // restent en français : leurs liens y mènent, signalés.
+    // actions dans messages/*.json (« run »). Pages privées, hors indexation. La modération et l'espace coach restent
+    // en français : leurs liens y mènent, signalés.
     '/mon-espace',
     '/mon-espace/sorties',
     '/mon-espace/sorties/nouvelle',
@@ -96,9 +96,18 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace/securite',
     // Mon espace, 3e partie (docs/decisions.md, « Mon espace en anglais, troisième partie ») : confidentialité et
     // données ; textes dans lib/i18n/textes/confidentialite.ts, textes des accords dans lib/domain/consentements.ts
-    // (chaque accord garde la langue du texte lu), messages des actions dans messages/*.json (« consents »). Modération,
-    // plans et coaching restent en français : leurs liens y mènent, signalés.
+    // (chaque accord garde la langue du texte lu), messages des actions dans messages/*.json (« consents »).
     '/mon-espace/confidentialite',
+    // Mon espace, 4e partie (docs/decisions.md, « Mon espace en anglais, quatrième partie ») : plans enregistrés
+    // (liste, plan, calendrier, modification) et coaching de l'athlète ; textes dans lib/i18n/textes/mes-plans.ts et
+    // coaching.ts, messages des actions dans messages/*.json (« plan », « coaching »). Un plan est gardé en français et
+    // montré dans la langue de la page (planDansLaLangue, lib/domain/plans-enregistres.ts) ; un programme est montré tel
+    // que le coach l'a écrit.
+    '/mon-espace/plans',
+    '/mon-espace/plans/[id]',
+    '/mon-espace/plans/[id]/calendrier',
+    '/mon-espace/plans/[id]/modifier',
+    '/mon-espace/coaching',
   ],
 };
 

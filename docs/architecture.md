@@ -28,8 +28,9 @@ l'accueil, les huit pages des comptes, les quatre pages légales, le plan du sit
 l'abonnement, la rubrique S'entraîner, la page des outils, trois outils (chronomètre, minuteur d'intervalles,
 calculateur d'allure), la rubrique Apprendre, ses six cours, la page Méthodes du monde, la vidéothèque, la rubrique
 Santé et ses quatre fiches, la page de la communauté, la sortie de Montréal, l'import d'une sortie, le générateur de
-plan et une première partie de Mon espace (menu, tableau de bord, journal, nouvelle sortie, page d'une sortie et sa
-modification, puis profil, connexions et sécurité du compte ; une entrée de la liste peut avoir un segment variable,
+plan et Mon espace, sauf la modération et l'espace coach (menu, tableau de bord, journal, nouvelle sortie, page d'une
+sortie et sa modification, profil, connexions, sécurité du compte, confidentialité et données, plans enregistrés avec
+leur calendrier et leur modification, coaching ; une entrée de la liste peut avoir un segment variable,
 « /mon-espace/sorties/[id] », qui vaut pour un seul segment non vide). Leurs textes, ceux des formulaires et les
 messages renvoyés par les actions sont dans `messages/*.json` et `lib/i18n/textes/` ; un lien placé dans une phrase
 s'écrit entre balises, rendues par `texteRiche` (`components/i18n/riche.tsx`) ; un nombre placé dans une phrase s'écrit
@@ -52,12 +53,14 @@ La carte d'une sortie écrit sa date, sa distance et son type dans la langue de 
 la langue de la page (`components/outils/libelles-import.ts`) ; la validation d'une sortie (`validerSortie`) répond dans
 la langue de la page qui envoie le formulaire, en français par défaut. Le générateur de plan nomme objectifs, jours et
 séances dans la langue de la page (`libelleObjectif`, `nomJour`, `genererPlan`, `lib/domain/plan.ts`) ; un plan
-enregistré est généré en français, pour « Mes plans », qui n'est pas traduit. Choix et limites : `docs/decisions.md`,
-« Interface en anglais », « Comptes en anglais », « Pages légales en anglais », « Rubrique RUNAX en anglais », « Outils
-en anglais », « Cours en anglais », « Santé en anglais », « Communauté en anglais », « Import en anglais », « Générateur
-de plan en anglais », « Mon espace en anglais, première partie », « Mon espace en anglais, deuxième partie » et « Mon
-espace en anglais, troisième partie ». Les textes des accords existent dans les deux langues sous une même version ;
-chaque accord garde la langue du texte lu (`lib/domain/consentements.ts`, migration 0009).
+enregistré est gardé en français, et « Mes plans » le montre dans la langue de la page : régénéré en anglais si le
+générateur redonne exactement le plan gardé, sinon tel quel, marqué comme français, avec une note (`planDansLaLangue`,
+`lib/domain/plans-enregistres.ts`). Choix et limites : `docs/decisions.md`, « Interface en anglais », « Comptes en
+anglais », « Pages légales en anglais », « Rubrique RUNAX en anglais », « Outils en anglais », « Cours en anglais »,
+« Santé en anglais », « Communauté en anglais », « Import en anglais », « Générateur de plan en anglais », « Mon espace
+en anglais, première partie », « Mon espace en anglais, deuxième partie », « Mon espace en anglais, troisième partie »
+et « Mon espace en anglais, quatrième partie ». Les textes des accords existent dans les deux langues sous une même
+version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.ts`, migration 0009).
 
 ## Sécurité
 
@@ -152,7 +155,7 @@ chaque accord garde la langue du texte lu (`lib/domain/consentements.ts`, migrat
 - **Outils de l'équipe** (`lib/serveur/equipe.ts`, `lib/actions/administration.ts`, `app/administration/comptes/page.tsx`) : recherche exacte d'un compte par pseudo ou adresse (l'adresse n'est jamais renvoyée) et suppression à la place de la personne, par `retirerCompte`, avec l'entrée « Compte supprimé » au nom de l'équipe et la ligne `runax:suppression-compte`. Le compte connecté et les comptes de `RUNAX_ADMIN_EMAILS` sont refusés. `scripts/sessions.ts` (`npm run sessions:revoquer -- --toutes`) ferme toutes les sessions par `DepotSessions.supprimerToutes`.
 - **Avis d'incident de confidentialité** (`lib/domain/avis-incident.ts`, `lib/serveur/avis-incident.ts`, `lib/actions/avis-incident.ts`, `app/administration/avis/`, migration 0006) : l'équipe écrit le texte une fois, en français et en anglais, en six rubriques, et choisit tous les comptes ou une liste de pseudos ou d'adresses exactes ; une ligne sans compte bloque la préparation. La page de l'avis montre le courriel tel qu'il partira (`composerCourriel`) ; l'envoi exige la case du registre et le mot `ENVOYER`. Il met un message `avis-incident` par compte dans la file (`DepotCourriels.mettreEnFileAvis`, une seule requête), inscrit « Avis d'incident envoyé » au journal d'audit et vide la liste des comptes choisis. Le texte n'est pas copié dans les messages : la file le relit dans l'avis au moment de l'envoi, dans la langue du compte, et annule un message dont l'avis n'est plus « envoyé ». Une version préparée s'envoie dans les 7 jours ; un avis envoyé est gardé 60 jours, puis retiré avec ses messages (clé étrangère `ON DELETE CASCADE`).
 - **Plans enregistrés** (`lib/serveur/plans-enregistres.ts`) : une liste par compte, au plus 10. Le serveur régénère chaque plan à partir de paramètres vérifiés ; le navigateur ne fournit jamais les séances. Une personne ne voit et ne supprime que ses plans (`/mon-espace/plans`). Elle peut modifier les paramètres d'un plan (le contenu est régénéré, l'identifiant et la date de création sont gardés), en copier un (la copie compte dans la limite) et le placer dans un calendrier (`/mon-espace/plans/[id]/calendrier`) : le calendrier ne stocke aucune date et n'envoie aucun rappel.
-- **Rôle coach et suivi** (`lib/serveur/coaching.ts`, `lib/actions/coaching.ts`) : l'équipe accorde le rôle et propose une affectation ; l'athlète accepte ou refuse ; le coach rédige, puis publie. Les règles sont vérifiées côté serveur à chaque action, à partir de la session. Les décisions de l'équipe sont inscrites dans le journal d'audit. Les avis affichés après une décision viennent d'une liste fixe (`lib/domain/coaching.ts`), jamais d'un texte présent dans l'adresse.
+- **Rôle coach et suivi** (`lib/serveur/coaching.ts`, `lib/actions/coaching.ts`) : l'équipe accorde le rôle et propose une affectation ; l'athlète accepte ou refuse ; le coach rédige, puis publie. Les règles sont vérifiées côté serveur à chaque action, à partir de la session. Les décisions de l'équipe sont inscrites dans le journal d'audit. Les avis affichés après une décision viennent d'une liste fixe (`lib/domain/coaching.ts`), jamais d'un texte présent dans l'adresse. Ces avis et les refus que l'athlète peut recevoir suivent la langue de la page, comme l'avertissement qu'il faut accepter ; l'espace coach et l'administration restent en français.
 - **Versions des programmes** (verrou optimiste) : une modification ou un changement de statut transmet la version lue avec la page (date de modification du programme). Si le programme a changé entre-temps, dans un autre onglet ou sur un autre appareil, l'écriture est refusée au lieu d'écraser la version la plus récente, et le texte saisi reste affiché. Le coach publie donc ce qu'il a vu. Chaque écriture change la version, même deux écritures dans la même milliseconde.
 - **Données structurées** (`lib/donnees-structurees.ts`, `components/seo/DonneesStructurees.tsx`) : organisation et site sur l'accueil, fiche de cours sur chaque cours. Aucune note, aucun avis, aucune offre, aucun logo : le dépôt ne contient qu'une version SVG du logo. Le script porte le nonce du CSP.
 - **Données de test** : `.donnees-e2e/`, vidé avant chaque série Playwright.
@@ -240,7 +243,7 @@ autorisés) ; hors production, le mode console n'envoie rien et le mode smtp n'a
   `lib/serveur/vue.ts`) : un compte créé avec l'adresse de l'équipe par quelqu'un qui n'en reçoit pas les courriels n'a
   aucun droit.
 - **Gabarits** (`lib/serveur/courriel/gabarits.ts`) : texte brut, en français et en anglais selon la langue choisie dans
-  « Sécurité ». Les pages du site restent en français pour l'instant.
+  « Sécurité ». La langue des pages se choisit à part (section « Langues »).
 - **Tâches planifiées** (`lib/serveur/taches.ts`, démarrées par `instrumentation.ts`) : chaque minute
   (`RUNAX_TACHES_INTERVALLE_S`, 0 pour les arrêter sur une instance), la file est traitée, puis tout ce qui a atteint
   sa durée de conservation est purgé, dans une transaction : sessions et jetons expirés, nouvelles adresses jamais
