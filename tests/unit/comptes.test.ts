@@ -171,9 +171,14 @@ describe('présentation', () => {
 
 describe('suppression de compte', () => {
   it('exige le mot exact, sans tenir compte des espaces autour', () => {
-    expect(confirmationSuppressionValide(' SUPPRIMER ')).toBe(true);
-    expect(confirmationSuppressionValide('supprimer')).toBe(false);
-    expect(confirmationSuppressionValide('')).toBe(false);
+    expect(confirmationSuppressionValide(' SUPPRIMER ', 'fr')).toBe(true);
+    expect(confirmationSuppressionValide('supprimer', 'fr')).toBe(false);
+    expect(confirmationSuppressionValide('', 'fr')).toBe(false);
+    // Le mot suit la langue de la page : celui de l'autre langue ne vaut pas.
+    expect(confirmationSuppressionValide(' DELETE ', 'en')).toBe(true);
+    expect(confirmationSuppressionValide('delete', 'en')).toBe(false);
+    expect(confirmationSuppressionValide('SUPPRIMER', 'en')).toBe(false);
+    expect(confirmationSuppressionValide('DELETE', 'fr')).toBe(false);
   });
 });
 

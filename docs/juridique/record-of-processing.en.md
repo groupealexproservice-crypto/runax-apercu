@@ -115,12 +115,12 @@
 
 ### T8 — Record of consents
 
-| Heading   | Content                                                                                                   |
-| --------- | --------------------------------------------------------------------------------------------------------- |
-| Purpose   | Prove each specific consent (health data, coaching liability notice)                                      |
-| Data      | Type, version of the text read, date given, date withdrawn (withdrawal dates the line without erasing it) |
-| Retention | As long as the account exists                                                                             |
-| Code      | `lib/serveur/consentements.ts`                                                                            |
+| Heading   | Content                                                                                                                |
+| --------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Purpose   | Prove each specific consent (health data, coaching liability notice)                                                   |
+| Data      | Type, version and language of the text read, date given, date withdrawn (withdrawal dates the line without erasing it) |
+| Retention | As long as the account exists                                                                                          |
+| Code      | `lib/serveur/consentements.ts`                                                                                         |
 
 ### T9 — Community
 
@@ -258,8 +258,9 @@ No contract is signed and no account has been created to date.
 
 ## Annex B — Consent texts in force (source: `lib/domain/consentements.ts`)
 
-The French text is the one shown on the site and the one people agree to; the English text is a translation for
-review.
+The French text (annex B of the French record) and the English text share the same version. The site shows the text
+in the language of the page, and each consent keeps the language of the text read with its version (record T8). The
+English text is shown only if English is served; it remains to be reviewed by the lawyer before it is.
 
 **Heart rate of my imported activities** (type `sante`, version 2026-12-13)
 

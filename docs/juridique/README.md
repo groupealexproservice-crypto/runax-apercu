@@ -28,12 +28,12 @@ Les pages publiées ont une traduction anglaise de leur version courte (`lib/con
 Quatre éléments viennent d'une seule source dans le code et sont repris **mot pour mot** dans les brouillons. Le test
 `tests/unit/juridique.test.ts` échoue si l'un d'eux change d'un côté seulement :
 
-| Élément                            | Source                                                | Repris dans                                                      |
-| ---------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------- |
-| Durées de conservation (fr et en)  | `lib/domain/conservation.ts` (`lignesConservation`)   | Politiques (section 9) et registres (annexe A)                   |
-| Âge minimal par pays               | `lib/domain/age.ts` (table par défaut)                | Règles pour les mineurs (section 2), dans les deux langues       |
-| Règles de la communauté            | `lib/domain/moderation.ts` (`REGLES_COMMUNAUTE`)      | Conditions d'utilisation (section 8) ; même nombre en anglais    |
-| Textes des accords et leur version | `lib/domain/consentements.ts` (`TEXTES_CONSENTEMENT`) | Registre français (annexe B) ; versions dans le registre anglais |
+| Élément                            | Source                                                | Repris dans                                                     |
+| ---------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------- |
+| Durées de conservation (fr et en)  | `lib/domain/conservation.ts` (`lignesConservation`)   | Politiques (section 9) et registres (annexe A)                  |
+| Âge minimal par pays               | `lib/domain/age.ts` (table par défaut)                | Règles pour les mineurs (section 2), dans les deux langues      |
+| Règles de la communauté            | `lib/domain/moderation.ts` (`REGLES_COMMUNAUTE`)      | Conditions d'utilisation (section 8) ; même nombre en anglais   |
+| Textes des accords et leur version | `lib/domain/consentements.ts` (`TEXTES_CONSENTEMENT`) | Registres français et anglais (annexe B), chacun dans sa langue |
 
 Le même test vérifie aussi que chaque brouillon porte la mention de brouillon, que le prix de l'abonnement reste
 35 $ CA HT, qu'aucun terme interdit par la consigne éditoriale n'y figure, et que chaque fichier du dépôt cité entre

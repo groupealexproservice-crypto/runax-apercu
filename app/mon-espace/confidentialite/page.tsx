@@ -1,93 +1,92 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { AccordSante } from '@/components/compte/AccordSante';
 import { FormulaireSuppression } from '@/components/compte/FormulaireSuppression';
+import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { accordActif, accordEnCours, TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
+import { formaterDateHeure } from '@/lib/domain/validation';
+import { getT } from '@/lib/i18n/messages';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesConfidentialite } from '@/lib/i18n/textes/confidentialite';
+import { textesEspace } from '@/lib/i18n/textes/espace';
 import { consentementsDe } from '@/lib/serveur/consentements';
 import { journalDe } from '@/lib/serveur/journal';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-const formatDate = new Intl.DateTimeFormat('fr-CA', {
-  dateStyle: 'long',
-  timeStyle: 'short',
-  timeZone: 'America/Montreal',
-});
-
-export const metadata: Metadata = {
-  title: 'Confidentialité et données',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = textesConfidentialite[await langueDeLaRequete()].page;
+  return { title: t.metaTitre, robots: { index: false, follow: false } };
+}
 
 export default async function Page() {
   // Ouverte même sans accord à la politique en vigueur : export, retrait d'un accord et suppression du compte.
   const usager = await exigerUsager('/mon-espace/confidentialite', { memeSansAccord: true });
+  const langue = await langueDeLaRequete();
+  const t = textesConfidentialite[langue].page;
   const [historique, journal] = await Promise.all([consentementsDe(usager.id), journalDe(usager.id)]);
   const actif = accordActif(historique, 'sante');
   const sortiesAvecFrequence = journal.filter((s) => s.fcMoyenne !== null || s.fcMax !== null).length;
   return (
     <>
       <PageHero
-        kicker="Mon espace"
-        title="Confidentialité et données"
-        lead="Vous pouvez consulter vos données, les emporter ou supprimer votre compte."
+        kicker={textesEspace[langue].fil.espace}
+        title={t.titre}
+        lead={t.lead}
         crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/mon-espace', label: 'Mon espace' },
-          { label: 'Confidentialité' },
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/mon-espace', label: textesEspace[langue].fil.espace },
+          { label: t.fil },
         ]}
       />
       <section className="sec">
         <div className="wrap--narrow">
           <section aria-labelledby="export-titre">
-            <h2 id="export-titre">Exporter mes données</h2>
-            <p>
-              Un fichier JSON contient votre compte, vos sorties, vos commentaires, vos bravos, vos blocages et
-              l’historique de vos accords. Le mot de passe et les jetons de session n’y figurent jamais.
-            </p>
+            <h2 id="export-titre">{t.exportTitre}</h2>
+            <p>{t.exportTexte}</p>
             <div className="btn-row">
+              {/* Route de téléchargement, la même dans les deux langues (app/mon-espace/export/route.ts). */}
               <a className="btn btn--primary" href="/mon-espace/export" download>
-                Télécharger mes données (JSON)
+                {t.exportBouton}
               </a>
             </div>
           </section>
 
           <section aria-labelledby="sante-titre">
-            <h2 id="sante-titre">Données de santé</h2>
-            <p>
-              Les fichiers de montre contiennent souvent la fréquence cardiaque. RUNAX ne la garde qu’avec votre accord
-              exprès, et elle n’est visible que par vous.
-            </p>
+            <h2 id="sante-titre">{t.santeTitre}</h2>
+            <p>{t.santeTexte}</p>
             <AccordSante
-              accordeLe={actif ? formatDate.format(new Date(actif.accordeLe)) : null}
+              accordeLe={actif ? formaterDateHeure(actif.accordeLe, langue) : null}
               aJour={accordEnCours(historique, 'sante') !== null}
               sortiesConcernees={sortiesAvecFrequence}
             />
           </section>
 
           <section aria-labelledby="accords-titre">
-            <h2 id="accords-titre">Historique de mes accords</h2>
+            <h2 id="accords-titre">{t.historiqueTitre}</h2>
             {historique.length === 0 ? (
-              <p className="small">Aucun accord particulier pour l’instant.</p>
+              <p className="small">{t.historiqueAucun}</p>
             ) : (
-              <div className="table-wrap">
+              // Sur un écran étroit, le tableau défile (en anglais, les dates sont plus longues) : la zone se rejoint
+              // au clavier pour le faire défiler, comme le tableau des signalements de la page Modération.
+              <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="accords-legende">
                 <table className="table">
-                  <caption>Accords donnés, avec la version du texte lu</caption>
+                  <caption id="accords-legende">{t.historiqueLegende}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">Accord</th>
-                      <th scope="col">Version</th>
-                      <th scope="col">Donné le</th>
-                      <th scope="col">Retiré le</th>
+                      <th scope="col">{t.colonneAccord}</th>
+                      <th scope="col">{t.colonneVersion}</th>
+                      <th scope="col">{t.colonneDonne}</th>
+                      <th scope="col">{t.colonneRetire}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {historique.map((c) => (
                       <tr key={c.id}>
-                        <td>{TEXTES_CONSENTEMENT[c.type].titre}</td>
+                        <td>{TEXTES_CONSENTEMENT[c.type].textes[langue].titre}</td>
                         <td>{c.version}</td>
-                        <td>{formatDate.format(new Date(c.accordeLe))}</td>
-                        <td>{c.retireLe ? formatDate.format(new Date(c.retireLe)) : 'En cours'}</td>
+                        <td>{formaterDateHeure(c.accordeLe, langue)}</td>
+                        <td>{c.retireLe ? formaterDateHeure(c.retireLe, langue) : t.enCours}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -97,26 +96,22 @@ export default async function Page() {
           </section>
 
           <section aria-labelledby="visibilite-titre">
-            <h2 id="visibilite-titre">Ce que voient les autres membres</h2>
+            <h2 id="visibilite-titre">{t.visibiliteTitre}</h2>
             <ul className="liste-regles">
-              <li>Vos sorties : seulement celles que vous partagez, avec leur titre, leurs chiffres et leurs notes.</li>
-              <li>Votre profil : seulement s’il est public.</li>
-              <li>Aucune position GPS : les traces ne sont jamais conservées, seulement le résumé de la sortie.</li>
-              <li>Aucune donnée de santé : la fréquence cardiaque n’est jamais montrée aux membres ni aux coachs.</li>
+              {t.visibilite.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
             </ul>
           </section>
 
           <section aria-labelledby="suppression-titre">
-            <h2 id="suppression-titre">Supprimer mon compte</h2>
-            <p>
-              La suppression efface votre compte, vos sorties, vos commentaires, vos bravos, vos blocages et
-              l’historique de vos accords. Les signalements que vous avez envoyés sont retirés. Elle est définitive.
-            </p>
+            <h2 id="suppression-titre">{t.suppressionTitre}</h2>
+            <p>{t.suppressionTexte}</p>
             <FormulaireSuppression />
           </section>
 
           <p className="small">
-            <Link href="/legal/confidentialite">Lire la politique de confidentialité</Link>
+            <Lien href="/legal/confidentialite">{t.politique}</Lien>
           </p>
         </div>
       </section>

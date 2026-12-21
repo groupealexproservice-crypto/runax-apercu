@@ -6,32 +6,63 @@
  *   Sans cet accord, rien n'est gardé ; au retrait, les valeurs déjà gardées sont effacées.
  * - « avertissement-coaching » : l'athlète a lu l'avertissement de responsabilité avant d'accepter un coach.
  *
- * Chaque accord est horodaté et lié à la version du texte lu. Un nouveau texte (nouvelle version) demande un nouvel
- * accord. Fonctions pures.
+ * Chaque accord est horodaté et lié à la version du texte lu, et à sa langue. Un nouveau texte (nouvelle version)
+ * demande un nouvel accord. Fonctions pures.
+ *
+ * Chaque texte existe en français et en anglais, sous une même version : la personne accepte le texte dans la langue
+ * de la page, et cette langue est enregistrée avec l'accord (preuve de ce qui a été lu, RGPD article 7.1). Un texte déjà
+ * présenté ne change plus, dans aucune langue : le corriger demande une nouvelle version, donc un nouvel accord de
+ * toutes les personnes concernées. Le texte anglais n'est présenté que si l'anglais est servi (RUNAX_LANGUES) ; il
+ * reprend mot pour mot la traduction du registre des traitements (docs/juridique), à relire par le juriste.
  */
+
+import type { Locale } from '@/lib/i18n/locales';
 
 export const TYPES_CONSENTEMENT = ['sante', 'avertissement-coaching'] as const;
 export type TypeConsentement = (typeof TYPES_CONSENTEMENT)[number];
 
-export interface TexteConsentement {
-  version: string;
+export interface TexteLu {
   titre: string;
   /** Texte présenté avant l'accord, et repris dans l'export des données. */
   texte: string;
 }
 
+export interface TexteConsentement {
+  /** Version commune aux deux langues. */
+  version: string;
+  textes: Readonly<Record<Locale, TexteLu>>;
+}
+
 export const TEXTES_CONSENTEMENT: Readonly<Record<TypeConsentement, TexteConsentement>> = {
   sante: {
     version: '2026-12-13',
-    titre: 'Fréquence cardiaque de mes sorties importées',
-    texte:
-      'J’accepte que RUNAX garde la fréquence cardiaque moyenne et maximale des fichiers que j’importe, pour l’afficher dans mon journal. Ce sont des données de santé : elles ne sont visibles que par moi. Ni les autres membres, ni les coachs, ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Je peux retirer cet accord à tout moment : les valeurs déjà gardées sont alors effacées.',
+    textes: {
+      fr: {
+        titre: 'Fréquence cardiaque de mes sorties importées',
+        texte:
+          'J’accepte que RUNAX garde la fréquence cardiaque moyenne et maximale des fichiers que j’importe, pour l’afficher dans mon journal. Ce sont des données de santé : elles ne sont visibles que par moi. Ni les autres membres, ni les coachs, ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Je peux retirer cet accord à tout moment : les valeurs déjà gardées sont alors effacées.',
+      },
+      en: {
+        titre: 'Heart rate of my imported activities',
+        texte:
+          'I agree that RUNAX keeps the average and maximum heart rate of the files I import, to show it in my log. This is health data: it is visible only to me. Neither other members, nor coaches, nor the assistant see it, and it serves no other purpose. I can withdraw this consent at any time: the values already kept are then erased.',
+      },
+    },
   },
   'avertissement-coaching': {
     version: '2026-12-13',
-    titre: 'Avertissement de responsabilité du coaching',
-    texte:
-      'Le coaching RUNAX est un accompagnement sportif. Il ne remplace ni un avis médical, ni un diagnostic, ni un traitement. Avant de commencer ou d’augmenter l’entraînement, en cas de douleur, de malaise, de maladie, de grossesse ou de blessure, je consulte un professionnel de la santé. Je reste seul juge de mon effort : j’adapte ou j’arrête une séance au moindre doute. Les allures et les plans proposés sont des repères, à valider avec mon coach.',
+    textes: {
+      fr: {
+        titre: 'Avertissement de responsabilité du coaching',
+        texte:
+          'Le coaching RUNAX est un accompagnement sportif. Il ne remplace ni un avis médical, ni un diagnostic, ni un traitement. Avant de commencer ou d’augmenter l’entraînement, en cas de douleur, de malaise, de maladie, de grossesse ou de blessure, je consulte un professionnel de la santé. Je reste seul juge de mon effort : j’adapte ou j’arrête une séance au moindre doute. Les allures et les plans proposés sont des repères, à valider avec mon coach.',
+      },
+      en: {
+        titre: 'Coaching liability notice',
+        texte:
+          'RUNAX coaching is sports guidance. It replaces neither medical advice, nor a diagnosis, nor a treatment. Before starting or increasing training, in case of pain, feeling unwell, illness, pregnancy or injury, I see a health professional. I remain the judge of my effort: I adapt or stop a session at the slightest doubt. The paces and plans proposed are benchmarks, to be validated with my coach.',
+      },
+    },
   },
 };
 

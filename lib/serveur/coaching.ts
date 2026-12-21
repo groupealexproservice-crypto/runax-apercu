@@ -334,7 +334,9 @@ export async function repondreAProposition(
     if (!(await estCoachDans(d, affectation.coachId))) throw new ErreurMetier(MESSAGE_PAS_COACH);
     if (accepte) {
       await d.usagers.verrouiller(athleteId);
-      await accorderDans(d, athleteId, 'avertissement-coaching', maintenant);
+      // L'avertissement se lit sur la page du coaching, servie en français seulement (lib/i18n/pages.ts) : le texte lu
+      // est le texte français.
+      await accorderDans(d, athleteId, 'avertissement-coaching', maintenant, 'fr');
     }
     await d.affectations.modifier(affectation.id, {
       statut: accepte ? 'active' : 'refusee',

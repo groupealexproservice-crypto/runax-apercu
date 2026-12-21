@@ -76,9 +76,10 @@ types du modèle, et ceux relus dans PostgreSQL.
 
 - **Forme** : version 1, collections connues, tableaux requis présents. Les collections ajoutées après coup (journal
   d'équipe, plans, coachs, affectations, programmes) peuvent manquer dans un ancien fichier : elles valent alors une
-  liste vide.
+  liste vide. Un accord sans langue, écrit avant la migration 0009, y est lu comme donné sur le texte français, comme
+  dans l'application (`completerDonnees`).
 - **Champs** : champ requis absent, champ inconnu, type, valeur hors de la liste permise (statuts, motifs, actions du
-  journal, rôles).
+  journal, rôles, langues).
 - **Textes** : caractère nul (refusé par PostgreSQL) et demi-paire de substitution isolée (remplacée en silence à
   l'écriture).
 - **Dates et heures** : un horodatage doit être un ISO 8601 avec fuseau explicite, à une date réelle du calendrier

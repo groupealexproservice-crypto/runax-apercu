@@ -305,16 +305,19 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
               ],
         ),
       },
-      // Accords particuliers, actifs ou retirés, avec la version du texte lu.
+      // Accords particuliers, actifs ou retirés, avec la version et la langue du texte lu ; titre et texte dans cette
+      // langue. Le texte d'une version remplacée n'est plus dans le code : texteLu vaut alors null.
       consentements: consentements.map((c) => {
         const texte = TEXTES_CONSENTEMENT[c.type];
+        const lu = texte.textes[c.langue];
         return {
           type: c.type,
-          titre: texte.titre,
+          titre: lu.titre,
           version: c.version,
+          langue: c.langue,
           accordeLe: c.accordeLe,
           retireLe: c.retireLe,
-          texteLu: c.version === texte.version ? texte.texte : null,
+          texteLu: c.version === texte.version ? lu.texte : null,
         };
       }),
       // Courriels de service envoyés ou prévus : nature, dates et état ; ni texte ni lien, sauf le texte d'un avis

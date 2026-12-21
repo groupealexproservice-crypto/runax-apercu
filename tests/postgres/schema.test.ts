@@ -140,8 +140,8 @@ decrireSiPostgres('contraintes du schéma PostgreSQL', () => {
     );
     await signalement('s1', 'athlete');
     await executer(
-      `INSERT INTO consentements (id, usager_id, type_consentement, version, accorde_le)
-       VALUES ('k1', 'athlete', 'sante', '2026-12-13', $1)`,
+      `INSERT INTO consentements (id, usager_id, type_consentement, version, accorde_le, langue)
+       VALUES ('k1', 'athlete', 'sante', '2026-12-13', $1, 'fr')`,
       [INSTANT],
     );
     await executer(
@@ -183,11 +183,11 @@ decrireSiPostgres('contraintes du schéma PostgreSQL', () => {
     await expect(age(17)).rejects.toMatchObject({ code: '23514' });
     await expect(age(null)).rejects.toMatchObject({ code: '23502' });
 
-    const accord = (id: string, type = 'sante', retireLe: string | null = null) =>
+    const accord = (id: string, type = 'sante', retireLe: string | null = null, langue: string | null = 'fr') =>
       executer(
-        `INSERT INTO consentements (id, usager_id, type_consentement, version, accorde_le, retire_le)
-         VALUES ($1, 'athlete', $2, '2026-12-13', $3, $4)`,
-        [id, type, INSTANT, retireLe],
+        `INSERT INTO consentements (id, usager_id, type_consentement, version, accorde_le, retire_le, langue)
+         VALUES ($1, 'athlete', $2, '2026-12-13', $3, $4, $5)`,
+        [id, type, INSTANT, retireLe, langue],
       );
     await accord('k1');
     await accord('k2', 'avertissement-coaching');
@@ -198,6 +198,27 @@ decrireSiPostgres('contraintes du schéma PostgreSQL', () => {
       constraint: 'consentements_retrait_apres_accord',
     });
     await expect(accord('k6', 'publicite')).rejects.toMatchObject({ code: '23514' });
+    // Langue du texte lu (migration 0009) : le français ou l'anglais, toujours donnée ; la colonne n'a pas de valeur
+    // par défaut, une écriture qui l'oublierait est refusée.
+    const retrait = '2026-12-14T10:00:00.000Z';
+    await accord('k7', 'sante', retrait, 'en');
+    await expect(accord('k8', 'sante', retrait, 'de')).rejects.toMatchObject({ code: '23514' });
+    await expect(accord('k9', 'sante', retrait, 'EN')).rejects.toMatchObject({ code: '23514' });
+    await expect(accord('k10', 'sante', retrait, null)).rejects.toMatchObject({ code: '23502' });
+    await expect(
+      executer(
+        `INSERT INTO consentements (id, usager_id, type_consentement, version, accorde_le, retire_le)
+         VALUES ('k11', 'athlete', 'sante', '2026-12-13', $1, $2)`,
+        [INSTANT, retrait],
+      ),
+    ).rejects.toMatchObject({ code: '23502' });
+    const langues = await executer(`SELECT id, langue FROM consentements ORDER BY id`);
+    expect(langues.rows).toEqual([
+      { id: 'k1', langue: 'fr' },
+      { id: 'k2', langue: 'fr' },
+      { id: 'k4', langue: 'fr' },
+      { id: 'k7', langue: 'en' },
+    ]);
 
     const sortie = (id: string, moyenne: number | null, max: number | null) =>
       executer(

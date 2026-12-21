@@ -36,7 +36,7 @@ import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0008';
+export const VERSION_SCHEMA = '0009';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -139,7 +139,7 @@ const COLONNES_AFFECTATION = `id, coach_id AS "coachId", athlete_id AS "athleteI
 const COLONNES_PROGRAMME = `id, coach_id AS "coachId", athlete_id AS "athleteId", titre, contenu, statut,
   cree_le AS "creeLe", modifie_le AS "modifieLe", publie_le AS "publieLe"`;
 
-const COLONNES_CONSENTEMENT = `id, usager_id AS "usagerId", type_consentement AS "type", version,
+const COLONNES_CONSENTEMENT = `id, usager_id AS "usagerId", type_consentement AS "type", version, langue,
   accorde_le AS "accordeLe", retire_le AS "retireLe"`;
 
 const COLONNES_DECISION = `id, signalement_id AS "signalementId", cible_type AS "cibleType", cible_id AS "cibleId",
@@ -998,9 +998,9 @@ export function depotsSurClient(client: Client): Depots {
       async inserer(c) {
         await requete(
           client,
-          `INSERT INTO consentements (id, usager_id, type_consentement, version, accorde_le, retire_le)
-           VALUES ($1, $2, $3, $4, $5, $6)`,
-          [c.id, c.usagerId, c.type, c.version, c.accordeLe, c.retireLe],
+          `INSERT INTO consentements (id, usager_id, type_consentement, version, langue, accorde_le, retire_le)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          [c.id, c.usagerId, c.type, c.version, c.langue, c.accordeLe, c.retireLe],
         );
       },
       async retirer(usagerId, type, retireLe) {

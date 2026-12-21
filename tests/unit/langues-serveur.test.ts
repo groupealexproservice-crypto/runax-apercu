@@ -82,11 +82,13 @@ describe('langue de la requête', () => {
       '/en/compte/connexion?suite=/mon-espace/sorties',
     );
     expect(await adresseDansLaLangue('/mon-espace/plans')).toBe('/mon-espace/plans');
-    // Deuxième partie : profil, connexions et sécurité suivent la langue ; la confidentialité reste en français.
+    // Deuxième et troisième parties : profil, connexions, sécurité et confidentialité suivent la langue ; la
+    // modération reste en français.
     expect(await adresseDansLaLangue('/mon-espace/profil')).toBe('/en/mon-espace/profil');
     expect(await adresseDansLaLangue('/mon-espace/connexions')).toBe('/en/mon-espace/connexions');
     expect(await adresseDansLaLangue('/mon-espace/securite')).toBe('/en/mon-espace/securite');
-    expect(await adresseDansLaLangue('/mon-espace/confidentialite')).toBe('/mon-espace/confidentialite');
+    expect(await adresseDansLaLangue('/mon-espace/confidentialite')).toBe('/en/mon-espace/confidentialite');
+    expect(await adresseDansLaLangue('/mon-espace/moderation')).toBe('/mon-espace/moderation');
   });
 
   it('débloquer un membre depuis Mon profil ramène à la page dans sa langue ; un retour hors du site est écarté', async () => {

@@ -28,7 +28,11 @@ export const POLITIQUE_CHANGEMENTS: Readonly<Record<Locale, readonly string[]>> 
   fr: ['Première version publiée de la politique de confidentialité de RUNAX.'],
   en: ['First published version of the RUNAX privacy policy.'],
 };
-export const MOT_CONFIRMATION_SUPPRESSION = 'SUPPRIMER';
+/**
+ * Mot à écrire pour supprimer son compte, dans la langue de la page : le libellé du champ le donne, et l'action vérifie
+ * le mot de la langue de la requête (celle de la page d'où vient le formulaire).
+ */
+export const MOTS_CONFIRMATION_SUPPRESSION: Readonly<Record<Locale, string>> = { fr: 'SUPPRIMER', en: 'DELETE' };
 
 /** 3 à 24 caractères ASCII : lettres, chiffres, tiret et tiret bas ; début par une lettre ou un chiffre. */
 export const PSEUDO_REGLE = /^[A-Za-z0-9][A-Za-z0-9_-]{2,23}$/;
@@ -189,8 +193,8 @@ export function validerBiographie(brut: string, langue: Locale = defaultLocale):
   return reussi(texte);
 }
 
-export function confirmationSuppressionValide(brut: string): boolean {
-  return brut.trim() === MOT_CONFIRMATION_SUPPRESSION;
+export function confirmationSuppressionValide(brut: string, langue: Locale): boolean {
+  return brut.trim() === MOTS_CONFIRMATION_SUPPRESSION[langue];
 }
 
 /**

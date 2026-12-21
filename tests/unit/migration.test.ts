@@ -6,6 +6,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { depotsSurDonnees } from '@/lib/serveur/depots/json';
 import { analyserDonnees, examinerHorodatage, type Probleme } from '@/lib/serveur/migration/analyse';
 import { calculerEmpreintes, collectionsDifferentes } from '@/lib/serveur/migration/empreinte';
 import { CHAMPS_COMMENTAIRE, COLLECTIONS, NOMS_COLLECTIONS } from '@/lib/serveur/migration/schema';
@@ -357,6 +358,11 @@ describe('analyse avant import', () => {
       { regle: 'valeur-hors-liste', champ: 'type' },
     ],
     [
+      'consentement donné sur un texte d’une langue inconnue',
+      (d) => (d.consentements[0].langue = 'de'),
+      { regle: 'valeur-hors-liste', champ: 'langue' },
+    ],
+    [
       'retrait avant l’accord',
       (d) => {
         const retire = d.consentements.find((c: Brutes) => c.retireLe !== null);
@@ -700,6 +706,20 @@ describe('écriture vers un fichier JSON', () => {
     expect(lu.usagers.every((u: Brutes) => u.pays === null && u.ageMinimum === 14)).toBe(true);
     expect(lu.sorties.every((s: Brutes) => s.fcMoyenne === null && s.fcMax === null)).toBe(true);
     expect(analyserDonnees(lu).problemes).toEqual([]);
+  });
+
+  it('lit des accords d’avant leur langue (migration 0009) comme donnés sur le texte français, comme l’application', async () => {
+    const ancien = copie();
+    expect(new Set(ancien.consentements.map((c: Brutes) => c.langue))).toEqual(new Set(['fr', 'en']));
+    for (const c of ancien.consentements) delete c.langue;
+    await writeFile(path.join(dossier, 'donnees.json'), JSON.stringify(ancien));
+    const lu = (await lireFichierDonnees(dossier)) as Brutes;
+    expect(lu.consentements.every((c: Brutes) => c.langue === 'fr')).toBe(true);
+    expect(analyserDonnees(lu).problemes).toEqual([]);
+    // L'application complète le fichier lu en ouvrant ses dépôts (depotsSurDonnees appelle completerDonnees).
+    const application = await creerMagasin(dossier).lire();
+    depotsSurDonnees(application);
+    expect(application.consentements?.map((c) => c.langue)).toEqual(lu.consentements.map((c: Brutes) => c.langue));
   });
 
   it('refuse des données à problème ou des comptes non fictifs, sans créer de fichier', async () => {

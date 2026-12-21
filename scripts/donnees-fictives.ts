@@ -539,18 +539,21 @@ export function genererDonneesFictives(graine = 1): Donnees {
     { ...courriel(10, 'avis-incident', 'en-attente', 4, 0), avisId: avisEnvoye.id },
   ];
 
-  // Consentements : accord santé actif, retiré, retiré puis redonné ; avertissement du coaching lu par l'athlète
-  // qui a accepté ses coachs (une seule ligne active par type, même après deux acceptations).
+  // Consentements : accord santé actif, retiré, retiré puis redonné sur le texte anglais (migration 0009) ;
+  // avertissement du coaching lu par l'athlète qui a accepté ses coachs (une seule ligne active par type, même après
+  // deux acceptations).
   const consentement = (
     usager: number,
     type: ConsentementStocke['type'],
     accorde: number,
     retire: number | null,
+    langue: ConsentementStocke['langue'] = 'fr',
   ): ConsentementStocke => ({
     id: identifiant(),
     usagerId: u(usager),
     type,
     version: TEXTES_CONSENTEMENT[type].version,
+    langue,
     accordeLe: instant(accorde * JOUR),
     retireLe: retire === null ? null : instant(retire * JOUR),
   });
@@ -559,7 +562,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
     consentement(3, 'sante', 25, null),
     consentement(4, 'sante', 27, 28),
     consentement(5, 'sante', 26, 40),
-    consentement(5, 'sante', 41, null),
+    consentement(5, 'sante', 41, null, 'en'),
   ];
 
   // Décisions de modération (C2) : une par contenu masqué, avec chaque état de contestation ; une décision levée après

@@ -5,7 +5,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
   confirmationSuppressionValide,
-  MOT_CONFIRMATION_SUPPRESSION,
+  MOTS_CONFIRMATION_SUPPRESSION,
   POLITIQUE_VERSION,
   suiteSure,
   validerBiographie,
@@ -169,12 +169,14 @@ export async function accepterNouvellePolitique(_etat: EtatForm, formData: FormD
 
 /** Toujours possible, même sans accord à la version en vigueur de la politique. */
 export async function supprimerMonCompte(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
-  const t = getT(await langueDeLaRequete());
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
   const usager = await usagerConnecte();
   if (!usager) return { message: t('account.errors.signInToDelete') };
-  if (!confirmationSuppressionValide(texteDe(formData, 'confirmation'))) {
+  // Le mot attendu est celui de la langue de la page d'où vient le formulaire (SUPPRIMER, DELETE).
+  if (!confirmationSuppressionValide(texteDe(formData, 'confirmation'), langue)) {
     return {
-      erreurs: { confirmation: t('account.errors.deleteConfirm', { word: MOT_CONFIRMATION_SUPPRESSION }) },
+      erreurs: { confirmation: t('account.errors.deleteConfirm', { word: MOTS_CONFIRMATION_SUPPRESSION[langue] }) },
       message: t('forms.fixFields'),
     };
   }

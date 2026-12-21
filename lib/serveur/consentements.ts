@@ -1,7 +1,8 @@
 /**
  * Consentements particuliers (conformité, C1) : accord, retrait et historique (lib/domain/consentements.ts).
  *
- * - Un accord se donne par un geste exprès (case cochée), à la version actuelle du texte ; il est horodaté.
+ * - Un accord se donne par un geste exprès (case cochée), à la version actuelle du texte, lu dans la langue de la
+ *   page ; il est horodaté, et sa langue est enregistrée.
  * - Le retrait garde la ligne et sa date : c'est la preuve de l'accord passé et de sa fin.
  * - Retirer l'accord « sante » efface, dans la même transaction, la fréquence cardiaque de toutes les sorties.
  * La ligne du compte est verrouillée d'abord : deux demandes simultanées passent l'une après l'autre.
@@ -9,19 +10,22 @@
 
 import { randomUUID } from 'node:crypto';
 import { accordEnCours, TEXTES_CONSENTEMENT, type TypeConsentement } from '@/lib/domain/consentements';
+import type { Locale } from '@/lib/i18n/locales';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { ConsentementStocke } from './modele';
 
 /**
- * Enregistre l'accord à la version actuelle du texte, dans une transaction déjà ouverte où la ligne du compte est
- * verrouillée. Sans effet si cet accord est déjà en cours ; un accord actif donné sur un texte plus ancien prend fin.
+ * Enregistre l'accord à la version actuelle du texte, lu dans cette langue, dans une transaction déjà ouverte où la
+ * ligne du compte est verrouillée. Sans effet si cet accord est déjà en cours, quelle que soit la langue où il a été
+ * donné ; un accord actif donné sur un texte plus ancien prend fin.
  */
 export async function accorderDans(
   d: Depots,
   usagerId: string,
   type: TypeConsentement,
   maintenant: Date,
+  langue: Locale,
 ): Promise<ConsentementStocke> {
   const enCours = accordEnCours(await d.consentements.de(usagerId), type);
   if (enCours) return enCours;
@@ -32,6 +36,7 @@ export async function accorderDans(
     usagerId,
     type,
     version: TEXTES_CONSENTEMENT[type].version,
+    langue,
     accordeLe: instant,
     retireLe: null,
   };
@@ -39,15 +44,17 @@ export async function accorderDans(
   return accord;
 }
 
+/** Accord donné sur la page, dont la langue est celle du texte lu. */
 export async function accorderConsentement(
   usagerId: string,
   type: TypeConsentement,
+  langue: Locale,
   options?: OptionsStockage,
 ): Promise<void> {
   const maintenant = maintenantDe(options);
   await stockageDe(options).transaction(async (d) => {
-    if (!(await d.usagers.verrouiller(usagerId))) throw new ErreurMetier('Compte introuvable.');
-    await accorderDans(d, usagerId, type, maintenant);
+    if (!(await d.usagers.verrouiller(usagerId))) throw ErreurMetier.traduite('account.errors.accountNotFound');
+    await accorderDans(d, usagerId, type, maintenant, langue);
   });
 }
 
@@ -62,7 +69,7 @@ export async function retirerConsentement(
 ): Promise<boolean> {
   const instant = maintenantDe(options).toISOString();
   return stockageDe(options).transaction(async (d) => {
-    if (!(await d.usagers.verrouiller(usagerId))) throw new ErreurMetier('Compte introuvable.');
+    if (!(await d.usagers.verrouiller(usagerId))) throw ErreurMetier.traduite('account.errors.accountNotFound');
     const retires = await d.consentements.retirer(usagerId, type, instant);
     if (type === 'sante') await d.sorties.effacerDonneesSante(usagerId);
     return retires > 0;

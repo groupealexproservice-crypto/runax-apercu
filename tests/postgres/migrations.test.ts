@@ -41,6 +41,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0006_avis_incident.sql',
   '0007_moderation_profils.sql',
   '0008_limitation_tentatives.sql',
+  '0009_langue_consentements.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */
@@ -124,6 +125,47 @@ decrireSiPostgres('migrations sur PostgreSQL', () => {
         [base.schema],
       );
       expect(tables.rows.map((r) => r.table_name)).toEqual(TABLES);
+    } finally {
+      client.release();
+    }
+  });
+
+  it('la migration 0009 donne la langue française aux accords existants, puis exige la langue de chaque accord', async () => {
+    const client = await base.pool.connect();
+    try {
+      // La base d'avant : les migrations jusqu'à la 0008, avec un accord donné et un accord retiré.
+      const migration = '0009_langue_consentements.sql';
+      await rm(path.join(dossierEssai, migration));
+      await appliquerMigrations(client, { dossier: dossierEssai });
+      await client.query(
+        `INSERT INTO usagers (id, pseudo, pseudo_normalise, courriel, mot_de_passe, profil_public, biographie, cree_le,
+           politique_version, consentement_le, pays, age_minimum)
+         VALUES ('athlete', 'test-athlete', 'test-athlete', 'athlete@example.test', 'non-utilisé', false, '', $1,
+           '2026-12-12', $1, 'CA-QC', 14)`,
+        ['2026-12-12T15:00:00.000Z'],
+      );
+      await client.query(
+        `INSERT INTO consentements (id, usager_id, type_consentement, version, accorde_le, retire_le)
+         VALUES ('k1', 'athlete', 'sante', '2026-12-13', $1, $2),
+                ('k2', 'athlete', 'sante', '2026-12-13', $2, NULL),
+                ('k3', 'athlete', 'avertissement-coaching', '2026-12-13', $1, NULL)`,
+        ['2026-12-13T10:00:00.000Z', '2026-12-14T10:00:00.000Z'],
+      );
+      await copyFile(path.join(DOSSIER_MIGRATIONS, migration), path.join(dossierEssai, migration));
+      expect(await appliquerMigrations(client, { dossier: dossierEssai })).toMatchObject({ appliquees: [migration] });
+      const lignes = await client.query('SELECT id, langue, retire_le IS NULL AS actif FROM consentements ORDER BY id');
+      expect(lignes.rows).toEqual([
+        { id: 'k1', langue: 'fr', actif: false },
+        { id: 'k2', langue: 'fr', actif: true },
+        { id: 'k3', langue: 'fr', actif: true },
+      ]);
+      // La valeur par défaut n'a servi qu'aux lignes existantes : un nouvel accord doit dire sa langue.
+      const defaut = await client.query(
+        `SELECT column_default, is_nullable FROM information_schema.columns
+         WHERE table_schema = $1 AND table_name = 'consentements' AND column_name = 'langue'`,
+        [base.schema],
+      );
+      expect(defaut.rows).toEqual([{ column_default: null, is_nullable: 'NO' }]);
     } finally {
       client.release();
     }

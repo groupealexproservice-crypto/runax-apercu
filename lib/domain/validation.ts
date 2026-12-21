@@ -69,3 +69,17 @@ export function formaterDateLongue(date: string, langue: Locale = 'fr'): string 
     new Date(`${date}T00:00:00Z`),
   );
 }
+
+/**
+ * Instant (ISO 8601) lisible dans la langue de la page, à l'heure de Montréal : « 21 décembre 2026 à 08 h 31 »,
+ * « December 21, 2026 at 8:31 a.m. ». La langue n'a pas de valeur par défaut : un appel qui l'oublie ne compile pas.
+ */
+export function formaterDateHeure(instant: string, langue: Locale): string {
+  const date = new Date(instant);
+  if (Number.isNaN(date.getTime())) return instant;
+  return new Intl.DateTimeFormat(intlLocale[langue], {
+    dateStyle: 'long',
+    timeStyle: 'short',
+    timeZone: 'America/Montreal',
+  }).format(date);
+}

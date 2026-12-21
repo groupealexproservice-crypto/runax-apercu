@@ -50,4 +50,17 @@ describe('conformité : fichier JSON', () => {
     await ecrire({ consentements: 'non' });
     await expect(consentementsDe('personne', options())).rejects.toThrow('pas la forme attendue');
   });
+
+  it('un accord écrit avant la langue des accords (migration 0009) se relit comme donné sur le texte français', async () => {
+    const ancien = {
+      id: 'accord-ancien',
+      usagerId: 'personne',
+      type: 'sante',
+      version: '2026-12-13',
+      accordeLe: '2026-12-13T10:00:00.000Z',
+      retireLe: null,
+    };
+    await ecrire({ consentements: [ancien] });
+    expect(await consentementsDe('personne', options())).toEqual([{ ...ancien, langue: 'fr' }]);
+  });
 });

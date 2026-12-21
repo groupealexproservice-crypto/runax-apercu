@@ -5,12 +5,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import en from '@/messages/en.json';
 import fr from '@/messages/fr.json';
+import { AccordSante } from '@/components/compte/AccordSante';
 import { FormulaireAnnulationChangementAdresse } from '@/components/compte/FormulaireAnnulationChangementAdresse';
 import { FormulaireChangementAdresse } from '@/components/compte/FormulaireChangementAdresse';
 import { FormulaireChangementMotDePasse } from '@/components/compte/FormulaireChangementMotDePasse';
 import { FormulaireLangueCourriels } from '@/components/compte/FormulaireLangueCourriels';
 import { FormulaireProfil } from '@/components/compte/FormulaireProfil';
 import { FormulaireRenvoiConfirmation } from '@/components/compte/FormulaireRenvoiConfirmation';
+import { FormulaireSuppression } from '@/components/compte/FormulaireSuppression';
 import { GenerateurPlan } from '@/components/entrainement/GenerateurPlan';
 import { PlanAffiche } from '@/components/entrainement/PlanAffiche';
 import { CarteSortie } from '@/components/espace/CarteSortie';
@@ -38,8 +40,15 @@ import {
 } from '@/lib/domain/age';
 import { formaterChrono } from '@/lib/domain/chrono';
 import { formaterKm } from '@/lib/domain/formats';
-import { MOT_DE_PASSE_MIN, validerConnexion, validerInscription, validerMotDePasse } from '@/lib/domain/comptes';
+import {
+  MOT_DE_PASSE_MIN,
+  MOTS_CONFIRMATION_SUPPRESSION,
+  validerConnexion,
+  validerInscription,
+  validerMotDePasse,
+} from '@/lib/domain/comptes';
 import { REGLAGES_GPS_PAR_DEFAUT, type ReglagesGps } from '@/lib/domain/confidentialite-gps';
+import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { lignesConservation } from '@/lib/domain/conservation';
 import { LIMITES_INTERVALLES, validerIntervalles } from '@/lib/domain/intervalles';
 import { REGLES_COMMUNAUTE, REGLES_COMMUNAUTE_EN } from '@/lib/domain/moderation';
@@ -59,7 +68,7 @@ import { DISTANCES_CALCUL, libelleDistance } from '@/lib/domain/riegel';
 import { TYPES_SORTIE, libelleType, validerSortie, type SaisieSortie } from '@/lib/domain/sorties';
 import { PRIX_ABONNEMENT_HT_CENTS, TAUX_TPS, TAUX_TVQ, formaterTaux } from '@/lib/domain/taxes';
 import { formaterVitesse } from '@/lib/domain/temps';
-import { formaterDateLongue } from '@/lib/domain/validation';
+import { formaterDateHeure, formaterDateLongue } from '@/lib/domain/validation';
 import { THEMES, filtrerVideos, nomTheme, trierVideos, type Theme } from '@/lib/domain/videotheque';
 import {
   ErreurConfigurationLangues,
@@ -67,6 +76,7 @@ import {
   languesServies,
   lireConfigurationLangues,
   localePath,
+  locales,
   type Locale,
 } from '@/lib/i18n/locales';
 import { getT, type MessageKey } from '@/lib/i18n/messages';
@@ -75,6 +85,7 @@ import { aiguiller, alternatesDe, cibleDuLien, langueServiePour, pageTraduite, p
 import { textesAbonnement } from '@/lib/i18n/textes/abonnement';
 import { textesAccueil } from '@/lib/i18n/textes/accueil';
 import { textesCommunaute } from '@/lib/i18n/textes/communaute';
+import { textesConfidentialite } from '@/lib/i18n/textes/confidentialite';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesImport } from '@/lib/i18n/textes/import';
 import { textesOutils } from '@/lib/i18n/textes/outils';
@@ -98,8 +109,13 @@ vi.mock('@/lib/actions/journal', () => ({
   enregistrerSortie: async () => ({}),
   supprimerMaSortie: async () => undefined,
 }));
-// Mon espace, deuxième partie : les formulaires du profil et de la sécurité importent leurs actions serveur.
-vi.mock('@/lib/actions/compte', () => ({ sauverProfil: async () => ({}) }));
+// Mon espace, deuxième et troisième parties : les formulaires du profil, de la sécurité, de l'accord « sante » et de
+// la suppression du compte importent leurs actions serveur (réponses : tests/unit/actions-confidentialite.test.ts).
+vi.mock('@/lib/actions/compte', () => ({ sauverProfil: async () => ({}), supprimerMonCompte: async () => ({}) }));
+vi.mock('@/lib/actions/consentements', () => ({
+  donnerAccordSante: async () => ({}),
+  retirerAccordSante: async () => ({}),
+}));
 vi.mock('@/lib/actions/securite', () => ({
   annulerMonChangementAdresse: async () => ({}),
   changerMonMotDePasse: async () => ({}),
@@ -250,13 +266,14 @@ describe('adresses par langue', () => {
       href: '/en/compte/reinitialiser#jeton=abc',
       langue: 'en',
     });
-    // La page Sécurité de Mon espace est traduite : le lien « My space, Security section » y mène en anglais. Une page
+    // Les pages Sécurité et Confidentialité de Mon espace sont traduites : leurs liens y mènent en anglais. Une page
     // de Mon espace pas encore traduite reste en français : le lien y mène, signalé comme français.
     expect(cibleDuLien('en', '/mon-espace/securite')).toEqual({ href: '/en/mon-espace/securite', langue: 'en' });
     expect(cibleDuLien('en', '/mon-espace/confidentialite')).toEqual({
-      href: '/mon-espace/confidentialite',
-      langue: 'fr',
+      href: '/en/mon-espace/confidentialite',
+      langue: 'en',
     });
+    expect(cibleDuLien('en', '/mon-espace/moderation')).toEqual({ href: '/mon-espace/moderation', langue: 'fr' });
   });
 });
 
@@ -1374,7 +1391,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     for (const page of [
       '/mon-espace/profil/abc',
       '/mon-espace/securite/abc',
-      '/mon-espace/confidentialite',
+      '/mon-espace/confidentialite/abc',
       '/mon-espace/moderation',
       '/mon-espace/plans',
       '/mon-espace/plans/abc',
@@ -1397,10 +1414,12 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     });
     expect(cibleDuLien('en', '/mon-espace/plans/abc')).toEqual({ href: '/mon-espace/plans/abc', langue: 'fr' });
     expect(cibleDuLien('en', '/mon-espace/securite')).toEqual({ href: '/en/mon-espace/securite', langue: 'en' });
-    expect(cibleDuLien('en', '/mon-espace/confidentialite')).toEqual({
-      href: '/mon-espace/confidentialite',
-      langue: 'fr',
+    // L'ancre suit le lien : l'import et la page d'une sortie mènent à la section des données de santé.
+    expect(cibleDuLien('en', '/mon-espace/confidentialite#sante-titre')).toEqual({
+      href: '/en/mon-espace/confidentialite#sante-titre',
+      langue: 'en',
     });
+    expect(cibleDuLien('en', '/mon-espace/moderation')).toEqual({ href: '/mon-espace/moderation', langue: 'fr' });
     expect(cibleDuLien('fr', '/mon-espace/sorties/abc')).toEqual({ href: '/mon-espace/sorties/abc', langue: 'fr' });
     const deux = ['fr', 'en'] as const;
     expect(aiguiller('/en/mon-espace', deux)).toEqual({ langue: 'en', page: '/mon-espace' });
@@ -1412,7 +1431,11 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     expect(aiguiller('/en/mon-espace/sorties/abc/def', deux)).toEqual({ langue: 'en', page: null });
     expect(aiguiller('/en/mon-espace/plans/abc', deux)).toEqual({ langue: 'en', page: null });
     expect(aiguiller('/en/mon-espace/profil', deux)).toEqual({ langue: 'en', page: '/mon-espace/profil' });
-    expect(aiguiller('/en/mon-espace/confidentialite', deux)).toEqual({ langue: 'en', page: null });
+    expect(aiguiller('/en/mon-espace/confidentialite', deux)).toEqual({
+      langue: 'en',
+      page: '/mon-espace/confidentialite',
+    });
+    expect(aiguiller('/en/mon-espace/moderation', deux)).toEqual({ langue: 'en', page: null });
     expect(aiguiller('/en/mon-espace/sorties/abc', ['fr'])).toEqual({ langue: 'fr', page: null });
   });
 
@@ -1433,9 +1456,11 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     const liste = new Set(pagesTraduites('en'));
     const couvertes = routes.filter((route) => pageTraduite('en', route));
     for (const route of couvertes) expect(liste.has(route), route).toBe(true);
-    // Les huit pages traduites de Mon espace, et elles seules.
+    // Les neuf pages traduites de Mon espace, et elles seules : l'export des données est une route de téléchargement,
+    // la même dans les deux langues.
     expect(couvertes.filter((route) => route.startsWith('/mon-espace')).sort()).toEqual([
       '/mon-espace',
+      '/mon-espace/confidentialite',
       '/mon-espace/connexions',
       '/mon-espace/profil',
       '/mon-espace/securite',
@@ -1548,7 +1573,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       { href: '/en/mon-espace/sorties/nouvelle', hrefLang: null, courant: null, texte: 'New run' },
       { href: '/en/mon-espace/profil', hrefLang: null, courant: null, texte: 'My profile' },
       { href: '/en/mon-espace/connexions', hrefLang: null, courant: null, texte: 'Connections' },
-      { href: '/mon-espace/confidentialite', hrefLang: 'fr-CA', courant: null, texte: 'Privacy' },
+      { href: '/en/mon-espace/confidentialite', hrefLang: null, courant: null, texte: 'Privacy' },
       { href: '/mon-espace/moderation', hrefLang: 'fr-CA', courant: null, texte: 'Moderation' },
       { href: '/en/mon-espace/securite', hrefLang: null, courant: null, texte: 'Security' },
       { href: '/en/communaute', hrefLang: null, courant: null, texte: 'Community' },
@@ -1556,7 +1581,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     // Chaque lien vers une page restée française porte la marque « FR » et le dit aux lecteurs d'écran.
     const marque =
       '<span class="lien-langue" aria-hidden="true">FR</span><span class="visually-hidden"> (in French)</span>';
-    expect(anglais.split(marque).length - 1).toBe(2);
+    expect(anglais.split(marque).length - 1).toBe(1);
     // La page Sécurité, traduite, se reconnaît comme page en cours à son adresse anglaise.
     const securite = liensDe(rendu('en', '/en/mon-espace/securite', createElement(MenuEspace)));
     expect(securite.filter((l) => l.courant === 'page').map((l) => l.texte)).toEqual(['Security']);
@@ -1906,5 +1931,201 @@ describe('Mon espace en anglais, deuxième partie (profil, connexions, sécurit�
     expect(remplir(textesReglages.fr.securite.confirmee, { date: formaterDateLongue('2026-12-21', 'fr') })).toBe(
       'Adresse confirmée le 21 décembre 2026.',
     );
+  });
+});
+
+describe('Mon espace en anglais, troisième partie (confidentialité et données)', () => {
+  /** Rendu d'un formulaire dans une langue, les deux langues servies. */
+  function rendu(langue: Locale, element: ReactNode): string {
+    return html(createElement(FournisseurLangue, { langue, langues: ['fr', 'en'] }, element));
+  }
+  /** Mots de la page et des formulaires d'avant la traduction : aucun ne doit rester dans le rendu anglais. */
+  const RESTE_FRANCAIS_CONFIDENTIALITE =
+    /Accord|Aucun|Donner|Retirer|Écrivez|Supprimer|SUPPRIMER|Suppression|sortie|fréquence/;
+  const MATIN = '2026-12-21T13:31:00.000Z';
+
+  it('les textes de la page ont la même forme, les mêmes marques et les mêmes balises dans chaque langue, sans reste de français', () => {
+    const francais = feuilles(textesConfidentialite.fr);
+    const anglais = feuilles(textesConfidentialite.en);
+    expect([...anglais.keys()].sort()).toEqual([...francais.keys()].sort());
+    for (const [cle, texte] of anglais) {
+      expect(texte.trim(), cle).not.toBe('');
+      expect(variables(texte), cle).toEqual(variables(francais.get(cle) ?? ''));
+      expect(balisesDe(texte), cle).toEqual(balisesDe(francais.get(cle) ?? ''));
+      expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
+    }
+    // Seul l'en-tête de colonne « Version » s'écrit pareil dans les deux langues.
+    expect([...anglais].filter(([cle, texte]) => francais.get(cle) === texte).map(([cle]) => cle)).toEqual([
+      'page.colonneVersion',
+    ]);
+    const tout = [...anglais.values()].join('\n').toLowerCase();
+    for (const interdit of ['olympic', 'founder', 'champion', 'guarantee', 'diagnos']) {
+      expect(tout).not.toContain(interdit);
+    }
+    for (const langue of locales) {
+      const t = textesConfidentialite[langue];
+      // Le vocabulaire du menu de Mon espace ; le bouton de suppression porte le titre de sa section.
+      expect(t.page.fil).toBe(textesEspace[langue].menu.confidentialite);
+      expect(t.suppression.bouton).toBe(t.page.suppressionTitre);
+      // Le mot à écrire n'est jamais dans le texte : c'est celui que l'action vérifie (lib/domain/comptes.ts).
+      expect(variables(t.suppression.libelle)).toEqual(['mot']);
+      expect(t.suppression.libelle).not.toContain(MOTS_CONFIRMATION_SUPPRESSION[langue]);
+    }
+    expect(MOTS_CONFIRMATION_SUPPRESSION).toEqual({ fr: 'SUPPRIMER', en: 'DELETE' });
+    // Ce que voient les autres membres : jamais la position GPS ni la fréquence cardiaque, dans les deux langues.
+    expect(textesConfidentialite.en.page.visibilite.slice(2)).toEqual([
+      'No GPS position: traces are never kept, only the summary of the run.',
+      'No health data: heart rate is never shown to members or coaches.',
+    ]);
+  });
+
+  it('le français de la page reprend mot pour mot celui d’avant la traduction', () => {
+    const t = textesConfidentialite.fr.page;
+    expect([t.metaTitre, t.titre, t.fil, t.exportTitre, t.exportBouton, t.santeTitre]).toEqual([
+      'Confidentialité et données',
+      'Confidentialité et données',
+      'Confidentialité',
+      'Exporter mes données',
+      'Télécharger mes données (JSON)',
+      'Données de santé',
+    ]);
+    expect(t.lead).toBe('Vous pouvez consulter vos données, les emporter ou supprimer votre compte.');
+    expect(t.exportTexte).toBe(
+      'Un fichier JSON contient votre compte, vos sorties, vos commentaires, vos bravos, vos blocages et l’historique de vos accords. Le mot de passe et les jetons de session n’y figurent jamais.',
+    );
+    expect(t.santeTexte).toBe(
+      'Les fichiers de montre contiennent souvent la fréquence cardiaque. RUNAX ne la garde qu’avec votre accord exprès, et elle n’est visible que par vous.',
+    );
+    expect([t.historiqueTitre, t.historiqueAucun, t.historiqueLegende]).toEqual([
+      'Historique de mes accords',
+      'Aucun accord particulier pour l’instant.',
+      'Accords donnés, avec la version du texte lu',
+    ]);
+    expect([t.colonneAccord, t.colonneVersion, t.colonneDonne, t.colonneRetire, t.enCours]).toEqual([
+      'Accord',
+      'Version',
+      'Donné le',
+      'Retiré le',
+      'En cours',
+    ]);
+    expect([t.visibiliteTitre, ...t.visibilite]).toEqual([
+      'Ce que voient les autres membres',
+      'Vos sorties : seulement celles que vous partagez, avec leur titre, leurs chiffres et leurs notes.',
+      'Votre profil : seulement s’il est public.',
+      'Aucune position GPS : les traces ne sont jamais conservées, seulement le résumé de la sortie.',
+      'Aucune donnée de santé : la fréquence cardiaque n’est jamais montrée aux membres ni aux coachs.',
+    ]);
+    expect([t.suppressionTitre, t.suppressionTexte, t.politique]).toEqual([
+      'Supprimer mon compte',
+      'La suppression efface votre compte, vos sorties, vos commentaires, vos bravos, vos blocages et l’historique de vos accords. Les signalements que vous avez envoyés sont retirés. Elle est définitive.',
+      'Lire la politique de confidentialité',
+    ]);
+  });
+
+  it('l’accord « sante » s’écrit dans la langue de la page, avec le texte de l’accord dans cette langue', () => {
+    const accord = (langue: Locale, accordeLe: string | null, aJour: boolean, sorties: number) =>
+      rendu(langue, createElement(AccordSante, { accordeLe, aJour, sortiesConcernees: sorties }));
+    const lu = TEXTES_CONSENTEMENT.sante.textes;
+    const sans = accord('en', null, false, 0);
+    for (const texte of [
+      `>${lu.en.titre}</h3>`,
+      `>${lu.en.texte}</p>`,
+      '<p><strong>No consent.</strong> The heart rate in your files is not kept.</p>',
+      '>I agree that RUNAX keeps the heart rate of my imported runs, under the conditions above.</label>',
+      '<button type="submit" class="btn btn--primary">Give my consent</button>',
+    ]) {
+      expect(sans, texte).toContain(texte);
+    }
+    expect(sans).not.toContain('Withdraw my consent');
+    expect(sans).not.toMatch(RESTE_FRANCAIS_CONFIDENTIALITE);
+    // Accord en cours : la date dans la langue, le nombre de sorties accordé, le retrait ; pas de case à cocher.
+    const date = formaterDateHeure(MATIN, 'en');
+    expect(accord('en', date, true, 1)).toContain(
+      '<p><strong>Consent given on December 21, 2026 at 8:31 a.m.</strong> 1 run has heart rate data.</p>',
+    );
+    expect(accord('en', date, true, 2)).toContain(
+      '<strong>Consent given on December 21, 2026 at 8:31 a.m.</strong> 2 runs have heart rate data.</p>',
+    );
+    // L'heure anglaise finit par « a.m. » ou « p.m. » : un seul point termine la phrase.
+    expect(accord('en', formaterDateHeure('2026-07-01T16:05:00.000Z', 'en'), true, 1)).toContain(
+      '<strong>Consent given on July 1, 2026 at 12:05 p.m.</strong> 1 run has heart rate data.</p>',
+    );
+    const avec = accord('en', date, true, 0);
+    for (const texte of [
+      '</strong> No run has heart rate data yet.</p>',
+      '<p class="small">Withdrawing consent immediately erases the heart rate of all your runs. The runs themselves stay in your log.</p>',
+      '<button type="submit" class="btn btn--ghost">Withdraw my consent</button>',
+    ]) {
+      expect(avec, texte).toContain(texte);
+    }
+    expect(avec).not.toContain('Give my consent');
+    // Accord à jour : pas d'avertissement « texte changé ».
+    expect(avec).not.toContain('The text has changed since your consent.');
+    expect(avec).not.toMatch(RESTE_FRANCAIS_CONFIDENTIALITE);
+    // Le texte a changé depuis l'accord : l'avertissement et la case reviennent, le retrait reste possible.
+    const change = accord('en', date, false, 3);
+    expect(change).toContain(
+      '<p class="callout callout--warn">The text has changed since your consent. Read it again: for your next imports to keep heart rate, give your consent again.</p>',
+    );
+    expect(change).toContain('Give my consent');
+    expect(change).toContain('Withdraw my consent');
+  });
+
+  it('l’accord « sante » en français : les textes d’avant la traduction, mot pour mot', () => {
+    const accord = (accordeLe: string | null, aJour: boolean, sorties: number) =>
+      rendu('fr', createElement(AccordSante, { accordeLe, aJour, sortiesConcernees: sorties }));
+    const lu = TEXTES_CONSENTEMENT.sante.textes.fr;
+    const change = accord(formaterDateHeure(MATIN, 'fr'), false, 2);
+    for (const texte of [
+      `>${lu.titre}</h3>`,
+      `>${lu.texte}</p>`,
+      '<p><strong>Accord donné le 21 décembre 2026 à 08 h 31.</strong> 2 sorties portent une fréquence cardiaque.</p>',
+      '<p class="callout callout--warn">Le texte a changé depuis votre accord. Relisez-le : pour que vos prochains imports gardent la fréquence cardiaque, donnez de nouveau votre accord.</p>',
+      '>J’accepte que RUNAX garde la fréquence cardiaque de mes sorties importées, aux conditions ci-dessus.</label>',
+      '<button type="submit" class="btn btn--primary">Donner mon accord</button>',
+      '<p class="small">Retirer l’accord efface tout de suite la fréquence cardiaque de toutes vos sorties. Les sorties elles-mêmes restent dans votre journal.</p>',
+      '<button type="submit" class="btn btn--ghost">Retirer mon accord</button>',
+    ]) {
+      expect(change, texte).toContain(texte);
+    }
+    const date = formaterDateHeure(MATIN, 'fr');
+    expect(accord(date, true, 1)).toContain('</strong> 1 sortie porte une fréquence cardiaque.</p>');
+    expect(accord(date, true, 1)).not.toContain('Le texte a changé depuis votre accord.');
+    expect(accord(date, true, 0)).toContain('</strong> Aucune sortie ne porte encore de fréquence cardiaque.</p>');
+    expect(accord(null, false, 0)).toContain(
+      '<p><strong>Aucun accord.</strong> La fréquence cardiaque de vos fichiers n’est pas gardée.</p>',
+    );
+  });
+
+  it('la suppression demande le mot de la langue de la page, celui que l’action vérifie ; le français reste celui d’avant', () => {
+    const anglais = rendu('en', createElement(FormulaireSuppression));
+    for (const texte of [
+      '>Type DELETE to confirm',
+      'class="field__hint">Your account, your runs, your comments and your kudos will be erased. This action is permanent.</p>',
+      '<button type="submit" class="btn btn--ghost">Delete my account</button>',
+    ]) {
+      expect(anglais, texte).toContain(texte);
+    }
+    expect(anglais).not.toMatch(RESTE_FRANCAIS_CONFIDENTIALITE);
+    const francais = rendu('fr', createElement(FormulaireSuppression));
+    for (const texte of [
+      '>Écrivez SUPPRIMER pour confirmer',
+      'class="field__hint">Votre compte, vos sorties, vos commentaires et vos bravos seront effacés. Cette action est définitive.</p>',
+      '<button type="submit" class="btn btn--ghost">Supprimer mon compte</button>',
+    ]) {
+      expect(francais, texte).toContain(texte);
+    }
+    expect(francais).not.toContain('DELETE');
+  });
+
+  it('les dates et heures des accords s’écrivent à la manière de la langue, à l’heure de Montréal ; une date illisible reste telle quelle', () => {
+    expect(formaterDateHeure(MATIN, 'fr')).toBe('21 décembre 2026 à 08 h 31');
+    expect(formaterDateHeure(MATIN, 'en')).toBe('December 21, 2026 at 8:31 a.m.');
+    // Heure d'été : quatre heures d'écart avec le temps universel, au lieu de cinq.
+    expect(formaterDateHeure('2026-07-01T16:05:00.000Z', 'fr')).toBe('1 juillet 2026 à 12 h 05');
+    expect(formaterDateHeure('2026-07-01T16:05:00.000Z', 'en')).toBe('July 1, 2026 at 12:05 p.m.');
+    // Le soir à Montréal, le lendemain en temps universel : la date reste celle de Montréal.
+    expect(formaterDateHeure('2026-12-22T03:15:00.000Z', 'en')).toBe('December 21, 2026 at 10:15 p.m.');
+    expect(formaterDateHeure('pas une date', 'en')).toBe('pas une date');
   });
 });

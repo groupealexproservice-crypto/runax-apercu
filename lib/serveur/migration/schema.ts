@@ -1,9 +1,10 @@
 /**
  * Description des données du fichier JSON pour l'outil de migration (A2.5) : pour chaque collection, ses champs et leur
  * nature, ses clés uniques et ses références vers les comptes. Elle sert à l'analyse avant import et au calcul des
- * empreintes. Elle suit lib/serveur/modele.ts et db/migrations (0001 à 0007) ; un test vérifie qu'elle correspond
- * exactement aux champs relus dans PostgreSQL. La migration 0008 (compte des tentatives, limitation_tentatives) n'ajoute
- * rien au fichier : ce compte n'existe qu'en mémoire avec le fichier JSON, et ne se migre pas.
+ * empreintes. Elle suit lib/serveur/modele.ts et db/migrations (0001 à 0007, puis 0009) ; un test vérifie qu'elle
+ * correspond exactement aux champs relus dans PostgreSQL. La migration 0008 (compte des tentatives,
+ * limitation_tentatives) n'ajoute rien au fichier : ce compte n'existe qu'en mémoire avec le fichier JSON, et ne se
+ * migre pas.
  *
  * Les contraintes partielles de la base (une seule affectation proposée ou active par athlète, un seul signalement
  * ouvert par personne et par cible, un seul accord actif par personne et par type, une seule décision de modération
@@ -16,6 +17,7 @@ import { ACTIONS_AUDIT, ROLES_ACTEUR, TYPES_CIBLE_AUDIT } from './valeurs';
 import { CIBLES_AVIS, STATUTS_AVIS } from '@/lib/domain/avis-incident';
 import { STATUTS_AFFECTATION, STATUTS_PROGRAMME } from '@/lib/domain/coaching';
 import { TYPES_CONSENTEMENT } from '@/lib/domain/consentements';
+import { locales } from '@/lib/i18n/locales';
 import { ETATS_DECISION, IDS_REGLES, STATUTS_CONTESTATION, TYPES_CIBLE_DECISION } from '@/lib/domain/moderation';
 import { LANGUES_COURRIEL, MODELES_COURRIEL, STATUTS_COURRIEL, TYPES_JETON } from '../modele';
 
@@ -270,6 +272,8 @@ export const COLLECTIONS = {
       usagerId: texte,
       type: liste(TYPES_CONSENTEMENT),
       version: texte,
+      // Langue du texte lu (migration 0009).
+      langue: liste(locales),
       accordeLe: horodatage,
       retireLe: horodatageOuNul,
     },

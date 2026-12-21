@@ -1930,3 +1930,105 @@ Athlète et coach : leurs liens y mènent, signalés « FR ».
 - **Retour arrière** : retirer les trois entrées de `PAGES_TRADUITES` remet ces adresses anglaises en 404 ; les liens
   des pages anglaises mènent de nouveau aux pages françaises, signalées « FR ». Les textes traduits peuvent rester : le
   français est leur valeur par défaut.
+
+## Mon espace en anglais, troisième partie (21 décembre 2026)
+
+Treizième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit la page
+Confidentialité et données de Mon espace : export des données, accord « santé » (fréquence cardiaque des sorties
+importées), historique des accords, ce que voient les autres membres et suppression du compte. Elle répond sous
+`/en/mon-espace/confidentialite` seulement si l'anglais est servi ; elle demande une session, s'ouvre même sans accord à
+la version en vigueur de la politique (l'export, le retrait d'un accord et la suppression du compte restent toujours
+possibles) et reste hors indexation dans les deux langues. Les liens qui y mènent depuis des pages anglaises (menu de
+Mon espace, import d'une sortie, page d'une sortie, page du nouvel accord à la politique) mènent maintenant à la page
+anglaise, sans la marque « FR ». La modération, « Mes plans », le coaching et l'espace coach restent en français pour
+l'instant, comme la page d'une sortie partagée, le profil d'un membre et la page Athlète et coach.
+
+### Ce qui est traduit, et comment
+
+- **Choix** : les textes de la page, de l'accord « santé » et du formulaire de suppression sont dans
+  `lib/i18n/textes/confidentialite.ts`, même forme dans les deux langues, vérifiée par un test (marques `{date}`, `{n}`
+  et `{mot}` conservées, aucun texte vide, aucun mot français courant, aucun terme interdit). Seul « Version », titre
+  d'une colonne, est le même dans les deux langues. Le français reprend mot pour mot les textes d'avant, vérifié par un
+  test. Les réponses des actions (accord donné ou retiré, case non cochée, connexion ou nouvelle politique à accepter
+  d'abord) sont dans `messages/*.json` (« consents ») ; un nouveau fichier,
+  `tests/unit/actions-confidentialite.test.ts`, vérifie chaque réponse des deux actions de l'accord et de la suppression
+  du compte, dans les deux langues.
+- **Vocabulaire** : celui du menu (« Privacy », « Privacy and data ») et des pages déjà traduites (« runs », « kudos »,
+  « log ») ; « consent » pour un accord, « Delete my account » pour la suppression.
+- **Dates et heures** : `formaterDateHeure` (`lib/domain/validation.ts`) écrit l'instant d'un accord ou d'un retrait
+  dans la langue de la page, à l'heure de Montréal : « 21 décembre 2026 à 08 h 31 », « December 21, 2026 at 8:31 a.m. ».
+  La langue n'a pas de valeur par défaut : un appel qui l'oublie ne compile pas. En anglais, l'heure finit par « a.m. »
+  ou « p.m. » : la phrase « Consent given on {date}. » finissait par deux points (« 8:31 a.m.. »), défaut trouvé par un
+  test ; le point de l'abréviation termine maintenant aussi la phrase.
+- **Pluriel** : le nombre de sorties qui portent une fréquence cardiaque s'accorde avec `accorder`, comme ailleurs (« 1
+  run has heart rate data », « 2 runs have heart rate data »).
+- **Historique** : les titres des accords sont dans la langue de la page, quelle que soit la langue du texte lu ; le
+  tableau n'a pas de colonne pour cette langue, qui figure dans l'export. Sur un écran étroit, le tableau défile : en
+  anglais, avec des dates plus longues, le contrôle d'accessibilité l'a signalé sur téléphone (zone qui défile sans
+  pouvoir être atteinte au clavier). La zone s'atteint maintenant au clavier et porte le nom du tableau, comme le
+  tableau des signalements de la page Modération.
+- **Export** : la même route de téléchargement sert les deux langues. Les clés du fichier JSON et sa phrase de portée
+  restent en français : c'est un format de données, pas une page. Chaque accord y donne sa langue (`langue`), son titre
+  et son texte (`texteLu`) dans cette langue ; `texteLu` reste `null` pour une version remplacée, dont le texte n'est
+  plus dans le code.
+
+### Textes des accords et langue du texte lu
+
+- **Choix** : chaque texte d'accord (`lib/domain/consentements.ts`) existe en français et en anglais, sous une même
+  version. L'anglais reprend mot pour mot la traduction de l'annexe B du registre anglais (`docs/juridique`), comme le
+  français celle du registre français, vérifié par un test. Des empreintes SHA-256 du titre et du texte, par version et
+  par langue, empêchent de changer un texte sans le voir : corriger un texte déjà présenté demande une nouvelle version,
+  donc un nouvel accord. Tant que l'anglais n'a été servi à personne, corriger le texte anglais après la relecture du
+  juriste ne demande qu'une nouvelle empreinte, sans nouvelle version.
+- **Langue enregistrée** : la personne accepte le texte dans la langue de la page, et cette langue est enregistrée avec
+  l'accord : la version et la langue désignent ensemble le texte exact qui a été lu (preuve de l'accord, RGPD article
+  7.1 ; registre, traitement T8). L'action prend la langue de la requête, celle de la page d'où vient le formulaire,
+  donc celle du texte affiché (test des deux langues).
+- **Effet** : un accord vaut quelle que soit la langue du texte lu. Un accord en cours, donné de nouveau dans l'autre
+  langue, ne change pas : la première langue reste (test). L'avertissement du coaching se lit sur la page du coaching,
+  encore en français : il est enregistré avec « fr ».
+- **Suppression du compte** : le mot à écrire suit la langue de la page, « SUPPRIMER » ou « DELETE », et le libellé du
+  champ le donne. L'action n'accepte que le mot de la langue de la requête, aux espaces près : « delete » ou
+  « SUPPRIMER » sont refusés sur la page anglaise, « DELETE » sur la page française.
+- **Politique publiée** : ce lot ne la modifie pas. Deux questions vont au juriste (`docs/a-confirmer.md`, point 7) : la
+  politique doit-elle dire, à sa prochaine révision, que chaque accord garde la langue du texte lu ; faut-il garder
+  aussi la langue de la politique acceptée (aujourd'hui, seule sa version l'est), ce qui dépend de la réponse sur
+  l'article 55 de la Charte de la langue française.
+
+### Stockage : migration 0009
+
+- **Choix** : `db/migrations/0009_langue_consentements.sql` ajoute à `consentements` la colonne `langue`, limitée à
+  « fr » et « en », obligatoire. Les lignes existantes reçoivent « fr » (seul le texte français était présenté avant) ;
+  le défaut est retiré ensuite, comme en 0007, pour que tout nouvel accord fournisse sa langue. Des tests PostgreSQL
+  vérifient la migration sur une base déjà en 0008 avec des accords (« fr » partout, plus de défaut, colonne
+  obligatoire) et les refus de la base (« de », « EN », valeur absente). `VERSION_SCHEMA` passe à 0009 : le serveur
+  refuse de démarrer sur une base qui n'a pas la migration.
+- **Fichier JSON** : un fichier écrit avant ce lot est complété à la lecture (`completerDonnees`) : un accord sans
+  langue a été donné sur le texte français. L'outil de migration vers PostgreSQL applique la même règle et son analyse
+  refuse une langue hors de la liste. Les données fictives comptent un accord donné en anglais.
+
+### Parcours navigateur et erreurs volontaires
+
+- **Choix** : sur le second serveur (anglais servi), un nouveau parcours suit une personne inscrite en anglais : renvoi
+  vers la connexion anglaise sans session ; page en anglais (titre, balise `robots`, fil d'Ariane, page en cours du
+  menu, texte de l'accord, liens de l'export et de la politique) ; case obligatoire, puis accord donné, et son
+  historique (colonnes, ligne, zone atteignable au clavier) ; export avec la langue « en » et le texte anglais ; page
+  française du même compte, avec le titre français de l'accord ; retrait ; « SUPPRIMER » refusé, puis « DELETE »
+  accepté, retour à l'accueil anglais, et la connexion est refusée ensuite. Les parcours de l'import et de la page d'une
+  sortie vérifient maintenant que leurs liens (« Privacy and data », « Manage my consent ») mènent à la page anglaise,
+  sans la marque « FR ». Le parcours anglais du nouvel accord à la politique (PostgreSQL) vérifie que la page s'ouvre en
+  anglais avant l'accord, avec l'avis, et qu'un nouvel accord particulier y attend l'accord à la politique. Les parcours
+  tournent avec le fichier JSON et avec PostgreSQL ; les contrôles d'accessibilité (WCAG 2.2 AA) passent sur la page,
+  sur ordinateur et sur téléphone.
+- **Erreurs volontaires** : cinquante-cinq erreurs introduites une à une dans la liste des pages traduites, les textes
+  de la page et ceux des accords, le mot qui confirme la suppression, les actions, les messages, les formulaires, les
+  dates, le stockage et l'export font échouer les tests unitaires ou ceux de PostgreSQL (migration 0009 comprise) ; neuf
+  erreurs dans les pages et les actions, construites une à une, font échouer les parcours (huit avec le fichier JSON,
+  une avec PostgreSQL). Au premier passage, deux de ces erreurs passaient ; deux contrôles ont été ajoutés, et la
+  relance les détecte : la réponse du retrait quand le registre renvoie une erreur, dans la langue de la page, et
+  l'absence de l'avertissement « texte changé » quand l'accord est à jour.
+- **Retour arrière** : retirer l'entrée de `PAGES_TRADUITES` remet l'adresse anglaise en 404 ; les liens des pages
+  anglaises mènent de nouveau à la page française, signalée « FR », et les accords y sont de nouveau donnés sur le texte
+  français. La colonne `langue` reste : elle ne gêne pas. Le code d'avant ce lot refuse en revanche une base en 0009
+  (« plus récente que ce code ») : revenir à ce code demanderait la sauvegarde prise par `db:migrer` juste avant la
+  migration.

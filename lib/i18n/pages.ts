@@ -90,11 +90,15 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace/sorties/[id]/modifier',
     // Mon espace, 2e partie (docs/decisions.md, « Mon espace en anglais, deuxième partie ») : profil, connexions et
     // sécurité du compte ; textes dans lib/i18n/textes/reglages.ts, messages des actions dans messages/*.json
-    // (« account »). Confidentialité, modération, plans et coaching restent en français : leurs liens y mènent,
-    // signalés.
+    // (« account »).
     '/mon-espace/profil',
     '/mon-espace/connexions',
     '/mon-espace/securite',
+    // Mon espace, 3e partie (docs/decisions.md, « Mon espace en anglais, troisième partie ») : confidentialité et
+    // données ; textes dans lib/i18n/textes/confidentialite.ts, textes des accords dans lib/domain/consentements.ts
+    // (chaque accord garde la langue du texte lu), messages des actions dans messages/*.json (« consents »). Modération,
+    // plans et coaching restent en français : leurs liens y mènent, signalés.
+    '/mon-espace/confidentialite',
   ],
 };
 

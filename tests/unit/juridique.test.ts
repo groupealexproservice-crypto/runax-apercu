@@ -52,6 +52,22 @@ function agesDuTableau(texte: string): Record<string, number> {
   return ages;
 }
 
+/**
+ * Citation qui suit un titre en gras (« **titre** … »), après une ligne vide : ses lignes « > » mises bout à bout, comme
+ * Prettier les coupe à 120 colonnes.
+ */
+function citationApres(texte: string, titre: string): string {
+  const toutes = lignes(texte);
+  const i = toutes.findIndex((ligne) => ligne.startsWith(`**${titre}**`));
+  if (i < 0) throw new Error(`Titre introuvable : ${titre}`);
+  const suite: string[] = [];
+  for (const ligne of toutes.slice(i + 2)) {
+    if (!ligne.startsWith('> ')) break;
+    suite.push(ligne.slice(2));
+  }
+  return suite.join(' ');
+}
+
 /** Texte compris entre deux titres de section. */
 function section(texte: string, debut: string, fin: string): string {
   const i = texte.indexOf(debut);
@@ -104,14 +120,17 @@ describe('brouillons juridiques', () => {
     expect(lignes(reglesEn).filter((l) => l.startsWith('- '))).toHaveLength(REGLES_COMMUNAUTE.length);
   });
 
-  it('les textes des accords et leur version sont ceux du code', () => {
+  it('les textes des accords et leur version sont ceux du code, dans chaque langue', () => {
     const fr = lire(BROUILLONS.registre.fr);
     const en = lire(BROUILLONS.registre.en);
     for (const type of TYPES_CONSENTEMENT) {
-      const { texte, titre, version } = TEXTES_CONSENTEMENT[type];
-      expect(fr).toContain(`> ${texte}`);
-      expect(fr).toContain(`**${titre}** (type \`${type}\`, version ${version})`);
-      expect(en).toContain(`(type \`${type}\`, version ${version})`);
+      const { version, textes } = TEXTES_CONSENTEMENT[type];
+      expect(fr).toContain(`> ${textes.fr.texte}`);
+      expect(fr).toContain(`**${textes.fr.titre}** (type \`${type}\`, version ${version})`);
+      expect(citationApres(fr, textes.fr.titre)).toBe(textes.fr.texte);
+      // Le texte anglais présenté sur la page anglaise est celui du registre anglais, mot pour mot.
+      expect(en).toContain(`**${textes.en.titre}** (type \`${type}\`, version ${version})`);
+      expect(citationApres(en, textes.en.titre)).toBe(textes.en.texte);
     }
     // L'avertissement du coaching cité dans les conditions est à la version du code.
     const versionCoaching = TEXTES_CONSENTEMENT['avertissement-coaching'].version;

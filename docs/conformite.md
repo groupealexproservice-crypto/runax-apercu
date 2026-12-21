@@ -38,10 +38,10 @@ Ce document liste ce qui est en place et ce qui reste à faire. Il ne remplace p
   par la personne : ni les membres, ni les coachs, ni l'équipe, ni l'assistant ne la voient (testé sur chaque vue,
   `tests/partages/conformite.ts`). Retirer l'accord efface tout de suite les valeurs gardées. Une saisie à la main ne
   porte jamais de fréquence. La base refuse les valeurs hors de 25 à 250 bpm et un maximum inférieur à la moyenne.
-- **Registre des accords** (`consentements`) : chaque accord particulier est une ligne datée, avec la version du texte
-  lu ; le retrait date la ligne au lieu de l'effacer, pour garder la preuve. Un seul accord actif par type. Un nouveau
-  texte exige un nouvel accord : l'ancien prend fin. L'historique figure dans Mon espace › Confidentialité et dans
-  l'export ; il est supprimé avec le compte.
+- **Registre des accords** (`consentements`) : chaque accord particulier est une ligne datée, avec la version et la
+  langue du texte lu (la langue de la page où l'accord a été donné ; migration 0009) ; le retrait date la ligne au lieu
+  de l'effacer, pour garder la preuve. Un seul accord actif par type. Un nouveau texte exige un nouvel accord : l'ancien
+  prend fin. L'historique figure dans Mon espace › Confidentialité et dans l'export ; il est supprimé avec le compte.
 - **Nouvel accord à la politique** : la version acceptée (`POLITIQUE_VERSION`) et sa date sont gardées avec le compte.
   Quand la version change, un compte sur une version antérieure est renvoyé vers `/compte/politique` (ce qui change,
   lien vers le texte complet, case à cocher) avant d'utiliser Mon espace ou les fonctions des membres ; l'export, le

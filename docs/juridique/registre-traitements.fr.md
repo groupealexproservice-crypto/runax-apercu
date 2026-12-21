@@ -115,12 +115,12 @@
 
 ### T8 — Registre des accords
 
-| Rubrique | Contenu                                                                                              |
-| -------- | ---------------------------------------------------------------------------------------------------- |
-| Finalité | Prouver chaque accord particulier (données de santé, avertissement de responsabilité du coaching)    |
-| Données  | Type, version du texte lu, date d'accord, date de retrait (le retrait date la ligne, sans l'effacer) |
-| Durée    | Tant que le compte existe                                                                            |
-| Code     | `lib/serveur/consentements.ts`                                                                       |
+| Rubrique | Contenu                                                                                                        |
+| -------- | -------------------------------------------------------------------------------------------------------------- |
+| Finalité | Prouver chaque accord particulier (données de santé, avertissement de responsabilité du coaching)              |
+| Données  | Type, version et langue du texte lu, date d'accord, date de retrait (le retrait date la ligne, sans l'effacer) |
+| Durée    | Tant que le compte existe                                                                                      |
+| Code     | `lib/serveur/consentements.ts`                                                                                 |
 
 ### T9 — Communauté
 
@@ -257,6 +257,10 @@ Aucun contrat n'est signé et aucun compte n'est créé à ce jour.
 - Copies de sauvegarde chiffrées : 30 jours, puis retirées par rotation ; les 7 plus récentes sont toujours gardées.
 
 ## Annexe B — Textes des accords en vigueur (source : `lib/domain/consentements.ts`)
+
+Le texte français et le texte anglais (annexe B du registre anglais) portent la même version. Le site présente le texte
+dans la langue de la page, et chaque accord garde la langue du texte lu avec sa version (traitement T8). Le texte
+anglais n'est présenté que si l'anglais est servi ; il reste à relire par le juriste avant de l'être.
 
 **Fréquence cardiaque de mes sorties importées** (type `sante`, version 2026-12-13)
 

@@ -9,6 +9,7 @@ import type { EvenementAudit } from '@/lib/domain/audit';
 import type { PlanEnregistre } from '@/lib/domain/plans-enregistres';
 import type { TypeConsentement } from '@/lib/domain/consentements';
 import type { EtatDecision, RegleCommunaute, StatutContestation, TypeCibleDecision } from '@/lib/domain/moderation';
+import type { Locale } from '@/lib/i18n/locales';
 import { AGE_COMPTES_ANTERIEURS } from '@/lib/domain/age';
 
 /** Plan enregistré dans Mon espace, rattaché à sa propriétaire. */
@@ -47,14 +48,16 @@ export interface UsagerStocke {
 }
 
 /**
- * Consentement particulier (lib/domain/consentements.ts) : un accord par ligne, avec la version du texte lu. Le
- * retrait garde la ligne (preuve de l'accord passé) et met fin à l'accord.
+ * Consentement particulier (lib/domain/consentements.ts) : un accord par ligne, avec la version et la langue du texte
+ * lu. Le retrait garde la ligne (preuve de l'accord passé) et met fin à l'accord.
  */
 export interface ConsentementStocke {
   id: string;
   usagerId: string;
   type: TypeConsentement;
   version: string;
+  /** Langue du texte lu, celle de la page où l'accord a été donné (migration 0009 : « fr » pour les accords d'avant). */
+  langue: Locale;
   accordeLe: string;
   retireLe: string | null;
 }
@@ -326,8 +329,8 @@ export interface Donnees {
 /**
  * Complète un fichier écrit avant l'ajout de champs : adresse non vérifiée, courriels en français, pays inconnu et
  * âge minimal de 14 ans, aucun changement d'adresse en cours, aucune fréquence cardiaque, signalement fermé à sa date
- * de création, décision de modération sans mesure sur un profil. L'application et l'outil de migration lisent ainsi
- * les mêmes valeurs.
+ * de création, décision de modération sans mesure sur un profil, accord donné sur le texte français. L'application et
+ * l'outil de migration lisent ainsi les mêmes valeurs.
  */
 export function completerDonnees(d: Donnees): Donnees {
   for (const usager of d.usagers) {
@@ -360,6 +363,11 @@ export function completerDonnees(d: Donnees): Donnees {
     // migration 0004.
     const brut = signalement as Partial<SignalementStocke> & SignalementStocke;
     brut.fermeLe ??= brut.statut === 'ouvert' ? null : brut.creeLe;
+  }
+  for (const consentement of d.consentements ?? []) {
+    // Langue du texte lu (migration 0009) : seul le texte français était présenté avant.
+    const brut = consentement as Partial<ConsentementStocke> & ConsentementStocke;
+    brut.langue ??= 'fr';
   }
   for (const decision of d.decisions ?? []) {
     // Mesures sur un profil (migration 0007) : une décision antérieure visait une sortie ou un commentaire.

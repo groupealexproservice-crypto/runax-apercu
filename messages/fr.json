@@ -369,5 +369,14 @@
       "newAddressConfirmed": "Nouvelle adresse confirmée : connectez-vous désormais avec elle ; vos courriels RUNAX y arriveront. Un avis part vers l’ancienne adresse.",
       "emailLanguageSaved": "Langue des courriels enregistrée."
     }
+  },
+  "consents": {
+    "signIn": "Connectez-vous pour gérer vos accords.",
+    "policyFirst": "Acceptez d’abord la version en vigueur de la politique de confidentialité. Retirer un accord reste toujours possible.",
+    "tickBox": "Cochez la case pour donner votre accord. Sans elle, rien n’est gardé.",
+    "health": {
+      "given": "Accord enregistré. La fréquence cardiaque de vos prochains imports sera gardée, visible uniquement par vous.",
+      "withdrawn": "Accord retiré. Les fréquences cardiaques gardées ont été effacées."
+    }
   }
 }

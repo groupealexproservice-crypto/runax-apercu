@@ -369,5 +369,14 @@
       "newAddressConfirmed": "New address confirmed: sign in with it from now on; your RUNAX emails will arrive there. A notice will be sent to the previous address.",
       "emailLanguageSaved": "Email language saved."
     }
+  },
+  "consents": {
+    "signIn": "Sign in to manage your consents.",
+    "policyFirst": "First accept the current version of the privacy policy. Withdrawing a consent is always possible.",
+    "tickBox": "Tick the box to give your consent. Without it, nothing is kept.",
+    "health": {
+      "given": "Consent recorded. The heart rate of your next imports will be kept, visible only to you.",
+      "withdrawn": "Consent withdrawn. The stored heart rate values have been erased."
+    }
   }
 }

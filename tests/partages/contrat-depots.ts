@@ -817,6 +817,7 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
         usagerId: 'athlete',
         type: 'sante',
         version: '2026-12-13',
+        langue: 'fr',
         accordeLe: T0,
         retireLe: null,
         ...champs,
@@ -835,7 +836,8 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
     it('garde l’historique des accords, n’admet qu’un accord actif par type et retire sans effacer', async () => {
       await stockage.transaction(async (d) => {
         await d.consentements.inserer(consentement('k1'));
-        await d.consentements.inserer(consentement('k2', { type: 'avertissement-coaching' }));
+        // Langue du texte lu (migration 0009) : relue telle qu'écrite.
+        await d.consentements.inserer(consentement('k2', { type: 'avertissement-coaching', langue: 'en' }));
         await d.consentements.inserer(consentement('k0', { usagerId: 'autre' }));
       });
       await expect(stockage.transaction((d) => d.consentements.inserer(consentement('k3')))).rejects.toMatchObject({
@@ -848,7 +850,7 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
       await stockage.transaction((d) => d.consentements.inserer(consentement('k4', { accordeLe: T1 })));
       expect(await stockage.lire((d) => d.consentements.de('athlete'))).toEqual([
         consentement('k1', { retireLe: T1 }),
-        consentement('k2', { type: 'avertissement-coaching' }),
+        consentement('k2', { type: 'avertissement-coaching', langue: 'en' }),
         consentement('k4', { accordeLe: T1 }),
       ]);
       await stockage.transaction((d) => d.consentements.supprimerDe('athlete'));

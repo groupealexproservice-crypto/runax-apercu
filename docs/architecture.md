@@ -55,7 +55,9 @@ séances dans la langue de la page (`libelleObjectif`, `nomJour`, `genererPlan`,
 enregistré est généré en français, pour « Mes plans », qui n'est pas traduit. Choix et limites : `docs/decisions.md`,
 « Interface en anglais », « Comptes en anglais », « Pages légales en anglais », « Rubrique RUNAX en anglais », « Outils
 en anglais », « Cours en anglais », « Santé en anglais », « Communauté en anglais », « Import en anglais », « Générateur
-de plan en anglais », « Mon espace en anglais, première partie » et « Mon espace en anglais, deuxième partie ».
+de plan en anglais », « Mon espace en anglais, première partie », « Mon espace en anglais, deuxième partie » et « Mon
+espace en anglais, troisième partie ». Les textes des accords existent dans les deux langues sous une même version ;
+chaque accord garde la langue du texte lu (`lib/domain/consentements.ts`, migration 0009).
 
 ## Sécurité
 
@@ -307,10 +309,10 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 | `videotheque.ts`              | Filtres, recherche et tri dans la langue de la page, sans accents ni casse                         |
 | `traces.ts`, `fit.ts`         | Lecture GPX, TCX et FIT (points et totaux de la montre), résumé de sortie, profil d'altitude       |
 | `confidentialite-gps.ts`      | Choix exprès pour les positions, zones de confidentialité, masquage et tracé sans coordonnées (C4) |
-| `validation.ts`               | Champs de formulaire, dates du jour à Montréal                                                     |
+| `validation.ts`               | Champs de formulaire, dates du jour à Montréal, dates et heures dans la langue de la page          |
 | `comptes.ts`                  | Pseudo, courriel, mot de passe, pays et âge à l'inscription, politique                             |
 | `age.ts`                      | Âge minimal par pays (13 à 16 ans), réglable ; âge révolu calculé                                  |
-| `consentements.ts`            | Textes d'accord versionnés, accord en cours, bornes de la fréquence                                |
+| `consentements.ts`            | Textes d'accord versionnés, dans chaque langue, accord en cours, bornes de la fréquence            |
 | `temoins.ts`                  | Choix des témoins daté et versionné, échéance de six mois                                          |
 | `sorties.ts`                  | Types de sortie, saisie validée, allure et vitesse calculées                                       |
 | `coaching.ts`                 | Rôle coach, affectations, statuts et visibilité des programmes                                     |

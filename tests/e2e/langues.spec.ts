@@ -4,6 +4,7 @@ import { devices, expect, test, type Browser, type Page, type TestInfo } from '@
 import pg from 'pg';
 import { lignesConservation } from '../../lib/domain/conservation';
 import { LIMITES_INTERVALLES } from '../../lib/domain/intervalles';
+import { TEXTES_CONSENTEMENT } from '../../lib/domain/consentements';
 import { REGLES_COMMUNAUTE_EN } from '../../lib/domain/moderation';
 import { LIMITES_PLAN } from '../../lib/domain/plan';
 import { LIMITE_PLANS_PAR_COMPTE } from '../../lib/domain/plans-enregistres';
@@ -847,10 +848,14 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         'href',
         '/en/mon-espace/securite',
       );
-      // La confidentialité, pas encore traduite, mène à la page française, signalée.
-      const confidentialite = menu.getByRole('link', { name: /^Privacy/ });
-      await expect(confidentialite).toHaveAttribute('href', '/mon-espace/confidentialite');
-      await expect(confidentialite).toHaveAttribute('hreflang', 'fr-CA');
+      // La confidentialité, traduite, mène à la page anglaise ; la modération, pas encore traduite, mène à la page
+      // française, signalée.
+      const confidentialite = menu.getByRole('link', { name: 'Privacy', exact: true });
+      await expect(confidentialite).toHaveAttribute('href', '/en/mon-espace/confidentialite');
+      await expect(confidentialite).not.toHaveAttribute('hreflang');
+      const moderation = menu.getByRole('link', { name: /^Moderation/ });
+      await expect(moderation).toHaveAttribute('href', '/mon-espace/moderation');
+      await expect(moderation).toHaveAttribute('hreflang', 'fr-CA');
       await expect(menu.getByRole('link', { name: 'Community', exact: true })).toHaveAttribute(
         'href',
         '/en/communaute',
@@ -1192,6 +1197,161 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     }
   });
 
+  test('Mon espace en anglais, troisième partie : confidentialité et données, accord « santé » en anglais, export, retrait et suppression du compte', async ({
+    browser,
+  }, testInfo) => {
+    testInfo.setTimeout(180_000);
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const pseudo = `test-langue-${randomBytes(3).toString('hex')}`;
+    const sante = TEXTES_CONSENTEMENT.sante;
+    /** Date et heure écrites à l'anglaise (« December 21, 2026 at 8:31 a.m. »). */
+    const dateHeure = /^[A-Z][a-z]+ \d{1,2}, \d{4} at \d{1,2}:\d{2} [ap]\.m\.$/;
+    try {
+      // 1. Sans session, la page demandée renvoie à la connexion anglaise.
+      await page.goto('/en/mon-espace/confidentialite');
+      await expect(page).toHaveURL(/\/en\/compte\/connexion\?suite=%2Fmon-espace%2Fconfidentialite$/);
+      const motDePasse = await inscrireEnAnglais(page, pseudo);
+
+      // 2. La page en anglais : titres, aucun accord, texte de l'accord en anglais, liens dans la langue.
+      await page.goto('/en/mon-espace/confidentialite');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(page).toHaveTitle('Privacy and data · RUNAX');
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy and data');
+      await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a')).toHaveText(['Home', 'My space']);
+      await expect(
+        page.getByRole('navigation', { name: 'My space' }).getByRole('link', { name: 'Privacy', exact: true }),
+      ).toHaveAttribute('aria-current', 'page');
+      const principal = page.getByRole('main');
+      await expect(principal.getByRole('heading', { level: 2 })).toHaveText([
+        'Export my data',
+        'Health data',
+        'History of my consents',
+        'What other members see',
+        'Delete my account',
+      ]);
+      await expect(principal.getByRole('heading', { level: 3, name: sante.textes.en.titre })).toBeVisible();
+      await expect(principal.getByText(sante.textes.en.texte, { exact: true })).toBeVisible();
+      await expect(principal.getByText('No consent.', { exact: true })).toBeVisible();
+      await expect(principal.getByText('No specific consent yet.', { exact: true })).toBeVisible();
+      await expect(
+        principal.getByText('No health data: heart rate is never shown to members or coaches.', { exact: true }),
+      ).toBeVisible();
+      // Le téléchargement passe par la même route dans les deux langues ; la politique s'ouvre en anglais.
+      const telecharger = principal.getByRole('link', { name: 'Download my data (JSON)', exact: true });
+      await expect(telecharger).toHaveAttribute('href', '/mon-espace/export');
+      await expect(telecharger).toHaveAttribute('download', '');
+      const politique = principal.getByRole('link', { name: 'Read the privacy policy', exact: true });
+      await expect(politique).toHaveAttribute('href', '/en/legal/confidentialite');
+      await expect(politique).not.toHaveAttribute('hreflang');
+      await verifierAccessibilite(page);
+
+      // 3. La case est obligatoire ; puis l'accord est enregistré, rappelé avec sa date en anglais.
+      const donner = page.getByRole('button', { name: 'Give my consent', exact: true });
+      await donner.click();
+      await expect(
+        page.getByRole('alert').filter({ hasText: 'Tick the box to give your consent. Without it, nothing is kept.' }),
+      ).toBeVisible();
+      await page.getByLabel(/^I agree that RUNAX keeps the heart rate of my imported runs/).check();
+      await donner.click();
+      await expect(
+        page.getByRole('status').filter({
+          hasText: 'Consent recorded. The heart rate of your next imports will be kept, visible only to you.',
+        }),
+      ).toBeVisible();
+      await expect(
+        principal.getByText(/^Consent given on [A-Z][a-z]+ \d{1,2}, \d{4} at \d{1,2}:\d{2} [ap]\.m\.$/),
+      ).toBeVisible();
+      await expect(principal.getByText(/No run has heart rate data yet\.$/)).toBeVisible();
+      await expect(donner).toHaveCount(0);
+      const historique = principal.getByRole('table', { name: 'Consents given, with the version of the text read' });
+      // Sur un écran étroit, le tableau défile : sa zone se rejoint au clavier (contrôle d'accessibilité sur mobile).
+      await expect(
+        principal.getByRole('region', { name: 'Consents given, with the version of the text read' }),
+      ).toHaveAttribute('tabindex', '0');
+      await expect(historique.getByRole('columnheader')).toHaveText(['Consent', 'Version', 'Given on', 'Withdrawn on']);
+      await expect(historique.getByRole('row').nth(1).getByRole('cell')).toHaveText([
+        sante.textes.en.titre,
+        sante.version,
+        dateHeure,
+        'Active',
+      ]);
+      await verifierAccessibilite(page);
+
+      // 4. L'export garde la langue du texte lu, avec son titre et son texte en anglais.
+      const reponse = await page.request.get('/mon-espace/export');
+      expect(reponse.status()).toBe(200);
+      const exporte = (await reponse.json()) as { consentements: Record<string, unknown>[] };
+      expect(exporte.consentements).toEqual([
+        {
+          type: 'sante',
+          titre: sante.textes.en.titre,
+          version: sante.version,
+          langue: 'en',
+          accordeLe: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+          retireLe: null,
+          texteLu: sante.textes.en.texte,
+        },
+      ]);
+
+      // 5. La page française nomme le même accord en français : un accord vaut quelle que soit sa langue.
+      await page.goto('/mon-espace/confidentialite');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Confidentialité et données');
+      await expect(page.getByText(/^Accord donné le \d{1,2} [a-zéû]+ \d{4} à \d{2} h \d{2}\.$/)).toBeVisible();
+      await expect(
+        page
+          .getByRole('table', { name: 'Accords donnés, avec la version du texte lu' })
+          .getByRole('row')
+          .nth(1)
+          .getByRole('cell'),
+      ).toHaveText([sante.textes.fr.titre, sante.version, /^\d{1,2} [a-zéû]+ \d{4} à \d{2} h \d{2}$/, 'En cours']);
+
+      // 6. Retrait en anglais : la date du retrait, en anglais, remplace « Active » ; la case revient.
+      await page.goto('/en/mon-espace/confidentialite');
+      await page.getByRole('button', { name: 'Withdraw my consent', exact: true }).click();
+      await expect(
+        page
+          .getByRole('status')
+          .filter({ hasText: 'Consent withdrawn. The stored heart rate values have been erased.' }),
+      ).toBeVisible();
+      await expect(principal.getByText('No consent.', { exact: true })).toBeVisible();
+      await expect(donner).toBeVisible();
+      await expect(historique.getByRole('row').nth(1).getByRole('cell')).toHaveText([
+        sante.textes.en.titre,
+        sante.version,
+        dateHeure,
+        dateHeure,
+      ]);
+      await verifierAccessibilite(page);
+
+      // 7. Suppression : le mot français est refusé, en anglais ; DELETE supprime le compte et ramène à l'accueil
+      //    anglais.
+      const confirmation = page.getByLabel(/^Type DELETE to confirm/);
+      const supprimer = page.getByRole('button', { name: 'Delete my account', exact: true });
+      await confirmation.fill('SUPPRIMER');
+      await supprimer.click();
+      await expect(page.getByRole('alert').filter({ hasText: 'Correct the fields shown.' })).toBeVisible();
+      await expect(page.getByText('Type DELETE to confirm the deletion.', { exact: true })).toBeVisible();
+      await expect(confirmation).toHaveAttribute('aria-invalid', 'true');
+      await verifierAccessibilite(page);
+      await confirmation.fill('DELETE');
+      await supprimer.click();
+      await expect(page).toHaveURL(/\/en$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+
+      // 8. Le compte n'existe plus : la connexion anglaise est refusée.
+      await page.goto('/en/compte/connexion');
+      await page.getByLabel('Email').fill(`${pseudo}@example.test`);
+      await page.getByLabel('Password').fill(motDePasse);
+      await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
+      await expect(page.getByText('Incorrect email or password.')).toBeVisible();
+      await expect(page).toHaveURL(/\/en\/compte\/connexion/);
+    } finally {
+      await page.context().close();
+    }
+  });
+
   test('import en anglais, sans session : choix exprès, résumé et zones écrits à l’anglaise, liens vers les comptes anglais', async ({
     page,
   }) => {
@@ -1303,7 +1463,8 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await inscrireEnAnglais(page, `test-langue-${randomBytes(3).toString('hex')}`);
       const fichier = page.getByLabel('Choose a GPX, TCX or FIT file');
 
-      // 1. Sans les positions ni l'accord « santé » : distance à saisir, fréquence non gardée, lien signalé.
+      // 1. Sans les positions ni l'accord « santé » : distance à saisir, fréquence non gardée, lien vers la page
+      //    Confidentialité en anglais.
       await page.goto('/en/outils/import');
       await page.getByLabel('Do not use the positions', { exact: true }).check();
       await fichier.setInputFiles({ ...FICHIER_GPX, buffer: gpxFictif() });
@@ -1316,10 +1477,10 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         page.getByText('Before saving, fill in the distance and duration that the file does not give.'),
       ).toBeVisible();
       const nonGardee = page.locator('.callout').filter({ hasText: 'Heart rate is not kept: it is health data.' });
-      const confidentialite = nonGardee.getByRole('link', { name: /^Privacy and data/ });
-      await expect(confidentialite).toHaveAttribute('href', '/mon-espace/confidentialite#sante-titre');
-      await expect(confidentialite).toHaveAttribute('hreflang', 'fr-CA');
-      await expect(confidentialite.locator('.visually-hidden')).toHaveText('(in French)');
+      const confidentialite = nonGardee.getByRole('link', { name: 'Privacy and data', exact: true });
+      await expect(confidentialite).toHaveAttribute('href', '/en/mon-espace/confidentialite#sante-titre');
+      await expect(confidentialite).not.toHaveAttribute('hreflang');
+      await expect(confidentialite.locator('.visually-hidden')).toHaveCount(0);
 
       // 2. Formulaire en anglais : libellés, types de sortie, valeurs tirées du fichier.
       await expect(page.getByLabel('Run date')).toHaveValue('2026-12-10');
@@ -1361,7 +1522,8 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page.getByText('150 bpm')).toHaveCount(0);
       await expect(page.getByText(/^Heart rate is health data/)).toHaveCount(0);
 
-      // 5. Accord « santé » donné sur la page française de Mon espace.
+      // 5. Accord « santé » donné sur la page française de Mon espace : un accord vaut quelle que soit la langue du
+      //    texte lu (l'accord en anglais : parcours « Mon espace en anglais, troisième partie »).
       await page.goto('/mon-espace/confidentialite');
       await page.getByLabel(/J’accepte que RUNAX garde la fréquence cardiaque/).check();
       await page.getByRole('button', { name: 'Donner mon accord' }).click();
@@ -1376,22 +1538,22 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
           /^Heart rate will be kept with the run, visible only to you, under your consent of [A-Z][a-z]+ \d{1,2}, \d{4}\./,
         ),
       ).toBeVisible();
-      const gerer = page.getByRole('link', { name: /^Manage my consent/ });
-      await expect(gerer).toHaveAttribute('href', '/mon-espace/confidentialite#sante-titre');
-      await expect(gerer).toHaveAttribute('hreflang', 'fr-CA');
+      const gerer = page.getByRole('link', { name: 'Manage my consent', exact: true });
+      await expect(gerer).toHaveAttribute('href', '/en/mon-espace/confidentialite#sante-titre');
+      await expect(gerer).not.toHaveAttribute('hreflang');
       await page.getByLabel('Distance (km)').fill('1.1');
       await page.getByRole('button', { name: 'Save to my log' }).click();
       await expect(page).toHaveURL(/\/en\/mon-espace\/sorties\/[0-9a-f-]{36}$/);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('trace-fictive');
-      // 7. Fréquence cardiaque gardée : libellés en anglais ; la page Confidentialité, non traduite, est signalée.
+      // 7. Fréquence cardiaque gardée : libellés en anglais ; le lien mène à la page Confidentialité en anglais.
       const resume = page.locator('.resume-grille li');
       await expect(resume.filter({ hasText: 'Average heart rate' }).locator('strong')).toHaveText('150 bpm');
       await expect(resume.filter({ hasText: 'Maximum heart rate' }).locator('strong')).toHaveText('160 bpm');
       const note = page.getByText(/^Heart rate is health data: only you can see it, even if the run is shared\./);
       await expect(note).toBeVisible();
-      const retirer = note.getByRole('link', { name: /^Privacy and data/ });
-      await expect(retirer).toHaveAttribute('href', '/mon-espace/confidentialite#sante-titre');
-      await expect(retirer).toHaveAttribute('hreflang', 'fr-CA');
+      const retirer = note.getByRole('link', { name: 'Privacy and data', exact: true });
+      await expect(retirer).toHaveAttribute('href', '/en/mon-espace/confidentialite#sante-titre');
+      await expect(retirer).not.toHaveAttribute('hreflang');
       await verifierAccessibilite(page);
     } finally {
       await page.context().close();
@@ -1707,6 +1869,23 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('The privacy policy has changed');
       await expect(page.getByText('First published version of the RUNAX privacy policy.')).toBeVisible();
       await verifierAccessibilite(page);
+      // Les droits restent ouverts en anglais : la page Confidentialité et données, traduite, s'ouvre sans l'accord à
+      // la nouvelle version, avec l'avis ; un nouvel accord particulier attend l'accord à la politique.
+      const droits = page.getByRole('link', { name: 'withdraw a consent or delete your account' });
+      await expect(droits).toHaveAttribute('href', '/en/mon-espace/confidentialite');
+      await expect(droits).not.toHaveAttribute('hreflang');
+      await droits.click();
+      await expect(page).toHaveURL(/\/en\/mon-espace\/confidentialite$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy and data');
+      await expect(page.getByText('The privacy policy has changed.')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Delete my account' })).toBeVisible();
+      await page.getByLabel(/I agree that RUNAX keeps the heart rate of my imported runs/).check();
+      await page.getByRole('button', { name: 'Give my consent' }).click();
+      await expect(
+        page.getByRole('alert').filter({ hasText: 'First accept the current version of the privacy policy.' }),
+      ).toBeVisible();
+      await page.goto('/en/compte/politique?suite=%2Fen');
       await page.getByRole('button', { name: 'Accept and continue' }).click();
       // Le refus s'affiche en tête du formulaire et sous la case.
       await expect(page.getByText('Tick the box to accept the current version.')).toHaveCount(2);

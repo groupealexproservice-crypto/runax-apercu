@@ -32,6 +32,7 @@ import { POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { accepterPolitique, exporterDonnees, supprimerCompte } from '@/lib/serveur/comptes';
 import { accorderConsentement, consentementsDe, retirerConsentement } from '@/lib/serveur/consentements';
 import type { Stockage } from '@/lib/serveur/depots';
+import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { creerSortie, definirPartage, journalDe } from '@/lib/serveur/journal';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
@@ -113,7 +114,7 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
       const sansAccord = await creerSortie('autrice', SORTIE, 'fichier', options(), FC);
       expect(await frequencesDe(sansAccord)).toEqual(SANS_FC);
 
-      await accorderConsentement('autrice', 'sante', options());
+      await accorderConsentement('autrice', 'sante', 'fr', options());
       const avecAccord = await creerSortie('autrice', SORTIE, 'fichier', options(), FC);
       expect(await frequencesDe(avecAccord)).toEqual(FC);
 
@@ -123,24 +124,41 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
     });
 
     it('écarte les valeurs hors bornes et un maximum plus bas que la moyenne', async () => {
-      await accorderConsentement('autrice', 'sante', options());
+      await accorderConsentement('autrice', 'sante', 'fr', options());
       const horsBornes = await creerSortie('autrice', SORTIE, 'fichier', options(), { fcMoyenne: 150, fcMax: 300 });
       expect(await frequencesDe(horsBornes)).toEqual({ fcMoyenne: 150, fcMax: null });
       const incoherente = await creerSortie('autrice', SORTIE, 'fichier', options(), { fcMoyenne: 170, fcMax: 160 });
       expect(await frequencesDe(incoherente)).toEqual(SANS_FC);
     });
 
-    it('accorder deux fois ne crée qu’une ligne', async () => {
-      await accorderConsentement('autrice', 'sante', options());
-      await accorderConsentement('autrice', 'sante', { stockage, maintenant: new Date('2026-12-13T16:00:00Z') });
+    it('accorder deux fois ne crée qu’une ligne, même dans l’autre langue : la première garde sa langue', async () => {
+      await accorderConsentement('autrice', 'sante', 'fr', options());
+      await accorderConsentement('autrice', 'sante', 'fr', { stockage, maintenant: new Date('2026-12-13T16:00:00Z') });
+      await accorderConsentement('autrice', 'sante', 'en', { stockage, maintenant: new Date('2026-12-13T17:00:00Z') });
       const accords = await consentementsDe('autrice', options());
       expect(accords).toHaveLength(1);
       expect(accords[0]).toMatchObject({
         type: 'sante',
         version: TEXTES_CONSENTEMENT.sante.version,
+        langue: 'fr',
         accordeLe: MAINTENANT.toISOString(),
         retireLe: null,
       });
+    });
+
+    it('un accord donné sur le texte anglais enregistre sa langue ; redonné après un retrait, sur le texte français', async () => {
+      await accorderConsentement('autrice', 'sante', 'en', options());
+      const plusTard = new Date('2026-12-13T17:00:00Z');
+      expect(await retirerConsentement('autrice', 'sante', { stockage, maintenant: plusTard })).toBe(true);
+      await accorderConsentement('autrice', 'sante', 'fr', { stockage, maintenant: plusTard });
+      const accords = await consentementsDe('autrice', options());
+      expect(accords.map((a) => [a.langue, a.accordeLe, a.retireLe])).toEqual([
+        ['en', MAINTENANT.toISOString(), plusTard.toISOString()],
+        ['fr', plusTard.toISOString(), null],
+      ]);
+      // L'accord vaut quelle que soit la langue du texte lu : la fréquence d'un fichier est gardée.
+      const sortie = await creerSortie('autrice', SORTIE, 'fichier', options(), FC);
+      expect(await frequencesDe(sortie)).toEqual(FC);
     });
 
     it('un accord donné sur un texte plus ancien ne suffit pas et prend fin au nouvel accord', async () => {
@@ -150,6 +168,7 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
           usagerId: 'autrice',
           type: 'sante',
           version: '2026-01-01',
+          langue: 'fr',
           accordeLe: '2026-01-02T10:00:00.000Z',
           retireLe: null,
         }),
@@ -157,7 +176,7 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
       const avecTexteAncien = await creerSortie('autrice', SORTIE, 'fichier', options(), FC);
       expect(await frequencesDe(avecTexteAncien)).toEqual(SANS_FC);
 
-      await accorderConsentement('autrice', 'sante', options());
+      await accorderConsentement('autrice', 'sante', 'fr', options());
       const accords = await consentementsDe('autrice', options());
       expect(accords.map((a) => [a.version, a.retireLe])).toEqual([
         ['2026-01-01', MAINTENANT.toISOString()],
@@ -168,8 +187,8 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
     });
 
     it('le retrait efface les fréquences de cette personne seulement et garde la preuve de l’accord', async () => {
-      await accorderConsentement('autrice', 'sante', options());
-      await accorderConsentement('membre', 'sante', options());
+      await accorderConsentement('autrice', 'sante', 'fr', options());
+      await accorderConsentement('membre', 'sante', 'fr', options());
       const sienne = await creerSortie('autrice', SORTIE, 'fichier', options(), FC);
       const autre = await creerSortie('membre', SORTIE, 'fichier', options(), FC);
 
@@ -192,9 +211,14 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
       expect(await frequencesDe(apres)).toEqual(SANS_FC);
     });
 
-    it('refuse un accord pour un compte qui n’existe pas', async () => {
-      await expect(accorderConsentement('inconnu', 'sante', options())).rejects.toThrow('Compte introuvable.');
-      await expect(retirerConsentement('inconnu', 'sante', options())).rejects.toThrow('Compte introuvable.');
+    it('refuse un accord pour un compte qui n’existe pas, avec un message traduit', async () => {
+      const accord = await accorderConsentement('inconnu', 'sante', 'en', options()).catch((e: unknown) => e);
+      expect(accord).toBeInstanceOf(ErreurMetier);
+      expect((accord as ErreurMetier).message).toBe('Compte introuvable.');
+      expect((accord as ErreurMetier).dans('en')).toBe('Account not found.');
+      const retrait = await retirerConsentement('inconnu', 'sante', options()).catch((e: unknown) => e);
+      expect((retrait as ErreurMetier).dans('fr')).toBe('Compte introuvable.');
+      expect((retrait as ErreurMetier).dans('en')).toBe('Account not found.');
     });
   });
 
@@ -208,7 +232,7 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
       expect(await consentementsDe('athlete', options())).toEqual([]);
     });
 
-    it('accepter avec l’avertissement l’inscrit au registre, à la version lue', async () => {
+    it('accepter avec l’avertissement l’inscrit au registre, à la version lue et dans sa langue', async () => {
       const affectationId = await proposerSuivi('test-athlete');
       await repondreAProposition('athlete', affectationId, true, { ...options(), avertissementLu: true });
       expect((await coachingDeAthlete('athlete', options())).actifs).toHaveLength(1);
@@ -216,6 +240,8 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
         expect.objectContaining({
           type: 'avertissement-coaching',
           version: TEXTES_CONSENTEMENT['avertissement-coaching'].version,
+          // Lu sur la page du coaching, servie en français seulement (lib/i18n/pages.ts).
+          langue: 'fr',
           accordeLe: MAINTENANT.toISOString(),
           retireLe: null,
         }),
@@ -245,7 +271,7 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
 
   describe('export et suppression', () => {
     it('l’export contient le pays, l’âge minimal appliqué, les accords et les fréquences', async () => {
-      await accorderConsentement('athlete', 'sante', options());
+      await accorderConsentement('athlete', 'sante', 'fr', options());
       await creerSortie('athlete', SORTIE, 'fichier', options(), FC);
       const exporte = await exporterDonnees('athlete', options());
       expect(exporte.compte).toMatchObject({ paysDeResidence: 'FR', ageMinimumApplique: 15 });
@@ -253,19 +279,57 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
       expect(exporte.consentements).toEqual([
         {
           type: 'sante',
-          titre: TEXTES_CONSENTEMENT.sante.titre,
+          titre: TEXTES_CONSENTEMENT.sante.textes.fr.titre,
           version: TEXTES_CONSENTEMENT.sante.version,
+          langue: 'fr',
           accordeLe: MAINTENANT.toISOString(),
           retireLe: null,
-          texteLu: TEXTES_CONSENTEMENT.sante.texte,
+          texteLu: TEXTES_CONSENTEMENT.sante.textes.fr.texte,
         },
       ]);
       expect(exporte.sorties).toEqual([expect.objectContaining(FC)]);
     });
 
+    it('l’export reprend chaque accord dans la langue du texte lu ; le texte d’une version remplacée n’y est plus', async () => {
+      await stockage.transaction((d) =>
+        d.consentements.inserer({
+          id: 'accord-ancien',
+          usagerId: 'athlete',
+          type: 'sante',
+          version: '2026-01-01',
+          langue: 'fr',
+          accordeLe: '2026-01-02T10:00:00.000Z',
+          retireLe: null,
+        }),
+      );
+      await accorderConsentement('athlete', 'sante', 'en', options());
+      const exporte = await exporterDonnees('athlete', options());
+      expect(exporte.consentements).toEqual([
+        {
+          type: 'sante',
+          titre: 'Fréquence cardiaque de mes sorties importées',
+          version: '2026-01-01',
+          langue: 'fr',
+          accordeLe: '2026-01-02T10:00:00.000Z',
+          retireLe: MAINTENANT.toISOString(),
+          texteLu: null,
+        },
+        {
+          type: 'sante',
+          titre: 'Heart rate of my imported activities',
+          version: TEXTES_CONSENTEMENT.sante.version,
+          langue: 'en',
+          accordeLe: MAINTENANT.toISOString(),
+          retireLe: null,
+          texteLu: TEXTES_CONSENTEMENT.sante.textes.en.texte,
+        },
+      ]);
+      expect(TEXTES_CONSENTEMENT.sante.textes.en.texte).toMatch(/^I agree that RUNAX keeps the average and maximum/);
+    });
+
     it('la suppression du compte efface l’historique de ses accords, et seulement le sien', async () => {
-      await accorderConsentement('athlete', 'sante', options());
-      await accorderConsentement('membre', 'sante', options());
+      await accorderConsentement('athlete', 'sante', 'fr', options());
+      await accorderConsentement('membre', 'sante', 'fr', options());
       await supprimerCompte('athlete', options());
       expect(await consentementsDe('athlete', options())).toEqual([]);
       expect(await consentementsDe('membre', options())).toHaveLength(1);
@@ -276,7 +340,7 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
 
   describe('la fréquence cardiaque reste privée', () => {
     it('aucune vue d’un autre membre, du coach ou de l’équipe ne la montre', async () => {
-      await accorderConsentement('autrice', 'sante', options());
+      await accorderConsentement('autrice', 'sante', 'fr', options());
       const sortieId = await creerSortie('autrice', SORTIE, 'fichier', options(), FC);
       await definirPartage('autrice', sortieId, 'membres', true, options());
 

@@ -5,7 +5,8 @@ import { ChampCase, MessageForm } from '@/components/ui/Champs';
 import { repondreProposition } from '@/lib/actions/coaching';
 import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 
-const AVERTISSEMENT = TEXTES_CONSENTEMENT['avertissement-coaching'];
+// Texte français : la page du coaching n'est servie qu'en français (lib/i18n/pages.ts), comme l'accord enregistré.
+const AVERTISSEMENT = TEXTES_CONSENTEMENT['avertissement-coaching'].textes.fr;
 
 /**
  * Acceptation d'une proposition de coaching : l'avertissement de responsabilité est affiché, et la case doit être
