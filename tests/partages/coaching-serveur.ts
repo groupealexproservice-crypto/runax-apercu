@@ -3,6 +3,7 @@
  * fichier JSON dans tests/unit, PostgreSQL dans tests/postgres.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { StatutProgramme } from '@/lib/domain/coaching';
 import type { Vue } from '@/lib/domain/communaute';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import {
@@ -66,7 +67,7 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
     return (await stockage.lire((d) => d.affectations.toutes()))[0]?.id ?? '';
   }
 
-  /** Refus attendu : son message français (journaux, coach, équipe), puis celui de la page anglaise. */
+  /** Refus attendu : son message français (journaux, équipe), puis celui de la page anglaise. */
   async function messagesDuRefus(appel: Promise<unknown>): Promise<[string, string]> {
     const refus = await appel.catch((erreur: unknown) => erreur);
     if (!(refus instanceof ErreurMetier)) throw new Error('Un refus était attendu.');
@@ -209,6 +210,51 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
       expect(await messagesDuRefus(terminerAffectationParEquipe(EQUIPE, 'inconnue', options()))).toEqual([
         equipe,
         equipe,
+      ]);
+    });
+
+    it('les refus que le coach peut recevoir sont traduits aussi', async () => {
+      const affectationId = await proposerEtRecuperer();
+      expect(await messagesDuRefus(enregistrerProgramme('coach', affectationId, CHAMPS, options()))).toEqual([
+        'Ce suivi n’est pas actif.',
+        'This coaching is not active.',
+      ]);
+      expect(await messagesDuRefus(enregistrerProgramme('tiers', affectationId, CHAMPS, options()))).toEqual([
+        'Ce compte n’a pas le rôle coach.',
+        'This account does not have the coach role.',
+      ]);
+      await repondreAProposition('athlete', affectationId, true, { ...options(), avertissementLu: true });
+      const programmeId = await enregistrerProgramme('coach', affectationId, CHAMPS, options());
+      const versionLue = await versionDe(programmeId);
+      const introuvable = ['Ce programme est introuvable.', 'This program cannot be found.'];
+      expect(
+        await messagesDuRefus(modifierProgramme('coach', 'inconnu', { ...CHAMPS, versionLue }, options())),
+      ).toEqual(introuvable);
+      expect(
+        await messagesDuRefus(changerStatutProgramme('coach', 'inconnu', { statut: 'publie', versionLue }, options())),
+      ).toEqual(introuvable);
+      expect(
+        await messagesDuRefus(
+          changerStatutProgramme(
+            'coach',
+            programmeId,
+            { statut: 'supprime' as StatutProgramme, versionLue },
+            options(),
+          ),
+        ),
+      ).toEqual(['Statut de programme inconnu.', 'Unknown program status.']);
+      expect(
+        await messagesDuRefus(modifierProgramme('coach', programmeId, { ...CHAMPS, versionLue: 'périmée' }, options())),
+      ).toEqual([
+        'Ce programme a été modifié entre-temps, dans un autre onglet ou sur un autre appareil. Rechargez la page pour partir de sa dernière version.',
+        'This program was edited in the meantime, in another tab or on another device. Reload the page to start from its latest version.',
+      ]);
+      await terminerMonCoaching('athlete', affectationId, options());
+      expect(
+        await messagesDuRefus(modifierProgramme('coach', programmeId, { ...CHAMPS, versionLue }, options())),
+      ).toEqual([
+        'Ce suivi n’est plus actif : ce programme ne peut plus être modifié ni publié.',
+        'This coaching is no longer active: this program can no longer be edited or published.',
       ]);
     });
 

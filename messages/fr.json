@@ -389,6 +389,34 @@
     "disclaimer": "Lisez l’avertissement de responsabilité, puis cochez la case pour accepter le suivi.",
     "proposalNotFound": "Cette proposition est introuvable ou n’est plus en attente.",
     "notCoach": "Ce compte n’a pas le rôle coach.",
-    "followUpNotFound": "Ce suivi est introuvable ou déjà terminé."
+    "followUpNotFound": "Ce suivi est introuvable ou déjà terminé.",
+    "program": {
+      "updated": "Programme modifié. S’il est publié, l’athlète voit tout de suite la nouvelle version.",
+      "saved": "Programme enregistré en brouillon. Publiez-le quand il est prêt.",
+      "unknownStatus": "Statut de programme inconnu.",
+      "notActive": "Ce suivi n’est pas actif.",
+      "ended": "Ce suivi n’est plus actif : ce programme ne peut plus être modifié ni publié.",
+      "notFound": "Ce programme est introuvable.",
+      "changedMeanwhile": "Ce programme a été modifié entre-temps, dans un autre onglet ou sur un autre appareil. Rechargez la page pour partir de sa dernière version.",
+      "titleTooShort": "Le titre compte au moins {min} caractères.",
+      "titleTooLong": "Le titre ne dépasse pas {max} caractères.",
+      "contentTooShort": "Le programme compte au moins {min} caractères.",
+      "contentTooLong": "Le programme ne dépasse pas {max} caractères."
+    }
+  },
+  "moderation": {
+    "signIn": "Connectez-vous pour contester une décision.",
+    "rateLimited": "Vous avez envoyé beaucoup de contestations. Réessayez plus tard.",
+    "sent": "Contestation envoyée. L’équipe RUNAX l’examinera et vous répondra sur cette page.",
+    "errors": {
+      "missing": "Expliquez pourquoi vous contestez cette décision.",
+      "tooShort": "Votre explication doit compter au moins {min} caractères.",
+      "tooLong": "Ce texte ne doit pas dépasser {max} caractères.",
+      "notFound": "Cette décision est introuvable.",
+      "alreadyAppealed": "Vous avez déjà contesté cette décision.",
+      "alreadyLifted": "Cette décision est déjà levée : le contenu est rétabli.",
+      "deadlinePassed": "Le délai pour contester cette décision est passé.",
+      "contentGone": "Ce contenu n’existe plus : il n’y a rien à rétablir."
+    }
   }
 }

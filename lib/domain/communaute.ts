@@ -9,6 +9,7 @@
  * - un profil n'est consultable que s'il est public.
  */
 
+import type { Locale } from '@/lib/i18n/locales';
 import { echec, nettoyerTexte, reussi, type ErreurChamp, type Resultat } from './validation';
 
 export const COMMENTAIRE_MAX = 500;
@@ -54,8 +55,20 @@ export const MOTIFS_SIGNALEMENT = [
 
 export type MotifSignalement = (typeof MOTIFS_SIGNALEMENT)[number]['id'];
 
-export function libelleMotif(id: string): string {
-  return MOTIFS_SIGNALEMENT.find((m) => m.id === id)?.libelle ?? 'Autre raison';
+/** Les mêmes raisons en anglais, une par identifiant, vérifiées au typage (à relire : docs/a-confirmer.md, point 7). */
+const MOTIFS_ANGLAIS: Readonly<Record<MotifSignalement, string>> = {
+  inapproprie: 'Inappropriate or offensive content',
+  harcelement: 'Harassment or threat',
+  donnees: 'Personal information published',
+  spam: 'Spam or advertising',
+  autre: 'Other reason',
+};
+
+/** Raison d'un signalement dans la langue de la page ; « autre raison » si elle n'existe pas (ou plus). */
+export function libelleMotif(id: string, langue: Locale): string {
+  const motif = MOTIFS_SIGNALEMENT.find((m) => m.id === id);
+  if (langue === 'en') return MOTIFS_ANGLAIS[motif?.id ?? 'autre'];
+  return motif?.libelle ?? 'Autre raison';
 }
 
 export function estConnecte(vue: Vue): boolean {

@@ -5,9 +5,10 @@ import type { Locale } from '@/lib/i18n/locales';
 /**
  * Actions de « Mes plans » et de « Mon coaching » (Mon espace, quatrième partie) : chaque réponse et chaque retour
  * suivent la langue de la page d'où vient le formulaire, et l'avertissement du coaching est enregistré avec la langue
- * du texte lu. L'espace coach et l'administration répondent en français, langue de leurs pages. La langue de la
- * requête, le compte connecté et le stockage sont simulés ; les adresses suivent la vraie liste des pages traduites.
- * Les parcours navigateur (tests/e2e/langues.spec.ts, tests/e2e/coaching.spec.ts) font le reste.
+ * du texte lu. L'administration répond en français, langue de ses pages ; l'espace coach a ses tests dans
+ * actions-moderation-coach.test.ts. La langue de la requête, le compte connecté et le stockage sont simulés ; les
+ * adresses suivent la vraie liste des pages traduites. Les parcours navigateur (tests/e2e/langues.spec.ts,
+ * tests/e2e/coaching.spec.ts) font le reste.
  */
 const etat = vi.hoisted(() => ({
   langue: 'fr' as Locale,
@@ -62,8 +63,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
 }));
 
 const { dupliquerMonPlan, modifierMonPlan, supprimerMonPlan } = await import('@/lib/actions/plans');
-const { enregistrerProgrammeCoach, proposerAffectationEquipe, repondreProposition, terminerMonSuivi } =
-  await import('@/lib/actions/coaching');
+const { proposerAffectationEquipe, repondreProposition, terminerMonSuivi } = await import('@/lib/actions/coaching');
 const { ErreurMetier } = await import('@/lib/serveur/erreurs');
 
 function formulaire(champs: Record<string, string>, jours: string[] = []): FormData {
@@ -300,14 +300,9 @@ describe('« Mon coaching » : réponses et retours dans la langue de la page, l
     await expect(terminerMonSuivi({}, fin())).rejects.toThrow(/^panne imprévue$/);
   });
 
-  it('l’espace coach et l’équipe, dont les pages sont en français, reçoivent leurs réponses en français', async () => {
+  it('l’équipe, dont les pages sont en français, reçoit ses réponses en français', async () => {
     etat.langue = 'en';
     etat.erreur = ErreurMetier.traduite('coaching.notCoach');
-    const programme = { affectationId: 'affectation-test', titre: 'Titre de test', contenu: 'Texte de test.' };
-    expect(await enregistrerProgrammeCoach({}, formulaire(programme))).toEqual({
-      message: 'Ce compte n’a pas le rôle coach.',
-      valeurs: { titre: 'Titre de test', contenu: 'Texte de test.' },
-    });
     etat.usager = { id: 'equipe-test', estAdmin: true };
     const affectation = { coachPseudo: 'test-coach', athletePseudo: 'test-athlete' };
     expect(await proposerAffectationEquipe({}, formulaire(affectation))).toEqual({

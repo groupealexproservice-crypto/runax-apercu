@@ -16,9 +16,9 @@ const LIENS = [
 ] as const;
 
 /**
- * Menu de Mon espace, dans la langue de la page (lib/i18n/textes/espace.ts). Les liens suivent la langue (Lien) : une
- * page de Mon espace pas encore traduite mène à la page française, signalée « FR ». La page en cours se reconnaît à
- * son chemin français, que l'adresse soit « /en/mon-espace » ou « /mon-espace ».
+ * Menu de Mon espace, dans la langue de la page (lib/i18n/textes/espace.ts). Les liens suivent la langue (Lien) ; toutes
+ * les pages du menu sont traduites. La page en cours se reconnaît à son chemin français, que l'adresse soit
+ * « /en/mon-espace » ou « /mon-espace ».
  */
 export function MenuEspace() {
   const t = textesEspace[useLangue()].menu;

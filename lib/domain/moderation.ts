@@ -9,7 +9,8 @@
  * - art. 20 : contestation possible pendant au moins six mois. Les micro et petites entreprises en sont dispensées
  *   (art. 19), mais RUNAX l'offre quand même.
  */
-import type { Locale } from '@/lib/i18n/locales';
+import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { echec, nettoyerTexte, reussi, type ErreurChamp, type Resultat } from './validation';
 
@@ -54,9 +55,10 @@ export const REGLES_COMMUNAUTE = [
 export type RegleCommunaute = (typeof REGLES_COMMUNAUTE)[number]['id'];
 
 /**
- * Les mêmes règles en anglais, pour les conditions d'utilisation publiées en anglais (lib/contenu/legal-en.ts) et le
- * brouillon anglais (docs/juridique/terms-of-use.en.md, mot pour mot). Une entrée par règle, vérifiée au typage.
- * Traduction à relire avec les conditions anglaises (docs/a-confirmer.md).
+ * Les mêmes règles en anglais, pour les conditions d'utilisation publiées en anglais (lib/contenu/legal-en.ts), le
+ * brouillon anglais (docs/juridique/terms-of-use.en.md, mot pour mot) et la page Modération de Mon espace. Une entrée
+ * par règle, vérifiée au typage. La description commence par une minuscule : dans les conditions, elle suit le libellé et
+ * deux-points. Traduction à relire avec les conditions anglaises (docs/a-confirmer.md).
  */
 export const REGLES_COMMUNAUTE_EN: Readonly<Record<RegleCommunaute, { libelle: string; description: string }>> = {
   respect: {
@@ -187,19 +189,33 @@ export function avisMesuresProfil(
   return remplir(t.phrase, { fait }) + (mesures.pseudoRemplace ? t.pseudoRetire : '.');
 }
 
-/** Phrase de l'exposé des motifs sur la façon dont la décision a été prise. */
-export const DECISION_HUMAINE = 'Décision prise par une personne de l’équipe RUNAX, sans outil automatisé.';
+/** Phrase de l'exposé des motifs sur la façon dont la décision a été prise, par langue. */
+export const DECISION_HUMAINE: Readonly<Record<Locale, string>> = {
+  fr: 'Décision prise par une personne de l’équipe RUNAX, sans outil automatisé.',
+  en: 'Decision made by a person on the RUNAX team, without any automated tool.',
+};
 
 export function estRegle(id: string): id is RegleCommunaute {
   return (IDS_REGLES as readonly string[]).includes(id);
 }
 
-export function libelleRegle(id: string): string {
-  return REGLES_COMMUNAUTE.find((r) => r.id === id)?.libelle ?? 'Règle inconnue';
+const REGLE_INCONNUE: Readonly<Record<Locale, string>> = { fr: 'Règle inconnue', en: 'Unknown rule' };
+
+function regleDe(id: string, langue: Locale): { libelle: string; description: string } | null {
+  const regle = REGLES_COMMUNAUTE.find((r) => r.id === id);
+  if (!regle) return null;
+  return langue === 'en' ? REGLES_COMMUNAUTE_EN[regle.id] : regle;
 }
 
-export function descriptionRegle(id: string): string {
-  return REGLES_COMMUNAUTE.find((r) => r.id === id)?.description ?? '';
+/** Nom d'une règle dans la langue de la page. La langue n'a pas de valeur par défaut : un oubli ne compile pas. */
+export function libelleRegle(id: string, langue: Locale): string {
+  return regleDe(id, langue)?.libelle ?? REGLE_INCONNUE[langue];
+}
+
+/** Description d'une règle, en phrase complète : majuscule au début, dans les deux langues. */
+export function descriptionRegle(id: string, langue: Locale): string {
+  const description = regleDe(id, langue)?.description ?? '';
+  return description.charAt(0).toUpperCase() + description.slice(1);
 }
 
 function longueur(texte: string): number {
@@ -212,13 +228,18 @@ function texteBorne(
   champ: string,
   min: number,
   max: number,
-  messages: { vide: string; court: string },
+  messages: { vide: string; court: string; long: string },
 ): Resultat<string> {
   const texte = nettoyerTexte(brut, true);
   if (texte.length === 0) return echec([{ champ, message: messages.vide }]);
   if (longueur(texte) < min) return echec([{ champ, message: messages.court }]);
-  if (longueur(texte) > max) return echec([{ champ, message: `Ce texte ne doit pas dépasser ${max} caractères.` }]);
+  if (longueur(texte) > max) return echec([{ champ, message: messages.long }]);
   return reussi(texte);
+}
+
+/** Texte de l'équipe trop long. L'administration est en français. */
+function tropLong(max: number): string {
+  return `Ce texte ne doit pas dépasser ${max} caractères.`;
 }
 
 /** Décision de retrait : la règle enfreinte et l'explication écrite pour l'auteur du contenu. */
@@ -231,16 +252,20 @@ export function validerDecision(
   const texte = texteBorne(explication, 'explication', EXPLICATION_MIN, EXPLICATION_MAX, {
     vide: 'Expliquez la décision à l’auteur : ce qui pose problème dans ce contenu.',
     court: `L’explication doit compter au moins ${EXPLICATION_MIN} caractères.`,
+    long: tropLong(EXPLICATION_MAX),
   });
   if (!texte.ok) erreurs.push(...texte.erreurs);
   if (erreurs.length > 0 || !texte.ok || !estRegle(regle)) return echec(erreurs);
   return reussi({ regle, explication: texte.valeur });
 }
 
-export function validerContestation(brut: string): Resultat<string> {
+/** Texte d'une contestation ; ses refus (messages/*.json, « moderation ») sont rendus dans la langue demandée. */
+export function validerContestation(brut: string, langue: Locale = defaultLocale): Resultat<string> {
+  const t = getT(langue);
   return texteBorne(brut, 'texte', CONTESTATION_MIN, CONTESTATION_MAX, {
-    vide: 'Expliquez pourquoi vous contestez cette décision.',
-    court: `Votre explication doit compter au moins ${CONTESTATION_MIN} caractères.`,
+    vide: t('moderation.errors.missing'),
+    court: t('moderation.errors.tooShort', { min: CONTESTATION_MIN }),
+    long: t('moderation.errors.tooLong', { max: CONTESTATION_MAX }),
   });
 }
 
@@ -248,6 +273,7 @@ export function validerReponse(brut: string): Resultat<string> {
   return texteBorne(brut, 'reponse', REPONSE_MIN, REPONSE_MAX, {
     vide: 'Écrivez la réponse destinée à l’auteur.',
     court: `La réponse doit compter au moins ${REPONSE_MIN} caractères.`,
+    long: tropLong(REPONSE_MAX),
   });
 }
 
@@ -273,37 +299,80 @@ export function peutContester(decision: DecisionContestable, maintenant: Date): 
 
 export type StatutSignalement = 'ouvert' | 'traite' | 'classe';
 
+/** États d'un signalement pour la personne qui l'a envoyé, par langue. */
+const ETATS_SIGNALEMENT: Readonly<
+  Record<
+    Locale,
+    {
+      examen: string;
+      contenuSupprime: string;
+      compteSupprime: string;
+      retire: string;
+      retabli: string;
+      mesure: string;
+      mesureLevee: string;
+      classe: string;
+    }
+  >
+> = {
+  fr: {
+    examen: 'En cours d’examen',
+    contenuSupprime: 'Contenu supprimé depuis le signalement',
+    compteSupprime: 'Compte supprimé depuis le signalement',
+    retire: 'Contenu retiré par l’équipe',
+    retabli: 'Contenu retiré, puis rétabli après réexamen',
+    mesure: 'Mesure prise sur le profil par l’équipe',
+    mesureLevee: 'Mesure prise sur le profil, puis levée après réexamen',
+    classe: 'Examiné : aucun retrait',
+  },
+  en: {
+    examen: 'Under review',
+    contenuSupprime: 'Content deleted since the report',
+    compteSupprime: 'Account deleted since the report',
+    retire: 'Content removed by the team',
+    retabli: 'Content removed, then restored after re-examination',
+    mesure: 'Measure taken on the profile by the team',
+    mesureLevee: 'Measure taken on the profile, then lifted after re-examination',
+    classe: 'Reviewed: no removal',
+  },
+};
+
 /**
  * Ce que voit la personne qui a signalé : l'état de son signalement, sans rien sur l'auteur ni sur la décision
  * adressée à l'auteur. `retraitLeve` : le contenu retiré a été rétabli depuis (contestation acceptée ou réexamen).
- * Pour un profil (`profil`), elle apprend qu'une mesure a été prise, sans savoir laquelle.
+ * Pour un profil (`profil`), elle apprend qu'une mesure a été prise, sans savoir laquelle. La langue, celle de la page,
+ * n'a pas de valeur par défaut : un appel qui l'oublie ne compile pas.
  */
 export function statutPourSignaleur(
-  statut: StatutSignalement,
-  cibleSupprimee: boolean,
-  retraitLeve = false,
-  profil = false,
+  signalement: { statut: StatutSignalement; cibleSupprimee: boolean; retraitLeve?: boolean; profil?: boolean },
+  langue: Locale,
 ): string {
+  const { statut, cibleSupprimee, retraitLeve = false, profil = false } = signalement;
+  const t = ETATS_SIGNALEMENT[langue];
   if (statut === 'ouvert') {
-    if (!cibleSupprimee) return 'En cours d’examen';
-    return profil ? 'Compte supprimé depuis le signalement' : 'Contenu supprimé depuis le signalement';
+    if (!cibleSupprimee) return t.examen;
+    return profil ? t.compteSupprime : t.contenuSupprime;
   }
   if (statut === 'traite') {
-    if (profil) {
-      return retraitLeve && !cibleSupprimee
-        ? 'Mesure prise sur le profil, puis levée après réexamen'
-        : 'Mesure prise sur le profil par l’équipe';
-    }
-    return retraitLeve && !cibleSupprimee
-      ? 'Contenu retiré, puis rétabli après réexamen'
-      : 'Contenu retiré par l’équipe';
+    const leve = retraitLeve && !cibleSupprimee;
+    if (profil) return leve ? t.mesureLevee : t.mesure;
+    return leve ? t.retabli : t.retire;
   }
-  return 'Examiné : aucun retrait';
+  return t.classe;
 }
 
-export const LIBELLES_CONTESTATION: Record<StatutContestation, string> = {
-  aucune: 'Pas de contestation',
-  ouverte: 'Contestation en cours d’examen',
-  acceptee: 'Contestation acceptée : décision levée',
-  rejetee: 'Contestation examinée : décision maintenue',
+/** États d'une contestation, par langue, pour la personne qui l'a envoyée. */
+export const LIBELLES_CONTESTATION: Readonly<Record<Locale, Readonly<Record<StatutContestation, string>>>> = {
+  fr: {
+    aucune: 'Pas de contestation',
+    ouverte: 'Contestation en cours d’examen',
+    acceptee: 'Contestation acceptée : décision levée',
+    rejetee: 'Contestation examinée : décision maintenue',
+  },
+  en: {
+    aucune: 'No appeal',
+    ouverte: 'Appeal under review',
+    acceptee: 'Appeal accepted: decision lifted',
+    rejetee: 'Appeal reviewed: decision maintained',
+  },
 };

@@ -13,13 +13,20 @@ import {
   statutsAccessibles,
 } from '@/lib/domain/coaching';
 import { formaterJour } from '@/lib/domain/validation';
+import { getT } from '@/lib/i18n/messages';
+import { remplir } from '@/lib/i18n/remplir';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesEspaceCoach } from '@/lib/i18n/textes/espace-coach';
 import { espaceCoachPour } from '@/lib/serveur/coaching';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Suivi athlète',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: textesEspaceCoach[await langueDeLaRequete()].suivi.metaTitre,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function Page({
   params,
@@ -30,22 +37,25 @@ export default async function Page({
 }) {
   const { id } = await params;
   const usager = await exigerUsager(`/mon-espace/coach/athletes/${id}`);
-  const espace = await espaceCoachPour(usager.id, id);
+  const suivi = await espaceCoachPour(usager.id, id);
   // Hors d'un suivi actif de ce coach, la page n'existe pas.
-  if (!espace) notFound();
+  if (!suivi) notFound();
+  const langue = await langueDeLaRequete();
+  const { espace, suivi: t } = textesEspaceCoach[langue];
   const { avis } = await searchParams;
-  const avisTexte = avisCoaching(avis);
+  const avisTexte = avisCoaching(avis, langue);
+  const date = (instant: string) => formaterJour(instant, langue);
 
   return (
     <>
       <PageHero
-        kicker="Espace coach"
-        title={`Suivi de ${espace.athletePseudo}`}
-        lead="Rédigez un programme, puis publiez-le quand il est prêt. L’athlète ne le voit qu’une fois publié, tant que le suivi est actif."
+        kicker={espace}
+        title={remplir(t.titre, { pseudo: suivi.athletePseudo })}
+        lead={t.lead}
         crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/mon-espace/coach', label: 'Espace coach' },
-          { label: espace.athletePseudo },
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/mon-espace/coach', label: espace },
+          { label: suivi.athletePseudo },
         ]}
       />
       <section className="sec">
@@ -53,21 +63,22 @@ export default async function Page({
           {avisTexte ? <MessageForm etat={{ reussi: true, message: avisTexte }} id="avis-coaching" /> : null}
           <HealthNote />
 
-          <h2>Nouveau programme</h2>
+          <h2>{t.nouveau}</h2>
           <FormulaireProgramme affectationId={id} />
 
-          <h2>Programmes</h2>
-          {espace.programmes.length === 0 ? (
-            <p className="callout">Aucun programme pour l’instant.</p>
+          <h2>{t.programmes}</h2>
+          {suivi.programmes.length === 0 ? (
+            <p className="callout">{t.aucun}</p>
           ) : (
             <ul className="liste-sorties">
-              {espace.programmes.map((p) => (
+              {suivi.programmes.map((p) => (
                 <li key={p.id}>
                   <article className="carte-sortie">
                     <p className="carte-sortie__meta">
-                      {libelleStatutProgramme(p.statut)} · modifié le {formaterJour(p.modifieLe, 'fr')}
-                      {p.publieLe ? ` · dernière publication le ${formaterJour(p.publieLe, 'fr')}` : ''}
+                      {libelleStatutProgramme(p.statut, langue)} · {remplir(t.modifie, { date: date(p.modifieLe) })}
+                      {p.publieLe ? ` · ${remplir(t.publie, { date: date(p.publieLe) })}` : ''}
                     </p>
+                    {/* Le titre et le texte sont montrés tels que le coach les a écrits. */}
                     <h3 className="carte-sortie__titre">{p.titre}</h3>
                     <p className="texte-libre">{p.contenu}</p>
                     <div className="btn-row">
@@ -76,16 +87,14 @@ export default async function Page({
                           key={statut}
                           action={changerStatutProgrammeCoach}
                           champs={{ affectationId: id, programmeId: p.id, statut, versionLue: p.modifieLe }}
-                          libelle={libelleActionProgramme(statut)}
+                          libelle={libelleActionProgramme(statut, langue)}
                           variante={statut === 'publie' ? 'primaire' : 'secondaire'}
                         />
                       ))}
                     </div>
                     <details>
-                      <summary>Modifier ce programme</summary>
-                      <p className="small">
-                        Un programme publié se modifie en direct : l’athlète voit tout de suite la nouvelle version.
-                      </p>
+                      <summary>{t.modifier}</summary>
+                      <p className="small">{t.enDirect}</p>
                       <FormulaireProgramme
                         affectationId={id}
                         programme={{ id: p.id, titre: p.titre, contenu: p.contenu, version: p.modifieLe }}

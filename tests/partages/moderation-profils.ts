@@ -8,11 +8,12 @@
  * - La présentation retirée est gardée le temps de la contestation, pour pouvoir la rendre.
  * - Contestation acceptée : ce qui a été retiré est rendu, sauf ce que la personne a remplacé entre-temps.
  * - Contestation rejetée : la présentation retirée est effacée ; le pseudo reste retiré.
+ * - La page suit la langue de la personne ; l'équipe, en français, voit la langue de ses courriels.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Vue } from '@/lib/domain/communaute';
 import { PSEUDO_NEUTRE_REGLE, pseudoNeutre, type MesuresProfil } from '@/lib/domain/moderation';
-import { profilPublic, signaler, traiterSignalement } from '@/lib/serveur/communaute';
+import { profilPublic, signalementsPourEquipe, signaler, traiterSignalement } from '@/lib/serveur/communaute';
 import { creerCompte, exporterDonnees, modifierProfil, supprimerCompte } from '@/lib/serveur/comptes';
 import type { Stockage } from '@/lib/serveur/depots';
 import {
@@ -219,7 +220,7 @@ export function suiteModerationProfils(fabrique: FabriqueStockage): void {
         traiterSignalement(EQUIPE, signalementId, 'masquer', { ...MOTIFS, mesures: LES_DEUX }, options()),
       ).rejects.toThrow(/n’existe plus/);
       expect(await stockage.lire((d) => d.decisions.deAuteur('visee'))).toEqual([]);
-      expect((await signalementsDe('membre', options())).map((g) => g.statut)).toEqual([
+      expect((await signalementsDe('membre', 'fr', options())).map((g) => g.statut)).toEqual([
         'Compte supprimé depuis le signalement',
       ]);
     });
@@ -290,7 +291,7 @@ export function suiteModerationProfils(fabrique: FabriqueStockage): void {
   describe('exposé des motifs et contestation', () => {
     it('la personne visée lit la décision et ce qui a été retiré, sans savoir qui a signalé', async () => {
       const { decision: prise } = await moderer(LES_DEUX);
-      const vues = await decisionsPourAuteur('visee', options());
+      const vues = await decisionsPourAuteur('visee', 'fr', options());
       expect(vues).toEqual([
         expect.objectContaining({
           id: prise.id,
@@ -317,8 +318,49 @@ export function suiteModerationProfils(fabrique: FabriqueStockage): void {
       for (const interdit of ['test-membre', '"equipe"', 'signalementId', 'signaleParId', 'acteurId']) {
         expect(texte).not.toContain(interdit);
       }
-      expect(await decisionsPourAuteur('membre', options())).toEqual([]);
+      expect(await decisionsPourAuteur('membre', 'fr', options())).toEqual([]);
       await expect(contesterDecision('membre', prise.id, CONTESTATION, options())).rejects.toThrow(/introuvable/);
+    });
+
+    it('en anglais, la décision parle de « Your profile » et le signalement d’une mesure, sans dire laquelle ; le reste est tel quel', async () => {
+      const { decision: prise } = await moderer(LES_DEUX);
+      const [francais] = await decisionsPourAuteur('visee', 'fr', options());
+      const [anglais] = await decisionsPourAuteur('visee', 'en', options());
+      expect(anglais).toEqual({
+        ...francais,
+        regle: 'Respect for people',
+        regleDescription: 'No insults, hateful or discriminatory remarks, and no sexual or violent content.',
+        contenu: { ...francais?.contenu, titre: 'Your profile' },
+      });
+      expect(anglais?.contenu.extrait).toBe(PRESENTATION);
+      const lus = async () => (await signalementsDe('membre', 'en', options())).map((g) => [g.type, g.motif, g.statut]);
+      expect(await lus()).toEqual([['A profile', 'Harassment or threat', 'Measure taken on the profile by the team']]);
+      await contesterDecision('visee', prise.id, CONTESTATION, options());
+      await repondreContestation(EQUIPE, prise.id, true, REPONSE, options());
+      expect(await lus()).toEqual([
+        ['A profile', 'Harassment or threat', 'Measure taken on the profile, then lifted after re-examination'],
+      ]);
+    });
+
+    it('l’équipe voit la langue des courriels de la personne visée, sur le signalement comme sur la contestation', async () => {
+      await insererUsagers(stockage, { ...usagerDeTest('anglophone'), langue: 'en', profilPublic: true });
+      await signalerProfil(MEMBRE);
+      await signalerProfil(TEMOIN, 'anglophone');
+      const cibles = async () =>
+        (await signalementsPourEquipe(EQUIPE, options())).map((g) => [g.cible.titre, g.cible.langueAuteur]).sort();
+      expect(await cibles()).toEqual([
+        ['Profil de test-anglophone', 'en'],
+        ['Profil de test-visee', 'fr'],
+      ]);
+      const { decision: prise } = await moderer(PSEUDO_SEUL, MEMBRE, 'anglophone');
+      await contesterDecision('anglophone', prise.id, 'Test text: this username is a nickname.', options());
+      expect(await contestationsPourEquipe(EQUIPE, options())).toEqual([
+        expect.objectContaining({
+          contenu: expect.objectContaining({ titre: `Profil de ${prise.pseudoAttribue}` }),
+          langueAuteur: 'en',
+          regle: 'Respect des personnes',
+        }),
+      ]);
     });
 
     it('l’équipe lit la contestation avec le profil sous son pseudo actuel et ce qui a été retiré', async () => {
@@ -366,7 +408,7 @@ export function suiteModerationProfils(fabrique: FabriqueStockage): void {
       expect(await actions()).toEqual(['profil.moderer', 'decision.contester', 'contestation.accepter']);
       expect(await avis('visee')).toHaveLength(2);
       // La personne qui a signalé apprend que la mesure a été levée, sans lire la contestation ni la réponse.
-      const vueSignaleur = await signalementsDe('membre', options(PLUS_TARD));
+      const vueSignaleur = await signalementsDe('membre', 'fr', options(PLUS_TARD));
       expect(vueSignaleur.map((g) => [g.type, g.statut])).toEqual([
         ['Un profil', 'Mesure prise sur le profil, puis levée après réexamen'],
       ]);
@@ -419,8 +461,8 @@ export function suiteModerationProfils(fabrique: FabriqueStockage): void {
         anciennePresentation: '',
       });
       expect(await stockage.lire((d) => d.decisions.pseudosRetires())).toEqual(['test-visee']);
-      expect((await decisionsPourAuteur('visee', options()))[0]?.contenu.extrait).toBeNull();
-      expect((await signalementsDe('membre', options())).map((g) => g.statut)).toEqual([
+      expect((await decisionsPourAuteur('visee', 'fr', options()))[0]?.contenu.extrait).toBeNull();
+      expect((await signalementsDe('membre', 'fr', options())).map((g) => g.statut)).toEqual([
         'Mesure prise sur le profil par l’équipe',
       ]);
     });
@@ -481,7 +523,7 @@ export function suiteModerationProfils(fabrique: FabriqueStockage): void {
       expect(await stockage.lire((d) => d.decisions.pseudosRetires())).toEqual([]);
       await modifierProfil('temoin', profil('test-visee', ''), options());
       expect((await usager('temoin'))?.pseudo).toBe('test-visee');
-      expect((await signalementsDe('membre', options())).map((g) => g.statut)).toEqual([
+      expect((await signalementsDe('membre', 'fr', options())).map((g) => g.statut)).toEqual([
         'Mesure prise sur le profil par l’équipe',
       ]);
     });

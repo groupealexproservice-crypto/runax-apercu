@@ -29,7 +29,7 @@ export default async function Page() {
   const derniere = sorties[0];
   const coach = await estCoach(usager.id);
   const profil = await profilDe(usager.id);
-  const enVigueur = (await decisionsPourAuteur(usager.id)).filter((x) => x.etat === 'en-vigueur');
+  const enVigueur = (await decisionsPourAuteur(usager.id, langue)).filter((x) => x.etat === 'en-vigueur');
   const masques = enVigueur.filter((x) => x.contenu.type !== 'membre').length;
   const surProfil = enVigueur.length - masques;
 

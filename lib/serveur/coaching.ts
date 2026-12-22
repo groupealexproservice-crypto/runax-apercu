@@ -5,8 +5,9 @@
  * ses athlètes et les programmes qu'il a rédigés ; une athlète ne lit que les programmes publiés par son coach
  * pendant une affectation active. Aucune sortie, donnée de santé ni position n'entre dans ce module.
  *
- * Les refus que l'athlète peut recevoir sont traduits (messages/*.json, « coaching ») : « Mon coaching » les affiche
- * dans la langue de la page. Ceux du coach et de l'équipe, dont les pages sont en français, restent en français.
+ * Les refus que l'athlète et le coach peuvent recevoir sont traduits (messages/*.json, « coaching ») : « Mon coaching »
+ * et l'espace coach les affichent dans la langue de la page. Ceux de l'équipe, dont les pages sont en français, restent
+ * en français.
  */
 
 import { randomUUID } from 'node:crypto';
@@ -101,13 +102,8 @@ export interface AffectationEquipe {
 
 const MESSAGE_EQUIPE = 'Accès réservé à l’équipe RUNAX.';
 const MESSAGE_SANS_PSEUDO = 'Aucun compte ne porte ce pseudo.';
-const MESSAGE_SUIVI_NON_ACTIF = 'Ce suivi n’est pas actif.';
-const MESSAGE_SUIVI_TERMINE = 'Ce suivi n’est plus actif : ce programme ne peut plus être modifié ni publié.';
-const MESSAGE_PROGRAMME = 'Ce programme est introuvable.';
 const MESSAGE_AFFECTATION = 'Cette affectation est introuvable ou déjà terminée.';
 const MESSAGE_DEJA_SUIVIE = 'Cette personne a déjà un coach ou une proposition en attente.';
-const MESSAGE_VERSION =
-  'Ce programme a été modifié entre-temps, dans un autre onglet ou sur un autre appareil. Rechargez la page pour partir de sa dernière version.';
 const COMPTE_SUPPRIME = 'compte supprimé';
 
 /** Seule l'équipe RUNAX peut accorder le rôle, proposer une affectation ou la terminer. */
@@ -148,14 +144,15 @@ async function terminerAffectation(d: Depots, affectation: AffectationStockee, m
 async function programmeDuCoachActif(d: Depots, coachId: string, programmeId: string): Promise<ProgrammeStocke> {
   await exigerCoach(d, coachId);
   const programme = await d.programmes.parId(programmeId, { verrouiller: true });
-  if (!programme || programme.coachId !== coachId) throw new ErreurMetier(MESSAGE_PROGRAMME);
-  if (!(await affectationActive(d, coachId, programme.athleteId))) throw new ErreurMetier(MESSAGE_SUIVI_TERMINE);
+  if (!programme || programme.coachId !== coachId) throw ErreurMetier.traduite('coaching.program.notFound');
+  if (!(await affectationActive(d, coachId, programme.athleteId)))
+    throw ErreurMetier.traduite('coaching.program.ended');
   return programme;
 }
 
 /** Refuse une écriture qui part d'une version périmée du programme. Appelée après le verrouillage du programme. */
 function exigerVersion(programme: ProgrammeStocke, versionLue: string): void {
-  if (programme.modifieLe !== versionLue) throw new ErreurMetier(MESSAGE_VERSION);
+  if (programme.modifieLe !== versionLue) throw ErreurMetier.traduite('coaching.program.changedMeanwhile');
 }
 
 /**
@@ -169,7 +166,10 @@ function instantSuivant(precedente: string, maintenant: Date): string {
   ).toISOString();
 }
 
-/** Valide le titre et le texte avant toute écriture : une saisie invalide ne touche pas aux données. */
+/**
+ * Valide le titre et le texte avant toute écriture : une saisie invalide ne touche pas aux données. L'action l'a déjà
+ * fait dans la langue de la page, champ par champ ; ce contrôle-ci protège tout autre appel.
+ */
 function champsValides(champs: ChampsProgramme): { titre: string; contenu: string } {
   const titre = validerTitreProgramme(champs.titre);
   const contenu = validerContenuProgramme(champs.contenu);
@@ -466,7 +466,7 @@ export async function enregistrerProgramme(
     await exigerCoach(d, coachId);
     const affectation = await d.affectations.parId(affectationId, { verrouiller: true });
     if (!affectation || affectation.coachId !== coachId || affectation.statut !== 'active') {
-      throw new ErreurMetier(MESSAGE_SUIVI_NON_ACTIF);
+      throw ErreurMetier.traduite('coaching.program.notActive');
     }
     const programme: ProgrammeStocke = {
       id: randomUUID(),
@@ -516,7 +516,7 @@ export async function changerStatutProgramme(
   options?: OptionsStockage,
 ): Promise<string> {
   const { statut } = changement;
-  if (!estStatutProgramme(statut)) throw new ErreurMetier('Statut de programme inconnu.');
+  if (!estStatutProgramme(statut)) throw ErreurMetier.traduite('coaching.program.unknownStatus');
   const maintenant = maintenantDe(options);
   return stockageDe(options).transaction(async (d) => {
     const programme = await programmeDuCoachActif(d, coachId, programmeId);

@@ -79,7 +79,11 @@ export default async function Page() {
                       <strong>Contestation de l’auteur :</strong>
                     </p>
                     <p className="texte-libre">{x.contestationTexte}</p>
-                    <FormulaireReponseContestation decisionId={x.decisionId} profil={x.contenu.type === 'membre'} />
+                    <FormulaireReponseContestation
+                      decisionId={x.decisionId}
+                      profil={x.contenu.type === 'membre'}
+                      langueAuteur={x.langueAuteur}
+                    />
                   </article>
                 </li>
               ))}

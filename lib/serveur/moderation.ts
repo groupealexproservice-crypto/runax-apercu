@@ -11,6 +11,11 @@
  * - l'auteur ne voit jamais qui a signalé, ni quelle personne de l'équipe a décidé ;
  * - la personne qui a signalé voit l'état de son signalement, jamais l'exposé des motifs adressé à l'auteur ;
  * - le journal d'audit garde qui a agi et sur quoi, par identifiant, sans aucun texte saisi.
+ *
+ * Langues : la page Modération de Mon espace est traduite, l'administration est en français. Ce que lit la personne est
+ * donc rendu dans la langue de sa page, donnée en argument ; ce que lit l'équipe, en français. L'explication, la
+ * contestation et la réponse sont rendues telles qu'écrites : l'équipe voit la langue des courriels de la personne
+ * (langueAuteur) pour lui écrire dans une langue qu'elle comprend.
  */
 
 import { randomBytes } from 'node:crypto';
@@ -30,11 +35,14 @@ import {
   type StatutContestation,
   type TypeCibleDecision,
 } from '@/lib/domain/moderation';
+import type { Locale } from '@/lib/i18n/locales';
+import { remplir } from '@/lib/i18n/remplir';
+import { textesModeration } from '@/lib/i18n/textes/moderation';
 import { noterEvenement } from './audit';
-import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
+import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { ChampsDecision } from './depots/types';
-import type { DecisionStockee, SortieStockee } from './modele';
+import type { DecisionStockee, LangueCourriel, SortieStockee } from './modele';
 import { mettreEnFile } from './securite-compte';
 
 export interface ContenuDecision {
@@ -87,6 +95,8 @@ export interface ContestationPourEquipe {
   decisionId: string;
   contenu: ContenuDecision;
   auteur: string;
+  /** Langue des courriels de l'auteur : l'équipe lui répond dans une langue qu'il comprend. */
+  langueAuteur: LangueCourriel;
   regle: string;
   explication: string;
   decideLe: string;
@@ -104,22 +114,24 @@ export interface SignalementPourSignaleur {
   fermeLe: string | null;
 }
 
-const TYPES_SIGNALES = { sortie: 'Une sortie', commentaire: 'Un commentaire', membre: 'Un profil' } as const;
-
-/** `titreProfil` : « Votre profil » pour la personne concernée, « Profil de … » pour l'équipe. */
+/**
+ * Contenu visé, décrit dans une langue. `titreProfil` : « Profil de … » pour l'équipe ; sans lui, « Votre profil », pour
+ * la personne concernée.
+ */
 function contenuDe(
   decision: DecisionStockee,
   sorties: Map<string, SortieStockee>,
-  avecTexte: boolean,
-  titreProfil = 'Votre profil',
+  langue: Locale,
+  titreProfil?: string,
 ): ContenuDecision {
+  const t = textesModeration[langue].contenu;
   if (decision.cibleType === 'membre') {
     // Le profil existe tant que le compte existe ; la décision part avec le compte.
     return {
       type: 'membre',
       disponible: true,
-      titre: titreProfil,
-      extrait: avecTexte && decision.anciennePresentation !== '' ? decision.anciennePresentation : null,
+      titre: titreProfil ?? t.profil,
+      extrait: decision.anciennePresentation !== '' ? decision.anciennePresentation : null,
       profil: {
         pseudoRemplace: decision.pseudoRemplace,
         ancienPseudo: decision.ancienPseudo,
@@ -132,17 +144,15 @@ function contenuDe(
   if (decision.cibleType === 'sortie') {
     return s
       ? { type: 'sortie', disponible: true, titre: s.titre, extrait: null }
-      : { type: 'sortie', disponible: false, titre: 'Sortie supprimée depuis la décision', extrait: null };
+      : { type: 'sortie', disponible: false, titre: t.sortieSupprimee, extrait: null };
   }
   const c = s?.commentaires.find((x) => x.id === decision.cibleId);
-  if (!s || !c) {
-    return { type: 'commentaire', disponible: false, titre: 'Commentaire supprimé depuis la décision', extrait: null };
-  }
+  if (!s || !c) return { type: 'commentaire', disponible: false, titre: t.commentaireSupprime, extrait: null };
   return {
     type: 'commentaire',
     disponible: true,
-    titre: `Commentaire sur « ${s.titre} »`,
-    extrait: avecTexte ? c.texte : null,
+    titre: remplir(t.commentaireSur, { titre: s.titre }),
+    extrait: c.texte,
   };
 }
 
@@ -169,8 +179,15 @@ export async function pseudoNeutreLibre(d: Depots, tirer: () => Uint8Array = () 
   throw new ErreurMetier('Aucun pseudo neutre libre n’a été trouvé : réessayez.');
 }
 
-/** Décisions qui visent les contenus de cette personne, les plus récentes d'abord. */
-export async function decisionsPourAuteur(usagerId: string, options?: OptionsStockage): Promise<DecisionPourAuteur[]> {
+/**
+ * Décisions qui visent les contenus de cette personne, les plus récentes d'abord, décrites dans la langue de sa page
+ * (sans valeur par défaut : un appel qui l'oublie ne compile pas).
+ */
+export async function decisionsPourAuteur(
+  usagerId: string,
+  langue: Locale,
+  options?: OptionsStockage,
+): Promise<DecisionPourAuteur[]> {
   const maintenant = maintenantDe(options);
   return stockageDe(options).lire(async (d) => {
     const decisions = await d.decisions.deAuteur(usagerId);
@@ -179,13 +196,13 @@ export async function decisionsPourAuteur(usagerId: string, options?: OptionsSto
       .map((x, rang) => ({ x, rang }))
       .sort((a, b) => b.x.decideLe.localeCompare(a.x.decideLe) || b.rang - a.rang)
       .map(({ x }) => {
-        const contenu = contenuDe(x, sorties, true);
+        const contenu = contenuDe(x, sorties, langue);
         return {
           id: x.id,
           contenu,
           lienSortie: x.cibleType === 'sortie' && contenu.disponible ? `/mon-espace/sorties/${x.cibleId}` : null,
-          regle: libelleRegle(x.regle),
-          regleDescription: descriptionRegle(x.regle),
+          regle: libelleRegle(x.regle, langue),
+          regleDescription: descriptionRegle(x.regle, langue),
           explication: x.explication,
           decideLe: x.decideLe,
           etat: x.etat,
@@ -265,7 +282,8 @@ async function rendreProfil(d: Depots, decision: DecisionStockee): Promise<void>
 
 /**
  * Contestation par l'auteur : une seule fois par décision, tant qu'elle est en vigueur, dans le délai, et si le contenu
- * existe encore. L'équipe la reçoit dans Administration › Contestations.
+ * existe encore. L'équipe la reçoit dans Administration › Contestations. L'action vérifie le texte dans la langue de la
+ * page avant d'appeler cette fonction ; les refus décidés ici portent leur clé et se traduisent (messages/*.json).
  */
 export async function contesterDecision(
   usagerId: string,
@@ -278,16 +296,11 @@ export async function contesterDecision(
   const maintenant = maintenantDe(options);
   await stockageDe(options).transaction(async (d) => {
     const decision = await d.decisions.parId(decisionId, { verrouiller: true });
-    if (!decision || decision.auteurId !== usagerId) throw new ErreurMetier('Cette décision est introuvable.');
-    if (decision.contestation !== 'aucune') throw new ErreurMetier('Vous avez déjà contesté cette décision.');
-    if (decision.etat !== 'en-vigueur')
-      throw new ErreurMetier('Cette décision est déjà levée : le contenu est rétabli.');
-    if (!peutContester(decision, maintenant)) {
-      throw new ErreurMetier('Le délai pour contester cette décision est passé.');
-    }
-    if (!(await contenuExiste(d, decision))) {
-      throw new ErreurMetier('Ce contenu n’existe plus : il n’y a rien à rétablir.');
-    }
+    if (!decision || decision.auteurId !== usagerId) throw ErreurMetier.traduite('moderation.errors.notFound');
+    if (decision.contestation !== 'aucune') throw ErreurMetier.traduite('moderation.errors.alreadyAppealed');
+    if (decision.etat !== 'en-vigueur') throw ErreurMetier.traduite('moderation.errors.alreadyLifted');
+    if (!peutContester(decision, maintenant)) throw ErreurMetier.traduite('moderation.errors.deadlinePassed');
+    if (!(await contenuExiste(d, decision))) throw ErreurMetier.traduite('moderation.errors.contentGone');
     await d.decisions.modifier(decision.id, {
       contestation: 'ouverte',
       contestationTexte: validation.valeur,
@@ -308,22 +321,20 @@ export async function contesterDecision(
   });
 }
 
-/** Contestations à examiner, les plus anciennes d'abord. Réservé à l'équipe RUNAX. */
+/** Contestations à examiner, les plus anciennes d'abord, décrites en français. Réservé à l'équipe RUNAX. */
 export async function contestationsPourEquipe(vue: Vue, options?: OptionsStockage): Promise<ContestationPourEquipe[]> {
   if (!vue.estAdmin) throw new ErreurMetier('Accès réservé à l’équipe RUNAX.');
   return stockageDe(options).lire(async (d) => {
     const decisions = await d.decisions.contestationsOuvertes();
     const sorties = await sortiesDe(d, decisions);
-    const pseudoDe = await pseudosDe(
-      d,
-      decisions.map((x) => x.auteurId),
-      'Compte supprimé',
-    );
+    const auteurs = new Map((await d.usagers.parIds(decisions.map((x) => x.auteurId))).map((u) => [u.id, u]));
+    const pseudoDe = (id: string) => auteurs.get(id)?.pseudo ?? 'Compte supprimé';
     return decisions.map((x) => ({
       decisionId: x.id,
-      contenu: contenuDe(x, sorties, true, `Profil de ${pseudoDe(x.auteurId)}`),
+      contenu: contenuDe(x, sorties, 'fr', `Profil de ${pseudoDe(x.auteurId)}`),
       auteur: pseudoDe(x.auteurId),
-      regle: libelleRegle(x.regle),
+      langueAuteur: auteurs.get(x.auteurId)?.langue ?? 'fr',
+      regle: libelleRegle(x.regle, 'fr'),
       explication: x.explication,
       decideLe: x.decideLe,
       contestationTexte: x.contestationTexte,
@@ -392,8 +403,15 @@ export async function repondreContestation(
   });
 }
 
-/** Signalements envoyés par cette personne, les plus récents d'abord, avec leur état. */
-export async function signalementsDe(usagerId: string, options?: OptionsStockage): Promise<SignalementPourSignaleur[]> {
+/**
+ * Signalements envoyés par cette personne, les plus récents d'abord, avec leur état, dans la langue de sa page (sans
+ * valeur par défaut : un appel qui l'oublie ne compile pas).
+ */
+export async function signalementsDe(
+  usagerId: string,
+  langue: Locale,
+  options?: OptionsStockage,
+): Promise<SignalementPourSignaleur[]> {
   return stockageDe(options).lire(async (d) => {
     const envoyes = (await d.signalements.envoyesPar(usagerId))
       .map((g, rang) => ({ g, rang }))
@@ -407,10 +425,13 @@ export async function signalementsDe(usagerId: string, options?: OptionsStockage
         g.statut === 'traite' && !g.cibleSupprimee && (await d.decisions.enVigueurSur(g.cibleType, g.cibleId)) === null;
       vue.push({
         id: g.id,
-        type: TYPES_SIGNALES[g.cibleType],
-        motif: libelleMotif(g.motif),
+        type: textesModeration[langue].types[g.cibleType],
+        motif: libelleMotif(g.motif, langue),
         creeLe: g.creeLe,
-        statut: statutPourSignaleur(g.statut, g.cibleSupprimee, retraitLeve, g.cibleType === 'membre'),
+        statut: statutPourSignaleur(
+          { statut: g.statut, cibleSupprimee: g.cibleSupprimee, retraitLeve, profil: g.cibleType === 'membre' },
+          langue,
+        ),
         fermeLe: g.fermeLe,
       });
     }

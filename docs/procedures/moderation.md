@@ -50,6 +50,9 @@ Dans `/administration/signalements` :
      sur la personne et sans recopier le renseignement en cause.
    - **Appliquer les mesures** (profil) : cocher au moins une mesure, choisir la règle et écrire l'explication, comme
      pour un contenu. Voir ci-dessous.
+   - **Langue de l'explication** : elle est montrée telle quelle, sans traduction. Si la carte dit que la personne
+     reçoit ses courriels en anglais, l'écrire en anglais : elle doit comprendre la décision pour pouvoir la contester.
+     `[À DÉCIDER : qui écrit en anglais, et que faire si personne n'est disponible]`
 4. La personne visée reçoit un courriel sans détail qui l'invite à se connecter ; elle trouve dans Mon espace ›
    Modération la règle, l'explication et le bouton pour contester pendant **183 jours**, avec la date et l'heure de fin
    du délai (heure de Montréal).
@@ -76,8 +79,9 @@ contestation de la personne. Suspendre ou fermer un compte reste à décider (`d
 
 Dans `/administration/contestations` :
 
-- Dans les deux cas, écrire une réponse de 10 à 1 000 caractères qui répond aux arguments de l'auteur. L'auteur
-  reçoit un courriel sans détail et lit la réponse dans Mon espace › Modération.
+- Dans les deux cas, écrire une réponse de 10 à 1 000 caractères qui répond aux arguments de l'auteur, en anglais si la
+  carte le demande (section 4). L'auteur reçoit un courriel sans détail et lit la réponse, telle quelle, dans
+  Mon espace › Modération.
 - **Accepter** : le contenu est rétabli et la décision est levée. Pour un profil, le pseudo d'origine et la
   présentation sont rendus, sauf ce que la personne a remplacé entre-temps (un autre pseudo, une nouvelle
   présentation) ; le pseudo d'origine n'est plus retiré, la personne peut le reprendre elle-même.

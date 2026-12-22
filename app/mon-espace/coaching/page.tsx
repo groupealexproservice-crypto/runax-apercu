@@ -17,7 +17,7 @@ import { textesEspace } from '@/lib/i18n/textes/espace';
 import { coachingDeAthlete, estCoach, programmesPubliesPour } from '@/lib/serveur/coaching';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. L'espace coach, lui, reste en français. */
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
 export async function generateMetadata(): Promise<Metadata> {
   const t = textesCoaching[await langueDeLaRequete()];
   return { title: t.metaTitre, robots: { index: false, follow: false } };

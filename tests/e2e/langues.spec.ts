@@ -853,14 +853,14 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         'href',
         '/en/mon-espace/securite',
       );
-      // La confidentialité, traduite, mène à la page anglaise ; la modération, pas encore traduite, mène à la page
-      // française, signalée.
-      const confidentialite = menu.getByRole('link', { name: 'Privacy', exact: true });
-      await expect(confidentialite).toHaveAttribute('href', '/en/mon-espace/confidentialite');
-      await expect(confidentialite).not.toHaveAttribute('hreflang');
-      const moderation = menu.getByRole('link', { name: /^Moderation/ });
-      await expect(moderation).toHaveAttribute('href', '/mon-espace/moderation');
-      await expect(moderation).toHaveAttribute('hreflang', 'fr-CA');
+      // La confidentialité et la modération sont traduites : plus aucun lien du menu ne mène à une page française.
+      for (const [nom, adresse] of [
+        ['Privacy', '/en/mon-espace/confidentialite'],
+        ['Moderation', '/en/mon-espace/moderation'],
+      ] as const) {
+        await expect(menu.getByRole('link', { name: nom, exact: true })).toHaveAttribute('href', adresse);
+      }
+      await expect(menu.locator('a[hreflang]')).toHaveCount(0);
       await expect(menu.getByRole('link', { name: 'Community', exact: true })).toHaveAttribute(
         'href',
         '/en/communaute',
@@ -2066,12 +2066,19 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await page.goto('/en/mon-espace/coaching?avis=texte-invente');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('My coaching');
       await expect(principal.getByRole('status')).toHaveCount(0);
+
+      // Sans le rôle coach, l'espace coach n'existe pas : 404, dans la langue.
+      for (const adresse of ['/en/mon-espace/coach', '/en/mon-espace/coach/athletes/abc']) {
+        expect((await page.goto(adresse))?.status(), adresse).toBe(404);
+        await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
+      }
     } finally {
       await page.context().close();
     }
   });
 
-  test('Mon coaching en anglais : proposition, avertissement accepté en anglais, programme publié, fin du suivi et refus', async ({
+  test('Mon coaching et espace coach en anglais : proposition, avertissement accepté, programme rédigé, corrigé et publié, fin du suivi et refus', async ({
     browser,
   }, testInfo) => {
     test.skip(
@@ -2102,13 +2109,13 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(equipe.getByRole('status').filter({ hasText: 'Proposition envoyée' })).toBeVisible();
     };
     try {
-      // 1. L'équipe et le coach travaillent en français : leurs pages ne sont pas traduites. L'athlète est en anglais.
+      // 1. L'équipe travaille en français : l'administration n'est pas traduite. L'athlète et le coach sont en anglais.
       await inscrire(equipe, pseudos.equipe, courrielEquipe);
       const message = await attendreCourriel(courrielEquipe, '/compte/verifier#jeton=');
       await equipe.goto(lienDe(message, '/compte/verifier'));
       await equipe.getByRole('button', { name: 'Confirmer mon adresse' }).click();
       await expect(equipe.getByRole('status').filter({ hasText: 'Adresse confirmée' })).toBeVisible();
-      await inscrire(coach, pseudos.coach);
+      await inscrireEnAnglais(coach, pseudos.coach);
       await inscrireEnAnglais(athlete, pseudos.athlete);
       await equipe.goto('/administration/coachs');
       await equipe.getByLabel('Pseudo du compte').fill(pseudos.coach);
@@ -2131,6 +2138,15 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(principal.getByText(lu.textes.en.texte, { exact: true })).toBeVisible();
       await expect(principal.getByText(lu.textes.fr.titre)).toHaveCount(0);
       await verifierAccessibilite(athlete);
+
+      // Avant l'accord, le coach voit le pseudo et l'attente, sans lien vers un suivi.
+      await coach.goto('/en/mon-espace/coach');
+      const suivie = coach.getByRole('article').filter({ hasText: pseudos.athlete });
+      await expect(suivie.locator('.carte-sortie__meta')).toHaveText('Awaiting acceptance · 0 published programs');
+      await expect(
+        suivie.getByText('Waiting for the athlete to accept: you can write a program after that.', { exact: true }),
+      ).toBeVisible();
+      await expect(suivie.getByRole('link')).toHaveCount(0);
 
       // 3. Accepter sans la case est refusé, en anglais ; puis l'accord ouvre le suivi, et l'avis est en anglais.
       const caseLue = athlete.getByLabel('I have read this notice and I accept it.');
@@ -2178,23 +2194,76 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         }),
       ]);
 
-      // 5. Le coach a les deux rôles sur sa page « My coaching » : le lien vers l'espace coach, en français, le dit.
+      // 5. Le coach a les deux rôles : « My coaching » mène à l'espace coach, en anglais, puis au suivi de l'athlète.
+      const pageCoach = coach.getByRole('main');
       await coach.goto('/en/mon-espace/coaching');
       await expect(coach.getByText('You also have the coach role:')).toBeVisible();
-      const espaceCoach = coach.getByRole('main').getByRole('link', { name: /^open the coach area/ });
-      await expect(espaceCoach).toHaveAttribute('href', '/mon-espace/coach');
-      await expect(espaceCoach).toHaveAttribute('hreflang', 'fr-CA');
-      await expect(espaceCoach.locator('.visually-hidden')).toHaveText('(in French)');
       await verifierAccessibilite(coach);
-      await espaceCoach.click();
-      await expect(coach.locator('html')).toHaveAttribute('lang', 'fr-CA');
-      await coach.getByRole('link', { name: 'Ouvrir le suivi' }).click();
-      await coach.getByLabel('Titre du programme').fill(titre);
-      await coach.getByLabel('Contenu').fill(contenu);
-      await coach.getByRole('button', { name: 'Créer le brouillon' }).click();
-      await expect(coach.getByRole('status').filter({ hasText: 'Programme enregistré en brouillon' })).toBeVisible();
-      await coach.getByRole('button', { name: 'Publier' }).click();
-      await expect(coach.getByRole('status').filter({ hasText: 'Programme publié' })).toBeVisible();
+      await pageCoach.getByRole('link', { name: 'open the coach area', exact: true }).click();
+      await expect(coach).toHaveURL(/\/en\/mon-espace\/coach$/);
+      await expect(coach.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(coach).toHaveTitle('Coach area · RUNAX');
+      await expect(coach.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+      await expect(coach.getByRole('heading', { level: 1 })).toHaveText('My athletes');
+      await expect(coach.getByRole('navigation', { name: 'Breadcrumb' }).locator('a')).toHaveText(['Home', 'My space']);
+      await expect(suivie.locator('.carte-sortie__meta')).toHaveText('Active · 0 published programs');
+      await verifierAccessibilite(coach);
+      await suivie.getByRole('link', { name: 'Open the coaching page', exact: true }).click();
+      await expect(coach).toHaveURL(/\/en\/mon-espace\/coach\/athletes\/[0-9a-f-]{36}$/);
+      const adresseSuivi = new URL(coach.url()).pathname;
+      await expect(coach).toHaveTitle('Athlete coaching · RUNAX');
+      await expect(coach.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+      await expect(coach.getByRole('heading', { level: 1 })).toHaveText(`Coaching for ${pseudos.athlete}`);
+      await expect(pageCoach.getByText('No programs yet.', { exact: true })).toBeVisible();
+
+      // Un brouillon vide est refusé champ par champ, en anglais ; ce qui est saisi reste.
+      await coach.getByLabel('Program title').fill('ab');
+      await coach.getByRole('button', { name: 'Create the draft', exact: true }).click();
+      await expect(coach.getByText('Correct the fields shown.')).toBeVisible();
+      await expect(coach.getByText('The title must contain at least 3 characters.')).toBeVisible();
+      await expect(coach.getByText('The program must contain at least 10 characters.')).toBeVisible();
+      await expect(coach.getByLabel('Program title')).toHaveValue('ab');
+      await expect(coach.getByLabel('Program title')).toHaveAttribute('aria-invalid', 'true');
+      await expect(coach.getByLabel('Content')).toHaveAttribute('aria-invalid', 'true');
+      await verifierAccessibilite(coach);
+
+      // Le brouillon, puis sa correction : l'athlète ne voit rien tant que le programme n'est pas publié.
+      await coach.getByLabel('Program title').fill('Brouillon de test');
+      await coach.getByLabel('Content').fill(contenu);
+      await coach.getByRole('button', { name: 'Create the draft', exact: true }).click();
+      await expect(
+        coach.getByRole('status').filter({ hasText: 'Program saved as a draft. Publish it when it is ready.' }),
+      ).toBeVisible();
+      const programme = pageCoach.getByRole('article');
+      await expect(programme.locator('.carte-sortie__meta')).toHaveText(
+        /^Draft · edited on [A-Z][a-z]+ \d{1,2}, \d{4}$/,
+      );
+      await programme.getByText('Edit this program', { exact: true }).click();
+      await programme.getByLabel('Program title').fill(titre);
+      await programme.getByRole('button', { name: 'Save changes', exact: true }).click();
+      await expect(
+        programme.getByRole('status').filter({ hasText: 'If it is published, the athlete sees the new version right' }),
+      ).toBeVisible();
+      await expect(programme.getByRole('heading', { level: 3 })).toHaveText(titre);
+      await athlete.goto('/en/mon-espace/coaching');
+      await expect(principal.getByText('No published program yet.', { exact: true })).toBeVisible();
+
+      // Publié : le retour, l'avis, le statut et les boutons sont en anglais.
+      await programme.getByRole('button', { name: 'Publish', exact: true }).click();
+      await expect(coach).toHaveURL(new RegExp(`${adresseSuivi}\\?avis=programme-publie$`));
+      await expect(
+        coach
+          .getByRole('status')
+          .filter({ hasText: 'Program published. The athlete sees it while the coaching is active.' }),
+      ).toBeVisible();
+      await expect(programme.locator('.carte-sortie__meta')).toHaveText(
+        /^Published · edited on [A-Z][a-z]+ \d{1,2}, \d{4} · last published on [A-Z][a-z]+ \d{1,2}, \d{4}$/,
+      );
+      await expect(programme.locator('.btn-row').first().getByRole('button')).toHaveText([
+        'Move back to draft',
+        'Archive',
+      ]);
+      await verifierAccessibilite(coach);
 
       // 6. Le programme publié : tel que le coach l'a écrit, avec son pseudo et la date en anglais.
       await athlete.goto('/en/mon-espace/coaching');
@@ -2229,10 +2298,254 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         athlete.getByRole('status').filter({ hasText: 'Proposal declined. This coach sees nothing about you.' }),
       ).toBeVisible();
       await expect(principal.getByText('No pending proposal.', { exact: true })).toBeVisible();
-      await coach.goto('/mon-espace/coach');
+      await coach.goto('/en/mon-espace/coach');
+      await expect(coach.getByText(/^No athletes assigned yet\./)).toBeVisible();
       await expect(coach.getByText(pseudos.athlete)).toHaveCount(0);
+      // Le suivi terminé n'existe plus pour le coach, dans aucune langue.
+      for (const adresse of [adresseSuivi, adresseSuivi.replace(/^\/en/, '')]) {
+        expect((await coach.goto(adresse))?.status(), adresse).toBe(404);
+      }
     } finally {
       for (const page of [equipe, coach, athlete]) await page.context().close();
+    }
+  });
+
+  test('Modération en anglais, sans décision : connexion demandée dans la langue, page vide, puis suite d’un signalement', async ({
+    browser,
+  }, testInfo) => {
+    testInfo.setTimeout(120_000);
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const vise = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const pseudoVise = `test-langue-${randomBytes(3).toString('hex')}`;
+    const principal = page.getByRole('main');
+    try {
+      await page.goto('/en/mon-espace/moderation');
+      await expect(page).toHaveURL(/\/en\/compte\/connexion\?suite=%2Fmon-espace%2Fmoderation$/);
+      await inscrireEnAnglais(page, `test-langue-${randomBytes(3).toString('hex')}`);
+      const menu = page.getByRole('navigation', { name: 'My space' });
+      await menu.getByRole('link', { name: 'Moderation', exact: true }).click();
+      await expect(page).toHaveURL(/\/en\/mon-espace\/moderation$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(page).toHaveTitle('Moderation · RUNAX');
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Moderation');
+      await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a')).toHaveText(['Home', 'My space']);
+      await expect(menu.getByRole('link', { name: 'Moderation', exact: true })).toHaveAttribute('aria-current', 'page');
+      await expect(principal.getByRole('heading', { level: 2 })).toHaveText([
+        'Decisions about your content',
+        'Your reports',
+      ]);
+      for (const texte of ['No decision concerns your content.', 'You have not sent any reports.']) {
+        await expect(principal.getByText(texte, { exact: true })).toBeVisible();
+      }
+      const decisions = page.getByRole('region', { name: 'Decisions about your content' });
+      await expect(decisions.getByRole('link', { name: 'My profile', exact: true })).toHaveAttribute(
+        'href',
+        '/en/mon-espace/profil',
+      );
+      await verifierAccessibilite(page);
+
+      // Un membre ouvre son profil ; la personne le signale depuis sa page publique, encore en français.
+      await inscrireEnAnglais(vise, pseudoVise);
+      await vise.goto('/en/mon-espace/profil');
+      await vise.getByLabel('Make my profile visible to signed-in members').check();
+      await vise.getByRole('button', { name: 'Save the profile' }).click();
+      await expect(vise.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
+      await page.goto(`/communaute/membres/${pseudoVise}`);
+      const signalement = page.locator('section[aria-labelledby="actions-titre"] details.signalement');
+      await signalement.locator('summary').click();
+      await signalement.getByLabel('Raison du signalement').selectOption('harcelement');
+      await signalement.getByRole('button', { name: 'Envoyer le signalement' }).click();
+      await expect(signalement.getByRole('status')).toBeVisible();
+
+      // Suite du signalement, en anglais, sans le nom de la personne visée ; en français sur la page française.
+      await page.goto('/en/mon-espace/moderation');
+      const envoyes = page.getByRole('table', { name: 'Reports sent, most recent first' });
+      await expect(envoyes.getByRole('columnheader')).toHaveText(['Sent on', 'Content', 'Reason', 'Outcome']);
+      await expect(envoyes.getByRole('row').nth(1).getByRole('cell')).toHaveText([
+        /^[A-Z][a-z]+ \d{1,2}, \d{4}$/,
+        'A profile',
+        'Harassment or threat',
+        'Under review',
+      ]);
+      expect(await page.innerText('body')).not.toContain(pseudoVise);
+      await verifierAccessibilite(page);
+      await page.goto('/mon-espace/moderation');
+      await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
+      await expect(page.getByRole('table').getByRole('row').nth(1).getByRole('cell')).toHaveText([
+        /^\d{1,2} [a-zéû]+ \d{4}$/,
+        'Un profil',
+        'Harcèlement ou menace',
+        'En cours d’examen',
+      ]);
+    } finally {
+      await page.context().close();
+      await vise.context().close();
+    }
+  });
+
+  test('Modération en anglais : décision écrite en anglais par l’équipe, lue et contestée dans la langue, puis levée', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(
+      !enPostgres(),
+      'Parcours joué sur PostgreSQL seulement : partager une sortie et décider exigent une adresse confirmée, et le ' +
+        'second serveur ne traite pas la file des courriels ; avec PostgreSQL, la file est commune et le premier ' +
+        'serveur l’envoie.',
+    );
+    testInfo.setTimeout(180_000);
+    const suffixe = randomBytes(3).toString('hex');
+    const pseudo = `test-langue-${suffixe}`;
+    const pseudoSignaleur = `test-signaleur-${suffixe}`;
+    const courrielEquipe = `admin-moderation-langues-${testInfo.project.name}-r${testInfo.retry}@example.test`;
+    const titre = `Sortie de test ${suffixe}`;
+    const explication = `Test text ${suffixe}: the title repeats a commercial link.`;
+    const contestation = `Test text ${suffixe}: this link leads to the club website, nothing is sold there.`;
+    const reponse = `Test text ${suffixe}: run restored after a second reading.`;
+    const DATE = '[A-Z][a-z]+ \\d{1,2}, \\d{4}';
+    const DEMANDE_ANGLAIS =
+      'Cette personne reçoit ses courriels en anglais. Votre texte lui est montré tel quel : écrivez-le en anglais.';
+    const auteur = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const signaleur = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const equipe = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const suivis = signaleur.getByRole('table', { name: 'Reports sent, most recent first' });
+    try {
+      // 1. L'auteur, inscrit en anglais, confirme son adresse et partage une sortie ; un autre membre la signale depuis
+      // sa page, encore en français.
+      await inscrireEnAnglais(auteur, pseudo);
+      const confirmation = await attendreCourriel(`${pseudo}@example.test`, '/compte/verifier#jeton=');
+      await auteur.goto(`/en${lienDe(confirmation, '/compte/verifier')}`);
+      await auteur.getByRole('button', { name: 'Confirm my address' }).click();
+      await expect(auteur.getByRole('status').filter({ hasText: 'Address confirmed' })).toBeVisible();
+      await auteur.goto('/en/mon-espace/sorties/nouvelle');
+      await auteur.getByLabel('Run date').fill('2026-11-15');
+      await auteur.getByLabel('Title (optional)').fill(titre);
+      await auteur.getByLabel('Distance (km)').fill('10.2');
+      await auteur.getByLabel('Duration', { exact: true }).fill('52:30');
+      await auteur.getByRole('button', { name: 'Save the run' }).click();
+      await expect(auteur).toHaveURL(/\/en\/mon-espace\/sorties\/[0-9a-f-]{36}$/);
+      const sortieId = auteur.url().split('/').pop() ?? '';
+      await auteur.getByLabel('Shared with signed-in members').check();
+      await auteur.getByLabel(/^I understand that the title/).check();
+      await auteur.getByRole('button', { name: 'Save visibility' }).click();
+      await expect(auteur.getByRole('status').filter({ hasText: 'Run shared with members' })).toBeVisible();
+      await inscrireEnAnglais(signaleur, pseudoSignaleur);
+      await signaleur.goto(`/communaute/sorties/${sortieId}`);
+      const signalement = signaleur.locator('section[aria-labelledby="signaler-titre"] details.signalement');
+      await signalement.locator('summary').click();
+      await signalement.getByLabel('Raison du signalement').selectOption('spam');
+      await signalement.getByRole('button', { name: 'Envoyer le signalement' }).click();
+      await expect(signalement.getByRole('status')).toBeVisible();
+
+      // 2. L'équipe travaille en français ; la carte lui demande d'écrire l'explication en anglais.
+      await inscrire(equipe, `test-equipe-${suffixe}`, courrielEquipe);
+      const message = await attendreCourriel(courrielEquipe, '/compte/verifier#jeton=');
+      await equipe.goto(lienDe(message, '/compte/verifier'));
+      await equipe.getByRole('button', { name: 'Confirmer mon adresse' }).click();
+      await expect(equipe.getByRole('status').filter({ hasText: 'Adresse confirmée' })).toBeVisible();
+      await equipe.goto('/administration/signalements');
+      const carte = equipe.getByRole('article').filter({ hasText: titre });
+      await expect(carte.getByText(DEMANDE_ANGLAIS, { exact: true })).toBeVisible();
+      const zone = carte.getByLabel('Explication pour l’auteur (pour masquer)');
+      await expect(zone).toHaveAttribute('lang', 'en');
+      await expect(zone).toHaveAccessibleDescription(new RegExp(DEMANDE_ANGLAIS));
+      await verifierAccessibilite(equipe);
+      await carte.getByLabel('Règle enfreinte (pour masquer)').selectOption('spam');
+      await zone.fill(explication);
+      await carte.getByRole('button', { name: 'Masquer le contenu' }).click();
+      await expect(carte.getByText(/Contenu masqué le/)).toBeVisible();
+
+      // 3. La personne qui a signalé apprend le retrait, sans l'explication adressée à l'auteur.
+      await signaleur.goto('/en/mon-espace/moderation');
+      await expect(suivis.getByRole('row').nth(1).getByRole('cell')).toHaveText([
+        new RegExp(`^${DATE}$`),
+        'A run',
+        'Spam or advertising',
+        new RegExp(`^Content removed by the team \\(on ${DATE}\\)$`),
+      ]);
+      expect(await signaleur.innerText('body')).not.toContain(explication);
+
+      // 4. L'auteur reçoit l'avis en anglais ; le tableau de bord le mène à la décision, avec ses motifs.
+      const avis = await attendreCourriel(`${pseudo}@example.test`, '/mon-espace/moderation');
+      expect(avis.sujet).toBe('A moderation decision concerns your RUNAX account');
+      await auteur.goto('/en/mon-espace');
+      await auteur
+        .getByRole('main')
+        .getByRole('link', { name: 'Read the decision and appeal it', exact: true })
+        .click();
+      await expect(auteur).toHaveURL(/\/en\/mon-espace\/moderation$/);
+      const decision = auteur.getByRole('article').filter({ hasText: titre });
+      await expect(decision.locator('.carte-sortie__meta')).toHaveText(
+        new RegExp(`^Decision of ${DATE} · Content hidden$`),
+      );
+      await expect(decision.getByRole('link', { name: titre, exact: true })).toHaveAttribute(
+        'href',
+        `/en/mon-espace/sorties/${sortieId}`,
+      );
+      await expect(decision).toContainText(
+        'Rule applied: No spam or advertising. No repeated messages, commercial links or unsolicited promotion.',
+      );
+      await expect(decision.getByText(explication, { exact: true })).toBeVisible();
+      await expect(
+        decision.getByText('Decision made by a person on the RUNAX team, without any automated tool.', { exact: true }),
+      ).toBeVisible();
+      await expect(
+        decision.getByText(
+          new RegExp(
+            `^You can appeal this decision until ${DATE} at \\d{1,2}:\\d{2} [ap]\\.m\\. \\(Montréal time\\)\\.$`,
+          ),
+        ),
+      ).toBeVisible();
+      expect(await auteur.innerText('body')).not.toContain(pseudoSignaleur);
+      await verifierAccessibilite(auteur);
+
+      // 5. Une contestation trop courte est refusée en anglais et reste dans le champ ; complète, elle est envoyée.
+      await decision.getByText('Appeal this decision', { exact: true }).click();
+      const pourquoi = decision.getByLabel('Why are you appealing this decision?');
+      const envoyer = decision.getByRole('button', { name: 'Send the appeal', exact: true });
+      await pourquoi.fill('No.');
+      await envoyer.click();
+      await expect(decision.getByRole('alert').filter({ hasText: 'Correct the fields shown.' })).toBeVisible();
+      await expect(decision.getByText('Your explanation must contain at least 10 characters.')).toBeVisible();
+      await expect(pourquoi).toHaveValue('No.');
+      await expect(pourquoi).toHaveAttribute('aria-invalid', 'true');
+      await verifierAccessibilite(auteur);
+      await pourquoi.fill(contestation);
+      await envoyer.click();
+      await expect(decision.getByText('Appeal under review', { exact: true })).toBeVisible();
+      await expect(decision.getByText(new RegExp(`^Your appeal of ${DATE}:$`))).toBeVisible();
+      await expect(decision.getByText(contestation, { exact: true })).toBeVisible();
+      await expect(envoyer).toHaveCount(0);
+
+      // 6. L'équipe répond en anglais elle aussi ; la contestation acceptée lève la décision.
+      await equipe.goto('/administration/contestations');
+      const aExaminer = equipe.getByRole('article').filter({ hasText: titre });
+      await expect(aExaminer.getByText(contestation, { exact: true })).toBeVisible();
+      await expect(aExaminer.getByText(DEMANDE_ANGLAIS, { exact: true })).toBeVisible();
+      await expect(aExaminer.getByLabel('Réponse à l’auteur')).toHaveAttribute('lang', 'en');
+      await verifierAccessibilite(equipe);
+      await aExaminer.getByLabel('Accepter : lever la décision et rétablir le contenu').check();
+      await aExaminer.getByLabel('Réponse à l’auteur').fill(reponse);
+      await aExaminer.getByRole('button', { name: 'Enregistrer la réponse' }).click();
+      await expect(aExaminer).toHaveCount(0);
+
+      // 7. L'auteur lit la réponse telle qu'écrite ; la personne qui a signalé apprend que la sortie est rétablie.
+      await auteur.goto('/en/mon-espace/moderation');
+      await expect(decision.locator('.carte-sortie__meta')).toHaveText(
+        new RegExp(`^Decision of ${DATE} · Content restored on ${DATE}$`),
+      );
+      await expect(decision.getByText('Appeal accepted: decision lifted', { exact: true })).toBeVisible();
+      await expect(decision.getByText(new RegExp(`^Answer from the team on ${DATE}:$`))).toBeVisible();
+      await expect(decision.getByText(reponse, { exact: true })).toBeVisible();
+      await verifierAccessibilite(auteur);
+      await signaleur.goto('/en/mon-espace/moderation');
+      await expect(suivis.getByRole('row').nth(1).getByRole('cell').last()).toHaveText(
+        new RegExp(`^Content removed, then restored after re-examination \\(on ${DATE}\\)$`),
+      );
+      expect(await signaleur.innerText('body')).not.toContain(contestation);
+      await verifierAccessibilite(signaleur);
+    } finally {
+      for (const page of [auteur, signaleur, equipe]) await page.context().close();
     }
   });
 

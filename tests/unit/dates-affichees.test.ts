@@ -247,51 +247,59 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
     finDelai: '2026-12-02T01:30:00.000Z',
   };
 
-  it('Modération : décision, levée, contestation, réponse et signalements ; le délai finit à une heure dite', async () => {
-    const { default: Page } = await import('@/app/mon-espace/moderation/page');
-    const signalement: SignalementPourSignaleur = {
-      id: 'signalement-test',
-      type: 'Un profil',
-      motif: 'Motif de test',
-      creeLe: soirDu('2026-08-03'),
-      statut: 'Traité',
-      fermeLe: soirDu('2026-08-05'),
-    };
-    etat.donnees = {
-      decisions: [
-        decision,
-        {
-          ...decision,
-          id: 'decision-levee',
-          decideLe: soirDu('2026-02-10'),
-          etat: 'levee',
-          leveeLe: soirDu('2026-02-20'),
-          contestation: 'acceptee',
-          contestationTexte: 'Contestation de test.',
-          contesteLe: soirDu('2026-02-12'),
-          reponse: 'Réponse de test.',
-          reponduLe: soirDu('2026-02-18'),
-          contestable: false,
-        } satisfies DecisionPourAuteur,
-      ],
-      mesSignalements: [signalement],
-    };
-    const html = await rendre('fr', () => Page());
-    verifierJours(html, 'fr', [
-      '2026-06-01',
-      '2026-02-10',
-      '2026-02-20',
-      '2026-02-12',
-      '2026-02-18',
-      '2026-08-03',
-      '2026-08-05',
-    ]);
-    // Dernier instant pour contester : le jour UTC (2 décembre) promettrait un jour de trop.
-    expect(html).toContain(
+  it.each([
+    [
+      'fr',
       'Vous pouvez contester cette décision jusqu’au 1 décembre 2026 à 20 h 30 (heure de Montréal).',
-    );
-    expect(html).not.toContain('2 décembre 2026');
-  });
+      '2 décembre 2026',
+    ],
+    ['en', 'You can appeal this decision until December 1, 2026 at 8:30 p.m. (Montréal time).', 'December 2, 2026'],
+  ] as const)(
+    'Modération (%s) : décision, levée, contestation, réponse et signalements ; le délai finit à une heure dite',
+    async (langue, delai, jourUtc) => {
+      const { default: Page } = await import('@/app/mon-espace/moderation/page');
+      const signalement: SignalementPourSignaleur = {
+        id: 'signalement-test',
+        type: 'Un profil',
+        motif: 'Motif de test',
+        creeLe: soirDu('2026-08-03'),
+        statut: 'Traité',
+        fermeLe: soirDu('2026-08-05'),
+      };
+      etat.donnees = {
+        decisions: [
+          decision,
+          {
+            ...decision,
+            id: 'decision-levee',
+            decideLe: soirDu('2026-02-10'),
+            etat: 'levee',
+            leveeLe: soirDu('2026-02-20'),
+            contestation: 'acceptee',
+            contestationTexte: 'Contestation de test.',
+            contesteLe: soirDu('2026-02-12'),
+            reponse: 'Réponse de test.',
+            reponduLe: soirDu('2026-02-18'),
+            contestable: false,
+          } satisfies DecisionPourAuteur,
+        ],
+        mesSignalements: [signalement],
+      };
+      const html = await rendre(langue, () => Page());
+      verifierJours(html, langue, [
+        '2026-06-01',
+        '2026-02-10',
+        '2026-02-20',
+        '2026-02-12',
+        '2026-02-18',
+        '2026-08-03',
+        '2026-08-05',
+      ]);
+      // Dernier instant pour contester : le jour UTC (2 décembre) promettrait un jour de trop.
+      expect(html).toContain(delai);
+      expect(html).not.toContain(jourUtc);
+    },
+  );
 
   it('Contestations, pour l’équipe', async () => {
     const { default: Page } = await import('@/app/administration/contestations/page');
@@ -299,6 +307,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
       decisionId: 'decision-test',
       contenu,
       auteur: 'test-coureur',
+      langueAuteur: 'fr',
       regle: 'Règle de test',
       explication: 'Explication de test.',
       decideLe: soirDu('2026-06-01'),
@@ -324,6 +333,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
         titre: 'Sortie de test',
         detail: '',
         auteur: 'test-coureur',
+        langueAuteur: 'fr',
         masquee: false,
       },
     };
@@ -450,7 +460,10 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
     expect(await rendre('fr', page)).toContain('Envoyé le 3 décembre 2026 à 20 h 30 (heure de Montréal) : 2 message');
   });
 
-  it('Espace coach : modification et publication d’un programme', async () => {
+  it.each([
+    ['fr', 'modifié le 4 mai 2026', 'dernière publication le 6 mai 2026'],
+    ['en', 'edited on May 4, 2026', 'last published on May 6, 2026'],
+  ] as const)('Espace coach (%s) : modification et publication d’un programme', async (langue, modifie, publie) => {
     const { default: Page } = await import('@/app/mon-espace/coach/athletes/[id]/page');
     const espace: EspaceCoach = {
       affectationId: 'affectation-test',
@@ -467,12 +480,13 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
       ],
     };
     etat.donnees = { espaceCoach: espace };
-    const html = await rendre('fr', () =>
+    const html = await rendre(langue, () =>
       Page({ params: Promise.resolve({ id: 'affectation-test' }), searchParams: Promise.resolve({}) }),
     );
     // La version lue du programme part avec le formulaire, en champ caché : c'est un instant complet, pas un jour.
-    expect(html).toContain('modifié le 4 mai 2026');
-    expect(html).toContain('dernière publication le 6 mai 2026');
+    expect(html).toContain(modifie);
+    expect(html).toContain(publie);
+    verifierJours(html, langue, ['2026-05-04', '2026-05-06']);
   });
 
   it.each(['fr', 'en'] as const)('Mon coaching (%s) : proposition et publication', async (langue) => {

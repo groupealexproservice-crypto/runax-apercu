@@ -5,6 +5,8 @@ import { ChampCase, ChampChoix, ChampZone, MessageForm } from '@/components/ui/C
 import { appliquerDecision } from '@/lib/actions/administration';
 import { EXPLICATION_MAX, REGLES_COMMUNAUTE } from '@/lib/domain/moderation';
 import type { DecisionSignalement } from '@/lib/serveur/communaute';
+import type { LangueCourriel } from '@/lib/serveur/modele';
+import { IndicePourAuteur } from './IndicePourAuteur';
 
 const LIBELLES: Record<DecisionSignalement, string> = {
   masquer: 'Masquer le contenu',
@@ -18,15 +20,19 @@ const LIBELLES: Record<DecisionSignalement, string> = {
  *
  * Profil signalé (`profil`) : « masquer » devient « Appliquer les mesures » et demande, en plus, au moins une mesure :
  * remplacer le pseudo par un pseudo neutre, retirer la présentation (proposé seulement si le profil en a une).
+ *
+ * `langueAuteur` : langue des courriels de la personne visée, pour écrire l'explication dans une langue qu'elle comprend.
  */
 export function FormulaireDecision({
   signalementId,
   decisions,
   profil,
+  langueAuteur,
 }: {
   signalementId: string;
   decisions: readonly DecisionSignalement[];
   profil?: { presentation: boolean };
+  langueAuteur: LangueCourriel;
 }) {
   const [etat, action, enCours] = useActionState(appliquerDecision, {});
   const id = useId();
@@ -92,10 +98,16 @@ export function FormulaireDecision({
             nom="explication"
             label={`Explication pour l’auteur (${pour})`}
             indice={
-              profil
-                ? 'La personne lit ce texte avec la règle citée et peut contester. Décrivez ce qui pose problème dans le pseudo ou la présentation, sans nommer la personne qui a signalé.'
-                : 'L’auteur lit ce texte avec la règle citée et peut contester. Décrivez ce qui pose problème dans ce contenu, sans nommer la personne qui a signalé.'
+              <IndicePourAuteur
+                texte={
+                  profil
+                    ? 'La personne lit ce texte avec la règle citée et peut contester. Décrivez ce qui pose problème dans le pseudo ou la présentation, sans nommer la personne qui a signalé.'
+                    : 'L’auteur lit ce texte avec la règle citée et peut contester. Décrivez ce qui pose problème dans ce contenu, sans nommer la personne qui a signalé.'
+                }
+                langue={langueAuteur}
+              />
             }
+            lang={langueAuteur === 'en' ? 'en' : undefined}
             defaut={etat.valeurs?.explication ?? ''}
             erreur={e.explication}
             maxLength={EXPLICATION_MAX}

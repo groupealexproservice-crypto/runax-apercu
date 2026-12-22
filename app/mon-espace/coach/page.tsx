@@ -1,57 +1,64 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { libelleStatutAffectation } from '@/lib/domain/coaching';
+import { getT } from '@/lib/i18n/messages';
+import { accorder } from '@/lib/i18n/remplir';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesEspace } from '@/lib/i18n/textes/espace';
+import { textesEspaceCoach } from '@/lib/i18n/textes/espace-coach';
 import { athletesDeCoach, estCoach } from '@/lib/serveur/coaching';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Espace coach',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: textesEspaceCoach[await langueDeLaRequete()].athletes.metaTitre,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function Page() {
   const usager = await exigerUsager('/mon-espace/coach');
   // Sans le rôle coach, l'espace n'existe pas pour cette personne.
   if (!(await estCoach(usager.id))) notFound();
+  const langue = await langueDeLaRequete();
+  const { espace, athletes: t } = textesEspaceCoach[langue];
   const athletes = await athletesDeCoach(usager.id);
 
   return (
     <>
       <PageHero
-        kicker="Espace coach"
-        title="Mes athlètes"
-        lead="Vous voyez ici le pseudo des athlètes qui vous sont rattachés et les programmes que vous rédigez. Aucune sortie, donnée de santé ni position n’apparaît dans cet espace."
+        kicker={espace}
+        title={t.titre}
+        lead={t.lead}
         crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/mon-espace', label: 'Mon espace' },
-          { label: 'Espace coach' },
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/mon-espace', label: textesEspace[langue].fil.espace },
+          { label: espace },
         ]}
       />
       <section className="sec">
         <div className="wrap">
           {athletes.length === 0 ? (
-            <p className="callout">
-              Aucun athlète rattaché pour l’instant. L’équipe RUNAX rattache les athlètes à chaque coach.
-            </p>
+            <p className="callout">{t.aucun}</p>
           ) : (
             <ul className="liste-sorties">
               {athletes.map((a) => (
                 <li key={a.affectationId}>
                   <article className="carte-sortie">
                     <p className="carte-sortie__meta">
-                      {libelleStatutAffectation(a.statut)} · {a.nbProgrammesPublies} programme(s) publié(s)
+                      {libelleStatutAffectation(a.statut, langue)} ·{' '}
+                      {accorder(t.publies, a.nbProgrammesPublies, langue)}
                     </p>
                     <h2 className="carte-sortie__titre">{a.athletePseudo}</h2>
                     {a.statut === 'active' ? (
                       <p>
-                        <Link href={`/mon-espace/coach/athletes/${a.affectationId}`}>Ouvrir le suivi</Link>
+                        <Lien href={`/mon-espace/coach/athletes/${a.affectationId}`}>{t.ouvrir}</Lien>
                       </p>
                     ) : (
-                      <p className="small">
-                        En attente de l’accord de l’athlète : vous pourrez rédiger un programme après son accord.
-                      </p>
+                      <p className="small">{t.enAttente}</p>
                     )}
                   </article>
                 </li>

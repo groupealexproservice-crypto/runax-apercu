@@ -2,7 +2,13 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { estStatutProgramme, type CodeAvisCoaching, type StatutProgramme } from '@/lib/domain/coaching';
+import {
+  estStatutProgramme,
+  validerContenuProgramme,
+  validerTitreProgramme,
+  type CodeAvisCoaching,
+  type StatutProgramme,
+} from '@/lib/domain/coaching';
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
@@ -19,10 +25,9 @@ import {
   terminerMonCoaching,
 } from '@/lib/serveur/coaching';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
-import { caseCochee, texteDe, type EtatForm } from './formulaire';
+import { caseCochee, erreursPar, texteDe, type EtatForm } from './formulaire';
 
-// Espace coach et administration : pages en français. L'athlète reçoit ses réponses dans la langue de sa page.
-const MESSAGE_CONNEXION = 'Connectez-vous pour continuer.';
+// Administration : pages en français. L'athlète et le coach reçoivent leurs réponses dans la langue de leur page.
 const MESSAGE_EQUIPE = 'Action réservée à l’équipe RUNAX.';
 
 /** Avis affiché sur la page après un changement de statut de programme. */
@@ -173,46 +178,63 @@ export async function terminerMonSuivi(_etat: EtatForm, formData: FormData): Pro
   redirect(await adresseDansLaLangue(adresseAvis('/mon-espace/coaching', 'suivi-termine')));
 }
 
-/** Le coach crée un programme en brouillon, ou modifie le sien. Rien n'est publié par cette action. */
+/**
+ * Le coach crée un programme en brouillon, ou modifie le sien. Rien n'est publié par cette action. Réponses dans la
+ * langue de la page ; le titre et le texte sont gardés et montrés à l'athlète tels qu'écrits.
+ */
 export async function enregistrerProgrammeCoach(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
   const usager = await usagerCourant();
-  if (!usager) return { message: MESSAGE_CONNEXION };
+  if (!usager) return { message: t('coaching.signIn') };
   const affectationId = texteDe(formData, 'affectationId');
   const programmeId = texteDe(formData, 'programmeId');
   const champs = { titre: texteDe(formData, 'titre'), contenu: texteDe(formData, 'contenu') };
+  const titre = validerTitreProgramme(champs.titre, langue);
+  const contenu = validerContenuProgramme(champs.contenu, langue);
+  const erreurs = [...(titre.ok ? [] : titre.erreurs), ...(contenu.ok ? [] : contenu.erreurs)];
+  if (erreurs.length > 0) return { message: t('forms.fixFields'), erreurs: erreursPar(erreurs), valeurs: champs };
   return executer(
     async () => {
       if (programmeId) {
         await modifierProgramme(usager.id, programmeId, { ...champs, versionLue: texteDe(formData, 'versionLue') });
         rafraichir(`/mon-espace/coach/athletes/${affectationId}`, '/mon-espace/coaching');
-        return {
-          reussi: true,
-          message: 'Programme modifié. S’il est publié, l’athlète voit tout de suite la nouvelle version.',
-        };
+        return { reussi: true, message: t('coaching.program.updated') };
       }
       await enregistrerProgramme(usager.id, affectationId, champs);
       rafraichir(`/mon-espace/coach/athletes/${affectationId}`);
-      return { reussi: true, message: 'Programme enregistré en brouillon. Publiez-le quand il est prêt.' };
+      return { reussi: true, message: t('coaching.program.saved') };
     },
-    { titre: champs.titre, contenu: champs.contenu },
+    champs,
+    langue,
   );
 }
 
-/** Le coach change le statut de son programme : brouillon, publié ou archivé. */
+/**
+ * Le coach change le statut de son programme : brouillon, publié ou archivé. Réponses et retour dans la langue de la
+ * page.
+ */
 export async function changerStatutProgrammeCoach(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
   const usager = await usagerCourant();
-  if (!usager) return { message: MESSAGE_CONNEXION };
+  if (!usager) return { message: t('coaching.signIn') };
   const statut = texteDe(formData, 'statut');
-  if (!estStatutProgramme(statut)) return { message: 'Statut de programme inconnu.' };
+  if (!estStatutProgramme(statut)) return { message: t('coaching.program.unknownStatus') };
   const affectationId = texteDe(formData, 'affectationId');
-  const etat = await executer(async () => {
-    await changerStatutProgramme(usager.id, texteDe(formData, 'programmeId'), {
-      statut,
-      versionLue: texteDe(formData, 'versionLue'),
-    });
-    rafraichir(`/mon-espace/coach/athletes/${affectationId}`, '/mon-espace/coaching');
-    return { reussi: true };
-  });
+  const etat = await executer(
+    async () => {
+      await changerStatutProgramme(usager.id, texteDe(formData, 'programmeId'), {
+        statut,
+        versionLue: texteDe(formData, 'versionLue'),
+      });
+      rafraichir(`/mon-espace/coach/athletes/${affectationId}`, '/mon-espace/coaching');
+      return { reussi: true };
+    },
+    undefined,
+    langue,
+  );
   if (!etat.reussi) return etat;
-  redirect(adresseAvis(`/mon-espace/coach/athletes/${encodeURIComponent(affectationId)}`, CODES_STATUT[statut]));
+  const page = `/mon-espace/coach/athletes/${encodeURIComponent(affectationId)}`;
+  redirect(await adresseDansLaLangue(adresseAvis(page, CODES_STATUT[statut])));
 }

@@ -1,8 +1,8 @@
 # Passation de la plateforme
 
-_Mise à jour : 21 décembre 2026, vers 22 h 07 UTC, après la correction des dates affichées (jour et heure de Montréal).
-Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique des conversations. Il est mis à
-jour à la fin de chaque étape._
+_Mise à jour : 22 décembre 2026, vers 14 h 50 UTC, après la quinzième partie de l'interface en anglais (modération et
+espace coach). Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique des conversations.
+Il est mis à jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
 changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`, sans modifier le code
@@ -123,27 +123,28 @@ dans `docs/decisions.md`.
 | Outil de migration : anciens signalements fermés                 | Fait (aucune donnée réelle concernée)                                | `e55021a`                                                        |
 | Générateur de plan : sortie longue du lundi                      | Fait (les plans enregistrés ne changent pas)                         | `4e40d95`                                                        |
 | Interface en anglais (14e partie) : Mon espace (plans, coaching) | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `0f03920`                                                        |
-| Dates affichées : jour et heure de Montréal                      | Fait (une personne d'un autre pays lit l'heure de Montréal)          | voir `git log` (commit « Dates affichées »)                      |
+| Dates affichées : jour et heure de Montréal                      | Fait (une personne d'un autre pays lit l'heure de Montréal)          | `1e0176a`                                                        |
+| Interface en anglais (15e partie) : modération et espace coach   | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | voir `git log` (commit « Interface en anglais (15e partie) »)    |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 21 décembre 2026, après la correction des dates affichées)
+## 5. Tests et résultats (dernière mesure : 21 décembre 2026, après la modération et l'espace coach en anglais)
 
 La répétition de migration et l'exercice de restauration ont été refaits après la correction de l'outil de migration ;
-les étapes suivantes (générateur de plan, plans et coaching en anglais, dates affichées) ne changent ni le schéma de la
-base, ni l'outil de migration, ni les sauvegardes. Depuis la migration 0009 (langue du texte lu avec chaque accord), les
-données fictives comptent un accord donné sur le texte anglais.
+les étapes suivantes (générateur de plan, plans et coaching en anglais, dates affichées, modération et espace coach en
+anglais) ne changent ni le schéma de la base, ni l'outil de migration, ni les sauvegardes. Depuis la migration 0009
+(langue du texte lu avec chaque accord), les données fictives comptent un accord donné sur le texte anglais.
 
-| Suite                                                    | Résultat                                                                                                                                                                                             |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                                                                            |
-| Tests unitaires (`npm test`)                             | 859 réussis, 47 fichiers                                                                                                                                                                             |
-| Tests PostgreSQL (`npm run test:postgres`)               | 209 réussis, 18 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                          |
-| Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0009), dont trois cas de langue                                                                                                             |
-| Parcours navigateur (`npm run e2e`)                      | 276 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 266 sur le fichier JSON, où six parcours propres à PostgreSQL (12 essais) sont sautés ; second serveur avec `fr,en` |
-| Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée)                                                       |
-| Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 210 lignes : sauvegarde 0,78 s, restauration vérifiée 1,14 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)                                                         |
+| Suite                                                    | Résultat                                                                                                                                                                                              |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                                                                             |
+| Tests unitaires (`npm test`)                             | 904 réussis, 49 fichiers                                                                                                                                                                              |
+| Tests PostgreSQL (`npm run test:postgres`)               | 216 réussis, 18 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                           |
+| Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0009), dont trois cas de langue                                                                                                              |
+| Parcours navigateur (`npm run e2e`)                      | 280 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 268 sur le fichier JSON, où sept parcours propres à PostgreSQL (14 essais) sont sautés ; second serveur avec `fr,en` |
+| Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée)                                                        |
+| Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 210 lignes : sauvegarde 0,78 s, restauration vérifiée 1,14 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)                                                          |
 
 Pendant C1, une première série navigateur sur le fichier JSON a donné 113 réussites sur 114 : le parcours du coaching
 sur Chromium a dépassé 180 s alors que le contrôle de démarrage tournait en même temps. Relancé seul, puis dans la
@@ -419,10 +420,23 @@ langue ; accord, historique, journal et avis sans fuseau ; année du pied de pag
 machine ; dans le navigateur, zone de confidentialité et accord de l'import au jour UTC, historique anglais sans fuseau,
 délai au jour seul.
 
-Dernière CI verte mesurée avant ce commit : `0f03920`, plans et coaching en anglais (exécution 50906540109 : 838
-unitaires, 209 PostgreSQL, parcours 266 sur le fichier JSON et 276 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20,
-exercice de restauration sur 50 210 lignes : restauration vérifiée 0,93 s). La CI de chaque commit poussé est visible
-dans l'onglet Actions du dépôt.
+Pour la modération et l'espace coach en anglais, quatre-vingt-seize erreurs volontaires (quatre-vingt-sept dans les
+tests unitaires, neuf dans des versions construites, parcours navigateur sur PostgreSQL) font chacune échouer au moins
+un test : page retirée des pages traduites ; règle, raison, état, statut, bouton ou avis en français sur la page
+anglaise, ou en anglais dans l'administration ; règle ou raison inconnue mal nommée ; mention de la décision humaine,
+recours aux tribunaux ou fuseau du délai tus en anglais ; contenu supprimé annoncé rétabli, délai passé et contenu
+supprimé confondus, ancien pseudo annoncé alors qu'il n'est plus gardé ; refus, réponse ou retour d'une action en
+français, saisie perdue après un refus ; langue de la personne visée oubliée par le serveur, par la page de l'équipe ou
+par son formulaire, ou demandée à tort ; page du coach ouverte sans le rôle ou hors d'un suivi actif ; texte français
+changé ; dans le navigateur : refus d'un champ tu, page non relue après un envoi, lien qui quitte la langue. La première
+série en laissait passer six, que de nouveaux tests voient : contestation décrite en anglais à l'équipe, fil d'Ariane du
+suivi, langue de la personne perdue entre la page et le formulaire de l'équipe (deux pages), recours aux tribunaux tu en
+anglais, personne désignée par un genre.
+
+Dernière CI verte mesurée avant ce commit : `1e0176a`, dates affichées (exécution 50910863834 : 859 unitaires, 209
+PostgreSQL, parcours 266 sur le fichier JSON et 276 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20, exercice de
+restauration sur 50 210 lignes : restauration vérifiée 0,97 s). La CI de chaque commit poussé est visible dans l'onglet
+Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
 port 2525, rien ne sort de la machine) : confirmation de l'adresse, mot de passe oublié, lien déjà servi, courriel en
@@ -522,15 +536,23 @@ ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration
 production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-fusion.md`, après accord écrit.
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans l'ordre
-proposé : suite de l'interface en anglais si RUNAX décide de la servir (D7 : modération et espace coach ; puis la page
-d'une sortie partagée et le profil d'un membre ; la page Athlète et coach après la validation du palmarès ; les pages
-légales, la rubrique RUNAX, les outils, l'import d'une sortie, le générateur de plan, les cours, la vidéothèque, la
-rubrique Santé, la page de la communauté, la sortie de Montréal et quatre parties de Mon espace sont traduits, à
-relire) ; suspension d'un compte, selon la décision du point 1.5. Les choix de design qui attendent RUNAX sont dans
-`docs/directive-internationale.md`, section 9 bis.
+proposé : suite de l'interface en anglais si RUNAX décide de la servir (D7 : page d'une sortie partagée et profil d'un
+membre ; la page Athlète et coach après la validation du palmarès ; les pages légales, la rubrique RUNAX, les outils,
+l'import d'une sortie, le générateur de plan, les cours, la vidéothèque, la rubrique Santé, la page de la communauté, la
+sortie de Montréal et tout Mon espace sont traduits, à relire) ; suspension d'un compte, selon la décision du point 1.5.
+Les choix de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, section 9 bis.
 
 Fait depuis la mise à jour précédente :
 
+- **Interface en anglais, 15e partie : modération et espace coach** (éteinte par défaut) : `/en/mon-espace/moderation`,
+  `/en/mon-espace/coach` et le suivi d'une personne répondent en anglais, hors indexation dans les deux langues. Tout
+  Mon espace existe maintenant en anglais. Les règles, les raisons et les états se lisent dans la langue de la page ;
+  l'explication et la réponse de l'équipe, la contestation et les programmes sont montrés tels qu'écrits. Quand la
+  personne visée reçoit ses courriels en anglais, les pages de l'équipe, qui restent en français, lui demandent d'écrire
+  en anglais (règlement européen sur les services numériques, art. 17) ; RUNAX doit dire qui le fera
+  (`docs/procedures/moderation.md`, section 4). Le formulaire d'un programme montre ses erreurs champ par champ dans les
+  deux langues. Les conditions et la politique anglaises disent « measure » pour une mesure sur un profil, comme les
+  écrans. Aucune migration. Choix et raisons : `docs/decisions.md`, « Mon espace en anglais, cinquième partie ».
 - **Dates affichées : jour et heure de Montréal** : les pages qui donnent le jour d'un instant (partage, commentaire,
   proposition et programme du coach, adresse confirmée, décision de modération, signalement, compte créé, zone de
   confidentialité) écrivaient le jour UTC : une action faite un soir à Montréal portait la date du lendemain. Elles

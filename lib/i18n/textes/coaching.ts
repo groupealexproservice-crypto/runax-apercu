@@ -4,8 +4,8 @@
  * « {nom} » et les balises « <lien> » sont les mêmes et que le français reprend mot pour mot les textes d'avant la
  * traduction. L'avertissement du coaching est versionné à part (lib/domain/consentements.ts), les avis après une
  * décision sont dans lib/domain/coaching.ts, et les réponses des actions dans messages/*.json (« coaching »). Les
- * programmes sont montrés tels que le coach les a écrits. L'espace coach et l'administration restent en français.
- * Traduction à relire (docs/a-confirmer.md, point 7).
+ * programmes sont montrés tels que le coach les a écrits. L'espace coach a ses textes dans espace-coach.ts ;
+ * l'administration reste en français. Traduction à relire (docs/a-confirmer.md, point 7).
  */
 import type { Locale } from '@/lib/i18n/locales';
 
@@ -14,7 +14,7 @@ interface TextesCoaching {
   titre: string;
   lead: string;
   fil: string;
-  /** Balise « <lien> » : l'espace coach (servi en français). */
+  /** Balise « <lien> » : l'espace coach. */
   roleCoach: string;
   propositionsTitre: string;
   aucuneProposition: string;

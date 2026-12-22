@@ -389,6 +389,34 @@
     "disclaimer": "Read the liability notice, then tick the box to accept the coaching.",
     "proposalNotFound": "This proposal cannot be found or is no longer pending.",
     "notCoach": "This account does not have the coach role.",
-    "followUpNotFound": "This coaching cannot be found or has already ended."
+    "followUpNotFound": "This coaching cannot be found or has already ended.",
+    "program": {
+      "updated": "Program updated. If it is published, the athlete sees the new version right away.",
+      "saved": "Program saved as a draft. Publish it when it is ready.",
+      "unknownStatus": "Unknown program status.",
+      "notActive": "This coaching is not active.",
+      "ended": "This coaching is no longer active: this program can no longer be edited or published.",
+      "notFound": "This program cannot be found.",
+      "changedMeanwhile": "This program was edited in the meantime, in another tab or on another device. Reload the page to start from its latest version.",
+      "titleTooShort": "The title must contain at least {min} characters.",
+      "titleTooLong": "The title must not exceed {max} characters.",
+      "contentTooShort": "The program must contain at least {min} characters.",
+      "contentTooLong": "The program must not exceed {max} characters."
+    }
+  },
+  "moderation": {
+    "signIn": "Sign in to appeal a decision.",
+    "rateLimited": "You have sent many appeals. Try again later.",
+    "sent": "Appeal sent. The RUNAX team will review it and answer you on this page.",
+    "errors": {
+      "missing": "Explain why you are appealing this decision.",
+      "tooShort": "Your explanation must contain at least {min} characters.",
+      "tooLong": "This text must not exceed {max} characters.",
+      "notFound": "This decision cannot be found.",
+      "alreadyAppealed": "You have already appealed this decision.",
+      "alreadyLifted": "This decision has already been lifted: the content is restored.",
+      "deadlinePassed": "The time limit to appeal this decision has passed.",
+      "contentGone": "This content no longer exists: there is nothing to restore."
+    }
   }
 }

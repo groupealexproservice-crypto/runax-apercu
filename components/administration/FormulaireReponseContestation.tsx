@@ -4,17 +4,21 @@ import { useActionState, useId } from 'react';
 import { ChampZone, MessageForm } from '@/components/ui/Champs';
 import { repondreAContestation } from '@/lib/actions/administration';
 import { REPONSE_MAX } from '@/lib/domain/moderation';
+import type { LangueCourriel } from '@/lib/serveur/modele';
+import { IndicePourAuteur } from './IndicePourAuteur';
 
 /**
  * Réponse de l'équipe à une contestation : accepter (le contenu est rétabli ; pour un profil, ce qui a été retiré est
- * rendu) ou rejeter, avec une réponse écrite.
+ * rendu) ou rejeter, avec une réponse écrite, dans une langue que la personne comprend (`langueAuteur`).
  */
 export function FormulaireReponseContestation({
   decisionId,
   profil = false,
+  langueAuteur,
 }: {
   decisionId: string;
   profil?: boolean;
+  langueAuteur: LangueCourriel;
 }) {
   const [etat, action, enCours] = useActionState(repondreAContestation, {});
   const id = useId();
@@ -53,7 +57,13 @@ export function FormulaireReponseContestation({
         id={`${id}-reponse`}
         nom="reponse"
         label="Réponse à l’auteur"
-        indice="L’auteur lit cette réponse dans Mon espace. Expliquez ce qui a été réexaminé."
+        indice={
+          <IndicePourAuteur
+            texte="L’auteur lit cette réponse dans Mon espace. Expliquez ce qui a été réexaminé."
+            langue={langueAuteur}
+          />
+        }
+        lang={langueAuteur === 'en' ? 'en' : undefined}
         defaut={etat.valeurs?.reponse ?? ''}
         erreur={e.reponse}
         maxLength={REPONSE_MAX}

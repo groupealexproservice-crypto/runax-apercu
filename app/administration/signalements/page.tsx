@@ -92,6 +92,7 @@ export default async function Page() {
                             ? { presentation: s.cible.detail !== '' }
                             : undefined
                         }
+                        langueAuteur={s.cible.langueAuteur}
                       />
                     ) : null}
                   </article>

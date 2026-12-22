@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   CONTENU_PROGRAMME_MAX,
+  CONTENU_PROGRAMME_MIN,
   STATUTS_AFFECTATION,
   STATUTS_PROGRAMME,
   TITRE_PROGRAMME_MAX,
+  TITRE_PROGRAMME_MIN,
   affectationOuverte,
   estStatutProgramme,
   libelleActionProgramme,
@@ -14,6 +16,7 @@ import {
   validerContenuProgramme,
   validerTitreProgramme,
 } from '@/lib/domain/coaching';
+import type { Locale } from '@/lib/i18n/locales';
 
 describe('titre d’un programme', () => {
   it('retire les espaces autour et accepte de 3 à 120 caractères', () => {
@@ -45,6 +48,50 @@ describe('texte d’un programme', () => {
     expect(validerContenuProgramme('court')).toMatchObject({ ok: false, erreurs: [{ champ: 'contenu' }] });
     expect(validerContenuProgramme('x'.repeat(CONTENU_PROGRAMME_MAX))).toMatchObject({ ok: true });
     expect(validerContenuProgramme('x'.repeat(CONTENU_PROGRAMME_MAX + 1))).toMatchObject({ ok: false });
+  });
+});
+
+describe('refus d’un titre ou d’un texte', () => {
+  it('se lisent dans la langue demandée ; sans langue, en français', () => {
+    const attendus = [
+      [
+        validerTitreProgramme,
+        'titre',
+        TITRE_PROGRAMME_MIN - 1,
+        'Le titre compte au moins 3 caractères.',
+        'The title must contain at least 3 characters.',
+      ],
+      [
+        validerTitreProgramme,
+        'titre',
+        TITRE_PROGRAMME_MAX + 1,
+        'Le titre ne dépasse pas 120 caractères.',
+        'The title must not exceed 120 characters.',
+      ],
+      [
+        validerContenuProgramme,
+        'contenu',
+        CONTENU_PROGRAMME_MIN - 1,
+        'Le programme compte au moins 10 caractères.',
+        'The program must contain at least 10 characters.',
+      ],
+      [
+        validerContenuProgramme,
+        'contenu',
+        CONTENU_PROGRAMME_MAX + 1,
+        'Le programme ne dépasse pas 4000 caractères.',
+        'The program must not exceed 4000 characters.',
+      ],
+    ] as const;
+    for (const [valider, champ, longueur, francais, anglais] of attendus) {
+      const refus = (langue?: Locale) => {
+        const resultat = valider('x'.repeat(longueur), langue);
+        return resultat.ok ? [] : resultat.erreurs;
+      };
+      expect(refus()).toEqual([{ champ, message: francais }]);
+      expect(refus('fr')).toEqual([{ champ, message: francais }]);
+      expect(refus('en')).toEqual([{ champ, message: anglais }]);
+    }
   });
 });
 
@@ -84,11 +131,28 @@ describe('statuts', () => {
     expect(affectationOuverte('terminee')).toBe(false);
   });
 
-  it('a un libellé pour chaque statut et chaque bouton', () => {
-    for (const statut of STATUTS_AFFECTATION) expect(libelleStatutAffectation(statut)).not.toBe('');
-    for (const statut of STATUTS_PROGRAMME) {
-      expect(libelleStatutProgramme(statut)).not.toBe('');
-      expect(libelleActionProgramme(statut)).not.toBe('');
-    }
+  it('a un libellé pour chaque statut et chaque bouton, dans les deux langues', () => {
+    expect(
+      STATUTS_AFFECTATION.map((s) => [s, libelleStatutAffectation(s, 'fr'), libelleStatutAffectation(s, 'en')]),
+    ).toEqual([
+      ['proposee', 'En attente de l’accord', 'Awaiting acceptance'],
+      ['active', 'Active', 'Active'],
+      ['refusee', 'Refusée par l’athlète', 'Declined by the athlete'],
+      ['terminee', 'Terminée', 'Ended'],
+    ]);
+    expect(STATUTS_PROGRAMME.map((s) => [s, libelleStatutProgramme(s, 'fr'), libelleStatutProgramme(s, 'en')])).toEqual(
+      [
+        ['brouillon', 'Brouillon', 'Draft'],
+        ['publie', 'Publié', 'Published'],
+        ['archive', 'Archivé', 'Archived'],
+      ],
+    );
+    expect(STATUTS_PROGRAMME.map((s) => [s, libelleActionProgramme(s, 'fr'), libelleActionProgramme(s, 'en')])).toEqual(
+      [
+        ['brouillon', 'Repasser en brouillon', 'Move back to draft'],
+        ['publie', 'Publier', 'Publish'],
+        ['archive', 'Archiver', 'Archive'],
+      ],
+    );
   });
 });

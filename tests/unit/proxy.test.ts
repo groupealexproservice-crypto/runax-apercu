@@ -74,7 +74,7 @@ describe('langue et réécriture', () => {
     expect(enteteTransmis(reponse, 'x-runax-langue')).toBe('en');
   });
 
-  it('anglais servi : une sortie de Mon espace, un plan, leur modification et le calendrier sont réécrits avec leur segment variable et leur requête ; l’espace coach ne l’est pas', () => {
+  it('anglais servi : une sortie de Mon espace, un plan, leur modification, le calendrier et le suivi d’un athlète sont réécrits avec leur segment variable et leur requête', () => {
     etat.config.langues = ['fr', 'en'];
     const reponse = proxy(new NextRequest(`${SITE}/en/mon-espace/sorties/abc/modifier?x=1`));
     expect(isRewrite(reponse)).toBe(true);
@@ -90,33 +90,39 @@ describe('langue et réécriture', () => {
       '/mon-espace/plans/abc/modifier',
       '/mon-espace/plans/abc/calendrier?debut=2027-01-04',
       '/mon-espace/coaching?avis=suivi-termine',
+      '/mon-espace/coach',
+      '/mon-espace/coach/athletes/abc?avis=programme-publie',
     ]) {
       const plan = proxy(new NextRequest(`${SITE}/en${page}`));
       expect(isRewrite(plan), page).toBe(true);
       expect(getRewrittenUrl(plan), page).toBe(`${SITE}${page}`);
       expect(enteteTransmis(plan, 'x-runax-langue'), page).toBe('en');
     }
-    const coach = proxy(new NextRequest(`${SITE}/en/mon-espace/coach`));
-    expect(isRewrite(coach)).toBe(false);
-    expect(enteteTransmis(coach, 'x-runax-langue')).toBe('en');
+    // Ni la liste des athlètes sans identifiant, qui n'est pas une page, ni une page sous le suivi.
+    for (const page of ['/mon-espace/coach/athletes', '/mon-espace/coach/athletes/abc/def']) {
+      const inconnue = proxy(new NextRequest(`${SITE}/en${page}`));
+      expect(isRewrite(inconnue), page).toBe(false);
+      expect(enteteTransmis(inconnue, 'x-runax-langue'), page).toBe('en');
+    }
   });
 
-  it('anglais servi : le profil, les connexions, la sécurité et la confidentialité de Mon espace sont réécrits ; la modération ne l’est pas', () => {
+  it('anglais servi : le profil, les connexions, la sécurité, la confidentialité et la modération de Mon espace sont réécrits ; une sortie partagée ne l’est pas', () => {
     etat.config.langues = ['fr', 'en'];
     for (const page of [
       '/mon-espace/profil',
       '/mon-espace/connexions',
       '/mon-espace/securite',
       '/mon-espace/confidentialite',
+      '/mon-espace/moderation',
     ]) {
       const reponse = proxy(new NextRequest(`${SITE}/en${page}`));
       expect(isRewrite(reponse), page).toBe(true);
       expect(getRewrittenUrl(reponse), page).toBe(`${SITE}${page}`);
       expect(enteteTransmis(reponse, 'x-runax-langue'), page).toBe('en');
     }
-    const moderation = proxy(new NextRequest(`${SITE}/en/mon-espace/moderation`));
-    expect(isRewrite(moderation)).toBe(false);
-    expect(enteteTransmis(moderation, 'x-runax-langue')).toBe('en');
+    const partagee = proxy(new NextRequest(`${SITE}/en/communaute/sorties/abc`));
+    expect(isRewrite(partagee)).toBe(false);
+    expect(enteteTransmis(partagee, 'x-runax-langue')).toBe('en');
   });
 
   it('anglais non servi : « /en » n’est pas réécrit et la langue reste le français (404 en français)', () => {

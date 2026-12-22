@@ -33,7 +33,7 @@ import { indicateurs } from '@/lib/domain/sorties';
 import { noterEvenement } from './audit';
 import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
-import type { SignalementStocke, SortieStockee, TypeCible, UsagerStocke } from './modele';
+import type { LangueCourriel, SignalementStocke, SortieStockee, TypeCible, UsagerStocke } from './modele';
 import { pseudoNeutreLibre } from './moderation';
 import { exigerAdresseConfirmee, mettreEnFile } from './securite-compte';
 
@@ -99,6 +99,8 @@ export interface CibleEquipe {
   titre: string;
   detail: string;
   auteur: string;
+  /** Langue des courriels de l'auteur : l'équipe lui explique une décision dans une langue qu'il comprend. */
+  langueAuteur: LangueCourriel;
   masquee: boolean;
 }
 
@@ -339,9 +341,15 @@ export async function profilPublic(vue: Vue, pseudo: string, options?: OptionsSt
 
 interface ContexteEquipe {
   sorties: Map<string, SortieStockee>;
-  membres: Map<string, UsagerStocke>;
+  /** Comptes cités : membres signalés, auteurs des sorties et des commentaires. */
+  comptes: Map<string, UsagerStocke>;
   signalees: Set<string>;
-  pseudoDe: (id: string) => string;
+}
+
+/** Auteur d'un contenu signalé, vu par l'équipe : son pseudo et la langue de ses courriels. */
+function auteurEquipe(contexte: ContexteEquipe, id: string): Pick<CibleEquipe, 'auteur' | 'langueAuteur'> {
+  const u = contexte.comptes.get(id);
+  return { auteur: u?.pseudo ?? COMPTE_SUPPRIME, langueAuteur: u?.langue ?? 'fr' };
 }
 
 function cibleEquipe(contexte: ContexteEquipe, vue: Vue, g: SignalementStocke): CibleEquipe {
@@ -351,18 +359,19 @@ function cibleEquipe(contexte: ContexteEquipe, vue: Vue, g: SignalementStocke): 
     titre: 'Contenu retiré',
     detail: '',
     auteur: '',
+    langueAuteur: 'fr',
     masquee: false,
   };
   if (g.cibleSupprimee) return indisponible;
   if (g.cibleType === 'membre') {
-    const u = contexte.membres.get(g.cibleId);
+    const u = contexte.comptes.get(g.cibleId);
     if (!u) return indisponible;
     return {
       type: 'membre',
       disponible: true,
       titre: `Profil de ${u.pseudo}`,
       detail: u.biographie,
-      auteur: u.pseudo,
+      ...auteurEquipe(contexte, u.id),
       masquee: false,
     };
   }
@@ -381,7 +390,7 @@ function cibleEquipe(contexte: ContexteEquipe, vue: Vue, g: SignalementStocke): 
       disponible: true,
       titre: s.titre,
       detail: s.notes,
-      auteur: contexte.pseudoDe(s.auteurId),
+      ...auteurEquipe(contexte, s.auteurId),
       masquee: s.masquee,
     };
   }
@@ -392,7 +401,7 @@ function cibleEquipe(contexte: ContexteEquipe, vue: Vue, g: SignalementStocke): 
     disponible: true,
     titre: `Commentaire sur « ${s.titre} »`,
     detail: c.texte,
-    auteur: contexte.pseudoDe(c.auteurId),
+    ...auteurEquipe(contexte, c.auteurId),
     masquee: c.masque,
   };
 }
@@ -407,21 +416,14 @@ export async function signalementsPourEquipe(vue: Vue, options?: OptionsStockage
       return id === null ? [] : [id];
     });
     const sorties = new Map((await d.sorties.parIds(sortieIds)).map((s) => [s.id, s]));
-    const membres = new Map(
-      (await d.usagers.parIds(signalements.filter((g) => g.cibleType === 'membre').map((g) => g.cibleId))).map((u) => [
-        u.id,
-        u,
-      ]),
-    );
+    const cites = new Set([
+      ...signalements.filter((g) => g.cibleType === 'membre').map((g) => g.cibleId),
+      ...[...sorties.values()].flatMap((s) => [s.auteurId, ...s.commentaires.map((c) => c.auteurId)]),
+    ]);
     const contexte: ContexteEquipe = {
       sorties,
-      membres,
+      comptes: new Map((await d.usagers.parIds([...cites])).map((u) => [u.id, u])),
       signalees: await d.signalements.sortiesSignalees([...sorties.keys()]),
-      pseudoDe: await pseudosDe(
-        d,
-        [...sorties.values()].flatMap((s) => [s.auteurId, ...s.commentaires.map((c) => c.auteurId)]),
-        COMPTE_SUPPRIME,
-      ),
     };
     return signalements
       .sort((a, b) => {
@@ -430,7 +432,7 @@ export async function signalementsPourEquipe(vue: Vue, options?: OptionsStockage
       })
       .map((g) => ({
         id: g.id,
-        motif: libelleMotif(g.motif),
+        motif: libelleMotif(g.motif, 'fr'),
         precision: g.precision,
         creeLe: g.creeLe,
         statut: g.statut,

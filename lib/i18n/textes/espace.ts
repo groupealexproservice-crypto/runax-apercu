@@ -4,8 +4,8 @@
  * tests/unit/langues.test.ts vérifie qu'aucun n'est vide, que les marques « {nom} » et les balises des liens
  * (« <lien> ») sont les mêmes. Le français reprend mot pour mot les textes d'avant la traduction. Les autres pages de Mon
  * espace ont leurs textes dans lib/i18n/textes : reglages.ts (profil, connexions, sécurité du compte),
- * confidentialite.ts, mes-plans.ts et coaching.ts. La modération et l'espace coach ne sont pas encore traduits : leurs
- * liens mènent à la page française, signalés « FR ». Traduction à relire (docs/a-confirmer.md, point 7).
+ * confidentialite.ts, mes-plans.ts, coaching.ts, moderation.ts et espace-coach.ts. Traduction à relire
+ * (docs/a-confirmer.md, point 7).
  */
 import type { Locale } from '@/lib/i18n/locales';
 import type { Formes } from '@/lib/i18n/remplir';

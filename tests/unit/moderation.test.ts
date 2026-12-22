@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { validerPseudo } from '@/lib/domain/comptes';
+import { MOTIFS_SIGNALEMENT, libelleMotif } from '@/lib/domain/communaute';
 import {
   CONTESTATION_MAX,
+  CONTESTATION_MIN,
   DECISION_HUMAINE,
   DELAI_CONTESTATION_JOURS,
   EXPLICATION_MAX,
@@ -10,6 +12,7 @@ import {
   PREFIXE_PSEUDO_NEUTRE,
   PSEUDO_NEUTRE_REGLE,
   REGLES_COMMUNAUTE,
+  REGLES_COMMUNAUTE_EN,
   STATUTS_CONTESTATION,
   TYPES_CIBLE_DECISION,
   avisMesuresProfil,
@@ -24,7 +27,9 @@ import {
   validerDecision,
   validerMesuresProfil,
   validerReponse,
+  type StatutSignalement,
 } from '@/lib/domain/moderation';
+import { locales, type Locale } from '@/lib/i18n/locales';
 import { suiteModeration } from '../partages/moderation';
 import { stockageJsonDeTest } from '../partages/stockages';
 
@@ -39,21 +44,38 @@ describe('règles de la communauté', () => {
       expect(regle.libelle.length).toBeGreaterThan(5);
       expect(regle.description.length).toBeGreaterThan(20);
       expect(estRegle(regle.id)).toBe(true);
-      expect(libelleRegle(regle.id)).toBe(regle.libelle);
-      expect(descriptionRegle(regle.id)).toBe(regle.description);
+      expect(libelleRegle(regle.id, 'fr')).toBe(regle.libelle);
+      expect(descriptionRegle(regle.id, 'fr')).toBe(regle.description);
     }
+  });
+
+  it('en anglais, le libellé est celui des conditions publiées et la description devient une phrase complète', () => {
+    for (const { id } of REGLES_COMMUNAUTE) {
+      const { libelle, description } = REGLES_COMMUNAUTE_EN[id];
+      expect(libelleRegle(id, 'en')).toBe(libelle);
+      // Dans les conditions, la description suit deux-points et commence par une minuscule ; ici, elle suit un point.
+      expect(description).toMatch(/^[a-z]/);
+      expect(descriptionRegle(id, 'en')).toMatch(/^[A-Z]/);
+      expect(descriptionRegle(id, 'en').slice(1)).toBe(description.slice(1));
+    }
+    expect(descriptionRegle('spam', 'en')).toBe('No repeated messages, commercial links or unsolicited promotion.');
   });
 
   it('un identifiant inconnu n’est pas une règle', () => {
     expect(estRegle('autre')).toBe(false);
     expect(estRegle('')).toBe(false);
-    expect(libelleRegle('autre')).toBe('Règle inconnue');
-    expect(descriptionRegle('autre')).toBe('');
+    expect(libelleRegle('autre', 'fr')).toBe('Règle inconnue');
+    expect(libelleRegle('autre', 'en')).toBe('Unknown rule');
+    // Une propriété héritée de l'objet n'est pas une règle non plus.
+    expect(libelleRegle('constructor', 'en')).toBe('Unknown rule');
+    for (const langue of locales) expect(descriptionRegle('autre', langue), langue).toBe('');
   });
 
-  it('la décision se dit humaine, sans outil automatisé', () => {
-    expect(DECISION_HUMAINE).toContain('personne de l’équipe RUNAX');
-    expect(DECISION_HUMAINE).toContain('sans outil automatisé');
+  it('la décision se dit humaine, sans outil automatisé, dans les deux langues', () => {
+    expect(DECISION_HUMAINE).toEqual({
+      fr: 'Décision prise par une personne de l’équipe RUNAX, sans outil automatisé.',
+      en: 'Decision made by a person on the RUNAX team, without any automated tool.',
+    });
   });
 });
 
@@ -83,12 +105,38 @@ describe('validation de la décision, de la contestation et de la réponse', () 
     const vide = validerContestation('   ');
     expect(vide.ok).toBe(false);
     if (!vide.ok) expect(vide.erreurs[0]).toEqual({ champ: 'texte', message: expect.stringContaining('contestez') });
+    expect(validerContestation('x'.repeat(CONTESTATION_MIN)).ok).toBe(true);
     expect(validerContestation('x'.repeat(CONTESTATION_MAX)).ok).toBe(true);
     expect(validerContestation('x'.repeat(CONTESTATION_MAX + 1)).ok).toBe(false);
     const reponse = validerReponse('court');
     expect(reponse.ok).toBe(false);
     if (!reponse.ok) expect(reponse.erreurs[0]?.champ).toBe('reponse');
     expect(validerReponse('Réponse de test suffisante.').ok).toBe(true);
+  });
+
+  it('les refus d’une contestation se lisent dans la langue demandée ; sans langue, en français', () => {
+    const refus = (texte: string, langue?: Locale) => {
+      const resultat = validerContestation(texte, langue);
+      return resultat.ok ? [] : resultat.erreurs;
+    };
+    const attendus: [string, string, string][] = [
+      ['', 'Expliquez pourquoi vous contestez cette décision.', 'Explain why you are appealing this decision.'],
+      [
+        'x'.repeat(CONTESTATION_MIN - 1),
+        'Votre explication doit compter au moins 10 caractères.',
+        'Your explanation must contain at least 10 characters.',
+      ],
+      [
+        'x'.repeat(CONTESTATION_MAX + 1),
+        'Ce texte ne doit pas dépasser 2000 caractères.',
+        'This text must not exceed 2000 characters.',
+      ],
+    ];
+    for (const [texte, francais, anglais] of attendus) {
+      expect(refus(texte)).toEqual([{ champ: 'texte', message: francais }]);
+      expect(refus(texte, 'fr')).toEqual([{ champ: 'texte', message: francais }]);
+      expect(refus(texte, 'en')).toEqual([{ champ: 'texte', message: anglais }]);
+    }
   });
 });
 
@@ -110,18 +158,51 @@ describe('délai de contestation', () => {
   });
 });
 
+describe('ce que voit la personne qui a contesté', () => {
+  it('chaque statut de contestation a son libellé dans les deux langues', () => {
+    expect(STATUTS_CONTESTATION.map((s) => [s, LIBELLES_CONTESTATION.fr[s], LIBELLES_CONTESTATION.en[s]])).toEqual([
+      ['aucune', 'Pas de contestation', 'No appeal'],
+      ['ouverte', 'Contestation en cours d’examen', 'Appeal under review'],
+      ['acceptee', 'Contestation acceptée : décision levée', 'Appeal accepted: decision lifted'],
+      ['rejetee', 'Contestation examinée : décision maintenue', 'Appeal reviewed: decision maintained'],
+    ]);
+  });
+});
+
 describe('ce que voit la personne qui a signalé', () => {
-  it('un libellé par état, sans rien sur la décision adressée à l’auteur', () => {
-    expect(statutPourSignaleur('ouvert', false)).toBe('En cours d’examen');
-    expect(statutPourSignaleur('ouvert', true)).toBe('Contenu supprimé depuis le signalement');
-    expect(statutPourSignaleur('traite', false)).toBe('Contenu retiré par l’équipe');
-    expect(statutPourSignaleur('traite', false, true)).toBe('Contenu retiré, puis rétabli après réexamen');
-    expect(statutPourSignaleur('traite', true, true)).toBe('Contenu retiré par l’équipe');
-    expect(statutPourSignaleur('classe', false)).toBe('Examiné : aucun retrait');
+  const etat = (statut: StatutSignalement, reste: { cibleSupprimee?: boolean; retraitLeve?: boolean } = {}) => {
+    const signalement = { statut, cibleSupprimee: false, ...reste };
+    return [statutPourSignaleur(signalement, 'fr'), statutPourSignaleur(signalement, 'en')];
+  };
+
+  it('un libellé par état, dans chaque langue, sans rien sur la décision adressée à l’auteur', () => {
+    expect(etat('ouvert')).toEqual(['En cours d’examen', 'Under review']);
+    expect(etat('ouvert', { cibleSupprimee: true })).toEqual([
+      'Contenu supprimé depuis le signalement',
+      'Content deleted since the report',
+    ]);
+    const retire = ['Contenu retiré par l’équipe', 'Content removed by the team'];
+    expect(etat('traite')).toEqual(retire);
+    expect(etat('traite', { retraitLeve: true })).toEqual([
+      'Contenu retiré, puis rétabli après réexamen',
+      'Content removed, then restored after re-examination',
+    ]);
+    // Le contenu supprimé depuis n'a pas été rétabli, même si la décision a été levée.
+    expect(etat('traite', { cibleSupprimee: true, retraitLeve: true })).toEqual(retire);
+    expect(etat('classe')).toEqual(['Examiné : aucun retrait', 'Reviewed: no removal']);
   });
 
-  it('chaque statut de contestation a son libellé', () => {
-    for (const statut of STATUTS_CONTESTATION) expect(LIBELLES_CONTESTATION[statut].length).toBeGreaterThan(5);
+  it('chaque raison d’un signalement existe dans les deux langues ; inconnue, elle devient « autre raison »', () => {
+    expect(MOTIFS_SIGNALEMENT.map(({ id }) => [id, libelleMotif(id, 'fr'), libelleMotif(id, 'en')])).toEqual([
+      ['inapproprie', 'Contenu inapproprié ou offensant', 'Inappropriate or offensive content'],
+      ['harcelement', 'Harcèlement ou menace', 'Harassment or threat'],
+      ['donnees', 'Renseignements personnels publiés', 'Personal information published'],
+      ['spam', 'Spam ou publicité', 'Spam or advertising'],
+      ['autre', 'Autre raison', 'Other reason'],
+    ]);
+    for (const inconnue of ['', 'motif-retire', 'constructor']) {
+      expect([libelleMotif(inconnue, 'fr'), libelleMotif(inconnue, 'en')]).toEqual(['Autre raison', 'Other reason']);
+    }
   });
 });
 
@@ -203,13 +284,22 @@ describe('mesures sur un profil', () => {
   });
 
   it('la personne qui a signalé un profil apprend qu’une mesure a été prise, sans savoir laquelle', () => {
-    expect(statutPourSignaleur('ouvert', false, false, true)).toBe('En cours d’examen');
-    expect(statutPourSignaleur('ouvert', true, false, true)).toBe('Compte supprimé depuis le signalement');
-    expect(statutPourSignaleur('traite', false, false, true)).toBe('Mesure prise sur le profil par l’équipe');
-    expect(statutPourSignaleur('traite', false, true, true)).toBe(
+    const etat = (statut: StatutSignalement, reste: { cibleSupprimee?: boolean; retraitLeve?: boolean } = {}) => {
+      const signalement = { statut, cibleSupprimee: false, profil: true, ...reste };
+      return [statutPourSignaleur(signalement, 'fr'), statutPourSignaleur(signalement, 'en')];
+    };
+    expect(etat('ouvert')).toEqual(['En cours d’examen', 'Under review']);
+    expect(etat('ouvert', { cibleSupprimee: true })).toEqual([
+      'Compte supprimé depuis le signalement',
+      'Account deleted since the report',
+    ]);
+    const prise = ['Mesure prise sur le profil par l’équipe', 'Measure taken on the profile by the team'];
+    expect(etat('traite')).toEqual(prise);
+    expect(etat('traite', { retraitLeve: true })).toEqual([
       'Mesure prise sur le profil, puis levée après réexamen',
-    );
-    expect(statutPourSignaleur('traite', true, true, true)).toBe('Mesure prise sur le profil par l’équipe');
-    expect(statutPourSignaleur('classe', false, false, true)).toBe('Examiné : aucun retrait');
+      'Measure taken on the profile, then lifted after re-examination',
+    ]);
+    expect(etat('traite', { cibleSupprimee: true, retraitLeve: true })).toEqual(prise);
+    expect(etat('classe')).toEqual(['Examiné : aucun retrait', 'Reviewed: no removal']);
   });
 });

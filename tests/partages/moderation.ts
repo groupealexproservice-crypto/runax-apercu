@@ -6,14 +6,23 @@
  * - L'auteur lit la décision dans Mon espace, la conteste une fois dans le délai ; l'équipe accepte ou rejette.
  * - La personne qui a signalé voit l'état de son signalement, jamais l'explication adressée à l'auteur.
  * - Ni l'auteur ni l'export ne révèlent qui a signalé ; le journal d'audit garde chaque étape, sans texte saisi.
+ * - Ce que lit la personne suit la langue de sa page ; l'équipe lit en français et voit la langue de ses courriels, pour
+ *   lui écrire dans une langue qu'elle comprend. Aucun texte écrit par quelqu'un n'est traduit.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Vue } from '@/lib/domain/communaute';
 import { DELAI_CONTESTATION_JOURS, finDelaiContestation } from '@/lib/domain/moderation';
 import type { SortieValidee } from '@/lib/domain/sorties';
-import { commenter, filCommunautaire, signaler, traiterSignalement } from '@/lib/serveur/communaute';
+import {
+  commenter,
+  filCommunautaire,
+  signalementsPourEquipe,
+  signaler,
+  traiterSignalement,
+} from '@/lib/serveur/communaute';
 import { exporterDonnees, supprimerCompte } from '@/lib/serveur/comptes';
 import type { Stockage } from '@/lib/serveur/depots';
+import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { creerSortie, definirPartage, supprimerSortie } from '@/lib/serveur/journal';
 import {
   contestationsPourEquipe,
@@ -170,7 +179,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
       expect(await stockage.lire((d) => d.decisions.deAuteur('membre'))).toEqual([
         expect.objectContaining({ cibleType: 'commentaire', cibleId: commentaireId, sortieId, auteurId: 'membre' }),
       ]);
-      const [vue] = await decisionsPourAuteur('membre', options());
+      const [vue] = await decisionsPourAuteur('membre', 'fr', options());
       expect(vue?.contenu).toEqual({
         type: 'commentaire',
         disponible: true,
@@ -227,7 +236,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
     it('l’auteur lit la décision, sans savoir qui a signalé ni qui a décidé ; personne d’autre ne la voit', async () => {
       const sortieId = await sortiePartagee();
       await masquerSortie(sortieId);
-      const vues = await decisionsPourAuteur('autrice', options());
+      const vues = await decisionsPourAuteur('autrice', 'fr', options());
       expect(vues).toHaveLength(1);
       expect(vues[0]).toMatchObject({
         contenu: { type: 'sortie', disponible: true, titre: SORTIE.titre, extrait: null },
@@ -243,7 +252,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
       for (const interdit of ['test-membre', 'test-equipe', '"membre"', '"equipe"', 'signalementId', 'acteurId']) {
         expect(texte).not.toContain(interdit);
       }
-      expect(await decisionsPourAuteur('membre', options())).toEqual([]);
+      expect(await decisionsPourAuteur('membre', 'fr', options())).toEqual([]);
     });
 
     it('se conteste une seule fois, par l’auteur, avec une explication, et laisse une trace sans texte', async () => {
@@ -269,7 +278,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
         cibleId: decisionId,
       });
       expect(JSON.stringify(trace)).not.toContain('test de');
-      expect((await decisionsPourAuteur('autrice', options(PLUS_TARD)))[0]?.contestable).toBe(false);
+      expect((await decisionsPourAuteur('autrice', 'fr', options(PLUS_TARD)))[0]?.contestable).toBe(false);
     });
 
     it('le délai de contestation se compte depuis la décision, jour du terme compris', async () => {
@@ -280,7 +289,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
       await expect(
         contesterDecision('autrice', decisionId, CONTESTATION, options(new Date(terme.getTime() + 1))),
       ).rejects.toThrow(/délai/);
-      expect((await decisionsPourAuteur('autrice', options(new Date(terme.getTime() + 1))))[0]?.contestable).toBe(
+      expect((await decisionsPourAuteur('autrice', 'fr', options(new Date(terme.getTime() + 1))))[0]?.contestable).toBe(
         false,
       );
       await contesterDecision('autrice', decisionId, CONTESTATION, options(terme));
@@ -292,7 +301,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
       const { decisionId } = await masquerSortie(sortieId);
       await supprimerSortie('autrice', sortieId, options());
       await expect(contesterDecision('autrice', decisionId, CONTESTATION, options())).rejects.toThrow(/n’existe plus/);
-      const [vue] = await decisionsPourAuteur('autrice', options());
+      const [vue] = await decisionsPourAuteur('autrice', 'fr', options());
       expect(vue).toMatchObject({ contenu: { disponible: false }, lienSortie: null, contestable: false });
     });
 
@@ -311,7 +320,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
         reponse: REPONSE,
         reponduLe: PLUS_TARD.toISOString(),
       });
-      expect((await decisionsPourAuteur('autrice', options()))[0]).toMatchObject({
+      expect((await decisionsPourAuteur('autrice', 'fr', options()))[0]).toMatchObject({
         reponse: REPONSE,
         contestable: false,
       });
@@ -341,7 +350,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
       expect(await contestationsPourEquipe(EQUIPE, options())).toEqual([]);
       expect(await actions()).toEqual(['contenu.masquer', 'decision.contester', 'contestation.accepter']);
       // La personne qui a signalé apprend que le contenu a été rétabli, sans lire la contestation ni la réponse.
-      const vueSignaleur = await signalementsDe('membre', options(PLUS_TARD));
+      const vueSignaleur = await signalementsDe('membre', 'fr', options(PLUS_TARD));
       expect(vueSignaleur.map((g) => g.statut)).toEqual(['Contenu retiré, puis rétabli après réexamen']);
       expect(JSON.stringify(vueSignaleur)).not.toContain(REPONSE);
       expect(JSON.stringify(vueSignaleur)).not.toContain(CONTESTATION);
@@ -357,6 +366,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
           decisionId,
           contenu: { type: 'sortie', disponible: true, titre: SORTIE.titre, extrait: null },
           auteur: 'test-autrice',
+          langueAuteur: 'fr',
           regle: 'Ni spam ni publicité',
           explication: MOTIFS.explication,
           decideLe: MAINTENANT.toISOString(),
@@ -367,6 +377,208 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
     });
   });
 
+  describe('langue de la page et langue de la personne', () => {
+    /** Refus d'une contestation : sa clé, son message français et son texte anglais. */
+    async function refus(contestation: Promise<void>): Promise<[string | null, string, string]> {
+      const erreur = await contestation.then(
+        () => null,
+        (e: unknown) => e,
+      );
+      if (!(erreur instanceof ErreurMetier)) throw erreur ?? new Error('Un refus était attendu.');
+      return [erreur.cle, erreur.message, erreur.dans('en')];
+    }
+
+    it('sur la page anglaise, la règle, sa description et le contenu supprimé se lisent en anglais ; les textes écrits restent tels quels', async () => {
+      const sortieId = await sortiePartagee();
+      await commenter(MEMBRE, sortieId, 'Commentaire de test à modérer.', options());
+      const commentaireId = (await sortie(sortieId))?.commentaires[0]?.id ?? '';
+      await signaler(AUTRICE, { type: 'commentaire', id: commentaireId, sortieId }, 'harcelement', '', options());
+      const signalementId = (await stockage.lire((d) => d.signalements.envoyesPar('autrice')))[0]?.id ?? '';
+      await traiterSignalement(EQUIPE, signalementId, 'masquer', MOTIFS, options());
+      const [francais] = await decisionsPourAuteur('membre', 'fr', options());
+      const [anglais] = await decisionsPourAuteur('membre', 'en', options());
+      expect(francais).toMatchObject({
+        regle: 'Ni spam ni publicité',
+        regleDescription: 'Pas de messages répétés, de liens commerciaux ni de promotion non sollicitée.',
+      });
+      // Seuls la règle, sa description et la mention du commentaire changent de langue.
+      expect(anglais).toEqual({
+        ...francais,
+        regle: 'No spam or advertising',
+        regleDescription: 'No repeated messages, commercial links or unsolicited promotion.',
+        contenu: { ...francais?.contenu, titre: `Comment on “${SORTIE.titre}”` },
+      });
+      expect(anglais?.explication).toBe(MOTIFS.explication);
+      expect(anglais?.contenu.extrait).toBe('Commentaire de test à modérer.');
+
+      // La sortie supprimée emporte le commentaire : la décision le dit dans la langue de la page.
+      await masquerSortie(sortieId);
+      const [dAutrice] = await decisionsPourAuteur('autrice', 'en', options());
+      expect(dAutrice?.contenu.titre).toBe(SORTIE.titre);
+      await supprimerSortie('autrice', sortieId, options());
+      const titres = async (usagerId: string) => [
+        (await decisionsPourAuteur(usagerId, 'fr', options()))[0]?.contenu.titre,
+        (await decisionsPourAuteur(usagerId, 'en', options()))[0]?.contenu.titre,
+      ];
+      expect(await titres('membre')).toEqual([
+        'Commentaire supprimé depuis la décision',
+        'Comment deleted since the decision',
+      ]);
+      expect(await titres('autrice')).toEqual([
+        'Sortie supprimée depuis la décision',
+        'Run deleted since the decision',
+      ]);
+    });
+
+    it('les signalements envoyés se lisent dans la langue de la page : contenu, raison et suite', async () => {
+      const masquee = await sortiePartagee();
+      const classee = await sortiePartagee();
+      await commenter(AUTRICE, masquee, 'Commentaire de test signalé.', options());
+      const commentaireId = (await sortie(masquee))?.commentaires[0]?.id ?? '';
+      await signaler(
+        MEMBRE,
+        { type: 'commentaire', id: commentaireId, sortieId: masquee },
+        'donnees',
+        'Précision de test.',
+        options(),
+      );
+      const aClasser = await signalerSortie(MEMBRE, classee);
+      await masquerSortie(masquee);
+      await traiterSignalement(EQUIPE, aClasser, 'classer', {}, options());
+      const lus = async (langue: 'fr' | 'en') =>
+        (await signalementsDe('membre', langue, options())).map((g) => [g.type, g.motif, g.statut]).sort();
+      expect(await lus('en')).toEqual([
+        ['A comment', 'Personal information published', 'Under review'],
+        ['A run', 'Spam or advertising', 'Content removed by the team'],
+        ['A run', 'Spam or advertising', 'Reviewed: no removal'],
+      ]);
+      expect(await lus('fr')).toEqual([
+        ['Un commentaire', 'Renseignements personnels publiés', 'En cours d’examen'],
+        ['Une sortie', 'Spam ou publicité', 'Contenu retiré par l’équipe'],
+        ['Une sortie', 'Spam ou publicité', 'Examiné : aucun retrait'],
+      ]);
+      // Mêmes identifiants et mêmes dates : seule la langue des textes change.
+      const cles = async (langue: 'fr' | 'en') =>
+        (await signalementsDe('membre', langue, options())).map((g) => [g.id, g.creeLe, g.fermeLe]);
+      expect(await cles('en')).toEqual(await cles('fr'));
+    });
+
+    it('chaque refus d’une contestation garde sa clé : la page l’affiche dans sa langue', async () => {
+      const sortieId = await sortiePartagee();
+      const { decisionId } = await masquerSortie(sortieId);
+      expect(await refus(contesterDecision('membre', decisionId, CONTESTATION, options()))).toEqual([
+        'moderation.errors.notFound',
+        'Cette décision est introuvable.',
+        'This decision cannot be found.',
+      ]);
+      const apres = new Date(Date.parse(finDelaiContestation(MAINTENANT.toISOString())) + 1);
+      expect(await refus(contesterDecision('autrice', decisionId, CONTESTATION, options(apres)))).toEqual([
+        'moderation.errors.deadlinePassed',
+        'Le délai pour contester cette décision est passé.',
+        'The time limit to appeal this decision has passed.',
+      ]);
+      await contesterDecision('autrice', decisionId, CONTESTATION, options());
+      expect(await refus(contesterDecision('autrice', decisionId, CONTESTATION, options()))).toEqual([
+        'moderation.errors.alreadyAppealed',
+        'Vous avez déjà contesté cette décision.',
+        'You have already appealed this decision.',
+      ]);
+
+      // Décision levée sans contestation : le contenu est rétabli depuis un signalement resté ouvert.
+      const retablie = await sortiePartagee();
+      const { decisionId: levee } = await masquerSortie(retablie);
+      await stockage.transaction((d) =>
+        d.signalements.insererSiNouveau({
+          id: 'g-reste-ouvert',
+          signaleParId: 'temoin',
+          cibleType: 'sortie',
+          cibleId: retablie,
+          sortieId: retablie,
+          motif: 'spam',
+          precision: '',
+          creeLe: MAINTENANT.toISOString(),
+          statut: 'ouvert',
+          cibleSupprimee: false,
+          fermeLe: null,
+        }),
+      );
+      await traiterSignalement(EQUIPE, 'g-reste-ouvert', 'retablir', {}, options());
+      expect(await refus(contesterDecision('autrice', levee, CONTESTATION, options()))).toEqual([
+        'moderation.errors.alreadyLifted',
+        'Cette décision est déjà levée : le contenu est rétabli.',
+        'This decision has already been lifted: the content is restored.',
+      ]);
+
+      const supprimee = await sortiePartagee();
+      const { decisionId: sansContenu } = await masquerSortie(supprimee);
+      await supprimerSortie('autrice', supprimee, options());
+      expect(await refus(contesterDecision('autrice', sansContenu, CONTESTATION, options()))).toEqual([
+        'moderation.errors.contentGone',
+        'Ce contenu n’existe plus : il n’y a rien à rétablir.',
+        'This content no longer exists: there is nothing to restore.',
+      ]);
+    });
+
+    it('l’équipe voit la langue des courriels de l’auteur visé, pas celle de la personne qui a signalé ; tout le reste est en français', async () => {
+      await insererUsagers(stockage, { ...usagerDeTest('anglophone'), langue: 'en' });
+      const ANGLOPHONE: Vue = { usagerId: 'anglophone', estAdmin: false };
+      const anglaise = await sortiePartagee('anglophone');
+      const francaise = await sortiePartagee();
+      await commenter(ANGLOPHONE, francaise, 'Test comment to moderate.', options());
+      const commentaireId = (await sortie(francaise))?.commentaires[0]?.id ?? '';
+      const surSortie = await signalerSortie(MEMBRE, anglaise);
+      await signalerSortie(ANGLOPHONE, francaise);
+      await signaler(
+        MEMBRE,
+        { type: 'commentaire', id: commentaireId, sortieId: francaise },
+        'inapproprie',
+        '',
+        options(),
+      );
+      const lus = async () =>
+        (await signalementsPourEquipe(EQUIPE, options()))
+          .map((g) => [g.cible.type, g.cible.titre, g.cible.auteur, g.cible.langueAuteur, g.motif])
+          .sort();
+      expect(await lus()).toEqual([
+        [
+          'commentaire',
+          `Commentaire sur « ${SORTIE.titre} »`,
+          'test-anglophone',
+          'en',
+          'Contenu inapproprié ou offensant',
+        ],
+        ['sortie', SORTIE.titre, 'test-anglophone', 'en', 'Spam ou publicité'],
+        ['sortie', SORTIE.titre, 'test-autrice', 'fr', 'Spam ou publicité'],
+      ]);
+
+      // La même langue accompagne la contestation, décrite en français pour l'équipe : contenu visé et règle.
+      const envoyes = await stockage.lire((d) => d.signalements.envoyesPar('membre'));
+      const surCommentaire = envoyes.find((g) => g.cibleType === 'commentaire')?.id ?? '';
+      await traiterSignalement(EQUIPE, surSortie, 'masquer', MOTIFS, options());
+      await traiterSignalement(EQUIPE, surCommentaire, 'masquer', MOTIFS, options());
+      const texte = 'Test text: this link leads to the club page.';
+      for (const prise of await stockage.lire((d) => d.decisions.deAuteur('anglophone'))) {
+        await contesterDecision('anglophone', prise.id, texte, options());
+      }
+      const vues = (await contestationsPourEquipe(EQUIPE, options())).map((x) => [
+        x.contenu.titre,
+        x.auteur,
+        x.langueAuteur,
+        x.regle,
+        x.contestationTexte,
+      ]);
+      expect(vues.sort()).toEqual([
+        [`Commentaire sur « ${SORTIE.titre} »`, 'test-anglophone', 'en', 'Ni spam ni publicité', texte],
+        [SORTIE.titre, 'test-anglophone', 'en', 'Ni spam ni publicité', texte],
+      ]);
+
+      // Un contenu supprimé n'a plus d'auteur à qui écrire : aucune langue particulière n'est annoncée.
+      await supprimerSortie('anglophone', anglaise, options());
+      await supprimerCompte('anglophone', options());
+      expect((await signalementsPourEquipe(EQUIPE, options())).map((g) => g.cible.langueAuteur)).not.toContain('en');
+    });
+  });
+
   describe('personne qui a signalé, export et suppression', () => {
     it('la personne qui a signalé voit l’état de son signalement, sans l’explication adressée à l’auteur', async () => {
       const masquee = await sortiePartagee();
@@ -374,7 +586,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
       const supprimee = await sortiePartagee();
       await signalerSortie(MEMBRE, supprimee);
       const aClasser = await signalerSortie(MEMBRE, classee);
-      expect((await signalementsDe('membre', options())).map((g) => g.statut)).toEqual([
+      expect((await signalementsDe('membre', 'fr', options())).map((g) => g.statut)).toEqual([
         'En cours d’examen',
         'En cours d’examen',
       ]);
@@ -382,7 +594,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
       await traiterSignalement(EQUIPE, aClasser, 'classer', {}, options());
       await supprimerSortie('autrice', supprimee, options());
 
-      const vue = await signalementsDe('membre', options());
+      const vue = await signalementsDe('membre', 'fr', options());
       expect(vue.map((g) => [g.type, g.motif, g.statut]).sort()).toEqual([
         ['Une sortie', 'Spam ou publicité', 'Contenu retiré par l’équipe'],
         ['Une sortie', 'Spam ou publicité', 'Contenu supprimé depuis le signalement'],
@@ -424,7 +636,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
       const sortieId = await sortiePartagee();
       await masquerSortie(sortieId);
       await supprimerCompte('membre', options());
-      expect(await decisionsPourAuteur('autrice', options())).toHaveLength(1);
+      expect(await decisionsPourAuteur('autrice', 'fr', options())).toHaveLength(1);
       await supprimerCompte('autrice', options());
       expect(await stockage.lire((d) => d.decisions.deAuteur('autrice'))).toEqual([]);
       expect(await contestationsPourEquipe(EQUIPE, options())).toEqual([]);

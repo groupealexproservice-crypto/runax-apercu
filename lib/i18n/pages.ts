@@ -81,8 +81,7 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/communaute/sortie-montreal',
     // Mon espace, 1re partie (docs/decisions.md, « Mon espace en anglais ») : menu, tableau de bord, journal, nouvelle
     // sortie, page d'une sortie, sa modification et son partage ; textes dans lib/i18n/textes/espace.ts, messages des
-    // actions dans messages/*.json (« run »). Pages privées, hors indexation. La modération et l'espace coach restent
-    // en français : leurs liens y mènent, signalés.
+    // actions dans messages/*.json (« run »). Pages privées, hors indexation, comme toutes celles de Mon espace.
     '/mon-espace',
     '/mon-espace/sorties',
     '/mon-espace/sorties/nouvelle',
@@ -108,6 +107,14 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace/plans/[id]/calendrier',
     '/mon-espace/plans/[id]/modifier',
     '/mon-espace/coaching',
+    // Mon espace, 5e partie (docs/decisions.md, « Mon espace en anglais, cinquième partie ») : modération (décisions,
+    // contestation, signalements envoyés) et espace coach ; textes dans lib/i18n/textes/moderation.ts et
+    // espace-coach.ts, règles, raisons et statuts dans lib/domain/moderation.ts, communaute.ts et coaching.ts, messages
+    // des actions dans messages/*.json (« moderation », « coaching »). L'explication de l'équipe, la contestation, la
+    // réponse et les programmes sont montrés tels qu'écrits.
+    '/mon-espace/moderation',
+    '/mon-espace/coach',
+    '/mon-espace/coach/athletes/[id]',
   ],
 };
 

@@ -87,7 +87,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
                 <li key={a.id}>
                   <article className="carte-sortie">
                     <p className="carte-sortie__meta">
-                      {libelleStatutAffectation(a.statut)} · proposée le {formaterJour(a.proposeeLe, 'fr')}
+                      {libelleStatutAffectation(a.statut, 'fr')} · proposée le {formaterJour(a.proposeeLe, 'fr')}
                     </p>
                     <h3 className="carte-sortie__titre">
                       Coach : {a.coachPseudo} · Athlète : {a.athletePseudo}

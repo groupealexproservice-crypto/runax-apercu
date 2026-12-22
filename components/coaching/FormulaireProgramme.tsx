@@ -1,12 +1,16 @@
 'use client';
 
 import { useActionState, useId } from 'react';
+import { useLangue } from '@/components/i18n/Langue';
 import { ChampTexte, ChampZone, MessageForm } from '@/components/ui/Champs';
 import { enregistrerProgrammeCoach } from '@/lib/actions/coaching';
+import { CONTENU_PROGRAMME_MAX, TITRE_PROGRAMME_MAX } from '@/lib/domain/coaching';
+import { textesEspaceCoach } from '@/lib/i18n/textes/espace-coach';
 
 /**
  * Création d'un programme (brouillon) ou modification d'un programme existant. Le texte est libre :
- * il ne contient ni allure confirmée ni avis médical.
+ * il ne contient ni allure confirmée ni avis médical. Les refus arrivent champ par champ, dans la langue de la page
+ * (noValidate : les bulles du navigateur suivraient sa propre langue).
  *
  * Une modification transmet la version lue avec la page (`version`, date de modification du programme) : si le
  * programme a changé entre-temps, le serveur refuse au lieu d'écraser la version la plus récente.
@@ -20,9 +24,11 @@ export function FormulaireProgramme({
 }) {
   const [etat, action, enCours] = useActionState(enregistrerProgrammeCoach, {});
   const id = useId();
+  const t = textesEspaceCoach[useLangue()].formulaire;
+  const e = etat.erreurs ?? {};
 
   return (
-    <form action={action} className="form">
+    <form action={action} className="form" noValidate>
       <input type="hidden" name="affectationId" value={affectationId} />
       {programme ? (
         <>
@@ -33,25 +39,27 @@ export function FormulaireProgramme({
       <ChampTexte
         id={`${id}-titre`}
         nom="titre"
-        label="Titre du programme"
+        label={t.titre}
         requis
-        maxLength={120}
+        maxLength={TITRE_PROGRAMME_MAX}
         autoComplete="off"
         defaut={etat.valeurs?.titre ?? programme?.titre}
+        erreur={e.titre}
       />
       <ChampZone
         id={`${id}-contenu`}
         nom="contenu"
-        label="Contenu"
+        label={t.contenu}
         requis
         rows={10}
-        maxLength={4000}
-        indice="Texte libre : séances, consignes, durées. Il ne remplace pas un avis médical."
+        maxLength={CONTENU_PROGRAMME_MAX}
+        indice={t.indice}
         defaut={etat.valeurs?.contenu ?? programme?.contenu}
+        erreur={e.contenu}
       />
       <div className="btn-row">
         <button type="submit" className="btn btn--primary btn--sm" disabled={enCours}>
-          {programme ? 'Enregistrer les modifications' : 'Créer le brouillon'}
+          {programme ? t.enregistrer : t.creer}
         </button>
       </div>
       <MessageForm etat={etat} id={`${id}-message`} />

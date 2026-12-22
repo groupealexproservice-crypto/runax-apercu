@@ -381,7 +381,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
       // de l'équipe qui a décidé n'y figurent.
       decisionsDeModeration: decisions.map((x) => ({
         contenu: x.cibleType,
-        regle: libelleRegle(x.regle),
+        regle: libelleRegle(x.regle, 'fr'),
         explication: x.explication,
         decideLe: x.decideLe,
         etat: x.etat,

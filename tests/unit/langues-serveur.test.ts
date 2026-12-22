@@ -81,20 +81,22 @@ describe('langue de la requête', () => {
     expect(await adresseDansLaLangue('/compte/connexion?suite=/mon-espace/sorties')).toBe(
       '/en/compte/connexion?suite=/mon-espace/sorties',
     );
-    // Deuxième, troisième et quatrième parties : profil, connexions, sécurité, confidentialité, « Mes plans » et
-    // « Mon coaching » suivent la langue, avec l'avis de leur requête ; la modération et l'espace coach restent en
-    // français.
+    // De la deuxième à la cinquième partie : profil, connexions, sécurité, confidentialité, « Mes plans », « Mon
+    // coaching », modération et espace coach suivent la langue, avec l'avis de leur requête.
     expect(await adresseDansLaLangue('/mon-espace/plans')).toBe('/en/mon-espace/plans');
     expect(await adresseDansLaLangue('/mon-espace/plans/abc')).toBe('/en/mon-espace/plans/abc');
     expect(await adresseDansLaLangue('/mon-espace/coaching?avis=suivi-termine')).toBe(
       '/en/mon-espace/coaching?avis=suivi-termine',
     );
-    expect(await adresseDansLaLangue('/mon-espace/coach')).toBe('/mon-espace/coach');
+    expect(await adresseDansLaLangue('/mon-espace/coach')).toBe('/en/mon-espace/coach');
+    expect(await adresseDansLaLangue('/mon-espace/coach/athletes/abc?avis=programme-publie')).toBe(
+      '/en/mon-espace/coach/athletes/abc?avis=programme-publie',
+    );
     expect(await adresseDansLaLangue('/mon-espace/profil')).toBe('/en/mon-espace/profil');
     expect(await adresseDansLaLangue('/mon-espace/connexions')).toBe('/en/mon-espace/connexions');
     expect(await adresseDansLaLangue('/mon-espace/securite')).toBe('/en/mon-espace/securite');
     expect(await adresseDansLaLangue('/mon-espace/confidentialite')).toBe('/en/mon-espace/confidentialite');
-    expect(await adresseDansLaLangue('/mon-espace/moderation')).toBe('/mon-espace/moderation');
+    expect(await adresseDansLaLangue('/mon-espace/moderation')).toBe('/en/mon-espace/moderation');
   });
 
   it('débloquer un membre depuis Mon profil ramène à la page dans sa langue ; un retour hors du site est écarté', async () => {

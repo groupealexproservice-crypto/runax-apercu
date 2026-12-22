@@ -32,6 +32,7 @@ import {
   MESSAGE_ADRESSE_PRISE,
   MESSAGE_LIEN_INVALIDE,
   MESSAGE_RETABLISSEMENT_IMPOSSIBLE,
+  mettreEnFile,
   reinitialiserMotDePasse,
   renvoyerConfirmation,
   retablirAncienneAdresse,
@@ -343,12 +344,20 @@ describe('vérification de l’adresse', () => {
     await traiterFileCourriels(optionsFile({ langues: ['fr', 'en'] }));
     expect(envoi.messages.at(-1)?.sujet).toBe('Your RUNAX password was changed');
     expect(dernierTexte()).toContain(`${ADRESSE_SITE}/en/compte/mot-de-passe-oublie`);
+    // L'avis de modération ouvre la page qui donne la décision et permet de la contester, dans la même langue.
+    await stockage.transaction((d) => mettreEnFile(d, usagerId, 'moderation', horloge));
+    await traiterFileCourriels(optionsFile({ langues: ['fr', 'en'] }));
+    expect(envoi.messages.at(-1)?.sujet).toBe('A moderation decision concerns your RUNAX account');
+    expect(dernierTexte()).toContain(`open this page:\n${ADRESSE_SITE}/en/mon-espace/moderation\n`);
     // Anglais non servi (réglage par défaut) : le courriel reste en anglais, ses liens mènent aux pages françaises.
-    await inscrire('liens-sans-anglais', 'en');
+    const { usagerId: sansAnglais } = await inscrire('liens-sans-anglais', 'en');
     await traiterFileCourriels(optionsFile({ langues: ['fr'] }));
     expect(envoi.messages.at(-1)?.sujet).toBe('Confirm your RUNAX email address');
     expect(dernierTexte()).toContain(`${ADRESSE_SITE}/compte/verifier#jeton=`);
     expect(dernierTexte()).not.toContain('/en/');
+    await stockage.transaction((d) => mettreEnFile(d, sansAnglais, 'moderation', horloge));
+    await traiterFileCourriels(optionsFile({ langues: ['fr'] }));
+    expect(dernierTexte()).toContain(`open this page:\n${ADRESSE_SITE}/mon-espace/moderation\n`);
     // Compte en français : pages françaises, même si l'anglais est servi.
     await inscrire('liens-francais', 'fr');
     await traiterFileCourriels(optionsFile({ langues: ['fr', 'en'] }));

@@ -2223,3 +2223,80 @@ pages françaises comme les pages anglaises.
   dans les tests unitaires et quatre dans des versions construites, jouées dans un navigateur.
 - **Retour arrière** : revenir au jour UTC demanderait de rétablir les anciens appels, et les tests ajoutés
   échoueraient. Aucune migration, aucune donnée changée.
+
+## Mon espace en anglais, cinquième partie (21 décembre 2026)
+
+Quinzième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit les trois
+dernières pages de Mon espace : « Modération » (décisions de l'équipe sur les contenus de la personne, contestation,
+suite donnée à ses signalements), la liste des athlètes d'un coach et le suivi d'une personne. Tout Mon espace existe
+maintenant en anglais, et son menu n'a plus aucune entrée marquée « FR ». Ces pages demandent une session et restent
+hors indexation dans les deux langues. Restent en français : l'administration, la page d'une sortie partagée, le profil
+d'un membre et la page Athlète et coach.
+
+### Ce qui est traduit, et comment
+
+- **Choix** : les textes des pages sont dans `lib/i18n/textes/moderation.ts` et `lib/i18n/textes/espace-coach.ts`. Les
+  règles de la communauté, les raisons d'un signalement, les états d'une contestation ou d'un signalement, les statuts
+  d'un suivi ou d'un programme et la phrase « Décision prise par une personne de l'équipe RUNAX, sans outil
+  automatisé. » restent dans `lib/domain/`, à côté des règles qu'ils décrivent. Les fonctions qui les rendent demandent
+  la langue, sans valeur par défaut : un oubli ne compile pas. Les réponses des actions et les refus sont dans
+  `messages/*.json` (« moderation », « coaching »).
+- **Règle appliquée** : la page anglaise la nomme comme les conditions d'utilisation anglaises ; les deux lisent la même
+  liste (`REGLES_COMMUNAUTE_EN`).
+- **Français inchangé** : le rendu français des pages a été comparé avant et après, sur les mêmes données. Deux
+  différences, voulues : le nombre de programmes publiés s'accorde (« 1 programme publié »), et le formulaire d'un
+  programme montre ses erreurs champ par champ au lieu des bulles du navigateur, qui suivent la langue du navigateur et
+  non celle de la page.
+- **Refus du coach** : ils suivent la langue de la page, comme ceux de l'athlète (la quatrième partie les laissait en
+  français, avec ses pages). Ceux de l'équipe restent en français.
+- **Textes écrits par quelqu'un** : l'explication et la réponse de l'équipe, la contestation, la présentation retirée et
+  le programme d'un coach sont montrés tels quels, jamais traduits. Leur langue n'est pas connue ; la page ne prétend
+  donc pas la connaître auprès des lecteurs d'écran.
+- **Vocabulaire** : « appeal » pour une contestation, « report » pour un signalement, « measure » pour une mesure sur un
+  profil, « lifted » pour une décision levée. Les conditions et la politique anglaises disaient « action » pour cette
+  mesure ; elles disent maintenant « measure », comme les brouillons anglais et les durées de conservation. Le texte
+  anglais n'a jamais été présenté : sa version ne change pas.
+
+### L'équipe écrit dans la langue de la personne visée
+
+- **Constat** : l'administration est en français, mais l'explication d'une décision et la réponse à une contestation
+  sont lues telles quelles par la personne visée. Sur une page Modération en anglais, une personne qui ne lit pas le
+  français aurait trouvé ses motifs en français.
+- **Choix** : quand cette personne reçoit ses courriels en anglais, la carte du signalement et celle de la contestation
+  le disent à l'équipe et lui demandent d'écrire en anglais (`components/administration/IndicePourAuteur.tsx`). Le champ
+  est alors marqué comme anglais, pour le correcteur du navigateur et les lecteurs d'écran.
+- **Raison** : le règlement européen sur les services numériques (art. 17, par. 4) demande des motifs clairs et faciles
+  à comprendre, assez précis pour que la personne puisse exercer ses recours.
+- **Donnée montrée** : la langue des courriels, déjà gardée dans le compte (celle de la page d'inscription, à changer
+  dans Mon espace). L'équipe ne la voit que sur ces deux cartes. Les brouillons du registre et de la politique le disent
+  (traitement T10) ; la politique en vigueur, plus courte, ne change pas.
+- **Limites** : rien n'est imposé, et le serveur ne vérifie pas la langue du texte. La langue des courriels peut
+  différer de celle des pages lues ; c'est celle dans laquelle la plateforme écrit déjà à la personne. L'indice
+  s'affiche même quand l'anglais n'est pas servi, parce que les courriels existent déjà dans les deux langues. Il faut
+  enfin quelqu'un dans l'équipe pour écrire en anglais : la question est posée à RUNAX (`docs/procedures/moderation.md`,
+  section 4).
+- **Coach et athlète** : le coach n'est pas informé de la langue de l'athlète, dont il ne connaît que le pseudo. La
+  langue d'un programme se convient entre eux.
+
+### Parcours navigateur et erreurs volontaires
+
+- **Choix** : deux nouveaux parcours sur le second serveur (anglais servi). Sans décision : renvoi vers la connexion
+  anglaise sans session, page vide, profil signalé depuis sa page encore en français, puis suite du signalement lue en
+  anglais et en français. Avec une décision : sortie partagée et signalée, équipe qui lit la demande d'écrire en
+  anglais, masquage, courriel anglais, décision lue depuis le tableau de bord, contestation refusée parce que trop
+  courte puis envoyée, réponse de l'équipe et décision levée. Le second est réservé à PostgreSQL, parce que partager et
+  décider exigent une adresse confirmée et que le second serveur n'envoie pas de courriel. Le parcours du coaching,
+  écrit avec la quatrième partie, passe maintenant par l'espace coach anglais : liste, brouillon refusé champ par champ,
+  correction, publication. Les contrôles d'accessibilité (WCAG 2.2 AA) passent sur chaque page, sur ordinateur et sur
+  téléphone.
+- **Pages rendues** : `tests/unit/pages-moderation-coach.test.ts` rend chaque page dans chaque langue, avec chaque cas
+  possible (décision en vigueur, levée, contestée, hors délai, contenu supprimé, mesures sur un profil ; suivi proposé
+  ou actif, programme à chaque statut), et vérifie tous les textes dans l'ordre.
+- **Erreurs volontaires** : quatre-vingt-seize erreurs introduites une à une font chacune échouer au moins un test,
+  quatre-vingt-sept dans les tests unitaires et neuf dans des versions construites, jouées dans un navigateur sur
+  PostgreSQL. La première série en laissait passer six : contestation décrite en anglais à l'équipe, fil d'Ariane du
+  suivi, langue de la personne perdue entre la page et le formulaire de l'équipe (deux pages), recours aux tribunaux tu
+  en anglais, personne désignée par un genre. De nouveaux tests les voient ; le dernier lit les fichiers de textes du
+  site, du dictionnaire aux gabarits des courriels.
+- **Retour arrière** : retirer les trois entrées de `PAGES_TRADUITES` remet leurs adresses anglaises en 404 ; les liens
+  des pages anglaises mènent de nouveau à la page française, signalée « FR ». Aucune migration, aucune donnée changée.

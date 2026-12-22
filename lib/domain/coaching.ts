@@ -8,6 +8,7 @@
  */
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { getT } from '@/lib/i18n/messages';
 import { echec, nettoyerTexte, reussi, type Resultat } from './validation';
 
 export const STATUTS_AFFECTATION = ['proposee', 'active', 'refusee', 'terminee'] as const;
@@ -21,36 +22,44 @@ export const TITRE_PROGRAMME_MAX = 120;
 export const CONTENU_PROGRAMME_MIN = 10;
 export const CONTENU_PROGRAMME_MAX = 4000;
 
-const LIBELLES_AFFECTATION: Record<StatutAffectation, string> = {
-  proposee: 'En attente de l’accord',
-  active: 'Active',
-  refusee: 'Refusée par l’athlète',
-  terminee: 'Terminée',
+/** Statuts et boutons, par langue. Traduction à relire (docs/a-confirmer.md, point 7). */
+const LIBELLES_AFFECTATION: Record<Locale, Record<StatutAffectation, string>> = {
+  fr: {
+    proposee: 'En attente de l’accord',
+    active: 'Active',
+    refusee: 'Refusée par l’athlète',
+    terminee: 'Terminée',
+  },
+  en: {
+    proposee: 'Awaiting acceptance',
+    active: 'Active',
+    refusee: 'Declined by the athlete',
+    terminee: 'Ended',
+  },
 };
 
-const LIBELLES_PROGRAMME: Record<StatutProgramme, string> = {
-  brouillon: 'Brouillon',
-  publie: 'Publié',
-  archive: 'Archivé',
+const LIBELLES_PROGRAMME: Record<Locale, Record<StatutProgramme, string>> = {
+  fr: { brouillon: 'Brouillon', publie: 'Publié', archive: 'Archivé' },
+  en: { brouillon: 'Draft', publie: 'Published', archive: 'Archived' },
 };
 
 /** Libellé du bouton qui fait passer un programme dans ce statut. */
-const ACTIONS_PROGRAMME: Record<StatutProgramme, string> = {
-  brouillon: 'Repasser en brouillon',
-  publie: 'Publier',
-  archive: 'Archiver',
+const ACTIONS_PROGRAMME: Record<Locale, Record<StatutProgramme, string>> = {
+  fr: { brouillon: 'Repasser en brouillon', publie: 'Publier', archive: 'Archiver' },
+  en: { brouillon: 'Move back to draft', publie: 'Publish', archive: 'Archive' },
 };
 
-export function libelleStatutAffectation(statut: StatutAffectation): string {
-  return LIBELLES_AFFECTATION[statut];
+// La langue, celle de la page, n'a pas de valeur par défaut : un appel qui l'oublie ne compile pas.
+export function libelleStatutAffectation(statut: StatutAffectation, langue: Locale): string {
+  return LIBELLES_AFFECTATION[langue][statut];
 }
 
-export function libelleStatutProgramme(statut: StatutProgramme): string {
-  return LIBELLES_PROGRAMME[statut];
+export function libelleStatutProgramme(statut: StatutProgramme, langue: Locale): string {
+  return LIBELLES_PROGRAMME[langue][statut];
 }
 
-export function libelleActionProgramme(statut: StatutProgramme): string {
-  return ACTIONS_PROGRAMME[statut];
+export function libelleActionProgramme(statut: StatutProgramme, langue: Locale): string {
+  return ACTIONS_PROGRAMME[langue][statut];
 }
 
 export function estStatutProgramme(valeur: string): valeur is StatutProgramme {
@@ -75,24 +84,29 @@ export function programmeVisible(
   return programme.statut === 'publie' && affectation?.statut === 'active';
 }
 
-export function validerTitreProgramme(brut: string): Resultat<string> {
+/** Titre et texte d'un programme ; leurs refus (messages/*.json, « coaching.program ») dans la langue demandée. */
+export function validerTitreProgramme(brut: string, langue: Locale = defaultLocale): Resultat<string> {
+  const t = getT(langue);
   const titre = nettoyerTexte(brut);
   if (titre.length < TITRE_PROGRAMME_MIN) {
-    return echec([{ champ: 'titre', message: `Le titre compte au moins ${TITRE_PROGRAMME_MIN} caractères.` }]);
+    return echec([{ champ: 'titre', message: t('coaching.program.titleTooShort', { min: TITRE_PROGRAMME_MIN }) }]);
   }
   if (titre.length > TITRE_PROGRAMME_MAX) {
-    return echec([{ champ: 'titre', message: `Le titre ne dépasse pas ${TITRE_PROGRAMME_MAX} caractères.` }]);
+    return echec([{ champ: 'titre', message: t('coaching.program.titleTooLong', { max: TITRE_PROGRAMME_MAX }) }]);
   }
   return reussi(titre);
 }
 
-export function validerContenuProgramme(brut: string): Resultat<string> {
+export function validerContenuProgramme(brut: string, langue: Locale = defaultLocale): Resultat<string> {
+  const t = getT(langue);
   const contenu = nettoyerTexte(brut, true);
   if (contenu.length < CONTENU_PROGRAMME_MIN) {
-    return echec([{ champ: 'contenu', message: `Le programme compte au moins ${CONTENU_PROGRAMME_MIN} caractères.` }]);
+    return echec([
+      { champ: 'contenu', message: t('coaching.program.contentTooShort', { min: CONTENU_PROGRAMME_MIN }) },
+    ]);
   }
   if (contenu.length > CONTENU_PROGRAMME_MAX) {
-    return echec([{ champ: 'contenu', message: `Le programme ne dépasse pas ${CONTENU_PROGRAMME_MAX} caractères.` }]);
+    return echec([{ champ: 'contenu', message: t('coaching.program.contentTooLong', { max: CONTENU_PROGRAMME_MAX }) }]);
   }
   return reussi(contenu);
 }
@@ -115,8 +129,8 @@ export const AVIS_COACHING = {
 export type CodeAvisCoaching = keyof typeof AVIS_COACHING;
 
 /**
- * Les mêmes avis en anglais, pour « Mon coaching », traduit. L'administration et l'espace coach restent en français :
- * leurs avis sont traduits aussi, pour qu'aucun code n'affiche du français sur une page anglaise.
+ * Les mêmes avis en anglais, pour « Mon coaching » et l'espace coach. L'administration reste en français : ses avis sont
+ * traduits aussi, pour qu'aucun code n'affiche du français sur une page anglaise.
  */
 export const AVIS_COACHING_EN: Readonly<Record<CodeAvisCoaching, string>> = {
   'role-retire': 'Coach role removed. The assignments of this coach are ended and the published programs are archived.',
