@@ -7,13 +7,16 @@ const ECART_MINIMAL = 8;
 const ECART_AVANT_TITRE = 24;
 
 /**
- * Accessibilité et lisibilité de l'écran affiché, à vérifier dans chacun de ses états : aucune violation WCAG 2.2 AA
- * (axe), aucun bloc collé au précédent, aucune valeur décalée de son libellé.
+ * Accessibilité et lisibilité de l'écran affiché, à vérifier dans chacun de ses états : aucune violation WCAG 2.2 AA ni
+ * des bonnes pratiques d'axe (titres sans niveau sauté, zones de la page nommées une seule fois…), aucun bloc collé au
+ * précédent, aucune valeur décalée de son libellé.
  */
 export async function verifierAccessibilite(page: Page): Promise<void> {
   // Après une navigation côté client (action de formulaire), on attend le titre de la page avant l'analyse.
   await expect(page).toHaveTitle(/RUNAX/);
-  const resultat = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  const resultat = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'])
+    .analyze();
   const violations = resultat.violations.map(
     ({ id, nodes }) => `${id} : ${nodes.map((n) => n.target.join(' ')).join(', ')}`,
   );

@@ -90,6 +90,7 @@ export default async function Page({
                 {fil.elements.map((c) => (
                   <li key={c.id}>
                     <CarteSortie
+                      niveau={2}
                       href={`/communaute/sorties/${c.id}`}
                       titre={c.titre}
                       type={libelleType(c.type, langue)}

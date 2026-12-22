@@ -255,7 +255,12 @@ décider » ou « à construire », et chaque point de droit porte une « Note p
 
 ## Accessibilité
 
-- Analyse automatique axe (WCAG 2.2 AA) dans les tests de bout en bout : pages publiques sur bureau et mobile (`tests/e2e/parcours.spec.ts`), et étapes du parcours de compte (inscription, connexion, espace, sortie, partage, communauté, administration, suppression) dans `tests/e2e/comptes.spec.ts`.
+- Analyse automatique axe des écrans ouverts par les parcours navigateur, sur ordinateur et téléphone émulé, en français
+  et en anglais : critères WCAG 2.2 AA et, depuis le 22 décembre 2026, bonnes pratiques d'axe (aucun niveau de titre
+  sauté, chaque zone de la page nommée une seule fois). La même fonction (`tests/e2e/controles.ts`) contrôle les pages
+  publiques, les comptes, Mon espace, la communauté, le coaching, la modération et l'administration.
+- Lighthouse, joué en local sur quatorze pages publiques le 22 décembre 2026 : accessibilité 100
+  (`docs/feuille-de-route.md`, « Techniques »).
 - Une cible tactile trop petite (lien dans un petit texte, 17 px de haut) a été relevée puis corrigée.
 - Ces mesures sont **automatiques seulement**. Un test manuel au clavier et avec lecteur d'écran reste à faire, ainsi qu'un test sur téléphone réel pour les cibles tactiles.
 

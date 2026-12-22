@@ -40,7 +40,7 @@ export function ContenuPage({ page, langue = defaultLocale }: { page: Page; lang
       </PageHero>
 
       {page.sections.length > 0 ? (
-        <section className="sec" aria-label={t('content.label')}>
+        <div className="sec">
           <div className="wrap--narrow sections-contenu prose">
             {page.sections.map((s) => (
               <section key={s.titre} aria-labelledby={`s-${slug(s.titre)}`}>
@@ -58,7 +58,7 @@ export function ContenuPage({ page, langue = defaultLocale }: { page: Page; lang
               </section>
             ))}
           </div>
-        </section>
+        </div>
       ) : null}
 
       {page.cartes && page.cartes.length > 0 ? (

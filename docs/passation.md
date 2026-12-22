@@ -1,27 +1,32 @@
 # Passation de la plateforme
 
-_Mise à jour : 22 décembre 2026, vers 16 h 25 UTC, après l'espacement des écrans de compte, de Mon espace, de la
-communauté et de l'équipe. Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique des
+_Mise à jour : 22 décembre 2026, vers 17 h UTC, après la correction des titres et des zones de page et la mise à jour
+de la liste de mise en ligne. Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique des
 conversations. Il est mis à jour à la fin de chaque étape._
 
-Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
-changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`, sans modifier le code
-(`docs/deploiement.md`, section « Domaine »).
+Sur cette branche, le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule
+l'extension du domaine changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`, sans modifier le
+code (`docs/deploiement.md`, section « Domaine »).
+
+**Attention, deux versions existent.** Depuis le 19 décembre, `main` porte un autre nom, BENEX ATHLETIC, et contient,
+avec six demandes de fusion ouvertes, du travail que cette branche n'a pas ; l'inverse est vrai aussi. RUNAX doit dire
+quel nom et quelle version vont en ligne avant tout achat et toute fusion (`docs/plan-de-fusion.md`).
 
 ## 1. État du dépôt
 
-| Élément                           | Valeur                                                                                            |
-| --------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Dépôt                             | `groupealexproservice-crypto/runax-apercu` (public : tout ce qui est poussé est lisible par tous) |
-| Branche de travail                | `claude/runax-audit-dev-8k40nr`, la seule branche modifiée                                        |
-| `main`                            | Non modifiée ; aucune demande de fusion ouverte ; plan proposé dans `docs/plan-de-fusion.md`      |
-| Dernier commit                    | `git log -1` (les commits de chaque étape sont listés à la section 4)                             |
-| Intégration continue              | `.github/workflows/plateforme-ci.yml`, jobs `qualite`, `parcours` et `postgres`, à chaque envoi   |
-| Archive de l'ancienne application | Branche `archive-avant-refonte-application` (`36ebab7`), étiquette `archive-avant-refonte`        |
+| Élément                           | Valeur                                                                                                                                                                |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dépôt                             | `groupealexproservice-crypto/runax-apercu` (public : tout ce qui est poussé est lisible par tous)                                                                     |
+| Branche de travail                | `claude/runax-audit-dev-8k40nr`, la seule branche modifiée                                                                                                            |
+| `main`                            | `f0ab6e4` (19 décembre) : la plateforme sous le nom BENEX ATHLETIC, avec six demandes de fusion ouvertes ; cette branche ne la modifie pas (`docs/plan-de-fusion.md`) |
+| Dernier commit                    | `git log -1` (les commits de chaque étape sont listés à la section 4)                                                                                                 |
+| Intégration continue              | `.github/workflows/plateforme-ci.yml`, jobs `qualite`, `parcours` et `postgres`, à chaque envoi                                                                       |
+| Archive de l'ancienne application | Branche `archive-avant-refonte-application` (`36ebab7`), étiquette `archive-avant-refonte`                                                                            |
 
-**Rien n'est en production.** Aucune base hébergée, aucun compte créé chez un fournisseur, aucun paiement, aucun
-courriel réel envoyé, aucune donnée réelle migrée. Le domaine `runax.ca`, le DNS et la boutique Shopify actuelle n'ont
-pas été touchés.
+**Rien de cette branche n'est en production.** Aucune base hébergée, aucun compte créé chez un fournisseur, aucun
+paiement, aucun courriel réel envoyé, aucune donnée réelle migrée. Le domaine `runax.ca`, le DNS et la boutique Shopify
+actuelle n'ont pas été touchés. La demande n° 19 prévoit un aperçu hébergé de l'autre version (`cursor-app.json`) : s'il
+existe, il n'a pas été vérifié d'ici.
 
 ## 2. Cadre de travail
 
@@ -126,18 +131,20 @@ dans `docs/decisions.md`.
 | Dates affichées : jour et heure de Montréal                               | Fait (une personne d'un autre pays lit l'heure de Montréal)          | `1e0176a`                                                        |
 | Interface en anglais (15e partie) : modération et espace coach            | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `6f41fb3`                                                        |
 | Interface en anglais (16e partie) : sortie partagée et profil d'un membre | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `75f97bc`                                                        |
-| Espacement des écrans (compte, Mon espace, communauté, équipe)            | Fait                                                                 | voir `git log` (commit « Espacement des écrans »)                |
+| Espacement des écrans (compte, Mon espace, communauté, équipe)            | Fait                                                                 | `8a7b9b9`                                                        |
+| Titres et zones de page                                                   | Fait (essai avec un vrai lecteur d'écran : à faire par une personne) | voir `git log` (commit « Titres et zones de page »)              |
+| Liste de mise en ligne et plan de fusion, revus                           | Fait ; attendent la décision sur le nom et la version                | même commit                                                      |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 22 décembre 2026, après l'espacement des écrans)
+## 5. Tests et résultats (dernière mesure : 22 décembre 2026, après les titres et les zones de page)
 
 La répétition de migration et l'exercice de restauration ont été refaits après la correction de l'outil de migration ;
 les étapes suivantes (générateur de plan, plans et coaching en anglais, dates affichées, modération et espace coach en
-anglais, sortie partagée et profil d'un membre en anglais, espacement des écrans) ne changent ni le schéma de la base,
-ni l'outil de migration, ni les sauvegardes. Depuis la migration 0009 (langue du texte lu avec chaque accord), les
-données fictives comptent un accord donné sur le texte anglais.
+anglais, sortie partagée et profil d'un membre en anglais, espacement des écrans, titres et zones de page) ne changent
+ni le schéma de la base, ni l'outil de migration, ni les sauvegardes. Depuis la migration 0009 (langue du texte lu avec
+chaque accord), les données fictives comptent un accord donné sur le texte anglais.
 
 | Suite                                                    | Résultat                                                                                                                                                                                              |
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -455,10 +462,15 @@ semaine de plan, le minuteur, la vidéothèque ou l'en-tête anglais ; avis sans
 décale la page quand JavaScript marche ; chiffre décalé sous son libellé ; date d'un commentaire rejetée au bord de la
 carte ; liste ou zone de texte à corriger sans bordure d'erreur.
 
-Dernière CI verte mesurée avant ce commit : `75f97bc`, page d'une sortie partagée et profil d'un membre en anglais
-(exécution 51098502535 : 940 unitaires, 221 PostgreSQL, parcours 272 sur le fichier JSON et 284 sur PostgreSQL,
-démarrage 18 sur 18 et 20 sur 20, exercice de restauration sur 50 210 lignes : restauration vérifiée 0,93 s). La CI de
-chaque commit poussé est visible dans l'onglet Actions du dépôt.
+Pour les titres et les zones de page, six erreurs volontaires, posées dans une même version construite, chacune sur un
+écran différent, sont toutes signalées sur leur écran par au moins un parcours navigateur (17 essais sur 145 échouent,
+tous à cause d'elles) : titre de carte de la vidéothèque, titre de semaine d'un plan, carte du fil et carte du journal
+remis au niveau 3, une zone de navigation par rubrique sur le plan du site, zone « Contenu » rétablie. Celle du plan
+échoue aussi dans un test unitaire, et une carte sans niveau ne passe pas le typage.
+
+Dernière CI verte mesurée avant ce commit : `8a7b9b9`, espacement des écrans (exécution 51108942407 : 941 unitaires, 221
+PostgreSQL, parcours 276 sur le fichier JSON et 288 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20, exercice de
+restauration réussi). La CI de chaque commit poussé est visible dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
 port 2525, rien ne sort de la machine) : confirmation de l'adresse, mot de passe oublié, lien déjà servi, courriel en
@@ -476,7 +488,8 @@ dédié, jamais depuis le domaine principal.
 
 **En attente (à trancher par RUNAX)** :
 
-- extension du domaine (le nom reste RUNAX ; la configuration attend l'adresse) ;
+- **nom et version à mettre en ligne** : RUNAX (cette branche) ou BENEX ATHLETIC (`main` et les demandes ouvertes) ;
+- extension du domaine, une fois le nom confirmé (la configuration attend l'adresse) ;
 - prix : le forfait affiché à 35 $ CA remplace-t-il les offres de coaching à 109 et 199 $ CA, ou s'y ajoute-t-il ?
   Aucun prix n'a été modifié ;
 - fournisseur PostgreSQL, après l'EFVP ; hébergeur de l'application ;
@@ -489,6 +502,10 @@ dédié, jamais depuis le domaine principal.
 
 ## 7. Risques
 
+- **Deux versions construites en parallèle** : tant que deux outils avancent chacun de leur côté, chaque commit ajoute
+  des conflits (30 fichiers avec `main`, 52 avec la demande n° 19, le 22 décembre 2026), et mettre l'une en ligne ferait
+  perdre le travail de l'autre. Ne garder qu'une branche de travail dès que le nom est confirmé
+  (`docs/plan-de-fusion.md`).
 - **Limitation des tentatives** : avec PostgreSQL, elle est partagée par les instances et tient au redémarrage d'une
   instance, mais repart de zéro après un arrêt brutal de PostgreSQL ou un basculement vers un serveur de secours (table
   non journalisée) : au pire, une limite de plus passe. Avec le fichier JSON, elle reste en mémoire et repart de zéro
@@ -545,17 +562,20 @@ dédié, jamais depuis le domaine principal.
   compte) : `docs/a-confirmer.md`, point 6. La suppression du compte d'un enfant par l'équipe est construite.
 - **Suppression par l'équipe** : immédiate et définitive, sans corbeille. Seule la procédure (pseudo retapé, registre,
   identité vérifiée) protège d'une erreur ; une sauvegarde restaurée la réappliquerait.
-- **GitHub Pages** : un aperçu reste publié sur `gh-pages` (dernière publication le 12 décembre 2026). La fusion dans
-  `main` arrêterait sa republication automatique sans le retirer (`docs/plan-de-fusion.md`).
+- **GitHub Pages** : l'aperçu du 12 décembre 2026 reste publié depuis `gh-pages`. Plus rien ne le met à jour : `main` ne
+  contient plus le fichier qui le reconstruisait. Le retirer est un choix à part (`docs/plan-de-fusion.md`).
 - **Conflit de prix non tranché** (35 $ CA contre 109 et 199 $ CA).
 - **Dossier du lot A** : la ligne de risque d'A4 « quota de minutes GitHub Actions à surveiller » est inexacte : le
   dépôt est public, les exécuteurs standard y sont gratuits.
 
 ## 8. Tâche suivante exacte
 
-**Côté RUNAX** : suivre `docs/mise-en-ligne.md` dans l'ordre (décider, faire relire, acheter, configurer, vérifier,
-ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration de données réelles et la mise en
-production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-fusion.md`, après accord écrit.
+**Côté RUNAX** : dire d'abord quel nom et quelle version vont en ligne (`docs/mise-en-ligne.md`, point 1.1), puis suivre
+cette liste dans l'ordre (décider, faire relire, acheter, configurer, vérifier, ouvrir) ; chaque achat, compte chez un
+fournisseur, changement de DNS, migration de données réelles et la mise en production demandent un accord écrit.
+
+**Dès la réponse** : réunir les deux versions sur cette branche, sous le nom retenu, selon `docs/plan-de-fusion.md`,
+section 4 ; la fusion dans `main` suit, après accord écrit.
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans l'ordre
 proposé : suite de l'interface en anglais si RUNAX décide de la servir (D7 : page Athlète et coach après la validation
@@ -566,6 +586,15 @@ de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, sect
 
 Fait depuis la mise à jour précédente :
 
+- **Liste de mise en ligne et plan de fusion** : la liste (`docs/mise-en-ligne.md`) commence par un tableau des sept
+  étapes et par ce qui peut avancer sans rien acheter ; elle demande d'abord de trancher le nom et la version, et une
+  étape 4.0 réunit le code dans `main` avant tout déploiement. Le plan (`docs/plan-de-fusion.md`) est refait : il datait
+  du 13 décembre, quand `main` contenait encore l'ancienne application. Rien n'est renommé, rien n'est fusionné. Choix
+  et raisons : `docs/decisions.md`, « Deux versions de la plateforme ».
+- **Titres et zones de page** : sept écrans sautaient un niveau de titre ou portaient deux zones de même nom, ce qui
+  gêne les personnes qui se déplacent au lecteur d'écran. Relevé sur 372 états d'écran, corrigé, sans changement à
+  l'écran ; les parcours navigateur demandent maintenant aussi les bonnes pratiques d'axe. Aucune migration, aucune
+  donnée changée. Choix et raisons : `docs/decisions.md`, « Titres et zones de page ».
 - **Espacement des écrans** (compte, Mon espace, communauté, équipe) : leurs blocs se touchaient, parce que titres,
   paragraphes et listes n'ont pas de marge à eux et que ces 35 pages n'avaient pas de rythme commun. Une règle par écran
   (`pile`, `app/styles/espace.css`) les espace ; mesuré sur 220 états, bureau et mobile : 1 058 blocs à moins de 8 px du

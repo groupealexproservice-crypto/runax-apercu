@@ -62,6 +62,7 @@ export default async function Page({ params }: { params: Promise<{ pseudo: strin
               {profil.sorties.map((s) => (
                 <li key={s.id}>
                   <CarteSortie
+                    niveau={3}
                     href={`/communaute/sorties/${s.id}`}
                     titre={s.titre}
                     type={libelleType(s.type, langue)}

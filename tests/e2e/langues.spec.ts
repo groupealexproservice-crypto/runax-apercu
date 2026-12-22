@@ -334,15 +334,16 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await expect(page.locator('.page-hero .lead')).toHaveText(
       `${sitePages.length} published pages, by section. Pages marked FR are in French.`,
     );
-    const plan = page.getByRole('main');
-    const confidentialite = plan
-      .getByRole('navigation', { name: 'Legal' })
-      .getByRole('link', { name: 'Privacy policy' });
+    // Une seule zone de navigation dans la page : celles du pied de page portent déjà le nom des rubriques.
+    const plan = page.getByRole('navigation', { name: 'Site map', exact: true });
+    const rubrique = (titre: string) =>
+      plan.locator('.card').filter({ has: page.getByRole('heading', { level: 2, name: titre, exact: true }) });
+    const confidentialite = rubrique('Legal').getByRole('link', { name: 'Privacy policy' });
     await expect(confidentialite).toHaveAttribute('href', '/en/legal/confidentialite');
     await expect(confidentialite).not.toHaveAttribute('hreflang');
     // Le chronomètre, l'import d'une sortie et le générateur de plan sont traduits (« Outils en anglais », « Import
     // en anglais », « Générateur de plan en anglais ») : leurs liens restent en anglais.
-    const entrainement = plan.getByRole('navigation', { name: 'Train' });
+    const entrainement = rubrique('Train');
     const chronometre = entrainement.getByRole('link', { name: 'Stopwatch', exact: true });
     await expect(chronometre).toHaveAttribute('href', '/en/outils/chronometre');
     await expect(chronometre).not.toHaveAttribute('hreflang');
@@ -532,7 +533,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await expect(etat).toHaveText(
       '9 of 9 planned items. No RUNAX video is published for now: each item leads to its written guide.',
     );
-    await expect(page.locator('main h3').first()).toHaveText('Methods from around the world: what to take from them');
+    await expect(page.locator('main h2').first()).toHaveText('Methods from around the world: what to take from them');
     await page.getByRole('searchbox', { name: 'Search' }).fill('intervals');
     await expect(etat).toContainText('1 of 9 planned items.');
     const intervalles = page.getByRole('article').filter({ hasText: 'Track intervals' });

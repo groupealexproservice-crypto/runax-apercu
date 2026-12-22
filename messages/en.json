@@ -82,7 +82,6 @@
     "physio": "Content to be validated by a physiotherapist."
   },
   "content": {
-    "label": "Content",
     "related": "Related pages",
     "translation": "This page is a translation of the <french>French version</french>."
   },

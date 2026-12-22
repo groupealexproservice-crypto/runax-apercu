@@ -1,67 +1,90 @@
-# Plan de fusion de la branche de travail dans `main`
+# Plan de fusion : réunir les deux versions, puis `main`
 
-_Proposition du 13 décembre 2026. **Aucune fusion n'est faite** : elle demande l'accord écrit de RUNAX. Ce document dit
-ce que la fusion changerait, comment la faire et comment revenir en arrière._
+_Mise à jour : 22 décembre 2026. **Aucune fusion n'est faite par cette branche** : elle demande l'accord écrit de RUNAX.
+Ce document dit où en sont les deux versions, ce qu'il faut décider, comment les réunir et comment revenir en arrière.
+Il remplace la proposition du 13 décembre, écrite quand `main` contenait encore l'ancienne application._
 
 ## 1. État constaté
 
-Mesures du 13 décembre 2026, sur le commit `1459957` de la branche :
+Mesures du 22 décembre 2026, 16 h 34 UTC, sur le commit `8a7b9b9` de la branche :
 
-| Élément                                 | Constat                                                                                                                                                                          |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main`                                  | `36cf38f` (2 décembre 2026), fusion de la première demande de fusion ; branche par défaut du dépôt, qui est public                                                               |
-| Branche `claude/runax-audit-dev-8k40nr` | 68 commits de plus que `main` ; elle contient déjà les deux parents de `36cf38f` (`44c16e6` et `2299cba`) : seul le commit de fusion lui-même manque                             |
-| Simulation de la fusion                 | `git merge-tree --write-tree origin/main HEAD` : aucun conflit, et l'arbre obtenu est identique à celui de la branche. La fusion donnerait exactement le contenu testé par la CI |
-| Écart avec `main`                       | 602 fichiers, 52 163 lignes ajoutées et 146 617 retirées : l'ancienne application est remplacée par la plateforme Next.js                                                        |
-| Archive de l'état actuel                | Étiquette `archive-avant-refonte`, qui désigne `36cf38f`, l'état actuel de `main` ; branche `archive-avant-refonte-application` (`36ebab7`)                                      |
-| Intégration continue                    | `.github/workflows/plateforme-ci.yml` tourne sur les demandes de fusion et sur les envois vers `main` et `claude/**`                                                             |
+| Élément                                 | Constat                                                                                                                                                                                                                                        |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main`                                  | `f0ab6e4` (19 décembre, 2 h 09 UTC ; 18 décembre, 21 h 09 à Montréal), « BENEX ATHLETIC : marque publique et huit espaces », demande n° 12, fusion écrasée. Branche par défaut du dépôt, qui est public                                        |
+| Point commun réel                       | `d6151ba` (15 décembre) : `main` reprend cette branche telle qu'elle était ce jour-là, et change 143 fichiers                                                                                                                                  |
+| Branche `claude/runax-audit-dev-8k40nr` | 14 commits après `d6151ba`, 185 fichiers changés : absents de `main` et des demandes ouvertes                                                                                                                                                  |
+| Demandes ouvertes au-dessus de `main`   | Six, empilées l'une sur l'autre : n° 13, 14, 16, 17, 18 et 19. La dernière, n° 19 (`ee1c0dc`), contient les cinq autres : 246 fichiers changés par rapport à `main`                                                                            |
+| Intégration continue                    | Verte sur cette branche, sur `main` et sur les demandes ouvertes, sauf le job `qualite` de la n° 16, vert à nouveau à partir de la n° 17                                                                                                       |
+| Fusion simulée, sans rien écrire        | Avec `main` : 30 fichiers en conflit. Avec la n° 19 : 52. Mesuré depuis le point commun réel (section 4) ; depuis celui que Git déduit seul, 219 fichiers avec `main`, parce que la fusion écrasée a effacé le lien entre les deux historiques |
+| Archive de l'ancienne application       | Étiquette `archive-avant-refonte` (`36cf38f`, `main` avant le 19 décembre) ; branche `archive-avant-refonte-application` (`36ebab7`)                                                                                                           |
 
-## 2. Ce que la fusion changerait
+## 2. Ce que chaque version a de plus
 
-1. **Contenu de `main`** : la plateforme Next.js et sa documentation remplacent l'ancienne application. Le dépôt étant
-   public, rien ne devient lisible qui ne l'est déjà sur la branche.
-2. **GitHub Pages** : `main` contient aujourd'hui `.github/workflows/publier-apercu.yml`, qui, à chaque envoi sur `main`,
-   reconstruit l'ancien aperçu et **écrase** la branche `gh-pages` (`git push -f`). La branche de travail ne contient
-   plus ce fichier : après la fusion, plus aucune publication automatique vers `gh-pages`. Le site actuellement
-   publié (dernière publication de `gh-pages` le 12 décembre 2026, « Aperçu de la plateforme RUNAX sous /plateforme »)
-   reste en ligne tel quel. Ne pas remettre ce fichier : un envoi sur `main` effacerait cet aperçu.
-3. **Déploiement** : aucun fichier du dépôt ne déploie la plateforme. Un hébergeur relié au dépôt (Hostinger, Vercel,
-   Netlify ou autre) pourrait toutefois déployer `main` automatiquement : la fusion vaudrait alors mise en production.
-   Ce réglage n'est pas visible depuis le dépôt ; il est à vérifier chez chaque hébergeur avant la fusion.
-4. **Autres branches** (`plateforme-v1`, `plateforme-internationale`, `cursor/…`, etc.) : non touchées.
+| Seulement ici (RUNAX)                                                                                                     | Seulement dans `main` ou les demandes ouvertes (BENEX ATHLETIC)                                                         |
+| ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Anglais de la rubrique Santé, de la communauté, de l'import, du générateur de plan et de tout Mon espace (parties 7 à 16) | Nom public dans `lib/ecosysteme/marque.ts`, pages `/espaces` (`main`)                                                   |
+| Correction du générateur : une sortie longue choisie le lundi était ignorée (`4e40d95`)                                   | Second facteur facultatif à la connexion (n° 13)                                                                        |
+| Dates et heures de Montréal, au lieu du jour UTC (`1e0176a`)                                                              | Paiement Stripe, coupé tant que les clés manquent (n° 14)                                                               |
+| Langue du texte lu gardée avec chaque accord (migration `0009_langue_consentements.sql`, `0ff4f69`)                       | Abonnement, messages et suivi entre athlète et coach (n° 16), accueil et pilotage (n° 17)                               |
+| Outil de migration : date de fermeture des anciens signalements (`e55021a`)                                               | Tracés GPS et bilans de récupération (n° 18), sortie suivie par le GPS du téléphone, clubs, défis et événements (n° 19) |
+| Espacement, titres et zones des écrans, contrôlés à chaque parcours (`8a7b9b9` et le commit suivant)                      | Migrations `0009_second_facteur.sql` à `0017_social.sql`                                                                |
 
-## 3. Méthode proposée : commit de fusion
+Mettre en ligne l'une sans l'autre ferait perdre l'une de ces deux colonnes. Celle de droite est décrite d'après le
+texte des demandes de fusion et la liste de leurs fichiers : ce code n'a pas été relu ici.
 
-- **Retenue** : une demande de fusion de `claude/runax-audit-dev-8k40nr` vers `main`, fusionnée avec « Create a merge
-  commit ». Tous les commits de la branche entrent dans l'historique de `main` sans être réécrits.
-- **Écartée : la fusion écrasée (« squash »)**. Les rapports, `docs/passation.md` et `docs/decisions.md` citent les
-  commits par leur empreinte (`69b7f1d`, `f788e7f`…) ; un seul commit écrasé les rendrait introuvables depuis `main`,
-  et l'historique de la CI par étape serait perdu.
-- **Écartée : le rebasage**. Il réécrirait les 68 commits et changerait toutes leurs empreintes.
+## 3. Ce que RUNAX doit décider
 
-## 4. Étapes, une fois l'accord écrit donné
+1. **Le nom à mettre en ligne** : RUNAX ou BENEX ATHLETIC. La décision du 13 décembre gardait RUNAX ; celle du 18
+   décembre, citée dans `docs/architecture-benex.md` de `main`, la remplace. Cette branche suit la première tant que la
+   seconde ne lui est pas confirmée. Dans les deux cas, le nom des variables (`RUNAX_…`) ne change pas.
+2. **Ce qui entre dans la version mise en ligne** : toutes les demandes ouvertes, ou seulement une partie. Plusieurs
+   changent ce que la plateforme recueille : paiement (n° 14), messages entre athlète et coach (n° 16), fichiers GPS lus
+   par le serveur, qui n'en garde qu'un dessin sans coordonnées, et bilans de fatigue et de sommeil (n° 18), sortie
+   suivie par le GPS du téléphone (n° 19). Ici, un fichier GPS est lu dans le navigateur et n'est jamais envoyé, et
+   c'est ce que disent la politique et les brouillons juridiques. Ces choix entrent dans l'EFVP et la relecture du
+   juriste (`docs/mise-en-ligne.md`, points 2.1 et 2.2).
+3. **Une seule branche de travail** à partir de là. Tant que deux outils avancent en parallèle, chaque jour ajoute des
+   conflits.
 
-1. **Vérifier les hébergeurs** : aucun ne déploie `main` automatiquement, ou ce déploiement est coupé pendant la
-   fusion (section 2, point 3).
-2. **Décider du sort de GitHub Pages** : garder l'aperçu publié tel quel, ou le retirer (désactiver Pages dans les
-   réglages du dépôt). Ce choix est indépendant de la fusion mais doit être fait en connaissance de cause.
-3. **Contrôler que rien n'a bougé** : `main` est toujours `36cf38f` (sinon refaire la simulation de la section 1) et
-   la CI du dernier commit de la branche est verte.
-4. **Ouvrir la demande de fusion**, sans la fusionner ; la CI tourne sur la demande. Pour la relecture, lire d'abord
-   `docs/passation.md`, `docs/mise-en-ligne.md` et `docs/decisions.md`, puis l'onglet des fichiers modifiés par
-   dossier.
-5. **Fusionner** avec « Create a merge commit », puis vérifier que la CI tourne et passe sur `main`.
-6. **Mettre à jour** `docs/passation.md` (section « État du dépôt » : `main` contient la plateforme) par un nouveau
-   commit. Garder la branche de travail jusqu'à ce que `main` soit vérifiée.
+## 4. Méthode proposée
 
-## 5. Revenir en arrière
+La réunion se fait sur cette branche, jamais directement dans `main`, et sans réécrire aucun historique.
+
+1. **Partir du point commun réel**. Git ne le voit pas (fusion écrasée) ; il se donne à la main :
+   `git merge-tree --write-tree --merge-base=d6151ba <version choisie> HEAD` calcule la fusion et la liste des conflits
+   sans toucher aux fichiers. L'arbre obtenu, conflits résolus, devient un commit de fusion à deux parents.
+2. **Appliquer le nom retenu** : garder `lib/ecosysteme/marque.ts` comme seul endroit où il est écrit, avec la valeur
+   choisie.
+3. **Renuméroter la migration de cette branche** : `0009_langue_consentements.sql` devient la dernière (`0018_…` avec la
+   n° 19). Aucune base hébergée n'a jamais reçu celle d'ici ; celles de l'autre version ont pu être appliquées à une
+   base d'aperçu.
+4. **Repasser tous les contrôles** : tests unitaires, PostgreSQL, contrôle de démarrage, parcours dans les deux
+   stockages, répétition de migration et exercice de restauration, puisque le schéma change.
+5. **Ouvrir une demande de fusion vers `main`**, après l'accord écrit, et la fusionner avec « Create a merge commit ».
+   Pas de fusion écrasée : c'est elle qui a rendu cette réunion plus longue, et `docs/passation.md` comme
+   `docs/decisions.md` citent les commits par leur empreinte.
+
+## 5. À vérifier avant la fusion dans `main`
+
+1. **Hébergeurs reliés au dépôt** : aucun ne doit déployer `main` automatiquement, sinon la fusion vaut mise en
+   production. Ce réglage n'est pas visible depuis le dépôt.
+2. **Aperçu hébergé de l'autre version** : la n° 19 contient `cursor-app.json` (base PostgreSQL) et lance les migrations
+   de cette base à la fin de `npm run build`. N'y créer aucun vrai compte et n'y importer aucune vraie sortie avant
+   l'EFVP. Si des données réelles y sont déjà, le dire avant toute fusion.
+3. **GitHub Pages** : l'aperçu du 12 décembre reste publié depuis `gh-pages` (`8b8e227`). `main` ne contient plus le
+   fichier qui le reconstruisait : rien ne le met à jour ni ne l'efface. Le garder ou le retirer dans les réglages du
+   dépôt est un choix séparé.
+4. **Rien n'a bougé** : `main` et la n° 19 sont toujours aux commits de la section 1 ; sinon, refaire la simulation.
+
+## 6. Revenir en arrière
 
 - **Recommandé** : `git revert -m 1 <commit de fusion>` sur `main`, envoyé par une demande de fusion. Un nouveau commit
-  remet le contenu d'avant ; l'historique n'est pas réécrit et la plateforme reste sur la branche de travail.
-- **Dernier recours, avec accord écrit** : remettre `main` sur l'étiquette `archive-avant-refonte` (`36cf38f`), ce qui
-  demande un envoi forcé sur `main` et réécrit son historique public.
+  remet le contenu d'avant ; l'historique n'est pas réécrit.
+- **Base de données** : les migrations ajoutent des tables, des colonnes et des contraintes sans supprimer de données,
+  mais aucune ne se défait seule. Après la mise en ligne, prendre une sauvegarde juste avant (`docs/sauvegardes.md`,
+  « Avant une migration »).
 
-## 6. Ce que la fusion ne fait pas
+## 7. Ce que la fusion ne fait pas
 
 Elle ne met rien en production, ne touche ni au DNS, ni au domaine `runax.ca`, ni à la boutique Shopify, et n'active
 aucun service. La mise en ligne suit sa propre liste (`docs/mise-en-ligne.md`).

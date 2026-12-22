@@ -38,12 +38,12 @@ export default async function Page() {
       />
       <section className="sec">
         <div className="wrap">
-          <div className="grid grid--3">
+          <nav className="grid grid--3" aria-label={t.titre}>
             {ordre.map((section) => {
               const pages = pagesBySection(section);
               if (pages.length === 0) return null;
               return (
-                <nav key={section} aria-label={t.rubriques[section]} className="card">
+                <div key={section} className="card">
                   <h2 style={{ fontSize: 'var(--fs-xl)', margin: 0 }}>{t.rubriques[section]}</h2>
                   <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
                     {pages.map((p) => (
@@ -52,10 +52,10 @@ export default async function Page() {
                       </li>
                     ))}
                   </ul>
-                </nav>
+                </div>
               );
             })}
-          </div>
+          </nav>
         </div>
       </section>
     </>

@@ -138,7 +138,7 @@ export function Bibliotheque({ items }: { items: ItemVideo[] }) {
                     </span>
                   </div>
                   <Badge variant={VARIANTE[item.statut]}>{statut}</Badge>
-                  <h3 id={idTitre}>{item.titre}</h3>
+                  <h2 id={idTitre}>{item.titre}</h2>
                   <p>{item.resume}</p>
                   <p className="video-carte__meta">
                     {remplir(t.meta, {

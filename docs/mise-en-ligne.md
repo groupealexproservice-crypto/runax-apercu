@@ -1,21 +1,43 @@
 # Mise en ligne : liste de contrôle
 
-_Brouillon du 13 décembre 2026. Rien de cette liste n'est fait. Chaque étape qui achète un service, crée un compte chez
-un fournisseur, touche au DNS, migre des données réelles, met en production ou fusionne dans `main` demande l'accord
-écrit de RUNAX : elle est marquée **(accord écrit)**._
+_Mise à jour : 22 décembre 2026. D'après ce dépôt, rien de cette liste n'est encore fait. Chaque étape qui achète un
+service, crée un compte chez un fournisseur, touche au DNS, migre des données réelles, met en production ou fusionne
+dans `main` demande l'accord écrit de RUNAX : elle est marquée **(accord écrit)**._
 
-La liste suit l'ordre dans lequel les choses dépendent les unes des autres : décider, faire relire, acheter, configurer,
-vérifier sur l'hébergement, ouvrir, puis tenir. Elle renvoie aux documents qui donnent le détail au lieu de le répéter.
+La liste suit l'ordre dans lequel les choses dépendent les unes des autres. Elle renvoie aux documents qui donnent le
+détail au lieu de le répéter. Le domaine `runax.ca` et la boutique Shopify actuelle ne sont pas concernés et ne doivent
+pas être modifiés sans accord écrit.
 
-Le nom reste **RUNAX** ; seule l'extension du domaine est à choisir (`runax.<extension>`). Le domaine `runax.ca` et la
-boutique Shopify actuelle ne sont pas concernés par cette liste et ne doivent pas être modifiés sans accord écrit.
+## En bref
+
+| Étape                        | Qui                                                            | Ce qu'il faut obtenir                                                                                     | Ce qui l'attend                        |
+| ---------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| 1. Décider                   | RUNAX                                                          | Nom et version, adresse du site, prix, identité légale, responsable des renseignements personnels, équipe | Tout le reste                          |
+| 2. Faire relire              | Personne chargée de l'EFVP, juriste, physiothérapeute, coach   | EFVP faite, textes juridiques adoptés, contenus de santé et palmarès validés                              | Le choix des fournisseurs, l'ouverture |
+| 3. Acheter (accord écrit)    | RUNAX                                                          | Domaine, hébergement, base et stockage des copies à Montréal, Amazon SES, coffre de la clé                | La configuration                       |
+| 4. Configurer (accord écrit) | RUNAX pour les accords et les secrets, la personne qui déploie | Code réuni dans `main`, DNS, variables, base, sauvegardes, surveillance                                   | Les vérifications                      |
+| 5. Vérifier                  | Équipe                                                         | Dix contrôles réussis sur l'hébergement, site non indexé                                                  | L'ouverture                            |
+| 6. Ouvrir (accord écrit)     | RUNAX                                                          | Textes adoptés en ligne, comptes de test retirés, indexation ouverte                                      | Les membres                            |
+| 7. Tenir                     | Équipe                                                         | Contrôles de chaque mois, de chaque trimestre et de chaque année                                          |                                        |
+
+**À commencer tout de suite, sans rien acheter** : trancher le nom et la version (point 1.1) ; nommer le responsable de
+la protection des renseignements personnels (1.3) et lancer l'EFVP (2.1), dont dépend le choix des fournisseurs ;
+envoyer les brouillons au juriste (2.2) ; faire valider les contenus de santé et le palmarès (2.3 et 2.4).
+
+**À ne pas acheter avant la réponse au point 1.1** : un nom de domaine.
 
 ## 1. Décider (RUNAX)
 
-1. **Domaine** : l'extension, l'hôte du site (`www.runax.<extension>` ou un autre sous-domaine) et le sous-domaine
-   d'envoi des courriels (par exemple `courriel.runax.<extension>`, décision D16). `docs/deploiement.md`, « Domaine ».
+1. **Nom, version et domaine**. Depuis le 19 décembre 2026, ce dépôt contient deux versions de la plateforme : cette
+   branche, sous le nom **RUNAX** (décision du 13 décembre : le nom ne change pas, seule l'extension du domaine est à
+   choisir), et `main`, sous le nom **BENEX ATHLETIC**, avec six demandes de fusion ouvertes. Dire par écrit quel nom
+   est mis en ligne ; les deux versions seront ensuite réunies pour ne rien perdre (`docs/plan-de-fusion.md`). Puis
+   choisir l'adresse : l'extension, l'hôte du site (`www.runax.<extension>` ou un autre sous-domaine) et le sous-domaine
+   d'envoi des courriels (par exemple `courriel.runax.<extension>`, décision D16). Si le nom change, lire partout
+   `<nom>.<extension>`. `docs/deploiement.md`, « Domaine ».
 2. **Prix** : le forfait affiché à 35 $ CA HT par mois remplace-t-il les offres de coaching à 109 et 199 $ CA par mois,
-   ou s'y ajoute-t-il ? Aucun prix n'a été modifié dans le code. `docs/a-confirmer.md`, point 2.
+   ou s'y ajoute-t-il ? Aucun prix n'a été modifié dans le code. `main` présente ces 35 $ comme le prix du coaching
+   humain, cette branche comme celui d'un abonnement. `docs/a-confirmer.md`, point 2.
 3. **Identité et contacts** : dénomination légale, forme, adresse et NEQ ; responsable de la protection des
    renseignements personnels (nom, fonction, courriel) ; adresse de contact publique ; adresse postale.
    `docs/juridique/README.md`, « Ce que RUNAX doit fournir ».
@@ -28,63 +50,61 @@ boutique Shopify actuelle ne sont pas concernés par cette liste et ne doivent p
    point 2.1) et le stockage externe des copies chiffrées, à Montréal.
 7. **Contenus** : palmarès validé par le coach ; détails de la sortie gratuite de Montréal, s'il faut la publier (à
    reporter dans les deux langues : `lib/contenu/runax.ts` et, si l'anglais est servi, `lib/contenu/runax-en.ts`).
-8. **Anglais** (D7) : le servir à l'ouverture, ou plus tard. Le mécanisme est construit et éteint ; la mise en page
-   commune, l'accueil, les pages des comptes, les quatre pages légales, le plan du site, les questions fréquentes, le
-   contact, l'abonnement, la rubrique S'entraîner, trois outils (chronomètre, minuteur d'intervalles, calculateur
-   d'allure), la rubrique Apprendre avec ses six cours et la page Méthodes du monde, la vidéothèque, la rubrique Santé
-   avec ses quatre fiches, la page de la communauté, la page d'une sortie partagée (bravos, commentaires, signalement),
-   le profil d'un membre, la sortie de Montréal (toujours « à confirmer »), l'import d'une sortie, le générateur de plan
-   et tout Mon espace (tableau de bord, menu, journal, nouvelle sortie, page d'une sortie, sa modification et son
-   partage ; profil, connexions et sécurité du compte ; confidentialité et données, avec les textes anglais des
-   accords ; plans enregistrés et coaching ; modération et espace coach) sont traduits ; la page Athlète et coach, à
-   traduire une fois son palmarès validé, et les pages de l'équipe restent en français. Si l'anglais est servi, prévoir
-   qui, dans l'équipe, écrit en anglais les décisions de modération adressées aux personnes qui reçoivent leurs
-   courriels en anglais (`docs/procedures/moderation.md`, section 4). `docs/a-confirmer.md`, point 7.
+8. **Anglais** (D7) : le servir à l'ouverture, ou plus tard. Tout ce que lisent les visiteurs et les membres est
+   traduit, sauf la page Athlète et coach, à traduire une fois son palmarès validé ; les pages de l'équipe restent en
+   français. Rien n'est servi en anglais tant que `RUNAX_LANGUES` est vide. Si l'anglais est servi, dire qui relit les
+   textes (point 2.5) et qui, dans l'équipe, écrit en anglais les décisions de modération adressées aux personnes qui
+   reçoivent leurs courriels en anglais (`docs/procedures/moderation.md`, section 4). `docs/a-confirmer.md`, point 7.
 
 ## 2. Faire évaluer et relire
 
 1. **EFVP** (évaluation des facteurs relatifs à la vie privée) : obligatoire avant l'ouverture des comptes et de la
    communauté (Loi 25). Elle porte sur les fournisseurs du point 1.6, les lieux d'hébergement, les transferts hors
    Québec, la communauté, les positions GPS et la fréquence cardiaque. `docs/conformite.md`.
-2. **Juriste** : les brouillons de `docs/juridique/` (français et anglais) avec leurs « Notes pour le juriste », la table
-   des âges par pays, les textes des accords, les durées de conservation et les trois procédures de
+2. **Juriste** : les brouillons de `docs/juridique/` (français et anglais) avec leurs « Notes pour le juriste », la
+   table des âges par pays, les textes des accords, les durées de conservation et les trois procédures de
    `docs/procedures/`. Les marques `[À CONFIRMER]`, `[À DÉCIDER]` et `[À COMPLÉTER]` donnent la liste des questions.
 3. **Physiothérapeute** : les contenus de santé et de prévention (`lib/contenu/sante.ts`). Si l'anglais est servi, la
    version anglaise (`lib/contenu/sante-en.ts`) suit le texte français phrase pour phrase : à relire avec lui. Les deux
    fiches marquées « À valider par un kinésithérapeute » gardent cette marque dans les deux langues tant que la
    relecture n'est pas faite.
 4. **Coach** : le palmarès et les repères d'allure publiés.
-5. **Textes anglais**, si l'anglais est servi (point 1.8) : relecture des libellés et des messages des comptes, du
-   formulaire et du partage d'une sortie et du générateur de plan (`messages/en.json`), des pages traduites
-   (`lib/i18n/textes/`, `lib/contenu/legal-en.ts`, `lib/contenu/runax-en.ts`, `lib/contenu/entrainement-en.ts`,
-   `lib/contenu/apprendre-en.ts`, `lib/contenu/videos-en.ts`, `lib/contenu/sante-en.ts`), des noms des thèmes de la
-   vidéothèque (`lib/domain/videotheque.ts`), des noms des types de sortie (`lib/domain/sorties.ts`), des règles de la
-   communauté, des états d'une contestation ou d'un signalement et de l'avis d'une mesure sur un profil
-   (`lib/domain/moderation.ts`), des raisons d'un signalement (`lib/domain/communaute.ts`), des statuts et des avis du
-   coaching (`lib/domain/coaching.ts`), des messages du minuteur d'intervalles (`lib/domain/intervalles.ts`), des noms
-   des distances du calculateur d'allure (`lib/domain/riegel.ts`), des titres anglais de la carte du site
-   (`lib/navigation.ts`) et des noms des pays (`lib/domain/age.ts`) par une personne dont l'anglais est la langue de
-   travail. Les pages légales anglaises, traduction de la version courte publiée en français, sont à faire relire par le
-   juriste avant d'ouvrir l'inscription en anglais, avec la question de la langue des conditions (`docs/a-confirmer.md`,
-   point 7), comme les textes anglais des accords (`lib/domain/consentements.ts`) : le texte anglais n'a jamais été
-   présenté, le corriger avant l'ouverture ne change pas sa version. Quand la version longue des brouillons sera
-   adoptée, les deux langues seront remplacées ensemble.
+5. **Textes anglais**, si l'anglais est servi (point 1.8), par une personne dont l'anglais est la langue de travail :
+   - les pages : `lib/contenu/*-en.ts` et `lib/i18n/textes/` ;
+   - les libellés et les messages des formulaires : `messages/en.json` ;
+   - les règles, raisons, états et noms affichés : `lib/domain/` (`moderation.ts`, `communaute.ts`, `coaching.ts`,
+     `consentements.ts`, `conservation.ts`, `videotheque.ts`, `sorties.ts`, `intervalles.ts`, `riegel.ts`, `plan.ts`,
+     `age.ts`) et `lib/navigation.ts`.
+
+   Les pages légales et les textes des accords (`lib/contenu/legal-en.ts`, `lib/domain/consentements.ts`) sont à faire
+   relire par le juriste avant d'ouvrir l'inscription en anglais, avec la question de la langue des conditions
+   (`docs/a-confirmer.md`, point 7). Le texte anglais d'un accord n'a jamais été présenté : le corriger avant
+   l'ouverture ne change pas sa version. Quand la version longue des brouillons sera adoptée, les deux langues seront
+   remplacées ensemble.
 
 ## 3. Acheter et ouvrir les comptes chez les fournisseurs (accord écrit pour chaque ligne)
 
-| Élément                      | Ce que le code exige                                                                                                                                                                                             | Détail                                       |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Nom de domaine               | Un gestionnaire DNS qui permet les enregistrements TXT et CNAME du sous-domaine d'envoi                                                                                                                          | `docs/deploiement.md`                        |
-| Hébergement de l'application | Node 22.13 ou plus, `npm ci`, `npm run build`, `npm start` ; un processus qui reste actif (pas de fonctions sans état) ; HTTPS ; tâches planifiées ; journaux gardés au moins 35 jours ; lieu à fixer par l'EFVP | `docs/deploiement.md`, `docs/sauvegardes.md` |
-| Base PostgreSQL gérée        | À Montréal (D4), version 16 conseillée (celle des tests), connexion chiffrée vérifiée (`sslmode=verify-full`), sauvegardes automatiques de 14 jours et restauration à un instant donné                           | `docs/deploiement.md`, `docs/sauvegardes.md` |
-| Amazon SES, `ca-central-1`   | Sous-domaine d'envoi vérifié, sortie du bac à sable, identifiants SMTP (D3)                                                                                                                                      | `docs/deploiement.md`                        |
-| Stockage externe des copies  | À Montréal, garde de 30 jours qui empêche la suppression avant terme, écriture réservée à la tâche de sauvegarde                                                                                                 | `docs/sauvegardes.md`                        |
-| Coffre pour la clé           | Deux personnes ont accès à la clé des sauvegardes, hors de l'hébergeur                                                                                                                                           | `docs/sauvegardes.md`                        |
+| Élément                          | Ce que le code exige                                                                                                                                                                                             | Détail                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| 3.1 Nom de domaine               | Un gestionnaire DNS qui permet les enregistrements TXT et CNAME du sous-domaine d'envoi                                                                                                                          | `docs/deploiement.md`                        |
+| 3.2 Hébergement de l'application | Node 22.13 ou plus, `npm ci`, `npm run build`, `npm start` ; un processus qui reste actif (pas de fonctions sans état) ; HTTPS ; tâches planifiées ; journaux gardés au moins 35 jours ; lieu à fixer par l'EFVP | `docs/deploiement.md`, `docs/sauvegardes.md` |
+| 3.3 Base PostgreSQL gérée        | À Montréal (D4), version 16 conseillée (celle des tests), connexion chiffrée vérifiée (`sslmode=verify-full`), sauvegardes automatiques de 14 jours et restauration à un instant donné                           | `docs/deploiement.md`, `docs/sauvegardes.md` |
+| 3.4 Amazon SES, `ca-central-1`   | Sous-domaine d'envoi vérifié, sortie du bac à sable, identifiants SMTP (D3)                                                                                                                                      | `docs/deploiement.md`                        |
+| 3.5 Stockage externe des copies  | À Montréal, garde de 30 jours qui empêche la suppression avant terme, écriture réservée à la tâche de sauvegarde                                                                                                 | `docs/sauvegardes.md`                        |
+| 3.6 Coffre pour la clé           | Deux personnes ont accès à la clé des sauvegardes, hors de l'hébergeur                                                                                                                                           | `docs/sauvegardes.md`                        |
 
-Ne pas acheter pour l'ouverture : Supabase (non utilisé), Stripe (paiements non activés), un fournisseur de vidéo (aucune
-vidéo publiée), les accès aux montres connectées, une application dans un magasin d'applications.
+Ne pas acheter pour l'ouverture : Supabase (non utilisé), Stripe (paiements non activés), un fournisseur de vidéo
+(aucune vidéo publiée), les accès aux montres connectées, une application dans un magasin d'applications.
 
 ## 4. Configurer
+
+### 4.0 Code à déployer (accord écrit)
+
+1. Réunir les deux versions sous le nom retenu au point 1.1, puis fusionner dans `main` (`docs/plan-de-fusion.md`).
+   Vérifier d'abord, chez chaque hébergeur relié au dépôt, que `main` n'est pas déployée automatiquement : la fusion
+   vaudrait mise en production.
+2. Ne déployer qu'un commit de `main` dont la CI est verte, et noter son empreinte : c'est elle qui permet de revenir en
+   arrière.
 
 ### 4.1 DNS (accord écrit)
 
@@ -151,9 +171,10 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
    qui répond : le compte des tentatives est partagé dans la base (PostgreSQL seulement).
 5. **En-têtes de sécurité** : la politique de sécurité du contenu, avec son nonce, et les autres en-têtes de
    `next.config.ts` et `proxy.ts` doivent arriver jusqu'au navigateur, sans être retirés par l'hébergeur.
-6. **Lighthouse** sur les pages publiques, bureau et mobile. Mesure locale sur le build de production : performance de
-   94 à 100, accessibilité et bonnes pratiques à 100 (`docs/feuille-de-route.md`). Le score SEO ne sera significatif
-   qu'une fois l'indexation ouverte.
+6. **Lighthouse** sur les pages publiques, bureau et mobile. Mesure locale du 22 décembre 2026 sur le build de
+   production, quatorze pages : performance de 100 sur ordinateur et de 92 à 100 sur téléphone simulé, accessibilité et
+   bonnes pratiques à 100 (`docs/feuille-de-route.md`). Le score SEO ne sera significatif qu'une fois l'indexation
+   ouverte.
 7. **Vérifications manuelles** : clavier, lecteur d'écran et vrais téléphones Android et iPhone, installation de
    l'application, page hors ligne, import d'un fichier GPS sur le téléphone (`docs/liste-controle-manuelle.md`). Un GPS
    simulé ne vaut pas cet essai.
@@ -162,34 +183,18 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
    de test est supprimé depuis Administration › Comptes et l'entrée apparaît au journal des décisions ;
    `npm run sessions:revoquer -- --toutes` déconnecte bien tout le monde (`docs/procedures/`).
 9. **Dépendances** : `npm audit --omit=dev` juste avant l'ouverture ; mettre à jour toute dépendance touchée par une
-   vulnérabilité connue avant d'ouvrir. Mesure locale le 13 décembre 2026 : aucune vulnérabilité connue, dépendances
+   vulnérabilité connue avant d'ouvrir. Mesure locale le 22 décembre 2026 : aucune vulnérabilité connue, dépendances
    de développement comprises.
 10. **Langues** : avec `RUNAX_LANGUES` vide, `/en` répond 404 en français et aucune page ne contient de lien `hreflang`.
-    Si l'anglais est servi : `/en` répond en anglais (`lang="en-CA"`), le sélecteur mène d'une langue à l'autre,
-    `/en/athlete-et-coach` répond 404 en anglais avec un lien vers la version française, `/en/compte/connexion` répond
-    en anglais, `/en/legal/confidentialite` répond en anglais avec un lien vers la version française, `/en/abonnement`
-    donne les montants à l'anglaise (« CA$40.24 » pour le total), `/en/outils/allure` donne la vitesse à l'anglaise
-    (« 12.0 km/h » pour 5 km en 25:00), `/en/videos` cherche en anglais (« intervals » trouve la carte du fractionné,
-    dont le lien mène à la fiche anglaise), `/en/sante/renforcement` porte la marque « To be validated by a
-    physiotherapist », `/en/communaute/sortie-montreal` porte la marque « To be confirmed », une carte du fil anglais
-    mène à la sortie partagée en anglais, un signalement y demande « Choose a reason » et bloquer son auteur ramène au
-    fil avec l'avis « Member blocked », `/en/outils/import` résume un fichier à l'anglaise (« 1.11 km ») sans l'envoyer,
-    `/en/entrainement/plans` génère un plan d'exemple en anglais (« Sample: to be approved by a coach before use »),
-    `/en/mon-espace` ouvre le tableau de bord en anglais après la connexion, avec un menu sans marque « FR »,
-    `/en/mon-espace/securite` donne la date de confirmation de l'adresse à l'anglaise et dit, sous la langue des
-    courriels, que la langue des pages se choisit à part, `/en/mon-espace/confidentialite` présente l'accord « santé »
-    en anglais et le date à l'anglaise (« Consent given on December 21, 2026 at 8:31 a.m. (Montréal time). »), l'export
-    donne `"langue": "en"` pour cet accord et la suppression du compte demande « DELETE », `/en/mon-espace/plans` montre
-    en anglais un plan enregistré depuis la page française, `/en/mon-espace/coaching` présente l'avertissement de
-    responsabilité en anglais, `/en/mon-espace/moderation` nomme en anglais la règle d'une décision et donne le délai de
-    contestation à l'heure de Montréal, l'espace coach affiche « Coach area », et la carte d'un signalement demande à
-    l'équipe d'écrire en anglais quand la personne visée reçoit ses courriels en anglais, un courriel d'un compte réglé
-    en anglais mène aux pages anglaises, et une fois l'indexation ouverte (point 6), `/sitemap.xml` donne les deux
-    versions de l'accueil, des pages légales, du plan du site, des questions fréquentes, de l'abonnement, de la rubrique
-    S'entraîner, de la page des outils, des trois outils traduits, du générateur de plan, de la rubrique Apprendre, de
-    ses six cours, de la page Méthodes du monde, de la vidéothèque, de la rubrique Santé, de ses quatre fiches, de la
-    page de la communauté et de la sortie de Montréal, mais ni l'import d'une sortie, ni le contact, ni Mon espace, hors
-    indexation.
+    Si l'anglais est servi, vérifier ce qui dépend de l'hébergement ; le reste est contrôlé à chaque envoi par
+    `tests/e2e/langues.spec.ts`, sur un serveur réglé en `fr,en` :
+    - `/en` répond en anglais (`lang="en-CA"`) et le sélecteur mène d'une langue à l'autre, sur la même page ;
+    - `/en/athlete-et-coach` répond 404 en anglais, avec un lien vers la version française ;
+    - une inscription faite en anglais ouvre Mon espace en anglais, et le lien du courriel de confirmation mène à la
+      page anglaise ;
+    - avec plusieurs instances, toutes ont la même valeur de `RUNAX_LANGUES` : les liens des courriels en dépendent ;
+    - une fois l'indexation ouverte (section 6), `/sitemap.xml` donne les deux versions des pages publiques, sans
+      l'import d'une sortie, le contact ni Mon espace.
 
 ## 6. Ouvrir (accord écrit)
 
@@ -222,8 +227,9 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 
 Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit être tranché avant le moment indiqué.
 
-| Manque                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Avant                                               |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Suspension d'un compte                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | selon la décision du point 1.5                      |
-| Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | à décider : cas rare, l'avis part dès le changement |
-| Interface en anglais : mécanisme, mise en page commune, accueil, comptes, pages légales, plan du site, questions fréquentes, contact, abonnement, rubrique S'entraîner, trois outils, rubrique Apprendre, cours, vidéothèque, rubrique Santé, page de la communauté, sortie partagée, profil d'un membre, sortie de Montréal, import d'une sortie, générateur de plan et tout Mon espace (tableau de bord, journal, sortie ; profil, connexions, sécurité ; confidentialité et données ; plans enregistrés, coaching ; modération, espace coach) construits, éteints par défaut ; page Athlète et coach en français seulement, jusqu'à la validation de son palmarès | l'ouverture hors des pays francophones (point 1.8)  |
+| Manque                                                                                                                                                        | Avant                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Suspension d'un compte                                                                                                                                        | selon la décision du point 1.5                                     |
+| Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte) | à décider : cas rare, l'avis part dès le changement                |
+| Page Athlète et coach en anglais. Tout le reste de ce que lisent les visiteurs et les membres est traduit, éteint par défaut                                  | la validation du palmarès (points 1.7 et 1.8)                      |
+| Bandeau de témoins affiché seulement une fois le JavaScript chargé (vers 3 s sur un téléphone simulé en 4G lente, quand la page est lisible à 0,8 s)          | à améliorer, sans urgence : aucun témoin n'est posé avant le choix |

@@ -52,6 +52,7 @@ export default async function Page() {
               {sorties.map((s) => (
                 <li key={s.id}>
                   <CarteSortie
+                    niveau={2}
                     href={`/mon-espace/sorties/${s.id}`}
                     titre={s.titre}
                     type={libelleType(s.type, langue)}

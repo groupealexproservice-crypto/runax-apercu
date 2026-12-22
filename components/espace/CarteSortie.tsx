@@ -9,9 +9,11 @@ import { getT } from '@/lib/i18n/messages';
 /**
  * Carte d'une sortie : titre cliquable, chiffres principaux, et une ligne de détails optionnelle. Libellés, date et
  * distance dans la langue de la page (`langue`, le français par défaut) ; le type arrive déjà nommé. Le lien suit la
- * langue de la page (Lien).
+ * langue de la page (Lien). `niveau` : celui du titre, un de plus que le titre au-dessus de la liste (2 sous le titre de
+ * la page, 3 sous un titre de partie).
  */
 export function CarteSortie({
+  niveau,
   href,
   titre,
   type,
@@ -22,6 +24,7 @@ export function CarteSortie({
   pied,
   langue = 'fr',
 }: {
+  niveau: 2 | 3;
   href: string;
   titre: string;
   type: string;
@@ -33,14 +36,15 @@ export function CarteSortie({
   langue?: Locale;
 }) {
   const t = getT(langue);
+  const Titre = `h${niveau}` as const;
   return (
     <article className="carte-sortie">
       <p className="carte-sortie__meta">
         {type} · <time dateTime={date}>{formaterDateLongue(date, langue)}</time>
       </p>
-      <h3 className="carte-sortie__titre">
+      <Titre className="carte-sortie__titre">
         <Lien href={href}>{titre}</Lien>
-      </h3>
+      </Titre>
       <dl className="carte-sortie__chiffres">
         <div>
           <dt>{t('run.distance')}</dt>

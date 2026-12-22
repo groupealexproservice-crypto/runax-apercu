@@ -22,8 +22,9 @@ La liste complète et ordonnée (décider, faire relire, acheter, configurer, v�
 
 ## Domaine
 
-Le nom reste **RUNAX** (décision du 13 décembre 2026). Seule l'extension du domaine changera (`runax.<extension>`) ; elle
-sera choisie à la mise en ligne. Aucun domaine n'est écrit en dur dans le code :
+Sur cette branche, le nom reste **RUNAX** (décision du 13 décembre 2026) et seule l'extension du domaine change
+(`runax.<extension>`), choisie à la mise en ligne. **À confirmer avant d'acheter un domaine** : `main` porte un autre
+nom depuis le 19 décembre (`docs/mise-en-ligne.md`, point 1.1). Aucun domaine n'est écrit en dur dans le code :
 
 - `NEXT_PUBLIC_SITE_URL` : adresse publique, protocole et hôte seulement (par exemple `https://www.runax.<extension>`).
   Elle sert aux URL canoniques, au sitemap, au robots.txt, aux données structurées et aux en-têtes de sécurité

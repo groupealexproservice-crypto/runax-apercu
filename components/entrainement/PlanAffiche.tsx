@@ -39,10 +39,10 @@ export function PlanAffiche({
       <p className="outil__etiquette">{t.intro}</p>
       {plan.semaines.map((s) => (
         <article key={s.numero} className="plan-semaine">
-          <h3>
+          <h2>
             {remplir(t.semaine, { n: s.numero })}
             {s.allegee ? ` · ${t.allegee}` : ''}
-          </h3>
+          </h2>
           <p>{remplir(t.phase, { phase: t.phases[s.phase], duree: s.dureeTotaleMin })}</p>
           <ol>
             {s.seances.map((seance) => (

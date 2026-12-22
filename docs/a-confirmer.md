@@ -4,6 +4,12 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
 
 ## Décisions à prendre par RUNAX
 
+**Avant tout, le nom et la version** (22 décembre 2026) : ce dépôt contient deux versions de la plateforme, cette branche
+sous le nom RUNAX et `main` sous le nom BENEX ATHLETIC, chacune avec du travail que l'autre n'a pas. Laquelle des deux
+décisions vaut : celle du 13 décembre (« le nom reste RUNAX ») ou celle du 18 décembre, citée dans `main` ? Le domaine,
+l'adresse des courriels, les textes juridiques et la fusion en dépendent (`docs/plan-de-fusion.md` ;
+`docs/mise-en-ligne.md`, point 1.1).
+
 1. **Palmarès et titres** : voir « Coach et palmarès » ci-dessous.
 2. **Prix** : l'abonnement est affiché à 35 $ CA HT par mois, taxes en sus. Les offres de coaching déjà définies (109 $ et 199 $ CAD par mois) et les formations (129 $ CAD au plus) ne sont pas affichées sur le site. À trancher : le forfait de 35 $ remplace-t-il ces offres, ou s'y ajoute-t-il ? Aucun prix n'a été modifié.
 3. **Ancienne application** : garder seulement l'archive, ou restaurer certaines fonctions de l'ancienne version (défis, messages privés, connexions) ?

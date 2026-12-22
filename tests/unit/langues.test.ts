@@ -948,12 +948,13 @@ describe('communauté en anglais (fil, page d’une sortie, profil, carte d’un
   });
 
   it('la carte d’une sortie s’écrit dans la langue de la page, et son lien la suit', () => {
-    const carte = (langue: Locale) =>
+    const carte = (langue: Locale, niveau: 2 | 3) =>
       html(
         createElement(
           FournisseurLangue,
           { langue, langues: ['fr', 'en'] },
           createElement(CarteSortie, {
+            niveau,
             href: '/communaute/sorties/abc',
             titre: 'Sortie de test',
             type: libelleType('longue', langue),
@@ -965,21 +966,26 @@ describe('communauté en anglais (fil, page d’une sortie, profil, carte d’un
           }),
         ),
       );
-    const anglais = carte('en');
+    const anglais = carte('en', 2);
     expect(anglais).toContain('Long run · ');
     expect(anglais).toContain('>December 20, 2026</time>');
     expect(anglais).toContain('<dt>Distance</dt><dd>10.2 km</dd>');
     expect(anglais).toContain('<dt>Duration</dt><dd>52:30</dd>');
     expect(anglais).toContain('<dt>Pace</dt><dd>5:09 /km</dd>');
-    expect(anglais).toContain('<a href="/en/communaute/sorties/abc">Sortie de test</a>');
+    // Le niveau du titre vient de la page : 2 sous son titre, 3 sous un titre de partie.
+    expect(anglais).toContain(
+      '<h2 class="carte-sortie__titre"><a href="/en/communaute/sorties/abc">Sortie de test</a></h2>',
+    );
     expect(anglais).not.toContain('hrefLang');
-    const francais = carte('fr');
+    const francais = carte('fr', 3);
     expect(francais).toContain('Sortie longue · ');
     expect(francais).toContain('>20 décembre 2026</time>');
     expect(francais).toContain('<dt>Distance</dt><dd>10,2 km</dd>');
     expect(francais).toContain('<dt>Durée</dt><dd>52:30</dd>');
     expect(francais).toContain('<dt>Allure</dt><dd>5:09 /km</dd>');
-    expect(francais).toContain('<a href="/communaute/sorties/abc">Sortie de test</a>');
+    expect(francais).toContain(
+      '<h3 class="carte-sortie__titre"><a href="/communaute/sorties/abc">Sortie de test</a></h3>',
+    );
     expect(francais).not.toContain('hrefLang');
   });
 });
@@ -1339,8 +1345,8 @@ describe('générateur de plan en anglais (textes, objectifs, jours, séances, v
     for (const texte of [
       'Sample: to be approved by a coach before use',
       'Structure generated from your answers. No target pace is calculated here;',
-      'Week 1</h3>',
-      'Week 4 · lighter</h3>',
+      'Week 1</h2>',
+      'Week 4 · lighter</h2>',
       'Phase: base · total volume ',
       'Phase: taper · total volume ',
     ]) {
@@ -1352,8 +1358,8 @@ describe('générateur de plan en anglais (textes, objectifs, jours, séances, v
     const francais = rendu('fr');
     for (const texte of [
       'Exemple : à valider par un entraîneur avant usage',
-      'Semaine 1</h3>',
-      'Semaine 4 · allégée</h3>',
+      'Semaine 1</h2>',
+      'Semaine 4 · allégée</h2>',
       'Phase : base · volume total ',
       'Phase : affûtage · volume total ',
     ]) {

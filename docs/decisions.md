@@ -2428,3 +2428,58 @@ Vus sur les mêmes captures, dans les deux langues sauf mention contraire :
 - **Limite** : ce contrôle voit les écarts, pas l'équilibre d'une page. Après un changement de style, les captures
   restent à relire à l'œil.
 - **Retour arrière** : annuler le commit suffit. Aucune donnée, aucune migration, aucune dépendance ne change.
+
+## Titres et zones de page (22 décembre 2026)
+
+Un lecteur d'écran permet d'aller de titre en titre et de zone en zone (navigation, contenu principal). Sept écrans
+rendaient ces raccourcis trompeurs. Les contrôles WCAG n'en disaient rien : ce sont des bonnes pratiques, pas des
+critères de conformité.
+
+### Constat mesuré
+
+- **Découverte** : Lighthouse, joué sur quatorze pages publiques, donnait 99 au lieu de 100 en accessibilité à la
+  vidéothèque. Le titre de chaque carte était de niveau 3, juste sous le titre de la page.
+- **Relevé** : les bonnes pratiques d'axe ont alors été jouées à chaque contrôle des parcours navigateur, soit 372 états
+  d'écran et 145 adresses, sur ordinateur et sur téléphone émulé. Deux règles seulement étaient en défaut : un niveau de
+  titre sauté (`heading-order`) dans la vidéothèque, le fil de la communauté, le journal des sorties, le plan d'exemple
+  et un plan enregistré ; des zones de même nom (`landmark-unique`) sur le plan du site et dans les conditions
+  d'utilisation anglaises.
+
+### Choix
+
+- **Titres** : le niveau d'un titre dit sa place dans la page, pas sa taille. La vidéothèque et les semaines d'un plan
+  passent au niveau 2. La carte d'une sortie se trouve tantôt sous le titre de la page, tantôt sous un titre de partie :
+  la page lui donne son niveau (`niveau`, obligatoire, vérifié au typage). À l'écran, rien ne change.
+- **Plan du site** : une seule zone de navigation, nommée comme la page. Il y en avait une par rubrique, du même nom que
+  celles du pied de page, présentes sur la même page ; les rubriques se retrouvent maintenant par leur titre.
+- **Pages de contenu** : la zone « Contenu » est retirée. Elle répétait le contenu principal de la page et portait, dans
+  les conditions anglaises, le même nom que la partie « Content », qui parle des publications des membres.
+
+### Contrôle permanent
+
+- **Choix** : la fonction de contrôle des parcours (`tests/e2e/controles.ts`) demande maintenant aussi les bonnes
+  pratiques d'axe, à chacun de ses 110 appels.
+- **Erreurs volontaires** : six erreurs, posées dans une même version construite, chacune sur un écran différent (titre
+  de carte de la vidéothèque, titre de semaine d'un plan, carte du fil et carte du journal remis au niveau 3, une zone
+  de navigation par rubrique sur le plan du site, zone « Contenu » rétablie), sont toutes signalées, chacune sur son
+  écran, par au moins un parcours ; celle du plan l'est aussi par un test unitaire. Une carte sans niveau ne passe pas
+  le typage.
+- **Limite** : ces règles disent que l'ordre des titres est régulier, pas qu'il est clair. L'essai avec un vrai lecteur
+  d'écran reste à faire (`docs/liste-controle-manuelle.md`).
+- **Retour arrière** : annuler le commit suffit. Aucune donnée, aucune migration, aucune dépendance ne change.
+
+## Deux versions de la plateforme (22 décembre 2026)
+
+- **Constat** : `main` porte depuis le 19 décembre le nom public BENEX ATHLETIC (demande n° 12). Six autres demandes de
+  fusion, empilées au-dessus d'elle, ajoutent des fonctions. Elles viennent d'un autre outil et partent de cette branche
+  telle qu'elle était le 15 décembre ; ses quatorze commits suivants n'y sont pas. Le document
+  `docs/architecture-benex.md` de `main` s'appuie sur une décision du 18 décembre qui remplacerait celle du 13, « le nom
+  reste RUNAX ».
+- **Choix** : ici, rien n'est renommé et rien n'est fusionné. La question est posée à RUNAX, en tête de la liste de mise
+  en ligne (`docs/mise-en-ligne.md`, point 1.1).
+- **Raison** : le nom commande le domaine, l'adresse des courriels et les textes juridiques. Deux décisions écrites se
+  contredisent ; RUNAX seul peut dire laquelle vaut.
+- **Écarté** : reprendre `main` dans cette branche dès maintenant. Cela aurait changé le nom de toutes les pages sans
+  confirmation, et décidé à la place de RUNAX quelles demandes ouvertes entrent dans la version mise en ligne.
+- **Suite** : `docs/plan-de-fusion.md` dit ce que chaque version a de plus et comment les réunir sans rien perdre. D'ici
+  là, ne pas acheter de domaine et ne laisser qu'un seul outil construire.
