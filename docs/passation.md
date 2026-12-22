@@ -1,6 +1,6 @@
 # Passation de la plateforme
 
-_Mise à jour : 22 décembre 2026, vers 18 h 25 UTC, après le bandeau de témoins dès la lecture de la page et la
+_Mise à jour : 22 décembre 2026, vers 18 h 35 UTC, après le bandeau de témoins dès la lecture de la page et la
 correction des écrans étroits. Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique
 des conversations. Il est mis à jour à la fin de chaque étape._
 
@@ -134,8 +134,8 @@ dans `docs/decisions.md`.
 | Espacement des écrans (compte, Mon espace, communauté, équipe)            | Fait                                                                 | `8a7b9b9`                                                        |
 | Titres et zones de page                                                   | Fait (essai avec un vrai lecteur d'écran : à faire par une personne) | `6332452`                                                        |
 | Liste de mise en ligne et plan de fusion, revus                           | Fait ; attendent la décision sur le nom et la version                | `6332452`                                                        |
-| Bandeau de témoins dès la lecture de la page                              | Fait                                                                 | voir `git log` (commit « Bandeau de témoins et écrans étroits ») |
-| Écrans étroits et espaces insécables                                      | Fait (texte agrandi à 200 % : à essayer sur un vrai téléphone)       | même commit                                                      |
+| Bandeau de témoins dès la lecture de la page                              | Fait                                                                 | `20a50dd`                                                        |
+| Écrans étroits et espaces insécables                                      | Fait (texte agrandi à 200 % : à essayer sur un vrai téléphone)       | `20a50dd`                                                        |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
@@ -482,9 +482,9 @@ ou après un guillemet ouvrant ; espaces insécables dans un titre enregistré o
 traité comme le français, dans une page ou dans le titre d'un plan. La largeur maximale des boutons ne se voit que dans
 les écrans de compte et l'en-tête : les pages publiques seules ne la signalaient pas.
 
-Dernière CI verte mesurée avant ce commit : `6332452`, titres et zones de page (exécution 51116760129 : 941 unitaires,
-221 PostgreSQL, parcours 276 sur le fichier JSON et 288 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20, exercice de
-restauration réussi). La CI de chaque commit poussé est visible dans l'onglet Actions du dépôt.
+Dernière CI verte mesurée avant ce commit : `20a50dd`, bandeau de témoins et écrans étroits (exécution 51135105844 :
+951 unitaires, 221 PostgreSQL, parcours 282 sur le fichier JSON et 294 sur PostgreSQL, démarrage 18 sur 18 et 20 sur
+20, exercice de restauration réussi). La CI de chaque commit poussé est visible dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
 port 2525, rien ne sort de la machine) : confirmation de l'adresse, mot de passe oublié, lien déjà servi, courriel en

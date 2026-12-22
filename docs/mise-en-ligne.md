@@ -68,7 +68,8 @@ envoyer les brouillons au juriste (2.2) ; faire valider les contenus de santé e
    version anglaise (`lib/contenu/sante-en.ts`) suit le texte français phrase pour phrase : à relire avec lui. Les deux
    fiches marquées « À valider par un kinésithérapeute » gardent cette marque dans les deux langues tant que la
    relecture n'est pas faite.
-4. **Coach** : le palmarès et les repères d'allure publiés.
+4. **Coach** : le palmarès, les repères d'allure publiés et une règle du générateur de plan : deux séances dures
+   peuvent-elles se suivre d'une semaine à l'autre ? `docs/a-confirmer.md`, « Coach et palmarès ».
 5. **Textes anglais**, si l'anglais est servi (point 1.8), par une personne dont l'anglais est la langue de travail :
    - les pages : `lib/contenu/*-en.ts` et `lib/i18n/textes/` ;
    - les libellés et les messages des formulaires : `messages/en.json` ;
