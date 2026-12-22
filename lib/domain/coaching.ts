@@ -117,7 +117,7 @@ export function validerContenuProgramme(brut: string, langue: Locale = defaultLo
  */
 export const AVIS_COACHING = {
   'role-retire': 'Rôle coach retiré. Ses affectations sont terminées et ses programmes publiés sont archivés.',
-  'affectation-terminee': 'Affectation terminée. Les programmes publiés pour cette athlète sont archivés.',
+  'affectation-terminee': 'Affectation terminée. Les programmes publiés pour l’athlète sont archivés.',
   'proposition-acceptee': 'Coaching accepté. Votre coach peut maintenant rédiger pour vous.',
   'proposition-refusee': 'Proposition refusée. Ce coach ne voit rien de vous.',
   'suivi-termine': 'Suivi terminé. Les programmes publiés ne vous sont plus visibles.',

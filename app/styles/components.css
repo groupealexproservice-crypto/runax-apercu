@@ -254,7 +254,7 @@
   position: relative;
   z-index: 1;
 }
-.page-hero .lead + * {
+.page-hero .lead ~ * {
   margin-top: 18px;
 }
 .crumbs {
@@ -441,7 +441,9 @@ a.card:hover,
   outline-offset: 1px;
   border-color: transparent;
 }
-.input[aria-invalid='true'] {
+.input[aria-invalid='true'],
+.select[aria-invalid='true'],
+.textarea[aria-invalid='true'] {
   border-color: #ff8a6a;
 }
 .field__error {
@@ -505,6 +507,10 @@ fieldset {
 }
 .callout strong {
   color: var(--chalk);
+}
+/* Encadré de plusieurs blocs (titre, texte, boutons) : ils ne se touchent pas. */
+.callout > * + :is(p, ul, div, form) {
+  margin-top: var(--sp-3);
 }
 .callout--warn {
   border-color: var(--warn);

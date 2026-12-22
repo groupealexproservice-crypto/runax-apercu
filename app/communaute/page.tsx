@@ -51,7 +51,7 @@ export default async function Page({
         crumbs={[{ href: '/', label: getT(langue)('nav.home') }, { label: t.metaTitre }]}
       />
       <section className="sec">
-        <div className="wrap">
+        <div className="wrap pile">
           {usager && avis === AVIS_MEMBRE_BLOQUE ? (
             <p className="form-status form-status--ok" role="status">
               {texteRiche(t.blocage.fait, {
@@ -128,7 +128,7 @@ export default async function Page({
       </section>
 
       <section className="sec sec--tight" aria-labelledby="regles-titre">
-        <div className="wrap">
+        <div className="wrap pile">
           <h2 id="regles-titre">{t.regles.titre}</h2>
           <ul className="liste-regles">
             {t.regles.liste.map((r) => (
@@ -139,7 +139,7 @@ export default async function Page({
       </section>
 
       <section className="sec sec--tight" aria-labelledby="montreal-titre">
-        <div className="wrap">
+        <div className="wrap pile">
           <h2 id="montreal-titre">{t.montreal.titre}</h2>
           <p>
             {t.montreal.texte} <Badge variant="confirm">{getT(langue)('labels.toConfirm')}</Badge>

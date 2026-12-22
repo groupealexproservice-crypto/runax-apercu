@@ -47,7 +47,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         crumbs={[{ href: '/', label: t('nav.home') }, { label: t('account.policy.crumb') }]}
       />
       <section className="sec">
-        <div className="wrap--narrow">
+        <div className="wrap--narrow pile">
           <section aria-labelledby="changements-titre">
             <h2 id="changements-titre">{t('account.policy.changes')}</h2>
             <ul className="liste-regles">

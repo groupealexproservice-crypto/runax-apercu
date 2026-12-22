@@ -1,5 +1,4 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import AxeBuilder from '@axe-core/playwright';
 import { devices, expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
 import pg from 'pg';
 import { lignesConservation } from '../../lib/domain/conservation';
@@ -19,6 +18,7 @@ import {
 import { localePath } from '../../lib/i18n/locales';
 import { pagesTraduites } from '../../lib/i18n/pages';
 import { sitePages } from '../../lib/navigation';
+import { verifierAccessibilite } from './controles';
 import { attendreCourriel, lienDe } from './courriels';
 import { FICHIER_GPX, gpxFictif } from './fichiers';
 import { PORT_LANGUES_E2E } from './serveurs';
@@ -29,12 +29,8 @@ import { PORT_LANGUES_E2E } from './serveurs';
  */
 
 const SERVEUR_ANGLAIS = `http://localhost:${PORT_LANGUES_E2E}`;
-
-async function verifierAccessibilite(page: Page): Promise<void> {
-  await expect(page).toHaveTitle(/RUNAX/);
-  const resultat = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-  expect(resultat.violations.map((violation) => violation.id)).toEqual([]);
-}
+/** Bordure d'un champ à corriger (app/styles/components.css). */
+const BORDURE_ERREUR = 'rgb(255, 138, 106)';
 
 /** Contexte avec une adresse distincte : les limites de tentatives ne se mélangent pas entre parcours. */
 async function ouvrir(browser: Browser, testInfo: TestInfo, baseURL: string): Promise<Page> {
@@ -952,10 +948,12 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await envoyer.click();
       await expect(principal.getByRole('alert').filter({ hasText: 'Correct the fields shown.' })).toBeVisible();
       await expect(raison).toHaveAttribute('aria-invalid', 'true');
+      await expect(raison).toHaveCSS('border-top-color', BORDURE_ERREUR);
       await expect(raison).toHaveAccessibleDescription('Choose the reason for the report.');
       await raison.selectOption({ label: 'Other reason' });
       await envoyer.click();
       await expect(precisions).toHaveAttribute('aria-invalid', 'true');
+      await expect(precisions).toHaveCSS('border-top-color', BORDURE_ERREUR);
       await expect(precisions).toHaveAccessibleDescription('Explain the reason for the report, in a few words.');
       await expect(raison).not.toHaveAttribute('aria-invalid');
       // La raison choisie reste : le second envoi ne part pas sous une autre.
@@ -1149,6 +1147,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         'My log',
         titre,
       ]);
+      await verifierAccessibilite(page);
       await page.getByLabel('Distance (km)').fill('12.5');
       await page.getByRole('button', { name: 'Save changes' }).click();
       await expect(page).toHaveURL(new RegExp(`/en/mon-espace/sorties/${sortieId}$`));

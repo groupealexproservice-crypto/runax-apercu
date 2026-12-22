@@ -59,7 +59,7 @@ export default async function Page({
         ]}
       />
       <section className="sec">
-        <div className="wrap">
+        <div className="wrap pile">
           {avisTexte ? <MessageForm etat={{ reussi: true, message: avisTexte }} id="avis-coaching" /> : null}
           <HealthNote />
 
@@ -92,7 +92,7 @@ export default async function Page({
                         />
                       ))}
                     </div>
-                    <details>
+                    <details className="signalement">
                       <summary>{t.modifier}</summary>
                       <p className="small">{t.enDirect}</p>
                       <FormulaireProgramme

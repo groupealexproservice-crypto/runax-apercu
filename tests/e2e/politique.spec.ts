@@ -1,8 +1,8 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import AxeBuilder from '@axe-core/playwright';
-import { devices, expect, test, type Page } from '@playwright/test';
+import { devices, expect, test } from '@playwright/test';
 import pg from 'pg';
 import { POLITIQUE_VERSION } from '../../lib/domain/comptes';
+import { verifierAccessibilite } from './controles';
 
 /**
  * Nouvel accord à la politique de confidentialité (lib/domain/comptes.ts, POLITIQUE_VERSION) : un compte qui avait
@@ -16,12 +16,6 @@ import { POLITIQUE_VERSION } from '../../lib/domain/comptes';
 
 const VERSION_ANTERIEURE = '2026-01-01';
 const AVIS = 'La politique de confidentialité a changé. Pour continuer à utiliser votre compte';
-
-async function verifierAccessibilite(page: Page): Promise<void> {
-  await expect(page).toHaveTitle(/RUNAX/);
-  const resultat = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-  expect(resultat.violations.map((violation) => violation.id)).toEqual([]);
-}
 
 /** Version acceptée par ce compte, lue ou remplacée directement dans la base des parcours (tests/e2e/global-setup.ts). */
 async function versionDansLaBase(pseudo: string, nouvelle?: string): Promise<string | null> {

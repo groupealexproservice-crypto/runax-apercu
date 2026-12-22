@@ -2367,3 +2367,64 @@ test, puis corrigés :
 - **Retour arrière** : retirer les deux entrées de `PAGES_TRADUITES` remet leurs adresses anglaises en 404 ; les liens
   des pages anglaises mènent de nouveau à la page française, signalée « FR ». Les corrections de la section précédente
   valent pour les deux langues et n'en dépendent pas. Aucune migration, aucune donnée changée.
+
+## Espacement des écrans (22 décembre 2026)
+
+Dans les écrans de compte, de Mon espace, de la communauté et de l'équipe, des blocs entiers se touchaient : un titre et
+son texte, un formulaire et la phrase qui le suit, deux sections. Les contrôles d'accessibilité n'en disaient rien : ils
+ne mesurent pas les écarts.
+
+### Constat mesuré
+
+- **Cause** : titres, paragraphes et listes n'ont pas de marge à eux (`app/styles/base.css`) ; c'est à la page de donner
+  son rythme. Les pages de contenu (`.sections-contenu`, `.prose`) et les outils (`.outil`) ont le leur. Les 35 écrans
+  de `app/compte`, `app/mon-espace`, `app/communaute` et `app/administration` n'en avaient pas.
+- **Mesure** : l'écart entre chaque bloc et le précédent a été relevé à chaque contrôle des parcours navigateur, joués
+  sur PostgreSQL, sur ordinateur et sur téléphone émulé, soit 220 états de ces 35 écrans. Avant : 1 058 blocs à moins de
+  8 px du précédent, dont 994 à 0 px. Après : aucun, sur les mêmes états. Trois couples, serrés exprès, ne sont pas
+  comptés : le fil d'Ariane et le surtitre (6 px, sur tout le site), un libellé et sa valeur, un volet dépliable et son
+  contenu.
+
+### Une règle par écran
+
+- **Choix** : le conteneur de chaque écran porte la classe `pile` (`app/styles/espace.css`), qui met 16 px entre deux
+  blocs, 24 px avant un sous-titre et 48 px avant un titre ou autour d'une section. Ce sont des jetons existants, et 48
+  px est déjà l'écart entre les sections des pages de contenu.
+- **Raison** : l'écart dépend de la place d'un bloc dans l'écran, pas du bloc. Un bloc ajouté plus tard est espacé sans
+  que personne ait à y penser.
+- **Écarté** : rendre leurs marges aux titres et aux paragraphes dans `base.css`. Toutes les pages publiques, alignées
+  sur la maquette validée, auraient bougé.
+- **Avis sans JavaScript** : les pages ouvertes par le lien d'un courriel portent un avis qui ne s'affiche que sans
+  JavaScript. Il est séparé du formulaire quand il s'affiche, et ne décale rien le reste du temps.
+
+### Autres défauts corrigés
+
+Vus sur les mêmes captures, dans les deux langues sauf mention contraire :
+
+- **Chiffres d'une sortie** : distance, durée et allure étaient décalées de 40 px sous leur libellé (marge d'origine du
+  navigateur).
+- **Commentaire** : la date était rejetée au bord droit de la carte ; elle suit maintenant le pseudo.
+- **Champ à corriger** : seuls les champs d'une ligne prenaient la bordure d'erreur. Les listes et les zones de texte
+  refusées la prennent aussi ; le message sous le champ ne change pas.
+- **Encadrés et semaines d'un plan** : titre, texte, liste et boutons d'un même encadré ne se touchent plus.
+- **Modération** : le défaut inverse. Ses deux parties étaient séparées par environ 200 px de vide sur ordinateur ;
+  elles le sont par 48 px, comme sur les autres écrans.
+- **Pages publiques** : phase, barre et texte du minuteur d'intervalles ; nombre de résultats et cartes de la
+  vidéothèque ; phrase et séances de chaque semaine du plan d'exemple ; et, en anglais seulement, avis de traduction et
+  badge de l'en-tête. Comparés bloc par bloc entre les deux mesures, les autres écarts de ces pages n'ont pas bougé.
+- **Textes de l'équipe** : deux phrases de la page des coachs supposaient le genre de l'athlète ; elles ne le font plus.
+
+### Contrôle permanent
+
+- **Choix** : la fonction de contrôle des parcours, recopiée dans six fichiers, est maintenant unique
+  (`tests/e2e/controles.ts`). À chacun de ses 110 appels, elle vérifie l'accessibilité (WCAG 2.2 AA), comme avant, et
+  l'espacement : au moins 8 px entre deux blocs, 24 px avant un titre ou une section, une valeur alignée sous son
+  libellé. Un test unitaire (`tests/unit/espacement.test.ts`) exige que chaque écran porte la règle. La modification
+  d'une sortie, le seul de ces écrans qu'aucun parcours ne contrôlait, l'est maintenant.
+- **Erreurs volontaires** : vingt-quatre erreurs introduites une à une font chacune échouer au moins un test, quatre
+  dans le test unitaire et vingt dans des versions construites, jouées dans un navigateur. L'une d'elles est d'abord
+  passée : le parcours qui vérifie que l'avis sans JavaScript ne décale pas la page mesurait depuis un repère qui
+  bougeait avec elle. Il mesure maintenant depuis le début de la zone.
+- **Limite** : ce contrôle voit les écarts, pas l'équilibre d'une page. Après un changement de style, les captures
+  restent à relire à l'œil.
+- **Retour arrière** : annuler le commit suffit. Aucune donnée, aucune migration, aucune dépendance ne change.

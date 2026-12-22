@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import AxeBuilder from '@axe-core/playwright';
 import { devices, expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
+import { verifierAccessibilite } from './controles';
 import { FICHIER_GPX, gpxFictif } from './fichiers';
 
 /**
@@ -29,12 +29,6 @@ async function ouvrir(browser: Browser, testInfo: TestInfo): Promise<Session> {
     extraHTTPHeaders: { 'x-forwarded-for': adresseDeTest() },
   });
   return { contexte, page: await contexte.newPage() };
-}
-
-async function verifierAccessibilite(page: Page): Promise<void> {
-  await expect(page).toHaveTitle(/RUNAX/);
-  const resultat = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-  expect(resultat.violations.map((violation) => violation.id)).toEqual([]);
 }
 
 /** Remplit le formulaire d'inscription, sans l'envoyer. */

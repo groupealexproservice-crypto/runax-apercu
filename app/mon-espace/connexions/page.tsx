@@ -31,7 +31,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap">
+        <div className="wrap pile">
           <div className="grid grid--2">
             {FOURNISSEURS.map((f) => (
               <article className="card" key={f.id}>

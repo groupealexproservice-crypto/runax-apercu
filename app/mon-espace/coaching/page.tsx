@@ -48,7 +48,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
         ]}
       />
       <section className="sec">
-        <div className="wrap">
+        <div className="wrap pile">
           {avisTexte ? <MessageForm etat={{ reussi: true, message: avisTexte }} id="avis-coaching" /> : null}
           <HealthNote />
           {coach ? (

@@ -1,0 +1,25 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/** Écrans faits de blocs posés l'un sous l'autre : compte, Mon espace, communauté, équipe. */
+const DOSSIERS = ['app/compte', 'app/mon-espace', 'app/communaute', 'app/administration'];
+
+describe('rythme vertical des écrans (app/styles/espace.css, « pile »)', () => {
+  it('chaque écran le porte : sans lui, ses blocs collent les uns aux autres', () => {
+    const pages = DOSSIERS.flatMap((dossier) =>
+      readdirSync(dossier, { recursive: true, encoding: 'utf8' })
+        .filter((fichier) => path.basename(fichier) === 'page.tsx')
+        .map((fichier) => path.join(dossier, fichier)),
+    );
+    expect(pages.length).toBeGreaterThanOrEqual(35);
+    for (const page of pages) {
+      const conteneurs = readFileSync(page, 'utf8').match(/className="wrap[^"]*"/g) ?? [];
+      expect(conteneurs, page).not.toEqual([]);
+      expect(
+        conteneurs.filter((conteneur) => !/[ "]pile[ "]/.test(conteneur)),
+        page,
+      ).toEqual([]);
+    }
+  });
+});

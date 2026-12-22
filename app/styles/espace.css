@@ -34,6 +34,29 @@
   background: var(--accent-soft);
 }
 
+/* Rythme vertical des écrans (compte, Mon espace, communauté, équipe). Titres, paragraphes et listes n'ont pas de
+   marge (base.css) : sans ces règles, chaque bloc colle au précédent. Les pages de contenu et les outils ont le leur
+   (.sections-contenu, .prose, .outil). Contrôlé par tests/unit/espacement.test.ts et tests/e2e/controles.ts. */
+.pile > * + *,
+.pile > section > * + * {
+  margin-top: var(--sp-4);
+}
+.pile > * + section,
+.pile > section + *,
+.pile > * + h2 {
+  margin-top: var(--sp-7);
+}
+.pile > section > * + h3 {
+  margin-top: var(--sp-5);
+}
+/* <noscript> ne s'affiche que sans JavaScript : sinon, il ne décale pas le formulaire qui le suit. */
+.pile > noscript + * {
+  margin-top: 0;
+}
+.pile > noscript > * {
+  margin-bottom: var(--sp-4);
+}
+
 /* Listes et cartes */
 .liste-sorties,
 .liste-commentaires,
@@ -90,7 +113,8 @@
   color: var(--muted);
   font-size: var(--fs-sm);
 }
-.carte-sortie__chiffres strong {
+.carte-sortie__chiffres dd {
+  margin: 0;
   color: var(--chalk);
   font-weight: 600;
 }
@@ -112,8 +136,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-1) var(--sp-3);
+  gap: var(--sp-1) var(--sp-2);
   color: var(--muted-2);
   font-size: var(--fs-sm);
 }

@@ -1,16 +1,13 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { sitePages } from '../../lib/navigation';
+import { verifierAccessibilite } from './controles';
 
 test.describe('Pages publiées : réponse et accessibilité', () => {
   for (const page of sitePages) {
     test(`${page.href} répond 200 sans violation WCAG 2.2 AA`, async ({ page: navigateur }) => {
       const reponse = await navigateur.goto(page.href);
       expect(reponse?.status()).toBe(200);
-      const resultat = await new AxeBuilder({ page: navigateur })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-        .analyze();
-      expect(resultat.violations).toEqual([]);
+      await verifierAccessibilite(navigateur);
     });
   }
 });

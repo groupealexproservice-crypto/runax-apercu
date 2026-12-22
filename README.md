@@ -90,7 +90,7 @@ migrée.
 
 ## Structure
 
-- `app/` : routes (App Router) et styles (`app/styles/*.css`).
+- `app/` : routes (App Router) et styles (`app/styles/*.css`). Le conteneur de chaque écran de compte, de Mon espace, de la communauté et de l'équipe porte la classe `pile`, qui espace ses blocs.
 - `app/[...slug]/` : pages de contenu rendues depuis le registre `lib/contenu/`.
 - `app/compte/`, `app/mon-espace/`, `app/communaute/`, `app/administration/` : comptes, journal, communauté et administration.
 - `components/` : interface, outils, en-tête et pied, bandeau, Alex, et formulaires des comptes, du journal et de la communauté.

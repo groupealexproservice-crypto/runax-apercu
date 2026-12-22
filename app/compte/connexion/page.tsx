@@ -37,7 +37,7 @@ export default async function Page({
         crumbs={[{ href: '/', label: t('nav.home') }, { label: t('account.signIn.title') }]}
       />
       <section className="sec">
-        <div className="wrap--narrow">
+        <div className="wrap--narrow pile">
           {reinitialise === '1' ? (
             <p className="form-status form-status--ok" role="status">
               {t('account.signIn.passwordSaved')}

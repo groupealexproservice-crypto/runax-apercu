@@ -42,7 +42,7 @@ export default async function Page() {
         crumbs={[{ href: '/', label: getT(langue)('nav.home') }, { label: textesEspace[langue].fil.espace }]}
       />
       <section className="sec">
-        <div className="wrap">
+        <div className="wrap pile">
           {profil && profil.courrielVerifieLe === null ? (
             <p className="callout callout--warn" role="note">
               <strong>{t.confirmerFort}</strong> {t.confirmerSuite}{' '}

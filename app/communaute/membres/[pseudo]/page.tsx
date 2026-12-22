@@ -46,7 +46,7 @@ export default async function Page({ params }: { params: Promise<{ pseudo: strin
         ]}
       />
       <section className="sec">
-        <div className="wrap">
+        <div className="wrap pile">
           <p className="small">{remplir(t.membreDepuis, { date: formaterJour(profil.creeLe, langue) })}</p>
           {profil.estMoi ? (
             <p className="callout">

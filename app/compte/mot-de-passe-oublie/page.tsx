@@ -32,7 +32,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow">
+        <div className="wrap--narrow pile">
           <FormulaireMotDePasseOublie />
           <p className="small">
             {texteRiche(t('account.forgot.validity', { minutes: VALIDITE_LIEN_MINUTES.reinitialisation }), {

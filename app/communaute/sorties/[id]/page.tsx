@@ -49,7 +49,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow">
+        <div className="wrap--narrow pile">
           {sortie.masquee && sortie.estAuteur ? (
             <p className="callout callout--warn">
               {t.masquee} <Lien href="/mon-espace/moderation">{t.contester}</Lien>

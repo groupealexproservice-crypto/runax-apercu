@@ -68,7 +68,7 @@ export default async function Page({ params, searchParams }: Props) {
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow">
+        <div className="wrap--narrow pile">
           <p>
             <Badge variant="example">{affichage.badge}</Badge>
           </p>

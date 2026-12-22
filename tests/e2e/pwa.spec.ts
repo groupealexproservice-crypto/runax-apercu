@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import AxeBuilder from '@axe-core/playwright';
 import { devices, expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
+import { verifierAccessibilite } from './controles';
 
 /**
  * Application installable (A5) : manifeste et icônes, service worker, page hors ligne en mode avion simulé, et aucune
@@ -64,11 +64,6 @@ async function contenuDesCaches(page: Page): Promise<EntreeDeCache[]> {
     }
     return entrees;
   });
-}
-
-async function verifierAccessibilite(page: Page): Promise<void> {
-  const resultat = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-  expect(resultat.violations.map((violation) => violation.id)).toEqual([]);
 }
 
 async function seDeconnecter(page: Page): Promise<void> {

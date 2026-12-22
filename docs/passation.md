@@ -1,8 +1,8 @@
 # Passation de la plateforme
 
-_Mise à jour : 22 décembre 2026, vers 15 h 40 UTC, après la seizième partie de l'interface en anglais (page d'une sortie
-partagée et profil d'un membre). Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique
-des conversations. Il est mis à jour à la fin de chaque étape._
+_Mise à jour : 22 décembre 2026, vers 16 h 25 UTC, après l'espacement des écrans de compte, de Mon espace, de la
+communauté et de l'équipe. Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique des
+conversations. Il est mis à jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
 changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`, sans modifier le code
@@ -125,26 +125,27 @@ dans `docs/decisions.md`.
 | Interface en anglais (14e partie) : Mon espace (plans, coaching)          | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `0f03920`                                                        |
 | Dates affichées : jour et heure de Montréal                               | Fait (une personne d'un autre pays lit l'heure de Montréal)          | `1e0176a`                                                        |
 | Interface en anglais (15e partie) : modération et espace coach            | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `6f41fb3`                                                        |
-| Interface en anglais (16e partie) : sortie partagée et profil d'un membre | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | voir `git log` (commit « Interface en anglais (16e partie) »)    |
+| Interface en anglais (16e partie) : sortie partagée et profil d'un membre | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `75f97bc`                                                        |
+| Espacement des écrans (compte, Mon espace, communauté, équipe)            | Fait                                                                 | voir `git log` (commit « Espacement des écrans »)                |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 22 décembre 2026, après la sortie partagée et le profil d'un membre en anglais)
+## 5. Tests et résultats (dernière mesure : 22 décembre 2026, après l'espacement des écrans)
 
 La répétition de migration et l'exercice de restauration ont été refaits après la correction de l'outil de migration ;
 les étapes suivantes (générateur de plan, plans et coaching en anglais, dates affichées, modération et espace coach en
-anglais, sortie partagée et profil d'un membre en anglais) ne changent ni le schéma de la base, ni l'outil de migration,
-ni les sauvegardes. Depuis la migration 0009 (langue du texte lu avec chaque accord), les données fictives comptent un
-accord donné sur le texte anglais.
+anglais, sortie partagée et profil d'un membre en anglais, espacement des écrans) ne changent ni le schéma de la base,
+ni l'outil de migration, ni les sauvegardes. Depuis la migration 0009 (langue du texte lu avec chaque accord), les
+données fictives comptent un accord donné sur le texte anglais.
 
 | Suite                                                    | Résultat                                                                                                                                                                                              |
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                                                                             |
-| Tests unitaires (`npm test`)                             | 940 réussis, 52 fichiers                                                                                                                                                                              |
+| Tests unitaires (`npm test`)                             | 941 réussis, 53 fichiers                                                                                                                                                                              |
 | Tests PostgreSQL (`npm run test:postgres`)               | 221 réussis, 19 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                           |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0009), dont trois cas de langue                                                                                                              |
-| Parcours navigateur (`npm run e2e`)                      | 284 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 272 sur le fichier JSON, où sept parcours propres à PostgreSQL (14 essais) sont sautés ; second serveur avec `fr,en` |
+| Parcours navigateur (`npm run e2e`)                      | 288 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 276 sur le fichier JSON, où sept parcours propres à PostgreSQL (14 essais) sont sautés ; second serveur avec `fr,en` |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée)                                                        |
 | Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 210 lignes : sauvegarde 0,78 s, restauration vérifiée 1,14 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)                                                          |
 
@@ -447,10 +448,17 @@ fermé montré vide, page indexée ; texte français changé ; dans le navigateu
 page non relue après un commentaire ou un profil enregistré, bravo donné sans que le bouton le dise, bulles du
 navigateur à la place des messages de la page.
 
-Dernière CI verte mesurée avant ce commit : `6f41fb3`, modération et espace coach en anglais (exécution 51087129573 :
-904 unitaires, 216 PostgreSQL, parcours 268 sur le fichier JSON et 280 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20,
-exercice de restauration sur 50 210 lignes : restauration vérifiée 0,87 s). La CI de chaque commit poussé est visible
-dans l'onglet Actions du dépôt.
+Pour l'espacement des écrans, vingt-quatre erreurs volontaires (quatre dans le test unitaire, vingt dans des versions
+construites, jouées dans un navigateur) font chacune échouer au moins un test : écran sans la règle, ou un seul de ses
+conteneurs ; écart retiré entre deux blocs, autour d'une section, avant un titre ou un sous-titre, dans un encadré, une
+semaine de plan, le minuteur, la vidéothèque ou l'en-tête anglais ; avis sans JavaScript collé au formulaire, ou qui
+décale la page quand JavaScript marche ; chiffre décalé sous son libellé ; date d'un commentaire rejetée au bord de la
+carte ; liste ou zone de texte à corriger sans bordure d'erreur.
+
+Dernière CI verte mesurée avant ce commit : `75f97bc`, page d'une sortie partagée et profil d'un membre en anglais
+(exécution 51098502535 : 940 unitaires, 221 PostgreSQL, parcours 272 sur le fichier JSON et 284 sur PostgreSQL,
+démarrage 18 sur 18 et 20 sur 20, exercice de restauration sur 50 210 lignes : restauration vérifiée 0,93 s). La CI de
+chaque commit poussé est visible dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
 port 2525, rien ne sort de la machine) : confirmation de l'adresse, mot de passe oublié, lien déjà servi, courriel en
@@ -558,6 +566,16 @@ de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, sect
 
 Fait depuis la mise à jour précédente :
 
+- **Espacement des écrans** (compte, Mon espace, communauté, équipe) : leurs blocs se touchaient, parce que titres,
+  paragraphes et listes n'ont pas de marge à eux et que ces 35 pages n'avaient pas de rythme commun. Une règle par écran
+  (`pile`, `app/styles/espace.css`) les espace ; mesuré sur 220 états, bureau et mobile : 1 058 blocs à moins de 8 px du
+  précédent avant, aucun après. Corrigés en même temps : chiffres d'une sortie décalés sous leur libellé, date d'un
+  commentaire rejetée au bord de la carte, bordure d'erreur absente des listes et des zones de texte ; les deux parties
+  de Modération rapprochées ; minuteur, vidéothèque, semaines du plan d'exemple et en-tête des pages anglaises, seuls
+  changements sur les pages publiques. Les parcours navigateur contrôlent maintenant ces écarts avec l'accessibilité
+  (`tests/e2e/controles.ts`), y compris sur la modification d'une sortie, qu'aucun ne contrôlait. Deux textes de
+  l'équipe ne supposent plus le genre de l'athlète. Aucune migration, aucune donnée changée. Choix et raisons :
+  `docs/decisions.md`, « Espacement des écrans ».
 - **Interface en anglais, 16e partie : page d'une sortie partagée et profil d'un membre** (éteinte par défaut) :
   `/en/communaute/sorties/…` et `/en/communaute/membres/…` répondent en anglais, hors indexation dans les deux langues.
   Toutes les pages lues par les membres existent maintenant en anglais, sauf Athlète et coach, qui attend la validation

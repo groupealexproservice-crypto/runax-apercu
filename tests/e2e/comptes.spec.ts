@@ -1,6 +1,15 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import AxeBuilder from '@axe-core/playwright';
-import { devices, expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
+import {
+  devices,
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type BrowserContextOptions,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
+import { verifierAccessibilite } from './controles';
 import { attendreCourriel, courrielsPour, lienDe } from './courriels';
 
 /**
@@ -20,14 +29,19 @@ interface Session {
   page: Page;
 }
 
-const PAGES_PUBLIQUES_COMPTE = [
-  '/compte/inscription',
-  '/compte/connexion',
-  '/compte/mot-de-passe-oublie',
+/** Pages ouvertes par le lien d'un courriel : son jeton est lu dans le navigateur, jamais envoyé avec l'adresse. */
+const PAGES_OUVERTES_PAR_UN_LIEN = [
   '/compte/reinitialiser',
   '/compte/verifier',
   '/compte/changer-adresse',
   '/compte/retablir-adresse',
+] as const;
+
+const PAGES_PUBLIQUES_COMPTE = [
+  '/compte/inscription',
+  '/compte/connexion',
+  '/compte/mot-de-passe-oublie',
+  ...PAGES_OUVERTES_PAR_UN_LIEN,
 ] as const;
 
 function nouveauMotDePasse(): string {
@@ -49,10 +63,11 @@ function aujourdhuiMontreal(): string {
   }).format(new Date());
 }
 
-async function ouvrir(browser: Browser, testInfo: TestInfo): Promise<Session> {
+async function ouvrir(browser: Browser, testInfo: TestInfo, options?: BrowserContextOptions): Promise<Session> {
   const appareil = testInfo.project.name === 'mobile' ? devices['Pixel 7'] : devices['Desktop Chrome'];
   const contexte = await browser.newContext({
     ...appareil,
+    ...options,
     locale: 'fr-CA',
     baseURL: testInfo.project.use.baseURL,
     extraHTTPHeaders: { 'x-forwarded-for': adresseDeTest() },
@@ -63,13 +78,6 @@ async function ouvrir(browser: Browser, testInfo: TestInfo): Promise<Session> {
 /** Premier passage sur un nouveau navigateur : le bandeau de témoins est affiché et on le refuse. */
 async function refuserTemoins(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Tout refuser' }).click();
-}
-
-async function verifierAccessibilite(page: Page): Promise<void> {
-  // Après une navigation côté client (action de formulaire), on attend le titre de la page avant l'analyse.
-  await expect(page).toHaveTitle(/RUNAX/);
-  const resultat = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-  expect(resultat.violations.map((violation) => violation.id)).toEqual([]);
 }
 
 async function inscrire(page: Page, compte: CompteTest): Promise<void> {
@@ -122,6 +130,36 @@ test.describe('Comptes : pages publiques', () => {
         await verifierAccessibilite(session.page);
       } finally {
         await session.contexte.close();
+      }
+    });
+  }
+
+  for (const javaScriptEnabled of [false, true]) {
+    const titre = javaScriptEnabled
+      ? 'avec JavaScript, l’avis réservé aux navigateurs sans JavaScript ne décale pas la page'
+      : 'sans JavaScript, la page ouverte par un lien reçu le dit, au-dessus de son formulaire';
+    test(titre, async ({ browser }, testInfo) => {
+      const { contexte, page } = await ouvrir(browser, testInfo, { javaScriptEnabled });
+      try {
+        for (const chemin of PAGES_OUVERTES_PAR_UN_LIEN) {
+          await page.goto(chemin);
+          const avis = page.locator('main .pile > noscript > p');
+          await expect(avis).toHaveCount(javaScriptEnabled ? 0 : 1);
+          if (!javaScriptEnabled) await expect(avis).toContainText('Cette page a besoin de JavaScript');
+          // Écart entre le premier bloc et l'avis s'il est affiché, sinon le début de la zone. Le conteneur ne peut pas
+          // servir de repère : la marge de son premier bloc le déplace avec lui.
+          const ecart = await page.locator('main .pile').evaluate((pile) => {
+            const bloc = pile.querySelector(':scope > :not(noscript)')!.getBoundingClientRect();
+            const avis = pile.querySelector('noscript > p')?.getBoundingClientRect().bottom;
+            const zone = pile.parentElement!;
+            const debut = zone.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(zone).paddingTop);
+            return bloc.top - (avis ?? debut);
+          });
+          // Au demi-pixel près.
+          expect(ecart, chemin).toBeCloseTo(javaScriptEnabled ? 0 : 16, 0);
+        }
+      } finally {
+        await contexte.close();
       }
     });
   }
@@ -207,6 +245,11 @@ test('une sortie se partage avec consentement, la communauté réagit, l’admin
     await autreSession.page.getByRole('button', { name: 'Publier le commentaire' }).click();
     await expect(autreSession.page.getByRole('status').filter({ hasText: 'Commentaire publié.' })).toBeVisible();
     await expect(autreSession.page.getByText(commentaire)).toBeVisible();
+    // La date suit le pseudo, sans être rejetée au bord droit de la carte.
+    const entete = autreSession.page.locator('.commentaire__entete');
+    const pseudoAffiche = await entete.locator('strong').boundingBox();
+    const dateAffichee = await entete.locator('time').boundingBox();
+    expect(dateAffichee!.x - pseudoAffiche!.x - pseudoAffiche!.width).toBeLessThan(40);
 
     const signalement = autreSession.page.locator('section[aria-labelledby="signaler-titre"] details.signalement');
     await signalement.locator('summary').click();

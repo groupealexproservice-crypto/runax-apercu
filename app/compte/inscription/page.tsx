@@ -36,7 +36,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow">
+        <div className="wrap--narrow pile">
           <FormulaireInscription pays={paysProposes(langue)} />
           <p className="small">
             {texteRiche(t('account.signUp.alreadyMember'), {

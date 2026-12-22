@@ -46,7 +46,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow">
+        <div className="wrap--narrow pile">
           <section aria-labelledby="adresse-titre">
             <h2 id="adresse-titre">{t.adresse}</h2>
             <p className="adresse-courriel">{usager.courriel}</p>

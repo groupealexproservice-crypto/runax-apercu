@@ -40,7 +40,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap">
+        <div className="wrap pile">
           {athletes.length === 0 ? (
             <p className="callout">{t.aucun}</p>
           ) : (

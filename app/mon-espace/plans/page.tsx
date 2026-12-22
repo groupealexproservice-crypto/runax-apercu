@@ -44,7 +44,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap">
+        <div className="wrap pile">
           {plans.length === 0 ? (
             <p>{t.liste.aucun}</p>
           ) : (

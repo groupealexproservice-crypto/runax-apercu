@@ -25,7 +25,7 @@ export default async function Page() {
         crumbs={[{ href: '/', label: t('nav.home') }, { label: t('account.restore.metaTitle') }]}
       />
       <section className="sec">
-        <div className="wrap--narrow">
+        <div className="wrap--narrow pile">
           <noscript>
             <p className="form-status form-status--error">{t('account.needsJavascript')}</p>
           </noscript>

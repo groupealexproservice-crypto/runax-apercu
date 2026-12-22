@@ -15,6 +15,12 @@
 Toutes les routes sont rendues à la requête (`connection()` dans `app/layout.tsx`). Ce choix est imposé par le nonce du
 CSP : un nonce n'existe qu'au rendu dynamique.
 
+Titres, paragraphes et listes n'ont pas de marge à eux (`app/styles/base.css`) : le conteneur de la page donne le rythme
+vertical. Ce sont `.sections-contenu` et `.prose` pour les pages de contenu, `.outil` pour les outils et `.pile`
+(`app/styles/espace.css`) pour les écrans de compte, de Mon espace, de la communauté et de l'équipe. Un test unitaire
+exige `.pile` sur chacun de ces écrans, et les parcours navigateur refusent deux blocs collés, avec la même fonction que
+l'accessibilité (`tests/e2e/controles.ts`).
+
 ## Langues
 
 Le français est servi sans préfixe ; l'anglais, sous `/en/…`, seulement si `RUNAX_LANGUES` le contient (éteint par

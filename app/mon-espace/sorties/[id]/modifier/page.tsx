@@ -40,7 +40,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow">
+        <div className="wrap--narrow pile">
           <FormulaireSortie
             action={enregistrerSortie}
             valeurs={{

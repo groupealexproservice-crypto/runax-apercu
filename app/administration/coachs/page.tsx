@@ -37,7 +37,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Coachs et affectations' }]}
       />
       <section className="sec">
-        <div className="wrap">
+        <div className="wrap pile">
           {avisTexte ? <MessageForm etat={{ reussi: true, message: avisTexte }} id="avis-coaching" /> : null}
           <p className="small">
             <Link href="/administration/signalements">Signalements</Link> ·{' '}
@@ -73,8 +73,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
 
           <h2>Proposer une affectation</h2>
           <p className="small">
-            La proposition reste en attente jusqu’à l’accord de l’athlète. Sans son accord, le coach ne voit rien
-            d’elle.
+            La proposition reste en attente jusqu’à l’accord de l’athlète. Sans cet accord, le coach n’a accès à aucune
+            donnée.
           </p>
           <FormulaireAffectation />
 

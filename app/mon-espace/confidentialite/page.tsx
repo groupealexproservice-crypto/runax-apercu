@@ -40,7 +40,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap--narrow">
+        <div className="wrap--narrow pile">
           <section aria-labelledby="export-titre">
             <h2 id="export-titre">{t.exportTitre}</h2>
             <p>{t.exportTexte}</p>

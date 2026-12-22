@@ -128,7 +128,7 @@ export function Intervalles() {
       </div>
 
       {etatMin !== null ? (
-        <div aria-live="polite" role="status">
+        <div className="minuteur" aria-live="polite" role="status">
           {termine ? (
             <div className="phase phase--recuperation">
               <p className="phase__titre">{t.termine}</p>

@@ -36,7 +36,7 @@ export default async function Page() {
         ]}
       />
       <section className="sec">
-        <div className="wrap">
+        <div className="wrap pile">
           <div className="btn-row">
             <Lien className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
               {textes.tableau.ajouter}

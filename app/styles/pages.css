@@ -146,6 +146,11 @@
   text-align: center;
   color: var(--chalk);
 }
+/* Phase en cours du minuteur : repère, temps restant, avancement, répétitions restantes. */
+.minuteur {
+  display: grid;
+  gap: var(--sp-3);
+}
 .phase {
   border-radius: var(--r-md);
   padding: var(--sp-5);
@@ -353,6 +358,7 @@
   border-radius: var(--r-lg);
   padding: var(--sp-5);
 }
+.plan-semaine h2,
 .plan-semaine h3 {
   font-size: var(--fs-xl);
   margin-bottom: var(--sp-3);
@@ -363,6 +369,10 @@
   margin: 0;
   display: grid;
   gap: var(--sp-3);
+}
+/* Le premier trait de la liste ne souligne pas la phrase qui la précède. */
+.plan-semaine p + ol {
+  margin-top: var(--sp-3);
 }
 .plan-semaine li {
   border-top: 1px solid var(--line);
@@ -381,6 +391,9 @@
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   align-items: end;
   margin-bottom: var(--sp-6);
+}
+.video-filtres + .outil__etiquette {
+  margin-bottom: var(--sp-4);
 }
 .video-liste {
   display: grid;
