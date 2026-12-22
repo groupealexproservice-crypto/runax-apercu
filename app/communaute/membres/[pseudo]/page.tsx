@@ -1,20 +1,28 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CarteSortie } from '@/components/espace/CarteSortie';
 import { FormulaireSignalement } from '@/components/communaute/FormulaireSignalement';
+import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { bloquerMembre } from '@/lib/actions/communaute';
 import { libelleType } from '@/lib/domain/sorties';
 import { formaterJour } from '@/lib/domain/validation';
+import { getT } from '@/lib/i18n/messages';
+import { accorder, remplir } from '@/lib/i18n/remplir';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesCommunaute } from '@/lib/i18n/textes/communaute';
 import { profilPublic } from '@/lib/serveur/communaute';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Profil de membre',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts, chemin dynamique), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: textesCommunaute[await langueDeLaRequete()].profil.metaTitre,
+    robots: { index: false, follow: false },
+  };
+}
 
+/** Le pseudo, la présentation et le titre des sorties restent tels que la personne les a écrits. */
 export default async function Page({ params }: { params: Promise<{ pseudo: string }> }) {
   const { pseudo } = await params;
   const usager = await usagerCourant();
@@ -22,32 +30,33 @@ export default async function Page({ params }: { params: Promise<{ pseudo: strin
   const profil = await profilPublic(vue, decodeURIComponent(pseudo));
   // Un profil fermé et un profil inexistant reçoivent la même réponse : on ne révèle pas qui existe.
   if (!profil) notFound();
-  const adresse = `/communaute/membres/${encodeURIComponent(profil.pseudo)}`;
+  const langue = await langueDeLaRequete();
+  const { metaTitre: communaute, profil: t, carte, blocage } = textesCommunaute[langue];
 
   return (
     <>
       <PageHero
-        kicker="Profil"
+        kicker={t.kicker}
         title={profil.pseudo}
-        lead={profil.biographie || 'Pas encore de présentation.'}
+        lead={profil.biographie || t.sansPresentation}
         crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/communaute', label: 'Communauté' },
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/communaute', label: communaute },
           { label: profil.pseudo },
         ]}
       />
       <section className="sec">
         <div className="wrap">
-          <p className="small">Membre depuis le {formaterJour(profil.creeLe, 'fr')}.</p>
+          <p className="small">{remplir(t.membreDepuis, { date: formaterJour(profil.creeLe, langue) })}</p>
           {profil.estMoi ? (
             <p className="callout">
-              C’est votre page publique. <Link href="/mon-espace/profil">Modifier mon profil</Link>
+              {t.pagePublique} <Lien href="/mon-espace/profil">{t.modifier}</Lien>
             </p>
           ) : null}
 
-          <h2>Sorties partagées</h2>
+          <h2>{t.sorties}</h2>
           {profil.sorties.length === 0 ? (
-            <p>Aucune sortie partagée pour l’instant.</p>
+            <p>{t.aucuneSortie}</p>
           ) : (
             <ul className="liste-sorties">
               {profil.sorties.map((s) => (
@@ -55,14 +64,16 @@ export default async function Page({ params }: { params: Promise<{ pseudo: strin
                   <CarteSortie
                     href={`/communaute/sorties/${s.id}`}
                     titre={s.titre}
-                    type={libelleType(s.type)}
+                    type={libelleType(s.type, langue)}
                     date={s.date}
                     distanceM={s.distanceM}
                     dureeS={s.dureeS}
                     allure={s.allure}
+                    langue={langue}
                     pied={
                       <span>
-                        {s.nbBravos} bravo(s) · {s.nbCommentaires} commentaire(s)
+                        {accorder(carte.bravos, s.nbBravos, langue)} ·{' '}
+                        {accorder(carte.commentaires, s.nbCommentaires, langue)}
                       </span>
                     }
                   />
@@ -73,15 +84,15 @@ export default async function Page({ params }: { params: Promise<{ pseudo: strin
 
           {usager && !profil.estMoi ? (
             <section aria-labelledby="actions-titre">
-              <h2 id="actions-titre">Signaler ou bloquer</h2>
-              <FormulaireSignalement cibleType="membre" cibleId={profil.id} libelle="ce profil" />
+              <h2 id="actions-titre">{blocage.titre}</h2>
+              <FormulaireSignalement cibleType="membre" cibleId={profil.id} />
               <form action={bloquerMembre} className="ligne-formulaire">
                 <input type="hidden" name="cibleId" value={profil.id} />
-                <input type="hidden" name="retour" value={adresse} />
                 <button type="submit" className="btn btn--ghost btn--sm">
-                  Bloquer {profil.pseudo}
+                  {remplir(blocage.bouton, { pseudo: profil.pseudo })}
                 </button>
               </form>
+              <p className="small">{blocage.effet}</p>
             </section>
           ) : null}
         </div>

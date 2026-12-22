@@ -1,8 +1,8 @@
 # Passation de la plateforme
 
-_Mise à jour : 22 décembre 2026, vers 14 h 50 UTC, après la quinzième partie de l'interface en anglais (modération et
-espace coach). Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique des conversations.
-Il est mis à jour à la fin de chaque étape._
+_Mise à jour : 22 décembre 2026, vers 15 h 40 UTC, après la seizième partie de l'interface en anglais (page d'une sortie
+partagée et profil d'un membre). Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique
+des conversations. Il est mis à jour à la fin de chaque étape._
 
 Le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule l'extension du domaine
 changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`, sans modifier le code
@@ -82,67 +82,69 @@ dans `docs/decisions.md`.
 
 ## 4. Travail fait et à faire (lot A et suite)
 
-| Étape                                                            | État                                                                 | Commits                                                          |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| A4 · Parcours navigateur dans la CI                              | Fait                                                                 | `3281a7c` (essai d'échec `fbc7d54`, annulé par `8a8c841`)        |
-| A1 (1re partie) · Couche d'envoi testable                        | Fait                                                                 | `4e60638`                                                        |
-| A2 · PostgreSQL local et en CI                                   | Fait (A2.1 à A2.6)                                                   | `a0122f3`, `aec0cfe`, `b41c678`, `8b75484`, `35a6680`, `de3d77e` |
-| Domaine réglable (le nom reste RUNAX)                            | Fait                                                                 | voir `git log` (commit « Domaine réglable »)                     |
-| A1 (2e partie) · Mot de passe, adresse, file                     | Fait                                                                 | voir `git log` (commit « A1 (2e partie) »)                       |
-| A3 · Sauvegarde chiffrée et restauration                         | Fait (planification et stockage externe : à la mise en ligne)        | voir `git log` (commit « A3 »)                                   |
-| A5 · Application installable (PWA)                               | Fait (essais sur vrais téléphones : à faire par une personne)        | voir `git log` (commit « A5 »)                                   |
-| Conformité C1 · âge, accords, santé, témoins                     | Fait                                                                 | voir `git log` (commit « C1 »)                                   |
-| Conformité C2 · modération motivée                               | Fait                                                                 | voir `git log` (commit « C2 »)                                   |
-| Conformité C3 · conservation, suppressions                       | Fait (garde des journaux chez l'hébergeur : à la mise en ligne)      | voir `git log` (commit « C3 »)                                   |
-| Conformité C4 · GPS à l'import                                   | Fait (essai sur un vrai téléphone : à faire par une personne)        | voir `git log` (commit « C4 »)                                   |
-| Brouillons juridiques FR et EN                                   | Fait (relecture par un juriste : à faire)                            | `f788e7f`                                                        |
-| Procédures de l'équipe (droits, incidents, modération)           | Fait, en brouillon (validation et noms : à faire)                    | `9f6015c`                                                        |
-| Outils de l'équipe (suppression d'un compte, sessions)           | Fait                                                                 | `69b7f1d`                                                        |
-| Liste de contrôle de mise en ligne                               | Fait : `docs/mise-en-ligne.md`                                       | `1459957`                                                        |
-| Plan de fusion dans `main`                                       | Proposé : `docs/plan-de-fusion.md` (aucune fusion sans accord écrit) | `8ca6653`                                                        |
-| Route de santé (`/api/sante`)                                    | Fait                                                                 | `f994121`                                                        |
-| Nouvel accord à la politique                                     | Fait                                                                 | `35e407e`                                                        |
-| Passage de design (partie décidée)                               | Fait (le reste attend des décisions de RUNAX)                        | `8631da7`                                                        |
-| Changement de l'adresse courriel                                 | Fait                                                                 | `f7da3cc`                                                        |
-| Avis d'incident de confidentialité (outil de l'équipe)           | Fait                                                                 | `ddf2582`                                                        |
-| Suite donnée à un profil signalé                                 | Fait                                                                 | `2842254`                                                        |
-| Limitation des tentatives partagée                               | Fait (avec PostgreSQL)                                               | `ff4a895`                                                        |
-| Interface en anglais (1re partie)                                | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `577903d`                                                        |
-| Interface en anglais (2e partie) : comptes                       | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `95c65b7`                                                        |
-| Interface en anglais (3e partie) : pages légales                 | Fait, éteinte par défaut (D7 ; relecture : RUNAX et juriste)         | `4bf1e20`                                                        |
-| Interface en anglais (4e partie) : rubrique RUNAX                | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `7d9a214`                                                        |
-| Interface en anglais (5e partie) : outils                        | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `1e32eda`                                                        |
-| Interface en anglais (6e partie) : cours                         | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `d6151ba`                                                        |
-| Interface en anglais (7e partie) : santé                         | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `91dafef`                                                        |
-| Interface en anglais (8e partie) : communauté                    | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `658aed0`                                                        |
-| Interface en anglais (9e partie) : import d'une sortie           | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `4f68cd2`                                                        |
-| Interface en anglais (10e partie) : générateur de plan           | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `85f8bbb`                                                        |
-| Interface en anglais (11e partie) : Mon espace (début)           | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `cf1697c`                                                        |
-| Interface en anglais (12e partie) : Mon espace (suite)           | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `b952d7c`                                                        |
-| Interface en anglais (13e partie) : Mon espace (confidentialité) | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `0ff4f69`                                                        |
-| Outil de migration : anciens signalements fermés                 | Fait (aucune donnée réelle concernée)                                | `e55021a`                                                        |
-| Générateur de plan : sortie longue du lundi                      | Fait (les plans enregistrés ne changent pas)                         | `4e40d95`                                                        |
-| Interface en anglais (14e partie) : Mon espace (plans, coaching) | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `0f03920`                                                        |
-| Dates affichées : jour et heure de Montréal                      | Fait (une personne d'un autre pays lit l'heure de Montréal)          | `1e0176a`                                                        |
-| Interface en anglais (15e partie) : modération et espace coach   | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | voir `git log` (commit « Interface en anglais (15e partie) »)    |
+| Étape                                                                     | État                                                                 | Commits                                                          |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| A4 · Parcours navigateur dans la CI                                       | Fait                                                                 | `3281a7c` (essai d'échec `fbc7d54`, annulé par `8a8c841`)        |
+| A1 (1re partie) · Couche d'envoi testable                                 | Fait                                                                 | `4e60638`                                                        |
+| A2 · PostgreSQL local et en CI                                            | Fait (A2.1 à A2.6)                                                   | `a0122f3`, `aec0cfe`, `b41c678`, `8b75484`, `35a6680`, `de3d77e` |
+| Domaine réglable (le nom reste RUNAX)                                     | Fait                                                                 | voir `git log` (commit « Domaine réglable »)                     |
+| A1 (2e partie) · Mot de passe, adresse, file                              | Fait                                                                 | voir `git log` (commit « A1 (2e partie) »)                       |
+| A3 · Sauvegarde chiffrée et restauration                                  | Fait (planification et stockage externe : à la mise en ligne)        | voir `git log` (commit « A3 »)                                   |
+| A5 · Application installable (PWA)                                        | Fait (essais sur vrais téléphones : à faire par une personne)        | voir `git log` (commit « A5 »)                                   |
+| Conformité C1 · âge, accords, santé, témoins                              | Fait                                                                 | voir `git log` (commit « C1 »)                                   |
+| Conformité C2 · modération motivée                                        | Fait                                                                 | voir `git log` (commit « C2 »)                                   |
+| Conformité C3 · conservation, suppressions                                | Fait (garde des journaux chez l'hébergeur : à la mise en ligne)      | voir `git log` (commit « C3 »)                                   |
+| Conformité C4 · GPS à l'import                                            | Fait (essai sur un vrai téléphone : à faire par une personne)        | voir `git log` (commit « C4 »)                                   |
+| Brouillons juridiques FR et EN                                            | Fait (relecture par un juriste : à faire)                            | `f788e7f`                                                        |
+| Procédures de l'équipe (droits, incidents, modération)                    | Fait, en brouillon (validation et noms : à faire)                    | `9f6015c`                                                        |
+| Outils de l'équipe (suppression d'un compte, sessions)                    | Fait                                                                 | `69b7f1d`                                                        |
+| Liste de contrôle de mise en ligne                                        | Fait : `docs/mise-en-ligne.md`                                       | `1459957`                                                        |
+| Plan de fusion dans `main`                                                | Proposé : `docs/plan-de-fusion.md` (aucune fusion sans accord écrit) | `8ca6653`                                                        |
+| Route de santé (`/api/sante`)                                             | Fait                                                                 | `f994121`                                                        |
+| Nouvel accord à la politique                                              | Fait                                                                 | `35e407e`                                                        |
+| Passage de design (partie décidée)                                        | Fait (le reste attend des décisions de RUNAX)                        | `8631da7`                                                        |
+| Changement de l'adresse courriel                                          | Fait                                                                 | `f7da3cc`                                                        |
+| Avis d'incident de confidentialité (outil de l'équipe)                    | Fait                                                                 | `ddf2582`                                                        |
+| Suite donnée à un profil signalé                                          | Fait                                                                 | `2842254`                                                        |
+| Limitation des tentatives partagée                                        | Fait (avec PostgreSQL)                                               | `ff4a895`                                                        |
+| Interface en anglais (1re partie)                                         | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `577903d`                                                        |
+| Interface en anglais (2e partie) : comptes                                | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `95c65b7`                                                        |
+| Interface en anglais (3e partie) : pages légales                          | Fait, éteinte par défaut (D7 ; relecture : RUNAX et juriste)         | `4bf1e20`                                                        |
+| Interface en anglais (4e partie) : rubrique RUNAX                         | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `7d9a214`                                                        |
+| Interface en anglais (5e partie) : outils                                 | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `1e32eda`                                                        |
+| Interface en anglais (6e partie) : cours                                  | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `d6151ba`                                                        |
+| Interface en anglais (7e partie) : santé                                  | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `91dafef`                                                        |
+| Interface en anglais (8e partie) : communauté                             | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `658aed0`                                                        |
+| Interface en anglais (9e partie) : import d'une sortie                    | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `4f68cd2`                                                        |
+| Interface en anglais (10e partie) : générateur de plan                    | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `85f8bbb`                                                        |
+| Interface en anglais (11e partie) : Mon espace (début)                    | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `cf1697c`                                                        |
+| Interface en anglais (12e partie) : Mon espace (suite)                    | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `b952d7c`                                                        |
+| Interface en anglais (13e partie) : Mon espace (confidentialité)          | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `0ff4f69`                                                        |
+| Outil de migration : anciens signalements fermés                          | Fait (aucune donnée réelle concernée)                                | `e55021a`                                                        |
+| Générateur de plan : sortie longue du lundi                               | Fait (les plans enregistrés ne changent pas)                         | `4e40d95`                                                        |
+| Interface en anglais (14e partie) : Mon espace (plans, coaching)          | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `0f03920`                                                        |
+| Dates affichées : jour et heure de Montréal                               | Fait (une personne d'un autre pays lit l'heure de Montréal)          | `1e0176a`                                                        |
+| Interface en anglais (15e partie) : modération et espace coach            | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `6f41fb3`                                                        |
+| Interface en anglais (16e partie) : sortie partagée et profil d'un membre | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | voir `git log` (commit « Interface en anglais (16e partie) »)    |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 21 décembre 2026, après la modération et l'espace coach en anglais)
+## 5. Tests et résultats (dernière mesure : 22 décembre 2026, après la sortie partagée et le profil d'un membre en anglais)
 
 La répétition de migration et l'exercice de restauration ont été refaits après la correction de l'outil de migration ;
 les étapes suivantes (générateur de plan, plans et coaching en anglais, dates affichées, modération et espace coach en
-anglais) ne changent ni le schéma de la base, ni l'outil de migration, ni les sauvegardes. Depuis la migration 0009
-(langue du texte lu avec chaque accord), les données fictives comptent un accord donné sur le texte anglais.
+anglais, sortie partagée et profil d'un membre en anglais) ne changent ni le schéma de la base, ni l'outil de migration,
+ni les sauvegardes. Depuis la migration 0009 (langue du texte lu avec chaque accord), les données fictives comptent un
+accord donné sur le texte anglais.
 
 | Suite                                                    | Résultat                                                                                                                                                                                              |
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                                                                             |
-| Tests unitaires (`npm test`)                             | 904 réussis, 49 fichiers                                                                                                                                                                              |
-| Tests PostgreSQL (`npm run test:postgres`)               | 216 réussis, 18 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                           |
+| Tests unitaires (`npm test`)                             | 940 réussis, 52 fichiers                                                                                                                                                                              |
+| Tests PostgreSQL (`npm run test:postgres`)               | 221 réussis, 19 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                           |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0009), dont trois cas de langue                                                                                                              |
-| Parcours navigateur (`npm run e2e`)                      | 280 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 268 sur le fichier JSON, où sept parcours propres à PostgreSQL (14 essais) sont sautés ; second serveur avec `fr,en` |
+| Parcours navigateur (`npm run e2e`)                      | 284 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 272 sur le fichier JSON, où sept parcours propres à PostgreSQL (14 essais) sont sautés ; second serveur avec `fr,en` |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée)                                                        |
 | Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 210 lignes : sauvegarde 0,78 s, restauration vérifiée 1,14 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)                                                          |
 
@@ -433,10 +435,22 @@ série en laissait passer six, que de nouveaux tests voient : contestation décr
 suivi, langue de la personne perdue entre la page et le formulaire de l'équipe (deux pages), recours aux tribunaux tu en
 anglais, personne désignée par un genre.
 
-Dernière CI verte mesurée avant ce commit : `1e0176a`, dates affichées (exécution 50910863834 : 859 unitaires, 209
-PostgreSQL, parcours 266 sur le fichier JSON et 276 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20, exercice de
-restauration sur 50 210 lignes : restauration vérifiée 0,97 s). La CI de chaque commit poussé est visible dans l'onglet
-Actions du dépôt.
+Pour la page d'une sortie partagée et le profil d'un membre en anglais, soixante-treize erreurs volontaires
+(soixante-deux dans les tests unitaires, onze dans des versions construites, parcours navigateur sur PostgreSQL) font
+chacune échouer au moins un test : page retirée des pages traduites ; date, distance, type, titre de l'onglet, carte,
+formulaire, raison ou refus en français sur la page anglaise ; lien vers une décision, vers Mon profil ou vers la page
+d'où l'on vient, qui quitte la langue ; raison choisie d'avance, ou perdue après un refus ; refus sans champ, ou sous le
+mauvais champ ; texte perdu à la limite des envois ou sans session ; commentaire vide compté dans la limite ; blocage
+qui ramène à la page fermée, ou annoncé alors qu'il a été refusé ; avis montré sans session ou pour un autre code ;
+décision montrée à d'autres que l'auteur, contenu à soi que l'on pourrait signaler, membre invité à se bloquer, profil
+fermé montré vide, page indexée ; texte français changé ; dans le navigateur : raison ou commentaire perdus, refus tu,
+page non relue après un commentaire ou un profil enregistré, bravo donné sans que le bouton le dise, bulles du
+navigateur à la place des messages de la page.
+
+Dernière CI verte mesurée avant ce commit : `6f41fb3`, modération et espace coach en anglais (exécution 51087129573 :
+904 unitaires, 216 PostgreSQL, parcours 268 sur le fichier JSON et 280 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20,
+exercice de restauration sur 50 210 lignes : restauration vérifiée 0,87 s). La CI de chaque commit poussé est visible
+dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
 port 2525, rien ne sort de la machine) : confirmation de l'adresse, mot de passe oublié, lien déjà servi, courriel en
@@ -480,25 +494,25 @@ dédié, jamais depuis le domaine principal.
 - **Interface anglaise partielle et non relue** : le mécanisme, la mise en page commune, l'accueil, les pages des
   comptes, les quatre pages légales, le plan du site, les questions fréquentes, le contact, l'abonnement, la rubrique
   S'entraîner, trois outils, l'import d'une sortie, le générateur de plan, la rubrique Apprendre, les cours, la
-  vidéothèque, la rubrique Santé, la page de la communauté, la sortie de Montréal et quatre parties de Mon espace
-  (tableau de bord, journal, page d'une sortie ; profil, connexions, sécurité du compte ; confidentialité et données ;
-  plans enregistrés, coaching) existent, éteints par défaut (`RUNAX_LANGUES`). Allumer l'anglais sans relecture
+  vidéothèque, la rubrique Santé, la page de la communauté, la page d'une sortie partagée, le profil d'un membre, la
+  sortie de Montréal et tout Mon espace existent, éteints par défaut (`RUNAX_LANGUES`). Allumer l'anglais sans relecture
   publierait une traduction non vérifiée. Les pages légales anglaises traduisent la version courte publiée : le juriste
   doit les relire avant l'ouverture de l'inscription en anglais, avec la question de la langue des conditions (Charte de
   la langue française, article 55 ; `docs/a-confirmer.md`, point 7), comme les textes anglais des accords (accord
   « santé », avertissement du coaching) : chaque accord garde la version et la langue du texte lu (migration 0009). Les
   deux fiches de santé marquées « à valider par un kinésithérapeute » le restent dans les deux langues : la relecture
   vaudra pour les deux ; de même, la sortie de Montréal reste « à confirmer » et un plan d'exemple « à valider par un
-  entraîneur » dans les deux langues. Après une inscription en anglais, Mon espace s'ouvre en anglais ; sa modération et
-  l'espace coach restent en français, signalés « FR ». L'avertissement du coaching s'accepte dans la langue de la page.
-  Une sortie importée depuis la page anglaise s'ouvre dans sa page anglaise, et son titre automatique reste dans la
-  langue de l'import (« Other, December 10, 2026 ») ; un plan enregistré est gardé en français et montré dans la langue
-  de la page ; si le générateur a changé depuis, la page anglaise le montre en français et le dit : toute correction du
-  générateur qui change des plans aura cet effet sur ceux d'avant. La page d'une sortie partagée, le profil d'un membre
-  et la page Athlète et coach restent en français, signalés « FR » depuis les pages anglaises. Toutes les instances
-  doivent servir les mêmes langues : les liens des courriels en dépendent, comme l'indice sous la langue des courriels.
-  La parade à la navigation côté client entre deux langues (balise `a` et gardien) dépend du comportement de Next.js :
-  après une mise à jour de Next.js, repasser `tests/e2e/langues.spec.ts` (`docs/decisions.md`, « Interface en
+  entraîneur » dans les deux langues. Après une inscription en anglais, Mon espace s'ouvre en anglais. L'avertissement
+  du coaching s'accepte dans la langue de la page. Une sortie importée depuis la page anglaise s'ouvre dans sa page
+  anglaise, et son titre automatique reste dans la langue de l'import (« Other, December 10, 2026 ») ; un plan
+  enregistré est gardé en français et montré dans la langue de la page ; si le générateur a changé depuis, la page
+  anglaise le montre en français et le dit : toute correction du générateur qui change des plans aura cet effet sur ceux
+  d'avant. La page Athlète et coach reste en français, signalée « FR » depuis les pages anglaises, jusqu'à la validation
+  de son palmarès. Ce que les membres écrivent (sorties, commentaires, présentations) est montré tel quel, dans la
+  langue où ils l'ont écrit : l'équipe modère donc des contenus en anglais dès que l'anglais est servi. Toutes les
+  instances doivent servir les mêmes langues : les liens des courriels en dépendent, comme l'indice sous la langue des
+  courriels. La parade à la navigation côté client entre deux langues (balise `a` et gardien) dépend du comportement de
+  Next.js : après une mise à jour de Next.js, repasser `tests/e2e/langues.spec.ts` (`docs/decisions.md`, « Interface en
   anglais »).
 - **Stockage fichier** : un seul processus et un dossier persistant ; pas d'hébergement sans état tant que PostgreSQL
   n'est pas hébergé.
@@ -536,14 +550,22 @@ ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration
 production demandent un accord écrit. La fusion dans `main` suit `docs/plan-de-fusion.md`, après accord écrit.
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans l'ordre
-proposé : suite de l'interface en anglais si RUNAX décide de la servir (D7 : page d'une sortie partagée et profil d'un
-membre ; la page Athlète et coach après la validation du palmarès ; les pages légales, la rubrique RUNAX, les outils,
-l'import d'une sortie, le générateur de plan, les cours, la vidéothèque, la rubrique Santé, la page de la communauté, la
-sortie de Montréal et tout Mon espace sont traduits, à relire) ; suspension d'un compte, selon la décision du point 1.5.
-Les choix de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, section 9 bis.
+proposé : suite de l'interface en anglais si RUNAX décide de la servir (D7 : page Athlète et coach après la validation
+du palmarès ; les pages légales, la rubrique RUNAX, les outils, l'import d'une sortie, le générateur de plan, les cours,
+la vidéothèque, la rubrique Santé, la page de la communauté, la sortie partagée, le profil d'un membre, la sortie de
+Montréal et tout Mon espace sont traduits, à relire) ; suspension d'un compte, selon la décision du point 1.5. Les choix
+de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, section 9 bis.
 
 Fait depuis la mise à jour précédente :
 
+- **Interface en anglais, 16e partie : page d'une sortie partagée et profil d'un membre** (éteinte par défaut) :
+  `/en/communaute/sorties/…` et `/en/communaute/membres/…` répondent en anglais, hors indexation dans les deux langues.
+  Toutes les pages lues par les membres existent maintenant en anglais, sauf Athlète et coach, qui attend la validation
+  du palmarès. Cinq défauts corrigés dans les deux langues : un signalement ne part plus sous une raison que la personne
+  n'a pas choisie ; chaque refus est sous le champ à corriger ; bloquer un membre ramène au fil avec une confirmation,
+  au lieu de « Page introuvable » ; Mon profil montre aussitôt le lien vers la page publique, au bon pseudo ; une saisie
+  refusée ne compte plus dans la limite des envois et reste dans le formulaire. Aucune migration. Choix et raisons :
+  `docs/decisions.md`, « Échanges entre membres en anglais ».
 - **Interface en anglais, 15e partie : modération et espace coach** (éteinte par défaut) : `/en/mon-espace/moderation`,
   `/en/mon-espace/coach` et le suivi d'une personne répondent en anglais, hors indexation dans les deux langues. Tout
   Mon espace existe maintenant en anglais. Les règles, les raisons et les états se lisent dans la langue de la page ;

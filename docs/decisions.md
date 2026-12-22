@@ -2300,3 +2300,70 @@ d'un membre et la page Athlète et coach.
   site, du dictionnaire aux gabarits des courriels.
 - **Retour arrière** : retirer les trois entrées de `PAGES_TRADUITES` remet leurs adresses anglaises en 404 ; les liens
   des pages anglaises mènent de nouveau à la page française, signalée « FR ». Aucune migration, aucune donnée changée.
+
+## Échanges entre membres en anglais (22 décembre 2026)
+
+Seizième partie de l'interface en anglais, toujours éteinte par défaut (`RUNAX_LANGUES`). Ce lot traduit les deux
+dernières pages lues par les membres : la page d'une sortie partagée (`/communaute/sorties/…` : bravos, commentaires,
+signalement, blocage) et le profil d'un membre (`/communaute/membres/…`). Elles se lisent avec une session et restent
+hors indexation dans les deux langues. Restent en français : la page Athlète et coach, jusqu'à la validation de son
+palmarès par le coach, et l'administration, réservée à l'équipe.
+
+### Ce qui est traduit, et comment
+
+- **Choix** : les textes des deux pages et de leurs formulaires rejoignent ceux du fil dans
+  `lib/i18n/textes/communaute.ts` ; les réponses des actions et les refus du serveur sont dans `messages/*.json`
+  (« community »). Un bravo donné ou retiré, un commentaire supprimé et un membre bloqué ramènent à une page dans la
+  même langue.
+- **Textes des membres** : le titre et les notes d'une sortie, les commentaires, le pseudo et la présentation sont
+  montrés tels qu'écrits, jamais traduits. Leur langue n'est pas connue ; la page ne prétend donc pas la connaître.
+- **Vocabulaire** : « kudos » pour un bravo, « report » pour un signalement et « bio » pour la présentation, comme sur
+  le fil, dans Modération et dans Mon profil. Les chiffres d'une sortie et le lien vers une décision se nomment comme
+  dans Mon espace (test).
+- **Laissé en français** : deux textes qui ne peuvent pas s'afficher. Le pseudo de remplacement d'un compte supprimé :
+  la suppression emporte ses sorties et ses commentaires (test). Les refus d'un bravo ou d'une suppression de
+  commentaire : ces deux boutons ne sont montrés qu'à qui peut s'en servir, et l'action ramène à la page sans message.
+
+### Défauts corrigés dans les deux langues
+
+En préparant ces pages, cinq défauts sont apparus dans la version française, reproduits dans un navigateur ou par un
+test, puis corrigés :
+
+- **Raison d'un signalement** : la liste s'ouvrait sur la première raison, « Contenu inapproprié ou offensant », et y
+  revenait après un refus. Une personne qui choisissait « Autre raison » sans précision, puis complétait son texte,
+  envoyait donc un signalement sous une raison qu'elle n'avait pas choisie. La liste s'ouvre maintenant sur « Choisissez
+  une raison », sans rien présélectionner, et la raison choisie reste après un refus. L'équipe décide d'après cette
+  raison : elle doit être celle de la personne.
+- **Erreurs sous leur champ** : le refus d'un signalement n'apparaissait qu'en haut du formulaire, sans dire quel champ
+  corriger. Il est maintenant aussi sous ce champ, lié à lui pour les lecteurs d'écran. À l'inverse, un refus qui ne
+  vient pas d'un champ (adresse à confirmer, contenu disparu, trop d'envois) reste en haut : pour un commentaire, il
+  accusait le texte, qui n'y était pour rien.
+- **Blocage depuis un profil** : la personne arrivait sur « Page introuvable », parce que le blocage ferme la page du
+  membre et celles de ses sorties. Elle revient maintenant au fil, qui confirme le blocage, dit ce qu'il change et mène
+  à la liste des membres bloqués de Mon profil.
+- **Profil enregistré** : le lien « voir comment les autres membres la voient » manquait, ou menait à l'ancien pseudo,
+  jusqu'au prochain chargement de la page. Mon profil se recalcule après chaque enregistrement.
+- **Limite des envois** : un commentaire vide ou un signalement incomplet comptait dans la limite par heure, et le texte
+  était perdu quand la limite était atteinte ou la session fermée. La saisie est maintenant contrôlée avant d'être
+  comptée, et rendue à la personne après chaque refus.
+
+### Parcours navigateur et erreurs volontaires
+
+- **Choix** : un nouveau parcours anglais joue le profil d'un membre sur les deux stockages (page publique ouverte
+  depuis Mon profil, signalement refusé sans raison puis sans précision, envoyé sous la raison choisie et retrouvé dans
+  Modération, blocage, retour au fil, déblocage). Le parcours de la sortie partagée va maintenant jusqu'au bout : bravo
+  donné et retiré, commentaire refusé vide puis avant la confirmation de l'adresse, publié et montré sans recharger, lu
+  par l'auteur de la sortie, supprimé, puis blocage. Il reste réservé à PostgreSQL, parce que partager et commenter
+  exigent une adresse confirmée et que le second serveur n'envoie pas de courriel. En français, un parcours joue le
+  blocage dans les deux sens, qui n'en avait aucun, et celui du profil signalé vérifie la raison gardée. Les contrôles
+  d'accessibilité (WCAG 2.2 AA) passent sur chaque page, sur ordinateur et sur téléphone.
+- **Pages et actions** : `tests/unit/pages-communaute.test.ts` rend chaque page dans chaque langue, avec chaque cas
+  (auteur, membre, commentaire masqué, sortie masquée, profil sans présentation) ;
+  `tests/unit/actions-communaute.test.ts` vérifie chaque réponse et chaque retour ;
+  `tests/partages/communaute-serveur.ts` joue les refus du serveur sur les deux stockages.
+- **Erreurs volontaires** : soixante-treize erreurs introduites une à une font chacune échouer au moins un test,
+  soixante-deux dans les tests unitaires et onze dans des versions construites, jouées dans un navigateur sur
+  PostgreSQL.
+- **Retour arrière** : retirer les deux entrées de `PAGES_TRADUITES` remet leurs adresses anglaises en 404 ; les liens
+  des pages anglaises mènent de nouveau à la page française, signalée « FR ». Les corrections de la section précédente
+  valent pour les deux langues et n'en dépendent pas. Aucune migration, aucune donnée changée.

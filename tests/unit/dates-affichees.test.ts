@@ -561,7 +561,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
     expect(await pied('2027-01-01T05:00:00.000Z')).toContain('© 2027 ');
   });
 
-  it('Profil d’un membre : jour d’inscription', async () => {
+  it.each(['fr', 'en'] as const)('Profil d’un membre (%s) : jour d’inscription', async (langue) => {
     const { default: Page } = await import('@/app/communaute/membres/[pseudo]/page');
     const profil: ProfilPublic = {
       id: 'membre-test',
@@ -572,47 +572,51 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
       sorties: [],
     };
     etat.donnees = { profilPublic: profil };
-    const html = await rendre('fr', () => Page({ params: Promise.resolve({ pseudo: 'test-membre' }) }));
-    expect(html).toContain('Membre depuis le 31 janvier 2026.');
-    expect(html).not.toContain('février');
+    const html = await rendre(langue, () => Page({ params: Promise.resolve({ pseudo: 'test-membre' }) }));
+    expect(html).toContain(langue === 'fr' ? 'Membre depuis le 31 janvier 2026.' : 'Member since January 31, 2026.');
+    verifierJours(html, langue, ['2026-01-31']);
   });
 
-  it('Sortie partagée : jour d’un commentaire, avec l’instant exact pour les machines', async () => {
-    const { default: Page } = await import('@/app/communaute/sorties/[id]/page');
-    const sortie: DetailSortie = {
-      id: 'sortie-test',
-      titre: 'Sortie de test',
-      type: 'facile',
-      date: '2026-11-08',
-      distanceM: 5000,
-      dureeS: 1800,
-      allure: '6:00 /km',
-      auteur: { id: 'membre-test', pseudo: 'test-membre' },
-      nbBravos: 0,
-      nbCommentaires: 1,
-      aBravo: false,
-      partageLe: soirDu('2026-11-14'),
-      notes: '',
-      deniveleM: null,
-      masquee: false,
-      estAuteur: false,
-      peutBravo: true,
-      peutCommenter: true,
-      commentaires: [
-        {
-          id: 'commentaire-test',
-          texte: 'Commentaire de test.',
-          creeLe: soirDu('2026-11-20'),
-          auteur: { id: 'membre-test', pseudo: 'test-membre' },
-          masque: false,
-          estMoi: false,
-          peutSupprimer: false,
-        },
-      ],
-    };
-    etat.donnees = { sortiePartagee: sortie };
-    const html = await rendre('fr', () => Page({ params: Promise.resolve({ id: 'sortie-test' }) }));
-    expect(html).toContain('<time dateTime="2026-11-21T01:30:00.000Z">20 novembre 2026</time>');
-    verifierJours(html, 'fr', ['2026-11-08', '2026-11-20']);
-  });
+  it.each(['fr', 'en'] as const)(
+    'Sortie partagée (%s) : jour d’un commentaire, avec l’instant exact',
+    async (langue) => {
+      const { default: Page } = await import('@/app/communaute/sorties/[id]/page');
+      const sortie: DetailSortie = {
+        id: 'sortie-test',
+        titre: 'Sortie de test',
+        type: 'facile',
+        date: '2026-11-08',
+        distanceM: 5000,
+        dureeS: 1800,
+        allure: '6:00 /km',
+        auteur: { id: 'membre-test', pseudo: 'test-membre' },
+        nbBravos: 0,
+        nbCommentaires: 1,
+        aBravo: false,
+        partageLe: soirDu('2026-11-14'),
+        notes: '',
+        deniveleM: null,
+        masquee: false,
+        estAuteur: false,
+        peutBravo: true,
+        peutCommenter: true,
+        commentaires: [
+          {
+            id: 'commentaire-test',
+            texte: 'Commentaire de test.',
+            creeLe: soirDu('2026-11-20'),
+            auteur: { id: 'membre-test', pseudo: 'test-membre' },
+            masque: false,
+            estMoi: false,
+            peutSupprimer: false,
+          },
+        ],
+      };
+      etat.donnees = { sortiePartagee: sortie };
+      const html = await rendre(langue, () => Page({ params: Promise.resolve({ id: 'sortie-test' }) }));
+      const jour = langue === 'fr' ? '20 novembre 2026' : 'November 20, 2026';
+      expect(html).toContain(`<time dateTime="2026-11-21T01:30:00.000Z">${jour}</time>`);
+      verifierJours(html, langue, ['2026-11-08', '2026-11-20']);
+    },
+  );
 });

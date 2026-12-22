@@ -418,5 +418,31 @@
       "deadlinePassed": "The time limit to appeal this decision has passed.",
       "contentGone": "This content no longer exists: there is nothing to restore."
     }
+  },
+  "community": {
+    "comment": {
+      "signIn": "Sign in to comment.",
+      "rateLimited": "You have posted many comments in a short time. Try again later.",
+      "published": "Comment posted.",
+      "notAllowed": "You cannot comment on this run.",
+      "errors": {
+        "missing": "Write a comment before sending it.",
+        "tooLong": "The comment must not exceed {max} characters."
+      }
+    },
+    "report": {
+      "signIn": "Sign in to report content.",
+      "unknownType": "This content cannot be reported.",
+      "rateLimited": "You have sent many reports. Try again later.",
+      "sent": "Thank you. The report has been sent to the RUNAX team.",
+      "already": "You have already reported this content. The RUNAX team will review it.",
+      "notFound": "This content cannot be found.",
+      "ownContent": "You cannot report your own content.",
+      "errors": {
+        "reason": "Choose the reason for the report.",
+        "detailsTooLong": "The details must not exceed {max} characters.",
+        "detailsMissing": "Explain the reason for the report, in a few words."
+      }
+    }
   }
 }

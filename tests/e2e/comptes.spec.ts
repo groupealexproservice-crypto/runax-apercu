@@ -198,11 +198,14 @@ test('une sortie se partage avec consentement, la communauté réagit, l’admin
     await expect(autreSession.page).toHaveURL(new RegExp(`/communaute/sorties/${sortieId}$`));
 
     const bravo = autreSession.page.getByRole('button', { name: 'Dire bravo' });
+    await expect(autreSession.page.getByText('0 bravo reçu', { exact: true })).toBeVisible();
     await bravo.click();
     await expect(bravo).toHaveAttribute('aria-pressed', 'true');
+    await expect(autreSession.page.getByText('1 bravo reçu', { exact: true })).toBeVisible();
 
     await autreSession.page.getByLabel('Votre commentaire').fill(commentaire);
     await autreSession.page.getByRole('button', { name: 'Publier le commentaire' }).click();
+    await expect(autreSession.page.getByRole('status').filter({ hasText: 'Commentaire publié.' })).toBeVisible();
     await expect(autreSession.page.getByText(commentaire)).toBeVisible();
 
     const signalement = autreSession.page.locator('section[aria-labelledby="signaler-titre"] details.signalement');
@@ -890,7 +893,17 @@ test('un profil signalé : l’équipe remplace le pseudo et retire la présenta
     await expect(signaleurSession.page.getByText(presentation)).toBeVisible();
     const signalement = signaleurSession.page.locator('section[aria-labelledby="actions-titre"] details.signalement');
     await signalement.locator('summary').click();
-    await signalement.getByLabel('Raison du signalement').selectOption('harcelement');
+    const raison = signalement.getByLabel('Raison du signalement');
+    const precisions = signalement.getByLabel('Précisions (obligatoires si « Autre raison »)');
+    // Aucune raison choisie d'avance ; après un refus, l'erreur est sous son champ et la raison choisie reste.
+    await expect(raison).toHaveValue('');
+    await raison.selectOption('autre');
+    await signalement.getByRole('button', { name: 'Envoyer le signalement' }).click();
+    await expect(precisions).toHaveAccessibleDescription('Précisez la raison du signalement, en quelques mots.');
+    await expect(raison).toHaveValue('autre');
+    await expect(raison).not.toHaveAttribute('aria-invalid');
+    await verifierAccessibilite(signaleurSession.page);
+    await raison.selectOption('harcelement');
     await signalement.getByRole('button', { name: 'Envoyer le signalement' }).click();
     await expect(signalement.getByRole('status')).toBeVisible();
 
@@ -1001,5 +1014,80 @@ test('un profil signalé : l’équipe remplace le pseudo et retire la présenta
     await viseSession.contexte.close();
     await signaleurSession.contexte.close();
     await adminSession.contexte.close();
+  }
+});
+
+test('un membre bloqué : retour au fil avec un avis, profils et sorties fermés aux deux, puis déblocage', async ({
+  browser,
+}, testInfo) => {
+  testInfo.setTimeout(120_000);
+  const suffixe = randomBytes(3).toString('hex');
+  const bloqueur: CompteTest = {
+    pseudo: `test-bloqueur-${suffixe}`,
+    courriel: `test-bloqueur-${suffixe}@example.test`,
+    motDePasse: nouveauMotDePasse(),
+  };
+  const bloque: CompteTest = {
+    pseudo: `test-bloque-${suffixe}`,
+    courriel: `test-bloque-${suffixe}@example.test`,
+    motDePasse: nouveauMotDePasse(),
+  };
+  const titre = `Sortie de test ${suffixe}`;
+  const bloqueurSession = await ouvrir(browser, testInfo);
+  const bloqueSession = await ouvrir(browser, testInfo);
+  try {
+    // 1. Les deux profils sont ouverts ; la personne qui sera bloquée partage une sortie.
+    for (const [session, compte] of [
+      [bloqueurSession, bloqueur],
+      [bloqueSession, bloque],
+    ] as const) {
+      await inscrire(session.page, compte);
+      await session.page.goto('/mon-espace/profil');
+      await session.page.getByLabel('Rendre mon profil visible aux membres connectés').check();
+      await session.page.getByRole('button', { name: 'Enregistrer le profil' }).click();
+      await expect(session.page.getByText('Profil enregistré.')).toBeVisible();
+    }
+    await confirmerAdresse(bloqueSession.page, bloque);
+    const sortieId = await creerSortie(bloqueSession.page, titre);
+    await bloqueSession.page.getByLabel('Partagée avec les membres connectés').check();
+    await bloqueSession.page.getByLabel(/Je comprends que le titre/).check();
+    await bloqueSession.page.getByRole('button', { name: 'Enregistrer la visibilité' }).click();
+    await expect(bloqueSession.page.getByRole('status').filter({ hasText: 'Sortie partagée' })).toBeVisible();
+
+    // 2. Bloquée depuis son profil : la page se ferme, le fil le confirme et ne montre plus la sortie.
+    await bloqueurSession.page.goto(`/communaute/membres/${bloque.pseudo}`);
+    await expect(bloqueurSession.page.getByRole('link', { name: titre })).toBeVisible();
+    await bloqueurSession.page.getByRole('button', { name: `Bloquer ${bloque.pseudo}` }).click();
+    await expect(bloqueurSession.page).toHaveURL(/\/communaute\?avis=membre-bloque$/);
+    const avis = bloqueurSession.page.getByRole('status').filter({ hasText: 'Membre bloqué' });
+    await expect(avis).toHaveText(
+      'Membre bloqué : vous ne voyez plus ses sorties, ses commentaires ni son profil, et réciproquement. Vous pouvez le débloquer dans Mon profil.',
+    );
+    await expect(bloqueurSession.page.getByRole('link', { name: titre })).toHaveCount(0);
+    await verifierAccessibilite(bloqueurSession.page);
+
+    // 3. Chaque page de l'autre est fermée, dans les deux sens.
+    for (const [session, adresse] of [
+      [bloqueurSession, `/communaute/membres/${bloque.pseudo}`],
+      [bloqueurSession, `/communaute/sorties/${sortieId}`],
+      [bloqueSession, `/communaute/membres/${bloqueur.pseudo}`],
+    ] as const) {
+      expect((await session.page.goto(adresse))?.status(), adresse).toBe(404);
+    }
+
+    // 4. Débloquée depuis Mon profil, elle est de nouveau visible ; bloquer depuis la sortie ramène aussi au fil.
+    await bloqueurSession.page.goto('/mon-espace/profil');
+    const bloques = bloqueurSession.page.getByRole('region', { name: 'Membres bloqués' });
+    await expect(bloques.getByText(bloque.pseudo, { exact: true })).toBeVisible();
+    await bloques.getByRole('button', { name: 'Débloquer' }).click();
+    await expect(bloques.getByText('Aucun membre bloqué.')).toBeVisible();
+    await bloqueurSession.page.goto(`/communaute/sorties/${sortieId}`);
+    await expect(bloqueurSession.page.getByRole('heading', { level: 1 })).toHaveText(titre);
+    await bloqueurSession.page.getByRole('button', { name: `Bloquer ${bloque.pseudo}` }).click();
+    await expect(bloqueurSession.page).toHaveURL(/\/communaute\?avis=membre-bloque$/);
+    await expect(avis).toBeVisible();
+  } finally {
+    await bloqueurSession.contexte.close();
+    await bloqueSession.contexte.close();
   }
 });

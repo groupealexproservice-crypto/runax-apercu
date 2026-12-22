@@ -51,13 +51,13 @@ serveur de démarrer.
   politique), les quatre pages légales (confidentialité, conditions, avertissement santé, licences), le plan du site,
   les questions fréquentes, le contact, l'abonnement, la rubrique S'entraîner, la page des outils, trois outils
   (chronomètre, minuteur d'intervalles, calculateur d'allure), la rubrique Apprendre, ses six cours, la page Méthodes du
-  monde, la vidéothèque, la rubrique Santé et ses quatre fiches, la page de la communauté, la sortie de Montréal,
-  l'import d'une sortie, le générateur de plan et tout Mon espace (tableau de bord, menu, journal, nouvelle sortie, page
-  d'une sortie et sa modification ; profil, connexions et sécurité du compte ; confidentialité et données ; plans
-  enregistrés, leur calendrier, leur modification et coaching ; modération et espace coach), avec la mise en page
-  commune (en-tête, pied de page, bandeau de témoins, Alex, avis de politique, page introuvable). Les autres répondent
-  404 sous `/en/…`, avec un lien vers la version française ; depuis une page anglaise, un lien vers elles mène à la page
-  française, signalée « FR ».
+  monde, la vidéothèque, la rubrique Santé et ses quatre fiches, la page de la communauté, la page d'une sortie
+  partagée, le profil d'un membre, la sortie de Montréal, l'import d'une sortie, le générateur de plan et tout Mon
+  espace (tableau de bord, menu, journal, nouvelle sortie, page d'une sortie et sa modification ; profil, connexions et
+  sécurité du compte ; confidentialité et données ; plans enregistrés, leur calendrier, leur modification et coaching ;
+  modération et espace coach), avec la mise en page commune (en-tête, pied de page, bandeau de témoins, Alex, avis de
+  politique, page introuvable). Les autres répondent 404 sous `/en/…`, avec un lien vers la version française ; depuis
+  une page anglaise, un lien vers elles mène à la page française, signalée « FR ».
 - Les liens d'un courriel mènent aux pages dans la langue du compte si cette langue est servie, sinon aux pages
   françaises. Toutes les instances doivent donc avoir la même valeur de `RUNAX_LANGUES`.
 - Publier l'anglais est une décision de RUNAX (D7, `docs/directive-internationale.md`) et les textes anglais sont à
@@ -66,7 +66,8 @@ serveur de démarrer.
   « Pages légales en anglais », « Rubrique RUNAX en anglais », « Outils en anglais », « Cours en anglais », « Santé en
   anglais », « Communauté en anglais », « Import en anglais », « Générateur de plan en anglais », « Mon espace en
   anglais, première partie », « Mon espace en anglais, deuxième partie », « Mon espace en anglais, troisième partie »,
-  « Mon espace en anglais, quatrième partie » et « Mon espace en anglais, cinquième partie ».
+  « Mon espace en anglais, quatrième partie », « Mon espace en anglais, cinquième partie » et « Échanges entre membres
+  en anglais ».
 - Chaque accord garde la langue du texte lu, que l'anglais soit servi ou non : avec PostgreSQL, appliquer la migration
   0009 (`npm run db:migrer`, section « Base PostgreSQL ») avant de démarrer cette version ; le serveur refuse de
   démarrer sur une base qui ne l'a pas.

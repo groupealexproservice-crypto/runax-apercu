@@ -95,8 +95,9 @@ test.describe('Anglais non publié (configuration par défaut)', () => {
 test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
   test.use({ baseURL: SERVEUR_ANGLAIS });
 
-  // Pages traduites publiques ; celles de Mon espace, privées (chemins dynamiques compris), ont leur parcours.
-  for (const chemin of pagesTraduites('en').filter((page) => !/^\/mon-espace(\/|$)/.test(page))) {
+  // Pages traduites publiques, à adresse fixe. Celles de Mon espace, privées, et les adresses variables (une sortie
+  // partagée, un membre) ont leur parcours.
+  for (const chemin of pagesTraduites('en').filter((page) => !/^\/mon-espace(\/|$)|\[/.test(page))) {
     const adresse = localePath('en', chemin);
     test(`${adresse} répond 200, en anglais, sans violation WCAG 2.2 AA`, async ({ page }) => {
       const reponse = await page.goto(adresse);
@@ -713,7 +714,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     }
   });
 
-  test('communauté en anglais : une sortie partagée avec consentement apparaît dans le fil anglais, chiffres et date en anglais', async ({
+  test('communauté en anglais : une sortie partagée avec consentement apparaît dans le fil ; sa page se lit, se salue et se commente en anglais, puis son auteur est bloqué', async ({
     browser,
   }, testInfo) => {
     test.skip(
@@ -721,12 +722,14 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       'Parcours joué sur PostgreSQL seulement : partager exige une adresse confirmée, et le second serveur ne traite ' +
         'pas la file des courriels ; avec PostgreSQL, la file est commune et le premier serveur l’envoie.',
     );
-    testInfo.setTimeout(120_000);
+    testInfo.setTimeout(180_000);
     const auteur = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
     const lecteur = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
     const suffixe = randomBytes(3).toString('hex');
     const pseudo = `test-langue-${suffixe}`;
+    const pseudoLecteur = `test-lecteur-${suffixe}`;
     const titre = `Sortie de test ${suffixe}`;
+    const commentaire = `Test comment ${suffixe}, nice run!`;
     try {
       // L'auteur s'inscrit en anglais et confirme son adresse ; le courriel est en anglais.
       await inscrireEnAnglais(auteur, pseudo);
@@ -756,14 +759,15 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(
         auteur.getByRole('status').filter({ hasText: 'Run shared with members in the community feed.' }),
       ).toBeVisible();
-      // Rechargée : la date du partage en anglais ; la page de la sortie partagée, non traduite, est signalée.
+      // Rechargée : la date du partage en anglais ; la page de la sortie dans la communauté suit la langue.
       await auteur.reload();
       await expect(
         auteur.getByText(/^Shared with signed-in members since [A-Z][a-z]+ \d{1,2}, \d{4}\.$/),
       ).toBeVisible();
-      const voir = auteur.getByRole('link', { name: /^View the run in the community/ });
-      await expect(voir).toHaveAttribute('href', `/communaute/sorties/${sortieId}`);
-      await expect(voir).toHaveAttribute('hreflang', 'fr-CA');
+      const adresseSortie = `/en/communaute/sorties/${sortieId}`;
+      const voir = auteur.getByRole('link', { name: 'View the run in the community', exact: true });
+      await expect(voir).toHaveAttribute('href', adresseSortie);
+      await expect(voir).not.toHaveAttribute('hreflang');
       // Retirée du fil, puis partagée de nouveau : chaque réponse est en anglais.
       await auteur.getByLabel('Private: only in my log').check();
       await auteur.getByRole('button', { name: 'Save visibility' }).click();
@@ -779,7 +783,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       ).toBeVisible();
 
       // Un autre membre, inscrit en anglais, voit la carte en anglais ; titre et pseudo restent ceux de l'auteur.
-      await inscrireEnAnglais(lecteur, `test-langue-${randomBytes(3).toString('hex')}`);
+      await inscrireEnAnglais(lecteur, pseudoLecteur);
       await lecteur.goto('/en/communaute');
       const carte = lecteur.getByRole('article').filter({ hasText: titre });
       await expect(carte.locator('.carte-sortie__meta')).toHaveText('Long run · November 15, 2026');
@@ -787,21 +791,215 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(carte.locator('dd')).toHaveText(['10.2 km', '52:30', '5:09 /km']);
       await expect(carte.locator('.carte-sortie__pied')).toContainText(`by ${pseudo}`);
       await expect(carte.locator('.carte-sortie__pied')).toContainText('· 0 kudos · 0 comments');
-      // La page d'une sortie et le profil d'un membre restent en français : leurs liens y mènent, signalés.
+      // La page de la sortie et le profil de l'auteur suivent la langue.
       const profil = carte.locator('.carte-sortie__pied a');
-      await expect(profil).toHaveAttribute('href', `/communaute/membres/${pseudo}`);
-      await expect(profil).toHaveAttribute('hreflang', 'fr-CA');
-      const lien = carte.getByRole('link', { name: new RegExp(`^${titre}`) });
-      await expect(lien).toHaveAttribute('href', `/communaute/sorties/${sortieId}`);
-      await expect(lien).toHaveAttribute('hreflang', 'fr-CA');
+      await expect(profil).toHaveAttribute('href', `/en/communaute/membres/${pseudo}`);
+      await expect(profil).not.toHaveAttribute('hreflang');
+      const lien = carte.getByRole('link', { name: titre, exact: true });
+      await expect(lien).toHaveAttribute('href', adresseSortie);
+      await expect(lien).not.toHaveAttribute('hreflang');
       await verifierAccessibilite(lecteur);
       await lien.click();
-      await expect(lecteur).toHaveURL(new RegExp(`/communaute/sorties/${sortieId}$`));
-      await expect(lecteur.locator('html')).toHaveAttribute('lang', 'fr-CA');
+      await expect(lecteur).toHaveURL(new RegExp(`${adresseSortie}$`));
+      await expect(lecteur.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(lecteur).toHaveTitle('Community run · RUNAX');
+      await expect(lecteur.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
       await expect(lecteur.getByRole('heading', { level: 1 })).toHaveText(titre);
+      await expect(lecteur.getByText(`By ${pseudo} · November 15, 2026`, { exact: true })).toBeVisible();
+      await expect(lecteur.getByRole('navigation', { name: 'Breadcrumb' }).locator('a')).toHaveText([
+        'Home',
+        'Community',
+      ]);
+      const principal = lecteur.getByRole('main');
+      await expect(principal.locator('.resume-grille li')).toHaveText([
+        '10.2 kmDistance',
+        '52:30Duration',
+        '5:09 /kmAverage pace',
+        '—Elevation gain',
+      ]);
+
+      // Bravo donné, puis retiré : la page reste en anglais, et le compte suit.
+      const bravo = principal.getByRole('button', { name: 'Give kudos', exact: true });
+      await expect(bravo).toHaveAttribute('aria-pressed', 'false');
+      await bravo.click();
+      await expect(bravo).toHaveAttribute('aria-pressed', 'true');
+      await expect(principal.getByText('1 kudos received', { exact: true })).toBeVisible();
+      await bravo.click();
+      await expect(bravo).toHaveAttribute('aria-pressed', 'false');
+      await expect(principal.getByText('0 kudos received', { exact: true })).toBeVisible();
+      await expect(lecteur).toHaveURL(new RegExp(`${adresseSortie}$`));
+
+      // Commentaire vide, puis envoyé avant la confirmation de l'adresse : refus en anglais, et le texte reste.
+      const texte = principal.getByLabel('Your comment');
+      const publier = principal.getByRole('button', { name: 'Post the comment', exact: true });
+      await expect(principal.getByText('No comments yet.', { exact: true })).toBeVisible();
+      await publier.click();
+      await expect(principal.getByRole('alert').filter({ hasText: 'Correct the fields shown.' })).toBeVisible();
+      await expect(texte).toHaveAttribute('aria-invalid', 'true');
+      await expect(texte).toHaveAccessibleDescription(/Write a comment before sending it\./);
+      await verifierAccessibilite(lecteur);
+      await texte.fill(commentaire);
+      await publier.click();
+      await expect(principal.getByRole('alert').filter({ hasText: 'First confirm your email address' })).toBeVisible();
+      await expect(texte).toHaveValue(commentaire);
+      const demande = await attendreCourriel(`${pseudoLecteur}@example.test`, '/compte/verifier#jeton=');
+      await lecteur.goto(`/en${lienDe(demande, '/compte/verifier')}`);
+      await lecteur.getByRole('button', { name: 'Confirm my address' }).click();
+      await expect(lecteur.getByRole('status').filter({ hasText: 'Address confirmed' })).toBeVisible();
+
+      // Publié, il apparaît sans recharger la page, et le champ se vide ; l'auteur de la sortie le lit aussi.
+      await lecteur.goto(adresseSortie);
+      await texte.fill(commentaire);
+      await publier.click();
+      await expect(principal.getByRole('status').filter({ hasText: 'Comment posted.' })).toBeVisible();
+      await expect(texte).toHaveValue('');
+      await expect(principal.getByRole('heading', { name: 'Comments (1)', exact: true })).toBeVisible();
+      const publies = principal.getByRole('listitem').filter({ hasText: commentaire });
+      await expect(publies.locator('.commentaire__entete')).toHaveText(
+        new RegExp(`^${pseudoLecteur} · [A-Z][a-z]+ \\d{1,2}, \\d{4}$`),
+      );
+      await verifierAccessibilite(lecteur);
+      await auteur.goto(adresseSortie);
+      const recu = auteur.getByRole('main').getByRole('listitem').filter({ hasText: commentaire });
+      await expect(recu.getByText('Report this comment', { exact: true })).toBeVisible();
+      await expect(auteur.getByRole('button', { name: 'Give kudos' })).toHaveCount(0);
+      await expect(auteur.getByRole('heading', { name: 'Report or block' })).toHaveCount(0);
+
+      // Le commentaire supprimé, la page revient dans la langue.
+      await publies.getByRole('button', { name: 'Delete this comment', exact: true }).click();
+      await expect(principal.getByRole('heading', { name: 'Comments (0)', exact: true })).toBeVisible();
+      await expect(principal.getByText(commentaire)).toHaveCount(0);
+      await expect(lecteur).toHaveURL(new RegExp(`${adresseSortie}$`));
+
+      // Bloquer l'auteur ferme sa sortie : retour au fil anglais, qui le confirme et ne la montre plus.
+      await principal.getByRole('button', { name: `Block ${pseudo}`, exact: true }).click();
+      await expect(lecteur).toHaveURL(/\/en\/communaute\?avis=membre-bloque$/);
+      await expect(lecteur.getByRole('status').filter({ hasText: 'Member blocked:' })).toBeVisible();
+      await expect(lecteur.getByRole('article').filter({ hasText: titre })).toHaveCount(0);
+      expect((await lecteur.goto(adresseSortie))?.status()).toBe(404);
+      await expect(lecteur.getByRole('heading', { level: 1 })).toHaveText('Page not found');
     } finally {
       await auteur.context().close();
       await lecteur.context().close();
+    }
+  });
+
+  test('profil d’un membre en anglais : signalement refusé puis envoyé sous la raison choisie, blocage, retour au fil et déblocage', async ({
+    browser,
+  }, testInfo) => {
+    testInfo.setTimeout(150_000);
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const vise = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const suffixe = randomBytes(3).toString('hex');
+    const pseudoVise = `test-langue-${suffixe}`;
+    const presentation = `Test bio ${suffixe}.`;
+    const adresse = `/en/communaute/membres/${pseudoVise}`;
+    const principal = page.getByRole('main');
+    const DATE = '[A-Z][a-z]+ \\d{1,2}, \\d{4}';
+    try {
+      // 1. Un membre ouvre son profil, puis change de pseudo : le lien vers sa page publique suit chaque enregistrement,
+      // sans recharger la page.
+      const premierPseudo = `test-avant-${suffixe}`;
+      await inscrireEnAnglais(vise, premierPseudo);
+      await vise.goto('/en/mon-espace/profil');
+      const publique = vise.getByRole('link', { name: 'see how other members see it', exact: true });
+      await expect(publique).toHaveCount(0);
+      await vise.getByLabel('Bio', { exact: true }).fill(presentation);
+      await vise.getByLabel('Make my profile visible to signed-in members').check();
+      await vise.getByRole('button', { name: 'Save the profile' }).click();
+      await expect(vise.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
+      await expect(publique).toHaveAttribute('href', `/en/communaute/membres/${premierPseudo}`);
+      await vise.getByLabel('Public username').fill(pseudoVise);
+      await vise.getByRole('button', { name: 'Save the profile' }).click();
+      await expect(publique).toHaveAttribute('href', adresse);
+
+      // Sa page publique mène à Mon profil, sans signalement ni blocage.
+      await publique.click();
+      await expect(vise).toHaveURL(new RegExp(`${adresse}$`));
+      await expect(vise.getByText('This is your public page.')).toBeVisible();
+      await expect(vise.getByRole('link', { name: 'Edit my profile', exact: true })).toHaveAttribute(
+        'href',
+        '/en/mon-espace/profil',
+      );
+      await expect(vise.getByRole('heading', { name: 'Report or block' })).toHaveCount(0);
+
+      // 2. Un autre membre lit la page en anglais ; la présentation reste telle qu'écrite.
+      await inscrireEnAnglais(page, `test-lecteur-${suffixe}`);
+      await page.goto(adresse);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(page).toHaveTitle('Member profile · RUNAX');
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(pseudoVise);
+      await expect(page.getByText(presentation, { exact: true })).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Breadcrumb' }).locator('a')).toHaveText(['Home', 'Community']);
+      await expect(principal.getByText(new RegExp(`^Member since ${DATE}\\.$`))).toBeVisible();
+      await expect(principal.getByText('No shared runs yet.', { exact: true })).toBeVisible();
+
+      // 3. Signaler : aucune raison n'est choisie d'avance ; chaque refus se lit sous son champ, dans la langue.
+      await principal.getByText('Report this profile', { exact: true }).click();
+      const raison = principal.getByLabel('Reason for the report');
+      const precisions = principal.getByLabel('Details (required if “Other reason”)');
+      const envoyer = principal.getByRole('button', { name: 'Send the report', exact: true });
+      await expect(raison.locator('option')).toHaveText([
+        'Choose a reason',
+        'Inappropriate or offensive content',
+        'Harassment or threat',
+        'Personal information published',
+        'Spam or advertising',
+        'Other reason',
+      ]);
+      await expect(raison).toHaveValue('');
+      await envoyer.click();
+      await expect(principal.getByRole('alert').filter({ hasText: 'Correct the fields shown.' })).toBeVisible();
+      await expect(raison).toHaveAttribute('aria-invalid', 'true');
+      await expect(raison).toHaveAccessibleDescription('Choose the reason for the report.');
+      await raison.selectOption({ label: 'Other reason' });
+      await envoyer.click();
+      await expect(precisions).toHaveAttribute('aria-invalid', 'true');
+      await expect(precisions).toHaveAccessibleDescription('Explain the reason for the report, in a few words.');
+      await expect(raison).not.toHaveAttribute('aria-invalid');
+      // La raison choisie reste : le second envoi ne part pas sous une autre.
+      await expect(raison).toHaveValue('autre');
+      await verifierAccessibilite(page);
+      await precisions.fill('Test text: details of the report.');
+      await envoyer.click();
+      await expect(
+        principal.getByRole('status').filter({ hasText: 'Thank you. The report has been sent to the RUNAX team.' }),
+      ).toBeVisible();
+      await expect(raison).toHaveValue('');
+      await expect(precisions).toHaveValue('');
+      await raison.selectOption({ label: 'Spam or advertising' });
+      await envoyer.click();
+      await expect(
+        principal.getByRole('status').filter({ hasText: 'You have already reported this content.' }),
+      ).toBeVisible();
+      await page.goto('/en/mon-espace/moderation');
+      const envoyes = page.getByRole('table', { name: 'Reports sent, most recent first' });
+      await expect(envoyes.getByRole('row')).toHaveCount(2);
+      await expect(envoyes.getByRole('row').nth(1).getByRole('cell').nth(2)).toHaveText('Other reason');
+
+      // 4. Bloquer ferme la page du membre : retour au fil, qui le confirme et dit où débloquer.
+      await page.goto(adresse);
+      await principal.getByRole('button', { name: `Block ${pseudoVise}`, exact: true }).click();
+      await expect(page).toHaveURL(/\/en\/communaute\?avis=membre-bloque$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      const avis = page.getByRole('status').filter({ hasText: 'Member blocked:' });
+      await expect(avis).toHaveText(
+        'Member blocked: you no longer see their runs, comments or profile, and they no longer see yours. You can unblock them in My profile.',
+      );
+      await verifierAccessibilite(page);
+      expect((await page.goto(adresse))?.status()).toBe(404);
+      await page.goBack();
+      await avis.getByRole('link', { name: 'My profile', exact: true }).click();
+      await expect(page).toHaveURL(/\/en\/mon-espace\/profil#bloques-titre$/);
+      const bloques = page.getByRole('region', { name: 'Blocked members' });
+      await expect(bloques.getByText(pseudoVise, { exact: true })).toBeVisible();
+      await bloques.getByRole('button', { name: 'Unblock', exact: true }).click();
+      await expect(bloques.getByText('No blocked members.', { exact: true })).toBeVisible();
+      expect((await page.goto(adresse))?.status()).toBe(200);
+    } finally {
+      await page.context().close();
+      await vise.context().close();
     }
   });
 
@@ -1013,7 +1211,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page).toHaveURL(/\/en\/compte\/connexion\?suite=%2Fmon-espace%2Fsecurite$/);
       const motDePasse = await inscrireEnAnglais(page, pseudo);
 
-      // 2. Profil : textes, refus du serveur et enregistrement en anglais ; la page publique, française, est signalée.
+      // 2. Profil : textes, refus du serveur et enregistrement en anglais ; la page publique suit la langue.
       await page.goto('/en/mon-espace/profil');
       await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
       await expect(page).toHaveTitle('My profile · RUNAX');
@@ -1038,22 +1236,21 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
       await page.reload();
       await expect(page.getByLabel('Bio', { exact: true })).toHaveValue('Test bio.');
-      const publique = page.getByRole('link', { name: /^see how other members see it/ });
-      await expect(publique).toHaveAttribute('href', `/communaute/membres/${pseudo}`);
-      await expect(publique).toHaveAttribute('hreflang', 'fr-CA');
+      const publique = page.getByRole('link', { name: 'see how other members see it', exact: true });
+      await expect(publique).toHaveAttribute('href', `/en/communaute/membres/${pseudo}`);
+      await expect(publique).not.toHaveAttribute('hreflang');
       await verifierAccessibilite(page);
 
-      // 3. Un autre membre ouvre son profil ; il est bloqué depuis sa page publique (française), puis débloqué depuis
-      // Mon profil en anglais : le retour reste sur la page anglaise.
+      // 3. Un autre membre ouvre son profil ; il est bloqué depuis sa page publique, puis débloqué depuis Mon profil :
+      // chaque retour reste en anglais.
       await inscrireEnAnglais(autre, pseudoAutre);
       await autre.goto('/en/mon-espace/profil');
       await autre.getByLabel('Make my profile visible to signed-in members').check();
       await autre.getByRole('button', { name: 'Save the profile' }).click();
       await expect(autre.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
-      await page.goto(`/communaute/membres/${pseudoAutre}`);
-      const bloquer = page.getByRole('button', { name: `Bloquer ${pseudoAutre}` });
-      await bloquer.click();
-      await expect(bloquer).toHaveCount(0);
+      await page.goto(`/en/communaute/membres/${pseudoAutre}`);
+      await page.getByRole('button', { name: `Block ${pseudoAutre}`, exact: true }).click();
+      await expect(page).toHaveURL(/\/en\/communaute\?avis=membre-bloque$/);
       await page.goto('/en/mon-espace/profil');
       const bloques = page.getByRole('region', { name: 'Blocked members' });
       await expect(bloques.getByText(pseudoAutre, { exact: true })).toBeVisible();
@@ -2345,17 +2542,17 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       );
       await verifierAccessibilite(page);
 
-      // Un membre ouvre son profil ; la personne le signale depuis sa page publique, encore en français.
+      // Un membre ouvre son profil ; la personne le signale depuis sa page publique.
       await inscrireEnAnglais(vise, pseudoVise);
       await vise.goto('/en/mon-espace/profil');
       await vise.getByLabel('Make my profile visible to signed-in members').check();
       await vise.getByRole('button', { name: 'Save the profile' }).click();
       await expect(vise.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
-      await page.goto(`/communaute/membres/${pseudoVise}`);
+      await page.goto(`/en/communaute/membres/${pseudoVise}`);
       const signalement = page.locator('section[aria-labelledby="actions-titre"] details.signalement');
       await signalement.locator('summary').click();
-      await signalement.getByLabel('Raison du signalement').selectOption('harcelement');
-      await signalement.getByRole('button', { name: 'Envoyer le signalement' }).click();
+      await signalement.getByLabel('Reason for the report').selectOption('harcelement');
+      await signalement.getByRole('button', { name: 'Send the report' }).click();
       await expect(signalement.getByRole('status')).toBeVisible();
 
       // Suite du signalement, en anglais, sans le nom de la personne visée ; en français sur la page française.
@@ -2411,7 +2608,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     const suivis = signaleur.getByRole('table', { name: 'Reports sent, most recent first' });
     try {
       // 1. L'auteur, inscrit en anglais, confirme son adresse et partage une sortie ; un autre membre la signale depuis
-      // sa page, encore en français.
+      // sa page.
       await inscrireEnAnglais(auteur, pseudo);
       const confirmation = await attendreCourriel(`${pseudo}@example.test`, '/compte/verifier#jeton=');
       await auteur.goto(`/en${lienDe(confirmation, '/compte/verifier')}`);
@@ -2430,11 +2627,11 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await auteur.getByRole('button', { name: 'Save visibility' }).click();
       await expect(auteur.getByRole('status').filter({ hasText: 'Run shared with members' })).toBeVisible();
       await inscrireEnAnglais(signaleur, pseudoSignaleur);
-      await signaleur.goto(`/communaute/sorties/${sortieId}`);
+      await signaleur.goto(`/en/communaute/sorties/${sortieId}`);
       const signalement = signaleur.locator('section[aria-labelledby="signaler-titre"] details.signalement');
       await signalement.locator('summary').click();
-      await signalement.getByLabel('Raison du signalement').selectOption('spam');
-      await signalement.getByRole('button', { name: 'Envoyer le signalement' }).click();
+      await signalement.getByLabel('Reason for the report').selectOption('spam');
+      await signalement.getByRole('button', { name: 'Send the report' }).click();
       await expect(signalement.getByRole('status')).toBeVisible();
 
       // 2. L'équipe travaille en français ; la carte lui demande d'écrire l'explication en anglais.

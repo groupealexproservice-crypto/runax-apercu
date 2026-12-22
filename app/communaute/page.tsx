@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { CarteSortie } from '@/components/espace/CarteSortie';
 import { Lien } from '@/components/i18n/Langue';
+import { texteRiche } from '@/components/i18n/riche';
 import { Badge } from '@/components/ui/Badge';
 import { PageHero } from '@/components/ui/PageHero';
 import { config } from '@/lib/config';
+import { AVIS_MEMBRE_BLOQUE } from '@/lib/domain/communaute';
 import { libelleType } from '@/lib/domain/sorties';
 import { getT } from '@/lib/i18n/messages';
 import { alternatesDe } from '@/lib/i18n/pages';
@@ -25,12 +27,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Les liens suivent la langue de la page (Lien) : la page d'une sortie partagée et le profil d'un membre, pas encore
- * traduits, mènent aux pages françaises, signalées comme telles ; le journal et la nouvelle sortie, dans Mon espace,
- * sont traduits. Titres et pseudos restent ceux des membres.
+ * Les liens suivent la langue de la page (Lien) : la page d'une sortie partagée, le profil d'un membre, le journal et la
+ * nouvelle sortie sont traduits. Titres et pseudos restent ceux des membres. Après un blocage, la personne revient ici :
+ * l'avis le confirme et dit où le lever.
  */
-export default async function Page({ searchParams }: { searchParams: Promise<{ page?: string | string[] }> }) {
-  const { page } = await searchParams;
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string | string[]; avis?: string | string[] }>;
+}) {
+  const { page, avis } = await searchParams;
   const langue = await langueDeLaRequete();
   const t = textesCommunaute[langue];
   const usager = await usagerCourant();
@@ -46,6 +52,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
       />
       <section className="sec">
         <div className="wrap">
+          {usager && avis === AVIS_MEMBRE_BLOQUE ? (
+            <p className="form-status form-status--ok" role="status">
+              {texteRiche(t.blocage.fait, {
+                lien: (contenu) => <Lien href="/mon-espace/profil#bloques-titre">{contenu}</Lien>,
+              })}
+            </p>
+          ) : null}
           {usager ? (
             <div className="btn-row">
               <Lien className="btn btn--primary" href="/mon-espace/sorties/nouvelle">

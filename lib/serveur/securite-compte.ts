@@ -420,7 +420,7 @@ export async function exigerAdresseConfirmee(d: Depots, usagerId: string): Promi
   if (!usager || usager.courrielVerifieLe === null) throw ErreurMetier.traduite('account.errors.confirmAddressFirst');
 }
 
-/** Langue des courriels envoyés à ce compte (les pages du site restent en français pour l'instant). */
+/** Langue des courriels envoyés à ce compte, choisie à part : celle des pages suit l'adresse ouverte. */
 export async function changerLangueCourriels(
   usagerId: string,
   langue: string,

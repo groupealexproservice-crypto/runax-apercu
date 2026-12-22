@@ -75,10 +75,14 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/sante/mobilite',
     '/sante/renforcement',
     // Communauté (docs/decisions.md, « Communauté en anglais ») : la page du fil, ses textes dans
-    // lib/i18n/textes/communaute.ts, et la sortie de groupe à Montréal dans lib/contenu/runax-en.ts. La page d'une
-    // sortie partagée et le profil d'un membre restent en français : leurs liens y mènent, signalés.
+    // lib/i18n/textes/communaute.ts, et la sortie de groupe à Montréal dans lib/contenu/runax-en.ts.
     '/communaute',
     '/communaute/sortie-montreal',
+    // Page d'une sortie partagée et profil d'un membre (docs/decisions.md, « Échanges entre membres en anglais ») :
+    // textes dans lib/i18n/textes/communaute.ts, messages des actions dans messages/*.json (« community »). Pages
+    // réservées aux membres, hors indexation ; ce que les membres écrivent est montré tel quel.
+    '/communaute/sorties/[id]',
+    '/communaute/membres/[pseudo]',
     // Mon espace, 1re partie (docs/decisions.md, « Mon espace en anglais ») : menu, tableau de bord, journal, nouvelle
     // sortie, page d'une sortie, sa modification et son partage ; textes dans lib/i18n/textes/espace.ts, messages des
     // actions dans messages/*.json (« run »). Pages privées, hors indexation, comme toutes celles de Mon espace.

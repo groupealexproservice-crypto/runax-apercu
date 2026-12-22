@@ -32,12 +32,13 @@ boutique Shopify actuelle ne sont pas concernés par cette liste et ne doivent p
    commune, l'accueil, les pages des comptes, les quatre pages légales, le plan du site, les questions fréquentes, le
    contact, l'abonnement, la rubrique S'entraîner, trois outils (chronomètre, minuteur d'intervalles, calculateur
    d'allure), la rubrique Apprendre avec ses six cours et la page Méthodes du monde, la vidéothèque, la rubrique Santé
-   avec ses quatre fiches, la page de la communauté, la sortie de Montréal (toujours « à confirmer »), l'import d'une
-   sortie, le générateur de plan et tout Mon espace (tableau de bord, menu, journal, nouvelle sortie, page d'une sortie,
-   sa modification et son partage ; profil, connexions et sécurité du compte ; confidentialité et données, avec les
-   textes anglais des accords ; plans enregistrés et coaching ; modération et espace coach) sont traduits ; la page
-   Athlète et coach, la page d'une sortie partagée et le profil d'un membre restent en français. Si l'anglais est servi,
-   prévoir qui, dans l'équipe, écrit en anglais les décisions de modération adressées aux personnes qui reçoivent leurs
+   avec ses quatre fiches, la page de la communauté, la page d'une sortie partagée (bravos, commentaires, signalement),
+   le profil d'un membre, la sortie de Montréal (toujours « à confirmer »), l'import d'une sortie, le générateur de plan
+   et tout Mon espace (tableau de bord, menu, journal, nouvelle sortie, page d'une sortie, sa modification et son
+   partage ; profil, connexions et sécurité du compte ; confidentialité et données, avec les textes anglais des
+   accords ; plans enregistrés et coaching ; modération et espace coach) sont traduits ; la page Athlète et coach, à
+   traduire une fois son palmarès validé, et les pages de l'équipe restent en français. Si l'anglais est servi, prévoir
+   qui, dans l'équipe, écrit en anglais les décisions de modération adressées aux personnes qui reçoivent leurs
    courriels en anglais (`docs/procedures/moderation.md`, section 4). `docs/a-confirmer.md`, point 7.
 
 ## 2. Faire évaluer et relire
@@ -170,23 +171,25 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
     donne les montants à l'anglaise (« CA$40.24 » pour le total), `/en/outils/allure` donne la vitesse à l'anglaise
     (« 12.0 km/h » pour 5 km en 25:00), `/en/videos` cherche en anglais (« intervals » trouve la carte du fractionné,
     dont le lien mène à la fiche anglaise), `/en/sante/renforcement` porte la marque « To be validated by a
-    physiotherapist », `/en/communaute/sortie-montreal` porte la marque « To be confirmed », `/en/outils/import` résume
-    un fichier à l'anglaise (« 1.11 km ») sans l'envoyer, `/en/entrainement/plans` génère un plan d'exemple en anglais
-    (« Sample: to be approved by a coach before use »), `/en/mon-espace` ouvre le tableau de bord en anglais après la
-    connexion, avec un menu sans marque « FR », `/en/mon-espace/securite` donne la date de confirmation de l'adresse à
-    l'anglaise et dit, sous la langue des courriels, que la langue des pages se choisit à part,
-    `/en/mon-espace/confidentialite` présente l'accord « santé » en anglais et le date à l'anglaise (« Consent given on
-    December 21, 2026 at 8:31 a.m. (Montréal time). »), l'export donne `"langue": "en"` pour cet accord et la
-    suppression du compte demande « DELETE », `/en/mon-espace/plans` montre en anglais un plan enregistré depuis la page
-    française `/en/mon-espace/coaching` présente l'avertissement de responsabilité en anglais,
-    `/en/mon-espace/moderation` nomme en anglais la règle d'une décision et donne le délai de contestation à l'heure de
-    Montréal, l'espace coach affiche « Coach area », et la carte d'un signalement demande à l'équipe d'écrire en anglais
-    quand la personne visée reçoit ses courriels en anglais, un courriel d'un compte réglé en anglais mène aux pages
-    anglaises, et une fois l'indexation ouverte (point 6), `/sitemap.xml` donne les deux versions de l'accueil, des
-    pages légales, du plan du site, des questions fréquentes, de l'abonnement, de la rubrique S'entraîner, de la page
-    des outils, des trois outils traduits, du générateur de plan, de la rubrique Apprendre, de ses six cours, de la page
-    Méthodes du monde, de la vidéothèque, de la rubrique Santé, de ses quatre fiches, de la page de la communauté et de
-    la sortie de Montréal, mais ni l'import d'une sortie, ni le contact, ni Mon espace, hors indexation.
+    physiotherapist », `/en/communaute/sortie-montreal` porte la marque « To be confirmed », une carte du fil anglais
+    mène à la sortie partagée en anglais, un signalement y demande « Choose a reason » et bloquer son auteur ramène au
+    fil avec l'avis « Member blocked », `/en/outils/import` résume un fichier à l'anglaise (« 1.11 km ») sans l'envoyer,
+    `/en/entrainement/plans` génère un plan d'exemple en anglais (« Sample: to be approved by a coach before use »),
+    `/en/mon-espace` ouvre le tableau de bord en anglais après la connexion, avec un menu sans marque « FR »,
+    `/en/mon-espace/securite` donne la date de confirmation de l'adresse à l'anglaise et dit, sous la langue des
+    courriels, que la langue des pages se choisit à part, `/en/mon-espace/confidentialite` présente l'accord « santé »
+    en anglais et le date à l'anglaise (« Consent given on December 21, 2026 at 8:31 a.m. (Montréal time). »), l'export
+    donne `"langue": "en"` pour cet accord et la suppression du compte demande « DELETE », `/en/mon-espace/plans` montre
+    en anglais un plan enregistré depuis la page française, `/en/mon-espace/coaching` présente l'avertissement de
+    responsabilité en anglais, `/en/mon-espace/moderation` nomme en anglais la règle d'une décision et donne le délai de
+    contestation à l'heure de Montréal, l'espace coach affiche « Coach area », et la carte d'un signalement demande à
+    l'équipe d'écrire en anglais quand la personne visée reçoit ses courriels en anglais, un courriel d'un compte réglé
+    en anglais mène aux pages anglaises, et une fois l'indexation ouverte (point 6), `/sitemap.xml` donne les deux
+    versions de l'accueil, des pages légales, du plan du site, des questions fréquentes, de l'abonnement, de la rubrique
+    S'entraîner, de la page des outils, des trois outils traduits, du générateur de plan, de la rubrique Apprendre, de
+    ses six cours, de la page Méthodes du monde, de la vidéothèque, de la rubrique Santé, de ses quatre fiches, de la
+    page de la communauté et de la sortie de Montréal, mais ni l'import d'une sortie, ni le contact, ni Mon espace, hors
+    indexation.
 
 ## 6. Ouvrir (accord écrit)
 
@@ -219,8 +222,8 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 
 Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit être tranché avant le moment indiqué.
 
-| Manque                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Avant                                               |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| Suspension d'un compte                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | selon la décision du point 1.5                      |
-| Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte)                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | à décider : cas rare, l'avis part dès le changement |
-| Interface en anglais : mécanisme, mise en page commune, accueil, comptes, pages légales, plan du site, questions fréquentes, contact, abonnement, rubrique S'entraîner, trois outils, rubrique Apprendre, cours, vidéothèque, rubrique Santé, page de la communauté, sortie de Montréal, import d'une sortie, générateur de plan et tout Mon espace (tableau de bord, journal, sortie ; profil, connexions, sécurité ; confidentialité et données ; plans enregistrés, coaching ; modération, espace coach) construits, éteints par défaut ; page d'une sortie partagée, profil d'un membre et page Athlète et coach en français seulement | l'ouverture hors des pays francophones (point 1.8)  |
+| Manque                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Avant                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Suspension d'un compte                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | selon la décision du point 1.5                      |
+| Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | à décider : cas rare, l'avis part dès le changement |
+| Interface en anglais : mécanisme, mise en page commune, accueil, comptes, pages légales, plan du site, questions fréquentes, contact, abonnement, rubrique S'entraîner, trois outils, rubrique Apprendre, cours, vidéothèque, rubrique Santé, page de la communauté, sortie partagée, profil d'un membre, sortie de Montréal, import d'une sortie, générateur de plan et tout Mon espace (tableau de bord, journal, sortie ; profil, connexions, sécurité ; confidentialité et données ; plans enregistrés, coaching ; modération, espace coach) construits, éteints par défaut ; page Athlète et coach en français seulement, jusqu'à la validation de son palmarès | l'ouverture hors des pays francophones (point 1.8)  |

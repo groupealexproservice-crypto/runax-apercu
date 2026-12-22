@@ -71,9 +71,13 @@ describe('langue de la requête', () => {
     expect(await adresseDansLaLangue('/')).toBe('/en');
     expect(await adresseDansLaLangue('/apprendre')).toBe('/en/apprendre');
     expect(await adresseDansLaLangue('/sante')).toBe('/en/sante');
-    // Retour après la connexion (suite=/communaute) : le fil, traduit ; la page d'une sortie reste française.
+    // Retour après la connexion (suite=/communaute) ou une action : le fil, avec son avis, la page d'une sortie et le
+    // profil d'un membre suivent la langue ; la page Athlète et coach reste française.
     expect(await adresseDansLaLangue('/communaute')).toBe('/en/communaute');
-    expect(await adresseDansLaLangue('/communaute/sorties/abc')).toBe('/communaute/sorties/abc');
+    expect(await adresseDansLaLangue('/communaute?avis=membre-bloque')).toBe('/en/communaute?avis=membre-bloque');
+    expect(await adresseDansLaLangue('/communaute/sorties/abc')).toBe('/en/communaute/sorties/abc');
+    expect(await adresseDansLaLangue('/communaute/membres/test-membre')).toBe('/en/communaute/membres/test-membre');
+    expect(await adresseDansLaLangue('/athlete-et-coach')).toBe('/athlete-et-coach');
     // Mon espace : le journal et la page d'une sortie suivent la langue (retour après une suppression, une
     // connexion).
     expect(await adresseDansLaLangue('/mon-espace/sorties')).toBe('/en/mon-espace/sorties');

@@ -6,7 +6,7 @@ import type { AthleteDeCoach, EspaceCoach, ProgrammeCoach } from '@/lib/serveur/
 import type { SignalementEquipe } from '@/lib/serveur/communaute';
 import type { ContestationPourEquipe, DecisionPourAuteur, SignalementPourSignaleur } from '@/lib/serveur/moderation';
 import type { Locale } from '@/lib/i18n/locales';
-import { RESTE_FRANCAIS } from '../partages/reste-francais';
+import { cartes, fil, liens, textes, verifierAnglais } from '../partages/pages-rendues';
 
 /**
  * Pages « Modération » et espace coach de Mon espace, rendues par le serveur dans chaque langue. Chaque cas possible
@@ -87,34 +87,6 @@ async function rendre(langue: Locale, page: () => Promise<ReactNode>): Promise<s
     /[\u00a0\u202f]/g,
     ' ',
   );
-}
-
-const decoder = (texte: string) =>
-  texte.replaceAll('&#x27;', "'").replaceAll('&quot;', '"').replaceAll('&lt;', '<').replaceAll('&amp;', '&');
-
-/** Textes d'un morceau de page, dans l'ordre, un par élément ; les noms donnés aux lecteurs d'écran d'abord. */
-function textes(html: string): string[] {
-  const noms = [...html.matchAll(/aria-label="([^"]*)"/g)].map(([, nom = '']) => nom);
-  const visibles = html.split(/<[^>]*>/).map((texte) => texte.trim());
-  return [...noms, ...visibles].filter((texte) => texte !== '').map(decoder);
-}
-
-/** Cartes d'une liste (décisions, athlètes, programmes). */
-function cartes(html: string): string[] {
-  return [...html.matchAll(/<article [\s\S]*?<\/article>/g)].map(([carte]) => carte);
-}
-
-const liens = (html: string) =>
-  [...html.matchAll(/<a [^>]*href="([^"]*)"[^>]*>/g)].map(([balise, href = '']) =>
-    balise.includes('hrefLang') ? `${href} (autre langue)` : href,
-  );
-
-/** Étapes du fil d'Ariane, dans l'ordre. */
-const fil = (html: string) => textes(/<ol class="crumbs">[\s\S]*?<\/ol>/.exec(html)?.[0] ?? '');
-
-/** Aucun texte de la page anglaise n'est resté en français. */
-function verifierAnglais(html: string) {
-  for (const texte of textes(html)) expect(texte).not.toMatch(RESTE_FRANCAIS);
 }
 
 beforeEach(() => {

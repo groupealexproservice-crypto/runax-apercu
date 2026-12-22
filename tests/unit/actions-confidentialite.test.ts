@@ -2,10 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Locale } from '@/lib/i18n/locales';
 
 /**
- * Actions de la page Confidentialité et données (Mon espace, troisième partie) : chaque réponse est dans la langue de
- * la page d'où vient le formulaire, l'accord enregistre la langue du texte lu, et le mot qui confirme la suppression
- * est celui de cette langue. La langue de la requête, le compte connecté, le registre des accords et la suppression
- * sont simulés ; les parcours navigateur (tests/e2e/langues.spec.ts, tests/e2e/conformite.spec.ts) font le reste.
+ * Actions de Mon profil et de la page Confidentialité et données (Mon espace, deuxième et troisième parties) : chaque
+ * réponse est dans la langue de la page d'où vient le formulaire, l'accord enregistre la langue du texte lu, et le mot
+ * qui confirme la suppression est celui de cette langue. La langue de la requête, le compte connecté, le profil, le
+ * registre des accords et la suppression sont simulés ; les parcours navigateur (tests/e2e/langues.spec.ts,
+ * tests/e2e/conformite.spec.ts) font le reste.
  */
 const etat = vi.hoisted(() => ({
   langue: 'fr' as Locale,
@@ -13,7 +14,10 @@ const etat = vi.hoisted(() => ({
   accords: [] as [string, string, Locale][],
   retraits: [] as [string, string][],
   suppressions: [] as string[],
+  profils: [] as [string, object][],
+  rafraichies: [] as string[],
   cookiesRetires: [] as string[],
+  erreurProfil: null as Error | null,
   erreurAccord: null as Error | null,
   erreurRetrait: null as Error | null,
 }));
@@ -38,6 +42,10 @@ vi.mock('@/lib/serveur/consentements', () => ({
   },
 }));
 vi.mock('@/lib/serveur/comptes', () => ({
+  modifierProfil: async (usagerId: string, champs: object) => {
+    if (etat.erreurProfil) throw etat.erreurProfil;
+    etat.profils.push([usagerId, champs]);
+  },
   supprimerCompte: async (usagerId: string) => {
     etat.suppressions.push(usagerId);
   },
@@ -46,7 +54,7 @@ vi.mock('next/headers', () => ({
   cookies: async () => ({ delete: (nom: string) => etat.cookiesRetires.push(nom) }),
   headers: async () => ({ get: () => null }),
 }));
-vi.mock('next/cache', () => ({ revalidatePath: () => undefined }));
+vi.mock('next/cache', () => ({ revalidatePath: (chemin: string) => void etat.rafraichies.push(chemin) }));
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   redirect: (adresse: string) => {
@@ -55,7 +63,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
 }));
 
 const { donnerAccordSante, retirerAccordSante } = await import('@/lib/actions/consentements');
-const { supprimerMonCompte } = await import('@/lib/actions/compte');
+const { sauverProfil, supprimerMonCompte } = await import('@/lib/actions/compte');
 const { ErreurMetier } = await import('@/lib/serveur/erreurs');
 
 function formulaire(champs: Record<string, string>): FormData {
@@ -70,9 +78,57 @@ beforeEach(() => {
   etat.accords.length = 0;
   etat.retraits.length = 0;
   etat.suppressions.length = 0;
+  etat.profils.length = 0;
+  etat.rafraichies.length = 0;
   etat.cookiesRetires.length = 0;
+  etat.erreurProfil = null;
   etat.erreurAccord = null;
   etat.erreurRetrait = null;
+});
+
+describe('Mon profil : réponses dans la langue de la page, page recalculée après l’enregistrement', () => {
+  const SAISIE = { pseudo: 'test-coureur', biographie: 'Présentation de test.', profilPublic: 'on' };
+
+  it('le profil enregistré, la page se recalcule : son lien vers la page publique suit le nouveau pseudo', async () => {
+    for (const [langue, enregistre] of [
+      ['fr', 'Profil enregistré.'],
+      ['en', 'Profile saved.'],
+    ] as const) {
+      etat.langue = langue;
+      expect(await sauverProfil({}, formulaire(SAISIE)), langue).toEqual({
+        reussi: true,
+        message: enregistre,
+        valeurs: SAISIE,
+      });
+    }
+    expect(etat.profils[0]).toEqual([
+      'compte-test',
+      { pseudo: 'test-coureur', biographie: 'Présentation de test.', profilPublic: true },
+    ]);
+    expect(etat.rafraichies).toEqual(['/mon-espace/profil', '/mon-espace/profil']);
+  });
+
+  it('un refus laisse la saisie et ne recalcule rien', async () => {
+    const pris = { ...SAISIE, pseudo: 'test-pris' };
+    for (const [langue, corriger, indisponible] of [
+      ['fr', 'Corrigez les champs indiqués.', 'Ce pseudo n’est pas disponible : choisissez-en un autre.'],
+      ['en', 'Correct the fields shown.', 'This username is not available: choose another one.'],
+    ] as const) {
+      etat.langue = langue;
+      etat.erreurProfil = null;
+      const court = await sauverProfil({}, formulaire({ ...SAISIE, pseudo: 'x' }));
+      expect(court, langue).toMatchObject({ message: corriger, valeurs: { ...SAISIE, pseudo: 'x' } });
+      expect(Object.keys(court.erreurs ?? {})).toEqual(['pseudo']);
+      etat.erreurProfil = ErreurMetier.traduite('account.errors.usernameUnavailable');
+      expect(await sauverProfil({}, formulaire(pris)), langue).toEqual({
+        message: indisponible,
+        erreurs: { pseudo: indisponible },
+        valeurs: pris,
+      });
+    }
+    expect(etat.profils).toEqual([]);
+    expect(etat.rafraichies).toEqual([]);
+  });
 });
 
 describe('accord « sante » : réponses dans la langue de la page, langue du texte lu enregistrée', () => {

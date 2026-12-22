@@ -9,12 +9,15 @@
  * - un profil n'est consultable que s'il est public.
  */
 
-import type { Locale } from '@/lib/i18n/locales';
+import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { getT } from '@/lib/i18n/messages';
 import { echec, nettoyerTexte, reussi, type ErreurChamp, type Resultat } from './validation';
 
 export const COMMENTAIRE_MAX = 500;
 export const PRECISION_MAX = 500;
 export const TAILLE_PAGE = 20;
+/** Code de l'avis montré sur le fil après un blocage (« /communaute?avis=… »). */
+export const AVIS_MEMBRE_BLOQUE = 'membre-bloque';
 
 export interface Blocage {
   auteurId: string;
@@ -135,30 +138,33 @@ export function peutBloquer(vue: Vue, cibleId: string): boolean {
   return vue.usagerId !== null && cibleId !== vue.usagerId;
 }
 
-export function validerCommentaire(brut: string): Resultat<string> {
+/** Texte d'un commentaire ; ses refus (messages/*.json, « community ») sont rendus dans la langue demandée. */
+export function validerCommentaire(brut: string, langue: Locale = defaultLocale): Resultat<string> {
+  const t = getT(langue);
   const texte = nettoyerTexte(brut, true);
-  if (texte.length === 0) {
-    return echec([{ champ: 'texte', message: 'Écrivez un commentaire avant de l’envoyer.' }]);
-  }
+  if (texte.length === 0) return echec([{ champ: 'texte', message: t('community.comment.errors.missing') }]);
   if ([...texte].length > COMMENTAIRE_MAX) {
-    return echec([{ champ: 'texte', message: `Le commentaire ne doit pas dépasser ${COMMENTAIRE_MAX} caractères.` }]);
+    return echec([{ champ: 'texte', message: t('community.comment.errors.tooLong', { max: COMMENTAIRE_MAX }) }]);
   }
   return reussi(texte);
 }
 
+/** Raison et précisions d'un signalement ; chaque refus vise son champ, dans la langue demandée. */
 export function validerSignalement(
   motif: string,
   precision: string,
+  langue: Locale = defaultLocale,
 ): Resultat<{ motif: MotifSignalement; precision: string }> {
+  const t = getT(langue);
   const erreurs: ErreurChamp[] = [];
   const motifValide = MOTIFS_SIGNALEMENT.find((m) => m.id === motif);
-  if (!motifValide) erreurs.push({ champ: 'motif', message: 'Choisissez la raison du signalement.' });
+  if (!motifValide) erreurs.push({ champ: 'motif', message: t('community.report.errors.reason') });
   const texte = nettoyerTexte(precision, true);
   if ([...texte].length > PRECISION_MAX) {
-    erreurs.push({ champ: 'precision', message: `Le détail ne doit pas dépasser ${PRECISION_MAX} caractères.` });
+    erreurs.push({ champ: 'precision', message: t('community.report.errors.detailsTooLong', { max: PRECISION_MAX }) });
   }
   if (motifValide?.id === 'autre' && texte.length < 5) {
-    erreurs.push({ champ: 'precision', message: 'Précisez la raison du signalement, en quelques mots.' });
+    erreurs.push({ champ: 'precision', message: t('community.report.errors.detailsMissing') });
   }
   if (erreurs.length > 0 || !motifValide) return echec(erreurs);
   return reussi({ motif: motifValide.id, precision: texte });

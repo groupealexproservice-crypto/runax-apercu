@@ -9,7 +9,7 @@ import { getT } from '@/lib/i18n/messages';
 /**
  * Carte d'une sortie : titre cliquable, chiffres principaux, et une ligne de détails optionnelle. Libellés, date et
  * distance dans la langue de la page (`langue`, le français par défaut) ; le type arrive déjà nommé. Le lien suit la
- * langue de la page (Lien) : une page de sortie non traduite mène à la page française, signalée comme telle.
+ * langue de la page (Lien).
  */
 export function CarteSortie({
   href,

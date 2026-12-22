@@ -240,7 +240,7 @@ export async function commenter(vue: Vue, sortieId: string, brut: string, option
   await stockageDe(options).transaction(async (d) => {
     const s = await d.sorties.parId(sortieId, { verrouiller: true });
     const id = vue.usagerId;
-    const refus = new ErreurMetier('Vous ne pouvez pas commenter cette sortie.');
+    const refus = ErreurMetier.traduite('community.comment.notAllowed');
     if (!s || id === null) throw refus;
     const visibilite = visibiliteDe(s, await d.signalements.sortiesSignalees([s.id]));
     if (!peutCommenter(vue, visibilite, await blocagesVus(d, vue))) throw refus;
@@ -268,7 +268,7 @@ export async function supprimerCommentaire(
 
 /** Auteur du contenu signalé, après vérification que la personne peut le voir. */
 async function auteurDeLaCible(d: Depots, vue: Vue, cible: CibleDemandee, blocages: Blocage[]): Promise<string> {
-  const introuvable = new ErreurMetier('Ce contenu est introuvable.');
+  const introuvable = ErreurMetier.traduite('community.report.notFound');
   if (cible.type === 'membre') {
     const u = await d.usagers.parId(cible.id);
     if (!u || !profilVisible({ id: u.id, profilPublic: u.profilPublic }, vue, blocages)) throw introuvable;
@@ -296,11 +296,11 @@ export async function signaler(
   if (!validation.ok) throw new ErreurMetier(validation.erreurs[0]?.message ?? 'Signalement incomplet.');
   const { motif: motifValide, precision: detail } = validation.valeur;
   const idUsager = vue.usagerId;
-  if (idUsager === null) throw new ErreurMetier('Connectez-vous pour signaler un contenu.');
+  if (idUsager === null) throw ErreurMetier.traduite('community.report.signIn');
   const creeLe = (options?.maintenant ?? new Date()).toISOString();
   return stockageDe(options).transaction(async (d) => {
     const auteurId = await auteurDeLaCible(d, vue, cible, await blocagesVus(d, vue));
-    if (!peutSignaler(vue, auteurId)) throw new ErreurMetier('Vous ne pouvez pas signaler votre propre contenu.');
+    if (!peutSignaler(vue, auteurId)) throw ErreurMetier.traduite('community.report.ownContent');
     const ajoute = await d.signalements.insererSiNouveau({
       id: randomUUID(),
       signaleParId: idUsager,

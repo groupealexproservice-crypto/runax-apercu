@@ -418,5 +418,31 @@
       "deadlinePassed": "Le délai pour contester cette décision est passé.",
       "contentGone": "Ce contenu n’existe plus : il n’y a rien à rétablir."
     }
+  },
+  "community": {
+    "comment": {
+      "signIn": "Connectez-vous pour commenter.",
+      "rateLimited": "Vous avez publié beaucoup de commentaires en peu de temps. Réessayez plus tard.",
+      "published": "Commentaire publié.",
+      "notAllowed": "Vous ne pouvez pas commenter cette sortie.",
+      "errors": {
+        "missing": "Écrivez un commentaire avant de l’envoyer.",
+        "tooLong": "Le commentaire ne doit pas dépasser {max} caractères."
+      }
+    },
+    "report": {
+      "signIn": "Connectez-vous pour signaler un contenu.",
+      "unknownType": "Ce contenu ne peut pas être signalé.",
+      "rateLimited": "Vous avez envoyé beaucoup de signalements. Réessayez plus tard.",
+      "sent": "Merci. Le signalement a été envoyé à l’équipe RUNAX.",
+      "already": "Vous avez déjà signalé ce contenu. L’équipe RUNAX l’examinera.",
+      "notFound": "Ce contenu est introuvable.",
+      "ownContent": "Vous ne pouvez pas signaler votre propre contenu.",
+      "errors": {
+        "reason": "Choisissez la raison du signalement.",
+        "detailsTooLong": "Le détail ne doit pas dépasser {max} caractères.",
+        "detailsMissing": "Précisez la raison du signalement, en quelques mots."
+      }
+    }
   }
 }

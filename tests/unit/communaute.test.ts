@@ -112,7 +112,28 @@ describe('commentaires', () => {
     const propre = validerCommentaire('  Bravo\u0007 pour la sortie !  ');
     expect(propre.ok && propre.valeur).toBe('Bravo pour la sortie !');
     expect(validerCommentaire('   ').ok).toBe(false);
+    expect(validerCommentaire('a'.repeat(500)).ok).toBe(true);
     expect(validerCommentaire('a'.repeat(501)).ok).toBe(false);
+  });
+
+  it('dit ce qui manque dans la langue demandée, le français par défaut', () => {
+    const vide = { champ: 'texte', message: 'Écrivez un commentaire avant de l’envoyer.' };
+    expect(validerCommentaire(' ')).toEqual({ ok: false, erreurs: [vide] });
+    expect(validerCommentaire(' ', 'fr')).toEqual({ ok: false, erreurs: [vide] });
+    expect(validerCommentaire(' ', 'en')).toEqual({
+      ok: false,
+      erreurs: [{ champ: 'texte', message: 'Write a comment before sending it.' }],
+    });
+    expect(validerCommentaire('a'.repeat(501), 'fr')).toEqual({
+      ok: false,
+      erreurs: [{ champ: 'texte', message: 'Le commentaire ne doit pas dépasser 500 caractères.' }],
+    });
+    expect(validerCommentaire('a'.repeat(501), 'en')).toEqual({
+      ok: false,
+      erreurs: [{ champ: 'texte', message: 'The comment must not exceed 500 characters.' }],
+    });
+    // Le texte n'est jamais traduit : il est rendu tel qu'écrit, dans chaque langue.
+    expect(validerCommentaire('Bravo !', 'en')).toEqual({ ok: true, valeur: 'Bravo !' });
   });
 });
 
@@ -136,6 +157,44 @@ describe('bravos, signalements et blocages', () => {
     expect(validerSignalement('autre', 'Propos déplacés').ok).toBe(true);
     expect(validerSignalement('spam', '').ok).toBe(true);
     expect(validerSignalement('inconnu', '').ok).toBe(false);
+  });
+
+  it('range chaque refus d’un signalement sous son champ, dans la langue demandée', () => {
+    const LONG = 'a'.repeat(501);
+    for (const [langue, raison, precision, tropLong] of [
+      [
+        'fr',
+        'Choisissez la raison du signalement.',
+        'Précisez la raison du signalement, en quelques mots.',
+        'Le détail ne doit pas dépasser 500 caractères.',
+      ],
+      [
+        'en',
+        'Choose the reason for the report.',
+        'Explain the reason for the report, in a few words.',
+        'The details must not exceed 500 characters.',
+      ],
+    ] as const) {
+      const erreurs = (motif: string, texte: string) => {
+        const resultat = validerSignalement(motif, texte, langue);
+        return resultat.ok ? [] : resultat.erreurs.map((e) => [e.champ, e.message]);
+      };
+      // Aucune raison choisie : la liste s'ouvre sur « Choisissez une raison », sans valeur.
+      expect(erreurs('', ''), langue).toEqual([['motif', raison]]);
+      expect(erreurs('inconnu', LONG), langue).toEqual([
+        ['motif', raison],
+        ['precision', tropLong],
+      ]);
+      expect(erreurs('autre', ''), langue).toEqual([['precision', precision]]);
+      expect(erreurs('autre', '    abc '), langue).toEqual([['precision', precision]]);
+      expect(erreurs('spam', LONG), langue).toEqual([['precision', tropLong]]);
+      expect(erreurs('spam', 'a'.repeat(500)), langue).toEqual([]);
+    }
+    // Sans langue demandée, le français.
+    expect(validerSignalement('', '')).toEqual({
+      ok: false,
+      erreurs: [{ champ: 'motif', message: 'Choisissez la raison du signalement.' }],
+    });
   });
 });
 

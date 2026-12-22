@@ -106,7 +106,7 @@ describe('langue et réécriture', () => {
     }
   });
 
-  it('anglais servi : le profil, les connexions, la sécurité, la confidentialité et la modération de Mon espace sont réécrits ; une sortie partagée ne l’est pas', () => {
+  it('anglais servi : le profil, les connexions, la sécurité, la confidentialité et la modération de Mon espace, une sortie partagée et le profil d’un membre sont réécrits ; l’administration ne l’est pas', () => {
     etat.config.langues = ['fr', 'en'];
     for (const page of [
       '/mon-espace/profil',
@@ -114,15 +114,21 @@ describe('langue et réécriture', () => {
       '/mon-espace/securite',
       '/mon-espace/confidentialite',
       '/mon-espace/moderation',
+      '/communaute/sorties/abc',
+      '/communaute/membres/test-membre',
+      '/communaute?avis=membre-bloque',
     ]) {
       const reponse = proxy(new NextRequest(`${SITE}/en${page}`));
       expect(isRewrite(reponse), page).toBe(true);
       expect(getRewrittenUrl(reponse), page).toBe(`${SITE}${page}`);
       expect(enteteTransmis(reponse, 'x-runax-langue'), page).toBe('en');
     }
-    const partagee = proxy(new NextRequest(`${SITE}/en/communaute/sorties/abc`));
-    expect(isRewrite(partagee)).toBe(false);
-    expect(enteteTransmis(partagee, 'x-runax-langue')).toBe('en');
+    // Une page de l'équipe, ou une adresse sans sortie ni membre : rien à réécrire, donc une page introuvable en anglais.
+    for (const page of ['/administration/signalements', '/communaute/sorties', '/communaute/membres']) {
+      const inconnue = proxy(new NextRequest(`${SITE}/en${page}`));
+      expect(isRewrite(inconnue), page).toBe(false);
+      expect(enteteTransmis(inconnue, 'x-runax-langue'), page).toBe('en');
+    }
   });
 
   it('anglais non servi : « /en » n’est pas réécrit et la langue reste le français (404 en français)', () => {

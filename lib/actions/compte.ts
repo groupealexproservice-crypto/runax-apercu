@@ -143,6 +143,9 @@ export async function sauverProfil(_etat: EtatForm, formData: FormData): Promise
     }
     throw erreur;
   }
+  // La page montre un lien vers la page publique du profil, à son pseudo : elle est recalculée avec ce qui vient d'être
+  // enregistré, sinon le lien manquerait, ou mènerait à l'ancien pseudo, jusqu'au prochain chargement.
+  revalidatePath('/mon-espace/profil');
   return { reussi: true, message: t('account.success.profileSaved'), valeurs };
 }
 
