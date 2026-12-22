@@ -18,7 +18,7 @@ import {
 import { localePath } from '../../lib/i18n/locales';
 import { pagesTraduites } from '../../lib/i18n/pages';
 import { sitePages } from '../../lib/navigation';
-import { verifierAccessibilite } from './controles';
+import { refuserTemoins, verifierAccessibilite } from './controles';
 import { attendreCourriel, lienDe } from './courriels';
 import { FICHIER_GPX, gpxFictif } from './fichiers';
 import { PORT_LANGUES_E2E } from './serveurs';
@@ -48,7 +48,7 @@ const enPostgres = () => process.env.RUNAX_STOCKAGE?.trim() === 'postgres';
 
 async function inscrire(page: Page, pseudo: string, courriel = `${pseudo}@example.test`): Promise<void> {
   await page.goto('/compte/inscription');
-  await page.getByRole('button', { name: 'Tout refuser' }).click();
+  await refuserTemoins(page);
   await page.getByLabel('Pseudo public').fill(pseudo);
   await page.getByLabel('Courriel').fill(courriel);
   await page.getByLabel('Mot de passe').fill(randomBytes(12).toString('base64url'));
@@ -63,7 +63,7 @@ async function inscrire(page: Page, pseudo: string, courriel = `${pseudo}@exampl
 async function inscrireEnAnglais(page: Page, pseudo: string): Promise<string> {
   const motDePasse = randomBytes(12).toString('base64url');
   await page.goto('/en/compte/inscription');
-  await page.getByRole('button', { name: 'Reject all' }).click();
+  await refuserTemoins(page, 'Reject all');
   await page.getByLabel('Public username').fill(pseudo);
   await page.getByLabel('Email').fill(`${pseudo}@example.test`);
   await page.getByLabel('Password').fill(motDePasse);
@@ -139,7 +139,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
 
   test('le sélecteur passe d’une langue à l’autre, page entière comprise', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Tout refuser' }).click();
+    await refuserTemoins(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Apprendre à courir mieux.');
     await page.getByRole('link', { name: 'English' }).click();
     await expect(page).toHaveURL(/\/en$/);
@@ -154,7 +154,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
 
   test('un lien vers une page non traduite mène à la page française, chargée en entier', async ({ page }) => {
     await page.goto('/en');
-    await page.getByRole('button', { name: 'Reject all' }).click();
+    await refuserTemoins(page, 'Reject all');
     await page
       .locator('footer')
       .getByRole('link', { name: /^Athlete and coach/ })
@@ -198,10 +198,11 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
   test('le bandeau de témoins et Alex sont en anglais', async ({ page }) => {
     await page.goto('/en');
     await expect(page.locator('section.cookie').getByRole('heading')).toHaveText('Cookies');
-    await page.getByRole('button', { name: 'Customize' }).click();
-    await expect(page.locator('section.cookie')).toContainText('Audience measurement');
-    await page.getByRole('button', { name: 'Reject all' }).click();
-    await expect(page.locator('section.cookie')).toHaveCount(0);
+    await page.getByText('Customize', { exact: true }).click();
+    await expect(page.getByText('Audience measurement', { exact: true })).toBeVisible();
+    await expect(page.getByText('Hide details', { exact: true })).toBeVisible();
+    await verifierAccessibilite(page);
+    await refuserTemoins(page, 'Reject all');
     await page.getByRole('button', { name: /^Alex/ }).click();
     await expect(page.getByText(/Alex is not enabled yet/)).toBeVisible();
     await page.getByRole('searchbox').fill('massage');
@@ -271,7 +272,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     page,
   }) => {
     await page.goto('/en/legal/confidentialite');
-    await page.getByRole('button', { name: 'Reject all' }).click();
+    await refuserTemoins(page, 'Reject all');
     await expect(page).toHaveTitle('Privacy policy · RUNAX');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Privacy policy');
     await expect(
@@ -328,7 +329,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
   }) => {
     // Plan du site : titres anglais ; une page non traduite mène à la page française, signalée comme telle.
     await page.goto('/en/plan-du-site');
-    await page.getByRole('button', { name: 'Reject all' }).click();
+    await refuserTemoins(page, 'Reject all');
     await expect(page).toHaveTitle('Site map · RUNAX');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Site map');
     await expect(page.locator('.page-hero .lead')).toHaveText(
@@ -415,7 +416,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     // Page de la rubrique : le générateur de plan est traduit, son lien reste en anglais ; la durée du plan vient du
     // code.
     await page.goto('/en/entrainement');
-    await page.getByRole('button', { name: 'Reject all' }).click();
+    await refuserTemoins(page, 'Reject all');
     await expect(page).toHaveTitle('Train with method · RUNAX');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Train with method');
     await expect(page.locator('main a[href="/en/entrainement/plans"]')).not.toHaveAttribute('hreflang');
@@ -490,7 +491,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
   }) => {
     // Rubrique Apprendre : les cartes mènent aux fiches anglaises et à la vidéothèque anglaise.
     await page.goto('/en/apprendre');
-    await page.getByRole('button', { name: 'Reject all' }).click();
+    await refuserTemoins(page, 'Reject all');
     await expect(page).toHaveTitle('Learn to run · RUNAX');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Learn to run');
     await expect(page.locator('main a[href="/en/videos"]')).toHaveText('Video library');
@@ -576,7 +577,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
   }) => {
     // Rubrique Santé : information générale ; les cartes mènent aux fiches anglaises, deux portent la mention à valider.
     await page.goto('/en/sante');
-    await page.getByRole('button', { name: 'Reject all' }).click();
+    await refuserTemoins(page, 'Reject all');
     await expect(page).toHaveTitle('Runner health · RUNAX');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Runner health');
     await expect(page.getByRole('note')).toContainText('General information; if you have pain or an injury');
@@ -632,7 +633,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     page,
   }) => {
     await page.goto('/en/communaute');
-    await page.getByRole('button', { name: 'Reject all' }).click();
+    await refuserTemoins(page, 'Reject all');
     await expect(page).toHaveTitle('Community · RUNAX');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('The RUNAX community');
     const principal = page.getByRole('main');
@@ -1566,7 +1567,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     page,
   }) => {
     await page.goto('/en/outils/import');
-    await page.getByRole('button', { name: 'Reject all' }).click();
+    await refuserTemoins(page, 'Reject all');
     await expect(page).toHaveTitle('Import a run · RUNAX');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Import a run');
     // Hors indexation dans les deux langues (lib/seo.ts) : la page le dit elle-même, au-delà du réglage de l'aperçu.
@@ -1793,7 +1794,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     page,
   }) => {
     await page.goto('/en/entrainement/plans');
-    await page.getByRole('button', { name: 'Reject all' }).click();
+    await refuserTemoins(page, 'Reject all');
     await expect(page).toHaveTitle('Create a training plan (sample) · RUNAX');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create a plan (sample)');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/entrainement\/plans$/);
@@ -2792,7 +2793,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     const pseudo = `test-langue-${randomBytes(3).toString('hex')}`;
     try {
       await page.goto('/en/compte/inscription');
-      await page.getByRole('button', { name: 'Reject all' }).click();
+      await refuserTemoins(page, 'Reject all');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create my account');
       const pays = page.getByLabel('Country or region of residence');
       await expect(pays.locator('option').nth(0)).toHaveText('Choose…');

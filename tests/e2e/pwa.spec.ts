@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { devices, expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
-import { verifierAccessibilite } from './controles';
+import { refuserTemoins, verifierAccessibilite } from './controles';
 
 /**
  * Application installable (A5) : manifeste et icônes, service worker, page hors ligne en mode avion simulé, et aucune
@@ -145,7 +145,7 @@ test.describe('Application installable', () => {
     const { contexte, page } = await ouvrir(browser, testInfo);
     try {
       await page.goto('/compte/inscription');
-      await page.getByRole('button', { name: 'Tout refuser' }).click();
+      await refuserTemoins(page);
       await attendreServiceWorker(page);
       await page.getByLabel('Pseudo public').fill(pseudo);
       await page.getByLabel('Courriel').fill(`${pseudo}@example.test`);

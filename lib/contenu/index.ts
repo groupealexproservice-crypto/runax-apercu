@@ -1,4 +1,5 @@
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { typographier } from '@/lib/i18n/typographie';
 import { apprendreIndex, entrainementIndex, outilsIndex } from './rubriques';
 import { coursFiches, methodesDuMonde } from './apprendre';
 import { apprendreEn } from './apprendre-en';
@@ -15,7 +16,7 @@ import type { ContenuPage } from './types';
  * ou à logique (abonnement, vidéothèque, plan, plan du site) ont leur propre fichier de route.
  * Toute entrée ajoutée ici doit aussi figurer dans lib/navigation.ts.
  */
-export const contenus: readonly ContenuPage[] = [
+export const contenus: readonly ContenuPage[] = typographier([
   apprendreIndex,
   ...coursFiches,
   methodesDuMonde,
@@ -28,7 +29,7 @@ export const contenus: readonly ContenuPage[] = [
   faq,
   contact,
   ...legal,
-];
+]);
 
 /**
  * Traductions des pages de contenu, par langue autre que le français : même adresse que la page française. Une page

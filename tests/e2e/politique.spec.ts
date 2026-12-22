@@ -2,7 +2,7 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { devices, expect, test } from '@playwright/test';
 import pg from 'pg';
 import { POLITIQUE_VERSION } from '../../lib/domain/comptes';
-import { verifierAccessibilite } from './controles';
+import { refuserTemoins, verifierAccessibilite } from './controles';
 
 /**
  * Nouvel accord à la politique de confidentialité (lib/domain/comptes.ts, POLITIQUE_VERSION) : un compte qui avait
@@ -54,7 +54,7 @@ test('un compte qui avait accepté une version antérieure de la politique doit 
   try {
     const pseudo = `test-politique-${randomBytes(3).toString('hex')}`;
     await page.goto('/compte/inscription');
-    await page.getByRole('button', { name: 'Tout refuser' }).click();
+    await refuserTemoins(page);
     await page.getByLabel('Pseudo public').fill(pseudo);
     await page.getByLabel('Courriel').fill(`${pseudo}@example.test`);
     await page.getByLabel('Mot de passe').fill(randomBytes(12).toString('base64url'));

@@ -61,6 +61,7 @@
   display: flex;
   align-items: center;
   gap: 18px;
+  white-space: nowrap;
 }
 .lang-sw {
   display: flex;
@@ -129,7 +130,7 @@
     font-size: 0.8125rem;
   }
   .hdr .btn--sm {
-    padding: 0 16px;
+    --marge: 16px;
     font-size: 0.75rem;
   }
 }
@@ -161,7 +162,7 @@
     font-size: 0.8125rem;
   }
   .hdr--connecte .btn--sm {
-    padding: 0 16px;
+    --marge: 16px;
     font-size: 0.75rem;
   }
 }
@@ -501,7 +502,44 @@ body:has(input:focus, select:focus, textarea:focus) .alex-fab {
   margin-top: 16px;
 }
 .cookie__actions .btn {
-  padding: 0 12px;
+  --marge: 12px;
+  white-space: nowrap;
+}
+/* Écrans de moins de 360 px : l'un sous l'autre, sinon « Tout refuser » est coupé par le bord du bandeau. */
+@media (max-width: 359px) {
+  .cookie__actions {
+    grid-template-columns: 1fr;
+  }
+}
+/* Détails et politique sur une ligne ; ouverts, les détails prennent toute la largeur et la politique passe dessous. */
+.cookie__liens {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 12px;
+  margin-top: 12px;
+  font-size: 0.875rem;
+}
+.cookie__liens > p {
+  flex: 1;
+}
+.cookie__liens > p > span {
+  white-space: pre;
+}
+.cookie__liens details[open] {
+  flex-basis: 100%;
+}
+.cookie__liens summary {
+  display: inline-block;
+  cursor: pointer;
+  list-style: none;
+}
+.cookie__liens summary::-webkit-details-marker {
+  display: none;
+}
+.cookie__liens details[open] .cookie__ouvrir,
+.cookie__liens details:not([open]) .cookie__fermer,
+.cookie__liens details[open] + p > span {
+  display: none;
 }
 .cookie__cats {
   display: grid;

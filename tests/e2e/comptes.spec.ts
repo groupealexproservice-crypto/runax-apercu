@@ -9,7 +9,7 @@ import {
   type Page,
   type TestInfo,
 } from '@playwright/test';
-import { verifierAccessibilite } from './controles';
+import { refuserTemoins, verifierAccessibilite } from './controles';
 import { attendreCourriel, courrielsPour, lienDe } from './courriels';
 
 /**
@@ -73,11 +73,6 @@ async function ouvrir(browser: Browser, testInfo: TestInfo, options?: BrowserCon
     extraHTTPHeaders: { 'x-forwarded-for': adresseDeTest() },
   });
   return { contexte, page: await contexte.newPage() };
-}
-
-/** Premier passage sur un nouveau navigateur : le bandeau de témoins est affiché et on le refuse. */
-async function refuserTemoins(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Tout refuser' }).click();
 }
 
 async function inscrire(page: Page, compte: CompteTest): Promise<void> {

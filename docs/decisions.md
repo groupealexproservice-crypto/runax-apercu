@@ -2468,11 +2468,114 @@ critères de conformité.
   d'écran reste à faire (`docs/liste-controle-manuelle.md`).
 - **Retour arrière** : annuler le commit suffit. Aucune donnée, aucune migration, aucune dépendance ne change.
 
+## Bandeau de témoins dès la lecture de la page (22 décembre 2026)
+
+La question des témoins doit se poser en arrivant sur le site. Elle arrivait en dernier.
+
+### Constat mesuré
+
+- **Retard** : le serveur n'envoyait pas le bandeau ; l'application le créait dans le navigateur une fois chargée. Sur
+  un téléphone simulé en 4G lente, il paraissait vers 3 s, alors que la page se lit dès 0,8 s. Il recouvrait alors ce
+  que la personne lisait déjà, et devenait le plus grand élément affiché, celui que Lighthouse chronomètre.
+- **Ordre** : il était écrit tout à la fin de la page. Au clavier et au lecteur d'écran, il fallait donc la parcourir en
+  entier pour l'atteindre (39 appuis sur Tab à l'accueil, sur ordinateur), alors qu'il en couvrait déjà le bas ; le
+  choix fait, la tabulation sortait de la page.
+
+### Choix
+
+- **Affichage** : le serveur envoie le bandeau masqué. Un court script, posé juste après lui, le montre aussitôt si le
+  navigateur ne garde aucun choix, et répond aux deux boutons sans attendre l'application (`SCRIPT_BANDEAU`,
+  `lib/domain/temoins.ts` ; `components/layout/ScriptTemoins.tsx`). Il porte le nonce de la politique de sécurité, comme
+  les autres scripts.
+- **Place dans la page** : juste après le lien « Aller au contenu ». La question vient en premier, puis la page. À
+  l'écran, rien ne change. Rouvert depuis le pied de page (« Gérer les témoins »), le bandeau reçoit le focus, puis le
+  rend au bouton une fois la réponse donnée.
+- **Même preuve** : un choix fait avant l'arrivée de l'application est gardé sous la même forme (choix, version, date).
+  La version du bandeau ne change pas : personne n'a à répondre de nouveau.
+- **Règle des six mois** : l'application seule l'applique. Le script laisse le bandeau masqué dès qu'un choix est
+  gardé ; si ce choix est échu, l'application le redemande une fois chargée, comme avant.
+- **Détails** : « Personnaliser » ouvre un bloc natif (`details`), qui marche sans l'application.
+- **Stockage refusé par le navigateur** : le choix vaut pour la page ouverte, comme avant.
+- **Sans JavaScript** : rien n'est demandé. Le choix ne pourrait pas être gardé, et aucun témoin facultatif n'est
+  installé.
+
+### Écarté
+
+- **Choix lu par le serveur** : il faudrait l'envoyer à chaque requête. Aujourd'hui, il ne quitte pas le navigateur.
+- **Bandeau visible d'emblée, puis masqué** : il clignoterait à chaque page chez les personnes qui ont déjà répondu.
+
+### Vérification
+
+- **Mesure** : Lighthouse, sur les mêmes quatorze pages, téléphone simulé. Avant, le bandeau était le plus grand élément
+  de onze d'entre elles, affiché entre 2,8 et 3,2 s. Maintenant, le plus grand élément paraît à 0,8 s, en même temps que
+  la page, sur treize pages. Sur la dernière, une page de cours, Lighthouse l'estime à 2,3 s : son titre se dessine une
+  image après le reste (18 ms mesurées ici). Performance de 95 à 99, au lieu de 92 à 100.
+- **Parcours navigateur** : deux nouveaux essais retiennent les fichiers de l'application. Le bandeau paraît, ses
+  détails s'ouvrent, le refus est gardé, et l'application le reprend à son arrivée. Les cas du stockage refusé et de
+  JavaScript coupé y sont aussi. Un troisième suit l'ordre du clavier, avant et après le choix, puis à la réouverture.
+- **Erreurs volontaires** : onze erreurs, posées une à une dans des versions construites, sont toutes signalées : script
+  retiré, sans nonce ou placé avant le bandeau ; bandeau visible dès le serveur, remontré à qui a déjà répondu, ou remis
+  à la fin de la page ; choix gardé sans version, ou oublié par l'application quand le stockage est refusé ; boutons
+  côte à côte sous 360 px ; focus non donné au bandeau rouvert, ou non rendu ensuite.
+- **Retour arrière** : annuler le commit suffit. Les choix déjà gardés restent valables dans les deux sens.
+
+## Écrans étroits : rien de coupé (22 décembre 2026)
+
+Une page du site ne défile pas de côté : ce qui dépasse de l'écran ne se lit nulle part. Aucun contrôle ne le signalait,
+ni axe, ni Lighthouse.
+
+### Constat mesuré
+
+- **Relevé** : 334 états d'écran sur 118 adresses, lus pendant les parcours navigateur. Sur ordinateur, rien n'était
+  coupé. Sur le téléphone émulé (412 px), 16 états avaient un texte ou un bouton coupé. À 320 px, il y en avait 92, sur
+  39 adresses. C'est la plus petite largeur que demande WCAG 2.2 (critère 1.4.10), et celle d'un écran d'ordinateur
+  agrandi à 400 %.
+- **Cause** : boutons et étiquettes ne passaient jamais à la ligne. À 320 px, « Confidentialité » sortait aussi de
+  l'écran, en grand titre.
+- **Lignes mal coupées** : dans les textes français, une espace ordinaire précède « : ; ? ! ». Un titre pouvait donc se
+  couper avant les deux-points, même sur ordinateur (« La sortie longue / : tenir la durée »), et « 3 000 m » se couper
+  après le 3.
+
+### Choix
+
+- **Boutons et étiquettes** : un libellé tient sur une ligne tant qu'il le peut. Dans un bloc trop étroit, ses marges de
+  côté se resserrent d'abord, puis il passe à la ligne (`app/styles/components.css`). Aux largeurs courantes
+  d'ordinateur (1024, 1366, 1440 et 1920 px), rien ne bouge : comparé sur 87 pages, avant et après. À 1280 px, une
+  étiquette anglaise qui débordait de son cadre passe à la ligne.
+- **Grands titres** : 44 px au lieu de 48 sous 360 px de large. Si le lecteur agrandit encore le texte, un mot plus long
+  que la ligne se coupe au lieu de sortir de l'écran.
+- **Bandeau de témoins** : sous 360 px, ses deux boutons sont l'un sous l'autre, de même taille. Refuser reste aussi
+  simple qu'accepter.
+- **Espaces insécables** : elles sont posées à l'affichage, par une seule fonction (`typographier`,
+  `lib/i18n/typographie.ts`) : avant « : ; ? ! », dans les guillemets, entre un nombre et ses milliers ou son unité.
+  Elle sert aux pages de contenu, à la vidéothèque, au calculateur d'allure et au titre des plans enregistrés.
+  L'anglais, qui n'a pas cet usage, n'est pas touché.
+- **Espaces ordinaires gardées** : les textes s'écrivent, s'enregistrent et se comparent comme avant. Le titre d'un plan
+  (« 3 000 m · 8 semaines… ») sert à reconnaître le plan pour le traduire : avec une espace insécable dans la distance,
+  les plans déjà enregistrés seraient restés en français sur les pages anglaises. Les données structurées, lues par des
+  programmes, gardent aussi des espaces ordinaires.
+
+### Contrôle permanent
+
+- **Choix** : à chaque appel de la fonction de contrôle des parcours (`tests/e2e/controles.ts`), aucun texte, champ ni
+  bouton ne doit être coupé, et aucun mot de titre coupé en deux, à la largeur du parcours et, sur téléphone, à 320 px.
+  Un tableau large, lui, défile dans son cadre.
+- **Erreurs volontaires** : quinze erreurs, posées une à une, sont toutes signalées : étiquette ou bouton qui ne passe
+  pas à la ligne, ou plus large que son bloc ; grand titre à sa taille ordinaire sous 360 px, avec un mot coupé en deux
+  ou sorti de l'écran ; espaces ordinaires affichées dans les pages, la vidéothèque, le calculateur, le titre d'un plan,
+  les nombres ou après un guillemet ouvrant ; espaces insécables dans un titre enregistré ou dans les données
+  structurées ; anglais traité comme le français, dans une page ou dans le titre d'un plan.
+- **Limites** : le texte agrandi par le téléphone (réglage du système, 200 %) reste à essayer sur un vrai appareil
+  (`docs/liste-controle-manuelle.md`). Les textes courts de l'interface (menus, formulaires, messages) gardent des
+  espaces ordinaires : sur 34 pages françaises, deux lignes commencent encore par un signe à 320 et 360 px, aucune à
+  partir de 390 px, et aucun titre.
+- **Retour arrière** : annuler le commit suffit. Aucune donnée, aucune migration, aucune dépendance ne change.
+
 ## Deux versions de la plateforme (22 décembre 2026)
 
 - **Constat** : `main` porte depuis le 19 décembre le nom public BENEX ATHLETIC (demande n° 12). Six autres demandes de
   fusion, empilées au-dessus d'elle, ajoutent des fonctions. Elles viennent d'un autre outil et partent de cette branche
-  telle qu'elle était le 15 décembre ; ses quatorze commits suivants n'y sont pas. Le document
+  telle qu'elle était le 15 décembre ; ses commits suivants n'y sont pas. Le document
   `docs/architecture-benex.md` de `main` s'appuie sur une décision du 18 décembre qui remplacerait celle du 13, « le nom
   reste RUNAX ».
 - **Choix** : ici, rien n'est renommé et rien n'est fusionné. La question est posée à RUNAX, en tête de la liste de mise

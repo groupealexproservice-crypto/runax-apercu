@@ -1,12 +1,13 @@
 import type { ItemVideo } from '@/lib/domain/videotheque';
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { typographier } from '@/lib/i18n/typographie';
 import { videosEn } from './videos-en';
 
 /**
  * Catalogue de la vidéothèque. Aucune vidéo RUNAX n'est publiée : chaque entrée est « à produire »
  * et renvoie à la fiche écrite correspondante (`fiche`). Les durées sont des cibles de tournage, pas des durées réelles.
  */
-export const videosCatalogue: ItemVideo[] = [
+export const videosCatalogue = typographier<ItemVideo[]>([
   {
     id: 'foulee-cadence',
     titre: 'Foulée et cadence : courir plus léger',
@@ -124,7 +125,7 @@ export const videosCatalogue: ItemVideo[] = [
     tags: ['massage', 'récupération', 'sommeil'],
     fiche: '/sante/recuperation-et-auto-massage',
   },
-];
+]);
 
 /**
  * Catalogue dans une langue : en français, le catalogue ; en anglais, le titre, le résumé et les mots-clés de chaque

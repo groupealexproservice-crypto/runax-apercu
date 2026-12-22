@@ -118,6 +118,13 @@ describe('Plan montré dans la langue de la page', () => {
     expect(planDansLaLangue(ancien, 'fr').plan).toBe(ancien.plan);
   });
 
+  it('un plan se reconnaît à son titre, enregistré avec des espaces ordinaires', () => {
+    const parametres: ParametresPlan = { ...PARAMETRES, discipline: 'piste', objectif: '3000m' };
+    const plan = { ...enregistre(parametres), titre: '3 000 m · 8 semaines · 4 jours par semaine' };
+    expect(enregistre(parametres).titre).toBe(plan.titre);
+    expect(planDansLaLangue(plan, 'en').titre).toBe('3,000 m · 8 weeks · 4 days per week');
+  });
+
   it('page anglaise : le même plan, séance pour séance, pour chaque objectif de chaque discipline', () => {
     let essais = 0;
     for (const objectif of OBJECTIFS) {

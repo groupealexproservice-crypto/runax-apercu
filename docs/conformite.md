@@ -205,6 +205,10 @@ décider » ou « à construire », et chaque point de droit porte une « Note p
 
 - Témoin de session `runax-session` : nécessaire à la connexion. Il est httpOnly, SameSite lax, `secure` en production, et dure 30 jours. Il ne sert ni à la publicité ni à la mesure d'audience. Côté serveur, seule l'empreinte du jeton est conservée.
 - Le bandeau permet de tout refuser (bouton « Tout refuser »), aussi simplement que tout accepter. Le choix est mémorisé dans le navigateur (`localStorage`) avec sa date et la version du bandeau : c'est la preuve du choix. Il est redemandé après six mois, ou dès que la version du bandeau change (nouvel outil, nouvelle finalité). Un ancien choix sans date est redemandé une fois (`lib/domain/temoins.ts`). Durée **à confirmer par le juriste**.
+- À la première visite, le bandeau paraît avec la page et ses boutons répondent aussitôt, sans attendre le reste de
+  l'application ; le choix est gardé sous la même forme. Au clavier et au lecteur d'écran, il vient avant la page. Sans
+  JavaScript, il reste masqué : le choix ne pourrait pas être gardé, et aucun témoin facultatif n'est installé
+  (`docs/decisions.md`, « Bandeau de témoins dès la lecture de la page »).
 - Aucun outil de mesure d'audience ni de publicité n'est installé dans l'application. Tout outil futur ne se chargera qu'après accord de la personne.
 - Application installable (A5) : le service worker garde dans le navigateur la page hors ligne, sa feuille de style, le logo et les fichiers techniques du site (scripts, styles, polices), identiques pour tous et sans identifiant. Aucune page, aucune donnée de compte. Nous les traitons comme strictement nécessaires, sans consentement préalable ; **à confirmer par le juriste** (`docs/a-confirmer.md`). Détails : `docs/application-installable.md`.
 
@@ -259,6 +263,9 @@ décider » ou « à construire », et chaque point de droit porte une « Note p
   et en anglais : critères WCAG 2.2 AA et, depuis le 22 décembre 2026, bonnes pratiques d'axe (aucun niveau de titre
   sauté, chaque zone de la page nommée une seule fois). La même fonction (`tests/e2e/controles.ts`) contrôle les pages
   publiques, les comptes, Mon espace, la communauté, le coaching, la modération et l'administration.
+- Écrans étroits et texte agrandi dans le navigateur (WCAG 2.2, critère 1.4.10, que axe ne vérifie pas) : la même
+  fonction refuse tout texte, champ ou bouton coupé, jusqu'à 320 px de large, soit un écran d'ordinateur agrandi à
+  400 %.
 - Lighthouse, joué en local sur quatorze pages publiques le 22 décembre 2026 : accessibilité 100
   (`docs/feuille-de-route.md`, « Techniques »).
 - Une cible tactile trop petite (lien dans un petit texte, 17 px de haut) a été relevée puis corrigée.

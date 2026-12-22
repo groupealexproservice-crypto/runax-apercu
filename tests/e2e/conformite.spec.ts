@@ -1,6 +1,16 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import { devices, expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
-import { verifierAccessibilite } from './controles';
+import {
+  devices,
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type BrowserContextOptions,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
+import { CLE_TEMOINS, VERSION_TEMOINS } from '../../lib/domain/temoins';
+import { refuserTemoins, verifierAccessibilite } from './controles';
 import { FICHIER_GPX, gpxFictif } from './fichiers';
 
 /**
@@ -20,10 +30,11 @@ function adresseDeTest(): string {
   return `198.51.100.${randomInt(1, 255)}`;
 }
 
-async function ouvrir(browser: Browser, testInfo: TestInfo): Promise<Session> {
+async function ouvrir(browser: Browser, testInfo: TestInfo, options: BrowserContextOptions = {}): Promise<Session> {
   const appareil = testInfo.project.name === 'mobile' ? devices['Pixel 7'] : devices['Desktop Chrome'];
   const contexte = await browser.newContext({
     ...appareil,
+    ...options,
     locale: 'fr-CA',
     baseURL: testInfo.project.use.baseURL,
     extraHTTPHeaders: { 'x-forwarded-for': adresseDeTest() },
@@ -34,7 +45,7 @@ async function ouvrir(browser: Browser, testInfo: TestInfo): Promise<Session> {
 /** Remplit le formulaire d'inscription, sans l'envoyer. */
 async function remplirInscription(page: Page, pseudo: string, pays: string, naissance: string): Promise<void> {
   await page.goto('/compte/inscription');
-  await page.getByRole('button', { name: 'Tout refuser' }).click();
+  await refuserTemoins(page);
   await page.getByLabel('Pseudo public').fill(pseudo);
   await page.getByLabel('Courriel').fill(`${pseudo}@example.test`);
   await page.getByLabel('Mot de passe').fill(randomBytes(12).toString('base64url'));
@@ -241,8 +252,7 @@ test('le choix des témoins est gardé avec sa date et redemandé après six moi
   const { contexte, page } = await ouvrir(browser, testInfo);
   try {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Tout refuser' }).click();
-    await expect(page.getByRole('button', { name: 'Tout refuser' })).toHaveCount(0);
+    await refuserTemoins(page);
     const garde = await page.evaluate(() => window.localStorage.getItem('runax-temoins'));
     expect(JSON.parse(garde ?? 'null')).toMatchObject({ choix: 'refuse', version: expect.any(String) });
 
@@ -260,6 +270,135 @@ test('le choix des témoins est gardé avec sa date et redemandé après six moi
     await page.evaluate(() => window.localStorage.setItem('runax-temoins', 'refuse'));
     await page.reload();
     await expect(page.getByRole('button', { name: 'Tout refuser' })).toBeVisible();
+  } finally {
+    await contexte.close();
+  }
+});
+
+/**
+ * Retient les fichiers de l'application (JavaScript de Next.js) jusqu'à l'appel de la fonction rendue : la page est
+ * lisible, comme sur un téléphone au réseau lent, mais rien de l'application n'a encore tourné.
+ */
+async function retenirApplication(contexte: BrowserContext): Promise<() => void> {
+  let liberer = () => {};
+  const attente = new Promise<void>((resolve) => {
+    liberer = resolve;
+  });
+  await contexte.route('**/_next/static/**/*.js', async (route) => {
+    await attente;
+    await route.continue();
+  });
+  return liberer;
+}
+
+test('le bandeau de témoins paraît et répond avant le chargement de l’application', async ({ browser }, testInfo) => {
+  const { contexte, page } = await ouvrir(browser, testInfo, { serviceWorkers: 'block' });
+  try {
+    const liberer = await retenirApplication(contexte);
+    const bandeau = page.locator('section.cookie');
+
+    // Première visite : visible tout de suite, détails compris, et les deux boutons entiers sur un écran de 320 px.
+    await page.goto('/', { waitUntil: 'commit' });
+    await expect(bandeau).toBeVisible();
+    await page.getByText('Personnaliser', { exact: true }).click();
+    await expect(page.getByText("Mesure d'audience", { exact: true })).toBeVisible();
+    await verifierAccessibilite(page);
+    const affiche = page.viewportSize()!;
+    await page.setViewportSize({ width: 320, height: 568 });
+    expect(await bandeau.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    await page.setViewportSize(affiche);
+
+    // Refus : masqué et gardé aussitôt. L'application, pas encore là, n'a pas retiré le bandeau de la page.
+    await page.getByRole('button', { name: 'Tout refuser' }).click();
+    await expect(bandeau).toBeHidden();
+    await expect(bandeau).toHaveCount(1);
+    const garde = await page.evaluate((cle) => window.localStorage.getItem(cle), CLE_TEMOINS);
+    expect(JSON.parse(garde ?? 'null')).toEqual({
+      choix: 'refuse',
+      version: VERSION_TEMOINS,
+      date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
+    });
+
+    // Page suivante : le choix est connu, le bandeau reste masqué dès la lecture de la page.
+    await page.goto('/apprendre', { waitUntil: 'commit' });
+    await expect(page.getByRole('contentinfo')).toBeVisible();
+    await expect(bandeau).toHaveCount(1);
+    await expect(bandeau).toBeHidden();
+
+    // L'application arrive : elle reprend le choix, et le pied de page rouvre le bandeau.
+    liberer();
+    await expect(bandeau).toHaveCount(0);
+    await page.getByRole('button', { name: 'Gérer les témoins' }).click();
+    await expect(bandeau).toBeVisible();
+  } finally {
+    await contexte.close();
+  }
+});
+
+test('sans stockage ni application, le choix des témoins vaut pour la page ; sans JavaScript, rien n’est demandé', async ({
+  browser,
+}, testInfo) => {
+  const refuse = await ouvrir(browser, testInfo, { serviceWorkers: 'block' });
+  try {
+    // Navigateur qui refuse le stockage : le choix fait avant l'application tient encore une fois qu'elle est là.
+    await refuse.contexte.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get: () => {
+          throw new DOMException('Stockage refusé', 'SecurityError');
+        },
+      });
+    });
+    const liberer = await retenirApplication(refuse.contexte);
+    await refuse.page.goto('/', { waitUntil: 'commit' });
+    await refuse.page.getByRole('button', { name: 'Tout refuser' }).click();
+    liberer();
+    await expect(refuse.page.locator('section.cookie')).toHaveCount(0);
+    await refuse.page.getByRole('button', { name: 'Gérer les témoins' }).click();
+    await refuse.page.getByRole('button', { name: 'Tout accepter' }).click();
+    await expect(refuse.page.locator('section.cookie')).toHaveCount(0);
+  } finally {
+    await refuse.contexte.close();
+  }
+
+  // Sans JavaScript, le choix ne pourrait pas être gardé, et rien n'est installé : le bandeau reste masqué.
+  const sansScript = await ouvrir(browser, testInfo, { javaScriptEnabled: false });
+  try {
+    await sansScript.page.goto('/');
+    await expect(sansScript.page.getByRole('contentinfo')).toBeVisible();
+    await expect(sansScript.page.locator('section.cookie')).toBeHidden();
+  } finally {
+    await sansScript.contexte.close();
+  }
+});
+
+test('au clavier, la question des témoins vient en premier, puis la page ; rouverte, elle rend la main au pied de page', async ({
+  browser,
+}, testInfo) => {
+  const { contexte, page } = await ouvrir(browser, testInfo);
+  try {
+    const actif = page.locator(':focus');
+    await page.goto('/');
+    for (const nom of ['Aller au contenu', 'Tout accepter', 'Tout refuser']) {
+      await page.keyboard.press('Tab');
+      await expect(actif).toHaveText(nom);
+    }
+
+    // Le choix fait, la tabulation reprend au début de la page, pas à la fin.
+    await page.keyboard.press('Enter');
+    await expect(page.locator('section.cookie')).toHaveCount(0);
+    await page.keyboard.press('Tab');
+    await expect(actif).toHaveAccessibleName('Accueil RUNAX');
+
+    // Rouvert depuis le pied de page : la question reçoit le focus, puis le rend au bouton une fois la réponse donnée.
+    const gerer = page.getByRole('button', { name: 'Gérer les témoins' });
+    await gerer.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('region', { name: 'Témoins (cookies)' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(actif).toHaveText('Tout accepter');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('section.cookie')).toHaveCount(0);
+    await expect(gerer).toBeFocused();
   } finally {
     await contexte.close();
   }

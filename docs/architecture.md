@@ -21,6 +21,14 @@ vertical. Ce sont `.sections-contenu` et `.prose` pour les pages de contenu, `.o
 exige `.pile` sur chacun de ces écrans, et les parcours navigateur refusent deux blocs collés, avec la même fonction que
 l'accessibilité (`tests/e2e/controles.ts`).
 
+La page ne défile pas de côté : ce qui dépasserait de l'écran serait coupé. Le libellé d'un bouton ou d'une étiquette
+passe donc à la ligne quand la place manque (`app/styles/components.css`), et la même fonction refuse tout texte, champ
+ou bouton coupé, jusqu'à 320 px de large.
+
+Le bandeau de témoins est envoyé masqué, au début de la page. Un script posé juste après lui
+(`components/layout/ScriptTemoins.tsx`) le montre à la première visite et répond à ses boutons, sans attendre
+l'application, qui prend ensuite le relais.
+
 ## Langues
 
 Le français est servi sans préfixe ; l'anglais, sous `/en/…`, seulement si `RUNAX_LANGUES` le contient (éteint par
@@ -329,7 +337,7 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 | `comptes.ts`                  | Pseudo, courriel, mot de passe, pays et âge à l'inscription, politique                             |
 | `age.ts`                      | Âge minimal par pays (13 à 16 ans), réglable ; âge révolu calculé                                  |
 | `consentements.ts`            | Textes d'accord versionnés, dans chaque langue, accord en cours, bornes de la fréquence            |
-| `temoins.ts`                  | Choix des témoins daté et versionné, échéance de six mois                                          |
+| `temoins.ts`                  | Choix des témoins daté et versionné, échéance de six mois, script du bandeau                       |
 | `sorties.ts`                  | Types de sortie, saisie validée, allure et vitesse calculées                                       |
 | `coaching.ts`                 | Rôle coach, affectations, statuts et visibilité des programmes                                     |
 | `communaute.ts`               | Visibilité, bravos, commentaires, signalements, pagination                                         |
@@ -342,7 +350,9 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
   légales dans `legal-en.ts`, des questions fréquentes, du contact et de la sortie de Montréal dans `runax-en.ts`, de la
   rubrique S'entraîner et de la page des outils dans `entrainement-en.ts`, de la rubrique Apprendre, des cours et de la
   page Méthodes du monde dans `apprendre-en.ts`, de la rubrique Santé et de ses fiches dans `sante-en.ts` ; titres,
-  résumés et mots-clés anglais de la vidéothèque dans `videos-en.ts`.
+  résumés et mots-clés anglais de la vidéothèque dans `videos-en.ts`. Les textes français s'écrivent avec des espaces
+  ordinaires : `typographier` (`lib/i18n/typographie.ts`) pose les espaces insécables à l'affichage (ponctuation,
+  guillemets, nombres et unités), jamais dans une donnée enregistrée.
 - `lib/navigation.ts` : carte du site utilisée par l'en-tête, le pied, le plan du site, le sitemap et la recherche
   d'Alex, avec le titre anglais de chaque page.
 - `lib/seo.ts` : chemins hors indexation (espace personnel, administration, profils et sorties des membres), utilisés par

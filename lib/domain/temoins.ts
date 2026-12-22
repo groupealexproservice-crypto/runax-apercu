@@ -30,6 +30,34 @@ export function nouveauChoix(choix: ValeurChoix, maintenant: Date): ChoixTemoins
   return { choix, version: VERSION_TEMOINS, date: maintenant.toISOString() };
 }
 
+/**
+ * Script placé juste après le bandeau dans la page envoyée par le serveur (components/layout/ScriptTemoins.tsx). Le
+ * navigateur l'exécute en lisant la page, sans attendre l'application : à la première visite, le bandeau paraît avec
+ * le reste et ses deux boutons répondent déjà.
+ *
+ * - Un choix déjà gardé, quel qu'il soit, laisse le bandeau masqué : seule l'application juge s'il est encore valable
+ *   (lireChoixTemoins), pour que la règle ne soit écrite qu'une fois.
+ * - Le choix est gardé sous la même forme que nouveauChoix(). Si le navigateur refuse le stockage, il vaut pour cette
+ *   page seulement, dans l'attribut data-temoins de la page.
+ */
+export const SCRIPT_BANDEAU = `(function (bandeau, cle, version) {
+  try {
+    if (localStorage.getItem(cle) !== null) return;
+  } catch (erreur) {}
+  bandeau.hidden = false;
+  bandeau.onclick = function (evenement) {
+    var bouton = evenement.target.closest('button');
+    if (!bouton) return;
+    bandeau.hidden = true;
+    try {
+      var choix = { choix: bouton.value, version: version, date: new Date().toISOString() };
+      localStorage.setItem(cle, JSON.stringify(choix));
+    } catch (erreur) {
+      document.documentElement.dataset.temoins = bouton.value;
+    }
+  };
+})(document.querySelector('.cookie'), ${JSON.stringify(CLE_TEMOINS)}, ${JSON.stringify(VERSION_TEMOINS)});`;
+
 /** Fin de validité d'un choix fait à cette date : même jour, DUREE_CHOIX_MOIS mois plus tard (fin de mois tenue). */
 export function finDuChoix(date: Date): Date {
   const fin = new Date(date.getTime());

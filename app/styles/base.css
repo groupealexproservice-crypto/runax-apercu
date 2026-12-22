@@ -60,6 +60,12 @@
   --t-slow: 520ms;
   --header-h: 84px;
 }
+/* Écrans de moins de 360 px : « Confidentialité », le mot le plus long d'un grand titre, tient sur sa ligne. */
+@media (max-width: 359px) {
+  :root {
+    --display-lg: 2.75rem;
+  }
+}
 
 *,
 *::before,
@@ -129,6 +135,8 @@ h4 {
   line-height: 0.92;
   letter-spacing: 0.005em;
   text-wrap: balance;
+  /* Texte agrandi par le lecteur : un mot plus long que la ligne se coupe au lieu de sortir de l'écran. */
+  overflow-wrap: break-word;
 }
 p {
   margin: 0;

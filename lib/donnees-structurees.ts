@@ -30,6 +30,11 @@ export function siteEtOrganisationJsonLd(siteUrl: string, langue: Locale = 'fr')
   return { '@context': CONTEXTE, '@graph': [organisation, site] };
 }
 
+/** Des programmes lisent ces données : elles gardent des espaces ordinaires, même là où la page en pose d'insécables. */
+function espacesOrdinaires(texte: string): string {
+  return texte.replaceAll('\u00a0', ' ');
+}
+
 /**
  * Une fiche de cours, dans la langue de la page : son titre, son résumé et son adresse dans cette langue (« /en/… » en
  * anglais). Aucune note, aucune offre.
@@ -38,8 +43,8 @@ export function coursJsonLd(page: ContenuPage, siteUrl: string, langue: Locale =
   return {
     '@context': CONTEXTE,
     '@type': 'Course',
-    name: page.titre,
-    description: page.lead,
+    name: espacesOrdinaires(page.titre),
+    description: espacesOrdinaires(page.lead),
     url: `${siteUrl}${localePath(langue, page.href)}`,
     inLanguage: intlLocale[langue],
     isAccessibleForFree: true,

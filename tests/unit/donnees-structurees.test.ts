@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { contenus } from '@/lib/contenu';
 import { coursFiches } from '@/lib/contenu/apprendre';
 import { coursFichesEn } from '@/lib/contenu/apprendre-en';
 import { coursJsonLd, serialiserJsonLd, siteEtOrganisationJsonLd } from '@/lib/donnees-structurees';
@@ -58,6 +59,9 @@ describe('Données structurées des fiches de cours', () => {
         isAccessibleForFree: true,
         provider: { '@type': 'Organization', name: 'RUNAX' },
       });
+      // La page servie porte des espaces insécables ; les données, lues par des programmes, gardent celles du texte.
+      const servie = contenus.find((page) => page.href === fiche.href);
+      expect(servie && coursJsonLd(servie, SITE)).toEqual(donnees);
       sansInterdit(donnees);
     }
   });

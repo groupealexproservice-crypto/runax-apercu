@@ -12,6 +12,7 @@ import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { AlexPanel } from '@/components/layout/AlexPanel';
 import { CookieBanner } from '@/components/layout/CookieBanner';
+import { ScriptTemoins } from '@/components/layout/ScriptTemoins';
 import { ServiceWorker } from '@/components/layout/ServiceWorker';
 import { FournisseurLangue, GardienLangue } from '@/components/i18n/Langue';
 import { config } from '@/lib/config';
@@ -79,6 +80,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <a className="skip-link" href="#contenu">
             {getT(langue)('a11y.skip')}
           </a>
+          {/* Avant la page, dont il couvre le bas : au clavier et au lecteur d'écran, la question vient en premier. */}
+          <CookieBanner />
+          <ScriptTemoins />
           <SiteHeader connecte={usager !== null} />
           <main id="contenu" tabIndex={-1}>
             {usager && !usager.politiqueAJour ? <AvisPolitique /> : null}
@@ -86,7 +90,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </main>
           <SiteFooter langue={langue} />
           <AlexPanel enabled={config.alexEnabled} />
-          <CookieBanner />
           <GardienLangue />
           {/* Application installable (A5) : en production seulement ; jamais en développement, où les fichiers changent. */}
           <ServiceWorker actif={process.env.NODE_ENV === 'production' && !config.pwaDesactivee} />

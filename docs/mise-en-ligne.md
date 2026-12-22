@@ -172,7 +172,7 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 5. **En-têtes de sécurité** : la politique de sécurité du contenu, avec son nonce, et les autres en-têtes de
    `next.config.ts` et `proxy.ts` doivent arriver jusqu'au navigateur, sans être retirés par l'hébergeur.
 6. **Lighthouse** sur les pages publiques, bureau et mobile. Mesure locale du 22 décembre 2026 sur le build de
-   production, quatorze pages : performance de 100 sur ordinateur et de 92 à 100 sur téléphone simulé, accessibilité et
+   production, quatorze pages : performance de 100 sur ordinateur et de 95 à 99 sur téléphone simulé, accessibilité et
    bonnes pratiques à 100 (`docs/feuille-de-route.md`). Le score SEO ne sera significatif qu'une fois l'indexation
    ouverte.
 7. **Vérifications manuelles** : clavier, lecteur d'écran et vrais téléphones Android et iPhone, installation de
@@ -227,9 +227,8 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 
 Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit être tranché avant le moment indiqué.
 
-| Manque                                                                                                                                                        | Avant                                                              |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Suspension d'un compte                                                                                                                                        | selon la décision du point 1.5                                     |
-| Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte) | à décider : cas rare, l'avis part dès le changement                |
-| Page Athlète et coach en anglais. Tout le reste de ce que lisent les visiteurs et les membres est traduit, éteint par défaut                                  | la validation du palmarès (points 1.7 et 1.8)                      |
-| Bandeau de témoins affiché seulement une fois le JavaScript chargé (vers 3 s sur un téléphone simulé en 4G lente, quand la page est lisible à 0,8 s)          | à améliorer, sans urgence : aucun témoin n'est posé avant le choix |
+| Manque                                                                                                                                                        | Avant                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Suspension d'un compte                                                                                                                                        | selon la décision du point 1.5                      |
+| Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte) | à décider : cas rare, l'avis part dès le changement |
+| Page Athlète et coach en anglais. Tout le reste de ce que lisent les visiteurs et les membres est traduit, éteint par défaut                                  | la validation du palmarès (points 1.7 et 1.8)       |

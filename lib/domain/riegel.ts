@@ -4,6 +4,7 @@
  */
 
 import type { Locale } from '@/lib/i18n/locales';
+import { typographier } from '@/lib/i18n/typographie';
 
 export const EXPOSANT_RIEGEL = 1.06;
 
@@ -28,7 +29,7 @@ export const DISTANCES_CALCUL: readonly DistanceCalcul[] = [
 
 /** Nom d'une distance dans la langue de la page : « 1 500 m » ou « 1,500 m », « Semi-marathon » ou « Half marathon ». */
 export function libelleDistance(distance: DistanceCalcul, langue: Locale = 'fr'): string {
-  return langue === 'en' ? distance.labelEn : distance.label;
+  return langue === 'en' ? distance.labelEn : typographier(distance.label);
 }
 
 /** Temps estimé (s) sur une distance cible, à partir d'un temps réalisé (s) sur une distance source (km). */

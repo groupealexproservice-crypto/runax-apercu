@@ -4,14 +4,17 @@ import { nomJour, type PlanGenere } from '@/lib/domain/plan';
 import { defaultLocale, intlLocale, type Locale } from '@/lib/i18n/locales';
 import { remplir } from '@/lib/i18n/remplir';
 import { textesPlans } from '@/lib/i18n/textes/plans';
+import { typographier } from '@/lib/i18n/typographie';
 
 /**
  * Titre ou séance d'un plan enregistré. Un plan gardé en français, montré tel quel sur une page anglaise parce que le
  * générateur a changé depuis (planDansLaLangue, lib/domain/plans-enregistres.ts), y est marqué comme français : les
- * lecteurs d'écran le prononcent dans sa langue (WCAG 3.1.2).
+ * lecteurs d'écran le prononcent dans sa langue (WCAG 3.1.2). Le plan est enregistré avec des espaces ordinaires : les
+ * espaces insécables du français (« 3 000 m ») ne sont posées qu'ici.
  */
 export function TexteDuPlan({ texte, langue, languePage }: { texte: string; langue: Locale; languePage: Locale }) {
-  return langue === languePage ? <>{texte}</> : <span lang={intlLocale[langue]}>{texte}</span>;
+  const affiche = langue === defaultLocale ? typographier(texte) : texte;
+  return langue === languePage ? <>{affiche}</> : <span lang={intlLocale[langue]}>{affiche}</span>;
 }
 
 /**

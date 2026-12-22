@@ -543,8 +543,11 @@ describe('pages de contenu en anglais (légal, questions fréquentes, contact, s
   });
 
   it('durées de conservation, règles de la communauté, prix et adresse de contact viennent du code, dans chaque langue', () => {
+    // Les pages françaises portent des espaces insécables (lib/i18n/typographie.ts), comprises ici comme des espaces.
+    const page = (href: string, langue: Locale): ContenuPage | undefined =>
+      JSON.parse(JSON.stringify(trouverContenu(href, langue) ?? null).replaceAll('\u00a0', ' ')) ?? undefined;
     const section = (href: string, langue: Locale, titre: string) => {
-      const trouvee = trouverContenu(href, langue)?.sections.find((s) => s.titre === titre);
+      const trouvee = page(href, langue)?.sections.find((s) => s.titre === titre);
       if (!trouvee) throw new Error(`Section absente : ${href} › ${titre}`);
       return trouvee;
     };
@@ -569,7 +572,7 @@ describe('pages de contenu en anglais (légal, questions fréquentes, contact, s
     }
     // Les durées du plan d'exemple viennent du générateur (LIMITES_PLAN), dans chaque langue.
     const carte = (langue: Locale) =>
-      trouverContenu('/entrainement', langue)?.cartes?.find((c) => c.href === '/entrainement/plans')?.texte;
+      page('/entrainement', langue)?.cartes?.find((c) => c.href === '/entrainement/plans')?.texte;
     const { semainesMin: min, semainesMax: max } = LIMITES_PLAN;
     expect(carte('fr')).toBe(`Trois étapes : objectif, disponibilités, puis un plan de ${min} à ${max} semaines.`);
     expect(carte('en')).toBe(`Three steps: goal, availability, then a plan of ${min} to ${max} weeks.`);
@@ -731,7 +734,9 @@ describe('outils en anglais (chronomètre, minuteur d’intervalles, calculateur
       'Half marathon',
       'Marathon',
     ]);
-    expect(DISTANCES_CALCUL.map((d) => libelleDistance(d))).toEqual(DISTANCES_CALCUL.map((d) => d.label));
+    // En français, le même texte, aux espaces insécables près (lib/i18n/typographie.ts).
+    const enFrancais = DISTANCES_CALCUL.map((d) => libelleDistance(d).replaceAll('\u00a0', ' '));
+    expect(enFrancais).toEqual(DISTANCES_CALCUL.map((d) => d.label));
     const { effortSec, recupSec, repetitions } = LIMITES_INTERVALLES;
     expect(validerIntervalles({ effortSec: 2, recupSec: 0, repetitions: 3 }, 'en')).toBe(
       `The effort must last between ${effortSec.min} seconds and 1 hour.`,

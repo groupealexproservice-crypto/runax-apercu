@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { sitePages } from '../../lib/navigation';
-import { verifierAccessibilite } from './controles';
+import { refuserTemoins, verifierAccessibilite } from './controles';
 
 test.describe('Pages publiées : réponse et accessibilité', () => {
   for (const page of sitePages) {
@@ -20,8 +20,7 @@ test('une adresse inconnue renvoie la page 404', async ({ page }) => {
 
 test('le bandeau de témoins disparaît après un refus et reste fermé au rechargement', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Tout refuser' }).click();
-  await expect(page.locator('section.cookie')).toHaveCount(0);
+  await refuserTemoins(page);
   await page.reload();
   await expect(page.locator('section.cookie')).toHaveCount(0);
 });
@@ -29,7 +28,7 @@ test('le bandeau de témoins disparaît après un refus et reste fermé au recha
 test('Alex est désactivé par défaut et ne propose que la recherche de pages', async ({ page }) => {
   await page.goto('/');
   // Le bandeau de témoins recouvre le bouton Alex sur téléphone : on le refuse d'abord.
-  await page.getByRole('button', { name: 'Tout refuser' }).click();
+  await refuserTemoins(page);
   await page.getByRole('button', { name: /^Alex/ }).click();
   await expect(page.getByText(/pas encore activé/)).toBeVisible();
   await expect(page.getByRole('searchbox')).toBeVisible();

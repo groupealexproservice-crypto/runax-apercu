@@ -36,7 +36,8 @@ Pour chaque page, avec Tab, Maj+Tab, Entrée et Espace seulement :
 - [ ] L'ordre de tabulation suit l'ordre visuel, sans piège.
 - [ ] Le focus est toujours visible (contour lisible sur le fond clair).
 - [ ] Les boutons radio du générateur se changent avec les flèches, et l'option cochée est annoncée.
-- [ ] Le bandeau de témoins se ferme ou se refuse au clavier, et le focus revient sur la page.
+- [ ] Le bandeau de témoins vient juste après le lien « Aller au contenu », se ferme ou se refuse au clavier, et le
+      focus revient sur la page.
 - [ ] Le bloc « Supprimer ce plan » s'ouvre et se referme avec Entrée.
 - [ ] Aucun contenu visible n'est inaccessible au clavier.
 - [ ] Une erreur de formulaire amène le focus, ou une annonce, sur le message d'erreur.
@@ -59,7 +60,8 @@ Tester sur un téléphone réel, pas sur un simulateur ni sur un GPS simulé. Au
 
 - un iPhone avec Safari, et un téléphone Android avec Chrome ;
 - en orientation portrait, puis paysage ;
-- texte agrandi à 200 % (réglage du système) : aucune perte de contenu, aucun défilement horizontal de la page.
+- texte agrandi à 200 % (réglage du système) : aucune perte de contenu, aucun défilement horizontal de la page. Les
+  tests automatiques couvrent les écrans étroits, jusqu'à 320 px de large, pas ce réglage.
 
 Pour chaque appareil :
 
@@ -68,6 +70,7 @@ Pour chaque appareil :
 - [ ] Les formulaires ouvrent le bon clavier (courriel, nombre, date).
 - [ ] Le champ de date du calendrier ouvre le sélecteur natif.
 - [ ] Le retour arrière du navigateur ramène à l'état attendu.
+- [ ] À la première visite, le bandeau de témoins paraît avec la page et répond aussitôt.
 - [ ] Le bandeau de témoins ne couvre pas les boutons.
 
 ## 4. Mouvement et contraste

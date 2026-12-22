@@ -1,8 +1,8 @@
 # Passation de la plateforme
 
-_Mise à jour : 22 décembre 2026, vers 17 h UTC, après la correction des titres et des zones de page et la mise à jour
-de la liste de mise en ligne. Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique des
-conversations. Il est mis à jour à la fin de chaque étape._
+_Mise à jour : 22 décembre 2026, vers 18 h 25 UTC, après le bandeau de témoins dès la lecture de la page et la
+correction des écrans étroits. Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique
+des conversations. Il est mis à jour à la fin de chaque étape._
 
 Sur cette branche, le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule
 l'extension du domaine changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`, sans modifier le
@@ -132,27 +132,30 @@ dans `docs/decisions.md`.
 | Interface en anglais (15e partie) : modération et espace coach            | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `6f41fb3`                                                        |
 | Interface en anglais (16e partie) : sortie partagée et profil d'un membre | Fait, éteinte par défaut (décision D7 et relecture : RUNAX)          | `75f97bc`                                                        |
 | Espacement des écrans (compte, Mon espace, communauté, équipe)            | Fait                                                                 | `8a7b9b9`                                                        |
-| Titres et zones de page                                                   | Fait (essai avec un vrai lecteur d'écran : à faire par une personne) | voir `git log` (commit « Titres et zones de page »)              |
-| Liste de mise en ligne et plan de fusion, revus                           | Fait ; attendent la décision sur le nom et la version                | même commit                                                      |
+| Titres et zones de page                                                   | Fait (essai avec un vrai lecteur d'écran : à faire par une personne) | `6332452`                                                        |
+| Liste de mise en ligne et plan de fusion, revus                           | Fait ; attendent la décision sur le nom et la version                | `6332452`                                                        |
+| Bandeau de témoins dès la lecture de la page                              | Fait                                                                 | voir `git log` (commit « Bandeau de témoins et écrans étroits ») |
+| Écrans étroits et espaces insécables                                      | Fait (texte agrandi à 200 % : à essayer sur un vrai téléphone)       | même commit                                                      |
 
 Ce qui existait avant le lot A (contenus, outils, comptes, journal, communauté, modération, plans, rôle coach) est
 décrit dans `README.md` et `docs/feuille-de-route.md`.
 
-## 5. Tests et résultats (dernière mesure : 22 décembre 2026, après les titres et les zones de page)
+## 5. Tests et résultats (dernière mesure : 22 décembre 2026, après le bandeau de témoins et les écrans étroits)
 
 La répétition de migration et l'exercice de restauration ont été refaits après la correction de l'outil de migration ;
 les étapes suivantes (générateur de plan, plans et coaching en anglais, dates affichées, modération et espace coach en
-anglais, sortie partagée et profil d'un membre en anglais, espacement des écrans, titres et zones de page) ne changent
-ni le schéma de la base, ni l'outil de migration, ni les sauvegardes. Depuis la migration 0009 (langue du texte lu avec
-chaque accord), les données fictives comptent un accord donné sur le texte anglais.
+anglais, sortie partagée et profil d'un membre en anglais, espacement des écrans, titres et zones de page, bandeau de
+témoins, écrans étroits) ne changent ni le schéma de la base, ni l'outil de migration, ni les sauvegardes. Depuis la
+migration 0009 (langue du texte lu avec chaque accord), les données fictives comptent un accord donné sur le texte
+anglais.
 
 | Suite                                                    | Résultat                                                                                                                                                                                              |
 | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                                                                             |
-| Tests unitaires (`npm test`)                             | 941 réussis, 53 fichiers                                                                                                                                                                              |
+| Tests unitaires (`npm test`)                             | 951 réussis, 54 fichiers                                                                                                                                                                              |
 | Tests PostgreSQL (`npm run test:postgres`)               | 221 réussis, 19 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                           |
 | Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0009), dont trois cas de langue                                                                                                              |
-| Parcours navigateur (`npm run e2e`)                      | 288 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 276 sur le fichier JSON, où sept parcours propres à PostgreSQL (14 essais) sont sautés ; second serveur avec `fr,en` |
+| Parcours navigateur (`npm run e2e`)                      | 294 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 282 sur le fichier JSON, où sept parcours propres à PostgreSQL (14 essais) sont sautés ; second serveur avec `fr,en` |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée)                                                        |
 | Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 210 lignes : sauvegarde 0,78 s, restauration vérifiée 1,14 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)                                                          |
 
@@ -468,8 +471,19 @@ tous à cause d'elles) : titre de carte de la vidéothèque, titre de semaine d'
 remis au niveau 3, une zone de navigation par rubrique sur le plan du site, zone « Contenu » rétablie. Celle du plan
 échoue aussi dans un test unitaire, et une carte sans niveau ne passe pas le typage.
 
-Dernière CI verte mesurée avant ce commit : `8a7b9b9`, espacement des écrans (exécution 51108942407 : 941 unitaires, 221
-PostgreSQL, parcours 276 sur le fichier JSON et 288 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20, exercice de
+Pour le bandeau de témoins et les écrans étroits, vingt-six erreurs volontaires (dix dans les tests unitaires, seize
+dans des versions construites, jouées dans un navigateur) font chacune échouer au moins un test. Pour le bandeau :
+script retiré, sans nonce ou placé avant lui ; bandeau visible dès le serveur, remontré à qui a déjà répondu, ou remis à
+la fin de la page ; choix gardé sans version, ou oublié quand le stockage est refusé ; boutons côte à côte sous 360 px ;
+focus non donné au bandeau rouvert, ou non rendu ensuite. Pour les écrans étroits : étiquette ou bouton qui ne passe pas
+à la ligne, ou plus large que son bloc ; grand titre trop grand sous 360 px, avec un mot coupé en deux ou sorti de
+l'écran ; espaces ordinaires affichées dans les pages, la vidéothèque, le calculateur, le titre d'un plan, les nombres
+ou après un guillemet ouvrant ; espaces insécables dans un titre enregistré ou dans les données structurées ; anglais
+traité comme le français, dans une page ou dans le titre d'un plan. La largeur maximale des boutons ne se voit que dans
+les écrans de compte et l'en-tête : les pages publiques seules ne la signalaient pas.
+
+Dernière CI verte mesurée avant ce commit : `6332452`, titres et zones de page (exécution 51116760129 : 941 unitaires,
+221 PostgreSQL, parcours 276 sur le fichier JSON et 288 sur PostgreSQL, démarrage 18 sur 18 et 20 sur 20, exercice de
 restauration réussi). La CI de chaque commit poussé est visible dans l'onglet Actions du dépôt.
 
 Les parcours navigateur d'A1 (2e partie) reçoivent les courriels sur un faux serveur SMTP local (`tests/e2e/courriels.ts`,
@@ -586,6 +600,17 @@ de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, sect
 
 Fait depuis la mise à jour précédente :
 
+- **Bandeau de témoins dès la lecture de la page** : il attendait l'application, vers 3 s sur un téléphone simulé en 4G
+  lente, et recouvrait alors ce que la personne lisait déjà. Le serveur l'envoie maintenant masqué, et un court script
+  le montre aussitôt et répond à ses boutons. Au clavier et au lecteur d'écran, il vient avant la page, au lieu d'après.
+  Même preuve du choix, même version : personne n'a à répondre de nouveau. Choix et raisons : `docs/decisions.md`,
+  « Bandeau de témoins dès la lecture de la page ».
+- **Écrans étroits** : ce qui dépasse de l'écran ne se lit nulle part, et rien ne le signalait. Relevé sur 334 états
+  d'écran ; à 320 px, 39 adresses sur 118 avaient un texte ou un bouton coupé, aucune maintenant. Les libellés passent à
+  la ligne quand la place manque, et les textes français reçoivent leurs espaces insécables à l'affichage seulement : un
+  plan enregistré garde son titre tel quel. Les parcours navigateur contrôlent maintenant ces coupures
+  (`tests/e2e/controles.ts`). Aucune migration, aucune donnée changée. Choix et raisons : `docs/decisions.md`, « Écrans
+  étroits : rien de coupé ».
 - **Liste de mise en ligne et plan de fusion** : la liste (`docs/mise-en-ligne.md`) commence par un tableau des sept
   étapes et par ce qui peut avancer sans rien acheter ; elle demande d'abord de trancher le nom et la version, et une
   étape 4.0 réunit le code dans `main` avant tout déploiement. Le plan (`docs/plan-de-fusion.md`) est refait : il datait

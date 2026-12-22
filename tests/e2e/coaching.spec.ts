@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { devices, expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
-import { verifierAccessibilite } from './controles';
+import { refuserTemoins, verifierAccessibilite } from './controles';
 import { attendreCourriel, lienDe } from './courriels';
 
 /**
@@ -38,11 +38,6 @@ async function ouvrir(browser: Browser, testInfo: TestInfo): Promise<Session> {
     extraHTTPHeaders: { 'x-forwarded-for': adresseDeTest() },
   });
   return { contexte, page: await contexte.newPage() };
-}
-
-/** Premier passage sur un nouveau navigateur : le bandeau de témoins est affiché et on le refuse. */
-async function refuserTemoins(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Tout refuser' }).click();
 }
 
 /** Ouvre le bloc « Modifier ce programme », remplace le contenu et enregistre. La page ne montre qu'un programme. */
