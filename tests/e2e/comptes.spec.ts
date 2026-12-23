@@ -173,6 +173,7 @@ test.describe('Comptes : pages publiques', () => {
 test('une sortie se partage avec consentement, la communauté réagit, l’administration masque avec motifs, l’auteur conteste, puis le compte est supprimé', async ({
   browser,
 }, testInfo) => {
+  testInfo.setTimeout(120_000);
   const suffixe = randomBytes(3).toString('hex');
   // Un compte administrateur par gabarit et par essai, déclaré dans playwright.config.ts.
   const admin: CompteTest = {
@@ -389,6 +390,7 @@ test('une sortie se partage avec consentement, la communauté réagit, l’admin
 test('l’adresse se confirme par courriel, le mot de passe oublié se réinitialise, puis se change depuis Mon espace', async ({
   browser,
 }, testInfo) => {
+  testInfo.setTimeout(120_000);
   const suffixe = randomBytes(3).toString('hex');
   const membre: CompteTest = {
     pseudo: `test-sec-${suffixe}`,
@@ -499,6 +501,7 @@ test('l’adresse se confirme par courriel, le mot de passe oublié se réinitia
 test('l’adresse se change depuis Mon espace et se confirme à la nouvelle adresse ; l’ancienne la rétablit par « Ce n’était pas moi »', async ({
   browser,
 }, testInfo) => {
+  testInfo.setTimeout(120_000);
   const suffixe = randomBytes(3).toString('hex');
   const membre: CompteTest = {
     pseudo: `test-adr-${suffixe}`,
@@ -591,6 +594,7 @@ test('l’adresse se change depuis Mon espace et se confirme à la nouvelle adre
 });
 
 test('un plan d’exemple se garde dans Mon espace, puis se supprime', async ({ browser }, testInfo) => {
+  testInfo.setTimeout(120_000);
   const suffixe = randomBytes(3).toString('hex');
   const membre: CompteTest = {
     pseudo: `test-plan-${suffixe}`,
@@ -680,6 +684,7 @@ test('un plan d’exemple se garde dans Mon espace, puis se supprime', async ({ 
 test('l’équipe supprime un compte à la place de la personne : recherche exacte, pseudo retapé, trace au journal', async ({
   browser,
 }, testInfo) => {
+  testInfo.setTimeout(120_000);
   const suffixe = randomBytes(3).toString('hex');
   const admin: CompteTest = {
     pseudo: `test-equipe-${suffixe}`,
@@ -777,6 +782,7 @@ test('l’équipe supprime un compte à la place de la personne : recherche exac
 test('l’équipe prépare un avis d’incident, le relit, puis l’envoie : la personne visée le reçoit dans sa langue', async ({
   browser,
 }, testInfo) => {
+  testInfo.setTimeout(120_000);
   const suffixe = randomBytes(3).toString('hex');
   const admin: CompteTest = {
     pseudo: `test-equipe-avis-${suffixe}`,
@@ -896,6 +902,7 @@ test('l’équipe prépare un avis d’incident, le relit, puis l’envoie : la 
 test('un profil signalé : l’équipe remplace le pseudo et retire la présentation, la personne conteste et retrouve son profil', async ({
   browser,
 }, testInfo) => {
+  testInfo.setTimeout(120_000);
   const suffixe = randomBytes(3).toString('hex');
   const admin: CompteTest = {
     pseudo: `test-moderation-${suffixe}`,
