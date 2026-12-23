@@ -33,16 +33,18 @@ export function AcceptationCoaching({ affectationId }: { affectationId: string }
           {avertissement.texte}
         </p>
       </section>
-      <section aria-labelledby={`${id}-voit`}>
+      <section className="callout" aria-labelledby={`${id}-voit`}>
         <h4 id={`${id}-voit`} style={{ margin: 0 }}>
           {t.ceQueVoitTitre}
         </h4>
-        <ul className="small">
+        <ul className="small" style={{ marginBottom: 0 }}>
           {t.ceQueVoit.map((ligne) => (
             <li key={ligne}>{typographierPour(langue, ligne)}</li>
           ))}
         </ul>
-        <p className="small">{typographierPour(langue, t.ceQueNeVoitPas)}</p>
+        <p className="small" style={{ marginBottom: 0 }}>
+          {typographierPour(langue, t.ceQueNeVoitPas)}
+        </p>
       </section>
       <ChampCase id={`${id}-avertissement`} nom="avertissement" label={t.caseAvertissement} erreur={e.avertissement} />
       <div className="btn-row">
