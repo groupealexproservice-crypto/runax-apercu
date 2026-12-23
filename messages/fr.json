@@ -511,6 +511,13 @@
       "empty": "Écrivez un message.",
       "tooLong": "Le message ne doit pas dépasser {max} caractères.",
       "closed": "Ce fil ne vous est pas ouvert."
+    },
+    "reminder": {
+      "delay": "Le délai du rappel doit être un nombre de jours entre 1 et 14.",
+      "accountMissing": "Compte introuvable.",
+      "notFound": "Ce rappel est introuvable.",
+      "saved": "Rappel enregistré.",
+      "read": "Rappel marqué comme lu."
     }
   },
   "moderation": {

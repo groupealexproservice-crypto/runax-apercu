@@ -14,25 +14,32 @@ function nombre(valeur: FormDataEntryValue | null): number {
   return Number(texte);
 }
 
-export async function enregistrerPreference(formData: FormData): Promise<void> {
+/** Rappel de saisie : la réponse, ou le refus, s'affiche sous le formulaire, dans la langue de la page. */
+export async function enregistrerPreference(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
   const usager = await exigerUsager('/mon-espace/pilotage');
   try {
     await definirPreferenceRappel(usager.id, formData.get('actif') === 'on', nombre(formData.get('delai')));
   } catch (erreur) {
-    if (!(erreur instanceof ErreurMetier)) throw erreur;
+    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+    throw erreur;
   }
   revalidatePath('/mon-espace/pilotage');
+  return { reussi: true, message: getT(langue)('coaching.reminder.saved') };
 }
 
-export async function voirRappel(formData: FormData): Promise<void> {
+export async function voirRappel(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
   const usager = await exigerUsager('/mon-espace/pilotage');
   const id = typeof formData.get('rappelId') === 'string' ? String(formData.get('rappelId')) : '';
   try {
     await marquerRappelLu(usager.id, id);
   } catch (erreur) {
-    if (!(erreur instanceof ErreurMetier)) throw erreur;
+    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+    throw erreur;
   }
   revalidatePath('/mon-espace/pilotage');
+  return { reussi: true, message: getT(langue)('coaching.reminder.read') };
 }
 
 /**

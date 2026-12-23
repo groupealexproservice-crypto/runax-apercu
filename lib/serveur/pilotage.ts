@@ -202,11 +202,11 @@ export async function definirPreferenceRappel(
   options?: OptionsStockage,
 ): Promise<void> {
   if (!Number.isInteger(delaiJours) || delaiJours < DELAI_MIN || delaiJours > DELAI_MAX) {
-    throw new ErreurMetier('Le délai du rappel doit être un nombre de jours entre 1 et 14.');
+    throw ErreurMetier.traduite('coaching.reminder.delay');
   }
   const maintenant = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
-    if (!(await d.usagers.parId(usagerId))) throw new ErreurMetier('Compte introuvable.');
+    if (!(await d.usagers.parId(usagerId))) throw ErreurMetier.traduite('coaching.reminder.accountMissing');
     await d.preferencesRappels.enregistrer({ usagerId, actif, delaiJours, misAJourLe: maintenant });
   });
 }
@@ -215,7 +215,7 @@ export async function marquerRappelLu(usagerId: string, rappelId: string, option
   const luLe = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
     const rappel = (await d.rappelsEnvoyes.deUsager(usagerId)).find((candidat) => candidat.id === rappelId);
-    if (!rappel) throw new ErreurMetier('Ce rappel est introuvable.');
+    if (!rappel) throw ErreurMetier.traduite('coaching.reminder.notFound');
     await d.rappelsEnvoyes.marquerLu(rappelId, luLe);
   });
 }

@@ -1082,12 +1082,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       }
       expect(
         await menu.locator('a[hreflang]:visible').evaluateAll((liens) => liens.map((a) => a.getAttribute('href'))),
-      ).toEqual([
-        '/mon-espace/pilotage',
-        '/mon-espace/academie',
-        '/communaute/clubs',
-        '/mon-espace/onboarding',
-      ]);
+      ).toEqual(['/mon-espace/academie', '/communaute/clubs', '/mon-espace/onboarding']);
       await expect(menu.getByRole('link', { name: 'Community', exact: true })).toHaveAttribute(
         'href',
         '/en/communaute',

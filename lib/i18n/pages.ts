@@ -130,6 +130,8 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     // tels quels, un message automatique dans la langue de la page.
     '/mon-espace/messages',
     '/mon-espace/messages/[correspondant]',
+    // Poste de pilotage : textes dans lib/i18n/textes/pilotage.ts, alertes dites dans la langue de la page.
+    '/mon-espace/pilotage',
     '/espaces',
     '/espaces/athlete',
     '/espaces/pro',

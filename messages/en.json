@@ -511,6 +511,13 @@
       "empty": "Write a message.",
       "tooLong": "The message must not exceed {max} characters.",
       "closed": "This thread is not open to you."
+    },
+    "reminder": {
+      "delay": "The reminder delay must be a number of days between 1 and 14.",
+      "accountMissing": "Account not found.",
+      "notFound": "This reminder cannot be found.",
+      "saved": "Reminder saved.",
+      "read": "Reminder marked as read."
     }
   },
   "moderation": {

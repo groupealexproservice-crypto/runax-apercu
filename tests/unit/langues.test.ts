@@ -116,6 +116,7 @@ import { textesSeances } from '@/lib/i18n/textes/seances';
 import { textesSuivi } from '@/lib/i18n/textes/suivi';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
 import { textesMessagesCoach } from '@/lib/i18n/textes/messages-coach';
+import { textesPilotage } from '@/lib/i18n/textes/pilotage';
 import { textesVideos } from '@/lib/i18n/textes/videos';
 import { sitePages, titreDeLaPage, type SiteSection } from '@/lib/navigation';
 import { estHorsIndex } from '@/lib/seo';
@@ -1645,7 +1646,6 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/academie',
       '/mon-espace/export',
       '/mon-espace/onboarding',
-      '/mon-espace/pilotage',
     ]);
     expect(couvertes.filter((route) => route.startsWith('/mon-espace')).sort()).toEqual([
       '/mon-espace',
@@ -1658,6 +1658,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/messages/[correspondant]',
       '/mon-espace/moderation',
       '/mon-espace/performance',
+      '/mon-espace/pilotage',
       '/mon-espace/plans',
       '/mon-espace/plans/[id]',
       '/mon-espace/plans/[id]/calendrier',
@@ -1801,7 +1802,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       // Les autres pages, dans le volet.
       { href: '/en/mon-espace/sorties/nouvelle', hrefLang: null, courant: null, texte: 'New run' },
       { href: '/en/mon-espace/sorties/direct', hrefLang: null, courant: null, texte: 'Stopwatch and tracking' },
-      { href: '/mon-espace/pilotage', hrefLang: 'fr-CA', courant: null, texte: 'Training dashboard' },
+      { href: '/en/mon-espace/pilotage', hrefLang: null, courant: null, texte: 'Training dashboard' },
       { href: '/en/mon-espace/plans', hrefLang: null, courant: null, texte: 'Saved plans' },
       { href: '/mon-espace/academie', hrefLang: 'fr-CA', courant: null, texte: 'Academy' },
       { href: '/communaute/clubs', hrefLang: 'fr-CA', courant: null, texte: 'Clubs' },
@@ -1813,8 +1814,8 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       { href: '/en/mon-espace/moderation', hrefLang: null, courant: null, texte: 'Moderation' },
       { href: '/en/mon-espace/securite', hrefLang: null, courant: null, texte: 'Security' },
     ]);
-    // Les quatre pages encore en français portent la marque « FR », et elles seules.
-    expect(anglais.match(/class="lien-langue"/g)).toHaveLength(4);
+    // Les trois pages encore en français portent la marque « FR », et elles seules.
+    expect(anglais.match(/class="lien-langue"/g)).toHaveLength(3);
     // L'espace coach n'est proposé qu'aux coachs, en tête du volet.
     expect(anglais).not.toContain('Coach area');
     const coach = liensDe(rendu('en', '/en/mon-espace/coach', createElement(MenuEspace, { coach: true })));
@@ -2628,6 +2629,7 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
           'formulaire.message',
         ],
       ],
+      [textesPilotage, []],
     ] as const) {
       const francais = feuilles(textes.fr);
       const anglais = feuilles(textes.en);
