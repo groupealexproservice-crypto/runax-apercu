@@ -1,20 +1,37 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { FormulaireModule } from '@/components/academie/FormulaireModule';
+import { Lien } from '@/components/i18n/Langue';
+import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
-import { idsTermines, modulesProposes, nombreModulesLus, suiteDuModule } from '@/lib/domain/academie';
+import {
+  idsTermines,
+  moduleDansLaLangue,
+  modulesProposes,
+  nombreModulesLus,
+  suiteDuModule,
+} from '@/lib/domain/academie';
 import { libelleDiscipline, libelleNiveau } from '@/lib/domain/onboarding';
+import { getT } from '@/lib/i18n/messages';
+import { remplir } from '@/lib/i18n/remplir';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesCoureur } from '@/lib/i18n/textes/coureur';
+import { textesEspace } from '@/lib/i18n/textes/espace';
 import { journalDe } from '@/lib/serveur/journal';
 import { profilCoureurDe } from '@/lib/serveur/suivi';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Académie',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: textesCoureur[await langueDeLaRequete()].academie.metaTitre,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function Page() {
   const usager = await exigerUsager('/mon-espace/academie');
+  const langue = await langueDeLaRequete();
+  const t = textesCoureur[langue].academie;
   const profil = await profilCoureurDe(usager.id);
   const sorties = await journalDe(usager.id);
   const vu = profil ? { discipline: profil.discipline, niveau: profil.niveau } : null;
@@ -26,49 +43,52 @@ export default async function Page() {
   return (
     <>
       <PageHero
-        kicker="Académie"
-        title="Modules de méthode"
-        lead="Chaque module décrit une façon de lire votre journal. Le marquer comme lu enregistre votre progression. Aucune vidéo n’est proposée : elles ne sont pas tournées."
-        crumbs={[{ href: '/', label: 'Accueil' }, { href: '/mon-espace', label: 'Mon espace' }, { label: 'Académie' }]}
+        kicker={t.kicker}
+        title={t.titre}
+        lead={t.lead}
+        crumbs={[
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/mon-espace', label: textesEspace[langue].fil.espace },
+          { label: t.fil },
+        ]}
       />
       <section className="sec">
         <div className="wrap pile">
           <p>
             {profil ? (
-              <>
-                Profil : {libelleDiscipline(profil.discipline)}, {libelleNiveau(profil.niveau)}. {termines} module
-                {termines > 1 ? 's' : ''} lu{termines > 1 ? 's' : ''} sur {modules.length} proposé
-                {modules.length > 1 ? 's' : ''}.
-              </>
+              remplir(t.profil, {
+                discipline: libelleDiscipline(profil.discipline, langue),
+                niveau: libelleNiveau(profil.niveau, langue),
+                lus: termines,
+                total: modules.length,
+              })
             ) : (
               <>
-                Sans profil de coureur, seuls les modules communs sont affichés, et aucun n’est enregistré.{' '}
-                <Link href="/mon-espace/onboarding">Remplir le profil de coureur</Link>
+                {t.sansProfil} <Lien href="/mon-espace/onboarding">{t.remplirProfil}</Lien>
               </>
             )}
           </p>
-          <p>
-            Les cours écrits déjà publiés restent dans la <Link href="/apprendre">bibliothèque</Link>.
-          </p>
+          <p>{texteRiche(t.bibliotheque, { lien: (contenu) => <Lien href="/apprendre">{contenu}</Lien> })}</p>
           <ul className="liste-modules">
-            {modules.map((module) => {
-              const fait = lus.has(module.id);
-              const suite = suiteDuModule(module, vu, avecRpe);
+            {modules.map((brut) => {
+              const lecon = moduleDansLaLangue(brut, langue);
+              const fait = lus.has(lecon.id);
+              const suite = suiteDuModule(lecon, vu, avecRpe);
               return (
-                <li key={module.id}>
+                <li key={lecon.id}>
                   <article className="carte-verre">
-                    <h2>{module.titre}</h2>
-                    <p>{module.resume}</p>
+                    <h2>{lecon.titre}</h2>
+                    <p>{lecon.resume}</p>
                     <ol>
-                      {module.etapes.map((etape) => (
+                      {lecon.etapes.map((etape) => (
                         <li key={etape}>{etape}</li>
                       ))}
                     </ol>
-                    {fait ? <p>Terminé.</p> : null}
-                    {!fait && suite.pret ? <FormulaireModule moduleId={module.id} /> : null}
-                    {!fait && !suite.pret ? (
+                    {fait ? <p>{t.termine}</p> : null}
+                    {!fait && suite.pret ? <FormulaireModule moduleId={lecon.id} /> : null}
+                    {!fait && !suite.pret && suite.manque ? (
                       <p>
-                        {suite.message} <Link href={suite.href}>{suite.lien}</Link>
+                        {t.manque[suite.manque]} <Lien href={suite.href}>{t.liens[suite.manque]}</Lien>
                       </p>
                     ) : null}
                   </article>

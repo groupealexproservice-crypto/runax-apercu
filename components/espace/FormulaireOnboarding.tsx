@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useId } from 'react';
+import { useLangue } from '@/components/i18n/Langue';
 import { ChampChoix, ChampTexte, ChampZone, MessageForm } from '@/components/ui/Champs';
 import { enregistrerProfilCoureur } from '@/lib/actions/onboarding';
 import {
@@ -11,10 +12,13 @@ import {
   OBJECTIF_MAX,
   type SaisieOnboarding,
 } from '@/lib/domain/onboarding';
+import { textesCoureur } from '@/lib/i18n/textes/coureur';
 
 export function FormulaireOnboarding({ valeurs }: { valeurs: SaisieOnboarding }) {
   const [etat, action, enCours] = useActionState(enregistrerProfilCoureur, {});
   const id = useId();
+  const langue = useLangue();
+  const t = textesCoureur[langue].profil;
   const v = { ...valeurs, ...etat.valeurs };
   const e = etat.erreurs ?? {};
   return (
@@ -23,43 +27,43 @@ export function FormulaireOnboarding({ valeurs }: { valeurs: SaisieOnboarding })
       <ChampChoix
         id={`${id}-discipline`}
         nom="discipline"
-        label="Discipline"
+        label={t.discipline}
         defaut={v.discipline}
         erreur={e.discipline}
-        options={DISCIPLINES.map((d) => ({ valeur: d.id, libelle: d.libelle }))}
+        options={DISCIPLINES.map((d) => ({ valeur: d.id, libelle: langue === 'en' ? d.libelleEn : d.libelle }))}
       />
       <ChampChoix
         id={`${id}-niveau`}
         nom="niveau"
-        label="Niveau"
+        label={t.niveau}
         defaut={v.niveau}
         erreur={e.niveau}
-        options={NIVEAUX.map((n) => ({ valeur: n.id, libelle: n.libelle }))}
+        options={NIVEAUX.map((n) => ({ valeur: n.id, libelle: langue === 'en' ? n.libelleEn : n.libelle }))}
       />
       <ChampTexte
         id={`${id}-objectif`}
         nom="objectif"
-        label="Objectif"
+        label={t.objectif}
         defaut={v.objectif}
         erreur={e.objectif}
         requis
         maxLength={OBJECTIF_MAX}
-        indice="La course ou la période que vous préparez. Aucun résultat n’est inventé ici."
+        indice={t.objectifIndice}
       />
       <ChampTexte
         id={`${id}-volume`}
         nom="volumeHebdoMin"
-        label="Volume hebdomadaire (minutes)"
+        label={t.volume}
         defaut={v.volumeHebdoMin}
         erreur={e.volumeHebdoMin}
         requis
         inputMode="numeric"
-        indice="Temps de course visé sur une semaine, de 0 à 1 200 minutes."
+        indice={t.volumeIndice}
       />
       <ChampZone
         id={`${id}-dispos`}
         nom="disponibilites"
-        label="Disponibilités (facultatif)"
+        label={t.disponibilites}
         defaut={v.disponibilites}
         erreur={e.disponibilites}
         maxLength={DISPONIBILITES_MAX}
@@ -68,15 +72,15 @@ export function FormulaireOnboarding({ valeurs }: { valeurs: SaisieOnboarding })
       <ChampZone
         id={`${id}-historique`}
         nom="historique"
-        label="Historique (facultatif)"
+        label={t.historique}
         defaut={v.historique}
         erreur={e.historique}
         maxLength={HISTORIQUE_MAX}
         rows={5}
-        indice="Ce que vous voulez que votre coach sache. Seulement ce que vous écrivez."
+        indice={t.historiqueIndice}
       />
       <button type="submit" className="btn btn--primary" disabled={enCours}>
-        {enCours ? 'Enregistrement…' : 'Enregistrer le profil'}
+        {enCours ? t.enregistrement : t.enregistrer}
       </button>
     </form>
   );

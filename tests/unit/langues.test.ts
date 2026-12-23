@@ -117,6 +117,7 @@ import { textesSuivi } from '@/lib/i18n/textes/suivi';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
 import { textesMessagesCoach } from '@/lib/i18n/textes/messages-coach';
 import { textesPilotage } from '@/lib/i18n/textes/pilotage';
+import { textesCoureur } from '@/lib/i18n/textes/coureur';
 import { textesVideos } from '@/lib/i18n/textes/videos';
 import { sitePages, titreDeLaPage, type SiteSection } from '@/lib/navigation';
 import { estHorsIndex } from '@/lib/seo';
@@ -1640,15 +1641,14 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     const liste = new Set(pagesTraduites('en'));
     const couvertes = routes.filter((route) => pageTraduite('en', route));
     for (const route of couvertes) expect(liste.has(route), route).toBe(true);
-    // L'export des données est une route de téléchargement, la même dans les deux langues. Les autres pages de cette
-    // liste attendent leur traduction : leurs liens portent la marque « FR » sur une page anglaise.
+    // L'export des données est une route de téléchargement, la même dans les deux langues : c'est la seule page de Mon
+    // espace hors de la liste depuis #141.
     expect(routes.filter((route) => /^\/mon-espace(\/|$)/.test(route) && !couvertes.includes(route)).sort()).toEqual([
-      '/mon-espace/academie',
       '/mon-espace/export',
-      '/mon-espace/onboarding',
     ]);
     expect(couvertes.filter((route) => route.startsWith('/mon-espace')).sort()).toEqual([
       '/mon-espace',
+      '/mon-espace/academie',
       '/mon-espace/coach',
       '/mon-espace/coach/athletes/[id]',
       '/mon-espace/coaching',
@@ -1657,6 +1657,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/messages',
       '/mon-espace/messages/[correspondant]',
       '/mon-espace/moderation',
+      '/mon-espace/onboarding',
       '/mon-espace/performance',
       '/mon-espace/pilotage',
       '/mon-espace/plans',
@@ -1804,18 +1805,18 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       { href: '/en/mon-espace/sorties/direct', hrefLang: null, courant: null, texte: 'Stopwatch and tracking' },
       { href: '/en/mon-espace/pilotage', hrefLang: null, courant: null, texte: 'Training dashboard' },
       { href: '/en/mon-espace/plans', hrefLang: null, courant: null, texte: 'Saved plans' },
-      { href: '/mon-espace/academie', hrefLang: 'fr-CA', courant: null, texte: 'Academy' },
+      { href: '/en/mon-espace/academie', hrefLang: null, courant: null, texte: 'Academy' },
       { href: '/communaute/clubs', hrefLang: 'fr-CA', courant: null, texte: 'Clubs' },
       { href: '/en/communaute', hrefLang: null, courant: null, texte: 'Community' },
       { href: '/en/mon-espace/profil', hrefLang: null, courant: null, texte: 'My profile' },
-      { href: '/mon-espace/onboarding', hrefLang: 'fr-CA', courant: null, texte: 'Runner profile' },
+      { href: '/en/mon-espace/onboarding', hrefLang: null, courant: null, texte: 'Runner profile' },
       { href: '/en/mon-espace/connexions', hrefLang: null, courant: null, texte: 'Connections' },
       { href: '/en/mon-espace/confidentialite', hrefLang: null, courant: null, texte: 'Privacy' },
       { href: '/en/mon-espace/moderation', hrefLang: null, courant: null, texte: 'Moderation' },
       { href: '/en/mon-espace/securite', hrefLang: null, courant: null, texte: 'Security' },
     ]);
-    // Les trois pages encore en français portent la marque « FR », et elles seules.
-    expect(anglais.match(/class="lien-langue"/g)).toHaveLength(3);
+    // La page des clubs, encore en français, porte la marque « FR », et elle seule.
+    expect(anglais.match(/class="lien-langue"/g)).toHaveLength(1);
     // L'espace coach n'est proposé qu'aux coachs, en tête du volet.
     expect(anglais).not.toContain('Coach area');
     const coach = liensDe(rendu('en', '/en/mon-espace/coach', createElement(MenuEspace, { coach: true })));
@@ -2630,6 +2631,7 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
         ],
       ],
       [textesPilotage, []],
+      [textesCoureur, ['profil.discipline']],
     ] as const) {
       const francais = feuilles(textes.fr);
       const anglais = feuilles(textes.en);

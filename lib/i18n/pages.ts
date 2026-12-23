@@ -132,6 +132,9 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace/messages/[correspondant]',
     // Poste de pilotage : textes dans lib/i18n/textes/pilotage.ts, alertes dites dans la langue de la page.
     '/mon-espace/pilotage',
+    // Académie et profil de coureur : textes dans lib/i18n/textes/coureur.ts, modules dans lib/domain/academie.ts.
+    '/mon-espace/academie',
+    '/mon-espace/onboarding',
     '/espaces',
     '/espaces/athlete',
     '/espaces/pro',

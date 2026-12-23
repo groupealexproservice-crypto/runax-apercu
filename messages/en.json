@@ -594,5 +594,19 @@
     "eventNotIn": "You are not signed up for this event.",
     "joined": "Done, you are signed up.",
     "left": "Done, you are no longer signed up."
+  },
+  "academy": {
+    "signIn": "Sign in to save your progress.",
+    "accountMissing": "Account not found.",
+    "unknown": "This module does not exist.",
+    "notOffered": "This module is not offered for your discipline or level.",
+    "needProfile": "Progress is kept on your runner profile: save it first.",
+    "needRpe": "This module is completed after a session with a logged perceived effort.",
+    "done": "Module marked as read."
+  },
+  "runnerProfile": {
+    "signIn": "Sign in to save your runner profile.",
+    "saved": "Runner profile saved.",
+    "accountMissing": "Account not found."
   }
 }

@@ -1,6 +1,7 @@
 /**
  * Onboarding du coureur : discipline, objectif, niveau, volume, disponibilités, historique.
- * Fonctions pures. Le coach assigné lit ce profil ; il n'invente aucun résultat de course.
+ * Fonctions pures. Le profil reste privé : il règle l'Académie et le volume de la page Performance ; aucun résultat de
+ * course n'est inventé.
  */
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
@@ -72,19 +73,44 @@ export function libelleNiveau(id: string, langue: Locale = defaultLocale): strin
   );
 }
 
-export function validerOnboarding(saisie: SaisieOnboarding): Resultat<OnboardingValide> {
+const MESSAGES_ONBOARDING = {
+  fr: {
+    discipline: 'Choisissez une discipline : route, piste, trail ou cross.',
+    niveau: 'Choisissez votre niveau actuel.',
+    objectif: 'Indiquez l’objectif que vous préparez.',
+    objectifLong: `L’objectif ne doit pas dépasser ${OBJECTIF_MAX} caractères.`,
+    volume: `Le volume hebdomadaire est un nombre de minutes, de 0 à ${VOLUME_HEBDO_MAX}.`,
+    disponibilites: `Les disponibilités ne doivent pas dépasser ${DISPONIBILITES_MAX} caractères.`,
+    historique: `L’historique ne doit pas dépasser ${HISTORIQUE_MAX} caractères.`,
+  },
+  en: {
+    discipline: 'Choose a discipline: road, track, trail or cross-country.',
+    niveau: 'Choose your current level.',
+    objectif: 'Enter the goal you are training for.',
+    objectifLong: `The goal must not exceed ${OBJECTIF_MAX} characters.`,
+    volume: `The weekly volume is a number of minutes, from 0 to ${VOLUME_HEBDO_MAX}.`,
+    disponibilites: `Availability must not exceed ${DISPONIBILITES_MAX} characters.`,
+    historique: `The history must not exceed ${HISTORIQUE_MAX} characters.`,
+  },
+} as const satisfies Record<Locale, Record<string, string>>;
+
+export function validerOnboarding(
+  saisie: SaisieOnboarding,
+  langue: Locale = defaultLocale,
+): Resultat<OnboardingValide> {
+  const m = MESSAGES_ONBOARDING[langue];
   const erreurs: ErreurChamp[] = [];
   const discipline = saisie.discipline.trim();
   if (!estDiscipline(discipline)) {
-    erreurs.push({ champ: 'discipline', message: 'Choisissez une discipline : route, piste, trail ou cross.' });
+    erreurs.push({ champ: 'discipline', message: m.discipline });
   }
   const niveau = saisie.niveau.trim();
-  if (!estNiveau(niveau)) erreurs.push({ champ: 'niveau', message: 'Choisissez votre niveau actuel.' });
+  if (!estNiveau(niveau)) erreurs.push({ champ: 'niveau', message: m.niveau });
 
   const objectif = nettoyerTexte(saisie.objectif);
-  if (objectif === '') erreurs.push({ champ: 'objectif', message: 'Indiquez l’objectif que vous préparez.' });
+  if (objectif === '') erreurs.push({ champ: 'objectif', message: m.objectif });
   else if ([...objectif].length > OBJECTIF_MAX) {
-    erreurs.push({ champ: 'objectif', message: `L’objectif ne doit pas dépasser ${OBJECTIF_MAX} caractères.` });
+    erreurs.push({ champ: 'objectif', message: m.objectifLong });
   }
 
   const volumeBrut = saisie.volumeHebdoMin.trim();
@@ -92,7 +118,7 @@ export function validerOnboarding(saisie: SaisieOnboarding): Resultat<Onboarding
   if (!/^\d+$/.test(volumeBrut) || Number(volumeBrut) > VOLUME_HEBDO_MAX) {
     erreurs.push({
       champ: 'volumeHebdoMin',
-      message: `Le volume hebdomadaire est un nombre de minutes, de 0 à ${VOLUME_HEBDO_MAX}.`,
+      message: m.volume,
     });
   } else {
     volumeHebdoMin = Number(volumeBrut);
@@ -102,14 +128,14 @@ export function validerOnboarding(saisie: SaisieOnboarding): Resultat<Onboarding
   if ([...disponibilites].length > DISPONIBILITES_MAX) {
     erreurs.push({
       champ: 'disponibilites',
-      message: `Les disponibilités ne doivent pas dépasser ${DISPONIBILITES_MAX} caractères.`,
+      message: m.disponibilites,
     });
   }
   const historique = nettoyerTexte(saisie.historique, true);
   if ([...historique].length > HISTORIQUE_MAX) {
     erreurs.push({
       champ: 'historique',
-      message: `L’historique ne doit pas dépasser ${HISTORIQUE_MAX} caractères.`,
+      message: m.historique,
     });
   }
 

@@ -594,5 +594,19 @@
     "eventNotIn": "Vous n’êtes pas inscrit à cet événement.",
     "joined": "C’est fait, vous êtes inscrit.",
     "left": "C’est fait, vous n’êtes plus inscrit."
+  },
+  "academy": {
+    "signIn": "Connectez-vous pour enregistrer votre progression.",
+    "accountMissing": "Compte introuvable.",
+    "unknown": "Ce module n’existe pas.",
+    "notOffered": "Ce module n’est pas proposé pour votre discipline ou votre niveau.",
+    "needProfile": "La progression est gardée sur votre profil de coureur : enregistrez-le d’abord.",
+    "needRpe": "Ce module se valide après une séance dont l’effort ressenti est noté.",
+    "done": "Module marqué comme lu."
+  },
+  "runnerProfile": {
+    "signIn": "Connectez-vous pour enregistrer votre profil de coureur.",
+    "saved": "Profil de coureur enregistré.",
+    "accountMissing": "Compte introuvable."
   }
 }

@@ -4,7 +4,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { deciderProgression } from '@/lib/domain/academie';
+import { deciderProgression, moduleParId, moduleVisible, suiteDuModule } from '@/lib/domain/academie';
 import {
   auteurDuMessage,
   peutEcrireFil,
@@ -34,7 +34,7 @@ export async function enregistrerOnboarding(
 ): Promise<void> {
   const misAJourLe = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
-    if (!(await d.usagers.verrouiller(usagerId))) throw new ErreurMetier('Compte introuvable.');
+    if (!(await d.usagers.verrouiller(usagerId))) throw ErreurMetier.traduite('runnerProfile.accountMissing');
     const actuel = await d.profils.de(usagerId);
     await d.profils.enregistrer({
       usagerId,
@@ -53,19 +53,24 @@ export async function enregistrerProgressionAcademie(
 ): Promise<void> {
   const misAJourLe = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
-    if (!(await d.usagers.verrouiller(usagerId))) throw new ErreurMetier('Compte introuvable.');
+    if (!(await d.usagers.verrouiller(usagerId))) throw ErreurMetier.traduite('academy.accountMissing');
     const profil = await d.profils.de(usagerId);
     const sorties = await d.sorties.deAuteur(usagerId);
+    const vu = profil ? { discipline: profil.discipline, niveau: profil.niveau } : null;
+    const aUneSeanceAvecRpe = sorties.some((sortie) => sortie.rpe !== null);
     const decision = deciderProgression({
       modulesTermines: profil?.modulesTermines ?? '',
       moduleId,
-      profil: profil ? { discipline: profil.discipline, niveau: profil.niveau } : null,
-      aUneSeanceAvecRpe: sorties.some((sortie) => sortie.rpe !== null),
+      profil: vu,
+      aUneSeanceAvecRpe,
     });
     if (!decision.ok || !profil) {
-      throw new ErreurMetier(
-        decision.ok ? 'Enregistrez votre profil de coureur.' : (decision.erreurs[0]?.message ?? 'Progression refusée.'),
-      );
+      // Le refus est dit dans la langue de la page : on retrouve sa raison plutôt que de garder le texte français.
+      const choisi = moduleParId(moduleId);
+      if (!choisi) throw ErreurMetier.traduite('academy.unknown');
+      if (!moduleVisible(choisi, vu)) throw ErreurMetier.traduite('academy.notOffered');
+      const suite = suiteDuModule(choisi, vu, aUneSeanceAvecRpe);
+      throw ErreurMetier.traduite(suite.manque === 'rpe' ? 'academy.needRpe' : 'academy.needProfile');
     }
     if (decision.valeur === (profil.modulesTermines ?? '')) return;
     await d.profils.enregistrer({ ...profil, modulesTermines: decision.valeur, misAJourLe });

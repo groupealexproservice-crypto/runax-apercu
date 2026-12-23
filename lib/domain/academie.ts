@@ -3,6 +3,7 @@
  * Le catalogue est fixe. La progression d'un compte est la liste des modules qu'il a réellement marqués comme lus.
  */
 
+import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { echec, reussi, type Resultat } from './validation';
 
 export type DisciplineAcademie = 'toutes' | 'route' | 'piste' | 'trail' | 'cross';
@@ -25,6 +26,8 @@ export interface ProfilAcademie {
 }
 
 export interface SuiteModule {
+  /** Ce qui manque, pour le dire dans la langue de la page : le profil, ou une séance avec un effort noté. */
+  manque: 'profil' | 'rpe' | null;
   pret: boolean;
   message: string;
   href: string;
@@ -121,6 +124,75 @@ export const MODULES: readonly ModuleAcademie[] = [
   },
 ];
 
+/** Les mêmes modules en anglais : titre, résumé et étapes, dans le même ordre (traduction à relire). */
+const MODULES_EN: Readonly<Record<string, Pick<ModuleAcademie, 'titre' | 'resume' | 'etapes'>>> = {
+  'lire-leffort': {
+    titre: 'Reading perceived effort',
+    resume:
+      'Perceived effort, from 1 to 10, is the value that lets a load be calculated. Without it, the session stays in the log, but it carries no weight.',
+    etapes: [
+      '1 to 4: easy, you can talk.',
+      '5 to 7: moderate, conversation breaks up.',
+      '8 to 10: very hard, to keep for chosen sessions.',
+      'The load of a session is the effort multiplied by the minutes.',
+    ],
+  },
+  'volume-declare': {
+    titre: 'Keeping the volume you declared',
+    resume:
+      'The profile volume is a number of minutes per week that you can sustain. It is neither a time nor a race result.',
+    etapes: [
+      'The number comes from your runner profile, not from an estimate by the system.',
+      'The Performance page compares these minutes with the minutes actually logged over 7 days.',
+      'A negative gap means the week is shorter than what you declared.',
+    ],
+  },
+  'alerte-charge': {
+    titre: 'Understanding a load alert',
+    resume:
+      'An alert points to a cluster of hard efforts. It does not make a diagnosis and does not replace your coach’s advice.',
+    etapes: [
+      'Two sessions at 8 or more in the last 7 days trigger an alert.',
+      'A load more than 30% above the previous 7 days triggers the other alert.',
+      'Sessions without a perceived effort do not count in these calculations.',
+    ],
+  },
+  'trois-allures': {
+    titre: 'Easy, moderate, long',
+    resume: 'A clear week mixes mostly easy sessions, some moderate work and a longer run. No pace is imposed.',
+    etapes: [
+      'Easy: effort 3 or 4, enough to talk.',
+      'Moderate: effort 6 or 7, over a shorter duration.',
+      'Long: the duration grows, the effort stays easy. Distance is not a target set by the app.',
+    ],
+  },
+  'seance-piste': {
+    titre: 'Logging a track session',
+    resume:
+      'A track session is logged like any other: distance, duration, perceived effort. The app does not make up lap times.',
+    etapes: [
+      'Add up the distance you actually ran, warm-up included if you count it.',
+      'The duration is that of the session, not a made-up 400 m time.',
+      'The perceived effort describes the hardest part, and you can add detail in how it felt.',
+    ],
+  },
+  'seance-trail': {
+    titre: 'Logging a trail run',
+    resume: 'On trails, elevation gain and duration say more than a flat pace. The log keeps the elevation you enter.',
+    etapes: [
+      'Enter the elevation gain you measured, or leave it empty if you do not have it.',
+      'The perceived effort takes the terrain into account. The same pace does not cost the same uphill.',
+      'No reference speed is calculated for you.',
+    ],
+  },
+};
+
+/** Le module dans la langue de la page : le catalogue français, ou sa traduction anglaise. */
+export function moduleDansLaLangue(module: ModuleAcademie, langue: Locale = defaultLocale): ModuleAcademie {
+  const traduit = langue === 'en' ? MODULES_EN[module.id] : undefined;
+  return traduit ? { ...module, ...traduit } : module;
+}
+
 export function idsTermines(brut: string): string[] {
   const connus = new Set(MODULES.map((module) => module.id));
   const vus = new Set<string>();
@@ -169,6 +241,7 @@ export function suiteDuModule(
 ): SuiteModule {
   if (!profil) {
     return {
+      manque: 'profil',
       pret: false,
       message: 'La progression est gardée sur votre profil de coureur.',
       href: '/mon-espace/onboarding',
@@ -177,13 +250,14 @@ export function suiteDuModule(
   }
   if (module.exigence === 'rpe' && !aUneSeanceAvecRpe) {
     return {
+      manque: 'rpe',
       pret: false,
       message: 'Ce module se valide après une séance dont l’effort ressenti est noté.',
       href: '/mon-espace/sorties/nouvelle',
       lien: 'Noter une séance',
     };
   }
-  return { pret: true, message: '', href: '', lien: '' };
+  return { manque: null, pret: true, message: '', href: '', lien: '' };
 }
 
 /** Décide la nouvelle liste de modules lus. Relire un module déjà lu ne change rien. */
