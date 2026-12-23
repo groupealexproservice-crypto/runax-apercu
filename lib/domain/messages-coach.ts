@@ -29,7 +29,7 @@ export function nomEquipe(langue: Locale): string {
  */
 export function texteMessageAutomatique(code: CodeAlerte, texteGarde: string, langue: Locale): string {
   if (langue === 'fr') return texteGarde;
-  return `${libelleAlerte({ code, detail: '' }, langue)} The coach confirms the alert. The programme is not changed.`;
+  return `${libelleAlerte({ code, detail: '' }, langue)} The coach confirms the alert. The program is not changed.`;
 }
 
 export const MESSAGE_MAX = 2000;

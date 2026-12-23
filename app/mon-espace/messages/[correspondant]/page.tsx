@@ -1,17 +1,24 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FormulaireMessage } from '@/components/espace/FormulaireMessage';
+import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { nomEquipe, texteMessageAutomatique } from '@/lib/domain/messages-coach';
 import { formaterJour } from '@/lib/domain/validation';
+import { getT } from '@/lib/i18n/messages';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesEspace } from '@/lib/i18n/textes/espace';
+import { textesMessagesCoach } from '@/lib/i18n/textes/messages-coach';
 import { filPour } from '@/lib/serveur/suivi';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Fil',
-  robots: { index: false, follow: false },
-};
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: textesMessagesCoach[await langueDeLaRequete()].fil.metaTitre,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function Page({
   params,
@@ -23,41 +30,45 @@ export default async function Page({
   const { correspondant } = await params;
   const { brouillon } = await searchParams;
   const usager = await exigerUsager(`/mon-espace/messages/${correspondant}`);
+  const langue = await langueDeLaRequete();
+  const textes = textesMessagesCoach[langue];
+  const t = textes.fil;
   const fil = await filPour(usager.id, correspondant, usager.estAdmin);
   if (!fil) notFound();
   return (
     <>
       <PageHero
-        kicker="Message direct"
-        title="Fil de suivi"
-        lead="Seules les personnes de cette affectation, ou l’équipe autorisée, lisent ces messages."
+        kicker={t.kicker}
+        title={t.titre}
+        lead={t.lead}
         crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/mon-espace', label: 'Mon espace' },
-          { href: '/mon-espace/messages', label: 'Messages' },
-          { label: 'Fil' },
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/mon-espace', label: textesEspace[langue].fil.espace },
+          { href: '/mon-espace/messages', label: textes.liste.fil },
+          { label: t.fil },
         ]}
       />
       <section className="sec">
         <div className="wrap--narrow pile">
-          {fil.messages.length === 0 ? <p className="callout">Aucun message pour l’instant.</p> : null}
+          {fil.messages.length === 0 ? <p className="callout">{t.aucunMessage}</p> : null}
           <ol className="liste-sorties">
             {fil.messages.map((message) => (
               <li key={message.id}>
                 <article className="carte-sortie">
                   <p className="carte-sortie__meta">
                     {message.auteurId === usager.id
-                      ? 'Vous'
+                      ? t.vous
                       : message.auteur === 'coach'
-                        ? 'Coach'
+                        ? t.coach
                         : message.auteur === 'athlete'
-                          ? 'Athlète'
-                          : nomEquipe('fr')}
-                    {message.alerteCode ? ' · Message automatique' : ''} · {formaterJour(message.creeLe, 'fr')}
+                          ? t.athlete
+                          : nomEquipe(langue)}
+                    {message.alerteCode ? ` · ${t.automatique}` : ''} · {formaterJour(message.creeLe, langue)}
                   </p>
+                  {/* Un message écrit est montré tel quel ; un message automatique, dans la langue de la page. */}
                   <p>
                     {message.alerteCode
-                      ? texteMessageAutomatique(message.alerteCode, message.texte, 'fr')
+                      ? texteMessageAutomatique(message.alerteCode, message.texte, langue)
                       : message.texte}
                   </p>
                 </article>
@@ -66,19 +77,19 @@ export default async function Page({
           </ol>
           {brouillon === '1' ? (
             <p className="callout" role="status">
-              Brouillon d’ajustement. Rien n’est envoyé tant que vous n’écrivez pas, et aucun programme n’est publié.{' '}
+              {t.brouillon}{' '}
               {usager.id === fil.coachId ? (
-                <Link href={`/mon-espace/coach/athletes/${fil.affectationId}`}>Modifier le programme</Link>
+                <Lien href={`/mon-espace/coach/athletes/${fil.affectationId}`}>{t.modifierProgramme}</Lien>
               ) : null}
             </p>
           ) : null}
           {fil.ecriture ? (
             <FormulaireMessage correspondant={correspondant} />
           ) : (
-            <p className="small">Ce fil est en lecture : l’affectation n’est plus active.</p>
+            <p className="small">{t.lectureSeule}</p>
           )}
           <p>
-            <Link href="/mon-espace/messages">Tous les fils</Link>
+            <Lien href="/mon-espace/messages">{t.tousLesFils}</Lien>
           </p>
         </div>
       </section>

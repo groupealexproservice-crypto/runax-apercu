@@ -1083,7 +1083,6 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       expect(
         await menu.locator('a[hreflang]:visible').evaluateAll((liens) => liens.map((a) => a.getAttribute('href'))),
       ).toEqual([
-        '/mon-espace/messages',
         '/mon-espace/pilotage',
         '/mon-espace/academie',
         '/communaute/clubs',

@@ -743,7 +743,7 @@ describe('espace coach, dans chaque langue', () => {
         'en',
         [
           'test-seconde',
-          ...['Write a program', 'Open messages', 'FR', '(in French)'],
+          ...['Write a program', 'Open messages'],
           ...['240', 'Load over the last 7 days', '12.5 km', 'Volume over the last 7 days'],
           ...['3', 'Runs in the log'],
           'Sleep: 7 h 30 min per night on average, over 3 nights entered in 7 days.',
@@ -763,7 +763,7 @@ describe('espace coach, dans chaque langue', () => {
         ],
         [
           '/en/mon-espace/coach/athletes/affectation-deux',
-          '/mon-espace/messages/compte-athlete (autre langue)',
+          '/en/mon-espace/messages/compte-athlete',
           '/en/mon-espace/coach/athletes/affectation-deux#alertes-titre',
           '/en/mon-espace/sorties/sortie-test',
         ],
