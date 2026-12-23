@@ -35,32 +35,32 @@ export interface TexteConsentement {
 
 export const TEXTES_CONSENTEMENT: Readonly<Record<TypeConsentement, TexteConsentement>> = {
   sante: {
-    version: '2026-12-13',
+    version: '2026-12-22',
     textes: {
       fr: {
         titre: 'Fréquence cardiaque de mes sorties importées',
         texte:
-          'J’accepte que RUNAX garde la fréquence cardiaque moyenne et maximale des fichiers que j’importe, pour l’afficher dans mon journal. Ce sont des données de santé : elles ne sont visibles que par moi. Ni les autres membres, ni les coachs, ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Je peux retirer cet accord à tout moment : les valeurs déjà gardées sont alors effacées.',
+          'J’accepte que BENEX ATHLETIC garde la fréquence cardiaque moyenne et maximale des fichiers que j’importe, pour l’afficher dans mon journal. Ce sont des données de santé : elles ne sont visibles que par moi. Ni les autres membres, ni les coachs, ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Je peux retirer cet accord à tout moment : les valeurs déjà gardées sont alors effacées.',
       },
       en: {
         titre: 'Heart rate of my imported activities',
         texte:
-          'I agree that RUNAX keeps the average and maximum heart rate of the files I import, to show it in my log. This is health data: it is visible only to me. Neither other members, nor coaches, nor the assistant see it, and it serves no other purpose. I can withdraw this consent at any time: the values already kept are then erased.',
+          'I agree that BENEX ATHLETIC keeps the average and maximum heart rate of the files I import, to show it in my log. This is health data: it is visible only to me. Neither other members, nor coaches, nor the assistant see it, and it serves no other purpose. I can withdraw this consent at any time: the values already kept are then erased.',
       },
     },
   },
   'avertissement-coaching': {
-    version: '2026-12-13',
+    version: '2026-12-22',
     textes: {
       fr: {
         titre: 'Avertissement de responsabilité du coaching',
         texte:
-          'Le coaching RUNAX est un accompagnement sportif. Il ne remplace ni un avis médical, ni un diagnostic, ni un traitement. Avant de commencer ou d’augmenter l’entraînement, en cas de douleur, de malaise, de maladie, de grossesse ou de blessure, je consulte un professionnel de la santé. Je reste seul juge de mon effort : j’adapte ou j’arrête une séance au moindre doute. Les allures et les plans proposés sont des repères, à valider avec mon coach.',
+          'Le coaching BENEX ATHLETIC est un accompagnement sportif. Il ne remplace ni un avis médical, ni un diagnostic, ni un traitement. Avant de commencer ou d’augmenter l’entraînement, en cas de douleur, de malaise, de maladie, de grossesse ou de blessure, je consulte un professionnel de la santé. Je reste seul juge de mon effort : j’adapte ou j’arrête une séance au moindre doute. Les allures et les plans proposés sont des repères, à valider avec mon coach.',
       },
       en: {
         titre: 'Coaching liability notice',
         texte:
-          'RUNAX coaching is sports guidance. It replaces neither medical advice, nor a diagnosis, nor a treatment. Before starting or increasing training, in case of pain, feeling unwell, illness, pregnancy or injury, I see a health professional. I remain the judge of my effort: I adapt or stop a session at the slightest doubt. The paces and plans proposed are benchmarks, to be validated with my coach.',
+          'BENEX ATHLETIC coaching is sports guidance. It replaces neither medical advice, nor a diagnosis, nor a treatment. Before starting or increasing training, in case of pain, feeling unwell, illness, pregnancy or injury, I see a health professional. I remain the judge of my effort: I adapt or stop a session at the slightest doubt. The paces and plans proposed are benchmarks, to be validated with my coach.',
       },
     },
   },

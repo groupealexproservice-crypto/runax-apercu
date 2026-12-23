@@ -1,11 +1,11 @@
 /**
  * Textes de Mon espace, quatrième partie : « Mes plans » (liste, plan enregistré, calendrier, modification), par
  * langue. Même type dans les deux langues : un texte oublié ne compile pas, et tests/unit/langues.test.ts vérifie
- * qu'aucun n'est vide, que les marques « {nom} » sont les mêmes et que le français reprend mot pour mot les textes
- * d'avant la traduction. Le plan lui-même (titre, séances) est gardé en français, tel qu'enregistré, et montré dans la
- * langue de la page par planDansLaLangue (lib/domain/plans-enregistres.ts) ; le badge, les semaines et le générateur
- * viennent de lib/i18n/textes/plans.ts ; les réponses des actions sont dans messages/*.json (« plan »). Traduction à
- * relire (docs/a-confirmer.md, point 7).
+ * qu'aucun n'est vide et que les marques « {nom} » sont les mêmes. Le plan lui-même (titre, séances) est gardé en
+ * français, tel qu'enregistré, et montré dans la langue de la page par planDansLaLangue
+ * (lib/domain/plans-enregistres.ts) ; le badge, les semaines et le générateur viennent de lib/i18n/textes/plans.ts, les
+ * séances à répétitions et les écarts d'allure de seances.ts ; les réponses des actions sont dans messages/*.json
+ * (« plan »). Traduction à relire (docs/a-confirmer.md, point 7).
  */
 import type { Locale } from '@/lib/i18n/locales';
 
@@ -37,6 +37,19 @@ interface TextesMesPlans {
     supprimer: string;
     /** Affiché quand le plan est montré tel qu'enregistré, en français (le générateur a changé depuis). */
     telQuEnregistre: string;
+    allures: {
+      titre: string;
+      /** Marque « {niveau} ». */
+      niveau: string;
+      sansNiveau: string;
+      profil: string;
+      /** Marques « {titre} », « {km} » et « {duree} ». */
+      reference: string;
+      estimation: string;
+      /** Marques « {zone} » et « {allure} ». */
+      zone: string;
+      aucune: string;
+    };
   };
   calendrier: {
     metaTitre: string;
@@ -51,6 +64,8 @@ interface TextesMesPlans {
     periode: string;
     /** Entre la date et le titre d'une séance : « lundi 4 janvier : Footing facile · 30 min ». */
     avantSeance: string;
+    /** Sorties enregistrées le jour de la séance ; marques « {duree} » et « {km} ». */
+    realise: string;
     retour: string;
   };
   modifier: { metaTitre: string; titre: string; lead: string };
@@ -81,6 +96,18 @@ export const textesMesPlans: Record<Locale, TextesMesPlans> = {
       supprimerTexte: 'Ce plan est effacé de Mon espace. Cette action est définitive.',
       supprimer: 'Supprimer définitivement ce plan',
       telQuEnregistre: 'Ce plan est montré tel qu’il a été enregistré, en français : le générateur a changé depuis.',
+      allures: {
+        titre: 'Allures calculées',
+        niveau: 'Niveau déclaré : {niveau}.',
+        sansNiveau: 'Niveau non déclaré.',
+        profil: 'Mettre à jour le profil de coureur',
+        reference: 'Référence de votre journal : {titre}, {km} km en {duree}.',
+        estimation:
+          'Ces allures sont une estimation (formule de Riegel), à valider par un entraîneur. Elles ne remplacent pas un avis médical.',
+        zone: '{zone} : {allure}',
+        aucune:
+          'Aucune sortie d’au moins 1 km dans votre journal. Les allures seront calculées à partir d’une sortie réelle.',
+      },
     },
     calendrier: {
       metaTitre: 'Calendrier du plan',
@@ -92,6 +119,7 @@ export const textesMesPlans: Record<Locale, TextesMesPlans> = {
       premiereSemaine: 'La semaine 1 commence le {date}.',
       periode: 'Du {debut} au {fin}.',
       avantSeance: ' : ',
+      realise: 'au journal : {duree}, {km} km',
       retour: 'Retour au plan',
     },
     modifier: {
@@ -124,6 +152,17 @@ export const textesMesPlans: Record<Locale, TextesMesPlans> = {
       supprimerTexte: 'This plan is erased from My space. This cannot be undone.',
       supprimer: 'Permanently delete this plan',
       telQuEnregistre: 'This plan is shown as it was saved, in French: the plan generator has changed since then.',
+      allures: {
+        titre: 'Calculated paces',
+        niveau: 'Declared level: {niveau}.',
+        sansNiveau: 'No level declared.',
+        profil: 'Update the runner profile',
+        reference: 'Reference from your log: {titre}, {km} km in {duree}.',
+        estimation:
+          'These paces are an estimate (Riegel formula), to be approved by a coach. They do not replace medical advice.',
+        zone: '{zone}: {allure}',
+        aucune: 'No run of at least 1 km in your log. Paces will be calculated from a real run.',
+      },
     },
     calendrier: {
       metaTitre: 'Plan calendar',
@@ -135,6 +174,7 @@ export const textesMesPlans: Record<Locale, TextesMesPlans> = {
       premiereSemaine: 'Week 1 starts on {date}.',
       periode: 'From {debut} to {fin}.',
       avantSeance: ': ',
+      realise: 'in your log: {duree}, {km} km',
       retour: 'Back to the plan',
     },
     modifier: {

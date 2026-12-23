@@ -30,7 +30,7 @@ test('Alex est désactivé par défaut et ne propose que la recherche de pages',
   // Le bandeau de témoins recouvre le bouton Alex sur téléphone : on le refuse d'abord.
   await refuserTemoins(page);
   await page.getByRole('button', { name: /^Alex/ }).click();
-  await expect(page.getByText(/pas encore activé/)).toBeVisible();
+  await expect(page.getByText(/^Alex n'est pas encore activé\./)).toBeVisible();
   await expect(page.getByRole('searchbox')).toBeVisible();
 });
 

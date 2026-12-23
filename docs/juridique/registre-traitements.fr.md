@@ -1,22 +1,22 @@
-# Registre des traitements de RUNAX — brouillon
+# Registre des traitements de BENEX ATHLETIC — brouillon
 
 > **Brouillon à faire relire par un juriste. Ne pas publier tel quel.**
 > Version de travail du 13 décembre 2026, écrite à partir de ce que fait le code. Il suit l'article 30 du RGPD et sert
 > aussi d'inventaire pour la Loi 25 (politiques et pratiques, art. 3.2). Les passages `[À COMPLÉTER : …]` sont à
-> remplir par RUNAX. Version anglaise : `record-of-processing.en.md`.
+> remplir par BENEX ATHLETIC. Version anglaise : `record-of-processing.en.md`.
 >
 > **État** : aucun traitement n'est en production. Le registre décrit ce que fera le service à son ouverture ; il est
 > mis à jour à chaque nouveau traitement ou changement d'un traitement.
 
 ## 1. Identification
 
-| Élément                                                    | Valeur                                                               |
-| ---------------------------------------------------------- | -------------------------------------------------------------------- |
-| Responsable du traitement                                  | `[À COMPLÉTER : dénomination légale, adresse, NEQ]`                  |
-| Responsable de la protection des renseignements personnels | `[À COMPLÉTER : nom, fonction, courriel]` (Loi 25, art. 3.1)         |
-| Représentant dans l'Union européenne ou au Royaume-Uni     | `[À DÉCIDER : requis si RUNAX vise des personnes de ces pays]`       |
-| Délégué à la protection des données                        | `[À DÉCIDER : probablement non requis (RGPD, art. 37), à confirmer]` |
-| Date de création du registre                               | 13 décembre 2026                                                     |
+| Élément                                                    | Valeur                                                                  |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Responsable du traitement                                  | `[À COMPLÉTER : dénomination légale, adresse, NEQ]`                     |
+| Responsable de la protection des renseignements personnels | `[À COMPLÉTER : nom, fonction, courriel]` (Loi 25, art. 3.1)            |
+| Représentant dans l'Union européenne ou au Royaume-Uni     | `[À DÉCIDER : requis si BENEX ATHLETIC vise des personnes de ces pays]` |
+| Délégué à la protection des données                        | `[À DÉCIDER : probablement non requis (RGPD, art. 37), à confirmer]`    |
+| Date de création du registre                               | 13 décembre 2026                                                        |
 
 ## 2. Vue d'ensemble
 
@@ -49,7 +49,7 @@
 | Personnes concernées | Membres                                                                                                                                                                                                                                                                                                                      |
 | Données              | Pseudo, courriel, empreinte du mot de passe (scrypt, sel aléatoire), pays ou région, âge minimal appliqué, langue des courriels, présentation facultative (300 caractères au plus), profil public ou non, dates de création, d'acceptation de la politique et de confirmation de l'adresse, version de la politique acceptée |
 | Source               | La personne                                                                                                                                                                                                                                                                                                                  |
-| Destinataires        | La personne ; les membres connectés voient le pseudo, et le profil s'il est public ; l'équipe RUNAX pour la modération                                                                                                                                                                                                       |
+| Destinataires        | La personne ; les membres connectés voient le pseudo, et le profil s'il est public ; l'équipe BENEX ATHLETIC pour la modération                                                                                                                                                                                              |
 | Durée                | Tant que le compte existe ; supprimées avec lui                                                                                                                                                                                                                                                                              |
 | Sécurité             | Mot de passe de 12 caractères au moins, empreinte seulement ; la réponse ne dit pas si un courriel a un compte ; export sans mot de passe ni empreinte de session                                                                                                                                                            |
 | Code                 | `lib/serveur/comptes.ts`, `lib/domain/comptes.ts`                                                                                                                                                                                                                                                                            |
@@ -85,13 +85,13 @@
 
 ### T5 — Journal d'entraînement
 
-| Rubrique      | Contenu                                                                                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Finalité      | Tenir le journal des sorties de la personne                                                                                                                  |
-| Données       | Date, type, titre, distance, durée, dénivelé, notes, origine (saisie ou fichier importé), partage (privé par défaut). **Aucune position GPS, aucun fichier** |
-| Destinataires | La personne ; les membres connectés pour une sortie partagée ; l'équipe pour une sortie partagée, ou privée faisant l'objet d'un signalement ouvert          |
-| Durée         | Tant que le compte existe                                                                                                                                    |
-| Code          | `lib/serveur/journal.ts`, `lib/domain/sorties.ts`                                                                                                            |
+| Rubrique      | Contenu                                                                                                                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Tenir le journal des sorties de la personne                                                                                                                                                                             |
+| Données       | Date, type, titre, distance, durée, dénivelé, notes, origine (saisie ou fichier importé), partage (privé par défaut), dessin du tracé sans coordonnées, fait dans le navigateur. **Aucune position GPS, aucun fichier** |
+| Destinataires | La personne ; les membres connectés pour une sortie partagée ; l'équipe pour une sortie partagée, ou privée faisant l'objet d'un signalement ouvert                                                                     |
+| Durée         | Tant que le compte existe                                                                                                                                                                                               |
+| Code          | `lib/serveur/journal.ts`, `lib/domain/sorties.ts`                                                                                                                                                                       |
 
 ### T6 — Plans enregistrés
 
@@ -166,13 +166,13 @@
 
 ### T13 — Limitation des tentatives
 
-| Rubrique | Contenu                                                                                                                                                                                                                                                                                                                     |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Finalité | Empêcher la découverte de mots de passe et l'abus des formulaires                                                                                                                                                                                                                                                           |
-| Données  | Empreinte SHA-256 de la clé comptée : adresse IP (transmise par le proxy de l'hébergeur), courriel saisi ou identifiant du compte, selon le formulaire ; heure de chaque tentative acceptée. Une empreinte d'adresse IP se retrouve par essais : la donnée est pseudonymisée, pas anonyme                                   |
-| Lieu     | Avec PostgreSQL, table non journalisée `limitation_tentatives`, partagée par les instances. Les copies chiffrées de RUNAX n'en gardent que la structure ; PostgreSQL ne la copie pas vers un serveur de secours et la vide après un arrêt brutal. Avec le fichier JSON, mémoire du processus, jamais écrite dans le fichier |
-| Durée    | Une heure au plus : la tâche planifiée efface chaque minute les tentatives plus anciennes                                                                                                                                                                                                                                   |
-| Code     | `lib/serveur/limitation.ts`, `lib/serveur/depots/`, `db/migrations/0008_limitation_tentatives.sql`, `lib/actions/`                                                                                                                                                                                                          |
+| Rubrique | Contenu                                                                                                                                                                                                                                                                                                                              |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Finalité | Empêcher la découverte de mots de passe et l'abus des formulaires                                                                                                                                                                                                                                                                    |
+| Données  | Empreinte SHA-256 de la clé comptée : adresse IP (transmise par le proxy de l'hébergeur), courriel saisi ou identifiant du compte, selon le formulaire ; heure de chaque tentative acceptée. Une empreinte d'adresse IP se retrouve par essais : la donnée est pseudonymisée, pas anonyme                                            |
+| Lieu     | Avec PostgreSQL, table non journalisée `limitation_tentatives`, partagée par les instances. Les copies chiffrées de BENEX ATHLETIC n'en gardent que la structure ; PostgreSQL ne la copie pas vers un serveur de secours et la vide après un arrêt brutal. Avec le fichier JSON, mémoire du processus, jamais écrite dans le fichier |
+| Durée    | Une heure au plus : la tâche planifiée efface chaque minute les tentatives plus anciennes                                                                                                                                                                                                                                            |
+| Code     | `lib/serveur/limitation.ts`, `lib/serveur/depots/`, `db/migrations/0008_limitation_tentatives.sql`, `lib/actions/`                                                                                                                                                                                                                   |
 
 ### T14 — Sauvegardes et restauration
 
@@ -199,14 +199,14 @@
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Finalité      | Aviser les personnes touchées par un incident de confidentialité qui présente un risque de préjudice sérieux (Loi 25) ou un risque élevé (RGPD, art. 34)                                                                                                                                                                                                                                                                                        |
 | Données       | Texte de l'avis, écrit par l'équipe en français et en anglais, le même pour toutes les personnes avisées, **sans renseignement sur une personne** ; comptes visés : tous, ou une liste d'identifiants de comptes, vidée à l'envoi ; dates et nombre de messages. Un message par compte dans la file d'envoi (T4), qui relit l'adresse et la langue du compte au moment de l'envoi. L'export des données d'un compte avisé reprend le texte reçu |
-| Destinataires | L'équipe RUNAX ; chaque personne avisée reçoit le texte dans la langue de ses courriels                                                                                                                                                                                                                                                                                                                                                         |
+| Destinataires | L'équipe BENEX ATHLETIC ; chaque personne avisée reçoit le texte dans la langue de ses courriels                                                                                                                                                                                                                                                                                                                                                |
 | Sous-traitant | Celui de T4 (envoi des courriels)                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Durée         | Texte : 60 jours après l'envoi ; version préparée mais jamais envoyée : 7 jours. Le registre des incidents, tenu hors de la plateforme, en garde la copie                                                                                                                                                                                                                                                                                       |
 | Code          | `lib/domain/avis-incident.ts`, `lib/serveur/avis-incident.ts`, `app/administration/avis/` ; marche à suivre : `docs/procedures/incidents-confidentialite.md`, section 3.4                                                                                                                                                                                                                                                                       |
 
-## 4. Traitements faits sur l'appareil, sans donnée reçue par RUNAX
+## 4. Traitements faits sur l'appareil, sans donnée reçue par BENEX ATHLETIC
 
-Ces opérations se font dans le navigateur de la personne. RUNAX ne reçoit rien ; elles sont listées pour la
+Ces opérations se font dans le navigateur de la personne. BENEX ATHLETIC ne reçoit rien ; elles sont listées pour la
 transparence et pour l'analyse des témoins.
 
 | Opération                                                  | Ce qui reste sur l'appareil                                                 | Durée                               |
@@ -262,10 +262,10 @@ Le texte français et le texte anglais (annexe B du registre anglais) portent la
 dans la langue de la page, et chaque accord garde la langue du texte lu avec sa version (traitement T8). Le texte
 anglais n'est présenté que si l'anglais est servi ; il reste à relire par le juriste avant de l'être.
 
-**Fréquence cardiaque de mes sorties importées** (type `sante`, version 2026-12-13)
+**Fréquence cardiaque de mes sorties importées** (type `sante`, version 2026-12-22)
 
-> J’accepte que RUNAX garde la fréquence cardiaque moyenne et maximale des fichiers que j’importe, pour l’afficher dans mon journal. Ce sont des données de santé : elles ne sont visibles que par moi. Ni les autres membres, ni les coachs, ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Je peux retirer cet accord à tout moment : les valeurs déjà gardées sont alors effacées.
+> J’accepte que BENEX ATHLETIC garde la fréquence cardiaque moyenne et maximale des fichiers que j’importe, pour l’afficher dans mon journal. Ce sont des données de santé : elles ne sont visibles que par moi. Ni les autres membres, ni les coachs, ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Je peux retirer cet accord à tout moment : les valeurs déjà gardées sont alors effacées.
 
-**Avertissement de responsabilité du coaching** (type `avertissement-coaching`, version 2026-12-13)
+**Avertissement de responsabilité du coaching** (type `avertissement-coaching`, version 2026-12-22)
 
-> Le coaching RUNAX est un accompagnement sportif. Il ne remplace ni un avis médical, ni un diagnostic, ni un traitement. Avant de commencer ou d’augmenter l’entraînement, en cas de douleur, de malaise, de maladie, de grossesse ou de blessure, je consulte un professionnel de la santé. Je reste seul juge de mon effort : j’adapte ou j’arrête une séance au moindre doute. Les allures et les plans proposés sont des repères, à valider avec mon coach.
+> Le coaching BENEX ATHLETIC est un accompagnement sportif. Il ne remplace ni un avis médical, ni un diagnostic, ni un traitement. Avant de commencer ou d’augmenter l’entraînement, en cas de douleur, de malaise, de maladie, de grossesse ou de blessure, je consulte un professionnel de la santé. Je reste seul juge de mon effort : j’adapte ou j’arrête une séance au moindre doute. Les allures et les plans proposés sont des repères, à valider avec mon coach.

@@ -2,10 +2,9 @@
  * Textes de Mon espace, première partie : menu, tableau de bord, journal, nouvelle sortie, page d'une sortie, sa
  * modification et son partage, par langue. Même type dans les deux langues : un texte oublié ne compile pas, et
  * tests/unit/langues.test.ts vérifie qu'aucun n'est vide, que les marques « {nom} » et les balises des liens
- * (« <lien> ») sont les mêmes. Le français reprend mot pour mot les textes d'avant la traduction. Les autres pages de Mon
- * espace ont leurs textes dans lib/i18n/textes : reglages.ts (profil, connexions, sécurité du compte),
- * confidentialite.ts, mes-plans.ts, coaching.ts, moderation.ts et espace-coach.ts. Traduction à relire
- * (docs/a-confirmer.md, point 7).
+ * (« <lien> ») sont les mêmes. Les autres pages de Mon espace ont leurs textes dans lib/i18n/textes : reglages.ts
+ * (profil, connexions, sécurité du compte), confidentialite.ts, mes-plans.ts, coaching.ts, moderation.ts,
+ * espace-coach.ts, seances.ts et suivi.ts. Traduction à relire (docs/a-confirmer.md, point 7).
  */
 import type { Locale } from '@/lib/i18n/locales';
 import type { Formes } from '@/lib/i18n/remplir';
@@ -13,22 +12,33 @@ import type { Formes } from '@/lib/i18n/remplir';
 interface TextesEspace {
   menu: {
     nom: string;
-    tableau: string;
+    /** Les cinq onglets. */
+    aujourdhui: string;
     journal: string;
+    performance: string;
+    plan: string;
+    coach: string;
+    /** Le volet des autres pages, puis leur liste en bas de page sur un petit écran. */
+    plus: string;
+    autres: string;
+    espaceCoach: string;
     nouvelle: string;
+    direct: string;
+    pilotage: string;
+    plans: string;
+    academie: string;
+    clubs: string;
+    communaute: string;
     profil: string;
+    coureur: string;
     connexions: string;
     confidentialite: string;
     moderation: string;
     securite: string;
-    communaute: string;
   };
   fil: { espace: string; journal: string };
   tableau: {
     metaTitre: string;
-    kicker: string;
-    titre: string;
-    lead: string;
     confirmerFort: string;
     confirmerSuite: string;
     nouveauLien: string;
@@ -48,12 +58,63 @@ interface TextesEspace {
     coaching: string;
     coach: string;
     communaute: string;
+    semaine: {
+      nom: string;
+      /** Initiale de chaque jour, du lundi au dimanche. */
+      jours: readonly string[];
+      courue: string;
+      libre: string;
+      /** Lu par les lecteurs d'écran ; marques « {date} » et « {etat} » (l'un des deux textes précédents). */
+      jour: string;
+      jourActuel: string;
+    };
+    seance: {
+      titre: string;
+      /** Marque « {km} ». */
+      dejaCourue: string;
+      /** Balise « <lien> » : le plan ; son titre remplace la marque « {titre} ». */
+      prevue: string;
+      aucune: string;
+      suivi: string;
+      libre: string;
+    };
+    programme: { titre: string; texte: string };
+    volume: {
+      titre: string;
+      sansObjectif: string;
+      avecObjectif: string;
+      seances: Formes;
+      synthese: string;
+      insuffisant: string;
+      lien: string;
+    };
+    bilan: {
+      titre: string;
+      /** Bilan du jour déjà enregistré ; marques « {n} » (de 1 à 5) et « {duree} ». */
+      fatigueNotee: string;
+      qualiteNotee: string;
+      dureeNotee: string;
+      /** Marque « {texte} » : sommeil des 7 derniers jours. */
+      resumeSommeil: string;
+      reperes: string;
+      sansReponse: string;
+      fatigue: string;
+      qualite: string;
+      duree: string;
+      dureeIndice: string;
+      note: string;
+      noteIndice: string;
+      bouton: string;
+      corriger: string;
+    };
   };
   journal: {
     metaTitre: string;
     titre: string;
     lead: Formes;
     importer: string;
+    direct: string;
+    reperes: string;
     vide: string;
     partagee: string;
     privee: string;
@@ -65,13 +126,24 @@ interface TextesEspace {
     duree: string;
     allure: string;
     denivele: string;
+    effort: string;
+    charge: string;
     fcMoyenne: string;
     fcMax: string;
+    cadence: string;
     bravos: string;
     commentaires: string;
+    supprimerTrace: string;
+    /** Marque « {liste} » : les records suivants, et les distances courues au meilleur temps. */
+    record: string;
+    records: { distance: string; duree: string; allure: string };
+    passages: { legende: string; kilometre: string; temps: string; allure: string; aucun: string };
+    tours: { legende: string; tour: string; frequence: string; cadence: string };
     origineFichier: string;
+    origineSuivi: string;
     origineSaisie: string;
     sante: string;
+    ressenti: string;
     notes: string;
     masquee: string;
     lireDecision: string;
@@ -99,29 +171,38 @@ interface TextesEspace {
 const fr: TextesEspace = {
   menu: {
     nom: 'Mon espace',
-    tableau: 'Tableau de bord',
-    journal: 'Mon journal',
+    aujourdhui: 'Aujourd’hui',
+    journal: 'Journal',
+    performance: 'Performance',
+    plan: 'Plan',
+    coach: 'Coach',
+    plus: 'Plus',
+    autres: 'Autres pages de Mon espace',
+    espaceCoach: 'Espace coach',
     nouvelle: 'Nouvelle sortie',
+    direct: 'Chronomètre et suivi',
+    pilotage: 'Poste de pilotage',
+    plans: 'Plans enregistrés',
+    academie: 'Académie',
+    clubs: 'Clubs',
+    communaute: 'Communauté',
     profil: 'Mon profil',
+    coureur: 'Profil de coureur',
     connexions: 'Connexions',
     confidentialite: 'Confidentialité',
     moderation: 'Modération',
     securite: 'Sécurité',
-    communaute: 'Communauté',
   },
   fil: { espace: 'Mon espace', journal: 'Mon journal' },
   tableau: {
-    metaTitre: 'Mon espace',
-    kicker: 'Mon espace',
-    titre: 'Bonjour, {pseudo}',
-    lead: 'Votre journal, votre profil et vos réglages de confidentialité.',
+    metaTitre: 'Aujourd’hui',
     confirmerFort: 'Confirmez votre adresse courriel',
     confirmerSuite: 'pour partager vos sorties et commenter dans la communauté : ouvrez le lien reçu à l’inscription.',
     nouveauLien: 'Recevoir un nouveau lien',
     masques: { un: 'Un de vos contenus est masqué', plusieurs: '{n} de vos contenus sont masqués' },
-    parEquipe: 'par l’équipe RUNAX.',
+    parEquipe: 'par l’équipe BENEX ATHLETIC.',
     mesures: { un: 'Une mesure s’applique à votre profil', plusieurs: '{n} mesures s’appliquent à votre profil' },
-    parDecision: 'par décision de l’équipe RUNAX.',
+    parDecision: 'par décision de l’équipe BENEX ATHLETIC.',
     lireDecisions: { un: 'Lire la décision et la contester', plusieurs: 'Lire les décisions et les contester' },
     sorties: 'Sorties au journal',
     partagees: '{n} partagée(s) avec les membres',
@@ -134,6 +215,52 @@ const fr: TextesEspace = {
     coaching: 'Mon coaching',
     coach: 'Espace coach',
     communaute: 'La communauté ne voit que les sorties que vous partagez explicitement, avec votre accord.',
+    semaine: {
+      nom: 'Semaine en cours',
+      jours: ['L', 'M', 'M', 'J', 'V', 'S', 'D'],
+      courue: 'sortie au journal',
+      libre: 'aucune sortie',
+      jour: '{date} : {etat}',
+      jourActuel: 'Aujourd’hui, {date} : {etat}',
+    },
+    seance: {
+      titre: 'Séance du jour',
+      dejaCourue: '{km} km déjà au journal aujourd’hui.',
+      prevue: 'Séance à répétitions prévue aujourd’hui dans le plan <lien>{titre}</lien>.',
+      aucune: 'Aucune séance datée pour aujourd’hui',
+      suivi: 'Les programmes de votre coach apparaissent ici dès qu’ils sont publiés.',
+      libre: 'Suivez un plan gratuit, ou notez votre sortie du jour.',
+    },
+    programme: {
+      titre: 'Programme publié',
+      texte: 'Texte de {pseudo}, votre coach. Il n’est pas rattaché à une date.',
+    },
+    volume: {
+      titre: 'Volume des 7 derniers jours',
+      sansObjectif: '{minutes} min au journal. Aucun volume hebdomadaire n’est déclaré.',
+      avecObjectif: '{minutes} min au journal, sur {vise} min déclarées dans votre profil de coureur.',
+      seances: { un: '{n} séance.', plusieurs: '{n} séances.' },
+      synthese: 'Effort perçu : {n} séances notées, charge {charge}.',
+      insuffisant: 'Pas assez de séances notées pour une synthèse de l’effort.',
+      lien: 'Ouvrir la synthèse de l’effort',
+    },
+    bilan: {
+      titre: 'Bilan de récupération',
+      fatigueNotee: 'Fatigue : {n} sur 5.',
+      qualiteNotee: 'Qualité du sommeil : {n} sur 5.',
+      dureeNotee: 'Durée du sommeil : {duree}.',
+      resumeSommeil: 'Sommeil : {texte}.',
+      reperes: 'Repères indicatifs d’entraînement : ils ne remplacent pas un avis médical.',
+      sansReponse: 'Sans réponse',
+      fatigue: 'Fatigue, de 1 à 5',
+      qualite: 'Qualité du sommeil, de 1 à 5',
+      duree: 'Durée du sommeil',
+      dureeIndice: 'Par exemple 7 h 30.',
+      note: 'Note',
+      noteIndice: '{max} caractères au maximum.',
+      bouton: 'Enregistrer le bilan',
+      corriger: 'Corriger le bilan du jour',
+    },
   },
   journal: {
     metaTitre: 'Mon journal',
@@ -143,6 +270,8 @@ const fr: TextesEspace = {
       plusieurs: '{n} sorties. Chaque sortie reste privée jusqu’à ce que vous la partagiez.',
     },
     importer: 'Importer un fichier FIT, GPX ou TCX',
+    direct: 'Chronomètre et suivi',
+    reperes: 'Repères indicatifs d’entraînement : ils ne remplacent pas un avis médical.',
     vide: 'Aucune sortie pour l’instant. Ajoutez votre première sortie ou importez le résumé d’un fichier de montre.',
     partagee: 'Partagée avec les membres',
     privee: 'Privée',
@@ -159,17 +288,38 @@ const fr: TextesEspace = {
     duree: 'Durée',
     allure: 'Allure moyenne',
     denivele: 'Dénivelé positif',
+    effort: 'Effort ressenti',
+    charge: 'Charge (effort × minutes)',
     fcMoyenne: 'Fréquence cardiaque moyenne',
     fcMax: 'Fréquence cardiaque maximale',
+    cadence: 'Cadence moyenne',
     bravos: 'Bravos reçus',
     commentaires: 'Commentaires',
+    supprimerTrace: 'Supprimer le tracé',
+    record: 'Record personnel, calculé sur votre journal : {liste}.',
+    records: { distance: 'plus longue distance', duree: 'plus longue durée', allure: 'meilleure allure' },
+    passages: {
+      legende: 'Temps de passage au kilomètre. Aucune coordonnée n’est conservée.',
+      kilometre: 'Kilomètre',
+      temps: 'Temps',
+      allure: 'Allure',
+      aucun: 'Aucun temps de passage au kilomètre n’est gardé pour cette sortie.',
+    },
+    tours: {
+      legende: 'Tours lus dans le fichier. Un tiret signale une valeur que le fichier ne donne pas.',
+      tour: 'Tour',
+      frequence: 'Fréquence',
+      cadence: 'Cadence',
+    },
     origineFichier: 'Origine : fichier de montre importé.',
+    origineSuivi: 'Origine : suivi en direct.',
     origineSaisie: 'Origine : saisie à la main.',
     sante:
       'La fréquence cardiaque est une donnée de santé : elle n’est visible que par vous, même si la sortie est partagée. Elle est gardée selon votre accord, que vous pouvez retirer dans <lien>Confidentialité et données</lien>.',
+    ressenti: 'Ressenti',
     notes: 'Notes',
     masquee:
-      'Cette sortie a été masquée par l’équipe RUNAX et n’est plus visible des autres membres. Elle reste dans votre journal.',
+      'Cette sortie a été masquée par l’équipe BENEX ATHLETIC et n’est plus visible des autres membres. Elle reste dans votre journal.',
     lireDecision: 'Lire la décision et la contester',
     partage: 'Partage avec la communauté',
     partageeDepuis: 'Partagée avec les membres connectés depuis le {date}.',
@@ -202,29 +352,38 @@ const fr: TextesEspace = {
 const en: TextesEspace = {
   menu: {
     nom: 'My space',
-    tableau: 'Dashboard',
-    journal: 'My log',
+    aujourdhui: 'Today',
+    journal: 'Log',
+    performance: 'Performance',
+    plan: 'Plan',
+    coach: 'Coach',
+    plus: 'More',
+    autres: 'Other My space pages',
+    espaceCoach: 'Coach area',
     nouvelle: 'New run',
+    direct: 'Stopwatch and tracking',
+    pilotage: 'Training dashboard',
+    plans: 'Saved plans',
+    academie: 'Academy',
+    clubs: 'Clubs',
+    communaute: 'Community',
     profil: 'My profile',
+    coureur: 'Runner profile',
     connexions: 'Connections',
     confidentialite: 'Privacy',
     moderation: 'Moderation',
     securite: 'Security',
-    communaute: 'Community',
   },
   fil: { espace: 'My space', journal: 'My log' },
   tableau: {
-    metaTitre: 'My space',
-    kicker: 'My space',
-    titre: 'Hello, {pseudo}',
-    lead: 'Your log, your profile and your privacy settings.',
+    metaTitre: 'Today',
     confirmerFort: 'Confirm your email address',
     confirmerSuite: 'to share your runs and comment in the community: open the link you received when you signed up.',
     nouveauLien: 'Get a new link',
     masques: { un: 'One of your items is hidden', plusieurs: '{n} of your items are hidden' },
-    parEquipe: 'by the RUNAX team.',
+    parEquipe: 'by the BENEX ATHLETIC team.',
     mesures: { un: 'A measure applies to your profile', plusieurs: '{n} measures apply to your profile' },
-    parDecision: 'following a decision by the RUNAX team.',
+    parDecision: 'following a decision by the BENEX ATHLETIC team.',
     lireDecisions: { un: 'Read the decision and appeal it', plusieurs: 'Read the decisions and appeal them' },
     sorties: 'Runs in your log',
     partagees: '{n} shared with members',
@@ -237,6 +396,52 @@ const en: TextesEspace = {
     coaching: 'My coaching',
     coach: 'Coach area',
     communaute: 'The community only sees the runs you choose to share, with your consent.',
+    semaine: {
+      nom: 'Current week',
+      jours: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+      courue: 'run in your log',
+      libre: 'no run',
+      jour: '{date}: {etat}',
+      jourActuel: 'Today, {date}: {etat}',
+    },
+    seance: {
+      titre: 'Session of the day',
+      dejaCourue: '{km} km already in your log today.',
+      prevue: 'Interval session planned today in the plan <lien>{titre}</lien>.',
+      aucune: 'No session dated for today',
+      suivi: 'Your coach programs appear here as soon as they are published.',
+      libre: 'Follow a free plan, or log your run of the day.',
+    },
+    programme: {
+      titre: 'Published program',
+      texte: 'Written by {pseudo}, your coach. It is not tied to a date.',
+    },
+    volume: {
+      titre: 'Volume over the last 7 days',
+      sansObjectif: '{minutes} min in your log. No weekly volume is declared.',
+      avecObjectif: '{minutes} min in your log, out of {vise} min declared in your runner profile.',
+      seances: { un: '{n} session.', plusieurs: '{n} sessions.' },
+      synthese: 'Perceived effort: {n} rated sessions, load {charge}.',
+      insuffisant: 'Not enough rated sessions for an effort summary.',
+      lien: 'Open the effort summary',
+    },
+    bilan: {
+      titre: 'Recovery check-in',
+      fatigueNotee: 'Fatigue: {n} out of 5.',
+      qualiteNotee: 'Sleep quality: {n} out of 5.',
+      dureeNotee: 'Sleep duration: {duree}.',
+      resumeSommeil: 'Sleep: {texte}.',
+      reperes: 'Training guidance only: it does not replace medical advice.',
+      sansReponse: 'No answer',
+      fatigue: 'Fatigue, from 1 to 5',
+      qualite: 'Sleep quality, from 1 to 5',
+      duree: 'Sleep duration',
+      dureeIndice: 'For example 7 h 30.',
+      note: 'Note',
+      noteIndice: 'Up to {max} characters.',
+      bouton: 'Save the check-in',
+      corriger: 'Correct the check-in for today',
+    },
   },
   journal: {
     metaTitre: 'My log',
@@ -246,6 +451,8 @@ const en: TextesEspace = {
       plusieurs: '{n} runs. Each run stays private until you share it.',
     },
     importer: 'Import a FIT, GPX or TCX file',
+    direct: 'Stopwatch and tracking',
+    reperes: 'Training guidance only: it does not replace medical advice.',
     vide: 'No runs yet. Add your first run or import the summary of a watch file.',
     partagee: 'Shared with members',
     privee: 'Private',
@@ -262,16 +469,38 @@ const en: TextesEspace = {
     duree: 'Duration',
     allure: 'Average pace',
     denivele: 'Elevation gain',
+    effort: 'Perceived effort',
+    charge: 'Load (effort × minutes)',
     fcMoyenne: 'Average heart rate',
     fcMax: 'Maximum heart rate',
+    cadence: 'Average cadence',
     bravos: 'Kudos received',
     commentaires: 'Comments',
+    supprimerTrace: 'Delete the route drawing',
+    record: 'Personal best, calculated from your log: {liste}.',
+    records: { distance: 'longest distance', duree: 'longest duration', allure: 'best pace' },
+    passages: {
+      legende: 'Split times per kilometre. No coordinates are kept.',
+      kilometre: 'Kilometre',
+      temps: 'Time',
+      allure: 'Pace',
+      aucun: 'No split times per kilometre are kept for this run.',
+    },
+    tours: {
+      legende: 'Laps read from the file. A dash marks a value that the file does not give.',
+      tour: 'Lap',
+      frequence: 'Heart rate',
+      cadence: 'Cadence',
+    },
     origineFichier: 'Source: imported watch file.',
+    origineSuivi: 'Source: live tracking.',
     origineSaisie: 'Source: entered by hand.',
     sante:
       'Heart rate is health data: only you can see it, even if the run is shared. It is kept according to your consent, which you can withdraw in <lien>Privacy and data</lien>.',
+    ressenti: 'How it felt',
     notes: 'Notes',
-    masquee: 'This run was hidden by the RUNAX team and is no longer visible to other members. It stays in your log.',
+    masquee:
+      'This run was hidden by the BENEX ATHLETIC team and is no longer visible to other members. It stays in your log.',
     lireDecision: 'Read the decision and appeal it',
     partage: 'Sharing with the community',
     partageeDepuis: 'Shared with signed-in members since {date}.',

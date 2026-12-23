@@ -3,12 +3,14 @@
 import { usePathname } from 'next/navigation';
 import { useRef } from 'react';
 import { Lien, SelecteurLangue, useT } from '@/components/i18n/Langue';
-import { Logo } from '@/components/ui/Logo';
+import { BasculeTheme } from '@/components/layout/BasculeTheme';
+import { Marque } from '@/components/ui/Marque';
 import { seDeconnecter } from '@/lib/actions/compte';
 import { langueDuChemin } from '@/lib/i18n/locales';
 import type { MessageKey } from '@/lib/i18n/messages';
 
 const liens: { href: string; cle: MessageKey }[] = [
+  { href: '/espaces', cle: 'nav.spaces' },
   { href: '/apprendre', cle: 'nav.learn' },
   { href: '/videos', cle: 'nav.videos' },
   { href: '/entrainement', cle: 'nav.train' },
@@ -17,6 +19,9 @@ const liens: { href: string; cle: MessageKey }[] = [
   { href: '/communaute', cle: 'nav.community' },
   { href: '/abonnement', cle: 'nav.subscription' },
 ];
+
+/** Adresse du coaching : dans la barre, son bouton y mène déjà, et une seconde entrée n'y tiendrait pas. */
+const COACHING = '/abonnement';
 
 /** `chemin` peut porter le préfixe de langue (« /en/outils ») : la comparaison se fait sur la page française. */
 function estActif(chemin: string, href: string): boolean {
@@ -30,24 +35,28 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
   const chemin = usePathname();
   const menu = useRef<HTMLDialogElement>(null);
   const t = useT();
+  const langue = langueDuChemin(chemin).langue;
 
   return (
     <header className={connecte ? 'hdr hdr--connecte' : 'hdr'}>
       <div className="wrap hdr__in">
         <Lien href="/" className="hdr__logo" aria-label={t('a11y.home')}>
-          <Logo width={146} alt="RUNAX" />
+          <Marque langue={langue} signature={false} />
         </Lien>
 
         <nav className="hdr__nav" aria-label={t('a11y.mainNav')}>
-          {liens.map((l) => (
-            <Lien key={l.href} href={l.href} aria-current={estActif(chemin, l.href) ? 'page' : undefined}>
-              {t(l.cle)}
-            </Lien>
-          ))}
+          {liens
+            .filter((l) => l.href !== COACHING)
+            .map((l) => (
+              <Lien key={l.href} href={l.href} aria-current={estActif(chemin, l.href) ? 'page' : undefined}>
+                {t(l.cle)}
+              </Lien>
+            ))}
         </nav>
 
         <div className="hdr__act">
           <SelecteurLangue />
+          <BasculeTheme className="theme-bascule hide-sm" />
           {connecte ? (
             <>
               <Lien className="hdr__link hide-tab" href="/mon-espace">
@@ -64,7 +73,11 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
               {t('nav.signIn')}
             </Lien>
           )}
-          <Lien className="btn btn--primary btn--sm hide-sm" href="/abonnement">
+          <Lien
+            className="btn btn--primary btn--sm hide-sm"
+            href={COACHING}
+            aria-current={estActif(chemin, COACHING) ? 'page' : undefined}
+          >
             {t('nav.subscribe')}
           </Lien>
           <button
@@ -79,11 +92,10 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
           </button>
         </div>
       </div>
-
       <dialog id="menu-m" ref={menu} className="menu-m" aria-label={t('a11y.mainNav')}>
         <div className="wrap">
           <div className="menu-m__top">
-            <Logo width={118} alt="RUNAX" />
+            <Marque langue={langue} signature={false} />
             <button
               type="button"
               className="menu-m__close"
@@ -109,7 +121,7 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
             </ul>
           </nav>
           <div className="menu-m__foot">
-            <Lien className="btn btn--primary btn--block" href="/abonnement" onClick={() => menu.current?.close()}>
+            <Lien className="btn btn--primary btn--block" href={COACHING} onClick={() => menu.current?.close()}>
               {t('nav.subscribe')}
             </Lien>
             {connecte ? (
@@ -132,6 +144,7 @@ export function SiteHeader({ connecte }: { connecte: boolean }) {
                 {t('nav.signIn')}
               </Lien>
             )}
+            <BasculeTheme texte className="theme-bascule theme-bascule--texte" />
           </div>
         </div>
       </dialog>

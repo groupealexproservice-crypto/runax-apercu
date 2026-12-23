@@ -5,6 +5,8 @@ import { FormulaireChangementAdresse } from '@/components/compte/FormulaireChang
 import { FormulaireChangementMotDePasse } from '@/components/compte/FormulaireChangementMotDePasse';
 import { FormulaireLangueCourriels } from '@/components/compte/FormulaireLangueCourriels';
 import { FormulaireRenvoiConfirmation } from '@/components/compte/FormulaireRenvoiConfirmation';
+import { FormulaireSecondFacteur } from '@/components/compte/FormulaireSecondFacteur';
+import { MessageForm } from '@/components/ui/Champs';
 import { PageHero } from '@/components/ui/PageHero';
 import { config } from '@/lib/config';
 import { formaterJour } from '@/lib/domain/validation';
@@ -15,6 +17,7 @@ import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesReglages } from '@/lib/i18n/textes/reglages';
 import { VALIDITE_LIEN_MINUTES } from '@/lib/serveur/courriel/gabarits';
 import { profilDe } from '@/lib/serveur/comptes';
+import { etatSecondFacteur } from '@/lib/serveur/second-facteur';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
@@ -26,12 +29,21 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Validité du lien envoyé à l'ancienne adresse après un changement, en jours. */
 const JOURS_RETABLISSEMENT = VALIDITE_LIEN_MINUTES['retablissement-adresse'] / (24 * 60);
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ facteur?: string | string[] }> }) {
   const usager = await exigerUsager('/mon-espace/securite');
+  const { facteur } = await searchParams;
   const langue = await langueDeLaRequete();
   const t = textesReglages[langue].securite;
+  const tr = getT(langue);
   const profil = await profilDe(usager.id);
+  const secondFacteur = await etatSecondFacteur(usager.id);
   const enGras = (contenu: string) => <strong>{contenu}</strong>;
+  const avis =
+    facteur === 'actif'
+      ? tr('account.secondFactor.enabled')
+      : facteur === 'retire'
+        ? tr('account.secondFactor.disabled')
+        : null;
 
   return (
     <>
@@ -40,13 +52,14 @@ export default async function Page() {
         title={t.titre}
         lead={t.lead}
         crumbs={[
-          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/', label: tr('nav.home') },
           { href: '/mon-espace', label: textesEspace[langue].fil.espace },
           { label: t.fil },
         ]}
       />
       <section className="sec">
         <div className="wrap--narrow pile">
+          {avis ? <MessageForm etat={{ reussi: true, message: avis }} id="second-facteur-avis" /> : null}
           <section aria-labelledby="adresse-titre">
             <h2 id="adresse-titre">{t.adresse}</h2>
             <p className="adresse-courriel">{usager.courriel}</p>
@@ -89,6 +102,11 @@ export default async function Page() {
           <section aria-labelledby="mdp-titre">
             <h2 id="mdp-titre">{t.motDePasse}</h2>
             <FormulaireChangementMotDePasse titreId="mdp-titre" />
+          </section>
+
+          <section aria-labelledby="second-facteur-titre">
+            <h2 id="second-facteur-titre">{t.secondFacteur}</h2>
+            <FormulaireSecondFacteur etat={secondFacteur} />
           </section>
         </div>
       </section>

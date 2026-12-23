@@ -5,13 +5,31 @@
 
 import { randomUUID } from 'node:crypto';
 import { accordEnCours, frequencesGardables, type Frequences } from '@/lib/domain/consentements';
+import { chargeSeance } from '@/lib/domain/charge';
+import { estDoublon, estEmpreinteFichier } from '@/lib/domain/doublons';
+import { toursSansFrequence, type ToursStockes } from '@/lib/domain/tours';
+import { passagesConcordants, type PassagesStockes } from '@/lib/domain/passages';
 import { indicateurs, libelleType, peutPartager, type OrigineSortie, type SortieValidee } from '@/lib/domain/sorties';
-import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
+import type { DessinSortie } from '@/lib/domain/trace-stockee';
+import { noterEvenement } from './audit';
+import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { SortieStockee } from './modele';
 import { exigerAdresseConfirmee } from './securite-compte';
 
 export type Partage = 'prive' | 'membres';
+
+export interface OptionsCreationSortie extends OptionsStockage {
+  refuserDoublon?: boolean;
+}
+
+/** Chiffres d'un fichier, gardés seulement s'ils étaient dans le fichier. */
+export interface DetailsImport {
+  cadenceMoyenne: number | null;
+  empreinteFichier: string | null;
+  tours: ToursStockes | null;
+  passages?: PassagesStockes | null;
+}
 
 export interface SortieJournal {
   id: string;
@@ -26,6 +44,14 @@ export interface SortieJournal {
   /** Fréquence cardiaque : vue de l'autrice seulement (ce journal n'est jamais montré à quelqu'un d'autre). */
   fcMoyenne: number | null;
   fcMax: number | null;
+  cadenceMoyenne: number | null;
+  tours: ToursStockes | null;
+  passages: PassagesStockes | null;
+  ressenti: string;
+  rpe: number | null;
+  traceGps: SortieStockee['traceGps'];
+  traceMasquee: boolean;
+  charge: number | null;
   origine: OrigineSortie;
   partage: Partage;
   partageLe: string | null;
@@ -50,6 +76,14 @@ function versJournal(s: SortieStockee): SortieJournal {
     notes: s.notes,
     fcMoyenne: s.fcMoyenne,
     fcMax: s.fcMax,
+    cadenceMoyenne: s.cadenceMoyenne ?? null,
+    tours: s.tours ?? null,
+    passages: s.passages ?? null,
+    ressenti: s.ressenti,
+    rpe: s.rpe,
+    traceGps: s.traceGps ?? null,
+    traceMasquee: s.traceMasquee === true,
+    charge: chargeSeance(s.rpe, s.dureeS),
     origine: s.origine,
     partage: s.partage,
     partageLe: s.partageLe,
@@ -86,46 +120,174 @@ export async function sortieDeJournal(
   return sortie && sortie.auteurId === usagerId ? versJournal(sortie) : null;
 }
 
+export interface SortieLue {
+  sortie: SortieJournal;
+  proprietaire: boolean;
+}
+
+/**
+ * Lecture d'une sortie et de son dessin. L'athlète propriétaire lit la sienne. Le coach d'une
+ * affectation active lit les sorties hors origine Strava. Un administrateur lit une sortie partagée,
+ * ou une sortie privée seulement si un signalement ouvert la vise. Chaque lecture d'administrateur
+ * est inscrite au journal d'audit. La fréquence cardiaque reste réservée à l'athlète.
+ */
+export async function sortiePourLecteur(
+  lecteur: { id: string; estAdmin: boolean },
+  sortieId: string,
+  options?: OptionsStockage,
+): Promise<SortieLue | null> {
+  const stockage = stockageDe(options);
+  const sortie = await stockage.lire((d) => d.sorties.parId(sortieId));
+  if (!sortie) return null;
+  if (sortie.auteurId === lecteur.id) return { sortie: versJournal(sortie), proprietaire: true };
+  const affecte = await stockage.lire(async (d) =>
+    (await d.affectations.deAthlete(sortie.auteurId)).some(
+      (affectation) => affectation.coachId === lecteur.id && affectation.statut === 'active',
+    ),
+  );
+  if (affecte) {
+    if (sortie.origine === 'strava') return null;
+    const vue = versJournal(sortie);
+    return {
+      sortie: { ...vue, fcMoyenne: null, fcMax: null, tours: toursSansFrequence(vue.tours), ressenti: '', notes: '' },
+      proprietaire: false,
+    };
+  }
+  if (!lecteur.estAdmin) return null;
+  const signalee = await stockage.lire(async (d) =>
+    (await d.signalements.sortiesSignalees([sortie.id])).has(sortie.id),
+  );
+  if (sortie.partage !== 'membres' && !signalee) return null;
+  await stockage.transaction((d) =>
+    noterEvenement(d, {
+      action: 'trace.lire',
+      acteurId: lecteur.id,
+      acteurRole: 'administrateur',
+      cibleType: 'sortie',
+      cibleId: sortie.id,
+    }),
+  );
+  const vue = versJournal(sortie);
+  return {
+    sortie: { ...vue, fcMoyenne: null, fcMax: null, tours: toursSansFrequence(vue.tours), ressenti: '', notes: '' },
+    proprietaire: false,
+  };
+}
+
+/** Journal d'un athlète, lu par son coach assigné. Sans fréquence cardiaque. */
+export async function journalPourCoach(
+  coachId: string,
+  athleteId: string,
+  options?: OptionsStockage,
+): Promise<SortieJournal[] | null> {
+  const stockage = stockageDe(options);
+  const affecte = await stockage.lire(async (d) =>
+    (await d.affectations.deAthlete(athleteId)).some(
+      (affectation) => affectation.coachId === coachId && affectation.statut === 'active',
+    ),
+  );
+  if (!affecte) return null;
+  const sorties = (await stockage.lire((d) => d.sorties.deAuteur(athleteId))).filter(
+    (sortie) => sortie.origine !== 'strava',
+  );
+  return sorties.sort(parDateDecroissante).map((sortie) => {
+    const vue = versJournal(sortie);
+    return { ...vue, fcMoyenne: null, fcMax: null, tours: toursSansFrequence(vue.tours), ressenti: '', notes: '' };
+  });
+}
+
 /**
  * Crée une sortie privée. La fréquence cardiaque d'un fichier importé n'est gardée qu'avec l'accord « sante » en
- * cours, relu dans la transaction : sans accord, elle est ignorée sans message (le formulaire ne l'envoie pas).
+ * cours, relu dans la transaction après le verrou du compte : sans accord, elle est ignorée sans message (le
+ * formulaire ne l'envoie pas). Le verrou sérialise cette lecture avec le retrait de l'accord. Le dessin du tracé
+ * arrive déjà fait, sans coordonnées : les positions ne quittent pas le navigateur (lib/domain/trace-stockee.ts).
  */
 export async function creerSortie(
   usagerId: string,
   valeur: SortieValidee,
   origine: OrigineSortie,
-  options?: OptionsStockage,
+  options?: OptionsCreationSortie,
   frequences?: Frequences,
+  dessin?: DessinSortie,
+  details?: DetailsImport,
 ): Promise<string> {
   const id = randomUUID();
   const maintenant = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
+    if (!(await d.usagers.verrouiller(usagerId))) throw ErreurMetier.traduite('account.errors.accountNotFound');
+    const empreinte =
+      origine === 'fichier' && details?.empreinteFichier && estEmpreinteFichier(details.empreinteFichier)
+        ? details.empreinteFichier
+        : null;
+    if (options?.refuserDoublon) {
+      const existantes = await d.sorties.deAuteur(usagerId);
+      if (
+        estDoublon(existantes, {
+          date: valeur.date,
+          distanceM: valeur.distanceM,
+          dureeS: valeur.dureeS,
+          empreinteFichier: empreinte,
+        })
+      ) {
+        throw ErreurMetier.traduite('run.import.duplicate');
+      }
+    }
+    const accordSante = accordEnCours(await d.consentements.de(usagerId), 'sante');
     let fc: Frequences = { fcMoyenne: null, fcMax: null };
     if (origine === 'fichier' && frequences && (frequences.fcMoyenne !== null || frequences.fcMax !== null)) {
-      if (accordEnCours(await d.consentements.de(usagerId), 'sante')) {
+      if (accordSante) {
         fc = frequencesGardables(frequences.fcMoyenne, frequences.fcMax);
       }
     }
-    await d.sorties.inserer({
-      id,
-      auteurId: usagerId,
-      date: valeur.date,
-      type: valeur.type,
-      titre: valeur.titre,
-      distanceM: valeur.distanceM,
-      dureeS: valeur.dureeS,
-      deniveleM: valeur.deniveleM,
-      notes: valeur.notes,
-      ...fc,
-      origine,
-      partage: 'prive',
-      partageLe: null,
-      bravos: [],
-      commentaires: [],
-      masquee: false,
-      creeLe: maintenant,
-      modifieLe: maintenant,
-    });
+    const cadence =
+      origine === 'fichier' &&
+      details?.cadenceMoyenne !== null &&
+      details?.cadenceMoyenne !== undefined &&
+      Number.isFinite(details.cadenceMoyenne) &&
+      Math.round(details.cadenceMoyenne) >= 20 &&
+      Math.round(details.cadenceMoyenne) <= 300
+        ? Math.round(details.cadenceMoyenne)
+        : null;
+    const toursBruts = origine === 'fichier' ? (details?.tours ?? null) : null;
+    const tours =
+      toursBruts && toursBruts.items.length > 0 ? (accordSante ? toursBruts : toursSansFrequence(toursBruts)) : null;
+    const passages =
+      origine === 'fichier' ? passagesConcordants(details?.passages ?? null, valeur.distanceM, valeur.dureeS) : null;
+    try {
+      await d.sorties.inserer({
+        id,
+        auteurId: usagerId,
+        date: valeur.date,
+        type: valeur.type,
+        titre: valeur.titre,
+        distanceM: valeur.distanceM,
+        dureeS: valeur.dureeS,
+        deniveleM: valeur.deniveleM,
+        notes: valeur.notes,
+        ressenti: valeur.ressenti,
+        rpe: valeur.rpe,
+        ...fc,
+        cadenceMoyenne: cadence,
+        empreinteFichier: empreinte,
+        tours,
+        passages,
+        traceGps: dessin?.trace ?? null,
+        traceMasquee: dessin !== undefined && dessin.trace === null && dessin.masquee,
+        origine,
+        partage: 'prive',
+        partageLe: null,
+        bravos: [],
+        commentaires: [],
+        masquee: false,
+        creeLe: maintenant,
+        modifieLe: maintenant,
+      });
+    } catch (erreur) {
+      if (erreur instanceof ErreurConflit && options?.refuserDoublon) {
+        throw ErreurMetier.traduite('run.import.duplicate');
+      }
+      throw erreur;
+    }
   });
   return id;
 }
@@ -147,8 +309,21 @@ export async function modifierSortie(
       dureeS: valeur.dureeS,
       deniveleM: valeur.deniveleM,
       notes: valeur.notes,
+      ressenti: valeur.ressenti,
+      rpe: valeur.rpe,
       modifieLe,
     });
+    if (sortie.distanceM !== valeur.distanceM || sortie.dureeS !== valeur.dureeS) {
+      await d.sorties.definirPassages(sortie.id, null);
+    }
+  });
+}
+
+/** Efface le dessin seulement. La sortie et ses chiffres restent. */
+export async function supprimerTrace(usagerId: string, sortieId: string, options?: OptionsStockage): Promise<void> {
+  await stockageDe(options).transaction(async (d) => {
+    const sortie = await sortieDeUsager(d, usagerId, sortieId);
+    await d.sorties.definirTrace(sortie.id, null);
   });
 }
 

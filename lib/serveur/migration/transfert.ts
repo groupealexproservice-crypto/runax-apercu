@@ -54,6 +54,7 @@ export const TABLES = [
   'courriels',
   'consentements',
   'decisions_moderation',
+  'bilans_recuperation',
 ] as const;
 
 export type Table = (typeof TABLES)[number];
@@ -101,6 +102,28 @@ export async function importerDonnees(d: Depots, donnees: Donnees): Promise<void
   for (const courriel of donnees.courriels ?? []) await d.courriels.inserer(courriel);
   for (const consentement of donnees.consentements ?? []) await d.consentements.inserer(consentement);
   for (const decision of donnees.decisions ?? []) await d.decisions.inserer(decision);
+  for (const profil of donnees.profils ?? []) await d.profils.enregistrer(profil);
+  for (const abonnement of donnees.abonnements ?? []) await d.abonnements.enregistrer(abonnement);
+  for (const evenement of donnees.evenementsPaiement ?? []) {
+    if (!(await d.evenementsPaiement.noter(evenement))) {
+      throw new ErreurMigration(`Événement de paiement ${evenement.id} écarté comme doublon : import interrompu.`);
+    }
+  }
+  for (const message of donnees.messagesCoach ?? []) await d.messagesCoach.inserer(message);
+  for (const synthese of donnees.synthesesHebdo ?? []) await d.synthesesHebdo.enregistrer(synthese);
+  for (const alerte of donnees.alertesSuivi ?? []) await d.alertesSuivi.inserer(alerte);
+  for (const preference of donnees.preferencesRappels ?? []) await d.preferencesRappels.enregistrer(preference);
+  for (const rappel of donnees.rappelsEnvoyes ?? []) await d.rappelsEnvoyes.inserer(rappel);
+  for (const bilan of donnees.bilansRecuperation ?? []) await d.bilansRecuperation.enregistrer(bilan);
+  for (const club of donnees.clubs ?? []) await d.social.insererClub(club);
+  for (const membre of donnees.clubMembres ?? []) await d.social.ajouterMembre(membre);
+  for (const challenge of donnees.challenges ?? []) await d.social.insererChallenge(challenge);
+  for (const participant of donnees.challengeParticipants ?? [])
+    await d.social.ajouterParticipantChallenge(participant);
+  for (const evenement of donnees.evenementsSportifs ?? []) await d.social.insererEvenement(evenement);
+  for (const participant of donnees.evenementParticipants ?? [])
+    await d.social.ajouterParticipantEvenement(participant);
+  for (const signalement of donnees.signalementsSocial ?? []) await d.social.insererSignalement(signalement);
 }
 
 function exigerAnalysePropre(donnees: unknown): { analyse: RapportAnalyse; source: Donnees } {
@@ -264,14 +287,25 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
     throw new ErreurMigration(`Le fichier ${NOM_FICHIER} n'est pas un JSON lisible.`);
   }
   // Fichier antérieur à l'A1 (2e partie), à la conformité (C1), à la modération (C2), au changement d'adresse, aux avis
-  // d'incident, aux mesures sur un profil ou à la langue des accords : mêmes valeurs par défaut que l'application
-  // (completerDonnees) : adresse non vérifiée, courriels en français, pays inconnu, âge minimal de 14 ans, aucun
-  // changement d'adresse en cours, aucune fréquence cardiaque, signalement fermé à sa date de création, aucun message
-  // lié à un avis, décision sans mesure sur un profil, accord donné sur le texte français. Une entrée qui n'est pas un
-  // objet reste telle quelle : l'analyse la signalera. Des tests vérifient que la liste suit celle de l'application
-  // (tests/unit/migration.test.ts).
+  // d'incident, aux mesures sur un profil, à la langue des accords ou à la version réunie (second facteur, prénom,
+  // effort ressenti, tours, tracé, motif d'une alerte) : mêmes valeurs que l'application (completerDonnees) : adresse non
+  // vérifiée, courriels en français, pays inconnu, âge minimal de 14 ans, aucun changement d'adresse en cours, aucune
+  // fréquence cardiaque, signalement fermé à sa date de création, aucun message lié à un avis, décision sans mesure sur
+  // un profil, accord donné sur le texte français, second facteur inactif, aucun prénom, effort, tracé ni motif. Une
+  // entrée qui n'est pas un objet reste telle quelle : l'analyse la signalera. Des tests vérifient que la liste suit
+  // celle de l'application (tests/unit/migration.test.ts).
   const objets = (
-    cle: 'usagers' | 'sorties' | 'signalements' | 'courriels' | 'jetons' | 'decisions' | 'consentements',
+    cle:
+      | 'usagers'
+      | 'sorties'
+      | 'signalements'
+      | 'courriels'
+      | 'jetons'
+      | 'decisions'
+      | 'consentements'
+      | 'alertesSuivi'
+      | 'abonnements'
+      | 'profils',
   ): Record<string, unknown>[] => {
     const liste = (brut as Record<string, unknown> | null)?.[cle];
     return Array.isArray(liste)
@@ -285,6 +319,11 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
     if (!('ageMinimum' in champs)) champs.ageMinimum = AGE_COMPTES_ANTERIEURS;
     if (!('courrielEnAttente' in champs)) champs.courrielEnAttente = null;
     if (!('courrielEnAttenteLe' in champs)) champs.courrielEnAttenteLe = null;
+    if (!('secondFacteurSecret' in champs)) champs.secondFacteurSecret = null;
+    if (!('secondFacteurCodes' in champs)) champs.secondFacteurCodes = null;
+    if (!('secondFacteurActiveLe' in champs)) champs.secondFacteurActiveLe = null;
+    if (!('secondFacteurDernierPas' in champs)) champs.secondFacteurDernierPas = null;
+    if (!('prenom' in champs)) champs.prenom = '';
   }
   for (const champs of objets('courriels')) {
     if (!('destinataire' in champs)) champs.destinataire = null;
@@ -300,6 +339,9 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   for (const champs of objets('consentements')) {
     if (!('langue' in champs)) champs.langue = 'fr';
   }
+  for (const champs of objets('alertesSuivi')) {
+    if (!('motifDecision' in champs)) champs.motifDecision = null;
+  }
   for (const champs of objets('decisions')) {
     if (!('pseudoRemplace' in champs)) champs.pseudoRemplace = false;
     if (!('ancienPseudo' in champs)) champs.ancienPseudo = '';
@@ -310,6 +352,20 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   for (const champs of objets('sorties')) {
     if (!('fcMoyenne' in champs)) champs.fcMoyenne = null;
     if (!('fcMax' in champs)) champs.fcMax = null;
+    if (!('ressenti' in champs)) champs.ressenti = '';
+    if (!('rpe' in champs)) champs.rpe = null;
+    if (!('cadenceMoyenne' in champs)) champs.cadenceMoyenne = null;
+    if (!('empreinteFichier' in champs)) champs.empreinteFichier = null;
+    if (!('tours' in champs)) champs.tours = null;
+    if (!('passages' in champs)) champs.passages = null;
+    if (!('traceGps' in champs)) champs.traceGps = null;
+    if (!('traceMasquee' in champs)) champs.traceMasquee = false;
+  }
+  for (const champs of objets('abonnements')) {
+    if (!('evenementLe' in champs)) champs.evenementLe = null;
+  }
+  for (const champs of objets('profils')) {
+    if (!('modulesTermines' in champs)) champs.modulesTermines = '';
   }
   return brut;
 }

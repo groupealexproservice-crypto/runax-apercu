@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { DESCRIPTION_SITE } from '@/lib/seo';
+import { COULEUR_BARRE, THEME_PAR_DEFAUT } from '@/lib/theme';
 
 /**
  * Manifeste de l'application installable (A5), servi à /manifest.webmanifest. Les adresses sont relatives : il ne
@@ -9,16 +10,16 @@ import { DESCRIPTION_SITE } from '@/lib/seo';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'RUNAX',
-    short_name: 'RUNAX',
+    name: 'BENEX ATHLETIC',
+    short_name: 'BENEX ATHLETIC',
     description: DESCRIPTION_SITE,
     lang: 'fr-CA',
     dir: 'ltr',
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#0a0a0c',
-    theme_color: '#0a0a0c',
+    background_color: COULEUR_BARRE[THEME_PAR_DEFAUT],
+    theme_color: COULEUR_BARRE[THEME_PAR_DEFAUT],
     categories: ['sports', 'health', 'education'],
     icons: [
       { src: '/icones/runax-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

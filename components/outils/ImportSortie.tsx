@@ -25,20 +25,36 @@ import { frequencesGardables } from '@/lib/domain/consentements';
 import { parserFit } from '@/lib/domain/fit';
 import { TITRE_MAX } from '@/lib/domain/sorties';
 import { formaterAllure, formaterTemps } from '@/lib/domain/temps';
-import { parserGpx, parserTcx, totauxTcx } from '@/lib/domain/traces';
+import { ErreurTrace, parserGpx, parserTcx, totauxTcx } from '@/lib/domain/traces';
+import { toursTcx, type TourLu } from '@/lib/domain/tours';
+import { passagesDepuisKilometres } from '@/lib/domain/passages';
+import { ecrireDessin } from '@/lib/domain/trace-stockee';
 import { dateDuJour, formaterJour } from '@/lib/domain/validation';
 import type { Locale } from '@/lib/i18n/locales';
 import { remplir } from '@/lib/i18n/remplir';
 import { textesImport } from '@/lib/i18n/textes/import';
 import { bilanMasque, descriptionProfil, formatsImport, libelleMetres, resumeReglages } from './libelles-import';
 
+/** Taille maximale du fichier, en mégaoctets, et nombre maximal de points : au-delà, l'appareil peinerait. */
+const TAILLE_MAX_MO = 10;
+const POINTS_MAX = 100_000;
+
 interface Fichier extends FichierLu {
   nom: string;
+  tours: TourLu[];
+  /** Empreinte SHA-256 du fichier : elle évite d'enregistrer deux fois la même sortie. */
+  empreinte: string;
+}
+
+async function empreinteSha256(octets: Uint8Array): Promise<string> {
+  const copie = octets.slice();
+  const digest = await crypto.subtle.digest('SHA-256', copie);
+  return Array.from(new Uint8Array(digest), (octet) => octet.toString(16).padStart(2, '0')).join('');
 }
 
 /*
  * Réglages GPS (choix exprès et zones de confidentialité) : gardés dans ce navigateur seulement, jamais envoyés à
- * RUNAX (lib/domain/confidentialite-gps.ts). Même mécanisme que le bandeau de témoins.
+ * BENEX ATHLETIC (lib/domain/confidentialite-gps.ts). Même mécanisme que le bandeau de témoins.
  */
 const CHANGEMENT = 'runax:confidentialite-gps';
 /** Réglages valables pour cette page seulement, quand le navigateur refuse d'écrire (navigation privée, blocage). */
@@ -158,6 +174,24 @@ function champsFrequences(chiffres: ChiffresImport, accordSante: string | null):
   };
 }
 
+/** Champs envoyés avec la sortie sans être saisis : chiffres du fichier et dessin sans coordonnées, jamais de position. */
+function champsDuFichier(
+  fichier: Fichier,
+  chiffres: ChiffresImport,
+  frequences: Record<string, string>,
+  dessin: string | null,
+): Record<string, string> {
+  const passages = passagesDepuisKilometres(chiffres.kilometres);
+  return {
+    ...frequences,
+    empreinteFichier: fichier.empreinte,
+    ...(chiffres.cadenceMoyenne !== null ? { cadenceMoyenne: String(chiffres.cadenceMoyenne) } : {}),
+    ...(fichier.tours.length > 0 ? { tours: JSON.stringify({ v: 1, items: fichier.tours }) } : {}),
+    ...(passages ? { passages: JSON.stringify(passages) } : {}),
+    ...(dessin !== null ? { dessin } : {}),
+  };
+}
+
 /**
  * Import d'une sortie, dans la langue de la page (lib/i18n/textes/import.ts). Le lien vers la page Confidentialité de
  * Mon espace, traduite, suit aussi cette langue (Lien).
@@ -183,6 +217,10 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
     [fichier, chiffres, reglages],
   );
   const chemin = masque ? cheminTrace(masque.troncons) : null;
+  const dessin = useMemo(
+    () => (fichier && chiffres?.positionsUtilisees ? ecrireDessin(fichier.points, reglages) : null),
+    [fichier, chiffres, reglages],
+  );
 
   const enregistrer = (nouveaux: ReglagesGps) => ecrireBrut(JSON.stringify(nouveaux));
 
@@ -226,34 +264,61 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
 
   const charger = async (source: File | undefined) => {
     if (!source) return;
+    if (source.size > TAILLE_MAX_MO * 1024 * 1024) {
+      setErreur(remplir(t.fichier.tropGros, { max: TAILLE_MAX_MO }));
+      return;
+    }
     setLecture(true);
     setErreur(null);
     setFichier(null);
     setAnnonce('');
     try {
       const nom = source.name.toLowerCase();
+      const octets = new Uint8Array(await source.arrayBuffer());
+      const empreinte = await empreinteSha256(octets);
       if (nom.endsWith('.fit')) {
-        const { points, session } = parserFit(new Uint8Array(await source.arrayBuffer()));
+        let points;
+        let session;
+        let tours;
+        try {
+          ({ points, session, tours } = parserFit(octets));
+        } finally {
+          octets.fill(0);
+        }
+        if (points.length > POINTS_MAX) throw new Error('trop de points');
         setFichier({
           nom: source.name,
           points,
           distanceTotaleM: session.distanceM ?? null,
           dureeTotaleS: session.dureeS ?? null,
+          tours,
+          empreinte,
         });
       } else if (nom.endsWith('.gpx') || nom.endsWith('.tcx')) {
-        const texte = await source.text();
+        let texte: string | null = new TextDecoder().decode(octets);
+        octets.fill(0);
         const tcx = nom.endsWith('.tcx');
         const points = tcx ? parserTcx(texte) : parserGpx(texte);
         const totaux = tcx ? totauxTcx(texte) : { distanceM: null, dureeS: null };
+        const tours = tcx ? toursTcx(texte) : [];
+        texte = null;
+        if (points.length > POINTS_MAX) throw new Error('trop de points');
         if (points.length < 2 && totaux.distanceM === null && totaux.dureeS === null) {
           throw new Error('trop peu de points');
         }
-        setFichier({ nom: source.name, points, distanceTotaleM: totaux.distanceM, dureeTotaleS: totaux.dureeS });
+        setFichier({
+          nom: source.name,
+          points,
+          distanceTotaleM: totaux.distanceM,
+          dureeTotaleS: totaux.dureeS,
+          tours,
+          empreinte,
+        });
       } else {
         throw new Error('extension non prise en charge');
       }
-    } catch {
-      setErreur(t.fichier.erreur);
+    } catch (erreur) {
+      setErreur(erreur instanceof ErreurTrace ? t.fichier[erreur.raison] : t.fichier.erreur);
     } finally {
       setLecture(false);
     }
@@ -486,7 +551,41 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
               <strong>{chiffres.fcMax ? `${nf0.format(chiffres.fcMax)} bpm` : '—'}</strong>
               <span>{t.resume.fcMax}</span>
             </li>
+            <li>
+              <strong>{chiffres.cadenceMoyenne !== null ? nf0.format(chiffres.cadenceMoyenne) : '—'}</strong>
+              <span>{t.resume.cadence}</span>
+            </li>
           </ul>
+
+          {fichier.tours.length > 0 ? (
+            <div className="table-wrap">
+              <table className="table">
+                <caption>{t.resume.tours.legende}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t.resume.tours.tour}</th>
+                    <th scope="col">{t.resume.distance}</th>
+                    <th scope="col">{t.resume.duree}</th>
+                    <th scope="col">{t.resume.tours.frequence}</th>
+                    <th scope="col">{t.resume.tours.cadence}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {fichier.tours.map((tour, index) => (
+                    <tr key={index}>
+                      <td>{index + 1}</td>
+                      <td>{tour.distanceM !== null ? `${nf.format(tour.distanceM / 1000)} km` : '—'}</td>
+                      <td>{tour.dureeS !== null ? formaterTemps(tour.dureeS) : '—'}</td>
+                      <td>{tour.fcMoyenne !== null ? `${tour.fcMoyenne} bpm` : '—'}</td>
+                      <td>{tour.cadence !== null ? String(tour.cadence) : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="outil__etiquette">{t.resume.tours.aucun}</p>
+          )}
 
           {masque ? (
             chemin ? (
@@ -574,7 +673,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
               </p>
             ) : valeursJournal ? (
               <>
-                <p className="outil__etiquette">{t.journal.gardes}</p>
+                <p className="outil__etiquette">{dessin === null ? t.journal.gardes : t.journal.gardesAvecDessin}</p>
                 {valeursManquantes ? <p className="callout">{t.journal.manquantes}</p> : null}
                 {fichierAvecFrequence && Object.keys(frequences).length > 0 && accordSante ? (
                   <p className="outil__etiquette">
@@ -597,7 +696,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
                   key={`${fichier.nom}-${fichier.points.length}-${String(choix)}`}
                   action={enregistrerImport}
                   valeurs={valeursJournal}
-                  champsCaches={frequences}
+                  champsCaches={champsDuFichier(fichier, chiffres, frequences, dessin)}
                   libelleBouton={t.journal.bouton}
                 />
               </>

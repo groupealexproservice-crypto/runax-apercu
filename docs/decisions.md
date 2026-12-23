@@ -437,21 +437,23 @@ Ce qui est en place et ce qui reste à valider : `docs/conformite.md` et `docs/a
 
 ### Un choix exprès gardé dans le navigateur
 
-- **Choix** : avant tout import, la personne choisit « Ne pas utiliser les positions » ou « Utiliser les positions,
-  dans ce navigateur seulement » ; rien n'est coché d'avance et le champ du fichier reste désactivé avant le choix. Le
-  choix est gardé dans le navigateur (`localStorage`) et se change à tout moment ; il n'est pas inscrit au registre des
-  accords du serveur.
-- **Raison** : les positions ne quittent jamais l'appareil ; RUNAX ne les traite pas, il n'a donc rien à prouver. Le
-  registre des accords (C1) reste réservé à ce que le serveur garde (fréquence cardiaque, avertissement du coaching).
-  Un choix gardé évite de redemander à chaque fichier, sans rien décider à la place de la personne.
+- **Choix** : avant tout import, la personne choisit « Ne pas utiliser les positions » ou « Utiliser les positions » ;
+  rien n'est coché d'avance et le champ du fichier reste désactivé avant le choix. Le choix est gardé dans le
+  navigateur (`localStorage`) et se change à tout moment ; il n'est pas inscrit au registre des accords du serveur.
+- **Raison** : le fichier brut et les positions restent sur l'appareil ; le site ne les reçoit pas, il n'a donc rien à
+  prouver. Si la personne enregistre la sortie après avoir choisi d'utiliser les positions, seul un dessin sans latitude
+  ni longitude part, fait dans le navigateur (22 décembre 2026, « Réunion des deux versions »). Le registre des accords
+  (C1) reste réservé à ce que le serveur garde (fréquence cardiaque, avertissement du coaching). Un choix gardé évite de
+  redemander à chaque fichier, sans rien décider à la place de la personne.
 
 ### Positions ignorées plutôt qu'effacées à la lecture
 
 - **Choix** : le fichier est lu en entier dans le navigateur ; sans accord, `chiffresImport` n'utilise aucune latitude
   ni longitude (durée, date, dénivelé, fréquence cardiaque et totaux de la montre seulement). Un test vérifie que les
   chiffres sont les mêmes où que la trace se trouve.
-- **Raison** : changer d'avis ne demande pas de choisir de nouveau le fichier ; la garantie qui compte (aucune position
-  dans un calcul, un affichage ou un envoi) est vérifiée par les tests unitaires et le parcours navigateur.
+- **Raison** : changer d'avis ne demande pas de choisir de nouveau le fichier. La garantie qui compte (sans accord,
+  aucune position dans un calcul ou un affichage ; dans tous les cas, aucune dans un envoi) est vérifiée par les tests
+  unitaires et le parcours navigateur.
 
 ### Zones créées depuis le fichier, sans carte ni adresse
 
@@ -684,6 +686,10 @@ possible. Les deux sont construits ; la suspension d'un compte reste une décisi
 - **Raison** : aux tailles de la maquette, le menu débordait de l'écran de 84 px à 1181 px ; pour une personne
   connectée, les liens de droite sortaient de la marge de 33 à 40 px, même à 1920 px. Garder la navigation visible
   vaut mieux que la cacher plus tôt derrière le bouton du menu.
+- **Remplacé le 22 décembre 2026** : avec le nom BENEX ATHLETIC et les entrées de la version réunie, la barre ne tient
+  plus à ces largeurs. Le menu passe derrière son bouton sous 1240 px en visiteur et jusqu'à 1320 px en étant connecté ;
+  l'entrée « Coaching » quitte la barre, où le bouton voisin mène à la même page, et reste dans le menu du téléphone.
+  Mesuré à chaque parcours par `tests/e2e/entete.spec.ts` (« Réunion des deux versions »).
 
 ### Espacements corrigés pendant la comparaison
 
@@ -1996,8 +2002,11 @@ l'instant, comme la page d'une sortie partagée, le profil d'un membre et la pag
   aussi la langue de la politique acceptée (aujourd'hui, seule sa version l'est), ce qui dépend de la réponse sur
   l'article 55 de la Charte de la langue française.
 
-### Stockage : migration 0009
+### Stockage : migration 0009, devenue 0018
 
+- **Numéro** : cette migration porte le numéro 0018 depuis la réunion des deux versions du site (22 décembre 2026,
+  `docs/plan-de-fusion.md`) ; l'autre version avait déjà une migration 0009. Le texte ci-dessous garde le numéro du
+  jour.
 - **Choix** : `db/migrations/0009_langue_consentements.sql` ajoute à `consentements` la colonne `langue`, limitée à
   « fr » et « en », obligatoire. Les lignes existantes reçoivent « fr » (seul le texte français était présenté avant) ;
   le défaut est retiré ensuite, comme en 0007, pour que tout nouvel accord fournisse sa langue. Des tests PostgreSQL
@@ -2586,3 +2595,85 @@ ni axe, ni Lighthouse.
   confirmation, et décidé à la place de RUNAX quelles demandes ouvertes entrent dans la version mise en ligne.
 - **Suite** : `docs/plan-de-fusion.md` dit ce que chaque version a de plus et comment les réunir sans rien perdre. D'ici
   là, ne pas acheter de domaine et ne laisser qu'un seul outil construire.
+
+## Réunion des deux versions (22 décembre 2026)
+
+### Décisions reçues
+
+- **Nom public** : BENEX ATHLETIC. Cette réponse, donnée le 22 décembre 2026 sur la liste de mise en ligne (point 1.1),
+  remplace celle du 13 décembre, « le nom reste RUNAX ». Les variables (`RUNAX_…`), les clés gardées dans le navigateur,
+  les noms de base et l'adresse du dépôt ne changent pas : le public ne les voit pas, et les renommer obligerait à
+  déplacer des réglages et des données.
+- **Prix du coaching** : 35 $ CA par mois, avant taxes, à la place de 109 $ et 199 $ (point 1.2). Aucun paiement n'est
+  ouvert ; la boutique Shopify n'est pas touchée.
+- **Décisions plus anciennes de ce document** : elles gardent le nom et les chiffres de leur jour.
+
+### Méthode
+
+- **Choix** : un commit de fusion à deux parents, `b79d1e0` (cette branche) et `ee1c0dc` (demande n° 19, qui contient
+  `main` et les demandes n° 13, 14, 16, 17 et 18), calculé depuis leur vrai point commun, `d6151ba`. Le nom a d'abord
+  été remplacé des deux côtés : 33 fichiers en conflit au lieu de 52, tous relus à la main.
+- **Raison** : l'historique des deux versions reste lisible, aucun commit n'est réécrit, et la fusion future dans `main`
+  n'aura pas à régler les mêmes conflits.
+
+### Quand les deux versions se contredisaient
+
+- **Positions GPS** : le dessin d'un tracé est calculé dans le navigateur. Ni latitude ni longitude ne sont envoyées, à
+  l'import comme pendant le suivi en direct ; les zones de confidentialité s'appliquent, et 200 m sont retirés au
+  départ et à l'arrivée. L'autre version envoyait la trace au serveur, qui n'en gardait qu'un dessin ; c'est moins
+  protecteur, et la politique disait déjà le contraire.
+- **Migration de la langue des accords** : elle devient la 0018. L'autre version avait déjà une migration 0009,
+  peut-être appliquée à sa base d'aperçu ; la nôtre n'a jamais quitté les bases d'essai.
+- **Accords** : le nouveau nom change le texte de l'accord « santé » et de l'avertissement du coaching. Les deux portent
+  donc une nouvelle version, `2026-12-22`.
+- **Couleurs** : les deux palettes de l'autre version sont gardées, la sombre par défaut. Le bouton du haut de page les
+  échange, et le choix reste dans le navigateur.
+- **Taille des envois** : une seule limite, 1 Mo par formulaire, avec une réponse 413 lisible au-delà. Un dessin de
+  tracé pèse quelques kilo-octets : la limite plus haute de l'autre version ne sert plus.
+- **Modifier un plan** : la personne coche une case pour confirmer que le nouveau contenu remplace l'ancien. Cette règle
+  vient de l'autre version ; elle vaut maintenant dans les deux langues.
+- **Santé et réseau** : « Nutrition sportive » et « Réseau de professionnels » sont des pages de contenu comme les
+  autres fiches de santé, avec leur traduction. Les mentions internes « V2 » et « V3 » n'y sont plus.
+
+### Corrigé en réunissant
+
+- **En-tête** : à 1280 px, le bouton « Coaching 35 $ » sortait de l'écran, et le menu touchait le bord à toutes les
+  largeurs au-dessus. L'entrée « Coaching » du menu menait à la même page que ce bouton, juste à côté : elle n'est plus
+  dans la barre, et reste dans le menu du téléphone. Sous 1240 px, le menu passe derrière son bouton.
+- **Suivi en direct** : la distance parcourue pendant une pause était comptée ; elle ne l'est plus, et le dessin
+  s'interrompt au même endroit. Le point de départ compte dès le lancement du chronomètre.
+- **Charge de la semaine** : une semaine à peine commencée était comparée à une semaine entière, et passait donc pour un
+  allègement. La comparaison s'arrête maintenant au même jour.
+- **Accueil** : le titre anglais de la page française est traduit ; la semaine type est présentée comme un exemple.
+- **Aujourd'hui** : la page annonçait un coach qui prépare la semaine, même sans coach. Elle ne le dit plus que pour un
+  suivi actif.
+- **Prix dans les données lues par les moteurs de recherche** : il n'est donné que si le paiement est ouvert.
+- **Onglets du bas, sur téléphone** : à 320 px, « Performance » recouvrait « Plan ». Chaque onglet a maintenant la
+  largeur de son nom, et le reste de la place est partagé.
+- **Thème clair sur la page introuvable** : Next.js la dessine dans le navigateur, sans exécuter le script qui pose le
+  thème avant l'affichage ; elle restait sombre. Le bouton de thème relit maintenant le choix gardé.
+- **Nombres et mots composés** : « 1 000 m » et « Entraîne-toi » ne se coupent plus en fin de ligne à l'accueil, et une
+  charge de quatre chiffres s'écrit à la manière de la langue (« 1 261 », “1,261”).
+
+### Non repris de l'autre version
+
+- **Photo d'accueil** (`public/images/coureur-hero.jpg`) : ni source ni licence avec le fichier, alors que le site dit
+  n'utiliser aucune photo de tiers.
+- **Piste animée** (`components/scene/`) : aucune page ne l'affichait.
+- **« Athlète international depuis 2015 »** : aucune source. La page Athlète et coach garde son palmarès « à valider ».
+- **Lecture des sorties de tous les athlètes d'un coach en une fois** (`suiviDesAthletes`) : l'espace coach donne déjà
+  ces chiffres à l'ouverture de chaque suivi.
+
+### Contrôle
+
+- **Parcours ajoutés** : le suivi en direct, avec une position et une heure simulées (distance, pause, position refusée,
+  aucune coordonnée envoyée) ; les pages « Espaces », la nutrition et le réseau dans les deux langues ; l'en-tête de 320
+  à 1920 px ; le choix du thème, gardé d'une visite à l'autre. Une position simulée ne remplace pas un essai dehors avec
+  un téléphone, demandé par la liste de mise en ligne.
+- **Contrastes** : chaque écran déjà contrôlé l'est maintenant dans les deux thèmes, et pas seulement dans celui de
+  départ.
+- **Textes qui se chevauchent** : chaque écran contrôlé le vérifie aussi. Le contrôle précédent voyait un texte coupé,
+  pas un texte écrit sur un autre ; c'est ce qui avait laissé passer la barre d'onglets.
+- **Suite** : ce qui reste à aligner est dans `docs/plan-de-fusion.md`, section 4.
+- **Retour arrière** : la version d'avant la réunion reste au commit `b79d1e0`. Une base passée aux migrations 0009 à
+  0018 demande la sauvegarde prise avant pour revenir.

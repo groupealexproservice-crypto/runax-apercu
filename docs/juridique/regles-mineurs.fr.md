@@ -2,12 +2,12 @@
 
 > **Brouillon à faire relire par un juriste. Ne pas publier tel quel.**
 > Version de travail du 13 décembre 2026, écrite à partir de ce que fait le code. Les passages `[À COMPLÉTER : …]` ou
-> `[À DÉCIDER : …]` sont à trancher par RUNAX ; les notes « Note pour le juriste » signalent un point à vérifier.
+> `[À DÉCIDER : …]` sont à trancher par BENEX ATHLETIC ; les notes « Note pour le juriste » signalent un point à vérifier.
 > Version anglaise : `minors-policy.en.md`.
 
 ## 1. Principe
 
-RUNAX n'est pas destiné aux enfants. Pour créer un compte, il faut avoir l'âge minimal fixé pour son pays ou sa région
+BENEX ATHLETIC n'est pas destiné aux enfants. Pour créer un compte, il faut avoir l'âge minimal fixé pour son pays ou sa région
 de résidence, entre 13 et 16 ans. **Aucun consentement parental n'est prévu** : une personne qui n'a pas cet âge ne
 peut pas créer de compte, même avec l'accord d'un parent.
 
@@ -73,7 +73,7 @@ ans ou vise un pays inconnu.
 - À l'inscription, la personne choisit son pays ou sa région de résidence et entre sa date de naissance. Le serveur
   calcule l'âge en années révolues et le compare au minimum du pays.
 - Le formulaire ne dit pas d'avance quel âge est demandé. Après un refus, la date saisie n'est pas renvoyée dans le
-  formulaire, et le message indique l'âge requis : « RUNAX est ouvert à partir de 14 ans pour Canada — Québec. Vous ne
+  formulaire, et le message indique l'âge requis : « BENEX ATHLETIC est ouvert à partir de 14 ans pour Canada — Québec. Vous ne
   pouvez pas encore créer de compte. »
 - **La date de naissance n'est jamais gardée.** Le compte garde seulement le pays et l'âge minimal appliqué.
 - Aucune pièce d'identité n'est demandée. C'est une déclaration : rien n'empêche techniquement une nouvelle tentative
@@ -85,20 +85,23 @@ ans ou vise un pays inconnu.
 
 ## 4. Protections qui s'appliquent à tout le monde
 
-RUNAX ne garde pas la date de naissance : il ne sait donc pas quels membres sont mineurs. Les réglages par défaut sont
+BENEX ATHLETIC ne garde pas la date de naissance : il ne sait donc pas quels membres sont mineurs. Les réglages par défaut sont
 les plus protecteurs pour tous :
 
 - profil privé et sorties privées par défaut ; partager demande une action expresse et une adresse confirmée ;
 - rien n'est visible sans être connecté, et les pages de la communauté ne sont pas proposées aux moteurs de recherche ;
-- aucune position GPS n'est recueillie ni partagée, aucun suivi en direct ; les fichiers de montre sont lus dans le
-  navigateur, et le tracé affiché masque le début et la fin de la trace ;
-- aucune messagerie privée : les échanges se limitent aux commentaires sur les sorties partagées, visibles des membres
-  connectés ;
+- aucune position partagée, en direct ou après coup : le suivi en direct et les fichiers de montre sont lus dans le
+  navigateur, et seul un dessin du tracé sans latitude ni longitude, sans les 200 premiers et derniers mètres, peut être
+  gardé ;
+- pas de messagerie entre membres de la communauté : les échanges visibles se limitent aux commentaires sur les
+  sorties partagées. Un fil de suivi n'existe qu'entre un athlète et le coach qui lui est assigné ; l'équipe autorisée
+  peut le lire. Ce fil n'accepte ni photo ni vidéo ;
 - blocage et signalement sur chaque sortie, commentaire et profil ; modération faite par des personnes ;
 - aucune publicité, aucune mesure d'audience, aucun profilage, aucune recommandation automatique ;
 - la fréquence cardiaque n'est gardée qu'avec un accord exprès, et elle n'est visible que par la personne ;
-- un coach ne voit que le pseudo de l'athlète et les programmes qu'il rédige ; le suivi ne commence qu'après l'accord
-  de l'athlète.
+- un coach, après l'accord de l'athlète, voit le pseudo, les programmes, le profil de coureur écrit par l'athlète,
+  les alertes de charge (effort ressenti et durée) et le fil de ce suivi. Il ne voit ni la fréquence cardiaque ni la
+  position.
 
 ## 5. Ce qui reste à décider
 
@@ -120,7 +123,7 @@ minimal, présence ou accord d'un parent, décharge.]`
 
 ## 6. Si un enfant a créé un compte
 
-Si RUNAX apprend qu'un compte appartient à une personne sous l'âge minimal (signalement d'un parent, d'un membre ou
+Si BENEX ATHLETIC apprend qu'un compte appartient à une personne sous l'âge minimal (signalement d'un parent, d'un membre ou
 constat de l'équipe), le compte est supprimé et la personne ou son parent en est informé.
 
 L'équipe supprime le compte depuis la page d'administration « Comptes » (`app/administration/comptes/page.tsx`). Elle

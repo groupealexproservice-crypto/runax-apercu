@@ -274,7 +274,7 @@ describe('page d’une sortie partagée, dans chaque langue', () => {
       [
         'fr',
         [
-          'Cette sortie a été masquée par l’équipe RUNAX. Elle n’est plus visible des autres membres.',
+          'Cette sortie a été masquée par l’équipe BENEX ATHLETIC. Elle n’est plus visible des autres membres.',
           'Lire la décision et la contester',
           ...chiffres.fr,
           '—',
@@ -289,7 +289,7 @@ describe('page d’une sortie partagée, dans chaque langue', () => {
       [
         'en',
         [
-          'This run was hidden by the RUNAX team. It is no longer visible to other members.',
+          'This run was hidden by the BENEX ATHLETIC team. It is no longer visible to other members.',
           'Read the decision and appeal it',
           ...chiffres.en,
           '—',
@@ -318,7 +318,7 @@ describe('page d’une sortie partagée, dans chaque langue', () => {
       [
         'fr',
         'Supprimer ce commentaire',
-        'Masqué par RUNAX',
+        'Masqué par BENEX ATHLETIC',
         'Lire la décision',
         '15 juin 2026',
         '/mon-espace/moderation',
@@ -326,7 +326,7 @@ describe('page d’une sortie partagée, dans chaque langue', () => {
       [
         'en',
         'Delete this comment',
-        'Hidden by RUNAX',
+        'Hidden by BENEX ATHLETIC',
         'Read the decision',
         'June 15, 2026',
         '/en/mon-espace/moderation',

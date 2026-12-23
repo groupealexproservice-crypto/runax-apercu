@@ -4,14 +4,13 @@ Chaque point ci-dessous reste « à confirmer » tant qu'il n'est pas validé. R
 
 ## Décisions à prendre par RUNAX
 
-**Avant tout, le nom et la version** (22 décembre 2026) : ce dépôt contient deux versions de la plateforme, cette branche
-sous le nom RUNAX et `main` sous le nom BENEX ATHLETIC, chacune avec du travail que l'autre n'a pas. Laquelle des deux
-décisions vaut : celle du 13 décembre (« le nom reste RUNAX ») ou celle du 18 décembre, citée dans `main` ? Le domaine,
-l'adresse des courriels, les textes juridiques et la fusion en dépendent (`docs/plan-de-fusion.md` ;
-`docs/mise-en-ligne.md`, point 1.1).
+**Décidé le 22 décembre 2026** : le nom public est BENEX ATHLETIC, et les deux versions de la plateforme sont réunies sous
+ce nom sur la branche de travail ; le coaching coûte 35 $ CA par mois, avant taxes, à la place de 109 $ et 199 $
+(`docs/decisions.md`, « Réunion des deux versions »). Restent à choisir le nom de domaine et l'adresse des courriels
+(`docs/mise-en-ligne.md`, point 1.1).
 
 1. **Palmarès et titres** : voir « Coach et palmarès » ci-dessous.
-2. **Prix** : l'abonnement est affiché à 35 $ CA HT par mois, taxes en sus. Les offres de coaching déjà définies (109 $ et 199 $ CAD par mois) et les formations (129 $ CAD au plus) ne sont pas affichées sur le site. À trancher : le forfait de 35 $ remplace-t-il ces offres, ou s'y ajoute-t-il ? Aucun prix n'a été modifié.
+2. **Prix des formations** : 129 $ CA au plus, non affiché sur le site, rien n'est en vente. À confirmer avant toute vente. Si la boutique Shopify propose encore le coaching à 109 $ ou à 199 $, l'en retirer est un geste à faire dans la boutique : ce dépôt n'y touche pas.
 3. **Ancienne application** : garder seulement l'archive, ou restaurer certaines fonctions de l'ancienne version (défis, messages privés, connexions) ?
 4. **Hébergement d'un aperçu** : quel sous-domaine de test ? Un site Hostinger existant serait écrasé à chaque déploiement.
 5. **Contenus** : détails de la sortie gratuite de Montréal, nom et courriel du responsable de la protection des renseignements personnels, relecture juridique, relecture par un physiothérapeute.
@@ -48,7 +47,7 @@ l'adresse des courriels, les textes juridiques et la fusion en dépendent (`docs
   qui bloque l'inscription pendant 24 h dans ce navigateur) ?
 - **Comptes créés avant C1** : ils gardent l'âge minimal de 14 ans qu'ils avaient déclaré par case à cocher, sans pays.
   Faut-il leur demander leur pays et leur date de naissance à la prochaine connexion ?
-- **Textes d'accord** (`lib/domain/consentements.ts`, version `2026-12-13`) : « Fréquence cardiaque de mes sorties
+- **Textes d'accord** (`lib/domain/consentements.ts`, version `2026-12-22`) : « Fréquence cardiaque de mes sorties
   importées » et avertissement de responsabilité du coaching, en français et en anglais (même version ; chaque texte se
   lit et s'accepte dans la langue de la page, et chaque accord garde cette langue). À relire par le juriste ; toute
   modification d'un texte déjà présenté change la version et redemande l'accord. Le texte anglais n'a jamais été
@@ -89,7 +88,7 @@ l'adresse des courriels, les textes juridiques et la fusion en dépendent (`docs
 - Adresse de contact publique (`CONTACT_EMAIL`).
 - Lieu d'hébergement des données et transferts hors Québec.
 - Mentions santé : relecture par un physiothérapeute.
-- Positions GPS à l'import (C4), à faire confirmer par le juriste : le choix « utiliser ou non les positions » et les zones de confidentialité sont gardés dans le navigateur (`localStorage`), à la demande de la personne, sans passer par le bandeau de témoins, comme stockage strictement nécessaire à la fonction demandée ; aucune position n'est envoyée à RUNAX, donc aucune preuve du choix n'est gardée côté serveur. Défauts retenus : rien n'est coché d'avance, 200 m masqués au début et à la fin du tracé (`docs/conformite.md`).
+- Positions GPS à l'import (C4), à faire confirmer par le juriste : le choix « utiliser ou non les positions » et les zones de confidentialité sont gardés dans le navigateur (`localStorage`), à la demande de la personne, sans passer par le bandeau de témoins, comme stockage strictement nécessaire à la fonction demandée ; le choix lui-même n'est pas envoyé. Si la personne enregistre la sortie après avoir choisi d'utiliser les positions, le navigateur n'envoie qu'un dessin du tracé : aucune latitude ni longitude ne quitte l'appareil. Défauts retenus : rien n'est coché d'avance, 200 m retirés au départ et à l'arrivée (`docs/conformite.md`).
 - Application installable, à faire confirmer par le juriste : le service worker garde des fichiers techniques publics (page hors ligne, scripts, styles), sans donnée personnelle ni identifiant, et sans consentement préalable, comme stockage strictement nécessaire (Loi 25, RGPD, directive ePrivacy). Si un consentement est exigé, il ne sera enregistré qu'après accord ou une fois l'application installée (`docs/application-installable.md`).
 - Compte des tentatives (14 décembre 2026), à faire confirmer par le juriste : empreinte SHA-256 de l'adresse IP, du courriel saisi ou de l'identifiant du compte, sans clé secrète, gardée une heure au plus et exclue des sauvegardes. Une empreinte avec clé secrète (HMAC) est possible si elle est attendue (`docs/decisions.md`, « Limitation des tentatives partagée »).
 

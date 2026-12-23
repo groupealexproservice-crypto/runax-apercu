@@ -95,9 +95,7 @@ export function SelecteurLangue() {
   if (langues.length < 2) {
     return (
       <span className="lang-sw" aria-label={t('nav.languageLabel')}>
-        <strong>FR</strong>
-        <span aria-hidden="true">·</span>
-        <span title={t('labels.soon')}>EN</span>
+        <strong lang="fr-CA">FR</strong>
       </span>
     );
   }

@@ -62,6 +62,7 @@ export interface ProgrammeAthlete {
 /** Un athlète rattaché au coach : son pseudo et le nombre de programmes publiés. */
 export interface AthleteDeCoach {
   affectationId: string;
+  athleteId: string;
   athletePseudo: string;
   statut: StatutAffectation;
   proposeeLe: string;
@@ -79,6 +80,7 @@ export interface ProgrammeCoach {
 
 export interface EspaceCoach {
   affectationId: string;
+  athleteId: string;
   athletePseudo: string;
   programmes: ProgrammeCoach[];
 }
@@ -100,13 +102,13 @@ export interface AffectationEquipe {
   termineeLe: string | null;
 }
 
-const MESSAGE_EQUIPE = 'Accès réservé à l’équipe RUNAX.';
+const MESSAGE_EQUIPE = 'Accès réservé à l’équipe BENEX ATHLETIC.';
 const MESSAGE_SANS_PSEUDO = 'Aucun compte ne porte ce pseudo.';
 const MESSAGE_AFFECTATION = 'Cette affectation est introuvable ou déjà terminée.';
 const MESSAGE_DEJA_SUIVIE = 'Cette personne a déjà un coach ou une proposition en attente.';
 const COMPTE_SUPPRIME = 'compte supprimé';
 
-/** Seule l'équipe RUNAX peut accorder le rôle, proposer une affectation ou la terminer. */
+/** Seule l'équipe BENEX ATHLETIC peut accorder le rôle, proposer une affectation ou la terminer. */
 function exigerEquipe(vue: Vue): string {
   if (!vue.estAdmin || vue.usagerId === null) throw new ErreurMetier(MESSAGE_EQUIPE);
   return vue.usagerId;
@@ -419,6 +421,7 @@ export async function athletesDeCoach(coachId: string, options?: OptionsStockage
     return ouvertes
       .map((a) => ({
         affectationId: a.id,
+        athleteId: a.athleteId,
         athletePseudo: pseudoDe(a.athleteId),
         statut: a.statut,
         proposeeLe: a.proposeeLe,
@@ -449,7 +452,12 @@ export async function espaceCoachPour(
       }))
       .sort((x, y) => y.modifieLe.localeCompare(x.modifieLe));
     const pseudoDe = await pseudosDe(d, [affectation.athleteId], COMPTE_SUPPRIME);
-    return { affectationId, athletePseudo: pseudoDe(affectation.athleteId), programmes };
+    return {
+      affectationId,
+      athleteId: affectation.athleteId,
+      athletePseudo: pseudoDe(affectation.athleteId),
+      programmes,
+    };
   });
 }
 

@@ -11,24 +11,40 @@ import {
 import { creerSchemaDeTest, decrireSiPostgres, type SchemaDeTest } from './aide';
 
 const TABLES = [
+  'abonnements',
   'affectations',
+  'alertes_suivi',
   'avis_incidents',
+  'bilans_recuperation',
   'blocages',
   'bravos',
+  'challenge_participants',
+  'challenges',
+  'club_membres',
+  'clubs',
   'coachs',
   'commentaires',
   'consentements',
   'courriels',
   'decisions_moderation',
+  'evenement_participants',
   'evenements_audit',
+  'evenements_paiement',
+  'evenements_sportifs',
   'jetons',
   'limitation_tentatives',
+  'messages_coach',
   'plans_enregistres',
+  'preferences_rappels',
+  'profils_coureur',
   'programmes',
+  'rappels_envoyes',
   'schema_migrations',
   'sessions',
   'signalements',
+  'signalements_social',
   'sorties',
+  'syntheses_hebdo',
   'usagers',
 ];
 
@@ -41,7 +57,16 @@ const MIGRATIONS_DU_DEPOT = [
   '0006_avis_incident.sql',
   '0007_moderation_profils.sql',
   '0008_limitation_tentatives.sql',
-  '0009_langue_consentements.sql',
+  '0009_second_facteur.sql',
+  '0010_coeur_v1.sql',
+  '0011_abonnement_evenement.sql',
+  '0012_modules_academie.sql',
+  '0013_pilotage.sql',
+  '0014_traces_bilans.sql',
+  '0015_import_tours.sql',
+  '0016_prenom_passages.sql',
+  '0017_social.sql',
+  '0018_langue_consentements.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */
@@ -130,11 +155,11 @@ decrireSiPostgres('migrations sur PostgreSQL', () => {
     }
   });
 
-  it('la migration 0009 donne la langue française aux accords existants, puis exige la langue de chaque accord', async () => {
+  it('la migration 0018 donne la langue française aux accords existants, puis exige la langue de chaque accord', async () => {
     const client = await base.pool.connect();
     try {
-      // La base d'avant : les migrations jusqu'à la 0008, avec un accord donné et un accord retiré.
-      const migration = '0009_langue_consentements.sql';
+      // La base d'avant : les migrations jusqu'à la 0017, avec un accord donné et un accord retiré.
+      const migration = '0018_langue_consentements.sql';
       await rm(path.join(dossierEssai, migration));
       await appliquerMigrations(client, { dossier: dossierEssai });
       await client.query(

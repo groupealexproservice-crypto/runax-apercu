@@ -82,7 +82,7 @@ function decoderEntete(valeur: string): string {
     );
 }
 
-/** Message texte simple (une seule partie, comme ceux de RUNAX) : sujet et texte décodés. */
+/** Message texte simple (une seule partie, comme ceux de BENEX ATHLETIC) : sujet et texte décodés. */
 function decoder(message: MessageEcrit): CourrielCapte {
   const separation = message.brut.indexOf('\r\n\r\n');
   const entetes = message.brut.slice(0, separation).replace(/\r\n[ \t]+/g, ' ');

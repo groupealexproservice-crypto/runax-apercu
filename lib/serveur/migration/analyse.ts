@@ -573,6 +573,7 @@ function verifierContraintesPartielles(
   verifierConformite(analyse, collections);
   verifierModeration(analyse, collections);
   verifierChangementAdresse(analyse, collections);
+  verifierSecondFacteur(analyse, collections);
   verifierAvisIncidents(analyse, collections);
 }
 
@@ -621,6 +622,9 @@ function verifierConformite(analyse: Analyse, collections: Record<NomCollection,
           `Fréquence cardiaque attendue : un entier de ${FC_MIN} à ${FC_MAX} battements par minute.`,
         );
       }
+    }
+    if (typeof sortie.rpe === 'number' && !(Number.isInteger(sortie.rpe) && sortie.rpe >= 1 && sortie.rpe <= 10)) {
+      horsBornes(contexte, 'rpe', 'Effort ressenti attendu : un entier de 1 à 10, ou vide.');
     }
     if (typeof sortie.fcMoyenne === 'number' && typeof sortie.fcMax === 'number' && sortie.fcMax < sortie.fcMoyenne) {
       horsBornes(contexte, 'fcMax', 'Fréquence cardiaque maximale inférieure à la moyenne.');
@@ -810,6 +814,39 @@ function verifierMesuresProfil(
       'Sans présentation retirée, aucun texte de présentation n’est gardé.',
     );
   }
+}
+
+/**
+ * Second facteur (migration 0009) : secret et codes ensemble, ou rien. La date d'activation n'existe qu'avec un secret.
+ */
+function verifierSecondFacteur(analyse: Analyse, collections: Record<NomCollection, Record<string, unknown>[]>) {
+  collections.usagers.forEach((usager, position) => {
+    const contexte = contexteDe('usagers', position, usager);
+    const { secondFacteurSecret, secondFacteurCodes, secondFacteurActiveLe, secondFacteurDernierPas } = usager;
+    if (
+      secondFacteurSecret === undefined &&
+      secondFacteurCodes === undefined &&
+      secondFacteurActiveLe === undefined &&
+      secondFacteurDernierPas === undefined
+    ) {
+      return;
+    }
+    const secret = typeof secondFacteurSecret === 'string';
+    const codes = typeof secondFacteurCodes === 'string';
+    if (
+      secret !== codes ||
+      (typeof secondFacteurActiveLe === 'string' && !secret) ||
+      (typeof secondFacteurDernierPas === 'number' && !secret)
+    ) {
+      analyse.probleme(
+        contexte,
+        contexte.collection,
+        'secondFacteurSecret',
+        'incoherent',
+        'Le second facteur a un secret et des codes ensemble, ou rien. Il ne s’active qu’avec ce secret.',
+      );
+    }
+  });
 }
 
 /**

@@ -1,10 +1,10 @@
-/* RUNAX — en-tête, menu mobile, pied de page, Alex, bandeau de témoins */
+/* BENEX ATHLETIC — en-tête, menu mobile, pied de page, Alex, bandeau de témoins */
 
 .hdr {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(10, 10, 12, 0.92);
+  background: rgb(var(--voile) / 0.92);
   backdrop-filter: saturate(140%) blur(10px);
   -webkit-backdrop-filter: saturate(140%) blur(10px);
   border-bottom: 1px solid var(--line);
@@ -13,7 +13,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  background: linear-gradient(180deg, rgba(10, 10, 12, 0.85), rgba(10, 10, 12, 0));
+  background: linear-gradient(180deg, rgb(var(--voile) / 0.85), rgb(var(--voile) / 0));
   border-bottom-color: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -29,10 +29,6 @@
   display: block;
   padding: 6px 0;
 }
-.hdr__logo img {
-  width: 146px;
-  height: auto;
-}
 .hdr__nav {
   display: flex;
   gap: clamp(14px, 1.9vw, 28px);
@@ -40,7 +36,7 @@
   font-weight: 500;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: #d6d4cf;
+  color: var(--texte-doux);
 }
 .hdr__nav a {
   display: inline-block;
@@ -49,11 +45,11 @@
   white-space: nowrap;
 }
 .hdr__nav a:hover {
-  color: #fff;
+  color: var(--chalk);
 }
 .hdr__nav a[aria-current='page'],
 .hdr__nav a[data-active='true'] {
-  color: #fff;
+  color: var(--chalk);
   border-color: var(--accent);
 }
 .hdr__act {
@@ -81,8 +77,34 @@
   white-space: nowrap;
   padding: 10px 2px;
 }
+/* Changer de thème : un disque à moitié plein, avec son nom pour le lecteur d'écran ; en toutes lettres dans le menu. */
+.theme-bascule {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--chalk);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.theme-bascule:hover {
+  border-color: var(--chalk);
+}
+.theme-bascule svg {
+  flex: none;
+}
+.theme-bascule--texte {
+  padding: 0 18px;
+  justify-self: start;
+}
 .hdr__link:hover {
-  color: #fff;
+  color: var(--chalk);
 }
 .burger {
   display: none;
@@ -105,15 +127,15 @@
 .burger i + i {
   width: 16px;
 }
-/* La maquette dessine l'en-tête à 1440 px pour un visiteur. En dessous, et quand la personne est
-   connectée (« Mon espace » et « Se déconnecter » à droite), il se resserre pour tenir sur une ligne
-   sans sortir des marges. Mesuré de 320 à 1920 px, visiteur et connecté. */
+/* L'en-tête est dessiné à 1440 px pour un visiteur. En dessous, et quand la personne est connectée (« Mon espace » et
+   « Se déconnecter » à droite), il se resserre pour tenir sur une ligne sans sortir des marges. Mesuré de 320 à
+   1920 px, visiteur et connecté, dans les deux langues. */
 @media (max-width: 1439px) {
   .hdr__in {
     gap: clamp(16px, 2vw, 28px);
   }
-  .hdr__logo img {
-    width: clamp(112px, 10vw, 140px);
+  .hdr__logo .marque__nom {
+    font-size: 1.375rem;
   }
   .hdr__nav {
     gap: clamp(12px, 1.5vw, 22px);
@@ -175,7 +197,8 @@
     letter-spacing: 0.05em;
   }
 }
-@media (max-width: 1180px) {
+/* Sous 1240 px, les sept entrées du menu et les boutons ne tiennent plus sur une ligne en français. */
+@media (max-width: 1239px) {
   .hdr__nav,
   .hdr__act .hide-tab {
     display: none;
@@ -184,8 +207,8 @@
     display: inline-flex;
   }
 }
-/* Personne connectée : entre 1181 et 1320 px, la navigation passe dans le menu pour laisser la place
-   à « Mon espace » et « Se déconnecter », qui débordaient à 1181, 1200, 1240 et 1280 px. */
+/* Personne connectée : jusqu'à 1320 px, la navigation passe dans le menu pour laisser la place à « Mon espace » et
+   « Se déconnecter ». */
 @media (max-width: 1320px) {
   .hdr--connecte .hdr__nav {
     display: none;
@@ -198,9 +221,6 @@
   :root {
     --header-h: 64px;
   }
-  .hdr__logo img {
-    width: 118px;
-  }
   .hdr__act {
     gap: 12px;
   }
@@ -208,6 +228,9 @@
 @media (max-width: 520px) {
   .hdr__act .hide-sm {
     display: none;
+  }
+  .hdr__act {
+    gap: 8px;
   }
 }
 
@@ -263,11 +286,11 @@
 .menu-m nav a span {
   font-family: var(--font-display);
   font-size: 0.875rem;
-  color: var(--accent);
+  color: var(--accent-ink);
   letter-spacing: 0.14em;
 }
 .menu-m nav a[aria-current='page'] {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 .menu-m__foot {
   display: grid;
@@ -277,7 +300,7 @@
 
 /* Pied de page */
 .ftr {
-  background: #070708;
+  background: var(--pied);
   border-top: 1px solid var(--line);
   padding: clamp(48px, 7vw, 80px) 0 calc(28px + env(safe-area-inset-bottom));
   margin-top: 0;
@@ -288,8 +311,7 @@
   gap: 36px;
   padding-bottom: 44px;
 }
-.ftr__brand img {
-  width: 170px;
+.ftr__brand .marque {
   margin-bottom: 18px;
 }
 .ftr__tag {
@@ -326,7 +348,7 @@
   display: inline-block;
   padding: 6px 0;
   font-size: 0.875rem;
-  color: #cfcdc8;
+  color: var(--texte-doux);
   text-decoration: none;
   background: none;
   border: 0;
@@ -334,7 +356,7 @@
 }
 .ftr__col a:hover,
 .ftr__col button:hover {
-  color: #fff;
+  color: var(--chalk);
 }
 .ftr__bot {
   display: flex;
@@ -368,8 +390,8 @@
   padding: 0 18px;
   border-radius: var(--r-pill);
   border: 0;
-  background: var(--chalk);
-  color: var(--ink);
+  background: var(--inverse);
+  color: var(--inverse-text);
   font-weight: 600;
   font-size: 0.875rem;
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
@@ -382,7 +404,7 @@
 }
 .alex-fab small {
   font-weight: 500;
-  color: #55534e;
+  color: inherit;
 }
 @media (max-width: 520px) {
   .alex-fab small {
@@ -444,7 +466,7 @@ body:has(input:focus, select:focus, textarea:focus) .alex-fab {
   border-radius: 14px;
   font-size: 0.875rem;
   background: var(--accent-soft);
-  border: 1px solid rgba(255, 96, 56, 0.35);
+  border: 1px solid var(--accent-line);
   margin: 10px 0;
 }
 .alex-results {
@@ -493,7 +515,7 @@ body:has(input:focus, select:focus, textarea:focus) .alex-fab {
 }
 .cookie p {
   font-size: 0.875rem;
-  color: #cfcdc8;
+  color: var(--texte-doux);
 }
 .cookie__actions {
   display: grid;
@@ -555,4 +577,51 @@ body:has(input:focus, select:focus, textarea:focus) .alex-fab {
   margin-top: 4px;
   font-size: 0.8125rem;
   color: var(--muted);
+}
+.marque {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1;
+  color: inherit;
+}
+.marque__nom {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  font-size: 1.5rem;
+  white-space: nowrap;
+}
+.marque__sig {
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.espaces {
+  list-style: none;
+  padding: 0;
+  margin-top: 28px;
+}
+.bande-espaces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  list-style: none;
+  padding: 0;
+  margin: 32px 0 0;
+}
+.bande-espaces article {
+  height: 100%;
+  border-top: 2px solid var(--accent);
+}
+@media (max-width: 900px) {
+  .bande-espaces {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .bande-espaces {
+    grid-template-columns: 1fr;
+  }
 }

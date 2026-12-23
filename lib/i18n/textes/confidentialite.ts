@@ -1,10 +1,10 @@
 /**
  * Textes de Mon espace, troisième partie : confidentialité et données (page, accord « sante » et suppression du
  * compte), par langue. Même type dans les deux langues : un texte oublié ne compile pas, et tests/unit/langues.test.ts
- * vérifie qu'aucun n'est vide, que les marques « {nom} » sont les mêmes et que le français reprend mot pour mot les
- * textes d'avant la traduction. Le titre et le texte de l'accord lui-même sont versionnés à part
- * (lib/domain/consentements.ts), comme le mot à écrire pour supprimer le compte (lib/domain/comptes.ts) ; les réponses
- * des actions sont dans messages/*.json (« consents », « account »). Traduction à relire (docs/a-confirmer.md, point 7).
+ * vérifie qu'aucun n'est vide et que les marques « {nom} » sont les mêmes. Le titre et le texte de l'accord lui-même
+ * sont versionnés à part (lib/domain/consentements.ts), comme le mot à écrire pour supprimer le compte
+ * (lib/domain/comptes.ts) ; les réponses des actions sont dans messages/*.json (« consents », « account »). Traduction à
+ * relire (docs/a-confirmer.md, point 7).
  */
 import type { Locale } from '@/lib/i18n/locales';
 import type { Formes } from '@/lib/i18n/remplir';
@@ -70,7 +70,7 @@ const fr: TextesConfidentialite = {
     exportBouton: 'Télécharger mes données (JSON)',
     santeTitre: 'Données de santé',
     santeTexte:
-      'Les fichiers de montre contiennent souvent la fréquence cardiaque. RUNAX ne la garde qu’avec votre accord exprès, et elle n’est visible que par vous.',
+      'Les fichiers de montre contiennent souvent la fréquence cardiaque. BENEX ATHLETIC ne la garde qu’avec votre accord exprès, et elle n’est visible que par vous.',
     historiqueTitre: 'Historique de mes accords',
     historiqueAucun: 'Aucun accord particulier pour l’instant.',
     historiqueLegende: 'Accords donnés, avec la version du texte lu (dates à l’heure de Montréal)',
@@ -83,7 +83,7 @@ const fr: TextesConfidentialite = {
     visibilite: [
       'Vos sorties : seulement celles que vous partagez, avec leur titre, leurs chiffres et leurs notes.',
       'Votre profil : seulement s’il est public.',
-      'Aucune position GPS : les traces ne sont jamais conservées, seulement le résumé de la sortie.',
+      'Aucune position GPS et aucun dessin du tracé : seulement le résumé de la sortie.',
       'Aucune donnée de santé : la fréquence cardiaque n’est jamais montrée aux membres ni aux coachs.',
     ],
     suppressionTitre: 'Supprimer mon compte',
@@ -102,7 +102,8 @@ const fr: TextesConfidentialite = {
     aucunSuite: 'La fréquence cardiaque de vos fichiers n’est pas gardée.',
     texteChange:
       'Le texte a changé depuis votre accord. Relisez-le : pour que vos prochains imports gardent la fréquence cardiaque, donnez de nouveau votre accord.',
-    caseAccord: 'J’accepte que RUNAX garde la fréquence cardiaque de mes sorties importées, aux conditions ci-dessus.',
+    caseAccord:
+      'J’accepte que BENEX ATHLETIC garde la fréquence cardiaque de mes sorties importées, aux conditions ci-dessus.',
     donner: 'Donner mon accord',
     retraitTexte:
       'Retirer l’accord efface tout de suite la fréquence cardiaque de toutes vos sorties. Les sorties elles-mêmes restent dans votre journal.',
@@ -128,7 +129,7 @@ const en: TextesConfidentialite = {
     exportBouton: 'Download my data (JSON)',
     santeTitre: 'Health data',
     santeTexte:
-      'Watch files often contain heart rate. RUNAX keeps it only with your express consent, and it is visible only to you.',
+      'Watch files often contain heart rate. BENEX ATHLETIC keeps it only with your express consent, and it is visible only to you.',
     historiqueTitre: 'History of my consents',
     historiqueAucun: 'No specific consent yet.',
     historiqueLegende: 'Consents given, with the version of the text read (dates in Montréal time)',
@@ -141,7 +142,7 @@ const en: TextesConfidentialite = {
     visibilite: [
       'Your runs: only those you share, with their title, figures and notes.',
       'Your profile: only if it is public.',
-      'No GPS position: traces are never kept, only the summary of the run.',
+      'No GPS position and no drawing of the route: only the summary of the run.',
       'No health data: heart rate is never shown to members or coaches.',
     ],
     suppressionTitre: 'Delete my account',
@@ -160,7 +161,7 @@ const en: TextesConfidentialite = {
     aucunSuite: 'The heart rate in your files is not kept.',
     texteChange:
       'The text has changed since your consent. Read it again: for your next imports to keep heart rate, give your consent again.',
-    caseAccord: 'I agree that RUNAX keeps the heart rate of my imported runs, under the conditions above.',
+    caseAccord: 'I agree that BENEX ATHLETIC keeps the heart rate of my imported runs, under the conditions above.',
     donner: 'Give my consent',
     retraitTexte:
       'Withdrawing consent immediately erases the heart rate of all your runs. The runs themselves stay in your log.',

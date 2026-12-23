@@ -2,17 +2,18 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import manifest from '@/app/manifest';
+import { COULEUR_BARRE, THEME_PAR_DEFAUT } from '@/lib/theme';
 import nextConfig from '@/next.config';
 import { dimensionsPng, FICHIERS_PUBLICS, ICONES } from '../../scripts/marque.mjs';
 
 /**
  * Application installable (A5) : manifeste, icônes produites depuis le logo officiel, page hors ligne statique,
- * interrupteur de secours et en-tête Permissions-Policy inchangé (géolocalisation toujours bloquée).
+ * interrupteur de secours et en-tête Permissions-Policy : la géolocalisation n'est permise que sur ce site.
  */
 
 const RACINE = process.cwd();
 const PERMISSIONS_ATTENDUES =
-  'camera=(), microphone=(), geolocation=(), payment=(), usb=(), screen-wake-lock=(self), interest-cohort=()';
+  'camera=(), microphone=(), geolocation=(self), payment=(), usb=(), screen-wake-lock=(self), interest-cohort=()';
 
 function lire(chemin: string): string {
   return readFileSync(join(RACINE, chemin), 'utf8');
@@ -21,16 +22,17 @@ function lire(chemin: string): string {
 describe('Manifeste de l’application', () => {
   const m = manifest();
 
-  it('garde le nom RUNAX et des adresses relatives, sans domaine figé', () => {
-    expect(m.name).toBe('RUNAX');
-    expect(m.short_name).toBe('RUNAX');
+  it('garde le nom BENEX ATHLETIC et des adresses relatives, sans domaine figé', () => {
+    expect(m.name).toBe('BENEX ATHLETIC');
+    expect(m.short_name).toBe('BENEX ATHLETIC');
     expect(m.id).toBe('/');
     expect(m.start_url).toBe('/');
     expect(m.scope).toBe('/');
     expect(m.display).toBe('standalone');
     expect(m.lang).toBe('fr-CA');
-    expect(m.theme_color).toBe('#0a0a0c');
-    expect(m.background_color).toBe('#0a0a0c');
+    // La barre et l'écran de démarrage ont le fond du thème de départ (lib/theme.ts).
+    expect(m.theme_color).toBe(COULEUR_BARRE[THEME_PAR_DEFAUT]);
+    expect(m.background_color).toBe(COULEUR_BARRE[THEME_PAR_DEFAUT]);
     expect(JSON.stringify(m)).not.toMatch(/https?:|runax\.ca|www\./);
   });
 

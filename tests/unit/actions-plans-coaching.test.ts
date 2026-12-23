@@ -16,6 +16,8 @@ const etat = vi.hoisted(() => ({
   /** Appels reçus par le serveur : nom de la fonction, puis ses arguments. */
   appels: [] as unknown[][],
   erreur: null as Error | null,
+  /** Plan rendu par la lecture d'un plan de la personne connectée. */
+  plan: null as unknown,
 }));
 
 /** Fonction du serveur : note son appel et échoue si une erreur est prévue. */
@@ -42,6 +44,10 @@ vi.mock('@/lib/serveur/plans-enregistres', () => ({
   modifierPlanDe: serveur('modifier'),
   dupliquerPlanDe: serveur('dupliquer', { id: 'plan-copie' }),
   supprimerPlanDe: serveur('supprimer'),
+  ajouterSeanceStructuree: serveur('ajouterSeance'),
+  deciderAllure: serveur('decider'),
+  proposerAllure: serveur('proposerAllure'),
+  planDe: async () => etat.plan,
 }));
 vi.mock('@/lib/serveur/coaching', () => ({
   accorderRoleCoach: serveur('accorderRole', 'test-coach'),
@@ -62,7 +68,15 @@ vi.mock('next/navigation', async (importOriginal) => ({
   },
 }));
 
-const { dupliquerMonPlan, modifierMonPlan, supprimerMonPlan } = await import('@/lib/actions/plans');
+const {
+  ajouterSeanceAuPlan,
+  comparerSeance,
+  deciderProposition,
+  dupliquerMonPlan,
+  modifierMonPlan,
+  proposerEcartCoach,
+  supprimerMonPlan,
+} = await import('@/lib/actions/plans');
 const { proposerAffectationEquipe, repondreProposition, terminerMonSuivi } = await import('@/lib/actions/coaching');
 const { ErreurMetier } = await import('@/lib/serveur/erreurs');
 
@@ -89,6 +103,7 @@ beforeEach(() => {
   etat.usager = { id: 'compte-test', estAdmin: false };
   etat.appels.length = 0;
   etat.erreur = null;
+  etat.plan = null;
 });
 
 describe('« Mes plans » : modifier, dupliquer et supprimer dans la langue de la page', () => {
@@ -100,6 +115,7 @@ describe('« Mes plans » : modifier, dupliquer et supprimer dans la langue de l
     semaines: '8',
     sortieLongueJour: '0',
     dureeDepartMin: '60',
+    validationAthlete: 'oui',
   };
   const PARAMETRES: ParametresPlan = {
     discipline: 'route',
@@ -136,6 +152,21 @@ describe('« Mes plans » : modifier, dupliquer et supprimer dans la langue de l
       });
       etat.erreur = ErreurMetier.traduite('plan.notFound');
       expect(await modifierMonPlan({}, formulaire(CHAMPS, ['0', '3'])), langue).toEqual({ message: introuvable });
+    }
+    expect(etat.appels).toEqual([]);
+  });
+
+  it('modifier : sans la case qui valide la modification, rien n’est écrit, dans chaque langue', async () => {
+    for (const [langue, message] of [
+      ['fr', 'Cochez la case pour valider cette modification avant de l’enregistrer.'],
+      ['en', 'Tick the box to confirm this change before saving it.'],
+    ] as const) {
+      etat.langue = langue;
+      for (const validationAthlete of ['', 'non', 'on']) {
+        expect(await modifierMonPlan({}, formulaire({ ...CHAMPS, validationAthlete }, ['0', '3'])), langue).toEqual({
+          message,
+        });
+      }
     }
     expect(etat.appels).toEqual([]);
   });
@@ -200,6 +231,183 @@ describe('« Mes plans » : modifier, dupliquer et supprimer dans la langue de l
     await expect(modifierMonPlan({}, formulaire(CHAMPS, ['0', '3']))).rejects.toThrow(/^panne imprévue$/);
     await expect(dupliquerMonPlan(formulaire({ planId: 'plan-test' }))).rejects.toThrow(/^panne imprévue$/);
     await expect(supprimerMonPlan(formulaire({ planId: 'plan-test' }))).rejects.toThrow(/^panne imprévue$/);
+  });
+});
+
+describe('séances à répétitions d’un plan et écart d’allure, dans la langue de la page', () => {
+  /** Champs renvoyés avec un refus : React vide le formulaire après l'action. */
+  const SAISIE = { localDay: '2027-03-02', count: '2', metres: '1000', recoverySeconds: '120', target: '5:00' };
+  const SEANCE = { planId: 'plan-test', ...SAISIE };
+
+  it('ajouter une séance : session fermée ou séance refusée, la réponse suit la langue et rend la saisie', async () => {
+    for (const [langue, connexion, refus] of [
+      ['fr', 'Connectez-vous pour ajouter une séance.', 'Indiquez une date réelle et une allure en m:ss ou h:mm:ss.'],
+      ['en', 'Sign in to add a session.', 'Enter a real date and a pace written as m:ss or h:mm:ss.'],
+    ] as const) {
+      etat.langue = langue;
+      etat.usager = null;
+      etat.erreur = null;
+      expect(await ajouterSeanceAuPlan({}, formulaire(SEANCE)), langue).toEqual({
+        message: connexion,
+        valeurs: SAISIE,
+      });
+      etat.usager = { id: 'compte-test', estAdmin: false };
+      etat.erreur = ErreurMetier.traduite('plan.sessions.dateOrPace');
+      expect(await ajouterSeanceAuPlan({}, formulaire(SEANCE)), langue).toEqual({ message: refus, valeurs: SAISIE });
+    }
+    expect(etat.appels).toEqual([]);
+  });
+
+  it('ajouter une séance : le serveur reçoit les champs, jamais un plan construit par le navigateur', async () => {
+    const envoi = formulaire({ ...SEANCE, plan: '{"seancesStructurees":[]}' });
+    expect(await ajouterSeanceAuPlan({}, envoi)).toEqual({
+      reussi: true,
+      message: 'Séance ajoutée. Aucune allure n’a été modifiée automatiquement.',
+    });
+    expect(etat.appels).toEqual([['ajouterSeance', 'compte-test', 'plan-test', SAISIE]]);
+  });
+
+  it('comparer : un temps par répétition ; l’écart est donné répétition par répétition, et rien n’est enregistré', async () => {
+    const travail = (rep: number) => ({ phase: 'work', rep, metres: 1000, targetSecKm: 300 });
+    etat.plan = {
+      plan: {
+        seancesStructurees: [
+          {
+            status: 'planned',
+            localDay: '2027-03-02',
+            index: 0,
+            blocks: [travail(1), { phase: 'recovery', seconds: 120 }, travail(2)],
+          },
+        ],
+      },
+    };
+    const comparer = (temps: string, index = '0') =>
+      comparerSeance({}, formulaire({ planId: 'plan-test', index, temps }));
+    for (const [langue, connexion, absente, compte, format, resultat] of [
+      [
+        'fr',
+        'Connectez-vous pour comparer une séance.',
+        'Cette séance est introuvable.',
+        'Indiquez un temps par répétition, séparés par des virgules.',
+        'Chaque temps doit être en m:ss ou h:mm:ss.',
+        'répétition 1 : 4:50 /km, écart -10 s/km · répétition 2 : 5:05 /km, écart +5 s/km',
+      ],
+      [
+        'en',
+        'Sign in to compare a session.',
+        'This session cannot be found.',
+        'Enter one time per repetition, separated by commas.',
+        'Each time must be written as m:ss or h:mm:ss.',
+        'repetition 1: 4:50 /km, difference -10 s/km · repetition 2: 5:05 /km, difference +5 s/km',
+      ],
+    ] as const) {
+      etat.langue = langue;
+      etat.usager = null;
+      expect(await comparer('4:50, 5:05'), langue).toEqual({ message: connexion, valeurs: { temps: '4:50, 5:05' } });
+      etat.usager = { id: 'compte-test', estAdmin: false };
+      expect(await comparer('4:50, 5:05', '3'), langue).toEqual({
+        message: absente,
+        valeurs: { temps: '4:50, 5:05' },
+      });
+      expect(await comparer('4:50'), langue).toEqual({ message: compte, valeurs: { temps: '4:50' } });
+      expect(await comparer('4:50, vite'), langue).toEqual({ message: format, valeurs: { temps: '4:50, vite' } });
+      expect(await comparer('4:50, 5:05'), langue).toEqual({
+        reussi: true,
+        message: resultat,
+        valeurs: { temps: '4:50, 5:05' },
+      });
+    }
+    // Le plan d'une autre personne est introuvable, comme un plan supprimé.
+    etat.plan = null;
+    etat.langue = 'fr';
+    expect((await comparer('4:50, 5:05')).message).toBe('Cette séance est introuvable.');
+    expect(etat.appels).toEqual([]);
+  });
+
+  it('décider d’un écart : seul un choix clair est transmis ; accepter et refuser ont chacun leur réponse', async () => {
+    const decider = (decision: string) => deciderProposition({}, formulaire({ planId: 'plan-test', decision }));
+    for (const [langue, connexion, choix, accepte, refuse, depasse] of [
+      [
+        'fr',
+        'Connectez-vous pour décider.',
+        'Choisissez d’accepter ou de refuser.',
+        'Écart appliqué aux séances prévues après aujourd’hui.',
+        'Proposition refusée. Le plan est inchangé.',
+        'Cette proposition ne correspond plus à la version du plan.',
+      ],
+      [
+        'en',
+        'Sign in to decide.',
+        'Choose to accept or decline.',
+        'Pace change applied to the sessions planned after today.',
+        'Suggestion declined. The plan is unchanged.',
+        'This suggestion no longer matches the version of the plan.',
+      ],
+    ] as const) {
+      etat.langue = langue;
+      etat.erreur = null;
+      etat.usager = null;
+      expect(await decider('accepter'), langue).toEqual({ message: connexion });
+      etat.usager = { id: 'compte-test', estAdmin: false };
+      for (const inconnu of ['', 'oui']) expect(await decider(inconnu), langue).toEqual({ message: choix });
+      expect(etat.appels, langue).toEqual([]);
+      expect(await decider('accepter'), langue).toEqual({ reussi: true, message: accepte });
+      expect(await decider('refuser'), langue).toEqual({ reussi: true, message: refuse });
+      expect(etat.appels.splice(0), langue).toEqual([
+        ['decider', 'compte-test', 'plan-test', true],
+        ['decider', 'compte-test', 'plan-test', false],
+      ]);
+      etat.erreur = ErreurMetier.traduite('plan.sessions.outdated');
+      expect(await decider('accepter'), langue).toEqual({ message: depasse });
+    }
+  });
+
+  it('proposer un écart : la virgule est lue comme un point, un refus rend la saisie, et l’athlète garde la décision', async () => {
+    const proposer = (deltaSecKm: string) =>
+      proposerEcartCoach({}, formulaire({ affectationId: 'affectation-test', planId: 'plan-test', deltaSecKm }));
+    for (const [langue, connexion, envoyee, refus] of [
+      [
+        'fr',
+        'Connectez-vous pour proposer un écart.',
+        'Proposition envoyée. L’athlète doit l’accepter ou la refuser.',
+        'Indiquez un écart d’allure entre -60 et 60 secondes par kilomètre, différent de zéro.',
+      ],
+      [
+        'en',
+        'Sign in to suggest a pace change.',
+        'Suggestion sent. The athlete must accept or decline it.',
+        'Enter a pace change between -60 and 60 seconds per kilometre, other than zero.',
+      ],
+    ] as const) {
+      etat.langue = langue;
+      etat.erreur = null;
+      etat.usager = null;
+      expect(await proposer('5'), langue).toEqual({
+        message: connexion,
+        valeurs: { planId: 'plan-test', deltaSecKm: '5' },
+      });
+      etat.usager = { id: 'coach-test', estAdmin: false };
+      expect(await proposer('-7,5'), langue).toEqual({ reussi: true, message: envoyee });
+      expect(etat.appels.splice(0), langue).toEqual([
+        ['proposerAllure', 'coach-test', 'affectation-test', 'plan-test', -7.5],
+      ]);
+      etat.erreur = ErreurMetier.traduite('plan.sessions.delta', { max: 60 });
+      expect(await proposer('90'), langue).toEqual({
+        message: refus,
+        valeurs: { planId: 'plan-test', deltaSecKm: '90' },
+      });
+    }
+  });
+
+  it('une panne n’est jamais présentée comme un refus', async () => {
+    etat.erreur = new Error('panne imprévue');
+    await expect(ajouterSeanceAuPlan({}, formulaire(SEANCE))).rejects.toThrow(/^panne imprévue$/);
+    await expect(deciderProposition({}, formulaire({ planId: 'plan-test', decision: 'accepter' }))).rejects.toThrow(
+      /^panne imprévue$/,
+    );
+    await expect(
+      proposerEcartCoach({}, formulaire({ affectationId: 'a', planId: 'plan-test', deltaSecKm: '5' })),
+    ).rejects.toThrow(/^panne imprévue$/);
   });
 });
 

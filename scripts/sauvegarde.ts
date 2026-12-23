@@ -287,7 +287,7 @@ async function suppressions(env: Env, lues: Map<string, string>): Promise<void> 
     // Un dossier vide ou mal désigné ferait croire que tous les comptes sont déjà absents.
     if (!existsSync(path.join(dossierCible, NOM_FICHIER))) {
       throw new ErreurSauvegarde(
-        `Aucune donnée RUNAX dans ce dossier (${NOM_FICHIER} absent) : rien n'a été fait.`,
+        `Aucune donnée BENEX ATHLETIC dans ce dossier (${NOM_FICHIER} absent) : rien n'a été fait.`,
         'cible',
       );
     }

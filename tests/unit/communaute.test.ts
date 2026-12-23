@@ -41,7 +41,7 @@ describe('fil communautaire', () => {
     expect(estDansLeFil(privee, membre(AUTRE), aucunBlocage)).toBe(false);
   });
 
-  it('retire une sortie masquée par RUNAX', () => {
+  it('retire une sortie masquée par BENEX ATHLETIC', () => {
     expect(estDansLeFil({ ...partagee, masquee: true }, membre(AUTRE), aucunBlocage)).toBe(false);
   });
 

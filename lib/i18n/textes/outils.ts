@@ -3,7 +3,7 @@
  * anglaise a le même type que la version française : un texte oublié ne compile pas, et tests/unit/langues.test.ts
  * vérifie qu'aucun n'est vide. Les bornes du minuteur viennent de lib/domain/intervalles.ts, les distances de
  * lib/domain/riegel.ts ; les nombres sont écrits à la manière de chaque langue par le code. Les marques « {n} » sont
- * remplacées par la page. Traduction à relire par RUNAX avant de publier l'anglais (docs/a-confirmer.md).
+ * remplacées par la page. Traduction à relire par BENEX ATHLETIC avant de publier l'anglais (docs/a-confirmer.md).
  */
 import type { Locale } from '@/lib/i18n/locales';
 

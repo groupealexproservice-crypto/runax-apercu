@@ -28,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   return (
     <>
       <PageHero
-        kicker="Équipe RUNAX"
+        kicker="Équipe BENEX ATHLETIC"
         title="Comptes"
         lead="Supprimer un compte à la place de la personne : enfant sous l’âge minimal, ou demande de suppression dont l’identité a été vérifiée."
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Comptes' }]}

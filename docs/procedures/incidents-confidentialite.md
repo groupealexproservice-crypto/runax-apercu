@@ -6,7 +6,7 @@
 
 Un **incident de confidentialité** est tout accès, toute utilisation ou toute communication d'un renseignement
 personnel que la loi n'autorise pas, ou sa perte, ou toute autre atteinte à sa protection (Loi 25 ; le RGPD parle de
-« violation de données à caractère personnel »). Exemples pour RUNAX : une base ou une sauvegarde lisible par un
+« violation de données à caractère personnel »). Exemples pour BENEX ATHLETIC : une base ou une sauvegarde lisible par un
 tiers, un mot de passe d'administration ou une clé divulgués, une sortie privée visible par d'autres membres à cause
 d'une erreur, un courriel de service envoyé à la mauvaise personne, la perte de données à la suite d'une panne.
 
@@ -19,7 +19,7 @@ d'une erreur, un courriel de service envoyé à la mauvaise personne, la perte d
 | Juriste                                         | `[À COMPLÉTER]`                                                      |
 | Hébergeur, fournisseur de la base, Amazon SES   | Assistance de chaque fournisseur : `[À COMPLÉTER à la souscription]` |
 
-Les contrats avec les fournisseurs doivent les obliger à prévenir RUNAX sans délai de tout incident qui touche ses
+Les contrats avec les fournisseurs doivent les obliger à prévenir BENEX ATHLETIC sans délai de tout incident qui touche ses
 données. `[À VÉRIFIER à la souscription]`
 
 ## 2. Délais à connaître
@@ -51,7 +51,7 @@ Choisir les mesures selon le cas ; noter chacune avec son heure.
 
 - **Sessions volées ou appareil perdu par un membre** : supprimer toutes les sessions de ce compte. La réinitialisation
   du mot de passe le fait déjà (toutes les sessions du compte sont révoquées).
-- **Adresse d'un compte changée sans la personne** (elle a reçu l'avis « L'adresse courriel de votre compte RUNAX a
+- **Adresse d'un compte changée sans la personne** (elle a reçu l'avis « L'adresse courriel de votre compte BENEX ATHLETIC a
   été changée » à son ancienne adresse) : elle rétablit elle-même cette adresse depuis le lien « Ce n'était pas moi »
   de l'avis, valable 7 jours ; elle choisit un nouveau mot de passe et toutes les sessions du compte sont fermées. Le
   changement supposait de connaître son mot de passe : lui conseiller de le changer partout où elle l'utilisait. Si la
@@ -86,10 +86,10 @@ Choisir les mesures selon le cas ; noter chacune avec son heure.
 
 Répondre par écrit, dans la fiche :
 
-1. Quels renseignements sont touchés ? Repères pour RUNAX (`docs/juridique/registre-traitements.fr.md`) : adresse
+1. Quels renseignements sont touchés ? Repères pour BENEX ATHLETIC (`docs/juridique/registre-traitements.fr.md`) : adresse
    courriel, pseudo, présentation, pays, sorties (dates, distances, durées, notes), **fréquence cardiaque** (donnée de
    santé, gardée seulement avec l'accord « sante »), accords, signalements et décisions de modération, données de
-   coaching. La date de naissance n'est jamais gardée ; les positions GPS ne sont jamais envoyées au serveur ; les mots
+   coaching. La date de naissance n'est jamais gardée ; un tracé gardé ne contient ni latitude ni longitude ; les mots
    de passe sont gardés sous forme d'empreinte (scrypt) et les sessions sous forme d'empreinte.
 2. Combien de personnes, dans quels pays (le pays de résidence est dans le compte) ? Y a-t-il des mineurs ?
 3. Qui a pu y accéder, et les renseignements ont-ils pu être utilisés ?
@@ -105,15 +105,15 @@ Le juriste valide la conclusion quand il y a un risque.
   Commission. `[À COMPLÉTER : lien et contenu exigé]`
 - **Autorités de l'Union** (risque) : dans les 72 heures. `[À CONFIRMER : autorité compétente]`
 - **Personnes concernées** (risque de préjudice sérieux ou risque élevé) : message simple, dans leur langue (la
-  langue des courriels du compte), qui dit ce qui s'est passé, quels renseignements sont touchés, ce que RUNAX a fait,
+  langue des courriels du compte), qui dit ce qui s'est passé, quels renseignements sont touchés, ce que BENEX ATHLETIC a fait,
   ce que la personne peut faire (changer son mot de passe ailleurs s'il était le même, se méfier des messages qui
-  imitent RUNAX) et qui contacter. Un message par personne, jamais une liste d'adresses visible. Outil : page
+  imitent BENEX ATHLETIC) et qui contacter. Un message par personne, jamais une liste d'adresses visible. Outil : page
   **Administration › Avis d'incident** (`/administration/avis`), réservée à l'équipe :
   1. **Écrire** le texte une fois, en français et en anglais, dans six rubriques : ce qui s'est passé ; date ou
-     période ; renseignements touchés ; conséquences possibles ; ce que RUNAX a fait ou va faire ; ce que la personne
+     période ; renseignements touchés ; conséquences possibles ; ce que BENEX ATHLETIC a fait ou va faire ; ce que la personne
      peut faire. Aucun renseignement sur une personne : le même texte part à tous les comptes visés. Les coordonnées
      s'ajoutent seules : la personne responsable de la protection des renseignements personnels
-     (`PRIVACY_OFFICER_NAME`, `PRIVACY_OFFICER_EMAIL`), à défaut l'adresse de contact de RUNAX (`CONTACT_EMAIL`).
+     (`PRIVACY_OFFICER_NAME`, `PRIVACY_OFFICER_EMAIL`), à défaut l'adresse de contact de BENEX ATHLETIC (`CONTACT_EMAIL`).
   2. **Choisir les comptes** : tous, ou une liste de pseudos ou d'adresses exactes (1 000 au plus). Une ligne qui ne
      correspond à aucun compte bloque la préparation : rien n'est gardé tant que la liste n'est pas corrigée.
   3. **Relire** la page de l'avis : le courriel tel qu'il partira dans chaque langue, et le nombre de comptes. La faire

@@ -1,0 +1,67 @@
+/**
+ * Charge d'entraînement à partir de l'effort ressenti (RPE, 1 à 10) et de la durée.
+ * La charge d'une séance est RPE × minutes. Les alertes comparent les 7 derniers jours aux 7 précédents.
+ */
+
+import { ajouterJoursIso } from './validation';
+
+export const RPE_MIN = 1;
+export const RPE_MAX = 10;
+export const RPE_ELEVE = 8;
+export const SEANCES_RPE_ELEVE = 2;
+/** Hausse qui déclenche une alerte quand la semaine précédente a déjà une charge. */
+export const HAUSSE_CHARGE = 1.3;
+
+export interface SeanceCharge {
+  date: string;
+  rpe: number | null;
+  dureeS: number;
+}
+
+export interface AlerteFatigue {
+  code: 'rpe-eleve' | 'charge-hausse';
+  message: string;
+}
+
+/** Charge de séance, en points. Null sans RPE. */
+export function chargeSeance(rpe: number | null, dureeS: number): number | null {
+  if (rpe === null || rpe < RPE_MIN || rpe > RPE_MAX || dureeS <= 0) return null;
+  return Math.round((rpe * dureeS) / 60);
+}
+
+function dansFenetre(date: string, debutExclus: string, finIncluse: string): boolean {
+  return date > debutExclus && date <= finIncluse;
+}
+
+function somme(seances: SeanceCharge[]): number {
+  return seances.reduce((total, seance) => total + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0);
+}
+
+/**
+ * Alertes de surcharge ou de fatigue sur les séances datées. `aujourdhui` est fourni par l'appelant.
+ * Aucune donnée de santé (fréquence cardiaque, position) n'entre dans le calcul.
+ */
+export function alertesFatigue(seances: readonly SeanceCharge[], aujourdhui: string): AlerteFatigue[] {
+  const veille = ajouterJoursIso(aujourdhui, -7);
+  const quinzaine = ajouterJoursIso(aujourdhui, -14);
+  const recentes = seances.filter((s) => dansFenetre(s.date, veille, aujourdhui));
+  const precedentes = seances.filter((s) => dansFenetre(s.date, quinzaine, veille));
+  const alertes: AlerteFatigue[] = [];
+  const elevees = recentes.filter((s) => s.rpe !== null && s.rpe >= RPE_ELEVE).length;
+  if (elevees >= SEANCES_RPE_ELEVE) {
+    alertes.push({
+      code: 'rpe-eleve',
+      message: `${elevees} séances à effort ressenti ${RPE_ELEVE} ou plus sur 7 jours.`,
+    });
+  }
+  const chargeRecente = somme(recentes);
+  const chargePrecedente = somme(precedentes);
+  const seancesNoteesAvant = precedentes.filter((s) => s.rpe !== null).length;
+  if (seancesNoteesAvant >= 2 && chargePrecedente > 0 && chargeRecente > chargePrecedente * HAUSSE_CHARGE) {
+    alertes.push({
+      code: 'charge-hausse',
+      message: `Charge des 7 derniers jours (${chargeRecente}) au-dessus de la semaine précédente (${chargePrecedente}).`,
+    });
+  }
+  return alertes;
+}

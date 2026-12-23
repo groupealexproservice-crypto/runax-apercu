@@ -1,5 +1,5 @@
 /**
- * Outils de l'équipe RUNAX sur les comptes, prévus par les procédures (docs/procedures/) :
+ * Outils de l'équipe BENEX ATHLETIC sur les comptes, prévus par les procédures (docs/procedures/) :
  *
  * - retrouver un compte par son pseudo ou par son adresse exacte, sans jamais lister les adresses ;
  * - supprimer un compte à la place de la personne (enfant sous l'âge minimal, demande dont l'identité a été vérifiée),
@@ -16,13 +16,13 @@ import { config } from '@/lib/config';
 import type { Vue } from '@/lib/domain/communaute';
 import { normaliserCourriel, normaliserPseudo } from '@/lib/domain/comptes';
 import { noterEvenement } from './audit';
-import { retirerCompte, type OptionsSuppressionCompte } from './comptes';
+import { couperAbonnementStripe, retirerCompte, type OptionsSuppressionCompte } from './comptes';
 import { maintenantDe, stockageDe, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import { ligneSuppression } from './journal-suppressions';
 import type { UsagerStocke } from './modele';
 
-const MESSAGE_EQUIPE = 'Accès réservé à l’équipe RUNAX.';
+const MESSAGE_EQUIPE = 'Accès réservé à l’équipe BENEX ATHLETIC.';
 
 /** Ce que l'équipe voit d'un compte avant de le supprimer : jamais son adresse ni son mot de passe. */
 export interface CompteTrouve {
@@ -98,6 +98,17 @@ export async function supprimerCompteParEquipe(
   if (compteId === acteurId) {
     throw new ErreurMetier('Pour supprimer votre propre compte, passez par Mon espace › Confidentialité et données.');
   }
+  const apercu = await stockageDe(options).lire((d) => d.usagers.parId(compteId));
+  if (!apercu) throw new ErreurMetier('Ce compte n’existe plus.');
+  if (faitPartieDeLEquipe(apercu, options)) {
+    throw new ErreurMetier(
+      'Ce compte fait partie de l’équipe : retirez d’abord son adresse de RUNAX_ADMIN_EMAILS, puis redémarrez.',
+    );
+  }
+  if (normaliserPseudo(confirmationPseudo) !== apercu.pseudoNormalise) {
+    throw new ErreurMetier('Le pseudo retapé ne correspond pas à celui du compte : rien n’a été supprimé.');
+  }
+  await couperAbonnementStripe(compteId, options);
   const maintenant = maintenantDe(options);
   const { pseudo, evenement } = await stockageDe(options).transaction(async (d) => {
     const usager = await d.usagers.parId(compteId, { verrouiller: true });

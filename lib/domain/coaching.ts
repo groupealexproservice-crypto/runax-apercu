@@ -1,10 +1,11 @@
 /**
  * Rôle coach sans paiement : règles pures, sans accès aux données ni à l'horloge.
  *
- * - Le rôle est accordé par l'équipe RUNAX, jamais à l'inscription.
+ * - Le rôle est accordé par l'équipe BENEX ATHLETIC, jamais à l'inscription.
  * - L'équipe rattache une athlète à un coach. L'affectation n'est active qu'après l'accord de l'athlète.
  * - Un programme n'est visible de l'athlète que publié, pendant une affectation active.
- * - Le coach ne voit que le pseudo de ses athlètes et les programmes qu'il a rédigés.
+ * - Le coach voit le pseudo, les programmes, le profil de coureur, les alertes de charge et le fil de suivi.
+ *   La fréquence cardiaque et la position n'entrent pas dans cet espace.
  */
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
@@ -124,6 +125,8 @@ export const AVIS_COACHING = {
   'programme-brouillon': 'Programme repassé en brouillon. L’athlète ne le voit plus.',
   'programme-publie': 'Programme publié. L’athlète le voit pendant que le suivi est actif.',
   'programme-archive': 'Programme archivé. L’athlète ne le voit plus.',
+  'alerte-validee': 'Alerte validée. L’athlète reçoit un message qui la cite. Aucun programme n’a changé.',
+  'alerte-ignoree': 'Alerte ignorée. L’athlète ne reçoit rien.',
 } as const;
 
 export type CodeAvisCoaching = keyof typeof AVIS_COACHING;
@@ -141,6 +144,8 @@ export const AVIS_COACHING_EN: Readonly<Record<CodeAvisCoaching, string>> = {
   'programme-brouillon': 'Program moved back to draft. The athlete no longer sees it.',
   'programme-publie': 'Program published. The athlete sees it while the coaching is active.',
   'programme-archive': 'Program archived. The athlete no longer sees it.',
+  'alerte-validee': 'Alert confirmed. The athlete gets a message that quotes it. No program has changed.',
+  'alerte-ignoree': 'Alert ignored. The athlete gets nothing.',
 };
 
 /**

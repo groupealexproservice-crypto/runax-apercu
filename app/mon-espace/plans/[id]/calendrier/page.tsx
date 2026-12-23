@@ -5,7 +5,11 @@ import { Lien } from '@/components/i18n/Langue';
 import { Badge } from '@/components/ui/Badge';
 import { PageHero } from '@/components/ui/PageHero';
 import { calendrierDuPlan, lundiDeLaSemaine } from '@/lib/domain/calendrier-plan';
+import { formaterKm } from '@/lib/domain/formats';
 import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
+import { comparerSeance, libelleComparaison } from '@/lib/domain/prevu-realise';
+import { formaterTemps } from '@/lib/domain/temps';
+import { dateDuJour } from '@/lib/domain/validation';
 import { intlLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
@@ -13,6 +17,7 @@ import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
 import { textesPlans } from '@/lib/i18n/textes/plans';
+import { journalDe } from '@/lib/serveur/journal';
 import { planDe } from '@/lib/serveur/plans-enregistres';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -48,6 +53,8 @@ export default async function Page({ params, searchParams }: Props) {
   const enregistre = await planDe(usager.id, id);
   if (!enregistre) notFound();
   const montre = planDansLaLangue(enregistre, langue);
+  const journal = await journalDe(usager.id);
+  const aujourdhui = dateDuJour(new Date());
 
   const saisie = typeof debut === 'string' ? debut : '';
   const lundi = saisie === '' ? null : lundiDeLaSemaine(saisie);
@@ -112,14 +119,23 @@ export default async function Page({ params, searchParams }: Props) {
                     })}
                   </p>
                   <ol>
-                    {semaine.seances.map((seance) => (
-                      <li key={seance.date}>
-                        <time dateTime={seance.date}>{jourLisible(seance.date, langue)}</time>
-                        {t.calendrier.avantSeance}
-                        <TexteDuPlan texte={seance.titre} langue={montre.langue} languePage={langue} /> ·{' '}
-                        {remplir(affichage.duree, { duree: seance.dureeMin })}
-                      </li>
-                    ))}
+                    {semaine.seances.map((seance) => {
+                      const { etat, dureeRealiseeS, distanceRealiseeM } = comparerSeance(seance, journal, aujourdhui);
+                      return (
+                        <li key={seance.date}>
+                          <time dateTime={seance.date}>{jourLisible(seance.date, langue)}</time>
+                          {t.calendrier.avantSeance}
+                          <TexteDuPlan texte={seance.titre} langue={montre.langue} languePage={langue} /> ·{' '}
+                          {remplir(affichage.duree, { duree: seance.dureeMin })} · {libelleComparaison(etat, langue)}
+                          {dureeRealiseeS !== null && distanceRealiseeM !== null
+                            ? ` · ${remplir(t.calendrier.realise, {
+                                duree: formaterTemps(dureeRealiseeS),
+                                km: formaterKm(distanceRealiseeM, langue),
+                              })}`
+                            : ''}
+                        </li>
+                      );
+                    })}
                   </ol>
                 </article>
               ))}

@@ -4,7 +4,7 @@ import { useActionState, useId } from 'react';
 import { Lien, useLangue, useT } from '@/components/i18n/Langue';
 import { ChampChoix, ChampTexte, ChampZone, MessageForm } from '@/components/ui/Champs';
 import type { EtatForm } from '@/lib/actions/formulaire';
-import { NOTES_MAX, TITRE_MAX, TYPES_SORTIE, libelleType, type SaisieSortie } from '@/lib/domain/sorties';
+import { NOTES_MAX, RESSENTI_MAX, TITRE_MAX, TYPES_SORTIE, libelleType, type SaisieSortie } from '@/lib/domain/sorties';
 
 export interface ValeursSortie extends Partial<SaisieSortie> {
   sortieId?: string;
@@ -97,6 +97,25 @@ export function FormulaireSortie({
         defaut={v.denivele ?? ''}
         erreur={e.denivele}
         inputMode="numeric"
+      />
+      <ChampTexte
+        id={`${id}-rpe`}
+        nom="rpe"
+        label={t('run.form.effort')}
+        defaut={v.rpe ?? ''}
+        erreur={e.rpe}
+        inputMode="numeric"
+        indice={t('run.form.effortHint')}
+      />
+      <ChampZone
+        id={`${id}-ressenti`}
+        nom="ressenti"
+        label={t('run.form.feeling')}
+        defaut={v.ressenti ?? ''}
+        erreur={e.ressenti}
+        maxLength={RESSENTI_MAX}
+        rows={3}
+        indice={t('run.form.feelingHint')}
       />
       <ChampZone
         id={`${id}-notes`}

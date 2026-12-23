@@ -1,5 +1,5 @@
 import { Lien } from '@/components/i18n/Langue';
-import { Logo } from '@/components/ui/Logo';
+import { Marque } from '@/components/ui/Marque';
 import { CookieSettingsButton } from '@/components/layout/CookieBanner';
 import { config } from '@/lib/config';
 import { dateDuJour } from '@/lib/domain/validation';
@@ -29,6 +29,7 @@ const colonnes: { titre: MessageKey; liens: { href: string; cle: MessageKey }[] 
     liens: [
       { href: '/athlete-et-coach', cle: 'footer.links.coach' },
       { href: '/communaute/sortie-montreal', cle: 'footer.links.montreal' },
+      { href: '/espaces', cle: 'footer.links.spaces' },
       { href: '/abonnement', cle: 'nav.subscription' },
       { href: '/faq', cle: 'footer.links.faq' },
       { href: '/contact', cle: 'footer.links.contact' },
@@ -56,7 +57,7 @@ export function SiteFooter({ langue }: { langue: Locale }) {
       <div className="wrap">
         <div className="ftr__top">
           <div className="ftr__brand">
-            <Logo width={170} alt="RUNAX" />
+            <Marque langue={langue} signature={false} />
             <p className="ftr__tag">{t('meta.tagline')}</p>
             <p>{t('footer.pitch')}</p>
           </div>
@@ -79,8 +80,6 @@ export function SiteFooter({ langue }: { langue: Locale }) {
           </span>
           <CookieSettingsButton />
           {config.indexable ? null : <span>{t('footer.preview')}</span>}
-          {/* Une fois l'anglais publié, le sélecteur de l'en-tête suffit : plus d'annonce « bientôt ». */}
-          {config.langues.length < 2 ? <span>{t('footer.language')}</span> : null}
         </div>
       </div>
     </footer>

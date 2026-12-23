@@ -1,10 +1,9 @@
 /**
  * Description des données du fichier JSON pour l'outil de migration (A2.5) : pour chaque collection, ses champs et leur
  * nature, ses clés uniques et ses références vers les comptes. Elle sert à l'analyse avant import et au calcul des
- * empreintes. Elle suit lib/serveur/modele.ts et db/migrations (0001 à 0007, puis 0009) ; un test vérifie qu'elle
- * correspond exactement aux champs relus dans PostgreSQL. La migration 0008 (compte des tentatives,
- * limitation_tentatives) n'ajoute rien au fichier : ce compte n'existe qu'en mémoire avec le fichier JSON, et ne se
- * migre pas.
+ * empreintes. Elle suit lib/serveur/modele.ts et db/migrations (0001 à 0018) ; un test vérifie qu'elle correspond
+ * exactement aux champs relus dans PostgreSQL. La migration 0008 (compte des tentatives, limitation_tentatives) n'ajoute
+ * rien au fichier : ce compte n'existe qu'en mémoire avec le fichier JSON, et ne se migre pas.
  *
  * Les contraintes partielles de la base (une seule affectation proposée ou active par athlète, un seul signalement
  * ouvert par personne et par cible, un seul accord actif par personne et par type, une seule décision de modération
@@ -19,6 +18,8 @@ import { STATUTS_AFFECTATION, STATUTS_PROGRAMME } from '@/lib/domain/coaching';
 import { TYPES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { locales } from '@/lib/i18n/locales';
 import { ETATS_DECISION, IDS_REGLES, STATUTS_CONTESTATION, TYPES_CIBLE_DECISION } from '@/lib/domain/moderation';
+import { STATUTS_ABONNEMENT } from '@/lib/domain/paiement';
+import { CODES_ALERTE, STATUTS_ALERTE } from '@/lib/domain/pilotage';
 import { LANGUES_COURRIEL, MODELES_COURRIEL, STATUTS_COURRIEL, TYPES_JETON } from '../modele';
 
 export type Nature =
@@ -29,7 +30,7 @@ export type Nature =
   | { type: 'date' }
   | { type: 'liste'; valeurs: readonly string[] }
   /** Objet JSON (plan enregistré, texte d'un avis d'incident) : colonne json, relue telle quelle. */
-  | { type: 'objet' }
+  | { type: 'objet'; nul?: true }
   | { type: 'identifiants' }
   | { type: 'commentaires' };
 
@@ -72,6 +73,7 @@ export const COLLECTIONS = {
       id: texte,
       pseudo: texte,
       pseudoNormalise: texte,
+      prenom: texte,
       courriel: texte,
       motDePasse: texte,
       profilPublic: booleen,
@@ -85,6 +87,10 @@ export const COLLECTIONS = {
       ageMinimum: nombre,
       courrielEnAttente: texteOuNul,
       courrielEnAttenteLe: horodatageOuNul,
+      secondFacteurSecret: texteOuNul,
+      secondFacteurCodes: texteOuNul,
+      secondFacteurActiveLe: horodatageOuNul,
+      secondFacteurDernierPas: nombreOuNul,
     },
     uniques: [['id'], ['courriel'], ['pseudoNormalise']],
     comptes: [],
@@ -109,6 +115,14 @@ export const COLLECTIONS = {
       notes: texte,
       fcMoyenne: nombreOuNul,
       fcMax: nombreOuNul,
+      cadenceMoyenne: nombreOuNul,
+      empreinteFichier: texteOuNul,
+      tours: { type: 'objet', nul: true },
+      passages: { type: 'objet', nul: true },
+      ressenti: texte,
+      rpe: nombreOuNul,
+      traceGps: { type: 'objet', nul: true },
+      traceMasquee: booleen,
       origine: liste(['saisie', 'fichier', 'strava']),
       partage: liste(['prive', 'membres']),
       partageLe: horodatageOuNul,
@@ -272,7 +286,7 @@ export const COLLECTIONS = {
       usagerId: texte,
       type: liste(TYPES_CONSENTEMENT),
       version: texte,
-      // Langue du texte lu (migration 0009).
+      // Langue du texte lu (migration 0018).
       langue: liste(locales),
       accordeLe: horodatage,
       retireLe: horodatageOuNul,
@@ -310,6 +324,230 @@ export const COLLECTIONS = {
     },
     uniques: [['id']],
     comptes: ['auteurId'],
+    identifiant: 'id',
+    facultative: true,
+  },
+  profils: {
+    champs: {
+      usagerId: texte,
+      discipline: texte,
+      objectif: texte,
+      niveau: texte,
+      volumeHebdoMin: nombre,
+      disponibilites: texte,
+      historique: texte,
+      misAJourLe: horodatage,
+      modulesTermines: texte,
+    },
+    uniques: [['usagerId']],
+    comptes: ['usagerId'],
+    identifiant: 'usagerId',
+    facultative: true,
+  },
+  abonnements: {
+    champs: {
+      usagerId: texte,
+      statut: liste(STATUTS_ABONNEMENT),
+      clientStripe: texteOuNul,
+      abonnementStripe: texteOuNul,
+      misAJourLe: horodatage,
+      evenementLe: horodatageOuNul,
+    },
+    uniques: [['usagerId']],
+    comptes: ['usagerId'],
+    identifiant: 'usagerId',
+    facultative: true,
+  },
+  evenementsPaiement: {
+    champs: {
+      id: texte,
+      typeEvenement: texte,
+      recuLe: horodatage,
+    },
+    uniques: [['id']],
+    comptes: [],
+    identifiant: 'id',
+    facultative: true,
+  },
+  messagesCoach: {
+    champs: {
+      id: texte,
+      athleteId: texte,
+      coachId: texte,
+      auteurId: texte,
+      texte: texte,
+      creeLe: horodatage,
+    },
+    uniques: [['id']],
+    comptes: ['athleteId', 'coachId', 'auteurId'],
+    identifiant: 'id',
+    facultative: true,
+  },
+  synthesesHebdo: {
+    champs: {
+      usagerId: texte,
+      fin: { type: 'date' },
+      seancesRpe: nombre,
+      charge: nombre,
+      suffisant: booleen,
+      calculeLe: horodatage,
+    },
+    uniques: [['usagerId', 'fin']],
+    comptes: ['usagerId'],
+    identifiant: 'usagerId',
+    facultative: true,
+  },
+  alertesSuivi: {
+    champs: {
+      id: texte,
+      athleteId: texte,
+      code: liste(CODES_ALERTE),
+      statut: liste(STATUTS_ALERTE),
+      fenetreFin: { type: 'date' },
+      detail: texte,
+      detecteeLe: horodatage,
+      decideeLe: horodatageOuNul,
+      motifDecision: texteOuNul,
+    },
+    uniques: [['id']],
+    comptes: ['athleteId'],
+    identifiant: 'id',
+    facultative: true,
+  },
+  bilansRecuperation: {
+    champs: {
+      athleteId: texte,
+      dateBilan: { type: 'date' },
+      fatigue: nombreOuNul,
+      sommeilMin: nombreOuNul,
+      qualiteSommeil: nombreOuNul,
+      note: texteOuNul,
+      saisiLe: horodatage,
+    },
+    uniques: [['athleteId', 'dateBilan']],
+    comptes: ['athleteId'],
+    identifiant: 'athleteId',
+    facultative: true,
+  },
+  preferencesRappels: {
+    champs: {
+      usagerId: texte,
+      actif: booleen,
+      delaiJours: nombre,
+      misAJourLe: horodatage,
+    },
+    uniques: [['usagerId']],
+    comptes: ['usagerId'],
+    identifiant: 'usagerId',
+    facultative: true,
+  },
+  rappelsEnvoyes: {
+    champs: {
+      id: texte,
+      usagerId: texte,
+      creeLe: horodatage,
+      luLe: horodatageOuNul,
+      motif: texte,
+    },
+    uniques: [['id']],
+    comptes: ['usagerId'],
+    identifiant: 'id',
+    facultative: true,
+  },
+  clubs: {
+    champs: {
+      id: texte,
+      nom: texte,
+      description: texte,
+      createurId: texte,
+      creeLe: horodatage,
+      masque: booleen,
+    },
+    uniques: [['id']],
+    comptes: ['createurId'],
+    identifiant: 'id',
+    facultative: true,
+  },
+  clubMembres: {
+    champs: {
+      clubId: texte,
+      usagerId: texte,
+      role: liste(['admin', 'membre']),
+      rejointLe: horodatage,
+    },
+    uniques: [['clubId', 'usagerId']],
+    comptes: ['usagerId'],
+    identifiant: 'clubId',
+    facultative: true,
+  },
+  challenges: {
+    champs: {
+      id: texte,
+      clubId: texteOuNul,
+      titre: texte,
+      description: texte,
+      debut: { type: 'date' },
+      fin: { type: 'date' },
+      createurId: texte,
+      creeLe: horodatage,
+      masque: booleen,
+    },
+    uniques: [['id']],
+    comptes: ['createurId'],
+    identifiant: 'id',
+    facultative: true,
+  },
+  challengeParticipants: {
+    champs: {
+      challengeId: texte,
+      usagerId: texte,
+      rejointLe: horodatage,
+    },
+    uniques: [['challengeId', 'usagerId']],
+    comptes: ['usagerId'],
+    identifiant: 'challengeId',
+    facultative: true,
+  },
+  evenementsSportifs: {
+    champs: {
+      id: texte,
+      titre: texte,
+      lieu: texte,
+      debutLe: { type: 'date' },
+      description: texte,
+      createurId: texte,
+      creeLe: horodatage,
+      masque: booleen,
+    },
+    uniques: [['id']],
+    comptes: ['createurId'],
+    identifiant: 'id',
+    facultative: true,
+  },
+  evenementParticipants: {
+    champs: {
+      evenementId: texte,
+      usagerId: texte,
+      rejointLe: horodatage,
+    },
+    uniques: [['evenementId', 'usagerId']],
+    comptes: ['usagerId'],
+    identifiant: 'evenementId',
+    facultative: true,
+  },
+  signalementsSocial: {
+    champs: {
+      id: texte,
+      signaleParId: texteOuNul,
+      cibleType: liste(['club', 'challenge', 'evenement']),
+      cibleId: texte,
+      motif: texte,
+      precision: texte,
+      creeLe: horodatage,
+      statut: liste(['ouvert', 'traite', 'classe']),
+    },
+    uniques: [['id']],
+    comptes: [],
     identifiant: 'id',
     facultative: true,
   },

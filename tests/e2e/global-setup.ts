@@ -22,6 +22,22 @@ const TABLES = [
   'consentements',
   'decisions_moderation',
   'avis_incidents',
+  'profils_coureur',
+  'abonnements',
+  'evenements_paiement',
+  'messages_coach',
+  'syntheses_hebdo',
+  'alertes_suivi',
+  'preferences_rappels',
+  'rappels_envoyes',
+  'bilans_recuperation',
+  'clubs',
+  'club_membres',
+  'challenges',
+  'challenge_participants',
+  'evenements_sportifs',
+  'evenement_participants',
+  'signalements_social',
 ];
 
 /**

@@ -35,8 +35,17 @@ import type {
   CommentaireStocke,
   ConsentementStocke,
   CourrielStocke,
+  AbonnementStocke,
   DecisionStockee,
   Donnees,
+  EvenementPaiementStocke,
+  MessageCoachStocke,
+  AlerteSuiviStockee,
+  PreferenceRappelStockee,
+  RappelEnvoyeStocke,
+  BilanRecuperationStocke,
+  SyntheseHebdoStockee,
+  ProfilCoureurStocke,
   JetonStocke,
   PlanStocke,
   ProgrammeStocke,
@@ -117,6 +126,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
       id: identifiant(),
       pseudo,
       pseudoNormalise: normaliserPseudo(pseudo),
+      prenom: '',
       courriel: `${pseudo.toLowerCase()}@example.test`,
       motDePasse: MOT_DE_PASSE_INUTILISABLE,
       profilPublic: i % 2 === 0,
@@ -131,6 +141,10 @@ export function genererDonneesFictives(graine = 1): Donnees {
       // Un compte a un changement d'adresse en cours : lien envoyé à la nouvelle adresse, pas encore ouvert.
       courrielEnAttente: i === 7 ? `${pseudo.toLowerCase()}-nouvelle@example.test` : null,
       courrielEnAttenteLe: i === 7 ? instant(96 * JOUR + 7 * MINUTE) : null,
+      secondFacteurSecret: null,
+      secondFacteurCodes: null,
+      secondFacteurActiveLe: null,
+      secondFacteurDernierPas: null,
     };
   });
   const u = (i: number) => (usagers[i] as UsagerStocke).id;
@@ -175,9 +189,17 @@ export function genererDonneesFictives(graine = 1): Donnees {
       dureeS: durees[i % durees.length] as number,
       deniveleM: i % 4 === 0 ? null : ([0, 12.5, 1_234.5, 10_000][i % 4] ?? null),
       notes: i === 1 ? `${'Notes fictives longues. '.repeat(42)}`.slice(0, 1_000) : texte(1_000),
+      ressenti: i % 5 === 0 ? 'Ressenti fictif, pour les tests.' : '',
+      rpe: i % 3 === 0 ? (i % 10) + 1 : null,
+      traceGps: null,
+      traceMasquee: false,
       // Fréquence cardiaque : seulement sur un fichier importé, et seulement avec un accord « sante » actif.
       fcMoyenne: origine === 'fichier' && RANGS_ACCORD_SANTE.has(auteur) ? 128 + (i % 23) : null,
       fcMax: origine === 'fichier' && RANGS_ACCORD_SANTE.has(auteur) ? 128 + (i % 23) + 31 : null,
+      cadenceMoyenne: null,
+      empreinteFichier: null,
+      tours: null,
+      passages: null,
       origine,
       partage: partagee ? 'membres' : 'prive',
       partageLe: partagee ? new Date(creeLe + 5 * MINUTE).toISOString() : null,
@@ -539,7 +561,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
     { ...courriel(10, 'avis-incident', 'en-attente', 4, 0), avisId: avisEnvoye.id },
   ];
 
-  // Consentements : accord santé actif, retiré, retiré puis redonné sur le texte anglais (migration 0009) ;
+  // Consentements : accord santé actif, retiré, retiré puis redonné sur le texte anglais (migration 0018) ;
   // avertissement du coaching lu par l'athlète qui a accepté ses coachs (une seule ligne active par type, même après
   // deux acceptations).
   const consentement = (
@@ -679,6 +701,86 @@ export function genererDonneesFictives(graine = 1): Donnees {
     }),
   );
 
+  const profils: ProfilCoureurStocke[] = [
+    {
+      usagerId: u(3),
+      discipline: 'route',
+      objectif: 'Objectif fictif : tenir 40 minutes sans marcher.',
+      niveau: 'debut',
+      volumeHebdoMin: 90,
+      disponibilites: 'Mardi et jeudi, données fictives.',
+      historique: 'Historique fictif. Aucune performance réelle.',
+      misAJourLe: instant(20 * JOUR),
+      modulesTermines: '',
+    },
+  ];
+  const abonnements: AbonnementStocke[] = [
+    {
+      usagerId: u(3),
+      statut: 'actif',
+      clientStripe: 'cus_fictif_3',
+      abonnementStripe: 'sub_fictif_3',
+      misAJourLe: instant(21 * JOUR),
+      evenementLe: null,
+    },
+    {
+      usagerId: u(4),
+      statut: 'impaye',
+      clientStripe: null,
+      abonnementStripe: null,
+      misAJourLe: instant(22 * JOUR),
+      evenementLe: null,
+    },
+  ];
+  const evenementsPaiement: EvenementPaiementStocke[] = [
+    { id: 'evt_fictif_1', typeEvenement: 'customer.subscription.updated', recuLe: instant(21 * JOUR) },
+  ];
+  const messagesCoach: MessageCoachStocke[] = [
+    {
+      id: identifiant(),
+      athleteId: u(3),
+      coachId: u(2),
+      auteurId: u(3),
+      texte: 'Message fictif de l’athlète vers le coach.',
+      creeLe: instant(23 * JOUR),
+    },
+  ];
+  const synthesesHebdo: SyntheseHebdoStockee[] = [
+    {
+      usagerId: u(3),
+      fin: '2026-01-28',
+      seancesRpe: 2,
+      charge: 80,
+      suffisant: true,
+      calculeLe: instant(24 * JOUR),
+    },
+  ];
+  const alertesSuivi: AlerteSuiviStockee[] = [
+    {
+      id: identifiant(),
+      athleteId: u(3),
+      code: 'rpe-eleve',
+      statut: 'a_valider_coach',
+      fenetreFin: '2026-01-28',
+      detail: 'Alerte fictive : deux séances à effort élevé.',
+      motifDecision: null,
+      detecteeLe: instant(24 * JOUR),
+      decideeLe: null,
+    },
+  ];
+  const preferencesRappels: PreferenceRappelStockee[] = [
+    { usagerId: u(3), actif: false, delaiJours: 3, misAJourLe: instant(24 * JOUR) },
+  ];
+  const rappelsEnvoyes: RappelEnvoyeStocke[] = [
+    {
+      id: identifiant(),
+      usagerId: u(3),
+      creeLe: instant(25 * JOUR),
+      luLe: null,
+      motif: 'Rappel fictif : aucune séance notée depuis 3 jours.',
+    },
+  ];
+
   return {
     version: 1,
     usagers,
@@ -696,5 +798,74 @@ export function genererDonneesFictives(graine = 1): Donnees {
     consentements,
     decisions,
     avisIncidents,
+    profils,
+    abonnements,
+    evenementsPaiement,
+    messagesCoach,
+    synthesesHebdo,
+    alertesSuivi,
+    preferencesRappels,
+    rappelsEnvoyes,
+    bilansRecuperation: [
+      {
+        athleteId: u(3),
+        dateBilan: '2026-01-28',
+        fatigue: 3,
+        sommeilMin: null,
+        qualiteSommeil: null,
+        note: null,
+        saisiLe: instant(24 * JOUR),
+      },
+    ] satisfies BilanRecuperationStocke[],
+    clubs: [
+      {
+        id: 'club-fictif-1',
+        nom: 'Club fictif',
+        description: 'Club fictif pour la migration.',
+        createurId: u(0),
+        creeLe: instant(2 * JOUR),
+        masque: false,
+      },
+    ],
+    clubMembres: [{ clubId: 'club-fictif-1', usagerId: u(0), role: 'admin', rejointLe: instant(2 * JOUR) }],
+    challenges: [
+      {
+        id: 'challenge-fictif-1',
+        clubId: 'club-fictif-1',
+        titre: 'Challenge fictif',
+        description: 'Challenge fictif pour la migration.',
+        debut: '2026-01-06',
+        fin: '2026-01-20',
+        createurId: u(0),
+        creeLe: instant(2 * JOUR),
+        masque: false,
+      },
+    ],
+    challengeParticipants: [{ challengeId: 'challenge-fictif-1', usagerId: u(0), rejointLe: instant(2 * JOUR) }],
+    evenementsSportifs: [
+      {
+        id: 'evenement-fictif-1',
+        titre: 'Événement fictif',
+        lieu: 'Lieu fictif',
+        debutLe: '2026-02-01',
+        description: 'Événement fictif pour la migration.',
+        createurId: u(1),
+        creeLe: instant(3 * JOUR),
+        masque: false,
+      },
+    ],
+    evenementParticipants: [{ evenementId: 'evenement-fictif-1', usagerId: u(1), rejointLe: instant(3 * JOUR) }],
+    signalementsSocial: [
+      {
+        id: 'signalement-social-fictif-1',
+        signaleParId: u(2),
+        cibleType: 'club',
+        cibleId: 'club-fictif-1',
+        motif: 'spam',
+        precision: 'Signalement fictif.',
+        creeLe: instant(4 * JOUR),
+        statut: 'ouvert',
+      },
+    ],
   };
 }

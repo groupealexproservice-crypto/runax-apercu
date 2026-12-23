@@ -16,9 +16,9 @@ Les pages publiées ont une traduction anglaise de leur version courte (`lib/con
 
 ## Comment les lire
 
-- `[À COMPLÉTER : …]` (`[TO BE COMPLETED: …]`) : une information que RUNAX doit fournir (dénomination légale,
+- `[À COMPLÉTER : …]` (`[TO BE COMPLETED: …]`) : une information que BENEX ATHLETIC doit fournir (dénomination légale,
   adresses, fournisseurs).
-- `[À DÉCIDER : …]` (`[TO BE DECIDED: …]`) : un choix que RUNAX doit faire, souvent avec le juriste.
+- `[À DÉCIDER : …]` (`[TO BE DECIDED: …]`) : un choix que BENEX ATHLETIC doit faire, souvent avec le juriste.
 - `[À CONSTRUIRE : …]` (`[TO BE BUILT: …]`) : une fonction qui manque dans le code pour tenir l'engagement écrit.
 - « Note pour le juriste » (« Note for the lawyer ») : un point de droit à vérifier.
 - La version française prévaut ; l'anglais est une traduction, pour la relecture et pour un futur site en anglais.
@@ -39,9 +39,9 @@ Le même test vérifie aussi que chaque brouillon porte la mention de brouillon,
 35 $ CA HT, qu'aucun terme interdit par la consigne éditoriale n'y figure, et que chaque fichier du dépôt cité entre
 accents graves existe.
 
-## Ce que RUNAX doit fournir avant la relecture
+## Ce que BENEX ATHLETIC doit fournir avant la relecture
 
-1. Dénomination légale, forme, adresse et NEQ de l'entreprise qui exploite RUNAX.
+1. Dénomination légale, forme, adresse et NEQ de l'entreprise qui exploite BENEX ATHLETIC.
 2. Nom, fonction et adresse courriel du responsable de la protection des renseignements personnels.
 3. Adresse de contact publique et adresse postale.
 4. Fournisseurs retenus (hébergement, base de données, stockage des copies) et lieux d'hébergement.

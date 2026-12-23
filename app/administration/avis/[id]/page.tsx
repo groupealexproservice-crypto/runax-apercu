@@ -75,7 +75,7 @@ export default async function Page({
   return (
     <>
       <PageHero
-        kicker="Équipe RUNAX"
+        kicker="Équipe BENEX ATHLETIC"
         title={envoye ? 'Avis envoyé' : 'Relire l’avis'}
         lead={
           envoye
@@ -157,7 +157,7 @@ export default async function Page({
           {responsable === null ? (
             <p className="callout callout--warn" role="note">
               La personne responsable de la protection des renseignements personnels n’est pas désignée
-              (PRIVACY_OFFICER_EMAIL) : l’avis renvoie à l’adresse de contact de RUNAX.
+              (PRIVACY_OFFICER_EMAIL) : l’avis renvoie à l’adresse de contact de BENEX ATHLETIC.
             </p>
           ) : null}
           {apercus.map((apercu) => (

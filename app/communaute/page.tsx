@@ -67,6 +67,15 @@ export default async function Page({
               <Lien className="btn btn--ghost" href="/mon-espace/sorties">
                 {t.membre.journal}
               </Lien>
+              <Lien className="btn btn--ghost" href="/communaute/clubs">
+                {t.membre.clubs}
+              </Lien>
+              <Lien className="btn btn--ghost" href="/communaute/challenges">
+                {t.membre.challenges}
+              </Lien>
+              <Lien className="btn btn--ghost" href="/communaute/evenements">
+                {t.membre.evenements}
+              </Lien>
             </div>
           ) : (
             <div className="callout">

@@ -75,7 +75,7 @@ en anglais », « Cours en anglais », « Santé en anglais », « Communauté e
 de plan en anglais », « Mon espace en anglais, première partie », « Mon espace en anglais, deuxième partie », « Mon
 espace en anglais, troisième partie », « Mon espace en anglais, quatrième partie », « Mon espace en anglais, cinquième
 partie » et « Échanges entre membres en anglais ». Les textes des accords existent dans les deux langues sous une même
-version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.ts`, migration 0009).
+version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.ts`, migration 0018).
 
 ## Sécurité
 
@@ -310,11 +310,11 @@ Aucune page, aucune donnée de compte et aucune réponse d'API n'est gardée. R�
 
 ## Domaine du site
 
-Le nom reste RUNAX ; seule l'extension du domaine changera, choisie à la mise en ligne. `lib/plateforme.ts` lit
-l'adresse publique (`NEXT_PUBLIC_SITE_URL`) et le domaine principal (déduit, ou `RUNAX_DOMAINE_PRINCIPAL`). En
-production, une adresse absente, en http ou sans nom de domaine arrête le serveur au démarrage. Toutes les pages, y
-compris `robots.txt` et `sitemap.xml`, sont rendues à la demande : l'adresse n'est jamais figée au build. Détails et
-marche à suivre : `docs/deploiement.md`, section « Domaine ».
+Le nom de domaine sera choisi à la mise en ligne. `lib/plateforme.ts` lit l'adresse publique (`NEXT_PUBLIC_SITE_URL`) et
+le domaine principal (déduit, ou `RUNAX_DOMAINE_PRINCIPAL`). En production, une adresse absente, en http ou sans nom de
+domaine arrête le serveur au démarrage. Toutes les pages, y compris `robots.txt` et `sitemap.xml`, sont rendues à la
+demande : l'adresse n'est jamais figée au build. Détails et marche à suivre : `docs/deploiement.md`, section
+« Domaine ».
 
 ## Domaine pur
 

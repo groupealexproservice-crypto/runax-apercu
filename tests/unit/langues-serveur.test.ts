@@ -169,7 +169,7 @@ describe('plan du site et robots.txt', () => {
       },
     });
     // Une entrée de plus qu'en français seul par page traduite et indexable (l'accueil, les pages légales, la
-    // rubrique RUNAX, les outils, le générateur de plan, les rubriques Apprendre, Santé et Communauté) ; les pages
+    // rubrique BENEX ATHLETIC, les outils, le générateur de plan, les rubriques Apprendre, Santé et Communauté) ; les pages
     // des comptes, le contact, l'import d'une sortie et Mon espace, hors indexation, n'y sont dans aucune langue.
     const traduitesIndexables = pagesTraduites('en').filter(
       (page) => !estHorsIndex(page) && sitePages.some((p) => p.href === page),
@@ -199,12 +199,23 @@ describe('plan du site et robots.txt', () => {
       '/apprendre/methodes-du-monde',
       '/videos',
       '/sante',
+      '/sante/nutrition',
+      '/reseau-professionnels',
       '/sante/prevenir-les-blessures',
       '/sante/recuperation-et-auto-massage',
       '/sante/mobilite',
       '/sante/renforcement',
       '/communaute',
       '/communaute/sortie-montreal',
+      '/espaces',
+      '/espaces/athlete',
+      '/espaces/pro',
+      '/espaces/admin',
+      '/espaces/ai',
+      '/espaces/academy',
+      '/espaces/communaute',
+      '/espaces/camps',
+      '/espaces/performance',
     ]);
     expect(entrees.some((e) => e.url.endsWith('/contact'))).toBe(false);
     // Le générateur de plan, traduit et indexable, figure dans les deux langues, liées entre elles ; l'import d'une

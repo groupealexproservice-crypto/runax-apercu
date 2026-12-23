@@ -1,0 +1,67 @@
+/** Records lus uniquement dans le journal. Aucune valeur n’est estimée. */
+
+import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+
+export interface SortieRecord {
+  titre: string;
+  date: string;
+  distanceM: number;
+  dureeS: number;
+  allure: string;
+}
+
+export interface RecordsJournal {
+  distance: SortieRecord | null;
+  duree: SortieRecord | null;
+  allure: SortieRecord | null;
+}
+
+export interface RecordDistance {
+  id: string;
+  label: string;
+  sortie: SortieRecord | null;
+}
+
+const DISTANCES_RECORD = [
+  { id: '1km', label: '1 km', metres: 1000 },
+  { id: '5km', label: '5 km', metres: 5000 },
+  { id: '10km', label: '10 km', metres: 10000 },
+  { id: 'semi', label: 'Semi-marathon', labelEn: 'Half marathon', metres: 21097.5 },
+  { id: 'marathon', label: 'Marathon', metres: 42195 },
+] as const;
+
+export function recordsDuJournal(sorties: readonly SortieRecord[]): RecordsJournal {
+  let distance: SortieRecord | null = null;
+  let duree: SortieRecord | null = null;
+  let allure: SortieRecord | null = null;
+  let meilleurRythme = Number.POSITIVE_INFINITY;
+  for (const sortie of sorties) {
+    if (!distance || sortie.distanceM > distance.distanceM) distance = sortie;
+    if (!duree || sortie.dureeS > duree.dureeS) duree = sortie;
+    if (sortie.distanceM >= 1000 && sortie.dureeS > 0) {
+      const rythme = sortie.dureeS / (sortie.distanceM / 1000);
+      if (rythme < meilleurRythme) {
+        meilleurRythme = rythme;
+        allure = sortie;
+      }
+    }
+  }
+  return { distance, duree, allure };
+}
+
+/**
+ * Meilleur temps sur une distance standard : la sortie doit atteindre la distance et ne pas la dépasser de plus de 2 %.
+ * Une sortie plus longue n'est pas découpée pour inventer un temps intermédiaire.
+ */
+export function recordsParDistance(sorties: readonly SortieRecord[], langue: Locale = defaultLocale): RecordDistance[] {
+  return DISTANCES_RECORD.map((cible) => {
+    let meilleure: SortieRecord | null = null;
+    for (const sortie of sorties) {
+      if (sortie.dureeS <= 0) continue;
+      if (sortie.distanceM < cible.metres || sortie.distanceM > cible.metres * 1.02) continue;
+      if (!meilleure || sortie.dureeS < meilleure.dureeS) meilleure = sortie;
+    }
+    const label = langue === 'en' && 'labelEn' in cible ? cible.labelEn : cible.label;
+    return { id: cible.id, label, sortie: meilleure };
+  });
+}

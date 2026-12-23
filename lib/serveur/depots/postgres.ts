@@ -27,16 +27,24 @@ import type {
   PlanStocke,
   ProgrammeStocke,
   SessionStockee,
+  MessageCoachStocke,
+  AlerteSuiviStockee,
+  PreferenceRappelStockee,
+  RappelEnvoyeStocke,
+  SyntheseHebdoStockee,
+  ProfilCoureurStocke,
   SignalementStocke,
   SortieStockee,
   StatutCourriel,
   UsagerStocke,
+  AbonnementStocke,
+  EvenementPaiementStocke,
 } from '../modele';
 import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0009';
+export const VERSION_SCHEMA = '0018';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -98,11 +106,13 @@ function champsAMettreAJour(champs: Record<string, unknown>, colonnes: Record<st
   return [morceaux.join(', '), valeurs];
 }
 
-const COLONNES_USAGER = `id, pseudo, pseudo_normalise AS "pseudoNormalise", courriel, mot_de_passe AS "motDePasse",
+const COLONNES_USAGER = `id, pseudo, pseudo_normalise AS "pseudoNormalise", prenom, courriel, mot_de_passe AS "motDePasse",
   profil_public AS "profilPublic", biographie, cree_le AS "creeLe", politique_version AS "politiqueVersion",
   consentement_le AS "consentementLe", courriel_verifie_le AS "courrielVerifieLe", langue, pays,
   age_minimum AS "ageMinimum", courriel_en_attente AS "courrielEnAttente",
-  courriel_en_attente_le AS "courrielEnAttenteLe"`;
+  courriel_en_attente_le AS "courrielEnAttenteLe",
+  second_facteur_secret AS "secondFacteurSecret", second_facteur_codes AS "secondFacteurCodes",
+  second_facteur_active_le AS "secondFacteurActiveLe", second_facteur_dernier_pas AS "secondFacteurDernierPas"`;
 
 const COLONNES_JETON = `empreinte, type_jeton AS "type", usager_id AS "usagerId", cree_le AS "creeLe",
   expire_le AS "expireLe", utilise_le AS "utiliseLe", courriel_a_retablir AS "courrielARetablir"`;
@@ -117,8 +127,30 @@ const COLONNES_SESSION = `empreinte, usager_id AS "usagerId", cree_le AS "creeLe
 
 const COLONNES_SORTIE = `id, auteur_id AS "auteurId", date_sortie AS "date", type_sortie AS "type", titre,
   distance_m AS "distanceM", duree_s AS "dureeS", denivele_m AS "deniveleM", notes, fc_moyenne AS "fcMoyenne",
-  fc_max AS "fcMax", origine, partage, partage_le AS "partageLe", masquee, cree_le AS "creeLe",
-  modifie_le AS "modifieLe"`;
+  fc_max AS "fcMax", cadence_moyenne AS "cadenceMoyenne", empreinte_fichier AS "empreinteFichier",
+  tours_json AS "tours", passages_json AS "passages", ressenti, rpe, trace_gps_json AS "traceGps", trace_masquee AS "traceMasquee", origine, partage, partage_le AS "partageLe", masquee,
+  cree_le AS "creeLe", modifie_le AS "modifieLe"`;
+
+const COLONNES_PROFIL = `usager_id AS "usagerId", discipline, objectif, niveau, volume_hebdo_min AS "volumeHebdoMin",
+  disponibilites, historique, mis_a_jour_le AS "misAJourLe", modules_termines AS "modulesTermines"`;
+
+const COLONNES_ABONNEMENT = `usager_id AS "usagerId", statut, client_stripe AS "clientStripe",
+  abonnement_stripe AS "abonnementStripe", mis_a_jour_le AS "misAJourLe", evenement_le AS "evenementLe"`;
+
+const COLONNES_EVENEMENT_PAIEMENT = `id, type_evenement AS "typeEvenement", recu_le AS "recuLe"`;
+
+const COLONNES_MESSAGE = `id, athlete_id AS "athleteId", coach_id AS "coachId", auteur_id AS "auteurId", texte,
+  cree_le AS "creeLe"`;
+
+const COLONNES_SYNTHESE = `usager_id AS "usagerId", fin::text AS fin, seances_rpe AS "seancesRpe", charge, suffisant,
+  calcule_le AS "calculeLe"`;
+
+const COLONNES_ALERTE = `id, athlete_id AS "athleteId", code, statut, fenetre_fin::text AS "fenetreFin", detail,
+  detectee_le AS "detecteeLe", decidee_le AS "decideeLe", motif_decision AS "motifDecision"`;
+
+const COLONNES_PREFERENCE = `usager_id AS "usagerId", actif, delai_jours AS "delaiJours", mis_a_jour_le AS "misAJourLe"`;
+
+const COLONNES_RAPPEL = `id, usager_id AS "usagerId", cree_le AS "creeLe", lu_le AS "luLe", motif`;
 
 const COLONNES_BLOCAGE = `auteur_id AS "auteurId", cible_id AS "cibleId", cree_le AS "creeLe"`;
 
@@ -230,6 +262,47 @@ export async function lireToutesLesDonnees(client: Client): Promise<Donnees> {
     consentements: await tout<ConsentementStocke>(COLONNES_CONSENTEMENT, 'consentements'),
     decisions: await tout<DecisionStockee>(COLONNES_DECISION, 'decisions_moderation'),
     avisIncidents: await tout<AvisIncidentStocke>(COLONNES_AVIS, 'avis_incidents'),
+    profils: await tout<ProfilCoureurStocke>(COLONNES_PROFIL, 'profils_coureur'),
+    abonnements: await tout<AbonnementStocke>(COLONNES_ABONNEMENT, 'abonnements'),
+    evenementsPaiement: await tout<EvenementPaiementStocke>(COLONNES_EVENEMENT_PAIEMENT, 'evenements_paiement'),
+    messagesCoach: await tout<MessageCoachStocke>(COLONNES_MESSAGE, 'messages_coach'),
+    synthesesHebdo: await tout<SyntheseHebdoStockee>(COLONNES_SYNTHESE, 'syntheses_hebdo'),
+    alertesSuivi: await tout<AlerteSuiviStockee>(COLONNES_ALERTE, 'alertes_suivi'),
+    preferencesRappels: await tout<PreferenceRappelStockee>(COLONNES_PREFERENCE, 'preferences_rappels'),
+    rappelsEnvoyes: await tout<RappelEnvoyeStocke>(COLONNES_RAPPEL, 'rappels_envoyes'),
+    bilansRecuperation: await tout(
+      `athlete_id AS "athleteId", date_bilan::text AS "dateBilan", fatigue, sommeil_min AS "sommeilMin",
+       qualite_sommeil AS "qualiteSommeil", note, saisi_le AS "saisiLe"`,
+      'bilans_recuperation',
+    ),
+    clubs: await tout('id, nom, description, createur_id AS "createurId", cree_le AS "creeLe", masque', 'clubs'),
+    clubMembres: await tout(
+      'club_id AS "clubId", usager_id AS "usagerId", role, rejoint_le AS "rejointLe"',
+      'club_membres',
+    ),
+    challenges: await tout(
+      `id, club_id AS "clubId", titre, description, debut::text AS debut, fin::text AS fin,
+       createur_id AS "createurId", cree_le AS "creeLe", masque`,
+      'challenges',
+    ),
+    challengeParticipants: await tout(
+      'challenge_id AS "challengeId", usager_id AS "usagerId", rejoint_le AS "rejointLe"',
+      'challenge_participants',
+    ),
+    evenementsSportifs: await tout(
+      `id, titre, lieu, debut_le::text AS "debutLe", description, createur_id AS "createurId",
+       cree_le AS "creeLe", masque`,
+      'evenements_sportifs',
+    ),
+    evenementParticipants: await tout(
+      'evenement_id AS "evenementId", usager_id AS "usagerId", rejoint_le AS "rejointLe"',
+      'evenement_participants',
+    ),
+    signalementsSocial: await tout(
+      `id, signale_par_id AS "signaleParId", cible_type AS "cibleType", cible_id AS "cibleId",
+       motif, "precision", cree_le AS "creeLe", statut`,
+      'signalements_social',
+    ),
   };
 }
 
@@ -300,14 +373,16 @@ export function depotsSurClient(client: Client): Depots {
       async inserer(u) {
         await requete(
           client,
-          `INSERT INTO usagers (id, pseudo, pseudo_normalise, courriel, mot_de_passe, profil_public, biographie, cree_le,
+          `INSERT INTO usagers (id, pseudo, pseudo_normalise, prenom, courriel, mot_de_passe, profil_public, biographie, cree_le,
              politique_version, consentement_le, courriel_verifie_le, langue, pays, age_minimum, courriel_en_attente,
-             courriel_en_attente_le)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+             courriel_en_attente_le, second_facteur_secret, second_facteur_codes, second_facteur_active_le,
+             second_facteur_dernier_pas)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
           [
             u.id,
             u.pseudo,
             u.pseudoNormalise,
+            u.prenom ?? '',
             u.courriel,
             u.motDePasse,
             u.profilPublic,
@@ -321,14 +396,19 @@ export function depotsSurClient(client: Client): Depots {
             u.ageMinimum,
             u.courrielEnAttente,
             u.courrielEnAttenteLe,
+            u.secondFacteurSecret,
+            u.secondFacteurCodes,
+            u.secondFacteurActiveLe,
+            u.secondFacteurDernierPas,
           ],
         );
       },
       async modifierProfil(id, champs) {
         await requete(
           client,
-          'UPDATE usagers SET pseudo = $2, pseudo_normalise = $3, biographie = $4, profil_public = $5 WHERE id = $1',
-          [id, champs.pseudo, champs.pseudoNormalise, champs.biographie, champs.profilPublic],
+          `UPDATE usagers SET pseudo = $2, pseudo_normalise = $3, biographie = $4, profil_public = $5,
+             prenom = COALESCE($6, prenom) WHERE id = $1`,
+          [id, champs.pseudo, champs.pseudoNormalise, champs.biographie, champs.profilPublic, champs.prenom ?? null],
         );
       },
       async modifierMotDePasse(id, motDePasse) {
@@ -372,12 +452,25 @@ export function depotsSurClient(client: Client): Depots {
         const resultat = await ligne<{ nombre: string }>(client, 'SELECT count(*) AS nombre FROM usagers');
         return Number(resultat?.nombre ?? 0);
       },
+      async identifiants() {
+        const rangs = await lignes<{ id: string }>(client, 'SELECT id FROM usagers ORDER BY ordre');
+        return rangs.map((rang) => rang.id);
+      },
       async accepterPolitique(id, version, instant) {
         await requete(client, 'UPDATE usagers SET politique_version = $2, consentement_le = $3 WHERE id = $1', [
           id,
           version,
           instant,
         ]);
+      },
+      async definirSecondFacteur(id, secret, codes, activeLe, dernierPas) {
+        await requete(
+          client,
+          `UPDATE usagers SET second_facteur_secret = $2, second_facteur_codes = $3, second_facteur_active_le = $4,
+             second_facteur_dernier_pas = $5
+           WHERE id = $1`,
+          [id, secret, codes, activeLe, dernierPas],
+        );
       },
       async supprimer(id) {
         await requete(client, 'DELETE FROM usagers WHERE id = $1', [id]);
@@ -428,8 +521,8 @@ export function depotsSurClient(client: Client): Depots {
         await requete(
           client,
           `INSERT INTO sorties (id, auteur_id, date_sortie, type_sortie, titre, distance_m, duree_s, denivele_m, notes,
-             fc_moyenne, fc_max, origine, partage, partage_le, masquee, cree_le, modifie_le)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+             fc_moyenne, fc_max, cadence_moyenne, empreinte_fichier, tours_json, passages_json, ressenti, rpe, trace_gps_json, trace_masquee, origine, partage, partage_le, masquee, cree_le, modifie_le)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)`,
           [
             s.id,
             s.auteurId,
@@ -442,6 +535,14 @@ export function depotsSurClient(client: Client): Depots {
             s.notes,
             s.fcMoyenne,
             s.fcMax,
+            s.cadenceMoyenne ?? null,
+            s.empreinteFichier ?? null,
+            s.tours ? JSON.stringify(s.tours) : null,
+            s.passages ? JSON.stringify(s.passages) : null,
+            s.ressenti,
+            s.rpe,
+            s.traceGps ? JSON.stringify(s.traceGps) : null,
+            s.traceMasquee === true,
             s.origine,
             s.partage,
             s.partageLe,
@@ -457,9 +558,9 @@ export function depotsSurClient(client: Client): Depots {
         await requete(
           client,
           `UPDATE sorties SET date_sortie = $2, type_sortie = $3, titre = $4, distance_m = $5, duree_s = $6,
-             denivele_m = $7, notes = $8, modifie_le = $9
+             denivele_m = $7, notes = $8, ressenti = $9, rpe = $10, modifie_le = $11
            WHERE id = $1`,
-          [id, c.date, c.type, c.titre, c.distanceM, c.dureeS, c.deniveleM, c.notes, c.modifieLe],
+          [id, c.date, c.type, c.titre, c.distanceM, c.dureeS, c.deniveleM, c.notes, c.ressenti, c.rpe, c.modifieLe],
         );
       },
       async definirPartage(id, partage, partageLe) {
@@ -467,6 +568,18 @@ export function depotsSurClient(client: Client): Depots {
           id,
           partage,
           partageLe,
+        ]);
+      },
+      async definirTrace(id, trace) {
+        await requete(client, 'UPDATE sorties SET trace_gps_json = $2, trace_masquee = false WHERE id = $1', [
+          id,
+          trace ? JSON.stringify(trace) : null,
+        ]);
+      },
+      async definirPassages(id, passages) {
+        await requete(client, 'UPDATE sorties SET passages_json = $2 WHERE id = $1', [
+          id,
+          passages ? JSON.stringify(passages) : null,
         ]);
       },
       async definirMasquee(id, masquee) {
@@ -500,8 +613,21 @@ export function depotsSurClient(client: Client): Depots {
       async effacerDonneesSante(auteurId) {
         await requete(
           client,
-          `UPDATE sorties SET fc_moyenne = NULL, fc_max = NULL
-           WHERE auteur_id = $1 AND (fc_moyenne IS NOT NULL OR fc_max IS NOT NULL)`,
+          `UPDATE sorties SET
+             fc_moyenne = NULL,
+             fc_max = NULL,
+             tours_json = CASE
+               WHEN tours_json IS NULL THEN NULL
+               ELSE jsonb_build_object(
+                 'v', tours_json -> 'v',
+                 'items', (
+                   SELECT coalesce(jsonb_agg(jsonb_set(elem, '{fcMoyenne}', 'null'::jsonb)), '[]'::jsonb)
+                   FROM jsonb_array_elements(tours_json -> 'items') AS elem
+                 )
+               )
+             END
+           WHERE auteur_id = $1
+             AND (fc_moyenne IS NOT NULL OR fc_max IS NOT NULL OR tours_json IS NOT NULL)`,
           [auteurId],
         );
       },
@@ -1171,6 +1297,277 @@ export function depotsSurClient(client: Client): Depots {
       },
     },
 
+    profils: {
+      de: (usagerId) =>
+        ligne<ProfilCoureurStocke>(client, `SELECT ${COLONNES_PROFIL} FROM profils_coureur WHERE usager_id = $1`, [
+          usagerId,
+        ]),
+      dePlusieurs: (ids) =>
+        lignes<ProfilCoureurStocke>(
+          client,
+          `SELECT ${COLONNES_PROFIL} FROM profils_coureur WHERE usager_id = ANY($1) ORDER BY ordre`,
+          [[...ids]],
+        ),
+      async enregistrer(p) {
+        await requete(
+          client,
+          `INSERT INTO profils_coureur (usager_id, discipline, objectif, niveau, volume_hebdo_min, disponibilites,
+             historique, mis_a_jour_le, modules_termines)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+           ON CONFLICT (usager_id) DO UPDATE SET discipline = EXCLUDED.discipline, objectif = EXCLUDED.objectif,
+             niveau = EXCLUDED.niveau, volume_hebdo_min = EXCLUDED.volume_hebdo_min,
+             disponibilites = EXCLUDED.disponibilites, historique = EXCLUDED.historique,
+             mis_a_jour_le = EXCLUDED.mis_a_jour_le, modules_termines = EXCLUDED.modules_termines`,
+          [
+            p.usagerId,
+            p.discipline,
+            p.objectif,
+            p.niveau,
+            p.volumeHebdoMin,
+            p.disponibilites,
+            p.historique,
+            p.misAJourLe,
+            p.modulesTermines,
+          ],
+        );
+      },
+      async supprimerDe(usagerId) {
+        await requete(client, 'DELETE FROM profils_coureur WHERE usager_id = $1', [usagerId]);
+      },
+    },
+
+    abonnements: {
+      de: (usagerId) =>
+        ligne<AbonnementStocke>(client, `SELECT ${COLONNES_ABONNEMENT} FROM abonnements WHERE usager_id = $1`, [
+          usagerId,
+        ]),
+      parClient: (clientStripe) =>
+        ligne<AbonnementStocke>(client, `SELECT ${COLONNES_ABONNEMENT} FROM abonnements WHERE client_stripe = $1`, [
+          clientStripe,
+        ]),
+      async enregistrer(a) {
+        await requete(
+          client,
+          `INSERT INTO abonnements (usager_id, statut, client_stripe, abonnement_stripe, mis_a_jour_le, evenement_le)
+           VALUES ($1, $2, $3, $4, $5, $6)
+           ON CONFLICT (usager_id) DO UPDATE SET statut = EXCLUDED.statut, client_stripe = EXCLUDED.client_stripe,
+             abonnement_stripe = EXCLUDED.abonnement_stripe, mis_a_jour_le = EXCLUDED.mis_a_jour_le,
+             evenement_le = EXCLUDED.evenement_le`,
+          [a.usagerId, a.statut, a.clientStripe, a.abonnementStripe, a.misAJourLe, a.evenementLe],
+        );
+      },
+      lister: () => lignes<AbonnementStocke>(client, `SELECT ${COLONNES_ABONNEMENT} FROM abonnements ORDER BY ordre`),
+      async supprimerDe(usagerId) {
+        await requete(client, 'DELETE FROM abonnements WHERE usager_id = $1', [usagerId]);
+      },
+    },
+
+    evenementsPaiement: {
+      async noter(e) {
+        const resultat = await requete(
+          client,
+          `INSERT INTO evenements_paiement (id, type_evenement, recu_le) VALUES ($1, $2, $3)
+           ON CONFLICT (id) DO NOTHING`,
+          [e.id, e.typeEvenement, e.recuLe],
+        );
+        return (resultat.rowCount ?? 0) > 0;
+      },
+    },
+
+    messagesCoach: {
+      duFil: (athleteId, coachId) =>
+        lignes<MessageCoachStocke>(
+          client,
+          `SELECT ${COLONNES_MESSAGE} FROM messages_coach WHERE athlete_id = $1 AND coach_id = $2 ORDER BY ordre`,
+          [athleteId, coachId],
+        ),
+      deAuteur: (auteurId) =>
+        lignes<MessageCoachStocke>(
+          client,
+          `SELECT ${COLONNES_MESSAGE} FROM messages_coach WHERE auteur_id = $1 ORDER BY ordre`,
+          [auteurId],
+        ),
+      recents: (limite) =>
+        lignes<MessageCoachStocke>(
+          client,
+          `SELECT ${COLONNES_MESSAGE} FROM messages_coach ORDER BY cree_le DESC, ordre DESC LIMIT $1`,
+          [limite],
+        ),
+      async inserer(m) {
+        await requete(
+          client,
+          `INSERT INTO messages_coach (id, athlete_id, coach_id, auteur_id, texte, cree_le)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [m.id, m.athleteId, m.coachId, m.auteurId, m.texte, m.creeLe],
+        );
+      },
+      async supprimerDe(usagerId) {
+        await requete(client, 'DELETE FROM messages_coach WHERE athlete_id = $1 OR coach_id = $1 OR auteur_id = $1', [
+          usagerId,
+        ]);
+      },
+    },
+
+    synthesesHebdo: {
+      de: (usagerId, fin) =>
+        ligne<SyntheseHebdoStockee>(
+          client,
+          `SELECT ${COLONNES_SYNTHESE} FROM syntheses_hebdo WHERE usager_id = $1 AND fin = $2`,
+          [usagerId, fin],
+        ),
+      deUsager: (usagerId) =>
+        lignes<SyntheseHebdoStockee>(
+          client,
+          `SELECT ${COLONNES_SYNTHESE} FROM syntheses_hebdo WHERE usager_id = $1 ORDER BY fin`,
+          [usagerId],
+        ),
+      async enregistrer(s) {
+        await requete(
+          client,
+          `INSERT INTO syntheses_hebdo (usager_id, fin, seances_rpe, charge, suffisant, calcule_le)
+           VALUES ($1, $2, $3, $4, $5, $6)
+           ON CONFLICT (usager_id, fin) DO UPDATE SET seances_rpe = EXCLUDED.seances_rpe, charge = EXCLUDED.charge,
+             suffisant = EXCLUDED.suffisant, calcule_le = EXCLUDED.calcule_le`,
+          [s.usagerId, s.fin, s.seancesRpe, s.charge, s.suffisant, s.calculeLe],
+        );
+      },
+      async supprimerDe(usagerId) {
+        await requete(client, 'DELETE FROM syntheses_hebdo WHERE usager_id = $1', [usagerId]);
+      },
+    },
+
+    alertesSuivi: {
+      de: (id) => ligne<AlerteSuiviStockee>(client, `SELECT ${COLONNES_ALERTE} FROM alertes_suivi WHERE id = $1`, [id]),
+      deAthlete: (athleteId) =>
+        lignes<AlerteSuiviStockee>(
+          client,
+          `SELECT ${COLONNES_ALERTE} FROM alertes_suivi WHERE athlete_id = $1 ORDER BY ordre`,
+          [athleteId],
+        ),
+      ouvertes: () =>
+        lignes<AlerteSuiviStockee>(
+          client,
+          `SELECT ${COLONNES_ALERTE} FROM alertes_suivi WHERE statut IN ('detectee', 'a_valider_coach') ORDER BY ordre`,
+        ),
+      async inserer(a) {
+        await requete(
+          client,
+          `INSERT INTO alertes_suivi (id, athlete_id, code, statut, fenetre_fin, detail, detectee_le, decidee_le, motif_decision)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+          [a.id, a.athleteId, a.code, a.statut, a.fenetreFin, a.detail, a.detecteeLe, a.decideeLe, a.motifDecision],
+        );
+      },
+      async decider(id, statut, decideeLe, motifDecision = null) {
+        const resultat = await requete(
+          client,
+          `UPDATE alertes_suivi SET statut = $2, decidee_le = $3, motif_decision = $4
+           WHERE id = $1 AND statut IN ('detectee', 'a_valider_coach')`,
+          [id, statut, decideeLe, motifDecision],
+        );
+        return resultat.rowCount === 1;
+      },
+      async promouvoir(id) {
+        await requete(
+          client,
+          `UPDATE alertes_suivi SET statut = 'a_valider_coach' WHERE id = $1 AND statut = 'detectee'`,
+          [id],
+        );
+      },
+      async supprimerDe(usagerId) {
+        await requete(client, 'DELETE FROM alertes_suivi WHERE athlete_id = $1', [usagerId]);
+      },
+    },
+
+    preferencesRappels: {
+      de: (usagerId) =>
+        ligne<PreferenceRappelStockee>(
+          client,
+          `SELECT ${COLONNES_PREFERENCE} FROM preferences_rappels WHERE usager_id = $1`,
+          [usagerId],
+        ),
+      actives: () =>
+        lignes<PreferenceRappelStockee>(
+          client,
+          `SELECT ${COLONNES_PREFERENCE} FROM preferences_rappels WHERE actif ORDER BY ordre`,
+        ),
+      async enregistrer(p) {
+        await requete(
+          client,
+          `INSERT INTO preferences_rappels (usager_id, actif, delai_jours, mis_a_jour_le)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (usager_id) DO UPDATE SET actif = EXCLUDED.actif, delai_jours = EXCLUDED.delai_jours,
+             mis_a_jour_le = EXCLUDED.mis_a_jour_le`,
+          [p.usagerId, p.actif, p.delaiJours, p.misAJourLe],
+        );
+      },
+      async supprimerDe(usagerId) {
+        await requete(client, 'DELETE FROM preferences_rappels WHERE usager_id = $1', [usagerId]);
+      },
+    },
+
+    rappelsEnvoyes: {
+      deUsager: (usagerId) =>
+        lignes<RappelEnvoyeStocke>(
+          client,
+          `SELECT ${COLONNES_RAPPEL} FROM rappels_envoyes WHERE usager_id = $1 ORDER BY ordre`,
+          [usagerId],
+        ),
+      async dernier(usagerId) {
+        return ligne<RappelEnvoyeStocke>(
+          client,
+          `SELECT ${COLONNES_RAPPEL} FROM rappels_envoyes WHERE usager_id = $1 ORDER BY cree_le DESC, ordre DESC LIMIT 1`,
+          [usagerId],
+        );
+      },
+      async inserer(r) {
+        await requete(
+          client,
+          `INSERT INTO rappels_envoyes (id, usager_id, cree_le, lu_le, motif) VALUES ($1, $2, $3, $4, $5)`,
+          [r.id, r.usagerId, r.creeLe, r.luLe, r.motif],
+        );
+      },
+      async marquerLu(id, luLe) {
+        await requete(client, 'UPDATE rappels_envoyes SET lu_le = $2 WHERE id = $1 AND lu_le IS NULL', [id, luLe]);
+      },
+      async supprimerDe(usagerId) {
+        await requete(client, 'DELETE FROM rappels_envoyes WHERE usager_id = $1', [usagerId]);
+      },
+    },
+
+    bilansRecuperation: {
+      de: (athleteId, dateBilan) =>
+        ligne(
+          client,
+          `SELECT athlete_id AS "athleteId", date_bilan::text AS "dateBilan", fatigue, sommeil_min AS "sommeilMin",
+                  qualite_sommeil AS "qualiteSommeil", note, saisi_le AS "saisiLe"
+           FROM bilans_recuperation WHERE athlete_id = $1 AND date_bilan = $2`,
+          [athleteId, dateBilan],
+        ),
+      deAthlete: (athleteId) =>
+        lignes(
+          client,
+          `SELECT athlete_id AS "athleteId", date_bilan::text AS "dateBilan", fatigue, sommeil_min AS "sommeilMin",
+                  qualite_sommeil AS "qualiteSommeil", note, saisi_le AS "saisiLe"
+           FROM bilans_recuperation WHERE athlete_id = $1 ORDER BY date_bilan`,
+          [athleteId],
+        ),
+      async enregistrer(b) {
+        await requete(
+          client,
+          `INSERT INTO bilans_recuperation (athlete_id, date_bilan, fatigue, sommeil_min, qualite_sommeil, note, saisi_le)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)
+           ON CONFLICT (athlete_id, date_bilan) DO UPDATE SET fatigue = EXCLUDED.fatigue, sommeil_min = EXCLUDED.sommeil_min,
+             qualite_sommeil = EXCLUDED.qualite_sommeil, note = EXCLUDED.note, saisi_le = EXCLUDED.saisi_le`,
+          [b.athleteId, b.dateBilan, b.fatigue, b.sommeilMin, b.qualiteSommeil, b.note, b.saisiLe],
+        );
+      },
+      async supprimerDe(athleteId) {
+        await requete(client, 'DELETE FROM bilans_recuperation WHERE athlete_id = $1', [athleteId]);
+      },
+    },
+
+    social: depotSocialPostgres(client),
+
     limitation: {
       async compter(cle, maximum, depuis, instant) {
         // Verrou propre à la clé, rendu à la fin de la transaction : quand une rafale arrive sur plusieurs instances,
@@ -1279,4 +1676,192 @@ export function creerPoolPostgres(
     journal.error(`[postgres] Connexion inactive perdue : ${erreur.message}`);
   });
   return pool;
+}
+
+function depotSocialPostgres(client: Client): Depots['social'] {
+  const colonnesClub = 'id, nom, description, createur_id AS "createurId", cree_le AS "creeLe", masque';
+  return {
+    clubs: () => lignes(client, `SELECT ${colonnesClub} FROM clubs ORDER BY ordre`),
+    club: (id) => ligne(client, `SELECT ${colonnesClub} FROM clubs WHERE id = $1`, [id]),
+    async insererClub(club) {
+      await requete(
+        client,
+        'INSERT INTO clubs (id, nom, description, createur_id, cree_le, masque) VALUES ($1, $2, $3, $4, $5, $6)',
+        [club.id, club.nom, club.description, club.createurId, club.creeLe, club.masque],
+      );
+    },
+    async masquerClub(id, masque) {
+      await requete(client, 'UPDATE clubs SET masque = $2 WHERE id = $1', [id, masque]);
+    },
+    membres: (clubId) =>
+      lignes(
+        client,
+        'SELECT club_id AS "clubId", usager_id AS "usagerId", role, rejoint_le AS "rejointLe" FROM club_membres WHERE club_id = $1 ORDER BY ordre',
+        [clubId],
+      ),
+    membre: (clubId, usagerId) =>
+      ligne(
+        client,
+        'SELECT club_id AS "clubId", usager_id AS "usagerId", role, rejoint_le AS "rejointLe" FROM club_membres WHERE club_id = $1 AND usager_id = $2',
+        [clubId, usagerId],
+      ),
+    async ajouterMembre(membre) {
+      await requete(client, 'INSERT INTO club_membres (club_id, usager_id, role, rejoint_le) VALUES ($1, $2, $3, $4)', [
+        membre.clubId,
+        membre.usagerId,
+        membre.role,
+        membre.rejointLe,
+      ]);
+    },
+    async retirerMembre(clubId, usagerId) {
+      await requete(client, 'DELETE FROM club_membres WHERE club_id = $1 AND usager_id = $2', [clubId, usagerId]);
+    },
+    challenges: () =>
+      lignes(
+        client,
+        `SELECT id, club_id AS "clubId", titre, description, debut::text AS debut, fin::text AS fin,
+                createur_id AS "createurId", cree_le AS "creeLe", masque
+         FROM challenges ORDER BY ordre`,
+      ),
+    challenge: (id) =>
+      ligne(
+        client,
+        `SELECT id, club_id AS "clubId", titre, description, debut::text AS debut, fin::text AS fin,
+                createur_id AS "createurId", cree_le AS "creeLe", masque
+         FROM challenges WHERE id = $1`,
+        [id],
+      ),
+    async insererChallenge(challenge) {
+      await requete(
+        client,
+        `INSERT INTO challenges (id, club_id, titre, description, debut, fin, createur_id, cree_le, masque)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [
+          challenge.id,
+          challenge.clubId,
+          challenge.titre,
+          challenge.description,
+          challenge.debut,
+          challenge.fin,
+          challenge.createurId,
+          challenge.creeLe,
+          challenge.masque,
+        ],
+      );
+    },
+    async masquerChallenge(id, masque) {
+      await requete(client, 'UPDATE challenges SET masque = $2 WHERE id = $1', [id, masque]);
+    },
+    participantsChallenge: (challengeId) =>
+      lignes(
+        client,
+        'SELECT challenge_id AS "challengeId", usager_id AS "usagerId", rejoint_le AS "rejointLe" FROM challenge_participants WHERE challenge_id = $1 ORDER BY ordre',
+        [challengeId],
+      ),
+    async ajouterParticipantChallenge(participant) {
+      await requete(
+        client,
+        'INSERT INTO challenge_participants (challenge_id, usager_id, rejoint_le) VALUES ($1, $2, $3)',
+        [participant.challengeId, participant.usagerId, participant.rejointLe],
+      );
+    },
+    async retirerParticipantChallenge(challengeId, usagerId) {
+      await requete(client, 'DELETE FROM challenge_participants WHERE challenge_id = $1 AND usager_id = $2', [
+        challengeId,
+        usagerId,
+      ]);
+    },
+    evenements: () =>
+      lignes(
+        client,
+        `SELECT id, titre, lieu, debut_le::text AS "debutLe", description, createur_id AS "createurId",
+                cree_le AS "creeLe", masque
+         FROM evenements_sportifs ORDER BY ordre`,
+      ),
+    evenement: (id) =>
+      ligne(
+        client,
+        `SELECT id, titre, lieu, debut_le::text AS "debutLe", description, createur_id AS "createurId",
+                cree_le AS "creeLe", masque
+         FROM evenements_sportifs WHERE id = $1`,
+        [id],
+      ),
+    async insererEvenement(evenement) {
+      await requete(
+        client,
+        `INSERT INTO evenements_sportifs (id, titre, lieu, debut_le, description, createur_id, cree_le, masque)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [
+          evenement.id,
+          evenement.titre,
+          evenement.lieu,
+          evenement.debutLe,
+          evenement.description,
+          evenement.createurId,
+          evenement.creeLe,
+          evenement.masque,
+        ],
+      );
+    },
+    async masquerEvenement(id, masque) {
+      await requete(client, 'UPDATE evenements_sportifs SET masque = $2 WHERE id = $1', [id, masque]);
+    },
+    participantsEvenement: (evenementId) =>
+      lignes(
+        client,
+        'SELECT evenement_id AS "evenementId", usager_id AS "usagerId", rejoint_le AS "rejointLe" FROM evenement_participants WHERE evenement_id = $1 ORDER BY ordre',
+        [evenementId],
+      ),
+    async ajouterParticipantEvenement(participant) {
+      await requete(
+        client,
+        'INSERT INTO evenement_participants (evenement_id, usager_id, rejoint_le) VALUES ($1, $2, $3)',
+        [participant.evenementId, participant.usagerId, participant.rejointLe],
+      );
+    },
+    async retirerParticipantEvenement(evenementId, usagerId) {
+      await requete(client, 'DELETE FROM evenement_participants WHERE evenement_id = $1 AND usager_id = $2', [
+        evenementId,
+        usagerId,
+      ]);
+    },
+    signalements: () =>
+      lignes(
+        client,
+        `SELECT id, signale_par_id AS "signaleParId", cible_type AS "cibleType", cible_id AS "cibleId",
+                motif, "precision", cree_le AS "creeLe", statut
+         FROM signalements_social ORDER BY ordre`,
+      ),
+    async insererSignalement(signalement) {
+      await requete(
+        client,
+        `INSERT INTO signalements_social (id, signale_par_id, cible_type, cible_id, motif, "precision", cree_le, statut)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [
+          signalement.id,
+          signalement.signaleParId,
+          signalement.cibleType,
+          signalement.cibleId,
+          signalement.motif,
+          signalement.precision,
+          signalement.creeLe,
+          signalement.statut,
+        ],
+      );
+    },
+    async fermerSignalement(id, statut) {
+      await requete(client, 'UPDATE signalements_social SET statut = $2 WHERE id = $1', [id, statut]);
+    },
+    async supprimerDe(usagerId) {
+      await requete(client, 'DELETE FROM clubs WHERE createur_id = $1', [usagerId]);
+      await requete(client, 'DELETE FROM club_membres WHERE usager_id = $1', [usagerId]);
+      await requete(client, 'DELETE FROM challenges WHERE createur_id = $1', [usagerId]);
+      await requete(client, 'DELETE FROM challenge_participants WHERE usager_id = $1', [usagerId]);
+      await requete(client, 'DELETE FROM evenements_sportifs WHERE createur_id = $1', [usagerId]);
+      await requete(client, 'DELETE FROM evenement_participants WHERE usager_id = $1', [usagerId]);
+      await requete(client, 'UPDATE signalements_social SET signale_par_id = NULL WHERE signale_par_id = $1', [
+        usagerId,
+      ]);
+    },
+  };
 }

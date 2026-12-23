@@ -55,6 +55,8 @@ const SORTIE: SortieValidee = {
   dureeS: 2700,
   deniveleM: 20,
   notes: 'Donnée de test, sans valeur réelle.',
+  ressenti: '',
+  rpe: null,
 };
 
 export function suiteModeration(fabrique: FabriqueStockage): void {

@@ -54,10 +54,10 @@ describe('consentements', () => {
       }),
     );
     expect(empreintes).toEqual({
-      'sante 2026-12-13 fr': '747541eda3d488d673b5481aa8dfa631eb368cbcc8e3929d35a271e1547aaaa1',
-      'sante 2026-12-13 en': '4ce3fdccc7d0de6f76b5a9d5c98876c15542b55a550f30790b32e9261f10ba19',
-      'avertissement-coaching 2026-12-13 fr': '0b0ad80de3093cd06b743a9bff2e0fee04827ac4147da269d34360fa5c4ac6ee',
-      'avertissement-coaching 2026-12-13 en': '7c29a6abeea934563b1f940e70aca2e893f86572c74c32b3f11deab72bd91261',
+      'sante 2026-12-22 fr': 'e17eec5d4823d01d2c21e461bd307458f2bb60ff811caf468f1492781f11938d',
+      'sante 2026-12-22 en': 'b99a2bafd0a95da137e2bcecf8cde3af2327c24c4bd8297f1a11de23bd17f5de',
+      'avertissement-coaching 2026-12-22 fr': '14428ea4207daeb2c127be379702e56835cd1f1b71f0d2df83c875a5485a83a1',
+      'avertissement-coaching 2026-12-22 en': '362937efc8a23ac02cc710307b1dc9b416823f6b8b3c3539658ae3e0db715a98',
     });
   });
 

@@ -6,7 +6,8 @@
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
-import { formaterAllure, parseTemps, vitesseKmh } from './temps';
+import { duration } from './activite-fusion';
+import { formaterAllure, vitesseKmh } from './temps';
 import {
   ajouterJoursIso,
   echec,
@@ -42,6 +43,7 @@ export const DUREE_MAX_S = 72 * 3600;
 export const DENIVELE_MAX_M = 10000;
 export const TITRE_MAX = 80;
 export const NOTES_MAX = 1000;
+export const RESSENTI_MAX = 500;
 export const DATE_PLANCHER = '2000-01-01';
 
 export interface SaisieSortie {
@@ -52,6 +54,9 @@ export interface SaisieSortie {
   duree: string;
   denivele: string;
   notes: string;
+  /** Facultatifs : un formulaire ancien ne les envoie pas. */
+  ressenti?: string;
+  rpe?: string;
 }
 
 export interface SortieValidee {
@@ -62,6 +67,8 @@ export interface SortieValidee {
   dureeS: number;
   deniveleM: number | null;
   notes: string;
+  ressenti: string;
+  rpe: number | null;
 }
 
 /** Nom d'un type de sortie dans la langue de la page ; un type inconnu s'appelle « Autre » (« Other »). */
@@ -115,7 +122,12 @@ export function validerSortie(
   }
 
   const duree = saisie.duree.trim();
-  const dureeS = duree.includes(':') ? parseTemps(duree) : null;
+  let dureeS: number | null = null;
+  try {
+    dureeS = duration(duree);
+  } catch {
+    dureeS = null;
+  }
   if (dureeS === null || dureeS <= 0 || dureeS > DUREE_MAX_S) {
     erreurs.push({ champ: 'duree', message: t('run.errors.duration') });
   }
@@ -135,6 +147,20 @@ export function validerSortie(
     erreurs.push({ champ: 'notes', message: t('run.errors.notesTooLong', { max: NOTES_MAX }) });
   }
 
+  const ressenti = nettoyerTexte(saisie.ressenti ?? '', true);
+  if ([...ressenti].length > RESSENTI_MAX) {
+    erreurs.push({ champ: 'ressenti', message: t('run.errors.feelingTooLong', { max: RESSENTI_MAX }) });
+  }
+  const rpeBrut = (saisie.rpe ?? '').trim();
+  let rpe: number | null = null;
+  if (rpeBrut !== '') {
+    if (!/^(10|[1-9])$/.test(rpeBrut)) {
+      erreurs.push({ champ: 'rpe', message: t('run.errors.effort') });
+    } else {
+      rpe = Number(rpeBrut);
+    }
+  }
+
   if (erreurs.length > 0 || km === null || dureeS === null || !estType(type)) return echec(erreurs);
 
   const titreFinal = titre !== '' ? titre : `${libelleType(type, langue)}, ${formaterDateLongue(date, langue)}`;
@@ -146,6 +172,8 @@ export function validerSortie(
     dureeS,
     deniveleM,
     notes,
+    ressenti,
+    rpe,
   });
 }
 

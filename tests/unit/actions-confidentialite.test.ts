@@ -87,7 +87,7 @@ beforeEach(() => {
 });
 
 describe('Mon profil : réponses dans la langue de la page, page recalculée après l’enregistrement', () => {
-  const SAISIE = { pseudo: 'test-coureur', biographie: 'Présentation de test.', profilPublic: 'on' };
+  const SAISIE = { prenom: 'Camille', pseudo: 'test-coureur', biographie: 'Présentation de test.', profilPublic: 'on' };
 
   it('le profil enregistré, la page se recalcule : son lien vers la page publique suit le nouveau pseudo', async () => {
     for (const [langue, enregistre] of [
@@ -103,7 +103,7 @@ describe('Mon profil : réponses dans la langue de la page, page recalculée apr
     }
     expect(etat.profils[0]).toEqual([
       'compte-test',
-      { pseudo: 'test-coureur', biographie: 'Présentation de test.', profilPublic: true },
+      { prenom: 'Camille', pseudo: 'test-coureur', biographie: 'Présentation de test.', profilPublic: true },
     ]);
     expect(etat.rafraichies).toEqual(['/mon-espace/profil', '/mon-espace/profil']);
   });

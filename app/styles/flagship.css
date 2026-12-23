@@ -1,0 +1,121 @@
+/* Pages de performance, d'académie et des espaces : cartes, courbes, tableaux de charge, bandes d'effort. */
+
+.bande-espaces .card {
+  background: var(--graphite-2);
+}
+
+.carte-verre {
+  background: var(--graphite-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: var(--sp-5);
+}
+
+.courbe-charge {
+  width: 100%;
+  height: auto;
+  background: var(--graphite-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+.courbe-charge polyline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.table-charge {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.table-charge th,
+.table-charge td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.table-charge caption {
+  caption-side: bottom;
+  text-align: left;
+  color: var(--muted);
+  padding-top: 10px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.liste-modules {
+  display: grid;
+  gap: var(--sp-5);
+  margin: var(--sp-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.module-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: var(--sp-4);
+}
+
+.bandes-intensite {
+  display: grid;
+  gap: 10px;
+}
+
+.bande-intensite {
+  display: grid;
+  grid-template-columns: minmax(8rem, 14rem) 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.bande-intensite__piste {
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--graphite-3);
+  overflow: hidden;
+}
+
+.bande-intensite__plein {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+@media (max-width: 720px) {
+  .bande-intensite {
+    grid-template-columns: 1fr auto;
+  }
+
+  .bande-intensite__piste {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  .bande-espaces .card {
+    transition:
+      border-color var(--t-med) var(--ease),
+      transform var(--t-med) var(--ease);
+  }
+
+  .bande-espaces .card:hover {
+    border-color: var(--line-2);
+    transform: translateY(-2px);
+  }
+}

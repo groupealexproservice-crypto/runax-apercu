@@ -14,6 +14,7 @@ import { noterEvenement } from './audit';
 import { ligneSuppression } from './journal-suppressions';
 import { retirerPlansDe } from './plans-enregistres';
 import { coachingPourExport, retirerCoachingDe } from './coaching';
+import { annulerAbonnementStripe } from './stripe-http';
 import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import { calculFictif, hacherMotDePasse, verifierMotDePasse } from './mots-de-passe';
@@ -22,6 +23,7 @@ import type { AvisIncidentStocke, LangueCourriel, SessionStockee, UsagerStocke }
 export interface ProfilComplet {
   id: string;
   pseudo: string;
+  prenom: string;
   courriel: string;
   profilPublic: boolean;
   biographie: string;
@@ -85,6 +87,7 @@ export async function creerCompte(
       id: usagerId,
       pseudo: entree.pseudo,
       pseudoNormalise,
+      prenom: '',
       courriel: entree.courriel,
       motDePasse: motDePasseHache,
       profilPublic: false,
@@ -98,6 +101,10 @@ export async function creerCompte(
       ageMinimum: entree.ageMinimum,
       courrielEnAttente: null,
       courrielEnAttenteLe: null,
+      secondFacteurSecret: null,
+      secondFacteurCodes: null,
+      secondFacteurActiveLe: null,
+      secondFacteurDernierPas: null,
     };
     try {
       await d.usagers.inserer(usager);
@@ -114,30 +121,52 @@ export async function creerCompte(
   return { usagerId, jeton };
 }
 
-export async function connecter(
+/**
+ * Mot de passe exact : le compte, sans ouvrir de session. Null si le courriel ou le mot de passe ne convient pas.
+ * Un compte absent coûte le même calcul qu'un mot de passe faux.
+ */
+export async function authentifier(
   entree: { courriel: string; motDePasse: string },
   options?: OptionsStockage,
-): Promise<{ usagerId: string; jeton: string } | null> {
-  const stockage = stockageDe(options);
-  const usager = await stockage.lire((d) => d.usagers.parCourriel(entree.courriel));
+): Promise<UsagerStocke | null> {
+  const usager = await stockageDe(options).lire((d) => d.usagers.parCourriel(entree.courriel));
   if (!usager) {
     await calculFictif(entree.motDePasse);
     return null;
   }
   const exact = await verifierMotDePasse(entree.motDePasse, usager.motDePasse);
-  if (!exact) return null;
+  return exact ? usager : null;
+}
 
+/**
+ * Ouvre une session pour un compte déjà authentifié. Faux si le compte a disparu entre-temps, ou si le second
+ * facteur est devenu actif : l'activation ferme les sessions, et cette écriture ne doit pas en rouvrir une au seul
+ * mot de passe après coup.
+ */
+export async function ouvrirSession(
+  usagerId: string,
+  options?: OptionsStockage,
+): Promise<{ usagerId: string; jeton: string } | null> {
   const jeton = nouveauJeton();
   const maintenant = maintenantDe(options);
-  const usagerId = usager.id;
-  const ouverte = await stockage.transaction(async (d) => {
-    // Le compte a pu être supprimé entre la vérification et l'ouverture de la session.
-    if (!(await d.usagers.verrouiller(usagerId))) return false;
+  const ouverte = await stockageDe(options).transaction(async (d) => {
+    const usager = await d.usagers.parId(usagerId, { verrouiller: true });
+    if (!usager || usager.secondFacteurActiveLe !== null) return false;
     await d.sessions.supprimerExpirees(maintenant);
     await d.sessions.inserer(nouvelleSession(usagerId, jeton, maintenant));
     return true;
   });
   return ouverte ? { usagerId, jeton } : null;
+}
+
+export async function connecter(
+  entree: { courriel: string; motDePasse: string },
+  options?: OptionsStockage,
+): Promise<{ usagerId: string; jeton: string } | null> {
+  const usager = await authentifier(entree, options);
+  // Le second facteur actif refuse une session sur le seul mot de passe : la connexion passe par le défi.
+  if (!usager || usager.secondFacteurActiveLe !== null) return null;
+  return ouvrirSession(usager.id, options);
 }
 
 export async function fermerSession(jeton: string, options?: OptionsStockage): Promise<void> {
@@ -160,6 +189,7 @@ export async function profilDe(usagerId: string, options?: OptionsStockage): Pro
   return {
     id: u.id,
     pseudo: u.pseudo,
+    prenom: u.prenom ?? '',
     courriel: u.courriel,
     profilPublic: u.profilPublic,
     biographie: u.biographie,
@@ -173,7 +203,7 @@ export async function profilDe(usagerId: string, options?: OptionsStockage): Pro
 
 export async function modifierProfil(
   usagerId: string,
-  entree: { pseudo: string; biographie: string; profilPublic: boolean },
+  entree: { pseudo: string; prenom?: string; biographie: string; profilPublic: boolean },
   options?: OptionsStockage,
 ): Promise<void> {
   const pseudoNormalise = normaliserPseudo(entree.pseudo);
@@ -193,6 +223,7 @@ export async function modifierProfil(
       await d.usagers.modifierProfil(usagerId, {
         pseudo: entree.pseudo,
         pseudoNormalise,
+        ...(entree.prenom !== undefined ? { prenom: entree.prenom } : {}),
         biographie: entree.biographie,
         profilPublic: entree.profilPublic,
       });
@@ -271,9 +302,10 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
     return {
       exporteLe,
       portee:
-        'Données de votre compte RUNAX. Le mot de passe, les jetons de session et les liens envoyés par courriel ne sont jamais inclus.',
+        'Données de votre compte BENEX ATHLETIC. Le mot de passe, le secret du second facteur, les codes de secours, les jetons de session et les liens envoyés par courriel ne sont jamais inclus.',
       compte: {
         pseudo: usager.pseudo,
+        prenom: usager.prenom ?? '',
         courriel: usager.courriel,
         biographie: usager.biographie,
         profilPublic: usager.profilPublic,
@@ -290,6 +322,8 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
           usager.courrielEnAttente === null
             ? null
             : { nouvelleAdresse: usager.courrielEnAttente, demandeLe: usager.courrielEnAttenteLe },
+        // Actif ou non. Le secret et les codes de secours restent sur le serveur.
+        secondFacteurActif: usager.secondFacteurActiveLe !== null,
         // Anciennes adresses que le lien « Ce n'était pas moi », envoyé après un changement, rétablit ; le lien lui-même
         // n'est jamais inclus. Retirées avec leur lien, une fois expiré.
         adressesARetablir: jetons.flatMap((j) =>
@@ -343,10 +377,19 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         dureeS: s.dureeS,
         deniveleM: s.deniveleM,
         notes: s.notes,
+        ressenti: s.ressenti,
+        rpe: s.rpe,
         // Fréquence cardiaque (battements par minute) : présente seulement avec l'accord « sante ».
         fcMoyenne: s.fcMoyenne,
         fcMax: s.fcMax,
         origine: s.origine,
+        cadenceMoyenne: s.cadenceMoyenne,
+        tours: s.tours,
+        passages: s.passages ?? null,
+        empreinteFichier: s.empreinteFichier,
+        // Dessin normalisé, sans latitude ni longitude. Null si aucun tracé n’est gardé.
+        traceGps: s.traceGps,
+        traceMasquee: s.traceMasquee,
         partage: s.partage,
         partageLe: s.partageLe,
         creeLe: s.creeLe,
@@ -403,6 +446,31 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
       })),
       plansEnregistres: plans.map((p) => ({ creeLe: p.creeLe, titre: p.titre, plan: p.plan })),
       coaching,
+      profilCoureur: await profilCoureurExporte(d, usagerId),
+      abonnement: await abonnementExporte(d, usagerId),
+      messagesCoach: await messagesExporte(d, usagerId),
+      pilotage: {
+        syntheses: (await d.synthesesHebdo.deUsager(usagerId)).map((s) => ({
+          fin: s.fin,
+          seancesRpe: s.seancesRpe,
+          charge: s.suffisant ? s.charge : null,
+          suffisant: s.suffisant,
+        })),
+        alertes: (await d.alertesSuivi.deAthlete(usagerId)).map((a) => ({
+          code: a.code,
+          statut: a.statut,
+          fenetreFin: a.fenetreFin,
+          detail: a.detail,
+          detecteeLe: a.detecteeLe,
+          decideeLe: a.decideeLe,
+        })),
+        preference: await d.preferencesRappels.de(usagerId),
+        rappels: (await d.rappelsEnvoyes.deUsager(usagerId)).map((r) => ({
+          creeLe: r.creeLe,
+          luLe: r.luLe,
+          motif: r.motif,
+        })),
+      },
     };
   });
 }
@@ -414,6 +482,63 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
  * N'écrit pas le journal de l'équipe : supprimerCompte l'écrit, la réapplication après restauration aussi
  * (lib/serveur/sauvegarde/suppressions.ts).
  */
+async function profilCoureurExporte(d: Depots, usagerId: string): Promise<Record<string, unknown> | null> {
+  const profil = await d.profils.de(usagerId);
+  if (!profil) return null;
+  return {
+    discipline: profil.discipline,
+    objectif: profil.objectif,
+    niveau: profil.niveau,
+    volumeHebdoMin: profil.volumeHebdoMin,
+    disponibilites: profil.disponibilites,
+    historique: profil.historique,
+    misAJourLe: profil.misAJourLe,
+    modulesTermines: profil.modulesTermines ?? '',
+  };
+}
+
+async function abonnementExporte(d: Depots, usagerId: string): Promise<Record<string, unknown> | null> {
+  const abonnement = await d.abonnements.de(usagerId);
+  if (!abonnement) return null;
+  // Le statut et la date suffisent. Les identifiants Stripe restent sur le serveur.
+  return { statut: abonnement.statut, misAJourLe: abonnement.misAJourLe };
+}
+
+async function messagesExporte(d: Depots, usagerId: string): Promise<Record<string, unknown>[]> {
+  const affectations = [...(await d.affectations.deAthlete(usagerId)), ...(await d.affectations.deCoach(usagerId))];
+  const vus = new Set<string>();
+  const fils: Record<string, unknown>[] = [];
+  const pousser = async (athleteId: string, coachId: string, role: 'athlete' | 'coach' | 'equipe') => {
+    const cle = `${athleteId}:${coachId}`;
+    if (vus.has(cle)) return;
+    vus.add(cle);
+    const messages = await d.messagesCoach.duFil(athleteId, coachId);
+    fils.push({
+      role,
+      messages: messages.map((m) => ({
+        texte: m.texte,
+        creeLe: m.creeLe,
+        ecritParMoi: m.auteurId === usagerId,
+      })),
+    });
+  };
+  for (const affectation of affectations) {
+    await pousser(affectation.athleteId, affectation.coachId, affectation.athleteId === usagerId ? 'athlete' : 'coach');
+  }
+  // Un message écrit par l'équipe dans un fil dont elle n'est pas partie : il figure dans son export.
+  for (const message of await d.messagesCoach.deAuteur(usagerId)) {
+    await pousser(message.athleteId, message.coachId, 'equipe');
+  }
+  return fils;
+}
+
+/** Coupe la facturation Stripe avant de retirer le compte, pour qu'aucun prélèvement ne continue. */
+export async function couperAbonnementStripe(usagerId: string, options?: OptionsStockage): Promise<void> {
+  const abonnement = await stockageDe(options).lire((d) => d.abonnements.de(usagerId));
+  if (!abonnement?.abonnementStripe) return;
+  await annulerAbonnementStripe(abonnement.abonnementStripe);
+}
+
 export async function retirerCompte(d: Depots, usagerId: string): Promise<void> {
   await d.usagers.verrouiller(usagerId);
   const sortiesRetirees = (await d.sorties.deAuteur(usagerId)).map((s) => s.id);
@@ -437,6 +562,15 @@ export async function retirerCompte(d: Depots, usagerId: string): Promise<void> 
   await d.decisions.supprimerDeAuteur(usagerId);
   await retirerPlansDe(d, usagerId);
   await retirerCoachingDe(d, usagerId);
+  await d.profils.supprimerDe(usagerId);
+  await d.abonnements.supprimerDe(usagerId);
+  await d.messagesCoach.supprimerDe(usagerId);
+  await d.synthesesHebdo.supprimerDe(usagerId);
+  await d.alertesSuivi.supprimerDe(usagerId);
+  await d.preferencesRappels.supprimerDe(usagerId);
+  await d.rappelsEnvoyes.supprimerDe(usagerId);
+  await d.bilansRecuperation.supprimerDe(usagerId);
+  await d.social.supprimerDe(usagerId);
   await d.usagers.supprimer(usagerId);
 }
 
@@ -451,6 +585,7 @@ export interface OptionsSuppressionCompte extends OptionsStockage {
  * permet de réappliquer la suppression si une sauvegarde plus ancienne est restaurée (lib/serveur/journal-suppressions.ts).
  */
 export async function supprimerCompte(usagerId: string, options?: OptionsSuppressionCompte): Promise<void> {
+  await couperAbonnementStripe(usagerId, options);
   const maintenant = maintenantDe(options);
   const evenement = await stockageDe(options).transaction(async (d) => {
     await retirerCompte(d, usagerId);

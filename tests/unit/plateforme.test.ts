@@ -1,5 +1,5 @@
 /**
- * Domaine configurable de la plateforme (lib/plateforme.ts) : adresse publique et domaine principal. Le nom reste RUNAX.
+ * Domaine configurable de la plateforme (lib/plateforme.ts) : adresse publique et domaine principal. Le nom reste BENEX ATHLETIC.
  * Les adresses utilisent des domaines réservés aux exemples (.example, .test).
  */
 import { describe, expect, it } from 'vitest';

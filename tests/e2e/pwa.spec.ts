@@ -12,7 +12,7 @@ import { refuserTemoins, verifierAccessibilite } from './controles';
  */
 
 const PERMISSIONS_ATTENDUES =
-  'camera=(), microphone=(), geolocation=(), payment=(), usb=(), screen-wake-lock=(self), interest-cohort=()';
+  'camera=(), microphone=(), geolocation=(self), payment=(), usb=(), screen-wake-lock=(self), interest-cohort=()';
 const FICHIERS_HORS_LIGNE = ['/hors-ligne.html', '/hors-ligne.css', '/marque/runax-logo-officiel.svg'];
 const CACHE = 'runax-statique-v1';
 
@@ -87,7 +87,7 @@ test.describe('Application installable', () => {
     expect(reponse.status()).toBe(200);
     expect(reponse.headers()['content-type']).toContain('application/manifest+json');
     const manifeste = (await reponse.json()) as { name: string; start_url: string; icons: { src: string }[] };
-    expect(manifeste.name).toBe('RUNAX');
+    expect(manifeste.name).toBe('BENEX ATHLETIC');
     expect(manifeste.start_url).toBe('/');
 
     const apple = await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
@@ -124,14 +124,14 @@ test.describe('Application installable', () => {
       expect(reponse?.fromServiceWorker()).toBe(true);
       await expect(page.getByRole('heading', { level: 1, name: 'Vous êtes hors ligne' })).toBeVisible();
       await expect(page).toHaveURL(/\/plan-du-site$/);
-      await expect(page).toHaveTitle('Hors ligne · RUNAX');
+      await expect(page).toHaveTitle('Hors ligne · BENEX ATHLETIC');
       await verifierAccessibilite(page);
 
       await contexte.setOffline(false);
       await page.getByRole('link', { name: 'Réessayer' }).click();
       await expect(page).toHaveURL(/\/plan-du-site$/);
       await expect(page.getByRole('heading', { name: 'Vous êtes hors ligne' })).toHaveCount(0);
-      await expect(page).toHaveTitle(/RUNAX/);
+      await expect(page).toHaveTitle(/BENEX ATHLETIC/);
     } finally {
       await contexte.close();
     }
@@ -155,7 +155,8 @@ test.describe('Application installable', () => {
       await page.getByLabel(/politique de confidentialité/).check();
       await page.getByRole('button', { name: 'Créer mon compte' }).click();
       await expect(page).toHaveURL(/\/mon-espace$/);
-      await expect(page.getByRole('heading', { level: 1, name: `Bonjour, ${pseudo}` })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'Bonjour', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).not.toContainText(pseudo);
 
       // Navigations complètes, servies par le service worker (réseau seulement).
       for (const chemin of ['/mon-espace', '/mon-espace/securite', '/mon-espace/confidentialite', '/communaute']) {

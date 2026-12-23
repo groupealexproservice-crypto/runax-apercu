@@ -1,27 +1,26 @@
 # Passation de la plateforme
 
-_Mise à jour : 22 décembre 2026, vers 18 h 35 UTC, après le bandeau de témoins dès la lecture de la page et la
-correction des écrans étroits. Ce document se suffit à lui-même : il permet de reprendre le travail sans l'historique
-des conversations. Il est mis à jour à la fin de chaque étape._
+_Mise à jour : 22 décembre 2026, vers 23 h UTC, après la réunion des deux versions. Ce document se suffit à lui-même :
+il permet de reprendre le travail sans l'historique des conversations. Il est mis à jour à la fin de chaque étape._
 
-Sur cette branche, le nom reste **RUNAX** (décision du 13 décembre 2026). La plateforme sera internationale : seule
-l'extension du domaine changera, choisie à la mise en ligne. Elle se règle par `NEXT_PUBLIC_SITE_URL`, sans modifier le
-code (`docs/deploiement.md`, section « Domaine »).
+Le nom public est **BENEX ATHLETIC** (décision du 22 décembre 2026, qui remplace celle du 13 décembre). Les variables
+gardent le préfixe `RUNAX_`, et le dépôt son adresse. Le domaine reste à choisir ; il se règle par
+`NEXT_PUBLIC_SITE_URL`, sans modifier le code (`docs/deploiement.md`, section « Domaine »).
 
-**Attention, deux versions existent.** Depuis le 19 décembre, `main` porte un autre nom, BENEX ATHLETIC, et contient,
-avec six demandes de fusion ouvertes, du travail que cette branche n'a pas ; l'inverse est vrai aussi. RUNAX doit dire
-quel nom et quelle version vont en ligne avant tout achat et toute fusion (`docs/plan-de-fusion.md`).
+**Les deux versions de la plateforme sont réunies sur cette branche** : la nôtre, et celle de `main` avec les demandes
+n° 13 à 19. Rien n'est fusionné dans `main`. Ce qui vient de chacune, ce qui n'a pas été repris et ce qui reste à
+faire : `docs/plan-de-fusion.md`. Les sections 4 et 5 ci-dessous décrivent les étapes d'avant la réunion.
 
 ## 1. État du dépôt
 
-| Élément                           | Valeur                                                                                                                                                                |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Dépôt                             | `groupealexproservice-crypto/runax-apercu` (public : tout ce qui est poussé est lisible par tous)                                                                     |
-| Branche de travail                | `claude/runax-audit-dev-8k40nr`, la seule branche modifiée                                                                                                            |
-| `main`                            | `f0ab6e4` (19 décembre) : la plateforme sous le nom BENEX ATHLETIC, avec six demandes de fusion ouvertes ; cette branche ne la modifie pas (`docs/plan-de-fusion.md`) |
-| Dernier commit                    | `git log -1` (les commits de chaque étape sont listés à la section 4)                                                                                                 |
-| Intégration continue              | `.github/workflows/plateforme-ci.yml`, jobs `qualite`, `parcours` et `postgres`, à chaque envoi                                                                       |
-| Archive de l'ancienne application | Branche `archive-avant-refonte-application` (`36ebab7`), étiquette `archive-avant-refonte`                                                                            |
+| Élément                           | Valeur                                                                                                                                                     |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dépôt                             | `groupealexproservice-crypto/runax-apercu` (public : tout ce qui est poussé est lisible par tous)                                                          |
+| Branche de travail                | `claude/runax-audit-dev-8k40nr`, la seule branche modifiée                                                                                                 |
+| `main`                            | `f0ab6e4` (19 décembre) et six demandes de fusion ouvertes : leur travail est repris dans cette branche, qui ne les modifie pas (`docs/plan-de-fusion.md`) |
+| Dernier commit                    | `git log -1` (les commits de chaque étape sont listés à la section 4)                                                                                      |
+| Intégration continue              | `.github/workflows/plateforme-ci.yml`, jobs `qualite`, `parcours` et `postgres`, à chaque envoi                                                            |
+| Archive de l'ancienne application | Branche `archive-avant-refonte-application` (`36ebab7`), étiquette `archive-avant-refonte`                                                                 |
 
 **Rien de cette branche n'est en production.** Aucune base hébergée, aucun compte créé chez un fournisseur, aucun
 paiement, aucun courriel réel envoyé, aucune donnée réelle migrée. Le domaine `runax.ca`, le DNS et la boutique Shopify
@@ -32,9 +31,9 @@ existe, il n'a pas été vérifié d'ici.
 
 **Autorisé (13 décembre 2026)** : construire la plateforme en autonomie, sur la branche de travail seulement, dans cet
 ordre : terminer A2, puis A1 (2e partie), A3 et A5 ; intégrer la conformité (RGPD, qui couvre aussi la Loi 25) ; préparer
-les brouillons juridiques en français et en anglais ; puis tout ce qui reste pour être prêt à la mise en ligne. Le nom
-reste RUNAX ; seule l'extension du domaine est réglable, dans la configuration, jamais en dur. Travail en continu, avec
-un court rapport après chaque étape et la liste de contrôle de mise en ligne à la fin.
+les brouillons juridiques en français et en anglais ; puis tout ce qui reste pour être prêt à la mise en ligne. Le
+domaine est réglable, dans la configuration, jamais en dur. Travail en continu, avec un court rapport après chaque étape
+et la liste de contrôle de mise en ligne à la fin.
 
 **Interdit sans accord écrit** : modifier le DNS, créer des comptes, payer ou souscrire, migrer des données réelles,
 mettre en production, fusionner dans `main` (un plan de fusion doit d'abord être proposé).
@@ -42,7 +41,7 @@ mettre en production, fusionner dans `main` (un plan de fusion doit d'abord êtr
 **Règles permanentes** (extrait ; la liste complète est dans `README.md` et `docs/a-confirmer.md`) :
 
 - aucun secret, mot de passe, jeton ou clé dans le code : variables d'environnement côté serveur seulement ;
-- prix inchangés : abonnement affiché à 35 $ CA HT par mois ; coaching à 109 et 199 $ CA par mois ; formations à
+- prix : coaching à 35 $ CA HT par mois, à la place de 109 et 199 $ (décision du 22 décembre 2026) ; formations à
   129 $ CA au plus ;
 - aucun faux membre, aucune fausse photo, aucun faux témoignage ; aucun titre ni performance inventés ; le coach est
   présenté comme « athlète et coach », jamais comme « fondateur » ;
@@ -146,7 +145,7 @@ La répétition de migration et l'exercice de restauration ont été refaits apr
 les étapes suivantes (générateur de plan, plans et coaching en anglais, dates affichées, modération et espace coach en
 anglais, sortie partagée et profil d'un membre en anglais, espacement des écrans, titres et zones de page, bandeau de
 témoins, écrans étroits) ne changent ni le schéma de la base, ni l'outil de migration, ni les sauvegardes. Depuis la
-migration 0009 (langue du texte lu avec chaque accord), les données fictives comptent un accord donné sur le texte
+migration 0018 (langue du texte lu avec chaque accord), les données fictives comptent un accord donné sur le texte
 anglais.
 
 | Suite                                                    | Résultat                                                                                                                                                                                              |
@@ -154,7 +153,7 @@ anglais.
 | Lint, typage, formatage, vérification de marque          | Conformes                                                                                                                                                                                             |
 | Tests unitaires (`npm test`)                             | 951 réussis, 54 fichiers                                                                                                                                                                              |
 | Tests PostgreSQL (`npm run test:postgres`)               | 221 réussis, 19 fichiers (PostgreSQL 16 local), dont une vraie restauration et une rafale de tentatives sur trois instances                                                                           |
-| Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0009), dont trois cas de langue                                                                                                              |
+| Contrôle de démarrage (`npm run verif:demarrage`)        | 20 cas sur 20 conformes, base migrée comprise (migration 0018), dont trois cas de langue                                                                                                              |
 | Parcours navigateur (`npm run e2e`)                      | 294 sur PostgreSQL, où un parcours propre au fichier JSON (2 essais) est sauté ; 282 sur le fichier JSON, où sept parcours propres à PostgreSQL (14 essais) sont sautés ; second serveur avec `fr,en` |
 | Répétition de migration (`npm run donnees:repetition`)   | 2 répétitions, 5 empreintes identiques chacune, mesures sur des profils comprises (sans contestation, contestation ouverte, acceptée, rejetée)                                                        |
 | Exercice de restauration (`npm run sauvegarde:exercice`) | 18 tables, 50 210 lignes : sauvegarde 0,78 s, restauration vérifiée 1,14 s, 3 refus attendus (volume de la CI, qui la refait à chaque envoi)                                                          |
@@ -386,7 +385,7 @@ qui donne le mot français ; heure de l'accord en UTC, date toujours à la fran�
 page ; ancien accord relu comme anglais (par l'application ou par l'outil de migration), langue hors liste acceptée,
 accord enregistré sans sa langue ou redonné dans l'autre langue, avertissement du coaching enregistré en anglais, export
 sans la langue, avec le titre ou le texte toujours en français, ou avec le texte actuel pour une version remplacée ;
-langue toujours écrite ou relue « fr » dans PostgreSQL, migration 0009 qui garde sa valeur par défaut ou n'a pas la
+langue toujours écrite ou relue « fr » dans PostgreSQL, migration 0018 qui garde sa valeur par défaut ou n'a pas la
 liste des langues, version du schéma restée à 0008 ; page toujours en français ou ouverte à l'indexation, dates de
 l'historique à la française, tableau de l'historique hors de portée du clavier, titre de l'accord dans la langue du
 texte lu au lieu de celle de la page, lien de la politique qui ignore la langue, date de l'accord à la française, accord
@@ -500,12 +499,12 @@ sécurité utilisent ce domaine, et aucune page ne contient plus `localhost`.
 (Centre) ; D4, PostgreSQL géré hébergé à Montréal, fournisseur choisi après l'EFVP ; D16, envoi depuis un sous-domaine
 dédié, jamais depuis le domaine principal.
 
-**En attente (à trancher par RUNAX)** :
+**Prises le 22 décembre 2026** : nom public BENEX ATHLETIC ; coaching à 35 $ CA HT par mois, à la place de 109 et 199 $.
 
-- **nom et version à mettre en ligne** : RUNAX (cette branche) ou BENEX ATHLETIC (`main` et les demandes ouvertes) ;
-- extension du domaine, une fois le nom confirmé (la configuration attend l'adresse) ;
-- prix : le forfait affiché à 35 $ CA remplace-t-il les offres de coaching à 109 et 199 $ CA, ou s'y ajoute-t-il ?
-  Aucun prix n'a été modifié ;
+**En attente (à trancher par l'exploitant)** :
+
+- nom de domaine (la configuration attend l'adresse) ;
+- logo BENEX ATHLETIC, à fournir ; thème de départ, sombre ou clair ;
 - fournisseur PostgreSQL, après l'EFVP ; hébergeur de l'application ;
 - responsable de la protection des renseignements personnels (nom et courriel), adresse de contact publique ;
 - relecture juridique des politiques ; relecture des contenus de santé par un physiothérapeute ; validation du
@@ -516,10 +515,11 @@ dédié, jamais depuis le domaine principal.
 
 ## 7. Risques
 
-- **Deux versions construites en parallèle** : tant que deux outils avancent chacun de leur côté, chaque commit ajoute
-  des conflits (30 fichiers avec `main`, 52 avec la demande n° 19, le 22 décembre 2026), et mettre l'une en ligne ferait
-  perdre le travail de l'autre. Ne garder qu'une branche de travail dès que le nom est confirmé
-  (`docs/plan-de-fusion.md`).
+- **Deux outils de construction** : les deux versions sont réunies ici. Tout ajout fait en parallèle à `main` ou à une
+  demande ouverte demanderait une nouvelle réunion : ne garder que cette branche (`docs/plan-de-fusion.md`).
+- **Fonctions venues de l'autre version** (messages, bilans, clubs, défis, événements, rappels, second facteur) : elles
+  marchent et sont testées, mais les textes juridiques, l'export, les durées de conservation et les limites de
+  tentatives ne les couvrent pas encore toutes (`docs/mise-en-ligne.md`, section 8). Ne pas ouvrir les comptes avant.
 - **Limitation des tentatives** : avec PostgreSQL, elle est partagée par les instances et tient au redémarrage d'une
   instance, mais repart de zéro après un arrêt brutal de PostgreSQL ou un basculement vers un serveur de secours (table
   non journalisée) : au pire, une limite de plus passe. Avec le fichier JSON, elle reste en mémoire et repart de zéro
@@ -538,7 +538,7 @@ dédié, jamais depuis le domaine principal.
   publierait une traduction non vérifiée. Les pages légales anglaises traduisent la version courte publiée : le juriste
   doit les relire avant l'ouverture de l'inscription en anglais, avec la question de la langue des conditions (Charte de
   la langue française, article 55 ; `docs/a-confirmer.md`, point 7), comme les textes anglais des accords (accord
-  « santé », avertissement du coaching) : chaque accord garde la version et la langue du texte lu (migration 0009). Les
+  « santé », avertissement du coaching) : chaque accord garde la version et la langue du texte lu (migration 0018). Les
   deux fiches de santé marquées « à valider par un kinésithérapeute » le restent dans les deux langues : la relecture
   vaudra pour les deux ; de même, la sortie de Montréal reste « à confirmer » et un plan d'exemple « à valider par un
   entraîneur » dans les deux langues. Après une inscription en anglais, Mon espace s'ouvre en anglais. L'avertissement
@@ -578,28 +578,28 @@ dédié, jamais depuis le domaine principal.
   identité vérifiée) protège d'une erreur ; une sauvegarde restaurée la réappliquerait.
 - **GitHub Pages** : l'aperçu du 12 décembre 2026 reste publié depuis `gh-pages`. Plus rien ne le met à jour : `main` ne
   contient plus le fichier qui le reconstruisait. Le retirer est un choix à part (`docs/plan-de-fusion.md`).
-- **Conflit de prix non tranché** (35 $ CA contre 109 et 199 $ CA).
 - **Dossier du lot A** : la ligne de risque d'A4 « quota de minutes GitHub Actions à surveiller » est inexacte : le
   dépôt est public, les exécuteurs standard y sont gratuits.
 
 ## 8. Tâche suivante exacte
 
-**Côté RUNAX** : dire d'abord quel nom et quelle version vont en ligne (`docs/mise-en-ligne.md`, point 1.1), puis suivre
-cette liste dans l'ordre (décider, faire relire, acheter, configurer, vérifier, ouvrir) ; chaque achat, compte chez un
-fournisseur, changement de DNS, migration de données réelles et la mise en production demandent un accord écrit.
-
-**Dès la réponse** : réunir les deux versions sur cette branche, sous le nom retenu, selon `docs/plan-de-fusion.md`,
-section 4 ; la fusion dans `main` suit, après accord écrit.
+**Côté exploitant** : suivre `docs/mise-en-ligne.md` dans l'ordre (décider, faire relire, acheter, configurer, vérifier,
+ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration de données réelles, la fusion dans
+`main` et la mise en production demandent un accord écrit.
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Dans l'ordre
-proposé : suite de l'interface en anglais si RUNAX décide de la servir (D7 : page Athlète et coach après la validation
-du palmarès ; les pages légales, la rubrique RUNAX, les outils, l'import d'une sortie, le générateur de plan, les cours,
-la vidéothèque, la rubrique Santé, la page de la communauté, la sortie partagée, le profil d'un membre, la sortie de
-Montréal et tout Mon espace sont traduits, à relire) ; suspension d'un compte, selon la décision du point 1.5. Les choix
-de design qui attendent RUNAX sont dans `docs/directive-internationale.md`, section 9 bis.
+proposé : aligner les fonctions venues de l'autre version sur les règles de ce dépôt (accords, export, durées de
+conservation, limites, modération motivée) et compléter les brouillons juridiques ; traduire leurs pages en anglais ;
+page Athlète et coach en anglais après la validation du palmarès ; suspension d'un compte, selon la décision du point
+1.5. Les autres choix de design en attente sont dans `docs/directive-internationale.md`, section 9 bis.
 
 Fait depuis la mise à jour précédente :
 
+- **Réunion des deux versions**, sous le nom BENEX ATHLETIC : un commit de fusion à deux parents, aucun historique
+  réécrit. Le dessin d'un tracé est calculé dans le navigateur (aucune position envoyée) ; la distance d'une pause n'est
+  plus comptée ; l'en-tête tient sur une ligne à toutes les largeurs, ce que contrôle un nouveau parcours
+  (`tests/e2e/entete.spec.ts`). Avec PostgreSQL, appliquer les migrations 0009 à 0018 avant de démarrer. Choix et
+  raisons : `docs/decisions.md`, « Réunion des deux versions ».
 - **Bandeau de témoins dès la lecture de la page** : il attendait l'application, vers 3 s sur un téléphone simulé en 4G
   lente, et recouvrait alors ce que la personne lisait déjà. Le serveur l'envoie maintenant masqué, et un court script
   le montre aussitôt et répond à ses boutons. Au clavier et au lecteur d'écran, il vient avant la page, au lieu d'après.
@@ -680,7 +680,7 @@ Fait depuis la mise à jour précédente :
   données répond sous `/en/mon-espace/confidentialite`, hors indexation dans les deux langues, et s'ouvre même sans
   accord à la nouvelle politique. L'accord « santé » est présenté et accepté dans la langue de la page : chaque texte
   d'accord existe en français et en anglais sous une même version, et chaque accord garde la langue du texte lu
-  (migration 0009, colonne obligatoire ; les accords d'avant reçoivent « fr »). L'historique nomme les accords dans la
+  (migration 0018, colonne obligatoire ; les accords d'avant reçoivent « fr »). L'historique nomme les accords dans la
   langue de la page et les date à l'anglaise ; l'export donne la langue, le titre et le texte lu. Le mot qui confirme la
   suppression du compte suit la langue de la page (« SUPPRIMER », « DELETE »). Les liens du menu, de l'import, de la
   page d'une sortie et de la page du nouvel accord mènent à la page anglaise. La modération, « Mes plans » et le
@@ -853,11 +853,11 @@ textes des accords et le prix sont repris mot pour mot, et `tests/unit/juridique
 La conformité dans le code (tâche #86) est faite, en visant le RGPD, qui couvre aussi la Loi 25 :
 
 - **C4, positions GPS à l'import** : choix exprès avant tout import (« Ne pas utiliser les positions » ou « Utiliser les
-  positions, dans ce navigateur seulement »), rien de coché d'avance ; sans accord, aucune position dans un calcul ou un
+  positions »), rien de coché d'avance ; sans accord, aucune position dans un calcul ou un
   affichage (distance tirée des totaux FIT ou TCX, ou saisie) ; zones de confidentialité et masque du début et de la fin
-  (200 m par défaut) gardés dans le navigateur ; tracé sans fond de carte ni coordonnée ; aucune position, aucun fichier
-  et aucun réglage envoyés au serveur (vérifié par un parcours navigateur). Voir `docs/conformite.md`, section
-  « Positions GPS à l'import », et `lib/domain/confidentialite-gps.ts`.
+  (200 m par défaut) gardés dans le navigateur ; à l'enregistrement, seul un dessin sans latitude ni longitude, fait
+  dans le navigateur, part au serveur ; fichier brut, positions et réglages non envoyés. Voir `docs/conformite.md`, section
+  « Positions GPS à l'import », `lib/domain/confidentialite-gps.ts` et `lib/domain/trace-stockee.ts`.
 - **C3, conservation** : durées dans un seul module (`lib/domain/conservation.ts`), purge planifiée des signalements
   fermés et des décisions levées (1 an) et du journal de l'équipe (2 ans), liste de la politique générée depuis le
   module ; ligne `runax:suppression-compte` dans le journal du serveur à chaque suppression de compte, et commande

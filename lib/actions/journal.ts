@@ -7,14 +7,36 @@ import { dateDuJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
-import { creerSortie, definirPartage, modifierSortie, supprimerSortie, type Partage } from '@/lib/serveur/journal';
+import { lireDessin } from '@/lib/domain/trace-stockee';
+import { lireTours } from '@/lib/domain/tours';
+import { lirePassages } from '@/lib/domain/passages';
+import { estEmpreinteFichier } from '@/lib/domain/doublons';
+import {
+  creerSortie,
+  definirPartage,
+  modifierSortie,
+  supprimerSortie,
+  supprimerTrace,
+  type Partage,
+} from '@/lib/serveur/journal';
 import { autoriser } from '@/lib/serveur/limitation';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { caseCochee, erreursPar, texteDe, valeursDe, type EtatForm } from './formulaire';
 
 const UNE_HEURE = 60 * 60 * 1000;
 const SORTIES_PAR_HEURE = 100;
-const CHAMPS_SORTIE = ['sortieId', 'date', 'type', 'titre', 'distance', 'duree', 'denivele', 'notes'] as const;
+const CHAMPS_SORTIE = [
+  'sortieId',
+  'date',
+  'type',
+  'titre',
+  'distance',
+  'duree',
+  'denivele',
+  'notes',
+  'ressenti',
+  'rpe',
+] as const;
 
 function saisieDe(formData: FormData): SaisieSortie {
   return {
@@ -25,6 +47,8 @@ function saisieDe(formData: FormData): SaisieSortie {
     duree: texteDe(formData, 'duree'),
     denivele: texteDe(formData, 'denivele'),
     notes: texteDe(formData, 'notes'),
+    ressenti: texteDe(formData, 'ressenti'),
+    rpe: texteDe(formData, 'rpe'),
   };
 }
 
@@ -63,7 +87,43 @@ async function enregistrer(formData: FormData, origine: OrigineSortie): Promise<
       origine === 'fichier'
         ? { fcMoyenne: entierOuNul(formData, 'fcMoyenne'), fcMax: entierOuNul(formData, 'fcMax') }
         : undefined;
-    return { id: await creerSortie(usager.id, validation.valeur, origine, undefined, frequences) };
+    // Dessin du tracé, fait dans le navigateur (import ou suivi en direct) : aucune position n'est reçue ici.
+    const dessinBrut = texteDe(formData, 'dessin');
+    const dessin = dessinBrut === '' ? undefined : lireDessin(dessinBrut);
+    if (dessin === null) return { message: t('run.import.drawing'), valeurs };
+    const empreinteBrute = texteDe(formData, 'empreinteFichier').trim();
+    if (origine === 'fichier' && empreinteBrute !== '' && !estEmpreinteFichier(empreinteBrute)) {
+      return { message: t('run.import.fingerprint'), valeurs };
+    }
+    const toursBruts = texteDe(formData, 'tours');
+    const tours = origine === 'fichier' && toursBruts !== '' ? lireTours(toursBruts) : null;
+    if (origine === 'fichier' && toursBruts !== '' && tours === null) {
+      return { message: t('run.import.laps'), valeurs };
+    }
+    const cadence = origine === 'fichier' ? entierOuNul(formData, 'cadenceMoyenne') : null;
+    const passagesBruts = texteDe(formData, 'passages');
+    const passages = origine === 'fichier' && passagesBruts !== '' ? lirePassages(passagesBruts) : null;
+    if (origine === 'fichier' && passagesBruts !== '' && passages === null) {
+      return { message: t('run.import.splits'), valeurs };
+    }
+    return {
+      id: await creerSortie(
+        usager.id,
+        validation.valeur,
+        origine,
+        origine === 'fichier' ? { refuserDoublon: true } : undefined,
+        frequences,
+        dessin,
+        origine === 'fichier'
+          ? {
+              cadenceMoyenne: cadence,
+              empreinteFichier: empreinteBrute === '' ? null : empreinteBrute,
+              tours,
+              passages,
+            }
+          : undefined,
+      ),
+    };
   } catch (erreur) {
     if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
     throw erreur;
@@ -80,8 +140,9 @@ export async function enregistrerSortie(_etat: EtatForm, formData: FormData): Pr
 }
 
 /**
- * Enregistre le résumé d'un fichier importé (FIT, GPX ou TCX) : seuls les chiffres, la date et le titre sont gardés,
- * plus la fréquence cardiaque moyenne et maximale si la personne a donné son accord « sante ». La page de la sortie,
+ * Enregistre le résumé d'un fichier importé (FIT, GPX ou TCX) : les chiffres, la date et le titre, les tours et les
+ * temps de passage, le dessin du tracé sans coordonnées si la personne a choisi d'utiliser les positions, et la
+ * fréquence cardiaque si elle a donné son accord « sante ». La page de la sortie,
  * dans Mon espace, est traduite : depuis l'import en anglais, la redirection mène à sa page anglaise.
  */
 export async function enregistrerImport(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
@@ -91,6 +152,20 @@ export async function enregistrerImport(_etat: EtatForm, formData: FormData): Pr
     redirect(await adresseDansLaLangue(`/mon-espace/sorties/${resultat.id}`));
   }
   return resultat;
+}
+
+/** Efface le tracé gardé avec une sortie ; la sortie et ses chiffres restent au journal. */
+export async function supprimerTraceSortie(formData: FormData): Promise<void> {
+  const usager = await usagerCourant();
+  if (!usager) redirect(await adresseDansLaLangue('/compte/connexion?suite=/mon-espace/sorties'));
+  const sortieId = texteDe(formData, 'sortieId');
+  try {
+    await supprimerTrace(usager.id, sortieId);
+  } catch (erreur) {
+    if (!(erreur instanceof ErreurMetier)) throw erreur;
+  }
+  revalidatePath('/mon-espace/sorties');
+  revalidatePath(`/mon-espace/sorties/${sortieId}`);
 }
 
 /** Supprime une sortie du journal, puis revient au journal, dans la langue de la page. */

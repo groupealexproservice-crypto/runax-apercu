@@ -1,8 +1,7 @@
 /**
  * Textes de l'espace coach : la liste des athlètes et le suivi d'une personne (ses programmes), par langue. Même type
  * dans les deux langues : un texte oublié ne compile pas, et tests/unit/langues.test.ts vérifie qu'aucun n'est vide,
- * que les marques « {nom} » sont les mêmes et que le français reprend mot pour mot les textes d'avant la traduction,
- * sauf le nombre de programmes publiés, maintenant accordé.
+ * et que les marques « {nom} » sont les mêmes.
  *
  * Les statuts, les boutons d'un programme et les avis après une décision sont dans lib/domain/coaching.ts ; les réponses
  * des actions, dans messages/*.json (« coaching »). Un programme est montré tel que le coach l'a écrit : la plateforme
@@ -20,10 +19,38 @@ interface TextesEspaceCoach {
     titre: string;
     lead: string;
     aucun: string;
+    /** Liste des athlètes et recherche. */
+    liste: string;
+    recherche: string;
+    chercher: string;
+    aucunResultat: string;
     /** À la suite du statut ; marque « {n} ». */
     publies: Formes;
     ouvrir: string;
     enAttente: string;
+    /** Résumé de l'athlète choisi. */
+    choisir: string;
+    charge: string;
+    volume: string;
+    sorties: string;
+    /** Marque « {texte} ». */
+    sommeil: string;
+    rien: string;
+    derniere: string;
+    messages: string;
+    rediger: string;
+  };
+  alertes: {
+    titre: string;
+    explication: string;
+    /** Marque « {n} ». */
+    ouvertes: Formes;
+    aucune: string;
+    valider: string;
+    ajuster: string;
+    ignorer: string;
+    motif: string;
+    choisir: string;
   };
   suivi: {
     metaTitre: string;
@@ -48,11 +75,36 @@ export const textesEspaceCoach: Record<Locale, TextesEspaceCoach> = {
     athletes: {
       metaTitre: 'Espace coach',
       titre: 'Mes athlètes',
-      lead: 'Vous voyez ici le pseudo des athlètes qui vous sont rattachés et les programmes que vous rédigez. Aucune sortie, donnée de santé ni position n’apparaît dans cet espace.',
-      aucun: 'Aucun athlète rattaché pour l’instant. L’équipe RUNAX rattache les athlètes à chaque coach.',
+      lead: 'La charge, le volume et les bilans que vos athlètes ont saisis, et vos programmes. La fréquence cardiaque n’est pas montrée ; un tracé est un dessin sans coordonnées.',
+      aucun: 'Aucun athlète rattaché pour l’instant. L’équipe BENEX ATHLETIC rattache les athlètes à chaque coach.',
+      liste: 'Athlètes',
+      recherche: 'Pseudo de l’athlète',
+      chercher: 'Rechercher',
+      aucunResultat: 'Aucun athlète ne correspond à cette recherche.',
       publies: { un: '{n} programme publié', plusieurs: '{n} programmes publiés' },
       ouvrir: 'Ouvrir le suivi',
       enAttente: 'En attente de l’accord de l’athlète : vous pourrez rédiger un programme après son accord.',
+      choisir: 'Aucun suivi actif à montrer ici.',
+      charge: 'Charge des 7 derniers jours',
+      volume: 'Volume des 7 derniers jours',
+      sorties: 'Sorties au journal',
+      sommeil: 'Sommeil : {texte}.',
+      rien: 'Aucune sortie',
+      derniere: 'Dernière sortie',
+      messages: 'Ouvrir les messages',
+      rediger: 'Rédiger un programme',
+    },
+    alertes: {
+      titre: 'Alertes à examiner',
+      explication:
+        '« Valider » envoie à l’athlète un message qui cite l’alerte. « Ajuster » ouvre un message à écrire vous-même. « Ignorer » demande un motif. Aucune de ces décisions ne change un programme, et une alerte n’est pas un diagnostic.',
+      ouvertes: { un: '{n} alerte à examiner', plusieurs: '{n} alertes à examiner' },
+      aucune: 'Aucune alerte à examiner',
+      valider: 'Valider',
+      ajuster: 'Ajuster',
+      ignorer: 'Ignorer',
+      motif: 'Motif pour ignorer',
+      choisir: 'Choisir un motif',
     },
     suivi: {
       metaTitre: 'Suivi athlète',
@@ -79,11 +131,36 @@ export const textesEspaceCoach: Record<Locale, TextesEspaceCoach> = {
     athletes: {
       metaTitre: 'Coach area',
       titre: 'My athletes',
-      lead: 'Here you see the usernames of the athletes assigned to you and the programs you write. No run, health data or location appears in this area.',
-      aucun: 'No athletes assigned yet. The RUNAX team assigns athletes to each coach.',
+      lead: 'The load, volume and check-ins your athletes have entered, and your programs. Heart rate is not shown; a route is a drawing without coordinates.',
+      aucun: 'No athletes assigned yet. The BENEX ATHLETIC team assigns athletes to each coach.',
+      liste: 'Athletes',
+      recherche: 'Athlete username',
+      chercher: 'Search',
+      aucunResultat: 'No athlete matches this search.',
       publies: { un: '{n} published program', plusieurs: '{n} published programs' },
       ouvrir: 'Open the coaching page',
       enAttente: 'Waiting for the athlete to accept: you can write a program after that.',
+      choisir: 'No active coaching to show here.',
+      charge: 'Load over the last 7 days',
+      volume: 'Volume over the last 7 days',
+      sorties: 'Runs in the log',
+      sommeil: 'Sleep: {texte}.',
+      rien: 'No run',
+      derniere: 'Latest run',
+      messages: 'Open messages',
+      rediger: 'Write a program',
+    },
+    alertes: {
+      titre: 'Alerts to review',
+      explication:
+        '“Confirm” sends the athlete a message that quotes the alert. “Adjust” opens a message for you to write. “Ignore” asks for a reason. None of these decisions changes a program, and an alert is not a diagnosis.',
+      ouvertes: { un: '{n} alert to review', plusieurs: '{n} alerts to review' },
+      aucune: 'No alerts to review',
+      valider: 'Confirm',
+      ajuster: 'Adjust',
+      ignorer: 'Ignore',
+      motif: 'Reason for ignoring',
+      choisir: 'Choose a reason',
     },
     suivi: {
       metaTitre: 'Athlete coaching',

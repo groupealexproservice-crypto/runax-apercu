@@ -10,7 +10,7 @@
  * nouvelle. L'avis envoyé à l'adresse remplacée par un rétablissement ne porte aucun lien : il renvoie au contact.
  * L'avis d'incident de confidentialité reprend le texte écrit par l'équipe, rubrique par rubrique, et donne les
  * coordonnées de la personne responsable de la protection des renseignements personnels (sinon le contact) ; il ne
- * porte aucun lien ajouté par RUNAX.
+ * porte aucun lien ajouté par BENEX ATHLETIC.
  */
 import { RUBRIQUES_AVIS, TITRES_RUBRIQUES, type TexteAvis } from '@/lib/domain/avis-incident';
 import { formaterDateHeure } from '@/lib/domain/validation';
@@ -36,7 +36,7 @@ export interface VariablesGabarit {
   /** Instant du changement de mot de passe ou d'adresse, ou du rétablissement. */
   instant?: Date;
   /**
-   * Adresse de contact de RUNAX, ou sa page de contact : avis de changement et de rétablissement d'adresse, et avis
+   * Adresse de contact de BENEX ATHLETIC, ou sa page de contact : avis de changement et de rétablissement d'adresse, et avis
    * d'incident quand la personne responsable n'est pas désignée.
    */
   contact?: string;
@@ -82,8 +82,8 @@ function exiger(valeur: string | undefined, nom: string): string {
 }
 
 const SIGNATURE: Record<LangueCourriel, string> = {
-  fr: 'RUNAX\nMessage automatique : merci de ne pas y répondre.',
-  en: 'RUNAX\nAutomated message: please do not reply.',
+  fr: 'BENEX ATHLETIC\nMessage automatique : merci de ne pas y répondre.',
+  en: 'BENEX ATHLETIC\nAutomated message: please do not reply.',
 };
 
 /** Compose le sujet et le texte d'un courriel. Lève une erreur si une variable nécessaire manque. */
@@ -99,24 +99,24 @@ export function composerCourriel(
       const validite = duree(VALIDITE_LIEN_MINUTES.verification, langue);
       return langue === 'fr'
         ? {
-            sujet: 'Confirmez votre adresse courriel RUNAX',
+            sujet: 'Confirmez votre adresse courriel BENEX ATHLETIC',
             texte: [
               `Bonjour ${pseudo},`,
-              'Pour confirmer l’adresse courriel de votre compte RUNAX, ouvrez ce lien, puis appuyez sur « Confirmer mon adresse » :',
+              'Pour confirmer l’adresse courriel de votre compte BENEX ATHLETIC, ouvrez ce lien, puis appuyez sur « Confirmer mon adresse » :',
               lien,
               `Le lien est valable ${validite} et ne sert qu’une fois.`,
-              'Vous n’avez pas créé de compte RUNAX ? Ignorez ce message : l’adresse ne sera pas confirmée sans votre action.',
+              'Vous n’avez pas créé de compte BENEX ATHLETIC ? Ignorez ce message : l’adresse ne sera pas confirmée sans votre action.',
               SIGNATURE.fr,
             ].join('\n\n'),
           }
         : {
-            sujet: 'Confirm your RUNAX email address',
+            sujet: 'Confirm your BENEX ATHLETIC email address',
             texte: [
               `Hello ${pseudo},`,
-              'To confirm the email address of your RUNAX account, open this link, then select “Confirm my address”:',
+              'To confirm the email address of your BENEX ATHLETIC account, open this link, then select “Confirm my address”:',
               lien,
               `The link is valid for ${validite} and can be used only once.`,
-              'Didn’t create a RUNAX account? Ignore this message: the address will not be confirmed without your action.',
+              'Didn’t create a BENEX ATHLETIC account? Ignore this message: the address will not be confirmed without your action.',
               SIGNATURE.en,
             ].join('\n\n'),
           };
@@ -126,10 +126,10 @@ export function composerCourriel(
       const validite = duree(VALIDITE_LIEN_MINUTES.reinitialisation, langue);
       return langue === 'fr'
         ? {
-            sujet: 'Réinitialiser votre mot de passe RUNAX',
+            sujet: 'Réinitialiser votre mot de passe BENEX ATHLETIC',
             texte: [
               `Bonjour ${pseudo},`,
-              'Une réinitialisation du mot de passe a été demandée pour votre compte RUNAX. Pour choisir un nouveau mot de passe, ouvrez ce lien :',
+              'Une réinitialisation du mot de passe a été demandée pour votre compte BENEX ATHLETIC. Pour choisir un nouveau mot de passe, ouvrez ce lien :',
               lien,
               `Le lien est valable ${validite} et ne sert qu’une fois. Une fois le mot de passe changé, toutes les sessions ouvertes sont fermées.`,
               'Vous n’avez rien demandé ? Ignorez ce message : votre mot de passe ne change pas.',
@@ -137,10 +137,10 @@ export function composerCourriel(
             ].join('\n\n'),
           }
         : {
-            sujet: 'Reset your RUNAX password',
+            sujet: 'Reset your BENEX ATHLETIC password',
             texte: [
               `Hello ${pseudo},`,
-              'A password reset was requested for your RUNAX account. To choose a new password, open this link:',
+              'A password reset was requested for your BENEX ATHLETIC account. To choose a new password, open this link:',
               lien,
               `The link is valid for ${validite} and can be used only once. Once the password is changed, all open sessions are signed out.`,
               'Didn’t ask for this? Ignore this message: your password stays the same.',
@@ -154,10 +154,10 @@ export function composerCourriel(
       const quand = momentDe(variables.instant, langue);
       return langue === 'fr'
         ? {
-            sujet: 'Votre mot de passe RUNAX a été modifié',
+            sujet: 'Votre mot de passe BENEX ATHLETIC a été modifié',
             texte: [
               `Bonjour ${pseudo},`,
-              `Le mot de passe de votre compte RUNAX a été modifié le ${quand}. Toutes les sessions ouvertes ont été fermées.`,
+              `Le mot de passe de votre compte BENEX ATHLETIC a été modifié le ${quand}. Toutes les sessions ouvertes ont été fermées.`,
               'Si c’est bien vous, vous n’avez rien à faire.',
               `Si ce n’est pas vous, choisissez tout de suite un nouveau mot de passe depuis cette page :\n${lienOubli}`,
               'Pour votre sécurité, ce message ne contient jamais votre mot de passe.',
@@ -165,10 +165,10 @@ export function composerCourriel(
             ].join('\n\n'),
           }
         : {
-            sujet: 'Your RUNAX password was changed',
+            sujet: 'Your BENEX ATHLETIC password was changed',
             texte: [
               `Hello ${pseudo},`,
-              `The password of your RUNAX account was changed on ${quand}. All open sessions were signed out.`,
+              `The password of your BENEX ATHLETIC account was changed on ${quand}. All open sessions were signed out.`,
               'If this was you, there is nothing else to do.',
               `If it wasn’t you, choose a new password right away from this page:\n${lienOubli}`,
               'For your security, this message never contains your password.',
@@ -181,10 +181,10 @@ export function composerCourriel(
       const validite = duree(VALIDITE_LIEN_MINUTES['changement-adresse'], langue);
       return langue === 'fr'
         ? {
-            sujet: 'Confirmez la nouvelle adresse de votre compte RUNAX',
+            sujet: 'Confirmez la nouvelle adresse de votre compte BENEX ATHLETIC',
             texte: [
               `Bonjour ${pseudo},`,
-              'Vous avez demandé que votre compte RUNAX utilise désormais cette adresse courriel. Pour confirmer, ouvrez ce lien, puis appuyez sur « Confirmer ma nouvelle adresse » :',
+              'Vous avez demandé que votre compte BENEX ATHLETIC utilise désormais cette adresse courriel. Pour confirmer, ouvrez ce lien, puis appuyez sur « Confirmer ma nouvelle adresse » :',
               lien,
               `Le lien est valable ${validite} et ne sert qu’une fois. Tant que vous ne confirmez pas, le compte garde son adresse actuelle.`,
               'Vous n’avez rien demandé ? Ignorez ce message : aucun compte n’utilisera cette adresse sans votre action.',
@@ -192,10 +192,10 @@ export function composerCourriel(
             ].join('\n\n'),
           }
         : {
-            sujet: 'Confirm the new address of your RUNAX account',
+            sujet: 'Confirm the new address of your BENEX ATHLETIC account',
             texte: [
               `Hello ${pseudo},`,
-              'You asked for your RUNAX account to use this email address from now on. To confirm, open this link, then select “Confirm my new address”:',
+              'You asked for your BENEX ATHLETIC account to use this email address from now on. To confirm, open this link, then select “Confirm my new address”:',
               lien,
               `The link is valid for ${validite} and can be used only once. Until you confirm, the account keeps its current address.`,
               'Didn’t ask for this? Ignore this message: no account will use this address without your action.',
@@ -211,27 +211,27 @@ export function composerCourriel(
       const validite = duree(VALIDITE_LIEN_MINUTES['retablissement-adresse'], langue);
       return langue === 'fr'
         ? {
-            sujet: 'L’adresse courriel de votre compte RUNAX a été changée',
+            sujet: 'L’adresse courriel de votre compte BENEX ATHLETIC a été changée',
             texte: [
               `Bonjour ${pseudo},`,
-              `L’adresse courriel de votre compte RUNAX a été changée le ${quand}. Ce message est envoyé à l’ancienne adresse ; les prochains messages iront à la nouvelle.`,
+              `L’adresse courriel de votre compte BENEX ATHLETIC a été changée le ${quand}. Ce message est envoyé à l’ancienne adresse ; les prochains messages iront à la nouvelle.`,
               'Si c’est bien vous, vous n’avez rien à faire.',
               'Si ce n’est pas vous, rétablissez cette adresse sans tarder depuis ce lien. Vous choisirez un nouveau mot de passe, et toutes les sessions ouvertes seront fermées :',
               lien,
-              `Le lien est valable ${validite} et ne sert qu’une fois. En cas de difficulté, écrivez à l’équipe RUNAX, depuis cette adresse :\n${contact}`,
+              `Le lien est valable ${validite} et ne sert qu’une fois. En cas de difficulté, écrivez à l’équipe BENEX ATHLETIC, depuis cette adresse :\n${contact}`,
               'Pour votre sécurité, ce message ne contient ni la nouvelle adresse ni votre mot de passe.',
               SIGNATURE.fr,
             ].join('\n\n'),
           }
         : {
-            sujet: 'The email address of your RUNAX account was changed',
+            sujet: 'The email address of your BENEX ATHLETIC account was changed',
             texte: [
               `Hello ${pseudo},`,
-              `The email address of your RUNAX account was changed on ${quand}. This message is sent to the previous address; future messages will go to the new one.`,
+              `The email address of your BENEX ATHLETIC account was changed on ${quand}. This message is sent to the previous address; future messages will go to the new one.`,
               'If this was you, there is nothing else to do.',
               'If it wasn’t you, restore this address right away from this link. You will choose a new password, and all open sessions will be signed out:',
               lien,
-              `The link is valid for ${validite} and can be used only once. If you have any trouble, write to the RUNAX team, from this address:\n${contact}`,
+              `The link is valid for ${validite} and can be used only once. If you have any trouble, write to the BENEX ATHLETIC team, from this address:\n${contact}`,
               'For your security, this message contains neither the new address nor your password.',
               SIGNATURE.en,
             ].join('\n\n'),
@@ -243,21 +243,21 @@ export function composerCourriel(
       const quand = momentDe(variables.instant, langue);
       return langue === 'fr'
         ? {
-            sujet: 'Votre compte RUNAX n’utilise plus cette adresse',
+            sujet: 'Votre compte BENEX ATHLETIC n’utilise plus cette adresse',
             texte: [
               `Bonjour ${pseudo},`,
-              `Le ${quand}, l’adresse précédente de votre compte RUNAX a été rétablie, depuis le lien envoyé à cette adresse précédente après le changement. Le compte n’utilise donc plus cette adresse-ci : ses sessions ont été fermées et son mot de passe a changé.`,
-              `Si vous pensez qu’il s’agit d’une erreur, écrivez à l’équipe RUNAX, depuis cette adresse :\n${contact}`,
+              `Le ${quand}, l’adresse précédente de votre compte BENEX ATHLETIC a été rétablie, depuis le lien envoyé à cette adresse précédente après le changement. Le compte n’utilise donc plus cette adresse-ci : ses sessions ont été fermées et son mot de passe a changé.`,
+              `Si vous pensez qu’il s’agit d’une erreur, écrivez à l’équipe BENEX ATHLETIC, depuis cette adresse :\n${contact}`,
               'Pour votre sécurité, ce message ne contient ni l’adresse rétablie ni aucun mot de passe.',
               SIGNATURE.fr,
             ].join('\n\n'),
           }
         : {
-            sujet: 'Your RUNAX account no longer uses this address',
+            sujet: 'Your BENEX ATHLETIC account no longer uses this address',
             texte: [
               `Hello ${pseudo},`,
-              `On ${quand}, the previous address of your RUNAX account was restored, from the link sent to that previous address after the change. The account therefore no longer uses this address: its sessions were signed out and its password was changed.`,
-              `If you think this is a mistake, write to the RUNAX team, from this address:\n${contact}`,
+              `On ${quand}, the previous address of your BENEX ATHLETIC account was restored, from the link sent to that previous address after the change. The account therefore no longer uses this address: its sessions were signed out and its password was changed.`,
+              `If you think this is a mistake, write to the BENEX ATHLETIC team, from this address:\n${contact}`,
               'For your security, this message contains neither the restored address nor any password.',
               SIGNATURE.en,
             ].join('\n\n'),
@@ -273,28 +273,28 @@ export function composerCourriel(
       const contact = responsable === undefined || responsable === '' ? exiger(variables.contact, 'contact') : null;
       return langue === 'fr'
         ? {
-            sujet: 'Avis d’incident de confidentialité concernant votre compte RUNAX',
+            sujet: 'Avis d’incident de confidentialité concernant votre compte BENEX ATHLETIC',
             texte: [
               `Bonjour ${pseudo},`,
-              'RUNAX vous informe d’un incident de confidentialité qui touche des renseignements liés à votre compte.',
+              'BENEX ATHLETIC vous informe d’un incident de confidentialité qui touche des renseignements liés à votre compte.',
               ...rubriques,
               contact === null
-                ? `Pour en savoir plus, écrivez à la personne responsable de la protection des renseignements personnels de RUNAX :\n${responsable}`
-                : `Pour en savoir plus, écrivez à l’équipe RUNAX :\n${contact}`,
-              'Pour votre sécurité, RUNAX ne vous demandera jamais votre mot de passe.',
+                ? `Pour en savoir plus, écrivez à la personne responsable de la protection des renseignements personnels de BENEX ATHLETIC :\n${responsable}`
+                : `Pour en savoir plus, écrivez à l’équipe BENEX ATHLETIC :\n${contact}`,
+              'Pour votre sécurité, BENEX ATHLETIC ne vous demandera jamais votre mot de passe.',
               SIGNATURE.fr,
             ].join('\n\n'),
           }
         : {
-            sujet: 'Privacy incident notice about your RUNAX account',
+            sujet: 'Privacy incident notice about your BENEX ATHLETIC account',
             texte: [
               `Hello ${pseudo},`,
-              'RUNAX is informing you of a privacy incident involving information related to your account.',
+              'BENEX ATHLETIC is informing you of a privacy incident involving information related to your account.',
               ...rubriques,
               contact === null
-                ? `To learn more, write to the person in charge of the protection of personal information at RUNAX:\n${responsable}`
-                : `To learn more, write to the RUNAX team:\n${contact}`,
-              'For your security, RUNAX will never ask for your password.',
+                ? `To learn more, write to the person in charge of the protection of personal information at BENEX ATHLETIC:\n${responsable}`
+                : `To learn more, write to the BENEX ATHLETIC team:\n${contact}`,
+              'For your security, BENEX ATHLETIC will never ask for your password.',
               SIGNATURE.en,
             ].join('\n\n'),
           };
@@ -303,20 +303,20 @@ export function composerCourriel(
       const lien = exiger(variables.lien, 'lien');
       return langue === 'fr'
         ? {
-            sujet: 'Une décision de modération concerne votre compte RUNAX',
+            sujet: 'Une décision de modération concerne votre compte BENEX ATHLETIC',
             texte: [
               `Bonjour ${pseudo},`,
-              'L’équipe RUNAX a pris une décision de modération sur l’un de vos contenus, ou a répondu à votre contestation.',
+              'L’équipe BENEX ATHLETIC a pris une décision de modération sur l’un de vos contenus, ou a répondu à votre contestation.',
               `Pour lire la décision, ses motifs et la façon de la contester, connectez-vous puis ouvrez cette page :\n${lien}`,
               'Pour protéger votre vie privée, ce message ne dit pas de quel contenu il s’agit.',
               SIGNATURE.fr,
             ].join('\n\n'),
           }
         : {
-            sujet: 'A moderation decision concerns your RUNAX account',
+            sujet: 'A moderation decision concerns your BENEX ATHLETIC account',
             texte: [
               `Hello ${pseudo},`,
-              'The RUNAX team made a moderation decision about one of your posts, or answered your appeal.',
+              'The BENEX ATHLETIC team made a moderation decision about one of your posts, or answered your appeal.',
               `To read the decision, its reasons and how to appeal it, sign in and open this page:\n${lien}`,
               'To protect your privacy, this message does not say which post it is about.',
               SIGNATURE.en,

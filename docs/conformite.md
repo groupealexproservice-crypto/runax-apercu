@@ -12,8 +12,8 @@ Ce document liste ce qui est en place et ce qui reste à faire. Il ne remplace p
 | Collecte du journal et de la communauté                    | Sorties saisies (privées par défaut), profil, bravos, commentaires, signalements, blocages                                                                                                                                                                                                                                                                                                                                                    |
 | Plans enregistrés                                          | Paramètres et plan d'exemple gardés dans Mon espace, au plus 10 par compte. Chaque plan porte la mention « Exemple : à valider par un entraîneur avant usage ». Inclus dans l'export, supprimé avec le compte                                                                                                                                                                                                                                 |
 | Rôle coach, affectations et programmes                     | Rôle accordé par l'équipe ; affectation active seulement après l'accord de l'athlète ; programmes en texte libre. Inclus dans l'export (clé `coaching`), retirés avec le compte                                                                                                                                                                                                                                                               |
-| Fichiers GPX, TCX, FIT                                     | Lus dans le navigateur, après un choix exprès : avec ou sans les positions (C4, plus bas). Seuls la date, les chiffres et le titre sont enregistrés, et seulement si la personne le demande ; ni position, ni fichier, ni tracé ne sont envoyés. La fréquence cardiaque (moyenne et maximale) n'est gardée qu'avec l'accord « données de santé » (voir plus bas)                                                                              |
-| Position GPS                                               | Non enregistrée, non partagée. Le site ne peut pas demander la position de l'appareil (`Permissions-Policy: geolocation=()`) ; aucun suivi en direct (`GPS_FEATURE_ENABLED` réservé, inutilisé). Zones de confidentialité sur l'appareil pour le tracé affiché (C4)                                                                                                                                                                           |
+| Fichiers GPX, TCX, FIT                                     | Lus dans le navigateur, après un choix exprès : avec ou sans les positions (C4, plus bas). Seuls la date, les chiffres et le titre sont enregistrés, et seulement si la personne le demande ; ni position ni fichier ne sont envoyés. Avec les positions, un dessin du tracé sans coordonnées l'est (C4, plus bas). La fréquence cardiaque (moyenne et maximale) n'est gardée qu'avec l'accord « données de santé » (voir plus bas)           |
+| Position GPS                                               | Aucune latitude ni longitude envoyée, enregistrée ou partagée. Le suivi en direct demande la position seulement après un accord explicite (`Permissions-Policy: geolocation=(self)`). Le dessin du tracé est fait dans le navigateur, sans les 200 premiers et derniers mètres ni les zones de confidentialité (C4)                                                                                                                           |
 | Droit d'accès et de portabilité                            | Export JSON depuis Mon espace, sans mot de passe ni empreinte de session. Il contient le pays déclaré, l'âge minimal appliqué, l'historique des accords (avec le texte lu) et la fréquence cardiaque gardée                                                                                                                                                                                                                                   |
 | Droit de rectification                                     | Profil et sorties modifiables à tout moment ; adresse courriel changée depuis Sécurité, confirmée par un lien envoyé à la nouvelle adresse                                                                                                                                                                                                                                                                                                    |
 | Droit de suppression                                       | Suppression du compte depuis Mon espace : sessions, sorties (fréquence cardiaque comprise), commentaires, bravos, blocages, plans enregistrés, signalements de la personne, liens et courriels en attente, historique des accords                                                                                                                                                                                                             |
@@ -39,7 +39,7 @@ Ce document liste ce qui est en place et ce qui reste à faire. Il ne remplace p
   `tests/partages/conformite.ts`). Retirer l'accord efface tout de suite les valeurs gardées. Une saisie à la main ne
   porte jamais de fréquence. La base refuse les valeurs hors de 25 à 250 bpm et un maximum inférieur à la moyenne.
 - **Registre des accords** (`consentements`) : chaque accord particulier est une ligne datée, avec la version et la
-  langue du texte lu (la langue de la page où l'accord a été donné ; migration 0009) ; le retrait date la ligne au lieu
+  langue du texte lu (la langue de la page où l'accord a été donné ; migration 0018) ; le retrait date la ligne au lieu
   de l'effacer, pour garder la preuve. Un seul accord actif par type. Un nouveau texte exige un nouvel accord : l'ancien
   prend fin. L'historique figure dans Mon espace › Confidentialité et dans l'export ; il est supprimé avec le compte.
 - **Nouvel accord à la politique** : la version acceptée (`POLITIQUE_VERSION`) et sa date sont gardées avec le compte.
@@ -146,13 +146,13 @@ Loi 25, article 23 (destruction quand la finalité est accomplie).
 Repères suivis, à relire par un juriste : RGPD, articles 5.1.c (minimisation) et 25 (protection des données dès la
 conception et par défaut) ; Loi 25, article 9.1 (paramètres de confidentialité les plus protecteurs par défaut).
 
-- **Rien ne part** : un fichier GPX, TCX ou FIT est lu dans le navigateur. RUNAX ne reçoit ni position, ni fichier, ni
-  réglage : seuls la date, les chiffres et le titre partent, et seulement si la personne enregistre la sortie (avec la
-  fréquence cardiaque si l'accord « données de santé » est en cours). Le site ne peut pas demander la position de
-  l'appareil (`Permissions-Policy: geolocation=()`). Un parcours navigateur le vérifie : aucune requête ne contient une
-  coordonnée, le contenu du fichier ou les réglages.
-- **Choix exprès avant l'import** : « Ne pas utiliser les positions » ou « Utiliser les positions, dans ce navigateur
-  seulement ». Rien n'est coché d'avance et le fichier ne peut pas être choisi avant. Sans accord, aucune latitude ni
+- **Le fichier ne part pas** : un fichier GPX, TCX ou FIT est lu dans le navigateur, plafonné à 10 Mo et 100 000 points,
+  et le XML qui déclare une DTD ou une entité est refusé. Le fichier brut n'est pas gardé. Si la personne a choisi
+  d'utiliser les positions et enregistre la sortie, le navigateur fait un dessin du tracé et n'envoie que ce dessin
+  (complété le 22 décembre 2026) : ni latitude ni longitude. Le suivi en direct suit la même règle ; il demande la
+  position après un accord explicite (`Permissions-Policy: geolocation=(self)`). Des parcours navigateur vérifient
+  qu'aucune requête ne contient une coordonnée, le contenu du fichier ou les réglages.
+- **Choix exprès avant l'import** : « Ne pas utiliser les positions » ou « Utiliser les positions ». Rien n'est coché d'avance et le fichier ne peut pas être choisi avant. Sans accord, aucune latitude ni
   longitude n'entre dans un calcul ou un affichage (`chiffresImport`, testé : mêmes chiffres où que la trace se trouve) ;
   la distance vient des totaux de la montre (FIT, TCX) ou est saisie par la personne. Avec accord : distance, allure par
   kilomètre, profil d'altitude et tracé, calculés sur l'appareil. Le choix se change à tout moment.
@@ -160,17 +160,24 @@ conception et par défaut) ; Loi 25, article 9.1 (paramètres de confidentialit�
   200 m, 500 m, 1 km), et tout point situé dans une zone (rayon de 200 m à 1,6 km, 10 zones au plus) créée autour du
   départ ou de l'arrivée d'un fichier. Le centre d'une zone est décalé au hasard d'au plus la moitié du rayon : le lieu
   choisi reste masqué avec une marge, et la forme du masque ne le désigne pas. Le tracé est dessiné sans fond de carte
-  ni coordonnée (repère de 0 à 100). Les zones ne changent ni la distance ni la durée.
+  ni coordonnée. Le dessin gardé est un repère entier de 0 à 1000 sur 600. Les zones ne changent ni la distance ni la
+  durée.
 - **Gardé sur l'appareil** : choix et zones restent dans le navigateur (`localStorage`, clé `runax-confidentialite-gps`)
   et s'effacent depuis l'outil (« Effacer mes réglages GPS de ce navigateur »). Ils sont gardés à la demande de la
   personne, pour la fonction qu'elle utilise : nous les traitons comme strictement nécessaires, sans passer par le
-  bandeau de témoins ; **à confirmer par le juriste** (`docs/a-confirmer.md`). Aucune preuve du choix n'est gardée côté
-  serveur : RUNAX ne reçoit aucune position, il n'y a pas de traitement à prouver.
+  bandeau de témoins ; **à confirmer par le juriste** (`docs/a-confirmer.md`). Le choix lui-même n'est pas envoyé, ni
+  aucun point de la trace. Aucune preuve du choix n'est gardée côté serveur : il ne reçoit aucune position.
 - **Règle pour la suite** : toute fonction qui afficherait ou partagerait une trace (carte, communauté, application
   mobile) doit passer par `masquerTrace` (`lib/domain/confidentialite-gps.ts`) et appliquer les zones de la personne.
-  Envoyer une trace au serveur demanderait un nouvel accord, une mise à jour de la politique et de l'EFVP.
-- **Limites, dites dans l'outil ou ici** : les zones ne protègent que ce que RUNAX affiche ; un fichier partagé ailleurs
-  garde toutes ses positions. Les zones sont propres à chaque navigateur et ne suivent pas la personne d'un appareil à
+  Le dessin gardé en vient : 200 m au moins retirés à chaque bout, abords du départ et de l'arrivée compris, puis une
+  projection sans latitude ni longitude (`lib/domain/trace-stockee.ts`). Une trace de 600 m ou moins ne donne aucun
+  dessin. Le serveur vérifie la forme du dessin reçu et refuse toute autre. Envoyer une position demanderait un nouvel
+  accord, une mise à jour de la politique et de l'EFVP.
+- **Qui voit le dessin** : la personne, le coach d'un suivi actif et l'équipe autorisée ; une lecture par l'équipe est
+  inscrite au journal des décisions. Il n'est jamais montré dans la communauté, et la personne peut l'effacer seul.
+- **Limites, dites dans l'outil ou ici** : les zones ne protègent que ce que le site affiche ; un fichier partagé
+  ailleurs garde toutes ses positions. La forme d'un dessin peut permettre à une personne qui connaît l'endroit de le
+  reconnaître. Les zones sont propres à chaque navigateur et ne suivent pas la personne d'un appareil à
   l'autre. Une trace qui longe le bord d'une zone en laisse deviner la présence, pas le centre.
 
 ## Brouillons juridiques (13 décembre 2026)
@@ -230,7 +237,7 @@ décider » ou « à construire », et chaque point de droit porte une « Note p
 
 - Une sortie est privée par défaut. Le partage vers les membres exige une case de consentement. Retirer une sortie du fil la retire de la vue des autres ; elle reste dans le journal de son auteur.
 - Le profil est privé par défaut : la case « profil public » doit être cochée.
-- Aucune position GPS n'est partagée et aucun suivi en direct n'existe.
+- Aucune position GPS n'est partagée. Le suivi en direct ne conserve aucune coordonnée.
 - Signalement (cinq motifs) et blocage existent. Les décisions de modération, les contestations et les suppressions de compte sont inscrites dans un journal qui ne contient aucun texte saisi (`lib/serveur/audit.ts`). Les décisions motivées, la contestation et le suivi du signalement sont décrits plus bas (« Modération motivée »). **Restent à écrire par RUNAX** : délais de traitement, personnes autorisées. La durée de conservation du journal (2 ans) est fixée par C3, à confirmer.
 - Équipe : seules les adresses listées dans `RUNAX_ADMIN_EMAILS`, une fois confirmées par le lien reçu, accèdent à l'administration (signalements, contestations, coachs, comptes, avis d'incident et journal des décisions).
 - **Suppression d'un compte par l'équipe** (`lib/serveur/equipe.ts`, `/administration/comptes`) : pour le compte d'un enfant sous l'âge minimal ou d'une personne qui ne peut plus se connecter et dont l'identité a été vérifiée. Recherche exacte par pseudo ou adresse, sans afficher l'adresse ; pseudo retapé et case « consigné dans le registre des demandes » obligatoires ; mêmes données effacées et même trace que la suppression faite par la personne, au nom de l'équipe ; refus pour son propre compte et pour un compte de l'équipe. Le motif reste dans le registre, hors de la plateforme. Marche à suivre : `docs/procedures/demandes-droits.md`, section 9.
@@ -255,7 +262,7 @@ décider » ou « à construire », et chaque point de droit porte une « Note p
 - Le programme est du texte libre. Il ne contient pas d'allure cible confirmée et ne remplace pas un avis médical ; les pages de suivi rappellent l'information générale sur la santé.
 - Journal d'audit : l'attribution et le retrait du rôle, la proposition et la fin d'une affectation sont inscrits, sans pseudo, courriel ni texte saisi.
 - Export (clé `coaching`) : rôle, affectations, programmes rédigés et programmes reçus publiés ou archivés. Suppression du compte : retrait du rôle, des affectations et des programmes où la personne figure, comme coach ou comme athlète.
-- **À valider avant ouverture** : critères d'attribution et contrôle des rôles coach ; texte de l'avertissement de responsabilité (version `2026-12-13`) ; durée de conservation des affectations terminées et des programmes archivés (non définie) ; information des personnes concernées ; EFVP ; revue juridique.
+- **À valider avant ouverture** : critères d'attribution et contrôle des rôles coach ; texte de l'avertissement de responsabilité (version `2026-12-22`) ; durée de conservation des affectations terminées et des programmes archivés (non définie) ; information des personnes concernées ; EFVP ; revue juridique.
 
 ## Accessibilité
 

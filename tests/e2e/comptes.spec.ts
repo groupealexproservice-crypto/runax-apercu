@@ -405,7 +405,7 @@ test('l’adresse se confirme par courriel, le mot de passe oublié se réinitia
     await inscrire(premiereSession.page, membre);
     await expect(premiereSession.page.getByText('Confirmez votre adresse courriel')).toBeVisible();
     const confirmation = await attendreCourriel(membre.courriel, '/compte/verifier#jeton=');
-    expect(confirmation.sujet).toBe('Confirmez votre adresse courriel RUNAX');
+    expect(confirmation.sujet).toBe('Confirmez votre adresse courriel BENEX ATHLETIC');
     await premiereSession.page.goto(lienDe(confirmation, '/compte/verifier'));
     // Le jeton quitte la barre d'adresse dès la lecture de la page.
     await expect(premiereSession.page).not.toHaveURL(/jeton=/);
@@ -431,7 +431,7 @@ test('l’adresse se confirme par courriel, le mot de passe oublié se réinitia
 
     // 3. Le lien reçu permet de choisir un nouveau mot de passe ; toutes les sessions sont fermées.
     const reinitialisation = await attendreCourriel(membre.courriel, '/compte/reinitialiser#jeton=');
-    expect(reinitialisation.sujet).toBe('Réinitialiser votre mot de passe RUNAX');
+    expect(reinitialisation.sujet).toBe('Réinitialiser votre mot de passe BENEX ATHLETIC');
     const lien = lienDe(reinitialisation, '/compte/reinitialiser');
     await secondeSession.page.goto(lien);
     await expect(secondeSession.page).not.toHaveURL(/jeton=/);
@@ -447,7 +447,7 @@ test('l’adresse se confirme par courriel, le mot de passe oublié se réinitia
 
     // 4. La notification de changement arrive, sans le mot de passe ; le lien ne sert pas deux fois.
     const notification = await attendreCourriel(membre.courriel, 'a été modifié');
-    expect(notification.sujet).toBe('Votre mot de passe RUNAX a été modifié');
+    expect(notification.sujet).toBe('Votre mot de passe BENEX ATHLETIC a été modifié');
     expect(notification.texte).not.toContain(nouveau);
     await secondeSession.page.goto(lien);
     await secondeSession.page.getByLabel('Nouveau mot de passe', { exact: true }).fill(dernier);
@@ -489,7 +489,7 @@ test('l’adresse se confirme par courriel, le mot de passe oublié se réinitia
     await secondeSession.page.getByLabel('Courriel du compte').fill(membre.courriel);
     await secondeSession.page.getByRole('button', { name: 'Recevoir un lien' }).click();
     const enAnglais = await attendreCourriel(membre.courriel, '/compte/reinitialiser#jeton=', 2);
-    expect(enAnglais.sujet).toBe('Reset your RUNAX password');
+    expect(enAnglais.sujet).toBe('Reset your BENEX ATHLETIC password');
   } finally {
     await premiereSession.contexte.close();
     await secondeSession.contexte.close();
@@ -530,7 +530,7 @@ test('l’adresse se change depuis Mon espace et se confirme à la nouvelle adre
 
     // 2. Le lien arrive à la nouvelle adresse ; la confirmation se fait par un bouton, et cet appareil reste connecté.
     const confirmation = await attendreCourriel(nouvelleAdresse, '/compte/changer-adresse#jeton=');
-    expect(confirmation.sujet).toBe('Confirmez la nouvelle adresse de votre compte RUNAX');
+    expect(confirmation.sujet).toBe('Confirmez la nouvelle adresse de votre compte BENEX ATHLETIC');
     await session.page.goto(lienDe(confirmation, '/compte/changer-adresse'));
     await expect(session.page).not.toHaveURL(/jeton=/);
     await verifierAccessibilite(session.page);
@@ -542,7 +542,7 @@ test('l’adresse se change depuis Mon espace et se confirme à la nouvelle adre
 
     // 3. L'avis part vers l'ancienne adresse, sans la nouvelle, avec le lien « Ce n'était pas moi ».
     const avis = await attendreCourriel(membre.courriel, '/compte/retablir-adresse#jeton=');
-    expect(avis.sujet).toBe('L’adresse courriel de votre compte RUNAX a été changée');
+    expect(avis.sujet).toBe('L’adresse courriel de votre compte BENEX ATHLETIC a été changée');
     expect(avis.texte).not.toContain(nouvelleAdresse);
     expect(avis.texte).toContain('valable 7 jours');
 
@@ -564,7 +564,7 @@ test('l’adresse se change depuis Mon espace et se confirme à la nouvelle adre
 
     // 5. L'adresse remplacée reçoit un avis, sans lien, sans l'adresse rétablie ni aucun mot de passe.
     const avisRemplacee = await attendreCourriel(nouvelleAdresse, 'n’utilise donc plus cette adresse-ci');
-    expect(avisRemplacee.sujet).toBe('Votre compte RUNAX n’utilise plus cette adresse');
+    expect(avisRemplacee.sujet).toBe('Votre compte BENEX ATHLETIC n’utilise plus cette adresse');
     expect(avisRemplacee.texte).not.toContain('#jeton=');
     expect(avisRemplacee.texte).not.toContain(membre.courriel);
     expect(avisRemplacee.texte).not.toContain(motDePasseRetabli);
@@ -640,6 +640,7 @@ test('un plan d’exemple se garde dans Mon espace, puis se supprime', async ({ 
     await membreSession.page.getByRole('button', { name: 'Continuer' }).click();
     await membreSession.page.getByLabel(/Durée du plan/).fill('12');
     await membreSession.page.getByRole('button', { name: "Générer le plan d'exemple" }).click();
+    await membreSession.page.getByRole('checkbox', { name: /Je valide cette modification/ }).check();
     await membreSession.page.getByRole('button', { name: 'Enregistrer les modifications' }).click();
     await expect(membreSession.page.getByRole('heading', { name: titreModifie })).toBeVisible();
     await expect(membreSession.page.getByText(mention).first()).toBeVisible();
@@ -752,7 +753,10 @@ test('l’équipe supprime un compte à la place de la personne : recherche exac
     // 6. Le journal garde la suppression au nom de l'équipe, sans le courriel ni le pseudo de la personne.
     await page.goto('/administration/journal');
     await expect(
-      page.locator('article.carte-sortie', { hasText: 'Compte supprimé' }).filter({ hasText: 'Équipe RUNAX' }).first(),
+      page
+        .locator('article.carte-sortie', { hasText: 'Compte supprimé' })
+        .filter({ hasText: 'Équipe BENEX ATHLETIC' })
+        .first(),
     ).toBeVisible();
     const journal = await page.innerText('body');
     expect(journal).not.toContain(membre.courriel);
@@ -790,7 +794,7 @@ test('l’équipe prépare un avis d’incident, le relit, puis l’envoie : la 
     'Date ou période de l’incident': 'Période de test',
     'Renseignements touchés': 'Catégories de test.',
     'Conséquences possibles': 'Aucune : avis de test.',
-    'Ce que RUNAX a fait ou va faire': 'Mesures de test.',
+    'Ce que BENEX ATHLETIC a fait ou va faire': 'Mesures de test.',
     'Ce que vous pouvez faire': 'Rien : avis de test.',
   };
   const anglais: Record<string, string> = {
@@ -798,7 +802,7 @@ test('l’équipe prépare un avis d’incident, le relit, puis l’envoie : la 
     'Date or period of the incident': 'Test period',
     'Information involved': 'Test categories.',
     'Possible consequences': 'None: test notice.',
-    'What RUNAX has done or will do': 'Test measures.',
+    'What BENEX ATHLETIC has done or will do': 'Test measures.',
     'What you can do': 'Nothing: test notice.',
   };
   const circonstances = francais['Ce qui s’est passé'] ?? '';
@@ -869,11 +873,11 @@ test('l’équipe prépare un avis d’incident, le relit, puis l’envoie : la 
 
     // 6. La personne reçoit l'avis dans la langue de ses courriels, avec le texte écrit par l'équipe.
     const message = await attendreCourriel(membre.courriel, circonstances);
-    expect(message.sujet).toBe('Avis d’incident de confidentialité concernant votre compte RUNAX');
+    expect(message.sujet).toBe('Avis d’incident de confidentialité concernant votre compte BENEX ATHLETIC');
     expect(message.texte).toContain(`Bonjour ${membre.pseudo},`);
     expect(message.texte).toContain(`Ce que vous pouvez faire\n${francais['Ce que vous pouvez faire']}`);
     expect(message.texte).not.toContain(anglais['What happened']);
-    expect(message.texte).toContain('RUNAX ne vous demandera jamais votre mot de passe.');
+    expect(message.texte).toContain('BENEX ATHLETIC ne vous demandera jamais votre mot de passe.');
 
     // 7. Le journal de l'équipe garde l'envoi, sans le texte ; la liste montre l'avis envoyé.
     await page.goto('/administration/journal');
@@ -972,7 +976,9 @@ test('un profil signalé : l’équipe remplace le pseudo et retire la présenta
     const neutre = await viseSession.page.getByLabel('Pseudo public').inputValue();
     expect(neutre).toMatch(/^membre-[0-9a-f]{6}$/);
     await expect(viseSession.page.getByLabel('Présentation')).toHaveValue('');
-    const avisProfil = viseSession.page.getByRole('note').filter({ hasText: 'L’équipe RUNAX a remplacé votre pseudo' });
+    const avisProfil = viseSession.page
+      .getByRole('note')
+      .filter({ hasText: 'L’équipe BENEX ATHLETIC a remplacé votre pseudo' });
     await expect(avisProfil).toContainText('retiré votre présentation');
     await expect(avisProfil).toContainText('règles de la communauté ; le pseudo retiré ne peut pas être repris.');
     await verifierAccessibilite(viseSession.page);
@@ -1032,7 +1038,7 @@ test('un profil signalé : l’équipe remplace le pseudo et retire la présenta
     await viseSession.page.goto('/mon-espace/profil');
     await expect(viseSession.page.getByLabel('Pseudo public')).toHaveValue(vise.pseudo);
     await expect(viseSession.page.getByLabel('Présentation')).toHaveValue(presentation);
-    await expect(viseSession.page.getByRole('note').filter({ hasText: 'L’équipe RUNAX a' })).toHaveCount(0);
+    await expect(viseSession.page.getByRole('note').filter({ hasText: 'L’équipe BENEX ATHLETIC a' })).toHaveCount(0);
     await viseSession.page.goto('/mon-espace/moderation');
     await expect(decision.getByText('Contestation acceptée : décision levée')).toBeVisible();
     await expect(decision.getByText(reponse)).toBeVisible();

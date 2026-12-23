@@ -1,4 +1,4 @@
-/* RUNAX — styles propres aux pages : accueil, outils, vidéothèque, générateur de plan, abonnement. */
+/* BENEX ATHLETIC — styles propres aux pages : accueil, outils, vidéothèque, générateur de plan, abonnement. */
 
 .h1-page {
   font-family: var(--font-display);
@@ -44,17 +44,93 @@
 }
 .home-hero > .wrap {
   position: relative;
-  z-index: 1;
+  z-index: 3;
+}
+.home-hero__grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+  gap: clamp(32px, 6vw, 96px);
+  align-items: center;
 }
 .home-hero h1 {
-  font-size: var(--display-xl);
+  font-size: clamp(3.25rem, 1.4rem + 7vw, 7.5rem);
   font-weight: 800;
-  line-height: 0.86;
+  line-height: 0.88;
   margin: 22px 0 26px;
-  max-width: 13ch;
+}
+/* Une phrase de la signature par ligne. */
+.home-hero h1 > span {
+  display: block;
+}
+.home-hero__prix {
+  margin-top: 18px;
+  max-width: 560px;
+  color: var(--muted);
+}
+.home-hero__prix strong {
+  color: var(--chalk);
 }
 .home-hero .btn-row {
   margin-top: 32px;
+}
+@media (max-width: 860px) {
+  .home-hero__grille {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Semaine d'exemple : sept colonnes, ou une ligne par jour quand la place manque. */
+.semaine-exemple {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+}
+.semaine-exemple li {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-height: 132px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--r-sm);
+  background: var(--graphite-2);
+}
+.semaine-exemple li[data-repos] {
+  border-top-color: var(--line-2);
+  background: transparent;
+}
+.semaine-exemple__jour {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.semaine-exemple__seance {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.semaine-exemple li[data-repos] .semaine-exemple__seance {
+  font-weight: 400;
+  color: var(--muted);
+}
+@media (max-width: 1100px) {
+  .semaine-exemple {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .semaine-exemple li {
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    align-items: baseline;
+    min-height: 0;
+    border-top: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+  }
+  .semaine-exemple li[data-repos] {
+    border-top-color: var(--line);
+    border-left-color: var(--line-2);
+  }
 }
 
 .statut-liste {
@@ -334,9 +410,9 @@
   border-radius: var(--r-pill);
 }
 .etapes li[aria-current='step'] {
-  color: var(--ink);
-  background: var(--chalk);
-  border-color: var(--chalk);
+  color: var(--inverse-text);
+  background: var(--inverse);
+  border-color: var(--inverse);
 }
 .checks {
   display: flex;

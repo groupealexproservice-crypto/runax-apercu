@@ -2,13 +2,24 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { clock, duration } from '@/lib/domain/activite-fusion';
+import { compare, type TourEffort } from '@/lib/domain/entrainement-fusion';
 import { parametresDepuisChamps, type ChampsPlan } from '@/lib/domain/plans-enregistres';
 import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
-import { dupliquerPlanDe, enregistrerPlanPour, modifierPlanDe, supprimerPlanDe } from '@/lib/serveur/plans-enregistres';
+import {
+  ajouterSeanceStructuree,
+  deciderAllure,
+  dupliquerPlanDe,
+  enregistrerPlanPour,
+  modifierPlanDe,
+  planDe,
+  proposerAllure,
+  supprimerPlanDe,
+} from '@/lib/serveur/plans-enregistres';
 import { usagerCourant } from '@/lib/serveur/vue';
-import { texteDe, type EtatForm } from './formulaire';
+import { texteDe, valeursDe, type EtatForm } from './formulaire';
 
 /** Lit les champs du formulaire de plan. Les valeurs sont vérifiées ensuite, par `parametresDepuisChamps`. */
 function champsDepuisFormulaire(formData: FormData): ChampsPlan {
@@ -57,6 +68,9 @@ export async function modifierMonPlan(_etat: EtatForm, formData: FormData): Prom
   const usager = await usagerCourant();
   if (!usager) return { message: getT(langue)('plan.edit.signIn') };
   const planId = texteDe(formData, 'planId');
+  if (texteDe(formData, 'validationAthlete') !== 'oui') {
+    return { message: getT(langue)('plan.edit.confirm') };
+  }
 
   const analyse = parametresDepuisChamps(champsDepuisFormulaire(formData), langue);
   if ('erreur' in analyse) return { message: analyse.erreur };
@@ -90,6 +104,107 @@ export async function dupliquerMonPlan(formData: FormData): Promise<void> {
   }
   revalidatePath('/mon-espace/plans');
   redirect(await adresseDansLaLangue(destination));
+}
+
+/** Ajoute une séance à répétitions. Le serveur construit les blocs ; le navigateur n'envoie pas le plan. */
+export async function ajouterSeanceAuPlan(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
+  const usager = await usagerCourant();
+  // Renvoyées avec un refus : React vide les champs après l'action.
+  const valeurs = valeursDe(formData, ['localDay', 'count', 'metres', 'recoverySeconds', 'target']);
+  if (!usager) return { message: t('plan.sessions.signInAdd'), valeurs };
+  const planId = texteDe(formData, 'planId');
+  try {
+    await ajouterSeanceStructuree(usager.id, planId, {
+      localDay: texteDe(formData, 'localDay'),
+      count: texteDe(formData, 'count'),
+      metres: texteDe(formData, 'metres'),
+      recoverySeconds: texteDe(formData, 'recoverySeconds'),
+      target: texteDe(formData, 'target'),
+    });
+  } catch (erreur) {
+    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
+    throw erreur;
+  }
+  revalidatePath(`/mon-espace/plans/${planId}`);
+  return { reussi: true, message: t('plan.sessions.added') };
+}
+
+/** Compare les temps saisis, répétition par répétition. Rien n'est enregistré. */
+export async function comparerSeance(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const t = getT(await langueDeLaRequete());
+  const usager = await usagerCourant();
+  const valeurs = valeursDe(formData, ['temps']);
+  if (!usager) return { message: t('plan.sessions.signInCompare'), valeurs };
+  const planId = texteDe(formData, 'planId');
+  const index = Number(texteDe(formData, 'index'));
+  const enregistre = await planDe(usager.id, planId);
+  const seance = enregistre?.plan.seancesStructurees?.[index];
+  if (!seance) return { message: t('plan.sessions.notFound'), valeurs };
+  const temps = texteDe(formData, 'temps')
+    .split(',')
+    .map((partie) => partie.trim())
+    .filter(Boolean);
+  const travaux = seance.blocks.filter((bloc) => bloc.phase === 'work');
+  if (temps.length !== travaux.length) return { message: t('plan.sessions.oneTimeEach'), valeurs };
+  const laps: TourEffort[] = [];
+  try {
+    travaux.forEach((bloc, i) => {
+      if (bloc.phase !== 'work') return;
+      laps.push({ phase: 'work', rep: bloc.rep, metres: bloc.metres, seconds: duration(temps[i] ?? '') });
+    });
+  } catch {
+    return { message: t('plan.sessions.timeFormat'), valeurs };
+  }
+  const ecarts = compare(seance.blocks, laps);
+  if (!ecarts) return { message: t('plan.sessions.allTimes'), valeurs };
+  const lignes = ecarts.map((ecart) =>
+    t('plan.sessions.compared', {
+      n: ecart.rep,
+      pace: clock(ecart.actualSecKm),
+      delta: `${ecart.deltaSecKm > 0 ? '+' : ''}${Math.round(ecart.deltaSecKm)}`,
+    }),
+  );
+  return { reussi: true, message: lignes.join(' · '), valeurs };
+}
+
+/** L'athlète accepte ou refuse la proposition. Le refus ne change aucune allure. */
+export async function deciderProposition(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
+  const usager = await usagerCourant();
+  if (!usager) return { message: t('plan.sessions.signInDecide') };
+  const planId = texteDe(formData, 'planId');
+  const choix = texteDe(formData, 'decision');
+  if (choix !== 'accepter' && choix !== 'refuser') return { message: t('plan.sessions.choose') };
+  try {
+    await deciderAllure(usager.id, planId, choix === 'accepter');
+  } catch (erreur) {
+    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+    throw erreur;
+  }
+  revalidatePath(`/mon-espace/plans/${planId}`);
+  revalidatePath('/mon-espace/coaching');
+  return { reussi: true, message: choix === 'accepter' ? t('plan.sessions.accepted') : t('plan.sessions.declined') };
+}
+
+/** Le coach propose un écart. L'athlète doit encore accepter ou refuser. */
+export async function proposerEcartCoach(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
+  const usager = await usagerCourant();
+  const valeurs = valeursDe(formData, ['planId', 'deltaSecKm']);
+  if (!usager) return { message: t('plan.sessions.signInPropose'), valeurs };
+  const delta = Number(texteDe(formData, 'deltaSecKm').replace(',', '.'));
+  try {
+    await proposerAllure(usager.id, texteDe(formData, 'affectationId'), texteDe(formData, 'planId'), delta);
+  } catch (erreur) {
+    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
+    throw erreur;
+  }
+  revalidatePath(`/mon-espace/coach/athletes/${texteDe(formData, 'affectationId')}`);
+  return { reussi: true, message: t('plan.sessions.proposed') };
 }
 
 /**

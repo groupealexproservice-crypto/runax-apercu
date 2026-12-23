@@ -35,6 +35,7 @@ export function usagerDeTest(id: string, pseudo = `test-${id}`, creeLe = '2026-1
     id,
     pseudo,
     pseudoNormalise: pseudo.toLowerCase(),
+    prenom: '',
     courriel: `${id}@example.test`,
     motDePasse: 'non-utilisé',
     profilPublic: false,
@@ -47,6 +48,10 @@ export function usagerDeTest(id: string, pseudo = `test-${id}`, creeLe = '2026-1
     ...QUEBEC,
     courrielEnAttente: null,
     courrielEnAttenteLe: null,
+    secondFacteurSecret: null,
+    secondFacteurCodes: null,
+    secondFacteurActiveLe: null,
+    secondFacteurDernierPas: null,
   };
 }
 

@@ -289,13 +289,13 @@ describe('signaler un contenu dans la langue de la page', () => {
     for (const [langue, envoye, deja] of [
       [
         'fr',
-        'Merci. Le signalement a été envoyé à l’équipe RUNAX.',
-        'Vous avez déjà signalé ce contenu. L’équipe RUNAX l’examinera.',
+        'Merci. Le signalement a été envoyé à l’équipe BENEX ATHLETIC.',
+        'Vous avez déjà signalé ce contenu. L’équipe BENEX ATHLETIC l’examinera.',
       ],
       [
         'en',
-        'Thank you. The report has been sent to the RUNAX team.',
-        'You have already reported this content. The RUNAX team will review it.',
+        'Thank you. The report has been sent to the BENEX ATHLETIC team.',
+        'You have already reported this content. The BENEX ATHLETIC team will review it.',
       ],
     ] as const) {
       etat.langue = langue;

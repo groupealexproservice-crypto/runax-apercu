@@ -74,6 +74,12 @@ function EnregistrementPlan({
       ))}
       <input type="hidden" name="sortieLongueJour" value={parametres.sortieLongueJour ?? ''} />
       <input type="hidden" name="dureeDepartMin" value={parametres.dureeDepartMin ?? ''} />
+      {planId ? (
+        <label className="field">
+          <input type="checkbox" name="validationAthlete" value="oui" required />
+          <span>{t.validation}</span>
+        </label>
+      ) : null}
       <div className="btn-row">
         <button type="submit" className="btn btn--primary" disabled={enCours || etat.reussi === true}>
           {planId ? t.enregistrerModifications : t.enregistrer}

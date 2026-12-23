@@ -14,13 +14,18 @@
  * Aucune variable ne permet de sauter ces contrôles. Next.js 16.5.1 n'appelle pas register() pendant `next build`
  * (vérifié le 12 décembre 2026) : la compilation n'est donc pas concernée.
  */
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import pg from 'pg';
 import { ErreurConfigurationAge, lireConfigurationAges } from '@/lib/domain/age';
+import { clesPaiementManquantes } from '@/lib/domain/paiement';
 import { ErreurConfigurationLangues, lireConfigurationLangues } from '@/lib/i18n/locales';
 import { ErreurConfigurationPlateforme, lireIdentitePlateforme } from '@/lib/plateforme';
 import { ErreurConfigurationCourriel, lireConfigurationCourriel, lireEnvironnement } from './courriel/configuration';
 import { ErreurConfigurationStockage, lireConfigurationStockage } from './depots/configuration';
 import { VERSION_SCHEMA } from './depots/postgres';
+import { choixMigrationApercu } from '../../scripts/choix-base-apercu.mjs';
+import { appliquerMigrations } from '../../scripts/moteur-migrations.mjs';
 
 type Env = Record<string, string | undefined>;
 type Journal = Pick<Console, 'error' | 'warn'>;
@@ -76,6 +81,13 @@ export function verifierDemarrage(
     journal.error(`[démarrage] Langues refusées : ${erreur.message}`);
     refuse = true;
   }
+  const clesPaiement = clesPaiementManquantes(env);
+  if (clesPaiement.length > 0) {
+    journal.error(
+      `[démarrage] Paiement refusé : ${clesPaiement.join(', ')} manquent alors que STRIPE_PAYMENTS_ENABLED=true.`,
+    );
+    refuse = true;
+  }
   if (refuse) arreter(1);
 }
 
@@ -96,6 +108,54 @@ export async function etatBasePostgres(client: pg.ClientBase): Promise<string | 
     return `schéma en version ${version}, plus récent que ce code (${VERSION_SCHEMA}) : déployez la version correspondante.`;
   }
   return null;
+}
+
+/**
+ * Sur l'aperçu hébergé seulement : applique les migrations avant le contrôle de schéma.
+ * Hors de cet hébergement, rien n'est fait. Ce n'est pas la production : la sauvegarde obligatoire
+ * reste celle de `npm run db:migrer` quand RUNAX_ENVIRONNEMENT=production.
+ */
+function dossierMigrations(): string | null {
+  const dossier = join(process.cwd(), 'db', 'migrations');
+  return existsSync(join(dossier, '0001_schema_initial.sql')) ? dossier : null;
+}
+
+export async function migrerBaseHebergee(
+  env: Env = process.env,
+  arreter: (code: number) => void = (code) => process.exit(code),
+  journal: Journal = console,
+): Promise<void> {
+  if ((env.CURSOR_APP_ID?.trim() ?? '') === '') return;
+  const configuration = lireConfigurationStockage(env);
+  if (configuration.type !== 'postgres') return;
+  const choix = choixMigrationApercu(env);
+  if (choix.action !== 'migrer') {
+    journal.error(`[démarrage] Migrations refusées sur l’aperçu hébergé : ${choix.message}`);
+    arreter(1);
+    return;
+  }
+  const dossier = dossierMigrations();
+  if (dossier === null) {
+    journal.error('[démarrage] Migrations introuvables sur l’aperçu hébergé.');
+    arreter(1);
+    return;
+  }
+  const client = new pg.Client({
+    connectionString: choix.url,
+    application_name: 'runax-migrations',
+    connectionTimeoutMillis: 10_000,
+  });
+  try {
+    await client.connect();
+    await appliquerMigrations(client, { dossier });
+  } catch (erreur) {
+    journal.error(
+      `[démarrage] Migrations refusées sur l’aperçu hébergé : ${erreur instanceof Error ? erreur.message : String(erreur)}`,
+    );
+    arreter(1);
+  } finally {
+    await client.end().catch(() => {});
+  }
 }
 
 /** Avec RUNAX_STOCKAGE=postgres : la base répond et son schéma est à jour. Sans effet avec le fichier JSON. */

@@ -5,8 +5,8 @@ RUNAX peut s'installer depuis le navigateur, comme une application : icône sur 
 Play**, et le prototype Capacitor reste à l'arrêt tant qu'il n'est pas autorisé.
 
 Ce qui est volontairement exclu : aucune page n'est gardée sur l'appareil, ni notification, ni synchronisation en
-arrière-plan, ni accès au GPS (l'en-tête `Permissions-Policy` bloque toujours la géolocalisation). Hors ligne, on ne
-peut donc rien consulter : seule la page hors ligne s'affiche.
+arrière-plan. La position n'est demandée que par le suivi en direct, page ouverte et après un accord explicite, jamais
+en arrière-plan. Hors ligne, on ne peut donc rien consulter : seule la page hors ligne s'affiche.
 
 ## Fichiers
 
@@ -75,7 +75,7 @@ la même adresse ; il n'est pas préparé, faute de besoin.
 - Même origine et requêtes GET seulement. Aucune donnée de compte, aucun jeton et aucune réponse d'API dans les caches.
 - La politique de sécurité du contenu (CSP) autorise déjà `worker-src 'self'` et `manifest-src 'self'`. La page hors
   ligne n'a ni script ni style en ligne : elle reste compatible avec le nonce exigé par la CSP.
-- `Permissions-Policy` reste exactement `camera=(), microphone=(), geolocation=(), payment=(), usb=(),
+- `Permissions-Policy` reste exactement `camera=(), microphone=(), geolocation=(self), payment=(), usb=(),
 screen-wake-lock=(self), interest-cohort=()` : un test unitaire le vérifie dans `next.config.ts`, et un test de bout
   en bout sur les réponses du site, de `sw.js`, de la page hors ligne et du manifeste.
 - Les fichiers gardés sont techniques et publics, identiques pour tous, sans identifiant. Nous les considérons comme

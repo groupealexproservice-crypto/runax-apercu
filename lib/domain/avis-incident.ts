@@ -63,7 +63,7 @@ export const TITRES_RUBRIQUES: Record<LangueAvis, TexteAvis> = {
     periode: 'Date ou période de l’incident',
     renseignements: 'Renseignements touchés',
     consequences: 'Conséquences possibles',
-    mesures: 'Ce que RUNAX a fait ou va faire',
+    mesures: 'Ce que BENEX ATHLETIC a fait ou va faire',
     conseils: 'Ce que vous pouvez faire',
   },
   en: {
@@ -71,7 +71,7 @@ export const TITRES_RUBRIQUES: Record<LangueAvis, TexteAvis> = {
     periode: 'Date or period of the incident',
     renseignements: 'Information involved',
     consequences: 'Possible consequences',
-    mesures: 'What RUNAX has done or will do',
+    mesures: 'What BENEX ATHLETIC has done or will do',
     conseils: 'What you can do',
   },
 };

@@ -79,6 +79,18 @@ export interface PlanGenere {
   exemple: true;
   parametres: ParametresPlan;
   semaines: SemainePlan[];
+  /** Version du plan pour une proposition d’allure. Absente sur un plan enregistré avant cette règle : elle vaut 1. */
+  version?: number;
+  /** Séances à répétitions, ajoutées par l’athlète. Les séances d’exemple restent inchangées. */
+  seancesStructurees?: import('./entrainement-fusion').SeanceFusion[];
+  /** Proposition d’écart d’allure en attente de la décision de l’athlète. */
+  proposition?: {
+    coachId: string;
+    deltaSecKm: number;
+    version: number;
+    statut: 'proposee';
+    creeLe: string;
+  } | null;
 }
 
 /** Bornes des paramètres. La durée de départ est la durée visée pour la première semaine, en minutes. */

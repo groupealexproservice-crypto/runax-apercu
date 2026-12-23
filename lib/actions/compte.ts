@@ -11,6 +11,7 @@ import {
   validerBiographie,
   validerConnexion,
   validerInscription,
+  validerPrenom,
   validerPseudo,
 } from '@/lib/domain/comptes';
 import { ageRevolu } from '@/lib/domain/age';
@@ -19,15 +20,9 @@ import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
 import { configurationAges } from '@/lib/serveur/ages';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
-import {
-  accepterPolitique,
-  connecter,
-  creerCompte,
-  fermerSession,
-  modifierProfil,
-  supprimerCompte,
-} from '@/lib/serveur/comptes';
-import { poserSession } from '@/lib/serveur/cookie-session';
+import { accepterPolitique, creerCompte, fermerSession, modifierProfil, supprimerCompte } from '@/lib/serveur/comptes';
+import { effacerDefi, lireDefi, NOM_COOKIE_DEFI, poserDefi, poserSession } from '@/lib/serveur/cookie-session';
+import { commencerConnexion, confirmerDefi } from '@/lib/serveur/second-facteur';
 import { adresseClient } from '@/lib/serveur/requete';
 import { NOM_COOKIE } from '@/lib/serveur/sessions';
 import { autoriser } from '@/lib/serveur/limitation';
@@ -89,6 +84,24 @@ export async function seConnecter(_etat: EtatForm, formData: FormData): Promise<
   const t = getT(langue);
   const suite = suiteSure(texteDe(formData, 'suite'));
   const valeurs = valeursDe(formData, ['courriel']);
+  const code = texteDe(formData, 'code').trim();
+  if (code !== '') {
+    const defi = await lireDefi();
+    if (!defi) return { message: t('account.errors.signInForSecondFactor'), valeurs };
+    if (!(await autoriser(`second-facteur:${defi}`, 5, 5 * 60 * 1000))) {
+      await effacerDefi();
+      return { message: t('account.errors.tooManyAttempts'), valeurs };
+    }
+    const session = await confirmerDefi(defi, code);
+    if (session === 'limite') {
+      await effacerDefi();
+      return { message: t('account.errors.tooManyAttempts'), valeurs };
+    }
+    if (!session) return { message: t('account.errors.secondFactorCode'), etape: 'second-facteur', valeurs };
+    await effacerDefi();
+    await poserSession(session.jeton);
+    redirect(await adresseDansLaLangue(suite));
+  }
   const validation = validerConnexion(
     { courriel: texteDe(formData, 'courriel'), motDePasse: texteDe(formData, 'motDePasse') },
     langue,
@@ -104,9 +117,13 @@ export async function seConnecter(_etat: EtatForm, formData: FormData): Promise<
   ) {
     return { message: t('account.errors.tooManyAttempts'), valeurs };
   }
-  const session = await connecter({ courriel, motDePasse });
-  if (!session) return { message: t('account.errors.wrongCredentials'), valeurs };
-  await poserSession(session.jeton);
+  const resultat = await commencerConnexion({ courriel, motDePasse });
+  if (!resultat) return { message: t('account.errors.wrongCredentials'), valeurs };
+  if (resultat.etape === 'second-facteur') {
+    await poserDefi(resultat.defi);
+    return { etape: 'second-facteur', reussi: true, message: t('account.signIn.codeLead'), valeurs };
+  }
+  await poserSession(resultat.jeton);
   redirect(await adresseDansLaLangue(suite));
 }
 
@@ -115,6 +132,7 @@ export async function seDeconnecter(): Promise<void> {
   const jeton = temoins.get(NOM_COOKIE)?.value;
   if (jeton) await fermerSession(jeton);
   temoins.delete(NOM_COOKIE);
+  temoins.delete(NOM_COOKIE_DEFI);
   // Accueil dans la langue de la page où l'on s'est déconnecté.
   redirect(await adresseDansLaLangue('/'));
 }
@@ -124,16 +142,22 @@ export async function sauverProfil(_etat: EtatForm, formData: FormData): Promise
   const t = getT(langue);
   const usager = await usagerCourant();
   if (!usager) return { message: t('account.errors.signInToEditProfile') };
-  const valeurs = valeursDe(formData, ['pseudo', 'biographie', 'profilPublic']);
+  const valeurs = valeursDe(formData, ['prenom', 'pseudo', 'biographie', 'profilPublic']);
+  const prenom = validerPrenom(texteDe(formData, 'prenom'), langue);
   const pseudo = validerPseudo(texteDe(formData, 'pseudo'), langue);
   const biographie = validerBiographie(texteDe(formData, 'biographie'), langue);
-  if (!pseudo.ok || !biographie.ok) {
-    const erreurs = [...(pseudo.ok ? [] : pseudo.erreurs), ...(biographie.ok ? [] : biographie.erreurs)];
+  if (!prenom.ok || !pseudo.ok || !biographie.ok) {
+    const erreurs = [
+      ...(prenom.ok ? [] : prenom.erreurs),
+      ...(pseudo.ok ? [] : pseudo.erreurs),
+      ...(biographie.ok ? [] : biographie.erreurs),
+    ];
     return { erreurs: erreursPar(erreurs), message: t('forms.fixFields'), valeurs };
   }
   try {
     await modifierProfil(usager.id, {
       pseudo: pseudo.valeur,
+      prenom: prenom.valeur,
       biographie: biographie.valeur,
       profilPublic: caseCochee(formData, 'profilPublic'),
     });

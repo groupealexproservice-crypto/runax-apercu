@@ -90,7 +90,9 @@ test('l’inscription refuse un âge sous le minimum du pays choisi et ne renvoi
     await remplirInscription(page, pseudo, 'FR', naissanceA14AnsEtDemi());
     await page.getByRole('button', { name: 'Créer mon compte' }).click();
     await expect(
-      page.getByText('RUNAX est ouvert à partir de 15 ans pour France. Vous ne pouvez pas encore créer de compte.'),
+      page.getByText(
+        'BENEX ATHLETIC est ouvert à partir de 15 ans pour France. Vous ne pouvez pas encore créer de compte.',
+      ),
     ).toBeVisible();
     await expect(page).toHaveURL(/\/compte\/inscription$/);
     await expect(page.getByLabel('Date de naissance')).toHaveValue('');
@@ -124,7 +126,7 @@ test('la fréquence cardiaque d’un fichier n’est gardée qu’avec l’accor
     // 2. L'accord exige la case cochée.
     await page.getByRole('button', { name: 'Donner mon accord' }).click();
     await expect(page.getByRole('alert').filter({ hasText: 'Cochez la case pour donner votre accord' })).toBeVisible();
-    await page.getByLabel(/J’accepte que RUNAX garde la fréquence cardiaque/).check();
+    await page.getByLabel(/J’accepte que BENEX ATHLETIC garde la fréquence cardiaque/).check();
     await page.getByRole('button', { name: 'Donner mon accord' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Accord enregistré' })).toBeVisible();
     await expect(page.getByText(/Accord donné le/)).toBeVisible();
@@ -157,7 +159,7 @@ test('la fréquence cardiaque d’un fichier n’est gardée qu’avec l’accor
   }
 });
 
-test('les positions d’un fichier ne servent qu’après un choix exprès, les zones restent dans le navigateur et aucune position n’est envoyée', async ({
+test('les positions d’un fichier ne servent qu’après un choix exprès, les zones restent dans le navigateur et le tracé gardé ne contient pas de coordonnées', async ({
   browser,
 }, testInfo) => {
   testInfo.setTimeout(120_000);
@@ -216,7 +218,7 @@ test('les positions d’un fichier ne servent qu’après un choix exprès, les 
     expect(masques).toBeGreaterThanOrEqual(6);
     await verifierAccessibilite(page);
 
-    // 5. Après rechargement : le choix et la zone sont gardés par le navigateur, pas par RUNAX.
+    // 5. Après rechargement : le choix et la zone sont gardés par le navigateur, pas par BENEX ATHLETIC.
     await page.reload();
     await expect(avec).toBeChecked();
     await expect(page.locator('summary', { hasText: 'début et fin masqués sur 200 m, 1 zone' })).toBeVisible();
@@ -228,12 +230,18 @@ test('les positions d’un fichier ne servent qu’après un choix exprès, les 
       zones: [{ rayonM: 800 }],
     });
 
-    // 6. Enregistrement : seuls les chiffres partent ; aucune requête ne contient une position, le fichier ou les zones.
+    // 6. Enregistrement : ni le fichier, ni les zones, ni aucune position ne partent. Seul un dessin sans coordonnées
+    //    accompagne la sortie. Cette trace fictive mesure environ 1,1 km : après les masques, il en reste assez.
     await fichier.setInputFiles({ ...FICHIER_GPX, buffer: gpxFictif() });
     await page.getByRole('button', { name: 'Enregistrer dans mon journal' }).click();
     await expect(page).toHaveURL(/\/mon-espace\/sorties\/[0-9a-f-]{36}$/);
     expect(envois.length).toBeGreaterThan(0);
-    for (const corps of envois) expect(corps).not.toMatch(/45\.5\d|-73\.6|trkpt|runax-confidentialite-gps|zone-/);
+    for (const corps of envois) expect(corps).not.toMatch(/trkpt|runax-confidentialite-gps|zone-|45\.5|-73\.6/);
+    await expect(
+      page
+        .getByRole('img', { name: /Tracé de .+, sans fond de carte/ })
+        .or(page.getByText('Tracé masqué pour confidentialité')),
+    ).toBeVisible();
 
     // 7. Effacer les réglages : le choix est redemandé avant tout nouvel import.
     await page.goto('/outils/import');
@@ -387,7 +395,7 @@ test('au clavier, la question des témoins vient en premier, puis la page ; rouv
     await page.keyboard.press('Enter');
     await expect(page.locator('section.cookie')).toHaveCount(0);
     await page.keyboard.press('Tab');
-    await expect(actif).toHaveAccessibleName('Accueil RUNAX');
+    await expect(actif).toHaveAccessibleName('Accueil BENEX ATHLETIC');
 
     // Rouvert depuis le pied de page : la question reçoit le focus, puis le rend au bouton une fois la réponse donnée.
     const gerer = page.getByRole('button', { name: 'Gérer les témoins' });

@@ -27,12 +27,27 @@ export const sectionTitles: Record<SiteSection, string> = {
   entrainement: "S'entraîner",
   sante: 'Santé du coureur',
   communaute: 'Communauté',
-  runax: 'RUNAX',
+  runax: 'BENEX ATHLETIC',
   legal: 'Légal',
 };
 
 export const sitePages: SitePage[] = [
   { href: '/', title: 'Accueil', titleEn: 'Home', section: 'accueil' },
+  {
+    href: '/espaces',
+    title: 'Espaces',
+    titleEn: 'Spaces',
+    section: 'accueil',
+    keywords: 'athlete coach admin academy community camps performance',
+  },
+  { href: '/espaces/athlete', title: 'Athlète', titleEn: 'Athlete', section: 'accueil' },
+  { href: '/espaces/pro', title: 'Entraîneurs', titleEn: 'Coaches', section: 'accueil' },
+  { href: '/espaces/admin', title: 'Pilotage', titleEn: 'Control room', section: 'accueil' },
+  { href: '/espaces/ai', title: 'Aide au plan', titleEn: 'Planning aid', section: 'accueil' },
+  { href: '/espaces/academy', title: 'Académie', titleEn: 'Academy', section: 'accueil' },
+  { href: '/espaces/communaute', title: 'Communauté', titleEn: 'Community', section: 'accueil' },
+  { href: '/espaces/camps', title: 'Stages', titleEn: 'Training camps', section: 'accueil' },
+  { href: '/espaces/performance', title: 'Charge', titleEn: 'Training load', section: 'accueil' },
 
   {
     href: '/apprendre',
@@ -156,6 +171,20 @@ export const sitePages: SitePage[] = [
     keywords: 'santé blessure prévention',
   },
   {
+    href: '/sante/nutrition',
+    title: 'Nutrition sportive',
+    titleEn: 'Sports nutrition',
+    section: 'sante',
+    keywords: 'nutrition hydratation repas course',
+  },
+  {
+    href: '/reseau-professionnels',
+    title: 'Réseau de professionnels',
+    titleEn: 'Professional network',
+    section: 'sante',
+    keywords: 'professionnel santé coach annuaire',
+  },
+  {
     href: '/sante/prevenir-les-blessures',
     title: 'Prévenir les blessures',
     titleEn: 'Preventing injuries',
@@ -201,10 +230,10 @@ export const sitePages: SitePage[] = [
 
   {
     href: '/abonnement',
-    title: 'Abonnement',
-    titleEn: 'Subscription',
+    title: 'Coaching humain',
+    titleEn: 'Human coaching',
     section: 'runax',
-    keywords: 'prix abonnement 35 taxes tps tvq résilier',
+    keywords: 'prix abonnement subscription coaching 35 taxes tps tvq résilier',
   },
   {
     href: '/athlete-et-coach',

@@ -14,6 +14,26 @@ export const MOT_DE_PASSE_MIN = 12;
 export const MOT_DE_PASSE_MAX = 200;
 export const COURRIEL_MAX = 254;
 export const BIOGRAPHIE_MAX = 300;
+export const PRENOM_MAX = 40;
+/** Lettres, espaces, apostrophes et traits d’union. Un chiffre ferait réapparaître un identifiant. */
+const PRENOM_REGLE = /^[\p{L}](?:[\p{L} '’-]{0,38}[\p{L}])?$/u;
+
+/** Salut de l'écran Aujourd'hui, dans la langue de la page. Jamais le pseudo ni un identifiant de compte. */
+export function salutation(prenom: string | null | undefined, langue: Locale = defaultLocale): string {
+  const nom = (prenom ?? '').trim();
+  const t = getT(langue);
+  return nom === '' ? t('account.hello') : t('account.helloName', { name: nom });
+}
+
+export function validerPrenom(brut: string, langue: Locale = defaultLocale): Resultat<string> {
+  const prenom = nettoyerTexte(brut);
+  if (prenom === '') return reussi('');
+  if (prenom.length > PRENOM_MAX || !PRENOM_REGLE.test(prenom)) {
+    return echec([{ champ: 'prenom', message: getT(langue)('account.errors.firstName') }]);
+  }
+  return reussi(prenom);
+}
+
 /**
  * Version en vigueur de la politique de confidentialité (date de son texte), acceptée à l'inscription. La changer
  * redemande l'accord de chaque compte existant à sa prochaine visite : réécrire alors aussi POLITIQUE_CHANGEMENTS
@@ -25,8 +45,8 @@ export const POLITIQUE_VERSION = '2026-12-13';
  * langue de l'interface (mêmes points, dans le même ordre).
  */
 export const POLITIQUE_CHANGEMENTS: Readonly<Record<Locale, readonly string[]>> = {
-  fr: ['Première version publiée de la politique de confidentialité de RUNAX.'],
-  en: ['First published version of the RUNAX privacy policy.'],
+  fr: ['Première version publiée de la politique de confidentialité de BENEX ATHLETIC.'],
+  en: ['First published version of the BENEX ATHLETIC privacy policy.'],
 };
 /**
  * Mot à écrire pour supprimer son compte, dans la langue de la page : le libellé du champ le donne, et l'action vérifie
@@ -38,7 +58,7 @@ export const MOTS_CONFIRMATION_SUPPRESSION: Readonly<Record<Locale, string>> = {
 export const PSEUDO_REGLE = /^[A-Za-z0-9][A-Za-z0-9_-]{2,23}$/;
 
 /**
- * Pseudos réservés : aucun membre ne doit pouvoir laisser croire qu'il parle au nom de RUNAX ou du coach.
+ * Pseudos réservés : aucun membre ne doit pouvoir laisser croire qu'il parle au nom de BENEX ATHLETIC ou du coach.
  * Liste à compléter au besoin, en minuscules et sans accents.
  */
 export const PSEUDOS_RESERVES: ReadonlySet<string> = new Set([

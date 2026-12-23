@@ -35,12 +35,13 @@ const fr = {
     connexion: '<connexion>Connectez-vous</connexion> pour garder ce plan dans Mon espace.',
     enregistrer: 'Enregistrer dans Mon espace',
     enregistrerModifications: 'Enregistrer les modifications',
+    validation: 'Je valide cette modification du plan. Le nouveau contenu remplace l’ancien.',
     voirPlans: 'Voir mes plans',
   },
   affichage: {
     badge: 'Exemple : à valider par un entraîneur avant usage',
     intro:
-      "Structure générée à partir de vos réponses. Aucune allure cible n'est calculée ici ; le plan ne tient pas compte de votre historique médical.",
+      'Structure générée à partir de vos réponses. Elle ne contient aucune allure cible et ne tient pas compte de votre historique médical.',
     semaine: 'Semaine {n}',
     allegee: 'allégée',
     phase: 'Phase : {phase} · volume total {duree} min',
@@ -79,12 +80,13 @@ const en: TextesPlans = {
     connexion: '<connexion>Sign in</connexion> to keep this plan in My space.',
     enregistrer: 'Save to My space',
     enregistrerModifications: 'Save changes',
+    validation: 'I confirm this change to the plan. The new content replaces the old one.',
     voirPlans: 'View my plans',
   },
   affichage: {
     badge: 'Sample: to be approved by a coach before use',
     intro:
-      'Structure generated from your answers. No target pace is calculated here; the plan does not take your medical history into account.',
+      'Structure generated from your answers. It contains no target pace and does not take your medical history into account.',
     semaine: 'Week {n}',
     allegee: 'lighter',
     phase: 'Phase: {phase} · total volume {duree} min',

@@ -8,6 +8,7 @@ describe('pages hors indexation', () => {
       '/mon-espace/sorties/abc',
       '/compte/connexion',
       '/administration/signalements',
+      '/api/sante',
       '/communaute/membres/test-coureur',
       '/communaute/sorties/abc',
       '/outils/import',

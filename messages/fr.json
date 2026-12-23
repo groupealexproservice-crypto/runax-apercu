@@ -1,9 +1,9 @@
 {
   "meta": {
-    "siteName": "RUNAX",
-    "tagline": "Beyond your limits",
-    "defaultTitle": "RUNAX — Apprendre à courir, s'entraîner avec méthode",
-    "defaultDescription": "Cours écrits, outils de calcul, plans d'exemple et repères santé pour la course à pied : piste, route et trail. Né à Montréal, en français d'abord."
+    "siteName": "BENEX ATHLETIC",
+    "tagline": "Entraîne-toi mieux. Cours plus fort. Va plus loin.",
+    "defaultTitle": "BENEX ATHLETIC — Apprendre à courir, s'entraîner avec méthode",
+    "defaultDescription": "L’écosystème complet de la course à pied. Coaching humain à 35 $ CA par mois, avant taxes. Né à Montréal."
   },
   "a11y": {
     "skip": "Aller au contenu",
@@ -12,7 +12,7 @@
     "openMenu": "Ouvrir le menu",
     "closeMenu": "Fermer le menu",
     "breadcrumb": "Fil d'Ariane",
-    "home": "Accueil RUNAX",
+    "home": "Accueil BENEX ATHLETIC",
     "inFrench": "(en français)"
   },
   "nav": {
@@ -22,25 +22,28 @@
     "health": "Santé",
     "community": "Communauté",
     "videos": "Vidéos",
-    "subscription": "Abonnement",
+    "spaces": "Espaces",
+    "subscription": "Coaching",
     "mySpace": "Mon espace",
     "signIn": "Se connecter",
     "signOut": "Se déconnecter",
-    "subscribe": "S'abonner",
+    "subscribe": "Coaching 35 $",
     "languageFr": "FR",
     "languageEn": "EN",
     "languageEnSoon": "EN — bientôt",
     "languageLabel": "Langue",
+    "themeDark": "Thème sombre",
+    "themeLight": "Thème clair",
     "tools": "Outils"
   },
   "footer": {
     "pitch": "Apprendre à courir mieux, s'entraîner avec méthode, prendre soin de son corps. Née à Montréal, pour les coureurs de partout.",
     "learn": "Apprendre",
     "train": "S'entraîner",
-    "runax": "RUNAX",
+    "runax": "BENEX ATHLETIC",
     "legal": "Légal",
     "cookies": "Gérer les témoins",
-    "rights": "RUNAX. Tous droits réservés.",
+    "rights": "BENEX ATHLETIC. Tous droits réservés.",
     "preview": "Aperçu non indexé : rien n'est encore publié officiellement.",
     "language": "Français · English bientôt",
     "links": {
@@ -54,6 +57,7 @@
       "coach": "Athlète et coach",
       "montreal": "Sortie gratuite à Montréal",
       "faq": "Questions fréquentes",
+      "spaces": "Les huit espaces",
       "contact": "Contact",
       "privacy": "Confidentialité",
       "terms": "Conditions d'utilisation",
@@ -66,7 +70,7 @@
     "example": "Exemple",
     "toConfirm": "À confirmer",
     "toProvide": "À fournir",
-    "videoToProduce": "Vidéo RUNAX à produire",
+    "videoToProduce": "Vidéo BENEX ATHLETIC à produire",
     "photoToProvide": "Photo à fournir",
     "toValidatePhysio": "À valider par un kinésithérapeute",
     "estimate": "Estimation",
@@ -89,6 +93,11 @@
     "distance": "Distance",
     "duration": "Durée",
     "pace": "Allure",
+    "elevationGain": "Dénivelé positif : {n} m",
+    "effort": "Effort ressenti : {n} sur 10",
+    "effortNone": "Effort non noté",
+    "route": "Tracé de {title}, sans fond de carte",
+    "routeHidden": "Tracé masqué pour confidentialité",
     "form": {
       "date": "Date de la sortie",
       "type": "Type de sortie",
@@ -99,6 +108,10 @@
       "duration": "Durée",
       "durationHint": "Format h:mm:ss ou mm:ss, par exemple 52:30.",
       "elevation": "Dénivelé positif en mètres (facultatif)",
+      "effort": "Effort ressenti, de 1 à 10 (facultatif)",
+      "effortHint": "1 est très facile, 10 est maximal. La charge de la séance est cet effort multiplié par la durée.",
+      "feeling": "Ressenti (facultatif)",
+      "feelingHint": "Ce texte reste dans votre journal. Il n’est pas copié dans les notes partagées.",
       "notes": "Notes (facultatif)",
       "notesHint": "Ressenti, météo, parcours. Ces notes ne sont visibles que si vous partagez la sortie.",
       "saving": "Enregistrement…",
@@ -112,7 +125,9 @@
       "distance": "Indiquez une distance entre 0,1 et {max} km, par exemple 10,2.",
       "duration": "Indiquez la durée sous la forme h:mm:ss ou mm:ss, par exemple 52:30.",
       "elevation": "Le dénivelé positif est un nombre entier de mètres, au plus {max}.",
-      "notesTooLong": "Les notes ne doivent pas dépasser {max} caractères."
+      "notesTooLong": "Les notes ne doivent pas dépasser {max} caractères.",
+      "feelingTooLong": "Le ressenti ne doit pas dépasser {max} caractères.",
+      "effort": "L’effort ressenti est un nombre entier de 1 à 10."
     },
     "save": {
       "signIn": "Connectez-vous pour enregistrer une sortie.",
@@ -125,6 +140,28 @@
       "unshared": "Sortie retirée du fil. Elle reste visible seulement dans votre journal.",
       "consent": "Cochez la case pour confirmer le partage de cette sortie avec les membres.",
       "notAllowed": "Cette sortie ne peut pas être partagée avec les membres."
+    },
+    "import": {
+      "drawing": "Le dessin du tracé n’a pas pu être lu.",
+      "fingerprint": "L’empreinte du fichier n’a pas pu être lue.",
+      "laps": "Les tours du fichier n’ont pas pu être lus.",
+      "splits": "Les temps de passage n’ont pas pu être lus.",
+      "duplicate": "Cette sortie est déjà dans le journal."
+    }
+  },
+  "recovery": {
+    "signIn": "Connectez-vous pour enregistrer un bilan.",
+    "saved": "Bilan du jour enregistré.",
+    "errors": {
+      "choice": "Choisissez une valeur de 1 à 5, ou laissez ce champ sans réponse.",
+      "sleep": "Indiquez une durée de 16 h au maximum, par exemple 7 h 30.",
+      "note": "La note ne doit pas dépasser {max} caractères.",
+      "empty": "Indiquez au moins une valeur avant d’enregistrer."
+    },
+    "sleep": {
+      "none": "non renseigné sur les 7 derniers jours",
+      "partial": "données partielles, {n} sur 7 jours",
+      "average": "{duration} par nuit en moyenne, sur {n} nuits saisies en 7 jours"
     }
   },
   "plan": {
@@ -146,16 +183,40 @@
       "limit": "Vous avez déjà {max} plans enregistrés. Supprimez-en un pour en ajouter un autre."
     },
     "edit": {
-      "signIn": "Connectez-vous pour modifier un plan."
+      "signIn": "Connectez-vous pour modifier un plan.",
+      "confirm": "Cochez la case pour valider cette modification avant de l’enregistrer."
     },
-    "notFound": "Ce plan est introuvable."
+    "notFound": "Ce plan est introuvable.",
+    "sessions": {
+      "signInAdd": "Connectez-vous pour ajouter une séance.",
+      "signInCompare": "Connectez-vous pour comparer une séance.",
+      "signInDecide": "Connectez-vous pour décider.",
+      "signInPropose": "Connectez-vous pour proposer un écart.",
+      "added": "Séance ajoutée. Aucune allure n’a été modifiée automatiquement.",
+      "notFound": "Cette séance est introuvable.",
+      "oneTimeEach": "Indiquez un temps par répétition, séparés par des virgules.",
+      "timeFormat": "Chaque temps doit être en m:ss ou h:mm:ss.",
+      "allTimes": "La comparaison demande un temps pour chaque répétition.",
+      "compared": "répétition {n} : {pace} /km, écart {delta} s/km",
+      "choose": "Choisissez d’accepter ou de refuser.",
+      "accepted": "Écart appliqué aux séances prévues après aujourd’hui.",
+      "declined": "Proposition refusée. Le plan est inchangé.",
+      "proposed": "Proposition envoyée. L’athlète doit l’accepter ou la refuser.",
+      "dateOrPace": "Indiquez une date réelle et une allure en m:ss ou h:mm:ss.",
+      "blocks": "Indiquez un nombre de répétitions, une distance et une récupération valides.",
+      "limit": "Ce plan a déjà {max} séances à répétitions.",
+      "delta": "Indiquez un écart d’allure entre -{max} et {max} secondes par kilomètre, différent de zéro.",
+      "none": "L’athlète n’a pas encore de séance à répétitions sur ce plan.",
+      "noProposal": "Aucune proposition en attente.",
+      "outdated": "Cette proposition ne correspond plus à la version du plan."
+    }
   },
   "alex": {
     "fab": "Alex",
     "title": "Alex",
     "subtitle": "assistant automatique",
     "soon": "bientôt",
-    "disclaimer": "Alex est un assistant automatique de RUNAX. Il ne remplace ni un coach ni un professionnel de la santé.",
+    "disclaimer": "Alex est un assistant automatique de BENEX ATHLETIC. Il ne remplace ni un coach ni un professionnel de la santé.",
     "disabled": "Alex n'est pas encore activé. Cette recherche trouve seulement une page du site, sans intelligence artificielle et sans conseil.",
     "searchLabel": "Que cherchez-vous ?",
     "searchPlaceholder": "Ex. : fractionné, steeple, mollets",
@@ -165,7 +226,7 @@
   },
   "cookies": {
     "title": "Témoins (cookies)",
-    "text": "RUNAX utilise seulement les témoins nécessaires au fonctionnement du site. Aucun outil de mesure d'audience ni de publicité n'est installé. Si un tel outil est ajouté plus tard, il ne se chargera qu'avec votre accord. Votre choix est gardé dans ce navigateur pendant six mois, puis redemandé.",
+    "text": "BENEX ATHLETIC utilise seulement les témoins nécessaires au fonctionnement du site. Aucun outil de mesure d'audience ni de publicité n'est installé. Si un tel outil est ajouté plus tard, il ne se chargera qu'avec votre accord. Votre choix est gardé dans ce navigateur pendant six mois, puis redemandé.",
     "accept": "Tout accepter",
     "refuse": "Tout refuser",
     "customize": "Personnaliser",
@@ -203,6 +264,8 @@
   },
   "account": {
     "kicker": "Compte membre",
+    "hello": "Bonjour",
+    "helloName": "Bonjour, {name}",
     "needsJavascript": "Cette page a besoin de JavaScript pour lire le lien reçu sans l’envoyer au serveur.",
     "fields": {
       "email": "Courriel",
@@ -235,19 +298,41 @@
     },
     "signIn": {
       "title": "Se connecter",
-      "description": "Connexion au compte membre RUNAX.",
+      "description": "Connexion au compte membre BENEX ATHLETIC.",
       "lead": "Accédez à votre journal, à votre profil et à la communauté.",
       "passwordSaved": "Mot de passe enregistré. Toutes vos sessions ont été fermées : connectez-vous avec le nouveau mot de passe.",
       "addressRestored": "Adresse rétablie et mot de passe enregistré. Toutes les sessions du compte ont été fermées : connectez-vous avec l’adresse qui a reçu le lien et le nouveau mot de passe.",
       "forgot": "Mot de passe oublié ?",
       "noAccount": "Pas encore de compte ? <signUp>Créer mon compte</signUp>",
       "submit": "Se connecter",
-      "pending": "Connexion…"
+      "pending": "Connexion…",
+      "codeLabel": "Code d’authentification",
+      "codeLead": "Entrez le code à 6 chiffres de votre application d’authentification, ou un code de secours.",
+      "codeSubmit": "Confirmer et se connecter",
+      "codePending": "Vérification…"
+    },
+    "secondFactor": {
+      "leadOff": "Une application d’authentification peut être exigée à la connexion, en plus du mot de passe.",
+      "leadOn": "La connexion demande un code de votre application d’authentification, ou un code de secours.",
+      "leadPending": "La mise en place attend un code. Entrez-en un depuis l’application pour l’activer, ou recommencez pour obtenir de nouveaux codes de secours.",
+      "password": "Mot de passe actuel",
+      "start": "Préparer",
+      "starting": "Préparation…",
+      "secret": "Clé à saisir dans l’application",
+      "codes": "Codes de secours. Conservez-les : ils ne sont montrés qu’une fois.",
+      "confirm": "Activer",
+      "confirming": "Vérification…",
+      "disable": "Retirer",
+      "disabling": "Retrait…",
+      "enabled": "Le second facteur est actif.",
+      "disabled": "Le second facteur est retiré.",
+      "pending": "Secret et codes de secours créés. Saisissez-les dans votre application, puis confirmez avec un code.",
+      "code": "Code"
     },
     "signUp": {
       "title": "Créer mon compte",
       "metaTitle": "Créer un compte",
-      "description": "Créer un compte membre RUNAX : journal de sorties privé, profil et communauté.",
+      "description": "Créer un compte membre BENEX ATHLETIC : journal de sorties privé, profil et communauté.",
       "lead": "Un journal personnel de vos sorties, un profil et la communauté. Tout est privé par défaut.",
       "crumb": "Créer un compte",
       "alreadyMember": "Déjà membre ? <signIn>Se connecter</signIn>",
@@ -257,7 +342,7 @@
     },
     "forgot": {
       "title": "Mot de passe oublié",
-      "description": "Recevoir un lien pour choisir un nouveau mot de passe RUNAX.",
+      "description": "Recevoir un lien pour choisir un nouveau mot de passe BENEX ATHLETIC.",
       "lead": "Entrez l’adresse de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe.",
       "validity": "Le lien sert une seule fois et reste valable {minutes} minutes. <signIn>Retour à la connexion</signIn>",
       "submit": "Recevoir un lien",
@@ -266,7 +351,7 @@
     "reset": {
       "title": "Choisir un nouveau mot de passe",
       "metaTitle": "Nouveau mot de passe",
-      "description": "Choisir un nouveau mot de passe RUNAX depuis le lien reçu par courriel.",
+      "description": "Choisir un nouveau mot de passe BENEX ATHLETIC depuis le lien reçu par courriel.",
       "lead": "Ce lien vient du courriel que vous avez demandé. Il sert une seule fois.",
       "submit": "Enregistrer le nouveau mot de passe",
       "pending": "Enregistrement…",
@@ -275,7 +360,7 @@
     "verify": {
       "title": "Confirmer mon adresse courriel",
       "metaTitle": "Confirmer mon adresse",
-      "description": "Confirmer l’adresse courriel d’un compte RUNAX.",
+      "description": "Confirmer l’adresse courriel d’un compte BENEX ATHLETIC.",
       "lead": "Une adresse confirmée permet de partager vos sorties et de commenter dans la communauté.",
       "submit": "Confirmer mon adresse",
       "pending": "Confirmation…",
@@ -284,8 +369,8 @@
     "newAddress": {
       "title": "Confirmer ma nouvelle adresse courriel",
       "metaTitle": "Confirmer ma nouvelle adresse",
-      "description": "Confirmer la nouvelle adresse courriel d’un compte RUNAX.",
-      "lead": "Une fois confirmée, la nouvelle adresse sert à vous connecter et à recevoir les courriels RUNAX. L’ancienne reçoit un avis.",
+      "description": "Confirmer la nouvelle adresse courriel d’un compte BENEX ATHLETIC.",
+      "lead": "Une fois confirmée, la nouvelle adresse sert à vous connecter et à recevoir les courriels BENEX ATHLETIC. L’ancienne reçoit un avis.",
       "submit": "Confirmer ma nouvelle adresse",
       "pending": "Confirmation…",
       "seeSecurity": "Voir la sécurité du compte"
@@ -293,7 +378,7 @@
     "restore": {
       "title": "Ce n’était pas moi : rétablir mon adresse",
       "metaTitle": "Rétablir mon adresse",
-      "description": "Rétablir l’ancienne adresse courriel d’un compte RUNAX après un changement qui n’était pas le vôtre.",
+      "description": "Rétablir l’ancienne adresse courriel d’un compte BENEX ATHLETIC après un changement qui n’était pas le vôtre.",
       "lead": "Ce lien vient de l’avis envoyé à votre ancienne adresse après un changement. Il sert une seule fois.",
       "submit": "Rétablir mon adresse",
       "pending": "Rétablissement…",
@@ -302,7 +387,7 @@
     "policy": {
       "title": "La politique de confidentialité a changé",
       "metaTitle": "Nouvelle politique de confidentialité",
-      "description": "Nouvel accord à la politique de confidentialité de RUNAX.",
+      "description": "Nouvel accord à la politique de confidentialité de BENEX ATHLETIC.",
       "lead": "Pour continuer à utiliser votre compte, lisez ce qui change et acceptez la version du {date}.",
       "crumb": "Nouvelle politique",
       "changes": "Ce qui change",
@@ -321,6 +406,7 @@
       "invalidEmail": "Entrez une adresse courriel valide.",
       "usernameFormat": "Le pseudo compte de 3 à 24 caractères : lettres sans accent, chiffres, tiret ou tiret bas. Il commence par une lettre ou un chiffre.",
       "usernameReserved": "Ce pseudo est réservé. Choisissez-en un autre.",
+      "firstName": "Le prénom accepte seulement des lettres, des espaces, une apostrophe ou un trait d’union.",
       "passwordTooShort": "Le mot de passe doit contenir au moins {min} caractères.",
       "passwordTooLong": "Le mot de passe ne doit pas dépasser {max} caractères.",
       "passwordMissing": "Entrez votre mot de passe.",
@@ -328,7 +414,7 @@
       "currentPasswordMissing": "Entrez votre mot de passe actuel.",
       "country": "Choisissez votre pays ou votre région de résidence.",
       "birthDate": "Entrez votre date de naissance (jour, mois et année).",
-      "tooYoung": "RUNAX est ouvert à partir de {age} ans pour {country}. Vous ne pouvez pas encore créer de compte.",
+      "tooYoung": "BENEX ATHLETIC est ouvert à partir de {age} ans pour {country}. Vous ne pouvez pas encore créer de compte.",
       "policyRequired": "Lisez la politique de confidentialité, puis cochez la case pour continuer.",
       "policyBox": "Cochez la case pour accepter la version en vigueur.",
       "policyChanged": "La politique a changé depuis l’ouverture de cette page. Rechargez-la pour lire la nouvelle version.",
@@ -348,8 +434,8 @@
       "samePassword": "Choisissez un nouveau mot de passe, différent de l’actuel.",
       "passwordChangedMeanwhile": "Le mot de passe a changé entre-temps. Rechargez la page et recommencez.",
       "sameAddress": "C’est déjà l’adresse de votre compte.",
-      "addressTaken": "Cette adresse est déjà liée à un autre compte RUNAX : le changement n’a pas été fait. Votre compte garde son adresse actuelle.",
-      "restoreImpossible": "Cette adresse est désormais liée à un autre compte RUNAX : elle n’a pas pu être rétablie. Écrivez à l’équipe RUNAX depuis cette adresse, en gardant le courriel qui contenait ce lien.",
+      "addressTaken": "Cette adresse est déjà liée à un autre compte BENEX ATHLETIC : le changement n’a pas été fait. Votre compte garde son adresse actuelle.",
+      "restoreImpossible": "Cette adresse est désormais liée à un autre compte BENEX ATHLETIC : elle n’a pas pu être rétablie. Écrivez à l’équipe BENEX ATHLETIC depuis cette adresse, en gardant le courriel qui contenait ce lien.",
       "confirmAddressFirst": "Confirmez d’abord votre adresse courriel : ouvrez le lien reçu à l’inscription, ou demandez-en un nouveau depuis Mon espace.",
       "emailLanguage": "Choisissez le français ou l’anglais.",
       "signInToEditProfile": "Connectez-vous pour modifier votre profil.",
@@ -358,7 +444,10 @@
       "signInToChangePassword": "Connectez-vous pour changer votre mot de passe.",
       "signInForNewLink": "Connectez-vous pour demander un nouveau lien.",
       "signInToChangeAddress": "Connectez-vous pour changer votre adresse courriel.",
-      "signInToEditSettings": "Connectez-vous pour modifier vos réglages."
+      "signInToEditSettings": "Connectez-vous pour modifier vos réglages.",
+      "secondFactorAlready": "Le second facteur est déjà actif. Retirez-le avant d’en préparer un autre.",
+      "secondFactorCode": "Ce code n’est pas valable. Vérifiez l’application d’authentification, ou utilisez un code de secours.",
+      "signInForSecondFactor": "Reconnectez-vous avec votre mot de passe, puis entrez le code."
     },
     "success": {
       "profileSaved": "Profil enregistré.",
@@ -369,7 +458,7 @@
       "passwordChanged": "Mot de passe modifié. Vos autres appareils sont déconnectés ; un courriel de confirmation part dans les prochaines minutes.",
       "changeRequested": "Un lien de confirmation part vers {address} dans les prochaines minutes ; il est valable {hours} heures. Votre adresse actuelle reste celle du compte jusqu’à ce que vous ouvriez ce lien.",
       "changeCancelled": "Demande annulée : le lien envoyé ne sert plus. Votre adresse ne change pas.",
-      "newAddressConfirmed": "Nouvelle adresse confirmée : connectez-vous désormais avec elle ; vos courriels RUNAX y arriveront. Un avis part vers l’ancienne adresse.",
+      "newAddressConfirmed": "Nouvelle adresse confirmée : connectez-vous désormais avec elle ; vos courriels BENEX ATHLETIC y arriveront. Un avis part vers l’ancienne adresse.",
       "emailLanguageSaved": "Langue des courriels enregistrée."
     }
   },
@@ -401,12 +490,20 @@
       "titleTooLong": "Le titre ne dépasse pas {max} caractères.",
       "contentTooShort": "Le programme compte au moins {min} caractères.",
       "contentTooLong": "Le programme ne dépasse pas {max} caractères."
+    },
+    "alert": {
+      "reason": "Choisissez un motif pour ignorer cette alerte.",
+      "unknownReason": "Motif inconnu.",
+      "unknownDecision": "Décision inconnue.",
+      "notFound": "Cette alerte est introuvable.",
+      "notYours": "Ce suivi ne vous est pas ouvert.",
+      "alreadyDecided": "Cette alerte est déjà décidée. Rechargez la page."
     }
   },
   "moderation": {
     "signIn": "Connectez-vous pour contester une décision.",
     "rateLimited": "Vous avez envoyé beaucoup de contestations. Réessayez plus tard.",
-    "sent": "Contestation envoyée. L’équipe RUNAX l’examinera et vous répondra sur cette page.",
+    "sent": "Contestation envoyée. L’équipe BENEX ATHLETIC l’examinera et vous répondra sur cette page.",
     "errors": {
       "missing": "Expliquez pourquoi vous contestez cette décision.",
       "tooShort": "Votre explication doit compter au moins {min} caractères.",
@@ -433,8 +530,8 @@
       "signIn": "Connectez-vous pour signaler un contenu.",
       "unknownType": "Ce contenu ne peut pas être signalé.",
       "rateLimited": "Vous avez envoyé beaucoup de signalements. Réessayez plus tard.",
-      "sent": "Merci. Le signalement a été envoyé à l’équipe RUNAX.",
-      "already": "Vous avez déjà signalé ce contenu. L’équipe RUNAX l’examinera.",
+      "sent": "Merci. Le signalement a été envoyé à l’équipe BENEX ATHLETIC.",
+      "already": "Vous avez déjà signalé ce contenu. L’équipe BENEX ATHLETIC l’examinera.",
       "notFound": "Ce contenu est introuvable.",
       "ownContent": "Vous ne pouvez pas signaler votre propre contenu.",
       "errors": {
@@ -443,5 +540,12 @@
         "detailsMissing": "Précisez la raison du signalement, en quelques mots."
       }
     }
+  },
+  "payment": {
+    "closed": "Le paiement n’est pas ouvert. Aucune carte n’est demandée.",
+    "signInPay": "Connectez-vous pour ouvrir le coaching.",
+    "signInManage": "Connectez-vous pour gérer l’abonnement.",
+    "alreadyOpen": "Un abonnement est déjà ouvert sur ce compte. Gérez-le depuis le portail, sans en ouvrir un second.",
+    "none": "Aucun abonnement n’est encore rattaché à ce compte."
   }
 }

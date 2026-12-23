@@ -1,7 +1,8 @@
 /**
  * Analyse de traces de course : GPX et TCX (XML), résumé de la sortie.
  * Tout se passe dans le navigateur ou sur le serveur, sans appel réseau.
- * Les coordonnées GPS ne sont conservées que si la personne le demande (règle de confidentialité du produit).
+ * Les coordonnées GPS ne quittent pas le navigateur : seul un dessin sans coordonnées peut être gardé avec la sortie
+ * (trace-stockee.ts).
  */
 
 import { XMLParser } from 'fast-xml-parser';
@@ -13,6 +14,10 @@ export interface PointTrace {
   lon: number;
   ele?: number | undefined;
   fc?: number | undefined;
+  /** Cadence lue dans le fichier, seulement si le point la donne. */
+  cad?: number | undefined;
+  /** Premier point d’un segment GPX suivant : la distance jusqu’au segment précédent n’est pas comptée. */
+  debutSegment?: boolean | undefined;
 }
 
 export interface Kilometre {
@@ -73,7 +78,8 @@ export function resumer(points: PointTrace[]): ResumeSortie {
     const prev = points[i - 1];
     const cur = points[i];
     if (!prev || !cur) continue;
-    cumul.push((cumul[i - 1] ?? 0) + distanceHaversineM(prev, cur));
+    const pas = cur.debutSegment ? 0 : distanceHaversineM(prev, cur);
+    cumul.push((cumul[i - 1] ?? 0) + pas);
   }
   const distanceM = cumul[cumul.length - 1] ?? 0;
   const premier = points.find((p) => p.t !== undefined);
@@ -152,7 +158,13 @@ const parseur = new XMLParser({
   parseTagValue: false,
   parseAttributeValue: false,
   trimValues: true,
+  processEntities: false,
 });
+
+/** Refuse un XML qui déclare une DTD ou une entité, avant toute analyse. */
+export function xmlSansEntite(xml: string): boolean {
+  return !/<!DOCTYPE/i.test(xml) && !/<!ENTITY/i.test(xml);
+}
 
 function enfants(noeud: unknown, cle: string): Noeud[] {
   if (!noeud || typeof noeud !== 'object') return [];
@@ -181,27 +193,108 @@ function horodatage(valeur: string | undefined): number | undefined {
   return Number.isFinite(t) ? t : undefined;
 }
 
+const FUSEAU = /(Z|[+-]\d{2}:\d{2})$/i;
+
+/** Au-delà de cette vitesse, un déplacement n'est pas couru : signal perdu puis retrouvé, ou trajet en voiture. */
+export const VITESSE_MAX_KMH = 100;
+
+/** Fichier lu, mais refusé pour une raison que l'écran d'import explique dans la langue de la page. */
+export class ErreurTrace extends Error {
+  readonly raison: 'fuseau' | 'horodatage';
+
+  constructor(raison: 'fuseau' | 'horodatage') {
+    super(raison === 'fuseau' ? 'Chaque point horodaté doit avoir un fuseau.' : 'Horodatage GPS invalide.');
+    this.name = 'ErreurTrace';
+    this.raison = raison;
+  }
+}
+
+/**
+ * Écarte ce qui fausserait les calculs, sans refuser le fichier : un point dont l'heure ne progresse pas est retiré ;
+ * un déplacement de plus de 100 km/h entre deux points horodatés ouvre un nouveau segment, dont la distance depuis le
+ * point précédent n'est pas comptée. Un fichier sans heure est gardé tel quel.
+ */
+export function nettoyerTrace(points: readonly PointTrace[]): PointTrace[] {
+  const gardes: PointTrace[] = [];
+  let dernierT: number | undefined;
+  let metres = 0;
+  let coupe = false;
+  /** Rang, dans les points gardés, du premier point qui suit le dernier point horodaté. */
+  let suite = 0;
+  let ouvrir = false;
+  for (const brut of points) {
+    if (brut.t !== undefined && dernierT !== undefined && brut.t <= dernierT) {
+      ouvrir ||= brut.debutSegment === true;
+      continue;
+    }
+    const point: PointTrace = ouvrir ? { ...brut, debutSegment: true } : brut;
+    ouvrir = false;
+    const precedent = gardes[gardes.length - 1];
+    if (point.debutSegment) {
+      coupe = true;
+      metres = 0;
+    } else if (precedent) {
+      metres += distanceHaversineM(precedent, point);
+    }
+    gardes.push(point);
+    if (point.t === undefined) continue;
+    if (dernierT !== undefined && !coupe && (metres / ((point.t - dernierT) / 1000)) * 3.6 > VITESSE_MAX_KMH) {
+      for (let i = suite; i < gardes.length; i += 1) {
+        const entre = gardes[i];
+        if (entre) gardes[i] = { ...entre, debutSegment: true };
+      }
+    }
+    dernierT = point.t;
+    metres = 0;
+    coupe = false;
+    suite = gardes.length;
+  }
+  return gardes;
+}
+
 /** Points d'un fichier GPX 1.0 ou 1.1 (trkpt, avec fréquence cardiaque si l'extension TrackPointExtension est présente). */
 export function parserGpx(xml: string): PointTrace[] {
+  if (!xmlSansEntite(xml)) throw new Error('xml refuse');
   const doc: unknown = parseur.parse(xml);
   const points: PointTrace[] = [];
+  let premierSegment = true;
   for (const gpx of enfants(doc, 'gpx')) {
     for (const trk of enfants(gpx, 'trk')) {
       for (const seg of enfants(trk, 'trkseg')) {
+        let premierDuSegment = true;
         for (const pt of enfants(seg, 'trkpt')) {
           const lat = nombre(pt['@_lat'] as string | undefined);
           const lon = nombre(pt['@_lon'] as string | undefined);
           if (lat === undefined || lon === undefined || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+          const brut = texte(pt, 'time');
+          if (brut && !FUSEAU.test(brut.trim())) throw new ErreurTrace('fuseau');
+          const t = horodatage(brut);
+          if (brut && t === undefined) throw new ErreurTrace('horodatage');
           let fc: number | undefined;
+          let cad: number | undefined;
           for (const ext of enfants(pt, 'extensions')) {
-            for (const tpe of enfants(ext, 'TrackPointExtension')) fc ??= nombre(texte(tpe, 'hr'));
+            for (const tpe of enfants(ext, 'TrackPointExtension')) {
+              fc ??= nombre(texte(tpe, 'hr'));
+              cad ??= nombre(texte(tpe, 'cad'));
+            }
           }
-          points.push({ lat, lon, ele: nombre(texte(pt, 'ele')), t: horodatage(texte(pt, 'time')), fc });
+          const debutSegment = !premierSegment && premierDuSegment;
+          points.push({
+            lat,
+            lon,
+            ele: nombre(texte(pt, 'ele')),
+            t,
+            fc,
+            cad,
+            ...(debutSegment ? { debutSegment: true } : {}),
+          });
+          premierDuSegment = false;
         }
+        if (!premierDuSegment) premierSegment = false;
       }
     }
   }
-  return points;
+  return nettoyerTrace(points);
 }
 
 /**
@@ -209,6 +302,7 @@ export function parserGpx(xml: string): PointTrace[] {
  * Null pour une valeur absente ou nulle.
  */
 export function totauxTcx(xml: string): { distanceM: number | null; dureeS: number | null } {
+  if (!xmlSansEntite(xml)) throw new Error('xml refuse');
   const doc: unknown = parseur.parse(xml);
   let distanceM = 0;
   let dureeS = 0;
@@ -229,6 +323,7 @@ export function totauxTcx(xml: string): { distanceM: number | null; dureeS: numb
 
 /** Points d'un fichier TCX (Garmin Training Center), avec altitude et fréquence cardiaque. */
 export function parserTcx(xml: string): PointTrace[] {
+  if (!xmlSansEntite(xml)) throw new Error('xml refuse');
   const doc: unknown = parseur.parse(xml);
   const points: PointTrace[] = [];
   for (const tcx of enfants(doc, 'TrainingCenterDatabase')) {
@@ -249,6 +344,7 @@ export function parserTcx(xml: string): PointTrace[] {
                 ele: nombre(texte(tp, 'AltitudeMeters')),
                 t: horodatage(texte(tp, 'Time')),
                 fc: fcNoeud ? nombre(texte(fcNoeud, 'Value')) : undefined,
+                cad: nombre(texte(tp, 'Cadence')),
               });
             }
           }
@@ -256,5 +352,5 @@ export function parserTcx(xml: string): PointTrace[] {
       }
     }
   }
-  return points;
+  return nettoyerTrace(points);
 }

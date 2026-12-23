@@ -1,0 +1,111 @@
+/**
+ * Textes de la page « Espaces » et des pages de chaque espace (components/ecosysteme/pages.tsx), par langue. La version
+ * anglaise a le même type que la version française : un texte oublié ne compile pas. Le titre et le résumé de chaque
+ * espace sont dans lib/ecosysteme/espaces.ts ; le prix vient de lib/domain/taxes.ts. Traduction à relire avant de
+ * publier l'anglais (docs/a-confirmer.md).
+ */
+import type { Charge } from '@/lib/domain/performance';
+import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
+import type { EtatEspace } from '@/lib/ecosysteme/espaces';
+import type { Locale } from '@/lib/i18n/locales';
+import type { Formes } from '@/lib/i18n/remplir';
+
+const prix = PRIX_ABONNEMENT_HT_CENTS / 100;
+
+interface TextesEspaces {
+  introduction: string;
+  /** Affiché tant que le paiement est coupé (lib/domain/paiement.ts). */
+  paiementCoupe: string;
+  voirCoaching: string;
+  /** État écrit pour chaque espace. « En aperçu » disparaît quand le site s'ouvre à l'indexation (lib/config.ts). */
+  etats: Record<EtatEspace, string>;
+  ouvrir: string;
+  stages: { titre: string; aucun: string; places: Formes; complet: string };
+  journal: { titre: string; connexion: string };
+  totaux: {
+    titre: string;
+    sorties: string;
+    distance: string;
+    semaine: string;
+    memeJour: string;
+    precedente: string;
+    /** Phrase tirée de la comparaison au même jour (lib/domain/performance.ts). */
+    lecture: Record<Charge, string>;
+    note: string;
+  };
+  aide: { titre: string; texte: string };
+}
+
+const fr: TextesEspaces = {
+  introduction: `Un seul compte pour tous les espaces. Le coaching humain coûte ${prix} $ CA par mois, avant taxes.`,
+  paiementCoupe: "Le paiement n'est pas encore en service.",
+  voirCoaching: 'Voir le coaching',
+  etats: { apercu: 'En aperçu', moteur: 'Pas encore ouvert' },
+  ouvrir: 'Ouvrir cet espace',
+  stages: {
+    titre: 'Stages ouverts',
+    aucun: 'Aucun stage n’est publié. Aucun montant n’est encaissé tant qu’un prix n’est pas approuvé.',
+    places: { un: '{n} place restante', plusieurs: '{n} places restantes' },
+    complet: 'Complet',
+  },
+  journal: { titre: 'Votre journal', connexion: '<lien>Connectez-vous</lien> pour voir vos totaux.' },
+  totaux: {
+    titre: 'D’après votre journal',
+    sorties: 'Sorties au journal',
+    distance: 'Distance totale',
+    semaine: 'Cette semaine, depuis lundi',
+    memeJour: 'Semaine précédente, au même jour',
+    precedente: 'Semaine précédente, en entier',
+    lecture: {
+      vide: 'Aucune sortie au journal pour le moment.',
+      reprise: 'Cette semaine reprend après une semaine sans sortie.',
+      hausse: 'Au même jour, la semaine en cours est au-dessus de la précédente.',
+      stable: 'Au même jour, la semaine en cours est proche de la précédente.',
+      baisse: 'Au même jour, la semaine en cours est en dessous de la précédente.',
+    },
+    note: 'Ce sont des sommes, du lundi au dimanche. Ce n’est pas une lecture médicale, et cela ne fixe aucune allure.',
+  },
+  aide: {
+    titre: 'Ce que l’aide fait',
+    texte:
+      'Elle additionne les séances dont vous avez noté l’effort. Avec moins de deux efforts notés, elle dit que les données ne suffisent pas. Un coach décide de chaque alerte, et aucun plan n’est réécrit. Les calculs suivent des règles écrites : aucune intelligence artificielle n’est appelée.',
+  },
+};
+
+const en: TextesEspaces = {
+  introduction: `One account for every space. Human coaching costs CA$${prix} per month, before tax.`,
+  paiementCoupe: 'Payment is not in service yet.',
+  voirCoaching: 'See the coaching page',
+  etats: { apercu: 'Preview', moteur: 'Not open yet' },
+  ouvrir: 'Open this space',
+  stages: {
+    titre: 'Open camps',
+    aucun: 'No camp is published. No amount is charged until a price is approved.',
+    places: { un: '{n} place left', plusieurs: '{n} places left' },
+    complet: 'Full',
+  },
+  journal: { titre: 'Your log', connexion: '<lien>Sign in</lien> to see your totals.' },
+  totaux: {
+    titre: 'From your log',
+    sorties: 'Runs in the log',
+    distance: 'Total distance',
+    semaine: 'This week, since Monday',
+    memeJour: 'Previous week, by the same day',
+    precedente: 'Previous week, in full',
+    lecture: {
+      vide: 'No runs in the log yet.',
+      reprise: 'This week starts again after a week without a run.',
+      hausse: 'By the same day, the current week is above the previous one.',
+      stable: 'By the same day, the current week is close to the previous one.',
+      baisse: 'By the same day, the current week is below the previous one.',
+    },
+    note: 'These are sums, from Monday to Sunday. They are not a medical reading and they do not set a pace.',
+  },
+  aide: {
+    titre: 'What the aid does',
+    texte:
+      'It adds up the sessions whose effort you noted. With fewer than two noted efforts, it says that the data is not enough. A coach decides on every alert, and no plan is rewritten. The calculations follow written rules: no artificial intelligence is called.',
+  },
+};
+
+export const textesEspaces: Readonly<Record<Locale, TextesEspaces>> = { fr, en };

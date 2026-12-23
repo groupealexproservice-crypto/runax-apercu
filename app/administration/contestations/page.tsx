@@ -28,7 +28,7 @@ export default async function Page() {
   return (
     <>
       <PageHero
-        kicker="Équipe RUNAX"
+        kicker="Équipe BENEX ATHLETIC"
         title="Contestations"
         lead={`${nombre} contestation${nombre > 1 ? 's' : ''} à examiner. Relisez le contenu, la décision et l’argument de l’auteur.`}
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Contestations' }]}

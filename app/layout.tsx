@@ -7,8 +7,11 @@ import './styles/components.css';
 import './styles/layout.css';
 import './styles/pages.css';
 import './styles/espace.css';
+import './styles/flagship.css';
+import './styles/produit.css';
 import { AvisPolitique } from '@/components/compte/AvisPolitique';
 import { SiteHeader } from '@/components/layout/SiteHeader';
+import { ThemeInitial } from '@/components/layout/ThemeInitial';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { AlexPanel } from '@/components/layout/AlexPanel';
 import { CookieBanner } from '@/components/layout/CookieBanner';
@@ -19,8 +22,10 @@ import { config } from '@/lib/config';
 import { intlLocale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { descriptionSite } from '@/lib/seo';
 import { usagerConnecte } from '@/lib/serveur/vue';
+import { COULEUR_BARRE, THEME_PAR_DEFAUT } from '@/lib/theme';
 
 const barlow = localFont({
   src: [
@@ -45,13 +50,13 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(config.siteUrl),
     title: {
       default: getT(langue)('meta.defaultTitle'),
-      template: '%s · RUNAX',
+      template: `%s · ${MARQUE}`,
     },
     description: descriptionSite(langue),
-    applicationName: 'RUNAX',
+    applicationName: MARQUE,
     robots: config.indexable ? { index: true, follow: true } : { index: false, follow: false, nocache: true },
     openGraph: {
-      siteName: 'RUNAX',
+      siteName: MARQUE,
       locale: intlLocale[langue].replace('-', '_'),
       type: 'website',
     },
@@ -59,7 +64,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#0a0a0c',
+  themeColor: COULEUR_BARRE[THEME_PAR_DEFAUT],
   width: 'device-width',
   initialScale: 1,
 };
@@ -74,8 +79,15 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const usager = await usagerConnecte();
   const langue = await langueDeLaRequete();
   return (
-    <html lang={intlLocale[langue]} className={`${barlow.variable} ${inter.variable}`}>
+    // ThemeInitial remplace data-theme avant l'affichage si ce navigateur a gardé un autre choix.
+    <html
+      lang={intlLocale[langue]}
+      data-theme={THEME_PAR_DEFAUT}
+      className={`${barlow.variable} ${inter.variable}`}
+      suppressHydrationWarning
+    >
       <body>
+        <ThemeInitial />
         <FournisseurLangue langue={langue} langues={config.langues}>
           <a className="skip-link" href="#contenu">
             {getT(langue)('a11y.skip')}

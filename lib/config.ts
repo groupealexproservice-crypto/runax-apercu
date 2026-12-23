@@ -21,7 +21,7 @@ export const config = {
   indexable: flag('NEXT_PUBLIC_INDEXABLE'),
   /**
    * Langues servies (RUNAX_LANGUES, par exemple « fr,en ») : le français toujours ; l'anglais seulement s'il y figure.
-   * Défaut : le français seul. Publier l'anglais est une décision de RUNAX (D7), après relecture des traductions.
+   * Défaut : le français seul. Publier l'anglais est une décision de BENEX ATHLETIC (D7), après relecture des traductions.
    */
   langues: languesServies(process.env.RUNAX_LANGUES),
   paymentsEnabled: flag('STRIPE_PAYMENTS_ENABLED'),

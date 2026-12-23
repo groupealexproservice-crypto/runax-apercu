@@ -3,13 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "RUNAX — plateforme internationale d'apprentissage et d'entraînement à la course (français d'abord).",
+  "description": "BENEX ATHLETIC — the complete running ecosystem. Coaching humain à 35 $ CA par mois, avant taxes.",
   "engines": {
     "node": ">=22.13"
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/migrer-apercu-heberge.mjs",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * Données structurées publiées dans les pages : l’accueil décrit l’organisation et le site, une fiche de cours
- * décrit son cours. Aucune note, aucun avis et aucune offre ne figure dans ces données.
+ * Données structurées publiées dans les pages : l’accueil décrit l’organisation, le site et le coaching, une fiche de
+ * cours décrit son cours. Aucune note ni aucun avis. Tant que le paiement est coupé (le cas ici), aucun prix n'est
+ * annoncé aux moteurs de recherche : l'offre n'est pas encore en vente.
  */
 
 async function scriptsDeDonnees(page: import('@playwright/test').Page): Promise<string[]> {
@@ -16,9 +17,9 @@ test.describe('Données structurées', () => {
     expect(scripts).toHaveLength(1);
 
     const donnees = JSON.parse(scripts[0] ?? '') as { '@graph': { '@type': string; name: string }[] };
-    expect(donnees['@graph'].map((noeud) => noeud['@type'])).toEqual(['Organization', 'WebSite']);
-    expect(donnees['@graph'].every((noeud) => noeud.name === 'RUNAX')).toBe(true);
-    expect(scripts[0]).not.toMatch(/aggregateRating|"review"|"offers"/);
+    expect(donnees['@graph'].map((noeud) => noeud['@type'])).toEqual(['Organization', 'WebSite', 'Service']);
+    expect(scripts[0]).not.toMatch(/"price"|"offers"|InStock/);
+    expect(scripts[0]).not.toMatch(/aggregateRating|"review"/);
   });
 
   test('une fiche de cours décrit son titre et son organisation', async ({ page }) => {
@@ -29,7 +30,7 @@ test.describe('Données structurées', () => {
     expect(JSON.parse(scripts[0] ?? '')).toMatchObject({
       '@type': 'Course',
       name: 'Foulée et cadence : courir plus léger',
-      provider: { '@type': 'Organization', name: 'RUNAX' },
+      provider: { '@type': 'Organization', name: 'BENEX ATHLETIC' },
     });
   });
 });

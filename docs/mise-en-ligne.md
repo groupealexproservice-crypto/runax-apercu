@@ -10,34 +10,33 @@ pas être modifiés sans accord écrit.
 
 ## En bref
 
-| Étape                        | Qui                                                            | Ce qu'il faut obtenir                                                                                     | Ce qui l'attend                        |
-| ---------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| 1. Décider                   | RUNAX                                                          | Nom et version, adresse du site, prix, identité légale, responsable des renseignements personnels, équipe | Tout le reste                          |
-| 2. Faire relire              | Personne chargée de l'EFVP, juriste, physiothérapeute, coach   | EFVP faite, textes juridiques adoptés, contenus de santé et palmarès validés                              | Le choix des fournisseurs, l'ouverture |
-| 3. Acheter (accord écrit)    | RUNAX                                                          | Domaine, hébergement, base et stockage des copies à Montréal, Amazon SES, coffre de la clé                | La configuration                       |
-| 4. Configurer (accord écrit) | RUNAX pour les accords et les secrets, la personne qui déploie | Code réuni dans `main`, DNS, variables, base, sauvegardes, surveillance                                   | Les vérifications                      |
-| 5. Vérifier                  | Équipe                                                         | Dix contrôles réussis sur l'hébergement, site non indexé                                                  | L'ouverture                            |
-| 6. Ouvrir (accord écrit)     | RUNAX                                                          | Textes adoptés en ligne, comptes de test retirés, indexation ouverte                                      | Les membres                            |
-| 7. Tenir                     | Équipe                                                         | Contrôles de chaque mois, de chaque trimestre et de chaque année                                          |                                        |
+| Étape                        | Qui                                                            | Ce qu'il faut obtenir                                                                      | Ce qui l'attend                        |
+| ---------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------- |
+| 1. Décider                   | RUNAX                                                          | Adresse du site, identité légale, responsable des renseignements personnels, équipe, logo  | Tout le reste                          |
+| 2. Faire relire              | Personne chargée de l'EFVP, juriste, physiothérapeute, coach   | EFVP faite, textes juridiques adoptés, contenus de santé et palmarès validés               | Le choix des fournisseurs, l'ouverture |
+| 3. Acheter (accord écrit)    | RUNAX                                                          | Domaine, hébergement, base et stockage des copies à Montréal, Amazon SES, coffre de la clé | La configuration                       |
+| 4. Configurer (accord écrit) | RUNAX pour les accords et les secrets, la personne qui déploie | Code fusionné dans `main`, DNS, variables, base, sauvegardes, surveillance                 | Les vérifications                      |
+| 5. Vérifier                  | Équipe                                                         | Dix contrôles réussis sur l'hébergement, site non indexé                                   | L'ouverture                            |
+| 6. Ouvrir (accord écrit)     | RUNAX                                                          | Textes adoptés en ligne, comptes de test retirés, indexation ouverte                       | Les membres                            |
+| 7. Tenir                     | Équipe                                                         | Contrôles de chaque mois, de chaque trimestre et de chaque année                           |                                        |
 
-**À commencer tout de suite, sans rien acheter** : trancher le nom et la version (point 1.1) ; nommer le responsable de
-la protection des renseignements personnels (1.3) et lancer l'EFVP (2.1), dont dépend le choix des fournisseurs ;
-envoyer les brouillons au juriste (2.2) ; faire valider les contenus de santé et le palmarès (2.3 et 2.4).
+**À commencer tout de suite, sans rien acheter** : choisir l'adresse du site (point 1.1) ; nommer le responsable de la
+protection des renseignements personnels (1.3) et lancer l'EFVP (2.1), dont dépend le choix des fournisseurs ; faire
+valider les contenus de santé et le palmarès (2.3 et 2.4) ; fournir le logo (1.7).
 
-**À ne pas acheter avant la réponse au point 1.1** : un nom de domaine.
+**À attendre** : l'envoi des brouillons au juriste (2.2), le temps de les compléter pour la version réunie (section 8).
+
+**Avant d'acheter le nom de domaine** : faire vérifier que le nom est libre (marques de commerce, registre des
+entreprises).
 
 ## 1. Décider (RUNAX)
 
-1. **Nom, version et domaine**. Depuis le 19 décembre 2026, ce dépôt contient deux versions de la plateforme : cette
-   branche, sous le nom **RUNAX** (décision du 13 décembre : le nom ne change pas, seule l'extension du domaine est à
-   choisir), et `main`, sous le nom **BENEX ATHLETIC**, avec six demandes de fusion ouvertes. Dire par écrit quel nom
-   est mis en ligne ; les deux versions seront ensuite réunies pour ne rien perdre (`docs/plan-de-fusion.md`). Puis
-   choisir l'adresse : l'extension, l'hôte du site (`www.runax.<extension>` ou un autre sous-domaine) et le sous-domaine
-   d'envoi des courriels (par exemple `courriel.runax.<extension>`, décision D16). Si le nom change, lire partout
-   `<nom>.<extension>`. `docs/deploiement.md`, « Domaine ».
-2. **Prix** : le forfait affiché à 35 $ CA HT par mois remplace-t-il les offres de coaching à 109 et 199 $ CA par mois,
-   ou s'y ajoute-t-il ? Aucun prix n'a été modifié dans le code. `main` présente ces 35 $ comme le prix du coaching
-   humain, cette branche comme celui d'un abonnement. `docs/a-confirmer.md`, point 2.
+1. **Nom et domaine**. Le nom public est **BENEX ATHLETIC** (décidé le 22 décembre 2026) ; les deux versions de la
+   plateforme sont réunies sous ce nom sur la branche de travail (`docs/plan-de-fusion.md`). Reste à choisir l'adresse :
+   le nom de domaine, l'hôte du site (`www.<domaine>` ou un autre sous-domaine) et le sous-domaine d'envoi des
+   courriels (par exemple `courriel.<domaine>`, décision D16). `docs/deploiement.md`, « Domaine ».
+2. **Prix** : décidé le 22 décembre 2026. Le coaching coûte 35 $ CA par mois, avant taxes, à la place des offres à 109 $
+   et 199 $. Reste à confirmer le prix des formations avant toute vente. `docs/a-confirmer.md`, point 2.
 3. **Identité et contacts** : dénomination légale, forme, adresse et NEQ ; responsable de la protection des
    renseignements personnels (nom, fonction, courriel) ; adresse de contact publique ; adresse postale.
    `docs/juridique/README.md`, « Ce que RUNAX doit fournir ».
@@ -48,13 +47,17 @@ envoyer les brouillons au juriste (2.2) ; faire valider les contenus de santé e
    conservation proposées. `docs/a-confirmer.md`, points 6 et « Comptes et communauté ».
 6. **Fournisseurs** : l'hébergeur de l'application, le fournisseur PostgreSQL à Montréal (D4, choisi après l'EFVP du
    point 2.1) et le stockage externe des copies chiffrées, à Montréal.
-7. **Contenus** : palmarès validé par le coach ; détails de la sortie gratuite de Montréal, s'il faut la publier (à
-   reporter dans les deux langues : `lib/contenu/runax.ts` et, si l'anglais est servi, `lib/contenu/runax-en.ts`).
-8. **Anglais** (D7) : le servir à l'ouverture, ou plus tard. Tout ce que lisent les visiteurs et les membres est
-   traduit, sauf la page Athlète et coach, à traduire une fois son palmarès validé ; les pages de l'équipe restent en
-   français. Rien n'est servi en anglais tant que `RUNAX_LANGUES` est vide. Si l'anglais est servi, dire qui relit les
-   textes (point 2.5) et qui, dans l'équipe, écrit en anglais les décisions de modération adressées aux personnes qui
-   reçoivent leurs courriels en anglais (`docs/procedures/moderation.md`, section 4). `docs/a-confirmer.md`, point 7.
+7. **Contenus et apparence** : palmarès validé par le coach ; détails de la sortie gratuite de Montréal, s'il faut la
+   publier (à reporter dans les deux langues : `lib/contenu/runax.ts` et, si l'anglais est servi,
+   `lib/contenu/runax-en.ts`) ; logo BENEX ATHLETIC (fichier vectoriel), sans lequel le nom reste écrit en texte et les
+   icônes de l'application gardent l'ancienne marque ; thème de départ, sombre aujourd'hui (`lib/theme.ts`), que chaque
+   personne peut changer ; photo d'accueil facultative, à vous, avec l'accord des personnes visibles.
+8. **Anglais** (D7) : le servir à l'ouverture, ou plus tard. Ce que lisent les visiteurs et les membres est traduit,
+   sauf la page Athlète et coach, à traduire une fois son palmarès validé, et les pages venues de l'autre version
+   (section 8) ; les pages de l'équipe restent en français. Rien n'est servi en anglais tant que `RUNAX_LANGUES` est
+   vide. Si l'anglais est servi, dire qui relit les textes (point 2.5) et qui, dans l'équipe, écrit en anglais les
+   décisions de modération adressées aux personnes qui reçoivent leurs courriels en anglais
+   (`docs/procedures/moderation.md`, section 4). `docs/a-confirmer.md`, point 7.
 
 ## 2. Faire évaluer et relire
 
@@ -101,9 +104,9 @@ Ne pas acheter pour l'ouverture : Supabase (non utilisé), Stripe (paiements non
 
 ### 4.0 Code à déployer (accord écrit)
 
-1. Réunir les deux versions sous le nom retenu au point 1.1, puis fusionner dans `main` (`docs/plan-de-fusion.md`).
-   Vérifier d'abord, chez chaque hébergeur relié au dépôt, que `main` n'est pas déployée automatiquement : la fusion
-   vaudrait mise en production.
+1. Fusionner la branche de travail, où les deux versions sont réunies, dans `main` (`docs/plan-de-fusion.md`,
+   section 6). Vérifier d'abord, chez chaque hébergeur relié au dépôt, que `main` n'est pas déployée automatiquement :
+   la fusion vaudrait mise en production.
 2. Ne déployer qu'un commit de `main` dont la CI est verte, et noter son empreinte : c'est elle qui permet de revenir en
    arrière.
 
@@ -124,7 +127,7 @@ commentaires : `.env.example`.
 
 | Groupe                     | Variables et valeurs                                                                                                                                                                                                                             |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Environnement et domaine   | `RUNAX_ENVIRONNEMENT=production` ; `NEXT_PUBLIC_SITE_URL=https://www.runax.<extension>` ; `RUNAX_DOMAINE_PRINCIPAL` seulement si le site n'est ni sur le domaine principal ni sur `www` ; `NEXT_PUBLIC_INDEXABLE=false`                          |
+| Environnement et domaine   | `RUNAX_ENVIRONNEMENT=production` ; `NEXT_PUBLIC_SITE_URL=https://www.<domaine>` ; `RUNAX_DOMAINE_PRINCIPAL` seulement si le site n'est ni sur le domaine principal ni sur `www` ; `NEXT_PUBLIC_INDEXABLE=false`                                  |
 | Stockage                   | `RUNAX_STOCKAGE=postgres` ; `RUNAX_DATABASE_URL` avec `sslmode=verify-full`                                                                                                                                                                      |
 | Courriels                  | `RUNAX_COURRIEL_MODE=smtp` ; `RUNAX_COURRIEL_EXPEDITEUR` sur le sous-domaine d'envoi ; `RUNAX_SMTP_HOTE=email-smtp.ca-central-1.amazonaws.com` ; `RUNAX_SMTP_UTILISATEUR` ; `RUNAX_SMTP_MOT_DE_PASSE` ; `RUNAX_COURRIEL_DOMAINES_AUTORISES` vide |
 | Équipe et contacts         | `RUNAX_ADMIN_EMAILS` ; `PRIVACY_OFFICER_NAME` ; `PRIVACY_OFFICER_EMAIL` ; `CONTACT_EMAIL`                                                                                                                                                        |
@@ -177,8 +180,9 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
    bonnes pratiques à 100 (`docs/feuille-de-route.md`). Le score SEO ne sera significatif qu'une fois l'indexation
    ouverte.
 7. **Vérifications manuelles** : clavier, lecteur d'écran et vrais téléphones Android et iPhone, installation de
-   l'application, page hors ligne, import d'un fichier GPS sur le téléphone (`docs/liste-controle-manuelle.md`). Un GPS
-   simulé ne vaut pas cet essai.
+   l'application, page hors ligne, import d'un fichier GPS sur le téléphone (`docs/liste-controle-manuelle.md`) ; suivi
+   en direct d'une sortie, dehors, sur un parcours dont la distance est connue, avec une pause, puis avec l'écran
+   verrouillé. Un GPS simulé ne vaut pas cet essai.
 8. **Outils de l'équipe** : chaque adresse de `RUNAX_ADMIN_EMAILS` crée son compte, confirme son adresse par le lien
    reçu et voit alors l'administration (sans adresse confirmée, aucun droit d'équipe) ; un compte
    de test est supprimé depuis Administration › Comptes et l'entrée apparaît au journal des décisions ;
@@ -228,8 +232,11 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 
 Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit être tranché avant le moment indiqué.
 
-| Manque                                                                                                                                                        | Avant                                               |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Suspension d'un compte                                                                                                                                        | selon la décision du point 1.5                      |
-| Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte) | à décider : cas rare, l'avis part dès le changement |
-| Page Athlète et coach en anglais. Tout le reste de ce que lisent les visiteurs et les membres est traduit, éteint par défaut                                  | la validation du palmarès (points 1.7 et 1.8)       |
+| Manque                                                                                                                                                                     | Avant                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Suspension d'un compte                                                                                                                                                     | selon la décision du point 1.5                      |
+| Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte)              | à décider : cas rare, l'avis part dès le changement |
+| Brouillons juridiques, registre et EFVP : ajouter ce que la version réunie recueille en plus (messages, bilans, profil de coureur, clubs, dessin du tracé, second facteur) | l'envoi au juriste (point 2.2)                      |
+| Mêmes fonctions : export complet, durées de conservation, limites de tentatives, décisions de modération motivées                                                          | l'ouverture des comptes                             |
+| Anglais des pages venues de l'autre version : performance, messages, poste de pilotage, académie, profil de coureur, clubs, défis et événements                            | servir l'anglais (point 1.8)                        |
+| Page Athlète et coach en anglais                                                                                                                                           | la validation du palmarès (points 1.7 et 1.8)       |

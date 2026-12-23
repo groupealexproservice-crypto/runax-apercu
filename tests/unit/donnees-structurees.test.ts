@@ -7,8 +7,8 @@ import { DESCRIPTION_SITE } from '@/lib/seo';
 
 const SITE = 'https://site.example.test';
 
-/** Mots-clés qui signaleraient une note, un avis ou une offre : rien de tel ne doit figurer dans les données. */
-const INTERDITS = ['aggregateRating', 'review', 'rating', 'offers', 'price'];
+/** Mots-clés qui signaleraient une note ou un avis. L'offre du coaching est vérifiée à part, sur l'accueil. */
+const INTERDITS = ['aggregateRating', 'review', 'rating'];
 
 function sansInterdit(donnees: object): void {
   const texte = JSON.stringify(donnees);
@@ -16,26 +16,54 @@ function sansInterdit(donnees: object): void {
 }
 
 describe('Données structurées de l’accueil', () => {
-  it('décrit l’organisation et le site, liés entre eux, sans note ni avis', () => {
-    const donnees = siteEtOrganisationJsonLd(SITE) as { '@graph': Record<string, unknown>[] };
-    expect(donnees['@graph']).toHaveLength(2);
-    const [organisation, site] = donnees['@graph'] as [Record<string, unknown>, Record<string, unknown>];
+  const grapheDe = (...arguments_: Parameters<typeof siteEtOrganisationJsonLd>) =>
+    siteEtOrganisationJsonLd(...arguments_) as { '@graph': Record<string, unknown>[] };
+
+  it('décrit l’organisation, le site et le coaching, liés entre eux, sans note ni avis', () => {
+    const donnees = grapheDe(SITE);
+    expect(donnees['@graph']).toHaveLength(3);
+    const [organisation, site, service] = donnees['@graph'] as [
+      Record<string, unknown>,
+      Record<string, unknown>,
+      Record<string, unknown>,
+    ];
 
     expect(organisation).toMatchObject({
       '@type': 'Organization',
       '@id': `${SITE}/#organisation`,
-      name: 'RUNAX',
+      name: 'BENEX ATHLETIC',
       url: SITE,
       description: DESCRIPTION_SITE,
     });
     expect(site).toMatchObject({
       '@type': 'WebSite',
-      name: 'RUNAX',
+      name: 'BENEX ATHLETIC',
       url: SITE,
       inLanguage: 'fr-CA',
       publisher: { '@id': `${SITE}/#organisation` },
     });
+    expect(service).toMatchObject({
+      '@type': 'Service',
+      name: 'Coaching humain en course à pied',
+      provider: { '@id': `${SITE}/#organisation` },
+    });
     sansInterdit(donnees);
+  });
+
+  it('n’annonce le prix que si le paiement est ouvert : un moteur de recherche ne propose pas un achat impossible', () => {
+    for (const langue of ['fr', 'en'] as const) {
+      expect(JSON.stringify(grapheDe(SITE, langue)), langue).not.toMatch(/"offers"|"price"/);
+      const [, , service] = grapheDe(SITE, langue, true)['@graph'];
+      expect(service, langue).toMatchObject({
+        offers: {
+          '@type': 'Offer',
+          price: '35.00',
+          priceCurrency: 'CAD',
+          description: langue === 'fr' ? 'Par mois, avant taxes' : 'Per month, before tax',
+        },
+      });
+      sansInterdit(grapheDe(SITE, langue, true));
+    }
   });
 
   it('ne décrit aucun logo : le dépôt ne contient pas de version raster du logo', () => {
@@ -57,12 +85,13 @@ describe('Données structurées des fiches de cours', () => {
         url: `${SITE}${fiche.href}`,
         inLanguage: 'fr-CA',
         isAccessibleForFree: true,
-        provider: { '@type': 'Organization', name: 'RUNAX' },
+        provider: { '@type': 'Organization', name: 'BENEX ATHLETIC' },
       });
       // La page servie porte des espaces insécables ; les données, lues par des programmes, gardent celles du texte.
       const servie = contenus.find((page) => page.href === fiche.href);
       expect(servie && coursJsonLd(servie, SITE)).toEqual(donnees);
       sansInterdit(donnees);
+      expect(JSON.stringify(donnees)).not.toContain('"offers"');
     }
   });
 
@@ -77,9 +106,10 @@ describe('Données structurées des fiches de cours', () => {
         url: `${SITE}/en${fiche.href}`,
         inLanguage: 'en-CA',
         isAccessibleForFree: true,
-        provider: { '@type': 'Organization', name: 'RUNAX', url: SITE },
+        provider: { '@type': 'Organization', name: 'BENEX ATHLETIC', url: SITE },
       });
       sansInterdit(donnees);
+      expect(JSON.stringify(donnees)).not.toContain('"offers"');
     }
   });
 });

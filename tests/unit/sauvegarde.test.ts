@@ -453,7 +453,7 @@ describe('contrôle des sauvegardes et alerte', () => {
     await envoyerAlerte(['La dernière sauvegarde réussie date de 30 h (limite : 26 h).'], 'equipe@example.test', envoi);
     expect(envoi.messages).toHaveLength(1);
     const [message] = envoi.messages;
-    expect(message?.sujet).toBe('RUNAX : alerte de sauvegarde');
+    expect(message?.sujet).toBe('BENEX ATHLETIC : alerte de sauvegarde');
     expect(message?.texte).toContain('30 h');
     expect(message?.texte).not.toContain(dossier);
   });
@@ -645,7 +645,7 @@ describe('commande npm run sauvegarde:* (stockage fichier)', () => {
     }
   }, 30_000);
 
-  it('réapplication : refuse sans source, et un dossier sans données RUNAX, sans rien écrire', async () => {
+  it('réapplication : refuse sans source, et un dossier sans données BENEX ATHLETIC, sans rien écrire', async () => {
     const env = { RUNAX_DATA_DIR: path.join(dossier, 'inutilise') };
     const sansSource = lancer(['suppressions', '--dossier', dossier], env);
     expect(sansSource.code).toBe(1);
@@ -656,7 +656,7 @@ describe('commande npm run sauvegarde:* (stockage fichier)', () => {
     await mkdir(vide);
     const sansDonnees = lancer(['suppressions', '--journal', journal, '--dossier', vide], env);
     expect(sansDonnees.code).toBe(1);
-    expect(sansDonnees.sortie).toContain('Aucune donnée RUNAX dans ce dossier');
+    expect(sansDonnees.sortie).toContain('Aucune donnée BENEX ATHLETIC dans ce dossier');
     expect(await readdir(vide)).toEqual([]);
     const sansBase = lancer(['suppressions', '--journal', journal], env);
     expect(sansBase.code).toBe(1);

@@ -73,8 +73,8 @@ describe('règles de la communauté', () => {
 
   it('la décision se dit humaine, sans outil automatisé, dans les deux langues', () => {
     expect(DECISION_HUMAINE).toEqual({
-      fr: 'Décision prise par une personne de l’équipe RUNAX, sans outil automatisé.',
-      en: 'Decision made by a person on the RUNAX team, without any automated tool.',
+      fr: 'Décision prise par une personne de l’équipe BENEX ATHLETIC, sans outil automatisé.',
+      en: 'Decision made by a person on the BENEX ATHLETIC team, without any automated tool.',
     });
   });
 });
@@ -251,17 +251,17 @@ describe('mesures sur un profil', () => {
     const suite =
       ', après un signalement. Vous pouvez choisir un autre pseudo ou écrire une autre présentation, dans le respect des règles de la communauté';
     expect(avisMesuresProfil({ pseudoRemplace: true, presentationRetiree: true }, 'fr')).toBe(
-      'L’équipe RUNAX a remplacé votre pseudo par un pseudo neutre et retiré votre présentation' +
+      'L’équipe BENEX ATHLETIC a remplacé votre pseudo par un pseudo neutre et retiré votre présentation' +
         suite +
         ' ; le pseudo retiré ne peut pas être repris.',
     );
     expect(avisMesuresProfil({ pseudoRemplace: true, presentationRetiree: false }, 'fr')).toBe(
-      'L’équipe RUNAX a remplacé votre pseudo par un pseudo neutre' +
+      'L’équipe BENEX ATHLETIC a remplacé votre pseudo par un pseudo neutre' +
         suite +
         ' ; le pseudo retiré ne peut pas être repris.',
     );
     expect(avisMesuresProfil({ pseudoRemplace: false, presentationRetiree: true }, 'fr')).toBe(
-      'L’équipe RUNAX a retiré votre présentation' + suite + '.',
+      'L’équipe BENEX ATHLETIC a retiré votre présentation' + suite + '.',
     );
   });
 
@@ -269,17 +269,17 @@ describe('mesures sur un profil', () => {
     const suite =
       ', following a report. You can choose another username or write another bio, in line with the community rules';
     expect(avisMesuresProfil({ pseudoRemplace: true, presentationRetiree: true }, 'en')).toBe(
-      'The RUNAX team replaced your username with a neutral username and removed your bio' +
+      'The BENEX ATHLETIC team replaced your username with a neutral username and removed your bio' +
         suite +
         '; the removed username cannot be used again.',
     );
     expect(avisMesuresProfil({ pseudoRemplace: true, presentationRetiree: false }, 'en')).toBe(
-      'The RUNAX team replaced your username with a neutral username' +
+      'The BENEX ATHLETIC team replaced your username with a neutral username' +
         suite +
         '; the removed username cannot be used again.',
     );
     expect(avisMesuresProfil({ pseudoRemplace: false, presentationRetiree: true }, 'en')).toBe(
-      'The RUNAX team removed your bio' + suite + '.',
+      'The BENEX ATHLETIC team removed your bio' + suite + '.',
     );
   });
 

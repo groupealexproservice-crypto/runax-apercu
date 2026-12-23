@@ -321,9 +321,9 @@ export async function contesterDecision(
   });
 }
 
-/** Contestations à examiner, les plus anciennes d'abord, décrites en français. Réservé à l'équipe RUNAX. */
+/** Contestations à examiner, les plus anciennes d'abord, décrites en français. Réservé à l'équipe BENEX ATHLETIC. */
 export async function contestationsPourEquipe(vue: Vue, options?: OptionsStockage): Promise<ContestationPourEquipe[]> {
-  if (!vue.estAdmin) throw new ErreurMetier('Accès réservé à l’équipe RUNAX.');
+  if (!vue.estAdmin) throw new ErreurMetier('Accès réservé à l’équipe BENEX ATHLETIC.');
   return stockageDe(options).lire(async (d) => {
     const decisions = await d.decisions.contestationsOuvertes();
     const sorties = await sortiesDe(d, decisions);
@@ -358,7 +358,7 @@ export async function repondreContestation(
   reponse: string,
   options?: OptionsStockage,
 ): Promise<void> {
-  if (!vue.estAdmin || vue.usagerId === null) throw new ErreurMetier('Accès réservé à l’équipe RUNAX.');
+  if (!vue.estAdmin || vue.usagerId === null) throw new ErreurMetier('Accès réservé à l’équipe BENEX ATHLETIC.');
   const acteurId = vue.usagerId;
   const validation = validerReponse(reponse);
   if (!validation.ok) throw new ErreurMetier(validation.erreurs[0]?.message ?? 'Réponse incomplète.');

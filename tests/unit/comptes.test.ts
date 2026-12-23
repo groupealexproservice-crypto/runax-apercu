@@ -108,7 +108,8 @@ describe('inscription', () => {
       expect(veille.erreurs).toEqual([
         {
           champ: 'naissance',
-          message: 'RUNAX est ouvert à partir de 15 ans pour France. Vous ne pouvez pas encore créer de compte.',
+          message:
+            'BENEX ATHLETIC est ouvert à partir de 15 ans pour France. Vous ne pouvez pas encore créer de compte.',
         },
       ]);
     }

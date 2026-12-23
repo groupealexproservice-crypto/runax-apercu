@@ -16,8 +16,16 @@ import type { EvenementAudit } from '@/lib/domain/audit';
 import type { TypeConsentement } from '@/lib/domain/consentements';
 import type { TypeCibleDecision } from '@/lib/domain/moderation';
 import type {
+  AbonnementStocke,
   AffectationStockee,
   AvisIncidentStocke,
+  EvenementPaiementStocke,
+  MessageCoachStocke,
+  AlerteSuiviStockee,
+  PreferenceRappelStockee,
+  RappelEnvoyeStocke,
+  SyntheseHebdoStockee,
+  ProfilCoureurStocke,
   BlocageStocke,
   CoachStocke,
   CommentaireStocke,
@@ -42,10 +50,13 @@ export interface OptionsLecture {
   verrouiller?: boolean;
 }
 
-export type ChampsProfil = Pick<UsagerStocke, 'pseudo' | 'pseudoNormalise' | 'biographie' | 'profilPublic'>;
+export type ChampsProfil = Pick<UsagerStocke, 'pseudo' | 'pseudoNormalise' | 'biographie' | 'profilPublic'> & {
+  /** Absent : le prénom déjà enregistré reste inchangé. */
+  prenom?: string;
+};
 export type ChampsSortie = Pick<
   SortieStockee,
-  'date' | 'type' | 'titre' | 'distanceM' | 'dureeS' | 'deniveleM' | 'notes' | 'modifieLe'
+  'date' | 'type' | 'titre' | 'distanceM' | 'dureeS' | 'deniveleM' | 'notes' | 'ressenti' | 'rpe' | 'modifieLe'
 >;
 export type ChampsAffectation = Partial<Pick<AffectationStockee, 'statut' | 'repondueLe' | 'termineeLe'>>;
 export type ChampsProgrammeStocke = Partial<
@@ -100,8 +111,21 @@ export interface DepotUsagers {
   modifierLangue(id: string, langue: LangueCourriel): Promise<void>;
   /** Nombre de comptes (avis d'incident à tous les comptes). */
   compter(): Promise<number>;
+  /** Identifiants de tous les comptes, pour la tâche de pilotage. */
+  identifiants(): Promise<string[]>;
   /** Nouvel accord à la politique de confidentialité : cette version et cet instant remplacent les précédents. */
   accepterPolitique(id: string, version: string, instant: string): Promise<void>;
+  /**
+   * Secret TOTP, empreintes JSON des codes de secours, date d'activation, et dernière période acceptée.
+   * Tout vide retire le second facteur. Un secret sans date le prépare sans l'exiger à la connexion.
+   */
+  definirSecondFacteur(
+    id: string,
+    secret: string | null,
+    codes: string | null,
+    activeLe: string | null,
+    dernierPas: number | null,
+  ): Promise<void>;
   supprimer(id: string): Promise<void>;
 }
 
@@ -215,6 +239,8 @@ export interface DepotSorties {
   modifier(id: string, champs: ChampsSortie): Promise<void>;
   definirPartage(id: string, partage: SortieStockee['partage'], partageLe: string | null): Promise<void>;
   definirMasquee(id: string, masquee: boolean): Promise<void>;
+  definirTrace(id: string, trace: SortieStockee['traceGps']): Promise<void>;
+  definirPassages(id: string, passages: SortieStockee['passages']): Promise<void>;
   supprimer(id: string): Promise<void>;
   supprimerDeAuteur(auteurId: string): Promise<void>;
   ajouterBravo(sortieId: string, usagerId: string): Promise<void>;
@@ -380,6 +406,108 @@ export interface DepotLimitation {
   purgerAvant(avant: Date): Promise<number>;
 }
 
+export interface DepotProfils {
+  de(usagerId: string): Promise<ProfilCoureurStocke | null>;
+  dePlusieurs(ids: readonly string[]): Promise<ProfilCoureurStocke[]>;
+  enregistrer(profil: ProfilCoureurStocke): Promise<void>;
+  supprimerDe(usagerId: string): Promise<void>;
+}
+
+export interface DepotAbonnements {
+  de(usagerId: string): Promise<AbonnementStocke | null>;
+  parClient(clientStripe: string): Promise<AbonnementStocke | null>;
+  enregistrer(abonnement: AbonnementStocke): Promise<void>;
+  lister(): Promise<AbonnementStocke[]>;
+  supprimerDe(usagerId: string): Promise<void>;
+}
+
+export interface DepotEvenementsPaiement {
+  /** Enregistre l'événement. Faux si cet identifiant a déjà été traité. */
+  noter(evenement: EvenementPaiementStocke): Promise<boolean>;
+}
+
+export interface DepotMessagesCoach {
+  duFil(athleteId: string, coachId: string): Promise<MessageCoachStocke[]>;
+  deAuteur(auteurId: string): Promise<MessageCoachStocke[]>;
+  recents(limite: number): Promise<MessageCoachStocke[]>;
+  inserer(message: MessageCoachStocke): Promise<void>;
+  supprimerDe(usagerId: string): Promise<void>;
+}
+
+export interface DepotSyntheses {
+  de(usagerId: string, fin: string): Promise<SyntheseHebdoStockee | null>;
+  deUsager(usagerId: string): Promise<SyntheseHebdoStockee[]>;
+  enregistrer(synthese: SyntheseHebdoStockee): Promise<void>;
+  supprimerDe(usagerId: string): Promise<void>;
+}
+
+export interface DepotAlertesSuivi {
+  de(id: string): Promise<AlerteSuiviStockee | null>;
+  deAthlete(athleteId: string): Promise<AlerteSuiviStockee[]>;
+  ouvertes(): Promise<AlerteSuiviStockee[]>;
+  inserer(alerte: AlerteSuiviStockee): Promise<void>;
+  /** Faux si l’alerte n’était plus ouverte : une seconde décision ne doit rien réécrire. */
+  decider(
+    id: string,
+    statut: AlerteSuiviStockee['statut'],
+    decideeLe: string,
+    motifDecision?: string | null,
+  ): Promise<boolean>;
+  promouvoir(id: string): Promise<void>;
+  supprimerDe(usagerId: string): Promise<void>;
+}
+
+export interface DepotPreferencesRappels {
+  de(usagerId: string): Promise<PreferenceRappelStockee | null>;
+  actives(): Promise<PreferenceRappelStockee[]>;
+  enregistrer(preference: PreferenceRappelStockee): Promise<void>;
+  supprimerDe(usagerId: string): Promise<void>;
+}
+
+export interface DepotBilans {
+  de(athleteId: string, dateBilan: string): Promise<import('../modele').BilanRecuperationStocke | null>;
+  deAthlete(athleteId: string): Promise<import('../modele').BilanRecuperationStocke[]>;
+  enregistrer(bilan: import('../modele').BilanRecuperationStocke): Promise<void>;
+  supprimerDe(athleteId: string): Promise<void>;
+}
+
+export interface DepotSocial {
+  clubs(): Promise<import('../modele').ClubStocke[]>;
+  club(id: string): Promise<import('../modele').ClubStocke | null>;
+  insererClub(club: import('../modele').ClubStocke): Promise<void>;
+  masquerClub(id: string, masque: boolean): Promise<void>;
+  membres(clubId: string): Promise<import('../modele').MembreClubStocke[]>;
+  membre(clubId: string, usagerId: string): Promise<import('../modele').MembreClubStocke | null>;
+  ajouterMembre(membre: import('../modele').MembreClubStocke): Promise<void>;
+  retirerMembre(clubId: string, usagerId: string): Promise<void>;
+  challenges(): Promise<import('../modele').ChallengeStocke[]>;
+  challenge(id: string): Promise<import('../modele').ChallengeStocke | null>;
+  insererChallenge(challenge: import('../modele').ChallengeStocke): Promise<void>;
+  masquerChallenge(id: string, masque: boolean): Promise<void>;
+  participantsChallenge(challengeId: string): Promise<import('../modele').ParticipantChallengeStocke[]>;
+  ajouterParticipantChallenge(participant: import('../modele').ParticipantChallengeStocke): Promise<void>;
+  retirerParticipantChallenge(challengeId: string, usagerId: string): Promise<void>;
+  evenements(): Promise<import('../modele').EvenementSportifStocke[]>;
+  evenement(id: string): Promise<import('../modele').EvenementSportifStocke | null>;
+  insererEvenement(evenement: import('../modele').EvenementSportifStocke): Promise<void>;
+  masquerEvenement(id: string, masque: boolean): Promise<void>;
+  participantsEvenement(evenementId: string): Promise<import('../modele').ParticipantEvenementStocke[]>;
+  ajouterParticipantEvenement(participant: import('../modele').ParticipantEvenementStocke): Promise<void>;
+  retirerParticipantEvenement(evenementId: string, usagerId: string): Promise<void>;
+  signalements(): Promise<import('../modele').SignalementSocialStocke[]>;
+  insererSignalement(signalement: import('../modele').SignalementSocialStocke): Promise<void>;
+  fermerSignalement(id: string, statut: 'traite' | 'classe'): Promise<void>;
+  supprimerDe(usagerId: string): Promise<void>;
+}
+
+export interface DepotRappels {
+  deUsager(usagerId: string): Promise<RappelEnvoyeStocke[]>;
+  dernier(usagerId: string): Promise<RappelEnvoyeStocke | null>;
+  inserer(rappel: RappelEnvoyeStocke): Promise<void>;
+  marquerLu(id: string, luLe: string): Promise<void>;
+  supprimerDe(usagerId: string): Promise<void>;
+}
+
 export interface Depots {
   usagers: DepotUsagers;
   sessions: DepotSessions;
@@ -396,6 +524,16 @@ export interface Depots {
   consentements: DepotConsentements;
   decisions: DepotDecisions;
   avisIncidents: DepotAvisIncidents;
+  profils: DepotProfils;
+  abonnements: DepotAbonnements;
+  evenementsPaiement: DepotEvenementsPaiement;
+  messagesCoach: DepotMessagesCoach;
+  synthesesHebdo: DepotSyntheses;
+  alertesSuivi: DepotAlertesSuivi;
+  preferencesRappels: DepotPreferencesRappels;
+  rappelsEnvoyes: DepotRappels;
+  bilansRecuperation: DepotBilans;
+  social: DepotSocial;
   limitation: DepotLimitation;
 }
 

@@ -44,7 +44,11 @@ export default async function Page() {
             <Lien className="btn btn--ghost" href="/outils/import">
               {t.importer}
             </Lien>
+            <Lien className="btn btn--ghost" href="/mon-espace/sorties/direct">
+              {t.direct}
+            </Lien>
           </div>
+          <p className="small">{t.reperes}</p>
           {sorties.length === 0 ? (
             <p className="callout">{t.vide}</p>
           ) : (
@@ -61,6 +65,10 @@ export default async function Page() {
                     dureeS={s.dureeS}
                     allure={s.allure}
                     langue={langue}
+                    rpe={s.rpe}
+                    deniveleM={s.deniveleM}
+                    trace={s.traceGps}
+                    traceMasquee={s.traceMasquee}
                     pied={<span>{s.partage === 'membres' ? t.partagee : t.privee}</span>}
                   />
                 </li>

@@ -1,90 +1,90 @@
-# Plan de fusion : réunir les deux versions, puis `main`
+# Plan de fusion : de la version réunie à `main`
 
-_Mise à jour : 22 décembre 2026. **Aucune fusion n'est faite par cette branche** : elle demande l'accord écrit de RUNAX.
-Ce document dit où en sont les deux versions, ce qu'il faut décider, comment les réunir et comment revenir en arrière.
-Il remplace la proposition du 13 décembre, écrite quand `main` contenait encore l'ancienne application._
+_Mise à jour : 22 décembre 2026. Les deux versions du site sont réunies sur cette branche, sous le nom BENEX ATHLETIC.
+**Rien n'est fusionné dans `main`** : cette étape demande votre accord écrit. Ce document dit ce que la réunion a gardé,
+ce qu'elle n'a pas repris, ce qui reste à faire, puis comment fusionner et revenir en arrière. Il remplace le plan écrit
+quand les deux versions étaient encore séparées._
 
-## 1. État constaté
+## 1. Où en est la réunion
 
-Mesures du 22 décembre 2026, 16 h 34 UTC, sur le commit `8a7b9b9` de la branche :
+| Élément                                 | État                                                                                                                                                           |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vos décisions                           | Nom public : BENEX ATHLETIC. Prix du coaching : 35 $ CA par mois, avant taxes, à la place de 109 $ et 199 $. Reçues le 22 décembre 2026                        |
+| Branche `claude/runax-audit-dev-8k40nr` | Un commit de fusion à deux parents : `b79d1e0` (cette branche) et `ee1c0dc` (demande n° 19, qui contient `main` et les demandes n° 13, 14, 16, 17 et 18)       |
+| Point commun réel                       | `d6151ba` (15 décembre). Git ne le voit pas, parce que la demande n° 12 a été fusionnée en écrasant ses commits : il a été donné à la main                     |
+| Conflits réglés                         | 52 fichiers ; 33 une fois le nom remplacé des deux côtés. Les autres fichiers ont aussi été relus : un ajout sans conflit peut contredire une règle de l'autre |
+| `main` et demandes ouvertes             | Non modifiés : `main` est à `f0ab6e4`, la demande n° 19 à `ee1c0dc`                                                                                            |
 
-| Élément                                 | Constat                                                                                                                                                                                                                                        |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main`                                  | `f0ab6e4` (19 décembre, 2 h 09 UTC ; 18 décembre, 21 h 09 à Montréal), « BENEX ATHLETIC : marque publique et huit espaces », demande n° 12, fusion écrasée. Branche par défaut du dépôt, qui est public                                        |
-| Point commun réel                       | `d6151ba` (15 décembre) : `main` reprend cette branche telle qu'elle était ce jour-là, et change 143 fichiers                                                                                                                                  |
-| Branche `claude/runax-audit-dev-8k40nr` | 14 commits après `d6151ba`, 185 fichiers changés : absents de `main` et des demandes ouvertes                                                                                                                                                  |
-| Demandes ouvertes au-dessus de `main`   | Six, empilées l'une sur l'autre : n° 13, 14, 16, 17, 18 et 19. La dernière, n° 19 (`ee1c0dc`), contient les cinq autres : 246 fichiers changés par rapport à `main`                                                                            |
-| Intégration continue                    | Verte sur cette branche, sur `main` et sur les demandes ouvertes, sauf le job `qualite` de la n° 16, vert à nouveau à partir de la n° 17                                                                                                       |
-| Fusion simulée, sans rien écrire        | Avec `main` : 30 fichiers en conflit. Avec la n° 19 : 52. Mesuré depuis le point commun réel (section 4) ; depuis celui que Git déduit seul, 219 fichiers avec `main`, parce que la fusion écrasée a effacé le lien entre les deux historiques |
-| Archive de l'ancienne application       | Étiquette `archive-avant-refonte` (`36cf38f`, `main` avant le 19 décembre) ; branche `archive-avant-refonte-application` (`36ebab7`)                                                                                                           |
+## 2. Ce que la version réunie contient
 
-## 2. Ce que chaque version a de plus
+| Venu de cette branche                                                                                                                         | Venu de `main` et des demandes n° 13 à 19                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Anglais de toutes les pages lues par les membres, éteint par défaut (`RUNAX_LANGUES`)                                                         | Nom public dans `lib/ecosysteme/marque.ts`, huit pages `/espaces`, palettes sombre et claire                                         |
+| Générateur de plan : sortie longue du lundi ; dates et heures de Montréal                                                                     | Second facteur facultatif à la connexion (n° 13)                                                                                     |
+| Langue du texte lu gardée avec chaque accord (migration `0018_langue_consentements.sql`)                                                      | Paiement Stripe, coupé tant que les clés manquent (n° 14)                                                                            |
+| Décisions de modération motivées et contestables, durées de conservation, outils de l'équipe                                                  | Messages entre athlète et coach (n° 16), alertes de suivi, séances à répétitions, rappels et modules de l'académie (n° 17)           |
+| Contrôles à chaque parcours : accessibilité, espacement, titres, zones, rien de coupé à 320 px ; bandeau de témoins dès la lecture de la page | Dessin du tracé et bilans de récupération (n° 18) ; suivi d'une sortie par le téléphone, clubs, défis, événements et records (n° 19) |
 
-| Seulement ici (RUNAX)                                                                                                                                     | Seulement dans `main` ou les demandes ouvertes (BENEX ATHLETIC)                                                         |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Anglais de la rubrique Santé, de la communauté, de l'import, du générateur de plan et de tout Mon espace (parties 7 à 16)                                 | Nom public dans `lib/ecosysteme/marque.ts`, pages `/espaces` (`main`)                                                   |
-| Correction du générateur : une sortie longue choisie le lundi était ignorée (`4e40d95`)                                                                   | Second facteur facultatif à la connexion (n° 13)                                                                        |
-| Dates et heures de Montréal, au lieu du jour UTC (`1e0176a`)                                                                                              | Paiement Stripe, coupé tant que les clés manquent (n° 14)                                                               |
-| Langue du texte lu gardée avec chaque accord (migration `0009_langue_consentements.sql`, `0ff4f69`)                                                       | Abonnement, messages et suivi entre athlète et coach (n° 16), accueil et pilotage (n° 17)                               |
-| Outil de migration : date de fermeture des anciens signalements (`e55021a`)                                                                               | Tracés GPS et bilans de récupération (n° 18), sortie suivie par le GPS du téléphone, clubs, défis et événements (n° 19) |
-| Espacement, titres, zones et écrans étroits, contrôlés à chaque parcours (`8a7b9b9`, `6332452`, `20a50dd`) ; bandeau de témoins dès la lecture de la page | Migrations `0009_second_facteur.sql` à `0017_social.sql`                                                                |
+## 3. Ce qui n'a pas été repris, et pourquoi
 
-Mettre en ligne l'une sans l'autre ferait perdre l'une de ces deux colonnes. Celle de droite est décrite d'après le
-texte des demandes de fusion et la liste de leurs fichiers : ce code n'a pas été relu ici.
+- **Photo d'accueil** (`public/images/coureur-hero.jpg`) : aucune source ni licence n'accompagne le fichier, et le site
+  dit qu'aucune photo de tiers n'est utilisée. Une photo à vous, avec l'accord des personnes visibles, peut la
+  remplacer.
+- **Piste animée** (`components/scene/`) : elle n'était affichée sur aucune page.
+- **Envoi des positions GPS au serveur** (`lib/serveur/trace-gps.ts`, `lib/actions/suivi.ts`) : l'autre version envoyait
+  la trace, que le serveur réduisait à un dessin. Le dessin est maintenant calculé dans le navigateur : ni latitude ni
+  longitude ne quittent l'appareil, les zones de confidentialité s'appliquent et la politique reste vraie.
+- **« Athlète international depuis 2015 »** : aucune source dans le dépôt. La page Athlète et coach garde le palmarès
+  marqué « à valider ».
+- **Semaine type de l'accueil** (`ObjectifsSemaine`) : refaite dans les deux langues, présentée comme un exemple
+  (`components/vitrine/SemaineExemple.tsx`).
 
-## 3. Ce que RUNAX doit décider
+Le détail et les raisons sont dans `docs/decisions.md`, « Réunion des deux versions ».
 
-1. **Le nom à mettre en ligne** : RUNAX ou BENEX ATHLETIC. La décision du 13 décembre gardait RUNAX ; celle du 18
-   décembre, citée dans `docs/architecture-benex.md` de `main`, la remplace. Cette branche suit la première tant que la
-   seconde ne lui est pas confirmée. Dans les deux cas, le nom des variables (`RUNAX_…`) ne change pas.
-2. **Ce qui entre dans la version mise en ligne** : toutes les demandes ouvertes, ou seulement une partie. Plusieurs
-   changent ce que la plateforme recueille : paiement (n° 14), messages entre athlète et coach (n° 16), fichiers GPS lus
-   par le serveur, qui n'en garde qu'un dessin sans coordonnées, et bilans de fatigue et de sommeil (n° 18), sortie
-   suivie par le GPS du téléphone (n° 19). Ici, un fichier GPS est lu dans le navigateur et n'est jamais envoyé, et
-   c'est ce que disent la politique et les brouillons juridiques. Ces choix entrent dans l'EFVP et la relecture du
-   juriste (`docs/mise-en-ligne.md`, points 2.1 et 2.2).
-3. **Une seule branche de travail** à partir de là. Tant que deux outils avancent en parallèle, chaque jour ajoute des
-   conflits.
+## 4. Ce qui reste à faire sur cette branche avant `main`
 
-## 4. Méthode proposée
+1. **Textes juridiques et EFVP** : la version réunie recueille davantage (messages, bilans de fatigue et de sommeil,
+   profil de coureur, clubs, dessin du tracé, second facteur). La politique, les accords, le registre et l'EFVP doivent
+   le dire avant toute ouverture (`docs/mise-en-ligne.md`, points 2.1 et 2.2).
+2. **Règles à aligner** : export complet, durées de conservation, limites de tentatives et décisions motivées sur les
+   nouvelles fonctions.
+3. **Anglais des nouvelles pages** : elles sont en français, et signalées « FR » dans l'interface anglaise.
+4. **Logo BENEX ATHLETIC** : aucun fichier n'est fourni. Le nom s'affiche en texte ; les icônes de l'application
+   montrent encore l'ancienne marque.
+5. **Un seul outil de construction** à partir d'ici : tout ajout fait en parallèle à `main` ou à une demande ouverte
+   demanderait une nouvelle réunion.
 
-La réunion se fait sur cette branche, jamais directement dans `main`, et sans réécrire aucun historique.
-
-1. **Partir du point commun réel**. Git ne le voit pas (fusion écrasée) ; il se donne à la main :
-   `git merge-tree --write-tree --merge-base=d6151ba <version choisie> HEAD` calcule la fusion et la liste des conflits
-   sans toucher aux fichiers. L'arbre obtenu, conflits résolus, devient un commit de fusion à deux parents.
-2. **Appliquer le nom retenu** : garder `lib/ecosysteme/marque.ts` comme seul endroit où il est écrit, avec la valeur
-   choisie.
-3. **Renuméroter la migration de cette branche** : `0009_langue_consentements.sql` devient la dernière (`0018_…` avec la
-   n° 19). Aucune base hébergée n'a jamais reçu celle d'ici ; celles de l'autre version ont pu être appliquées à une
-   base d'aperçu.
-4. **Repasser tous les contrôles** : tests unitaires, PostgreSQL, contrôle de démarrage, parcours dans les deux
-   stockages, répétition de migration et exercice de restauration, puisque le schéma change.
-5. **Ouvrir une demande de fusion vers `main`**, après l'accord écrit, et la fusionner avec « Create a merge commit ».
-   Pas de fusion écrasée : c'est elle qui a rendu cette réunion plus longue, et `docs/passation.md` comme
-   `docs/decisions.md` citent les commits par leur empreinte.
-
-## 5. À vérifier avant la fusion dans `main`
+## 5. À vérifier juste avant la fusion dans `main`
 
 1. **Hébergeurs reliés au dépôt** : aucun ne doit déployer `main` automatiquement, sinon la fusion vaut mise en
    production. Ce réglage n'est pas visible depuis le dépôt.
-2. **Aperçu hébergé de l'autre version** : la n° 19 contient `cursor-app.json` (base PostgreSQL) et lance les migrations
-   de cette base à la fin de `npm run build`. N'y créer aucun vrai compte et n'y importer aucune vraie sortie avant
+2. **Aperçu hébergé de l'autre version** : `cursor-app.json` déclare une base PostgreSQL, et la fin de `npm run build`
+   lance ses migrations quand elle est présente. N'y créer aucun vrai compte et n'y importer aucune vraie sortie avant
    l'EFVP. Si des données réelles y sont déjà, le dire avant toute fusion.
-3. **GitHub Pages** : l'aperçu du 12 décembre reste publié depuis `gh-pages` (`8b8e227`). `main` ne contient plus le
-   fichier qui le reconstruisait : rien ne le met à jour ni ne l'efface. Le garder ou le retirer dans les réglages du
-   dépôt est un choix séparé.
-4. **Rien n'a bougé** : `main` et la n° 19 sont toujours aux commits de la section 1 ; sinon, refaire la simulation.
+3. **GitHub Pages** : l'aperçu du 12 décembre reste publié depuis `gh-pages` (`8b8e227`), sous l'ancien nom. `main` ne
+   contient plus le fichier qui le reconstruisait : rien ne le met à jour ni ne l'efface. Le garder ou le retirer, dans
+   les réglages du dépôt, est un choix séparé.
+4. **Rien n'a bougé** : `main` et la demande n° 19 sont toujours aux commits de la section 1. Sinon, reprendre d'abord
+   leurs nouveaux commits dans cette branche.
 
-## 6. Revenir en arrière
+## 6. Fusionner, après votre accord écrit
 
-- **Recommandé** : `git revert -m 1 <commit de fusion>` sur `main`, envoyé par une demande de fusion. Un nouveau commit
-  remet le contenu d'avant ; l'historique n'est pas réécrit.
+1. Ouvrir une demande de fusion de cette branche vers `main`. Les commits de `main` et de la demande n° 19 sont déjà
+   dans l'historique de la branche : aucun conflit n'est attendu.
+2. La fusionner avec « Create a merge commit ». Pas de fusion écrasée : c'est elle qui a rendu cette réunion longue, et
+   `docs/passation.md` comme `docs/decisions.md` citent les commits par leur empreinte.
+3. Les demandes n° 13, 14, 16, 17, 18 et 19 n'auront alors plus rien à ajouter. Les fermer est votre choix.
+
+## 7. Revenir en arrière
+
+- **Dans `main`** : `git revert -m 1 <commit de fusion>`, envoyé par une demande de fusion. Un nouveau commit remet le
+  contenu d'avant ; l'historique n'est pas réécrit.
+- **Sur cette branche** : la version d'avant la réunion reste lisible au commit `b79d1e0`.
 - **Base de données** : les migrations ajoutent des tables, des colonnes et des contraintes sans supprimer de données,
   mais aucune ne se défait seule. Après la mise en ligne, prendre une sauvegarde juste avant (`docs/sauvegardes.md`,
   « Avant une migration »).
 
-## 7. Ce que la fusion ne fait pas
+## 8. Ce que la fusion ne fait pas
 
 Elle ne met rien en production, ne touche ni au DNS, ni au domaine `runax.ca`, ni à la boutique Shopify, et n'active
 aucun service. La mise en ligne suit sa propre liste (`docs/mise-en-ligne.md`).

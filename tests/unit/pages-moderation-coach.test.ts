@@ -1,9 +1,11 @@
 import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DECISION_HUMAINE, descriptionRegle, libelleRegle } from '@/lib/domain/moderation';
 import type { AthleteDeCoach, EspaceCoach, ProgrammeCoach } from '@/lib/serveur/coaching';
 import type { SignalementEquipe } from '@/lib/serveur/communaute';
+import type { SortieJournal } from '@/lib/serveur/journal';
+import type { AlerteSuiviStockee, BilanRecuperationStocke } from '@/lib/serveur/modele';
 import type { ContestationPourEquipe, DecisionPourAuteur, SignalementPourSignaleur } from '@/lib/serveur/moderation';
 import type { Locale } from '@/lib/i18n/locales';
 import { cartes, fil, liens, textes, verifierAnglais } from '../partages/pages-rendues';
@@ -23,9 +25,15 @@ const etat = vi.hoisted(() => ({
   signalements: [] as unknown[],
   contestationsEquipe: [] as unknown[],
   signalementsEquipe: [] as unknown[],
+  signalementsSocial: [] as unknown[],
   estCoach: true,
   athletes: [] as unknown[],
   espace: null as unknown,
+  /** Alertes ouvertes de chaque suivi, par affectation ; journal, bilans et plans de la personne ouverte. */
+  alertes: new Map<string, unknown[]>(),
+  sorties: [] as unknown[] | null,
+  bilans: [] as unknown[],
+  plans: [] as unknown[],
   /** Appels reçus par le serveur : nom de la fonction, puis ses arguments. */
   appels: [] as unknown[][],
 }));
@@ -56,6 +64,24 @@ vi.mock('@/lib/serveur/coaching', () => ({
   athletesDeCoach: serveur('athletes', () => etat.athletes),
   espaceCoachPour: serveur('espace', () => etat.espace),
 }));
+vi.mock('@/lib/serveur/pilotage', () => ({
+  alertesDesAthletes: serveur('alertes', () => etat.alertes),
+  posteDe: serveur('poste', () => ({
+    synthese: null,
+    alertes: [...etat.alertes.values()].flat(),
+    preference: null,
+    rappels: [],
+  })),
+}));
+vi.mock('@/lib/serveur/journal', () => ({ journalPourCoach: serveur('journal', () => etat.sorties) }));
+vi.mock('@/lib/serveur/recuperation', () => ({ bilansDe: serveur('bilans', () => etat.bilans) }));
+vi.mock('@/lib/serveur/plans-enregistres', () => ({ plansPourCoach: serveur('plans', () => etat.plans) }));
+vi.mock('@/lib/serveur/social', () => ({
+  signalementsSocialOuverts: serveur('signalementsSocial', () => etat.signalementsSocial),
+}));
+vi.mock('@/lib/actions/pilotage', () => ({ deciderAlerteCoach: async () => ({}) }));
+vi.mock('@/lib/actions/plans', () => ({ proposerEcartCoach: async () => ({}) }));
+vi.mock('@/lib/actions/social', () => ({ actionDeciderSocial: async () => undefined }));
 vi.mock('@/lib/actions/moderation', () => ({ contesterUneDecision: async () => ({}) }));
 vi.mock('@/lib/actions/administration', () => ({
   appliquerDecision: async () => ({}),
@@ -95,10 +121,19 @@ beforeEach(() => {
   etat.signalements = [];
   etat.contestationsEquipe = [];
   etat.signalementsEquipe = [];
+  etat.signalementsSocial = [];
   etat.estCoach = true;
   etat.athletes = [];
   etat.espace = null;
+  etat.alertes = new Map();
+  etat.sorties = [];
+  etat.bilans = [];
+  etat.plans = [];
   etat.appels.length = 0;
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('« Modération », dans chaque langue', () => {
@@ -185,7 +220,7 @@ describe('« Modération », dans chaque langue', () => {
             'Vous pouvez contester cette décision jusqu’au 1 décembre 2026 à 10 h 00 (heure de Montréal).',
             'Contester cette décision',
             'Pourquoi contestez-vous cette décision ?',
-            'Une personne de l’équipe RUNAX réexamine le contenu et vous répond sur cette page. Vous ne pouvez contester qu’une fois.',
+            'Une personne de l’équipe BENEX ATHLETIC réexamine le contenu et vous répond sur cette page. Vous ne pouvez contester qu’une fois.',
             'Envoyer la contestation',
           ],
           liens: [],
@@ -196,7 +231,7 @@ describe('« Modération », dans chaque langue', () => {
             'You can appeal this decision until December 1, 2026 at 10:00 a.m. (Montréal time).',
             'Appeal this decision',
             'Why are you appealing this decision?',
-            'A person on the RUNAX team re-examines the content and answers you on this page. You can appeal only once.',
+            'A person on the BENEX ATHLETIC team re-examines the content and answers you on this page. You can appeal only once.',
             'Send the appeal',
           ],
           liens: [],
@@ -532,57 +567,91 @@ describe('espace coach, dans chaque langue', () => {
   const introuvable = (page: () => Promise<ReactNode>) =>
     expect(page()).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
 
-  it('la liste des athlètes : suivi ouvert quand il est actif, attente de l’accord sinon ; le nombre est accordé', async () => {
-    const athlete = (autres: Partial<AthleteDeCoach>): AthleteDeCoach => ({
-      affectationId: 'affectation-test',
-      athletePseudo: 'test-athlete',
-      statut: 'active',
-      proposeeLe: '2026-06-01T15:00:00.000Z',
-      nbProgrammesPublies: 0,
-      ...autres,
-    });
+  const athlete = (autres: Partial<AthleteDeCoach>): AthleteDeCoach => ({
+    affectationId: 'affectation-test',
+    athleteId: 'compte-athlete',
+    athletePseudo: 'test-athlete',
+    statut: 'active',
+    proposeeLe: '2026-06-01T15:00:00.000Z',
+    nbProgrammesPublies: 0,
+    ...autres,
+  });
+  const alerte = (autres: Partial<AlerteSuiviStockee>): AlerteSuiviStockee => ({
+    id: 'alerte-test',
+    athleteId: 'compte-athlete',
+    code: 'silence',
+    statut: 'a_valider_coach',
+    fenetreFin: '2026-06-10',
+    detail: 'Aucune séance sur 7 jours alors qu’un programme est publié.',
+    detecteeLe: '2026-06-10T15:00:00.000Z',
+    decideeLe: null,
+    motifDecision: null,
+    ...autres,
+  });
+  const ouvrirListe =
+    (parametres: { athlete?: string | string[]; q?: string | string[] } = {}) =>
+    () =>
+      athletes.default({ searchParams: Promise.resolve(parametres) });
+  /** Résumé de la personne choisie, à droite de la liste. */
+  const resume = (html: string) => /<section [^>]*aria-labelledby="resume-titre"[\s\S]*$/.exec(html)?.[0] ?? '';
+
+  it('la liste des athlètes : suivi ouvert quand il est actif, attente de l’accord sinon ; les nombres sont accordés', async () => {
     etat.athletes = [
       athlete({ nbProgrammesPublies: 2 }),
-      athlete({ affectationId: 'affectation-un', nbProgrammesPublies: 1 }),
-      athlete({ affectationId: 'affectation-proposee', statut: 'proposee' }),
+      athlete({ affectationId: 'affectation-un', athletePseudo: 'test-seconde', nbProgrammesPublies: 1 }),
+      athlete({ affectationId: 'affectation-proposee', athletePseudo: 'test-troisieme', statut: 'proposee' }),
     ];
+    etat.alertes = new Map([['affectation-un', [alerte({})]]]);
     for (const [langue, etapes, titre, attendus, adresses] of [
       [
         'fr',
         ['Accueil', 'Mon espace', 'Espace coach'],
         'Mes athlètes',
         [
-          ['Active · 2 programmes publiés', 'test-athlete', 'Ouvrir le suivi'],
-          ['Active · 1 programme publié', 'test-athlete', 'Ouvrir le suivi'],
+          ['Active · 2 programmes publiés', 'test-athlete', 'Aucune alerte à examiner', 'Ouvrir le suivi'],
+          ['Active · 1 programme publié', 'test-seconde', '1 alerte à examiner', 'Ouvrir le suivi'],
           [
             'En attente de l’accord · 0 programme publié',
-            'test-athlete',
+            'test-troisieme',
             'En attente de l’accord de l’athlète : vous pourrez rédiger un programme après son accord.',
           ],
         ],
-        ['/mon-espace/coach/athletes/affectation-test', '/mon-espace/coach/athletes/affectation-un'],
+        [
+          '/mon-espace/coach?athlete=affectation-test',
+          '/mon-espace/coach/athletes/affectation-test',
+          '/mon-espace/coach?athlete=affectation-un',
+          '/mon-espace/coach/athletes/affectation-un',
+        ],
       ],
       [
         'en',
         ['Home', 'My space', 'Coach area'],
         'My athletes',
         [
-          ['Active · 2 published programs', 'test-athlete', 'Open the coaching page'],
-          ['Active · 1 published program', 'test-athlete', 'Open the coaching page'],
+          ['Active · 2 published programs', 'test-athlete', 'No alerts to review', 'Open the coaching page'],
+          ['Active · 1 published program', 'test-seconde', '1 alert to review', 'Open the coaching page'],
           [
             'Awaiting acceptance · 0 published programs',
-            'test-athlete',
+            'test-troisieme',
             'Waiting for the athlete to accept: you can write a program after that.',
           ],
         ],
-        ['/en/mon-espace/coach/athletes/affectation-test', '/en/mon-espace/coach/athletes/affectation-un'],
+        [
+          '/en/mon-espace/coach?athlete=affectation-test',
+          '/en/mon-espace/coach/athletes/affectation-test',
+          '/en/mon-espace/coach?athlete=affectation-un',
+          '/en/mon-espace/coach/athletes/affectation-un',
+        ],
       ],
     ] as const) {
-      const html = await rendre(langue, () => athletes.default());
+      const html = await rendre(langue, ouvrirListe());
       expect(fil(html)).toEqual(etapes);
       expect(html).toContain(`<h1>${titre}</h1>`);
       expect(cartes(html).map(textes), langue).toEqual(attendus);
       expect(cartes(html).flatMap(liens), langue).toEqual(adresses);
+      // Sans choix dans l'adresse, le résumé est celui du premier suivi actif, marqué dans la liste.
+      expect(cartes(html).map((carte) => carte.includes('aria-current="true"'))).toEqual([true, false, false]);
+      expect(textes(resume(html))[0]).toBe('test-athlete');
       // L'onglet nomme l'espace, comme la dernière étape du fil ; le titre de la page nomme la liste.
       expect(await athletes.generateMetadata()).toEqual({
         title: etapes[2],
@@ -592,18 +661,181 @@ describe('espace coach, dans chaque langue', () => {
     }
   });
 
+  it('le résumé d’une personne suivie : chiffres de la semaine, sommeil saisi, alerte à décider, semaine et dernière sortie', async () => {
+    // Le mercredi 10 juin 2026 à Montréal.
+    vi.useFakeTimers({ now: new Date('2026-06-10T16:00:00.000Z'), toFake: ['Date'] });
+    const sortie = (autres: Partial<SortieJournal>): SortieJournal => ({
+      id: 'sortie-test',
+      date: '2026-06-09',
+      type: 'facile',
+      typeLibelle: 'TYPE-1',
+      titre: 'SORTIE-1',
+      distanceM: 10_000,
+      dureeS: 3600,
+      deniveleM: null,
+      notes: '',
+      fcMoyenne: null,
+      fcMax: null,
+      cadenceMoyenne: null,
+      tours: null,
+      passages: null,
+      ressenti: '',
+      rpe: 4,
+      traceGps: null,
+      traceMasquee: true,
+      charge: 240,
+      origine: 'fichier',
+      partage: 'prive',
+      partageLe: null,
+      masquee: false,
+      allure: '6:00',
+      vitesseKmh: 10,
+      nbBravos: 0,
+      nbCommentaires: 0,
+      ...autres,
+    });
+    const bilan = (dateBilan: string): BilanRecuperationStocke & { date: string } => ({
+      athleteId: 'compte-athlete',
+      dateBilan,
+      date: dateBilan,
+      fatigue: null,
+      sommeilMin: 450,
+      qualiteSommeil: null,
+      note: null,
+      saisiLe: `${dateBilan}T12:00:00.000Z`,
+    });
+    etat.athletes = [athlete({}), athlete({ affectationId: 'affectation-deux', athletePseudo: 'test-seconde' })];
+    etat.sorties = [
+      sortie({}),
+      sortie({ id: 'sortie-deux', date: '2026-06-09', titre: 'SORTIE-2', distanceM: 2500, dureeS: 900, rpe: null }),
+      sortie({ id: 'sortie-ancienne', date: '2026-05-01', titre: 'SORTIE-3' }),
+    ];
+    etat.bilans = [bilan('2026-06-10'), bilan('2026-06-09'), bilan('2026-06-08')];
+    etat.alertes = new Map([['affectation-deux', [alerte({}), alerte({ id: 'alerte-deux', code: 'rpe-eleve' })]]]);
+    for (const [langue, attendus, adresses] of [
+      [
+        'fr',
+        [
+          'test-seconde',
+          ...['Rédiger un programme', 'Ouvrir les messages'],
+          ...['240', 'Charge des 7 derniers jours', '12,5 km', 'Volume des 7 derniers jours'],
+          ...['3', 'Sorties au journal'],
+          'Sommeil : 7 h 30 par nuit en moyenne, sur 3 nuits saisies en 7 jours.',
+          'Alertes à examiner',
+          '« Valider » envoie à l’athlète un message qui cite l’alerte. « Ajuster » ouvre un message à écrire vous-même. « Ignorer » demande un motif. Aucune de ces décisions ne change un programme, et une alerte n’est pas un diagnostic.',
+          'Aucune séance sur 7 jours alors qu’un programme est publié.',
+          ...['Valider', 'Ajuster', 'Motif pour ignorer', 'Choisir un motif'],
+          ...['Déjà vu avec l’athlète', 'Hors sujet', 'Données insuffisantes', 'Ignorer'],
+          '2 alertes à examiner',
+          'Semaine en cours',
+          ...['lundi', 'Aucune sortie', 'mardi', 'SORTIE-1, SORTIE-2', 'mercredi', 'Aucune sortie'],
+          ...['jeudi', 'Aucune sortie', 'vendredi', 'Aucune sortie', 'samedi', 'Aucune sortie'],
+          ...['dimanche', 'Aucune sortie'],
+          'Dernière sortie',
+          ...['SORTIE-1', '· 9 juin 2026 · 10 km'],
+          'Tracé masqué pour confidentialité',
+        ],
+        [
+          '/mon-espace/coach/athletes/affectation-deux',
+          '/mon-espace/messages/compte-athlete',
+          '/mon-espace/coach/athletes/affectation-deux#alertes-titre',
+          '/mon-espace/sorties/sortie-test',
+        ],
+      ],
+      [
+        'en',
+        [
+          'test-seconde',
+          ...['Write a program', 'Open messages', 'FR', '(in French)'],
+          ...['240', 'Load over the last 7 days', '12.5 km', 'Volume over the last 7 days'],
+          ...['3', 'Runs in the log'],
+          'Sleep: 7 h 30 min per night on average, over 3 nights entered in 7 days.',
+          'Alerts to review',
+          '“Confirm” sends the athlete a message that quotes the alert. “Adjust” opens a message for you to write. “Ignore” asks for a reason. None of these decisions changes a program, and an alert is not a diagnosis.',
+          'No session in 7 days while a program is published.',
+          ...['Confirm', 'Adjust', 'Reason for ignoring', 'Choose a reason'],
+          ...['Already discussed with the athlete', 'Not relevant', 'Not enough data', 'Ignore'],
+          '2 alerts to review',
+          'Current week',
+          ...['Monday', 'No run', 'Tuesday', 'SORTIE-1, SORTIE-2', 'Wednesday', 'No run'],
+          ...['Thursday', 'No run', 'Friday', 'No run', 'Saturday', 'No run'],
+          ...['Sunday', 'No run'],
+          'Latest run',
+          ...['SORTIE-1', '· June 9, 2026 · 10 km'],
+          'Route hidden for privacy',
+        ],
+        [
+          '/en/mon-espace/coach/athletes/affectation-deux',
+          '/mon-espace/messages/compte-athlete (autre langue)',
+          '/en/mon-espace/coach/athletes/affectation-deux#alertes-titre',
+          '/en/mon-espace/sorties/sortie-test',
+        ],
+      ],
+    ] as const) {
+      etat.appels.length = 0;
+      const html = await rendre(langue, ouvrirListe({ athlete: 'affectation-deux' }));
+      expect(textes(resume(html)), langue).toEqual(attendus);
+      expect(liens(resume(html)), langue).toEqual(adresses);
+      // Un motif envoyé reste le texte français, seule valeur gardée.
+      expect(html).toContain('<option value="Hors sujet">');
+      // La page ne lit que la personne choisie.
+      expect(etat.appels).toEqual([
+        ['exiger', '/mon-espace/coach'],
+        ['estCoach', 'compte-test'],
+        ['athletes', 'compte-test'],
+        ['alertes', 'compte-test'],
+        ['journal', 'compte-test', 'compte-athlete'],
+        ['bilans', 'compte-athlete'],
+      ]);
+      if (langue === 'en') verifierAnglais(html);
+    }
+  });
+
+  it('la recherche garde les pseudos trouvés et passe d’une personne à l’autre ; un choix inconnu ou répété est ignoré', async () => {
+    etat.athletes = [
+      athlete({}),
+      athlete({ affectationId: 'affectation-deux', athletePseudo: 'test-Seconde' }),
+      athlete({ affectationId: 'affectation-proposee', athletePseudo: 'test-attente', statut: 'proposee' }),
+    ];
+    const trouves = await rendre('fr', ouvrirListe({ q: ' seconde ' }));
+    expect(cartes(trouves).flatMap(liens)).toEqual([
+      '/mon-espace/coach?athlete=affectation-deux&amp;q=seconde',
+      '/mon-espace/coach/athletes/affectation-deux',
+    ]);
+    expect(trouves).toMatch(/<input [^>]*name="q"[^>]*value="seconde"/);
+    expect(textes(resume(trouves))[0]).toBe('test-Seconde');
+    // Une affectation d'un autre coach, un paramètre répété : la première personne suivie est montrée.
+    for (const choix of ['affectation-ailleurs', ['affectation-deux', 'affectation-deux'], 'affectation-proposee']) {
+      expect(textes(resume(await rendre('fr', ouvrirListe({ athlete: choix }))))[0]).toBe('test-athlete');
+    }
+    // Aucun pseudo trouvé, ou seulement une personne qui n'a pas encore accepté : aucun résumé, aucune lecture.
+    for (const [langue, q, message, sansSuivi] of [
+      ['fr', 'inconnu', 'Aucun athlète ne correspond à cette recherche.', 'Aucun suivi actif à montrer ici.'],
+      ['fr', 'attente', 'En attente de l’accord de l’athlète', 'Aucun suivi actif à montrer ici.'],
+      ['en', 'inconnu', 'No athlete matches this search.', 'No active coaching to show here.'],
+      ['en', 'attente', 'Waiting for the athlete to accept', 'No active coaching to show here.'],
+    ] as const) {
+      etat.appels.length = 0;
+      const html = await rendre(langue, ouvrirListe({ q }));
+      expect(textes(html).join('\n'), `${langue} ${q}`).toContain(message);
+      expect(textes(html), `${langue} ${q}`).toContain(sansSuivi);
+      expect(resume(html)).toBe('');
+      expect(etat.appels.map(([nom]) => nom)).toEqual(['exiger', 'estCoach', 'athletes', 'alertes']);
+    }
+  });
+
   it('sans athlète, la page le dit ; sans le rôle coach, elle n’existe pas', async () => {
     for (const [langue, vide] of [
-      ['fr', 'Aucun athlète rattaché pour l’instant. L’équipe RUNAX rattache les athlètes à chaque coach.'],
-      ['en', 'No athletes assigned yet. The RUNAX team assigns athletes to each coach.'],
+      ['fr', 'Aucun athlète rattaché pour l’instant. L’équipe BENEX ATHLETIC rattache les athlètes à chaque coach.'],
+      ['en', 'No athletes assigned yet. The BENEX ATHLETIC team assigns athletes to each coach.'],
     ] as const) {
       etat.estCoach = true;
-      const html = await rendre(langue, () => athletes.default());
+      const html = await rendre(langue, ouvrirListe());
       expect(textes(html), langue).toContain(vide);
       expect(html).not.toContain('<article');
       etat.estCoach = false;
       etat.appels.length = 0;
-      await introuvable(() => athletes.default());
+      await introuvable(ouvrirListe());
       // Rien n'est lu pour une personne sans le rôle.
       expect(etat.appels).toEqual([
         ['exiger', '/mon-espace/coach'],
@@ -617,6 +849,7 @@ describe('espace coach, dans chaque langue', () => {
     suivi.default({ params, searchParams: Promise.resolve(avis === undefined ? {} : { avis }) });
   const espace = (programmes: ProgrammeCoach[]): EspaceCoach => ({
     affectationId: 'affectation-test',
+    athleteId: 'compte-athlete',
     athletePseudo: 'test-athlete',
     programmes,
   });
@@ -707,6 +940,83 @@ describe('espace coach, dans chaque langue', () => {
     }
   });
 
+  it('les alertes ouvertes et l’écart d’allure : le coach décide de chaque alerte, l’athlète garde la décision sur l’allure', async () => {
+    etat.espace = espace([]);
+    etat.alertes = new Map([
+      [
+        'affectation-test',
+        [alerte({}), alerte({ id: 'alerte-close', code: 'rpe-eleve', statut: 'validee', detail: 'DETAIL-CLOS' })],
+      ],
+    ]);
+    const plan = (id: string, seances: number, proposition: string | null) => ({
+      id,
+      creeLe: '2026-06-01T15:00:00.000Z',
+      titre: `PLAN-${id}`,
+      plan: {
+        parametres: {},
+        seancesStructurees: Array.from({ length: seances }, () => ({})),
+        proposition: proposition ? { statut: proposition } : null,
+      },
+    });
+    for (const [langue, titres, alertes, sansAlerte, ecart, sansSeance] of [
+      [
+        'fr',
+        ['Alertes à examiner', 'Proposer un écart d’allure', 'Nouveau programme', 'Programmes'],
+        ['Aucune séance sur 7 jours alors qu’un programme est publié.', 'Valider', 'Ajuster', 'Ignorer'],
+        'Aucune alerte à examiner',
+        [
+          'L’écart n’est appliqué que si l’athlète l’accepte. Les séances déjà passées ne changent pas.',
+          'PLAN-un',
+          'PLAN-deux · proposition en attente',
+          'Au plus 60. Un nombre positif ralentit, un nombre négatif accélère.',
+          'Proposer l’écart',
+        ],
+        'Aucune séance à répétitions dans les plans de cette personne.',
+      ],
+      [
+        'en',
+        ['Alerts to review', 'Suggest a pace change', 'New program', 'Programs'],
+        ['No session in 7 days while a program is published.', 'Confirm', 'Adjust', 'Ignore'],
+        'No alerts to review',
+        [
+          'The change applies only if the athlete accepts it. Past sessions do not change.',
+          'PLAN-un',
+          'PLAN-deux · suggestion pending',
+          'At most 60. A positive number slows down, a negative number speeds up.',
+          'Suggest the change',
+        ],
+        'No interval sessions in the plans of this person.',
+      ],
+    ] as const) {
+      etat.plans = [plan('un', 2, null), plan('deux', 1, 'proposee'), plan('vide', 0, null)];
+      const html = await rendre(langue, ouvrir());
+      expect(
+        [...html.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map(([, titre]) => titre),
+        langue,
+      ).toEqual(titres);
+      for (const texte of [...alertes, ...ecart]) expect(textes(html), langue).toContain(texte);
+      expect(textes(html), langue).not.toContain(sansAlerte);
+      // Une alerte déjà décidée n'est plus montrée ; un plan sans séance à répétitions ne peut pas recevoir d'écart.
+      expect(html).not.toContain('DETAIL-CLOS');
+      expect(html.match(/name="alerteId"/g)).toHaveLength(1);
+      expect([...html.matchAll(/<option value="(un|deux|vide)"/g)].map(([, valeur]) => valeur)).toEqual(['un', 'deux']);
+      if (langue === 'en') verifierAnglais(html.replaceAll('PLAN-deux', '').replaceAll('PLAN-un', ''));
+      etat.plans = [plan('vide', 0, null)];
+      const sans = await rendre(langue, ouvrir());
+      expect(textes(sans), langue).toContain(sansSeance);
+      expect(sans).not.toContain('name="deltaSecKm"');
+    }
+    etat.alertes = new Map();
+    expect(textes(await rendre('fr', ouvrir()))).toContain('Aucune alerte à examiner');
+    expect(textes(await rendre('en', ouvrir()))).toContain('No alerts to review');
+    // Les alertes et les plans lus sont ceux de la personne suivie, par ce coach seulement.
+    expect(etat.appels.slice(-3)).toEqual([
+      ['espace', 'compte-test', 'affectation-test'],
+      ['poste', 'compte-athlete'],
+      ['plans', 'compte-test', 'affectation-test'],
+    ]);
+  });
+
   it('un avis connu s’affiche dans la langue, un code inventé ou répété n’affiche rien ; hors d’un suivi actif, la page n’existe pas', async () => {
     etat.espace = espace([]);
     for (const [langue, titre, avis, vide] of [
@@ -777,7 +1087,10 @@ describe('pages de l’équipe, en français : chaque carte suit la langue de la
     etat.signalementsEquipe = [signalement('en'), signalement('fr'), signalement('en')];
     const html = await rendre('fr', () => signalementsEquipe.default());
     expect(languesDemandees(html, 'explication')).toEqual(['en', 'fr', 'en']);
-    expect(etat.appels).toEqual([['signalementsEquipe', { usagerId: 'equipe-test', estAdmin: true }]]);
+    expect(etat.appels).toEqual([
+      ['signalementsEquipe', { usagerId: 'equipe-test', estAdmin: true }],
+      ['signalementsSocial'],
+    ]);
   });
 
   it('Contestations : la réponse à l’auteur', async () => {

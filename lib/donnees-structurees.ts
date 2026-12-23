@@ -1,17 +1,24 @@
 /**
  * Données structurées (JSON-LD) pour les moteurs de recherche. Elles ne décrivent que ce que le site affiche déjà :
- * aucune note, aucun avis, aucune offre, aucun logo. Fonctions pures, testées.
+ * aucune note, aucun avis, aucun logo. L'offre du coaching reprend le prix affiché, avant taxes, et n'est annoncée que
+ * si le paiement est ouvert : un moteur de recherche ne doit pas proposer un achat impossible.
  */
 
 import type { ContenuPage } from '@/lib/contenu/types';
+import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
 import { intlLocale, localePath, type Locale } from '@/lib/i18n/locales';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { descriptionSite } from '@/lib/seo';
 
-const NOM = 'RUNAX';
+const NOM = MARQUE;
 const CONTEXTE = 'https://schema.org';
 
 /** L'organisation et le site, liés entre eux, pour la page d'accueil, dans la langue de la page. */
-export function siteEtOrganisationJsonLd(siteUrl: string, langue: Locale = 'fr'): Record<string, unknown> {
+export function siteEtOrganisationJsonLd(
+  siteUrl: string,
+  langue: Locale = 'fr',
+  offreOuverte = false,
+): Record<string, unknown> {
   const organisation = {
     '@type': 'Organization',
     '@id': `${siteUrl}/#organisation`,
@@ -27,7 +34,20 @@ export function siteEtOrganisationJsonLd(siteUrl: string, langue: Locale = 'fr')
     inLanguage: intlLocale[langue],
     publisher: { '@id': `${siteUrl}/#organisation` },
   };
-  return { '@context': CONTEXTE, '@graph': [organisation, site] };
+  const offre = {
+    '@type': 'Offer',
+    price: (PRIX_ABONNEMENT_HT_CENTS / 100).toFixed(2),
+    priceCurrency: 'CAD',
+    description: langue === 'en' ? 'Per month, before tax' : 'Par mois, avant taxes',
+  };
+  const service = {
+    '@type': 'Service',
+    '@id': `${siteUrl}/#coaching`,
+    name: langue === 'en' ? 'Human running coaching' : 'Coaching humain en course à pied',
+    provider: { '@id': `${siteUrl}/#organisation` },
+    ...(offreOuverte ? { offers: offre } : {}),
+  };
+  return { '@context': CONTEXTE, '@graph': [organisation, site, service] };
 }
 
 /** Des programmes lisent ces données : elles gardent des espaces ordinaires, même là où la page en pose d'insécables. */

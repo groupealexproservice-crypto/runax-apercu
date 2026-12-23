@@ -3,27 +3,28 @@
  * confidentialité, résumé du fichier et enregistrement dans le journal. Même type dans les deux langues : un texte
  * oublié ne compile pas, et tests/unit/langues.test.ts vérifie qu'aucun n'est vide, que les marques « {nom} » et les
  * balises des liens (« <connexion> ») sont les mêmes. Les nombres et les dates sont écrits à la manière de chaque
- * langue par le code (components/outils/libelles-import.ts). Le français reprend mot pour mot les textes d'avant la
- * traduction. Vocabulaire anglais des pages déjà traduites : « runs », « log », « route » et « privacy zones » comme
- * dans la politique de confidentialité. Traduction à relire (docs/a-confirmer.md, point 7).
+ * langue par le code (components/outils/libelles-import.ts). Vocabulaire anglais des pages déjà traduites : « runs »,
+ * « log », « route » et « privacy zones » comme dans la politique de confidentialité. Traduction à relire
+ * (docs/a-confirmer.md, point 7).
  */
 import type { Locale } from '@/lib/i18n/locales';
 
 const fr = {
   metaTitre: 'Importer une sortie',
-  description: "Résumé d'une sortie GPX, TCX ou FIT, analysée dans votre navigateur. Rien n'est envoyé à RUNAX.",
+  description:
+    "Résumé d'une sortie GPX, TCX ou FIT, analysée dans votre navigateur. Le fichier n'est pas envoyé à BENEX ATHLETIC.",
   titre: 'Importer une sortie',
   lead: "Résumé d'une sortie enregistrée sur votre montre ou votre téléphone. Le fichier est lu dans votre navigateur uniquement.",
   /** Choix exprès, avant le premier fichier : utiliser ou non les positions GPS (gardé dans le navigateur). */
   gps: {
     legende: 'Positions GPS du fichier',
-    aide: 'Un fichier de sortie contient vos positions, souvent avec le lieu de départ. Choisissez s’il faut les utiliser. Dans les deux cas, elles restent sur cet appareil : RUNAX ne les reçoit jamais.',
+    aide: 'Un fichier de sortie contient vos positions, souvent avec le lieu de départ. Choisissez s’il faut les utiliser. Dans les deux cas, elles restent sur cet appareil : BENEX ATHLETIC ne les reçoit jamais.',
     sans: 'Ne pas utiliser les positions',
     sansDetail:
       'Seuls la date, la durée, le dénivelé, la fréquence cardiaque et les totaux enregistrés par la montre (fichiers FIT et TCX) sont repris. Sans ces totaux, vous saisissez la distance.',
     avec: 'Utiliser les positions, dans ce navigateur seulement',
     avecDetail:
-      'La distance, l’allure par kilomètre, le profil d’altitude et le tracé sont calculés ici, sur votre appareil. Vos zones de confidentialité masquent une partie du tracé.',
+      'La distance, l’allure par kilomètre, le profil d’altitude et le tracé sont calculés ici, sur votre appareil. Vos zones de confidentialité masquent une partie du tracé. Si vous enregistrez la sortie, un dessin de ce tracé, sans coordonnées, est gardé avec elle.',
     garde: 'Votre choix est gardé dans ce navigateur ; vous pouvez le changer à tout moment.',
     annonceAvec: 'Les positions des fichiers seront utilisées, dans ce navigateur seulement.',
     annonceSans: 'Les positions des fichiers ne seront pas utilisées.',
@@ -32,7 +33,7 @@ const fr = {
     /** Titre du volet repliable, suivi du résumé des réglages : « début et fin masqués sur 200 m, 1 zone ». */
     resume: 'Zones de confidentialité : {resume}',
     intro:
-      'Une zone masque le tracé autour d’un lieu que vous choisissez, votre domicile par exemple. Son centre est décalé au hasard, pour que la forme du masque ne désigne pas le lieu exact. Les zones sont gardées dans ce navigateur seulement : RUNAX ne les reçoit pas. Elles ne changent ni la distance ni la durée.',
+      'Une zone masque le tracé autour d’un lieu que vous choisissez, votre domicile par exemple. Son centre est décalé au hasard, pour que la forme du masque ne désigne pas le lieu exact. Les zones sont gardées dans ce navigateur seulement : BENEX ATHLETIC ne les reçoit pas. Elles ne changent ni la distance ni la durée.',
     masque: 'Masquer le début et la fin de chaque tracé',
     rienMasquer: 'Ne rien masquer',
     masqueSur: 'Sur {distance}',
@@ -64,8 +65,12 @@ const fr = {
   fichier: {
     choisir: 'Choisir un fichier GPX, TCX ou FIT',
     choixDabord: 'Choisissez d’abord, ci-dessus, si les positions du fichier peuvent être utilisées.',
-    aide: "Le fichier est analysé dans votre navigateur. Il n'est pas envoyé à RUNAX et rien n'est conservé sur votre compte.",
+    aide: "Le fichier est analysé dans votre navigateur. Il n'est pas envoyé à BENEX ATHLETIC et rien n'est conservé sur votre compte.",
     lecture: 'Lecture du fichier…',
+    tropGros: 'Ce fichier dépasse {max} Mo.',
+    fuseau:
+      'Les heures de ce fichier n’indiquent pas de fuseau horaire : la date de la sortie serait incertaine. Exportez de nouveau le fichier, ou saisissez la sortie à la main.',
+    horodatage: 'Une heure de ce fichier n’est pas lisible. Exportez-le de nouveau, ou saisissez la sortie à la main.',
     erreur:
       "Ce fichier n'a pas pu être lu. Vérifiez qu'il s'agit d'un export GPX, TCX ou FIT, non chiffré, qui contient une trace avec au moins deux points ou les totaux d'une séance.",
     choixRequis: 'Choisissez si les positions du fichier peuvent être utilisées pour voir le résumé.',
@@ -84,6 +89,14 @@ const fr = {
     dMoins: 'Dénivelé négatif',
     fcMoyenne: 'Fréquence cardiaque moyenne',
     fcMax: 'Fréquence cardiaque maximale',
+    cadence: 'Cadence moyenne, si le fichier la donne',
+    tours: {
+      legende: 'Tours lus dans le fichier. Un tiret signale une valeur que le fichier ne donne pas.',
+      tour: 'Tour',
+      frequence: 'Fréquence',
+      cadence: 'Cadence',
+      aucun: 'Aucun tour dans ce fichier. Les tours ne sont pas inventés.',
+    },
     traceImage: 'Tracé de la sortie, sans fond de carte. {bilan}',
     traceLegende: 'Tracé sans fond de carte, nord en haut. {bilan}',
     traceMasque: 'Tracé entièrement masqué par vos réglages de confidentialité. {bilan}',
@@ -112,6 +125,8 @@ const fr = {
       'Pour garder ce résumé dans un journal personnel, <inscription>créez un compte</inscription> ou <connexion>connectez-vous</connexion>. Rien n’est enregistré sans votre accord.',
     gardes:
       'Seuls la date, les chiffres et le titre sont enregistrés. Aucune position n’est envoyée : la trace GPS n’est pas conservée, et la sortie reste privée jusqu’à ce que vous la partagiez.',
+    gardesAvecDessin:
+      'La date, les chiffres, le titre et un dessin du tracé sont enregistrés. Aucune position n’est envoyée : le dessin est fait ici, sans coordonnées, sans les 200 premiers et derniers mètres et sans vos zones de confidentialité. La sortie reste privée jusqu’à ce que vous la partagiez, et le dessin n’est pas montré aux membres.',
     manquantes: 'Complétez la distance et la durée que le fichier ne donne pas avant d’enregistrer.',
     frequenceGardee:
       'La fréquence cardiaque sera gardée avec la sortie, visible uniquement par vous, selon votre accord du {date}.',
@@ -126,18 +141,18 @@ export type TextesImport = typeof fr;
 
 const en: TextesImport = {
   metaTitre: 'Import a run',
-  description: 'Summary of a GPX, TCX or FIT run, analyzed in your browser. Nothing is sent to RUNAX.',
+  description: 'Summary of a GPX, TCX or FIT run, analyzed in your browser. The file is not sent to BENEX ATHLETIC.',
   titre: 'Import a run',
   lead: 'Summary of a run recorded on your watch or phone. The file is read in your browser only.',
   gps: {
     legende: 'GPS positions in the file',
-    aide: 'A run file contains your positions, often including where you started. Choose whether to use them. Either way, they stay on this device: RUNAX never receives them.',
+    aide: 'A run file contains your positions, often including where you started. Choose whether to use them. Either way, they stay on this device: BENEX ATHLETIC never receives them.',
     sans: 'Do not use the positions',
     sansDetail:
       'Only the date, duration, elevation, heart rate and the totals recorded by the watch (FIT and TCX files) are used. Without these totals, you enter the distance.',
     avec: 'Use the positions, in this browser only',
     avecDetail:
-      'Distance, pace per kilometre, elevation profile and route are calculated here, on your device. Your privacy zones hide part of the route.',
+      'Distance, pace per kilometre, elevation profile and route are calculated here, on your device. Your privacy zones hide part of the route. If you save the run, a drawing of this route, without coordinates, is kept with it.',
     garde: 'Your choice is kept in this browser; you can change it at any time.',
     annonceAvec: 'File positions will be used, in this browser only.',
     annonceSans: 'File positions will not be used.',
@@ -145,7 +160,7 @@ const en: TextesImport = {
   zones: {
     resume: 'Privacy zones: {resume}',
     intro:
-      'A zone hides the route around a place you choose, such as your home. Its centre is shifted at random, so that the shape of the mask does not point to the exact place. Zones are kept in this browser only: RUNAX does not receive them. They change neither the distance nor the duration.',
+      'A zone hides the route around a place you choose, such as your home. Its centre is shifted at random, so that the shape of the mask does not point to the exact place. Zones are kept in this browser only: BENEX ATHLETIC does not receive them. They change neither the distance nor the duration.',
     masque: 'Hide the start and end of each route',
     rienMasquer: 'Hide nothing',
     masqueSur: 'Over {distance}',
@@ -174,8 +189,12 @@ const en: TextesImport = {
   fichier: {
     choisir: 'Choose a GPX, TCX or FIT file',
     choixDabord: 'First choose, above, whether the file positions can be used.',
-    aide: 'The file is analyzed in your browser. It is not sent to RUNAX and nothing is kept on your account.',
+    aide: 'The file is analyzed in your browser. It is not sent to BENEX ATHLETIC and nothing is kept on your account.',
     lecture: 'Reading the file…',
+    tropGros: 'This file is larger than {max} MB.',
+    fuseau:
+      'The times in this file do not give a time zone: the date of the run would be uncertain. Export the file again, or enter the run by hand.',
+    horodatage: 'A time in this file cannot be read. Export the file again, or enter the run by hand.',
     erreur:
       'This file could not be read. Check that it is an unencrypted GPX, TCX or FIT export that contains a track with at least two points, or the totals of a session.',
     choixRequis: 'Choose whether the file positions can be used to see the summary.',
@@ -194,6 +213,14 @@ const en: TextesImport = {
     dMoins: 'Elevation loss',
     fcMoyenne: 'Average heart rate',
     fcMax: 'Maximum heart rate',
+    cadence: 'Average cadence, if the file gives it',
+    tours: {
+      legende: 'Laps read from the file. A dash marks a value that the file does not give.',
+      tour: 'Lap',
+      frequence: 'Heart rate',
+      cadence: 'Cadence',
+      aucun: 'No laps in this file. Laps are never made up.',
+    },
     traceImage: 'Route of the run, without a map background. {bilan}',
     traceLegende: 'Route without a map background, north at the top. {bilan}',
     traceMasque: 'Route fully hidden by your privacy settings. {bilan}',
@@ -221,6 +248,8 @@ const en: TextesImport = {
       'To keep this summary in a personal log, <inscription>create an account</inscription> or <connexion>sign in</connexion>. Nothing is saved without your consent.',
     gardes:
       'Only the date, the figures and the title are saved. No position is sent: the GPS track is not kept, and the run stays private until you share it.',
+    gardesAvecDessin:
+      'The date, the figures, the title and a drawing of the route are saved. No position is sent: the drawing is made here, without coordinates, without the first and last 200 metres and without your privacy zones. The run stays private until you share it, and the drawing is not shown to members.',
     manquantes: 'Before saving, fill in the distance and duration that the file does not give.',
     frequenceGardee: 'Heart rate will be kept with the run, visible only to you, under your consent of {date}.',
     gererAccord: 'Manage my consent',

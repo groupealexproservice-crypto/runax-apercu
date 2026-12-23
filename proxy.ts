@@ -4,15 +4,37 @@ import { ENTETE_LANGUE } from '@/lib/i18n/locales';
 import { aiguiller } from '@/lib/i18n/pages';
 
 /**
+ * Corps d'une action serveur : 1 Mio au plus, la limite de Next.js. Aucun fichier n'est envoyé : un fichier d'activité est
+ * lu dans le navigateur, qui n'envoie que son résumé et le dessin du tracé, sans coordonnées. Une longueur annoncée trop
+ * grande est refusée ici, avant que l'action ne lise le corps ; sans longueur annoncée, Next.js applique sa limite.
+ */
+const LIMITE_ACTION = 1024 * 1024;
+
+function corpsActionTropGrand(request: NextRequest): boolean {
+  if (!request.headers.get('next-action')) return false;
+  const longueur = request.headers.get('content-length');
+  if (longueur === null) return false;
+  return !/^\d{1,9}$/.test(longueur) || Number(longueur) > LIMITE_ACTION;
+}
+
+/**
  * Proxy (anciennement « middleware ») :
  * 1. adresses : le français n'a pas de préfixe ; « /fr/... » redirige vers l'adresse sans préfixe ;
  * 2. langue : « /en/... » d'une page traduite est réécrit vers la même route, avec la langue dans l'en-tête
  *    x-runax-langue (lib/i18n/pages.ts) ; une langue non servie ou une page non traduite n'est pas réécrite et répond
  *    404. L'en-tête est toujours posé ici, d'après l'adresse : une valeur envoyée par le navigateur est écrasée ;
- * 3. sécurité : politique CSP stricte avec un nonce unique par requête (aucun script ni style inline sans nonce).
+ * 3. sécurité : politique CSP stricte avec un nonce unique par requête (aucun script ni style inline sans nonce) ;
+ * 4. taille : un envoi trop grand est refusé avant d'être lu.
  */
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (corpsActionTropGrand(request)) {
+    return new NextResponse('Corps trop volumineux.', {
+      status: 413,
+      headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+    });
+  }
 
   if (pathname === '/fr' || pathname.startsWith('/fr/')) {
     const url = request.nextUrl.clone();
@@ -57,6 +79,11 @@ export function proxy(request: NextRequest) {
     response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
   }
   response.headers.set('Content-Security-Policy', csp);
+  response.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  if (/^\/(?:en\/)?(?:mon-espace|administration|compte)(?:\/|$)/.test(pathname)) {
+    response.headers.set('Cache-Control', 'private, no-store');
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
   return response;
 }
 

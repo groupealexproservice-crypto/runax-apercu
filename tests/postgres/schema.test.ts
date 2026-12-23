@@ -198,7 +198,7 @@ decrireSiPostgres('contraintes du schéma PostgreSQL', () => {
       constraint: 'consentements_retrait_apres_accord',
     });
     await expect(accord('k6', 'publicite')).rejects.toMatchObject({ code: '23514' });
-    // Langue du texte lu (migration 0009) : le français ou l'anglais, toujours donnée ; la colonne n'a pas de valeur
+    // Langue du texte lu (migration 0018) : le français ou l'anglais, toujours donnée ; la colonne n'a pas de valeur
     // par défaut, une écriture qui l'oublierait est refusée.
     const retrait = '2026-12-14T10:00:00.000Z';
     await accord('k7', 'sante', retrait, 'en');

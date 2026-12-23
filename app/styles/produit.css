@@ -1,0 +1,335 @@
+/* Écrans du produit : accueil, espace athlète, espace coach. Couleurs : jetons de base.css, dans les deux thèmes. */
+
+.blocs-seance {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.bloc {
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-weight: 700;
+}
+.bloc--echauffement {
+  background: var(--vert-fond);
+  color: var(--vert-texte);
+}
+.bloc--corps {
+  background: var(--orange-fond);
+  color: var(--orange-texte);
+}
+.bloc--recup {
+  background: var(--bleu-fond);
+  color: var(--bleu-texte);
+}
+.trace-carte {
+  width: 100%;
+  height: auto;
+  background: var(--graphite-3);
+  color: var(--accent);
+  border-radius: 16px;
+  margin: 12px 0;
+}
+/* Espace coach : la liste des athlètes à gauche, la personne choisie à droite ; l'une sous l'autre sur un petit écran. */
+.cockpit {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: var(--sp-6);
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .cockpit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* La semaine y tient dans une colonne étroite : une ligne par jour, à toutes les largeurs. */
+.cockpit .semaine-exemple {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.cockpit .semaine-exemple li {
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: baseline;
+  min-height: 0;
+  border-top: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+}
+.cockpit .semaine-exemple li[data-repos] {
+  border-left-color: var(--line-2);
+}
+
+.telephone {
+  width: min(100%, 320px);
+  margin-inline: auto;
+  border: 10px solid var(--line-2);
+  border-radius: 36px;
+  background: var(--graphite-1);
+  padding: 18px 14px 22px;
+}
+.telephone__barre {
+  width: 92px;
+  height: 8px;
+  margin: 0 auto 14px;
+  border-radius: 999px;
+  background: var(--line-2);
+}
+.telephone__titre {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1;
+  text-transform: uppercase;
+  margin: 12px 0;
+}
+
+.semaine-jours {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+.semaine-jours li {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.semaine-jours .pastille {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.semaine-jours .pastille--couru {
+  background: var(--ok-vif);
+}
+.semaine-jours .jour--aujourdhui {
+  color: var(--ink);
+}
+.semaine-jours .jour--aujourdhui .lettre {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--inverse);
+  color: var(--inverse-text);
+}
+
+.chiffre,
+.num,
+.carte-sortie__chiffres dd,
+.table-charge td {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+.seance-jour {
+  background: var(--graphite-2);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 18px;
+}
+.seance-jour h2 {
+  font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem);
+}
+/* Le surtitre et son titre se lisent ensemble : pas l'écart de deux sections. */
+.seance-jour > .kicker + h2 {
+  margin-top: var(--sp-1);
+}
+.chiffre--grand {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.volume-piste {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--graphite-1);
+  overflow: hidden;
+}
+.volume-piste span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.badge-rpe {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--graphite-1);
+  color: var(--ink);
+}
+.badge-rpe--haut {
+  background: var(--orange-fond);
+  color: var(--orange-texte);
+}
+.badge-rpe--ok {
+  background: var(--vert-fond);
+  color: var(--vert-texte);
+}
+
+.histo {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  margin: 12px 0 20px;
+  background: var(--graphite-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.histo rect {
+  fill: var(--accent);
+}
+.histo text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.pastille-statut {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.pastille-statut::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ok-vif);
+}
+.pastille-statut--ambre::before {
+  background: var(--warn);
+}
+
+.espace {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+/* Un contenu large (tableau, dessin) défile dans sa page au lieu d'élargir l'écran. */
+.espace__page {
+  min-width: 0;
+}
+.menu-espace ul {
+  gap: 4px;
+}
+.menu-espace a {
+  gap: 8px;
+  font-weight: 700;
+}
+.menu-espace svg {
+  width: 18px;
+  height: 18px;
+}
+.menu-plus {
+  margin-top: 8px;
+}
+.menu-plus summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+@media (max-width: 860px) {
+  body:has(.espace) {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  /* Alex reste en bas à droite, au-dessus des onglets fixés au bord de l'écran. */
+  body:has(.espace) .alex-fab {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  body:has(.espace) .alex-panel {
+    bottom: calc(144px + env(safe-area-inset-bottom));
+    max-height: min(620px, calc(100vh - 190px));
+  }
+  .espace__menu {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+    background: var(--graphite-0);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* Chaque onglet a la largeur de son nom, puis une part égale du reste : à 320 px, cinq colonnes égales seraient plus
+     étroites que « Performance ». */
+  .menu-espace ul {
+    flex-wrap: nowrap;
+    padding: 6px 8px;
+  }
+  .menu-espace li {
+    flex: 1 1 auto;
+  }
+  .menu-espace a {
+    flex-direction: column;
+    justify-content: center;
+    width: 100%;
+    min-height: 52px;
+    padding: 4px 2px;
+    white-space: nowrap;
+    font-size: 0.68rem;
+    border-radius: 12px;
+  }
+  .menu-plus {
+    display: none;
+  }
+  .espace-plus-mobile {
+    display: block;
+  }
+  .espace-plus-mobile ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--sp-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .espace-plus-mobile a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 4px;
+  }
+}
+
+@media (min-width: 861px) {
+  .espace {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    padding-bottom: var(--sp-8);
+  }
+  .espace__menu {
+    border-bottom: 0;
+    border-right: 1px solid var(--line);
+    min-height: calc(100vh - var(--header-h));
+  }
+  .espace__menu .wrap {
+    width: auto;
+    padding: 18px 12px;
+  }
+  .menu-espace ul {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .menu-espace a {
+    width: 100%;
+  }
+  .espace-plus-mobile {
+    display: none;
+  }
+}

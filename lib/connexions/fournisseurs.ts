@@ -9,10 +9,13 @@
  * (lib/i18n/textes/reglages.ts) ; seuls les noms de marque, qui ne se traduisent pas, restent ici.
  */
 
-export type EtatConnexion = 'disponible' | 'en_attente' | 'non_prevu';
+export type EtatConnexion = 'disponible' | 'non_connecte' | 'non_prevu';
 
-/** Description d'un fournisseur : la sienne, ou celle qui vaut pour tous ceux qui attendent une approbation. */
-export type TexteFournisseur = 'fichier' | 'strava' | 'approbation';
+/**
+ * Description d'un fournisseur : la sienne, celle de tous ceux qui demandent un accès partenaire, ou celle des données
+ * de santé du téléphone, que seule une application native peut lire (il n'y en a pas).
+ */
+export type TexteFournisseur = 'fichier' | 'strava' | 'partenaire' | 'applicationNative';
 
 export interface FournisseurConnexion {
   id: string;
@@ -24,9 +27,12 @@ export interface FournisseurConnexion {
 
 export const FOURNISSEURS: readonly FournisseurConnexion[] = [
   { id: 'fichier', marque: null, etat: 'disponible', texte: 'fichier' },
-  { id: 'strava', marque: 'Strava', etat: 'en_attente', texte: 'strava' },
-  { id: 'garmin', marque: 'Garmin Connect', etat: 'en_attente', texte: 'approbation' },
-  { id: 'coros', marque: 'COROS', etat: 'en_attente', texte: 'approbation' },
-  { id: 'polar', marque: 'Polar', etat: 'en_attente', texte: 'approbation' },
-  { id: 'suunto', marque: 'Suunto', etat: 'en_attente', texte: 'approbation' },
+  { id: 'strava', marque: 'Strava', etat: 'non_connecte', texte: 'strava' },
+  { id: 'garmin', marque: 'Garmin Connect', etat: 'non_connecte', texte: 'partenaire' },
+  { id: 'coros', marque: 'COROS', etat: 'non_connecte', texte: 'partenaire' },
+  { id: 'polar', marque: 'Polar', etat: 'non_connecte', texte: 'partenaire' },
+  { id: 'suunto', marque: 'Suunto', etat: 'non_connecte', texte: 'partenaire' },
+  { id: 'healthkit', marque: 'Apple HealthKit', etat: 'non_prevu', texte: 'applicationNative' },
+  { id: 'health-connect', marque: 'Android Health Connect', etat: 'non_prevu', texte: 'applicationNative' },
+  { id: 'fitbit', marque: 'Fitbit', etat: 'non_connecte', texte: 'partenaire' },
 ];

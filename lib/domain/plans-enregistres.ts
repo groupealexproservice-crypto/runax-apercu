@@ -71,12 +71,22 @@ function canonique(valeur: unknown): string {
   );
 }
 
+/** Ce que la personne ou son coach ajoutent après l'enregistrement : le générateur ne l'écrit pas. */
+const AJOUTS_AU_PLAN = ['version', 'seancesStructurees', 'proposition'] as const;
+
+function sansAjouts(plan: PlanGenere): PlanGenere {
+  const genere = { ...plan };
+  for (const cle of AJOUTS_AU_PLAN) delete genere[cle];
+  return genere;
+}
+
 /**
  * Plan enregistré montré dans la langue de la page. Le plan est gardé en français, tel que généré à l'enregistrement :
  * un instantané. Dans une autre langue, il est régénéré à partir de ses paramètres, seulement si le générateur
  * d'aujourd'hui redonne exactement cet instantané en français et si le titre est celui de ces paramètres (suivi des
- * mentions « (copie) ») : la traduction montre alors le même plan, séance pour séance. Sinon (le générateur a changé
- * depuis l'enregistrement), l'instantané est montré tel quel, en français.
+ * mentions « (copie) ») : la traduction montre alors le même plan, séance pour séance. La version, les séances à
+ * répétitions et la proposition d'allure ne viennent pas du générateur : elles sont ignorées par la comparaison et
+ * gardées. Sinon (le générateur a changé depuis l'enregistrement), l'instantané est montré tel quel, en français.
  */
 export function planDansLaLangue(enregistre: PlanEnregistre, langue: Locale): PlanMontre {
   const telQuel: PlanMontre = { titre: enregistre.titre, plan: enregistre.plan, langue: defaultLocale };
@@ -88,10 +98,10 @@ export function planDansLaLangue(enregistre: PlanEnregistre, langue: Locale): Pl
     const mentions = enregistre.titre.slice(base.length);
     const copies = mentions.length / MENTION_COPIE.fr.length;
     if (!Number.isInteger(copies) || mentions !== MENTION_COPIE.fr.repeat(copies)) return telQuel;
-    if (canonique(genererPlan(parametres)) !== canonique(enregistre.plan)) return telQuel;
+    if (canonique(genererPlan(parametres)) !== canonique(sansAjouts(enregistre.plan))) return telQuel;
     return {
       titre: titreDuPlan(parametres, langue) + MENTION_COPIE[langue].repeat(copies),
-      plan: genererPlan(parametres, langue),
+      plan: { ...enregistre.plan, ...genererPlan(parametres, langue) },
       langue,
     };
   } catch {

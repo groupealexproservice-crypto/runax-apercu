@@ -10,7 +10,7 @@ function normaliser(texte: string): string {
 }
 
 /**
- * Alex, assistant automatique de RUNAX. Il n'est jamais un coach ni un professionnel de santé.
+ * Alex, assistant automatique de BENEX ATHLETIC. Il n'est jamais un coach ni un professionnel de santé.
  * Désactivé par défaut (ALEX_ENABLED=false) : sans activation, il ne fait qu'une recherche de pages,
  * sans intelligence artificielle et sans conseil.
  */
@@ -43,7 +43,7 @@ export function AlexPanel({ enabled }: { enabled: boolean }) {
       >
         <span className="alex-fab__dot" aria-hidden="true" />
         {t('alex.fab')}
-        <small>{enabled ? t('alex.subtitle') : t('alex.soon')}</small>
+        {enabled ? <small>{t('alex.subtitle')}</small> : null}
       </button>
 
       {ouvert ? (

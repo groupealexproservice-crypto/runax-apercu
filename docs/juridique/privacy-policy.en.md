@@ -1,32 +1,32 @@
-# RUNAX Privacy Policy — draft
+# BENEX ATHLETIC Privacy Policy — draft
 
 > **Draft for review by a lawyer. Do not publish as is.**
 > Working version of December 13, 2026, written from what the code does (see "Sources in the code" at the end).
-> Passages marked `[TO BE COMPLETED: …]` are for RUNAX to fill in; "Note for the lawyer" flags a choice to be made.
+> Passages marked `[TO BE COMPLETED: …]` are for BENEX ATHLETIC to fill in; "Note for the lawyer" flags a choice to be made.
 > The page published on the site (`/legal/confidentialite`, French only) remains the current short version until this
 > text is adopted. French version: `politique-confidentialite.fr.md`, which prevails. Screen names are translated; the
 > site is currently in French only.
 
 ## 1. Who is responsible for your data
 
-RUNAX is a running platform: learning, tools, training log, community and coaching.
+BENEX ATHLETIC is a running platform: learning, tools, training log, community and coaching.
 
-- Controller: `[TO BE COMPLETED: legal name of the business that operates RUNAX, legal form, address, Quebec
+- Controller: `[TO BE COMPLETED: legal name of the business that operates BENEX ATHLETIC, legal form, address, Quebec
 enterprise number (NEQ)]`.
 - Person in charge of the protection of personal information: `[TO BE COMPLETED: name and title]`, reachable at
   `[TO BE COMPLETED: email address]`. On the site, these two values come from the `PRIVACY_OFFICER_NAME` and
   `PRIVACY_OFFICER_EMAIL` variables; while they are empty, the page says "to be appointed".
 - General contact address: `[TO BE COMPLETED: CONTACT_EMAIL]`.
 
-> **Note for the lawyer**: if RUNAX targets people in the European Union or the United Kingdom, state whether a
+> **Note for the lawyer**: if BENEX ATHLETIC targets people in the European Union or the United Kingdom, state whether a
 > representative is required (GDPR, Article 27; UK GDPR, Article 27) and name them here.
 
 ## 2. Who this policy applies to
 
-It applies to the RUNAX site and its installable app (the same thing, opened from the home screen of a phone or a
-computer), whether or not you have an account. It does not apply to other businesses' sites that RUNAX links to.
+It applies to the BENEX ATHLETIC site and its installable app (the same thing, opened from the home screen of a phone or a
+computer), whether or not you have an account. It does not apply to other businesses' sites that BENEX ATHLETIC links to.
 
-No RUNAX app is published on the App Store or Google Play.
+No BENEX ATHLETIC app is published on the App Store or Google Play.
 
 ## 3. What we collect, why, and on what basis
 
@@ -58,31 +58,37 @@ We only collect what serves a feature you use. The table says why, and on what l
 - No advertising, no audience measurement tool, no tracking pixel.
 - No sale, rental or exchange of your data.
 - No profiling, no automatic recommendation of content or people.
-- No automated decision: every content removal is decided by a person on the RUNAX team.
+- No automated decision: every content removal is decided by a person on the BENEX ATHLETIC team.
 - No artificial intelligence is applied to your data. The Alex assistant, when shown, only searches the site's pages,
   in your browser; it receives no data from your account.
-- No GPS position is collected: the site cannot ask for your device's location, and there is no live tracking.
+- No GPS position is sent to us. Live tracking asks for the device location only after you explicitly allow it. Only a
+  drawing of the route, made in your browser and with no latitude or longitude, may be kept.
 - No payment data: payment is not enabled.
 - No watch or third-party app is connected (Strava, Garmin or other). If a Strava connection is ever opened, its data
   will neither be shown to other members nor used by artificial intelligence, including data derived from it.
-- No photo or file is uploaded to RUNAX.
+- No photo is uploaded. A watch file is not kept: it is read in the browser, then dropped.
 
 ## 5. Watch files and GPS positions
 
-GPX, TCX and FIT files you open in the "Import an activity" tool are read **in your browser**. Neither the file, nor
-the track, nor any position is sent to RUNAX.
+GPX, TCX and FIT files you open in the "Import an activity" tool are read **in your browser**. Live
+tracking asks for the location only if you allow it. Neither the file nor any latitude or longitude is sent to
+BENEX ATHLETIC.
 
 - Before the first import, you choose whether the file's GPS positions may be used for the calculation (distance, pace
   per kilometre, elevation profile, outline). Nothing is ticked in advance. Without your consent, no position goes into
   a calculation or a display: the distance then comes from the totals recorded by the watch, or you type it.
-- The outline shown, without a background map, hides the start and end of the track (200 m by default; you can choose
+- The outline shown in the tool, without a background map, hides the start and end of the track (200 m by default; you can choose
   nothing, 500 m or 1 km) and the privacy zones you create around the start or end of a file (your home, for
   example). The centre of a zone is shifted at random so as not to reveal the exact place.
-- Your choice and your zones stay in this browser; you erase them from the tool.
-- If you save the activity, only the date, title, distance, duration and elevation gain are sent, plus the heart rate
-  if your "health data" consent is active.
+- Your choice and your zones stay in this browser; you erase them from the tool. Zones are not sent.
+- If you save an activity with its positions, your browser turns them into a drawing of the route, without coordinates,
+  without the first and last 200 metres and without your privacy zones; only this drawing is sent and kept. A track of
+  600 m or less gives no drawing. The shape of the drawing may still let someone who knows the place recognize it: you
+  can delete it without deleting the activity. Heart rate is sent only if your "health data" consent is active.
+- The drawing can be read by you, by the coach of an active follow-up, and by the BENEX ATHLETIC team. Each team read
+  is written to the decision log, without a coordinate.
 
-Zones only protect what RUNAX displays: a file you share elsewhere keeps all its positions.
+Zones only protect what BENEX ATHLETIC displays: a file you share elsewhere keeps all its positions.
 
 ## 6. Cookies and storage in your browser
 
@@ -102,14 +108,14 @@ non-essential tool will only load after your consent.
 
 ## 7. Who sees your data
 
-| Who                             | What they see                                                                                                                                 |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Someone without an account      | No member activity, no profile, no comment                                                                                                    |
-| Signed-in members               | The activities you share, your comments and kudos, and your profile if it is public. Nothing, either way, if one of you has blocked the other |
-| A coach who follows you         | Your username and the programmes they wrote for you. Not your profile, your activities or your email                                          |
-| The RUNAX team (administration) | Reports, shared activities and comments; a private activity only if it is the subject of an open report                                       |
-| Nobody but you                  | Your heart rate, your private activities, your plans, your email, your consents                                                               |
-| Our processors (section 8)      | The data they host or transmit for us, with no right to use it for themselves                                                                 |
+| Who                                      | What they see                                                                                                                                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Someone without an account               | No member activity, no profile, no comment                                                                                                                                                        |
+| Signed-in members                        | The activities you share, your comments and kudos, and your profile if it is public. Nothing, either way, if one of you has blocked the other                                                     |
+| A coach who follows you                  | Your username, programmes, logged sessions (date, distance, duration, effort), recovery notes you enter, and the track drawing if one was kept. Not your email, heart rate, latitude or longitude |
+| The BENEX ATHLETIC team (administration) | Reports, shared activities and comments; a private activity only if it is the subject of an open report. Reading a track is written to the log                                                    |
+| Nobody but you                           | Your heart rate, your plans, your email, your consents                                                                                                                                            |
+| Our processors (section 8)               | The data they host or transmit for us, with no right to use it for themselves                                                                                                                     |
 
 An activity is private by default, and so is your profile. Sharing an activity requires an action on your part, and
 your address must be confirmed to share or comment. Community pages are not offered to search engines.
@@ -121,7 +127,7 @@ the time allowed to appeal, so that it can be given back to you. The person who 
 
 ## 8. Processors and hosting location
 
-RUNAX has no provider yet: the service is not online. What is planned:
+BENEX ATHLETIC has no provider yet: the service is not online. What is planned:
 
 | Service             | Planned provider                      | Planned location    |
 | ------------------- | ------------------------------------- | ------------------- |
@@ -130,7 +136,7 @@ RUNAX has no provider yet: the service is not online. What is planned:
 | Sending emails      | Amazon SES, Canada (Central) region   | Montreal (Canada)   |
 | Backup copies       | `[TO BE COMPLETED]`                   | Montreal (Canada)   |
 
-Each provider will be bound by a contract that requires it to protect your data and use it only for RUNAX.
+Each provider will be bound by a contract that requires it to protect your data and use it only for BENEX ATHLETIC.
 
 > **Note for the lawyer**: before any communication of personal information outside Quebec, Law 25 (s. 17) requires a
 > privacy impact assessment; to be done for each provider. For people in the European Union, check the basis for
@@ -165,7 +171,7 @@ long as its author's account exists, to allow an appeal and an answer to an acce
 - your data may remain in the encrypted backup copies until their rotation. If a copy is restored, the deletion of
   your account is applied again before the service resumes.
 
-> **Note for the lawyer**: these durations are proposals. No inactive account is deleted today; RUNAX must decide
+> **Note for the lawyer**: these durations are proposals. No inactive account is deleted today; BENEX ATHLETIC must decide
 > whether to do so, after what delay and with what notice.
 
 ## 10. How we protect your data
@@ -213,7 +219,7 @@ United Kingdom, to the data protection authority of your country.
 
 ## 12. Minimum age
 
-RUNAX is not intended for children. The minimum age to create an account depends on your country or region of
+BENEX ATHLETIC is not intended for children. The minimum age to create an account depends on your country or region of
 residence, from 13 to 16 (14 in Quebec). No parental consent is provided for: a person under the minimum age cannot
 create an account. Details are in the rules for minors (`minors-policy.en.md`).
 

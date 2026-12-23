@@ -58,6 +58,13 @@ vi.mock('@/lib/serveur/coaching', () => ({
   terminerAffectationParEquipe: serveur('terminerAffectation'),
   terminerMonCoaching: serveur('terminer'),
 }));
+vi.mock('@/lib/serveur/pilotage', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/serveur/pilotage')>()),
+  deciderAlerte: async (...parametres: unknown[]) => {
+    await serveur('deciderAlerte')(...parametres);
+    return { affectationId: 'suivi-test', athleteId: 'athlete-test' };
+  },
+}));
 vi.mock('next/cache', () => ({ revalidatePath: (chemin: string) => void etat.rafraichies.push(chemin) }));
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
@@ -68,6 +75,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
 
 const { contesterUneDecision } = await import('@/lib/actions/moderation');
 const { changerStatutProgrammeCoach, enregistrerProgrammeCoach } = await import('@/lib/actions/coaching');
+const { deciderAlerteCoach } = await import('@/lib/actions/pilotage');
 const { ErreurMetier } = await import('@/lib/serveur/erreurs');
 
 function formulaire(champs: Record<string, string>): FormData {
@@ -144,8 +152,8 @@ describe('« Modération » : contester une décision dans la langue de la page'
 
   it('la contestation part telle qu’écrite, puis la page confirme l’envoi dans sa langue', async () => {
     for (const [langue, envoyee] of [
-      ['fr', 'Contestation envoyée. L’équipe RUNAX l’examinera et vous répondra sur cette page.'],
-      ['en', 'Appeal sent. The RUNAX team will review it and answer you on this page.'],
+      ['fr', 'Contestation envoyée. L’équipe BENEX ATHLETIC l’examinera et vous répondra sur cette page.'],
+      ['en', 'Appeal sent. The BENEX ATHLETIC team will review it and answer you on this page.'],
     ] as const) {
       etat.langue = langue;
       expect(await contesterUneDecision({}, contestation(TEXTE)), langue).toEqual({ reussi: true, message: envoyee });
@@ -354,5 +362,65 @@ describe('espace coach : rédiger et publier dans la langue de la page', () => {
     etat.erreur = new Error('panne imprévue');
     await expect(changerStatutProgrammeCoach({}, statut('publie'))).rejects.toThrow(/^panne imprévue$/);
     await expect(enregistrerProgrammeCoach({}, creation())).rejects.toThrow(/^panne imprévue$/);
+  });
+});
+
+describe('espace coach : décider d’une alerte dans la langue de la page', () => {
+  const decision = (choix: string, note = '') => formulaire({ alerteId: 'alerte-test', decision: choix, note });
+
+  it('session fermée ou décision inconnue : la réponse suit la langue, et rien n’est décidé', async () => {
+    for (const [langue, connexion, inconnue] of [
+      ['fr', 'Connectez-vous pour continuer.', 'Décision inconnue.'],
+      ['en', 'Sign in to continue.', 'Unknown decision.'],
+    ] as const) {
+      etat.langue = langue;
+      etat.usager = null;
+      expect(await deciderAlerteCoach({}, decision('validee')), langue).toEqual({ message: connexion });
+      etat.usager = { id: 'coach-test', estAdmin: false };
+      expect(await deciderAlerteCoach({}, decision('supprimee')), langue).toEqual({ message: inconnue });
+    }
+    expect(etat.appels).toEqual([]);
+  });
+
+  it('valider ou ignorer ramène au suivi, dans la langue, avec l’avis de la décision ; ajuster ouvre le fil', async () => {
+    etat.usager = { id: 'coach-test', estAdmin: false };
+    for (const [langue, prefixe] of [
+      ['fr', ''],
+      ['en', '/en'],
+    ] as const) {
+      etat.langue = langue;
+      const suivi = `${prefixe}/mon-espace/coach/athletes/suivi-test`;
+      expect(await retour(deciderAlerteCoach({}, decision('validee')))).toBe(`${suivi}?avis=alerte-validee`);
+      expect(await retour(deciderAlerteCoach({}, decision('ignoree', 'Hors sujet')))).toBe(
+        `${suivi}?avis=alerte-ignoree`,
+      );
+      expect(await retour(deciderAlerteCoach({}, decision('ajustee')))).toMatch(
+        /\/mon-espace\/messages\/athlete-test\?brouillon=1$/,
+      );
+    }
+    expect(etat.appels.slice(0, 3)).toEqual([
+      ['deciderAlerte', 'coach-test', 'alerte-test', 'validee', ''],
+      ['deciderAlerte', 'coach-test', 'alerte-test', 'ignoree', 'Hors sujet'],
+      ['deciderAlerte', 'coach-test', 'alerte-test', 'ajustee', ''],
+    ]);
+    // Le suivi, la liste des athlètes et le poste de la personne sont relus.
+    expect(new Set(etat.rafraichies)).toEqual(
+      new Set(['/mon-espace/coach/athletes/suivi-test', '/mon-espace/coach', '/mon-espace/pilotage']),
+    );
+  });
+
+  it('un refus du serveur est rendu dans la langue de la page ; une panne n’est pas maquillée', async () => {
+    etat.usager = { id: 'coach-test', estAdmin: false };
+    for (const [langue, refus] of [
+      ['fr', 'Cette alerte est déjà décidée. Rechargez la page.'],
+      ['en', 'This alert already has a decision. Reload the page.'],
+    ] as const) {
+      etat.langue = langue;
+      etat.erreur = ErreurMetier.traduite('coaching.alert.alreadyDecided');
+      expect(await deciderAlerteCoach({}, decision('validee')), langue).toEqual({ message: refus });
+    }
+    etat.erreur = new Error('panne simulée');
+    await expect(deciderAlerteCoach({}, decision('validee'))).rejects.toThrow('panne simulée');
+    expect(etat.rafraichies).toEqual([]);
   });
 });

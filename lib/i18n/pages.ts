@@ -31,8 +31,8 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/legal/conditions',
     '/legal/avertissement-sante',
     '/legal/licences',
-    // Rubrique RUNAX (docs/decisions.md, « Rubrique RUNAX en anglais ») : l'abonnement et le plan du site ont leurs
-    // textes dans lib/i18n/textes ; les questions fréquentes et le contact, dans lib/contenu/runax-en.ts. La page
+    // Rubrique de la marque (docs/decisions.md, « Rubrique RUNAX en anglais ») : l'abonnement et le plan du site ont
+    // leurs textes dans lib/i18n/textes ; les questions fréquentes et le contact, dans lib/contenu/runax-en.ts. La page
     // Athlète et coach n'est pas traduite : son palmarès attend la validation du coach.
     '/abonnement',
     '/faq',
@@ -66,10 +66,12 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/apprendre/cours/echauffement-et-retour-au-calme',
     '/apprendre/methodes-du-monde',
     '/videos',
-    // Rubrique Santé (docs/decisions.md, « Santé en anglais ») : la page de la rubrique et ses quatre fiches dans
-    // lib/contenu/sante-en.ts. Information générale, jamais un diagnostic ; deux fiches gardent la mention « à valider
-    // par un kinésithérapeute ».
+    // Rubrique Santé (docs/decisions.md, « Santé en anglais ») : la page de la rubrique, la nutrition, le réseau de
+    // professionnels (vide) et ses quatre fiches dans lib/contenu/sante-en.ts. Information générale, jamais un
+    // diagnostic ; deux fiches gardent la mention « à valider par un kinésithérapeute ».
     '/sante',
+    '/sante/nutrition',
+    '/reseau-professionnels',
     '/sante/prevenir-les-blessures',
     '/sante/recuperation-et-auto-massage',
     '/sante/mobilite',
@@ -89,6 +91,8 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace',
     '/mon-espace/sorties',
     '/mon-espace/sorties/nouvelle',
+    // Suivi en direct d'une sortie : textes dans lib/i18n/textes/suivi.ts.
+    '/mon-espace/sorties/direct',
     '/mon-espace/sorties/[id]',
     '/mon-espace/sorties/[id]/modifier',
     // Mon espace, 2e partie (docs/decisions.md, « Mon espace en anglais, deuxième partie ») : profil, connexions et
@@ -119,6 +123,15 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace/moderation',
     '/mon-espace/coach',
     '/mon-espace/coach/athletes/[id]',
+    '/espaces',
+    '/espaces/athlete',
+    '/espaces/pro',
+    '/espaces/admin',
+    '/espaces/ai',
+    '/espaces/academy',
+    '/espaces/communaute',
+    '/espaces/camps',
+    '/espaces/performance',
   ],
 };
 

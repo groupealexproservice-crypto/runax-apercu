@@ -108,7 +108,7 @@ describe('avis d’incident : courriel', () => {
     }
   });
 
-  it('cite la personne responsable quand elle est désignée, sinon le contact de RUNAX', () => {
+  it('cite la personne responsable quand elle est désignée, sinon le contact de BENEX ATHLETIC', () => {
     const avis = texte('Texte de test');
     const avecResponsable = composerCourriel('avis-incident', 'en', {
       ...variables,
@@ -116,14 +116,14 @@ describe('avis d’incident : courriel', () => {
       responsable: 'Responsable de test, vie-privee@example.test',
     }).texte;
     expect(avecResponsable).toContain(
-      'write to the person in charge of the protection of personal information at RUNAX:\nResponsable de test, vie-privee@example.test',
+      'write to the person in charge of the protection of personal information at BENEX ATHLETIC:\nResponsable de test, vie-privee@example.test',
     );
     expect(avecResponsable).not.toContain(variables.contact);
     const sansResponsable = composerCourriel('avis-incident', 'en', { ...variables, avis, responsable: '' }).texte;
-    expect(sansResponsable).toContain(`write to the RUNAX team:\n${variables.contact}`);
+    expect(sansResponsable).toContain(`write to the BENEX ATHLETIC team:\n${variables.contact}`);
   });
 
-  it('refuse de composer un avis sans texte, ou sans moyen de joindre RUNAX', () => {
+  it('refuse de composer un avis sans texte, ou sans moyen de joindre BENEX ATHLETIC', () => {
     expect(() => composerCourriel('avis-incident', 'fr', variables)).toThrow('variable avis manquante');
     expect(() => composerCourriel('avis-incident', 'fr', { pseudo: 'test-gabarit', avis: texte('Texte') })).toThrow(
       'contact',

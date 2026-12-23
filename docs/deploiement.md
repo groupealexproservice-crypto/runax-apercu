@@ -22,20 +22,19 @@ La liste complète et ordonnée (décider, faire relire, acheter, configurer, v�
 
 ## Domaine
 
-Sur cette branche, le nom reste **RUNAX** (décision du 13 décembre 2026) et seule l'extension du domaine change
-(`runax.<extension>`), choisie à la mise en ligne. **À confirmer avant d'acheter un domaine** : `main` porte un autre
-nom depuis le 19 décembre (`docs/mise-en-ligne.md`, point 1.1). Aucun domaine n'est écrit en dur dans le code :
+Le nom public est **BENEX ATHLETIC** ; le nom de domaine reste à choisir (`docs/mise-en-ligne.md`, point 1.1). Aucun
+domaine n'est écrit en dur dans le code :
 
-- `NEXT_PUBLIC_SITE_URL` : adresse publique, protocole et hôte seulement (par exemple `https://www.runax.<extension>`).
+- `NEXT_PUBLIC_SITE_URL` : adresse publique, protocole et hôte seulement (par exemple `https://www.<domaine>`).
   Elle sert aux URL canoniques, au sitemap, au robots.txt, aux données structurées et aux en-têtes de sécurité
   (`proxy.ts`). Elle est lue au démarrage du serveur (`lib/config.ts`) et toutes les pages sont rendues à la demande,
   `robots.txt` et `sitemap.xml` compris : **un changement de domaine demande un redémarrage, pas un nouveau build**.
 - En production (`RUNAX_ENVIRONNEMENT=production`), le serveur refuse de démarrer si cette adresse est absente, n'est pas
   en `https` ou ne désigne pas un nom de domaine (ni `localhost`, ni une adresse IP) : `lib/plateforme.ts`.
 - `RUNAX_DOMAINE_PRINCIPAL` : seulement si le site est servi depuis un sous-domaine autre que `www` (par exemple
-  `app.runax.<extension>`). Sinon, le domaine principal est l'hôte de l'adresse publique, sans `www.`.
+  `app.<domaine>`). Sinon, le domaine principal est l'hôte de l'adresse publique, sans `www.`.
 - Courriels : l'expéditeur (`RUNAX_COURRIEL_EXPEDITEUR`) doit être sur un sous-domaine dédié du domaine principal, par
-  exemple `RUNAX <ne-pas-repondre@courriel.runax.<extension>>` ; le domaine principal et l'hôte du site sont refusés
+  exemple `BENEX ATHLETIC <ne-pas-repondre@courriel.<domaine>>` ; le domaine principal et l'hôte du site sont refusés
   (décision D16). Les enregistrements SPF, DKIM et DMARC de ce sous-domaine sont à créer avec l'accord écrit (DNS).
 - Les exemples du dépôt utilisent `runax.example`, un domaine réservé aux exemples qui ne peut appartenir à personne.
 
@@ -70,7 +69,7 @@ serveur de démarrer.
   « Mon espace en anglais, quatrième partie », « Mon espace en anglais, cinquième partie » et « Échanges entre membres
   en anglais ».
 - Chaque accord garde la langue du texte lu, que l'anglais soit servi ou non : avec PostgreSQL, appliquer la migration
-  0009 (`npm run db:migrer`, section « Base PostgreSQL ») avant de démarrer cette version ; le serveur refuse de
+  0018 (`npm run db:migrer`, section « Base PostgreSQL ») avant de démarrer cette version ; le serveur refuse de
   démarrer sur une base qui ne l'a pas.
 
 ## Données des comptes et du journal

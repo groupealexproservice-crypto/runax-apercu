@@ -43,6 +43,8 @@ export const DUREE_JETON_MS: Record<TypeJeton, number> = {
   verification: VALIDITE_LIEN_MINUTES.verification * MINUTE,
   'changement-adresse': VALIDITE_LIEN_MINUTES['changement-adresse'] * MINUTE,
   'retablissement-adresse': VALIDITE_LIEN_MINUTES['retablissement-adresse'] * MINUTE,
+  // Défi après un mot de passe juste : cinq minutes, sans courriel.
+  'second-facteur': 5 * MINUTE,
 };
 
 /** Au-delà, un message resté en file n'est plus envoyé : un lien demandé il y a longtemps n'a plus de sens. */
@@ -179,6 +181,7 @@ export async function reinitialiserMotDePasse(
       await d.jetons.supprimerNonUtilises(usager.id, 'changement-adresse');
     }
     await d.sessions.supprimerDe(usager.id);
+    await d.jetons.supprimerNonUtilises(usager.id, 'second-facteur');
     await mettreEnFile(d, usager.id, 'mot-de-passe-modifie', maintenant);
   });
 }
@@ -219,6 +222,7 @@ export async function changerMotDePasse(
       expireLe: new Date(maintenant.getTime() + DUREE_SESSION_MS).toISOString(),
     });
     await d.jetons.supprimerNonUtilises(usagerId, 'reinitialisation');
+    await d.jetons.supprimerNonUtilises(usagerId, 'second-facteur');
     await mettreEnFile(d, usagerId, 'mot-de-passe-modifie', maintenant);
   });
   return { jeton };
@@ -360,10 +364,11 @@ export const MESSAGE_RETABLISSEMENT_IMPOSSIBLE = getT('fr')('account.errors.rest
  * rétablit cette adresse et choisit un nouveau mot de passe, puisque l'auteur du changement connaissait l'ancien.
  *
  * - L'adresse rétablie est confirmée : le lien prouve que la personne en reçoit les courriels.
- * - Toutes les sessions sont fermées ; le changement d'adresse en cours et les liens encore inutilisés cessent de
- *   servir, y compris les liens de rétablissement envoyés après celui-ci (vers une adresse plus récente), mais pas ceux
- *   envoyés avant : tant que son lien vaut, l'adresse la plus ancienne garde le dernier mot. L'auteur d'une suite de
- *   changements ne peut donc pas reprendre le compte avec le lien reçu à l'une de ses propres adresses.
+ * - Toutes les sessions sont fermées ; les défis de second facteur encore ouverts cessent de servir. Le changement
+ *   d'adresse en cours et les liens encore inutilisés cessent de servir, y compris les liens de rétablissement
+ *   envoyés après celui-ci (vers une adresse plus récente), mais pas ceux envoyés avant : tant que son lien vaut,
+ *   l'adresse la plus ancienne garde le dernier mot. L'auteur d'une suite de changements ne peut donc pas reprendre
+ *   le compte avec le lien reçu à l'une de ses propres adresses.
  * - Un avis sans lien part vers l'adresse remplacée. Pas de notification de mot de passe : elle partirait vers
  *   l'adresse de la personne qui vient de le choisir.
  * - Une réinitialisation ou un changement du mot de passe ne retire pas ce lien : l'auteur du changement, qui reçoit
@@ -389,7 +394,7 @@ export async function retablirAncienneAdresse(
       if (titulaire && titulaire.id !== usager.id) throw ErreurMetier.traduite('account.errors.restoreImpossible');
       await d.jetons.marquerUtilise(empreinte, instant);
       await d.jetons.supprimerNonUtilises(usager.id, 'retablissement-adresse', jeton.creeLe);
-      for (const type of ['reinitialisation', 'verification', 'changement-adresse'] as const) {
+      for (const type of ['reinitialisation', 'verification', 'changement-adresse', 'second-facteur'] as const) {
         await d.jetons.supprimerNonUtilises(usager.id, type);
       }
       const remplacee = usager.courriel === ancienne ? null : usager.courriel;

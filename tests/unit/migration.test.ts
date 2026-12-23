@@ -738,7 +738,7 @@ describe('écriture vers un fichier JSON', () => {
     expect(analyserDonnees(lu).problemes).toEqual([]);
   });
 
-  it('lit des accords d’avant leur langue (migration 0009) comme donnés sur le texte français, comme l’application', async () => {
+  it('lit des accords d’avant leur langue (migration 0018) comme donnés sur le texte français, comme l’application', async () => {
     const ancien = copie();
     expect(new Set(ancien.consentements.map((c: Brutes) => c.langue))).toEqual(new Set(['fr', 'en']));
     for (const c of ancien.consentements) delete c.langue;

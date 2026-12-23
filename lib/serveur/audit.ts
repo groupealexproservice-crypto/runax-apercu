@@ -43,12 +43,12 @@ export async function noterEvenement(
   return evenement;
 }
 
-/** Les décisions les plus récentes. Réservé à l'équipe RUNAX. */
+/** Les décisions les plus récentes. Réservé à l'équipe BENEX ATHLETIC. */
 export async function journalPourEquipe(
   vue: Vue,
   limite: number = LIMITE_JOURNAL,
   options?: OptionsStockage,
 ): Promise<EvenementAudit[]> {
-  if (!vue.estAdmin) throw new ErreurMetier('Accès réservé à l’équipe RUNAX.');
+  if (!vue.estAdmin) throw new ErreurMetier('Accès réservé à l’équipe BENEX ATHLETIC.');
   return stockageDe(options).lire((d) => d.audit.recents(limite));
 }

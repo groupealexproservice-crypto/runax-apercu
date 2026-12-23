@@ -1,13 +1,14 @@
 # Procédure : modération de la communauté
 
-> **Brouillon interne, à faire valider** par RUNAX et par le juriste. Écrit le 13 décembre 2026 à partir du code de la
+> **Brouillon interne, à faire valider** par BENEX ATHLETIC et par le juriste. Écrit le 13 décembre 2026 à partir du code de la
 > branche de travail. `docs/a-confirmer.md` demande qu'aucune modération ne soit ouverte sans procédure écrite : celle-ci
 > doit être adoptée, avec ses délais, avant l'ouverture de la communauté.
 
 ## 1. Ce qui peut être signalé et par qui
 
-- **Contenus** : une sortie partagée (titre et notes), un commentaire, un profil (pseudo et présentation). RUNAX ne
-  reçoit ni photo ni vidéo de membres ; il n'existe pas de messages privés.
+- **Contenus** : une sortie partagée (titre et notes), un commentaire, un profil (pseudo et présentation). BENEX ATHLETIC ne
+  reçoit ni photo ni vidéo de membres. Il n'existe pas de messagerie entre membres. Un fil de suivi Athlète ↔ Coach
+  existe : seules les personnes de l'affectation et l'équipe autorisée le lisent.
 - **Membres connectés** : bouton « Signaler », avec un motif (contenu inapproprié ou offensant, harcèlement ou menace,
   renseignements personnels publiés, spam ou publicité, autre raison) et des précisions facultatives. Ils suivent
   ensuite l'état de leur signalement dans Mon espace › Modération (« Vos signalements »).
@@ -113,11 +114,11 @@ Dans `/administration/contestations` :
   jusqu'à la réponse) ; pseudo retiré, tant que la décision est en vigueur ; journal de l'équipe, 2 ans. Elles sont
   appliquées par la purge planifiée. Une décision part avec le compte de la personne visée : son pseudo retiré redevient
   alors libre. `[À CONFIRMER : garder ou non une liste de pseudos interdits]`
-- Rapport de transparence et base de données de transparence de l'Union : à vérifier selon la taille de RUNAX
+- Rapport de transparence et base de données de transparence de l'Union : à vérifier selon la taille de BENEX ATHLETIC
   (dispense des petites entreprises). `[À CONFIRMER]`
 
 ## 8. Revue
 
 Une fois par trimestre : nombre de signalements, délais réels, contestations acceptées, règles le plus souvent en
-cause. Ajuster les règles ou les délais avec l'accord de RUNAX ; toute modification des règles publiées passe par une
+cause. Ajuster les règles ou les délais avec l'accord de BENEX ATHLETIC ; toute modification des règles publiées passe par une
 nouvelle version des conditions d'utilisation. `[À DÉCIDER]`

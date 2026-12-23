@@ -51,6 +51,8 @@ const SORTIE: SortieValidee = {
   dureeS: 3000,
   deniveleM: 40,
   notes: 'Donnée de test, sans valeur réelle.',
+  ressenti: '',
+  rpe: null,
 };
 
 /** Tous les nombres d'une valeur, à toute profondeur : sert à vérifier qu'une fréquence n'a pas fui sous un autre nom. */
@@ -210,6 +212,26 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
       expect(await frequencesDe(apres)).toEqual(SANS_FC);
     });
 
+    it('un import et un retrait lancés ensemble ne laissent aucune fréquence', async () => {
+      for (let i = 0; i < 8; i += 1) {
+        await accorderConsentement('autrice', 'sante', 'fr', options());
+        const [sortieId] = await Promise.all([
+          creerSortie('autrice', { ...SORTIE, titre: `Import concurrent ${i}` }, 'fichier', options(), FC, undefined, {
+            cadenceMoyenne: null,
+            empreinteFichier: null,
+            tours: { v: 1, items: [{ distanceM: 1000, dureeS: 300, fcMoyenne: FC.fcMoyenne, cadence: null }] },
+          }),
+          retirerConsentement('autrice', 'sante', options()),
+        ]);
+        expect(await frequencesDe(sortieId)).toEqual(SANS_FC);
+        const restantes = await stockage.lire((d) => d.sorties.deAuteur('autrice'));
+        expect(restantes.every((sortie) => sortie.fcMoyenne === null && sortie.fcMax === null)).toBe(true);
+        expect(restantes.every((sortie) => (sortie.tours?.items ?? []).every((tour) => tour.fcMoyenne === null))).toBe(
+          true,
+        );
+      }
+    });
+
     it('refuse un accord pour un compte qui n’existe pas, avec un message traduit', async () => {
       const accord = await accorderConsentement('inconnu', 'sante', 'en', options()).catch((e: unknown) => e);
       expect(accord).toBeInstanceOf(ErreurMetier);
@@ -354,7 +376,9 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
           texteLu: TEXTES_CONSENTEMENT.sante.textes.en.texte,
         },
       ]);
-      expect(TEXTES_CONSENTEMENT.sante.textes.en.texte).toMatch(/^I agree that RUNAX keeps the average and maximum/);
+      expect(TEXTES_CONSENTEMENT.sante.textes.en.texte).toMatch(
+        /^I agree that BENEX ATHLETIC keeps the average and maximum/,
+      );
     });
 
     it('la suppression du compte efface l’historique de ses accords, et seulement le sien', async () => {
@@ -383,6 +407,8 @@ export function suiteConformite(fabrique: FabriqueStockage): void {
       const detail = await sortieCommunautaire(MEMBRE, sortieId, options());
       expect(detail?.id).toBe(sortieId);
       sansFrequence(detail);
+      const partage = JSON.stringify({ fil, detail });
+      expect(partage).not.toMatch(/"lat"|"lon"|"traceGps"|"points"/);
       const profil = await profilPublic(MEMBRE, 'test-autrice', options());
       expect(profil?.sorties.map((c) => c.id)).toEqual([sortieId]);
       sansFrequence(profil);

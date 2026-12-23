@@ -29,7 +29,7 @@
 .menu-espace a:hover {
   color: var(--chalk);
 }
-.menu-espace a[aria-current='page'] {
+.menu-espace a[aria-current] {
   color: var(--chalk);
   background: var(--accent-soft);
 }
@@ -97,6 +97,9 @@
   line-height: 1.25;
 }
 .carte-sortie__titre a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   color: inherit;
   text-decoration: none;
 }

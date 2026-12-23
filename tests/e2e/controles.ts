@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
+import { autreTheme, type Theme } from '../../lib/theme';
 
 /** Écart minimal, en pixels, entre deux blocs posés l'un sous l'autre. */
 const ECART_MINIMAL = 8;
@@ -19,41 +20,77 @@ export async function refuserTemoins(page: Page, bouton = 'Tout refuser'): Promi
 
 /**
  * Accessibilité et lisibilité de l'écran affiché, à vérifier dans chacun de ses états : aucune violation WCAG 2.2 AA ni
- * des bonnes pratiques d'axe (titres sans niveau sauté, zones de la page nommées une seule fois…), aucun bloc collé au
- * précédent, aucune valeur décalée de son libellé, aucun texte ni bouton coupé, même sur un écran de 320 px.
+ * des bonnes pratiques d'axe (titres sans niveau sauté, zones de la page nommées une seule fois…), un contraste
+ * suffisant dans le thème sombre comme dans le clair, aucun bloc collé au précédent, aucune valeur décalée de son
+ * libellé, aucun texte ni bouton coupé, aucun texte écrit sur un autre, même sur un écran de 320 px.
  */
 export async function verifierAccessibilite(page: Page): Promise<void> {
   // Après une navigation côté client (action de formulaire), on attend le titre de la page avant l'analyse.
-  await expect(page).toHaveTitle(/RUNAX/);
+  await expect(page).toHaveTitle(/BENEX ATHLETIC/);
   const resultat = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'])
     .analyze();
-  const violations = resultat.violations.map(
-    ({ id, nodes }) => `${id} : ${nodes.map((n) => n.target.join(' ')).join(', ')}`,
-  );
-  expect(violations).toEqual([]);
+  expect(lireViolations(resultat.violations)).toEqual([]);
+  expect(await contrastesDansLAutreTheme(page)).toEqual([]);
   expect(await defautsEspacement(page)).toEqual([]);
-  expect(await contenusCoupes(page)).toEqual([]);
+  expect(await defautsDeLecture(page)).toEqual([]);
+}
+
+function lireViolations(violations: { id: string; nodes: { target: unknown[] }[] }[]): string[] {
+  return violations.map(({ id, nodes }) => `${id} : ${nodes.map((n) => n.target.join(' ')).join(', ')}`);
 }
 
 /**
- * Textes, champs et boutons coupés par le bord de l'écran ou d'un bloc qui cache ce qui en sort, et mots de titre
- * coupés en deux. La page ne défile pas de côté (app/styles/base.css) : ce qui dépasse ne se lit nulle part, et axe ne
- * le signale pas. Contrôlé à la largeur du parcours et, sur téléphone, à 320 px. Un tableau large, lui, défile dans son
- * cadre (.table-wrap).
+ * Le même écran dans l'autre thème (lib/theme.ts). Seules les couleurs changent : les deux règles d'axe qui les lisent
+ * suffisent. Le thème de la visite est remis ensuite.
  */
-async function contenusCoupes(page: Page): Promise<string[]> {
+async function contrastesDansLAutreTheme(page: Page): Promise<string[]> {
+  const pose = await page.locator('html').getAttribute('data-theme');
+  // La page hors ligne (public/hors-ligne.html), un fichier fixe, n'a qu'un thème.
+  if (pose === null && (await page.locator('main.hors-ligne').count()) === 1) return [];
+  if (pose !== 'sombre' && pose !== 'clair') return [`thème absent de la page : ${pose}`];
+  const autre = autreTheme(pose);
+  await poserTheme(page, autre);
+  const resultat = await new AxeBuilder({ page }).withRules(['color-contrast', 'link-in-text-block']).analyze();
+  await poserTheme(page, pose);
+  return lireViolations(resultat.violations).map((defaut) => `thème ${autre}, ${defaut}`);
+}
+
+/** Change les couleurs sans passer par le bouton : le choix de la personne, gardé par le navigateur, ne bouge pas. */
+async function poserTheme(page: Page, theme: Theme): Promise<void> {
+  await page.evaluate(async (theme) => {
+    document.documentElement.dataset.theme = theme;
+    // Une couleur en transition n'est pas encore celle du thème : on attend la fin.
+    const transitions = document.getAnimations().filter((animation) => animation instanceof CSSTransition);
+    await Promise.all(transitions.map(({ finished }) => finished.catch(() => undefined)));
+  }, theme);
+}
+
+/**
+ * Contenus coupés et textes qui se chevauchent, à la largeur du parcours et, sur téléphone, à 320 px. Axe ne signale ni
+ * les uns ni les autres.
+ */
+async function defautsDeLecture(page: Page): Promise<string[]> {
   const taille = page.viewportSize();
   if (!taille) return [];
-  const defauts = await lireContenusCoupes(page, taille.width);
+  const lire = async (largeur: number) => [
+    ...(await lireContenusCoupes(page, largeur)),
+    ...(await lireChevauchements(page, largeur)),
+  ];
+  const defauts = await lire(taille.width);
   if (taille.width < 600) {
     await page.setViewportSize({ width: LARGEUR_MINIMALE, height: taille.height });
-    defauts.push(...(await lireContenusCoupes(page, LARGEUR_MINIMALE)));
+    defauts.push(...(await lire(LARGEUR_MINIMALE)));
     await page.setViewportSize(taille);
   }
   return defauts;
 }
 
+/**
+ * Textes, champs et boutons coupés par le bord de l'écran ou d'un bloc qui cache ce qui en sort, et mots de titre
+ * coupés en deux. La page ne défile pas de côté (app/styles/base.css) : ce qui dépasse ne se lit nulle part. Un tableau
+ * large, lui, défile dans son cadre (.table-wrap).
+ */
 function lireContenusCoupes(page: Page, largeur: number): Promise<string[]> {
   return page.evaluate((largeur) => {
     const defauts: string[] = [];
@@ -115,6 +152,55 @@ function lireContenusCoupes(page: Page, largeur: number): Promise<string[]> {
         }
       }
     }
+    return defauts;
+  }, largeur);
+}
+
+/**
+ * Textes écrits l'un sur l'autre : un nom plus large que sa colonne déborde sur son voisin sans être coupé. Un bloc fixe
+ * (en-tête, onglets du bas, Alex) passe au-dessus de la page qui défile : seuls les textes d'une même couche se
+ * comparent. Deux lignes serrées d'un titre peuvent se toucher : il faut plus de la moitié de la hauteur d'une ligne.
+ */
+function lireChevauchements(page: Page, largeur: number): Promise<string[]> {
+  return page.evaluate((largeur) => {
+    interface Ligne {
+      noeud: Node;
+      couche: Element | null;
+      place: DOMRect;
+    }
+    const lignes: Ligne[] = [];
+    const textes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let noeud = textes.nextNode(); noeud; noeud = textes.nextNode()) {
+      const element = noeud.parentElement;
+      if (!element || !noeud.textContent?.trim()) continue;
+      if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      if (element.closest('.visually-hidden, .skip-link, .table-wrap, select')) continue;
+      let couche: Element | null = element;
+      while (couche && !['fixed', 'sticky'].includes(getComputedStyle(couche).position)) couche = couche.parentElement;
+      const contenu = document.createRange();
+      contenu.selectNodeContents(noeud);
+      for (const place of contenu.getClientRects()) {
+        if (place.width >= 1 && place.height >= 1) lignes.push({ noeud, couche, place });
+      }
+    }
+    lignes.sort((a, b) => a.place.top - b.place.top);
+
+    const texte = ({ noeud }: Ligne) => `« ${(noeud.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 40)} »`;
+    const defauts: string[] = [];
+    lignes.forEach((ligne, rang) => {
+      const { place } = ligne;
+      for (const autre of lignes.slice(rang + 1)) {
+        if (autre.place.top >= place.bottom) break;
+        if (autre.noeud === ligne.noeud || autre.couche !== ligne.couche) continue;
+        const enLargeur = Math.min(place.right, autre.place.right) - Math.max(place.left, autre.place.left);
+        const enHauteur = Math.min(place.bottom, autre.place.bottom) - autre.place.top;
+        if (enLargeur > 1 && enHauteur > Math.min(place.height, autre.place.height) / 2) {
+          defauts.push(
+            `écran de ${largeur} px, ${texte(ligne)} et ${texte(autre)} se chevauchent de ${Math.round(enLargeur)} px`,
+          );
+        }
+      }
+    });
     return defauts;
   }, largeur);
 }

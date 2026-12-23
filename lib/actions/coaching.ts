@@ -28,7 +28,7 @@ import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 import { caseCochee, erreursPar, texteDe, type EtatForm } from './formulaire';
 
 // Administration : pages en français. L'athlète et le coach reçoivent leurs réponses dans la langue de leur page.
-const MESSAGE_EQUIPE = 'Action réservée à l’équipe RUNAX.';
+const MESSAGE_EQUIPE = 'Action réservée à l’équipe BENEX ATHLETIC.';
 
 /** Avis affiché sur la page après un changement de statut de programme. */
 const CODES_STATUT: Record<StatutProgramme, CodeAvisCoaching> = {

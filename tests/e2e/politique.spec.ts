@@ -84,7 +84,7 @@ test('un compte qui avait accepté une version antérieure de la politique doit 
     expect(exporte.status()).toBe(200);
     expect((await exporte.json()).compte).toMatchObject({ pseudo, politiqueVersion: VERSION_ANTERIEURE });
     // Un nouvel accord particulier attend l'accord à la politique ; le retrait, lui, resterait possible.
-    await page.getByLabel(/J’accepte que RUNAX garde la fréquence cardiaque/).check();
+    await page.getByLabel(/J’accepte que BENEX ATHLETIC garde la fréquence cardiaque/).check();
     await page.getByRole('button', { name: 'Donner mon accord' }).click();
     await expect(
       page.getByRole('alert').filter({ hasText: 'Acceptez d’abord la version en vigueur de la politique' }),

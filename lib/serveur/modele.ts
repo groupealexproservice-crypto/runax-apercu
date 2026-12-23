@@ -11,6 +11,7 @@ import type { TypeConsentement } from '@/lib/domain/consentements';
 import type { EtatDecision, RegleCommunaute, StatutContestation, TypeCibleDecision } from '@/lib/domain/moderation';
 import type { Locale } from '@/lib/i18n/locales';
 import { AGE_COMPTES_ANTERIEURS } from '@/lib/domain/age';
+import type { CodeAlerte, StatutAlerte } from '@/lib/domain/pilotage';
 
 /** Plan enregistré dans Mon espace, rattaché à sa propriétaire. */
 export interface PlanStocke extends PlanEnregistre {
@@ -21,6 +22,8 @@ export interface UsagerStocke {
   id: string;
   pseudo: string;
   pseudoNormalise: string;
+  /** Prénom d’affichage. Vide : l’écran Aujourd’hui dit seulement « Bonjour ». */
+  prenom?: string;
   courriel: string;
   motDePasse: string;
   profilPublic: boolean;
@@ -45,6 +48,20 @@ export interface UsagerStocke {
   courrielEnAttente: string | null;
   /** Instant de cette demande : un lien créé avant ne sert plus ; la purge planifiée retire la demande après 7 jours. */
   courrielEnAttenteLe: string | null;
+  /**
+   * Secret TOTP (base32) du second facteur. Null tant qu'il n'est pas préparé. Jamais exporté, jamais envoyé par
+   * courriel. Avec `secondFacteurCodes`, ou ni l'un ni l'autre.
+   */
+  secondFacteurSecret: string | null;
+  /** Empreintes JSON des codes de secours. Null avec le secret. */
+  secondFacteurCodes: string | null;
+  /** Instant de confirmation du premier code. Null : préparé, mais la connexion n'exige pas encore le second facteur. */
+  secondFacteurActiveLe: string | null;
+  /**
+   * Dernière période TOTP acceptée (pas de 30 secondes). Une période égale ou plus ancienne est refusée.
+   * Null tant qu'aucun code n'a été accepté.
+   */
+  secondFacteurDernierPas: number | null;
 }
 
 /**
@@ -56,7 +73,7 @@ export interface ConsentementStocke {
   usagerId: string;
   type: TypeConsentement;
   version: string;
-  /** Langue du texte lu, celle de la page où l'accord a été donné (migration 0009 : « fr » pour les accords d'avant). */
+  /** Langue du texte lu, celle de la page où l'accord a été donné (migration 0018 : « fr » pour les accords d'avant). */
   langue: Locale;
   accordeLe: string;
   retireLe: string | null;
@@ -76,6 +93,7 @@ export const TYPES_JETON = [
   'verification',
   'changement-adresse',
   'retablissement-adresse',
+  'second-facteur',
 ] as const;
 export type TypeJeton = (typeof TYPES_JETON)[number];
 
@@ -193,6 +211,25 @@ export interface SortieStockee {
    */
   fcMoyenne: number | null;
   fcMax: number | null;
+  /** Cadence moyenne lue dans le fichier. Null si le fichier ne la donne pas. */
+  cadenceMoyenne?: number | null;
+  /** SHA-256 du fichier importé, pour refuser un second envoi du même fichier. Null hors import. */
+  empreinteFichier?: string | null;
+  /** Tours du fichier, sans coordonnées. Null si le fichier n'en contient pas. */
+  tours?: import('@/lib/domain/tours').ToursStockes | null;
+  /** Temps de passage au kilomètre, en secondes. Null si le fichier ne permet pas de les lire. */
+  passages?: import('@/lib/domain/passages').PassagesStockes | null;
+  /** Ressenti libre, distinct des notes partagées. Vide si la sortie est antérieure au cœur V1. */
+  ressenti: string;
+  /** Effort ressenti de 1 à 10. Null si la personne ne l'a pas indiqué. */
+  rpe: number | null;
+  /**
+   * Dessin normalisé, sans latitude ni longitude. Null si la sortie n'a pas de tracé, ou si le rognage
+   * de confidentialité ne laisse pas assez de points.
+   */
+  traceGps?: import('@/lib/domain/trace-stockee').TraceStockee | null;
+  /** Vrai seulement si un import a été rogné et qu’aucun dessin publiable n’est resté. */
+  traceMasquee?: boolean;
   origine: 'saisie' | 'fichier' | 'strava';
   partage: 'prive' | 'membres';
   partageLe: string | null;
@@ -268,7 +305,7 @@ export interface DecisionStockee {
   anciennePresentation: string;
 }
 
-/** Rôle coach accordé par l'équipe RUNAX. Un compte n'obtient jamais ce rôle à l'inscription. */
+/** Rôle coach accordé par l'équipe BENEX ATHLETIC. Un compte n'obtient jamais ce rôle à l'inscription. */
 export interface CoachStocke {
   usagerId: string;
   accordeLe: string;
@@ -300,6 +337,103 @@ export interface ProgrammeStocke {
   publieLe: string | null;
 }
 
+/** Profil d'onboarding du coureur. Une ligne par compte. */
+export interface ProfilCoureurStocke {
+  usagerId: string;
+  discipline: string;
+  objectif: string;
+  niveau: string;
+  volumeHebdoMin: number;
+  disponibilites: string;
+  historique: string;
+  misAJourLe: string;
+  /** Identifiants de modules d'académie lus, séparés par un espace. */
+  modulesTermines: string;
+}
+
+/** Abonnement au coaching humain. Une ligne par compte. */
+export interface AbonnementStocke {
+  usagerId: string;
+  statut: 'aucun' | 'incomplet' | 'actif' | 'impaye' | 'resilie';
+  clientStripe: string | null;
+  abonnementStripe: string | null;
+  misAJourLe: string;
+  /**
+   * Horodatage Stripe du dernier avis appliqué. Null si l'état vient d'une réception sans horloge Stripe :
+   * l'heure de réception ne sert pas à écarter un avis plus récent.
+   */
+  evenementLe: string | null;
+}
+
+/** Événement Stripe déjà traité. L'identifiant Stripe est la clé d'idempotence. */
+export interface EvenementPaiementStocke {
+  id: string;
+  typeEvenement: string;
+  recuLe: string;
+}
+
+/** Message du fil Athlète ↔ Coach. */
+export interface MessageCoachStocke {
+  id: string;
+  athleteId: string;
+  coachId: string;
+  auteurId: string;
+  texte: string;
+  creeLe: string;
+}
+
+/** Synthèse des 7 jours, écrite par la tâche ou à l'ouverture du poste. `charge` vaut 0 si les données manquent. */
+export interface SyntheseHebdoStockee {
+  usagerId: string;
+  fin: string;
+  seancesRpe: number;
+  charge: number;
+  suffisant: boolean;
+  calculeLe: string;
+}
+
+/** Alerte de suivi. Le passage à un statut final est une décision du coach. Le programme n'est pas touché. */
+export interface AlerteSuiviStockee {
+  id: string;
+  athleteId: string;
+  code: CodeAlerte;
+  statut: StatutAlerte;
+  fenetreFin: string;
+  detail: string;
+  detecteeLe: string;
+  decideeLe: string | null;
+  /** Motif d'un refus. Null tant que l'alerte n'est pas ignorée. */
+  motifDecision?: string | null;
+}
+
+/** Bilan de récupération d'un jour. Une valeur non saisie reste nulle. */
+export interface BilanRecuperationStocke {
+  athleteId: string;
+  dateBilan: string;
+  fatigue: number | null;
+  sommeilMin: number | null;
+  qualiteSommeil: number | null;
+  note: string | null;
+  saisiLe: string;
+}
+
+/** Rappel choisi par la personne. Inactif tant qu'elle ne l'a pas demandé. */
+export interface PreferenceRappelStockee {
+  usagerId: string;
+  actif: boolean;
+  delaiJours: number;
+  misAJourLe: string;
+}
+
+/** Rappel déjà créé par la tâche. `luLe` vide tant que la personne ne l'a pas vu. */
+export interface RappelEnvoyeStocke {
+  id: string;
+  usagerId: string;
+  creeLe: string;
+  luLe: string | null;
+  motif: string;
+}
+
 export interface Donnees {
   version: 1;
   usagers: UsagerStocke[];
@@ -324,6 +458,88 @@ export interface Donnees {
   decisions?: DecisionStockee[];
   /** Avis d'incident de confidentialité (migration 0006). Absents des fichiers plus anciens. */
   avisIncidents?: AvisIncidentStocke[];
+  /** Cœur V1 (migration 0010). Absents des fichiers plus anciens. */
+  profils?: ProfilCoureurStocke[];
+  abonnements?: AbonnementStocke[];
+  evenementsPaiement?: EvenementPaiementStocke[];
+  messagesCoach?: MessageCoachStocke[];
+  /** Poste de pilotage (migration 0013). Absents des fichiers plus anciens. */
+  synthesesHebdo?: SyntheseHebdoStockee[];
+  alertesSuivi?: AlerteSuiviStockee[];
+  preferencesRappels?: PreferenceRappelStockee[];
+  rappelsEnvoyes?: RappelEnvoyeStocke[];
+  /** Bilans de récupération (migration 0014). Absents des fichiers plus anciens. */
+  bilansRecuperation?: BilanRecuperationStocke[];
+  /** Clubs, challenges et événements (migration 0017). Absents des fichiers plus anciens. */
+  clubs?: ClubStocke[];
+  clubMembres?: MembreClubStocke[];
+  challenges?: ChallengeStocke[];
+  challengeParticipants?: ParticipantChallengeStocke[];
+  evenementsSportifs?: EvenementSportifStocke[];
+  evenementParticipants?: ParticipantEvenementStocke[];
+  signalementsSocial?: SignalementSocialStocke[];
+}
+
+export interface ClubStocke {
+  id: string;
+  nom: string;
+  description: string;
+  createurId: string;
+  creeLe: string;
+  masque: boolean;
+}
+
+export interface MembreClubStocke {
+  clubId: string;
+  usagerId: string;
+  role: 'admin' | 'membre';
+  rejointLe: string;
+}
+
+export interface ChallengeStocke {
+  id: string;
+  clubId: string | null;
+  titre: string;
+  description: string;
+  debut: string;
+  fin: string;
+  createurId: string;
+  creeLe: string;
+  masque: boolean;
+}
+
+export interface ParticipantChallengeStocke {
+  challengeId: string;
+  usagerId: string;
+  rejointLe: string;
+}
+
+export interface EvenementSportifStocke {
+  id: string;
+  titre: string;
+  lieu: string;
+  debutLe: string;
+  description: string;
+  createurId: string;
+  creeLe: string;
+  masque: boolean;
+}
+
+export interface ParticipantEvenementStocke {
+  evenementId: string;
+  usagerId: string;
+  rejointLe: string;
+}
+
+export interface SignalementSocialStocke {
+  id: string;
+  signaleParId: string | null;
+  cibleType: 'club' | 'challenge' | 'evenement';
+  cibleId: string;
+  motif: string;
+  precision: string;
+  creeLe: string;
+  statut: 'ouvert' | 'traite' | 'classe';
 }
 
 /**
@@ -343,7 +559,20 @@ export function completerDonnees(d: Donnees): Donnees {
     // Changement d'adresse (migration 0005) : aucune demande en cours.
     brut.courrielEnAttente ??= null;
     brut.courrielEnAttenteLe ??= null;
+    // Second facteur (migration 0009) : aucun secret tant qu'il n'a pas été préparé.
+    brut.secondFacteurSecret ??= null;
+    brut.secondFacteurCodes ??= null;
+    brut.secondFacteurActiveLe ??= null;
+    brut.secondFacteurDernierPas ??= null;
+    brut.prenom ??= '';
   }
+  d.clubs ??= [];
+  d.clubMembres ??= [];
+  d.challenges ??= [];
+  d.challengeParticipants ??= [];
+  d.evenementsSportifs ??= [];
+  d.evenementParticipants ??= [];
+  d.signalementsSocial ??= [];
   for (const courriel of d.courriels ?? []) {
     const brut = courriel as Partial<CourrielStocke> & CourrielStocke;
     brut.destinataire ??= null;
@@ -357,7 +586,28 @@ export function completerDonnees(d: Donnees): Donnees {
     const brut = sortie as Partial<SortieStockee> & SortieStockee;
     brut.fcMoyenne ??= null;
     brut.fcMax ??= null;
+    brut.ressenti ??= '';
+    brut.rpe ??= null;
+    brut.traceGps ??= null;
+    brut.traceMasquee ??= false;
+    brut.cadenceMoyenne ??= null;
+    brut.empreinteFichier ??= null;
+    brut.tours ??= null;
+    brut.passages ??= null;
   }
+  for (const alerte of d.alertesSuivi ?? []) {
+    const brut = alerte as Partial<AlerteSuiviStockee> & AlerteSuiviStockee;
+    brut.motifDecision ??= null;
+  }
+  d.profils ??= [];
+  d.abonnements ??= [];
+  d.evenementsPaiement ??= [];
+  d.messagesCoach ??= [];
+  d.synthesesHebdo ??= [];
+  d.alertesSuivi ??= [];
+  d.preferencesRappels ??= [];
+  d.rappelsEnvoyes ??= [];
+  d.bilansRecuperation ??= [];
   for (const signalement of d.signalements) {
     // Modération (C2) : la date de fermeture n'était pas gardée ; la date du signalement la remplace, comme dans la
     // migration 0004.
@@ -365,7 +615,7 @@ export function completerDonnees(d: Donnees): Donnees {
     brut.fermeLe ??= brut.statut === 'ouvert' ? null : brut.creeLe;
   }
   for (const consentement of d.consentements ?? []) {
-    // Langue du texte lu (migration 0009) : seul le texte français était présenté avant.
+    // Langue du texte lu (migration 0018) : seul le texte français était présenté avant.
     const brut = consentement as Partial<ConsentementStocke> & ConsentementStocke;
     brut.langue ??= 'fr';
   }
@@ -399,5 +649,21 @@ export function donneesVides(): Donnees {
     consentements: [],
     decisions: [],
     avisIncidents: [],
+    profils: [],
+    abonnements: [],
+    evenementsPaiement: [],
+    messagesCoach: [],
+    synthesesHebdo: [],
+    alertesSuivi: [],
+    preferencesRappels: [],
+    rappelsEnvoyes: [],
+    bilansRecuperation: [],
+    clubs: [],
+    clubMembres: [],
+    challenges: [],
+    challengeParticipants: [],
+    evenementsSportifs: [],
+    evenementParticipants: [],
+    signalementsSocial: [],
   };
 }

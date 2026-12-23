@@ -4,25 +4,47 @@
  *
  * Chaque fonction accepte un stockage et une date pour les tests ; l'application utilise le stockage de l'instance.
  * La limite de plans par compte est vérifiée sous verrou de la ligne du compte : deux enregistrements simultanés
- * ne peuvent pas la dépasser. Les refus (limite atteinte, plan introuvable) sont traduits (messages/*.json, « plan ») :
+ * ne peuvent pas la dépasser. Le même verrou protège chaque changement d'un plan : une séance ajoutée, un écart proposé
+ * par un coach et une décision ne s'effacent pas l'un l'autre. Les refus (limite atteinte, plan introuvable) sont traduits (messages/*.json, « plan ») :
  * le générateur et « Mes plans » les affichent dans la langue de la page. Les plans sont gardés en français, et montrés
  * dans la langue de la page (planDansLaLangue, lib/domain/plans-enregistres.ts).
  */
 
 import { randomUUID } from 'node:crypto';
-import { genererPlan, validerParametres, type ParametresPlan } from '@/lib/domain/plan';
+import { duration } from '@/lib/domain/activite-fusion';
+import {
+  ECART_ALLURE_MAX,
+  decide,
+  intervals,
+  jourCivil,
+  type PlanFusion,
+  type SeanceFusion,
+} from '@/lib/domain/entrainement-fusion';
+import { genererPlan, validerParametres, type ParametresPlan, type PlanGenere } from '@/lib/domain/plan';
 import {
   LIMITE_PLANS_PAR_COMPTE,
   MENTION_COPIE,
   titreDuPlan,
   type PlanEnregistre,
 } from '@/lib/domain/plans-enregistres';
+import { dateDuJour } from '@/lib/domain/validation';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { PlanStocke } from './modele';
 
+/** Séances à répétitions sur un plan, au plus. */
+const LIMITE_SEANCES_STRUCTUREES = 40;
+
 function versPlan(stocke: PlanStocke): PlanEnregistre {
   return { id: stocke.id, creeLe: stocke.creeLe, titre: stocke.titre, plan: stocke.plan };
+}
+
+function versionDe(plan: PlanGenere): number {
+  return Number.isSafeInteger(plan.version) && (plan.version ?? 0) > 0 ? (plan.version as number) : 1;
+}
+
+function fusionDe(id: string, plan: PlanGenere): PlanFusion {
+  return { id, version: versionDe(plan), sessions: plan.seancesStructurees ?? [] };
 }
 
 /**
@@ -50,7 +72,7 @@ export async function enregistrerPlanPour(
     id: randomUUID(),
     creeLe: maintenantDe(options).toISOString(),
     titre: titreDuPlan(parametres),
-    plan: genererPlan(parametres),
+    plan: { ...genererPlan(parametres), version: 1 },
   };
   await stockageDe(options).transaction(async (d) => {
     await d.usagers.verrouiller(usagerId);
@@ -73,10 +95,16 @@ export async function modifierPlanDe(
   const probleme = validerParametres(parametres);
   if (probleme) throw new ErreurMetier(probleme);
   const titre = titreDuPlan(parametres);
-  const plan = genererPlan(parametres);
   return stockageDe(options).transaction(async (d) => {
+    await d.usagers.verrouiller(usagerId);
     const cible = await d.plans.parIdDe(usagerId, planId);
     if (!cible) throw ErreurMetier.traduite('plan.notFound');
+    const plan: PlanGenere = {
+      ...genererPlan(parametres),
+      version: versionDe(cible.plan) + 1,
+      seancesStructurees: cible.plan.seancesStructurees ?? [],
+      proposition: null,
+    };
     await d.plans.modifier(cible.id, { titre, plan });
     return versPlan({ ...cible, titre, plan });
   });
@@ -102,7 +130,7 @@ export async function dupliquerPlanDe(
       usagerId,
       creeLe: maintenant.toISOString(),
       titre: `${source.titre}${MENTION_COPIE.fr}`,
-      plan: structuredClone(source.plan),
+      plan: { ...structuredClone(source.plan), proposition: null },
     };
     await d.plans.inserer(copie);
     return versPlan(copie);
@@ -137,4 +165,152 @@ export async function supprimerPlanDe(usagerId: string, planId: string, options?
 /** Retire tous les plans d'une personne. Appelée dans la transaction de suppression du compte. */
 export async function retirerPlansDe(d: Depots, usagerId: string): Promise<void> {
   await d.plans.supprimerDe(usagerId);
+}
+
+export interface ChampsSeanceStructuree {
+  localDay: string;
+  count: string;
+  metres: string;
+  recoverySeconds: string;
+  target: string;
+}
+
+/** Ajoute une séance à répétitions sur un plan de l’athlète. La version augmente. */
+export async function ajouterSeanceStructuree(
+  usagerId: string,
+  planId: string,
+  champs: ChampsSeanceStructuree,
+  options?: OptionsStockage,
+): Promise<PlanEnregistre> {
+  let localDay: string;
+  let targetSecKm: number;
+  try {
+    localDay = jourCivil(champs.localDay.trim());
+    targetSecKm = duration(champs.target);
+  } catch {
+    throw ErreurMetier.traduite('plan.sessions.dateOrPace');
+  }
+  const count = Number(champs.count);
+  const metres = Number(champs.metres);
+  const recoverySeconds = Number(champs.recoverySeconds);
+  let blocks;
+  try {
+    blocks = intervals({ count, metres, recoverySeconds, targetSecKm });
+  } catch {
+    throw ErreurMetier.traduite('plan.sessions.blocks');
+  }
+  return stockageDe(options).transaction(async (d) => {
+    await d.usagers.verrouiller(usagerId);
+    const cible = await d.plans.parIdDe(usagerId, planId);
+    if (!cible) throw ErreurMetier.traduite('plan.notFound');
+    const sessions = [...(cible.plan.seancesStructurees ?? [])];
+    if (sessions.length >= LIMITE_SEANCES_STRUCTUREES) {
+      throw ErreurMetier.traduite('plan.sessions.limit', { max: LIMITE_SEANCES_STRUCTUREES });
+    }
+    const seance: SeanceFusion = { status: 'planned', localDay, blocks, index: sessions.length };
+    sessions.push(seance);
+    const plan: PlanGenere = {
+      ...cible.plan,
+      version: versionDe(cible.plan) + 1,
+      seancesStructurees: sessions,
+      proposition: null,
+    };
+    await d.plans.modifier(cible.id, { titre: cible.titre, plan });
+    return versPlan({ ...cible, plan });
+  });
+}
+
+/**
+ * Le coach propose un écart d’allure. Rien n’est appliqué tant que l’athlète n’a pas décidé.
+ * Seule une affectation active de ce coach autorise la proposition.
+ */
+export async function proposerAllure(
+  coachId: string,
+  affectationId: string,
+  planId: string,
+  deltaSecKm: number,
+  options?: OptionsStockage,
+): Promise<void> {
+  if (!Number.isFinite(deltaSecKm) || deltaSecKm === 0 || Math.abs(deltaSecKm) > ECART_ALLURE_MAX) {
+    throw ErreurMetier.traduite('plan.sessions.delta', { max: ECART_ALLURE_MAX });
+  }
+  await stockageDe(options).transaction(async (d) => {
+    if ((await d.coachs.parUsager(coachId)) === null) throw ErreurMetier.traduite('coaching.notCoach');
+    const affectation = await d.affectations.parId(affectationId);
+    if (!affectation || affectation.coachId !== coachId || affectation.statut !== 'active') {
+      throw ErreurMetier.traduite('coaching.program.notActive');
+    }
+    await d.usagers.verrouiller(affectation.athleteId);
+    const cible = await d.plans.parIdDe(affectation.athleteId, planId);
+    if (!cible) throw ErreurMetier.traduite('plan.notFound');
+    if ((cible.plan.seancesStructurees ?? []).length === 0) {
+      throw ErreurMetier.traduite('plan.sessions.none');
+    }
+    const plan: PlanGenere = {
+      ...cible.plan,
+      version: versionDe(cible.plan),
+      proposition: {
+        coachId,
+        deltaSecKm,
+        version: versionDe(cible.plan),
+        statut: 'proposee',
+        creeLe: maintenantDe(options).toISOString(),
+      },
+    };
+    await d.plans.modifier(cible.id, { titre: cible.titre, plan });
+  });
+}
+
+/**
+ * L’athlète accepte ou refuse. Le refus laisse les allures intactes.
+ * L’acceptation ne change que les séances prévues après aujourd’hui, au fuseau de Montréal.
+ */
+export async function deciderAllure(
+  usagerId: string,
+  planId: string,
+  accept: boolean,
+  options?: OptionsStockage,
+): Promise<PlanEnregistre> {
+  const today = dateDuJour(maintenantDe(options));
+  return stockageDe(options).transaction(async (d) => {
+    await d.usagers.verrouiller(usagerId);
+    const cible = await d.plans.parIdDe(usagerId, planId);
+    if (!cible) throw ErreurMetier.traduite('plan.notFound');
+    const proposition = cible.plan.proposition;
+    if (!proposition || proposition.statut !== 'proposee') throw ErreurMetier.traduite('plan.sessions.noProposal');
+    let suivant: PlanFusion;
+    try {
+      suivant = decide(
+        fusionDe(cible.id, cible.plan),
+        { planId: cible.id, version: proposition.version, deltaSecKm: proposition.deltaSecKm },
+        accept,
+        today,
+      );
+    } catch {
+      throw ErreurMetier.traduite('plan.sessions.outdated');
+    }
+    const plan: PlanGenere = {
+      ...cible.plan,
+      version: suivant.version,
+      seancesStructurees: suivant.sessions,
+      proposition: null,
+    };
+    await d.plans.modifier(cible.id, { titre: cible.titre, plan });
+    return versPlan({ ...cible, plan });
+  });
+}
+
+/** Plans d’une personne suivie, lus par son coach pendant un suivi actif. */
+export async function plansPourCoach(
+  coachId: string,
+  affectationId: string,
+  options?: OptionsStockage,
+): Promise<PlanEnregistre[]> {
+  return stockageDe(options).lire(async (d) => {
+    if ((await d.coachs.parUsager(coachId)) === null) return [];
+    const affectation = await d.affectations.parId(affectationId);
+    if (!affectation || affectation.coachId !== coachId || affectation.statut !== 'active') return [];
+    const plans = await d.plans.de(affectation.athleteId);
+    return plans.map(versPlan).sort((a, b) => b.creeLe.localeCompare(a.creeLe));
+  });
 }

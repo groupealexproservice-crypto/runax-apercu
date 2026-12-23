@@ -19,6 +19,11 @@ export const santeIndex: ContenuPage = {
   ],
   cartes: [
     {
+      href: '/sante/nutrition',
+      titre: 'Nutrition sportive',
+      texte: 'Repères sobres avant, pendant et après la course. Ce n’est pas un avis médical.',
+    },
+    {
       href: '/sante/prevenir-les-blessures',
       titre: 'Prévenir les blessures',
       texte: 'Ce que la recherche sait, ce qu’elle ignore, et des repères simples.',
@@ -44,6 +49,64 @@ export const santeIndex: ContenuPage = {
 };
 
 export const sante: ContenuPage[] = [
+  {
+    href: '/sante/nutrition',
+    parent: { href: '/sante', titre: 'Santé du coureur' },
+    kicker: 'Santé · Nutrition',
+    titre: 'Nutrition sportive',
+    lead: 'Des repères sobres pour manger et boire autour de la course. Ce n’est pas un plan personnalisé.',
+    sante: 'general',
+    sections: [
+      {
+        titre: 'Avant',
+        paragraphes: [
+          'Un repas habituel, digeste, pris assez tôt pour ne pas courir l’estomac lourd. L’eau suffit pour une sortie courte.',
+        ],
+      },
+      {
+        titre: 'Pendant',
+        paragraphes: [
+          'Au-delà d’environ une heure, beaucoup de coureurs boivent et prennent un apport simple. Les besoins varient d’une personne à l’autre : aucun produit n’est recommandé ici.',
+        ],
+      },
+      {
+        titre: 'Après',
+        paragraphes: ['Boire, puis un repas normal avec des glucides et des protéines.'],
+      },
+      {
+        titre: 'Quand demander un avis',
+        paragraphes: [
+          'Un trouble digestif qui dure, une maladie, un traitement, une grossesse ou une allergie : demandez l’avis d’un professionnel de la santé avant de changer vos habitudes.',
+        ],
+      },
+      {
+        titre: 'Ce qui n’est pas encore ouvert',
+        paragraphes: ['Un calculateur de besoins et un suivi alimentaire sont prévus plus tard.'],
+      },
+    ],
+  },
+  {
+    href: '/reseau-professionnels',
+    parent: { href: '/sante', titre: 'Santé du coureur' },
+    kicker: 'Santé · Réseau',
+    titre: 'Réseau de professionnels',
+    lead: 'Aucun professionnel n’est référencé aujourd’hui. La liste restera vide tant qu’une personne réelle n’aura pas accepté d’y figurer.',
+    etiquette: { variante: 'neutral', texte: 'Pas encore ouvert' },
+    sections: [
+      {
+        titre: 'Ce qui est prévu',
+        paragraphes: [
+          'Un annuaire pourra présenter des coachs, des professionnels de la santé et des services liés à la course, chacun avec son accord.',
+        ],
+      },
+      {
+        titre: 'En attendant',
+        paragraphes: [
+          'En cas de douleur, de blessure ou de doute, consultez un médecin, un physiothérapeute ou un kinésithérapeute près de chez vous.',
+        ],
+      },
+    ],
+  },
   {
     href: '/sante/prevenir-les-blessures',
     parent: { href: '/sante', titre: 'Santé du coureur' },

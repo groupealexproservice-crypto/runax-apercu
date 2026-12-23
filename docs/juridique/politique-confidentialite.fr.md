@@ -1,32 +1,32 @@
-# Politique de confidentialité de RUNAX — brouillon
+# Politique de confidentialité de BENEX ATHLETIC — brouillon
 
 > **Brouillon à faire relire par un juriste. Ne pas publier tel quel.**
 > Version de travail du 13 décembre 2026, écrite à partir de ce que fait le code (voir « Sources dans le code » à la
-> fin). Les passages `[À COMPLÉTER : …]` sont à remplir par RUNAX ; les notes « Note pour le juriste » signalent un
+> fin). Les passages `[À COMPLÉTER : …]` sont à remplir par BENEX ATHLETIC ; les notes « Note pour le juriste » signalent un
 > choix à trancher. La page publiée sur le site (`/legal/confidentialite`) reste la version courte actuelle jusqu'à
 > l'adoption de ce texte. Version anglaise : `privacy-policy.en.md`.
 
 ## 1. Qui est responsable de vos données
 
-RUNAX est une plateforme de course à pied : apprentissage, outils, journal d'entraînement, communauté et coaching.
+BENEX ATHLETIC est une plateforme de course à pied : apprentissage, outils, journal d'entraînement, communauté et coaching.
 
-- Responsable du traitement : `[À COMPLÉTER : dénomination légale de l'entreprise qui exploite RUNAX, forme juridique,
+- Responsable du traitement : `[À COMPLÉTER : dénomination légale de l'entreprise qui exploite BENEX ATHLETIC, forme juridique,
 adresse, numéro d'entreprise du Québec (NEQ)]`.
 - Responsable de la protection des renseignements personnels : `[À COMPLÉTER : nom et fonction]`, joignable à
   `[À COMPLÉTER : adresse courriel]`. Sur le site, ces deux valeurs viennent des variables `PRIVACY_OFFICER_NAME` et
   `PRIVACY_OFFICER_EMAIL` ; tant qu'elles sont vides, la page indique « à désigner ».
 - Adresse de contact générale : `[À COMPLÉTER : CONTACT_EMAIL]`.
 
-> **Note pour le juriste** : si RUNAX vise des personnes de l'Union européenne ou du Royaume-Uni, dire s'il faut un
+> **Note pour le juriste** : si BENEX ATHLETIC vise des personnes de l'Union européenne ou du Royaume-Uni, dire s'il faut un
 > représentant (RGPD, article 27 ; UK GDPR, article 27) et le nommer ici.
 
 ## 2. À qui s'applique cette politique
 
-Elle s'applique au site RUNAX et à son application installable (la même chose, ouverte depuis l'écran d'accueil d'un
+Elle s'applique au site BENEX ATHLETIC et à son application installable (la même chose, ouverte depuis l'écran d'accueil d'un
 téléphone ou d'un ordinateur), que vous ayez un compte ou non. Elle ne s'applique pas aux sites d'autres entreprises
-vers lesquels RUNAX renvoie.
+vers lesquels BENEX ATHLETIC renvoie.
 
-Aucune application RUNAX n'est publiée dans l'App Store ni dans Google Play.
+Aucune application BENEX ATHLETIC n'est publiée dans l'App Store ni dans Google Play.
 
 ## 3. Ce que nous recueillons, pourquoi, et sur quelle base
 
@@ -59,33 +59,39 @@ juridique.
 - Aucune publicité, aucun outil de mesure d'audience, aucun pixel de suivi.
 - Aucune vente, location ou échange de vos données.
 - Aucun profilage, aucune recommandation automatique de contenus ou de personnes.
-- Aucune décision automatisée : chaque retrait de contenu est décidé par une personne de l'équipe RUNAX.
+- Aucune décision automatisée : chaque retrait de contenu est décidé par une personne de l'équipe BENEX ATHLETIC.
 - Aucune intelligence artificielle n'est appliquée à vos données. L'assistant Alex, quand il est affiché, ne fait
   qu'une recherche parmi les pages du site, dans votre navigateur ; il ne reçoit aucune donnée de votre compte.
-- Aucune position GPS n'est recueillie : le site ne peut pas demander la position de votre appareil, et aucun suivi en
-  direct n'existe.
+- Aucune position GPS ne nous est envoyée. Le suivi en direct ne demande la position de l'appareil qu'après un accord
+  explicite. Seul un dessin du tracé, fait dans votre navigateur et sans latitude ni longitude, peut être gardé.
 - Aucune donnée de paiement : le paiement n'est pas activé.
 - Aucune montre ni application tierce n'est connectée (Strava, Garmin ou autre). Si une connexion à Strava est
   ouverte un jour, ses données ne seront ni montrées à d'autres membres ni utilisées par une intelligence artificielle,
   y compris les données qui en sont dérivées.
-- Aucune photo ni aucun fichier n'est téléversé sur RUNAX.
+- Aucune photo n'est téléversée. Un fichier de montre n'est pas conservé : il est lu dans le navigateur, puis oublié.
 
 ## 5. Fichiers de montre et positions GPS
 
 Les fichiers GPX, TCX et FIT que vous ouvrez dans l'outil « Importer une sortie » sont lus **dans votre navigateur**.
-Ni le fichier, ni la trace, ni aucune position ne sont envoyés à RUNAX.
+Le suivi en direct demande la position seulement si vous l'autorisez. Ni le fichier ni aucune latitude ou longitude ne
+sont envoyés à BENEX ATHLETIC.
 
 - Avant le premier import, vous choisissez si les positions GPS du fichier peuvent servir au calcul (distance, allure
   par kilomètre, profil d'altitude, tracé). Rien n'est coché d'avance. Sans votre accord, aucune position n'entre dans
   un calcul ni dans un affichage : la distance vient alors des totaux enregistrés par la montre, ou vous la saisissez.
-- Le tracé affiché, sans fond de carte, masque le début et la fin de la trace (200 m par défaut ; vous pouvez choisir
+- Le tracé affiché dans l'outil, sans fond de carte, masque le début et la fin de la trace (200 m par défaut ; vous pouvez choisir
   rien, 500 m ou 1 km) et les zones de confidentialité que vous créez autour du départ ou de l'arrivée d'un fichier
   (votre domicile, par exemple). Le centre d'une zone est décalé au hasard pour ne pas désigner le lieu exact.
-- Votre choix et vos zones restent dans ce navigateur ; vous les effacez depuis l'outil.
-- Si vous enregistrez la sortie, seuls partent la date, le titre, la distance, la durée et le dénivelé, et la fréquence
-  cardiaque si votre accord « données de santé » est en cours.
+- Votre choix et vos zones restent dans ce navigateur ; vous les effacez depuis l'outil. Les zones ne sont pas envoyées.
+- Si vous enregistrez une sortie avec ses positions, votre navigateur en fait un dessin du tracé, sans coordonnées, sans
+  les 200 premiers et derniers mètres et sans vos zones de confidentialité ; seul ce dessin est envoyé et gardé. Une
+  trace de 600 m ou moins ne donne aucun dessin. La forme du dessin peut tout de même permettre à une personne qui
+  connaît l'endroit de le reconnaître : vous pouvez l'effacer sans effacer la sortie. La fréquence cardiaque part
+  seulement si votre accord « données de santé » est en cours.
+- Le dessin peut être lu par vous, par le coach d'un suivi actif, et par l'équipe BENEX ATHLETIC. Chaque lecture par
+  l'équipe est inscrite au journal des décisions, sans coordonnée.
 
-Les zones ne protègent que ce que RUNAX affiche : un fichier que vous partagez ailleurs garde toutes ses positions.
+Les zones ne protègent que ce que BENEX ATHLETIC affiche : un fichier que vous partagez ailleurs garde toutes ses positions.
 
 ## 6. Témoins et stockage dans votre navigateur
 
@@ -105,14 +111,14 @@ tout outil futur non essentiel ne se chargera qu'après votre accord.
 
 ## 7. Qui voit vos données
 
-| Qui                             | Ce qu'il voit                                                                                                                                      |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Personne sans compte            | Aucune sortie de membre, aucun profil, aucun commentaire                                                                                           |
-| Membres connectés               | Les sorties que vous partagez, vos commentaires et vos bravos, et votre profil s'il est public. Rien, dans les deux sens, si l'un a bloqué l'autre |
-| Un coach qui vous suit          | Votre pseudo et les programmes qu'il a rédigés pour vous. Ni votre profil, ni vos sorties, ni votre courriel                                       |
-| L'équipe RUNAX (administration) | Les signalements, les sorties partagées et les commentaires ; une sortie privée seulement si elle fait l'objet d'un signalement ouvert             |
-| Personne, sauf vous             | Votre fréquence cardiaque, vos sorties privées, vos plans, votre courriel, vos accords                                                             |
-| Nos sous-traitants (section 8)  | Les données qu'ils hébergent ou transmettent pour nous, sans droit de s'en servir pour eux-mêmes                                                   |
+| Qui                                      | Ce qu'il voit                                                                                                                                                                                                                                                  |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Personne sans compte                     | Aucune sortie de membre, aucun profil, aucun commentaire                                                                                                                                                                                                       |
+| Membres connectés                        | Les sorties que vous partagez, vos commentaires et vos bravos, et votre profil s'il est public. Rien, dans les deux sens, si l'un a bloqué l'autre                                                                                                             |
+| Un coach qui vous suit                   | Votre pseudo, les programmes, les séances du journal (date, distance, durée, effort), les bilans de récupération que vous saisissez, et le dessin du tracé s'il a été gardé. Ni votre courriel, ni votre fréquence cardiaque, ni une latitude ou une longitude |
+| L'équipe BENEX ATHLETIC (administration) | Les signalements, les sorties partagées et les commentaires ; une sortie privée seulement si elle fait l'objet d'un signalement ouvert. La lecture d'un tracé est inscrite au journal                                                                          |
+| Personne, sauf vous                      | Votre fréquence cardiaque, vos plans, votre courriel, vos accords                                                                                                                                                                                              |
+| Nos sous-traitants (section 8)           | Les données qu'ils hébergent ou transmettent pour nous, sans droit de s'en servir pour eux-mêmes                                                                                                                                                               |
 
 Une sortie est privée par défaut, et votre profil aussi. Partager une sortie demande une action de votre part, et
 votre adresse doit être confirmée pour partager ou commenter. Les pages de la communauté ne sont pas proposées aux
@@ -126,7 +132,7 @@ signalement.
 
 ## 8. Sous-traitants et lieu d'hébergement
 
-RUNAX n'a encore aucun fournisseur : le service n'est pas en ligne. Ce qui est prévu :
+BENEX ATHLETIC n'a encore aucun fournisseur : le service n'est pas en ligne. Ce qui est prévu :
 
 | Service                      | Fournisseur prévu                  | Lieu prévu        |
 | ---------------------------- | ---------------------------------- | ----------------- |
@@ -135,7 +141,7 @@ RUNAX n'a encore aucun fournisseur : le service n'est pas en ligne. Ce qui est p
 | Envoi des courriels          | Amazon SES, région Canada (Centre) | Montréal (Canada) |
 | Copies de sauvegarde         | `[À COMPLÉTER]`                    | Montréal (Canada) |
 
-Chaque fournisseur sera lié par un contrat qui l'oblige à protéger vos données et à ne s'en servir que pour RUNAX.
+Chaque fournisseur sera lié par un contrat qui l'oblige à protéger vos données et à ne s'en servir que pour BENEX ATHLETIC.
 
 > **Note pour le juriste** : avant toute communication de renseignements hors du Québec, la Loi 25 (art. 17) exige
 > une évaluation des facteurs relatifs à la vie privée ; à faire pour chaque fournisseur. Pour les personnes de
@@ -171,7 +177,7 @@ d'accès.
 - vos données peuvent subsister dans les copies de sauvegarde chiffrées jusqu'à leur rotation. Si une copie est
   restaurée, la suppression de votre compte est appliquée de nouveau avant la remise en service.
 
-> **Note pour le juriste** : ces durées sont des propositions. Aucun compte inactif n'est supprimé aujourd'hui ; RUNAX
+> **Note pour le juriste** : ces durées sont des propositions. Aucun compte inactif n'est supprimé aujourd'hui ; BENEX ATHLETIC
 > doit décider s'il le fait, après quel délai et avec quel préavis.
 
 ## 10. Comment nous protégeons vos données
@@ -219,7 +225,7 @@ l'Union européenne ou au Royaume-Uni, auprès de l'autorité de protection des 
 
 ## 12. Âge minimal
 
-RUNAX n'est pas destiné aux enfants. L'âge minimal pour créer un compte dépend de votre pays ou de votre région de
+BENEX ATHLETIC n'est pas destiné aux enfants. L'âge minimal pour créer un compte dépend de votre pays ou de votre région de
 résidence, de 13 à 16 ans (14 ans au Québec). Aucun consentement parental n'est prévu : une personne sous l'âge minimal
 ne peut pas créer de compte. Le détail est dans les règles pour les mineurs (`regles-mineurs.fr.md`).
 

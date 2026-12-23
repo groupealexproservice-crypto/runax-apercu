@@ -141,7 +141,7 @@ export async function empreinteFichier(chemin: string): Promise<{ taille: number
   return { taille, sha256: condense.digest('hex') };
 }
 
-/** Identifiant de la clé qui a chiffré un fichier, lu dans son en-tête (refus si ce n'est pas une sauvegarde RUNAX). */
+/** Identifiant de la clé qui a chiffré un fichier, lu dans son en-tête (refus si ce n'est pas une sauvegarde BENEX ATHLETIC). */
 export async function lireIdentifiantCle(chemin: string): Promise<string> {
   const { entete } = await lireEnteteEtEtiquette(chemin);
   return entete.subarray(MAGIE.length, MAGIE.length + TAILLE_ID).toString('hex');
@@ -160,7 +160,7 @@ async function lireEnteteEtEtiquette(chemin: string) {
     await fichier.read(etiquette, 0, TAILLE_ETIQUETTE, size - TAILLE_ETIQUETTE);
     if (!entete.subarray(0, MAGIE.length).equals(MAGIE)) {
       throw new ErreurSauvegarde(
-        "Ce fichier n'est pas une sauvegarde RUNAX (format 1) : déchiffrement refusé.",
+        "Ce fichier n'est pas une sauvegarde BENEX ATHLETIC (format 1) : déchiffrement refusé.",
         'format',
       );
     }

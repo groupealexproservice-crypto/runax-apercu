@@ -1,16 +1,29 @@
 import type { Metadata } from 'next';
+import { TexteMarkdown } from '@/components/contenu/TexteMarkdown';
+import { TexteDuPlan } from '@/components/entrainement/PlanAffiche';
+import { BandeauSemaine } from '@/components/espace/BandeauSemaine';
+import { FormulaireBilan } from '@/components/espace/FormulaireBilan';
 import { Lien } from '@/components/i18n/Langue';
+import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
-import { formaterKm } from '@/lib/domain/formats';
-import { formaterDateLongue } from '@/lib/domain/validation';
+import { salutation } from '@/lib/domain/comptes';
+import { semainesDe } from '@/lib/domain/fenetres';
+import { formaterEntier, formaterKm } from '@/lib/domain/formats';
+import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
+import { formaterDureeSommeil, libelleSommeil } from '@/lib/domain/recuperation';
+import { dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
-import { estCoach } from '@/lib/serveur/coaching';
+import { coachingDeAthlete, estCoach, programmesPubliesPour } from '@/lib/serveur/coaching';
 import { profilDe } from '@/lib/serveur/comptes';
 import { journalDe } from '@/lib/serveur/journal';
 import { decisionsPourAuteur } from '@/lib/serveur/moderation';
+import { posteDe } from '@/lib/serveur/pilotage';
+import { plansDe } from '@/lib/serveur/plans-enregistres';
+import { bilansDe } from '@/lib/serveur/recuperation';
+import { profilCoureurDe } from '@/lib/serveur/suivi';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
@@ -19,26 +32,54 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.metaTitre, robots: { index: false, follow: false } };
 }
 
+/**
+ * Aujourd'hui : la semaine en cours, la séance du jour, le programme publié par un coach, le volume et le bilan de
+ * récupération. Rien n'est inventé : sans séance datée, la page le dit, et elle ne parle d'un coach qu'à une personne
+ * suivie. Le titre ne montre que le prénom, s'il est donné ; jamais le pseudo.
+ */
 export default async function Page() {
   const usager = await exigerUsager('/mon-espace');
   const langue = await langueDeLaRequete();
   const t = textesEspace[langue].tableau;
+  const aujourdhui = dateDuJour(new Date());
+
   const sorties = await journalDe(usager.id);
+  const profil = await profilDe(usager.id);
+  const coach = await estCoach(usager.id);
+  const enVigueur = (await decisionsPourAuteur(usager.id, langue)).filter((x) => x.etat === 'en-vigueur');
+  const plans = await plansDe(usager.id);
+  const { actifs } = await coachingDeAthlete(usager.id);
+  const programme = (await programmesPubliesPour(usager.id))[0];
+  const coureur = await profilCoureurDe(usager.id);
+  const { synthese } = await posteDe(usager.id);
+  const bilans = await bilansDe(usager.id);
+
+  const masques = enVigueur.filter((x) => x.contenu.type !== 'membre').length;
+  const surProfil = enVigueur.length - masques;
   const distanceTotaleM = sorties.reduce((somme, s) => somme + s.distanceM, 0);
   const partagees = sorties.filter((s) => s.partage === 'membres').length;
   const derniere = sorties[0];
-  const coach = await estCoach(usager.id);
-  const profil = await profilDe(usager.id);
-  const enVigueur = (await decisionsPourAuteur(usager.id, langue)).filter((x) => x.etat === 'en-vigueur');
-  const masques = enVigueur.filter((x) => x.contenu.type !== 'membre').length;
-  const surProfil = enVigueur.length - masques;
+  const duJour = sorties.filter((s) => s.date === aujourdhui);
+  const premiereDuJour = duJour[0];
+  const planDuJour = plans.find((enregistre) =>
+    enregistre.plan.seancesStructurees?.some((s) => s.status === 'planned' && s.localDay === aujourdhui),
+  );
+  const montre = planDuJour ? planDansLaLangue(planDuJour, langue) : null;
+  const semaine = semainesDe(
+    sorties.map((s) => ({ date: s.date, distanceM: s.distanceM, dureeS: s.dureeS, rpe: s.rpe })),
+    aujourdhui,
+    1,
+  )[0];
+  const minutes = Math.round((semaine?.dureeS ?? 0) / 60);
+  const vise = coureur?.volumeHebdoMin ?? null;
+  const bilanDuJour = bilans.find((bilan) => bilan.date === aujourdhui) ?? null;
 
   return (
     <>
       <PageHero
-        kicker={t.kicker}
-        title={remplir(t.titre, { pseudo: usager.pseudo })}
-        lead={t.lead}
+        kicker={t.metaTitre}
+        title={salutation(profil?.prenom, langue)}
+        lead={formaterDateLongue(aujourdhui, langue)}
         crumbs={[{ href: '/', label: getT(langue)('nav.home') }, { label: textesEspace[langue].fil.espace }]}
       />
       <section className="sec">
@@ -64,6 +105,120 @@ export default async function Page() {
               <Lien href="/mon-espace/moderation">{accorder(t.lireDecisions, enVigueur.length, langue)}</Lien>
             </p>
           ) : null}
+
+          <BandeauSemaine aujourdhui={aujourdhui} datesCourues={sorties.map((s) => s.date)} langue={langue} />
+
+          <article className="seance-jour pile">
+            <h2>{t.seance.titre}</h2>
+            {premiereDuJour ? (
+              <p>
+                <Lien href={`/mon-espace/sorties/${premiereDuJour.id}`}>{premiereDuJour.titre}</Lien>
+                <br />
+                {remplir(t.seance.dejaCourue, {
+                  km: formaterKm(
+                    duJour.reduce((somme, s) => somme + s.distanceM, 0),
+                    langue,
+                  ),
+                })}
+              </p>
+            ) : null}
+            {planDuJour && montre ? (
+              <p>
+                {texteRiche(t.seance.prevue, {
+                  lien: () => (
+                    <Lien href={`/mon-espace/plans/${planDuJour.id}`}>
+                      <TexteDuPlan texte={montre.titre} langue={montre.langue} languePage={langue} />
+                    </Lien>
+                  ),
+                })}
+              </p>
+            ) : null}
+            {!premiereDuJour && !planDuJour ? (
+              <>
+                <p>
+                  <strong>{t.seance.aucune}</strong>
+                </p>
+                <p>{actifs.length > 0 ? t.seance.suivi : t.seance.libre}</p>
+              </>
+            ) : null}
+            <div className="btn-row">
+              <Lien className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
+                {t.ajouter}
+              </Lien>
+              <Lien className="btn btn--ghost" href="/outils/import">
+                {t.importer}
+              </Lien>
+              <Lien className="btn btn--ghost" href="/mon-espace/plans">
+                {t.plans}
+              </Lien>
+              <Lien className="btn btn--ghost" href="/mon-espace/coaching">
+                {t.coaching}
+              </Lien>
+              {coach ? (
+                <Lien className="btn btn--ghost" href="/mon-espace/coach">
+                  {t.coach}
+                </Lien>
+              ) : null}
+            </div>
+          </article>
+
+          {programme ? (
+            <article className="seance-jour pile">
+              <p className="kicker">{t.programme.titre}</p>
+              <h2>{programme.titre}</h2>
+              <p className="small">{remplir(t.programme.texte, { pseudo: programme.coachPseudo })}</p>
+              <TexteMarkdown source={programme.contenu} />
+            </article>
+          ) : null}
+
+          <article className="seance-jour pile">
+            <h2>{t.volume.titre}</h2>
+            <p className="chiffre chiffre--grand">{formaterKm(semaine?.distanceM ?? 0, langue)} km</p>
+            {vise !== null && vise > 0 ? (
+              <div className="volume-piste" aria-hidden="true">
+                <span style={{ width: `${Math.min(100, Math.round((minutes / vise) * 100))}%` }} />
+              </div>
+            ) : null}
+            <p className="small">
+              {vise !== null && vise > 0
+                ? remplir(t.volume.avecObjectif, { minutes, vise })
+                : remplir(t.volume.sansObjectif, { minutes })}{' '}
+              {accorder(t.volume.seances, semaine?.seances ?? 0, langue)}{' '}
+              {synthese.suffisant
+                ? remplir(t.volume.synthese, {
+                    n: synthese.seancesRpe,
+                    charge: formaterEntier(synthese.charge, langue),
+                  })
+                : t.volume.insuffisant}{' '}
+              <Lien href="/mon-espace/pilotage">{t.volume.lien}</Lien>
+            </p>
+          </article>
+
+          <article className="seance-jour pile">
+            <h2>{t.bilan.titre}</h2>
+            {bilanDuJour ? (
+              <ul>
+                {bilanDuJour.fatigue !== null ? (
+                  <li>{remplir(t.bilan.fatigueNotee, { n: bilanDuJour.fatigue })}</li>
+                ) : null}
+                {bilanDuJour.qualiteSommeil !== null ? (
+                  <li>{remplir(t.bilan.qualiteNotee, { n: bilanDuJour.qualiteSommeil })}</li>
+                ) : null}
+                {bilanDuJour.sommeilMin !== null ? (
+                  <li>
+                    {remplir(t.bilan.dureeNotee, { duree: formaterDureeSommeil(bilanDuJour.sommeilMin, langue) })}
+                  </li>
+                ) : null}
+                {bilanDuJour.note !== null ? <li className="texte-libre">{bilanDuJour.note}</li> : null}
+              </ul>
+            ) : null}
+            <FormulaireBilan bilan={bilanDuJour} />
+            <p className="small">
+              {remplir(t.bilan.resumeSommeil, { texte: libelleSommeil(bilans, aujourdhui, langue) })}
+            </p>
+            <p className="small">{t.bilan.reperes}</p>
+          </article>
+
           <div className="grid grid--3">
             <article className="card">
               <h2 className="carte-titre">{t.sorties}</h2>
@@ -87,25 +242,6 @@ export default async function Page() {
                 <p>{t.aucune}</p>
               )}
             </article>
-          </div>
-          <div className="btn-row">
-            <Lien className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
-              {t.ajouter}
-            </Lien>
-            <Lien className="btn btn--ghost" href="/outils/import">
-              {t.importer}
-            </Lien>
-            <Lien className="btn btn--ghost" href="/mon-espace/plans">
-              {t.plans}
-            </Lien>
-            <Lien className="btn btn--ghost" href="/mon-espace/coaching">
-              {t.coaching}
-            </Lien>
-            {coach ? (
-              <Lien className="btn btn--ghost" href="/mon-espace/coach">
-                {t.coach}
-              </Lien>
-            ) : null}
           </div>
           <p className="small">{t.communaute}</p>
         </div>

@@ -78,7 +78,17 @@ vi.mock('@/lib/serveur/coaching', () => ({
   espaceCoachPour: serveur('espaceCoach'),
   estCoach: async () => false,
 }));
-vi.mock('@/lib/serveur/journal', () => ({ sortieDeJournal: serveur('sortie') }));
+vi.mock('@/lib/serveur/social', () => ({ signalementsSocialOuverts: serveur('signalementsSocial') }));
+vi.mock('@/lib/serveur/journal', () => ({
+  sortiePourLecteur: serveur('sortie'),
+  journalDe: serveur('journal'),
+}));
+vi.mock('@/lib/serveur/pilotage', () => ({ posteDe: serveur('poste') }));
+vi.mock('@/lib/serveur/plans-enregistres', () => ({
+  plansDe: serveur('plans'),
+  plansPourCoach: serveur('plansDuCoach'),
+}));
+vi.mock('@/lib/serveur/second-facteur', () => ({ etatSecondFacteur: serveur('secondFacteur') }));
 vi.mock('@/lib/serveur/audit', () => ({ journalPourEquipe: serveur('journalEquipe') }));
 vi.mock('@/lib/serveur/avis-incident', () => ({
   avisRecents: serveur('avisRecents'),
@@ -116,7 +126,15 @@ vi.mock('@/lib/actions/coaching', () =>
     'changerStatutProgrammeCoach',
   ),
 );
-vi.mock('@/lib/actions/journal', () => actions('changerPartage', 'supprimerMaSortie'));
+vi.mock('@/lib/actions/journal', () => actions('changerPartage', 'supprimerMaSortie', 'supprimerTraceSortie'));
+vi.mock('@/lib/actions/pilotage', () => actions('deciderAlerteCoach'));
+vi.mock('@/lib/actions/social', () => actions('actionDeciderSocial'));
+vi.mock('@/lib/actions/plans', () =>
+  actions('ajouterSeanceAuPlan', 'comparerSeance', 'deciderProposition', 'proposerEcartCoach'),
+);
+vi.mock('@/lib/actions/second-facteur', () =>
+  actions('preparerMonSecondFacteur', 'activerMonSecondFacteur', 'retirerMonSecondFacteur'),
+);
 vi.mock('@/lib/actions/securite', () =>
   actions(
     'annulerMonChangementAdresse',
@@ -337,7 +355,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
         masquee: false,
       },
     };
-    etat.donnees = { signalements: [signalement] };
+    etat.donnees = { signalements: [signalement], signalementsSocial: [] };
     verifierJours(await rendre('fr', () => Page()), 'fr', ['2026-08-03', '2026-08-05']);
   });
 
@@ -467,6 +485,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
     const { default: Page } = await import('@/app/mon-espace/coach/athletes/[id]/page');
     const espace: EspaceCoach = {
       affectationId: 'affectation-test',
+      athleteId: 'athlete-test',
       athletePseudo: 'test-coureur',
       programmes: [
         {
@@ -479,7 +498,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
         },
       ],
     };
-    etat.donnees = { espaceCoach: espace };
+    etat.donnees = { espaceCoach: espace, poste: { alertes: [] }, plansDuCoach: [] };
     const html = await rendre(langue, () =>
       Page({ params: Promise.resolve({ id: 'affectation-test' }), searchParams: Promise.resolve({}) }),
     );
@@ -504,7 +523,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
       coachPseudo: 'test-coach',
       publieLe: soirDu('2026-10-20'),
     };
-    etat.donnees = { coaching: { propositions: [proposition], actifs: [] }, programmes: [programme] };
+    etat.donnees = { coaching: { propositions: [proposition], actifs: [] }, programmes: [programme], plans: [] };
     const html = await rendre(langue, () => Page({ searchParams: Promise.resolve({}) }));
     verifierJours(html, langue, ['2026-10-12', '2026-10-20']);
   });
@@ -518,8 +537,10 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
         courrielEnAttente: 'nouvelle@example.test',
         courrielEnAttenteLe: soirDu('2026-09-15'),
       },
+      secondFacteur: 'inactif',
     };
-    verifierJours(await rendre(langue, () => Page()), langue, ['2026-09-01', '2026-09-15']);
+    const page = () => Page({ searchParams: Promise.resolve({}) });
+    verifierJours(await rendre(langue, page), langue, ['2026-09-01', '2026-09-15']);
   });
 
   it.each(['fr', 'en'] as const)('Page d’une sortie de Mon espace (%s) : jour du partage', async (langue) => {
@@ -536,6 +557,14 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
       notes: '',
       fcMoyenne: null,
       fcMax: null,
+      cadenceMoyenne: null,
+      tours: null,
+      passages: null,
+      ressenti: '',
+      rpe: null,
+      traceGps: null,
+      traceMasquee: false,
+      charge: null,
       origine: 'saisie',
       partage: 'membres',
       partageLe: soirDu('2026-11-14'),
@@ -545,7 +574,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
       nbBravos: 0,
       nbCommentaires: 0,
     };
-    etat.donnees = { sortie };
+    etat.donnees = { sortie: { sortie, proprietaire: true }, journal: [sortie] };
     const html = await rendre(langue, () => Page({ params: Promise.resolve({ id: 'sortie-test' }) }));
     // La date de la sortie, choisie par la personne, est un jour sans heure : elle ne bouge pas.
     verifierJours(html, langue, ['2026-11-08', '2026-11-14']);

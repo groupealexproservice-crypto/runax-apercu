@@ -1,11 +1,11 @@
 /**
  * Textes de Mon espace, quatrième partie : « Mon coaching » (page de l'athlète), par langue. Même type dans les deux
- * langues : un texte oublié ne compile pas, et tests/unit/langues.test.ts vérifie qu'aucun n'est vide, que les marques
- * « {nom} » et les balises « <lien> » sont les mêmes et que le français reprend mot pour mot les textes d'avant la
- * traduction. L'avertissement du coaching est versionné à part (lib/domain/consentements.ts), les avis après une
- * décision sont dans lib/domain/coaching.ts, et les réponses des actions dans messages/*.json (« coaching »). Les
- * programmes sont montrés tels que le coach les a écrits. L'espace coach a ses textes dans espace-coach.ts ;
- * l'administration reste en français. Traduction à relire (docs/a-confirmer.md, point 7).
+ * langues : un texte oublié ne compile pas, et tests/unit/langues.test.ts vérifie qu'aucun n'est vide et que les
+ * marques « {nom} » et les balises « <lien> » sont les mêmes. L'avertissement du coaching est versionné à part
+ * (lib/domain/consentements.ts), les avis après une décision sont dans lib/domain/coaching.ts, et les réponses des
+ * actions dans messages/*.json (« coaching »). Les programmes sont montrés tels que le coach les a écrits. L'espace
+ * coach a ses textes dans espace-coach.ts ; l'administration reste en français. Traduction à relire
+ * (docs/a-confirmer.md, point 7).
  */
 import type { Locale } from '@/lib/i18n/locales';
 
@@ -16,6 +16,14 @@ interface TextesCoaching {
   fil: string;
   /** Balise « <lien> » : l'espace coach. */
   roleCoach: string;
+  /** Marque « {prix} ». */
+  prix: string;
+  paiementFerme: string;
+  detailPrix: string;
+  messages: string;
+  plansTitre: string;
+  /** Marques « {min} » et « {max} » : durée d'un plan, en semaines. */
+  plansTexte: string;
   propositionsTitre: string;
   aucuneProposition: string;
   /** Marque « {date} ». */
@@ -40,9 +48,16 @@ export const textesCoaching: Record<Locale, TextesCoaching> = {
   fr: {
     metaTitre: 'Mon coaching',
     titre: 'Mon coaching',
-    lead: 'Le coaching est attribué par l’équipe RUNAX. Vous acceptez ou refusez chaque proposition, et vous pouvez mettre fin au suivi à tout moment.',
+    lead: 'Le coaching est attribué par l’équipe BENEX ATHLETIC. Vous acceptez ou refusez chaque proposition, et vous pouvez mettre fin au suivi à tout moment.',
     fil: 'Mon coaching',
     roleCoach: 'Vous avez aussi le rôle coach : <lien>ouvrir l’espace coach</lien>.',
+    prix: 'Coaching humain : {prix} par mois, avant taxes.',
+    paiementFerme: 'Le paiement n’est pas encore ouvert.',
+    detailPrix: 'Voir le détail du prix',
+    messages: 'Ouvrir les messages',
+    plansTitre: 'Mes plans d’entraînement',
+    plansTexte:
+      'Créez un plan d’exemple de {min} à {max} semaines, puis ajoutez vos séances à répétitions : chacune se compare à ce que vous avez couru. Les allures se calculent à partir d’une sortie d’au moins 1 km de votre journal.',
     propositionsTitre: 'Propositions',
     aucuneProposition: 'Aucune proposition en attente.',
     proposeeLe: 'Proposée le {date}',
@@ -62,9 +77,16 @@ export const textesCoaching: Record<Locale, TextesCoaching> = {
   en: {
     metaTitre: 'My coaching',
     titre: 'My coaching',
-    lead: 'Coaching is assigned by the RUNAX team. You accept or decline each proposal, and you can end the coaching at any time.',
+    lead: 'Coaching is assigned by the BENEX ATHLETIC team. You accept or decline each proposal, and you can end the coaching at any time.',
     fil: 'My coaching',
     roleCoach: 'You also have the coach role: <lien>open the coach area</lien>.',
+    prix: 'Human coaching: {prix} per month, before tax.',
+    paiementFerme: 'Payment is not open yet.',
+    detailPrix: 'See the price details',
+    messages: 'Open messages',
+    plansTitre: 'My training plans',
+    plansTexte:
+      'Create a sample plan of {min} to {max} weeks, then add your interval sessions: each one is compared with what you ran. Paces are calculated from a run of at least 1 km in your log.',
     propositionsTitre: 'Proposals',
     aucuneProposition: 'No pending proposal.',
     proposeeLe: 'Proposed on {date}',

@@ -1,25 +1,60 @@
-/* RUNAX — jetons et base. Une seule source de vérité pour couleurs, typographies, espacements et durées. */
+/* BENEX ATHLETIC — jetons et base. Une seule source de vérité pour couleurs, typographies, espacements et durées. */
+/*
+ * Deux thèmes, mêmes jetons. Le sombre est celui de la maquette validée : ses valeurs sont dans :root. Le clair les
+ * remplace avec <html data-theme="clair">. Le thème de départ se règle à un seul endroit : lib/theme.ts. Une feuille de
+ * style n'écrit pas de couleur en dur : elle prend un jeton, pour que les deux thèmes suivent.
+ */
 :root {
-  /* Couleurs de marque */
+  color-scheme: dark;
+  /* Fonds */
   --graphite: #111114;
   --graphite-0: #0a0a0c;
   --graphite-1: #131316;
   --graphite-2: #17171b;
   --graphite-3: #1f1f24;
+  --pied: #070708;
+  /* Rouge, vert et bleu du fond de page, pour les voiles : rgb(var(--voile) / 0.9) */
+  --voile: 10 10 12;
   --line: #2a2a30;
   --line-2: #3a3a42;
+  /* Textes */
   --chalk: #f5f4f1;
-  --chalk-2: #e9e7e2;
+  --ink: #f5f4f1;
+  --texte-doux: #d6d4cf;
   --muted: #a7a5a0;
   /* Gris secondaire éclairci par rapport à la maquette (#77756f) pour tenir 4,5:1 sur le fond. */
   --muted-2: #8e8c86;
+  --accroche: #e7e5e0;
+  /* Accent : la couleur pleine et le texte posé dessus ; `ink`, l'accent lisible comme texte sur le fond. */
   --accent: #ff6038;
+  --accent-vif: #ff7552;
+  --sur-accent: #111114;
+  --accent-ink: #ff6038;
   --accent-soft: rgba(255, 96, 56, 0.14);
   --accent-line: rgba(255, 96, 56, 0.5);
+  /* États */
   --warn: #f2c14e;
+  --warn-soft: rgba(242, 193, 78, 0.08);
+  --warn-line: rgba(242, 193, 78, 0.45);
   --ok: #7fd19b;
-  --ink: #111114;
+  --ok-vif: #10b981;
+  --ok-soft: rgba(127, 209, 155, 0.1);
+  --ok-line: rgba(127, 209, 155, 0.4);
+  --erreur: #ff8a6a;
+  /* Inversé : bouton clair sur fond sombre, et l'inverse */
+  --inverse: #f5f4f1;
+  --inverse-text: #111114;
+  /* Bande claire (.sec--light) et ce qu'elle contient */
+  --bande: #f5f4f1;
+  --bande-texte: #111114;
   --ink-muted: #4d4b46;
+  /* Blocs de séance et étiquettes d'effort */
+  --vert-fond: #064e3b;
+  --vert-texte: #d1fae5;
+  --orange-fond: #431407;
+  --orange-texte: #ffedd5;
+  --bleu-fond: #1e3a8a;
+  --bleu-texte: #dbeafe;
 
   /* Typographie */
   --font-display: var(--font-barlow), 'Oswald', 'Arial Narrow', sans-serif;
@@ -60,6 +95,47 @@
   --t-slow: 520ms;
   --header-h: 84px;
 }
+
+html[data-theme='clair'] {
+  color-scheme: light;
+  --graphite: #ffffff;
+  --graphite-0: #ffffff;
+  --graphite-1: #f6f7f9;
+  --graphite-2: #ffffff;
+  --graphite-3: #f6f7f9;
+  --pied: #f6f7f9;
+  --voile: 255 255 255;
+  --line: #e5e7eb;
+  --line-2: #cbd0d8;
+  --chalk: #0b0d10;
+  --ink: #0b0d10;
+  --texte-doux: #0b0d10;
+  --muted: #525866;
+  --muted-2: #525866;
+  /* Les petits textes orange et verts sont assombris pour tenir 4,5:1 sur le blanc. */
+  --accroche: #9a3412;
+  --accent-ink: #9a3412;
+  --accent-soft: rgba(255, 96, 56, 0.12);
+  --accent-line: rgba(194, 65, 12, 0.55);
+  --warn: #92400e;
+  --warn-soft: rgba(180, 83, 9, 0.08);
+  --warn-line: rgba(180, 83, 9, 0.35);
+  --ok: #047857;
+  --ok-soft: rgba(4, 120, 87, 0.08);
+  --ok-line: rgba(4, 120, 87, 0.35);
+  --erreur: #9a3412;
+  --inverse: #0b0d10;
+  --inverse-text: #ffffff;
+  --bande: #f6f7f9;
+  --bande-texte: #0b0d10;
+  --ink-muted: #525866;
+  --vert-fond: #ecfdf5;
+  --vert-texte: #065f46;
+  --orange-fond: #fff7ed;
+  --orange-texte: #9a3412;
+  --bleu-fond: #eff6ff;
+  --bleu-texte: #1e3a8a;
+}
 /* Écrans de moins de 360 px : « Confidentialité », le mot le plus long d'un grand titre, tient sur sa ligne. */
 @media (max-width: 359px) {
   :root {
@@ -77,7 +153,6 @@ html {
   text-size-adjust: 100%;
   scroll-padding-top: calc(var(--header-h) + 16px);
   background: var(--graphite-0);
-  color-scheme: dark;
 }
 html,
 body {
@@ -153,7 +228,7 @@ ol {
 }
 ::selection {
   background: var(--accent);
-  color: var(--ink);
+  color: var(--sur-accent);
 }
 
 .skip-link {
@@ -161,8 +236,8 @@ ol {
   left: 12px;
   top: -80px;
   z-index: 100;
-  background: var(--chalk);
-  color: var(--ink);
+  background: var(--inverse);
+  color: var(--inverse-text);
   padding: 12px 18px;
   border-radius: var(--r-pill);
   font-weight: 600;
@@ -180,6 +255,10 @@ ol {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+/* Mot composé qui reste sur sa ligne. */
+.insecable {
+  white-space: nowrap;
 }
 /* Lien d'une page traduite vers une page qui n'existe qu'en français (components/i18n/Langue.tsx) : petite marque
    « FR », de la couleur du lien. */

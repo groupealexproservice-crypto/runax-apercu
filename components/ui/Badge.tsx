@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 type Variant = 'example' | 'confirm' | 'neutral' | 'solid';
 
-/** Étiquette de vérité : « Exemple », « À confirmer », « Vidéo RUNAX à produire »… */
+/** Étiquette de vérité : « Exemple », « À confirmer », « Vidéo BENEX ATHLETIC à produire »… */
 export function Badge({
   variant = 'neutral',
   children,

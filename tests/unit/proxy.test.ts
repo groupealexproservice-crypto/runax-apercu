@@ -65,6 +65,9 @@ describe('langue et réécriture', () => {
     expect(getRewrittenUrl(reponse)).toBe(`${SITE}/`);
     expect(enteteTransmis(reponse, 'x-runax-langue')).toBe('en');
     expect(reponse.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
+    expect(reponse.headers.get('Content-Security-Policy')).toContain("media-src 'self' blob:");
+    expect(reponse.headers.get('Content-Security-Policy')).toContain("style-src-attr 'unsafe-inline'");
+    expect(reponse.headers.get('Cross-Origin-Resource-Policy')).toBe('same-origin');
   });
 
   it('anglais servi : une page non traduite n’est pas réécrite (404 en anglais)', () => {
@@ -142,6 +145,32 @@ describe('langue et réécriture', () => {
     const usurpe = { headers: { 'x-runax-langue': 'en' } };
     expect(enteteTransmis(proxy(new NextRequest(`${SITE}/outils`, usurpe)), 'x-runax-langue')).toBe('fr');
     expect(enteteTransmis(proxy(new NextRequest(`${SITE}/`, usurpe)), 'x-runax-langue')).toBe('fr');
+  });
+
+  it('un espace privé ne se met pas en cache et ne s’indexe pas', () => {
+    const reponse = proxy(new NextRequest(`${SITE}/mon-espace/sorties`));
+    expect(reponse.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(reponse.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+  });
+
+  it('refuse le corps d’une action au-delà de 1 Mio, avec ou sans session, sur toutes les pages', () => {
+    const envoi = (page: string, longueur: string, entetes: Record<string, string> = {}) =>
+      proxy(
+        new NextRequest(`${SITE}${page}`, {
+          method: 'POST',
+          headers: { 'next-action': 'abc', 'content-length': longueur, ...entetes },
+        }),
+      ).status;
+    const session = { cookie: 'runax-session=jeton-de-test' };
+    for (const page of ['/compte/inscription', '/outils/import', '/en/outils/import', '/mon-espace/sorties/direct']) {
+      expect(envoi(page, String(1024 * 1024)), page).toBe(200);
+      expect(envoi(page, String(1024 * 1024 + 1)), page).toBe(413);
+      expect(envoi(page, String(1024 * 1024 + 1), session), page).toBe(413);
+      expect(envoi(page, 'illisible'), page).toBe(413);
+    }
+    // Une page demandée sans action n'est pas concernée.
+    const page = new NextRequest(`${SITE}/outils`, { headers: { 'content-length': String(5 * 1024 * 1024) } });
+    expect(proxy(page).status).toBe(200);
   });
 
   it('« /fr/... » redirige toujours vers l’adresse sans préfixe', () => {

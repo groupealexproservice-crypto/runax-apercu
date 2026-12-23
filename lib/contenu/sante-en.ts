@@ -1,8 +1,8 @@
 /**
- * Rubrique « Santé du coureur » en anglais : la page de la rubrique et ses quatre fiches (docs/decisions.md, « Santé
- * en anglais »). Même adresse, même structure et mêmes liens que les pages françaises de lib/contenu/sante.ts.
+ * Rubrique « Santé du coureur » en anglais : la page de la rubrique et ses six pages (docs/decisions.md, « Santé en
+ * anglais »). Même adresse, même structure et mêmes liens que les pages françaises de lib/contenu/sante.ts.
  * Information générale, jamais un diagnostic ; les deux fiches marquées « à valider par un kinésithérapeute » gardent
- * cette mention en anglais. Traduction à relire par RUNAX avant de publier l'anglais (docs/a-confirmer.md, point 7).
+ * cette mention en anglais. Traduction à relire par BENEX ATHLETIC avant de publier l'anglais (docs/a-confirmer.md, point 7).
  */
 import type { ContenuPage } from './types';
 
@@ -27,6 +27,11 @@ export const santeIndexEn: ContenuPage = {
     },
   ],
   cartes: [
+    {
+      href: '/sante/nutrition',
+      titre: 'Sports nutrition',
+      texte: 'Plain guidance before, during and after a run. This is not medical advice.',
+    },
     {
       href: '/sante/prevenir-les-blessures',
       titre: 'Preventing injuries',
@@ -53,6 +58,64 @@ export const santeIndexEn: ContenuPage = {
 };
 
 export const santeFichesEn: readonly ContenuPage[] = [
+  {
+    href: '/sante/nutrition',
+    locale: 'en',
+    parent: PARENT,
+    kicker: 'Health · Nutrition',
+    titre: 'Sports nutrition',
+    lead: 'Plain guidelines for eating and drinking around a run. This is not a personal plan.',
+    sante: 'general',
+    sections: [
+      {
+        titre: 'Before',
+        paragraphes: [
+          'A familiar, easily digested meal, early enough that you do not run on a heavy stomach. Water is enough for a short run.',
+        ],
+      },
+      {
+        titre: 'During',
+        paragraphes: [
+          'Past about an hour, many runners drink and take some simple fuel. Needs vary from one person to another: no product is recommended here.',
+        ],
+      },
+      {
+        titre: 'After',
+        paragraphes: ['Drink, then eat a normal meal with carbohydrates and protein.'],
+      },
+      {
+        titre: 'When to ask for advice',
+        paragraphes: [
+          'Digestive trouble that lasts, an illness, a treatment, a pregnancy or an allergy: ask a health professional before you change your habits.',
+        ],
+      },
+      {
+        titre: 'Not open yet',
+        paragraphes: ['A calculator of needs and a food log are planned for later.'],
+      },
+    ],
+  },
+  {
+    href: '/reseau-professionnels',
+    locale: 'en',
+    parent: PARENT,
+    kicker: 'Health · Network',
+    titre: 'Professional network',
+    lead: 'No professional is listed today. The list stays empty until a real person has agreed to appear in it.',
+    etiquette: { variante: 'neutral', texte: 'Not open yet' },
+    sections: [
+      {
+        titre: 'What is planned',
+        paragraphes: [
+          'A directory may present coaches, health professionals and running services, each with their agreement.',
+        ],
+      },
+      {
+        titre: 'In the meantime',
+        paragraphes: ['If you have pain, an injury or any doubt, see a doctor or a physiotherapist near you.'],
+      },
+    ],
+  },
   {
     href: '/sante/prevenir-les-blessures',
     locale: 'en',

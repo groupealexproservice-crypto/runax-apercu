@@ -1,16 +1,23 @@
 import type { ReactNode } from 'react';
-import { MenuEspace } from '@/components/espace/MenuEspace';
+import { AutresPagesEspace, MenuEspace } from '@/components/espace/MenuEspace';
+import { estCoach } from '@/lib/serveur/coaching';
+import { usagerConnecte } from '@/lib/serveur/vue';
 
-/** Espace membre : chaque page vérifie elle-même la session. Ce layout ne fait que le menu. */
-export default function LayoutEspace({ children }: { children: ReactNode }) {
+/** Espace membre : menu commun aux pages. Chaque page vérifie elle-même la session : cette mise en page ne filtre rien. */
+export default async function LayoutEspace({ children }: { children: ReactNode }) {
+  const usager = await usagerConnecte();
+  const coach = usager ? await estCoach(usager.id) : false;
   return (
     <div className="espace">
       <div className="espace__menu">
         <div className="wrap">
-          <MenuEspace />
+          <MenuEspace coach={coach} />
         </div>
       </div>
-      {children}
+      <div className="espace__page">
+        {children}
+        <AutresPagesEspace coach={coach} />
+      </div>
     </div>
   );
 }

@@ -52,6 +52,7 @@ export default async function Page() {
           ) : null}
           {profil ? (
             <FormulaireProfil
+              prenom={profil.prenom}
               pseudo={profil.pseudo}
               biographie={profil.biographie}
               profilPublic={profil.profilPublic}
