@@ -156,6 +156,8 @@ function ecartType(valeurs: readonly number[]): number {
 }
 
 export interface LectureMonotonie {
+  /** Pour le texte dans la langue de la page (lib/i18n/textes/performance.ts). */
+  code: 'peu-de-jours' | 'sans-variation' | 'calculee';
   ok: boolean;
   message: string;
   monotonie: number | null;
@@ -168,6 +170,7 @@ export function monotonieDe(seances: readonly SeanceSuivie[], aujourdhui: string
   const actifs = jours.filter((charge) => charge > 0).length;
   if (actifs < 3) {
     return {
+      code: 'peu-de-jours',
       ok: false,
       message: 'Moins de 3 jours avec une charge notée. La monotonie n’est pas calculée.',
       monotonie: null,
@@ -177,6 +180,7 @@ export function monotonieDe(seances: readonly SeanceSuivie[], aujourdhui: string
   const ecart = ecartType(jours);
   if (ecart === 0) {
     return {
+      code: 'sans-variation',
       ok: false,
       message: 'Les charges de la semaine ne varient pas. La monotonie n’est pas calculée.',
       monotonie: null,
@@ -187,6 +191,7 @@ export function monotonieDe(seances: readonly SeanceSuivie[], aujourdhui: string
   const monotonie = moyenne / ecart;
   const somme = jours.reduce((total, valeur) => total + valeur, 0);
   return {
+    code: 'calculee',
     ok: true,
     message: 'Monotonie et contrainte calculées sur les 7 charges quotidiennes notées.',
     monotonie,
@@ -195,6 +200,8 @@ export function monotonieDe(seances: readonly SeanceSuivie[], aujourdhui: string
 }
 
 export interface LectureAcwr {
+  /** Pour le texte dans la langue de la page (lib/i18n/textes/performance.ts). */
+  code: 'historique-court' | 'chronique-nulle' | 'calcule';
   ok: boolean;
   message: string;
   valeur: number | null;
@@ -209,6 +216,7 @@ export function acwrDe(seances: readonly SeanceSuivie[], aujourdhui: string): Le
   const premiere = dates[0];
   if (!premiere || premiere > ajouterJoursIso(aujourdhui, -27)) {
     return {
+      code: 'historique-court',
       ok: false,
       message: 'Il faut 28 jours de journal réel avant de comparer la semaine à la moyenne.',
       valeur: null,
@@ -218,12 +226,14 @@ export function acwrDe(seances: readonly SeanceSuivie[], aujourdhui: string): Le
   const chronique = chargesQuotidiennes(seances, aujourdhui, 28).reduce((total, valeur) => total + valeur, 0) / 4;
   if (chronique <= 0) {
     return {
+      code: 'chronique-nulle',
       ok: false,
       message: 'La charge des 28 jours est nulle. Le rapport n’est pas calculé.',
       valeur: null,
     };
   }
   return {
+    code: 'calcule',
     ok: true,
     message: 'Semaine comparée à la semaine moyenne des 28 jours.',
     valeur: aigue / chronique,

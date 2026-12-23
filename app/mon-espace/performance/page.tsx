@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { alertesFatigue, chargeSeance } from '@/lib/domain/charge';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
@@ -12,22 +12,42 @@ import {
   semainesDe,
   tendanceCharge,
   volumeMetres,
-  ZONES_NON_CALIBREES,
   type SemaineSuivie,
 } from '@/lib/domain/fenetres';
+import { libelleType } from '@/lib/domain/sorties';
+import { formaterTemps } from '@/lib/domain/temps';
 import { ajouterJoursIso, dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
 import { recordsDuJournal, recordsParDistance } from '@/lib/domain/records';
+import { intlLocale, type Locale } from '@/lib/i18n/locales';
+import { getT } from '@/lib/i18n/messages';
+import { remplir } from '@/lib/i18n/remplir';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesEspace } from '@/lib/i18n/textes/espace';
+import { textesPerformance } from '@/lib/i18n/textes/performance';
 import { journalDe } from '@/lib/serveur/journal';
 import { profilCoureurDe } from '@/lib/serveur/suivi';
 import { exigerUsager } from '@/lib/serveur/vue';
 
-export const metadata: Metadata = {
-  title: 'Performance',
-  robots: { index: false, follow: false },
-};
+type Textes = (typeof textesPerformance)['fr'];
+
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: textesPerformance[await langueDeLaRequete()].metaTitre, robots: { index: false, follow: false } };
+}
+
+/** Nombre décimal dans la langue de la page : « 1,25 », « 1.25 ». */
+function decimal(valeur: number, langue: Locale): string {
+  return new Intl.NumberFormat(intlLocale[langue], { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
+    valeur,
+  );
+}
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ periode?: string }> }) {
   const usager = await exigerUsager('/mon-espace/performance');
+  const langue = await langueDeLaRequete();
+  const t = textesPerformance[langue];
+  const km = (metres: number) => formaterKm(metres, langue);
+  const entier = (valeur: number) => formaterEntier(valeur, langue);
   const { periode: periodeBrute } = await searchParams;
   const periode =
     periodeBrute === 'jour' || periodeBrute === 'mois' || periodeBrute === 'annee' ? periodeBrute : 'semaine';
@@ -43,6 +63,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const semaines = semainesDe(seances, aujourdhui);
   const bandes = repartitionIntensite(seances, aujourdhui);
   const tendance = tendanceCharge(semaines);
+  const cleTendance =
+    tendance.code === 'insuffisant' && (semaines.at(-1)?.charge ?? 0) > 0 ? 'insuffisant-avant' : tendance.code;
   const volume = ecartVolume(profil?.volumeHebdoMin ?? null, seances, aujourdhui);
   const monotonie = monotonieDe(seances, aujourdhui);
   const acwr = acwrDe(seances, aujourdhui);
@@ -59,268 +81,256 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const seulementAnciennes =
     horsFenetre && debutPeriode !== undefined && sorties.every((sortie) => sortie.date <= debutPeriode);
   const records = recordsDuJournal(sorties);
-  const recordsDistance = recordsParDistance(sorties);
+  const recordsDistance = recordsParDistance(sorties, langue);
   const sortiesDuJour = sorties.filter((sortie) => sortie.date === aujourdhui);
   const metresDuJour = sortiesDuJour.reduce((somme, sortie) => somme + sortie.distanceM, 0);
   const dureeDuJour = sortiesDuJour.reduce((somme, sortie) => somme + sortie.dureeS, 0);
   const parType = new Map<string, { seances: number; distanceM: number }>();
   for (const sortie of sorties) {
-    const actuel = parType.get(sortie.typeLibelle) ?? { seances: 0, distanceM: 0 };
+    const actuel = parType.get(sortie.type) ?? { seances: 0, distanceM: 0 };
     actuel.seances += 1;
     actuel.distanceM += sortie.distanceM;
-    parType.set(sortie.typeLibelle, actuel);
+    parType.set(sortie.type, actuel);
   }
+  const chargeSur = (debutExclus: string, fin: string) =>
+    seances
+      .filter((seance) => seance.date > debutExclus && seance.date <= fin)
+      .reduce((somme, seance) => somme + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0);
+  const ecart =
+    volume.ecartMin === null ? '' : ` (${volume.ecartMin >= 0 ? '+' : '−'}${entier(Math.abs(volume.ecartMin))} min)`;
 
   return (
     <>
       <PageHero
-        kicker="Performance"
-        title="Votre journal, lu par période"
-        lead="Distance, durée et charge viennent des séances que vous avez enregistrées. Rien n’est estimé."
+        kicker={t.kicker}
+        title={t.titre}
+        lead={t.lead}
         crumbs={[
-          { href: '/', label: 'Accueil' },
-          { href: '/mon-espace', label: 'Mon espace' },
-          { label: 'Performance' },
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/mon-espace', label: textesEspace[langue].fil.espace },
+          { label: t.fil },
         ]}
       />
       <section className="sec">
         <div className="wrap pile">
           {sorties.length === 0 ? (
             <>
-              <p>
-                Aucune donnée pour l’instant. Volume, charge RPE et zones apparaîtront dès votre première séance
-                enregistrée.
-              </p>
-              <p>Zones à calibrer avec votre coach</p>
-              <p>Historique en cours (28 j requis)</p>
-              <p>Aucun record saisi</p>
+              <p>{t.vide}</p>
+              <p>{t.zonesACalibrer}</p>
+              <p>{t.historiqueEnCours}</p>
+              <p>{t.aucunRecordSaisi}</p>
               <ul>
                 {recordsDistance.map((record) => (
-                  <li key={record.id}>{record.label} : aucune sortie sur cette distance</li>
+                  <li key={record.id}>{remplir(t.aucuneSortieDistance, { distance: record.label })}</li>
                 ))}
               </ul>
               <p>
-                <Link className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
-                  Ajouter une sortie
-                </Link>
+                <Lien className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
+                  {t.ajouterSortie}
+                </Lien>
               </p>
             </>
           ) : (
             <>
-              <nav className="btn-row" aria-label="Période">
-                <Link
-                  className="btn btn--ghost"
-                  href="/mon-espace/performance?periode=jour"
-                  aria-current={periode === 'jour' ? 'page' : undefined}
-                >
-                  Jour
-                </Link>
-                <Link
-                  className="btn btn--ghost"
-                  href="/mon-espace/performance?periode=semaine"
-                  aria-current={periode === 'semaine' ? 'page' : undefined}
-                >
-                  Semaine
-                </Link>
-                <Link
-                  className="btn btn--ghost"
-                  href="/mon-espace/performance?periode=mois"
-                  aria-current={periode === 'mois' ? 'page' : undefined}
-                >
-                  Mois
-                </Link>
-                <Link
-                  className="btn btn--ghost"
-                  href="/mon-espace/performance?periode=annee"
-                  aria-current={periode === 'annee' ? 'page' : undefined}
-                >
-                  Année
-                </Link>
+              <nav className="btn-row" aria-label={t.periode}>
+                {(['jour', 'semaine', 'mois', 'annee'] as const).map((cle) => (
+                  <Lien
+                    key={cle}
+                    className="btn btn--ghost"
+                    href={`/mon-espace/performance?periode=${cle}`}
+                    aria-current={periode === cle ? 'page' : undefined}
+                  >
+                    {t.periodes[cle]}
+                  </Lien>
+                ))}
               </nav>
               {periode === 'jour' ? (
                 <p>
-                  Aujourd’hui : {sortiesDuJour.length} sortie{sortiesDuJour.length > 1 ? 's' : ''},{' '}
-                  {formaterKm(metresDuJour)} km, {formaterEntier(Math.round(dureeDuJour / 60))} min. Ces totaux viennent
-                  uniquement du journal.
+                  {remplir(t.aujourdhui, {
+                    n: sortiesDuJour.length,
+                    km: km(metresDuJour),
+                    min: entier(Math.round(dureeDuJour / 60)),
+                  })}
                 </p>
               ) : (
                 <>
-                  <h2>
-                    {periode === 'semaine'
-                      ? 'Kilomètres par jour'
-                      : periode === 'mois'
-                        ? 'Kilomètres par semaine'
-                        : 'Kilomètres par mois'}
-                  </h2>
-                  <HistogrammeKm barres={barresKm(sorties, aujourdhui, periode)} />
+                  <h2>{periode === 'semaine' ? t.kmParJour : periode === 'mois' ? t.kmParSemaine : t.kmParMois}</h2>
+                  <HistogrammeKm barres={barresKm(sorties, aujourdhui, periode, langue)} t={t} langue={langue} />
                 </>
               )}
               <JaugeCharge
-                charge={seances
-                  .filter((seance) => seance.date > ajouterJoursIso(aujourdhui, -7) && seance.date <= aujourdhui)
-                  .reduce((somme, seance) => somme + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0)}
-                precedente={seances
-                  .filter(
-                    (seance) =>
-                      seance.date > ajouterJoursIso(aujourdhui, -14) && seance.date <= ajouterJoursIso(aujourdhui, -7),
-                  )
-                  .reduce((somme, seance) => somme + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0)}
+                charge={chargeSur(ajouterJoursIso(aujourdhui, -7), aujourdhui)}
+                precedente={chargeSur(ajouterJoursIso(aujourdhui, -14), ajouterJoursIso(aujourdhui, -7))}
+                t={t}
+                langue={langue}
               />
-              <p className="small">
-                Repères indicatifs d’entraînement — ne remplacent pas un avis médical. Votre coach valide tout
-                ajustement.
-              </p>
+              <p className="small">{t.reperes}</p>
               {alertes.length > 0 ? (
                 <div className="callout callout--warn" role="status">
                   <p>
-                    <strong>Charge à surveiller</strong>
+                    <strong>{t.chargeASurveiller}</strong>
                   </p>
                   <ul>
                     {alertes.map((alerte) => (
-                      <li key={alerte.code}>{alerte.message}</li>
+                      <li key={alerte.code}>
+                        {remplir(t.alertes[alerte.code], {
+                          seances: alerte.valeurs.seances ?? 0,
+                          rpe: alerte.valeurs.rpe ?? 0,
+                          recente: entier(alerte.valeurs.recente ?? 0),
+                          precedente: entier(alerte.valeurs.precedente ?? 0),
+                        })}
+                      </li>
                     ))}
                   </ul>
                 </div>
               ) : null}
-              <p>{tendance.message}</p>
-              <p>
-                Distance sur 7 jours : {formaterKm(metres7)} km. Sur 28 jours : {formaterKm(metres28)} km.
-              </p>
-              <p>{monotonie.message}</p>
+              <p>{t.tendance[cleTendance]}</p>
+              <p>{remplir(t.distances, { km7: km(metres7), km28: km(metres28) })}</p>
+              <p>{t.monotonie[monotonie.code]}</p>
               {monotonie.ok && monotonie.monotonie !== null && monotonie.contrainte !== null ? (
                 <p>
-                  Monotonie : {monotonie.monotonie.toFixed(2)}. Contrainte : {Math.round(monotonie.contrainte)}.
+                  {remplir(t.monotonieValeurs, {
+                    monotonie: decimal(monotonie.monotonie, langue),
+                    contrainte: entier(Math.round(monotonie.contrainte)),
+                  })}
                 </p>
               ) : null}
-              <p>{acwr.message}</p>
-              {acwr.ok && acwr.valeur !== null ? <p>Rapport : {acwr.valeur.toFixed(2)}.</p> : null}
-              <p>{ZONES_NON_CALIBREES}. Les zones ne sont pas calculées tant que les seuils ne sont pas posés.</p>
+              <p>{t.acwr[acwr.code]}</p>
+              {acwr.ok && acwr.valeur !== null ? (
+                <p>{remplir(t.acwrValeur, { valeur: decimal(acwr.valeur, langue) })}</p>
+              ) : null}
+              <p>{t.zones}</p>
               <p>
                 {volume.viseMin === null ? (
                   <>
-                    Aucun volume hebdomadaire n’est déclaré.{' '}
-                    <Link href="/mon-espace/onboarding">Remplir le profil de coureur</Link>
+                    {t.volumeAucun} <Lien href="/mon-espace/onboarding">{t.remplirProfil}</Lien>
                   </>
                 ) : (
-                  <>
-                    Volume déclaré : {formaterEntier(volume.viseMin)} min. Séances des 7 derniers jours :{' '}
-                    {formaterEntier(volume.faitMin)} min
-                    {volume.ecartMin === null
-                      ? ''
-                      : ` (${volume.ecartMin >= 0 ? '+' : ''}${formaterEntier(volume.ecartMin)} min)`}
-                    .
-                  </>
+                  remplir(t.volumeDeclare, { vise: entier(volume.viseMin), fait: entier(volume.faitMin), ecart })
                 )}
               </p>
               {horsFenetre ? (
                 <p>
-                  {seulementFutures
-                    ? 'Des séances sont datées après aujourd’hui. Elles n’entrent pas encore dans les fenêtres affichées. Les totaux sont à zéro.'
-                    : seulementAnciennes
-                      ? `Vos séances sont plus anciennes que les ${SEMAINES_SUIVI} fenêtres affichées. Les totaux sont à zéro.`
-                      : `Aucune séance n’entre dans les ${SEMAINES_SUIVI} fenêtres affichées. Les totaux sont à zéro.`}
+                  {remplir(
+                    seulementFutures
+                      ? t.horsFenetre.futures
+                      : seulementAnciennes
+                        ? t.horsFenetre.anciennes
+                        : t.horsFenetre.aucune,
+                    { n: SEMAINES_SUIVI },
+                  )}
                 </p>
               ) : null}
-              <h2>Kilomètres par fenêtre de 7 jours</h2>
-              <Histogramme semaines={semaines} />
-              <h2>Charge RPE</h2>
-              <Courbe semaines={semaines} />
-              <h2>Répartition par type</h2>
+              <h2>{t.kmParFenetre}</h2>
+              <Histogramme semaines={semaines} t={t} langue={langue} />
+              <h2>{t.chargeRpe}</h2>
+              <Courbe semaines={semaines} t={t} langue={langue} />
+              <h2>{t.repartitionType}</h2>
               <ul>
                 {[...parType.entries()].map(([type, total]) => (
                   <li key={type}>
-                    {type} · {total.seances} · {formaterKm(total.distanceM)} km
+                    {remplir(t.ligneType, {
+                      type: libelleType(type, langue),
+                      n: total.seances,
+                      km: km(total.distanceM),
+                    })}
                   </li>
                 ))}
               </ul>
-              <h2>Records du journal</h2>
+              <h2>{t.recordsJournal}</h2>
               {records.distance && records.duree ? (
                 <ul>
                   <li>
-                    Plus longue distance : {formaterKm(records.distance.distanceM)} km, {records.distance.titre}
+                    {remplir(t.plusLongueDistance, {
+                      km: km(records.distance.distanceM),
+                      titre: records.distance.titre,
+                    })}
                   </li>
                   <li>
-                    Plus longue durée : {Math.round(records.duree.dureeS / 60)} min, {records.duree.titre}
+                    {remplir(t.plusLongueDuree, {
+                      temps: formaterTemps(records.duree.dureeS),
+                      titre: records.duree.titre,
+                    })}
                   </li>
                   <li>
                     {records.allure
-                      ? `Allure la plus rapide, à partir de 1 km : ${records.allure.allure}, ${records.allure.titre}`
-                      : 'Aucune sortie d’au moins 1 km pour une allure record.'}
+                      ? remplir(t.allureRapide, { allure: records.allure.allure, titre: records.allure.titre })
+                      : t.aucuneAllure}
                   </li>
                 </ul>
               ) : (
-                <p>Aucun record : le journal est vide.</p>
+                <p>{t.journalVide}</p>
               )}
-              <h2>Records par distance</h2>
+              <h2>{t.recordsDistance}</h2>
               <ul>
                 {recordsDistance.map((record) => (
                   <li key={record.id}>
-                    {record.label} :{' '}
                     {record.sortie
-                      ? `${record.sortie.allure}, ${record.sortie.titre}`
-                      : 'aucune sortie entre la distance et 2 % de plus'}
+                      ? remplir(t.recordDistance, {
+                          distance: record.label,
+                          temps: formaterTemps(record.sortie.dureeS),
+                          allure: record.sortie.allure,
+                          titre: record.sortie.titre,
+                        })
+                      : remplir(t.recordAbsent, { distance: record.label })}
                   </li>
                 ))}
               </ul>
-              <div className="table-scroll">
+              {/* Région atteignable au clavier : un tableau plus large que l'écran se fait défiler avec les flèches. */}
+              <div className="table-scroll" tabIndex={0} role="region" aria-label={t.tableauLibelle}>
                 <table className="table-charge">
-                  <caption>
-                    Chaque ligne est une fenêtre de 7 jours. La charge est l’effort ressenti multiplié par les minutes.
-                    Les séances sans effort restent dans la distance, pas dans la charge.
-                  </caption>
+                  <caption>{t.tableauLegende}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">Fin de fenêtre</th>
-                      <th scope="col">Séances</th>
-                      <th scope="col">Distance</th>
-                      <th scope="col">Durée</th>
-                      <th scope="col">Charge</th>
-                      <th scope="col">Sans effort</th>
+                      <th scope="col">{t.colonnes.fin}</th>
+                      <th scope="col">{t.colonnes.seances}</th>
+                      <th scope="col">{t.colonnes.distance}</th>
+                      <th scope="col">{t.colonnes.duree}</th>
+                      <th scope="col">{t.colonnes.charge}</th>
+                      <th scope="col">{t.colonnes.sansEffort}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {semaines.map((semaine) => (
                       <tr key={semaine.fin}>
-                        <th scope="row">{formaterDateLongue(semaine.fin)}</th>
-                        <td>{semaine.seances}</td>
-                        <td>{formaterKm(semaine.distanceM)} km</td>
-                        <td>{formaterEntier(Math.round(semaine.dureeS / 60))} min</td>
-                        <td>{formaterEntier(semaine.charge)}</td>
-                        <td>{semaine.sansRpe}</td>
+                        <th scope="row">{formaterDateLongue(semaine.fin, langue)}</th>
+                        <td>{entier(semaine.seances)}</td>
+                        <td>{km(semaine.distanceM)} km</td>
+                        <td>{entier(Math.round(semaine.dureeS / 60))} min</td>
+                        <td>{entier(semaine.charge)}</td>
+                        <td>{entier(semaine.sansRpe)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
               <h2 className="h1-page" style={{ marginTop: 'var(--sp-7)', fontSize: 'var(--display-sm)' }}>
-                Intensité sur la période
+                {t.intensite}
               </h2>
               <div className="bandes-intensite" style={{ marginTop: 'var(--sp-5)' }}>
                 {bandes.map((bande) => (
                   <div className="bande-intensite" key={bande.id}>
-                    <span>{bande.libelle}</span>
-                    <span className="bande-intensite__piste">
+                    <span>{t.bandes[bande.id]}</span>
+                    <span className="bande-intensite__piste" aria-hidden="true">
                       <span
                         className="bande-intensite__plein"
                         style={{ width: `${Math.round((bande.seances / maximum) * 100)}%` }}
                       />
                     </span>
-                    <span>
-                      {bande.seances} · {formaterKm(bande.distanceM)} km
-                    </span>
+                    <span>{remplir(t.ligneBande, { n: bande.seances, km: km(bande.distanceM) })}</span>
                   </div>
                 ))}
               </div>
               <div className="btn-row" style={{ marginTop: 'var(--sp-6)' }}>
-                <Link className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
-                  Ajouter une sortie
-                </Link>
-                <Link className="btn btn--ghost" href="/mon-espace/sorties">
-                  Ouvrir le journal
-                </Link>
-                <Link className="btn btn--ghost" href="/mon-espace/sorties/direct">
-                  Chronomètre et suivi
-                </Link>
+                <Lien className="btn btn--primary" href="/mon-espace/sorties/nouvelle">
+                  {t.ajouterSortie}
+                </Lien>
+                <Lien className="btn btn--ghost" href="/mon-espace/sorties">
+                  {t.ouvrirJournal}
+                </Lien>
+                <Lien className="btn btn--ghost" href="/mon-espace/sorties/direct">
+                  {t.chronometre}
+                </Lien>
               </div>
             </>
           )}
@@ -330,10 +340,24 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   );
 }
 
+/** « 23 déc. », « Dec 23 » ; « déc. 26 », « Dec 26 » pour un mois. */
+function jourCourt(date: string, langue: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale[langue], { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
+}
+
+function moisCourt(prefixe: string, langue: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale[langue], { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(
+    new Date(`${prefixe}-01T00:00:00Z`),
+  );
+}
+
 function barresKm(
   sorties: { date: string; distanceM: number }[],
   aujourdhui: string,
-  periode: 'semaine' | 'mois' | 'annee' | 'jour',
+  periode: 'semaine' | 'mois' | 'annee',
+  langue: Locale,
 ): { cle: string; km: number }[] {
   if (periode === 'semaine') {
     return Array.from({ length: 7 }, (_, index) => {
@@ -341,7 +365,7 @@ function barresKm(
       const metres = sorties
         .filter((sortie) => sortie.date === date)
         .reduce((somme, sortie) => somme + sortie.distanceM, 0);
-      return { cle: date.slice(5), km: metres / 1000 };
+      return { cle: jourCourt(date, langue), km: metres / 1000 };
     });
   }
   if (periode === 'mois') {
@@ -351,7 +375,7 @@ function barresKm(
       const metres = sorties
         .filter((sortie) => sortie.date > debut && sortie.date <= fin)
         .reduce((somme, sortie) => somme + sortie.distanceM, 0);
-      return { cle: fin.slice(5), km: metres / 1000 };
+      return { cle: jourCourt(fin, langue), km: metres / 1000 };
     });
   }
   return Array.from({ length: 12 }, (_, index) => {
@@ -361,80 +385,126 @@ function barresKm(
     const metres = sorties
       .filter((sortie) => sortie.date.startsWith(prefixe) && sortie.date <= aujourdhui)
       .reduce((somme, sortie) => somme + sortie.distanceM, 0);
-    return { cle: prefixe.slice(2), km: metres / 1000 };
+    return { cle: moisCourt(prefixe, langue), km: metres / 1000 };
   });
 }
 
-function HistogrammeKm({ barres }: { barres: { cle: string; km: number }[] }) {
+/** Équivalent texte d'un graphique, replié : chaque valeur se lit sans voir le dessin. */
+function DonneesDuGraphique({ t, lignes }: { t: Textes; lignes: string[] }) {
+  return (
+    <details>
+      <summary>{t.donneesGraphique}</summary>
+      <ul>
+        {lignes.map((ligne, index) => (
+          <li key={`${index}-${ligne}`}>{ligne}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function HistogrammeKm({ barres, t, langue }: { barres: { cle: string; km: number }[]; t: Textes; langue: Locale }) {
   const largeur = 720;
   const hauteur = 220;
   const marge = 28;
   const maximum = Math.max(1, ...barres.map((barre) => barre.km));
   const largeurBarre = (largeur - marge * 2) / Math.max(barres.length, 1) - 8;
   return (
-    <svg
-      className="histo"
-      viewBox={`0 0 ${largeur} ${hauteur}`}
-      width={largeur}
-      height={hauteur}
-      role="img"
-      aria-label={`Histogramme des kilomètres. Maximum ${maximum.toFixed(1)} km.`}
-    >
-      {barres.map((barre, index) => {
-        const hauteurBarre = barre.km <= 0 ? 0 : Math.max(2, (barre.km / maximum) * (hauteur - marge * 2));
-        const x = marge + index * ((largeur - marge * 2) / barres.length);
-        const y = hauteur - marge - hauteurBarre;
-        return (
-          <g key={barre.cle}>
-            <rect x={x} y={y} width={Math.max(largeurBarre, 4)} height={hauteurBarre} />
-            <text x={x} y={hauteur - 8}>
-              {barre.cle}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+    <>
+      <svg
+        className="histo"
+        viewBox={`0 0 ${largeur} ${hauteur}`}
+        width={largeur}
+        height={hauteur}
+        role="img"
+        aria-label={remplir(t.histogrammeAria, { max: formaterKm(maximum * 1000, langue) })}
+      >
+        {barres.map((barre, index) => {
+          const hauteurBarre = barre.km <= 0 ? 0 : Math.max(2, (barre.km / maximum) * (hauteur - marge * 2));
+          const x = marge + index * ((largeur - marge * 2) / barres.length);
+          const y = hauteur - marge - hauteurBarre;
+          return (
+            <g key={barre.cle}>
+              <rect x={x} y={y} width={Math.max(largeurBarre, 4)} height={hauteurBarre} />
+              <text x={x} y={hauteur - 8}>
+                {barre.cle}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <DonneesDuGraphique
+        t={t}
+        lignes={barres.map((barre) =>
+          remplir(t.barreTexte, { cle: barre.cle, km: formaterKm(barre.km * 1000, langue) }),
+        )}
+      />
+    </>
   );
 }
 
-function JaugeCharge({ charge, precedente }: { charge: number; precedente: number }) {
+function JaugeCharge({
+  charge,
+  precedente,
+  t,
+  langue,
+}: {
+  charge: number;
+  precedente: number;
+  t: Textes;
+  langue: Locale;
+}) {
   const plafond = Math.max(charge, precedente, 1);
+  const entier = (valeur: number) => formaterEntier(valeur, langue);
   return (
     <div>
-      <p>
-        Charge des 7 derniers jours : {charge}. Semaine précédente : {precedente}.
-      </p>
-      <div className="volume-piste" role="img" aria-label={`Charge ${charge} sur ${plafond}`}>
+      <p>{remplir(t.chargeJauge, { charge: entier(charge), precedente: entier(precedente) })}</p>
+      <div
+        className="volume-piste"
+        role="img"
+        aria-label={remplir(t.chargeJaugeAria, { charge: entier(charge), plafond: entier(plafond) })}
+      >
         <span style={{ width: `${Math.round((charge / plafond) * 100)}%` }} />
       </div>
     </div>
   );
 }
 
-function Histogramme({ semaines }: { semaines: SemaineSuivie[] }) {
+function Histogramme({ semaines, t, langue }: { semaines: SemaineSuivie[]; t: Textes; langue: Locale }) {
   const largeur = 720;
   const hauteur = 220;
   const marge = 28;
   const maximum = Math.max(1, ...semaines.map((semaine) => semaine.distanceM));
   const largeurBarre = (largeur - marge * 2) / Math.max(semaines.length, 1) - 8;
   return (
-    <svg
-      className="histo"
-      viewBox={`0 0 ${largeur} ${hauteur}`}
-      role="img"
-      aria-label="Histogramme des kilomètres par fenêtre de sept jours"
-    >
-      {semaines.map((semaine, index) => {
-        const hauteurBarre = (semaine.distanceM / maximum) * (hauteur - marge * 2);
-        const x = marge + index * ((largeur - marge * 2) / semaines.length);
-        const y = hauteur - marge - hauteurBarre;
-        return <rect key={semaine.fin} x={x} y={y} width={Math.max(largeurBarre, 4)} height={hauteurBarre} />;
-      })}
-    </svg>
+    <>
+      <svg
+        className="histo"
+        viewBox={`0 0 ${largeur} ${hauteur}`}
+        role="img"
+        aria-label={remplir(t.kmParFenetreAria, { max: formaterKm(maximum, langue) })}
+      >
+        {semaines.map((semaine, index) => {
+          const hauteurBarre = (semaine.distanceM / maximum) * (hauteur - marge * 2);
+          const x = marge + index * ((largeur - marge * 2) / semaines.length);
+          const y = hauteur - marge - hauteurBarre;
+          return <rect key={semaine.fin} x={x} y={y} width={Math.max(largeurBarre, 4)} height={hauteurBarre} />;
+        })}
+      </svg>
+      <DonneesDuGraphique
+        t={t}
+        lignes={semaines.map((semaine) =>
+          remplir(t.barreTexte, {
+            cle: formaterDateLongue(semaine.fin, langue),
+            km: formaterKm(semaine.distanceM, langue),
+          }),
+        )}
+      />
+    </>
   );
 }
 
-function Courbe({ semaines }: { semaines: SemaineSuivie[] }) {
+function Courbe({ semaines, t, langue }: { semaines: SemaineSuivie[]; t: Textes; langue: Locale }) {
   const largeur = 720;
   const hauteur = 220;
   const marge = 28;
@@ -446,16 +516,22 @@ function Courbe({ semaines }: { semaines: SemaineSuivie[] }) {
     return { x, y, fin: semaine.fin };
   });
   return (
-    <svg
-      className="courbe-charge"
-      viewBox={`0 0 ${largeur} ${hauteur}`}
-      role="img"
-      aria-label="Courbe de la charge sur les huit fenêtres de sept jours"
-    >
-      <polyline points={points.map((point) => `${point.x},${point.y}`).join(' ')} />
-      {points.map((point) => (
-        <circle key={point.fin} cx={point.x} cy={point.y} r="3.5" fill="var(--accent)" />
-      ))}
-    </svg>
+    <>
+      <svg className="courbe-charge" viewBox={`0 0 ${largeur} ${hauteur}`} role="img" aria-label={t.chargeRpeAria}>
+        <polyline points={points.map((point) => `${point.x},${point.y}`).join(' ')} />
+        {points.map((point) => (
+          <circle key={point.fin} cx={point.x} cy={point.y} r="3.5" fill="var(--accent)" />
+        ))}
+      </svg>
+      <DonneesDuGraphique
+        t={t}
+        lignes={semaines.map((semaine) =>
+          remplir(t.pointCourbe, {
+            fin: formaterDateLongue(semaine.fin, langue),
+            charge: formaterEntier(semaine.charge, langue),
+          }),
+        )}
+      />
+    </>
   );
 }

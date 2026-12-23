@@ -114,6 +114,7 @@ import { textesPlans } from '@/lib/i18n/textes/plans';
 import { textesReglages } from '@/lib/i18n/textes/reglages';
 import { textesSeances } from '@/lib/i18n/textes/seances';
 import { textesSuivi } from '@/lib/i18n/textes/suivi';
+import { textesPerformance } from '@/lib/i18n/textes/performance';
 import { textesVideos } from '@/lib/i18n/textes/videos';
 import { sitePages, titreDeLaPage, type SiteSection } from '@/lib/navigation';
 import { estHorsIndex } from '@/lib/seo';
@@ -1645,7 +1646,6 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/messages',
       '/mon-espace/messages/[correspondant]',
       '/mon-espace/onboarding',
-      '/mon-espace/performance',
       '/mon-espace/pilotage',
     ]);
     expect(couvertes.filter((route) => route.startsWith('/mon-espace')).sort()).toEqual([
@@ -1656,6 +1656,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/confidentialite',
       '/mon-espace/connexions',
       '/mon-espace/moderation',
+      '/mon-espace/performance',
       '/mon-espace/plans',
       '/mon-espace/plans/[id]',
       '/mon-espace/plans/[id]/calendrier',
@@ -1793,7 +1794,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       // Les cinq onglets.
       { href: '/en/mon-espace', hrefLang: null, courant: null, texte: 'Today' },
       { href: '/en/mon-espace/sorties', hrefLang: null, courant: 'page', texte: 'Log' },
-      { href: '/mon-espace/performance', hrefLang: 'fr-CA', courant: null, texte: 'Performance' },
+      { href: '/en/mon-espace/performance', hrefLang: null, courant: null, texte: 'Performance' },
       { href: '/en/mon-espace/coaching', hrefLang: null, courant: null, texte: 'Plan' },
       { href: '/mon-espace/messages', hrefLang: 'fr-CA', courant: null, texte: 'Coach' },
       // Les autres pages, dans le volet.
@@ -1811,8 +1812,8 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       { href: '/en/mon-espace/moderation', hrefLang: null, courant: null, texte: 'Moderation' },
       { href: '/en/mon-espace/securite', hrefLang: null, courant: null, texte: 'Security' },
     ]);
-    // Les six pages encore en français portent la marque « FR », et elles seules.
-    expect(anglais.match(/class="lien-langue"/g)).toHaveLength(6);
+    // Les cinq pages encore en français portent la marque « FR », et elles seules.
+    expect(anglais.match(/class="lien-langue"/g)).toHaveLength(5);
     // L'espace coach n'est proposé qu'aux coachs, en tête du volet.
     expect(anglais).not.toContain('Coach area');
     const coach = liensDe(rendu('en', '/en/mon-espace/coach', createElement(MenuEspace, { coach: true })));
@@ -2609,6 +2610,30 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
       expect(texte).toMatch(/que si vous l’acceptez|que si l’athlète l’accepte/);
     for (const texte of [textesSeances.en.seances.version, textesSeances.en.proposition.texte])
       expect(texte).toMatch(/only if (you accept|the athlete accepts) it/);
+  });
+
+  it('les pages refaites dans les deux langues (#141) ont la même forme et les mêmes marques, sans reste de français', () => {
+    for (const [textes, communs] of [
+      [textesPerformance, ['metaTitre', 'kicker', 'fil', 'colonnes.distance']],
+    ] as const) {
+      const francais = feuilles(textes.fr);
+      const anglais = feuilles(textes.en);
+      expect([...anglais.keys()].sort()).toEqual([...francais.keys()].sort());
+      for (const [cle, texte] of anglais) {
+        expect(texte.trim(), cle).not.toBe('');
+        expect(variables(texte), cle).toEqual(variables(francais.get(cle) ?? ''));
+        expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
+      }
+      expect([...anglais].filter(([cle, texte]) => francais.get(cle) === texte).map(([cle]) => cle)).toEqual(communs);
+      const tout = [...anglais.values(), ...francais.values()].join('\n').toLowerCase();
+      for (const interdit of ['olympi', 'founder', 'fondateur', 'guarantee', 'garanti', 'diagnos']) {
+        expect(tout).not.toContain(interdit);
+      }
+    }
+    // Performance : rien n'est présenté comme un avis médical, et la phrase « Rien n'est estimé » est retirée.
+    expect(textesPerformance.fr.reperes).toMatch(/ne remplacent pas un avis médical/);
+    expect(textesPerformance.en.reperes).toMatch(/do not replace medical advice/);
+    expect(JSON.stringify(textesPerformance.fr)).not.toMatch(/Rien n.est estimé/);
   });
 
   it('un plan montré tel quel, en français, est marqué comme français sur la page anglaise ; la mention santé suit la page', () => {

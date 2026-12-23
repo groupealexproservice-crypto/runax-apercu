@@ -123,6 +123,9 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/mon-espace/moderation',
     '/mon-espace/coach',
     '/mon-espace/coach/athletes/[id]',
+    // Mon espace, 6e partie (#141, docs/decisions.md, « Pages refaites dans les deux langues ») : performance ; textes
+    // dans lib/i18n/textes/performance.ts, nombres et dates dans la langue de la page.
+    '/mon-espace/performance',
     '/espaces',
     '/espaces/athlete',
     '/espaces/pro',

@@ -21,6 +21,8 @@ export interface SeanceCharge {
 export interface AlerteFatigue {
   code: 'rpe-eleve' | 'charge-hausse';
   message: string;
+  /** Nombres cités par le message, pour le dire dans la langue de la page. */
+  valeurs: { seances?: number; rpe?: number; recente?: number; precedente?: number };
 }
 
 /** Charge de séance, en points. Null sans RPE. */
@@ -52,6 +54,7 @@ export function alertesFatigue(seances: readonly SeanceCharge[], aujourdhui: str
     alertes.push({
       code: 'rpe-eleve',
       message: `${elevees} séances à effort ressenti ${RPE_ELEVE} ou plus sur 7 jours.`,
+      valeurs: { seances: elevees, rpe: RPE_ELEVE },
     });
   }
   const chargeRecente = somme(recentes);
@@ -61,6 +64,7 @@ export function alertesFatigue(seances: readonly SeanceCharge[], aujourdhui: str
     alertes.push({
       code: 'charge-hausse',
       message: `Charge des 7 derniers jours (${chargeRecente}) au-dessus de la semaine précédente (${chargePrecedente}).`,
+      valeurs: { recente: chargeRecente, precedente: chargePrecedente },
     });
   }
   return alertes;
