@@ -2766,3 +2766,40 @@ parties, chacune vérifiée, pour qu'un arrêt en route ne fasse plus rien perdr
   avec ses challenges, et les signalements qui le visaient le disent.
 - **Raison** : avant, la suppression du compte du créateur retirait le club de tous ses membres, et un club pouvait
   rester sans personne pour le gérer.
+
+### Accord exprès « récupération »
+
+- **Choix** : un bilan de récupération (sommeil, fatigue, douleurs) n'est gardé, et aucune alerte de santé n'est
+  calculée, qu'avec un accord exprès de type `recuperation`, distinct de l'accord « santé » de la fréquence cardiaque.
+  L'accord se donne sur `/mon-espace` (à la place du formulaire du bilan tant qu'il manque) et dans la page
+  Confidentialité, en français et en anglais.
+- **Ce que voit le coach** : la durée moyenne du sommeil et les alertes, rien d'autre (`bilansPourCoach`). Sans
+  l'accord, il ne voit aucun bilan.
+- **Retrait** : les bilans, les alertes tirées des bilans et les messages automatiques qui les citent sont effacés.
+- **Raison** : un bilan de récupération est une donnée de santé (Loi 25, art. 12 ; RGPD, art. 9). Il lui faut un
+  consentement exprès, propre à cet usage, et retirable.
+
+### Alertes du poste de pilotage
+
+- **Choix** : la tâche planifiée ne recalcule plus tous les comptes chaque minute. Elle prend seulement les comptes qui
+  ont un suivi actif ou un rappel, au plus une fois par heure chacun, 200 comptes par tour, les plus anciens d'abord.
+  Une alerte ne passe « à valider par le coach » que si un coach suit vraiment la personne. La fatigue persistante se
+  lit sur les 7 derniers jours.
+- **Raison** : ne lire que les données dont un traitement a besoin (minimisation), et ne pas promettre une validation
+  par un coach qui n'existe pas.
+
+### Messages automatiques et équipe
+
+- **Choix** : un message envoyé à la validation d'une alerte garde son `alerteCode` et s'affiche comme « Message
+  automatique », dans les deux langues. Un message de l'équipe s'affiche comme venant de l'équipe, jamais comme venant
+  du coach. Toute lecture ou écriture de l'équipe dans un fil athlète et coach est inscrite au journal (`fil.lire`,
+  `fil.ecrire`). La page d'administration des messages montre les deux pseudos du fil.
+- **Export** : le rôle « équipe » ne reçoit, dans l'export, que ses propres messages ; chaque message dit s'il est
+  automatique.
+
+### Durées de conservation
+
+- Synthèses de la semaine et rappels envoyés : 90 jours. Alertes : 1 an. Événements de paiement : 90 jours. Le reste part
+  avec le compte. La purge quotidienne les applique, et les mêmes durées sont recopiées dans la politique de
+  confidentialité et le registre des traitements. La nouvelle version de la politique (`POLITIQUE_VERSION`) vient avec
+  #138, pour réunir tous les changements dans une seule version.

@@ -1,10 +1,14 @@
 /**
  * Bilans de récupération : un par jour et par personne, saisi par elle. Le jour est celui de Montréal, lu par le
  * serveur. Le compte est verrouillé pendant l'écriture : un bilan ne peut pas survivre à la suppression du compte.
+ *
+ * Accord « recuperation » (migration 0019) : sans lui, aucun bilan n'est gardé. Le coach ne lit que la durée du
+ * sommeil (bilansPourCoach), jamais la fatigue, la qualité du sommeil ni la note.
  */
+import { accordActif } from '@/lib/domain/consentements';
 import type { BilanRecuperation } from '@/lib/domain/recuperation';
 import { dateDuJour } from '@/lib/domain/validation';
-import { maintenantDe, stockageDe, type OptionsStockage } from './depots';
+import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { BilanRecuperationStocke } from './modele';
 
@@ -18,11 +22,33 @@ export function versBilan(bilan: BilanRecuperationStocke): BilanRecuperation {
   };
 }
 
+/** Vrai si la personne a donné l'accord « recuperation » et ne l'a pas retiré. */
+export async function accordRecuperationActif(d: Depots, usagerId: string): Promise<boolean> {
+  return accordActif(await d.consentements.de(usagerId), 'recuperation') !== null;
+}
+
 export async function bilansDe(usagerId: string, options?: OptionsStockage): Promise<BilanRecuperation[]> {
   return (await stockageDe(options).lire((d) => d.bilansRecuperation.deAthlete(usagerId))).map(versBilan);
 }
 
-/** Enregistre le bilan du jour. Un second envoi le même jour remplace le premier. */
+/**
+ * Ce que le coach lit des bilans d'une personne qu'il suit : la date et la durée du sommeil, pour la moyenne. Rien sans
+ * l'accord « recuperation ».
+ */
+export async function bilansPourCoach(athleteId: string, options?: OptionsStockage): Promise<BilanRecuperation[]> {
+  return stockageDe(options).lire(async (d) => {
+    if (!(await accordRecuperationActif(d, athleteId))) return [];
+    return (await d.bilansRecuperation.deAthlete(athleteId)).map((bilan) => ({
+      date: bilan.dateBilan,
+      fatigue: null,
+      sommeilMin: bilan.sommeilMin,
+      qualiteSommeil: null,
+      note: null,
+    }));
+  });
+}
+
+/** Enregistre le bilan du jour. Un second envoi le même jour remplace le premier. Refusé sans l'accord. */
 export async function enregistrerBilanDuJour(
   usagerId: string,
   valeur: Omit<BilanRecuperation, 'date'>,
@@ -31,6 +57,7 @@ export async function enregistrerBilanDuJour(
   const maintenant = maintenantDe(options);
   await stockageDe(options).transaction(async (d) => {
     if (!(await d.usagers.verrouiller(usagerId))) throw ErreurMetier.traduite('account.errors.accountNotFound');
+    if (!(await accordRecuperationActif(d, usagerId))) throw ErreurMetier.traduite('recovery.consentRequired');
     await d.bilansRecuperation.enregistrer({
       athleteId: usagerId,
       dateBilan: dateDuJour(maintenant),

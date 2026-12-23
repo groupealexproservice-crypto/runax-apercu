@@ -140,7 +140,7 @@ const COLONNES_ABONNEMENT = `usager_id AS "usagerId", statut, client_stripe AS "
 const COLONNES_EVENEMENT_PAIEMENT = `id, type_evenement AS "typeEvenement", recu_le AS "recuLe"`;
 
 const COLONNES_MESSAGE = `id, athlete_id AS "athleteId", coach_id AS "coachId", auteur_id AS "auteurId", texte,
-  cree_le AS "creeLe"`;
+  cree_le AS "creeLe", alerte_code AS "alerteCode"`;
 
 const COLONNES_SYNTHESE = `usager_id AS "usagerId", fin::text AS fin, seances_rpe AS "seancesRpe", charge, suffisant,
   calcule_le AS "calculeLe"`;
@@ -1377,6 +1377,12 @@ export function depotsSurClient(client: Client): Depots {
         );
         return (resultat.rowCount ?? 0) > 0;
       },
+      async purgerAvant(avant) {
+        const resultat = await requete(client, 'DELETE FROM evenements_paiement WHERE recu_le < $1', [
+          avant.toISOString(),
+        ]);
+        return resultat.rowCount ?? 0;
+      },
     },
 
     messagesCoach: {
@@ -1401,10 +1407,16 @@ export function depotsSurClient(client: Client): Depots {
       async inserer(m) {
         await requete(
           client,
-          `INSERT INTO messages_coach (id, athlete_id, coach_id, auteur_id, texte, cree_le)
-           VALUES ($1, $2, $3, $4, $5, $6)`,
-          [m.id, m.athleteId, m.coachId, m.auteurId, m.texte, m.creeLe],
+          `INSERT INTO messages_coach (id, athlete_id, coach_id, auteur_id, texte, cree_le, alerte_code)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          [m.id, m.athleteId, m.coachId, m.auteurId, m.texte, m.creeLe, m.alerteCode],
         );
+      },
+      async supprimerAutomatiques(athleteId, codes) {
+        await requete(client, 'DELETE FROM messages_coach WHERE athlete_id = $1 AND alerte_code = ANY($2)', [
+          athleteId,
+          [...codes],
+        ]);
       },
       async supprimerDe(usagerId) {
         await requete(client, 'DELETE FROM messages_coach WHERE athlete_id = $1 OR coach_id = $1 OR auteur_id = $1', [
@@ -1435,6 +1447,12 @@ export function depotsSurClient(client: Client): Depots {
              suffisant = EXCLUDED.suffisant, calcule_le = EXCLUDED.calcule_le`,
           [s.usagerId, s.fin, s.seancesRpe, s.charge, s.suffisant, s.calculeLe],
         );
+      },
+      async purgerAvant(avant) {
+        const resultat = await requete(client, 'DELETE FROM syntheses_hebdo WHERE calcule_le < $1', [
+          avant.toISOString(),
+        ]);
+        return resultat.rowCount ?? 0;
       },
       async supprimerDe(usagerId) {
         await requete(client, 'DELETE FROM syntheses_hebdo WHERE usager_id = $1', [usagerId]);
@@ -1477,6 +1495,18 @@ export function depotsSurClient(client: Client): Depots {
           `UPDATE alertes_suivi SET statut = 'a_valider_coach' WHERE id = $1 AND statut = 'detectee'`,
           [id],
         );
+      },
+      async supprimerCodes(athleteId, codes) {
+        await requete(client, 'DELETE FROM alertes_suivi WHERE athlete_id = $1 AND code = ANY($2)', [
+          athleteId,
+          [...codes],
+        ]);
+      },
+      async purgerAvant(avant) {
+        const resultat = await requete(client, 'DELETE FROM alertes_suivi WHERE detectee_le < $1', [
+          avant.toISOString(),
+        ]);
+        return resultat.rowCount ?? 0;
       },
       async supprimerDe(usagerId) {
         await requete(client, 'DELETE FROM alertes_suivi WHERE athlete_id = $1', [usagerId]);
@@ -1533,6 +1563,10 @@ export function depotsSurClient(client: Client): Depots {
       },
       async marquerLu(id, luLe) {
         await requete(client, 'UPDATE rappels_envoyes SET lu_le = $2 WHERE id = $1 AND lu_le IS NULL', [id, luLe]);
+      },
+      async purgerAvant(avant) {
+        const resultat = await requete(client, 'DELETE FROM rappels_envoyes WHERE cree_le < $1', [avant.toISOString()]);
+        return resultat.rowCount ?? 0;
       },
       async supprimerDe(usagerId) {
         await requete(client, 'DELETE FROM rappels_envoyes WHERE usager_id = $1', [usagerId]);

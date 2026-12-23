@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FormulaireMessage } from '@/components/espace/FormulaireMessage';
 import { PageHero } from '@/components/ui/PageHero';
+import { nomEquipe, texteMessageAutomatique } from '@/lib/domain/messages-coach';
 import { formaterJour } from '@/lib/domain/validation';
 import { filPour } from '@/lib/serveur/suivi';
 import { exigerUsager } from '@/lib/serveur/vue';
@@ -45,9 +46,20 @@ export default async function Page({
               <li key={message.id}>
                 <article className="carte-sortie">
                   <p className="carte-sortie__meta">
-                    {message.auteurId === usager.id ? 'Vous' : 'Correspondant'} · {formaterJour(message.creeLe, 'fr')}
+                    {message.auteurId === usager.id
+                      ? 'Vous'
+                      : message.auteur === 'coach'
+                        ? 'Coach'
+                        : message.auteur === 'athlete'
+                          ? 'Athlète'
+                          : nomEquipe('fr')}
+                    {message.alerteCode ? ' · Message automatique' : ''} · {formaterJour(message.creeLe, 'fr')}
                   </p>
-                  <p>{message.texte}</p>
+                  <p>
+                    {message.alerteCode
+                      ? texteMessageAutomatique(message.alerteCode, message.texte, 'fr')
+                      : message.texte}
+                  </p>
                 </article>
               </li>
             ))}

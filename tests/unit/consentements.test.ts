@@ -37,6 +37,11 @@ describe('consentements', () => {
     expect(TEXTES_CONSENTEMENT.sante.textes.en.texte).toContain('withdraw this consent at any time');
     expect(TEXTES_CONSENTEMENT['avertissement-coaching'].textes.fr.texte).toContain('professionnel de la santé');
     expect(TEXTES_CONSENTEMENT['avertissement-coaching'].textes.en.texte).toContain('health professional');
+    // L'accord « recuperation » dit ce que voit le coach, que les alertes ne sont pas un diagnostic, et ce que le
+    // retrait efface.
+    expect(TEXTES_CONSENTEMENT.recuperation.textes.fr.texte).toContain('durée moyenne de mon sommeil');
+    expect(TEXTES_CONSENTEMENT.recuperation.textes.fr.texte).toContain('ne sont pas un diagnostic');
+    expect(TEXTES_CONSENTEMENT.recuperation.textes.en.texte).toContain('withdraw this consent at any time');
   });
 
   it('un texte déjà présenté ne change pas sans nouvelle version, dans aucune langue', () => {
@@ -58,6 +63,8 @@ describe('consentements', () => {
       'sante 2026-12-22 en': 'b99a2bafd0a95da137e2bcecf8cde3af2327c24c4bd8297f1a11de23bd17f5de',
       'avertissement-coaching 2026-12-22 fr': '14428ea4207daeb2c127be379702e56835cd1f1b71f0d2df83c875a5485a83a1',
       'avertissement-coaching 2026-12-22 en': '362937efc8a23ac02cc710307b1dc9b416823f6b8b3c3539658ae3e0db715a98',
+      'recuperation 2026-12-23 fr': 'e2d20975470f4983e73107cad3746866eb5e4c210a70beb3ef95ed60a3783764',
+      'recuperation 2026-12-23 en': '12654669dd40e861d5ee821a791e90025563b82d663358ffc30f1ad341c102a2',
     });
   });
 

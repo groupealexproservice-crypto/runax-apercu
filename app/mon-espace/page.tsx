@@ -2,11 +2,13 @@ import type { Metadata } from 'next';
 import { TexteMarkdown } from '@/components/contenu/TexteMarkdown';
 import { TexteDuPlan } from '@/components/entrainement/PlanAffiche';
 import { BandeauSemaine } from '@/components/espace/BandeauSemaine';
+import { AccordRecuperation } from '@/components/compte/AccordRecuperation';
 import { FormulaireBilan } from '@/components/espace/FormulaireBilan';
 import { Lien } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
 import { salutation } from '@/lib/domain/comptes';
+import { accordActif, accordEnCours } from '@/lib/domain/consentements';
 import { semainesDe } from '@/lib/domain/fenetres';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
 import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
@@ -18,6 +20,7 @@ import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { coachingDeAthlete, estCoach, programmesPubliesPour } from '@/lib/serveur/coaching';
 import { profilDe } from '@/lib/serveur/comptes';
+import { consentementsDe } from '@/lib/serveur/consentements';
 import { journalDe } from '@/lib/serveur/journal';
 import { decisionsPourAuteur } from '@/lib/serveur/moderation';
 import { posteDe } from '@/lib/serveur/pilotage';
@@ -53,6 +56,8 @@ export default async function Page() {
   const coureur = await profilCoureurDe(usager.id);
   const { synthese } = await posteDe(usager.id);
   const bilans = await bilansDe(usager.id);
+  const accords = await consentementsDe(usager.id);
+  const accordRecuperation = accordActif(accords, 'recuperation');
 
   const masques = enVigueur.filter((x) => x.contenu.type !== 'membre').length;
   const surProfil = enVigueur.length - masques;
@@ -212,7 +217,15 @@ export default async function Page() {
                 {bilanDuJour.note !== null ? <li className="texte-libre">{bilanDuJour.note}</li> : null}
               </ul>
             ) : null}
-            <FormulaireBilan bilan={bilanDuJour} />
+            {accordRecuperation ? (
+              <FormulaireBilan bilan={bilanDuJour} />
+            ) : (
+              <AccordRecuperation
+                accordeLe={null}
+                aJour={accordEnCours(accords, 'recuperation') !== null}
+                bilansGardes={0}
+              />
+            )}
             <p className="small">
               {remplir(t.bilan.resumeSommeil, { texte: libelleSommeil(bilans, aujourdhui, langue) })}
             </p>

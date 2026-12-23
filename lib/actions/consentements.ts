@@ -57,3 +57,45 @@ export async function retirerAccordSante(_etat: EtatForm, _formData: FormData): 
   rafraichir();
   return { reussi: true, message: t('consents.health.withdrawn') };
 }
+
+function rafraichirRecuperation(): void {
+  revalidatePath('/mon-espace/confidentialite');
+  revalidatePath('/mon-espace');
+  revalidatePath('/mon-espace/pilotage');
+}
+
+/** Accord « recuperation » (migration 0019) : bilans de récupération et alertes de santé, par un geste exprès. */
+export async function donnerAccordRecuperation(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
+  const usager = await usagerConnecte();
+  if (!usager) return { message: t('consents.signIn') };
+  if (!usager.politiqueAJour) return { message: t('consents.policyFirst') };
+  if (!caseCochee(formData, 'accord')) {
+    return { erreurs: { accord: t('consents.tickBox') }, message: t('consents.tickBox') };
+  }
+  try {
+    await accorderConsentement(usager.id, 'recuperation', langue);
+  } catch (erreur) {
+    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+    throw erreur;
+  }
+  rafraichirRecuperation();
+  return { reussi: true, message: t('consents.recovery.given') };
+}
+
+/** Retrait de l'accord « recuperation » : bilans, alertes de récupération et messages automatiques effacés. */
+export async function retirerAccordRecuperation(_etat: EtatForm, _formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
+  const usager = await usagerConnecte();
+  if (!usager) return { message: t('consents.signIn') };
+  try {
+    await retirerConsentement(usager.id, 'recuperation');
+  } catch (erreur) {
+    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+    throw erreur;
+  }
+  rafraichirRecuperation();
+  return { reussi: true, message: t('consents.recovery.withdrawn') };
+}

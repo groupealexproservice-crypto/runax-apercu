@@ -513,13 +513,17 @@ async function messagesExporte(d: Depots, usagerId: string): Promise<Record<stri
     const cle = `${athleteId}:${coachId}`;
     if (vus.has(cle)) return;
     vus.add(cle);
-    const messages = await d.messagesCoach.duFil(athleteId, coachId);
+    // L'équipe n'est pas partie du fil : son export ne contient que ses propres messages, pas ceux du couple.
+    const messages = (await d.messagesCoach.duFil(athleteId, coachId)).filter(
+      (m) => role !== 'equipe' || m.auteurId === usagerId,
+    );
     fils.push({
       role,
       messages: messages.map((m) => ({
         texte: m.texte,
         creeLe: m.creeLe,
         ecritParMoi: m.auteurId === usagerId,
+        automatique: m.alerteCode !== null,
       })),
     });
   };

@@ -5,11 +5,14 @@
  *   page ; il est horodaté, et sa langue est enregistrée.
  * - Le retrait garde la ligne et sa date : c'est la preuve de l'accord passé et de sa fin.
  * - Retirer l'accord « sante » efface, dans la même transaction, la fréquence cardiaque de toutes les sorties.
+ * - Retirer l'accord « recuperation » efface les bilans, les alertes de récupération et les messages automatiques qui
+ *   les citent (migration 0019).
  * La ligne du compte est verrouillée d'abord : deux demandes simultanées passent l'une après l'autre.
  */
 
 import { randomUUID } from 'node:crypto';
 import { accordEnCours, TEXTES_CONSENTEMENT, type TypeConsentement } from '@/lib/domain/consentements';
+import { CODES_RECUPERATION } from '@/lib/domain/recuperation';
 import type { Locale } from '@/lib/i18n/locales';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
@@ -72,6 +75,11 @@ export async function retirerConsentement(
     if (!(await d.usagers.verrouiller(usagerId))) throw ErreurMetier.traduite('account.errors.accountNotFound');
     const retires = await d.consentements.retirer(usagerId, type, instant);
     if (type === 'sante') await d.sorties.effacerDonneesSante(usagerId);
+    if (type === 'recuperation') {
+      await d.bilansRecuperation.supprimerDe(usagerId);
+      await d.alertesSuivi.supprimerCodes(usagerId, CODES_RECUPERATION);
+      await d.messagesCoach.supprimerAutomatiques(usagerId, CODES_RECUPERATION);
+    }
     return retires > 0;
   });
 }

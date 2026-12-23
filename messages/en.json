@@ -162,7 +162,8 @@
       "none": "not reported over the last 7 days",
       "partial": "partial data, {n} out of 7 days",
       "average": "{duration} per night on average, over {n} nights entered in 7 days"
-    }
+    },
+    "consentRequired": "First give your consent for recovery check-ins: without it, no check-in is kept."
   },
   "plan": {
     "errors": {
@@ -469,6 +470,10 @@
     "health": {
       "given": "Consent recorded. The heart rate of your next imports will be kept, visible only to you.",
       "withdrawn": "Consent withdrawn. The stored heart rate values have been erased."
+    },
+    "recovery": {
+      "given": "Consent saved. Your recovery check-ins will be kept and may open recovery alerts.",
+      "withdrawn": "Consent withdrawn. Your check-ins, the recovery alerts and the automatic messages that mentioned them have been erased."
     }
   },
   "coaching": {

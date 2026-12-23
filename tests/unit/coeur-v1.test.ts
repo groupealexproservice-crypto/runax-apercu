@@ -333,6 +333,7 @@ describe('export du compte', () => {
         auteurId: 'athlete',
         texte: 'On allège dimanche.',
         creeLe: '2026-12-18T18:00:00.000Z',
+        alerteCode: null,
       });
     });
     const exporte = await exporterDonnees('athlete', options);
@@ -351,15 +352,22 @@ describe('export du compte', () => {
         auteurId: 'admin',
         texte: 'Je note l’allègement.',
         creeLe: '2026-12-18T19:00:00.000Z',
+        alerteCode: null,
       });
     });
     const exportAdmin = await exporterDonnees('admin', options);
-    expect(exportAdmin.messagesCoach).toMatchObject([
+    // L'équipe n'est pas partie du fil : son export ne garde que ses propres messages (migration 0019).
+    expect(exportAdmin.messagesCoach).toEqual([
       {
         role: 'equipe',
-        messages: expect.arrayContaining([
-          { texte: 'Je note l’allègement.', creeLe: '2026-12-18T19:00:00.000Z', ecritParMoi: true },
-        ]),
+        messages: [
+          {
+            texte: 'Je note l’allègement.',
+            creeLe: '2026-12-18T19:00:00.000Z',
+            ecritParMoi: true,
+            automatique: false,
+          },
+        ],
       },
     ]);
   });

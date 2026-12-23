@@ -304,7 +304,8 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
       | 'consentements'
       | 'alertesSuivi'
       | 'abonnements'
-      | 'profils',
+      | 'profils'
+      | 'messagesCoach',
   ): Record<string, unknown>[] => {
     const liste = (brut as Record<string, unknown> | null)?.[cle];
     return Array.isArray(liste)
@@ -341,6 +342,9 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   }
   for (const champs of objets('consentements')) {
     if (!('langue' in champs)) champs.langue = 'fr';
+  }
+  for (const champs of objets('messagesCoach')) {
+    if (!('alerteCode' in champs)) champs.alerteCode = null;
   }
   for (const champs of objets('alertesSuivi')) {
     if (!('motifDecision' in champs)) champs.motifDecision = null;

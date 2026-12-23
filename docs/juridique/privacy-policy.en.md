@@ -159,6 +159,10 @@ long as its author's account exists, to allow an appeal and an answer to an acce
 - Username and profile description removed by a moderation decision: the description, for the time allowed to appeal: 6 months without an appeal, or until the team answers it; the username, as long as the decision is in force, so that nobody can take it again.
 - Log of team decisions and account deletions, without typed text: 2 years.
 - Text of privacy incident notices, the same for everyone notified: 60 days after sending; a version prepared but never sent, 7 days.
+- Weekly summaries of the coaching dashboard (rated sessions and load): 90 days after they are calculated.
+- Session reminders created at your request: 90 days after they are created.
+- Follow-up alerts (load, recovery) and the coach’s decision: 1 year after they are detected.
+- Payment events received from Stripe (type and date, without amount or card): 90 days after they are received.
 - Cookie choice, in your browser: 6 months, then asked again.
 - Encrypted backup copies: 30 days, then removed by rotation; the 7 most recent are always kept.
 

@@ -14,6 +14,12 @@ import type { Stockage } from '@/lib/serveur/depots';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { contesterDecision, decisionsPourAuteur, repondreContestation, signalementsDe } from '@/lib/serveur/moderation';
 import { creerChallenge, creerClub, creerEvenement, quitterClub, rejoindreClub } from '@/lib/serveur/social';
+import { accorderConsentement, retirerConsentement } from '@/lib/serveur/consentements';
+import { actualiserPilotage, deciderAlerte } from '@/lib/serveur/pilotage';
+import { bilansPourCoach, enregistrerBilanDuJour } from '@/lib/serveur/recuperation';
+import { envoyerMessage, filPour, filPourEquipe } from '@/lib/serveur/suivi';
+import { purgerDonneesExpirees } from '@/lib/serveur/taches';
+import type { AffectationStockee } from '@/lib/serveur/modele';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const MAINTENANT = new Date('2026-12-23T15:00:00Z');
@@ -178,6 +184,193 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
       await supprimerCompte('createur', { ...options(), journal: { info: () => undefined } });
       expect((await stockage.lire((d) => d.social.club(clubId)))?.createurId).toBe('temoin');
       expect(await stockage.lire((d) => d.social.club(seul))).toBeNull();
+    });
+  });
+
+  async function suivi(statut: AffectationStockee['statut'] = 'active'): Promise<void> {
+    await stockage.transaction(async (d) => {
+      await d.coachs.inserer({ usagerId: 'createur', accordeLe: MAINTENANT.toISOString(), accordeParId: 'equipe' });
+      await d.affectations.inserer({
+        id: 'aff-1',
+        coachId: 'createur',
+        athleteId: 'membre',
+        statut,
+        proposeeLe: MAINTENANT.toISOString(),
+        proposeeParId: 'equipe',
+        repondueLe: MAINTENANT.toISOString(),
+        termineeLe: null,
+      });
+    });
+  }
+
+  const BILAN_LOURD = { fatigue: 5, sommeilMin: 300, qualiteSommeil: 1, note: 'Note privée de test.' };
+
+  describe('accord « recuperation »', () => {
+    it('sans accord, aucun bilan n’est gardé ; avec lui, le coach ne lit que le sommeil', async () => {
+      expect(await refus(enregistrerBilanDuJour('membre', BILAN_LOURD, options()))).toBe('recovery.consentRequired');
+      expect(await stockage.lire((d) => d.bilansRecuperation.deAthlete('membre'))).toEqual([]);
+      await accorderConsentement('membre', 'recuperation', 'fr', options());
+      await enregistrerBilanDuJour('membre', BILAN_LOURD, options());
+      expect(await bilansPourCoach('membre', options())).toEqual([
+        { date: '2026-12-23', fatigue: null, sommeilMin: 300, qualiteSommeil: null, note: null },
+      ]);
+    });
+
+    it('le retrait efface les bilans, les alertes de récupération et les messages automatiques qui les citent', async () => {
+      await suivi();
+      await accorderConsentement('membre', 'recuperation', 'fr', options());
+      for (const jour of [20, 21, 22, 23]) {
+        await enregistrerBilanDuJour('membre', BILAN_LOURD, {
+          stockage,
+          maintenant: new Date(`2026-12-${jour}T15:00:00Z`),
+        });
+      }
+      await actualiserPilotage({ stockage, maintenant: new Date('2026-12-23T16:00:00Z') });
+      const alertes = await stockage.lire((d) => d.alertesSuivi.deAthlete('membre'));
+      const recuperation = alertes.find((a) => a.code === 'fatigue-elevee');
+      // Un coach suit la personne : l'alerte attend sa validation.
+      expect(recuperation?.statut).toBe('a_valider_coach');
+      await deciderAlerte('createur', recuperation?.id ?? '', 'validee', '', options());
+      const [automatique] = await stockage.lire((d) => d.messagesCoach.duFil('membre', 'createur'));
+      expect(automatique?.alerteCode).toBe('fatigue-elevee');
+      await envoyerMessage('membre', 'createur', false, 'Message écrit à la main.', options());
+
+      expect(await bilansPourCoach('membre', options())).toHaveLength(4);
+      await retirerConsentement('membre', 'recuperation', options());
+      expect(await stockage.lire((d) => d.bilansRecuperation.deAthlete('membre'))).toEqual([]);
+      expect(
+        (await stockage.lire((d) => d.alertesSuivi.deAthlete('membre'))).filter((a) => a.code === 'fatigue-elevee'),
+      ).toEqual([]);
+      expect((await stockage.lire((d) => d.messagesCoach.duFil('membre', 'createur'))).map((m) => m.texte)).toEqual([
+        'Message écrit à la main.',
+      ]);
+      expect(await bilansPourCoach('membre', options())).toEqual([]);
+    });
+
+    it('sans coach, une alerte urgente reste détectée : personne ne pourrait la valider', async () => {
+      await accorderConsentement('membre', 'recuperation', 'fr', options());
+      for (const jour of [21, 22, 23]) {
+        await enregistrerBilanDuJour('membre', BILAN_LOURD, {
+          stockage,
+          maintenant: new Date(`2026-12-${jour}T15:00:00Z`),
+        });
+      }
+      await stockage.transaction((d) =>
+        d.preferencesRappels.enregistrer({
+          usagerId: 'membre',
+          actif: true,
+          delaiJours: 3,
+          misAJourLe: MAINTENANT.toISOString(),
+        }),
+      );
+      await actualiserPilotage({ stockage, maintenant: new Date('2026-12-23T16:00:00Z') });
+      const alertes = await stockage.lire((d) => d.alertesSuivi.deAthlete('membre'));
+      expect(alertes.length).toBeGreaterThan(0);
+      expect(alertes.every((a) => a.statut === 'detectee')).toBe(true);
+    });
+  });
+
+  describe('tâche planifiée du poste de pilotage', () => {
+    it('ne relit que les comptes suivis ou avec un rappel, au plus une fois par heure', async () => {
+      await suivi();
+      const tour = (heure: string) => actualiserPilotage({ stockage, maintenant: new Date(`2026-12-23T${heure}Z`) });
+      expect(await tour('16:00:00')).toBe(1);
+      expect(await tour('16:30:00')).toBe(0);
+      expect(await tour('17:00:01')).toBe(1);
+      // Les comptes sans suivi ni rappel n'ont aucune synthèse écrite par la tâche.
+      expect(await stockage.lire((d) => d.synthesesHebdo.deUsager('temoin'))).toEqual([]);
+    });
+  });
+
+  describe('fils lus ou écrits par l’équipe', () => {
+    it('sont inscrits au journal, sans texte ; le couple lui-même ne l’est pas', async () => {
+      await suivi();
+      await envoyerMessage('membre', 'createur', false, 'Bonjour coach.', options());
+      expect((await filPour('membre', 'createur', false, options()))?.messages[0]?.auteur).toBe('athlete');
+      expect(await stockage.lire((d) => d.audit.recents(10))).toEqual([]);
+
+      const fil = await filPourEquipe('equipe', 'membre', 'createur', true, options());
+      expect(fil?.messages.map((m) => m.auteur)).toEqual(['athlete']);
+      await envoyerMessage('equipe', '', true, 'Message de l’équipe.', options(), {
+        athleteId: 'membre',
+        coachId: 'createur',
+      });
+      const journal = await stockage.lire((d) => d.audit.recents(10));
+      expect(journal.map((e) => [e.action, e.cibleType, e.cibleId, e.acteurId])).toEqual([
+        ['fil.ecrire', 'fil', 'aff-1', 'equipe'],
+        ['fil.lire', 'fil', 'aff-1', 'equipe'],
+      ]);
+      expect((await filPour('membre', 'createur', false, options()))?.messages.map((m) => m.auteur)).toEqual([
+        'athlete',
+        'equipe',
+      ]);
+    });
+  });
+
+  describe('durées de conservation', () => {
+    it('synthèses et rappels après 90 jours, alertes après un an, événements de paiement après 90 jours', async () => {
+      const ilYa = (jours: number, ms = 0) => new Date(MAINTENANT.getTime() - jours * 86_400_000 + ms).toISOString();
+      await stockage.transaction(async (d) => {
+        await d.synthesesHebdo.enregistrer({
+          usagerId: 'membre',
+          fin: '2026-09-01',
+          seancesRpe: 0,
+          charge: 0,
+          suffisant: false,
+          calculeLe: ilYa(90, -1),
+        });
+        await d.synthesesHebdo.enregistrer({
+          usagerId: 'membre',
+          fin: '2026-09-02',
+          seancesRpe: 0,
+          charge: 0,
+          suffisant: false,
+          calculeLe: ilYa(90),
+        });
+        await d.rappelsEnvoyes.inserer({ id: 'r-vieux', usagerId: 'membre', creeLe: ilYa(91), luLe: null, motif: 'x' });
+        await d.rappelsEnvoyes.inserer({
+          id: 'r-recent',
+          usagerId: 'membre',
+          creeLe: ilYa(89),
+          luLe: null,
+          motif: 'x',
+        });
+        await d.alertesSuivi.inserer({
+          id: 'a-vieille',
+          athleteId: 'membre',
+          code: 'silence',
+          statut: 'ignoree',
+          fenetreFin: '2025-12-01',
+          detail: 'x',
+          detecteeLe: ilYa(366),
+          decideeLe: ilYa(366),
+          motifDecision: 'Hors sujet',
+        });
+        await d.alertesSuivi.inserer({
+          id: 'a-recente',
+          athleteId: 'membre',
+          code: 'silence',
+          statut: 'ignoree',
+          fenetreFin: '2026-12-01',
+          detail: 'x',
+          detecteeLe: ilYa(364),
+          decideeLe: ilYa(364),
+          motifDecision: 'Hors sujet',
+        });
+        await d.evenementsPaiement.noter({ id: 'evt-vieux', typeEvenement: 'x', recuLe: ilYa(91) });
+        await d.evenementsPaiement.noter({ id: 'evt-recent', typeEvenement: 'x', recuLe: ilYa(1) });
+      });
+      expect(await purgerDonneesExpirees({ stockage, maintenant: MAINTENANT })).toMatchObject({
+        syntheses: 1,
+        rappels: 1,
+        alertes: 1,
+        paiements: 1,
+      });
+      expect((await stockage.lire((d) => d.synthesesHebdo.deUsager('membre'))).map((x) => x.fin)).toEqual([
+        '2026-09-02',
+      ]);
+      expect((await stockage.lire((d) => d.rappelsEnvoyes.deUsager('membre'))).map((x) => x.id)).toEqual(['r-recent']);
+      expect((await stockage.lire((d) => d.alertesSuivi.deAthlete('membre'))).map((x) => x.id)).toEqual(['a-recente']);
     });
   });
 }

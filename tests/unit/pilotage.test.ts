@@ -50,8 +50,9 @@ describe('signaux de suivi', () => {
     );
     expect(signaux.map((s) => s.code)).toEqual(expect.arrayContaining(['rpe-consecutif', 'mots-cles']));
     expect(signaux.find((s) => s.code === 'mots-cles')?.immediat).toBe(true);
-    expect(statutInitial(true, false)).toBe('a_valider_coach');
-    expect(statutInitial(false, false)).toBe('detectee');
+    // À valider par le coach seulement si un coach suit la personne, même pour une alerte urgente (migration 0019).
+    expect(statutInitial(true)).toBe('a_valider_coach');
+    expect(statutInitial(false)).toBe('detectee');
   });
 
   it('signale l’absence de séance quand un programme est publié', () => {

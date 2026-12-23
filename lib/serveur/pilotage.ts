@@ -20,7 +20,11 @@ import { ajouterJoursIso, dateDuJour } from '@/lib/domain/validation';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { AlerteSuiviStockee, PreferenceRappelStockee, RappelEnvoyeStocke, SortieStockee } from './modele';
-import { versBilan } from './recuperation';
+import { accordRecuperationActif, versBilan } from './recuperation';
+
+/** Au plus une actualisation par heure et par compte, et au plus ce nombre de comptes par tour de la tâche planifiée. */
+export const PILOTAGE_INTERVALLE_MS = 60 * 60 * 1000;
+export const PILOTAGE_COMPTES_PAR_TOUR = 200;
 
 const DELAI_MIN = 1;
 const DELAI_MAX = 14;
@@ -59,7 +63,10 @@ export async function actualiserCompte(
   const sorties = await d.sorties.deAuteur(usagerId);
   const pourAlerte = visiblesCoach(sorties).map(seanceDe);
   const synthese = syntheseHebdo(pourAlerte, aujourdhui);
-  const bilans = (await d.bilansRecuperation.deAthlete(usagerId)).map(versBilan);
+  // Sans l'accord « recuperation », aucune alerte de santé n'est calculée (migration 0019).
+  const bilans = (await accordRecuperationActif(d, usagerId))
+    ? (await d.bilansRecuperation.deAthlete(usagerId)).map(versBilan)
+    : [];
   await d.synthesesHebdo.enregistrer({
     usagerId,
     fin: synthese.fin,
@@ -84,7 +91,8 @@ export async function actualiserCompte(
   for (const signal of signaux) {
     const ouverte = deja.find((alerte) => alerte.code === signal.code && alerteOuverte(alerte.statut));
     if (ouverte) {
-      if ((signal.immediat || actif) && ouverte.statut === 'detectee') await d.alertesSuivi.promouvoir(ouverte.id);
+      // Une alerte ne passe « à valider par le coach » que si un coach suit la personne.
+      if (actif && ouverte.statut === 'detectee') await d.alertesSuivi.promouvoir(ouverte.id);
       continue;
     }
     const dejaDecideeAujourdhui = deja.some(
@@ -95,7 +103,7 @@ export async function actualiserCompte(
       id: randomUUID(),
       athleteId: usagerId,
       code: signal.code,
-      statut: statutInitial(signal.immediat, actif),
+      statut: statutInitial(actif),
       fenetreFin: aujourdhui,
       detail: signal.detail,
       detecteeLe: maintenant,
@@ -126,16 +134,39 @@ export async function actualiserCompte(
   });
 }
 
-/** Un tour pour chaque compte. Appelé par la tâche planifiée. */
-export async function actualiserPilotage(options: OptionsStockage = {}): Promise<void> {
+/**
+ * Tour de la tâche planifiée. Seuls les comptes qui ont un suivi actif ou un rappel demandé sont relus, chacun au plus
+ * une fois par heure (date de la dernière synthèse), les plus anciens d'abord, et au plus PILOTAGE_COMPTES_PAR_TOUR par
+ * tour : la tâche tourne chaque minute et ne relit plus tous les comptes à chaque fois. Les autres comptes sont
+ * actualisés à l'ouverture de leur poste (posteDe). Renvoie le nombre de comptes actualisés.
+ */
+export async function actualiserPilotage(options: OptionsStockage = {}): Promise<number> {
   const stockage = stockageDe(options);
   const instant = maintenantDe(options);
   const aujourdhui = dateDuJour(instant);
   const maintenant = instant.toISOString();
-  const ids = await stockage.lire((d) => d.usagers.identifiants());
-  for (const id of ids) {
+  const seuil = instant.getTime() - PILOTAGE_INTERVALLE_MS;
+  const dus = await stockage.lire(async (d) => {
+    const candidats = new Set<string>();
+    for (const affectation of await d.affectations.toutes()) {
+      if (affectation.statut === 'active') candidats.add(affectation.athleteId);
+    }
+    for (const preference of await d.preferencesRappels.actives()) candidats.add(preference.usagerId);
+    const dernieres: { id: string; calcul: number }[] = [];
+    for (const id of candidats) {
+      const syntheses = await d.synthesesHebdo.deUsager(id);
+      const calcul = Math.max(0, ...syntheses.map((synthese) => Date.parse(synthese.calculeLe)));
+      if (calcul <= seuil) dernieres.push({ id, calcul });
+    }
+    return dernieres
+      .sort((a, b) => a.calcul - b.calcul || a.id.localeCompare(b.id))
+      .slice(0, PILOTAGE_COMPTES_PAR_TOUR)
+      .map((compte) => compte.id);
+  });
+  for (const id of dus) {
     await stockage.transaction((d) => actualiserCompte(d, id, aujourdhui, maintenant));
   }
+  return dus.length;
 }
 
 export interface PostePilotage {
@@ -261,6 +292,7 @@ export async function deciderAlerte(
       auteurId: coachId,
       texte: validation.valeur,
       creeLe: decideeLe,
+      alerteCode: courante.code,
     });
     return suivi;
   });

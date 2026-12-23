@@ -28,7 +28,7 @@ export type Nature =
   | { type: 'nombre'; nul?: true }
   | { type: 'horodatage'; nul?: true }
   | { type: 'date' }
-  | { type: 'liste'; valeurs: readonly string[] }
+  | { type: 'liste'; valeurs: readonly string[]; nul?: true }
   /** Objet JSON (plan enregistré, texte d'un avis d'incident) : colonne json, relue telle quelle. */
   | { type: 'objet'; nul?: true }
   | { type: 'identifiants' }
@@ -377,6 +377,8 @@ export const COLLECTIONS = {
       auteurId: texte,
       texte: texte,
       creeLe: horodatage,
+      // Message automatique né d'une alerte (migration 0019), ou null.
+      alerteCode: { type: 'liste', valeurs: CODES_ALERTE, nul: true },
     },
     uniques: [['id']],
     comptes: ['athleteId', 'coachId', 'auteurId'],

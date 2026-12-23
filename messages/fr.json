@@ -162,7 +162,8 @@
       "none": "non renseigné sur les 7 derniers jours",
       "partial": "données partielles, {n} sur 7 jours",
       "average": "{duration} par nuit en moyenne, sur {n} nuits saisies en 7 jours"
-    }
+    },
+    "consentRequired": "Donnez d’abord votre accord pour les bilans de récupération : sans lui, aucun bilan n’est gardé."
   },
   "plan": {
     "errors": {
@@ -469,6 +470,10 @@
     "health": {
       "given": "Accord enregistré. La fréquence cardiaque de vos prochains imports sera gardée, visible uniquement par vous.",
       "withdrawn": "Accord retiré. Les fréquences cardiaques gardées ont été effacées."
+    },
+    "recovery": {
+      "given": "Accord enregistré. Vos bilans de récupération seront gardés et pourront ouvrir des alertes de récupération.",
+      "withdrawn": "Accord retiré. Vos bilans, les alertes de récupération et les messages automatiques qui les citaient ont été effacés."
     }
   },
   "coaching": {

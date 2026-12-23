@@ -21,6 +21,9 @@ interface TextesConfidentialite {
     exportBouton: string;
     santeTitre: string;
     santeTexte: string;
+    /** Bilans de récupération (accord « recuperation », migration 0019). */
+    recuperationTitre: string;
+    recuperationTexte: string;
     historiqueTitre: string;
     historiqueAucun: string;
     historiqueLegende: string;
@@ -35,6 +38,20 @@ interface TextesConfidentialite {
     suppressionTitre: string;
     suppressionTexte: string;
     politique: string;
+  };
+  accordRecuperation: {
+    /** Marque « {date} » : date et heure de l'accord, dans la langue de la page. */
+    donne: string;
+    /** Bilans gardés, accordé au nombre (marque « {n} »). */
+    bilans: Formes;
+    aucunBilan: string;
+    aucun: string;
+    aucunSuite: string;
+    texteChange: string;
+    caseAccord: string;
+    donner: string;
+    retraitTexte: string;
+    retirer: string;
   };
   accordSante: {
     /** Marque « {date} » : date et heure de l'accord, dans la langue de la page. */
@@ -71,6 +88,9 @@ const fr: TextesConfidentialite = {
     exportBouton: 'Télécharger mes données (JSON)',
     santeTitre: 'Données de santé',
     santeTexte: `Les fichiers de montre contiennent souvent la fréquence cardiaque. ${MARQUE} ne la garde qu’avec votre accord exprès, et elle n’est visible que par vous.`,
+    recuperationTitre: 'Bilans de récupération',
+    recuperationTexte:
+      'Le bilan du jour (fatigue, sommeil, note) est facultatif. Il demande votre accord exprès, que vous pouvez retirer à tout moment.',
     historiqueTitre: 'Historique de mes accords',
     historiqueAucun: 'Aucun accord particulier pour l’instant.',
     historiqueLegende: 'Accords donnés, avec la version du texte lu (dates à l’heure de Montréal)',
@@ -90,6 +110,20 @@ const fr: TextesConfidentialite = {
     suppressionTexte:
       'La suppression efface votre compte, vos sorties, vos commentaires, vos bravos, vos blocages et l’historique de vos accords. Les signalements que vous avez envoyés sont retirés. Elle est définitive.',
     politique: 'Lire la politique de confidentialité',
+  },
+  accordRecuperation: {
+    donne: 'Accord donné le {date} (heure de Montréal).',
+    bilans: { un: '{n} bilan est gardé.', plusieurs: '{n} bilans sont gardés.' },
+    aucunBilan: 'Aucun bilan n’est encore gardé.',
+    aucun: 'Aucun accord.',
+    aucunSuite: 'Vos bilans de récupération ne sont pas gardés et aucune alerte de récupération n’est calculée.',
+    texteChange:
+      'Le texte a changé depuis votre accord. Relisez-le, puis donnez de nouveau votre accord pour garder vos prochains bilans.',
+    caseAccord: `J’accepte que ${MARQUE} garde mes bilans de récupération et en tire des alertes, aux conditions ci-dessus.`,
+    donner: 'Donner mon accord',
+    retraitTexte:
+      'Retirer l’accord efface tout de suite vos bilans, les alertes de récupération et les messages automatiques qui les citent.',
+    retirer: 'Retirer mon accord',
   },
   accordSante: {
     donne: 'Accord donné le {date} (heure de Montréal).',
@@ -128,6 +162,9 @@ const en: TextesConfidentialite = {
     exportBouton: 'Download my data (JSON)',
     santeTitre: 'Health data',
     santeTexte: `Watch files often contain heart rate. ${MARQUE} keeps it only with your express consent, and it is visible only to you.`,
+    recuperationTitre: 'Recovery check-ins',
+    recuperationTexte:
+      'The daily check-in (fatigue, sleep, note) is optional. It requires your express consent, which you can withdraw at any time.',
     historiqueTitre: 'History of my consents',
     historiqueAucun: 'No specific consent yet.',
     historiqueLegende: 'Consents given, with the version of the text read (dates in Montréal time)',
@@ -147,6 +184,20 @@ const en: TextesConfidentialite = {
     suppressionTexte:
       'Deletion erases your account, your runs, your comments, your kudos, your blocks and the history of your consents. The reports you sent are removed. It is permanent.',
     politique: 'Read the privacy policy',
+  },
+  accordRecuperation: {
+    donne: 'Consent given on {date} (Montréal time).',
+    bilans: { un: '{n} check-in is kept.', plusieurs: '{n} check-ins are kept.' },
+    aucunBilan: 'No check-in is kept yet.',
+    aucun: 'No consent.',
+    aucunSuite: 'Your recovery check-ins are not kept and no recovery alert is calculated.',
+    texteChange:
+      'The text has changed since your consent. Read it again, then give your consent again to keep your next check-ins.',
+    caseAccord: `I agree that ${MARQUE} keeps my recovery check-ins and derives alerts from them, under the conditions above.`,
+    donner: 'Give my consent',
+    retraitTexte:
+      'Withdrawing consent immediately erases your check-ins, the recovery alerts and the automatic messages that mention them.',
+    retirer: 'Withdraw my consent',
   },
   accordSante: {
     donne: 'Consent given on {date} (Montréal time).',

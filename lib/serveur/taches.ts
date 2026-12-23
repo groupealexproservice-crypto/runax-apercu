@@ -38,6 +38,10 @@ export interface BilanPurge {
   journal: number;
   avisIncidents: number;
   tentatives: number;
+  syntheses: number;
+  rappels: number;
+  alertes: number;
+  paiements: number;
 }
 
 /**
@@ -45,7 +49,8 @@ export interface BilanPurge {
  * nouvelles adresses jamais confirmées, messages traités, signalements fermés, décisions levées, présentations retirées
  * d'un profil dont la décision n'a pas été contestée dans le délai, entrées anciennes du journal de l'équipe, avis
  * d'incident (versions jamais envoyées après 7 jours, avis envoyés après 60 jours, avec leurs messages), tentatives
- * comptées par la limitation après une heure (lib/serveur/limitation.ts, FENETRE_MAX_MS).
+ * comptées par la limitation après une heure (lib/serveur/limitation.ts, FENETRE_MAX_MS), synthèses et rappels du poste de
+ * pilotage après 90 jours, alertes après un an, événements de paiement après 90 jours.
  */
 export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<BilanPurge> {
   const maintenant = options?.maintenant ?? new Date();
@@ -66,6 +71,11 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
       limite(CONSERVATION.avisIncidents.jours),
     );
     const tentatives = await d.limitation.purgerAvant(new Date(maintenant.getTime() - FENETRE_MAX_MS));
+    // Poste de pilotage et paiements (migration 0019) : le reste part avec le compte.
+    const syntheses = await d.synthesesHebdo.purgerAvant(limite(CONSERVATION.syntheses.jours));
+    const rappels = await d.rappelsEnvoyes.purgerAvant(limite(CONSERVATION.rappels.jours));
+    const alertes = await d.alertesSuivi.purgerAvant(limite(CONSERVATION.alertes.jours));
+    const paiements = await d.evenementsPaiement.purgerAvant(limite(CONSERVATION.paiements.jours));
     return {
       sessions: 'faite',
       jetons,
@@ -77,6 +87,10 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
       journal,
       avisIncidents,
       tentatives,
+      syntheses,
+      rappels,
+      alertes,
+      paiements,
     };
   });
 }

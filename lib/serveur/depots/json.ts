@@ -973,6 +973,11 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         d.evenementsPaiement = liste;
         return true;
       },
+      async purgerAvant(avant) {
+        const liste = d.evenementsPaiement ?? [];
+        d.evenementsPaiement = liste.filter((e) => Date.parse(e.recuLe) >= avant.getTime());
+        return liste.length - d.evenementsPaiement.length;
+      },
     },
 
     messagesCoach: {
@@ -995,6 +1000,11 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         liste.push(copie(message));
         d.messagesCoach = liste;
       },
+      async supprimerAutomatiques(athleteId, codes) {
+        d.messagesCoach = (d.messagesCoach ?? []).filter(
+          (m) => !(m.athleteId === athleteId && m.alerteCode !== null && codes.includes(m.alerteCode)),
+        );
+      },
       async supprimerDe(usagerId) {
         d.messagesCoach = (d.messagesCoach ?? []).filter(
           (m) => m.athleteId !== usagerId && m.coachId !== usagerId && m.auteurId !== usagerId,
@@ -1015,6 +1025,11 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         if (index >= 0) liste[index] = copie(synthese);
         else liste.push(copie(synthese));
         d.synthesesHebdo = liste;
+      },
+      async purgerAvant(avant) {
+        const liste = d.synthesesHebdo ?? [];
+        d.synthesesHebdo = liste.filter((s) => Date.parse(s.calculeLe) >= avant.getTime());
+        return liste.length - d.synthesesHebdo.length;
       },
       async supprimerDe(usagerId) {
         d.synthesesHebdo = (d.synthesesHebdo ?? []).filter((s) => s.usagerId !== usagerId);
@@ -1058,6 +1073,14 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         const alerte = (d.alertesSuivi ?? []).find((a) => a.id === id);
         if (alerte?.statut === 'detectee') alerte.statut = 'a_valider_coach';
       },
+      async supprimerCodes(athleteId, codes) {
+        d.alertesSuivi = (d.alertesSuivi ?? []).filter((a) => !(a.athleteId === athleteId && codes.includes(a.code)));
+      },
+      async purgerAvant(avant) {
+        const liste = d.alertesSuivi ?? [];
+        d.alertesSuivi = liste.filter((a) => Date.parse(a.detecteeLe) >= avant.getTime());
+        return liste.length - d.alertesSuivi.length;
+      },
       async supprimerDe(usagerId) {
         d.alertesSuivi = (d.alertesSuivi ?? []).filter((a) => a.athleteId !== usagerId);
       },
@@ -1099,6 +1122,11 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
       async marquerLu(id, luLe) {
         const rappel = (d.rappelsEnvoyes ?? []).find((r) => r.id === id);
         if (rappel && rappel.luLe === null) rappel.luLe = luLe;
+      },
+      async purgerAvant(avant) {
+        const liste = d.rappelsEnvoyes ?? [];
+        d.rappelsEnvoyes = liste.filter((r) => Date.parse(r.creeLe) >= avant.getTime());
+        return liste.length - d.rappelsEnvoyes.length;
       },
       async supprimerDe(usagerId) {
         d.rappelsEnvoyes = (d.rappelsEnvoyes ?? []).filter((r) => r.usagerId !== usagerId);

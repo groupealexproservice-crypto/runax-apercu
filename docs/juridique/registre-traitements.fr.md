@@ -253,6 +253,10 @@ Aucun contrat n'est signé et aucun compte n'est créé à ce jour.
 - Pseudo et présentation retirés d’un profil par une décision de modération : la présentation, le temps de la contestation : 6 mois sans contestation, ou jusqu’à la réponse de l’équipe ; le pseudo, tant que la décision est en vigueur, pour que personne ne le reprenne.
 - Journal des décisions de l’équipe et des suppressions de compte, sans texte saisi : 2 ans.
 - Texte des avis d’incident de confidentialité, le même pour toutes les personnes avisées : 60 jours après l’envoi ; une version préparée mais jamais envoyée, 7 jours.
+- Synthèses hebdomadaires du poste de pilotage (séances notées et charge) : 90 jours après leur calcul.
+- Rappels de séance créés à votre demande : 90 jours après leur création.
+- Alertes de suivi (charge, récupération) et décision du coach : 1 an après leur détection.
+- Événements de paiement reçus de Stripe (type et date, sans montant ni carte) : 90 jours après leur réception.
 - Choix des témoins, dans votre navigateur : 6 mois, puis redemandé.
 - Copies de sauvegarde chiffrées : 30 jours, puis retirées par rotation ; les 7 plus récentes sont toujours gardées.
 
@@ -269,3 +273,7 @@ anglais n'est présenté que si l'anglais est servi ; il reste à relire par le 
 **Avertissement de responsabilité du coaching** (type `avertissement-coaching`, version 2026-12-22)
 
 > Le coaching BENEX ATHLETIC est un accompagnement sportif. Il ne remplace ni un avis médical, ni un diagnostic, ni un traitement. Avant de commencer ou d’augmenter l’entraînement, en cas de douleur, de malaise, de maladie, de grossesse ou de blessure, je consulte un professionnel de la santé. Je reste seul juge de mon effort : j’adapte ou j’arrête une séance au moindre doute. Les allures et les plans proposés sont des repères, à valider avec mon coach.
+
+**Bilans de récupération et alertes de santé** (type `recuperation`, version 2026-12-23)
+
+> J’accepte que BENEX ATHLETIC garde mes bilans de récupération (fatigue, durée et qualité du sommeil, note) et en tire des alertes de récupération. Ce sont des données de santé. Si un coach me suit, il voit seulement la durée moyenne de mon sommeil et ces alertes, jamais mes réponses ni ma note. Ni les autres membres ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Ces alertes ne sont pas un diagnostic. Je peux retirer cet accord à tout moment : mes bilans, ces alertes et les messages automatiques qui les citent sont alors effacés.

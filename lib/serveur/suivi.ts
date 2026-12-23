@@ -5,7 +5,14 @@
 
 import { randomUUID } from 'node:crypto';
 import { deciderProgression } from '@/lib/domain/academie';
-import { peutEcrireFil, peutLireFil, validerMessage } from '@/lib/domain/messages-coach';
+import {
+  auteurDuMessage,
+  peutEcrireFil,
+  peutLireFil,
+  validerMessage,
+  type AuteurMessage,
+} from '@/lib/domain/messages-coach';
+import { noterEvenement } from './audit';
 import type { OnboardingValide } from '@/lib/domain/onboarding';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
@@ -63,11 +70,16 @@ export async function enregistrerProgressionAcademie(
   });
 }
 
+/** Message tel qu'un fil le montre : qui l'a écrit, vu du couple, et s'il est automatique. */
+export interface MessageDuFil extends MessageCoachStocke {
+  auteur: AuteurMessage;
+}
+
 export interface FilCoach {
   athleteId: string;
   coachId: string;
   affectationId: string;
-  messages: MessageCoachStocke[];
+  messages: MessageDuFil[];
   ecriture: boolean;
 }
 
@@ -150,9 +162,38 @@ async function filDePaire(
     athleteId,
     coachId,
     affectationId: affectation.id,
-    messages: await d.messagesCoach.duFil(athleteId, coachId),
+    messages: (await d.messagesCoach.duFil(athleteId, coachId)).map((m) => ({
+      ...m,
+      auteur: auteurDuMessage(m.auteurId, athleteId, coachId),
+    })),
     ecriture: peutEcrireFil(lecteurId, athleteId, coachId, estAdmin, active),
   };
+}
+
+/**
+ * Lecture ou écriture d'un fil par l'équipe, hors du couple athlète et coach : inscrite au journal (migration 0019),
+ * avec l'affectation pour cible et sans aucun texte.
+ */
+async function noterAccesEquipe(
+  d: Depots,
+  action: 'fil.lire' | 'fil.ecrire',
+  lecteurId: string,
+  fil: { athleteId: string; coachId: string; affectationId: string },
+  maintenant: Date,
+): Promise<void> {
+  if (lecteurId === fil.athleteId || lecteurId === fil.coachId) return;
+  await noterEvenement(
+    d,
+    {
+      action,
+      acteurId: lecteurId,
+      acteurRole: 'administrateur',
+      cibleType: 'fil',
+      cibleId: fil.affectationId,
+      signalementId: null,
+    },
+    maintenant,
+  );
 }
 
 export async function filPour(
@@ -161,11 +202,14 @@ export async function filPour(
   estAdmin: boolean,
   options?: OptionsStockage,
 ): Promise<FilCoach | null> {
-  return stockageDe(options).lire(async (d) => {
+  const maintenant = maintenantDe(options);
+  return stockageDe(options).transaction(async (d) => {
     const paire = await paireDe(d, lecteurId, correspondantId);
     // Sans accord, le fil reste fermé. Un suivi terminé reste lisible. L'équipe autorisée peut toujours le lire.
     if (!paire || (!estAdmin && !paire.lisible)) return null;
-    return filDePaire(d, lecteurId, paire.athleteId, paire.coachId, estAdmin, paire.active);
+    const fil = await filDePaire(d, lecteurId, paire.athleteId, paire.coachId, estAdmin, paire.active);
+    if (fil) await noterAccesEquipe(d, 'fil.lire', lecteurId, fil, maintenant);
+    return fil;
   });
 }
 
@@ -177,11 +221,14 @@ export async function filPourEquipe(
   estAdmin: boolean,
   options?: OptionsStockage,
 ): Promise<FilCoach | null> {
-  return stockageDe(options).lire(async (d) => {
+  const maintenant = maintenantDe(options);
+  return stockageDe(options).transaction(async (d) => {
     const affectations = (await d.affectations.deAthlete(athleteId)).filter((a) => a.coachId === coachId);
     const droits = droitsDuFil(affectations.map((a) => a.statut));
     if (affectations.length === 0 || (!estAdmin && !droits.lisible)) return null;
-    return filDePaire(d, lecteurId, athleteId, coachId, estAdmin, droits.active);
+    const fil = await filDePaire(d, lecteurId, athleteId, coachId, estAdmin, droits.active);
+    if (fil) await noterAccesEquipe(d, 'fil.lire', lecteurId, fil, maintenant);
+    return fil;
   });
 }
 
@@ -227,7 +274,8 @@ export async function envoyerMessage(
 ): Promise<void> {
   const validation = validerMessage(brut);
   if (!validation.ok) throw new ErreurMetier(validation.erreurs[0]?.message ?? 'Message refusé.');
-  const creeLe = maintenantDe(options).toISOString();
+  const maintenant = maintenantDe(options);
+  const creeLe = maintenant.toISOString();
   await stockageDe(options).transaction(async (d) => {
     if (paireDesignee) {
       const affectation = affectationRetenue(
@@ -252,7 +300,15 @@ export async function envoyerMessage(
         auteurId: lecteurId,
         texte: validation.valeur,
         creeLe,
+        alerteCode: null,
       });
+      await noterAccesEquipe(
+        d,
+        'fil.ecrire',
+        lecteurId,
+        { ...paireDesignee, affectationId: affectation.id },
+        maintenant,
+      );
       return;
     }
     const paire = await paireDe(d, lecteurId, correspondantId);
@@ -266,25 +322,37 @@ export async function envoyerMessage(
       auteurId: lecteurId,
       texte: validation.valeur,
       creeLe,
+      alerteCode: null,
     });
+    await noterAccesEquipe(d, 'fil.ecrire', lecteurId, paire, maintenant);
   });
 }
 
 export interface FilRecent {
   athleteId: string;
   coachId: string;
+  /** Pseudos de l'athlète et du coach, pour que l'équipe sache quel fil elle ouvre. */
+  athlete: string;
+  coach: string;
   auteurId: string;
+  auteur: AuteurMessage;
   creeLe: string;
 }
 
-/** Administration : dates et identifiants des derniers messages, sans le texte. */
+/** Administration : dates, pseudos des deux personnes et auteur des derniers messages, sans le texte. */
 export async function filsRecents(limite: number, options?: OptionsStockage): Promise<FilRecent[]> {
   return stockageDe(options).lire(async (d) => {
     const messages = await d.messagesCoach.recents(limite);
+    const comptes = new Map(
+      (await d.usagers.parIds(messages.flatMap((m) => [m.athleteId, m.coachId]))).map((u) => [u.id, u.pseudo]),
+    );
     return messages.map((m) => ({
       athleteId: m.athleteId,
       coachId: m.coachId,
+      athlete: comptes.get(m.athleteId) ?? 'Compte supprimé',
+      coach: comptes.get(m.coachId) ?? 'Compte supprimé',
       auteurId: m.auteurId,
+      auteur: auteurDuMessage(m.auteurId, m.athleteId, m.coachId),
       creeLe: m.creeLe,
     }));
   });

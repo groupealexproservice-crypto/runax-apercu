@@ -73,7 +73,10 @@ vi.mock('@/lib/serveur/pilotage', () => ({
   })),
 }));
 vi.mock('@/lib/serveur/journal', () => ({ journalPourCoach: serveur('journal', () => etat.sorties) }));
-vi.mock('@/lib/serveur/recuperation', () => ({ bilansDe: serveur('bilans', () => etat.bilans) }));
+vi.mock('@/lib/serveur/recuperation', () => ({
+  bilansDe: serveur('bilans', () => etat.bilans),
+  bilansPourCoach: serveur('bilans', () => etat.bilans),
+}));
 vi.mock('@/lib/serveur/plans-enregistres', () => ({ plansPourCoach: serveur('plans', () => etat.plans) }));
 vi.mock('@/lib/actions/pilotage', () => ({ deciderAlerteCoach: async () => ({}) }));
 vi.mock('@/lib/actions/plans', () => ({ proposerEcartCoach: async () => ({}) }));

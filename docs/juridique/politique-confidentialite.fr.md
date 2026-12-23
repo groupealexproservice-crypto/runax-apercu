@@ -165,6 +165,10 @@ d'accès.
 - Pseudo et présentation retirés d’un profil par une décision de modération : la présentation, le temps de la contestation : 6 mois sans contestation, ou jusqu’à la réponse de l’équipe ; le pseudo, tant que la décision est en vigueur, pour que personne ne le reprenne.
 - Journal des décisions de l’équipe et des suppressions de compte, sans texte saisi : 2 ans.
 - Texte des avis d’incident de confidentialité, le même pour toutes les personnes avisées : 60 jours après l’envoi ; une version préparée mais jamais envoyée, 7 jours.
+- Synthèses hebdomadaires du poste de pilotage (séances notées et charge) : 90 jours après leur calcul.
+- Rappels de séance créés à votre demande : 90 jours après leur création.
+- Alertes de suivi (charge, récupération) et décision du coach : 1 an après leur détection.
+- Événements de paiement reçus de Stripe (type et date, sans montant ni carte) : 90 jours après leur réception.
 - Choix des témoins, dans votre navigateur : 6 mois, puis redemandé.
 - Copies de sauvegarde chiffrées : 30 jours, puis retirées par rotation ; les 7 plus récentes sont toujours gardées.
 

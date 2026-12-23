@@ -51,9 +51,10 @@ export default async function Page({
                   <Link
                     href={`/administration/messages?athlete=${encodeURIComponent(message.athleteId)}&coach=${encodeURIComponent(message.coachId)}`}
                   >
-                    Ouvrir le fil
+                    Fil de {message.athlete} avec {message.coach}
                   </Link>{' '}
                   · {formaterJour(message.creeLe, 'fr')}
+                  {message.auteur === 'equipe' ? ' · message de l’équipe' : ''}
                 </p>
               </li>
             ))}
@@ -65,7 +66,10 @@ export default async function Page({
                 {fil.messages.map((message) => (
                   <li key={message.id}>
                     <article className="carte-sortie">
-                      <p className="carte-sortie__meta">{formaterJour(message.creeLe, 'fr')}</p>
+                      <p className="carte-sortie__meta">
+                        {message.auteur === 'coach' ? 'Coach' : message.auteur === 'athlete' ? 'Athlète' : 'Équipe'}
+                        {message.alerteCode ? ' · Message automatique' : ''} · {formaterJour(message.creeLe, 'fr')}
+                      </p>
                       <p>{message.texte}</p>
                     </article>
                   </li>

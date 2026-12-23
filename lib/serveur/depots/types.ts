@@ -427,6 +427,8 @@ export interface DepotAbonnements {
 export interface DepotEvenementsPaiement {
   /** Enregistre l'événement. Faux si cet identifiant a déjà été traité. */
   noter(evenement: EvenementPaiementStocke): Promise<boolean>;
+  /** Retire les événements reçus avant cet instant (durée de conservation). Renvoie leur nombre. */
+  purgerAvant(avant: Date): Promise<number>;
 }
 
 export interface DepotMessagesCoach {
@@ -434,6 +436,8 @@ export interface DepotMessagesCoach {
   deAuteur(auteurId: string): Promise<MessageCoachStocke[]>;
   recents(limite: number): Promise<MessageCoachStocke[]>;
   inserer(message: MessageCoachStocke): Promise<void>;
+  /** Retire les messages automatiques nés d'une alerte de ces codes, dans les fils de cet athlète. */
+  supprimerAutomatiques(athleteId: string, codes: readonly string[]): Promise<void>;
   supprimerDe(usagerId: string): Promise<void>;
 }
 
@@ -441,6 +445,8 @@ export interface DepotSyntheses {
   de(usagerId: string, fin: string): Promise<SyntheseHebdoStockee | null>;
   deUsager(usagerId: string): Promise<SyntheseHebdoStockee[]>;
   enregistrer(synthese: SyntheseHebdoStockee): Promise<void>;
+  /** Retire les synthèses calculées avant cet instant (durée de conservation). Renvoie leur nombre. */
+  purgerAvant(avant: Date): Promise<number>;
   supprimerDe(usagerId: string): Promise<void>;
 }
 
@@ -457,6 +463,10 @@ export interface DepotAlertesSuivi {
     motifDecision?: string | null,
   ): Promise<boolean>;
   promouvoir(id: string): Promise<void>;
+  /** Retire les alertes de ces codes pour cette personne (retrait de l'accord « recuperation »). */
+  supprimerCodes(athleteId: string, codes: readonly string[]): Promise<void>;
+  /** Retire les alertes détectées avant cet instant (durée de conservation). Renvoie leur nombre. */
+  purgerAvant(avant: Date): Promise<number>;
   supprimerDe(usagerId: string): Promise<void>;
 }
 
@@ -511,6 +521,8 @@ export interface DepotRappels {
   dernier(usagerId: string): Promise<RappelEnvoyeStocke | null>;
   inserer(rappel: RappelEnvoyeStocke): Promise<void>;
   marquerLu(id: string, luLe: string): Promise<void>;
+  /** Retire les rappels créés avant cet instant (durée de conservation). Renvoie leur nombre. */
+  purgerAvant(avant: Date): Promise<number>;
   supprimerDe(usagerId: string): Promise<void>;
 }
 

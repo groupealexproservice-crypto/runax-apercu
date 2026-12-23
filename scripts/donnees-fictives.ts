@@ -582,6 +582,8 @@ export function genererDonneesFictives(graine = 1): Donnees {
   const consentements: ConsentementStocke[] = [
     consentement(3, 'avertissement-coaching', 11, null),
     consentement(3, 'sante', 25, null),
+    // Le bilan de récupération du compte 3 (plus bas) n'est gardé qu'avec cet accord exprès (#140).
+    consentement(3, 'recuperation', 23, null),
     consentement(4, 'sante', 27, 28),
     consentement(5, 'sante', 26, 40),
     consentement(5, 'sante', 41, null, 'en'),
@@ -743,6 +745,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
       auteurId: u(3),
       texte: 'Message fictif de l’athlète vers le coach.',
       creeLe: instant(23 * JOUR),
+      alerteCode: null,
     },
   ];
   const synthesesHebdo: SyntheseHebdoStockee[] = [

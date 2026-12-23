@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { AccordRecuperation } from '@/components/compte/AccordRecuperation';
 import { AccordSante } from '@/components/compte/AccordSante';
 import { FormulaireSuppression } from '@/components/compte/FormulaireSuppression';
 import { Lien } from '@/components/i18n/Langue';
@@ -11,6 +12,7 @@ import { textesConfidentialite } from '@/lib/i18n/textes/confidentialite';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { consentementsDe } from '@/lib/serveur/consentements';
 import { journalDe } from '@/lib/serveur/journal';
+import { bilansDe } from '@/lib/serveur/recuperation';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
@@ -24,8 +26,13 @@ export default async function Page() {
   const usager = await exigerUsager('/mon-espace/confidentialite', { memeSansAccord: true });
   const langue = await langueDeLaRequete();
   const t = textesConfidentialite[langue].page;
-  const [historique, journal] = await Promise.all([consentementsDe(usager.id), journalDe(usager.id)]);
+  const [historique, journal, bilans] = await Promise.all([
+    consentementsDe(usager.id),
+    journalDe(usager.id),
+    bilansDe(usager.id),
+  ]);
   const actif = accordActif(historique, 'sante');
+  const recuperation = accordActif(historique, 'recuperation');
   const sortiesAvecFrequence = journal.filter((s) => s.fcMoyenne !== null || s.fcMax !== null).length;
   return (
     <>
@@ -59,6 +66,16 @@ export default async function Page() {
               accordeLe={actif ? formaterDateHeure(actif.accordeLe, langue) : null}
               aJour={accordEnCours(historique, 'sante') !== null}
               sortiesConcernees={sortiesAvecFrequence}
+            />
+          </section>
+
+          <section aria-labelledby="recuperation-titre">
+            <h2 id="recuperation-titre">{t.recuperationTitre}</h2>
+            <p>{t.recuperationTexte}</p>
+            <AccordRecuperation
+              accordeLe={recuperation ? formaterDateHeure(recuperation.accordeLe, langue) : null}
+              aJour={accordEnCours(historique, 'recuperation') !== null}
+              bilansGardes={bilans.length}
             />
           </section>
 

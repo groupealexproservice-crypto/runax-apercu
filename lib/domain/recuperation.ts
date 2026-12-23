@@ -125,6 +125,14 @@ export function libelleSommeil(
   return t('recovery.sleep.average', { duration: formaterDureeSommeil(moyenne, langue), n });
 }
 
+/** Alertes tirées des bilans de récupération : elles demandent l'accord « recuperation » et partent avec lui. */
+export const CODES_RECUPERATION = [
+  'fatigue-elevee',
+  'sommeil-bas',
+  'surcharge-combinee',
+  'fatigue-persistante',
+] as const;
+
 export interface SignalRecuperation {
   code: 'fatigue-elevee' | 'sommeil-bas' | 'surcharge-combinee' | 'fatigue-persistante';
   detail: string;
@@ -190,7 +198,8 @@ export function signauxRecuperation(
     });
   }
 
-  const dates = [...bilans].sort((a, b) => a.date.localeCompare(b.date));
+  // Une fatigue persistante se lit sur les 7 derniers jours : un vieux bilan ne rouvre pas d'alerte.
+  const dates = [...sept].sort((a, b) => a.date.localeCompare(b.date));
   let suiteCinq = 0;
   let persistante = false;
   for (let i = 0; i < dates.length; i += 1) {

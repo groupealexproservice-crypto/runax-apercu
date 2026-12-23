@@ -21,12 +21,12 @@ import { textesEspaceCoach } from '@/lib/i18n/textes/espace-coach';
 import { athletesDeCoach, estCoach, type AthleteDeCoach } from '@/lib/serveur/coaching';
 import { journalPourCoach } from '@/lib/serveur/journal';
 import { alertesDesAthletes } from '@/lib/serveur/pilotage';
-import { bilansDe } from '@/lib/serveur/recuperation';
+import { bilansPourCoach } from '@/lib/serveur/recuperation';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 type AlertesOuvertes = Awaited<ReturnType<typeof alertesDesAthletes>> extends Map<string, infer A> ? A : never;
 type JournalLu = NonNullable<Awaited<ReturnType<typeof journalPourCoach>>>;
-type BilansLus = Awaited<ReturnType<typeof bilansDe>>;
+type BilansLus = Awaited<ReturnType<typeof bilansPourCoach>>;
 
 /** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -60,7 +60,8 @@ export default async function Page({
   const suivis = visibles.filter((a) => a.statut === 'active');
   const choisi = suivis.find((a) => a.affectationId === unSeul(parametres.athlete)) ?? suivis[0];
   const sorties = choisi ? ((await journalPourCoach(usager.id, choisi.athleteId)) ?? []) : [];
-  const bilans = choisi ? await bilansDe(choisi.athleteId) : [];
+  // Le coach ne lit que la durée du sommeil, et rien sans l'accord « recuperation » de l'athlète.
+  const bilans = choisi ? await bilansPourCoach(choisi.athleteId) : [];
   const adresse = (a: AthleteDeCoach) =>
     `/mon-espace/coach?${new URLSearchParams({ athlete: a.affectationId, ...(recherche ? { q: recherche } : {}) })}`;
 

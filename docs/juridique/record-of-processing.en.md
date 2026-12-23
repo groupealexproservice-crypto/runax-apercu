@@ -253,6 +253,10 @@ No contract is signed and no account has been created to date.
 - Username and profile description removed by a moderation decision: the description, for the time allowed to appeal: 6 months without an appeal, or until the team answers it; the username, as long as the decision is in force, so that nobody can take it again.
 - Log of team decisions and account deletions, without typed text: 2 years.
 - Text of privacy incident notices, the same for everyone notified: 60 days after sending; a version prepared but never sent, 7 days.
+- Weekly summaries of the coaching dashboard (rated sessions and load): 90 days after they are calculated.
+- Session reminders created at your request: 90 days after they are created.
+- Follow-up alerts (load, recovery) and the coach’s decision: 1 year after they are detected.
+- Payment events received from Stripe (type and date, without amount or card): 90 days after they are received.
 - Cookie choice, in your browser: 6 months, then asked again.
 - Encrypted backup copies: 30 days, then removed by rotation; the 7 most recent are always kept.
 
@@ -274,3 +278,7 @@ English text is shown only if English is served; it remains to be reviewed by th
 > starting or increasing training, in case of pain, feeling unwell, illness, pregnancy or injury, I see a health
 > professional. I remain the judge of my effort: I adapt or stop a session at the slightest doubt. The paces and plans
 > proposed are benchmarks, to be validated with my coach.
+
+**Recovery check-ins and health alerts** (type `recuperation`, version 2026-12-23)
+
+> I agree that BENEX ATHLETIC keeps my recovery check-ins (fatigue, sleep duration and quality, note) and derives recovery alerts from them. This is health data. If a coach follows me, they see only my average sleep duration and these alerts, never my answers or my note. Neither other members nor the assistant see them, and they serve no other purpose. These alerts are not a diagnosis. I can withdraw this consent at any time: my check-ins, these alerts and the automatic messages that mention them are then erased.

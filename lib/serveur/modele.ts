@@ -381,6 +381,11 @@ export interface MessageCoachStocke {
   auteurId: string;
   texte: string;
   creeLe: string;
+  /**
+   * Code de l'alerte d'où vient un message automatique (migration 0019) ; null pour un message écrit par une personne.
+   * Le fil l'affiche comme automatique, dans la langue de la page ; le texte gardé reste celui de l'envoi.
+   */
+  alerteCode: CodeAlerte | null;
 }
 
 /** Synthèse des 7 jours, écrite par la tâche ou à l'ouverture du poste. `charge` vaut 0 si les données manquent. */
@@ -635,6 +640,11 @@ export function completerDonnees(d: Donnees): Donnees {
     brut.empreinteFichier ??= null;
     brut.tours ??= null;
     brut.passages ??= null;
+  }
+  for (const message of d.messagesCoach ?? []) {
+    // Messages automatiques (migration 0019) : un fichier plus ancien n'en marquait aucun.
+    const brut = message as Partial<MessageCoachStocke> & MessageCoachStocke;
+    brut.alerteCode ??= null;
   }
   for (const alerte of d.alertesSuivi ?? []) {
     const brut = alerte as Partial<AlerteSuiviStockee> & AlerteSuiviStockee;

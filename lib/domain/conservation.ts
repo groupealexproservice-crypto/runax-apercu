@@ -146,6 +146,43 @@ export const CONSERVATION = {
     jours: 60,
     application: 'purge-planifiee',
   },
+  syntheses: {
+    donnees: 'Synthèses hebdomadaires du poste de pilotage (séances notées et charge)',
+    duree: '90 jours après leur calcul',
+    en: {
+      donnees: 'Weekly summaries of the coaching dashboard (rated sessions and load)',
+      duree: '90 days after they are calculated',
+    },
+    jours: 90,
+    application: 'purge-planifiee',
+  },
+  rappels: {
+    donnees: 'Rappels de séance créés à votre demande',
+    duree: '90 jours après leur création',
+    en: { donnees: 'Session reminders created at your request', duree: '90 days after they are created' },
+    jours: 90,
+    application: 'purge-planifiee',
+  },
+  alertes: {
+    donnees: 'Alertes de suivi (charge, récupération) et décision du coach',
+    duree: '1 an après leur détection',
+    en: {
+      donnees: 'Follow-up alerts (load, recovery) and the coach’s decision',
+      duree: '1 year after they are detected',
+    },
+    jours: 365,
+    application: 'purge-planifiee',
+  },
+  paiements: {
+    donnees: 'Événements de paiement reçus de Stripe (type et date, sans montant ni carte)',
+    duree: '90 jours après leur réception',
+    en: {
+      donnees: 'Payment events received from Stripe (type and date, without amount or card)',
+      duree: '90 days after they are received',
+    },
+    jours: 90,
+    application: 'purge-planifiee',
+  },
   temoins: {
     donnees: 'Choix des témoins, dans votre navigateur',
     duree: '6 mois, puis redemandé',

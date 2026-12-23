@@ -142,9 +142,12 @@ export function signauxDeSuivi(
 }
 
 /** Statut à l'écriture. Une douleur va tout de suite au coach. Les autres attendent qu'un suivi soit actif. */
-export function statutInitial(immediat: boolean, coachActif: boolean): StatutAlerte {
-  if (immediat || coachActif) return 'a_valider_coach';
-  return 'detectee';
+/**
+ * Statut d'une nouvelle alerte : à valider par le coach seulement si un coach suit la personne ; sinon détectée, et
+ * visible d'elle seule. Une alerte urgente (rouge) n'y change rien : sans coach, personne ne pourrait la valider.
+ */
+export function statutInitial(coachActif: boolean): StatutAlerte {
+  return coachActif ? 'a_valider_coach' : 'detectee';
 }
 
 /**
