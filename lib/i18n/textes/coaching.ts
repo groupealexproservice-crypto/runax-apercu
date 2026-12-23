@@ -33,6 +33,10 @@ interface TextesCoaching {
   coachPropose: string;
   rienPartage: string;
   caseAvertissement: string;
+  /** Ce que le coach verra une fois le suivi accepté (#140), dit avant que la personne accepte. */
+  ceQueVoitTitre: string;
+  ceQueVoit: readonly string[];
+  ceQueNeVoitPas: string;
   accepter: string;
   refuser: string;
   coachTitre: string;
@@ -65,6 +69,15 @@ export const textesCoaching = textesParLangue<TextesCoaching>({
     coachPropose: 'Coach proposé : {pseudo}',
     rienPartage: 'Rien n’est partagé avec ce coach tant que vous n’avez pas accepté.',
     caseAvertissement: 'J’ai lu cet avertissement et je l’accepte.',
+    ceQueVoitTitre: 'Ce que votre coach verra',
+    ceQueVoit: [
+      'Vos sorties : date, distance, durée, allure, dénivelé et dessin du tracé (sans positions GPS), sans la fréquence cardiaque ni vos notes personnelles. Les sorties importées de Strava n’y figurent pas.',
+      'Vos plans enregistrés.',
+      'La durée moyenne de votre sommeil et les alertes de récupération, seulement si vous avez donné l’accord « récupération ».',
+      'Les messages que vous échangez avec lui.',
+    ],
+    ceQueNeVoitPas:
+      'Il ne voit ni votre adresse courriel, ni vos positions, ni le détail de vos bilans. Vous pouvez arrêter le suivi quand vous voulez.',
     accepter: 'Accepter',
     refuser: 'Refuser',
     coachTitre: 'Mon coach',
@@ -94,6 +107,15 @@ export const textesCoaching = textesParLangue<TextesCoaching>({
     coachPropose: 'Proposed coach: {pseudo}',
     rienPartage: 'Nothing is shared with this coach until you accept.',
     caseAvertissement: 'I have read this notice and I accept it.',
+    ceQueVoitTitre: 'What your coach will see',
+    ceQueVoit: [
+      'Your runs: date, distance, duration, pace, elevation and the route drawing (without GPS positions), without heart rate or your personal notes. Runs imported from Strava are not included.',
+      'Your saved plans.',
+      'Your average sleep duration and recovery alerts, only if you gave the “recovery” consent.',
+      'The messages you exchange with them.',
+    ],
+    ceQueNeVoitPas:
+      'They do not see your email address, your positions or the details of your check-ins. You can end the follow-up at any time.',
     accepter: 'Accept',
     refuser: 'Decline',
     coachTitre: 'My coach',

@@ -9,11 +9,19 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Vue } from '@/lib/domain/communaute';
 import { signaler, signalementsPourEquipe, traiterSignalement } from '@/lib/serveur/communaute';
-import { supprimerCompte } from '@/lib/serveur/comptes';
+import { exporterDonnees, supprimerCompte } from '@/lib/serveur/comptes';
 import type { Stockage } from '@/lib/serveur/depots';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { contesterDecision, decisionsPourAuteur, repondreContestation, signalementsDe } from '@/lib/serveur/moderation';
-import { creerChallenge, creerClub, creerEvenement, quitterClub, rejoindreClub } from '@/lib/serveur/social';
+import {
+  creerChallenge,
+  creerClub,
+  creerEvenement,
+  quitterChallenge,
+  quitterClub,
+  quitterEvenement,
+  rejoindreClub,
+} from '@/lib/serveur/social';
 import { accorderConsentement, retirerConsentement } from '@/lib/serveur/consentements';
 import { actualiserPilotage, deciderAlerte } from '@/lib/serveur/pilotage';
 import { bilansPourCoach, enregistrerBilanDuJour } from '@/lib/serveur/recuperation';
@@ -52,6 +60,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
       usagerDeTest('membre'),
       usagerDeTest('temoin'),
       usagerDeTest('equipe'),
+      { ...usagerDeTest('nouveau'), courrielVerifieLe: null },
     );
   });
 
@@ -371,6 +380,83 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
       ]);
       expect((await stockage.lire((d) => d.rappelsEnvoyes.deUsager('membre'))).map((x) => x.id)).toEqual(['r-recent']);
       expect((await stockage.lire((d) => d.alertesSuivi.deAthlete('membre'))).map((x) => x.id)).toEqual(['a-recente']);
+    });
+  });
+
+  describe('créations et adhésions', () => {
+    it('une adresse non confirmée ne crée ni club, ni challenge, ni événement', async () => {
+      expect(await refus(creerClub('nouveau', 'Club neuf', '', options()))).toBe('social.emailUnconfirmed');
+      expect(
+        await refus(
+          creerChallenge(
+            'nouveau',
+            { titre: 'Défi neuf', description: '', debut: '2026-12-24', fin: '2026-12-31', clubId: '' },
+            options(),
+          ),
+        ),
+      ).toBe('social.emailUnconfirmed');
+      expect(
+        await refus(
+          creerEvenement(
+            'nouveau',
+            { titre: 'Sortie neuve', lieu: 'Parc du quartier', debutLe: '2026-12-28', description: '' },
+            options(),
+          ),
+        ),
+      ).toBe('social.emailUnconfirmed');
+      expect(await stockage.lire((d) => d.social.clubs())).toEqual([]);
+    });
+
+    it('le nom du site est refusé, même déguisé ; un lieu peut le contenir', async () => {
+      for (const nom of ['Club BENEX', 'B.E.N.E.X Montréal', 'Les Rünax', 'runax-team']) {
+        expect(await refus(creerClub('createur', nom, '', options()))).toBe('social.nameReserved');
+      }
+      expect(
+        await refus(
+          creerChallenge(
+            'createur',
+            { titre: 'Défi Benex', description: '', debut: '2026-12-24', fin: '2026-12-31', clubId: '' },
+            options(),
+          ),
+        ),
+      ).toBe('social.nameReserved');
+      expect(await refus(creerClub('createur', 'ab', '', options()))).toBe('social.nameLength');
+    });
+
+    it('quitter ce qu’on n’a pas rejoint est refusé, avec un message', async () => {
+      const challengeId = await creerChallenge(
+        'createur',
+        { titre: 'Défi ouvert', description: '', debut: '2026-12-24', fin: '2026-12-31', clubId: '' },
+        options(),
+      );
+      const evenementId = await creerEvenement(
+        'createur',
+        { titre: 'Sortie ouverte', lieu: 'Parc du quartier', debutLe: '2026-12-28', description: '' },
+        options(),
+      );
+      expect(await refus(quitterChallenge('membre', challengeId, options()))).toBe('social.challengeNotIn');
+      expect(await refus(quitterEvenement('membre', evenementId, options()))).toBe('social.eventNotIn');
+    });
+    it('l’export donne les clubs, challenges et événements de la personne, sans les autres membres', async () => {
+      const clubId = await creerClub('createur', 'Club partagé', 'Texte du créateur.', options());
+      await rejoindreClub('membre', clubId, options());
+      await creerEvenement(
+        'membre',
+        { titre: 'Sortie du membre', lieu: 'Parc du quartier', debutLe: '2026-12-28', description: 'Mon texte.' },
+        options(),
+      );
+      const exporte = (await exporterDonnees('membre', options())) as {
+        communaute: { clubs: Record<string, unknown>[]; evenements: Record<string, unknown>[] };
+        bilansRecuperation: unknown[];
+      };
+      expect(exporte.communaute.clubs).toEqual([
+        { nom: 'Club partagé', role: 'membre', rejointLe: expect.any(String), createur: false },
+      ]);
+      expect(exporte.communaute.evenements).toEqual([
+        expect.objectContaining({ titre: 'Sortie du membre', createur: true, description: 'Mon texte.' }),
+      ]);
+      expect(JSON.stringify(exporte)).not.toContain('createur@');
+      expect(exporte.bilansRecuperation).toEqual([]);
     });
   });
 }

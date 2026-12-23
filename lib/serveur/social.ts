@@ -1,9 +1,44 @@
 import { randomUUID } from 'node:crypto';
-import { classementDistance, validerDescriptionSociale, validerNomSocial } from '@/lib/domain/social';
+import {
+  classementDistance,
+  DESCRIPTION_SOCIALE_MAX,
+  NOM_SOCIAL_MAX,
+  reprendNomDuSite,
+  validerDescriptionSociale,
+  validerNomSocial,
+} from '@/lib/domain/social';
 import { estDateIso } from '@/lib/domain/validation';
 import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { ChallengeStocke, ClubStocke, EvenementSportifStocke } from './modele';
+
+type ChampNom = 'nom' | 'titre' | 'lieu';
+const CLE_LONGUEUR = { nom: 'social.nameLength', titre: 'social.titleLength', lieu: 'social.placeLength' } as const;
+
+/** Nom, titre ou lieu nettoyé ; sinon un refus traduit (longueur, ou nom du site repris). */
+function nomSocial(brut: string, champ: ChampNom): string {
+  const resultat = validerNomSocial(brut, champ);
+  if (resultat.ok) return resultat.valeur;
+  if (champ !== 'lieu' && reprendNomDuSite(brut)) throw ErreurMetier.traduite('social.nameReserved');
+  throw ErreurMetier.traduite(CLE_LONGUEUR[champ], { max: NOM_SOCIAL_MAX });
+}
+
+function descriptionSociale(brut: string): string {
+  const resultat = validerDescriptionSociale(brut);
+  if (!resultat.ok) throw ErreurMetier.traduite('social.descriptionLength', { max: DESCRIPTION_SOCIALE_MAX });
+  return resultat.valeur;
+}
+
+/**
+ * Seul un compte à l'adresse confirmée crée un club, un challenge ou un événement : un compte jetable ne peut pas
+ * remplir la communauté de contenus (verrou posé sur le compte jusqu'à la fin de la transaction).
+ */
+async function verifierCreateur(d: Depots, usagerId: string): Promise<void> {
+  if (!(await d.usagers.verrouiller(usagerId))) throw ErreurMetier.traduite('social.accountMissing');
+  const usager = await d.usagers.parId(usagerId);
+  if (!usager) throw ErreurMetier.traduite('social.accountMissing');
+  if (usager.courrielVerifieLe === null) throw ErreurMetier.traduite('social.emailUnconfirmed');
+}
 
 /** Clubs qu'une personne peut voir : ni masqués, ni créés par une personne qu'elle bloque ou qui la bloque. */
 export async function clubsVisibles(lecteurId: string, options?: OptionsStockage): Promise<ClubStocke[]> {
@@ -19,18 +54,16 @@ export async function creerClub(
   descriptionBrute: string,
   options?: OptionsStockage,
 ): Promise<string> {
-  const nom = validerNomSocial(nomBrut, 'nom');
-  const description = validerDescriptionSociale(descriptionBrute);
-  if (!nom.ok) throw new ErreurMetier(nom.erreurs[0]?.message ?? 'Nom invalide.');
-  if (!description.ok) throw new ErreurMetier(description.erreurs[0]?.message ?? 'Description invalide.');
+  const nom = nomSocial(nomBrut, 'nom');
+  const description = descriptionSociale(descriptionBrute);
   const id = randomUUID();
   const maintenant = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
-    if (!(await d.usagers.verrouiller(usagerId))) throw new ErreurMetier('Compte introuvable.');
+    await verifierCreateur(d, usagerId);
     await d.social.insererClub({
       id,
-      nom: nom.valeur,
-      description: description.valeur,
+      nom,
+      description,
       createurId: usagerId,
       creeLe: maintenant,
       masque: false,
@@ -42,9 +75,10 @@ export async function creerClub(
 
 export async function rejoindreClub(usagerId: string, clubId: string, options?: OptionsStockage): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
-    const club = await d.social.club(clubId);
-    if (!club || club.masque) throw new ErreurMetier('Ce club n’est pas disponible.');
-    if (await d.social.membre(clubId, usagerId)) throw new ErreurMetier('Vous êtes déjà membre de ce club.');
+    // Ni masqué, ni créé par une personne bloquée : sinon « pas disponible », sans dire pourquoi.
+    if (!(await contenuSocialVisible(d, usagerId, 'club', clubId)))
+      throw ErreurMetier.traduite('social.clubUnavailable');
+    if (await d.social.membre(clubId, usagerId)) throw ErreurMetier.traduite('social.clubAlreadyMember');
     try {
       await d.social.ajouterMembre({
         clubId,
@@ -53,7 +87,7 @@ export async function rejoindreClub(usagerId: string, clubId: string, options?: 
         rejointLe: maintenantDe(options).toISOString(),
       });
     } catch (erreur) {
-      if (erreur instanceof ErreurConflit) throw new ErreurMetier('Vous êtes déjà membre de ce club.');
+      if (erreur instanceof ErreurConflit) throw ErreurMetier.traduite('social.clubAlreadyMember');
       throw erreur;
     }
   });
@@ -62,7 +96,7 @@ export async function rejoindreClub(usagerId: string, clubId: string, options?: 
 export async function quitterClub(usagerId: string, clubId: string, options?: OptionsStockage): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
     const membre = await d.social.membre(clubId, usagerId);
-    if (!membre) throw new ErreurMetier('Vous n’êtes pas membre de ce club.');
+    if (!membre) throw ErreurMetier.traduite('social.clubNotMember');
     const supprime = await partirDuClub(d, clubId, usagerId);
     if (supprime) await d.signalements.marquerCiblesSupprimees(supprime);
   });
@@ -170,27 +204,25 @@ export async function creerChallenge(
   saisie: { titre: string; description: string; debut: string; fin: string; clubId: string },
   options?: OptionsStockage,
 ): Promise<string> {
-  const titre = validerNomSocial(saisie.titre, 'titre');
-  const description = validerDescriptionSociale(saisie.description);
-  if (!titre.ok) throw new ErreurMetier(titre.erreurs[0]?.message ?? 'Titre invalide.');
-  if (!description.ok) throw new ErreurMetier(description.erreurs[0]?.message ?? 'Description invalide.');
+  const titre = nomSocial(saisie.titre, 'titre');
+  const description = descriptionSociale(saisie.description);
   if (!estDateIso(saisie.debut) || !estDateIso(saisie.fin) || saisie.fin < saisie.debut) {
-    throw new ErreurMetier('Indiquez une période valide.');
+    throw ErreurMetier.traduite('social.periodInvalid');
   }
   const id = randomUUID();
   const maintenant = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
+    await verifierCreateur(d, usagerId);
     if (saisie.clubId !== '') {
       const club = await d.social.club(saisie.clubId);
       const membre = club ? await d.social.membre(club.id, usagerId) : null;
-      if (!club || club.masque || !membre)
-        throw new ErreurMetier('Ce challenge doit appartenir à un club dont vous êtes membre.');
+      if (!club || club.masque || !membre) throw ErreurMetier.traduite('social.challengeClubRequired');
     }
     await d.social.insererChallenge({
       id,
       clubId: saisie.clubId === '' ? null : saisie.clubId,
-      titre: titre.valeur,
-      description: description.valeur,
+      titre,
+      description,
       debut: saisie.debut,
       fin: saisie.fin,
       createurId: usagerId,
@@ -209,12 +241,17 @@ export async function rejoindreChallenge(
 ): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
     const challenge = await d.social.challenge(challengeId);
-    if (!challenge || challenge.masque || (await clubMasque(d, challenge.clubId))) {
-      throw new ErreurMetier('Ce challenge n’est pas disponible.');
+    if (
+      !challenge ||
+      challenge.masque ||
+      (await clubMasque(d, challenge.clubId)) ||
+      (await idsBloques(d, usagerId)).has(challenge.createurId)
+    ) {
+      throw ErreurMetier.traduite('social.challengeUnavailable');
     }
     if (challenge.clubId) {
       const membre = await d.social.membre(challenge.clubId, usagerId);
-      if (!membre) throw new ErreurMetier('Ce challenge est réservé aux membres du club.');
+      if (!membre) throw ErreurMetier.traduite('social.challengeMembersOnly');
     }
     try {
       await d.social.ajouterParticipantChallenge({
@@ -223,7 +260,7 @@ export async function rejoindreChallenge(
         rejointLe: maintenantDe(options).toISOString(),
       });
     } catch (erreur) {
-      if (erreur instanceof ErreurConflit) throw new ErreurMetier('Vous participez déjà à ce challenge.');
+      if (erreur instanceof ErreurConflit) throw ErreurMetier.traduite('social.challengeAlreadyIn');
       throw erreur;
     }
   });
@@ -235,6 +272,8 @@ export async function quitterChallenge(
   options?: OptionsStockage,
 ): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
+    const participants = await d.social.participantsChallenge(challengeId);
+    if (!participants.some((p) => p.usagerId === usagerId)) throw ErreurMetier.traduite('social.challengeNotIn');
     await d.social.retirerParticipantChallenge(challengeId, usagerId);
   });
 }
@@ -255,22 +294,20 @@ export async function creerEvenement(
   saisie: { titre: string; lieu: string; debutLe: string; description: string },
   options?: OptionsStockage,
 ): Promise<string> {
-  const titre = validerNomSocial(saisie.titre, 'titre');
-  const lieu = validerNomSocial(saisie.lieu, 'lieu');
-  const description = validerDescriptionSociale(saisie.description);
-  if (!titre.ok) throw new ErreurMetier(titre.erreurs[0]?.message ?? 'Titre invalide.');
-  if (!lieu.ok) throw new ErreurMetier('Indiquez un lieu de 3 à 80 caractères.');
-  if (!description.ok) throw new ErreurMetier(description.erreurs[0]?.message ?? 'Description invalide.');
-  if (!estDateIso(saisie.debutLe)) throw new ErreurMetier('Indiquez une date.');
+  const titre = nomSocial(saisie.titre, 'titre');
+  const lieu = nomSocial(saisie.lieu, 'lieu');
+  const description = descriptionSociale(saisie.description);
+  if (!estDateIso(saisie.debutLe)) throw ErreurMetier.traduite('social.dateInvalid');
   const id = randomUUID();
   const maintenant = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
+    await verifierCreateur(d, usagerId);
     await d.social.insererEvenement({
       id,
-      titre: titre.valeur,
-      lieu: lieu.valeur,
+      titre,
+      lieu,
       debutLe: saisie.debutLe,
-      description: description.valeur,
+      description,
       createurId: usagerId,
       creeLe: maintenant,
       masque: false,
@@ -286,8 +323,9 @@ export async function rejoindreEvenement(
   options?: OptionsStockage,
 ): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
-    const evenement = await d.social.evenement(evenementId);
-    if (!evenement || evenement.masque) throw new ErreurMetier('Cet événement n’est pas disponible.');
+    if (!(await contenuSocialVisible(d, usagerId, 'evenement', evenementId))) {
+      throw ErreurMetier.traduite('social.eventUnavailable');
+    }
     try {
       await d.social.ajouterParticipantEvenement({
         evenementId,
@@ -295,7 +333,7 @@ export async function rejoindreEvenement(
         rejointLe: maintenantDe(options).toISOString(),
       });
     } catch (erreur) {
-      if (erreur instanceof ErreurConflit) throw new ErreurMetier('Vous êtes déjà inscrit.');
+      if (erreur instanceof ErreurConflit) throw ErreurMetier.traduite('social.eventAlreadyIn');
       throw erreur;
     }
   });
@@ -307,6 +345,8 @@ export async function quitterEvenement(
   options?: OptionsStockage,
 ): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
+    const participants = await d.social.participantsEvenement(evenementId);
+    if (!participants.some((p) => p.usagerId === usagerId)) throw ErreurMetier.traduite('social.eventNotIn');
     await d.social.retirerParticipantEvenement(evenementId, usagerId);
   });
 }

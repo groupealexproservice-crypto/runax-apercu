@@ -1,18 +1,30 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { getT } from '@/lib/i18n/messages';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
+import { autoriser } from '@/lib/serveur/limitation';
 import { envoyerMessage } from '@/lib/serveur/suivi';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { texteDe, type EtatForm } from './formulaire';
 
+/** Au plus 60 messages par compte et par heure ; les réponses suivent la langue de la page. */
+const UNE_HEURE = 60 * 60 * 1000;
+const LIMITE_MESSAGES = 60;
+
 export async function posterMessage(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
   const usager = await usagerCourant();
-  if (!usager) return { message: 'Connectez-vous pour écrire.' };
+  if (!usager) return { message: t('coaching.thread.signIn') };
   const correspondant = texteDe(formData, 'correspondant');
   const athlete = texteDe(formData, 'athlete');
   const coach = texteDe(formData, 'coach');
   const texte = texteDe(formData, 'texte');
+  if (!(await autoriser(`message:${usager.id}`, LIMITE_MESSAGES, UNE_HEURE))) {
+    return { message: t('coaching.thread.rateLimited'), valeurs: { texte } };
+  }
   try {
     await envoyerMessage(
       usager.id,
@@ -23,10 +35,10 @@ export async function posterMessage(_etat: EtatForm, formData: FormData): Promis
       athlete !== '' && coach !== '' ? { athleteId: athlete, coachId: coach } : undefined,
     );
   } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.message, valeurs: { texte } };
+    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs: { texte } };
     throw erreur;
   }
   if (correspondant !== '') revalidatePath(`/mon-espace/messages/${correspondant}`);
   revalidatePath('/administration/messages');
-  return { reussi: true, message: 'Message envoyé.' };
+  return { reussi: true, message: t('coaching.thread.sent') };
 }

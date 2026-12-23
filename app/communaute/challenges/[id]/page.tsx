@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { FormulaireSignalement } from '@/components/communaute/FormulaireSignalement';
 import { PageHero } from '@/components/ui/PageHero';
+import { BoutonAdhesion } from '@/components/social/BoutonAdhesion';
 import { actionChallenge } from '@/lib/actions/social';
 import { formaterKm } from '@/lib/domain/formats';
 import { classementChallenge, pageChallenge } from '@/lib/serveur/social';
@@ -37,12 +38,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <p>
             {vue.participants} participant{vue.participants > 1 ? 's' : ''}.
           </p>
-          <form action={actionChallenge}>
-            <input type="hidden" name="challengeId" value={challenge.id} />
-            <button className="btn btn--primary" type="submit" name="geste" value={moi ? 'quitter' : 'rejoindre'}>
-              {moi ? 'Quitter le challenge' : 'Rejoindre le challenge'}
-            </button>
-          </form>
+          <BoutonAdhesion
+            action={actionChallenge}
+            champ="challengeId"
+            id={challenge.id}
+            inscrit={Boolean(moi)}
+            libelleRejoindre="Rejoindre le challenge"
+            libelleQuitter="Quitter le challenge"
+          />
           <h2>Classement</h2>
           {rangs.length === 0 ? (
             <p>Aucune sortie partagée par les participants sur cette période.</p>

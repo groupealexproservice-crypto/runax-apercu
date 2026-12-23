@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { verifierAccessibilite } from './controles';
-import { ouvrirMembre } from './membres';
+import { confirmerAdresseMembre, ouvrirMembre } from './membres';
 
 test('la nutrition et le réseau de professionnels ne promettent rien : information générale, aucune fiche inventée', async ({
   page,
@@ -18,6 +18,12 @@ test('un membre crée un club ; le classement reste vide sans sortie partagée',
   const { contexte, page, pseudo } = await ouvrirMembre(browser, testInfo, 'club');
   const club = `Club de ${pseudo}`;
   try {
+    // Sans adresse confirmée, la création est refusée, avec un message (#140).
+    await page.goto('/communaute/clubs');
+    await page.locator('input[name="nom"]').fill(club);
+    await page.getByRole('button', { name: 'Créer le club' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Confirmez votre adresse courriel' })).toBeVisible();
+    await confirmerAdresseMembre(page, pseudo);
     await page.goto('/communaute/clubs');
     await page.locator('input[name="nom"]').fill(club);
     await page.getByRole('button', { name: 'Créer le club' }).click();

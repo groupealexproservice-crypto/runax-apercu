@@ -77,7 +77,9 @@ const PSEUDOS_RESERVES: ReadonlySet<string> = new Set([
 ]);
 
 /** Le nom public et le précédent : un pseudo qui contient l'un d'eux passerait pour un compte officiel. */
-const NOMS_DU_SITE: readonly string[] = [MARQUE.split(' ')[0] ?? MARQUE, 'RUNAX'].map((nom) => nom.toLowerCase());
+export const NOMS_DU_SITE: readonly string[] = [MARQUE.split(' ')[0] ?? MARQUE, 'RUNAX'].map((nom) =>
+  nom.toLowerCase(),
+);
 
 export function estPseudoReserve(pseudo: string): boolean {
   const compact = normaliserPseudo(pseudo).replace(/[-_]/g, '');

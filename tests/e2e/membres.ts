@@ -8,6 +8,7 @@ import {
   type TestInfo,
 } from '@playwright/test';
 import { refuserTemoins } from './controles';
+import { attendreCourriel, lienDe } from './courriels';
 
 /**
  * Membre fictif, créé par le formulaire d'inscription dans son propre navigateur. Son pseudo commence par
@@ -38,4 +39,12 @@ export async function ouvrirMembre(
   await page.getByRole('button', { name: 'Créer mon compte' }).click();
   await expect(page).toHaveURL(/\/mon-espace$/);
   return { contexte, page, pseudo };
+}
+
+/** Confirme l'adresse d'un membre ouvert par ouvrirMembre : le lien reçu à l'inscription (capteur SMTP local). */
+export async function confirmerAdresseMembre(page: Page, pseudo: string): Promise<void> {
+  const message = await attendreCourriel(`${pseudo}@example.test`, '/compte/verifier#jeton=');
+  await page.goto(lienDe(message, '/compte/verifier'));
+  await page.getByRole('button', { name: 'Confirmer mon adresse' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Adresse confirmée' })).toBeVisible();
 }

@@ -3,6 +3,7 @@
  * Aucun membre ni aucun rang n'est inventé.
  */
 
+import { NOMS_DU_SITE } from './comptes';
 import { echec, nettoyerTexte, reussi, type Resultat } from './validation';
 
 export const NOM_SOCIAL_MAX = 80;
@@ -22,10 +23,26 @@ export interface RangDistance {
   sorties: number;
 }
 
+/**
+ * Un club, un challenge ou un événement ne reprend pas le nom du site (BENEX, RUNAX) : il passerait pour officiel.
+ * Les accents, les espaces et la ponctuation ne suffisent pas à le contourner (« B.E.N.E.X », « Rünax »).
+ */
+export function reprendNomDuSite(texte: string): boolean {
+  const compact = texte
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+  return NOMS_DU_SITE.some((nom) => compact.includes(nom));
+}
+
 export function validerNomSocial(brut: string, champ: string): Resultat<string> {
   const nom = nettoyerTexte(brut);
   if (nom.length < 3 || nom.length > NOM_SOCIAL_MAX) {
     return echec([{ champ, message: `Indiquez un nom de 3 à ${NOM_SOCIAL_MAX} caractères.` }]);
+  }
+  if (champ !== 'lieu' && reprendNomDuSite(nom)) {
+    return echec([{ champ, message: 'Ce nom reprend le nom du site, qui lui est réservé. Choisissez-en un autre.' }]);
   }
   return reussi(nom);
 }

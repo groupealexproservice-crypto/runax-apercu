@@ -11,7 +11,9 @@ import {
   peutLireFil,
   validerMessage,
   type AuteurMessage,
+  MESSAGE_MAX,
 } from '@/lib/domain/messages-coach';
+import { nettoyerTexte } from '@/lib/domain/validation';
 import { noterEvenement } from './audit';
 import type { OnboardingValide } from '@/lib/domain/onboarding';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
@@ -273,7 +275,11 @@ export async function envoyerMessage(
   paireDesignee?: { athleteId: string; coachId: string },
 ): Promise<void> {
   const validation = validerMessage(brut);
-  if (!validation.ok) throw new ErreurMetier(validation.erreurs[0]?.message ?? 'Message refusé.');
+  if (!validation.ok) {
+    throw nettoyerTexte(brut, true) === ''
+      ? ErreurMetier.traduite('coaching.thread.empty')
+      : ErreurMetier.traduite('coaching.thread.tooLong', { max: MESSAGE_MAX });
+  }
   const maintenant = maintenantDe(options);
   const creeLe = maintenant.toISOString();
   await stockageDe(options).transaction(async (d) => {
@@ -291,7 +297,7 @@ export async function envoyerMessage(
           affectation.statut === 'active',
         )
       ) {
-        throw new ErreurMetier('Ce fil ne vous est pas ouvert.');
+        throw ErreurMetier.traduite('coaching.thread.closed');
       }
       await d.messagesCoach.inserer({
         id: randomUUID(),
@@ -313,7 +319,7 @@ export async function envoyerMessage(
     }
     const paire = await paireDe(d, lecteurId, correspondantId);
     if (!paire || !peutEcrireFil(lecteurId, paire.athleteId, paire.coachId, estAdmin, paire.active)) {
-      throw new ErreurMetier('Ce fil ne vous est pas ouvert.');
+      throw ErreurMetier.traduite('coaching.thread.closed');
     }
     await d.messagesCoach.inserer({
       id: randomUUID(),

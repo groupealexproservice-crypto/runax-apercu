@@ -503,6 +503,14 @@
       "notFound": "Cette alerte est introuvable.",
       "notYours": "Ce suivi ne vous est pas ouvert.",
       "alreadyDecided": "Cette alerte est déjà décidée. Rechargez la page."
+    },
+    "thread": {
+      "signIn": "Connectez-vous pour écrire.",
+      "rateLimited": "Vous avez envoyé beaucoup de messages en peu de temps. Réessayez dans une heure.",
+      "sent": "Message envoyé.",
+      "empty": "Écrivez un message.",
+      "tooLong": "Le message ne doit pas dépasser {max} caractères.",
+      "closed": "Ce fil ne vous est pas ouvert."
     }
   },
   "moderation": {
@@ -552,5 +560,32 @@
     "signInManage": "Connectez-vous pour gérer l’abonnement.",
     "alreadyOpen": "Un abonnement est déjà ouvert sur ce compte. Gérez-le depuis le portail, sans en ouvrir un second.",
     "none": "Aucun abonnement n’est encore rattaché à ce compte."
+  },
+  "social": {
+    "signIn": "Connectez-vous pour continuer.",
+    "rateLimitedCreate": "Vous avez créé beaucoup de contenus en peu de temps. Réessayez dans une heure.",
+    "rateLimitedJoin": "Trop d’inscriptions en peu de temps. Réessayez dans une heure.",
+    "emailUnconfirmed": "Confirmez votre adresse courriel avant de créer un club, un challenge ou un événement.",
+    "accountMissing": "Compte introuvable.",
+    "nameLength": "Indiquez un nom de 3 à {max} caractères.",
+    "titleLength": "Indiquez un titre de 3 à {max} caractères.",
+    "placeLength": "Indiquez un lieu de 3 à {max} caractères.",
+    "nameReserved": "Ce nom reprend le nom du site, qui lui est réservé. Choisissez-en un autre.",
+    "descriptionLength": "La description tient en {max} caractères.",
+    "periodInvalid": "Indiquez une période valide : la fin vient après le début.",
+    "dateInvalid": "Indiquez une date.",
+    "clubUnavailable": "Ce club n’est pas disponible.",
+    "clubAlreadyMember": "Vous êtes déjà membre de ce club.",
+    "clubNotMember": "Vous n’êtes pas membre de ce club.",
+    "challengeUnavailable": "Ce challenge n’est pas disponible.",
+    "challengeMembersOnly": "Ce challenge est réservé aux membres du club.",
+    "challengeClubRequired": "Ce challenge doit appartenir à un club dont vous êtes membre.",
+    "challengeAlreadyIn": "Vous participez déjà à ce challenge.",
+    "challengeNotIn": "Vous ne participez pas à ce challenge.",
+    "eventUnavailable": "Cet événement n’est pas disponible.",
+    "eventAlreadyIn": "Vous êtes déjà inscrit à cet événement.",
+    "eventNotIn": "Vous n’êtes pas inscrit à cet événement.",
+    "joined": "C’est fait, vous êtes inscrit.",
+    "left": "C’est fait, vous n’êtes plus inscrit."
   }
 }

@@ -450,6 +450,16 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
       profilCoureur: await profilCoureurExporte(d, usagerId),
       abonnement: await abonnementExporte(d, usagerId),
       messagesCoach: await messagesExporte(d, usagerId),
+      // Bilans de récupération (accord « recuperation ») : tels que saisis, note comprise.
+      bilansRecuperation: (await d.bilansRecuperation.deAthlete(usagerId)).map((b) => ({
+        dateBilan: b.dateBilan,
+        fatigue: b.fatigue,
+        sommeilMin: b.sommeilMin,
+        qualiteSommeil: b.qualiteSommeil,
+        note: b.note,
+        saisiLe: b.saisiLe,
+      })),
+      communaute: await socialExporte(d, usagerId),
       pilotage: {
         syntheses: (await d.synthesesHebdo.deUsager(usagerId)).map((s) => ({
           fin: s.fin,
@@ -495,6 +505,60 @@ async function profilCoureurExporte(d: Depots, usagerId: string): Promise<Record
     historique: profil.historique,
     misAJourLe: profil.misAJourLe,
     modulesTermines: profil.modulesTermines ?? '',
+  };
+}
+
+/**
+ * Clubs, challenges et événements : ceux que la personne a créés (avec leur texte) et ceux auxquels elle participe.
+ * Les autres membres ou participants n'y figurent pas.
+ */
+async function socialExporte(d: Depots, usagerId: string): Promise<Record<string, unknown>> {
+  const adhesions = await d.social.clubsDuMembre(usagerId);
+  const clubs = await d.social.clubs();
+  const nomClub = new Map(clubs.map((c) => [c.id, c.nom]));
+  const challenges: Record<string, unknown>[] = [];
+  for (const challenge of await d.social.challenges()) {
+    const participation = (await d.social.participantsChallenge(challenge.id)).find((p) => p.usagerId === usagerId);
+    if (challenge.createurId !== usagerId && !participation) continue;
+    challenges.push({
+      titre: challenge.titre,
+      club: challenge.clubId === null ? null : (nomClub.get(challenge.clubId) ?? null),
+      debut: challenge.debut,
+      fin: challenge.fin,
+      createur: challenge.createurId === usagerId,
+      ...(challenge.createurId === usagerId ? { description: challenge.description, creeLe: challenge.creeLe } : {}),
+      masque: challenge.masque,
+      rejointLe: participation?.rejointLe ?? null,
+    });
+  }
+  const evenements: Record<string, unknown>[] = [];
+  for (const evenement of await d.social.evenements()) {
+    const participation = (await d.social.participantsEvenement(evenement.id)).find((p) => p.usagerId === usagerId);
+    if (evenement.createurId !== usagerId && !participation) continue;
+    evenements.push({
+      titre: evenement.titre,
+      lieu: evenement.lieu,
+      debutLe: evenement.debutLe,
+      createur: evenement.createurId === usagerId,
+      ...(evenement.createurId === usagerId ? { description: evenement.description, creeLe: evenement.creeLe } : {}),
+      masque: evenement.masque,
+      inscritLe: participation?.rejointLe ?? null,
+    });
+  }
+  return {
+    clubs: adhesions.map((a) => {
+      const club = clubs.find((c) => c.id === a.clubId);
+      const createur = club?.createurId === usagerId;
+      return {
+        nom: club?.nom ?? null,
+        role: a.role,
+        rejointLe: a.rejointLe,
+        createur,
+        ...(createur && club ? { description: club.description, creeLe: club.creeLe, masque: club.masque } : {}),
+      };
+    }),
+    challenges,
+    evenements,
   };
 }
 

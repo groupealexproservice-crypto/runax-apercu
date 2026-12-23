@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { FormulaireSignalement } from '@/components/communaute/FormulaireSignalement';
 import { PageHero } from '@/components/ui/PageHero';
+import { BoutonAdhesion } from '@/components/social/BoutonAdhesion';
 import { actionClub } from '@/lib/actions/social';
 import { formaterKm } from '@/lib/domain/formats';
 import { ajouterJoursIso, dateDuJour } from '@/lib/domain/validation';
@@ -38,12 +39,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             {vue.membres} membre{vue.membres > 1 ? 's' : ''}. Le classement des 28 derniers jours ne compte que les
             sorties partagées avec les membres.
           </p>
-          <form action={actionClub}>
-            <input type="hidden" name="clubId" value={club.id} />
-            <button className="btn btn--primary" type="submit" name="geste" value={moi ? 'quitter' : 'rejoindre'}>
-              {moi ? 'Quitter le club' : 'Rejoindre le club'}
-            </button>
-          </form>
+          <BoutonAdhesion
+            action={actionClub}
+            champ="clubId"
+            id={club.id}
+            inscrit={Boolean(moi)}
+            libelleRejoindre="Rejoindre le club"
+            libelleQuitter="Quitter le club"
+          />
           <h2>Classement</h2>
           {rangs.length === 0 ? (
             <p>Aucune sortie partagée par les membres sur cette période.</p>

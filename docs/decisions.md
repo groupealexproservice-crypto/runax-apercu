@@ -2803,3 +2803,24 @@ parties, chacune vérifiée, pour qu'un arrêt en route ne fasse plus rien perdr
   avec le compte. La purge quotidienne les applique, et les mêmes durées sont recopiées dans la politique de
   confidentialité et le registre des traitements. La nouvelle version de la politique (`POLITIQUE_VERSION`) vient avec
   #138, pour réunir tous les changements dans une seule version.
+
+### Limites, adresse confirmée et refus affichés
+
+- **Limites par compte et par heure** : messages entre athlète et coach 60, créations de clubs, challenges et événements
+  10 (les trois ensemble), inscriptions et départs 60, signalements 30 (déjà en place). La limite est comptée dans la
+  table partagée `limitation_tentatives`, sous une empreinte de la clé.
+- **Adresse confirmée** : seul un compte dont l'adresse courriel est confirmée crée un club, un challenge ou un
+  événement. Un compte jetable ne peut pas remplir la communauté.
+- **Nom du site** : un club, un challenge ou un événement ne peut pas reprendre « BENEX » ou « RUNAX », même déguisé
+  (accents, points, tirets) ; il passerait pour officiel. Le lieu d'un événement n'est pas concerné.
+- **Refus affichés** : rejoindre ou quitter passe par un formulaire qui affiche le refus sous le bouton, dans la langue
+  de la page (section `social` de `messages/*.json`). Quitter un challenge ou un événement qu'on n'a pas rejoint est
+  refusé avec un message, au lieu de ne rien faire. Rejoindre suit les mêmes règles de visibilité que la page.
+
+### Export et acceptation du suivi
+
+- **Export** : il contient aussi les bilans de récupération et, pour la communauté, les clubs, challenges et
+  événements créés (avec leur texte) ou rejoints. Les autres membres n'y figurent pas.
+- **Acceptation du suivi** : avant d'accepter un coach, la personne lit ce qu'il verra (sorties sans fréquence
+  cardiaque ni notes, dessin du tracé sans positions, plans, sommeil moyen et alertes seulement avec l'accord
+  « récupération », messages) et ce qu'il ne verra pas.

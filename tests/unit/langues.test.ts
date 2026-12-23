@@ -2527,8 +2527,24 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
       'Modifier le plan',
       "Les paramètres changent et le plan est régénéré à partir d'eux. Le plan reste un exemple, à valider par un entraîneur.",
     ]);
-    // Le prix, le lien vers les messages et la carte des plans sont nouveaux depuis la réunion des deux versions.
-    const { prix, paiementFerme, detailPrix, messages, plansTitre, plansTexte, ...coaching } = textesCoaching.fr;
+    // Le prix, le lien vers les messages et la carte des plans sont nouveaux depuis la réunion des deux versions ; ce que
+    // le coach verra, depuis #140 (protection des données).
+    const {
+      prix,
+      paiementFerme,
+      detailPrix,
+      messages,
+      plansTitre,
+      plansTexte,
+      ceQueVoitTitre,
+      ceQueVoit,
+      ceQueNeVoitPas,
+      ...coaching
+    } = textesCoaching.fr;
+    expect(ceQueVoitTitre).toBe('Ce que votre coach verra');
+    expect(ceQueVoit.join(' ')).toMatch(/sans la fréquence cardiaque/);
+    expect(ceQueVoit.join(' ').replaceAll('\u00a0', ' ')).toMatch(/accord « récupération »/);
+    expect(ceQueNeVoitPas).toMatch(/arrêter le suivi/);
     expect([prix, paiementFerme, detailPrix]).toEqual(
       typographier([
         'Coaching humain : {prix} par mois, avant taxes.',
