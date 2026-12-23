@@ -2267,8 +2267,12 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
     // Ce que voient les autres membres : jamais la position GPS ni la fréquence cardiaque, dans les deux langues.
     expect(textesConfidentialite.en.page.visibilite.slice(2)).toEqual([
       'No GPS position and no drawing of the route: only the summary of the run.',
-      'No health data: heart rate is never shown to members or coaches.',
+      'No health data: not your heart rate, your recovery check-ins or your alerts.',
+      'In the ranking of a club or a challenge you join: your username and the total of the runs you share.',
     ]);
+    expect(textesConfidentialite.en.page.suppressionTexte).toBe(
+      'Deletion is permanent. It erases your account, your runs, your comments, your kudos, your blocks, your check-ins, your messages with a coach, the challenges and events you created, and the history of your consents. The reports you sent are removed. A club you are responsible for passes to its longest-standing member; with no other member, it is deleted.',
+    );
   });
 
   it('le français de la page reprend mot pour mot celui d’avant la traduction', () => {
@@ -2306,14 +2310,17 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
         'Vos sorties : seulement celles que vous partagez, avec leur titre, leurs chiffres et leurs notes.',
         'Votre profil : seulement s’il est public.',
         'Aucune position GPS et aucun dessin du tracé : seulement le résumé de la sortie.',
-        'Aucune donnée de santé : la fréquence cardiaque n’est jamais montrée aux membres ni aux coachs.',
+        'Aucune donnée de santé : ni votre fréquence cardiaque, ni vos bilans de récupération, ni vos alertes.',
+        'Dans le classement d’un club ou d’un challenge que vous rejoignez : votre pseudo et le total de vos sorties partagées.',
       ]),
     );
-    expect([t.suppressionTitre, t.suppressionTexte, t.politique]).toEqual([
-      'Supprimer mon compte',
-      'La suppression efface votre compte, vos sorties, vos commentaires, vos bravos, vos blocages et l’historique de vos accords. Les signalements que vous avez envoyés sont retirés. Elle est définitive.',
-      'Lire la politique de confidentialité',
-    ]);
+    expect([t.suppressionTitre, t.suppressionTexte, t.politique]).toEqual(
+      typographier([
+        'Supprimer mon compte',
+        'La suppression est définitive. Elle efface votre compte, vos sorties, vos commentaires, vos bravos, vos blocages, vos bilans, vos messages avec un coach, les challenges et les événements que vous avez créés, et l’historique de vos accords. Les signalements que vous avez envoyés sont retirés. Un club dont vous êtes responsable passe au membre le plus ancien ; sans autre membre, il est supprimé.',
+        'Lire la politique de confidentialité',
+      ]),
+    );
   });
 
   it('l’accord « sante » s’écrit dans la langue de la page, avec le texte de l’accord dans cette langue', () => {

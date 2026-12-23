@@ -58,14 +58,30 @@ ce nom sur la branche de travail ; le coaching coûte 35 $ CA par mois, avant ta
   qui bloque l'inscription pendant 24 h dans ce navigateur) ?
 - **Comptes créés avant C1** : ils gardent l'âge minimal de 14 ans qu'ils avaient déclaré par case à cocher, sans pays.
   Faut-il leur demander leur pays et leur date de naissance à la prochaine connexion ?
-- **Textes d'accord** (`lib/domain/consentements.ts`, version `2026-12-22`) : « Fréquence cardiaque de mes sorties
-  importées » et avertissement de responsabilité du coaching, en français et en anglais (même version ; chaque texte se
-  lit et s'accepte dans la langue de la page, et chaque accord garde cette langue). À relire par le juriste ; toute
+- **Textes d'accord** (`lib/domain/consentements.ts`) : « Fréquence cardiaque de mes sorties importées » et
+  avertissement de responsabilité du coaching (version `2026-12-22`), bilans de récupération et alertes de santé
+  (version `2026-12-24`), en français et en anglais (même version ; chaque texte se lit et s'accepte dans la langue de
+  la page, et chaque accord garde cette langue). À relire par le juriste ; toute
   modification d'un texte déjà présenté change la version et redemande l'accord. Le texte anglais n'a jamais été
   présenté : le corriger avant d'ouvrir l'anglais ne change pas la version.
 - **Choix des témoins** gardé six mois, puis redemandé (recommandation de la CNIL) : durée à confirmer.
 - **Réinitialisation du mot de passe et confirmation de l'adresse** : construites (lien par courriel, file d'envoi). Elles ne fonctionneront pour de vrai qu'après l'autorisation écrite de l'envoi réel par Amazon SES (D3-b) et du sous-domaine d'envoi (D16-b).
-- **Durées de conservation (C3)** (`lib/domain/conservation.ts`, reprises dans la politique) : propositions à fixer par le juriste : signalements fermés et décisions levées 1 an, journal de l'équipe 2 ans, traces de courriels 30 jours, compte et contenus tant que le compte existe. Sauvegardes : 14 jours chez le fournisseur et 30 jours pour la copie chiffrée (les 7 plus récentes gardées). **À décider par RUNAX** : purger ou non les comptes inactifs, après quel délai et avec quel préavis (aucune purge aujourd'hui) ; durée des affectations terminées et des programmes archivés du coaching. **À régler chez l'hébergeur** : garde des journaux du serveur d'au moins 35 jours, nécessaire à la réapplication des suppressions après une restauration (`docs/sauvegardes.md`).
+- **Durées de conservation (C3)** (`lib/domain/conservation.ts`, reprises dans la politique) : propositions à fixer par le juriste : signalements fermés et décisions levées 1 an, alertes de suivi 1 an, journal de l'équipe 2 ans, synthèses de la semaine, rappels et événements de paiement 90 jours, traces de courriels 30 jours, compte et contenus tant que le compte existe. Sauvegardes : 14 jours chez le fournisseur et 30 jours pour la copie chiffrée (les 7 plus récentes gardées). **À décider par RUNAX** : purger ou non les comptes inactifs, après quel délai et avec quel préavis (aucune purge aujourd'hui) ; durée des affectations terminées et des programmes archivés du coaching. **À régler chez l'hébergeur** : garde des journaux du serveur d'au moins 35 jours, nécessaire à la réapplication des suppressions après une restauration (`docs/sauvegardes.md`).
+- **Suivi par un coach et accès de l'équipe**, à relire par le juriste : pendant le suivi, le coach voit les sorties de
+  l'athlète, même privées, sauf celles de Strava. L'athlète le lit juste avant d'accepter, au-dessus de l'avertissement
+  qu'elle coche : faut-il un accord distinct pour les sorties privées ? L'équipe peut ouvrir un fil entre une athlète et
+  son coach ; c'est dit aux deux personnes et chaque ouverture est inscrite au journal : faut-il exiger un motif ? Un
+  message d'un fil ne se signale pas en ligne : faut-il l'ajouter ? À trancher par RUNAX : qui, dans l'équipe, a le droit
+  d'ouvrir un fil.
+- **Mots des notes** : une alerte de santé s'ouvre, avec l'accord, sur les mots « douleur », « blessure », « tendinite » et
+  « épuisé » dans le ressenti ou les notes d'une sortie, en français seulement. À confirmer par le coach : cette liste, et
+  s'il faut des mots anglais quand l'anglais sera servi (« pain » est aussi un mot français).
+- **Alertes et profilage**, à dire par le juriste : les alertes de charge et de récupération évaluent l'entraînement et,
+  avec l'accord, la santé d'une personne. Sont-elles un profilage au sens de l'article 8.1 de la loi québécoise sur le
+  secteur privé et de l'article 4, point 4, du RGPD ? Si oui, les alertes d'entraînement, calculées aujourd'hui pour
+  chaque compte, devraient être activées par la personne.
+- **Clubs** : quand la personne qui tient un club part, il passe au membre le plus ancien, sans lui demander. La règle est
+  annoncée avant le départ. À confirmer par RUNAX.
 - **Équipe administratrice** : liste des adresses de `RUNAX_ADMIN_EMAILS` et règles de modération (délais, personnes autorisées). Les procédures sont rédigées en brouillon (`docs/procedures/`) : la modération ne doit pas être ouverte avant leur validation et la désignation des personnes.
 - **Modération motivée (C2)** : à relire par le juriste : le libellé des six règles de la communauté
   (`lib/domain/moderation.ts`) ; l'application des articles 16, 17 et 20 du DSA et la dispense de l'article 19 pour une

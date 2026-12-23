@@ -5,7 +5,7 @@ import { getT } from '@/lib/i18n/messages';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { autoriser } from '@/lib/serveur/limitation';
-import { envoyerMessage } from '@/lib/serveur/suivi';
+import { envoyerMessage, envoyerMessageEquipe } from '@/lib/serveur/suivi';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { texteDe, type EtatForm } from './formulaire';
 
@@ -26,14 +26,12 @@ export async function posterMessage(_etat: EtatForm, formData: FormData): Promis
     return { message: t('coaching.thread.rateLimited'), valeurs: { texte } };
   }
   try {
-    await envoyerMessage(
-      usager.id,
-      correspondant,
-      usager.estAdmin,
-      texte,
-      undefined,
-      athlete !== '' && coach !== '' ? { athleteId: athlete, coachId: coach } : undefined,
-    );
+    if (athlete !== '' && coach !== '') {
+      // Formulaire de l'administration : la fonction vérifie le rôle et inscrit l'envoi au journal.
+      await envoyerMessageEquipe(usager.id, { athleteId: athlete, coachId: coach }, usager.estAdmin, texte);
+    } else {
+      await envoyerMessage(usager.id, correspondant, texte);
+    }
   } catch (erreur) {
     if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs: { texte } };
     throw erreur;

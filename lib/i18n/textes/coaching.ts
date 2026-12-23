@@ -71,9 +71,10 @@ export const textesCoaching = textesParLangue<TextesCoaching>({
     caseAvertissement: 'J’ai lu cet avertissement et je l’accepte.',
     ceQueVoitTitre: 'Ce que votre coach verra',
     ceQueVoit: [
-      'Vos sorties : date, distance, durée, allure, dénivelé et dessin du tracé (sans positions GPS), sans la fréquence cardiaque ni vos notes personnelles. Les sorties importées de Strava n’y figurent pas.',
+      'Vos sorties : titre, date, distance, durée, allure, dénivelé, effort noté et dessin du tracé (sans positions GPS), sans la fréquence cardiaque ni vos notes personnelles. Les sorties importées de Strava n’y figurent pas.',
       'Vos plans enregistrés.',
-      'La durée moyenne de votre sommeil et les alertes de récupération, seulement si vous avez donné l’accord « récupération ».',
+      'Vos alertes d’entraînement : charge en hausse, effort élevé plusieurs fois, aucune séance en 7 jours.',
+      'La durée moyenne de votre sommeil et vos alertes de santé, seulement si vous avez donné l’accord « récupération ». Une alerte de santé vient de vos bilans, ou d’un mot comme « douleur » dans le ressenti ou les notes d’une sortie : il lit l’alerte, pas votre texte.',
       'Les messages que vous échangez avec lui.',
     ],
     ceQueNeVoitPas:
@@ -109,9 +110,10 @@ export const textesCoaching = textesParLangue<TextesCoaching>({
     caseAvertissement: 'I have read this notice and I accept it.',
     ceQueVoitTitre: 'What your coach will see',
     ceQueVoit: [
-      'Your runs: date, distance, duration, pace, elevation and the route drawing (without GPS positions), without heart rate or your personal notes. Runs imported from Strava are not included.',
+      'Your runs: title, date, distance, duration, pace, elevation, logged effort and the route drawing (without GPS positions), without heart rate or your personal notes. Runs imported from Strava are not included.',
       'Your saved plans.',
-      'Your average sleep duration and recovery alerts, only if you gave the “recovery” consent.',
+      'Your training alerts: rising load, repeated high effort, no session in 7 days.',
+      'Your average sleep duration and your health alerts, only if you gave the “recovery” consent. A health alert comes from your check-ins, or from a French word such as “douleur” (pain) in the notes of a run: they read the alert, not your text.',
       'The messages you exchange with them.',
     ],
     ceQueNeVoitPas:

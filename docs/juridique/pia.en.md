@@ -2,7 +2,7 @@
 
 **Draft for review by a lawyer. Do not publish as is.**
 
-Version française : `efvp.fr.md`. This draft describes what the code does as of December 23, 2026. It does not
+Version française : `efvp.fr.md`. This draft describes what the code does as of December 24, 2026. It does not
 replace the assessment that the person in charge of the protection of personal information must sign (Law 25, s. 3.3).
 
 ## 1. Project assessed
@@ -16,21 +16,21 @@ chosen yet. No active payment.
 Each processing activity is detailed in the record (`record-of-processing.en.md`, entries T1 to T22). The points that
 need the most care:
 
-| Information                         | Why it is sensitive          | Measure in place                                                                                   |
-| ----------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------- |
-| Heart rate (T7)                     | Health data                  | Express “health” consent; visible to the person only; erased on withdrawal                         |
-| Recovery check-ins and alerts (T18) | Health data (fatigue, sleep) | Express “recovery” consent; the coach only sees average sleep and alerts; all erased on withdrawal |
-| GPS tracks (T5)                     | Home location, habits        | The track is drawn in the browser; no latitude or longitude leaves the device                      |
-| Messages (T17)                      | Private exchanges            | Thread limited to athlete and coach; every team access is logged                                   |
-| Minors (T2)                         | Vulnerable people            | Minimum age per country checked at sign-up; date of birth not kept                                 |
-| Activities imported from Strava     | Strava API terms             | Never shared with members, left out of rankings, kept out of any artificial intelligence use       |
+| Information                                | Why it is sensitive                                                       | Measure in place                                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Heart rate (T7)                            | Health data                                                               | Express “health” consent; visible to the person only; erased on withdrawal                         |
+| Recovery check-ins and health alerts (T18) | Health data (fatigue, sleep, words such as “douleur”, pain, in the notes) | Express “recovery” consent; the coach only sees average sleep and alerts; all erased on withdrawal |
+| GPS tracks (T5)                            | Home location, habits                                                     | The track is drawn in the browser; no latitude or longitude leaves the device                      |
+| Messages (T17)                             | Private exchanges                                                         | Thread limited to athlete and coach; every team access is logged                                   |
+| Minors (T2)                                | Vulnerable people                                                         | Minimum age per country checked at sign-up; date of birth not kept                                 |
+| Activities imported from Strava            | Strava API terms                                                          | Never shared with members, left out of rankings, kept out of any artificial intelligence use       |
 
 ## 3. Risks and measures
 
 | Risk                                        | Measure in place                                                                              | Still to do                                               |
 | ------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | A coach sees more than needed               | Closed list of what the coach sees, told to the athlete before accepting; no email or profile | Have the list reviewed                                    |
-| A recovery alert is taken as medical advice | The alert is a signal for the coach; nothing is presented as a diagnosis                      | Review the alert texts                                    |
+| A health alert is taken as medical advice   | The alert is a signal for the coach; nothing is presented as a diagnosis                      | Review the alert texts                                    |
 | A team member reads messages without reason | Log of reads and writes (`fil.lire`, `fil.ecrire`), kept 2 years                              | Write the team's access rule                              |
 | Account theft                               | Hashed passwords, optional second factor, attempt limits                                      | Encrypt the second factor secret                          |
 | Community abuse (harassment, fake clubs)    | Single report flow, reasoned decision, appeal; rate limits; confirmed address to create       | —                                                         |

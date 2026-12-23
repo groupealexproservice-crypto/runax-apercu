@@ -159,6 +159,64 @@ test('la fréquence cardiaque d’un fichier n’est gardée qu’avec l’accor
   }
 });
 
+test('un bilan de récupération ne se remplit qu’avec l’accord, et le retrait l’efface', async ({
+  browser,
+}, testInfo) => {
+  testInfo.setTimeout(120_000);
+  const { contexte, page } = await ouvrir(browser, testInfo);
+  try {
+    const pseudo = `test-bilan-${randomBytes(3).toString('hex')}`;
+    await remplirInscription(page, pseudo, 'CA-QC', '1990-05-20');
+    await page.getByRole('button', { name: 'Créer mon compte' }).click();
+    await expect(page).toHaveURL(/\/mon-espace$/);
+
+    // 1. Sans accord : le texte de l'accord et sa case, aucun champ de bilan ; la case est obligatoire.
+    const fatigue = page.getByLabel('Fatigue, de 1 à 5');
+    const donner = page.getByRole('button', { name: 'Accepter les bilans de récupération' });
+    await expect(donner).toBeVisible();
+    await expect(fatigue).toHaveCount(0);
+    await donner.click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Cochez la case pour donner votre accord' })).toBeVisible();
+    await verifierAccessibilite(page);
+
+    // 2. Avec l'accord : la réponse reste affichée et le bilan se remplit.
+    await page.getByLabel(/J’accepte que BENEX ATHLETIC garde mes bilans de récupération/).check();
+    await donner.click();
+    await expect(page.getByRole('status').filter({ hasText: 'Accord enregistré.' })).toBeVisible();
+    await expect(donner).toHaveCount(0);
+    await fatigue.selectOption('2');
+    await page.getByLabel('Durée du sommeil').fill('7 h 30');
+    await page.getByRole('button', { name: 'Enregistrer le bilan' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Bilan du jour enregistré.' })).toBeVisible();
+    await expect(page.getByText('Sommeil : données partielles, 1 sur 7 jours.')).toBeVisible();
+    await verifierAccessibilite(page);
+
+    // 3. Confidentialité compte ce bilan ; l'export le contient.
+    const bilansExportes = async () => {
+      const reponse = await page.request.get('/mon-espace/export');
+      return ((await reponse.json()) as { bilansRecuperation: unknown[] }).bilansRecuperation;
+    };
+    expect(await bilansExportes()).toEqual([expect.objectContaining({ fatigue: 2, sommeilMin: 450 })]);
+    await page.goto('/mon-espace/confidentialite');
+    await expect(page.getByText('1 bilan est gardé.')).toBeVisible();
+
+    // 4. Retrait : le bilan est effacé, la preuve de l'accord passé reste, et Aujourd'hui redemande l'accord.
+    await page.getByRole('button', { name: 'Retirer l’accord des bilans' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Accord retiré. Vos bilans' })).toBeVisible();
+    await expect(page.getByText('Aucun accord pour les bilans de récupération.')).toBeVisible();
+    const historique = page.getByRole('table', { name: 'Accords donnés, avec la version du texte lu' });
+    await expect(historique).toContainText('Bilans de récupération et alertes de santé');
+    await expect(historique).not.toContainText('En cours');
+    expect(await bilansExportes()).toEqual([]);
+    await page.goto('/mon-espace');
+    await expect(donner).toBeVisible();
+    await expect(fatigue).toHaveCount(0);
+    await expect(page.getByText('Sommeil : non renseigné sur les 7 derniers jours.')).toBeVisible();
+  } finally {
+    await contexte.close();
+  }
+});
+
 test('les positions d’un fichier ne servent qu’après un choix exprès, les zones restent dans le navigateur et le tracé gardé ne contient pas de coordonnées', async ({
   browser,
 }, testInfo) => {

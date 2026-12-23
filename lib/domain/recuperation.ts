@@ -125,14 +125,6 @@ export function libelleSommeil(
   return t('recovery.sleep.average', { duration: formaterDureeSommeil(moyenne, langue), n });
 }
 
-/** Alertes tirées des bilans de récupération : elles demandent l'accord « recuperation » et partent avec lui. */
-export const CODES_RECUPERATION = [
-  'fatigue-elevee',
-  'sommeil-bas',
-  'surcharge-combinee',
-  'fatigue-persistante',
-] as const;
-
 export interface SignalRecuperation {
   code: 'fatigue-elevee' | 'sommeil-bas' | 'surcharge-combinee' | 'fatigue-persistante';
   detail: string;

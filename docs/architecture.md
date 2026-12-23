@@ -41,11 +41,12 @@ page entière. Les redirections des pages et des actions passent par `adresseDan
 l'accueil, les huit pages des comptes, les quatre pages légales, le plan du site, les questions fréquentes, le contact,
 l'abonnement, la rubrique S'entraîner, la page des outils, trois outils (chronomètre, minuteur d'intervalles,
 calculateur d'allure), la rubrique Apprendre, ses six cours, la page Méthodes du monde, la vidéothèque, la rubrique
-Santé et ses quatre fiches, la page de la communauté, la page d'une sortie partagée, le profil d'un membre, la sortie de
-Montréal, l'import d'une sortie, le générateur de plan et tout Mon espace (menu, tableau de bord, journal, nouvelle
-sortie, page d'une sortie et sa modification, profil, connexions, sécurité du compte, confidentialité et données, plans
-enregistrés avec leur calendrier et leur modification, coaching, modération, espace coach ; une entrée de la liste peut
-avoir un segment variable, « /mon-espace/sorties/[id] », qui vaut pour un seul segment non vide). Leurs textes, ceux des
+Santé et ses quatre fiches, la page de la communauté, la page d'une sortie partagée, le profil d'un membre, les clubs, les
+challenges et les événements, la sortie de Montréal, l'import d'une sortie, le générateur de plan et tout Mon espace
+(menu, tableau de bord, journal, nouvelle sortie, page d'une sortie et sa modification, performance, poste de pilotage,
+académie, profil de coureur, profil, connexions, sécurité du compte, confidentialité et données, plans enregistrés avec
+leur calendrier et leur modification, coaching, messages, modération, espace coach ; une entrée de la liste peut avoir un
+segment variable, « /mon-espace/sorties/[id] », qui vaut pour un seul segment non vide). Leurs textes, ceux des
 formulaires et les messages renvoyés par les actions sont dans `messages/*.json` et `lib/i18n/textes/` ; un lien placé
 dans une phrase s'écrit entre balises, rendues par `texteRiche` (`components/i18n/riche.tsx`) ; un nombre placé dans une
 phrase s'écrit avec une marque `{nom}`, remplacée par `remplir` (`lib/i18n/remplir.ts`) ; un texte qui dépend d'un
@@ -108,13 +109,15 @@ version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.t
   signalée.
 - **Dépôts** (`lib/serveur/depots/`) : les règles métier ne lisent plus le fichier directement. Elles passent par une
   interface de dépôts, un par ensemble de données (comptes, sessions, sorties, blocages, signalements, journal d'équipe,
-  plans, coachs, affectations, programmes, jetons des liens, file des courriels, accords, décisions de modération), dans une lecture (`lire`) ou une transaction (`transaction`). Les règles sont
+  plans, coachs, affectations, programmes, jetons des liens, file des courriels, accords, décisions de modération, avis
+  d'incident, profils de coureur, abonnements et événements de paiement, bilans de récupération, messages avec un coach,
+  synthèses, alertes, rappels, et un seul dépôt pour les clubs, les challenges et les événements), dans une lecture (`lire`) ou une transaction (`transaction`). Les règles sont
   écrites une seule fois. Deux adaptateurs : le fichier JSON (`depots/json.ts`, par défaut), qui applique les mêmes refus
   d'unicité que les contraintes de la base, et PostgreSQL (`depots/postgres.ts`), choisi par `RUNAX_STOCKAGE=postgres`
   (`depots/configuration.ts`). Avec PostgreSQL, une écriture est une transaction READ COMMITTED avec verrous de ligne
   (`SELECT … FOR UPDATE`) là où une règle relit avant d'écrire, rejouée au plus trois fois sur interblocage ; une lecture
   est une transaction REPEATABLE READ en lecture seule. Les deux adaptateurs passent les mêmes suites de tests
-  (`tests/partages/` : contrat des dépôts, coaching, plans enregistrés, écritures simultanées), et les parcours navigateur
+  (`tests/partages/` : contrat des dépôts, coaching, plans enregistrés, protection des données, écritures simultanées), et les parcours navigateur
   tournent sur les deux. Les écritures simultanées (limite de plans, une affectation ouverte par athlète, comptes en
   double, versions de programme, signalements en double) sont réellement parallèles sur PostgreSQL : retirer un verrou
   de ligne fait échouer ces tests.
@@ -126,7 +129,8 @@ version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.t
   unicités sont des contraintes : courriel, pseudo normalisé, une affectation ouverte par athlète, un signalement ouvert
   par personne et par contenu, un accord actif par personne et par type (`consentements`, migration 0003), une décision
   de modération en vigueur par sortie ou par commentaire (`decisions_moderation`, migration 0004 ; un profil peut en
-  porter plusieurs depuis la migration 0007). Les bornes
+  porter plusieurs depuis la migration 0007). La migration 0019 étend les signalements et les décisions aux clubs, aux
+  challenges et aux événements ; la 0020 efface les bilans et les alertes de santé gardés sans accord. Les bornes
   de conformité aussi : pays, âge minimal de 13 à 16 ans, fréquence cardiaque de 25 à 250 bpm, retrait après l'accord. `scripts/db-migrer.mjs` applique chaque migration une seule fois, dans une transaction,
   sous verrou consultatif, et refuse une migration modifiée après son application. Il ne sert qu'en local et dans
   l'intégration continue : aucune base hébergée n'existe.
@@ -151,10 +155,22 @@ version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.t
   raison choisie par la personne, jamais sous une raison par défaut. Bloquer un membre ferme aux deux personnes le
   profil et les sorties de l'autre, puis ramène au fil, qui le confirme (`/communaute?avis=membre-bloque`) et mène à la
   liste des membres bloqués de Mon profil.
-- **Export et suppression** : export JSON (plans enregistrés et liste des courriels de service inclus), sans mot de passe,
-  empreinte de session ni jeton. La suppression retire le compte, ses sessions, ses sorties avec leurs commentaires et
-  bravos, ses blocages, ses plans enregistrés, ses signalements, ses jetons et ses messages en file ; les signalements visant son
-  contenu sont conservés sans ce contenu. La suppression laisse une entrée « compte supprimé » dans le journal d'audit, sans courriel ni pseudo.
+- **Clubs, challenges et événements** (`lib/domain/social.ts`, `lib/serveur/social.ts`, `lib/actions/social.ts`,
+  `components/social/`) : une seule règle dit qui voit quoi (`estOuvert`), et la page, la liste, l'inscription et le
+  signalement la suivent tous. Un classement ne lit que des distances partagées (`distancesPartagees`), jamais un
+  journal. Un club se verrouille avant ses challenges et avant un compte, toujours dans cet ordre. Quand la personne qui
+  le tient part, il passe au membre le plus ancien ; sans autre membre, il est supprimé.
+- **Suivi, alertes et messages** (`lib/serveur/suivi.ts`, `lib/serveur/pilotage.ts`, `lib/serveur/recuperation.ts`) : un
+  bilan et une alerte de santé demandent l'accord « recuperation » à la version actuelle de son texte, vérifié dans la
+  transaction qui écrit. Le coach ne lit que la durée du sommeil (`bilansPourCoach`). Un fil n'existe qu'une fois le
+  suivi accepté ; l'équipe l'ouvre et y écrit par des fonctions à part (`filPourEquipe`, `envoyerMessageEquipe`), qui
+  inscrivent chaque accès au journal d'audit. Un message automatique garde le code de son alerte et se lit dans la langue
+  de la page (`lib/domain/messages-coach.ts`).
+- **Export et suppression** : export JSON (plans enregistrés, bilans, messages avec un coach, clubs, challenges,
+  événements et liste des courriels de service inclus), sans mot de passe, empreinte de session ni jeton. La suppression
+  retire le compte, ses sessions, ses sorties avec leurs commentaires et bravos, ses blocages, ses plans enregistrés, ses
+  bilans, ses alertes, ses messages avec un coach, ses signalements, ses jetons et ses messages en file ; les
+  signalements visant son contenu sont conservés sans ce contenu. La suppression laisse une entrée « compte supprimé » dans le journal d'audit, sans courriel ni pseudo.
 - **Modération motivée** (`lib/serveur/moderation.ts`, `lib/serveur/communaute.ts`) : masquer exige une règle et une
   explication, gardées dans une décision ; l'auteur la lit et la conteste dans `/mon-espace/moderation`, l'équipe répond
   dans `/administration/contestations`, la personne qui a signalé suit son signalement sur la même page de Mon espace.
@@ -169,7 +185,7 @@ version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.t
   jusqu'à la réponse à la contestation, ou 183 jours sans contestation
   (`DepotDecisions.effacerPresentationsNonContesteesAvant`, purge planifiée). Une contestation acceptée rend ce que la
   personne n'a pas remplacé entre-temps. Choix : `docs/decisions.md`.
-- **Journal d'audit** (`lib/serveur/audit.ts`) : trace des décisions de modération et des suppressions de compte. Chaque entrée est écrite dans la même transaction que l'action, et ne contient aucun texte saisi. La page `/administration/journal` le présente à l'équipe. Il est purgé après deux ans (C3).
+- **Journal d'audit** (`lib/serveur/audit.ts`) : trace des décisions de modération, des fils et des sorties ouverts par l'équipe, et des suppressions de compte. Chaque entrée est écrite dans la même transaction que l'action, et ne contient aucun texte saisi. La page `/administration/journal` le présente à l'équipe. Il est purgé après deux ans (C3).
 - **Suppression du compte** (`lib/serveur/comptes.ts`) : `retirerCompte` enchaîne le retrait de toutes les données du compte ; `supprimerCompte` l'appelle avec l'entrée du journal dans la même transaction, puis écrit une ligne `runax:suppression-compte` dans le journal du serveur (`lib/serveur/journal-suppressions.ts`, identifiants et date seulement). Cette ligne et le journal de l'ancienne base permettent de réappliquer les suppressions après une restauration (`lib/serveur/sauvegarde/suppressions.ts`, `npm run sauvegarde:suppressions`).
 - **Santé du serveur** (`lib/serveur/sante.ts`, `app/api/sante/route.ts`) : `/api/sante` fait une lecture minimale du stockage et répond « ok » (200) ou « indisponible » (503), sans donnée. Délai de 3 s, résultat gardé 5 s par stockage ; la cause va dans le journal du serveur, réduite au nom et au code de l'erreur. La base et son schéma restent vérifiés au démarrage (`lib/serveur/demarrage.ts`).
 - **Nouvel accord à la politique** (`lib/domain/comptes.ts`, `lib/serveur/vue.ts`, `app/compte/politique/page.tsx`) : quand `POLITIQUE_VERSION` change, un compte qui avait accepté une autre version reste connecté mais `usagerCourant()` ne le reconnaît plus ; `exigerUsager` le renvoie vers `/compte/politique` (règle pure `renvoiPagePrivee`). Seuls `usagerConnecte()` et `exigerUsager(…, { memeSansAccord: true })` le laissent passer : export, page Confidentialité et données (retrait d'un accord, suppression du compte), page du nouvel accord. L'accord remplace `politiqueVersion` et `consentementLe` (`DepotUsagers.accepterPolitique`).
@@ -269,7 +285,7 @@ autorisés) ; hors production, le mode console n'envoie rien et le mode smtp n'a
   (`RUNAX_TACHES_INTERVALLE_S`, 0 pour les arrêter sur une instance), la file est traitée, puis tout ce qui a atteint
   sa durée de conservation est purgé, dans une transaction : sessions et jetons expirés, nouvelles adresses jamais
   confirmées (2 jours), messages traités depuis plus de 30 jours, signalements fermés et décisions levées depuis plus d'un an, présentations retirées d'un profil sans contestation après 183 jours, entrées du journal de l'équipe de plus de
-  deux ans, avis d'incident (versions jamais envoyées après 7 jours, avis envoyés après 60 jours, avec leurs messages). Les durées viennent de `lib/domain/conservation.ts` (C3). Un tour ne chevauche jamais le suivant ; une
+  deux ans, avis d'incident (versions jamais envoyées après 7 jours, avis envoyés après 60 jours, avec leurs messages), synthèses, rappels et événements de paiement de plus de 90 jours, alertes de suivi de plus d'un an. Les durées viennent de `lib/domain/conservation.ts` (C3). Le tour actualise aussi les alertes et les rappels des seuls comptes suivis par un coach ou qui ont un rappel, au plus une fois par heure chacun et 200 par tour (`actualiserPilotage`). Un tour ne chevauche jamais le suivant ; une
   erreur est journalisée par son nom, sans son contenu.
 - **Journaux** : des nombres et des codes seulement ; ni adresse, ni jeton, ni texte (vérifié par les tests).
 - **Tests** : `tests/unit/comptes-autonomes.test.ts` (parcours complets, essais et abandon, reprise, purge, journaux),
@@ -343,6 +359,10 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 | `communaute.ts`               | Visibilité, bravos, commentaires, signalements, pagination                                         |
 | `moderation.ts`               | Règles de la communauté, décision motivée, délai de contestation                                   |
 | `conservation.ts`             | Durées de conservation : purge, politique et registre (C3)                                         |
+| `social.ts`                   | Clubs, challenges et événements : saisie validée, nom du site réservé, classement                  |
+| `recuperation.ts`             | Bilan du jour, durée moyenne du sommeil, signaux tirés des bilans                                  |
+| `pilotage.ts`                 | Alertes de suivi, lesquelles touchent la santé, synthèse de la semaine, rappels                    |
+| `messages-coach.ts`           | Texte d'un message, son auteur, messages automatiques dans chaque langue                           |
 
 ## Contenu
 
@@ -355,8 +375,8 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
   guillemets, nombres et unités), jamais dans une donnée enregistrée.
 - `lib/navigation.ts` : carte du site utilisée par l'en-tête, le pied, le plan du site, le sitemap et la recherche
   d'Alex, avec le titre anglais de chaque page.
-- `lib/seo.ts` : chemins hors indexation (espace personnel, administration, profils et sorties des membres), utilisés par
-  `robots.txt` et le plan du site.
+- `lib/seo.ts` : chemins hors indexation (espace personnel, administration, profils et sorties des membres, clubs,
+  challenges et événements), utilisés par `robots.txt` et le plan du site.
 - `messages/fr.json` et `messages/en.json` : libellés de la mise en page et textes des comptes, avec les mêmes clés, les
   mêmes variables et les mêmes balises (vérifiées par un test).
   Textes des pages traduites : `lib/i18n/textes/`. L'anglais n'est pas servi par défaut (section « Langues »).

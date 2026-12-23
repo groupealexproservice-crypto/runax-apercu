@@ -6,9 +6,12 @@
 
 ## 1. Ce qui peut être signalé et par qui
 
-- **Contenus** : une sortie partagée (titre et notes), un commentaire, un profil (pseudo et présentation). BENEX ATHLETIC ne
-  reçoit ni photo ni vidéo de membres. Il n'existe pas de messagerie entre membres. Un fil de suivi Athlète ↔ Coach
-  existe : seules les personnes de l'affectation et l'équipe autorisée le lisent.
+- **Contenus** : une sortie partagée (titre et notes), un commentaire, un profil (pseudo et présentation), un club, un
+  challenge ou un événement (nom, lieu et description). BENEX ATHLETIC ne reçoit ni photo ni vidéo de membres.
+- **Messages** : il n'existe pas de messagerie entre membres. Un fil existe entre une athlète et le coach qu'elle a
+  accepté ; seules ces deux personnes et l'équipe le lisent. Un message ne se signale pas en ligne : la personne écrit à
+  l'adresse de contact. L'équipe n'ouvre un fil (Administration › Messages) que pour répondre à une demande ou à un
+  problème : chaque ouverture et chaque envoi sont inscrits au journal. `[À DÉCIDER : qui en a le droit]`
 - **Membres connectés** : bouton « Signaler », avec un motif (contenu inapproprié ou offensant, harcèlement ou menace,
   renseignements personnels publiés, spam ou publicité, autre raison) et des précisions facultatives. Ils suivent
   ensuite l'état de leur signalement dans Mon espace › Modération (« Vos signalements »).
@@ -46,7 +49,7 @@ Dans `/administration/signalements` :
 3. Choisir :
    - **Classer** : aucune règle n'est enfreinte. Le contenu reste visible ; la personne qui a signalé voit que le
      signalement est traité.
-   - **Masquer** (sortie ou commentaire) : choisir la règle et écrire une explication de 10 à 1 000 caractères, lue par
+   - **Masquer** (sortie, commentaire, club, challenge ou événement) : choisir la règle et écrire une explication de 10 à 1 000 caractères, lue par
      l'auteur. Écrire des faits (« le commentaire publie le numéro de téléphone d'une autre personne »), sans jugement
      sur la personne et sans recopier le renseignement en cause.
    - **Appliquer les mesures** (profil) : cocher au moins une mesure, choisir la règle et écrire l'explication, comme
@@ -54,6 +57,8 @@ Dans `/administration/signalements` :
    - **Langue de l'explication** : elle est montrée telle quelle, sans traduction. Si la carte dit que la personne
      reçoit ses courriels en anglais, l'écrire en anglais : elle doit comprendre la décision pour pouvoir la contester.
      `[À DÉCIDER : qui écrit en anglais, et que faire si personne n'est disponible]`
+   - **Club masqué** : ses challenges disparaissent avec lui. Il n'est transmis à personne si son créateur supprime son
+     compte : il part avec le compte.
 4. La personne visée reçoit un courriel sans détail qui l'invite à se connecter ; elle trouve dans Mon espace ›
    Modération la règle, l'explication et le bouton pour contester pendant **183 jours**, avec la date et l'heure de fin
    du délai (heure de Montréal).
@@ -108,7 +113,7 @@ Dans `/administration/contestations` :
 
 - Chaque décision (masquer, rétablir, mesure sur un profil, classer, contester, accepter, rejeter) est inscrite dans
   le journal de l'équipe (`/administration/journal`), sans texte saisi : qui, quand, quelle action, sur quel objet. Le
-  journal ne garde ni le pseudo retiré ni la présentation.
+  journal ne garde ni le pseudo retiré ni la présentation. Un fil ouvert par l'équipe y est inscrit aussi.
 - Durées (`lib/domain/conservation.ts`) : signalements fermés, 1 an après leur fermeture ; décisions levées, 1 an
   après leur levée ; présentation retirée d'un profil, le temps de la contestation (183 jours sans contestation, ou
   jusqu'à la réponse) ; pseudo retiré, tant que la décision est en vigueur ; journal de l'équipe, 2 ans. Elles sont

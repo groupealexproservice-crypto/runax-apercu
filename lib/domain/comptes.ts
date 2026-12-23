@@ -40,7 +40,7 @@ export function validerPrenom(brut: string, langue: Locale = defaultLocale): Res
  * redemande l'accord de chaque compte existant à sa prochaine visite : réécrire alors aussi POLITIQUE_CHANGEMENTS
  * (docs/decisions.md, « Nouvel accord à la politique »).
  */
-export const POLITIQUE_VERSION = '2026-12-23';
+export const POLITIQUE_VERSION = '2026-12-24';
 /**
  * Ce qui change dans la version en vigueur, montré aux comptes qui avaient accepté une version antérieure, dans chaque
  * langue de l'interface (mêmes points, dans le même ordre).
@@ -48,15 +48,15 @@ export const POLITIQUE_VERSION = '2026-12-23';
 export const POLITIQUE_CHANGEMENTS: Readonly<Record<Locale, readonly string[]>> = {
   fr: [
     'Messages entre athlète et coach : ce qui est gardé, et le journal des accès de l’équipe.',
-    'Bilans de récupération : gardés seulement avec un nouvel accord exprès ; votre coach ne voit que la durée moyenne du sommeil et les alertes.',
-    'Liste complète de ce qu’un coach voit, et de ce qu’il ne voit pas.',
+    'Bilans de récupération et alertes de santé : seulement avec un nouvel accord exprès ; votre coach ne voit que la durée moyenne de votre sommeil et ces alertes.',
+    'Liste complète de ce qu’un coach voit, alertes d’entraînement comprises, et de ce qu’il ne voit pas.',
     'Clubs, challenges et événements, profil de coureur et second facteur ajoutés.',
     'Thème clair ou sombre gardé dans votre navigateur.',
   ],
   en: [
     'Athlete–coach messages: what is kept, and the log of team access.',
-    'Recovery check-ins: kept only with a new express consent; your coach only sees the average sleep duration and alerts.',
-    'Full list of what a coach sees, and what they do not see.',
+    'Recovery check-ins and health alerts: only with a new express consent; your coach only sees your average sleep duration and these alerts.',
+    'Full list of what a coach sees, training alerts included, and what they do not see.',
     'Clubs, challenges and events, runner profile and second factor added.',
     'Light or dark theme kept in your browser.',
   ],

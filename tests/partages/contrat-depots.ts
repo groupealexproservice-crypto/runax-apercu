@@ -8,6 +8,7 @@ import { RUBRIQUES_AVIS, type ContenuAvis } from '@/lib/domain/avis-incident';
 import { ErreurConflit, type Stockage } from '@/lib/serveur/depots';
 import type {
   AffectationStockee,
+  AlerteSuiviStockee,
   AvisIncidentStocke,
   ConsentementStocke,
   CourrielStocke,
@@ -16,6 +17,7 @@ import type {
   ProgrammeStocke,
   SignalementStocke,
   SortieStockee,
+  SyntheseHebdoStockee,
 } from '@/lib/serveur/modele';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
@@ -1060,6 +1062,150 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
         etat: 'en-vigueur',
         presentationRetiree: true,
       });
+    });
+  });
+
+  describe('contrat des dépôts : clubs, challenges et événements', () => {
+    /** Le club k1 et son challenge réservé h1, un challenge libre h2 et un événement e1, créés par le coach. */
+    async function remplir(): Promise<void> {
+      const contenu = { description: '', createurId: 'coach', creeLe: T0, masque: false };
+      const periode = { debut: '2026-12-01', fin: '2026-12-31' };
+      await stockage.transaction(async (d) => {
+        await d.social.insererClub({ id: 'k1', nom: 'Club de test', ...contenu });
+        // Un challenge réservé ne garde que des membres du club : le fichier JSON l'applique à chaque lecture.
+        await d.social.ajouterMembre({ clubId: 'k1', usagerId: 'coach', role: 'admin', rejointLe: T0 });
+        await d.social.ajouterMembre({ clubId: 'k1', usagerId: 'athlete', role: 'membre', rejointLe: T0 });
+        await d.social.insererChallenge({ id: 'h1', clubId: 'k1', titre: 'Challenge du club', ...periode, ...contenu });
+        await d.social.insererChallenge({ id: 'h2', clubId: null, titre: 'Challenge libre', ...periode, ...contenu });
+        await d.social.insererEvenement({
+          id: 'e1',
+          titre: 'Course de test',
+          lieu: 'Lieu de test',
+          debutLe: '2026-12-31',
+          ...contenu,
+        });
+        for (const [challengeId, usagerId] of [
+          ['h1', 'coach'],
+          ['h1', 'athlete'],
+          ['h2', 'athlete'],
+        ] as const) {
+          await d.social.ajouterParticipantChallenge({ challengeId, usagerId, rejointLe: T1 });
+        }
+        await d.social.ajouterParticipantEvenement({ evenementId: 'e1', usagerId: 'athlete', rejointLe: T1 });
+      });
+    }
+
+    it('rend les participations d’une personne, et retire celles des challenges d’un seul club', async () => {
+      await remplir();
+      await stockage.lire(async (d) => {
+        expect(await d.social.participationsChallengesDe('athlete')).toEqual([
+          { challengeId: 'h1', usagerId: 'athlete', rejointLe: T1 },
+          { challengeId: 'h2', usagerId: 'athlete', rejointLe: T1 },
+        ]);
+        expect(await d.social.participationsEvenementsDe('athlete')).toEqual([
+          { evenementId: 'e1', usagerId: 'athlete', rejointLe: T1 },
+        ]);
+        expect(await d.social.participationsEvenementsDe('autre')).toEqual([]);
+      });
+      await stockage.transaction((d) => d.social.retirerParticipationsDuClub('k1', 'athlete'));
+      const restantes = await stockage.lire((d) => d.social.participationsChallengesDe('athlete'));
+      expect(restantes.map((x) => x.challengeId)).toEqual(['h2']);
+      expect((await stockage.lire((d) => d.social.participantsChallenge('h1'))).map((x) => x.usagerId)).toEqual([
+        'coach',
+      ]);
+    });
+
+    it('rend pour un classement les seules distances partagées de ces personnes sur la période, jamais Strava', async () => {
+      const partagee: Partial<SortieStockee> = { date: '2026-12-05' };
+      await stockage.transaction(async (d) => {
+        await d.sorties.inserer(sortie('s1', 'athlete', { ...partagee, distanceM: 5000 }));
+        await d.sorties.inserer(sortie('s2', 'coach', { date: '2026-12-01', distanceM: 7000 }));
+        await d.sorties.inserer(sortie('s3', 'athlete', { date: '2026-12-10', distanceM: 9000, origine: 'fichier' }));
+        // Privée, masquée, de Strava, hors période, puis d'une personne qui n'est pas demandée.
+        await d.sorties.inserer(sortie('s4', 'athlete', { ...partagee, partage: 'prive', partageLe: null }));
+        await d.sorties.inserer(sortie('s5', 'athlete', { ...partagee, masquee: true }));
+        await d.sorties.inserer(sortie('s6', 'athlete', { ...partagee, origine: 'strava' }));
+        await d.sorties.inserer(sortie('s7', 'athlete', { date: '2026-11-30' }));
+        await d.sorties.inserer(sortie('s8', 'athlete', { date: '2026-12-11' }));
+        await d.sorties.inserer(sortie('s9', 'autre', partagee));
+      });
+      const distances = (ids: string[]) =>
+        stockage.lire((d) => d.sorties.distancesPartagees(ids, '2026-12-01', '2026-12-10'));
+      const commun = { partage: 'membres', masquee: false };
+      expect(await distances(['coach', 'athlete'])).toEqual([
+        { auteurId: 'athlete', date: '2026-12-05', distanceM: 5000, ...commun },
+        { auteurId: 'coach', date: '2026-12-01', distanceM: 7000, ...commun },
+        { auteurId: 'athlete', date: '2026-12-10', distanceM: 9000, ...commun },
+      ]);
+      expect(await distances([])).toEqual([]);
+    });
+  });
+
+  describe('contrat des dépôts : poste de pilotage', () => {
+    const alerte = (id: string, champs: Partial<AlerteSuiviStockee> = {}): AlerteSuiviStockee => ({
+      id,
+      athleteId: 'athlete',
+      code: 'charge-hausse',
+      statut: 'a_valider_coach',
+      fenetreFin: '2026-12-12',
+      detail: 'Alerte de test.',
+      detecteeLe: T0,
+      decideeLe: null,
+      motifDecision: null,
+      ...champs,
+    });
+    const synthese = (usagerId: string, fin: string, calculeLe: string): SyntheseHebdoStockee => ({
+      usagerId,
+      fin,
+      seancesRpe: 0,
+      charge: 0,
+      suffisant: false,
+      calculeLe,
+    });
+
+    it('rend « détectées » les alertes d’une personne qui attendaient un coach, sans toucher aux autres', async () => {
+      await stockage.transaction(async (d) => {
+        await d.alertesSuivi.inserer(alerte('a1'));
+        await d.alertesSuivi.inserer(alerte('a2', { code: 'silence', statut: 'validee', decideeLe: T1 }));
+        await d.alertesSuivi.inserer(alerte('a3', { athleteId: 'autre' }));
+        await d.alertesSuivi.rendreDetectees('athlete');
+      });
+      const etats = async (id: string) =>
+        (await stockage.lire((d) => d.alertesSuivi.deAthlete(id))).map((a) => [a.id, a.statut]);
+      expect(await etats('athlete')).toEqual([
+        ['a1', 'detectee'],
+        ['a2', 'validee'],
+      ]);
+      expect(await etats('autre')).toEqual([['a3', 'a_valider_coach']]);
+    });
+
+    it('comptes à recalculer : un suivi actif ou un rappel, sans calcul depuis l’instant donné ; jamais calculés d’abord', async () => {
+      const LIMITE = new Date('2026-12-12T15:30:00.000Z');
+      await insererUsagers(stockage, usagerDeTest('rappel'), usagerDeTest('recent'), usagerDeTest('jamais'));
+      await stockage.transaction(async (d) => {
+        // « autre » : suivi seulement proposé et rappel éteint ; il n'entre jamais dans la liste.
+        await d.affectations.inserer(affectation('s1', 'athlete', 'active'));
+        await d.affectations.inserer(affectation('s2', 'autre', 'proposee'));
+        await d.affectations.inserer(affectation('s3', 'jamais', 'active'));
+        for (const [usagerId, actif] of [
+          ['autre', false],
+          ['rappel', true],
+          ['recent', true],
+          // Suivi actif et rappel à la fois : le compte n'est rendu qu'une fois.
+          ['jamais', true],
+        ] as const) {
+          await d.preferencesRappels.enregistrer({ usagerId, actif, delaiJours: 3, misAJourLe: T0 });
+        }
+        await d.synthesesHebdo.enregistrer(synthese('rappel', '2026-12-12', T0));
+        // Une synthèse ancienne ne compte pas quand une plus récente existe.
+        await d.synthesesHebdo.enregistrer(synthese('athlete', '2026-12-10', '2026-12-10T15:00:00.000Z'));
+        await d.synthesesHebdo.enregistrer(synthese('athlete', '2026-12-12', LIMITE.toISOString()));
+        await d.synthesesHebdo.enregistrer(synthese('recent', '2026-12-10', '2026-12-10T15:00:00.000Z'));
+        await d.synthesesHebdo.enregistrer(synthese('recent', '2026-12-12', T1));
+      });
+      const attendus = ['jamais', 'rappel', 'athlete'];
+      expect(await stockage.lire((d) => d.synthesesHebdo.aActualiser(LIMITE, 10))).toEqual(attendus);
+      expect(await stockage.lire((d) => d.synthesesHebdo.aActualiser(LIMITE, 2))).toEqual(attendus.slice(0, 2));
     });
   });
 

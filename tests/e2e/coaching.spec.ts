@@ -50,6 +50,19 @@ async function modifierContenu(page: Page, contenu: string): Promise<void> {
   await bloc.getByRole('button', { name: 'Enregistrer les modifications' }).click();
 }
 
+/** Écrit dans le fil ouvert : la réponse le dit, et le champ se vide. */
+async function envoyerMessage(page: Page, texte: string): Promise<void> {
+  await page.getByLabel('Message', { exact: true }).fill(texte);
+  await page.getByRole('button', { name: 'Envoyer', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Message envoyé.' })).toBeVisible();
+  await expect(page.getByLabel('Message', { exact: true })).toHaveValue('');
+}
+
+/** Ligne « auteur · date » d'un message du fil, retrouvé par son texte. */
+function messageAffiche(page: Page, texte: string) {
+  return page.getByRole('article').filter({ hasText: texte }).locator('.carte-sortie__meta');
+}
+
 async function inscrire(page: Page, compte: CompteTest): Promise<void> {
   await page.goto('/compte/inscription');
   await refuserTemoins(page);
@@ -131,6 +144,10 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     // 3. L'athlète voit la proposition et l'accepte. Avant cela, rien n'est partagé avec le coach.
     await athleteSession.page.goto('/mon-espace/coaching');
     await expect(athleteSession.page.getByRole('heading', { name: `Coach proposé : ${coach.pseudo}` })).toBeVisible();
+    // Ce que le coach verra est dit avant l'acceptation, alertes de santé comprises.
+    await expect(athleteSession.page.getByRole('heading', { name: 'Ce que votre coach verra' })).toBeVisible();
+    await expect(athleteSession.page.getByText('il lit l’alerte, pas votre texte')).toBeVisible();
+    await verifierAccessibilite(athleteSession.page);
     // Accepter sans cocher l'avertissement de responsabilité est refusé ; une fois coché, le suivi commence.
     await athleteSession.page.getByRole('button', { name: 'Accepter' }).click();
     await expect(athleteSession.page.getByText('Lisez l’avertissement de responsabilité').first()).toBeVisible();
@@ -192,6 +209,52 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await expect(athleteSession.page.getByText(versionFinale)).toBeVisible();
     await expect(athleteSession.page.getByText(versionSecondOnglet)).toHaveCount(0);
 
+    // 5 ter. L'athlète et le coach s'écrivent ; une personne tierce n'ouvre pas leur fil.
+    const [question, reponse, relais] = ['Question', 'Réponse', 'Relais'].map((mot) => `${mot} de test ${suffixe}`) as [
+      string,
+      string,
+      string,
+    ];
+    await athleteSession.page.goto('/mon-espace/messages');
+    await athleteSession.page.getByRole('link', { name: coach.pseudo, exact: true }).click();
+    await expect(athleteSession.page.getByRole('heading', { level: 1 })).toHaveText(`Fil avec ${coach.pseudo}`);
+    await expect(athleteSession.page.getByText('Aucun message pour l’instant.')).toBeVisible();
+    await envoyerMessage(athleteSession.page, question);
+    await expect(messageAffiche(athleteSession.page, question)).toHaveText(/^Vous · /);
+    await verifierAccessibilite(athleteSession.page);
+    const fil = new URL(athleteSession.page.url()).pathname;
+    expect((await tiersSession.page.goto(fil))?.status()).toBe(404);
+
+    await coachSession.page.goto('/mon-espace/messages');
+    await coachSession.page.getByRole('link', { name: athlete.pseudo, exact: true }).click();
+    await expect(messageAffiche(coachSession.page, question)).toHaveText(/^Athlète · /);
+    await envoyerMessage(coachSession.page, reponse);
+
+    // L'équipe voit les deux pseudos, sans le texte ; elle ouvre le fil, écrit, et son message s'affiche au nom de
+    // l'équipe. L'ouverture et l'envoi sont au journal des décisions.
+    await adminSession.page.goto('/administration/messages');
+    await expect(adminSession.page.getByText(reponse)).toHaveCount(0);
+    await verifierAccessibilite(adminSession.page);
+    await adminSession.page
+      .getByRole('link', { name: `Fil de ${athlete.pseudo} avec ${coach.pseudo}`, exact: true })
+      .first()
+      .click();
+    await expect(
+      adminSession.page.getByRole('heading', { name: `Fil ouvert : ${athlete.pseudo} avec ${coach.pseudo}` }),
+    ).toBeVisible();
+    await expect(messageAffiche(adminSession.page, reponse)).toHaveText(/^Coach · /);
+    await envoyerMessage(adminSession.page, relais);
+    await verifierAccessibilite(adminSession.page);
+    for (const page of [athleteSession.page, coachSession.page]) {
+      await page.reload();
+      await expect(messageAffiche(page, relais)).toHaveText(/^Équipe BENEX ATHLETIC · /);
+      await expect(page.getByText(admin.pseudo)).toHaveCount(0);
+    }
+    await adminSession.page.goto('/administration/journal');
+    for (const geste of ['Fil athlète et coach lu par l’équipe', 'Message de l’équipe dans un fil athlète et coach']) {
+      await expect(adminSession.page.getByRole('heading', { level: 2, name: geste }).first()).toBeVisible();
+    }
+
     // 6. Une personne sans suivi ne voit ni l'espace coach ni le programme.
     expect((await tiersSession.page.goto('/mon-espace/coach'))?.status()).toBe(404);
     await tiersSession.page.goto('/mon-espace/coaching');
@@ -211,6 +274,13 @@ test('le coach rattaché par l’équipe publie un programme que seule son athl�
     await athleteSession.page.goto('/mon-espace/coaching');
     await expect(athleteSession.page.getByRole('heading', { name: titre })).toHaveCount(0);
     expect((await coachSession.page.goto('/mon-espace/coach'))?.status()).toBe(404);
+
+    // Le suivi est terminé : le fil se lit encore, sans plus rien recevoir.
+    await athleteSession.page.goto(fil);
+    await expect(messageAffiche(athleteSession.page, reponse)).toBeVisible();
+    await expect(athleteSession.page.getByText(/^Ce fil est en lecture/)).toBeVisible();
+    await expect(athleteSession.page.getByLabel('Message', { exact: true })).toHaveCount(0);
+    await verifierAccessibilite(athleteSession.page);
   } finally {
     for (const session of [adminSession, coachSession, athleteSession, tiersSession]) {
       await session.contexte.close();

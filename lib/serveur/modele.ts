@@ -11,7 +11,7 @@ import type { TypeConsentement } from '@/lib/domain/consentements';
 import type { EtatDecision, RegleCommunaute, StatutContestation, TypeCibleDecision } from '@/lib/domain/moderation';
 import type { Locale } from '@/lib/i18n/locales';
 import { AGE_COMPTES_ANTERIEURS } from '@/lib/domain/age';
-import type { CodeAlerte, StatutAlerte } from '@/lib/domain/pilotage';
+import { CODES_ALERTE_SANTE, type CodeAlerte, type StatutAlerte } from '@/lib/domain/pilotage';
 
 /** Plan enregistré dans Mon espace, rattaché à sa propriétaire. */
 export interface PlanStocke extends PlanEnregistre {
@@ -551,22 +551,39 @@ interface SignalementSocialAncien {
   statut: 'ouvert' | 'traite' | 'classe';
 }
 
+type Enregistrement = Record<string, unknown>;
+
+function estEnregistrement(valeur: unknown): valeur is Enregistrement {
+  return typeof valeur === 'object' && valeur !== null && !Array.isArray(valeur);
+}
+
+/** Entrées d'une collection du fichier ; une entrée illisible est passée : l'analyse de la migration la signale. */
+function entrees(brut: Enregistrement, cle: string): Enregistrement[] {
+  const liste = brut[cle];
+  return Array.isArray(liste) ? liste.filter(estEnregistrement) : [];
+}
+
 /**
- * Signalements sociaux d'un fichier antérieur à la migration 0019, rangés avec les autres comme le fait la migration :
- * aucune sortie, fermés à leur date de création s'ils l'étaient, cible marquée supprimée si elle n'existe plus. Sans
- * effet sur un fichier déjà converti. Partagé avec l'outil de migration (lireFichierDonnees).
+ * Fait à un fichier JSON ce que les migrations 0019 et 0020 font à la base. L'application (completerDonnees) et l'outil
+ * de migration (lireFichierDonnees) l'appellent sur ce qu'ils viennent de lire ; sans effet sur un fichier à jour.
  */
-export function rangerSignalementsSociaux(brut: Record<string, unknown>): void {
+export function reprendreAncienFichier(brut: Enregistrement): void {
+  rangerSignalementsSociaux(brut);
+  marquerMessagesAutomatiques(brut);
+  retirerDonneesSansAccord(brut);
+  retirerInscriptionsHorsClub(brut);
+}
+
+/**
+ * Signalements sociaux d'un fichier antérieur à la migration 0019, rangés avec les autres comme elle le fait : aucune
+ * sortie, fermés à leur date de création s'ils l'étaient, cible marquée supprimée si elle n'existe plus.
+ */
+function rangerSignalementsSociaux(brut: Enregistrement): void {
   const anciens = brut.signalementsSocial;
   delete brut.signalementsSocial;
   if (!Array.isArray(anciens)) return;
-  const signalements = Array.isArray(brut.signalements) ? (brut.signalements as Record<string, unknown>[]) : [];
-  const ids = (cle: string) =>
-    new Set(
-      (Array.isArray(brut[cle]) ? (brut[cle] as unknown[]) : []).map((e) =>
-        e !== null && typeof e === 'object' ? (e as { id?: unknown }).id : undefined,
-      ),
-    );
+  const signalements = Array.isArray(brut.signalements) ? (brut.signalements as Enregistrement[]) : [];
+  const ids = (cle: string) => new Set(entrees(brut, cle).map((e) => e.id));
   const existants = { club: ids('clubs'), challenge: ids('challenges'), evenement: ids('evenementsSportifs') };
   const deja = new Set(signalements.map((g) => g?.id));
   for (const ancien of anciens as SignalementSocialAncien[]) {
@@ -588,6 +605,64 @@ export function rangerSignalementsSociaux(brut: Record<string, unknown>): void {
   brut.signalements = signalements;
 }
 
+/** Fin des messages automatiques d'avant la migration 0019, après le détail de l'alerte. Texte figé, le sien. */
+const SUITE_ANCIEN_MESSAGE = ' Le coach confirme l’alerte. Le programme n’est pas modifié.';
+
+/**
+ * Messages d'avant la migration 0019, qui ne disaient pas s'ils étaient automatiques : chacun reçoit le code de l'alerte
+ * qui l'a écrit, retrouvée comme dans la migration (même athlète, même instant, le coach pour auteur, texte exact), ou
+ * null pour un message écrit par une personne.
+ */
+function marquerMessagesAutomatiques(brut: Enregistrement): void {
+  const validees = entrees(brut, 'alertesSuivi').filter(
+    (a) => a.statut === 'validee' || a.statut === 'validee_envoyee',
+  );
+  for (const message of entrees(brut, 'messagesCoach')) {
+    if ('alerteCode' in message) continue;
+    const alerte = validees.find(
+      (a) =>
+        message.auteurId === message.coachId &&
+        message.athleteId === a.athleteId &&
+        Date.parse(String(message.creeLe)) === Date.parse(String(a.decideeLe)) &&
+        message.texte === `${String(a.detail)}${SUITE_ANCIEN_MESSAGE}`,
+    );
+    message.alerteCode = alerte?.code ?? null;
+  }
+}
+
+/** Ne garde d'une collection que les entrées voulues. Une entrée illisible reste, pour l'analyse de la migration. */
+function garder(brut: Enregistrement, cle: string, voulue: (entree: Enregistrement) => boolean): void {
+  const liste = brut[cle];
+  if (Array.isArray(liste)) brut[cle] = liste.filter((entree) => !estEnregistrement(entree) || voulue(entree));
+}
+
+/**
+ * Migration 0020 : bilans de récupération, alertes de santé et messages automatiques qui les citent, gardés pour une
+ * personne qui n'a pas d'accord « recuperation » actif.
+ */
+function retirerDonneesSansAccord(brut: Enregistrement): void {
+  const accords = new Set(
+    entrees(brut, 'consentements')
+      .filter((c) => c.type === 'recuperation' && c.retireLe === null)
+      .map((c) => c.usagerId),
+  );
+  const permis = (code: unknown, athleteId: unknown) =>
+    !(CODES_ALERTE_SANTE as readonly unknown[]).includes(code) || accords.has(athleteId);
+  garder(brut, 'messagesCoach', (message) => permis(message.alerteCode, message.athleteId));
+  garder(brut, 'alertesSuivi', (alerte) => permis(alerte.code, alerte.athleteId));
+  garder(brut, 'bilansRecuperation', (bilan) => accords.has(bilan.athleteId));
+}
+
+/** Migration 0020 : inscriptions au challenge réservé d'un club, gardées pour une personne qui n'en est pas membre. */
+function retirerInscriptionsHorsClub(brut: Enregistrement): void {
+  const clubs = new Map(entrees(brut, 'challenges').map((challenge) => [challenge.id, challenge.clubId]));
+  const membres = new Set(entrees(brut, 'clubMembres').map((m) => `${String(m.clubId)} ${String(m.usagerId)}`));
+  garder(brut, 'challengeParticipants', (participant) => {
+    const clubId = clubs.get(participant.challengeId);
+    return typeof clubId !== 'string' || membres.has(`${clubId} ${String(participant.usagerId)}`);
+  });
+}
+
 /**
  * Complète un fichier écrit avant l'ajout de champs : adresse non vérifiée, courriels en français, pays inconnu et
  * âge minimal de 14 ans, aucun changement d'adresse en cours, aucune fréquence cardiaque, signalement fermé à sa date
@@ -595,7 +670,7 @@ export function rangerSignalementsSociaux(brut: Record<string, unknown>): void {
  * l'outil de migration lisent ainsi les mêmes valeurs.
  */
 export function completerDonnees(d: Donnees): Donnees {
-  rangerSignalementsSociaux(d as unknown as Record<string, unknown>);
+  reprendreAncienFichier(d as unknown as Enregistrement);
   for (const usager of d.usagers) {
     const brut = usager as Partial<UsagerStocke> & UsagerStocke;
     brut.courrielVerifieLe ??= null;
@@ -640,11 +715,6 @@ export function completerDonnees(d: Donnees): Donnees {
     brut.empreinteFichier ??= null;
     brut.tours ??= null;
     brut.passages ??= null;
-  }
-  for (const message of d.messagesCoach ?? []) {
-    // Messages automatiques (migration 0019) : un fichier plus ancien n'en marquait aucun.
-    const brut = message as Partial<MessageCoachStocke> & MessageCoachStocke;
-    brut.alerteCode ??= null;
   }
   for (const alerte of d.alertesSuivi ?? []) {
     const brut = alerte as Partial<AlerteSuiviStockee> & AlerteSuiviStockee;

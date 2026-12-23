@@ -1,6 +1,6 @@
 # Plan de fusion : de la version réunie à `main`
 
-_Mise à jour : 22 décembre 2026. Les deux versions du site sont réunies sur cette branche, sous le nom BENEX ATHLETIC.
+_Mise à jour : 23 décembre 2026. Les deux versions du site sont réunies sur cette branche, sous le nom BENEX ATHLETIC.
 **Rien n'est fusionné dans `main`** : cette étape demande votre accord écrit. Ce document dit ce que la réunion a gardé,
 ce qu'elle n'a pas repris, ce qui reste à faire, puis comment fusionner et revenir en arrière. Il remplace le plan écrit
 quand les deux versions étaient encore séparées._
@@ -43,12 +43,14 @@ Le détail et les raisons sont dans `docs/decisions.md`, « Réunion des deux ve
 
 ## 4. Ce qui reste à faire sur cette branche avant `main`
 
-1. **Textes juridiques et EFVP** : la version réunie recueille davantage (messages, bilans de fatigue et de sommeil,
-   profil de coureur, clubs, dessin du tracé, second facteur). La politique, les accords, le registre et l'EFVP doivent
-   le dire avant toute ouverture (`docs/mise-en-ligne.md`, points 2.1 et 2.2).
-2. **Règles à aligner** : export complet, durées de conservation, limites de tentatives et décisions motivées sur les
-   nouvelles fonctions.
-3. **Anglais des nouvelles pages** : elles sont en français, et signalées « FR » dans l'interface anglaise.
+1. **Textes juridiques et EFVP** : la politique, les accords, le registre et un premier brouillon d'EFVP disent depuis le
+   23 décembre 2026 ce que la version réunie recueille. Ils restent à relire, à compléter et à signer avant toute
+   ouverture (`docs/mise-en-ligne.md`, points 2.1 et 2.2).
+2. **Règles alignées** (fait le 23 décembre 2026) : accord exprès pour les bilans de récupération, un seul circuit de
+   signalement et de décision, export complet, durées de conservation, limites de fréquence, fils ouverts par l'équipe
+   inscrits au journal (`docs/decisions.md`, « Protection des données »).
+3. **Anglais des nouvelles pages** : fait le 23 décembre 2026. Seule la page Athlète et coach reste en français, jusqu'à
+   la validation de son palmarès.
 4. **Logo BENEX ATHLETIC** : aucun fichier n'est fourni. Le nom s'affiche en texte ; les icônes de l'application,
    provisoires, portent ses initiales.
 5. **Un seul outil de construction** à partir d'ici : tout ajout fait en parallèle à `main` ou à une demande ouverte
@@ -60,7 +62,9 @@ Le détail et les raisons sont dans `docs/decisions.md`, « Réunion des deux ve
    production. Ce réglage n'est pas visible depuis le dépôt.
 2. **Aperçu hébergé de l'autre version** : `cursor-app.json` déclare une base PostgreSQL, et la fin de `npm run build`
    lance ses migrations quand elle est présente. N'y créer aucun vrai compte et n'y importer aucune vraie sortie avant
-   l'EFVP. Si des données réelles y sont déjà, le dire avant toute fusion.
+   l'EFVP. Si des données réelles y sont déjà, le dire avant toute fusion, et avant de reconstruire cet aperçu à partir
+   de cette branche : la migration 0020 y effacerait les bilans de récupération, les alertes de santé et les messages
+   automatiques gardés sans l'accord qu'ils demandent.
 3. **GitHub Pages** : l'aperçu du 12 décembre reste publié depuis `gh-pages` (`8b8e227`), sous l'ancien nom. `main` ne
    contient plus le fichier qui le reconstruisait : rien ne le met à jour ni ne l'efface. Le garder ou le retirer, dans
    les réglages du dépôt, est un choix séparé.
@@ -80,8 +84,10 @@ Le détail et les raisons sont dans `docs/decisions.md`, « Réunion des deux ve
 - **Dans `main`** : `git revert -m 1 <commit de fusion>`, envoyé par une demande de fusion. Un nouveau commit remet le
   contenu d'avant ; l'historique n'est pas réécrit.
 - **Sur cette branche** : la version d'avant la réunion reste lisible au commit `b79d1e0`.
-- **Base de données** : les migrations ajoutent des tables, des colonnes et des contraintes sans supprimer de données,
-  mais aucune ne se défait seule. Après la mise en ligne, prendre une sauvegarde juste avant (`docs/sauvegardes.md`,
+- **Base de données** : aucune migration ne se défait seule. La 0019 supprime la table des anciens signalements de clubs,
+  de challenges et d'événements, après les avoir copiés avec les autres. La 0020 supprime des données : les bilans de
+  récupération, les alertes de santé et les messages automatiques gardés sans accord. Revenir avant l'une ou l'autre
+  demande une sauvegarde. Après la mise en ligne, en prendre une juste avant chaque migration (`docs/sauvegardes.md`,
   « Avant une migration »).
 
 ## 8. Ce que la fusion ne fait pas

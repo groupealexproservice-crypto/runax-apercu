@@ -54,8 +54,7 @@ entreprises).
    icônes de l'application portent ses initiales ; thème de départ, sombre aujourd'hui (`lib/theme.ts`), que chaque
    personne peut changer ; photo d'accueil facultative, à vous, avec l'accord des personnes visibles.
 8. **Anglais** (D7) : le servir à l'ouverture, ou plus tard. Ce que lisent les visiteurs et les membres est traduit,
-   sauf la page Athlète et coach, à traduire une fois son palmarès validé, et les pages venues de l'autre version
-   (section 8) ; les pages de l'équipe restent en français. Rien n'est servi en anglais tant que `RUNAX_LANGUES` est
+   sauf la page Athlète et coach, à traduire une fois son palmarès validé ; les pages de l'équipe restent en français. Rien n'est servi en anglais tant que `RUNAX_LANGUES` est
    vide. Si l'anglais est servi, dire qui relit les textes (point 2.5) et qui, dans l'équipe, écrit en anglais les
    décisions de modération adressées aux personnes qui reçoivent leurs courriels en anglais
    (`docs/procedures/moderation.md`, section 4). `docs/a-confirmer.md`, point 7.
@@ -80,8 +79,8 @@ entreprises).
    - les pages : `lib/contenu/*-en.ts` et `lib/i18n/textes/` ;
    - les libellés et les messages des formulaires : `messages/en.json` ;
    - les règles, raisons, états et noms affichés : `lib/domain/` (`moderation.ts`, `communaute.ts`, `coaching.ts`,
-     `consentements.ts`, `conservation.ts`, `videotheque.ts`, `sorties.ts`, `intervalles.ts`, `riegel.ts`, `plan.ts`,
-     `age.ts`) et `lib/navigation.ts`.
+     `consentements.ts`, `conservation.ts`, `messages-coach.ts`, `pilotage.ts`, `recuperation.ts`, `academie.ts`,
+     `videotheque.ts`, `sorties.ts`, `intervalles.ts`, `riegel.ts`, `plan.ts`, `age.ts`) et `lib/navigation.ts`.
 
    Les pages légales et les textes des accords (`lib/contenu/legal-en.ts`, `lib/domain/consentements.ts`) sont à faire
    relire par le juriste avant d'ouvrir l'inscription en anglais, avec la question de la langue des conditions
@@ -142,7 +141,10 @@ commentaires : `.env.example`.
 
 ### 4.3 Base et tâches
 
-1. `npm run db:migrer`, puis `npm run db:migrer -- --verifier` (`docs/deploiement.md`, « Base PostgreSQL »).
+1. `npm run db:migrer`, puis `npm run db:migrer -- --verifier` (`docs/deploiement.md`, « Base PostgreSQL »). La
+   migration 0020 efface les bilans de récupération, les alertes de santé et les messages automatiques gardés sans
+   accord : une base neuve n'en a pas ; sur une base déjà utilisée, vérifier d'abord la sauvegarde
+   (`docs/sauvegardes.md`, « Avant une migration »).
 2. Planifier chez l'hébergeur : `npm run sauvegarde:creer` chaque jour, `npm run sauvegarde:controler -- --alerter`
    chaque heure, la copie vers le stockage externe ; surveiller les codes de sortie (`docs/sauvegardes.md`).
 3. Régler la garde des journaux du serveur à 35 jours au moins, ou leur export quotidien vers le stockage externe : ils
@@ -188,7 +190,8 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
    verrouillé. Un GPS simulé ne vaut pas cet essai.
 8. **Outils de l'équipe** : chaque adresse de `RUNAX_ADMIN_EMAILS` crée son compte, confirme son adresse par le lien
    reçu et voit alors l'administration (sans adresse confirmée, aucun droit d'équipe) ; un compte
-   de test est supprimé depuis Administration › Comptes et l'entrée apparaît au journal des décisions ;
+   de test est supprimé depuis Administration › Comptes et l'entrée apparaît au journal des décisions ; un fil de test
+   ouvert depuis Administration › Messages y apparaît aussi ;
    `npm run sessions:revoquer -- --toutes` déconnecte bien tout le monde (`docs/procedures/`).
 9. **Dépendances** : `npm audit --omit=dev` juste avant l'ouverture ; mettre à jour toute dépendance touchée par une
    vulnérabilité connue avant d'ouvrir. Mesure locale le 22 décembre 2026 : aucune vulnérabilité connue, dépendances

@@ -2862,3 +2862,76 @@ parties, chacune vérifiée, pour qu'un arrêt en route ne fasse plus rien perdr
 - **EFVP** : premier brouillon (`efvp.fr.md`, `pia.en.md`), qui reste à compléter, faire relire et signer.
 - **Point trouvé** : le secret du second facteur est gardé tel quel dans la base (les codes de secours sont en
   empreinte). Les textes le disent ainsi ; le chiffrer avec une clé gardée hors de la base est noté comme point ouvert.
+
+## Protection des données : corrections après relecture (23 décembre 2026)
+
+L'étape #140 a été relue contre le plan de reprise. Chaque correction part d'un test qui échouait. Les choix de la
+section « Protection des données » restent les mêmes ; ceci règle ce qu'elle laissait passer.
+
+### Clubs : une seule règle de visibilité, un verrou
+
+- **Choix** : `estOuvert` (`lib/serveur/social.ts`) dit seule ce qu'une personne voit, rejoint ou signale. Après un
+  blocage, une personne déjà inscrite garde la page : c'est là qu'elle peut partir. Quitter un club retire aussi de ses
+  challenges réservés. Un club masqué par l'équipe part avec le compte de son créateur, au lieu d'être confié à un
+  membre. Adhésions, départs et inscriptions verrouillent le club d'abord, et la suppression d'un compte verrouille ses
+  clubs avant le compte.
+- **Raison** : deux départs simultanés pouvaient laisser un club sans personne, une inscription pouvait passer pendant
+  un départ, et un contenu retiré pour une infraction pouvait être remis à quelqu'un d'autre.
+
+### Fils : l'équipe passe par ses propres fonctions
+
+- **Choix** : `filPour` et `envoyerMessage` ne connaissent que l'athlète et son coach. L'équipe passe par
+  `filPourEquipe` et `envoyerMessageEquipe`, qui n'ouvrent qu'un suivi accepté et inscrivent chaque accès au journal.
+  Le titre d'un fil donne maintenant le pseudo de la personne à qui l'on écrit.
+- **Raison** : une personne de l'équipe qui est aussi coach pouvait ouvrir, sans trace, le fil d'un suivi que l'athlète
+  n'avait pas accepté.
+
+### Alertes de santé : le mot « douleur » compte aussi
+
+- **Choix** : cinq codes touchent la santé (`CODES_ALERTE_SANTE`) : quatre viennent des bilans, et `mots-cles`, d'un mot
+  comme « douleur » dans le ressenti ou les notes d'une sortie. Aucune de ces alertes n'est calculée sans l'accord
+  « recuperation » à la version actuelle de son texte ; le retrait les efface toutes. Un accord donné sur un texte plus
+  ancien suffit pour garder et relire l'existant, pas pour en ajouter.
+- **Texte de l'accord** : il dit d'où viennent ces alertes, et que l'équipe peut ouvrir le fil où une alerte confirmée
+  est citée. Il passe à la version `2026-12-24`, comme la politique : chaque compte relit les deux.
+- **Raison** : un coach recevait une alerte sur une douleur sans que l'athlète ait donné d'accord, et ni l'accord, ni la
+  politique, ni la liste lue avant d'accepter un suivi ne le disaient.
+- **Limite** : ces mots sont cherchés en français seulement. « pain » est aussi un mot français : une liste anglaise
+  ouvrirait des alertes à tort (`docs/a-confirmer.md`).
+
+- **Textes** : la règle pour les mineurs disait à tort que le coach voit le profil de coureur ; elle suit maintenant la
+  même liste. « Aucun profilage » devient « aucun profilage publicitaire », et les alertes sont décrites comme des calculs
+  automatiques : le juriste dira si la loi y voit un profilage (`docs/a-confirmer.md`). La page Confidentialité dit aussi
+  ce qu'un classement montre et ce que devient un club à la suppression du compte.
+
+### Alertes décidées, suivi terminé, compte en échec
+
+- Une alerte décidée aujourd'hui ne se rouvre pas le même jour, même si elle datait de la veille. À la fin du suivi, une
+  alerte qui attendait le coach redevient « détectée ». Un compte en échec n'arrête plus la tâche planifiée pour les
+  suivants ; son erreur est signalée à la fin du tour.
+
+### Migration 0020
+
+- **Choix** : `db/migrations/0020_suite_protection_donnees.sql` efface, pour toute personne sans accord « recuperation »
+  actif, les bilans, les alertes de santé et les messages automatiques qui les citent. Elle retire aussi les inscriptions
+  à un challenge réservé de personnes qui ne sont pas du club. Le fichier JSON suit la même règle à chaque lecture
+  (`reprendreAncienFichier`, `lib/serveur/modele.ts`), dans l'application comme dans l'outil de migration des données.
+- **Raison** : ces bilans ont été gardés avant que l'accord existe. Sans accord exprès, ils n'ont pas à l'être (Loi 25,
+  art. 12 ; RGPD, art. 9). La migration 0019, déjà poussée, ne se modifie plus.
+- **Écarté** : garder ces données et demander l'accord après coup.
+- **Retour arrière** : ce qui est effacé ne revient qu'avec la sauvegarde prise avant la migration
+  (`docs/sauvegardes.md`, « Avant une migration »). D'après ce dépôt, aucune donnée réelle n'est concernée ; un aperçu
+  hébergé qui lance ses migrations à la construction appliquerait celle-ci (`docs/plan-de-fusion.md`, section 5).
+
+### Lectures plus courtes
+
+- Un classement ne lit que des distances partagées (`distancesPartagees`), jamais le titre ni les notes d'une sortie. La
+  tâche planifiée choisit les comptes à actualiser en une requête (`aActualiser`), et les listes comme l'export des
+  clubs, challenges et événements se font en un nombre fixe de requêtes.
+
+### Contrôle
+
+- `tests/partages/protection-donnees.ts`, joué sur le fichier et sur PostgreSQL ; `tests/unit/actions-messages.test.ts`.
+- Parcours navigateur : l'accord, le bilan puis le retrait ; un fil entre une athlète, son coach et l'équipe, jusqu'à la
+  fin du suivi. Le premier a montré que la confirmation de l'accord disparaissait aussitôt sur Mon espace : elle reste
+  maintenant au-dessus du bilan.

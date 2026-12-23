@@ -15,6 +15,7 @@
 import type { EvenementAudit } from '@/lib/domain/audit';
 import type { TypeConsentement } from '@/lib/domain/consentements';
 import type { TypeCibleDecision } from '@/lib/domain/moderation';
+import type { SortieClassement } from '@/lib/domain/social';
 import type {
   AbonnementStocke,
   AffectationStockee,
@@ -234,6 +235,11 @@ export interface DepotSorties {
   deAuteur(auteurId: string): Promise<SortieStockee[]>;
   /** Sorties partagées avec les membres et non masquées : les seules qui peuvent entrer dans le fil. */
   partagees(): Promise<SortieStockee[]>;
+  /**
+   * Pour un classement : distances des sorties partagées et non masquées de ces personnes, entre deux dates comprises.
+   * Jamais une sortie Strava, ni un titre, ni des notes : le classement n'a pas à lire les journaux.
+   */
+  distancesPartagees(auteurIds: readonly string[], debut: string, fin: string): Promise<SortieClassement[]>;
   /** Sorties qui portent au moins un commentaire de cette personne, quel que soit leur auteur. */
   commenteesPar(usagerId: string): Promise<SortieStockee[]>;
   /** Sorties saluées par cette personne. */
@@ -445,6 +451,11 @@ export interface DepotSyntheses {
   de(usagerId: string, fin: string): Promise<SyntheseHebdoStockee | null>;
   deUsager(usagerId: string): Promise<SyntheseHebdoStockee[]>;
   enregistrer(synthese: SyntheseHebdoStockee): Promise<void>;
+  /**
+   * Comptes que la tâche planifiée recalcule : un suivi actif ou un rappel demandé, et aucune synthèse calculée après
+   * `depuis`. Ceux qui n'en ont jamais eu d'abord, puis les plus anciennes ; `limite` au plus.
+   */
+  aActualiser(depuis: Date, limite: number): Promise<string[]>;
   /** Retire les synthèses calculées avant cet instant (durée de conservation). Renvoie leur nombre. */
   purgerAvant(avant: Date): Promise<number>;
   supprimerDe(usagerId: string): Promise<void>;
@@ -463,6 +474,8 @@ export interface DepotAlertesSuivi {
     motifDecision?: string | null,
   ): Promise<boolean>;
   promouvoir(id: string): Promise<void>;
+  /** Alertes « à valider par le coach » redevenues « détectées » : plus aucun suivi n'est actif. */
+  rendreDetectees(athleteId: string): Promise<void>;
   /** Retire les alertes de ces codes pour cette personne (retrait de l'accord « recuperation »). */
   supprimerCodes(athleteId: string, codes: readonly string[]): Promise<void>;
   /** Retire les alertes détectées avant cet instant (durée de conservation). Renvoie leur nombre. */
@@ -472,7 +485,6 @@ export interface DepotAlertesSuivi {
 
 export interface DepotPreferencesRappels {
   de(usagerId: string): Promise<PreferenceRappelStockee | null>;
-  actives(): Promise<PreferenceRappelStockee[]>;
   enregistrer(preference: PreferenceRappelStockee): Promise<void>;
   supprimerDe(usagerId: string): Promise<void>;
 }
@@ -486,13 +498,15 @@ export interface DepotBilans {
 
 export interface DepotSocial {
   clubs(): Promise<import('../modele').ClubStocke[]>;
-  club(id: string): Promise<import('../modele').ClubStocke | null>;
+  club(id: string, options?: OptionsLecture): Promise<import('../modele').ClubStocke | null>;
   insererClub(club: import('../modele').ClubStocke): Promise<void>;
   masquerClub(id: string, masque: boolean): Promise<void>;
   membres(clubId: string): Promise<import('../modele').MembreClubStocke[]>;
   membre(clubId: string, usagerId: string): Promise<import('../modele').MembreClubStocke | null>;
   ajouterMembre(membre: import('../modele').MembreClubStocke): Promise<void>;
   retirerMembre(clubId: string, usagerId: string): Promise<void>;
+  /** Retire cette personne des challenges réservés à ce club. */
+  retirerParticipationsDuClub(clubId: string, usagerId: string): Promise<void>;
   /** Adhésions de cette personne, dans l'ordre d'ajout. */
   clubsDuMembre(usagerId: string): Promise<import('../modele').MembreClubStocke[]>;
   /** Le club passe à ce membre : il en devient le créateur et un administrateur. */
@@ -514,17 +528,21 @@ export interface DepotSocial {
   /** Retire l'événement et ses inscriptions. */
   supprimerEvenement(evenementId: string): Promise<void>;
   challenges(): Promise<import('../modele').ChallengeStocke[]>;
-  challenge(id: string): Promise<import('../modele').ChallengeStocke | null>;
+  challenge(id: string, options?: OptionsLecture): Promise<import('../modele').ChallengeStocke | null>;
   insererChallenge(challenge: import('../modele').ChallengeStocke): Promise<void>;
   masquerChallenge(id: string, masque: boolean): Promise<void>;
   participantsChallenge(challengeId: string): Promise<import('../modele').ParticipantChallengeStocke[]>;
+  /** Participations de cette personne, dans l'ordre d'ajout. */
+  participationsChallengesDe(usagerId: string): Promise<import('../modele').ParticipantChallengeStocke[]>;
   ajouterParticipantChallenge(participant: import('../modele').ParticipantChallengeStocke): Promise<void>;
   retirerParticipantChallenge(challengeId: string, usagerId: string): Promise<void>;
   evenements(): Promise<import('../modele').EvenementSportifStocke[]>;
-  evenement(id: string): Promise<import('../modele').EvenementSportifStocke | null>;
+  evenement(id: string, options?: OptionsLecture): Promise<import('../modele').EvenementSportifStocke | null>;
   insererEvenement(evenement: import('../modele').EvenementSportifStocke): Promise<void>;
   masquerEvenement(id: string, masque: boolean): Promise<void>;
   participantsEvenement(evenementId: string): Promise<import('../modele').ParticipantEvenementStocke[]>;
+  /** Inscriptions de cette personne, dans l'ordre d'ajout. */
+  participationsEvenementsDe(usagerId: string): Promise<import('../modele').ParticipantEvenementStocke[]>;
   ajouterParticipantEvenement(participant: import('../modele').ParticipantEvenementStocke): Promise<void>;
   retirerParticipantEvenement(evenementId: string, usagerId: string): Promise<void>;
   supprimerDe(usagerId: string): Promise<void>;

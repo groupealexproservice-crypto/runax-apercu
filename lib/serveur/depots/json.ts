@@ -250,6 +250,12 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
       async partagees() {
         return d.sorties.filter((s) => s.partage === 'membres' && !s.masquee).map(copie);
       },
+      async distancesPartagees(auteurIds, debut, fin) {
+        return d.sorties
+          .filter((s) => s.partage === 'membres' && !s.masquee && s.origine !== 'strava')
+          .filter((s) => auteurIds.includes(s.auteurId) && s.date >= debut && s.date <= fin)
+          .map(({ auteurId, date, distanceM, partage, masquee }) => ({ auteurId, date, distanceM, partage, masquee }));
+      },
       async commenteesPar(usagerId) {
         return d.sorties.filter((s) => s.commentaires.some((c) => c.auteurId === usagerId)).map(copie);
       },
@@ -1026,6 +1032,23 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         else liste.push(copie(synthese));
         d.synthesesHebdo = liste;
       },
+      async aActualiser(depuis, limite) {
+        const suivis = new Set([
+          ...(d.affectations ?? []).filter((a) => a.statut === 'active').map((a) => a.athleteId),
+          ...(d.preferencesRappels ?? []).filter((p) => p.actif).map((p) => p.usagerId),
+        ]);
+        const derniers = new Map<string, number>();
+        for (const { usagerId, calculeLe } of d.synthesesHebdo ?? []) {
+          derniers.set(usagerId, Math.max(derniers.get(usagerId) ?? 0, Date.parse(calculeLe)));
+        }
+        const dernier = (id: string) => derniers.get(id) ?? 0;
+        // Le tri garde l'ordre des comptes à date égale, comme la base.
+        return d.usagers
+          .map((u) => u.id)
+          .filter((id) => suivis.has(id) && dernier(id) <= depuis.getTime())
+          .sort((a, b) => dernier(a) - dernier(b))
+          .slice(0, limite);
+      },
       async purgerAvant(avant) {
         const liste = d.synthesesHebdo ?? [];
         d.synthesesHebdo = liste.filter((s) => Date.parse(s.calculeLe) >= avant.getTime());
@@ -1073,6 +1096,11 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         const alerte = (d.alertesSuivi ?? []).find((a) => a.id === id);
         if (alerte?.statut === 'detectee') alerte.statut = 'a_valider_coach';
       },
+      async rendreDetectees(athleteId) {
+        for (const alerte of d.alertesSuivi ?? []) {
+          if (alerte.athleteId === athleteId && alerte.statut === 'a_valider_coach') alerte.statut = 'detectee';
+        }
+      },
       async supprimerCodes(athleteId, codes) {
         d.alertesSuivi = (d.alertesSuivi ?? []).filter((a) => !(a.athleteId === athleteId && codes.includes(a.code)));
       },
@@ -1089,9 +1117,6 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
     preferencesRappels: {
       async de(usagerId) {
         return copieOuNull((d.preferencesRappels ?? []).find((p) => p.usagerId === usagerId));
-      },
-      async actives() {
-        return (d.preferencesRappels ?? []).filter((p) => p.actif).map(copie);
       },
       async enregistrer(preference) {
         const liste = d.preferencesRappels ?? [];
@@ -1202,6 +1227,12 @@ function depotSocialJson(d: Donnees): Depots['social'] {
         (membre) => !(membre.clubId === clubId && membre.usagerId === usagerId),
       );
     },
+    async retirerParticipationsDuClub(clubId, usagerId) {
+      const duClub = new Set((d.challenges ?? []).filter((item) => item.clubId === clubId).map((item) => item.id));
+      d.challengeParticipants = (d.challengeParticipants ?? []).filter(
+        (item) => !(item.usagerId === usagerId && duClub.has(item.challengeId)),
+      );
+    },
     async clubsDuMembre(usagerId) {
       return (d.clubMembres ?? []).filter((membre) => membre.usagerId === usagerId).map(copie);
     },
@@ -1259,6 +1290,9 @@ function depotSocialJson(d: Donnees): Depots['social'] {
     async participantsChallenge(challengeId) {
       return (d.challengeParticipants ?? []).filter((item) => item.challengeId === challengeId).map(copie);
     },
+    async participationsChallengesDe(usagerId) {
+      return (d.challengeParticipants ?? []).filter((item) => item.usagerId === usagerId).map(copie);
+    },
     async ajouterParticipantChallenge(participant) {
       const liste = d.challengeParticipants ?? [];
       if (
@@ -1292,6 +1326,9 @@ function depotSocialJson(d: Donnees): Depots['social'] {
     },
     async participantsEvenement(evenementId) {
       return (d.evenementParticipants ?? []).filter((item) => item.evenementId === evenementId).map(copie);
+    },
+    async participationsEvenementsDe(usagerId) {
+      return (d.evenementParticipants ?? []).filter((item) => item.usagerId === usagerId).map(copie);
     },
     async ajouterParticipantEvenement(participant) {
       const liste = d.evenementParticipants ?? [];

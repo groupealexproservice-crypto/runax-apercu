@@ -1473,7 +1473,9 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(principal.getByText('No consent.', { exact: true })).toBeVisible();
       await expect(principal.getByText('No specific consent yet.', { exact: true })).toBeVisible();
       await expect(
-        principal.getByText('No health data: heart rate is never shown to members or coaches.', { exact: true }),
+        principal.getByText('No health data: not your heart rate, your recovery check-ins or your alerts.', {
+          exact: true,
+        }),
       ).toBeVisible();
       // Le téléchargement passe par la même route dans les deux langues ; la politique s'ouvre en anglais.
       const telecharger = principal.getByRole('link', { name: 'Download my data (JSON)', exact: true });

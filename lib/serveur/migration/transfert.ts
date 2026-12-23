@@ -19,7 +19,7 @@ import { etatBasePostgres } from '../demarrage';
 import { depotsSurDonnees } from '../depots/json';
 import { depotsSurClient, lireToutesLesDonnees } from '../depots/postgres';
 import type { Depots } from '../depots/types';
-import { rangerSignalementsSociaux, type Donnees } from '../modele';
+import { reprendreAncienFichier, type Donnees } from '../modele';
 import { creerMagasin, NOM_FICHIER } from '../stockage';
 import { analyserDonnees, type RapportAnalyse } from './analyse';
 import { calculerEmpreintes, collectionsDifferentes, type Empreintes } from './empreinte';
@@ -304,17 +304,16 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
       | 'consentements'
       | 'alertesSuivi'
       | 'abonnements'
-      | 'profils'
-      | 'messagesCoach',
+      | 'profils',
   ): Record<string, unknown>[] => {
     const liste = (brut as Record<string, unknown> | null)?.[cle];
     return Array.isArray(liste)
       ? liste.filter((e): e is Record<string, unknown> => e !== null && typeof e === 'object' && !Array.isArray(e))
       : [];
   };
-  // Signalements sociaux d'avant la migration 0019 : rangés avec les autres, comme dans la base.
+  // Fichier d'avant les migrations 0019 et 0020 : ce qu'elles font à la base, comme l'application le fait au fichier.
   if (brut !== null && typeof brut === 'object' && !Array.isArray(brut)) {
-    rangerSignalementsSociaux(brut as Record<string, unknown>);
+    reprendreAncienFichier(brut as Record<string, unknown>);
   }
   for (const champs of objets('usagers')) {
     if (!('courrielVerifieLe' in champs)) champs.courrielVerifieLe = null;
@@ -342,9 +341,6 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   }
   for (const champs of objets('consentements')) {
     if (!('langue' in champs)) champs.langue = 'fr';
-  }
-  for (const champs of objets('messagesCoach')) {
-    if (!('alerteCode' in champs)) champs.alerteCode = null;
   }
   for (const champs of objets('alertesSuivi')) {
     if (!('motifDecision' in champs)) champs.motifDecision = null;

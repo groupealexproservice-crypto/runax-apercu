@@ -13,7 +13,7 @@ import { semainesDe } from '@/lib/domain/fenetres';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
 import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
 import { formaterDureeSommeil, libelleSommeil } from '@/lib/domain/recuperation';
-import { dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
+import { dateDuJour, formaterDateHeure, formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
@@ -58,6 +58,7 @@ export default async function Page() {
   const bilans = await bilansDe(usager.id);
   const accords = await consentementsDe(usager.id);
   const accordRecuperation = accordActif(accords, 'recuperation');
+  const accordAJour = accordEnCours(accords, 'recuperation') !== null;
 
   const masques = enVigueur.filter((x) => x.contenu.type !== 'membre').length;
   const surProfil = enVigueur.length - masques;
@@ -217,15 +218,12 @@ export default async function Page() {
                 {bilanDuJour.note !== null ? <li className="texte-libre">{bilanDuJour.note}</li> : null}
               </ul>
             ) : null}
-            {accordRecuperation ? (
-              <FormulaireBilan bilan={bilanDuJour} />
-            ) : (
-              <AccordRecuperation
-                accordeLe={null}
-                aJour={accordEnCours(accords, 'recuperation') !== null}
-                bilansGardes={0}
-              />
-            )}
+            <AccordRecuperation
+              accordeLe={accordRecuperation ? formaterDateHeure(accordRecuperation.accordeLe, langue) : null}
+              aJour={accordAJour}
+              bilansGardes={bilans.length}
+              suite={<FormulaireBilan bilan={bilanDuJour} />}
+            />
             <p className="small">
               {remplir(t.bilan.resumeSommeil, { texte: libelleSommeil(bilans, aujourdhui, langue) })}
             </p>

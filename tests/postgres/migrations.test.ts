@@ -67,6 +67,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0017_social.sql',
   '0018_langue_consentements.sql',
   '0019_protection_donnees.sql',
+  '0020_suite_protection_donnees.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */
@@ -82,6 +83,12 @@ async function dossierAvecMigrationsDuDepot(): Promise<string> {
     await copyFile(path.join(DOSSIER_MIGRATIONS, migration.nom), path.join(dossier, migration.nom));
   }
   return dossier;
+}
+
+/** Laisse dans le dossier d'essai les seules migrations d'avant celle-ci : la base d'avant, sans trou de numérotation. */
+async function garderAvant(migration: string): Promise<void> {
+  const suivantes = MIGRATIONS_DU_DEPOT.filter((nom) => nom >= migration);
+  await Promise.all(suivantes.map((nom) => rm(path.join(dossierEssai, nom))));
 }
 
 beforeEach(async () => {
@@ -160,9 +167,7 @@ decrireSiPostgres('migrations sur PostgreSQL', () => {
     try {
       // La base d'avant : les migrations jusqu'à la 0017, avec un accord donné et un accord retiré.
       const migration = '0018_langue_consentements.sql';
-      await rm(path.join(dossierEssai, migration));
-      // Les migrations suivantes aussi : la numérotation ne doit pas s'interrompre.
-      await rm(path.join(dossierEssai, '0019_protection_donnees.sql'));
+      await garderAvant(migration);
       await appliquerMigrations(client, { dossier: dossierEssai });
       await client.query(
         `INSERT INTO usagers (id, pseudo, pseudo_normalise, courriel, mot_de_passe, profil_public, biographie, cree_le,
@@ -204,7 +209,7 @@ decrireSiPostgres('migrations sur PostgreSQL', () => {
       // La base d'avant : les migrations jusqu'à la 0018, avec un club, un signalement social ouvert, un fermé sur un
       // événement disparu, et une alerte validée avec son message automatique.
       const migration = '0019_protection_donnees.sql';
-      await rm(path.join(dossierEssai, migration));
+      await garderAvant(migration);
       await appliquerMigrations(client, { dossier: dossierEssai });
       const cree = '2026-12-12T15:00:00.000Z';
       for (const id of ['athlete', 'coach']) {
@@ -290,6 +295,107 @@ decrireSiPostgres('migrations sur PostgreSQL', () => {
          VALUES ('k1', 'athlete', 'recuperation', '2026-12-23', $1, 'fr')`,
         [valide],
       );
+    } finally {
+      client.release();
+    }
+  });
+
+  it('la migration 0020 efface les données de santé gardées sans accord et les inscriptions restées après un départ', async () => {
+    const client = await base.pool.connect();
+    try {
+      const migration = '0020_suite_protection_donnees.sql';
+      await garderAvant(migration);
+      await appliquerMigrations(client, { dossier: dossierEssai });
+      const cree = '2026-12-12T15:00:00.000Z';
+      const retire = '2026-12-14T15:00:00.000Z';
+      for (const id of ['avec', 'sans', 'retire', 'coach']) {
+        await client.query(
+          `INSERT INTO usagers (id, pseudo, pseudo_normalise, courriel, mot_de_passe, profil_public, biographie, cree_le,
+             politique_version, consentement_le, pays, age_minimum)
+           VALUES ($1, $2, $2, $3, 'non-utilisé', false, '', $4, '2026-12-12', $4, 'CA-QC', 14)`,
+          [id, `test-${id}`, `${id}@example.test`, cree],
+        );
+      }
+      // Un accord d'un autre type ne couvre rien ici ; un accord retiré non plus.
+      await client.query(
+        `INSERT INTO consentements (id, usager_id, type_consentement, version, accorde_le, retire_le, langue)
+         VALUES ('k1', 'avec', 'recuperation', '2026-12-23', $1, NULL, 'fr'),
+                ('k2', 'sans', 'sante', '2026-12-22', $1, NULL, 'fr'),
+                ('k3', 'retire', 'recuperation', '2026-12-23', $1, $2, 'fr')`,
+        [cree, retire],
+      );
+      for (const id of ['avec', 'sans', 'retire']) {
+        await client.query(
+          `INSERT INTO bilans_recuperation (athlete_id, date_bilan, fatigue, saisi_le) VALUES ($1, '2026-12-12', 3, $2)`,
+          [id, cree],
+        );
+        for (const code of ['mots-cles', 'fatigue-elevee', 'charge-hausse']) {
+          await client.query(
+            `INSERT INTO alertes_suivi (id, athlete_id, code, statut, fenetre_fin, detail, detectee_le)
+             VALUES ($1, $2, $3, 'detectee', '2026-12-12', 'Alerte de test.', $4)`,
+            [`${id}-${code}`, id, code, cree],
+          );
+          await client.query(
+            `INSERT INTO messages_coach (id, athlete_id, coach_id, auteur_id, texte, cree_le, alerte_code)
+             VALUES ($1, $2, 'coach', 'coach', 'Message automatique de test.', $4, $3)`,
+            [`${id}-${code}`, id, code, cree],
+          );
+        }
+        await client.query(
+          `INSERT INTO messages_coach (id, athlete_id, coach_id, auteur_id, texte, cree_le)
+           VALUES ($1, $2, 'coach', $2, 'Message écrit.', $3)`,
+          [`${id}-ecrit`, id, cree],
+        );
+      }
+      // « sans » a quitté le club avant la correction : son inscription au challenge réservé est restée.
+      await client.query(
+        `INSERT INTO clubs (id, nom, description, createur_id, cree_le) VALUES ('club', 'Club test', '', 'coach', $1)`,
+        [cree],
+      );
+      await client.query(
+        `INSERT INTO club_membres (club_id, usager_id, role, rejoint_le)
+         VALUES ('club', 'coach', 'admin', $1), ('club', 'avec', 'membre', $1)`,
+        [cree],
+      );
+      await client.query(
+        `INSERT INTO challenges (id, club_id, titre, description, debut, fin, createur_id, cree_le)
+         VALUES ('reserve', 'club', 'Challenge du club', '', '2026-12-01', '2026-12-31', 'coach', $1),
+                ('libre', NULL, 'Challenge libre', '', '2026-12-01', '2026-12-31', 'coach', $1)`,
+        [cree],
+      );
+      await client.query(
+        `INSERT INTO challenge_participants (challenge_id, usager_id, rejoint_le)
+         VALUES ('reserve', 'avec', $1), ('reserve', 'sans', $1), ('libre', 'sans', $1)`,
+        [cree],
+      );
+
+      await copyFile(path.join(DOSSIER_MIGRATIONS, migration), path.join(dossierEssai, migration));
+      expect(await appliquerMigrations(client, { dossier: dossierEssai })).toMatchObject({ appliquees: [migration] });
+
+      const ids = async (requete: string) => (await client.query<{ id: string }>(requete)).rows.map((r) => r.id);
+      expect(await ids('SELECT athlete_id AS id FROM bilans_recuperation')).toEqual(['avec']);
+      expect(await ids('SELECT id FROM alertes_suivi ORDER BY id')).toEqual([
+        'avec-charge-hausse',
+        'avec-fatigue-elevee',
+        'avec-mots-cles',
+        'retire-charge-hausse',
+        'sans-charge-hausse',
+      ]);
+      expect(await ids('SELECT id FROM messages_coach ORDER BY id')).toEqual([
+        'avec-charge-hausse',
+        'avec-ecrit',
+        'avec-fatigue-elevee',
+        'avec-mots-cles',
+        'retire-charge-hausse',
+        'retire-ecrit',
+        'sans-charge-hausse',
+        'sans-ecrit',
+      ]);
+      expect(
+        await ids(
+          `SELECT challenge_id || ' ' || usager_id AS id FROM challenge_participants ORDER BY challenge_id, usager_id`,
+        ),
+      ).toEqual(['libre sans', 'reserve avec']);
     } finally {
       client.release();
     }

@@ -5,10 +5,11 @@
  *   RGPD (article 9) et renseignement sensible au sens de la Loi 25 : accord exprès, distinct, libre et retirable.
  *   Sans cet accord, rien n'est gardé ; au retrait, les valeurs déjà gardées sont effacées.
  * - « avertissement-coaching » : l'athlète a lu l'avertissement de responsabilité avant d'accepter un coach.
- * - « recuperation » (migration 0019) : garder les bilans de récupération (fatigue, sommeil, note) et en tirer des
- *   alertes de santé. Donnée de santé, comme la fréquence cardiaque : sans cet accord, aucun bilan n'est gardé et aucune
- *   alerte de récupération n'est calculée ; au retrait, les bilans, ces alertes et les messages automatiques qui les
- *   citent sont effacés. Le coach ne voit que la durée moyenne du sommeil et les alertes.
+ * - « recuperation » (migration 0019) : garder les bilans de récupération (fatigue, sommeil, note) et calculer des
+ *   alertes de santé, tirées de ces bilans ou de mots comme « douleur » dans les notes d'une sortie. Donnée de santé,
+ *   comme la fréquence cardiaque : sans cet accord, aucun bilan n'est gardé et aucune de ces alertes n'est calculée ; au
+ *   retrait, les bilans, ces alertes et les messages automatiques qui les citent sont effacés. Le coach ne voit que la
+ *   durée moyenne du sommeil et les alertes.
  *
  * Chaque accord est horodaté et lié à la version du texte lu, et à sa langue. Un nouveau texte (nouvelle version)
  * demande un nouvel accord. Fonctions pures.
@@ -66,15 +67,15 @@ export const TEXTES_CONSENTEMENT: Readonly<Record<TypeConsentement, TexteConsent
     },
   },
   recuperation: {
-    version: '2026-12-23',
+    version: '2026-12-24',
     textes: {
       fr: {
         titre: 'Bilans de récupération et alertes de santé',
-        texte: `J’accepte que ${MARQUE} garde mes bilans de récupération (fatigue, durée et qualité du sommeil, note) et en tire des alertes de récupération. Ce sont des données de santé. Si un coach me suit, il voit seulement la durée moyenne de mon sommeil et ces alertes, jamais mes réponses ni ma note. Ni les autres membres ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Ces alertes ne sont pas un diagnostic. Je peux retirer cet accord à tout moment : mes bilans, ces alertes et les messages automatiques qui les citent sont alors effacés.`,
+        texte: `J’accepte que ${MARQUE} garde mes bilans de récupération (fatigue, durée et qualité du sommeil, note) et en tire des alertes de santé, avec mes séances et avec des mots comme « douleur » ou « blessure » dans le ressenti ou les notes de mes sorties. Ce sont des données de santé. Si un coach me suit, il en voit seulement la durée moyenne de mon sommeil et ces alertes, jamais mes réponses ni mes notes. Quand il confirme une alerte, un message automatique la cite dans notre conversation, que l’équipe peut aussi ouvrir. Ni les autres membres ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Ces alertes ne sont pas un diagnostic. Je peux retirer cet accord à tout moment : mes bilans, ces alertes et les messages automatiques qui les citent sont alors effacés.`,
       },
       en: {
         titre: 'Recovery check-ins and health alerts',
-        texte: `I agree that ${MARQUE} keeps my recovery check-ins (fatigue, sleep duration and quality, note) and derives recovery alerts from them. This is health data. If a coach follows me, they see only my average sleep duration and these alerts, never my answers or my note. Neither other members nor the assistant see them, and they serve no other purpose. These alerts are not a diagnosis. I can withdraw this consent at any time: my check-ins, these alerts and the automatic messages that mention them are then erased.`,
+        texte: `I agree that ${MARQUE} keeps my recovery check-ins (fatigue, sleep duration and quality, note) and derives health alerts from them, together with my sessions and with French words such as “douleur” (pain) or “blessure” (injury) in the “How it felt” or “Notes” fields of my runs. This is health data. If a coach follows me, all they see of it is my average sleep duration and these alerts, never my answers or my notes. When they confirm an alert, an automatic message quotes it in our conversation, which the team can also open. Neither other members nor the assistant see them, and they serve no other purpose. These alerts are not a diagnosis. I can withdraw this consent at any time: my check-ins, these alerts and the automatic messages that mention them are then erased.`,
       },
     },
   },

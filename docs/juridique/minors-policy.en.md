@@ -96,11 +96,16 @@ the most protective for everyone:
 - no messaging between community members: visible exchanges are limited to comments on shared activities. A coaching
   thread exists only between an athlete and their assigned coach; the authorized team can read it. The thread takes
   neither photos nor videos;
-- blocking and reporting on every activity, comment and profile; moderation is done by people;
-- no advertising, no audience measurement, no profiling, no automatic recommendation;
-- heart rate is only kept with express consent, and it is only visible to the person;
-- after the athlete agrees, a coach sees the username, the programmes, the runner profile the athlete wrote, the load
-  alerts (perceived effort and duration) and that coaching thread. The coach does not see heart rate or position.
+- any member can be blocked; every activity, comment, profile, club, challenge and event can be reported; moderation is
+  done by people;
+- no advertising, no audience measurement, no advertising profiling, no automatic recommendation. Load and recovery
+  alerts are calculated automatically: they are guides, with no automated decision;
+- heart rate and recovery check-ins are only kept with an express consent for each; heart rate and the details of the
+  check-ins are only visible to the person;
+- after the athlete agrees, a coach sees the username, the programmes, the activities (even private ones, except those
+  from Strava), the route drawing if one was kept, the saved plans, the training alerts and that coaching thread; the
+  average sleep duration and the health alerts, only with the “recovery” consent. The coach does not see heart rate,
+  position, notes or the runner profile.
 
 ## 5. Still to be decided
 

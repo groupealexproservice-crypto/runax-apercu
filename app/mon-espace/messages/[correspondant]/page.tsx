@@ -6,6 +6,7 @@ import { PageHero } from '@/components/ui/PageHero';
 import { nomEquipe, texteMessageAutomatique } from '@/lib/domain/messages-coach';
 import { formaterJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
+import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesMessagesCoach } from '@/lib/i18n/textes/messages-coach';
@@ -33,13 +34,14 @@ export default async function Page({
   const langue = await langueDeLaRequete();
   const textes = textesMessagesCoach[langue];
   const t = textes.fil;
-  const fil = await filPour(usager.id, correspondant, usager.estAdmin);
+  const fil = await filPour(usager.id, correspondant);
   if (!fil) notFound();
+  const pseudo = usager.id === fil.athleteId ? fil.pseudos.coach : fil.pseudos.athlete;
   return (
     <>
       <PageHero
         kicker={t.kicker}
-        title={t.titre}
+        title={remplir(t.titre, { pseudo })}
         lead={t.lead}
         crumbs={[
           { href: '/', label: getT(langue)('nav.home') },

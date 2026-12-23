@@ -96,12 +96,16 @@ les plus protecteurs pour tous :
 - pas de messagerie entre membres de la communauté : les échanges visibles se limitent aux commentaires sur les
   sorties partagées. Un fil de suivi n'existe qu'entre un athlète et le coach qui lui est assigné ; l'équipe autorisée
   peut le lire. Ce fil n'accepte ni photo ni vidéo ;
-- blocage et signalement sur chaque sortie, commentaire et profil ; modération faite par des personnes ;
-- aucune publicité, aucune mesure d'audience, aucun profilage, aucune recommandation automatique ;
-- la fréquence cardiaque n'est gardée qu'avec un accord exprès, et elle n'est visible que par la personne ;
-- un coach, après l'accord de l'athlète, voit le pseudo, les programmes, le profil de coureur écrit par l'athlète,
-  les alertes de charge (effort ressenti et durée) et le fil de ce suivi. Il ne voit ni la fréquence cardiaque ni la
-  position.
+- blocage de chaque membre ; signalement de chaque sortie, commentaire, profil, club, challenge et événement ;
+  modération faite par des personnes ;
+- aucune publicité, aucune mesure d'audience, aucun profilage publicitaire, aucune recommandation automatique. Des
+  alertes de charge et de récupération sont calculées automatiquement : ce sont des repères, sans décision automatique ;
+- la fréquence cardiaque et les bilans de récupération ne sont gardés qu'avec un accord exprès pour chacun ; la fréquence
+  cardiaque et le détail des bilans ne sont visibles que par la personne ;
+- un coach, après l'accord de l'athlète, voit le pseudo, les programmes, les sorties (même privées, sauf celles de
+  Strava), le dessin du tracé s'il a été gardé, les plans enregistrés, les alertes d'entraînement et le fil de ce suivi ;
+  la durée moyenne du sommeil et les alertes de santé, seulement avec l'accord « récupération ». Il ne voit ni la
+  fréquence cardiaque, ni la position, ni les notes, ni le profil de coureur.
 
 ## 5. Ce qui reste à décider
 

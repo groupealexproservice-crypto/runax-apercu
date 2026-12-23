@@ -472,8 +472,8 @@
       "withdrawn": "Accord retiré. Les fréquences cardiaques gardées ont été effacées."
     },
     "recovery": {
-      "given": "Accord enregistré. Vos bilans de récupération seront gardés et pourront ouvrir des alertes de récupération.",
-      "withdrawn": "Accord retiré. Vos bilans, les alertes de récupération et les messages automatiques qui les citaient ont été effacés."
+      "given": "Accord enregistré. Vos bilans de récupération seront gardés et des alertes de santé pourront s’ouvrir.",
+      "withdrawn": "Accord retiré. Vos bilans, les alertes de santé et les messages automatiques qui les citaient ont été effacés."
     }
   },
   "coaching": {

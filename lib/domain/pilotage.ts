@@ -25,6 +25,19 @@ export const CODES_ALERTE = [
 ] as const;
 export type CodeAlerte = (typeof CODES_ALERTE)[number];
 
+/**
+ * Alertes de santé : elles viennent des bilans de récupération, ou de mots comme « douleur » dans les notes. Elles ne se
+ * calculent et ne se gardent qu'avec l'accord « recuperation » (lib/domain/consentements.ts). Les autres viennent des
+ * séances notées : durée, effort ressenti, jours sans séance.
+ */
+export const CODES_ALERTE_SANTE: readonly CodeAlerte[] = [
+  'mots-cles',
+  'fatigue-elevee',
+  'sommeil-bas',
+  'surcharge-combinee',
+  'fatigue-persistante',
+];
+
 export const STATUTS_ALERTE = [
   'detectee',
   'a_valider_coach',
@@ -141,7 +154,6 @@ export function signauxDeSuivi(
   return signaux;
 }
 
-/** Statut à l'écriture. Une douleur va tout de suite au coach. Les autres attendent qu'un suivi soit actif. */
 /**
  * Statut d'une nouvelle alerte : à valider par le coach seulement si un coach suit la personne ; sinon détectée, et
  * visible d'elle seule. Une alerte urgente (rouge) n'y change rien : sans coach, personne ne pourrait la valider.

@@ -63,8 +63,8 @@ describe('consentements', () => {
       'sante 2026-12-22 en': 'b99a2bafd0a95da137e2bcecf8cde3af2327c24c4bd8297f1a11de23bd17f5de',
       'avertissement-coaching 2026-12-22 fr': '14428ea4207daeb2c127be379702e56835cd1f1b71f0d2df83c875a5485a83a1',
       'avertissement-coaching 2026-12-22 en': '362937efc8a23ac02cc710307b1dc9b416823f6b8b3c3539658ae3e0db715a98',
-      'recuperation 2026-12-23 fr': 'e2d20975470f4983e73107cad3746866eb5e4c210a70beb3ef95ed60a3783764',
-      'recuperation 2026-12-23 en': '12654669dd40e861d5ee821a791e90025563b82d663358ffc30f1ad341c102a2',
+      'recuperation 2026-12-24 fr': '0cb94e9e4aeed3f5ed42fd6f6eda91cc1607dd2bf11e442c6fecba87b011082a',
+      'recuperation 2026-12-24 en': '5db4cb5bdb6f7fdd7795b3a74cbff0efa78d04080f5d32fbe76d51b24db713cb',
     });
   });
 

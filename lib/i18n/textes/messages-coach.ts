@@ -27,6 +27,7 @@ interface TextesMessagesCoach {
   fil: {
     metaTitre: string;
     kicker: string;
+    /** Marque « {pseudo} » : la personne à qui l'on écrit. */
     titre: string;
     lead: string;
     fil: string;
@@ -66,7 +67,7 @@ export const textesMessagesCoach = textesParLangue<TextesMessagesCoach>({
     fil: {
       metaTitre: 'Fil',
       kicker: 'Message direct',
-      titre: 'Fil de suivi',
+      titre: 'Fil avec {pseudo}',
       lead: 'Seules les personnes de cette affectation, ou l’équipe autorisée, lisent ces messages.',
       fil: 'Fil',
       aucunMessage: 'Aucun message pour l’instant.',
@@ -104,7 +105,7 @@ export const textesMessagesCoach = textesParLangue<TextesMessagesCoach>({
     fil: {
       metaTitre: 'Thread',
       kicker: 'Direct message',
-      titre: 'Coaching thread',
+      titre: 'Thread with {pseudo}',
       lead: 'Only the people in this assignment, or the authorised team, read these messages.',
       fil: 'Thread',
       aucunMessage: 'No message yet.',

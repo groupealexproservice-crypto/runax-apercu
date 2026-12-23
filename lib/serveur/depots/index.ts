@@ -11,7 +11,7 @@ import { creerStockageJson } from './json';
 import { creerPoolPostgres, creerStockagePostgres } from './postgres';
 import type { Depots, OptionsStockage, Stockage } from './types';
 
-export type { Depots, OptionsStockage, Stockage } from './types';
+export type { Depots, OptionsLecture, OptionsStockage, Stockage } from './types';
 export { ErreurConflit } from './types';
 
 let instance: Stockage | undefined;

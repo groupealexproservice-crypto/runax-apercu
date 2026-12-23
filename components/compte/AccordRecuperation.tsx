@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useId } from 'react';
+import { useActionState, useId, type ReactNode } from 'react';
 import { useLangue } from '@/components/i18n/Langue';
 import { ChampCase, MessageForm } from '@/components/ui/Champs';
 import { donnerAccordRecuperation, retirerAccordRecuperation } from '@/lib/actions/consentements';
@@ -12,12 +12,16 @@ import { typographierPour } from '@/lib/i18n/typographie';
 /**
  * Accord « recuperation » (bilans de récupération et alertes de santé, migration 0019), sur le modèle de l'accord
  * « sante » : texte complet dans la langue de la page, case à cocher, puis retrait possible à tout moment. Le retrait
- * efface les bilans, les alertes de récupération et les messages automatiques qui les citent.
+ * efface les bilans, les alertes de santé et les messages automatiques qui les citent.
+ *
+ * Sur Mon espace, `suite` (le bilan du jour) prend la place de l'accord une fois donné : le composant reste monté, et la
+ * réponse à la case cochée reste affichée au-dessus.
  */
 export function AccordRecuperation({
   accordeLe,
   aJour,
   bilansGardes,
+  suite,
 }: {
   /** Date et heure lisibles de l'accord actif, dans la langue de la page, ou null. */
   accordeLe: string | null;
@@ -25,6 +29,7 @@ export function AccordRecuperation({
   aJour: boolean;
   /** Nombre de bilans gardés. */
   bilansGardes: number;
+  suite?: ReactNode;
 }) {
   const id = useId();
   const langue = useLangue();
@@ -34,6 +39,14 @@ export function AccordRecuperation({
   const [etatRetrait, actionRetrait, retraitEnCours] = useActionState(retirerAccordRecuperation, {});
   const e = etatAccord.erreurs ?? {};
 
+  if (suite && accordeLe && aJour) {
+    return (
+      <>
+        <MessageForm etat={etatAccord} id={`${id}-message-accord`} />
+        {suite}
+      </>
+    );
+  }
   return (
     <div className="outil">
       <section className="callout" aria-labelledby={`${id}-texte`}>

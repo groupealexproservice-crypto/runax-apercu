@@ -32,6 +32,7 @@ Cette page distingue ce qui est construit en aperçu, ce qui reste à faire avan
 - Titres et zones de page : aucun niveau de titre sauté (vidéothèque, fil de la communauté, journal, plan d'exemple, plan enregistré) et aucune zone nommée deux fois (plan du site, conditions en anglais), pour les personnes qui se déplacent au lecteur d'écran. Rien ne change à l'écran. Chaque parcours navigateur contrôle maintenant aussi ces bonnes pratiques.
 - Bandeau de témoins : à la première visite, il paraît avec la page et ses boutons répondent aussitôt, au lieu d'attendre l'application (vers 3 s sur un téléphone simulé en 4G lente). Au clavier et au lecteur d'écran, la question vient avant la page, au lieu d'après. Le choix se garde comme avant, dans le navigateur seulement ; personne n'a à répondre de nouveau.
 - Écrans étroits : aucun texte, champ ni bouton coupé, jusqu'à 320 px de large, soit un écran d'ordinateur agrandi à 400 % ; 39 des 118 adresses relevées en avaient. Un titre français ne se coupe plus avant les deux-points. Chaque parcours navigateur contrôle maintenant aussi les coupures.
+- Protection des données des fonctions venues de l'autre version : accord exprès pour les bilans de récupération et les alertes de santé, un seul circuit de signalement et de décision (sorties, commentaires, profils, clubs, challenges, événements), clubs jamais laissés sans responsable, fils ouverts par l'équipe inscrits au journal, export complet, durées de conservation et limites de fréquence. Toutes ces pages existent maintenant dans les deux langues.
 
 ## Avant toute ouverture au public
 
@@ -51,7 +52,7 @@ Cette page distingue ce qui est construit en aperçu, ce qui reste à faire avan
 - **Application mobile** : aucune enveloppe mobile n'existe dans cette version. Le choix de la technologie et la publication dans un magasin d'applications restent à décider. Tant qu'une application n'est pas publiée, ne pas la présenter comme telle.
 - **Paiements** : intégration Stripe en mode test, webhook signé, puis production après validation.
 
-## Étape d'après : espace coach et défis
+## Étape d'après : espace coach et communauté
 
-- Espace coach (groupes, consignes, suivi), défis, fil d'activité enrichi.
+- Groupes d'athlètes et consignes communes dans l'espace coach, fil d'activité enrichi. Le suivi d'une personne, les clubs, les challenges et les événements existent déjà en aperçu.
 - Chaque nouvelle fonction sociale demande une EFVP et des tests de confidentialité avant ouverture.

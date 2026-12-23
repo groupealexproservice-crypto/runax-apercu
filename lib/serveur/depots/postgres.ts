@@ -44,7 +44,7 @@ import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0019';
+export const VERSION_SCHEMA = '0020';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -508,6 +508,16 @@ export function depotsSurClient(client: Client): Depots {
       parIds: (ids) => sortiesOu(client, 'id = ANY($1)', [[...ids]]),
       deAuteur: (auteurId) => sortiesOu(client, 'auteur_id = $1', [auteurId]),
       partagees: () => sortiesOu(client, "partage = 'membres' AND NOT masquee", []),
+      distancesPartagees: (auteurIds, debut, fin) =>
+        lignes(
+          client,
+          `SELECT auteur_id AS "auteurId", date_sortie::text AS date, distance_m AS "distanceM", partage, masquee
+           FROM sorties
+           WHERE auteur_id = ANY($1) AND date_sortie BETWEEN $2 AND $3
+             AND partage = 'membres' AND NOT masquee AND origine <> 'strava'
+           ORDER BY ordre`,
+          [[...auteurIds], debut, fin],
+        ),
       commenteesPar: (usagerId) =>
         sortiesOu(client, 'id IN (SELECT sortie_id FROM commentaires WHERE auteur_id = $1)', [usagerId]),
       salueesPar: (usagerId) =>
@@ -1448,6 +1458,24 @@ export function depotsSurClient(client: Client): Depots {
           [s.usagerId, s.fin, s.seancesRpe, s.charge, s.suffisant, s.calculeLe],
         );
       },
+      async aActualiser(depuis, limite) {
+        const comptes = await lignes<{ id: string }>(
+          client,
+          `WITH suivis AS (
+             SELECT athlete_id AS id FROM affectations WHERE statut = 'active'
+             UNION
+             SELECT usager_id FROM preferences_rappels WHERE actif
+           ), derniers AS (
+             SELECT suivis.id, (SELECT max(calcule_le) FROM syntheses_hebdo WHERE usager_id = suivis.id) AS calcule_le
+             FROM suivis
+           )
+           SELECT usagers.id FROM derniers JOIN usagers ON usagers.id = derniers.id
+           WHERE derniers.calcule_le IS NULL OR derniers.calcule_le <= $1
+           ORDER BY derniers.calcule_le NULLS FIRST, usagers.ordre LIMIT $2`,
+          [depuis.toISOString(), limite],
+        );
+        return comptes.map((compte) => compte.id);
+      },
       async purgerAvant(avant) {
         const resultat = await requete(client, 'DELETE FROM syntheses_hebdo WHERE calcule_le < $1', [
           avant.toISOString(),
@@ -1496,6 +1524,13 @@ export function depotsSurClient(client: Client): Depots {
           [id],
         );
       },
+      async rendreDetectees(athleteId) {
+        await requete(
+          client,
+          `UPDATE alertes_suivi SET statut = 'detectee' WHERE athlete_id = $1 AND statut = 'a_valider_coach'`,
+          [athleteId],
+        );
+      },
       async supprimerCodes(athleteId, codes) {
         await requete(client, 'DELETE FROM alertes_suivi WHERE athlete_id = $1 AND code = ANY($2)', [
           athleteId,
@@ -1519,11 +1554,6 @@ export function depotsSurClient(client: Client): Depots {
           client,
           `SELECT ${COLONNES_PREFERENCE} FROM preferences_rappels WHERE usager_id = $1`,
           [usagerId],
-        ),
-      actives: () =>
-        lignes<PreferenceRappelStockee>(
-          client,
-          `SELECT ${COLONNES_PREFERENCE} FROM preferences_rappels WHERE actif ORDER BY ordre`,
         ),
       async enregistrer(p) {
         await requete(
@@ -1721,7 +1751,7 @@ function depotSocialPostgres(client: Client): Depots['social'] {
   const colonnesClub = 'id, nom, description, createur_id AS "createurId", cree_le AS "creeLe", masque';
   return {
     clubs: () => lignes(client, `SELECT ${colonnesClub} FROM clubs ORDER BY ordre`),
-    club: (id) => ligne(client, `SELECT ${colonnesClub} FROM clubs WHERE id = $1`, [id]),
+    club: (id, options) => ligne(client, `SELECT ${colonnesClub} FROM clubs WHERE id = $1${verrou(options)}`, [id]),
     async insererClub(club) {
       await requete(
         client,
@@ -1754,6 +1784,14 @@ function depotSocialPostgres(client: Client): Depots['social'] {
     },
     async retirerMembre(clubId, usagerId) {
       await requete(client, 'DELETE FROM club_membres WHERE club_id = $1 AND usager_id = $2', [clubId, usagerId]);
+    },
+    async retirerParticipationsDuClub(clubId, usagerId) {
+      await requete(
+        client,
+        `DELETE FROM challenge_participants
+         WHERE usager_id = $2 AND challenge_id IN (SELECT id FROM challenges WHERE club_id = $1)`,
+        [clubId, usagerId],
+      );
     },
     clubsDuMembre: (usagerId) =>
       lignes(
@@ -1806,12 +1844,12 @@ function depotSocialPostgres(client: Client): Depots['social'] {
                 createur_id AS "createurId", cree_le AS "creeLe", masque
          FROM challenges ORDER BY ordre`,
       ),
-    challenge: (id) =>
+    challenge: (id, options) =>
       ligne(
         client,
         `SELECT id, club_id AS "clubId", titre, description, debut::text AS debut, fin::text AS fin,
                 createur_id AS "createurId", cree_le AS "creeLe", masque
-         FROM challenges WHERE id = $1`,
+         FROM challenges WHERE id = $1${verrou(options)}`,
         [id],
       ),
     async insererChallenge(challenge) {
@@ -1841,6 +1879,12 @@ function depotSocialPostgres(client: Client): Depots['social'] {
         'SELECT challenge_id AS "challengeId", usager_id AS "usagerId", rejoint_le AS "rejointLe" FROM challenge_participants WHERE challenge_id = $1 ORDER BY ordre',
         [challengeId],
       ),
+    participationsChallengesDe: (usagerId) =>
+      lignes(
+        client,
+        'SELECT challenge_id AS "challengeId", usager_id AS "usagerId", rejoint_le AS "rejointLe" FROM challenge_participants WHERE usager_id = $1 ORDER BY ordre',
+        [usagerId],
+      ),
     async ajouterParticipantChallenge(participant) {
       await requete(
         client,
@@ -1861,12 +1905,12 @@ function depotSocialPostgres(client: Client): Depots['social'] {
                 cree_le AS "creeLe", masque
          FROM evenements_sportifs ORDER BY ordre`,
       ),
-    evenement: (id) =>
+    evenement: (id, options) =>
       ligne(
         client,
         `SELECT id, titre, lieu, debut_le::text AS "debutLe", description, createur_id AS "createurId",
                 cree_le AS "creeLe", masque
-         FROM evenements_sportifs WHERE id = $1`,
+         FROM evenements_sportifs WHERE id = $1${verrou(options)}`,
         [id],
       ),
     async insererEvenement(evenement) {
@@ -1894,6 +1938,12 @@ function depotSocialPostgres(client: Client): Depots['social'] {
         client,
         'SELECT evenement_id AS "evenementId", usager_id AS "usagerId", rejoint_le AS "rejointLe" FROM evenement_participants WHERE evenement_id = $1 ORDER BY ordre',
         [evenementId],
+      ),
+    participationsEvenementsDe: (usagerId) =>
+      lignes(
+        client,
+        'SELECT evenement_id AS "evenementId", usager_id AS "usagerId", rejoint_le AS "rejointLe" FROM evenement_participants WHERE usager_id = $1 ORDER BY ordre',
+        [usagerId],
       ),
     async ajouterParticipantEvenement(participant) {
       await requete(

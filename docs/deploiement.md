@@ -71,6 +71,9 @@ serveur de démarrer.
 - Chaque accord garde la langue du texte lu, que l'anglais soit servi ou non : avec PostgreSQL, appliquer la migration
   0018 (`npm run db:migrer`, section « Base PostgreSQL ») avant de démarrer cette version ; le serveur refuse de
   démarrer sur une base qui ne l'a pas.
+- Les migrations 0019 et 0020 suivent. La 0020 efface les bilans de récupération, les alertes de santé et les messages
+  automatiques gardés sans l'accord qu'ils demandent : sur une base déjà utilisée, vérifier la sauvegarde avant de la
+  lancer (`docs/sauvegardes.md`, « Avant une migration »).
 
 ## Données des comptes et du journal
 

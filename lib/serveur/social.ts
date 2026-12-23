@@ -8,7 +8,14 @@ import {
   validerNomSocial,
 } from '@/lib/domain/social';
 import { estDateIso } from '@/lib/domain/validation';
-import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
+import {
+  ErreurConflit,
+  maintenantDe,
+  stockageDe,
+  type Depots,
+  type OptionsLecture,
+  type OptionsStockage,
+} from './depots';
 import { ErreurMetier } from './erreurs';
 import type { ChallengeStocke, ClubStocke, EvenementSportifStocke } from './modele';
 
@@ -40,11 +47,34 @@ async function verifierCreateur(d: Depots, usagerId: string): Promise<void> {
   if (usager.courrielVerifieLe === null) throw ErreurMetier.traduite('social.emailUnconfirmed');
 }
 
-/** Clubs qu'une personne peut voir : ni masqués, ni créés par une personne qu'elle bloque ou qui la bloque. */
+/** Ce qui ouvre un contenu à une personne ; `club` : celui d'un challenge réservé, null sinon. */
+interface Acces {
+  /** Personnes qu'elle bloque ou qui la bloquent. */
+  bloques: ReadonlySet<string>;
+  /** Elle en est déjà : membre du club, ou inscrite au challenge ou à l'événement. */
+  participe: boolean;
+  club: { masque: boolean; membre: boolean } | null;
+}
+
+/**
+ * Règle commune aux listes, aux pages, aux inscriptions et aux signalements : rien de masqué, rien de créé par une
+ * personne bloquée, et un challenge de club seulement pour ses membres. Après un blocage, une personne déjà inscrite
+ * garde la page : c'est là qu'elle peut partir.
+ */
+function estOuvert(contenu: { masque: boolean; createurId: string; clubId?: string | null }, acces: Acces): boolean {
+  if (contenu.masque) return false;
+  if (acces.bloques.has(contenu.createurId) && !acces.participe) return false;
+  return !contenu.clubId || (acces.club !== null && acces.club.membre && !acces.club.masque);
+}
+
+/** Clubs qu'une personne peut voir (estOuvert). */
 export async function clubsVisibles(lecteurId: string, options?: OptionsStockage): Promise<ClubStocke[]> {
   return stockageDe(options).lire(async (d) => {
     const bloques = await idsBloques(d, lecteurId);
-    return (await d.social.clubs()).filter((club) => !club.masque && !bloques.has(club.createurId));
+    const miens = new Set((await d.social.clubsDuMembre(lecteurId)).map((membre) => membre.clubId));
+    return (await d.social.clubs()).filter((club) =>
+      estOuvert(club, { bloques, participe: miens.has(club.id), club: null }),
+    );
   });
 }
 
@@ -75,6 +105,8 @@ export async function creerClub(
 
 export async function rejoindreClub(usagerId: string, clubId: string, options?: OptionsStockage): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
+    // Le verrou range adhésions et départs l'un après l'autre : un club ne se vide pas pendant qu'on le rejoint.
+    await d.social.club(clubId, { verrouiller: true });
     // Ni masqué, ni créé par une personne bloquée : sinon « pas disponible », sans dire pourquoi.
     if (!(await contenuSocialVisible(d, usagerId, 'club', clubId)))
       throw ErreurMetier.traduite('social.clubUnavailable');
@@ -95,6 +127,7 @@ export async function rejoindreClub(usagerId: string, clubId: string, options?: 
 
 export async function quitterClub(usagerId: string, clubId: string, options?: OptionsStockage): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
+    await d.social.club(clubId, { verrouiller: true });
     const membre = await d.social.membre(clubId, usagerId);
     if (!membre) throw ErreurMetier.traduite('social.clubNotMember');
     const supprime = await partirDuClub(d, clubId, usagerId);
@@ -112,11 +145,12 @@ export interface RetraitsSociaux {
 /**
  * Départ d'un membre, qui quitte le club ou supprime son compte. Le club garde un responsable : si le créateur ou le
  * dernier administrateur part, le club passe au membre le plus ancien (date d'adhésion, puis ordre d'ajout), qui en
- * devient le créateur et un administrateur. Un club sans autre membre est retiré, avec ses challenges. Renvoie ce qui a
- * été retiré, ou null.
+ * devient le créateur et un administrateur. Un club sans autre membre est retiré, avec ses challenges. Ces challenges
+ * sont réservés aux membres : la personne qui part n'y participe plus. Le club est verrouillé : deux départs simultanés
+ * se suivent. Renvoie ce qui a été retiré, ou null.
  */
 export async function partirDuClub(d: Depots, clubId: string, usagerId: string): Promise<RetraitsSociaux | null> {
-  const club = await d.social.club(clubId);
+  const club = await d.social.club(clubId, { verrouiller: true });
   const membres = await d.social.membres(clubId);
   const moi = membres.find((membre) => membre.usagerId === usagerId);
   const autres = membres
@@ -128,11 +162,8 @@ export async function partirDuClub(d: Depots, clubId: string, usagerId: string):
     await d.social.retirerMembre(clubId, usagerId);
     return null;
   }
-  if (autres.length === 0) {
-    const challenges = (await d.social.challenges()).filter((challenge) => challenge.clubId === clubId);
-    await d.social.supprimerClub(clubId);
-    return { clubs: [clubId], challenges: challenges.map((challenge) => challenge.id), evenements: [] };
-  }
+  if (autres.length === 0) return retirerClub(d, clubId);
+  await d.social.retirerParticipationsDuClub(clubId, usagerId);
   await d.social.retirerMembre(clubId, usagerId);
   const dernierAdmin = moi?.role === 'admin' && !autres.some((membre) => membre.role === 'admin');
   const heritier = autres[0];
@@ -140,41 +171,45 @@ export async function partirDuClub(d: Depots, clubId: string, usagerId: string):
   return null;
 }
 
+/** Retire un club avec ses membres, ses challenges et leurs participants. */
+async function retirerClub(d: Depots, clubId: string): Promise<RetraitsSociaux> {
+  const challenges = (await d.social.challenges()).filter((challenge) => challenge.clubId === clubId);
+  await d.social.supprimerClub(clubId);
+  return { clubs: [clubId], challenges: challenges.map((challenge) => challenge.id), evenements: [] };
+}
+
 /**
- * Suppression d'un compte : chaque club suit la règle de départ (partirDuClub) ; un club dont la personne est créatrice
- * sans en être membre passe aussi au membre le plus ancien. Ses challenges et événements partent avec le compte.
- * Renvoie ce qui est retiré, pour marquer les signalements visant ces contenus.
+ * Suppression d'un compte, ses clubs : chacun suit la règle de départ (partirDuClub), même si la personne l'a créé sans
+ * en être membre. Un club masqué par l'équipe n'est transmis à personne : il part avec la personne qui l'a créé, comme
+ * la décision qui le masque. Renvoie ce qui est retiré, pour marquer les signalements visant ces contenus.
+ *
+ * À appeler avant de verrouiller le compte : les clubs se verrouillent d'abord, toujours dans le même ordre, pour que
+ * deux suppressions simultanées dans un même club se suivent au lieu de se bloquer.
  */
-export async function retirerSocialDe(d: Depots, usagerId: string): Promise<RetraitsSociaux> {
+export async function quitterClubsAvantSuppression(d: Depots, usagerId: string): Promise<RetraitsSociaux> {
   const retraits: RetraitsSociaux = { clubs: [], challenges: [], evenements: [] };
-  const ajouter = (r: RetraitsSociaux | null) => {
-    if (!r) return;
-    retraits.clubs.push(...r.clubs);
-    retraits.challenges.push(...r.challenges);
-    retraits.evenements.push(...r.evenements);
-  };
-  for (const adhesion of await d.social.clubsDuMembre(usagerId))
-    ajouter(await partirDuClub(d, adhesion.clubId, usagerId));
-  for (const club of await d.social.clubs()) {
-    if (club.createurId !== usagerId) continue;
-    const heritier = (await d.social.membres(club.id))
-      .map((membre, rang) => ({ membre, rang }))
-      .sort((a, b) => a.membre.rejointLe.localeCompare(b.membre.rejointLe) || a.rang - b.rang)[0]?.membre;
-    if (heritier) await d.social.confierClub(club.id, heritier.usagerId);
-    else {
-      ajouter({
-        clubs: [club.id],
-        challenges: (await d.social.challenges()).filter((c) => c.clubId === club.id).map((c) => c.id),
-        evenements: [],
-      });
-      await d.social.supprimerClub(club.id);
-    }
+  const ids = new Set([
+    ...(await d.social.clubsDuMembre(usagerId)).map((membre) => membre.clubId),
+    ...(await d.social.clubs()).filter((club) => club.createurId === usagerId).map((club) => club.id),
+  ]);
+  for (const id of [...ids].sort()) {
+    const club = await d.social.club(id, { verrouiller: true });
+    if (!club) continue;
+    const seul = club.masque && club.createurId === usagerId;
+    const retrait = seul ? await retirerClub(d, id) : await partirDuClub(d, id, usagerId);
+    retraits.clubs.push(...(retrait?.clubs ?? []));
+    retraits.challenges.push(...(retrait?.challenges ?? []));
   }
-  ajouter({
+  return retraits;
+}
+
+/** Suppression d'un compte, le reste : ses challenges, ses événements et ses inscriptions. Renvoie ce qui est retiré. */
+export async function retirerSocialDe(d: Depots, usagerId: string): Promise<RetraitsSociaux> {
+  const retraits: RetraitsSociaux = {
     clubs: [],
     challenges: (await d.social.challenges()).filter((c) => c.createurId === usagerId).map((c) => c.id),
     evenements: (await d.social.evenements()).filter((e) => e.createurId === usagerId).map((e) => e.id),
-  });
+  };
   await d.social.supprimerDe(usagerId);
   return retraits;
 }
@@ -188,14 +223,22 @@ async function clubMasque(
   return !club || club.masque;
 }
 
-/** Challenges qu'une personne peut voir (contenuSocialVisible) : un challenge de club seulement si elle en est membre. */
+/** Challenges qu'une personne peut voir (estOuvert) : un challenge de club seulement si elle en est membre. */
 export async function challengesVisibles(lecteurId: string, options?: OptionsStockage): Promise<ChallengeStocke[]> {
   return stockageDe(options).lire(async (d) => {
-    const visibles: ChallengeStocke[] = [];
-    for (const challenge of await d.social.challenges()) {
-      if (await contenuSocialVisible(d, lecteurId, 'challenge', challenge.id)) visibles.push(challenge);
-    }
-    return visibles;
+    const bloques = await idsBloques(d, lecteurId);
+    const mesClubs = new Set((await d.social.clubsDuMembre(lecteurId)).map((membre) => membre.clubId));
+    const miens = new Set((await d.social.participationsChallengesDe(lecteurId)).map((p) => p.challengeId));
+    const clubs = new Map(
+      (await d.social.clubs()).map((club) => [club.id, { masque: club.masque, membre: mesClubs.has(club.id) }]),
+    );
+    return (await d.social.challenges()).filter((challenge) =>
+      estOuvert(challenge, {
+        bloques,
+        participe: miens.has(challenge.id),
+        club: clubs.get(challenge.clubId ?? '') ?? null,
+      }),
+    );
   });
 }
 
@@ -212,11 +255,11 @@ export async function creerChallenge(
   const id = randomUUID();
   const maintenant = maintenantDe(options).toISOString();
   await stockageDe(options).transaction(async (d) => {
+    // Le club d'abord, puis le compte : le même ordre que la suppression d'un compte.
+    const club = saisie.clubId === '' ? null : await d.social.club(saisie.clubId, { verrouiller: true });
     await verifierCreateur(d, usagerId);
-    if (saisie.clubId !== '') {
-      const club = await d.social.club(saisie.clubId);
-      const membre = club ? await d.social.membre(club.id, usagerId) : null;
-      if (!club || club.masque || !membre) throw ErreurMetier.traduite('social.challengeClubRequired');
+    if (saisie.clubId !== '' && (!club || club.masque || !(await d.social.membre(saisie.clubId, usagerId)))) {
+      throw ErreurMetier.traduite('social.challengeClubRequired');
     }
     await d.social.insererChallenge({
       id,
@@ -240,7 +283,10 @@ export async function rejoindreChallenge(
   options?: OptionsStockage,
 ): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
-    const challenge = await d.social.challenge(challengeId);
+    // Le club d'abord, comme pour créer un challenge : un départ en cours se termine avant, et ferme l'inscription.
+    const clubId = (await d.social.challenge(challengeId))?.clubId ?? null;
+    if (clubId !== null) await d.social.club(clubId, { verrouiller: true });
+    const challenge = await d.social.challenge(challengeId, { verrouiller: true });
     if (
       !challenge ||
       challenge.masque ||
@@ -278,14 +324,17 @@ export async function quitterChallenge(
   });
 }
 
-/** Événements qu'une personne peut voir : ni masqués, ni créés par une personne qu'elle bloque ou qui la bloque. */
+/** Événements qu'une personne peut voir (estOuvert). */
 export async function evenementsVisibles(
   lecteurId: string,
   options?: OptionsStockage,
 ): Promise<EvenementSportifStocke[]> {
   return stockageDe(options).lire(async (d) => {
     const bloques = await idsBloques(d, lecteurId);
-    return (await d.social.evenements()).filter((evenement) => !evenement.masque && !bloques.has(evenement.createurId));
+    const miens = new Set((await d.social.participationsEvenementsDe(lecteurId)).map((p) => p.evenementId));
+    return (await d.social.evenements()).filter((evenement) =>
+      estOuvert(evenement, { bloques, participe: miens.has(evenement.id), club: null }),
+    );
   });
 }
 
@@ -323,6 +372,7 @@ export async function rejoindreEvenement(
   options?: OptionsStockage,
 ): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
+    await d.social.evenement(evenementId, { verrouiller: true });
     if (!(await contenuSocialVisible(d, usagerId, 'evenement', evenementId))) {
       throw ErreurMetier.traduite('social.eventUnavailable');
     }
@@ -372,32 +422,25 @@ export async function classementClub(
   return stockageDe(options).lire(async (d) => {
     if (!(await contenuSocialVisible(d, lecteurId, 'club', clubId))) return [];
     const bloques = await idsBloques(d, lecteurId);
-    const membres = (await d.social.membres(clubId)).filter((membre) => !bloques.has(membre.usagerId));
-    const sorties = [];
-    for (const membre of membres) {
-      const journal = await d.sorties.deAuteur(membre.usagerId);
-      for (const sortie of journal) {
-        // Les sorties Strava ne sont jamais montrées aux membres, classements compris (conditions de l'API Strava).
-        if (sortie.origine === 'strava') continue;
-        sorties.push({
-          auteurId: sortie.auteurId,
-          date: sortie.date,
-          distanceM: sortie.distanceM,
-          partage: sortie.partage,
-          masquee: sortie.masquee,
-        });
-      }
-    }
-    return avecPseudos(
+    const membres = (await d.social.membres(clubId)).map((membre) => membre.usagerId);
+    return classementDe(
       d,
-      classementDistance(
-        membres.map((membre) => membre.usagerId),
-        sorties,
-        debut,
-        fin,
-      ),
+      membres.filter((id) => !bloques.has(id)),
+      debut,
+      fin,
     );
   });
+}
+
+/** Distances partagées sur la période, sous le pseudo de chacun. Aucun journal n'est lu, et Strava reste à l'écart. */
+async function classementDe(
+  d: Depots,
+  usagerIds: readonly string[],
+  debut: string,
+  fin: string,
+): Promise<RangAffiche[]> {
+  const sorties = await d.sorties.distancesPartagees(usagerIds, debut, fin);
+  return avecPseudos(d, classementDistance(usagerIds, sorties, debut, fin));
 }
 
 export async function classementChallenge(
@@ -409,32 +452,12 @@ export async function classementChallenge(
     const challenge = await d.social.challenge(challengeId);
     if (!challenge || !(await contenuSocialVisible(d, lecteurId, 'challenge', challengeId))) return [];
     const bloques = await idsBloques(d, lecteurId);
-    const participants = (await d.social.participantsChallenge(challengeId)).filter(
-      (participant) => !bloques.has(participant.usagerId),
-    );
-    const sorties = [];
-    for (const participant of participants) {
-      const journal = await d.sorties.deAuteur(participant.usagerId);
-      for (const sortie of journal) {
-        // Les sorties Strava ne sont jamais montrées aux membres, classements compris (conditions de l'API Strava).
-        if (sortie.origine === 'strava') continue;
-        sorties.push({
-          auteurId: sortie.auteurId,
-          date: sortie.date,
-          distanceM: sortie.distanceM,
-          partage: sortie.partage,
-          masquee: sortie.masquee,
-        });
-      }
-    }
-    return avecPseudos(
+    const participants = (await d.social.participantsChallenge(challengeId)).map((participant) => participant.usagerId);
+    return classementDe(
       d,
-      classementDistance(
-        participants.map((participant) => participant.usagerId),
-        sorties,
-        challenge.debut,
-        challenge.fin,
-      ),
+      participants.filter((id) => !bloques.has(id)),
+      challenge.debut,
+      challenge.fin,
     );
   });
 }
@@ -455,9 +478,14 @@ export interface ContenuSocial {
 }
 
 /** Le contenu tel qu'il est stocké, masqué ou non. Null s'il n'existe plus. */
-export async function contenuSocial(d: Depots, type: TypeSocial, id: string): Promise<ContenuSocial | null> {
+export async function contenuSocial(
+  d: Depots,
+  type: TypeSocial,
+  id: string,
+  options?: OptionsLecture,
+): Promise<ContenuSocial | null> {
   if (type === 'club') {
-    const club = await d.social.club(id);
+    const club = await d.social.club(id, options);
     return (
       club && {
         type,
@@ -471,7 +499,7 @@ export async function contenuSocial(d: Depots, type: TypeSocial, id: string): Pr
     );
   }
   if (type === 'challenge') {
-    const challenge = await d.social.challenge(id);
+    const challenge = await d.social.challenge(id, options);
     return (
       challenge && {
         type,
@@ -484,7 +512,7 @@ export async function contenuSocial(d: Depots, type: TypeSocial, id: string): Pr
       }
     );
   }
-  const evenement = await d.social.evenement(id);
+  const evenement = await d.social.evenement(id, options);
   return (
     evenement && {
       type,
@@ -505,11 +533,7 @@ export async function definirSocialMasque(d: Depots, type: TypeSocial, id: strin
   else await d.social.masquerEvenement(id, masque);
 }
 
-/**
- * Ce qu'une personne connectée peut voir d'un club, d'un challenge ou d'un événement : rien de masqué, rien de créé par
- * une personne qu'elle bloque ou qui la bloque, et un challenge de club seulement si elle est membre de ce club (et que
- * le club n'est pas masqué). Null sinon, sans dire pourquoi.
- */
+/** Ce qu'une personne connectée peut voir d'un contenu (estOuvert). Null sinon, sans dire pourquoi. */
 export async function contenuSocialVisible(
   d: Depots,
   lecteurId: string,
@@ -517,13 +541,22 @@ export async function contenuSocialVisible(
   id: string,
 ): Promise<ContenuSocial | null> {
   const contenu = await contenuSocial(d, type, id);
-  if (!contenu || contenu.masque) return null;
-  if ((await idsBloques(d, lecteurId)).has(contenu.createurId)) return null;
-  if (contenu.clubId !== null) {
-    if (await clubMasque(d, contenu.clubId)) return null;
-    if (!(await d.social.membre(contenu.clubId, lecteurId))) return null;
+  if (!contenu) return null;
+  const club = contenu.clubId === null ? null : await d.social.club(contenu.clubId);
+  const acces: Acces = {
+    bloques: await idsBloques(d, lecteurId),
+    participe: await participeDeja(d, lecteurId, type, id),
+    club: club && { masque: club.masque, membre: (await d.social.membre(club.id, lecteurId)) !== null },
+  };
+  return estOuvert(contenu, acces) ? contenu : null;
+}
+
+async function participeDeja(d: Depots, lecteurId: string, type: TypeSocial, id: string): Promise<boolean> {
+  if (type === 'club') return (await d.social.membre(id, lecteurId)) !== null;
+  if (type === 'challenge') {
+    return (await d.social.participationsChallengesDe(lecteurId)).some((p) => p.challengeId === id);
   }
-  return contenu;
+  return (await d.social.participationsEvenementsDe(lecteurId)).some((p) => p.evenementId === id);
 }
 
 /** Rang d'un classement, avec le pseudo du membre. */
@@ -627,7 +660,7 @@ export async function pageEvenement(
  * disent qu'il n'existe plus.
  */
 async function verifierCreation(d: Depots, usagerId: string, type: TypeSocial, id: string): Promise<ContenuSocial> {
-  const contenu = await contenuSocial(d, type, id);
+  const contenu = await contenuSocial(d, type, id, { verrouiller: true });
   if (!contenu || contenu.masque) {
     throw ErreurMetier.traduite(
       type === 'club'
@@ -658,9 +691,7 @@ export async function modifierClub(
 export async function supprimerClubCree(usagerId: string, clubId: string, options?: OptionsStockage): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
     await verifierCreation(d, usagerId, 'club', clubId);
-    const challenges = (await d.social.challenges()).filter((c) => c.clubId === clubId).map((c) => c.id);
-    await d.social.supprimerClub(clubId);
-    await d.signalements.marquerCiblesSupprimees({ clubs: [clubId], challenges });
+    await d.signalements.marquerCiblesSupprimees(await retirerClub(d, clubId));
   });
 }
 

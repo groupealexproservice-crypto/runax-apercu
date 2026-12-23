@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { alertesFatigue, chargeSeance } from '@/lib/domain/charge';
-import { peutEcrireFil, peutLireFil, validerMessage } from '@/lib/domain/messages-coach';
+import { validerMessage } from '@/lib/domain/messages-coach';
 import { validerOnboarding } from '@/lib/domain/onboarding';
 import { lireEvenementStripe, paiementPret, statutApresEvenement } from '@/lib/domain/paiement';
 import { appliquerEvenementPaiement } from '@/lib/serveur/abonnement';
@@ -66,15 +66,6 @@ describe('charge et alertes', () => {
 });
 
 describe('messagerie', () => {
-  it('isole le fil à l’athlète, au coach ou à l’équipe', () => {
-    expect(peutLireFil('athlete', 'athlete', 'coach', false)).toBe(true);
-    expect(peutLireFil('coach', 'athlete', 'coach', false)).toBe(true);
-    expect(peutLireFil('autre', 'athlete', 'coach', false)).toBe(false);
-    expect(peutLireFil('admin', 'athlete', 'coach', true)).toBe(true);
-    expect(peutEcrireFil('athlete', 'athlete', 'coach', false, false)).toBe(false);
-    expect(peutEcrireFil('admin', 'athlete', 'coach', true, false)).toBe(true);
-  });
-
   it('refuse un message vide', () => {
     expect(validerMessage('   ').ok).toBe(false);
   });
@@ -257,20 +248,20 @@ describe('fil athlète et coach', () => {
     await stockage.transaction(async (d) => {
       await d.affectations.inserer(affectation('proposee', 'proposee'));
     });
-    expect(await filPour('coach', 'athlete', false, options)).toBeNull();
-    expect(await filPour('athlete', 'coach', false, options)).toBeNull();
+    expect(await filPour('coach', 'athlete', options)).toBeNull();
+    expect(await filPour('athlete', 'coach', options)).toBeNull();
 
     await stockage.transaction(async (d) => {
       await d.affectations.modifier('proposee', { statut: 'terminee', termineeLe: '2026-12-02T00:00:00.000Z' });
     });
-    expect(await filPour('coach', 'athlete', false, options)).toMatchObject({ ecriture: false });
+    expect(await filPour('coach', 'athlete', options)).toMatchObject({ ecriture: false });
 
     await stockage.transaction(async (d) => {
       await d.affectations.inserer(affectation('ouverte', 'active'));
     });
-    expect(await filPour('coach', 'athlete', false, options)).toMatchObject({ ecriture: true });
-    await envoyerMessage('athlete', 'coach', false, 'On allège dimanche.', options);
-    const fil = await filPour('coach', 'athlete', false, options);
+    expect(await filPour('coach', 'athlete', options)).toMatchObject({ ecriture: true });
+    await envoyerMessage('athlete', 'coach', 'On allège dimanche.', options);
+    const fil = await filPour('coach', 'athlete', options);
     expect(fil?.messages.map((m) => m.texte)).toEqual(['On allège dimanche.']);
   });
 });

@@ -20,7 +20,7 @@ import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type O
 import { ErreurMetier } from './erreurs';
 import { calculFictif, hacherMotDePasse, verifierMotDePasse } from './mots-de-passe';
 import type { AvisIncidentStocke, LangueCourriel, SessionStockee, UsagerStocke } from './modele';
-import { retirerSocialDe } from './social';
+import { quitterClubsAvantSuppression, retirerSocialDe } from './social';
 
 export interface ProfilComplet {
   id: string;
@@ -516,9 +516,11 @@ async function socialExporte(d: Depots, usagerId: string): Promise<Record<string
   const adhesions = await d.social.clubsDuMembre(usagerId);
   const clubs = await d.social.clubs();
   const nomClub = new Map(clubs.map((c) => [c.id, c.nom]));
+  const inscriptions = new Map((await d.social.participationsChallengesDe(usagerId)).map((p) => [p.challengeId, p]));
+  const presences = new Map((await d.social.participationsEvenementsDe(usagerId)).map((p) => [p.evenementId, p]));
   const challenges: Record<string, unknown>[] = [];
   for (const challenge of await d.social.challenges()) {
-    const participation = (await d.social.participantsChallenge(challenge.id)).find((p) => p.usagerId === usagerId);
+    const participation = inscriptions.get(challenge.id);
     if (challenge.createurId !== usagerId && !participation) continue;
     challenges.push({
       titre: challenge.titre,
@@ -533,7 +535,7 @@ async function socialExporte(d: Depots, usagerId: string): Promise<Record<string
   }
   const evenements: Record<string, unknown>[] = [];
   for (const evenement of await d.social.evenements()) {
-    const participation = (await d.social.participantsEvenement(evenement.id)).find((p) => p.usagerId === usagerId);
+    const participation = presences.get(evenement.id);
     if (evenement.createurId !== usagerId && !participation) continue;
     evenements.push({
       titre: evenement.titre,
@@ -609,6 +611,8 @@ export async function couperAbonnementStripe(usagerId: string, options?: Options
 }
 
 export async function retirerCompte(d: Depots, usagerId: string): Promise<void> {
+  // Avant le verrou du compte : ses clubs passent au membre le plus ancien, ou partent avec lui (migration 0019).
+  const clubs = await quitterClubsAvantSuppression(d, usagerId);
   await d.usagers.verrouiller(usagerId);
   const sortiesRetirees = (await d.sorties.deAuteur(usagerId)).map((s) => s.id);
   const commentairesRetires = (await d.sorties.commenteesPar(usagerId)).flatMap((s) =>
@@ -616,13 +620,14 @@ export async function retirerCompte(d: Depots, usagerId: string): Promise<void> 
   );
 
   await d.signalements.supprimerEnvoyesPar(usagerId);
-  // Clubs : chacun passe au membre le plus ancien, ou part avec le compte s'il n'a pas d'autre membre (migration 0019).
   const sociaux = await retirerSocialDe(d, usagerId);
   await d.signalements.marquerCiblesSupprimees({
     membres: [usagerId],
     sorties: sortiesRetirees,
     commentaires: commentairesRetires,
-    ...sociaux,
+    clubs: clubs.clubs,
+    challenges: [...clubs.challenges, ...sociaux.challenges],
+    evenements: sociaux.evenements,
   });
   await d.sorties.supprimerDeAuteur(usagerId);
   await d.sorties.retirerReactionsDe(usagerId);

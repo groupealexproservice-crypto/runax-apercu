@@ -5,14 +5,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { deciderProgression, moduleParId, moduleVisible, suiteDuModule } from '@/lib/domain/academie';
-import {
-  auteurDuMessage,
-  peutEcrireFil,
-  peutLireFil,
-  validerMessage,
-  type AuteurMessage,
-  MESSAGE_MAX,
-} from '@/lib/domain/messages-coach';
+import { auteurDuMessage, validerMessage, type AuteurMessage, MESSAGE_MAX } from '@/lib/domain/messages-coach';
 import { nettoyerTexte } from '@/lib/domain/validation';
 import { noterEvenement } from './audit';
 import type { OnboardingValide } from '@/lib/domain/onboarding';
@@ -86,19 +79,48 @@ export interface FilCoach {
   athleteId: string;
   coachId: string;
   affectationId: string;
+  /** Pseudos des deux personnes : le titre du fil dit à qui l'on écrit. */
+  pseudos: { athlete: string; coach: string };
   messages: MessageDuFil[];
   ecriture: boolean;
 }
 
-/** L'affectation en cours prime sur un ancien rattachement du même couple. */
-function affectationRetenue<T extends { statut: string }>(candidats: T[]): T | undefined {
-  return candidats.find((a) => a.statut === 'active') ?? candidats[0];
+/** Suivi d'un couple dont le fil existe : en cours (il se lit et s'écrit), ou terminé (il se lit encore). */
+interface Suivi {
+  athleteId: string;
+  coachId: string;
+  affectationId: string;
+  active: boolean;
 }
 
-/** Lecture après accord (suivi en cours ou terminé). Écriture seulement pendant le suivi. */
-function droitsDuFil(statuts: readonly string[]): { active: boolean; lisible: boolean } {
-  const active = statuts.includes('active');
-  return { active, lisible: active || statuts.includes('terminee') };
+/** Suivi de ce couple, en cours d'abord. Null tant que l'athlète n'a rien accepté : le fil n'existe pas encore. */
+async function suiviDe(d: Depots, athleteId: string, coachId: string): Promise<Suivi | null> {
+  const affectations = (await d.affectations.deAthlete(athleteId)).filter((a) => a.coachId === coachId);
+  const retenue = affectations.find((a) => a.statut === 'active') ?? affectations.find((a) => a.statut === 'terminee');
+  return retenue ? { athleteId, coachId, affectationId: retenue.id, active: retenue.statut === 'active' } : null;
+}
+
+/** Suivi entre ces deux personnes, quel que soit le rôle de chacune. */
+async function suiviEntre(d: Depots, lecteurId: string, correspondantId: string): Promise<Suivi | null> {
+  const suivis = [await suiviDe(d, lecteurId, correspondantId), await suiviDe(d, correspondantId, lecteurId)];
+  return suivis.find((suivi) => suivi?.active) ?? suivis.find((suivi) => suivi !== null) ?? null;
+}
+
+async function filDuSuivi(d: Depots, suivi: Suivi, ecriture: boolean): Promise<FilCoach> {
+  const { athleteId, coachId, affectationId } = suivi;
+  const comptes = await d.usagers.parIds([athleteId, coachId]);
+  const pseudoDe = (id: string) => comptes.find((compte) => compte.id === id)?.pseudo ?? '';
+  return {
+    athleteId,
+    coachId,
+    affectationId,
+    pseudos: { athlete: pseudoDe(athleteId), coach: pseudoDe(coachId) },
+    messages: (await d.messagesCoach.duFil(athleteId, coachId)).map((m) => ({
+      ...m,
+      auteur: auteurDuMessage(m.auteurId, athleteId, coachId),
+    })),
+    ecriture,
+  };
 }
 
 /** Une ligne par correspondant : le suivi en cours, sinon le dernier suivi terminé. */
@@ -118,109 +140,44 @@ function filsLisibles<T extends { statut: string }>(affectations: T[], cle: (aff
   return retenues;
 }
 
-async function paireDe(
-  d: Depots,
-  lecteurId: string,
-  correspondantId: string,
-): Promise<{
-  athleteId: string;
-  coachId: string;
-  affectationId: string;
-  active: boolean;
-  lisible: boolean;
-} | null> {
-  const commeAthlete = (await d.affectations.deAthlete(lecteurId)).filter((a) => a.coachId === correspondantId);
-  const retenueAthlete = affectationRetenue(commeAthlete);
-  if (retenueAthlete) {
-    return {
-      athleteId: lecteurId,
-      coachId: correspondantId,
-      affectationId: retenueAthlete.id,
-      ...droitsDuFil(commeAthlete.map((a) => a.statut)),
-    };
-  }
-  const commeCoach = (await d.affectations.deCoach(lecteurId)).filter((a) => a.athleteId === correspondantId);
-  const retenueCoach = affectationRetenue(commeCoach);
-  if (retenueCoach) {
-    return {
-      athleteId: correspondantId,
-      coachId: lecteurId,
-      affectationId: retenueCoach.id,
-      ...droitsDuFil(commeCoach.map((a) => a.statut)),
-    };
-  }
-  return null;
-}
-
-async function filDePaire(
-  d: Depots,
-  lecteurId: string,
-  athleteId: string,
-  coachId: string,
-  estAdmin: boolean,
-  active: boolean,
-): Promise<FilCoach | null> {
-  if (!peutLireFil(lecteurId, athleteId, coachId, estAdmin)) return null;
-  const affectation = affectationRetenue(
-    (await d.affectations.deAthlete(athleteId)).filter((candidate) => candidate.coachId === coachId),
-  );
-  if (!affectation) return null;
-  return {
-    athleteId,
-    coachId,
-    affectationId: affectation.id,
-    messages: (await d.messagesCoach.duFil(athleteId, coachId)).map((m) => ({
-      ...m,
-      auteur: auteurDuMessage(m.auteurId, athleteId, coachId),
-    })),
-    ecriture: peutEcrireFil(lecteurId, athleteId, coachId, estAdmin, active),
-  };
-}
-
-/**
- * Lecture ou écriture d'un fil par l'équipe, hors du couple athlète et coach : inscrite au journal (migration 0019),
- * avec l'affectation pour cible et sans aucun texte.
- */
+/** Lecture ou écriture d'un fil par l'équipe : inscrite au journal (migration 0019), sans aucun texte. */
 async function noterAccesEquipe(
   d: Depots,
   action: 'fil.lire' | 'fil.ecrire',
-  lecteurId: string,
-  fil: { athleteId: string; coachId: string; affectationId: string },
+  acteurId: string,
+  suivi: Suivi,
   maintenant: Date,
 ): Promise<void> {
-  if (lecteurId === fil.athleteId || lecteurId === fil.coachId) return;
   await noterEvenement(
     d,
     {
       action,
-      acteurId: lecteurId,
+      acteurId,
       acteurRole: 'administrateur',
       cibleType: 'fil',
-      cibleId: fil.affectationId,
+      cibleId: suivi.affectationId,
       signalementId: null,
     },
     maintenant,
   );
 }
 
+/**
+ * Fil ouvert par l'une des deux personnes. Le rôle d'équipe n'y change rien : un membre de l'équipe qui est aussi coach
+ * suit la règle des coachs, et l'équipe passe par filPourEquipe.
+ */
 export async function filPour(
   lecteurId: string,
   correspondantId: string,
-  estAdmin: boolean,
   options?: OptionsStockage,
 ): Promise<FilCoach | null> {
-  const maintenant = maintenantDe(options);
-  return stockageDe(options).transaction(async (d) => {
-    const paire = await paireDe(d, lecteurId, correspondantId);
-    // Sans accord, le fil reste fermé. Un suivi terminé reste lisible. L'équipe autorisée peut toujours le lire.
-    if (!paire || (!estAdmin && !paire.lisible)) return null;
-    const fil = await filDePaire(d, lecteurId, paire.athleteId, paire.coachId, estAdmin, paire.active);
-    if (fil) await noterAccesEquipe(d, 'fil.lire', lecteurId, fil, maintenant);
-    return fil;
+  return stockageDe(options).lire(async (d) => {
+    const suivi = await suiviEntre(d, lecteurId, correspondantId);
+    return suivi && filDuSuivi(d, suivi, suivi.active);
   });
 }
 
-/** Fil désigné par l'administration. L'affectation doit exister. */
+/** Fil ouvert par l'équipe depuis l'administration : toujours inscrit au journal, même si elle en est le coach. */
 export async function filPourEquipe(
   lecteurId: string,
   athleteId: string,
@@ -228,14 +185,13 @@ export async function filPourEquipe(
   estAdmin: boolean,
   options?: OptionsStockage,
 ): Promise<FilCoach | null> {
+  if (!estAdmin) return null;
   const maintenant = maintenantDe(options);
   return stockageDe(options).transaction(async (d) => {
-    const affectations = (await d.affectations.deAthlete(athleteId)).filter((a) => a.coachId === coachId);
-    const droits = droitsDuFil(affectations.map((a) => a.statut));
-    if (affectations.length === 0 || (!estAdmin && !droits.lisible)) return null;
-    const fil = await filDePaire(d, lecteurId, athleteId, coachId, estAdmin, droits.active);
-    if (fil) await noterAccesEquipe(d, 'fil.lire', lecteurId, fil, maintenant);
-    return fil;
+    const suivi = await suiviDe(d, athleteId, coachId);
+    if (!suivi) return null;
+    await noterAccesEquipe(d, 'fil.lire', lecteurId, suivi, maintenant);
+    return filDuSuivi(d, suivi, true);
   });
 }
 
@@ -271,71 +227,47 @@ export async function correspondantsDe(usagerId: string, options?: OptionsStocka
   });
 }
 
+function texteValide(brut: string): string {
+  const validation = validerMessage(brut);
+  if (validation.ok) return validation.valeur;
+  throw nettoyerTexte(brut, true) === ''
+    ? ErreurMetier.traduite('coaching.thread.empty')
+    : ErreurMetier.traduite('coaching.thread.tooLong', { max: MESSAGE_MAX });
+}
+
+/** Message de l'une des deux personnes, seulement pendant le suivi. */
 export async function envoyerMessage(
-  lecteurId: string,
+  auteurId: string,
   correspondantId: string,
+  brut: string,
+  options?: OptionsStockage,
+): Promise<void> {
+  const texte = texteValide(brut);
+  const creeLe = maintenantDe(options).toISOString();
+  await stockageDe(options).transaction(async (d) => {
+    const suivi = await suiviEntre(d, auteurId, correspondantId);
+    if (!suivi?.active) throw ErreurMetier.traduite('coaching.thread.closed');
+    const { athleteId, coachId } = suivi;
+    await d.messagesCoach.inserer({ id: randomUUID(), athleteId, coachId, auteurId, texte, creeLe, alerteCode: null });
+  });
+}
+
+/** Message de l'équipe, écrit depuis l'administration et inscrit au journal. */
+export async function envoyerMessageEquipe(
+  auteurId: string,
+  { athleteId, coachId }: { athleteId: string; coachId: string },
   estAdmin: boolean,
   brut: string,
   options?: OptionsStockage,
-  paireDesignee?: { athleteId: string; coachId: string },
 ): Promise<void> {
-  const validation = validerMessage(brut);
-  if (!validation.ok) {
-    throw nettoyerTexte(brut, true) === ''
-      ? ErreurMetier.traduite('coaching.thread.empty')
-      : ErreurMetier.traduite('coaching.thread.tooLong', { max: MESSAGE_MAX });
-  }
+  const texte = texteValide(brut);
   const maintenant = maintenantDe(options);
   const creeLe = maintenant.toISOString();
   await stockageDe(options).transaction(async (d) => {
-    if (paireDesignee) {
-      const affectation = affectationRetenue(
-        (await d.affectations.deAthlete(paireDesignee.athleteId)).filter((a) => a.coachId === paireDesignee.coachId),
-      );
-      if (
-        !affectation ||
-        !peutEcrireFil(
-          lecteurId,
-          paireDesignee.athleteId,
-          paireDesignee.coachId,
-          estAdmin,
-          affectation.statut === 'active',
-        )
-      ) {
-        throw ErreurMetier.traduite('coaching.thread.closed');
-      }
-      await d.messagesCoach.inserer({
-        id: randomUUID(),
-        athleteId: paireDesignee.athleteId,
-        coachId: paireDesignee.coachId,
-        auteurId: lecteurId,
-        texte: validation.valeur,
-        creeLe,
-        alerteCode: null,
-      });
-      await noterAccesEquipe(
-        d,
-        'fil.ecrire',
-        lecteurId,
-        { ...paireDesignee, affectationId: affectation.id },
-        maintenant,
-      );
-      return;
-    }
-    const paire = await paireDe(d, lecteurId, correspondantId);
-    if (!paire || !peutEcrireFil(lecteurId, paire.athleteId, paire.coachId, estAdmin, paire.active)) {
-      throw ErreurMetier.traduite('coaching.thread.closed');
-    }
-    await d.messagesCoach.inserer({
-      id: randomUUID(),
-      athleteId: paire.athleteId,
-      coachId: paire.coachId,
-      auteurId: lecteurId,
-      texte: validation.valeur,
-      creeLe,
-      alerteCode: null,
-    });
-    await noterAccesEquipe(d, 'fil.ecrire', lecteurId, paire, maintenant);
+    const suivi = estAdmin ? await suiviDe(d, athleteId, coachId) : null;
+    if (!suivi) throw ErreurMetier.traduite('coaching.thread.closed');
+    await d.messagesCoach.inserer({ id: randomUUID(), athleteId, coachId, auteurId, texte, creeLe, alerteCode: null });
+    await noterAccesEquipe(d, 'fil.ecrire', auteurId, suivi, maintenant);
   });
 }
 

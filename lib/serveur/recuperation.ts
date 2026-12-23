@@ -2,10 +2,11 @@
  * Bilans de récupération : un par jour et par personne, saisi par elle. Le jour est celui de Montréal, lu par le
  * serveur. Le compte est verrouillé pendant l'écriture : un bilan ne peut pas survivre à la suppression du compte.
  *
- * Accord « recuperation » (migration 0019) : sans lui, aucun bilan n'est gardé. Le coach ne lit que la durée du
- * sommeil (bilansPourCoach), jamais la fatigue, la qualité du sommeil ni la note.
+ * Accord « recuperation » (migration 0019), à la version actuelle du texte : sans lui, aucun bilan n'est gardé, aucune
+ * alerte de santé n'est calculée et le coach ne lit rien. Avec lui, le coach ne lit que la durée du sommeil
+ * (bilansPourCoach), jamais la fatigue, la qualité du sommeil ni la note. La personne relit toujours ses bilans gardés.
  */
-import { accordActif } from '@/lib/domain/consentements';
+import { accordEnCours } from '@/lib/domain/consentements';
 import type { BilanRecuperation } from '@/lib/domain/recuperation';
 import { dateDuJour } from '@/lib/domain/validation';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
@@ -22,9 +23,9 @@ export function versBilan(bilan: BilanRecuperationStocke): BilanRecuperation {
   };
 }
 
-/** Vrai si la personne a donné l'accord « recuperation » et ne l'a pas retiré. */
-export async function accordRecuperationActif(d: Depots, usagerId: string): Promise<boolean> {
-  return accordActif(await d.consentements.de(usagerId), 'recuperation') !== null;
+/** L'accord « recuperation » est-il en cours, à la version actuelle du texte ? */
+export async function recuperationPermise(d: Depots, usagerId: string): Promise<boolean> {
+  return accordEnCours(await d.consentements.de(usagerId), 'recuperation') !== null;
 }
 
 export async function bilansDe(usagerId: string, options?: OptionsStockage): Promise<BilanRecuperation[]> {
@@ -37,7 +38,7 @@ export async function bilansDe(usagerId: string, options?: OptionsStockage): Pro
  */
 export async function bilansPourCoach(athleteId: string, options?: OptionsStockage): Promise<BilanRecuperation[]> {
   return stockageDe(options).lire(async (d) => {
-    if (!(await accordRecuperationActif(d, athleteId))) return [];
+    if (!(await recuperationPermise(d, athleteId))) return [];
     return (await d.bilansRecuperation.deAthlete(athleteId)).map((bilan) => ({
       date: bilan.dateBilan,
       fatigue: null,
@@ -57,7 +58,7 @@ export async function enregistrerBilanDuJour(
   const maintenant = maintenantDe(options);
   await stockageDe(options).transaction(async (d) => {
     if (!(await d.usagers.verrouiller(usagerId))) throw ErreurMetier.traduite('account.errors.accountNotFound');
-    if (!(await accordRecuperationActif(d, usagerId))) throw ErreurMetier.traduite('recovery.consentRequired');
+    if (!(await recuperationPermise(d, usagerId))) throw ErreurMetier.traduite('recovery.consentRequired');
     await d.bilansRecuperation.enregistrer({
       athleteId: usagerId,
       dateBilan: dateDuJour(maintenant),

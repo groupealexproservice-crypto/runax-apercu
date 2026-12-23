@@ -4,8 +4,8 @@
  * - Le rôle est accordé par l'équipe, jamais à l'inscription.
  * - L'équipe rattache une athlète à un coach. L'affectation n'est active qu'après l'accord de l'athlète.
  * - Un programme n'est visible de l'athlète que publié, pendant une affectation active.
- * - Le coach voit le pseudo, les programmes, le profil de coureur, les alertes de charge et le fil de suivi.
- *   La fréquence cardiaque et la position n'entrent pas dans cet espace.
+ * - Ce que voit le coach pendant le suivi est écrit une fois, dans la liste lue avant d'accepter (« ceQueVoit »,
+ *   lib/i18n/textes/coaching.ts). La fréquence cardiaque et la position n'entrent pas dans cet espace.
  */
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';

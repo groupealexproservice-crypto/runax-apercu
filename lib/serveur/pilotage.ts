@@ -1,12 +1,14 @@
 /**
  * Poste de pilotage. Les chiffres viennent des séances notées.
- * Une décision de coach change le statut de l'alerte et peut écrire dans le fil. Elle ne change aucun programme.
+ * - Une alerte de santé (lib/domain/pilotage.ts, CODES_ALERTE_SANTE) n'est calculée qu'avec l'accord « recuperation ».
+ * - Une décision de coach change le statut de l'alerte et peut écrire dans le fil. Elle ne change aucun programme.
  */
 
 import { randomUUID } from 'node:crypto';
 import { validerMessage } from '@/lib/domain/messages-coach';
 import {
   alerteOuverte,
+  CODES_ALERTE_SANTE,
   decisionCoach,
   MOTIFS_IGNORE,
   signauxDeSuivi,
@@ -20,7 +22,7 @@ import { ajouterJoursIso, dateDuJour } from '@/lib/domain/validation';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { AlerteSuiviStockee, PreferenceRappelStockee, RappelEnvoyeStocke, SortieStockee } from './modele';
-import { accordRecuperationActif, versBilan } from './recuperation';
+import { recuperationPermise, versBilan } from './recuperation';
 
 /** Au plus une actualisation par heure et par compte, et au plus ce nombre de comptes par tour de la tâche planifiée. */
 export const PILOTAGE_INTERVALLE_MS = 60 * 60 * 1000;
@@ -52,6 +54,17 @@ async function programmePublie(d: Depots, athleteId: string): Promise<boolean> {
   return (await d.programmes.pourAthlete(athleteId)).some((programme) => programme.statut === 'publie');
 }
 
+/** Signaux du jour : ceux des séances, et ceux de santé seulement avec l'accord « recuperation » en cours. */
+async function signauxDuJour(d: Depots, usagerId: string, seances: readonly SeancePilotage[], aujourdhui: string) {
+  const signaux = signauxDeSuivi(seances, aujourdhui, await programmePublie(d, usagerId));
+  if (!(await recuperationPermise(d, usagerId))) {
+    return signaux.filter((signal) => !CODES_ALERTE_SANTE.includes(signal.code));
+  }
+  const bilans = (await d.bilansRecuperation.deAthlete(usagerId)).map(versBilan);
+  const codes = signaux.map((signal) => signal.code);
+  return [...signaux, ...signauxRecuperation(bilans, aujourdhui, codes)];
+}
+
 /** Recalcule la synthèse, ouvre les alertes manquantes et le rappel dû. N'écrit aucun programme. */
 export async function actualiserCompte(
   d: Depots,
@@ -63,10 +76,6 @@ export async function actualiserCompte(
   const sorties = await d.sorties.deAuteur(usagerId);
   const pourAlerte = visiblesCoach(sorties).map(seanceDe);
   const synthese = syntheseHebdo(pourAlerte, aujourdhui);
-  // Sans l'accord « recuperation », aucune alerte de santé n'est calculée (migration 0019).
-  const bilans = (await accordRecuperationActif(d, usagerId))
-    ? (await d.bilansRecuperation.deAthlete(usagerId)).map(versBilan)
-    : [];
   await d.synthesesHebdo.enregistrer({
     usagerId,
     fin: synthese.fin,
@@ -77,28 +86,17 @@ export async function actualiserCompte(
   });
 
   const actif = await coachActif(d, usagerId);
-  const publie = await programmePublie(d, usagerId);
   const deja = await d.alertesSuivi.deAthlete(usagerId);
-  const signauxCharge = signauxDeSuivi(pourAlerte, aujourdhui, publie);
-  const signaux = [
-    ...signauxCharge,
-    ...signauxRecuperation(
-      bilans,
-      aujourdhui,
-      signauxCharge.map((signal) => signal.code),
-    ).map((signal) => ({ code: signal.code, detail: signal.detail, immediat: signal.rouge })),
-  ];
-  for (const signal of signaux) {
-    const ouverte = deja.find((alerte) => alerte.code === signal.code && alerteOuverte(alerte.statut));
-    if (ouverte) {
-      // Une alerte ne passe « à valider par le coach » que si un coach suit la personne.
-      if (actif && ouverte.statut === 'detectee') await d.alertesSuivi.promouvoir(ouverte.id);
-      continue;
-    }
-    const dejaDecideeAujourdhui = deja.some(
-      (alerte) => alerte.code === signal.code && alerte.fenetreFin === aujourdhui && !alerteOuverte(alerte.statut),
+  for (const signal of await signauxDuJour(d, usagerId, pourAlerte, aujourdhui)) {
+    // Une alerte ouverte reste la même ; une alerte décidée aujourd'hui, même ouverte un autre jour, ne se rouvre pas.
+    const dejaTraitee = deja.some(
+      (alerte) =>
+        alerte.code === signal.code &&
+        (alerteOuverte(alerte.statut) ||
+          alerte.fenetreFin === aujourdhui ||
+          (alerte.decideeLe !== null && dateDuJour(new Date(alerte.decideeLe)) === aujourdhui)),
     );
-    if (dejaDecideeAujourdhui) continue;
+    if (dejaTraitee) continue;
     await d.alertesSuivi.inserer({
       id: randomUUID(),
       athleteId: usagerId,
@@ -112,10 +110,10 @@ export async function actualiserCompte(
     });
   }
 
-  if (actif) {
-    for (const alerte of deja) {
-      if (alerte.statut === 'detectee') await d.alertesSuivi.promouvoir(alerte.id);
-    }
+  // « À valider par le coach » seulement tant qu'un coach suit la personne.
+  if (!actif) await d.alertesSuivi.rendreDetectees(usagerId);
+  for (const alerte of deja) {
+    if (actif && alerte.statut === 'detectee') await d.alertesSuivi.promouvoir(alerte.id);
   }
 
   const preference = await d.preferencesRappels.de(usagerId);
@@ -138,34 +136,24 @@ export async function actualiserCompte(
  * Tour de la tâche planifiée. Seuls les comptes qui ont un suivi actif ou un rappel demandé sont relus, chacun au plus
  * une fois par heure (date de la dernière synthèse), les plus anciens d'abord, et au plus PILOTAGE_COMPTES_PAR_TOUR par
  * tour : la tâche tourne chaque minute et ne relit plus tous les comptes à chaque fois. Les autres comptes sont
- * actualisés à l'ouverture de leur poste (posteDe). Renvoie le nombre de comptes actualisés.
+ * actualisés à l'ouverture de leur poste (posteDe). Un compte en échec n'arrête pas les suivants ; son erreur est
+ * signalée à la fin. Renvoie le nombre de comptes actualisés.
  */
 export async function actualiserPilotage(options: OptionsStockage = {}): Promise<number> {
   const stockage = stockageDe(options);
   const instant = maintenantDe(options);
   const aujourdhui = dateDuJour(instant);
-  const maintenant = instant.toISOString();
-  const seuil = instant.getTime() - PILOTAGE_INTERVALLE_MS;
-  const dus = await stockage.lire(async (d) => {
-    const candidats = new Set<string>();
-    for (const affectation of await d.affectations.toutes()) {
-      if (affectation.statut === 'active') candidats.add(affectation.athleteId);
-    }
-    for (const preference of await d.preferencesRappels.actives()) candidats.add(preference.usagerId);
-    const dernieres: { id: string; calcul: number }[] = [];
-    for (const id of candidats) {
-      const syntheses = await d.synthesesHebdo.deUsager(id);
-      const calcul = Math.max(0, ...syntheses.map((synthese) => Date.parse(synthese.calculeLe)));
-      if (calcul <= seuil) dernieres.push({ id, calcul });
-    }
-    return dernieres
-      .sort((a, b) => a.calcul - b.calcul || a.id.localeCompare(b.id))
-      .slice(0, PILOTAGE_COMPTES_PAR_TOUR)
-      .map((compte) => compte.id);
-  });
+  const depuis = new Date(instant.getTime() - PILOTAGE_INTERVALLE_MS);
+  const dus = await stockage.lire((d) => d.synthesesHebdo.aActualiser(depuis, PILOTAGE_COMPTES_PAR_TOUR));
+  const erreurs: unknown[] = [];
   for (const id of dus) {
-    await stockage.transaction((d) => actualiserCompte(d, id, aujourdhui, maintenant));
+    try {
+      await stockage.transaction((d) => actualiserCompte(d, id, aujourdhui, instant.toISOString()));
+    } catch (erreur) {
+      erreurs.push(erreur);
+    }
   }
+  if (erreurs.length > 0) throw erreurs[0];
   return dus.length;
 }
 

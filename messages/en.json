@@ -472,8 +472,8 @@
       "withdrawn": "Consent withdrawn. The stored heart rate values have been erased."
     },
     "recovery": {
-      "given": "Consent saved. Your recovery check-ins will be kept and may open recovery alerts.",
-      "withdrawn": "Consent withdrawn. Your check-ins, the recovery alerts and the automatic messages that mentioned them have been erased."
+      "given": "Consent saved. Your recovery check-ins will be kept and health alerts may open.",
+      "withdrawn": "Consent withdrawn. Your check-ins, the health alerts and the automatic messages that mentioned them have been erased."
     }
   },
   "coaching": {

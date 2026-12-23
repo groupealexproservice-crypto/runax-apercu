@@ -80,7 +80,10 @@ types du modèle, et ceux relus dans PostgreSQL.
   (`completerDonnees`), et un test le vérifie champ par champ : par exemple, un accord sans langue a été donné sur le
   texte français, et un signalement fermé sans date de fermeture l'a été à sa date de création, comme dans la
   migration 0004. Seul un champ absent est complété : une valeur nulle là où elle est interdite reste un problème
-  signalé.
+  signalé. Un fichier d'avant la protection des données est d'abord converti comme le font les migrations 0019 et 0020
+  (`reprendreAncienFichier`, `lib/serveur/modele.ts`) : anciens signalements des clubs, des challenges et des événements
+  rangés avec les autres, messages automatiques marqués, bilans et alertes de santé sans accord retirés. L'application
+  convertit le fichier de la même façon à chaque lecture ; le refaire ne change rien.
 - **Champs** : champ requis absent, champ inconnu, type, valeur hors de la liste permise (statuts, motifs, actions du
   journal, rôles, langues).
 - **Textes** : caractère nul (refusé par PostgreSQL) et demi-paire de substitution isolée (remplacée en silence à

@@ -61,7 +61,9 @@ export default async function Page({
           </ul>
           {fil ? (
             <>
-              <h2>Fil ouvert</h2>
+              <h2>
+                Fil ouvert : {fil.pseudos.athlete} avec {fil.pseudos.coach}
+              </h2>
               <ol className="liste-sorties">
                 {fil.messages.map((message) => (
                   <li key={message.id}>

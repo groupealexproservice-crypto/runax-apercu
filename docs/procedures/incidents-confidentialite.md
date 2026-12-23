@@ -87,9 +87,10 @@ Choisir les mesures selon le cas ; noter chacune avec son heure.
 Répondre par écrit, dans la fiche :
 
 1. Quels renseignements sont touchés ? Repères pour BENEX ATHLETIC (`docs/juridique/registre-traitements.fr.md`) : adresse
-   courriel, pseudo, présentation, pays, sorties (dates, distances, durées, notes), **fréquence cardiaque** (donnée de
-   santé, gardée seulement avec l'accord « sante »), accords, signalements et décisions de modération, données de
-   coaching. La date de naissance n'est jamais gardée ; un tracé gardé ne contient ni latitude ni longitude ; les mots
+   courriel, pseudo, présentation, pays, sorties (dates, distances, durées, notes), **fréquence cardiaque** et **bilans
+   de récupération** avec les alertes de santé (données de santé, gardées seulement avec les accords « sante » et
+   « recuperation »), **messages entre une athlète et son coach**, accords, signalements et décisions de modération,
+   clubs, challenges et événements, données de coaching. La date de naissance n'est jamais gardée ; un tracé gardé ne contient ni latitude ni longitude ; les mots
    de passe sont gardés sous forme d'empreinte (scrypt) et les sessions sous forme d'empreinte.
 2. Combien de personnes, dans quels pays (le pays de résidence est dans le compte) ? Y a-t-il des mineurs ?
 3. Qui a pu y accéder, et les renseignements ont-ils pu être utilisés ?

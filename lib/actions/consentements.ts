@@ -84,7 +84,7 @@ export async function donnerAccordRecuperation(_etat: EtatForm, formData: FormDa
   return { reussi: true, message: t('consents.recovery.given') };
 }
 
-/** Retrait de l'accord « recuperation » : bilans, alertes de récupération et messages automatiques effacés. */
+/** Retrait de l'accord « recuperation » : bilans, alertes de santé et messages automatiques effacés. */
 export async function retirerAccordRecuperation(_etat: EtatForm, _formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);

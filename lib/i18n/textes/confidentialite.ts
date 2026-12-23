@@ -34,7 +34,7 @@ interface TextesConfidentialite {
     enCours: string;
     visibiliteTitre: string;
     /** Ce que voient les autres membres : quatre points, dans le même ordre. */
-    visibilite: readonly [string, string, string, string];
+    visibilite: readonly [string, string, string, string, string];
     suppressionTitre: string;
     suppressionTexte: string;
     politique: string;
@@ -104,11 +104,12 @@ const fr: TextesConfidentialite = {
       'Vos sorties : seulement celles que vous partagez, avec leur titre, leurs chiffres et leurs notes.',
       'Votre profil : seulement s’il est public.',
       'Aucune position GPS et aucun dessin du tracé : seulement le résumé de la sortie.',
-      'Aucune donnée de santé : la fréquence cardiaque n’est jamais montrée aux membres ni aux coachs.',
+      'Aucune donnée de santé : ni votre fréquence cardiaque, ni vos bilans de récupération, ni vos alertes.',
+      'Dans le classement d’un club ou d’un challenge que vous rejoignez : votre pseudo et le total de vos sorties partagées.',
     ],
     suppressionTitre: 'Supprimer mon compte',
     suppressionTexte:
-      'La suppression efface votre compte, vos sorties, vos commentaires, vos bravos, vos blocages et l’historique de vos accords. Les signalements que vous avez envoyés sont retirés. Elle est définitive.',
+      'La suppression est définitive. Elle efface votre compte, vos sorties, vos commentaires, vos bravos, vos blocages, vos bilans, vos messages avec un coach, les challenges et les événements que vous avez créés, et l’historique de vos accords. Les signalements que vous avez envoyés sont retirés. Un club dont vous êtes responsable passe au membre le plus ancien ; sans autre membre, il est supprimé.',
     politique: 'Lire la politique de confidentialité',
   },
   accordRecuperation: {
@@ -116,13 +117,13 @@ const fr: TextesConfidentialite = {
     bilans: { un: '{n} bilan est gardé.', plusieurs: '{n} bilans sont gardés.' },
     aucunBilan: 'Aucun bilan n’est encore gardé.',
     aucun: 'Aucun accord pour les bilans de récupération.',
-    aucunSuite: 'Vos bilans de récupération ne sont pas gardés et aucune alerte de récupération n’est calculée.',
+    aucunSuite: 'Aucun bilan de récupération n’est gardé et aucune alerte de santé n’est calculée.',
     texteChange:
       'Le texte a changé depuis votre accord. Relisez-le, puis donnez de nouveau votre accord pour garder vos prochains bilans.',
-    caseAccord: `J’accepte que ${MARQUE} garde mes bilans de récupération et en tire des alertes, aux conditions ci-dessus.`,
+    caseAccord: `J’accepte que ${MARQUE} garde mes bilans de récupération et calcule des alertes de santé, aux conditions ci-dessus.`,
     donner: 'Accepter les bilans de récupération',
     retraitTexte:
-      'Retirer l’accord efface tout de suite vos bilans, les alertes de récupération et les messages automatiques qui les citent.',
+      'Retirer l’accord efface tout de suite vos bilans, les alertes de santé et les messages automatiques qui les citent.',
     retirer: 'Retirer l’accord des bilans',
   },
   accordSante: {
@@ -178,11 +179,12 @@ const en: TextesConfidentialite = {
       'Your runs: only those you share, with their title, figures and notes.',
       'Your profile: only if it is public.',
       'No GPS position and no drawing of the route: only the summary of the run.',
-      'No health data: heart rate is never shown to members or coaches.',
+      'No health data: not your heart rate, your recovery check-ins or your alerts.',
+      'In the ranking of a club or a challenge you join: your username and the total of the runs you share.',
     ],
     suppressionTitre: 'Delete my account',
     suppressionTexte:
-      'Deletion erases your account, your runs, your comments, your kudos, your blocks and the history of your consents. The reports you sent are removed. It is permanent.',
+      'Deletion is permanent. It erases your account, your runs, your comments, your kudos, your blocks, your check-ins, your messages with a coach, the challenges and events you created, and the history of your consents. The reports you sent are removed. A club you are responsible for passes to its longest-standing member; with no other member, it is deleted.',
     politique: 'Read the privacy policy',
   },
   accordRecuperation: {
@@ -190,13 +192,13 @@ const en: TextesConfidentialite = {
     bilans: { un: '{n} check-in is kept.', plusieurs: '{n} check-ins are kept.' },
     aucunBilan: 'No check-in is kept yet.',
     aucun: 'No consent for recovery check-ins.',
-    aucunSuite: 'Your recovery check-ins are not kept and no recovery alert is calculated.',
+    aucunSuite: 'No recovery check-in is kept and no health alert is calculated.',
     texteChange:
       'The text has changed since your consent. Read it again, then give your consent again to keep your next check-ins.',
-    caseAccord: `I agree that ${MARQUE} keeps my recovery check-ins and derives alerts from them, under the conditions above.`,
+    caseAccord: `I agree that ${MARQUE} keeps my recovery check-ins and calculates health alerts, under the conditions above.`,
     donner: 'Accept recovery check-ins',
     retraitTexte:
-      'Withdrawing consent immediately erases your check-ins, the recovery alerts and the automatic messages that mention them.',
+      'Withdrawing consent immediately erases your check-ins, the health alerts and the automatic messages that mention them.',
     retirer: 'Withdraw check-in consent',
   },
   accordSante: {
