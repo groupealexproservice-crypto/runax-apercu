@@ -5,6 +5,7 @@ import { DonneesStructurees } from '@/components/seo/DonneesStructurees';
 import { contenus, trouverContenu } from '@/lib/contenu';
 import { config } from '@/lib/config';
 import { coursJsonLd } from '@/lib/donnees-structurees';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { alternatesDe } from '@/lib/i18n/pages';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 
@@ -30,7 +31,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = trouverContenu(`/${slug.join('/')}`, langue);
   if (!page) return {};
   return {
-    title: page.titre,
+    // Le gabarit du layout ajoute la marque. Si le titre de la page la contient déjà (contact),
+    // on le pose tel quel pour ne pas la répéter dans l'onglet.
+    title: page.titre.includes(MARQUE) ? { absolute: page.titre } : page.titre,
     description: page.lead,
     alternates: alternatesDe(page.href, langue, config.langues),
   };
