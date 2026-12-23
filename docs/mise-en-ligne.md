@@ -1,6 +1,6 @@
 # Mise en ligne : liste de contrôle
 
-_Mise à jour : 22 décembre 2026. D'après ce dépôt, rien de cette liste n'est encore fait. Chaque étape qui achète un
+_Mise à jour : 23 décembre 2026. D'après ce dépôt, rien de cette liste n'est encore fait. Chaque étape qui achète un
 service, crée un compte chez un fournisseur, touche au DNS, migre des données réelles, met en production ou fusionne
 dans `main` demande l'accord écrit de RUNAX : elle est marquée **(accord écrit)**._
 
@@ -24,7 +24,8 @@ pas être modifiés sans accord écrit.
 protection des renseignements personnels (1.3) et lancer l'EFVP (2.1), dont dépend le choix des fournisseurs ; faire
 valider les contenus de santé et le palmarès (2.3 et 2.4) ; fournir le logo (1.7).
 
-**À attendre** : l'envoi des brouillons au juriste (2.2), le temps de les compléter pour la version réunie (section 8).
+**Prêt à envoyer** : les brouillons juridiques, le registre et le brouillon d'EFVP couvrent depuis le 23 décembre ce
+que la version réunie recueille (2.1 et 2.2).
 
 **Avant d'acheter le nom de domaine** : faire vérifier que le nom est libre (marques de commerce, registre des
 entreprises).
@@ -63,7 +64,9 @@ entreprises).
 
 1. **EFVP** (évaluation des facteurs relatifs à la vie privée) : obligatoire avant l'ouverture des comptes et de la
    communauté (Loi 25). Elle porte sur les fournisseurs du point 1.6, les lieux d'hébergement, les transferts hors
-   Québec, la communauté, les positions GPS et la fréquence cardiaque. `docs/conformite.md`.
+   Québec, la communauté, les positions GPS, la fréquence cardiaque, les bilans de récupération et les messages. Un
+   premier brouillon existe (`docs/juridique/efvp.fr.md`, `pia.en.md`) ; à compléter, faire relire et signer.
+   `docs/conformite.md`.
 2. **Juriste** : les brouillons de `docs/juridique/` (français et anglais) avec leurs « Notes pour le juriste », la
    table des âges par pays, les textes des accords, les durées de conservation et les trois procédures de
    `docs/procedures/`. Les marques `[À CONFIRMER]`, `[À DÉCIDER]` et `[À COMPLÉTER]` donnent la liste des questions.
@@ -232,11 +235,12 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
 
 Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit être tranché avant le moment indiqué.
 
-| Manque                                                                                                                                                                     | Avant                                               |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Suspension d'un compte                                                                                                                                                     | selon la décision du point 1.5                      |
-| Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte)              | à décider : cas rare, l'avis part dès le changement |
-| Brouillons juridiques, registre et EFVP : ajouter ce que la version réunie recueille en plus (messages, bilans, profil de coureur, clubs, dessin du tracé, second facteur) | l'envoi au juriste (point 2.2)                      |
-| Mêmes fonctions : export complet, durées de conservation, limites de tentatives, décisions de modération motivées                                                          | l'ouverture des comptes                             |
-| Anglais des pages venues de l'autre version : performance, messages, poste de pilotage, académie, profil de coureur, clubs, défis et événements                            | servir l'anglais (point 1.8)                        |
-| Page Athlète et coach en anglais                                                                                                                                           | la validation du palmarès (points 1.7 et 1.8)       |
+| Manque                                                                                                                                                        | Avant                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Suspension d'un compte                                                                                                                                        | selon la décision du point 1.5                      |
+| Outil de l'équipe pour rendre son adresse à une personne, passé les 7 jours du lien « Ce n'était pas moi » (elle ne peut aujourd'hui que supprimer le compte) | à décider : cas rare, l'avis part dès le changement |
+| Page Athlète et coach en anglais                                                                                                                              | la validation du palmarès (points 1.7 et 1.8)       |
+| Secret du second facteur gardé tel quel dans la base : le chiffrer avec une clé gardée hors de la base (`lib/serveur/second-facteur.ts`)                      | l'ouverture des comptes                             |
+| Appels à Stripe sans délai maximal (`lib/serveur/stripe-http.ts`) ; taxes calculées par le site pour le Québec seulement, à confier ou non à Stripe Checkout  | l'activation du paiement                            |
+| Durée de conservation des messages et programmes d'un suivi terminé                                                                                           | la décision du point 1.5                            |
+| Mesure Lighthouse de la version réunie (le navigateur n'a pas pu être installé le 23 décembre)                                                                | l'ouverture, puis sur l'hébergement (point 5.6)     |

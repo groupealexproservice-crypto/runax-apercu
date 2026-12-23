@@ -9,6 +9,17 @@ ce nom sur la branche de travail ; le coaching coûte 35 $ CA par mois, avant ta
 (`docs/decisions.md`, « Réunion des deux versions »). Restent à choisir le nom de domaine et l'adresse des courriels
 (`docs/mise-en-ligne.md`, point 1.1).
 
+**Encore ouvert pour Alexandre (mis à jour le 23 décembre 2026)** :
+
+- [ ] Logo BENEX ATHLETIC (fichier vectoriel) : à fournir.
+- [ ] Thème de départ : sombre aujourd'hui (`lib/theme.ts`), chaque personne peut basculer ; garder sombre ou passer en
+      clair.
+- [ ] Palmarès à valider, pour publier la page Athlète et coach en anglais.
+- [ ] Taxes : garder le calcul du site (Québec seulement) ou les demander à Stripe Checkout pour toutes les provinces.
+- [ ] Délai maximal sur les appels à Stripe : à fixer avant d'activer le paiement.
+- [ ] Durée de conservation des messages et programmes d'un suivi de coaching terminé.
+- [x] Nom (BENEX ATHLETIC), prix (35 $ CA par mois) et réunion des deux versions : faits le 22 décembre 2026.
+
 1. **Palmarès et titres** : voir « Coach et palmarès » ci-dessous.
 2. **Prix des formations** : 129 $ CA au plus, non affiché sur le site, rien n'est en vente. À confirmer avant toute vente. Si la boutique Shopify propose encore le coaching à 109 $ ou à 199 $, l'en retirer est un geste à faire dans la boutique : ce dépôt n'y touche pas.
 3. **Ancienne application** : garder seulement l'archive, ou restaurer certaines fonctions de l'ancienne version (défis, messages privés, connexions) ?
