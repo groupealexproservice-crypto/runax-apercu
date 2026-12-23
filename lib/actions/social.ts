@@ -10,12 +10,18 @@ import {
   creerChallenge,
   creerClub,
   creerEvenement,
+  modifierChallenge,
+  modifierClub,
+  modifierEvenement,
   quitterChallenge,
   quitterClub,
   quitterEvenement,
   rejoindreChallenge,
   rejoindreClub,
   rejoindreEvenement,
+  supprimerChallengeCree,
+  supprimerClubCree,
+  supprimerEvenementCree,
 } from '@/lib/serveur/social';
 import { usagerCourant } from '@/lib/serveur/vue';
 import { texteDe, type EtatForm } from './formulaire';
@@ -153,5 +159,88 @@ export async function actionEvenement(_etat: EtatForm, formData: FormData): Prom
     () => rejoindreEvenement(usager.id, evenementId),
     () => quitterEvenement(usager.id, evenementId),
     `/communaute/evenements/${evenementId}`,
+  );
+}
+
+/** Modification par la personne qui a créé le contenu ; la réponse, ou le refus, s'affiche sous le formulaire. */
+async function modification(travail: () => Promise<void>, chemin: string): Promise<EtatForm> {
+  try {
+    await travail();
+  } catch (erreur) {
+    return refus(erreur);
+  }
+  revalidatePath(chemin);
+  return { reussi: true, message: getT(await langueDeLaRequete())('social.saved') };
+}
+
+/** Suppression par la personne qui a créé le contenu, puis retour à la liste. */
+async function suppression(travail: () => Promise<void>, liste: string): Promise<EtatForm> {
+  try {
+    await travail();
+  } catch (erreur) {
+    return refus(erreur);
+  }
+  revalidatePath(liste);
+  redirect(liste);
+}
+
+export async function actionModifierClub(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const usager = await compte();
+  const clubId = texteDe(formData, 'clubId');
+  return modification(
+    () =>
+      modifierClub(usager.id, clubId, { nom: texteDe(formData, 'nom'), description: texteDe(formData, 'description') }),
+    `/communaute/clubs/${clubId}`,
+  );
+}
+
+export async function actionSupprimerClub(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const usager = await compte();
+  return suppression(() => supprimerClubCree(usager.id, texteDe(formData, 'clubId')), '/communaute/clubs');
+}
+
+export async function actionModifierChallenge(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const usager = await compte();
+  const challengeId = texteDe(formData, 'challengeId');
+  return modification(
+    () =>
+      modifierChallenge(usager.id, challengeId, {
+        titre: texteDe(formData, 'titre'),
+        description: texteDe(formData, 'description'),
+        debut: texteDe(formData, 'debut'),
+        fin: texteDe(formData, 'fin'),
+      }),
+    `/communaute/challenges/${challengeId}`,
+  );
+}
+
+export async function actionSupprimerChallenge(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const usager = await compte();
+  return suppression(
+    () => supprimerChallengeCree(usager.id, texteDe(formData, 'challengeId')),
+    '/communaute/challenges',
+  );
+}
+
+export async function actionModifierEvenement(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const usager = await compte();
+  const evenementId = texteDe(formData, 'evenementId');
+  return modification(
+    () =>
+      modifierEvenement(usager.id, evenementId, {
+        titre: texteDe(formData, 'titre'),
+        lieu: texteDe(formData, 'lieu'),
+        debutLe: texteDe(formData, 'debutLe'),
+        description: texteDe(formData, 'description'),
+      }),
+    `/communaute/evenements/${evenementId}`,
+  );
+}
+
+export async function actionSupprimerEvenement(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const usager = await compte();
+  return suppression(
+    () => supprimerEvenementCree(usager.id, texteDe(formData, 'evenementId')),
+    '/communaute/evenements',
   );
 }

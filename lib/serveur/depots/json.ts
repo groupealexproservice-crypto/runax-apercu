@@ -1220,6 +1220,26 @@ function depotSocialJson(d: Donnees): Depots['social'] {
       d.challenges = (d.challenges ?? []).filter((challenge) => !challenges.has(challenge.id));
       d.challengeParticipants = (d.challengeParticipants ?? []).filter((item) => !challenges.has(item.challengeId));
     },
+    async modifierClub(clubId, nom, description) {
+      const club = (d.clubs ?? []).find((item) => item.id === clubId);
+      if (club) Object.assign(club, { nom, description });
+    },
+    async modifierChallenge(challengeId, champs) {
+      const challenge = (d.challenges ?? []).find((item) => item.id === challengeId);
+      if (challenge) Object.assign(challenge, champs);
+    },
+    async supprimerChallenge(challengeId) {
+      d.challenges = (d.challenges ?? []).filter((item) => item.id !== challengeId);
+      d.challengeParticipants = (d.challengeParticipants ?? []).filter((item) => item.challengeId !== challengeId);
+    },
+    async modifierEvenement(evenementId, champs) {
+      const evenement = (d.evenementsSportifs ?? []).find((item) => item.id === evenementId);
+      if (evenement) Object.assign(evenement, champs);
+    },
+    async supprimerEvenement(evenementId) {
+      d.evenementsSportifs = (d.evenementsSportifs ?? []).filter((item) => item.id !== evenementId);
+      d.evenementParticipants = (d.evenementParticipants ?? []).filter((item) => item.evenementId !== evenementId);
+    },
     async challenges() {
       return (d.challenges ?? []).map(copie);
     },

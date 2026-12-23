@@ -499,6 +499,20 @@ export interface DepotSocial {
   confierClub(clubId: string, usagerId: string): Promise<void>;
   /** Retire le club, ses membres, ses challenges et leurs participants. */
   supprimerClub(clubId: string): Promise<void>;
+  /** Nom et description, changés par le créateur. */
+  modifierClub(clubId: string, nom: string, description: string): Promise<void>;
+  modifierChallenge(
+    challengeId: string,
+    champs: { titre: string; description: string; debut: string; fin: string },
+  ): Promise<void>;
+  /** Retire le challenge et ses participants. */
+  supprimerChallenge(challengeId: string): Promise<void>;
+  modifierEvenement(
+    evenementId: string,
+    champs: { titre: string; lieu: string; debutLe: string; description: string },
+  ): Promise<void>;
+  /** Retire l'événement et ses inscriptions. */
+  supprimerEvenement(evenementId: string): Promise<void>;
   challenges(): Promise<import('../modele').ChallengeStocke[]>;
   challenge(id: string): Promise<import('../modele').ChallengeStocke | null>;
   insererChallenge(challenge: import('../modele').ChallengeStocke): Promise<void>;

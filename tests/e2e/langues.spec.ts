@@ -1080,9 +1080,10 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       ] as const) {
         await expect(menu.getByRole('link', { name: nom, exact: true })).toHaveAttribute('href', adresse);
       }
+      // Depuis #141, toutes les pages du menu s'ouvrent en anglais.
       expect(
         await menu.locator('a[hreflang]:visible').evaluateAll((liens) => liens.map((a) => a.getAttribute('href'))),
-      ).toEqual(['/communaute/clubs']);
+      ).toEqual([]);
       await expect(menu.getByRole('link', { name: 'Community', exact: true })).toHaveAttribute(
         'href',
         '/en/communaute',

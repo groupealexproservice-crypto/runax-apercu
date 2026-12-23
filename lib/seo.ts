@@ -25,6 +25,10 @@ export const CHEMINS_HORS_INDEX = [
   '/api',
   '/communaute/sorties',
   '/communaute/membres',
+  // Clubs, challenges et événements : pages réservées aux membres (#141).
+  '/communaute/clubs',
+  '/communaute/challenges',
+  '/communaute/evenements',
 ] as const;
 
 export function estHorsIndex(chemin: string): boolean {

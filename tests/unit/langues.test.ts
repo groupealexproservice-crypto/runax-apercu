@@ -118,6 +118,7 @@ import { textesPerformance } from '@/lib/i18n/textes/performance';
 import { textesMessagesCoach } from '@/lib/i18n/textes/messages-coach';
 import { textesPilotage } from '@/lib/i18n/textes/pilotage';
 import { textesCoureur } from '@/lib/i18n/textes/coureur';
+import { textesSocial } from '@/lib/i18n/textes/social';
 import { textesVideos } from '@/lib/i18n/textes/videos';
 import { sitePages, titreDeLaPage, type SiteSection } from '@/lib/navigation';
 import { estHorsIndex } from '@/lib/seo';
@@ -1806,7 +1807,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       { href: '/en/mon-espace/pilotage', hrefLang: null, courant: null, texte: 'Training dashboard' },
       { href: '/en/mon-espace/plans', hrefLang: null, courant: null, texte: 'Saved plans' },
       { href: '/en/mon-espace/academie', hrefLang: null, courant: null, texte: 'Academy' },
-      { href: '/communaute/clubs', hrefLang: 'fr-CA', courant: null, texte: 'Clubs' },
+      { href: '/en/communaute/clubs', hrefLang: null, courant: null, texte: 'Clubs' },
       { href: '/en/communaute', hrefLang: null, courant: null, texte: 'Community' },
       { href: '/en/mon-espace/profil', hrefLang: null, courant: null, texte: 'My profile' },
       { href: '/en/mon-espace/onboarding', hrefLang: null, courant: null, texte: 'Runner profile' },
@@ -1815,8 +1816,8 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       { href: '/en/mon-espace/moderation', hrefLang: null, courant: null, texte: 'Moderation' },
       { href: '/en/mon-espace/securite', hrefLang: null, courant: null, texte: 'Security' },
     ]);
-    // La page des clubs, encore en français, porte la marque « FR », et elle seule.
-    expect(anglais.match(/class="lien-langue"/g)).toHaveLength(1);
+    // Depuis #141, toutes les pages du menu sont traduites : aucune ne porte la marque « FR ».
+    expect(anglais.match(/class="lien-langue"/g)).toBeNull();
     // L'espace coach n'est proposé qu'aux coachs, en tête du volet.
     expect(anglais).not.toContain('Coach area');
     const coach = liensDe(rendu('en', '/en/mon-espace/coach', createElement(MenuEspace, { coach: true })));
@@ -2632,6 +2633,22 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
       ],
       [textesPilotage, []],
       [textesCoureur, ['profil.discipline']],
+      [
+        textesSocial,
+        [
+          'champs.date',
+          'champs.club',
+          'clubs.metaTitre',
+          'clubs.titre',
+          'clubs.kicker',
+          'challenges.metaTitre',
+          'challenges.titre',
+          'challenges.kicker',
+          'challenges.participants.un',
+          'challenges.participants.plusieurs',
+          'evenements.ligne',
+        ],
+      ],
     ] as const) {
       const francais = feuilles(textes.fr);
       const anglais = feuilles(textes.en);

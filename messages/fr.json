@@ -593,7 +593,10 @@
     "eventAlreadyIn": "Vous êtes déjà inscrit à cet événement.",
     "eventNotIn": "Vous n’êtes pas inscrit à cet événement.",
     "joined": "C’est fait, vous êtes inscrit.",
-    "left": "C’est fait, vous n’êtes plus inscrit."
+    "left": "C’est fait, vous n’êtes plus inscrit.",
+    "notCreator": "Seule la personne qui l’a créé peut le modifier ou le supprimer.",
+    "saved": "Modifications enregistrées.",
+    "deleted": "C’est supprimé."
   },
   "academy": {
     "signIn": "Connectez-vous pour enregistrer votre progression.",

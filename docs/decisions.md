@@ -2824,3 +2824,26 @@ parties, chacune vérifiée, pour qu'un arrêt en route ne fasse plus rien perdr
 - **Acceptation du suivi** : avant d'accepter un coach, la personne lit ce qu'il verra (sorties sans fréquence
   cardiaque ni notes, dessin du tracé sans positions, plans, sommeil moyen et alertes seulement avec l'accord
   « récupération », messages) et ce qu'il ne verra pas.
+
+## Pages refaites dans les deux langues (#141 et #137, 23 décembre 2026)
+
+- **Pages** : Performance, Messages (liste et fil), Poste de pilotage, Académie, Profil de coureur, Clubs, Challenges
+  et Événements (listes et pages). Elles entrent dans `lib/i18n/pages.ts` ; plus aucune page du menu de Mon espace
+  n'est seulement en français. Textes dans `lib/i18n/textes/performance.ts`, `messages-coach.ts`, `pilotage.ts`,
+  `coureur.ts` et `social.ts` ; refus dans `messages/*.json` (« social », « coaching.thread », « coaching.reminder »,
+  « academy », « runnerProfile »).
+- **Nombres et dates** : dans la langue de la page (`formaterKm`, `formaterEntier`, `formaterDateLongue`, Intl).
+  Les lectures du domaine (monotonie, rapport de charge, alertes, suite d'un module) portent un code et leurs nombres,
+  pour être dites dans la langue de la page sans relire un texte français.
+- **Performance** : « Rien n'est estimé » retiré. Chaque graphique a son équivalent texte replié (« Données du
+  graphique »), le tableau des fenêtres est une région atteignable au clavier, les records par distance sont donnés
+  en temps (l'allure entre parenthèses).
+- **Profil de coureur** : la page disait que le coach le lit ; aucune page du coach ne le montre. Le texte dit qu'il
+  reste privé et à quoi il sert, comme le texte lu avant d'accepter un suivi.
+- **Clubs, challenges et événements** : champs de formulaire du site (étiquette, indice, erreur), dates lisibles,
+  refus affichés. Le créateur peut modifier ou supprimer ce qu'il a créé ; la suppression le dit avant le bouton, et
+  les signalements du contenu supprimé le marquent comme sans objet. Un avertissement précède le départ du seul
+  membre (le club est supprimé) ou du créateur (le club change de main). Ces pages, réservées aux membres, sont hors
+  indexation.
+- **Messages et équipe** : un message écrit reste tel quel ; un message automatique et le nom de l'équipe suivent la
+  langue de la page.

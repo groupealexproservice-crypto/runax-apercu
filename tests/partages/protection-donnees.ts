@@ -17,10 +17,12 @@ import {
   creerChallenge,
   creerClub,
   creerEvenement,
+  modifierClub,
   quitterChallenge,
   quitterClub,
   quitterEvenement,
   rejoindreClub,
+  supprimerClubCree,
 } from '@/lib/serveur/social';
 import { accorderConsentement, retirerConsentement } from '@/lib/serveur/consentements';
 import { actualiserPilotage, deciderAlerte } from '@/lib/serveur/pilotage';
@@ -457,6 +459,21 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
       ]);
       expect(JSON.stringify(exporte)).not.toContain('createur@');
       expect(exporte.bilansRecuperation).toEqual([]);
+    });
+    it('seul le créateur modifie ou supprime un club ; les signalements du club supprimé le disent', async () => {
+      const clubId = await creerClub('createur', 'Club à modifier', '', options());
+      await rejoindreClub('membre', clubId, options());
+      expect(await refus(modifierClub('membre', clubId, { nom: 'Club pris', description: '' }, options()))).toBe(
+        'social.notCreator',
+      );
+      expect(await refus(supprimerClubCree('membre', clubId, options()))).toBe('social.notCreator');
+      await modifierClub('createur', clubId, { nom: 'Club modifié', description: 'Nouveau texte.' }, options());
+      expect((await stockage.lire((d) => d.social.club(clubId)))?.nom).toBe('Club modifié');
+      await signaler(TEMOIN, { type: 'club', id: clubId, sortieId: null }, 'spam', '', options());
+      await supprimerClubCree('createur', clubId, options());
+      expect(await stockage.lire((d) => d.social.club(clubId))).toBeNull();
+      const [signalement] = await stockage.lire((d) => d.signalements.tous());
+      expect(signalement?.cibleSupprimee).toBe(true);
     });
   });
 }

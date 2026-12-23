@@ -620,3 +620,103 @@ export async function pageEvenement(
     };
   });
 }
+
+/**
+ * Modifier ou supprimer un club, un challenge ou un événement : seulement par la personne qui l'a créé, et seulement
+ * tant qu'elle le voit (un contenu masqué par l'équipe ne se modifie pas). Les signalements d'un contenu supprimé
+ * disent qu'il n'existe plus.
+ */
+async function verifierCreation(d: Depots, usagerId: string, type: TypeSocial, id: string): Promise<ContenuSocial> {
+  const contenu = await contenuSocial(d, type, id);
+  if (!contenu || contenu.masque) {
+    throw ErreurMetier.traduite(
+      type === 'club'
+        ? 'social.clubUnavailable'
+        : type === 'challenge'
+          ? 'social.challengeUnavailable'
+          : 'social.eventUnavailable',
+    );
+  }
+  if (contenu.createurId !== usagerId) throw ErreurMetier.traduite('social.notCreator');
+  return contenu;
+}
+
+export async function modifierClub(
+  usagerId: string,
+  clubId: string,
+  saisie: { nom: string; description: string },
+  options?: OptionsStockage,
+): Promise<void> {
+  const nom = nomSocial(saisie.nom, 'nom');
+  const description = descriptionSociale(saisie.description);
+  await stockageDe(options).transaction(async (d) => {
+    await verifierCreation(d, usagerId, 'club', clubId);
+    await d.social.modifierClub(clubId, nom, description);
+  });
+}
+
+export async function supprimerClubCree(usagerId: string, clubId: string, options?: OptionsStockage): Promise<void> {
+  await stockageDe(options).transaction(async (d) => {
+    await verifierCreation(d, usagerId, 'club', clubId);
+    const challenges = (await d.social.challenges()).filter((c) => c.clubId === clubId).map((c) => c.id);
+    await d.social.supprimerClub(clubId);
+    await d.signalements.marquerCiblesSupprimees({ clubs: [clubId], challenges });
+  });
+}
+
+export async function modifierChallenge(
+  usagerId: string,
+  challengeId: string,
+  saisie: { titre: string; description: string; debut: string; fin: string },
+  options?: OptionsStockage,
+): Promise<void> {
+  const titre = nomSocial(saisie.titre, 'titre');
+  const description = descriptionSociale(saisie.description);
+  if (!estDateIso(saisie.debut) || !estDateIso(saisie.fin) || saisie.fin < saisie.debut) {
+    throw ErreurMetier.traduite('social.periodInvalid');
+  }
+  await stockageDe(options).transaction(async (d) => {
+    await verifierCreation(d, usagerId, 'challenge', challengeId);
+    await d.social.modifierChallenge(challengeId, { titre, description, debut: saisie.debut, fin: saisie.fin });
+  });
+}
+
+export async function supprimerChallengeCree(
+  usagerId: string,
+  challengeId: string,
+  options?: OptionsStockage,
+): Promise<void> {
+  await stockageDe(options).transaction(async (d) => {
+    await verifierCreation(d, usagerId, 'challenge', challengeId);
+    await d.social.supprimerChallenge(challengeId);
+    await d.signalements.marquerCiblesSupprimees({ challenges: [challengeId] });
+  });
+}
+
+export async function modifierEvenement(
+  usagerId: string,
+  evenementId: string,
+  saisie: { titre: string; lieu: string; debutLe: string; description: string },
+  options?: OptionsStockage,
+): Promise<void> {
+  const titre = nomSocial(saisie.titre, 'titre');
+  const lieu = nomSocial(saisie.lieu, 'lieu');
+  const description = descriptionSociale(saisie.description);
+  if (!estDateIso(saisie.debutLe)) throw ErreurMetier.traduite('social.dateInvalid');
+  await stockageDe(options).transaction(async (d) => {
+    await verifierCreation(d, usagerId, 'evenement', evenementId);
+    await d.social.modifierEvenement(evenementId, { titre, lieu, debutLe: saisie.debutLe, description });
+  });
+}
+
+export async function supprimerEvenementCree(
+  usagerId: string,
+  evenementId: string,
+  options?: OptionsStockage,
+): Promise<void> {
+  await stockageDe(options).transaction(async (d) => {
+    await verifierCreation(d, usagerId, 'evenement', evenementId);
+    await d.social.supprimerEvenement(evenementId);
+    await d.signalements.marquerCiblesSupprimees({ evenements: [evenementId] });
+  });
+}

@@ -1772,6 +1772,33 @@ function depotSocialPostgres(client: Client): Depots['social'] {
       // Les challenges du club, leurs participants et les membres partent avec lui (ON DELETE CASCADE).
       await requete(client, 'DELETE FROM clubs WHERE id = $1', [clubId]);
     },
+    async modifierClub(clubId, nom, description) {
+      await requete(client, 'UPDATE clubs SET nom = $2, description = $3 WHERE id = $1', [clubId, nom, description]);
+    },
+    async modifierChallenge(challengeId, champs) {
+      await requete(client, 'UPDATE challenges SET titre = $2, description = $3, debut = $4, fin = $5 WHERE id = $1', [
+        challengeId,
+        champs.titre,
+        champs.description,
+        champs.debut,
+        champs.fin,
+      ]);
+    },
+    async supprimerChallenge(challengeId) {
+      // Les participants partent avec lui (ON DELETE CASCADE).
+      await requete(client, 'DELETE FROM challenges WHERE id = $1', [challengeId]);
+    },
+    async modifierEvenement(evenementId, champs) {
+      await requete(
+        client,
+        'UPDATE evenements_sportifs SET titre = $2, lieu = $3, debut_le = $4, description = $5 WHERE id = $1',
+        [evenementId, champs.titre, champs.lieu, champs.debutLe, champs.description],
+      );
+    },
+    async supprimerEvenement(evenementId) {
+      // Les inscriptions partent avec lui (ON DELETE CASCADE).
+      await requete(client, 'DELETE FROM evenements_sportifs WHERE id = $1', [evenementId]);
+    },
     challenges: () =>
       lignes(
         client,

@@ -135,6 +135,14 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     // Académie et profil de coureur : textes dans lib/i18n/textes/coureur.ts, modules dans lib/domain/academie.ts.
     '/mon-espace/academie',
     '/mon-espace/onboarding',
+    // Clubs, challenges et événements : textes dans lib/i18n/textes/social.ts, refus dans messages/*.json (« social ») ;
+    // noms, lieux et descriptions montrés tels que leur créateur les a écrits.
+    '/communaute/clubs',
+    '/communaute/clubs/[id]',
+    '/communaute/challenges',
+    '/communaute/challenges/[id]',
+    '/communaute/evenements',
+    '/communaute/evenements/[id]',
     '/espaces',
     '/espaces/athlete',
     '/espaces/pro',
