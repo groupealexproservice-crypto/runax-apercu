@@ -19,7 +19,7 @@ import { etatBasePostgres } from '../demarrage';
 import { depotsSurDonnees } from '../depots/json';
 import { depotsSurClient, lireToutesLesDonnees } from '../depots/postgres';
 import type { Depots } from '../depots/types';
-import type { Donnees } from '../modele';
+import { rangerSignalementsSociaux, type Donnees } from '../modele';
 import { creerMagasin, NOM_FICHIER } from '../stockage';
 import { analyserDonnees, type RapportAnalyse } from './analyse';
 import { calculerEmpreintes, collectionsDifferentes, type Empreintes } from './empreinte';
@@ -123,7 +123,6 @@ export async function importerDonnees(d: Depots, donnees: Donnees): Promise<void
   for (const evenement of donnees.evenementsSportifs ?? []) await d.social.insererEvenement(evenement);
   for (const participant of donnees.evenementParticipants ?? [])
     await d.social.ajouterParticipantEvenement(participant);
-  for (const signalement of donnees.signalementsSocial ?? []) await d.social.insererSignalement(signalement);
 }
 
 function exigerAnalysePropre(donnees: unknown): { analyse: RapportAnalyse; source: Donnees } {
@@ -312,6 +311,10 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
       ? liste.filter((e): e is Record<string, unknown> => e !== null && typeof e === 'object' && !Array.isArray(e))
       : [];
   };
+  // Signalements sociaux d'avant la migration 0019 : rangés avec les autres, comme dans la base.
+  if (brut !== null && typeof brut === 'object' && !Array.isArray(brut)) {
+    rangerSignalementsSociaux(brut as Record<string, unknown>);
+  }
   for (const champs of objets('usagers')) {
     if (!('courrielVerifieLe' in champs)) champs.courrielVerifieLe = null;
     if (!('langue' in champs)) champs.langue = 'fr';

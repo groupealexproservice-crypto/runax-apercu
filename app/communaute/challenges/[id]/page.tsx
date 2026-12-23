@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { FormulaireSignalement } from '@/components/social/FormulaireSignalement';
+import { FormulaireSignalement } from '@/components/communaute/FormulaireSignalement';
 import { PageHero } from '@/components/ui/PageHero';
 import { actionChallenge } from '@/lib/actions/social';
 import { formaterKm } from '@/lib/domain/formats';
-import { stockageDe } from '@/lib/serveur/depots';
-import { classementChallenge } from '@/lib/serveur/social';
+import { classementChallenge, pageChallenge } from '@/lib/serveur/social';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -16,23 +15,11 @@ export const metadata: Metadata = {
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const usager = await exigerUsager(`/communaute/challenges/${id}`);
-  const challenge = await stockageDe().lire((d) => d.social.challenge(id));
-  if (!challenge || challenge.masque) notFound();
-  if (challenge.clubId) {
-    const club = await stockageDe().lire((d) => d.social.club(challenge.clubId ?? ''));
-    if (!club || club.masque) notFound();
-  }
-  const participants = await stockageDe().lire((d) => d.social.participantsChallenge(id));
-  const moi = participants.some((item) => item.usagerId === usager.id);
+  const vue = await pageChallenge(usager.id, id);
+  if (!vue) notFound();
+  const { challenge } = vue;
+  const moi = vue.participe;
   const rangs = await classementChallenge(id, usager.id);
-  const pseudos = await stockageDe().lire(async (d) => {
-    const noms = new Map<string, string>();
-    for (const rang of rangs) {
-      const compte = await d.usagers.parId(rang.usagerId);
-      if (compte) noms.set(rang.usagerId, compte.pseudo);
-    }
-    return noms;
-  });
   return (
     <>
       <PageHero
@@ -48,7 +35,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <section className="sec">
         <div className="wrap--narrow pile">
           <p>
-            {participants.length} participant{participants.length > 1 ? 's' : ''}.
+            {vue.participants} participant{vue.participants > 1 ? 's' : ''}.
           </p>
           <form action={actionChallenge}>
             <input type="hidden" name="challengeId" value={challenge.id} />
@@ -63,13 +50,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <ol>
               {rangs.map((rang) => (
                 <li key={rang.usagerId}>
-                  {pseudos.get(rang.usagerId) ?? 'Membre'} · {formaterKm(rang.distanceM)} km
+                  {rang.pseudo} · {formaterKm(rang.distanceM)} km
                 </li>
               ))}
             </ol>
           )}
-          <h2>Signaler ce challenge</h2>
-          <FormulaireSignalement cibleType="challenge" cibleId={challenge.id} />
+          {vue.estCreateur ? null : <FormulaireSignalement cibleType="challenge" cibleId={challenge.id} />}
         </div>
       </section>
     </>

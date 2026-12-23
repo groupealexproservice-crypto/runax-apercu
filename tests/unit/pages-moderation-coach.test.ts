@@ -25,7 +25,6 @@ const etat = vi.hoisted(() => ({
   signalements: [] as unknown[],
   contestationsEquipe: [] as unknown[],
   signalementsEquipe: [] as unknown[],
-  signalementsSocial: [] as unknown[],
   estCoach: true,
   athletes: [] as unknown[],
   espace: null as unknown,
@@ -76,12 +75,8 @@ vi.mock('@/lib/serveur/pilotage', () => ({
 vi.mock('@/lib/serveur/journal', () => ({ journalPourCoach: serveur('journal', () => etat.sorties) }));
 vi.mock('@/lib/serveur/recuperation', () => ({ bilansDe: serveur('bilans', () => etat.bilans) }));
 vi.mock('@/lib/serveur/plans-enregistres', () => ({ plansPourCoach: serveur('plans', () => etat.plans) }));
-vi.mock('@/lib/serveur/social', () => ({
-  signalementsSocialOuverts: serveur('signalementsSocial', () => etat.signalementsSocial),
-}));
 vi.mock('@/lib/actions/pilotage', () => ({ deciderAlerteCoach: async () => ({}) }));
 vi.mock('@/lib/actions/plans', () => ({ proposerEcartCoach: async () => ({}) }));
-vi.mock('@/lib/actions/social', () => ({ actionDeciderSocial: async () => undefined }));
 vi.mock('@/lib/actions/moderation', () => ({ contesterUneDecision: async () => ({}) }));
 vi.mock('@/lib/actions/administration', () => ({
   appliquerDecision: async () => ({}),
@@ -121,7 +116,6 @@ beforeEach(() => {
   etat.signalements = [];
   etat.contestationsEquipe = [];
   etat.signalementsEquipe = [];
-  etat.signalementsSocial = [];
   etat.estCoach = true;
   etat.athletes = [];
   etat.espace = null;
@@ -1087,10 +1081,7 @@ describe('pages de l’équipe, en français : chaque carte suit la langue de la
     etat.signalementsEquipe = [signalement('en'), signalement('fr'), signalement('en')];
     const html = await rendre('fr', () => signalementsEquipe.default());
     expect(languesDemandees(html, 'explication')).toEqual(['en', 'fr', 'en']);
-    expect(etat.appels).toEqual([
-      ['signalementsEquipe', { usagerId: 'equipe-test', estAdmin: true }],
-      ['signalementsSocial'],
-    ]);
+    expect(etat.appels).toEqual([['signalementsEquipe', { usagerId: 'equipe-test', estAdmin: true }]]);
   });
 
   it('Contestations : la réponse à l’auteur', async () => {

@@ -85,7 +85,7 @@ describe('données fictives', () => {
     const rapport = analyserDonnees(a);
     expect(rapport.problemes).toEqual([]);
     expect(rapport.remarques).toEqual([]);
-    expect(rapport.effectifs).toMatchObject({ usagers: 12, sorties: 30, signalements: 7, affectations: 4 });
+    expect(rapport.effectifs).toMatchObject({ usagers: 12, sorties: 30, signalements: 8, affectations: 4 });
     expect(rapport.effectifs.commentaires).toBeGreaterThan(0);
     expect(rapport.effectifs.bravos).toBeGreaterThan(0);
   });

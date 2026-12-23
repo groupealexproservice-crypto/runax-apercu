@@ -25,7 +25,7 @@ import { erreursPar, texteDe, valeursDe, type EtatForm } from './formulaire';
  * limite atteinte ou une session fermée, la réponse rend la saisie : rien n'est à réécrire.
  */
 const UNE_HEURE = 60 * 60 * 1000;
-const TYPES_CIBLE: readonly TypeCible[] = ['sortie', 'commentaire', 'membre'];
+const TYPES_CIBLE: readonly TypeCible[] = ['sortie', 'commentaire', 'membre', 'club', 'challenge', 'evenement'];
 
 /** Page d'une sortie partagée (chemin français, le même pour toutes les langues). */
 function urlSortie(sortieId: string): string {

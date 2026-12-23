@@ -6,6 +6,7 @@ import { ChampChoix, ChampZone, MessageForm } from '@/components/ui/Champs';
 import { signalerContenu } from '@/lib/actions/communaute';
 import { MOTIFS_SIGNALEMENT, PRECISION_MAX, libelleMotif } from '@/lib/domain/communaute';
 import { textesCommunaute } from '@/lib/i18n/textes/communaute';
+import type { TypeCible } from '@/lib/serveur/modele';
 
 /**
  * Signalement replié : rien n'est envoyé sans que la personne ait choisi une raison, aucune n'est présélectionnée. Après
@@ -16,7 +17,7 @@ export function FormulaireSignalement({
   cibleId,
   sortieId,
 }: {
-  cibleType: 'sortie' | 'commentaire' | 'membre';
+  cibleType: TypeCible;
   cibleId: string;
   sortieId?: string;
 }) {

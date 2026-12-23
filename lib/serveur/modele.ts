@@ -246,7 +246,8 @@ export interface BlocageStocke {
   creeLe: string;
 }
 
-export type TypeCible = 'sortie' | 'commentaire' | 'membre';
+/** Ce qu'on peut signaler : une sortie, un commentaire, un profil, un club, un challenge ou un événement (0019). */
+export type TypeCible = 'sortie' | 'commentaire' | 'membre' | 'club' | 'challenge' | 'evenement';
 
 export interface SignalementStocke {
   id: string;
@@ -477,7 +478,6 @@ export interface Donnees {
   challengeParticipants?: ParticipantChallengeStocke[];
   evenementsSportifs?: EvenementSportifStocke[];
   evenementParticipants?: ParticipantEvenementStocke[];
-  signalementsSocial?: SignalementSocialStocke[];
 }
 
 export interface ClubStocke {
@@ -531,7 +531,11 @@ export interface ParticipantEvenementStocke {
   rejointLe: string;
 }
 
-export interface SignalementSocialStocke {
+/**
+ * Signalement d'un club, d'un challenge ou d'un événement tel qu'un fichier écrit avant la migration 0019 le gardait, à
+ * part. completerDonnees le range avec les autres signalements.
+ */
+interface SignalementSocialAncien {
   id: string;
   signaleParId: string | null;
   cibleType: 'club' | 'challenge' | 'evenement';
@@ -543,12 +547,50 @@ export interface SignalementSocialStocke {
 }
 
 /**
+ * Signalements sociaux d'un fichier antérieur à la migration 0019, rangés avec les autres comme le fait la migration :
+ * aucune sortie, fermés à leur date de création s'ils l'étaient, cible marquée supprimée si elle n'existe plus. Sans
+ * effet sur un fichier déjà converti. Partagé avec l'outil de migration (lireFichierDonnees).
+ */
+export function rangerSignalementsSociaux(brut: Record<string, unknown>): void {
+  const anciens = brut.signalementsSocial;
+  delete brut.signalementsSocial;
+  if (!Array.isArray(anciens)) return;
+  const signalements = Array.isArray(brut.signalements) ? (brut.signalements as Record<string, unknown>[]) : [];
+  const ids = (cle: string) =>
+    new Set(
+      (Array.isArray(brut[cle]) ? (brut[cle] as unknown[]) : []).map((e) =>
+        e !== null && typeof e === 'object' ? (e as { id?: unknown }).id : undefined,
+      ),
+    );
+  const existants = { club: ids('clubs'), challenge: ids('challenges'), evenement: ids('evenementsSportifs') };
+  const deja = new Set(signalements.map((g) => g?.id));
+  for (const ancien of anciens as SignalementSocialAncien[]) {
+    if (ancien === null || typeof ancien !== 'object' || deja.has(ancien.id)) continue;
+    signalements.push({
+      id: ancien.id,
+      signaleParId: ancien.signaleParId,
+      cibleType: ancien.cibleType,
+      cibleId: ancien.cibleId,
+      sortieId: null,
+      motif: ancien.motif,
+      precision: ancien.precision,
+      creeLe: ancien.creeLe,
+      statut: ancien.statut,
+      cibleSupprimee: !(existants[ancien.cibleType]?.has(ancien.cibleId) ?? false),
+      fermeLe: ancien.statut === 'ouvert' ? null : ancien.creeLe,
+    });
+  }
+  brut.signalements = signalements;
+}
+
+/**
  * Complète un fichier écrit avant l'ajout de champs : adresse non vérifiée, courriels en français, pays inconnu et
  * âge minimal de 14 ans, aucun changement d'adresse en cours, aucune fréquence cardiaque, signalement fermé à sa date
  * de création, décision de modération sans mesure sur un profil, accord donné sur le texte français. L'application et
  * l'outil de migration lisent ainsi les mêmes valeurs.
  */
 export function completerDonnees(d: Donnees): Donnees {
+  rangerSignalementsSociaux(d as unknown as Record<string, unknown>);
   for (const usager of d.usagers) {
     const brut = usager as Partial<UsagerStocke> & UsagerStocke;
     brut.courrielVerifieLe ??= null;
@@ -572,7 +614,6 @@ export function completerDonnees(d: Donnees): Donnees {
   d.challengeParticipants ??= [];
   d.evenementsSportifs ??= [];
   d.evenementParticipants ??= [];
-  d.signalementsSocial ??= [];
   for (const courriel of d.courriels ?? []) {
     const brut = courriel as Partial<CourrielStocke> & CourrielStocke;
     brut.destinataire ??= null;
@@ -664,6 +705,5 @@ export function donneesVides(): Donnees {
     challengeParticipants: [],
     evenementsSportifs: [],
     evenementParticipants: [],
-    signalementsSocial: [],
   };
 }

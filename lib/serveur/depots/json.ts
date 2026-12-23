@@ -408,11 +408,17 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         const membres = new Set(cibles.membres ?? []);
         const sorties = new Set(cibles.sorties ?? []);
         const commentaires = new Set(cibles.commentaires ?? []);
+        const clubs = new Set(cibles.clubs ?? []);
+        const challenges = new Set(cibles.challenges ?? []);
+        const evenements = new Set(cibles.evenements ?? []);
         for (const g of d.signalements) {
           const disparu =
             (g.cibleType === 'membre' && membres.has(g.cibleId)) ||
             (g.cibleType === 'sortie' && sorties.has(g.cibleId)) ||
-            (g.cibleType === 'commentaire' && commentaires.has(g.cibleId));
+            (g.cibleType === 'commentaire' && commentaires.has(g.cibleId)) ||
+            (g.cibleType === 'club' && clubs.has(g.cibleId)) ||
+            (g.cibleType === 'challenge' && challenges.has(g.cibleId)) ||
+            (g.cibleType === 'evenement' && evenements.has(g.cibleId));
           if (disparu) g.cibleSupprimee = true;
         }
       },
@@ -1168,6 +1174,24 @@ function depotSocialJson(d: Donnees): Depots['social'] {
         (membre) => !(membre.clubId === clubId && membre.usagerId === usagerId),
       );
     },
+    async clubsDuMembre(usagerId) {
+      return (d.clubMembres ?? []).filter((membre) => membre.usagerId === usagerId).map(copie);
+    },
+    async confierClub(clubId, usagerId) {
+      const club = (d.clubs ?? []).find((item) => item.id === clubId);
+      const membre = (d.clubMembres ?? []).find((item) => item.clubId === clubId && item.usagerId === usagerId);
+      if (club) club.createurId = usagerId;
+      if (membre) membre.role = 'admin';
+    },
+    async supprimerClub(clubId) {
+      const challenges = new Set(
+        (d.challenges ?? []).filter((challenge) => challenge.clubId === clubId).map((challenge) => challenge.id),
+      );
+      d.clubs = (d.clubs ?? []).filter((club) => club.id !== clubId);
+      d.clubMembres = (d.clubMembres ?? []).filter((membre) => membre.clubId !== clubId);
+      d.challenges = (d.challenges ?? []).filter((challenge) => !challenges.has(challenge.id));
+      d.challengeParticipants = (d.challengeParticipants ?? []).filter((item) => !challenges.has(item.challengeId));
+    },
     async challenges() {
       return (d.challenges ?? []).map(copie);
     },
@@ -1236,30 +1260,6 @@ function depotSocialJson(d: Donnees): Depots['social'] {
         (item) => !(item.evenementId === evenementId && item.usagerId === usagerId),
       );
     },
-    async signalements() {
-      return (d.signalementsSocial ?? []).map(copie);
-    },
-    async insererSignalement(signalement) {
-      const liste = d.signalementsSocial ?? [];
-      if (
-        signalement.signaleParId &&
-        liste.some(
-          (item) =>
-            item.statut === 'ouvert' &&
-            item.signaleParId === signalement.signaleParId &&
-            item.cibleType === signalement.cibleType &&
-            item.cibleId === signalement.cibleId,
-        )
-      ) {
-        conflit('signalements_social_ouvert_idx');
-      }
-      liste.push(copie(signalement));
-      d.signalementsSocial = liste;
-    },
-    async fermerSignalement(id, statut) {
-      const signalement = (d.signalementsSocial ?? []).find((item) => item.id === id);
-      if (signalement) signalement.statut = statut;
-    },
     async supprimerDe(usagerId) {
       const clubsCrees = new Set((d.clubs ?? []).filter((club) => club.createurId === usagerId).map((club) => club.id));
       d.clubs = (d.clubs ?? []).filter((club) => club.createurId !== usagerId);
@@ -1283,9 +1283,6 @@ function depotSocialJson(d: Donnees): Depots['social'] {
       d.evenementsSportifs = (d.evenementsSportifs ?? []).filter((item) => item.createurId !== usagerId);
       d.evenementParticipants = (d.evenementParticipants ?? []).filter(
         (item) => item.usagerId !== usagerId && !evenementsCrees.has(item.evenementId),
-      );
-      d.signalementsSocial = (d.signalementsSocial ?? []).map((item) =>
-        item.signaleParId === usagerId ? { ...item, signaleParId: null } : item,
       );
     },
   };

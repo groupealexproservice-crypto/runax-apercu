@@ -44,7 +44,7 @@ import { STATUTS_COURRIEL } from '../modele';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0018';
+export const VERSION_SCHEMA = '0019';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -297,11 +297,6 @@ export async function lireToutesLesDonnees(client: Client): Promise<Donnees> {
     evenementParticipants: await tout(
       'evenement_id AS "evenementId", usager_id AS "usagerId", rejoint_le AS "rejointLe"',
       'evenement_participants',
-    ),
-    signalementsSocial: await tout(
-      `id, signale_par_id AS "signaleParId", cible_type AS "cibleType", cible_id AS "cibleId",
-       motif, "precision", cree_le AS "creeLe", statut`,
-      'signalements_social',
     ),
   };
 }
@@ -740,8 +735,18 @@ export function depotsSurClient(client: Client): Depots {
           `UPDATE signalements SET cible_supprimee = true
            WHERE (cible_type = 'membre' AND cible_id = ANY($1))
               OR (cible_type = 'sortie' AND cible_id = ANY($2))
-              OR (cible_type = 'commentaire' AND cible_id = ANY($3))`,
-          [[...(cibles.membres ?? [])], [...(cibles.sorties ?? [])], [...(cibles.commentaires ?? [])]],
+              OR (cible_type = 'commentaire' AND cible_id = ANY($3))
+              OR (cible_type = 'club' AND cible_id = ANY($4))
+              OR (cible_type = 'challenge' AND cible_id = ANY($5))
+              OR (cible_type = 'evenement' AND cible_id = ANY($6))`,
+          [
+            [...(cibles.membres ?? [])],
+            [...(cibles.sorties ?? [])],
+            [...(cibles.commentaires ?? [])],
+            [...(cibles.clubs ?? [])],
+            [...(cibles.challenges ?? [])],
+            [...(cibles.evenements ?? [])],
+          ],
         );
       },
       async supprimerEnvoyesPar(usagerId) {
@@ -1716,6 +1721,23 @@ function depotSocialPostgres(client: Client): Depots['social'] {
     async retirerMembre(clubId, usagerId) {
       await requete(client, 'DELETE FROM club_membres WHERE club_id = $1 AND usager_id = $2', [clubId, usagerId]);
     },
+    clubsDuMembre: (usagerId) =>
+      lignes(
+        client,
+        'SELECT club_id AS "clubId", usager_id AS "usagerId", role, rejoint_le AS "rejointLe" FROM club_membres WHERE usager_id = $1 ORDER BY ordre',
+        [usagerId],
+      ),
+    async confierClub(clubId, usagerId) {
+      await requete(client, 'UPDATE clubs SET createur_id = $2 WHERE id = $1', [clubId, usagerId]);
+      await requete(client, `UPDATE club_membres SET role = 'admin' WHERE club_id = $1 AND usager_id = $2`, [
+        clubId,
+        usagerId,
+      ]);
+    },
+    async supprimerClub(clubId) {
+      // Les challenges du club, leurs participants et les membres partent avec lui (ON DELETE CASCADE).
+      await requete(client, 'DELETE FROM clubs WHERE id = $1', [clubId]);
+    },
     challenges: () =>
       lignes(
         client,
@@ -1825,33 +1847,6 @@ function depotSocialPostgres(client: Client): Depots['social'] {
         usagerId,
       ]);
     },
-    signalements: () =>
-      lignes(
-        client,
-        `SELECT id, signale_par_id AS "signaleParId", cible_type AS "cibleType", cible_id AS "cibleId",
-                motif, "precision", cree_le AS "creeLe", statut
-         FROM signalements_social ORDER BY ordre`,
-      ),
-    async insererSignalement(signalement) {
-      await requete(
-        client,
-        `INSERT INTO signalements_social (id, signale_par_id, cible_type, cible_id, motif, "precision", cree_le, statut)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [
-          signalement.id,
-          signalement.signaleParId,
-          signalement.cibleType,
-          signalement.cibleId,
-          signalement.motif,
-          signalement.precision,
-          signalement.creeLe,
-          signalement.statut,
-        ],
-      );
-    },
-    async fermerSignalement(id, statut) {
-      await requete(client, 'UPDATE signalements_social SET statut = $2 WHERE id = $1', [id, statut]);
-    },
     async supprimerDe(usagerId) {
       await requete(client, 'DELETE FROM clubs WHERE createur_id = $1', [usagerId]);
       await requete(client, 'DELETE FROM club_membres WHERE usager_id = $1', [usagerId]);
@@ -1859,9 +1854,6 @@ function depotSocialPostgres(client: Client): Depots['social'] {
       await requete(client, 'DELETE FROM challenge_participants WHERE usager_id = $1', [usagerId]);
       await requete(client, 'DELETE FROM evenements_sportifs WHERE createur_id = $1', [usagerId]);
       await requete(client, 'DELETE FROM evenement_participants WHERE usager_id = $1', [usagerId]);
-      await requete(client, 'UPDATE signalements_social SET signale_par_id = NULL WHERE signale_par_id = $1', [
-        usagerId,
-      ]);
     },
   };
 }

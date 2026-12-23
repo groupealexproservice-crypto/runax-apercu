@@ -66,9 +66,18 @@ interface TextesModeration {
   };
   formulaire: { resume: string; label: string; indice: string; enCours: string; bouton: string };
   /** Contenu visé par une décision ; marque « {titre} » : la sortie commentée. */
-  contenu: { profil: string; sortieSupprimee: string; commentaireSupprime: string; commentaireSur: string };
+  contenu: {
+    profil: string;
+    sortieSupprimee: string;
+    commentaireSupprime: string;
+    commentaireSur: string;
+    club: string;
+    challenge: string;
+    evenement: string;
+    socialSupprime: string;
+  };
   /** Nature du contenu signalé. */
-  types: { sortie: string; commentaire: string; membre: string };
+  types: { sortie: string; commentaire: string; membre: string; club: string; challenge: string; evenement: string };
 }
 
 export const textesModeration = textesParLangue<TextesModeration>({
@@ -127,8 +136,19 @@ export const textesModeration = textesParLangue<TextesModeration>({
       sortieSupprimee: 'Sortie supprimée depuis la décision',
       commentaireSupprime: 'Commentaire supprimé depuis la décision',
       commentaireSur: 'Commentaire sur « {titre} »',
+      club: 'Club « {titre} »',
+      challenge: 'Challenge « {titre} »',
+      evenement: 'Événement « {titre} »',
+      socialSupprime: 'Contenu supprimé depuis la décision',
     },
-    types: { sortie: 'Une sortie', commentaire: 'Un commentaire', membre: 'Un profil' },
+    types: {
+      sortie: 'Une sortie',
+      commentaire: 'Un commentaire',
+      membre: 'Un profil',
+      club: 'Un club',
+      challenge: 'Un challenge',
+      evenement: 'Un événement',
+    },
   },
   en: {
     metaTitre: 'Moderation',
@@ -185,7 +205,18 @@ export const textesModeration = textesParLangue<TextesModeration>({
       sortieSupprimee: 'Run deleted since the decision',
       commentaireSupprime: 'Comment deleted since the decision',
       commentaireSur: 'Comment on “{titre}”',
+      club: 'Club “{titre}”',
+      challenge: 'Challenge “{titre}”',
+      evenement: 'Event “{titre}”',
+      socialSupprime: 'Content deleted since the decision',
     },
-    types: { sortie: 'A run', commentaire: 'A comment', membre: 'A profile' },
+    types: {
+      sortie: 'A run',
+      commentaire: 'A comment',
+      membre: 'A profile',
+      club: 'A club',
+      challenge: 'A challenge',
+      evenement: 'An event',
+    },
   },
 });

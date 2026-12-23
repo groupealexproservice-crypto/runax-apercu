@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  await exigerUsager('/communaute/evenements');
-  const evenements = await evenementsVisibles();
+  const usager = await exigerUsager('/communaute/evenements');
+  const evenements = await evenementsVisibles(usager.id);
   return (
     <>
       <PageHero

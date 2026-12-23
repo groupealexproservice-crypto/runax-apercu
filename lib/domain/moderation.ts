@@ -112,7 +112,7 @@ export type StatutContestation = (typeof STATUTS_CONTESTATION)[number];
  * Ce qu'une décision vise : une sortie ou un commentaire, qu'elle masque, ou un profil (« membre »), dont elle remplace
  * le pseudo ou retire la présentation (mesures ci-dessous).
  */
-export const TYPES_CIBLE_DECISION = ['sortie', 'commentaire', 'membre'] as const;
+export const TYPES_CIBLE_DECISION = ['sortie', 'commentaire', 'membre', 'club', 'challenge', 'evenement'] as const;
 export type TypeCibleDecision = (typeof TYPES_CIBLE_DECISION)[number];
 
 /**

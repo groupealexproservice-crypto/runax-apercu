@@ -37,7 +37,6 @@ const TABLES = [
   'challenge_participants',
   'evenements_sportifs',
   'evenement_participants',
-  'signalements_social',
 ];
 
 /**

@@ -78,7 +78,6 @@ vi.mock('@/lib/serveur/coaching', () => ({
   espaceCoachPour: serveur('espaceCoach'),
   estCoach: async () => false,
 }));
-vi.mock('@/lib/serveur/social', () => ({ signalementsSocialOuverts: serveur('signalementsSocial') }));
 vi.mock('@/lib/serveur/journal', () => ({
   sortiePourLecteur: serveur('sortie'),
   journalDe: serveur('journal'),
@@ -355,7 +354,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
         masquee: false,
       },
     };
-    etat.donnees = { signalements: [signalement], signalementsSocial: [] };
+    etat.donnees = { signalements: [signalement] };
     verifierJours(await rendre('fr', () => Page()), 'fr', ['2026-08-03', '2026-08-05']);
   });
 

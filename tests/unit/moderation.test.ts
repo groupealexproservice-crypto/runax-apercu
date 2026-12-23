@@ -207,8 +207,8 @@ describe('ce que voit la personne qui a signalé', () => {
 });
 
 describe('mesures sur un profil', () => {
-  it('une décision vise une sortie, un commentaire ou un profil', () => {
-    expect([...TYPES_CIBLE_DECISION]).toEqual(['sortie', 'commentaire', 'membre']);
+  it('une décision vise une sortie, un commentaire, un profil, un club, un challenge ou un événement', () => {
+    expect([...TYPES_CIBLE_DECISION]).toEqual(['sortie', 'commentaire', 'membre', 'club', 'challenge', 'evenement']);
   });
 
   it('le pseudo neutre se forme de 3 octets et respecte la règle des pseudos', () => {

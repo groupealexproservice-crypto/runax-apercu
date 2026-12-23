@@ -787,7 +787,23 @@ export function genererDonneesFictives(graine = 1): Donnees {
     sessions,
     sorties,
     blocages,
-    signalements,
+    signalements: [
+      ...signalements,
+      // Club signalé (migration 0019 : un seul système de signalement).
+      {
+        id: 'signalement-social-fictif-1',
+        signaleParId: u(2),
+        cibleType: 'club',
+        cibleId: 'club-fictif-1',
+        sortieId: null,
+        motif: 'spam',
+        precision: 'Signalement fictif.',
+        creeLe: instant(4 * JOUR),
+        statut: 'ouvert',
+        cibleSupprimee: false,
+        fermeLe: null,
+      },
+    ],
     audit,
     plans,
     coachs,
@@ -855,17 +871,5 @@ export function genererDonneesFictives(graine = 1): Donnees {
       },
     ],
     evenementParticipants: [{ evenementId: 'evenement-fictif-1', usagerId: u(1), rejointLe: instant(3 * JOUR) }],
-    signalementsSocial: [
-      {
-        id: 'signalement-social-fictif-1',
-        signaleParId: u(2),
-        cibleType: 'club',
-        cibleId: 'club-fictif-1',
-        motif: 'spam',
-        precision: 'Signalement fictif.',
-        creeLe: instant(4 * JOUR),
-        statut: 'ouvert',
-      },
-    ],
   };
 }

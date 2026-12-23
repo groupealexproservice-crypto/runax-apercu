@@ -8,14 +8,12 @@ import {
   creerChallenge,
   creerClub,
   creerEvenement,
-  deciderSignalementSocial,
   quitterChallenge,
   quitterClub,
   quitterEvenement,
   rejoindreChallenge,
   rejoindreClub,
   rejoindreEvenement,
-  signalerSocial,
 } from '@/lib/serveur/social';
 import { usagerCourant } from '@/lib/serveur/vue';
 
@@ -111,37 +109,4 @@ export async function actionEvenement(formData: FormData): Promise<void> {
     if (!(erreur instanceof ErreurMetier)) throw erreur;
   }
   revalidatePath(`/communaute/evenements/${evenementId}`);
-}
-
-export async function actionSignalerSocial(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
-  const usager = await compte();
-  const cibleType = texteDe(formData, 'cibleType');
-  if (cibleType !== 'club' && cibleType !== 'challenge' && cibleType !== 'evenement') {
-    return { message: 'Cible inconnue.' };
-  }
-  try {
-    await signalerSocial(
-      usager.id,
-      cibleType,
-      texteDe(formData, 'cibleId'),
-      texteDe(formData, 'motif'),
-      texteDe(formData, 'precision'),
-    );
-    return { reussi: true, message: 'Signalement envoyé. L’équipe l’examinera.' };
-  } catch (erreur) {
-    return echec(erreur);
-  }
-}
-
-export async function actionDeciderSocial(formData: FormData): Promise<void> {
-  const usager = await usagerCourant();
-  if (!usager?.estAdmin) redirect('/compte/connexion?suite=/administration/signalements');
-  const decision = texteDe(formData, 'decision');
-  if (decision !== 'masquer' && decision !== 'classer') return;
-  try {
-    await deciderSignalementSocial(true, texteDe(formData, 'signalementId'), decision);
-  } catch (erreur) {
-    if (!(erreur instanceof ErreurMetier)) throw erreur;
-  }
-  revalidatePath('/administration/signalements');
 }

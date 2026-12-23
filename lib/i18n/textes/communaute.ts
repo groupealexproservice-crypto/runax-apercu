@@ -114,7 +114,14 @@ const fr = {
   },
   /** Formulaire d'un signalement ; un titre par type de contenu (lib/serveur/modele.ts, TypeCible). */
   signalement: {
-    titres: { sortie: 'Signaler cette sortie', commentaire: 'Signaler ce commentaire', membre: 'Signaler ce profil' },
+    titres: {
+      sortie: 'Signaler cette sortie',
+      commentaire: 'Signaler ce commentaire',
+      membre: 'Signaler ce profil',
+      club: 'Signaler ce club',
+      challenge: 'Signaler ce challenge',
+      evenement: 'Signaler cet événement',
+    },
     raison: 'Raison du signalement',
     choisir: 'Choisissez une raison',
     precision: 'Précisions (obligatoires si « Autre raison »)',
@@ -213,7 +220,14 @@ const en: TextesCommunaute = {
     bouton: 'Post the comment',
   },
   signalement: {
-    titres: { sortie: 'Report this run', commentaire: 'Report this comment', membre: 'Report this profile' },
+    titres: {
+      sortie: 'Report this run',
+      commentaire: 'Report this comment',
+      membre: 'Report this profile',
+      club: 'Report this club',
+      challenge: 'Report this challenge',
+      evenement: 'Report this event',
+    },
     raison: 'Reason for the report',
     choisir: 'Choose a reason',
     precision: 'Details (required if “Other reason”)',

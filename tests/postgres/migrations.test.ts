@@ -42,7 +42,6 @@ const TABLES = [
   'schema_migrations',
   'sessions',
   'signalements',
-  'signalements_social',
   'sorties',
   'syntheses_hebdo',
   'usagers',
@@ -67,6 +66,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0016_prenom_passages.sql',
   '0017_social.sql',
   '0018_langue_consentements.sql',
+  '0019_protection_donnees.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */
@@ -161,6 +161,8 @@ decrireSiPostgres('migrations sur PostgreSQL', () => {
       // La base d'avant : les migrations jusqu'à la 0017, avec un accord donné et un accord retiré.
       const migration = '0018_langue_consentements.sql';
       await rm(path.join(dossierEssai, migration));
+      // Les migrations suivantes aussi : la numérotation ne doit pas s'interrompre.
+      await rm(path.join(dossierEssai, '0019_protection_donnees.sql'));
       await appliquerMigrations(client, { dossier: dossierEssai });
       await client.query(
         `INSERT INTO usagers (id, pseudo, pseudo_normalise, courriel, mot_de_passe, profil_public, biographie, cree_le,
@@ -191,6 +193,103 @@ decrireSiPostgres('migrations sur PostgreSQL', () => {
         [base.schema],
       );
       expect(defaut.rows).toEqual([{ column_default: null, is_nullable: 'NO' }]);
+    } finally {
+      client.release();
+    }
+  });
+
+  it('la migration 0019 réunit les signalements et marque les anciens messages automatiques', async () => {
+    const client = await base.pool.connect();
+    try {
+      // La base d'avant : les migrations jusqu'à la 0018, avec un club, un signalement social ouvert, un fermé sur un
+      // événement disparu, et une alerte validée avec son message automatique.
+      const migration = '0019_protection_donnees.sql';
+      await rm(path.join(dossierEssai, migration));
+      await appliquerMigrations(client, { dossier: dossierEssai });
+      const cree = '2026-12-12T15:00:00.000Z';
+      for (const id of ['athlete', 'coach']) {
+        await client.query(
+          `INSERT INTO usagers (id, pseudo, pseudo_normalise, courriel, mot_de_passe, profil_public, biographie, cree_le,
+             politique_version, consentement_le, pays, age_minimum)
+           VALUES ($1, $2, $2, $3, 'non-utilisé', false, '', $4, '2026-12-12', $4, 'CA-QC', 14)`,
+          [id, `test-${id}`, `${id}@example.test`, cree],
+        );
+      }
+      await client.query(
+        `INSERT INTO clubs (id, nom, description, createur_id, cree_le) VALUES ('club-1', 'Club test', '', 'coach', $1)`,
+        [cree],
+      );
+      await client.query(
+        `INSERT INTO signalements_social (id, signale_par_id, cible_type, cible_id, motif, precision, cree_le, statut)
+         VALUES ('g1', 'athlete', 'club', 'club-1', 'spam', 'Publicité', $1, 'ouvert'),
+                ('g2', 'athlete', 'evenement', 'evenement-disparu', 'spam', '', $1, 'classe')`,
+        [cree],
+      );
+      const detail = 'Charge en hausse de 40 %.';
+      const valide = '2026-12-13T10:00:00.000Z';
+      await client.query(
+        `INSERT INTO alertes_suivi (id, athlete_id, code, statut, fenetre_fin, detail, detectee_le, decidee_le)
+         VALUES ('a1', 'athlete', 'charge-hausse', 'validee', '2026-12-13', $1, $2, $2)`,
+        [detail, valide],
+      );
+      await client.query(
+        `INSERT INTO messages_coach (id, athlete_id, coach_id, auteur_id, texte, cree_le)
+         VALUES ('m1', 'athlete', 'coach', 'coach', $1, $2),
+                ('m2', 'athlete', 'coach', 'coach', 'Bravo pour la semaine.', $2),
+                ('m3', 'athlete', 'coach', 'athlete', $1, $2)`,
+        [`${detail} Le coach confirme l’alerte. Le programme n’est pas modifié.`, valide],
+      );
+      await copyFile(path.join(DOSSIER_MIGRATIONS, migration), path.join(dossierEssai, migration));
+      expect(await appliquerMigrations(client, { dossier: dossierEssai })).toMatchObject({ appliquees: [migration] });
+      const signalements = await client.query(
+        `SELECT id, cible_type, cible_id, sortie_id, statut, cible_supprimee, ferme_le IS NOT NULL AS ferme
+         FROM signalements ORDER BY id`,
+      );
+      expect(signalements.rows).toEqual([
+        {
+          id: 'g1',
+          cible_type: 'club',
+          cible_id: 'club-1',
+          sortie_id: null,
+          statut: 'ouvert',
+          cible_supprimee: false,
+          ferme: false,
+        },
+        {
+          id: 'g2',
+          cible_type: 'evenement',
+          cible_id: 'evenement-disparu',
+          sortie_id: null,
+          statut: 'classe',
+          cible_supprimee: true,
+          ferme: true,
+        },
+      ]);
+      const table = await client.query(
+        `SELECT 1 FROM information_schema.tables WHERE table_schema = $1 AND table_name = 'signalements_social'`,
+        [base.schema],
+      );
+      expect(table.rows).toEqual([]);
+      const messages = await client.query('SELECT id, alerte_code FROM messages_coach ORDER BY id');
+      expect(messages.rows).toEqual([
+        { id: 'm1', alerte_code: 'charge-hausse' },
+        { id: 'm2', alerte_code: null },
+        { id: 'm3', alerte_code: null },
+      ]);
+      // Un club peut maintenant porter une décision, sans sortie.
+      await client.query(
+        `INSERT INTO decisions_moderation (id, signalement_id, cible_type, cible_id, sortie_id, auteur_id, regle,
+           explication, decide_le, etat, contestation, contestation_texte, reponse, pseudo_remplace, ancien_pseudo,
+           pseudo_attribue, presentation_retiree, ancienne_presentation)
+         VALUES ('d1', 'g1', 'club', 'club-1', NULL, 'coach', 'spam', 'Publicité répétée.', $1, 'en-vigueur',
+           'aucune', '', '', false, '', '', false, '')`,
+        [valide],
+      );
+      await client.query(
+        `INSERT INTO consentements (id, usager_id, type_consentement, version, accorde_le, langue)
+         VALUES ('k1', 'athlete', 'recuperation', '2026-12-23', $1, 'fr')`,
+        [valide],
+      );
     } finally {
       client.release();
     }

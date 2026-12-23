@@ -2783,9 +2783,21 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
         'Sortie supprimée depuis la décision',
         'Commentaire supprimé depuis la décision',
         'Commentaire sur « {titre} »',
+        // Clubs, challenges et événements (migration 0019) : ajoutés après la traduction.
+        'Club « {titre} »',
+        'Challenge « {titre} »',
+        'Événement « {titre} »',
+        'Contenu supprimé depuis la décision',
       ]),
     );
-    expect(Object.values(types)).toEqual(['Une sortie', 'Un commentaire', 'Un profil']);
+    expect(Object.values(types)).toEqual([
+      'Une sortie',
+      'Un commentaire',
+      'Un profil',
+      'Un club',
+      'Un challenge',
+      'Un événement',
+    ]);
     // Les recours annoncés sont les mêmes en anglais (règlement européen sur les services numériques, art. 17) ; le délai
     // appliqué est vérifié dans tests/unit/moderation.test.ts.
     for (const recours of [

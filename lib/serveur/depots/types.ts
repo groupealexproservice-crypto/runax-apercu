@@ -81,6 +81,9 @@ export interface CiblesSupprimees {
   membres?: readonly string[];
   sorties?: readonly string[];
   commentaires?: readonly string[];
+  clubs?: readonly string[];
+  challenges?: readonly string[];
+  evenements?: readonly string[];
 }
 
 export interface DepotUsagers {
@@ -480,6 +483,12 @@ export interface DepotSocial {
   membre(clubId: string, usagerId: string): Promise<import('../modele').MembreClubStocke | null>;
   ajouterMembre(membre: import('../modele').MembreClubStocke): Promise<void>;
   retirerMembre(clubId: string, usagerId: string): Promise<void>;
+  /** Adhésions de cette personne, dans l'ordre d'ajout. */
+  clubsDuMembre(usagerId: string): Promise<import('../modele').MembreClubStocke[]>;
+  /** Le club passe à ce membre : il en devient le créateur et un administrateur. */
+  confierClub(clubId: string, usagerId: string): Promise<void>;
+  /** Retire le club, ses membres, ses challenges et leurs participants. */
+  supprimerClub(clubId: string): Promise<void>;
   challenges(): Promise<import('../modele').ChallengeStocke[]>;
   challenge(id: string): Promise<import('../modele').ChallengeStocke | null>;
   insererChallenge(challenge: import('../modele').ChallengeStocke): Promise<void>;
@@ -494,9 +503,6 @@ export interface DepotSocial {
   participantsEvenement(evenementId: string): Promise<import('../modele').ParticipantEvenementStocke[]>;
   ajouterParticipantEvenement(participant: import('../modele').ParticipantEvenementStocke): Promise<void>;
   retirerParticipantEvenement(evenementId: string, usagerId: string): Promise<void>;
-  signalements(): Promise<import('../modele').SignalementSocialStocke[]>;
-  insererSignalement(signalement: import('../modele').SignalementSocialStocke): Promise<void>;
-  fermerSignalement(id: string, statut: 'traite' | 'classe'): Promise<void>;
   supprimerDe(usagerId: string): Promise<void>;
 }
 

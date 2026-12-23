@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  await exigerUsager('/communaute/challenges');
-  const [challenges, clubs] = await Promise.all([challengesVisibles(), clubsVisibles()]);
+  const usager = await exigerUsager('/communaute/challenges');
+  const [challenges, clubs] = await Promise.all([challengesVisibles(usager.id), clubsVisibles(usager.id)]);
   return (
     <>
       <PageHero

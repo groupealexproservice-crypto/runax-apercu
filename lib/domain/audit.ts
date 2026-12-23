@@ -22,9 +22,22 @@ export type ActionAudit =
   | 'contestation.rejeter'
   | 'avis.envoyer'
   | 'profil.moderer'
-  | 'trace.lire';
+  | 'trace.lire'
+  | 'fil.lire'
+  | 'fil.ecrire';
 
-export type TypeCibleAudit = 'sortie' | 'commentaire' | 'membre' | 'compte' | 'affectation' | 'decision' | 'avis';
+export type TypeCibleAudit =
+  | 'sortie'
+  | 'commentaire'
+  | 'membre'
+  | 'compte'
+  | 'affectation'
+  | 'decision'
+  | 'avis'
+  | 'club'
+  | 'challenge'
+  | 'evenement'
+  | 'fil';
 
 export type RoleActeur = 'administrateur' | 'membre';
 
@@ -56,6 +69,8 @@ const LIBELLES_ACTION: Record<ActionAudit, string> = {
   'avis.envoyer': 'Avis d’incident envoyé',
   'profil.moderer': 'Mesure prise sur un profil',
   'trace.lire': 'Tracé consulté',
+  'fil.lire': 'Fil athlète et coach lu par l’équipe',
+  'fil.ecrire': 'Message de l’équipe dans un fil athlète et coach',
 };
 
 const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
@@ -66,6 +81,10 @@ const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
   affectation: 'une affectation',
   decision: 'une décision de modération',
   avis: 'un avis d’incident de confidentialité',
+  club: 'un club',
+  challenge: 'un challenge',
+  evenement: 'un événement',
+  fil: 'un fil athlète et coach',
 };
 
 export function libelleAction(action: ActionAudit): string {

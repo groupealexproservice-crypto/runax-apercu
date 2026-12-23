@@ -20,6 +20,7 @@ import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type O
 import { ErreurMetier } from './erreurs';
 import { calculFictif, hacherMotDePasse, verifierMotDePasse } from './mots-de-passe';
 import type { AvisIncidentStocke, LangueCourriel, SessionStockee, UsagerStocke } from './modele';
+import { retirerSocialDe } from './social';
 
 export interface ProfilComplet {
   id: string;
@@ -547,10 +548,13 @@ export async function retirerCompte(d: Depots, usagerId: string): Promise<void> 
   );
 
   await d.signalements.supprimerEnvoyesPar(usagerId);
+  // Clubs : chacun passe au membre le plus ancien, ou part avec le compte s'il n'a pas d'autre membre (migration 0019).
+  const sociaux = await retirerSocialDe(d, usagerId);
   await d.signalements.marquerCiblesSupprimees({
     membres: [usagerId],
     sorties: sortiesRetirees,
     commentaires: commentairesRetires,
+    ...sociaux,
   });
   await d.sorties.supprimerDeAuteur(usagerId);
   await d.sorties.retirerReactionsDe(usagerId);
@@ -570,7 +574,6 @@ export async function retirerCompte(d: Depots, usagerId: string): Promise<void> 
   await d.preferencesRappels.supprimerDe(usagerId);
   await d.rappelsEnvoyes.supprimerDe(usagerId);
   await d.bilansRecuperation.supprimerDe(usagerId);
-  await d.social.supprimerDe(usagerId);
   await d.usagers.supprimer(usagerId);
 }
 

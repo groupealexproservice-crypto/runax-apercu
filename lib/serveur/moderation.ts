@@ -45,6 +45,7 @@ import { ErreurMetier } from './erreurs';
 import type { ChampsDecision } from './depots/types';
 import type { DecisionStockee, LangueCourriel, SortieStockee } from './modele';
 import { mettreEnFile } from './securite-compte';
+import { contenuSocial, definirSocialMasque, type ContenuSocial, type TypeSocial } from './social';
 
 export interface ContenuDecision {
   type: TypeCibleDecision;
@@ -119,13 +120,20 @@ export interface SignalementPourSignaleur {
  * Contenu visé, décrit dans une langue. `titreProfil` : « Profil de … » pour l'équipe ; sans lui, « Votre profil », pour
  * la personne concernée.
  */
-function contenuDe(
-  decision: DecisionStockee,
-  sorties: Map<string, SortieStockee>,
-  langue: Locale,
-  titreProfil?: string,
-): ContenuDecision {
+function contenuDe(decision: DecisionStockee, sources: Sources, langue: Locale, titreProfil?: string): ContenuDecision {
+  const { sorties, sociaux } = sources;
   const t = textesModeration[langue].contenu;
+  if (estSocialDecision(decision.cibleType)) {
+    const contenu = sociaux.get(`${decision.cibleType}:${decision.cibleId}`);
+    return contenu
+      ? {
+          type: decision.cibleType,
+          disponible: true,
+          titre: remplir(t[decision.cibleType], { titre: contenu.titre }),
+          extrait: contenu.description || null,
+        }
+      : { type: decision.cibleType, disponible: false, titre: t.socialSupprime, extrait: null };
+  }
   if (decision.cibleType === 'membre') {
     // Le profil existe tant que le compte existe ; la décision part avec le compte.
     return {
@@ -157,9 +165,25 @@ function contenuDe(
   };
 }
 
-async function sortiesDe(d: Depots, decisions: readonly DecisionStockee[]): Promise<Map<string, SortieStockee>> {
+/** Sorties et clubs, challenges ou événements visés par ces décisions, pour les décrire. */
+interface Sources {
+  sorties: Map<string, SortieStockee>;
+  sociaux: Map<string, ContenuSocial>;
+}
+
+function estSocialDecision(type: TypeCibleDecision): type is TypeSocial {
+  return type === 'club' || type === 'challenge' || type === 'evenement';
+}
+
+async function sourcesDe(d: Depots, decisions: readonly DecisionStockee[]): Promise<Sources> {
   const ids = decisions.flatMap((x) => (x.sortieId === null ? [] : [x.sortieId]));
-  return new Map((await d.sorties.parIds(ids)).map((s) => [s.id, s]));
+  const sociaux = new Map<string, ContenuSocial>();
+  for (const x of decisions) {
+    if (!estSocialDecision(x.cibleType)) continue;
+    const contenu = await contenuSocial(d, x.cibleType, x.cibleId);
+    if (contenu) sociaux.set(`${x.cibleType}:${x.cibleId}`, contenu);
+  }
+  return { sorties: new Map((await d.sorties.parIds(ids)).map((s) => [s.id, s])), sociaux };
 }
 
 /** Vrai si ce pseudo (normalisé) a été retiré par une décision encore en vigueur : personne ne peut le prendre. */
@@ -192,12 +216,12 @@ export async function decisionsPourAuteur(
   const maintenant = maintenantDe(options);
   return stockageDe(options).lire(async (d) => {
     const decisions = await d.decisions.deAuteur(usagerId);
-    const sorties = await sortiesDe(d, decisions);
+    const sources = await sourcesDe(d, decisions);
     return decisions
       .map((x, rang) => ({ x, rang }))
       .sort((a, b) => b.x.decideLe.localeCompare(a.x.decideLe) || b.rang - a.rang)
       .map(({ x }) => {
-        const contenu = contenuDe(x, sorties, langue);
+        const contenu = contenuDe(x, sources, langue);
         return {
           id: x.id,
           contenu,
@@ -250,6 +274,8 @@ async function contenuPresent(d: Depots, decision: DecisionStockee): Promise<Sor
 /** Ce que vise la décision existe encore : un profil tant que son compte existe, sinon la sortie ou le commentaire. */
 async function contenuExiste(d: Depots, decision: DecisionStockee): Promise<boolean> {
   if (decision.cibleType === 'membre') return (await d.usagers.parId(decision.cibleId)) !== null;
+  if (estSocialDecision(decision.cibleType))
+    return (await contenuSocial(d, decision.cibleType, decision.cibleId)) !== null;
   return (await contenuPresent(d, decision)) !== null;
 }
 
@@ -327,12 +353,12 @@ export async function contestationsPourEquipe(vue: Vue, options?: OptionsStockag
   if (!vue.estAdmin) throw new ErreurMetier(`Accès réservé à l’équipe ${MARQUE}.`);
   return stockageDe(options).lire(async (d) => {
     const decisions = await d.decisions.contestationsOuvertes();
-    const sorties = await sortiesDe(d, decisions);
+    const sources = await sourcesDe(d, decisions);
     const auteurs = new Map((await d.usagers.parIds(decisions.map((x) => x.auteurId))).map((u) => [u.id, u]));
     const pseudoDe = (id: string) => auteurs.get(id)?.pseudo ?? 'Compte supprimé';
     return decisions.map((x) => ({
       decisionId: x.id,
-      contenu: contenuDe(x, sorties, 'fr', `Profil de ${pseudoDe(x.auteurId)}`),
+      contenu: contenuDe(x, sources, 'fr', `Profil de ${pseudoDe(x.auteurId)}`),
       auteur: pseudoDe(x.auteurId),
       langueAuteur: auteurs.get(x.auteurId)?.langue ?? 'fr',
       regle: libelleRegle(x.regle, 'fr'),
@@ -373,6 +399,10 @@ export async function repondreContestation(
     }
     if (accepte && decision.cibleType === 'membre') {
       await rendreProfil(d, decision);
+    } else if (accepte && estSocialDecision(decision.cibleType)) {
+      if (await contenuSocial(d, decision.cibleType, decision.cibleId)) {
+        await definirSocialMasque(d, decision.cibleType, decision.cibleId, false);
+      }
     } else if (accepte) {
       const s = await contenuPresent(d, decision);
       if (s && decision.cibleType === 'sortie') await d.sorties.definirMasquee(s.id, false);

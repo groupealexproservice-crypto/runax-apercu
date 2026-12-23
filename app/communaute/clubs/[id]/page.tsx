@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { FormulaireSignalement } from '@/components/social/FormulaireSignalement';
+import { FormulaireSignalement } from '@/components/communaute/FormulaireSignalement';
 import { PageHero } from '@/components/ui/PageHero';
 import { actionClub } from '@/lib/actions/social';
 import { formaterKm } from '@/lib/domain/formats';
 import { ajouterJoursIso, dateDuJour } from '@/lib/domain/validation';
-import { stockageDe } from '@/lib/serveur/depots';
-import { classementClub } from '@/lib/serveur/social';
+import { classementClub, pageClub } from '@/lib/serveur/social';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -17,21 +16,13 @@ export const metadata: Metadata = {
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const usager = await exigerUsager(`/communaute/clubs/${id}`);
-  const club = await stockageDe().lire((d) => d.social.club(id));
-  if (!club || club.masque) notFound();
-  const membres = await stockageDe().lire((d) => d.social.membres(id));
-  const moi = membres.some((membre) => membre.usagerId === usager.id);
+  const vue = await pageClub(usager.id, id);
+  if (!vue) notFound();
+  const { club } = vue;
+  const moi = vue.estMembre;
   const fin = dateDuJour(new Date());
   const debut = ajouterJoursIso(fin, -27);
   const rangs = await classementClub(id, debut, fin, usager.id);
-  const pseudos = await stockageDe().lire(async (d) => {
-    const noms = new Map<string, string>();
-    for (const rang of rangs) {
-      const compte = await d.usagers.parId(rang.usagerId);
-      if (compte) noms.set(rang.usagerId, compte.pseudo);
-    }
-    return noms;
-  });
 
   return (
     <>
@@ -44,8 +35,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <section className="sec">
         <div className="wrap--narrow pile">
           <p>
-            {membres.length} membre{membres.length > 1 ? 's' : ''}. Le classement des 28 derniers jours ne compte que
-            les sorties partagées avec les membres.
+            {vue.membres} membre{vue.membres > 1 ? 's' : ''}. Le classement des 28 derniers jours ne compte que les
+            sorties partagées avec les membres.
           </p>
           <form action={actionClub}>
             <input type="hidden" name="clubId" value={club.id} />
@@ -60,14 +51,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <ol>
               {rangs.map((rang) => (
                 <li key={rang.usagerId}>
-                  {pseudos.get(rang.usagerId) ?? 'Membre'} · {formaterKm(rang.distanceM)} km · {rang.sorties} sortie
+                  {rang.pseudo} · {formaterKm(rang.distanceM)} km · {rang.sorties} sortie
                   {rang.sorties > 1 ? 's' : ''}
                 </li>
               ))}
             </ol>
           )}
-          <h2>Signaler ce club</h2>
-          <FormulaireSignalement cibleType="club" cibleId={club.id} />
+          {vue.estCreateur ? null : <FormulaireSignalement cibleType="club" cibleId={club.id} />}
         </div>
       </section>
     </>

@@ -5,8 +5,6 @@ import { FormulaireDecision } from '@/components/administration/FormulaireDecisi
 import { PageHero } from '@/components/ui/PageHero';
 import type { DecisionSignalement, SignalementEquipe } from '@/lib/serveur/communaute';
 import { signalementsPourEquipe } from '@/lib/serveur/communaute';
-import { actionDeciderSocial } from '@/lib/actions/social';
-import { signalementsSocialOuverts } from '@/lib/serveur/social';
 import { formaterJour } from '@/lib/domain/validation';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
@@ -43,7 +41,6 @@ export default async function Page() {
   if (!usager.estAdmin) notFound();
 
   const signalements = await signalementsPourEquipe(vueDe(usager));
-  const social = await signalementsSocialOuverts();
   const ouverts = signalements.filter((s) => s.statut === 'ouvert').length;
 
   return (
@@ -104,35 +101,8 @@ export default async function Page() {
               ))}
             </ul>
           )}
-          <h2>Clubs, challenges et événements</h2>
-          <SignalementsSocial ouverts={social} />
         </div>
       </section>
     </>
-  );
-}
-
-function SignalementsSocial({ ouverts }: { ouverts: Awaited<ReturnType<typeof signalementsSocialOuverts>> }) {
-  if (ouverts.length === 0) return <p>Aucun signalement ouvert sur un club, un challenge ou un événement.</p>;
-  return (
-    <ul>
-      {ouverts.map((signalement) => (
-        <li key={signalement.id}>
-          <p>
-            {signalement.cibleType} · {signalement.motif}
-            {signalement.precision ? ` · ${signalement.precision}` : ''}
-          </p>
-          <form action={actionDeciderSocial} className="btn-row">
-            <input type="hidden" name="signalementId" value={signalement.id} />
-            <button className="btn btn--primary" type="submit" name="decision" value="masquer">
-              Masquer
-            </button>
-            <button className="btn btn--ghost" type="submit" name="decision" value="classer">
-              Classer sans masquer
-            </button>
-          </form>
-        </li>
-      ))}
-    </ul>
   );
 }

@@ -37,6 +37,13 @@ import { ErreurMetier } from './erreurs';
 import type { LangueCourriel, SignalementStocke, SortieStockee, TypeCible, UsagerStocke } from './modele';
 import { pseudoNeutreLibre } from './moderation';
 import { exigerAdresseConfirmee, mettreEnFile } from './securite-compte';
+import {
+  contenuSocial,
+  contenuSocialVisible,
+  definirSocialMasque,
+  type ContenuSocial,
+  type TypeSocial,
+} from './social';
 
 export interface Auteur {
   id: string;
@@ -267,9 +274,19 @@ export async function supprimerCommentaire(
   });
 }
 
+/** Vrai pour un club, un challenge ou un événement : ces cibles n'ont pas de sortie. */
+export function estSocial(type: TypeCible): type is TypeSocial {
+  return type === 'club' || type === 'challenge' || type === 'evenement';
+}
+
 /** Auteur du contenu signalé, après vérification que la personne peut le voir. */
 async function auteurDeLaCible(d: Depots, vue: Vue, cible: CibleDemandee, blocages: Blocage[]): Promise<string> {
   const introuvable = ErreurMetier.traduite('community.report.notFound');
+  if (estSocial(cible.type)) {
+    const contenu = vue.usagerId === null ? null : await contenuSocialVisible(d, vue.usagerId, cible.type, cible.id);
+    if (!contenu) throw introuvable;
+    return contenu.createurId;
+  }
   if (cible.type === 'membre') {
     const u = await d.usagers.parId(cible.id);
     if (!u || !profilVisible({ id: u.id, profilPublic: u.profilPublic }, vue, blocages)) throw introuvable;
@@ -307,7 +324,7 @@ export async function signaler(
       signaleParId: idUsager,
       cibleType: cible.type,
       cibleId: cible.id,
-      sortieId: cible.sortieId,
+      sortieId: estSocial(cible.type) || cible.type === 'membre' ? null : cible.sortieId,
       motif: motifValide,
       precision: detail,
       creeLe,
@@ -345,7 +362,11 @@ interface ContexteEquipe {
   /** Comptes cités : membres signalés, auteurs des sorties et des commentaires. */
   comptes: Map<string, UsagerStocke>;
   signalees: Set<string>;
+  /** Clubs, challenges et événements signalés, masqués ou non, par « type:id ». */
+  sociaux: Map<string, ContenuSocial>;
 }
+
+const LIBELLES_SOCIAL: Record<TypeSocial, string> = { club: 'Club', challenge: 'Challenge', evenement: 'Événement' };
 
 /** Auteur d'un contenu signalé, vu par l'équipe : son pseudo et la langue de ses courriels. */
 function auteurEquipe(contexte: ContexteEquipe, id: string): Pick<CibleEquipe, 'auteur' | 'langueAuteur'> {
@@ -364,6 +385,18 @@ function cibleEquipe(contexte: ContexteEquipe, vue: Vue, g: SignalementStocke): 
     masquee: false,
   };
   if (g.cibleSupprimee) return indisponible;
+  if (estSocial(g.cibleType)) {
+    const contenu = contexte.sociaux.get(`${g.cibleType}:${g.cibleId}`);
+    if (!contenu) return indisponible;
+    return {
+      type: g.cibleType,
+      disponible: true,
+      titre: `${LIBELLES_SOCIAL[contenu.type]} «\u00a0${contenu.titre}\u00a0»`,
+      detail: contenu.description,
+      ...auteurEquipe(contexte, contenu.createurId),
+      masquee: contenu.masque,
+    };
+  }
   if (g.cibleType === 'membre') {
     const u = contexte.comptes.get(g.cibleId);
     if (!u) return indisponible;
@@ -417,14 +450,22 @@ export async function signalementsPourEquipe(vue: Vue, options?: OptionsStockage
       return id === null ? [] : [id];
     });
     const sorties = new Map((await d.sorties.parIds(sortieIds)).map((s) => [s.id, s]));
+    const sociaux = new Map<string, ContenuSocial>();
+    for (const g of signalements) {
+      if (!estSocial(g.cibleType) || sociaux.has(`${g.cibleType}:${g.cibleId}`)) continue;
+      const contenu = await contenuSocial(d, g.cibleType, g.cibleId);
+      if (contenu) sociaux.set(`${g.cibleType}:${g.cibleId}`, contenu);
+    }
     const cites = new Set([
       ...signalements.filter((g) => g.cibleType === 'membre').map((g) => g.cibleId),
       ...[...sorties.values()].flatMap((s) => [s.auteurId, ...s.commentaires.map((c) => c.auteurId)]),
+      ...[...sociaux.values()].map((contenu) => contenu.createurId),
     ]);
     const contexte: ContexteEquipe = {
       sorties,
       comptes: new Map((await d.usagers.parIds([...cites])).map((u) => [u.id, u])),
       signalees: await d.signalements.sortiesSignalees([...sorties.keys()]),
+      sociaux,
     };
     return signalements
       .sort((a, b) => {
@@ -495,6 +536,15 @@ export async function traiterSignalement(
       await noterEvenement(d, { ...trace, action: 'profil.moderer', acteurRole: 'administrateur' }, maintenant);
       return;
     }
+    if (estSocial(g.cibleType)) {
+      await deciderSurSocial(d, g, g.cibleType, raisons?.ok ? raisons.valeur : null, maintenant);
+      await noterEvenement(
+        d,
+        { ...trace, action: raisons?.ok ? 'contenu.masquer' : 'contenu.retablir', acteurRole: 'administrateur' },
+        maintenant,
+      );
+      return;
+    }
     const cibleType = g.cibleType;
     const disparu = new ErreurMetier('Ce contenu n’existe plus.');
     const s = await d.sorties.parId(cibleType === 'sortie' ? g.cibleId : (g.sortieId ?? ''), { verrouiller: true });
@@ -545,6 +595,56 @@ export async function traiterSignalement(
     await d.signalements.fermer(g.id, 'classe', instant);
     await noterEvenement(d, { ...trace, action: 'contenu.retablir', acteurRole: 'administrateur' }, maintenant);
   });
+}
+
+/**
+ * Décision sur un club, un challenge ou un événement (migration 0019), comme sur une sortie : masquer exige la règle et
+ * l'explication, crée la décision que le créateur lit et peut contester, ferme les signalements ouverts sur ce contenu
+ * et lui envoie un avis sans détail ; rétablir lève la décision en vigueur et classe le signalement.
+ */
+async function deciderSurSocial(
+  d: Depots,
+  g: SignalementStocke,
+  type: TypeSocial,
+  raisons: { regle: RegleCommunaute; explication: string } | null,
+  maintenant: Date,
+): Promise<void> {
+  const instant = maintenant.toISOString();
+  const contenu = await contenuSocial(d, type, g.cibleId);
+  if (!contenu) throw new ErreurMetier('Ce contenu n’existe plus.');
+  if (raisons) {
+    if (contenu.masque) throw new ErreurMetier('Ce contenu est déjà masqué : rouvrez la page pour voir son état.');
+    await definirSocialMasque(d, type, contenu.id, true);
+    await d.decisions.inserer({
+      id: randomUUID(),
+      signalementId: g.id,
+      cibleType: type,
+      cibleId: contenu.id,
+      sortieId: null,
+      auteurId: contenu.createurId,
+      regle: raisons.regle,
+      explication: raisons.explication,
+      decideLe: instant,
+      etat: 'en-vigueur',
+      leveeLe: null,
+      contestation: 'aucune',
+      contestationTexte: '',
+      contesteLe: null,
+      reponse: '',
+      reponduLe: null,
+      ...SANS_MESURE_DE_PROFIL,
+    });
+    await d.signalements.fermerOuvertsSur(type, contenu.id, 'traite', instant);
+    await mettreEnFile(d, contenu.createurId, 'moderation', maintenant);
+    return;
+  }
+  await definirSocialMasque(d, type, contenu.id, false);
+  const enVigueur = await d.decisions.enVigueurSur(type, contenu.id);
+  if (enVigueur) {
+    await d.decisions.modifier(enVigueur.id, { etat: 'levee', leveeLe: instant });
+    await mettreEnFile(d, enVigueur.auteurId, 'moderation', maintenant);
+  }
+  await d.signalements.fermer(g.id, 'classe', instant);
 }
 
 /**

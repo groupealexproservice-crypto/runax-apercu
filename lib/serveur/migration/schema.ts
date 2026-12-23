@@ -146,7 +146,7 @@ export const COLLECTIONS = {
     champs: {
       id: texte,
       signaleParId: texteOuNul,
-      cibleType: liste(['sortie', 'commentaire', 'membre']),
+      cibleType: liste(['sortie', 'commentaire', 'membre', 'club', 'challenge', 'evenement']),
       cibleId: texte,
       sortieId: texteOuNul,
       motif: texte,
@@ -533,22 +533,6 @@ export const COLLECTIONS = {
     uniques: [['evenementId', 'usagerId']],
     comptes: ['usagerId'],
     identifiant: 'evenementId',
-    facultative: true,
-  },
-  signalementsSocial: {
-    champs: {
-      id: texte,
-      signaleParId: texteOuNul,
-      cibleType: liste(['club', 'challenge', 'evenement']),
-      cibleId: texte,
-      motif: texte,
-      precision: texte,
-      creeLe: horodatage,
-      statut: liste(['ouvert', 'traite', 'classe']),
-    },
-    uniques: [['id']],
-    comptes: [],
-    identifiant: 'id',
     facultative: true,
   },
 } as const satisfies Record<string, DescriptionCollection>;

@@ -2721,3 +2721,48 @@ de phrases, et l'application installée montrait encore le symbole RUNAX.
 
 - `tests/unit/nom-et-prix.test.ts` relit tout le code du site : un nom ou un prix recopié fait échouer la série.
 - Le service worker passe en version 2 : à la prochaine visite, l'ancien logo quitte les appareils.
+
+## Protection des données (#140, 23 décembre 2026)
+
+Reprise de l'étape commencée le 22 décembre par la session précédente, dont le travail n'avait pas été commité : la
+migration 0019 et ce qui va avec sont réécrits ici depuis le commit `d6a5cd4`. L'étape est commitée en plusieurs
+parties, chacune vérifiée, pour qu'un arrêt en route ne fasse plus rien perdre.
+
+### Migration 0019
+
+- **Une seule migration** (`db/migrations/0019_protection_donnees.sql`) porte tout le schéma de l'étape : accord
+  « recuperation », signalements réunis, décisions sur les clubs, challenges et événements, colonne `alerte_code` des
+  messages, actions `fil.lire` et `fil.ecrire` du journal, index par personne et par date.
+- **Signalements sociaux** : ceux de `signalements_social` sont copiés dans `signalements`, puis la table est supprimée.
+  Leur date de fermeture n'était pas gardée : un signalement fermé reçoit sa date de création, comme la migration 0004
+  l'avait fait. Une cible disparue est marquée `cible_supprimee`.
+- **Anciens messages automatiques** : retrouvés par leur fil, leur auteur (le coach), l'instant de validation de
+  l'alerte et leur texte exact. Un message écrit à la main au même instant n'est pas pris pour un message automatique.
+- **Ancien fichier JSON** : `completerDonnees` et `lireFichierDonnees` font la même conversion, une seule fois
+  (`rangerSignalementsSociaux`, dans `lib/serveur/modele.ts`).
+
+### Un seul circuit de signalement et de décision
+
+- **Choix** : un club, un challenge ou un événement passe par `signaler`, `traiterSignalement`, `decisionsPourAuteur`,
+  `contesterDecision` et `repondreContestation`, comme une sortie. `signalerSocial`, `signalementsSocialOuverts`,
+  `deciderSignalementSocial`, leurs actions et `components/social/FormulaireSignalement.tsx` sont retirés.
+- **Raison** : l'ancien circuit masquait sans exposé des motifs, sans avis au créateur et sans contestation possible ;
+  il n'écrivait rien au journal d'équipe. Le règlement européen sur les services numériques (art. 16, 17 et 20) demande
+  les trois, pour tout contenu retiré.
+- **Ce qui se signale** : seulement ce que la personne peut voir. Un contenu masqué, créé par une personne qu'elle bloque
+  ou qui la bloque, ou un challenge réservé aux membres d'un club dont elle n'est pas membre, répond « introuvable »,
+  sans dire pourquoi. Son propre contenu ne se signale pas.
+
+### Visibilité côté serveur
+
+- Les pages des clubs, challenges et événements ne lisent plus le stockage elles-mêmes : `pageClub`, `pageChallenge` et
+  `pageEvenement` appliquent les mêmes règles que le signalement (`contenuSocialVisible`), et les listes aussi.
+- **Strava** : les classements écartent les sorties importées de Strava, en plus du refus de partage déjà en place.
+
+### Départs d'un club
+
+- **Choix** : quand le créateur ou le dernier administrateur part (il quitte le club ou supprime son compte), le club
+  passe au membre le plus ancien, qui en devient le créateur et un administrateur. Un club sans autre membre est retiré
+  avec ses challenges, et les signalements qui le visaient le disent.
+- **Raison** : avant, la suppression du compte du créateur retirait le club de tous ses membres, et un club pouvait
+  rester sans personne pour le gérer.
