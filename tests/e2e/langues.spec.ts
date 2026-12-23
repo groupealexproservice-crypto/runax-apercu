@@ -2917,7 +2917,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page).toHaveURL(/\/en\/compte\/politique\?suite=%2Fen$/);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('The privacy policy has changed');
-      await expect(page.getByText('First published version of the BENEX ATHLETIC privacy policy.')).toBeVisible();
+      await expect(page.getByText('Light or dark theme kept in your browser.')).toBeVisible();
       await verifierAccessibilite(page);
       // Les droits restent ouverts en anglais : la page Confidentialité et données, traduite, s'ouvre sans l'accord à
       // la nouvelle version, avec l'avis ; un nouvel accord particulier attend l'accord à la politique.

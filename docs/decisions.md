@@ -2847,3 +2847,18 @@ parties, chacune vérifiée, pour qu'un arrêt en route ne fasse plus rien perdr
   indexation.
 - **Messages et équipe** : un message écrit reste tel quel ; un message automatique et le nom de l'équipe suivent la
   langue de la page.
+
+## Textes juridiques complétés (#138, 23 décembre 2026)
+
+- **Politique publiée et brouillons** : ajout des messages entre athlète et coach (et du journal des accès de
+  l'équipe), des bilans de récupération sous accord exprès, des clubs, challenges et événements, du profil de coureur
+  (privé), du second facteur et du thème gardé dans le navigateur (`benex-theme`). La section « Qui voit quoi » donne la
+  liste fermée de ce qu'un coach voit : l'ancienne version disait à tort que personne d'autre que vous ne voyait vos
+  plans et que le coach voyait vos bilans.
+- **Version** : `POLITIQUE_VERSION` passe à `2026-12-23`, avec cinq changements décrits dans les deux langues ; chaque
+  compte existant redonne son accord à sa prochaine visite.
+- **Registre** : fiches T17 à T22 ajoutées (messages, récupération, charge, clubs, second facteur, profil de
+  coureur) ; fiche T12 corrigée sur ce que voit le coach.
+- **EFVP** : premier brouillon (`efvp.fr.md`, `pia.en.md`), qui reste à compléter, faire relire et signer.
+- **Point trouvé** : le secret du second facteur est gardé tel quel dans la base (les codes de secours sont en
+  empreinte). Les textes le disent ainsi ; le chiffrer avec une clé gardée hors de la base est noté comme point ouvert.

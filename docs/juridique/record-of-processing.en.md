@@ -20,24 +20,30 @@
 
 ## 2. Overview
 
-| No. | Processing activity                 | Main legal basis (GDPR)                            | Sensitive data                |
-| --- | ----------------------------------- | -------------------------------------------------- | ----------------------------- |
-| T1  | Accounts and sign-in                | Contract (6(1)(b))                                 | No                            |
-| T2  | Minimum age check                   | Legal obligation (6(1)(c); Art. 8)                 | No (date not kept)            |
-| T3  | Sign-in sessions                    | Contract                                           | No                            |
-| T4  | Account emails                      | Contract; legal obligation (moderation notice)     | No                            |
-| T5  | Training log                        | Contract                                           | No                            |
-| T6  | Saved plans                         | Contract                                           | No                            |
-| T7  | Heart rate                          | Explicit consent (9(2)(a))                         | **Yes: health data**          |
-| T8  | Record of consents                  | Legal obligation (7(1))                            | No                            |
-| T9  | Community                           | Contract                                           | No                            |
-| T10 | Reports and moderation              | Legal obligation; legitimate interest (6(1)(f))    | No                            |
-| T11 | Team log and deletion log           | Legal obligation (5(2): accountability)            | No                            |
-| T12 | Coaching                            | Contract                                           | No                            |
-| T13 | Attempt limits                      | Legitimate interest (security, Art. 32)            | No                            |
-| T14 | Backups and restore                 | Legitimate interest; security obligation (Art. 32) | Depending on database content |
-| T15 | Requests received (contact, rights) | Legitimate interest; legal obligation              | Depending on the request      |
-| T16 | Privacy incident notices            | Legal obligation (6(1)(c); Art. 34)                | No                            |
+| No. | Processing activity                 | Main legal basis (GDPR)                             | Sensitive data                |
+| --- | ----------------------------------- | --------------------------------------------------- | ----------------------------- |
+| T1  | Accounts and sign-in                | Contract (6(1)(b))                                  | No                            |
+| T2  | Minimum age check                   | Legal obligation (6(1)(c); Art. 8)                  | No (date not kept)            |
+| T3  | Sign-in sessions                    | Contract                                            | No                            |
+| T4  | Account emails                      | Contract; legal obligation (moderation notice)      | No                            |
+| T5  | Training log                        | Contract                                            | No                            |
+| T6  | Saved plans                         | Contract                                            | No                            |
+| T7  | Heart rate                          | Explicit consent (9(2)(a))                          | **Yes: health data**          |
+| T8  | Record of consents                  | Legal obligation (7(1))                             | No                            |
+| T9  | Community                           | Contract                                            | No                            |
+| T10 | Reports and moderation              | Legal obligation; legitimate interest (6(1)(f))     | No                            |
+| T11 | Team log and deletion log           | Legal obligation (5(2): accountability)             | No                            |
+| T12 | Coaching                            | Contract                                            | No                            |
+| T13 | Attempt limits                      | Legitimate interest (security, Art. 32)             | No                            |
+| T14 | Backups and restore                 | Legitimate interest; security obligation (Art. 32)  | Depending on database content |
+| T15 | Requests received (contact, rights) | Legitimate interest; legal obligation               | Depending on the request      |
+| T16 | Privacy incident notices            | Legal obligation (6(1)(c); Art. 34)                 | No                            |
+| T17 | Athlete–coach messages              | Contract; legitimate interest for the log (6(1)(f)) | No                            |
+| T18 | Recovery check-ins and alerts       | Explicit consent (9(2)(a))                          | **Yes: health data**          |
+| T19 | Training load and reminders         | Contract                                            | No                            |
+| T20 | Clubs, challenges and events        | Contract                                            | No                            |
+| T21 | Second factor                       | Contract; security obligation (Art. 32)             | No                            |
+| T22 | Runner profile and Academy          | Contract                                            | No                            |
 
 ## 3. Records
 
@@ -156,13 +162,13 @@
 
 ### T12 — Coaching
 
-| Heading    | Content                                                                                                                                                      |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Purpose    | Allow a coach appointed by the team to write programmes for an athlete who accepted them                                                                     |
-| Data       | Coach role; assignment (coach, athlete, status, dates); free-text programmes (draft, published, archived); acceptance of the liability notice (in record T8) |
-| Recipients | The coach sees the athlete's username and their own programmes; never the profile, activities, email or heart rate. The athlete sees published programmes    |
-| Retention  | As long as the accounts exist `[TO BE DECIDED: retention of ended assignments and archived programmes]`                                                      |
-| Code       | `lib/domain/coaching.ts`, `lib/serveur/coaching.ts`                                                                                                          |
+| Heading    | Content                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Allow a coach appointed by the team to write programmes for an athlete who accepted them                                                                                                                                                                                                                                                                                                                      |
+| Data       | Coach role; assignment (coach, athlete, status, dates); free-text programmes (draft, published, archived); acceptance of the liability notice (in record T8)                                                                                                                                                                                                                                                  |
+| Recipients | The coach sees the athlete's username, their own programmes, the logged sessions (date, distance, duration, pace, elevation, effort), saved plans and the track drawing if one was kept; never the email, heart rate, notes, runner profile, activities imported from Strava, latitude or longitude. The athlete sees published programmes, and is told what the coach will see before accepting the coaching |
+| Retention  | As long as the accounts exist `[TO BE DECIDED: retention of ended assignments and archived programmes]`                                                                                                                                                                                                                                                                                                       |
+| Code       | `lib/domain/coaching.ts`, `lib/serveur/coaching.ts`                                                                                                                                                                                                                                                                                                                                                           |
 
 ### T13 — Attempt limits
 
@@ -204,18 +210,83 @@
 | Retention  | Text: 60 days after sending; a version prepared but never sent: 7 days. The incident register, kept outside the platform, keeps a copy                                                                                                                                                                                                                                                                                                                 |
 | Code       | `lib/domain/avis-incident.ts`, `lib/serveur/avis-incident.ts`, `app/administration/avis/`; procedure: `docs/procedures/incidents-confidentialite.md`, section 3.4 (in French)                                                                                                                                                                                                                                                                          |
 
+### T17 — Athlete–coach messages
+
+| Heading    | Content                                                                                                                                                                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Let the athlete and their coach talk in a private thread; let the team step in when needed                                                                                                                                               |
+| Data       | Author, text (2,000 characters at most), date; alert code for an automatic message sent when the coach confirms an alert; in log T11, each read or write by the team in a thread (actions `fil.lire` and `fil.ecrire`), without the text |
+| Recipients | The athlete and their coach; the team, whose every access is logged; a team message shows as coming from the team                                                                                                                        |
+| Limits     | 60 messages per hour per account                                                                                                                                                                                                         |
+| Retention  | As long as both accounts exist; automatic messages citing a health alert are erased when the “recovery” consent is withdrawn                                                                                                             |
+| Code       | `lib/serveur/suivi.ts`, `lib/actions/messages.ts`                                                                                                                                                                                        |
+
+### T18 — Recovery check-ins and alerts (health data)
+
+| Heading             | Content                                                                                                                                             |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose             | Let the person note fatigue and sleep, and warn their coach of signs of overload                                                                    |
+| Legal basis         | Explicit consent (GDPR, Art. 9(2)(a)); express consent for sensitive information (Law 25, s. 12). Text in appendix B                                |
+| Data                | Check-in: fatigue, sleep duration and quality, note. Recovery alerts calculated from these check-ins. Nothing is kept or calculated without consent |
+| Recipients          | The person; their coach only sees the average sleep duration and the alerts, never check-in details or notes                                        |
+| Automated decisions | None: an alert is only a signal; it goes to the coach, who decides whether to write. Nothing is presented as a diagnosis                            |
+| Retention           | As long as consent is given; on withdrawal, check-ins, health alerts and automatic messages citing them are erased. Alerts: see appendix A          |
+| Code                | `lib/domain/consentements.ts`, `lib/serveur/pilotage.ts`; tests: `tests/partages/protection-donnees.ts`                                             |
+
+### T19 — Training load and reminders
+
+| Heading    | Content                                                                                                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Purpose    | Calculate the week's load and warn of a rise that is too fast; remind the person to log sessions                                                                                           |
+| Data       | Weekly summaries, load alerts, reminders, calculated from logged sessions. The scheduled task only handles accounts followed by a coach or that asked for a reminder, at most once an hour |
+| Recipients | The person and, if followed, their coach                                                                                                                                                   |
+| Retention  | See appendix A                                                                                                                                                                             |
+| Code       | `lib/domain/charge.ts`, `lib/serveur/pilotage.ts`                                                                                                                                          |
+
+### T20 — Clubs, challenges and events
+
+| Heading    | Content                                                                                                                                                                                                        |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Let members group together, challenge each other and announce runs                                                                                                                                             |
+| Data       | Name, description, dates and place entered by the creator; memberships and sign-ups; rankings calculated from shared activities, without activities imported from Strava. Confirmed address required to create |
+| Recipients | Signed-in members, except content hidden by moderation and blocks; a club challenge is for club members only                                                                                                   |
+| Limits     | 10 creations and 60 joins per hour; names that reuse the site's name are refused                                                                                                                               |
+| Retention  | As long as the creator keeps the content; when the creator or last administrator leaves, the club passes to the longest-standing member; a club with no other member leaves with the account                   |
+| Code       | `lib/domain/social.ts`, `lib/serveur/social.ts`                                                                                                                                                                |
+
+### T21 — Second factor
+
+| Heading    | Content                                                                                                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Protect sign-in with a one-time code, if the person turns it on                                                                                                                        |
+| Data       | Authenticator app secret, kept as is in the database `[TO BE SETTLED: encrypt it with a key kept outside the database]`; backup codes as a hash, each works only once; activation date |
+| Recipients | Nobody: this data is never shown to the team; the export only says whether the second factor is on                                                                                     |
+| Retention  | Until it is turned off or the account is deleted                                                                                                                                       |
+| Code       | `lib/serveur/comptes.ts`                                                                                                                                                               |
+
+### T22 — Runner profile and Academy
+
+| Heading    | Content                                                              |
+| ---------- | -------------------------------------------------------------------- |
+| Purpose    | Suggest Academy modules suited to the person                         |
+| Data       | Discipline, goal, level, volume, availability, history; modules read |
+| Recipients | The person only: the coach does not see the profile                  |
+| Retention  | As long as the account exists                                        |
+| Code       | `lib/domain/onboarding.ts`, `lib/domain/academie.ts`                 |
+
 ## 4. Processing done on the device, with no data received by BENEX ATHLETIC
 
 These operations take place in the person's browser. BENEX ATHLETIC receives nothing; they are listed for transparency and for
 the cookie analysis.
 
-| Operation                                  | What stays on the device                                           | Duration                    |
-| ------------------------------------------ | ------------------------------------------------------------------ | --------------------------- |
-| Reading a GPX, TCX or FIT file             | Nothing: the file is read in memory                                | While the page is open      |
-| Choice to use positions, and privacy zones | `runax-confidentialite-gps` key in local storage                   | Until the person erases it  |
-| Cookie choice                              | `runax-temoins` key in local storage, with date and version        | 6 months, then asked again  |
-| Installable app                            | `runax-statique-v…` cache: public files, no personal data          | Until the next site version |
-| Alex search                                | Nothing: search among page titles, without artificial intelligence | —                           |
+| Operation                                  | What stays on the device                                           | Duration                                                 |
+| ------------------------------------------ | ------------------------------------------------------------------ | -------------------------------------------------------- |
+| Reading a GPX, TCX or FIT file             | Nothing: the file is read in memory                                | While the page is open                                   |
+| Choice to use positions, and privacy zones | `runax-confidentialite-gps` key in local storage                   | Until the person erases it                               |
+| Cookie choice                              | `runax-temoins` key in local storage, with date and version        | 6 months, then asked again                               |
+| Installable app                            | `runax-statique-v…` cache: public files, no personal data          | Until the next site version                              |
+| Alex search                                | Nothing: search among page titles, without artificial intelligence | —                                                        |
+| Light or dark theme choice                 | `benex-theme` key in local storage                                 | Until the person changes theme or erases the site's data |
 
 ## 5. Planned processors
 
@@ -235,7 +306,9 @@ No contract is signed and no account has been created to date.
 - Procedure for handling requests to exercise rights (time limits, identity check, answer).
 - Confidentiality incident procedure and incident register (Law 25, ss. 3.5 to 3.8; GDPR, Arts. 33 and 34).
 - Inactive accounts: no purge today; decide whether one is needed, with what delay and notice.
-- Coaching: retention of ended assignments and archived programmes.
+- Coaching: retention of ended assignments, archived programmes and messages from ended coaching.
+- Second factor: encrypt the authenticator app secret with a key kept outside the database.
+- PIA: a draft exists (`pia.en.md`, `efvp.fr.md`); to be completed and reviewed before opening.
 - Consent texts: to be reviewed; any change creates a new version and asks for consent again. The coaching notice
   says "Je reste seul juge de mon effort" (grammatically masculine in French): to be made gender-neutral ("Je reste
   juge de mon effort") in the next version.

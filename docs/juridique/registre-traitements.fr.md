@@ -38,6 +38,12 @@
 | T14 | Sauvegardes et restauration                    | Intérêt légitime ; obligation de sécurité (art. 32) | Selon le contenu de la base |
 | T15 | Demandes reçues (contact, exercice des droits) | Intérêt légitime ; obligation légale                | Selon la demande            |
 | T16 | Avis d'incident de confidentialité             | Obligation légale (6.1.c ; art. 34)                 | Non                         |
+| T17 | Messages entre athlète et coach                | Contrat ; intérêt légitime pour le journal (6.1.f)  | Non                         |
+| T18 | Bilans et alertes de récupération              | Consentement explicite (9.2.a)                      | **Oui : donnée de santé**   |
+| T19 | Charge d'entraînement et rappels               | Contrat                                             | Non                         |
+| T20 | Clubs, challenges et événements                | Contrat                                             | Non                         |
+| T21 | Second facteur                                 | Contrat ; obligation de sécurité (art. 32)          | Non                         |
+| T22 | Profil de coureur et Académie                  | Contrat                                             | Non                         |
 
 ## 3. Fiches
 
@@ -156,13 +162,13 @@
 
 ### T12 — Coaching
 
-| Rubrique      | Contenu                                                                                                                                                                                |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Finalité      | Permettre à un coach désigné par l'équipe de rédiger des programmes pour une athlète qui l'a accepté                                                                                   |
-| Données       | Rôle de coach ; affectation (coach, athlète, état, dates) ; programmes en texte libre (brouillon, publié, archivé) ; acceptation de l'avertissement de responsabilité (au registre T8) |
-| Destinataires | Le coach voit le pseudo de l'athlète et ses propres programmes ; jamais le profil, les sorties, le courriel ni la fréquence cardiaque. L'athlète voit les programmes publiés           |
-| Durée         | Tant que les comptes existent `[À DÉCIDER : durée des affectations terminées et des programmes archivés]`                                                                              |
-| Code          | `lib/domain/coaching.ts`, `lib/serveur/coaching.ts`                                                                                                                                    |
+| Rubrique      | Contenu                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Permettre à un coach désigné par l'équipe de rédiger des programmes pour une athlète qui l'a accepté                                                                                                                                                                                                                                                                                                                                                        |
+| Données       | Rôle de coach ; affectation (coach, athlète, état, dates) ; programmes en texte libre (brouillon, publié, archivé) ; acceptation de l'avertissement de responsabilité (au registre T8)                                                                                                                                                                                                                                                                      |
+| Destinataires | Le coach voit le pseudo de l'athlète, ses propres programmes, les séances du journal (date, distance, durée, allure, dénivelé, effort), les plans enregistrés et le dessin du tracé s'il a été gardé ; jamais le courriel, la fréquence cardiaque, les notes, le profil de coureur, les sorties importées de Strava ni une latitude ou une longitude. L'athlète voit les programmes publiés, et ce que le coach verra lui est dit avant d'accepter le suivi |
+| Durée         | Tant que les comptes existent `[À DÉCIDER : durée des affectations terminées et des programmes archivés]`                                                                                                                                                                                                                                                                                                                                                   |
+| Code          | `lib/domain/coaching.ts`, `lib/serveur/coaching.ts`                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 ### T13 — Limitation des tentatives
 
@@ -204,18 +210,83 @@
 | Durée         | Texte : 60 jours après l'envoi ; version préparée mais jamais envoyée : 7 jours. Le registre des incidents, tenu hors de la plateforme, en garde la copie                                                                                                                                                                                                                                                                                       |
 | Code          | `lib/domain/avis-incident.ts`, `lib/serveur/avis-incident.ts`, `app/administration/avis/` ; marche à suivre : `docs/procedures/incidents-confidentialite.md`, section 3.4                                                                                                                                                                                                                                                                       |
 
+### T17 — Messages entre athlète et coach
+
+| Rubrique      | Contenu                                                                                                                                                                                                                                                          |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Permettre à l'athlète et à son coach d'échanger dans un fil privé ; laisser l'équipe intervenir en cas de besoin                                                                                                                                                 |
+| Données       | Auteur, texte (2 000 caractères au plus), date ; code de l'alerte pour un message automatique envoyé quand le coach confirme une alerte ; au journal T11, chaque lecture ou écriture de l'équipe dans un fil (actions `fil.lire` et `fil.ecrire`), sans le texte |
+| Destinataires | L'athlète et son coach ; l'équipe, dont chaque accès est inscrit au journal ; un message de l'équipe s'affiche comme venant de l'équipe                                                                                                                          |
+| Limites       | 60 messages par heure et par compte                                                                                                                                                                                                                              |
+| Durée         | Tant que les deux comptes existent ; les messages automatiques qui citent une alerte de santé sont effacés au retrait de l'accord « récupération »                                                                                                               |
+| Code          | `lib/serveur/suivi.ts`, `lib/actions/messages.ts`                                                                                                                                                                                                                |
+
+### T18 — Bilans et alertes de récupération (donnée de santé)
+
+| Rubrique             | Contenu                                                                                                                                               |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité             | Permettre à la personne de noter sa fatigue et son sommeil, et prévenir son coach d'un signe de surmenage                                             |
+| Base juridique       | Consentement explicite (RGPD, art. 9.2.a) ; consentement exprès pour un renseignement sensible (Loi 25, art. 12). Texte en annexe B                   |
+| Données              | Bilan : fatigue, durée et qualité du sommeil, note. Alertes de récupération calculées sur ces bilans. Rien n'est gardé ni calculé sans l'accord       |
+| Destinataires        | La personne ; son coach ne voit que la durée moyenne du sommeil et les alertes, jamais le détail des bilans ni les notes                              |
+| Décision automatisée | Aucune : une alerte n'est qu'un signal ; elle passe au coach, qui décide d'écrire ou non. Rien n'est présenté comme un diagnostic                     |
+| Durée                | Tant que l'accord est en cours ; au retrait, bilans, alertes de santé et messages automatiques qui les citent sont effacés. Alertes : voir l'annexe A |
+| Code                 | `lib/domain/consentements.ts`, `lib/serveur/pilotage.ts` ; tests : `tests/partages/protection-donnees.ts`                                             |
+
+### T19 — Charge d'entraînement et rappels
+
+| Rubrique      | Contenu                                                                                                                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Calculer la charge de la semaine et prévenir d'une hausse trop rapide ; rappeler de saisir ses séances                                                                                                          |
+| Données       | Synthèses de la semaine, alertes de charge, rappels, calculés sur les séances notées. La tâche planifiée ne traite que les comptes suivis par un coach ou qui ont demandé un rappel, au plus une fois par heure |
+| Destinataires | La personne et, si elle est suivie, son coach                                                                                                                                                                   |
+| Durée         | Voir l'annexe A                                                                                                                                                                                                 |
+| Code          | `lib/domain/charge.ts`, `lib/serveur/pilotage.ts`                                                                                                                                                               |
+
+### T20 — Clubs, challenges et événements
+
+| Rubrique      | Contenu                                                                                                                                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Permettre aux membres de se regrouper, de se lancer des défis et d'annoncer des sorties                                                                                                                        |
+| Données       | Nom, description, dates et lieu saisis par le créateur ; adhésions et inscriptions ; classements calculés sur les sorties partagées, sans les sorties importées de Strava. Adresse confirmée exigée pour créer |
+| Destinataires | Membres connectés, sauf contenus masqués par la modération et blocages ; un challenge de club est réservé aux membres du club                                                                                  |
+| Limites       | 10 créations et 60 adhésions par heure ; noms qui reprennent celui du site refusés                                                                                                                             |
+| Durée         | Tant que le créateur garde le contenu ; au départ du créateur ou du dernier administrateur, le club passe au membre le plus ancien ; un club sans autre membre part avec le compte                             |
+| Code          | `lib/domain/social.ts`, `lib/serveur/social.ts`                                                                                                                                                                |
+
+### T21 — Second facteur
+
+| Rubrique      | Contenu                                                                                                                                                                                                                          |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Protéger la connexion par un code à usage unique, si la personne l'active                                                                                                                                                        |
+| Données       | Secret de l'application d'authentification, gardé tel quel dans la base `[À RÉGLER : le chiffrer avec une clé gardée hors de la base]` ; codes de secours sous forme d'empreinte, chacun ne sert qu'une fois ; date d'activation |
+| Destinataires | Personne : ces données ne sont jamais affichées à l'équipe ; l'export dit seulement si le second facteur est actif                                                                                                               |
+| Durée         | Jusqu'à la désactivation ou la suppression du compte                                                                                                                                                                             |
+| Code          | `lib/serveur/comptes.ts`                                                                                                                                                                                                         |
+
+### T22 — Profil de coureur et Académie
+
+| Rubrique      | Contenu                                                                        |
+| ------------- | ------------------------------------------------------------------------------ |
+| Finalité      | Proposer des modules de l'Académie adaptés à la personne                       |
+| Données       | Discipline, objectif, niveau, volume, disponibilités, historique ; modules lus |
+| Destinataires | La personne seulement : le coach ne voit pas le profil                         |
+| Durée         | Tant que le compte existe                                                      |
+| Code          | `lib/domain/onboarding.ts`, `lib/domain/academie.ts`                           |
+
 ## 4. Traitements faits sur l'appareil, sans donnée reçue par BENEX ATHLETIC
 
 Ces opérations se font dans le navigateur de la personne. BENEX ATHLETIC ne reçoit rien ; elles sont listées pour la
 transparence et pour l'analyse des témoins.
 
-| Opération                                                  | Ce qui reste sur l'appareil                                                 | Durée                               |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------- |
-| Lecture d'un fichier GPX, TCX ou FIT                       | Rien : le fichier est lu en mémoire                                         | Le temps de la page                 |
-| Choix d'utiliser les positions et zones de confidentialité | Clé `runax-confidentialite-gps` du stockage local                           | Jusqu'à ce que la personne l'efface |
-| Choix des témoins                                          | Clé `runax-temoins` du stockage local, avec date et version                 | 6 mois, puis redemandé              |
-| Application installable                                    | Cache `runax-statique-v…` : fichiers publics, aucune donnée personnelle     | Jusqu'à la version suivante du site |
-| Recherche Alex                                             | Rien : recherche parmi les titres des pages, sans intelligence artificielle | —                                   |
+| Opération                                                  | Ce qui reste sur l'appareil                                                 | Durée                                                                    |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Lecture d'un fichier GPX, TCX ou FIT                       | Rien : le fichier est lu en mémoire                                         | Le temps de la page                                                      |
+| Choix d'utiliser les positions et zones de confidentialité | Clé `runax-confidentialite-gps` du stockage local                           | Jusqu'à ce que la personne l'efface                                      |
+| Choix des témoins                                          | Clé `runax-temoins` du stockage local, avec date et version                 | 6 mois, puis redemandé                                                   |
+| Application installable                                    | Cache `runax-statique-v…` : fichiers publics, aucune donnée personnelle     | Jusqu'à la version suivante du site                                      |
+| Recherche Alex                                             | Rien : recherche parmi les titres des pages, sans intelligence artificielle | —                                                                        |
+| Choix du thème clair ou sombre                             | Clé `benex-theme` du stockage local                                         | Jusqu'à ce que la personne change de thème ou efface les données du site |
 
 ## 5. Sous-traitants prévus
 
@@ -235,7 +306,9 @@ Aucun contrat n'est signé et aucun compte n'est créé à ce jour.
 - Procédure de traitement des demandes d'exercice des droits (délais, vérification d'identité, réponse).
 - Procédure d'incident de confidentialité et registre des incidents (Loi 25, art. 3.5 à 3.8 ; RGPD, art. 33 et 34).
 - Comptes inactifs : aucune purge aujourd'hui ; décider s'il en faut une, avec quel délai et quel préavis.
-- Coaching : durée des affectations terminées et des programmes archivés.
+- Coaching : durée des affectations terminées, des programmes archivés et des messages d'un suivi terminé.
+- Second facteur : chiffrer le secret de l'application d'authentification avec une clé gardée hors de la base.
+- EFVP : un brouillon existe (`efvp.fr.md`, `pia.en.md`) ; à compléter et faire relire avant l'ouverture.
 - Textes des accords : à relire ; tout changement crée une nouvelle version et redemande l'accord. Le texte de
   l'avertissement du coaching dit « Je reste seul juge de mon effort » : à rendre épicène (« Je reste juge de mon
   effort ») dans la prochaine version.
