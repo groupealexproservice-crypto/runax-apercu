@@ -1469,6 +1469,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(principal.getByRole('heading', { level: 2 })).toHaveText([
         'Export my data',
         'Health data',
+        'Recovery check-ins',
         'History of my consents',
         'What other members see',
         'Delete my account',

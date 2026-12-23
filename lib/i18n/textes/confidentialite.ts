@@ -115,15 +115,15 @@ const fr: TextesConfidentialite = {
     donne: 'Accord donné le {date} (heure de Montréal).',
     bilans: { un: '{n} bilan est gardé.', plusieurs: '{n} bilans sont gardés.' },
     aucunBilan: 'Aucun bilan n’est encore gardé.',
-    aucun: 'Aucun accord.',
+    aucun: 'Aucun accord pour les bilans de récupération.',
     aucunSuite: 'Vos bilans de récupération ne sont pas gardés et aucune alerte de récupération n’est calculée.',
     texteChange:
       'Le texte a changé depuis votre accord. Relisez-le, puis donnez de nouveau votre accord pour garder vos prochains bilans.',
     caseAccord: `J’accepte que ${MARQUE} garde mes bilans de récupération et en tire des alertes, aux conditions ci-dessus.`,
-    donner: 'Donner mon accord',
+    donner: 'Accepter les bilans de récupération',
     retraitTexte:
       'Retirer l’accord efface tout de suite vos bilans, les alertes de récupération et les messages automatiques qui les citent.',
-    retirer: 'Retirer mon accord',
+    retirer: 'Retirer l’accord des bilans',
   },
   accordSante: {
     donne: 'Accord donné le {date} (heure de Montréal).',
@@ -189,15 +189,15 @@ const en: TextesConfidentialite = {
     donne: 'Consent given on {date} (Montréal time).',
     bilans: { un: '{n} check-in is kept.', plusieurs: '{n} check-ins are kept.' },
     aucunBilan: 'No check-in is kept yet.',
-    aucun: 'No consent.',
+    aucun: 'No consent for recovery check-ins.',
     aucunSuite: 'Your recovery check-ins are not kept and no recovery alert is calculated.',
     texteChange:
       'The text has changed since your consent. Read it again, then give your consent again to keep your next check-ins.',
     caseAccord: `I agree that ${MARQUE} keeps my recovery check-ins and derives alerts from them, under the conditions above.`,
-    donner: 'Give my consent',
+    donner: 'Accept recovery check-ins',
     retraitTexte:
       'Withdrawing consent immediately erases your check-ins, the recovery alerts and the automatic messages that mention them.',
-    retirer: 'Withdraw my consent',
+    retirer: 'Withdraw check-in consent',
   },
   accordSante: {
     donne: 'Consent given on {date} (Montréal time).',
