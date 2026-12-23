@@ -6,8 +6,9 @@
  * (lib/domain/comptes.ts) ; les réponses des actions sont dans messages/*.json (« consents », « account »). Traduction à
  * relire (docs/a-confirmer.md, point 7).
  */
-import type { Locale } from '@/lib/i18n/locales';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import type { Formes } from '@/lib/i18n/remplir';
+import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesConfidentialite {
   page: {
@@ -69,8 +70,7 @@ const fr: TextesConfidentialite = {
       'Un fichier JSON contient votre compte, vos sorties, vos commentaires, vos bravos, vos blocages et l’historique de vos accords. Le mot de passe et les jetons de session n’y figurent jamais.',
     exportBouton: 'Télécharger mes données (JSON)',
     santeTitre: 'Données de santé',
-    santeTexte:
-      'Les fichiers de montre contiennent souvent la fréquence cardiaque. BENEX ATHLETIC ne la garde qu’avec votre accord exprès, et elle n’est visible que par vous.',
+    santeTexte: `Les fichiers de montre contiennent souvent la fréquence cardiaque. ${MARQUE} ne la garde qu’avec votre accord exprès, et elle n’est visible que par vous.`,
     historiqueTitre: 'Historique de mes accords',
     historiqueAucun: 'Aucun accord particulier pour l’instant.',
     historiqueLegende: 'Accords donnés, avec la version du texte lu (dates à l’heure de Montréal)',
@@ -102,8 +102,7 @@ const fr: TextesConfidentialite = {
     aucunSuite: 'La fréquence cardiaque de vos fichiers n’est pas gardée.',
     texteChange:
       'Le texte a changé depuis votre accord. Relisez-le : pour que vos prochains imports gardent la fréquence cardiaque, donnez de nouveau votre accord.',
-    caseAccord:
-      'J’accepte que BENEX ATHLETIC garde la fréquence cardiaque de mes sorties importées, aux conditions ci-dessus.',
+    caseAccord: `J’accepte que ${MARQUE} garde la fréquence cardiaque de mes sorties importées, aux conditions ci-dessus.`,
     donner: 'Donner mon accord',
     retraitTexte:
       'Retirer l’accord efface tout de suite la fréquence cardiaque de toutes vos sorties. Les sorties elles-mêmes restent dans votre journal.',
@@ -128,8 +127,7 @@ const en: TextesConfidentialite = {
       'A JSON file contains your account, your runs, your comments, your kudos, your blocks and the history of your consents. The password and session tokens are never included.',
     exportBouton: 'Download my data (JSON)',
     santeTitre: 'Health data',
-    santeTexte:
-      'Watch files often contain heart rate. BENEX ATHLETIC keeps it only with your express consent, and it is visible only to you.',
+    santeTexte: `Watch files often contain heart rate. ${MARQUE} keeps it only with your express consent, and it is visible only to you.`,
     historiqueTitre: 'History of my consents',
     historiqueAucun: 'No specific consent yet.',
     historiqueLegende: 'Consents given, with the version of the text read (dates in Montréal time)',
@@ -161,7 +159,7 @@ const en: TextesConfidentialite = {
     aucunSuite: 'The heart rate in your files is not kept.',
     texteChange:
       'The text has changed since your consent. Read it again: for your next imports to keep heart rate, give your consent again.',
-    caseAccord: 'I agree that BENEX ATHLETIC keeps the heart rate of my imported runs, under the conditions above.',
+    caseAccord: `I agree that ${MARQUE} keeps the heart rate of my imported runs, under the conditions above.`,
     donner: 'Give my consent',
     retraitTexte:
       'Withdrawing consent immediately erases the heart rate of all your runs. The runs themselves stay in your log.',
@@ -175,4 +173,4 @@ const en: TextesConfidentialite = {
   },
 };
 
-export const textesConfidentialite: Record<Locale, TextesConfidentialite> = { fr, en };
+export const textesConfidentialite = textesParLangue<TextesConfidentialite>({ fr, en });

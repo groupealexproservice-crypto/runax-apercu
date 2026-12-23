@@ -7,7 +7,7 @@
  * lib/connexions/fournisseurs.ts. Traduction à relire (docs/a-confirmer.md, point 7).
  */
 import type { EtatConnexion, TexteFournisseur } from '@/lib/connexions/fournisseurs';
-import type { Locale } from '@/lib/i18n/locales';
+import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesReglages {
   profil: {
@@ -261,4 +261,4 @@ const en: TextesReglages = {
   },
 };
 
-export const textesReglages: Record<Locale, TextesReglages> = { fr, en };
+export const textesReglages = textesParLangue<TextesReglages>({ fr, en });

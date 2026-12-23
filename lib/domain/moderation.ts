@@ -7,8 +7,9 @@
  * - art. 17 : l'auteur reçoit un exposé des motifs (mesure prise, faits, règle appliquée, décision humaine sans outil
  *   automatisé, voie de contestation) ;
  * - art. 20 : contestation possible pendant au moins six mois. Les micro et petites entreprises en sont dispensées
- *   (art. 19), mais BENEX ATHLETIC l'offre quand même.
+ *   (art. 19), mais le site l'offre quand même.
  */
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
@@ -117,7 +118,7 @@ export type TypeCibleDecision = (typeof TYPES_CIBLE_DECISION)[number];
 /**
  * Mesures sur un profil signalé. Le profil reste en ligne : seul ce qui enfreint une règle est retiré, et la personne
  * peut choisir aussitôt un autre pseudo ou une autre présentation (Mon espace › Profil). La suspension d'un compte est
- * une autre décision, qui reste à prendre par BENEX ATHLETIC (docs/mise-en-ligne.md).
+ * une autre décision, qui reste à prendre par l'exploitant (docs/mise-en-ligne.md).
  */
 export interface MesuresProfil {
   /** Remplacer le pseudo par un pseudo neutre attribué par le serveur. */
@@ -158,7 +159,7 @@ const AVIS_MESURES: Record<
     pseudo: 'remplacé votre pseudo par un pseudo neutre',
     presentation: 'retiré votre présentation',
     phrase:
-      'L’équipe BENEX ATHLETIC a {fait}, après un signalement. Vous pouvez choisir un autre pseudo ou écrire une autre ' +
+      `L’équipe ${MARQUE} a {fait}, après un signalement. Vous pouvez choisir un autre pseudo ou écrire une autre ` +
       'présentation, dans le respect des règles de la communauté',
     pseudoRetire: ' ; le pseudo retiré ne peut pas être repris.',
   },
@@ -167,7 +168,7 @@ const AVIS_MESURES: Record<
     pseudo: 'replaced your username with a neutral username',
     presentation: 'removed your bio',
     phrase:
-      'The BENEX ATHLETIC team {fait}, following a report. You can choose another username or write another bio, in line ' +
+      `The ${MARQUE} team {fait}, following a report. You can choose another username or write another bio, in line ` +
       'with the community rules',
     pseudoRetire: '; the removed username cannot be used again.',
   },
@@ -191,8 +192,8 @@ export function avisMesuresProfil(
 
 /** Phrase de l'exposé des motifs sur la façon dont la décision a été prise, par langue. */
 export const DECISION_HUMAINE: Readonly<Record<Locale, string>> = {
-  fr: 'Décision prise par une personne de l’équipe BENEX ATHLETIC, sans outil automatisé.',
-  en: 'Decision made by a person on the BENEX ATHLETIC team, without any automated tool.',
+  fr: `Décision prise par une personne de l’équipe ${MARQUE}, sans outil automatisé.`,
+  en: `Decision made by a person on the ${MARQUE} team, without any automated tool.`,
 };
 
 export function estRegle(id: string): id is RegleCommunaute {

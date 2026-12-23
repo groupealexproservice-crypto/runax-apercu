@@ -211,7 +211,7 @@ test('les positions d’un fichier ne servent qu’après un choix exprès, les 
     await page.getByLabel('Rayon de la zone').selectOption('800');
     await page.getByRole('button', { name: 'Autour du départ' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Zone ajoutée autour du départ' })).toBeVisible();
-    await expect(page.getByText(/^Zone 1 : rayon 800 m, ajoutée le/)).toBeVisible();
+    await expect(page.getByText(/^Zone 1\s: rayon 800\sm, ajoutée le/)).toBeVisible();
     const bilan = page.getByText(/points sur 11 masqués \(début et fin de la trace, zones de confidentialité\)/);
     await expect(bilan).toBeVisible();
     const masques = Number(/(\d+) points sur 11/.exec((await bilan.textContent()) ?? '')?.[1] ?? 0);

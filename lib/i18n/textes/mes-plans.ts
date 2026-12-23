@@ -7,7 +7,7 @@
  * séances à répétitions et les écarts d'allure de seances.ts ; les réponses des actions sont dans messages/*.json
  * (« plan »). Traduction à relire (docs/a-confirmer.md, point 7).
  */
-import type { Locale } from '@/lib/i18n/locales';
+import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesMesPlans {
   fil: { plans: string; plan: string; calendrier: string; modifier: string };
@@ -71,7 +71,7 @@ interface TextesMesPlans {
   modifier: { metaTitre: string; titre: string; lead: string };
 }
 
-export const textesMesPlans: Record<Locale, TextesMesPlans> = {
+export const textesMesPlans = textesParLangue<TextesMesPlans>({
   fr: {
     fil: { plans: 'Mes plans', plan: 'Plan enregistré', calendrier: 'Calendrier', modifier: 'Modifier' },
     liste: {
@@ -183,4 +183,4 @@ export const textesMesPlans: Record<Locale, TextesMesPlans> = {
       lead: 'The settings change and the plan is regenerated from them. The plan remains a sample, to be approved by a coach.',
     },
   },
-};
+});

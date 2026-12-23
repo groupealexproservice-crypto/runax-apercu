@@ -85,7 +85,7 @@ http, sauf localhost). Le mode avion simulé des tests automatiques ne remplace 
 
 Android, Chrome :
 
-- [ ] Le menu propose « Installer l'application » (ou « Ajouter à l'écran d'accueil ») ; l'icône RUNAX apparaît, bien
+- [ ] Le menu propose « Installer l'application » (ou « Ajouter à l'écran d'accueil ») ; l'icône du site apparaît, bien
       centrée, sans bord blanc ni symbole coupé (icône adaptable).
 - [ ] Ouverte depuis l'écran d'accueil, l'application s'affiche en plein écran, sans barre d'adresse, sur fond sombre.
 - [ ] Mode avion activé : ouvrir l'application, puis une page jamais visitée, puis Mon espace. La page « Vous êtes hors
@@ -96,7 +96,7 @@ Android, Chrome :
 
 iPhone, Safari :
 
-- [ ] Partager, puis « Sur l'écran d'accueil » : l'icône RUNAX est nette, sans fond blanc.
+- [ ] Partager, puis « Sur l'écran d'accueil » : l'icône du site est nette, sans fond blanc.
 - [ ] Ouverte depuis l'écran d'accueil : plein écran, fond sombre.
 - [ ] Mode avion : la page hors ligne s'affiche pour une page non visitée et pour Mon espace.
 

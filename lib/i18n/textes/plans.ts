@@ -6,7 +6,7 @@
  * valider par un entraîneur », dans les deux langues ; aucune allure cible n'est calculée. Traduction à relire
  * (docs/a-confirmer.md, point 7).
  */
-import type { Locale } from '@/lib/i18n/locales';
+import { textesParLangue } from '@/lib/i18n/typographie';
 
 const fr = {
   metaTitre: "Créer un plan d'entraînement (exemple)",
@@ -96,4 +96,4 @@ const en: TextesPlans = {
   },
 };
 
-export const textesPlans: Record<Locale, TextesPlans> = { fr, en };
+export const textesPlans = textesParLangue<TextesPlans>({ fr, en });

@@ -11,7 +11,8 @@
  * en anglais. Vocabulaire anglais des conditions publiées (lib/contenu/legal-en.ts) : « appeal », « report ».
  * Traduction à relire (docs/a-confirmer.md, point 7).
  */
-import type { Locale } from '@/lib/i18n/locales';
+import { MARQUE } from '@/lib/ecosysteme/marque';
+import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesModeration {
   metaTitre: string;
@@ -70,11 +71,11 @@ interface TextesModeration {
   types: { sortie: string; commentaire: string; membre: string };
 }
 
-export const textesModeration: Record<Locale, TextesModeration> = {
+export const textesModeration = textesParLangue<TextesModeration>({
   fr: {
     metaTitre: 'Modération',
     titre: 'Modération',
-    lead: 'Les décisions de l’équipe BENEX ATHLETIC sur vos contenus, et la suite donnée à vos signalements.',
+    lead: `Les décisions de l’équipe ${MARQUE} sur vos contenus, et la suite donnée à vos signalements.`,
     fil: 'Modération',
     decisions: {
       titre: 'Décisions sur vos contenus',
@@ -117,8 +118,7 @@ export const textesModeration: Record<Locale, TextesModeration> = {
     formulaire: {
       resume: 'Contester cette décision',
       label: 'Pourquoi contestez-vous cette décision ?',
-      indice:
-        'Une personne de l’équipe BENEX ATHLETIC réexamine le contenu et vous répond sur cette page. Vous ne pouvez contester qu’une fois.',
+      indice: `Une personne de l’équipe ${MARQUE} réexamine le contenu et vous répond sur cette page. Vous ne pouvez contester qu’une fois.`,
       enCours: 'Envoi…',
       bouton: 'Envoyer la contestation',
     },
@@ -133,7 +133,7 @@ export const textesModeration: Record<Locale, TextesModeration> = {
   en: {
     metaTitre: 'Moderation',
     titre: 'Moderation',
-    lead: 'Decisions by the BENEX ATHLETIC team about your content, and what happened to your reports.',
+    lead: `Decisions by the ${MARQUE} team about your content, and what happened to your reports.`,
     fil: 'Moderation',
     decisions: {
       titre: 'Decisions about your content',
@@ -176,8 +176,7 @@ export const textesModeration: Record<Locale, TextesModeration> = {
     formulaire: {
       resume: 'Appeal this decision',
       label: 'Why are you appealing this decision?',
-      indice:
-        'A person on the BENEX ATHLETIC team re-examines the content and answers you on this page. You can appeal only once.',
+      indice: `A person on the ${MARQUE} team re-examines the content and answers you on this page. You can appeal only once.`,
       enCours: 'Sending…',
       bouton: 'Send the appeal',
     },
@@ -189,4 +188,4 @@ export const textesModeration: Record<Locale, TextesModeration> = {
     },
     types: { sortie: 'A run', commentaire: 'A comment', membre: 'A profile' },
   },
-};
+});

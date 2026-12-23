@@ -1,6 +1,7 @@
 import type { ContenuPage } from './types';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 
-const ECRITE = { variante: 'neutral', texte: 'Fiche écrite · vidéo BENEX ATHLETIC à produire' } as const;
+const ECRITE = { variante: 'neutral', texte: `Fiche écrite · vidéo ${MARQUE} à produire` } as const;
 
 /** Six fiches de cours écrites. Les vidéos correspondantes sont à produire ; aucune n'est publiée. */
 export const coursFiches: ContenuPage[] = [
@@ -120,7 +121,7 @@ export const coursFiches: ContenuPage[] = [
       {
         titre: "Régler l'allure",
         paragraphes: [
-          "L'allure des répétitions se règle sur une performance récente ou sur le ressenti, pas sur un chiffre imposé. Aucune allure cible BENEX ATHLETIC n'est confirmée sans validation du coach.",
+          `L'allure des répétitions se règle sur une performance récente ou sur le ressenti, pas sur un chiffre imposé. Aucune allure cible ${MARQUE} n'est confirmée sans validation du coach.`,
         ],
       },
       {
@@ -204,7 +205,7 @@ export const coursFiches: ContenuPage[] = [
       {
         titre: 'Allures cibles',
         paragraphes: [
-          "Les allures proposées dans les plans BENEX ATHLETIC sont des exemples. Une allure cible n'est confirmée qu'après validation par le coach.",
+          `Les allures proposées dans les plans ${MARQUE} sont des exemples. Une allure cible n'est confirmée qu'après validation par le coach.`,
         ],
       },
       {
@@ -262,12 +263,12 @@ export const methodesDuMonde: ContenuPage = {
   kicker: 'Apprendre · Approches',
   titre: 'Méthodes du monde',
   lead: 'On parle souvent de « la méthode kényane » ou « éthiopienne ». Ce raccourci est trompeur. Voici ce qui peut vraiment être retenu.',
-  etiquette: { variante: 'confirm', texte: 'Vidéos BENEX ATHLETIC à produire' },
+  etiquette: { variante: 'confirm', texte: `Vidéos ${MARQUE} à produire` },
   sections: [
     {
       titre: 'Un sujet mal posé',
       paragraphes: [
-        "Des athlètes de nombreux pays et de nombreux clubs obtiennent des résultats avec des approches très différentes. BENEX ATHLETIC ne présente donc pas de recette nationale. Les résultats d'un athlète ne tiennent pas à une seule méthode.",
+        `Des athlètes de nombreux pays et de nombreux clubs obtiennent des résultats avec des approches très différentes. ${MARQUE} ne présente donc pas de recette nationale. Les résultats d'un athlète ne tiennent pas à une seule méthode.`,
       ],
     },
     {
@@ -281,7 +282,7 @@ export const methodesDuMonde: ContenuPage = {
       ],
     },
     {
-      titre: 'Ce que BENEX ATHLETIC retient',
+      titre: `Ce que ${MARQUE} retient`,
       paragraphes: [
         'Les principes sont plus utiles que les recettes : progressivité, équilibre entre effort et récupération, objectifs personnels.',
       ],

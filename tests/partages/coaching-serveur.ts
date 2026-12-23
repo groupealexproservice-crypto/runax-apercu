@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { StatutProgramme } from '@/lib/domain/coaching';
 import type { Vue } from '@/lib/domain/communaute';
+import { typographier } from '@/lib/i18n/typographie';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import {
   accorderRoleCoach,
@@ -253,7 +254,7 @@ export function suiteCoachingServeur(fabrique: FabriqueStockage): void {
       expect(
         await messagesDuRefus(modifierProgramme('coach', programmeId, { ...CHAMPS, versionLue }, options())),
       ).toEqual([
-        'Ce suivi n’est plus actif : ce programme ne peut plus être modifié ni publié.',
+        typographier('Ce suivi n’est plus actif : ce programme ne peut plus être modifié ni publié.'),
         'This coaching is no longer active: this program can no longer be edited or published.',
       ]);
     });

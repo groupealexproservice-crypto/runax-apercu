@@ -1,12 +1,13 @@
 /**
  * Rubrique « Apprendre » en anglais : la page de la rubrique, les six fiches de cours et Méthodes du monde
  * (docs/decisions.md, « Cours en anglais »). Même adresse, même structure et mêmes liens que les pages françaises de
- * lib/contenu/apprendre.ts et lib/contenu/rubriques.ts. Traduction à relire par BENEX ATHLETIC avant de publier l'anglais
+ * lib/contenu/apprendre.ts et lib/contenu/rubriques.ts. Traduction à relire avant de publier l'anglais
  * (docs/a-confirmer.md, point 7) ; les contenus de santé restent de l'information, jamais un diagnostic.
  */
 import type { ContenuPage } from './types';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 
-const ECRITE = { variante: 'neutral', texte: 'Written guide · BENEX ATHLETIC video to be made' } as const;
+const ECRITE = { variante: 'neutral', texte: `Written guide · ${MARQUE} video to be made` } as const;
 const PARENT = { href: '/apprendre', titre: 'Learn' } as const;
 
 export const apprendreIndexEn: ContenuPage = {
@@ -14,14 +15,14 @@ export const apprendreIndexEn: ContenuPage = {
   locale: 'en',
   kicker: 'Learn',
   titre: 'Learn to run',
-  lead: 'Written guides to understand running, until the BENEX ATHLETIC videos are made.',
+  lead: `Written guides to understand running, until the ${MARQUE} videos are made.`,
   etiquette: { variante: 'neutral', texte: 'Written guides · videos to be made' },
   sections: [
     {
       titre: 'Where to start',
       paragraphes: [
         'Start with the guide on training load: it is the basis of all progress. The next guides cover technique, speed and endurance.',
-        'The matching videos are still to be made. No BENEX ATHLETIC video is published to date: the video library clearly shows the status of each item.',
+        `The matching videos are still to be made. No ${MARQUE} video is published to date: the video library clearly shows the status of each item.`,
       ],
     },
   ],
@@ -191,7 +192,7 @@ export const coursFichesEn: ContenuPage[] = [
       {
         titre: 'Setting the pace',
         paragraphes: [
-          'The pace of the repetitions is set from a recent performance or from how it feels, not from an imposed number. No BENEX ATHLETIC target pace is confirmed without approval from the coach.',
+          `The pace of the repetitions is set from a recent performance or from how it feels, not from an imposed number. No ${MARQUE} target pace is confirmed without approval from the coach.`,
         ],
       },
       {
@@ -277,7 +278,7 @@ export const coursFichesEn: ContenuPage[] = [
       {
         titre: 'Target paces',
         paragraphes: [
-          'The paces suggested in BENEX ATHLETIC plans are samples. A target pace is only confirmed after approval by the coach.',
+          `The paces suggested in ${MARQUE} plans are samples. A target pace is only confirmed after approval by the coach.`,
         ],
       },
       {
@@ -337,12 +338,12 @@ export const methodesDuMondeEn: ContenuPage = {
   kicker: 'Learn · Approaches',
   titre: 'Methods from around the world',
   lead: 'People often talk about “the Kenyan method” or “the Ethiopian method”. This shortcut is misleading. Here is what can really be taken from them.',
-  etiquette: { variante: 'confirm', texte: 'BENEX ATHLETIC videos to be made' },
+  etiquette: { variante: 'confirm', texte: `${MARQUE} videos to be made` },
   sections: [
     {
       titre: 'A badly framed question',
       paragraphes: [
-        "Athletes from many countries and many clubs get results with very different approaches. BENEX ATHLETIC therefore does not present a national recipe. An athlete's results do not come from a single method.",
+        `Athletes from many countries and many clubs get results with very different approaches. ${MARQUE} therefore does not present a national recipe. An athlete's results do not come from a single method.`,
       ],
     },
     {
@@ -356,7 +357,7 @@ export const methodesDuMondeEn: ContenuPage = {
       ],
     },
     {
-      titre: 'What BENEX ATHLETIC keeps',
+      titre: `What ${MARQUE} keeps`,
       paragraphes: [
         'Principles are more useful than recipes: gradual progress, balance between effort and recovery, personal goals.',
       ],

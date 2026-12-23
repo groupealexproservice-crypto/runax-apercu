@@ -3,12 +3,13 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { LANGUES_AVIS, nomChamp, RUBRIQUES_AVIS } from '@/lib/domain/avis-incident';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { abandonnerAvis, envoyerAvis, preparerAvis } from '@/lib/serveur/avis-incident';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 import { caseCochee, erreursPar, MESSAGE_CORRIGER, texteDe, valeursDe, type EtatForm } from './formulaire';
 
-const MESSAGE_EQUIPE = 'Action réservée à l’équipe BENEX ATHLETIC.';
+const MESSAGE_EQUIPE = `Action réservée à l’équipe ${MARQUE}.`;
 const CHAMPS_TEXTE = LANGUES_AVIS.flatMap((langue) => RUBRIQUES_AVIS.map((rubrique) => nomChamp(langue, rubrique)));
 
 /** L'équipe prépare un avis : rien ne part à cette étape ; la page de l'avis permet de le relire, puis de l'envoyer. */

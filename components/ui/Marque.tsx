@@ -1,7 +1,7 @@
 import { MARQUE, signatureDe } from '@/lib/ecosysteme/marque';
 import type { Locale } from '@/lib/i18n/locales';
 
-/** Nom public en typographie. Le fichier logo historique reste servi aux icônes installables. */
+/** Nom public écrit dans la police des titres : aucun fichier de logo n'est encore fourni (docs/decisions.md). */
 export function Marque({ langue = 'fr', signature = true }: { langue?: Locale; signature?: boolean }) {
   return (
     <span className="marque">

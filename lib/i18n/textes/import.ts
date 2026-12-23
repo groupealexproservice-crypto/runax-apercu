@@ -7,18 +7,18 @@
  * « log », « route » et « privacy zones » comme dans la politique de confidentialité. Traduction à relire
  * (docs/a-confirmer.md, point 7).
  */
-import type { Locale } from '@/lib/i18n/locales';
+import { MARQUE } from '@/lib/ecosysteme/marque';
+import { textesParLangue } from '@/lib/i18n/typographie';
 
 const fr = {
   metaTitre: 'Importer une sortie',
-  description:
-    "Résumé d'une sortie GPX, TCX ou FIT, analysée dans votre navigateur. Le fichier n'est pas envoyé à BENEX ATHLETIC.",
+  description: `Résumé d'une sortie GPX, TCX ou FIT, analysée dans votre navigateur. Le fichier n'est pas envoyé à ${MARQUE}.`,
   titre: 'Importer une sortie',
   lead: "Résumé d'une sortie enregistrée sur votre montre ou votre téléphone. Le fichier est lu dans votre navigateur uniquement.",
   /** Choix exprès, avant le premier fichier : utiliser ou non les positions GPS (gardé dans le navigateur). */
   gps: {
     legende: 'Positions GPS du fichier',
-    aide: 'Un fichier de sortie contient vos positions, souvent avec le lieu de départ. Choisissez s’il faut les utiliser. Dans les deux cas, elles restent sur cet appareil : BENEX ATHLETIC ne les reçoit jamais.',
+    aide: `Un fichier de sortie contient vos positions, souvent avec le lieu de départ. Choisissez s’il faut les utiliser. Dans les deux cas, elles restent sur cet appareil : ${MARQUE} ne les reçoit jamais.`,
     sans: 'Ne pas utiliser les positions',
     sansDetail:
       'Seuls la date, la durée, le dénivelé, la fréquence cardiaque et les totaux enregistrés par la montre (fichiers FIT et TCX) sont repris. Sans ces totaux, vous saisissez la distance.',
@@ -32,8 +32,7 @@ const fr = {
   zones: {
     /** Titre du volet repliable, suivi du résumé des réglages : « début et fin masqués sur 200 m, 1 zone ». */
     resume: 'Zones de confidentialité : {resume}',
-    intro:
-      'Une zone masque le tracé autour d’un lieu que vous choisissez, votre domicile par exemple. Son centre est décalé au hasard, pour que la forme du masque ne désigne pas le lieu exact. Les zones sont gardées dans ce navigateur seulement : BENEX ATHLETIC ne les reçoit pas. Elles ne changent ni la distance ni la durée.',
+    intro: `Une zone masque le tracé autour d’un lieu que vous choisissez, votre domicile par exemple. Son centre est décalé au hasard, pour que la forme du masque ne désigne pas le lieu exact. Les zones sont gardées dans ce navigateur seulement : ${MARQUE} ne les reçoit pas. Elles ne changent ni la distance ni la durée.`,
     masque: 'Masquer le début et la fin de chaque tracé',
     rienMasquer: 'Ne rien masquer',
     masqueSur: 'Sur {distance}',
@@ -65,7 +64,7 @@ const fr = {
   fichier: {
     choisir: 'Choisir un fichier GPX, TCX ou FIT',
     choixDabord: 'Choisissez d’abord, ci-dessus, si les positions du fichier peuvent être utilisées.',
-    aide: "Le fichier est analysé dans votre navigateur. Il n'est pas envoyé à BENEX ATHLETIC et rien n'est conservé sur votre compte.",
+    aide: `Le fichier est analysé dans votre navigateur. Il n'est pas envoyé à ${MARQUE} et rien n'est conservé sur votre compte.`,
     lecture: 'Lecture du fichier…',
     tropGros: 'Ce fichier dépasse {max} Mo.',
     fuseau:
@@ -141,12 +140,12 @@ export type TextesImport = typeof fr;
 
 const en: TextesImport = {
   metaTitre: 'Import a run',
-  description: 'Summary of a GPX, TCX or FIT run, analyzed in your browser. The file is not sent to BENEX ATHLETIC.',
+  description: `Summary of a GPX, TCX or FIT run, analyzed in your browser. The file is not sent to ${MARQUE}.`,
   titre: 'Import a run',
   lead: 'Summary of a run recorded on your watch or phone. The file is read in your browser only.',
   gps: {
     legende: 'GPS positions in the file',
-    aide: 'A run file contains your positions, often including where you started. Choose whether to use them. Either way, they stay on this device: BENEX ATHLETIC never receives them.',
+    aide: `A run file contains your positions, often including where you started. Choose whether to use them. Either way, they stay on this device: ${MARQUE} never receives them.`,
     sans: 'Do not use the positions',
     sansDetail:
       'Only the date, duration, elevation, heart rate and the totals recorded by the watch (FIT and TCX files) are used. Without these totals, you enter the distance.',
@@ -159,8 +158,7 @@ const en: TextesImport = {
   },
   zones: {
     resume: 'Privacy zones: {resume}',
-    intro:
-      'A zone hides the route around a place you choose, such as your home. Its centre is shifted at random, so that the shape of the mask does not point to the exact place. Zones are kept in this browser only: BENEX ATHLETIC does not receive them. They change neither the distance nor the duration.',
+    intro: `A zone hides the route around a place you choose, such as your home. Its centre is shifted at random, so that the shape of the mask does not point to the exact place. Zones are kept in this browser only: ${MARQUE} does not receive them. They change neither the distance nor the duration.`,
     masque: 'Hide the start and end of each route',
     rienMasquer: 'Hide nothing',
     masqueSur: 'Over {distance}',
@@ -189,7 +187,7 @@ const en: TextesImport = {
   fichier: {
     choisir: 'Choose a GPX, TCX or FIT file',
     choixDabord: 'First choose, above, whether the file positions can be used.',
-    aide: 'The file is analyzed in your browser. It is not sent to BENEX ATHLETIC and nothing is kept on your account.',
+    aide: `The file is analyzed in your browser. It is not sent to ${MARQUE} and nothing is kept on your account.`,
     lecture: 'Reading the file…',
     tropGros: 'This file is larger than {max} MB.',
     fuseau:
@@ -259,4 +257,4 @@ const en: TextesImport = {
   },
 };
 
-export const textesImport: Record<Locale, TextesImport> = { fr, en };
+export const textesImport = textesParLangue<TextesImport>({ fr, en });

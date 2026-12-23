@@ -10,6 +10,7 @@
  *
  * Les messages d'erreur nomment les variables, jamais leur valeur.
  */
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { ErreurConfigurationPlateforme, lireIdentitePlateforme, sousDomaineStrict } from '@/lib/plateforme';
 import { domaineDe, extraireAdresse } from './controles';
 
@@ -22,7 +23,7 @@ export type SecuriteSmtp = (typeof SECURITES_SMTP)[number];
 /** Hôtes SMTP permis en production : Amazon SES, région Canada (Centre), à Montréal (décision D3, 12 décembre 2026). */
 export const HOTES_SMTP_PRODUCTION: readonly string[] = ['email-smtp.ca-central-1.amazonaws.com'];
 
-const EXPEDITEUR_ESSAI = 'BENEX ATHLETIC (essai) <ne-pas-repondre@example.test>';
+const EXPEDITEUR_ESSAI = `${MARQUE} (essai) <ne-pas-repondre@example.test>`;
 const PORT_PAR_DEFAUT: Record<SecuriteSmtp, number> = { starttls: 587, tls: 465, aucune: 25 };
 
 export interface ConfigurationSmtp {
@@ -35,7 +36,7 @@ export interface ConfigurationSmtp {
 
 interface ConfigurationCommune {
   environnement: Environnement;
-  /** Expéditeur affiché, par exemple « BENEX ATHLETIC <ne-pas-repondre@courriel.runax.example> ». */
+  /** Expéditeur affiché, par exemple « Nom du site <ne-pas-repondre@courriel.runax.example> ». */
   expediteur: string;
   /** Domaines destinataires permis ; une liste vide n'impose aucune restriction (production seulement). */
   domainesAutorises: string[];

@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { FormulaireMessage } from '@/components/espace/FormulaireMessage';
 import { PageHero } from '@/components/ui/PageHero';
 import { formaterJour } from '@/lib/domain/validation';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { filPourEquipe, filsRecents } from '@/lib/serveur/suivi';
 import { usagerCourant } from '@/lib/serveur/vue';
 
@@ -28,7 +29,7 @@ export default async function Page({
   return (
     <>
       <PageHero
-        kicker="Équipe BENEX ATHLETIC"
+        kicker={`Équipe ${MARQUE}`}
         title="Messages de suivi"
         lead="L’équipe autorisée peut lire et écrire un fil Athlète ↔ Coach. Le texte n’apparaît que dans le fil ouvert."
         crumbs={[

@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { FormulaireReponseContestation } from '@/components/administration/FormulaireReponseContestation';
 import { PageHero } from '@/components/ui/PageHero';
 import { formaterJour } from '@/lib/domain/validation';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { contestationsPourEquipe } from '@/lib/serveur/moderation';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
@@ -28,7 +29,7 @@ export default async function Page() {
   return (
     <>
       <PageHero
-        kicker="Équipe BENEX ATHLETIC"
+        kicker={`Équipe ${MARQUE}`}
         title="Contestations"
         lead={`${nombre} contestation${nombre > 1 ? 's' : ''} à examiner. Relisez le contenu, la décision et l’argument de l’auteur.`}
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Contestations' }]}

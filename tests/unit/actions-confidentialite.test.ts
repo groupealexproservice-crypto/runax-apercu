@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Locale } from '@/lib/i18n/locales';
+import { typographier } from '@/lib/i18n/typographie';
 
 /**
  * Actions de Mon profil et de la page Confidentialité et données (Mon espace, deuxième et troisième parties) : chaque
@@ -111,7 +112,7 @@ describe('Mon profil : réponses dans la langue de la page, page recalculée apr
   it('un refus laisse la saisie et ne recalcule rien', async () => {
     const pris = { ...SAISIE, pseudo: 'test-pris' };
     for (const [langue, corriger, indisponible] of [
-      ['fr', 'Corrigez les champs indiqués.', 'Ce pseudo n’est pas disponible : choisissez-en un autre.'],
+      ['fr', 'Corrigez les champs indiqués.', typographier('Ce pseudo n’est pas disponible : choisissez-en un autre.')],
       ['en', 'Correct the fields shown.', 'This username is not available: choose another one.'],
     ] as const) {
       etat.langue = langue;

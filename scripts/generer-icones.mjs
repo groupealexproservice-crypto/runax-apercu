@@ -1,28 +1,20 @@
 #!/usr/bin/env node
 /**
- * Produit les icônes de l'application installable (A5) à partir du symbole du logo officiel : `npm run icones`.
+ * Produit l'icône du site et celles de l'application installable (A5) : `npm run icones`.
  *
- * 1. Le logo officiel est vérifié par son empreinte SHA-256 : un logo modifié arrête tout.
- * 2. Son symbole (cercle et croisement) est posé sur le fond graphite de la charte, en deux formes (scripts/marque.mjs).
- * 3. Chaque icône est rendue en PNG avec sharp (installé avec Next.js), au double de sa taille puis réduite.
+ * 1. Le symbole (initiales et trait, scripts/marque.mjs) est posé sur le fond graphite de la charte, en deux formes.
+ * 2. L'icône du site est écrite en SVG (app/icon.svg).
+ * 3. Les autres sont rendues en PNG avec sharp (installé avec Next.js), au double de leur taille puis réduites.
  *
  * Les fichiers produits sont versionnés ; `npm run verif` contrôle leur présence, leur format et leurs dimensions.
  * Rien n'est téléchargé et aucun autre visuel n'est utilisé.
  */
-import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EMPREINTE_LOGO, ICONES, LOGO, dimensionsPng, svgIcone, symboleDuLogo } from './marque.mjs';
+import { ICONES, ICONE_SITE, dimensionsPng, svgIcone } from './marque.mjs';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
-
-const octetsLogo = readFileSync(join(racine, LOGO));
-const empreinte = createHash('sha256').update(octetsLogo).digest('hex');
-if (empreinte !== EMPREINTE_LOGO) {
-  console.error(`Logo officiel modifié (SHA-256 ${empreinte}) : aucune icône produite.`);
-  process.exit(1);
-}
 
 let sharp;
 try {
@@ -32,9 +24,12 @@ try {
   process.exit(1);
 }
 
-const symbole = symboleDuLogo(octetsLogo.toString('utf8'));
+const svgSite = svgIcone(ICONE_SITE);
+writeFileSync(join(racine, ICONE_SITE.chemin), svgSite);
+console.log(`${ICONE_SITE.chemin} : ${svgSite.length} octets.`);
+
 for (const icone of ICONES) {
-  const svg = svgIcone(symbole, icone);
+  const svg = svgIcone(icone);
   // 72 points par pouce donnent 140 pixels pour la boîte de 140 unités : rendu au double, puis réduction.
   const densite = Math.round(((72 * icone.taille) / 140) * 2);
   const png = await sharp(Buffer.from(svg), { density: densite })

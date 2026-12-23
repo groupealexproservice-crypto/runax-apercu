@@ -4,11 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import manifest from '@/app/manifest';
 import { COULEUR_BARRE, THEME_PAR_DEFAUT } from '@/lib/theme';
 import nextConfig from '@/next.config';
-import { dimensionsPng, FICHIERS_PUBLICS, ICONES } from '../../scripts/marque.mjs';
+import { dimensionsPng, FICHIERS_PUBLICS, ICONE_SITE, ICONES, svgIcone } from '../../scripts/marque.mjs';
 
 /**
- * Application installable (A5) : manifeste, icônes produites depuis le logo officiel, page hors ligne statique,
- * interrupteur de secours et en-tête Permissions-Policy : la géolocalisation n'est permise que sur ce site.
+ * Application installable (A5) : manifeste, icônes provisoires produites par `npm run icones`, page hors ligne
+ * statique, interrupteur de secours et en-tête Permissions-Policy : la géolocalisation n'est permise que sur ce site.
  */
 
 const RACINE = process.cwd();
@@ -65,6 +65,17 @@ describe('Manifeste de l’application', () => {
   });
 });
 
+describe('Icône du site', () => {
+  it('est celle que produit `npm run icones`, sans texte à lire ni police à installer, dans la zone sûre du masque', () => {
+    const svg = lire(ICONE_SITE.chemin);
+    expect(svg).toBe(svgIcone(ICONE_SITE));
+    expect(svg).not.toMatch(/<text|<image|href=|font-family/i);
+    // Le symbole tient dans un carré de 100 unités sur 94 : sa demi-diagonale reste sous 80 % du demi-côté (Android).
+    const adaptable = ICONES.find((icone) => icone.chemin.includes('maskable'));
+    expect(Math.hypot(50, 47) * (adaptable?.echelle ?? 1)).toBeLessThanOrEqual(70 * 0.8);
+  });
+});
+
 describe('Page hors ligne et service worker', () => {
   it('la page hors ligne est statique : ni script, ni style en ligne, ni ressource externe', () => {
     const page = lire('public/hors-ligne.html');
@@ -73,7 +84,7 @@ describe('Page hors ligne et service worker', () => {
     expect(page).toContain('<h1>Vous êtes hors ligne</h1>');
     expect(page).not.toMatch(/<script|<style|\sstyle=|\son[a-z]+=/i);
     const adresses = [...page.matchAll(/\s(?:src|href)="([^"]*)"/g)].map((resultat) => resultat[1]);
-    expect(adresses).toEqual(['/hors-ligne.css', '/marque/runax-logo-officiel.svg', '']);
+    expect(adresses).toEqual(['/hors-ligne.css', '']);
   });
 
   it('les fichiers gardés par le service worker sont des fichiers publics permis, et existent', () => {
@@ -82,7 +93,7 @@ describe('Page hors ligne et service worker', () => {
     const chemins = [...liste.matchAll(/'(\/[^']+)'|PAGE_HORS_LIGNE/g)].map((resultat) =>
       resultat[1] ? resultat[1] : '/hors-ligne.html',
     );
-    expect(chemins).toEqual(['/hors-ligne.html', '/hors-ligne.css', '/marque/runax-logo-officiel.svg']);
+    expect(chemins).toEqual(['/hors-ligne.html', '/hors-ligne.css']);
     for (const chemin of chemins) {
       expect(FICHIERS_PUBLICS).toContain(`public${chemin}`);
       expect(existsSync(join(RACINE, 'public', chemin)), chemin).toBe(true);

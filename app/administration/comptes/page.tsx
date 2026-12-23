@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { GestionCompte } from '@/components/administration/GestionCompte';
 import { MessageForm } from '@/components/ui/Champs';
 import { PageHero } from '@/components/ui/PageHero';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { usagerCourant } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -28,7 +29,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   return (
     <>
       <PageHero
-        kicker="Équipe BENEX ATHLETIC"
+        kicker={`Équipe ${MARQUE}`}
         title="Comptes"
         lead="Supprimer un compte à la place de la personne : enfant sous l’âge minimal, ou demande de suppression dont l’identité a été vérifiée."
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Comptes' }]}

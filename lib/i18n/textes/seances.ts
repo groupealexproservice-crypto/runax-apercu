@@ -4,8 +4,8 @@
  * et que les marques « {nom} » sont les mêmes. Les réponses des actions sont dans messages/*.json (« plan.sessions »).
  * Traduction à relire (docs/a-confirmer.md, point 7).
  */
-import type { Locale } from '@/lib/i18n/locales';
 import type { Formes } from '@/lib/i18n/remplir';
+import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesSeances {
   /** Côté athlète : séances du plan. */
@@ -49,7 +49,7 @@ interface TextesSeances {
   };
 }
 
-export const textesSeances: Record<Locale, TextesSeances> = {
+export const textesSeances = textesParLangue<TextesSeances>({
   fr: {
     seances: {
       titre: 'Séances à répétitions',
@@ -128,4 +128,4 @@ export const textesSeances: Record<Locale, TextesSeances> = {
       bouton: 'Suggest the change',
     },
   },
-};
+});

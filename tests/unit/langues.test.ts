@@ -78,7 +78,7 @@ import {
 import { parametresDepuisChamps, titreDuPlan, type ChampsPlan } from '@/lib/domain/plans-enregistres';
 import { DISTANCES_CALCUL, libelleDistance } from '@/lib/domain/riegel';
 import { TYPES_SORTIE, libelleType, validerSortie, type SaisieSortie } from '@/lib/domain/sorties';
-import { PRIX_ABONNEMENT_HT_CENTS, TAUX_TPS, TAUX_TVQ, formaterTaux } from '@/lib/domain/taxes';
+import { TAUX_TPS, TAUX_TVQ, formaterTaux, prixMensuel } from '@/lib/domain/taxes';
 import { formaterVitesse } from '@/lib/domain/temps';
 import { formaterDateHeure, formaterDateLongue } from '@/lib/domain/validation';
 import { THEMES, filtrerVideos, nomTheme, trierVideos, type Theme } from '@/lib/domain/videotheque';
@@ -97,6 +97,7 @@ import { accorder, remplir } from '@/lib/i18n/remplir';
 import { aiguiller, alternatesDe, cibleDuLien, langueServiePour, pageTraduite, pagesTraduites } from '@/lib/i18n/pages';
 import { titreDeEspace } from '@/lib/ecosysteme/espaces';
 import { phrasesDeLaSignature, positionnementDe, signatureDe } from '@/lib/ecosysteme/marque';
+import { typographier, typographierPour } from '@/lib/i18n/typographie';
 import { textesAbonnement } from '@/lib/i18n/textes/abonnement';
 import { textesAccueil } from '@/lib/i18n/textes/accueil';
 import { textesCoaching } from '@/lib/i18n/textes/coaching';
@@ -572,11 +573,19 @@ describe('pages de contenu en anglais (légal, questions fréquentes, contact, s
     expect(section('/legal/conditions', 'en', 'Community rules').liste).toEqual(
       REGLES_COMMUNAUTE.map((r) => `${REGLES_COMMUNAUTE_EN[r.id].libelle}: ${REGLES_COMMUNAUTE_EN[r.id].description}`),
     );
-    const prix = PRIX_ABONNEMENT_HT_CENTS / 100;
-    expect(section('/legal/conditions', 'en', 'Subscription').paragraphes[0]).toContain(`CA$${prix} per month`);
-    expect(section('/legal/conditions', 'fr', 'Abonnement').paragraphes[0]).toContain(`${prix} $ CA HT par mois`);
-    expect(section('/faq', 'en', 'Is the site free?').paragraphes[0]).toContain(`CA$${prix} per month before taxes`);
-    expect(section('/faq', 'fr', 'Le site est-il gratuit ?').paragraphes[0]).toContain(`${prix} $ CA HT par mois`);
+    const prix = (langue: Locale) => prixMensuel(langue).replaceAll('\u00a0', ' ');
+    expect(section('/legal/conditions', 'en', 'Subscription').paragraphes[0]).toContain(
+      `at ${prix('en')} per month, plus taxes`,
+    );
+    expect(section('/legal/conditions', 'fr', 'Abonnement').paragraphes[0]).toContain(
+      `à ${prix('fr')} CA par mois, taxes en sus`,
+    );
+    expect(section('/faq', 'en', 'Is the site free?').paragraphes[0]).toContain(
+      `at ${prix('en')} per month before tax`,
+    );
+    expect(section('/faq', 'fr', 'Le site est-il gratuit ?').paragraphes[0]).toContain(
+      `à ${prix('fr')} CA par mois avant taxes`,
+    );
     // L'adresse de contact vient de la configuration (CONTACT_EMAIL), dans chaque langue : aucune n'est écrite en dur.
     for (const [langue, titre] of [
       ['fr', 'Adresse de contact'],
@@ -644,9 +653,8 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
   });
 
   it('le prix et les taux de la page Abonnement viennent du code, écrits à la manière de chaque langue', () => {
-    const prix = PRIX_ABONNEMENT_HT_CENTS / 100;
-    expect(textesAbonnement.en.description).toContain(`CA$${prix} per month before taxes`);
-    expect(textesAbonnement.fr.description).toContain(`${prix} $ CA HT par mois`);
+    expect(textesAbonnement.en.description).toContain(`at ${prixMensuel('en')} per month, before tax`);
+    expect(textesAbonnement.fr.description).toContain(`${prixMensuel('fr')} CA par mois, avant taxes`);
     expect(textesAbonnement.en.prix.tps).toBe(`GST (${formaterTaux(TAUX_TPS, 'en')})`);
     expect(textesAbonnement.en.prix.tvq).toContain(`QST (${formaterTaux(TAUX_TVQ, 'en')})`);
     expect(textesAbonnement.fr.prix.tps).toBe(`TPS (${formaterTaux(TAUX_TPS, 'fr')})`);
@@ -1086,7 +1094,7 @@ describe('import d’une sortie en anglais (textes, libellés calculés, formula
       'Elevation profile over 1.11 km, between 30 and 40 m, elevation gain 9 m.',
     );
     expect(descriptionProfil(1112, { min: 30, max: 40 }, 9, 'fr')).toBe(
-      "Profil d'altitude sur 1,11 km, entre 30 et 40 m, dénivelé positif 9 m.",
+      typographier("Profil d'altitude sur 1,11 km, entre 30 et 40 m, dénivelé positif 9 m."),
     );
   });
 
@@ -1117,13 +1125,15 @@ describe('import d’une sortie en anglais (textes, libellés calculés, formula
       'distance : Enter a distance between 0.1 and 300 km, for example 10.2.',
       'duree : Enter the duration as h:mm:ss or mm:ss, for example 52:30.',
     ]);
-    expect(erreurs('fr')).toEqual([
-      'date : La date ne peut pas être dans le futur.',
-      'type : Choisissez le type de sortie.',
-      'titre : Le titre ne doit pas dépasser 80 caractères.',
-      'distance : Indiquez une distance entre 0,1 et 300 km, par exemple 10,2.',
-      'duree : Indiquez la durée sous la forme h:mm:ss ou mm:ss, par exemple 52:30.',
-    ]);
+    expect(typographier(erreurs('fr'))).toEqual(
+      typographier([
+        'date : La date ne peut pas être dans le futur.',
+        'type : Choisissez le type de sortie.',
+        'titre : Le titre ne doit pas dépasser 80 caractères.',
+        'distance : Indiquez une distance entre 0,1 et 300 km, par exemple 10,2.',
+        'duree : Indiquez la durée sous la forme h:mm:ss ou mm:ss, par exemple 52:30.',
+      ]),
+    );
     // La langue par défaut reste le français.
     const parDefaut = validerSortie(saisie({ date: '' }), '2026-12-20');
     expect(parDefaut.ok ? [] : parDefaut.erreurs.map((e) => e.message)).toEqual(['Indiquez la date de la sortie.']);
@@ -1231,14 +1241,15 @@ describe('générateur de plan en anglais (textes, objectifs, jours, séances, v
       expect(balisesDe(texte), cle).toEqual(balisesDe(francais.get(cle) ?? ''));
       expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
     }
-    // Mots communs aux deux langues : « Plan », « Discipline », « Trail », « base » et l'unité « min ».
+    // Mots communs aux deux langues : « Plan », « Discipline », « Trail » et « base ». La durée aussi, à une espace près :
+    // insécable en français avant « min ».
     expect([...anglais].filter(([cle, texte]) => francais.get(cle) === texte).map(([cle]) => cle)).toEqual([
       'etapes.plan',
       'discipline',
       'disciplines.trail',
       'affichage.phases.base',
-      'affichage.duree',
     ]);
+    expect(francais.get('affichage.duree')).toBe(typographier(anglais.get('affichage.duree') ?? ''));
     const tout = [...anglais.values()].join('\n').toLowerCase();
     for (const interdit of ['olympic', 'founder', 'champion', 'guarantee', 'diagnos']) {
       expect(tout).not.toContain(interdit);
@@ -1389,12 +1400,12 @@ describe('générateur de plan en anglais (textes, objectifs, jours, séances, v
       'Phase : base · volume total ',
       'Phase : affûtage · volume total ',
     ]) {
-      expect(francais, texte).toContain(texte);
+      expect(francais, texte).toContain(typographier(texte));
     }
-    expect(francais).toMatch(/<strong>Mardi : Seuil<\/strong> · \d+ min/);
+    expect(francais).toMatch(/<strong>Mardi\u00a0: Seuil<\/strong> · \d+\u00a0min/);
     // Sans langue, l'affichage reste français.
     const parDefaut = sansSeparateurs(html(createElement(PlanAffiche, { plan: genererPlan(PARAMETRES) })));
-    expect(parDefaut).toMatch(/<strong>Dimanche : Sortie longue<\/strong> · \d+ min/);
+    expect(parDefaut).toMatch(/<strong>Dimanche\u00a0: Sortie longue<\/strong> · \d+\u00a0min/);
   });
 
   it('le générateur s’écrit dans la langue de la page : étapes, disciplines, objectifs et niveaux', () => {
@@ -1900,7 +1911,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       `>${textesEspace.fr.partage.consentement}</label>`,
       '<button type="submit" class="btn btn--primary">Enregistrer la visibilité</button>',
     ]) {
-      expect(francais, texte).toContain(texte);
+      expect(francais, texte).toContain(typographier(texte));
     }
     expect(champ(francais, 'type="radio"', 'value="prive"')).not.toContain('checked');
     expect(champ(francais, 'type="radio"', 'value="membres"')).toContain('checked=""');
@@ -2037,17 +2048,19 @@ describe('Mon espace en anglais, deuxième partie (profil, connexions, sécurit�
       ['Android Health Connect', 'Not planned'],
       ['Fitbit', 'Not connected: partner access required'],
     ]);
-    expect(cartes('fr')).toEqual([
-      ['Fichier FIT, GPX ou TCX', 'Disponible'],
-      ['Strava', 'Non connecté : accès partenaire requis'],
-      ['Garmin Connect', 'Non connecté : accès partenaire requis'],
-      ['COROS', 'Non connecté : accès partenaire requis'],
-      ['Polar', 'Non connecté : accès partenaire requis'],
-      ['Suunto', 'Non connecté : accès partenaire requis'],
-      ['Apple HealthKit', 'Non prévu'],
-      ['Android Health Connect', 'Non prévu'],
-      ['Fitbit', 'Non connecté : accès partenaire requis'],
-    ]);
+    expect(cartes('fr')).toEqual(
+      typographier([
+        ['Fichier FIT, GPX ou TCX', 'Disponible'],
+        ['Strava', 'Non connecté : accès partenaire requis'],
+        ['Garmin Connect', 'Non connecté : accès partenaire requis'],
+        ['COROS', 'Non connecté : accès partenaire requis'],
+        ['Polar', 'Non connecté : accès partenaire requis'],
+        ['Suunto', 'Non connecté : accès partenaire requis'],
+        ['Apple HealthKit', 'Non prévu'],
+        ['Android Health Connect', 'Non prévu'],
+        ['Fitbit', 'Non connecté : accès partenaire requis'],
+      ]),
+    );
   });
 
   it('le formulaire du profil s’écrit dans la langue de la page ; le français reste celui d’avant la traduction', () => {
@@ -2083,7 +2096,7 @@ describe('Mon espace en anglais, deuxième partie (profil, connexions, sécurit�
       '>Rendre mon profil visible aux membres connectés</label>',
       '<button type="submit" class="btn btn--primary">Enregistrer le profil</button>',
     ]) {
-      expect(francais, texte).toContain(texte);
+      expect(francais, texte).toContain(typographier(texte));
     }
   });
 
@@ -2185,7 +2198,9 @@ describe('Mon espace en anglais, deuxième partie (profil, connexions, sécurit�
       '<strong>Address change pending.</strong> On December 21, 2026, you asked to use <span class="adresse-courriel">nouvelle@example.test</span>. Open the link sent to that address to confirm; until then, your account keeps the address above.',
     );
     expect(enAttente('fr', 'nouvelle@example.test')).toBe(
-      '<strong>Changement d’adresse en attente.</strong> Le 21 décembre 2026, vous avez demandé à utiliser <span class="adresse-courriel">nouvelle@example.test</span>. Ouvrez le lien envoyé à cette adresse pour confirmer ; d’ici là, votre compte garde l’adresse ci-dessus.',
+      typographier(
+        '<strong>Changement d’adresse en attente.</strong> Le 21 décembre 2026, vous avez demandé à utiliser <span class="adresse-courriel">nouvelle@example.test</span>. Ouvrez le lien envoyé à cette adresse pour confirmer ; d’ici là, votre compte garde l’adresse ci-dessus.',
+      ),
     );
     // Une adresse qui contiendrait une balise reste du texte : elle n'entre jamais dans le texte analysé.
     expect(enAttente('en', '<b>x</b>@example.test')).toContain(
@@ -2280,13 +2295,15 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
       'Retiré le',
       'En cours',
     ]);
-    expect([t.visibiliteTitre, ...t.visibilite]).toEqual([
-      'Ce que voient les autres membres',
-      'Vos sorties : seulement celles que vous partagez, avec leur titre, leurs chiffres et leurs notes.',
-      'Votre profil : seulement s’il est public.',
-      'Aucune position GPS et aucun dessin du tracé : seulement le résumé de la sortie.',
-      'Aucune donnée de santé : la fréquence cardiaque n’est jamais montrée aux membres ni aux coachs.',
-    ]);
+    expect([t.visibiliteTitre, ...t.visibilite]).toEqual(
+      typographier([
+        'Ce que voient les autres membres',
+        'Vos sorties : seulement celles que vous partagez, avec leur titre, leurs chiffres et leurs notes.',
+        'Votre profil : seulement s’il est public.',
+        'Aucune position GPS et aucun dessin du tracé : seulement le résumé de la sortie.',
+        'Aucune donnée de santé : la fréquence cardiaque n’est jamais montrée aux membres ni aux coachs.',
+      ]),
+    );
     expect([t.suppressionTitre, t.suppressionTexte, t.politique]).toEqual([
       'Supprimer mon compte',
       'La suppression efface votre compte, vos sorties, vos commentaires, vos bravos, vos blocages et l’historique de vos accords. Les signalements que vous avez envoyés sont retirés. Elle est définitive.',
@@ -2351,14 +2368,14 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
     for (const texte of [
       `>${lu.titre}</h3>`,
       `>${lu.texte}</p>`,
-      '<p><strong>Accord donné le 21 décembre 2026 à 08 h 31 (heure de Montréal).</strong> 2 sorties portent une fréquence cardiaque.</p>',
+      '<p><strong>Accord donné le 21 décembre 2026 à 08\u00a0h\u00a031 (heure de Montréal).</strong> 2 sorties portent une fréquence cardiaque.</p>',
       '<p class="callout callout--warn">Le texte a changé depuis votre accord. Relisez-le : pour que vos prochains imports gardent la fréquence cardiaque, donnez de nouveau votre accord.</p>',
       '>J’accepte que BENEX ATHLETIC garde la fréquence cardiaque de mes sorties importées, aux conditions ci-dessus.</label>',
       '<button type="submit" class="btn btn--primary">Donner mon accord</button>',
       '<p class="small">Retirer l’accord efface tout de suite la fréquence cardiaque de toutes vos sorties. Les sorties elles-mêmes restent dans votre journal.</p>',
       '<button type="submit" class="btn btn--ghost">Retirer mon accord</button>',
     ]) {
-      expect(change, texte).toContain(texte);
+      expect(change, texte).toContain(typographier(texte));
     }
     const date = formaterDateHeure(MATIN, 'fr');
     expect(accord(date, true, 1)).toContain('</strong> 1 sortie porte une fréquence cardiaque.</p>');
@@ -2391,10 +2408,10 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
   });
 
   it('les dates et heures des accords s’écrivent à la manière de la langue, à l’heure de Montréal ; une date illisible reste telle quelle', () => {
-    expect(formaterDateHeure(MATIN, 'fr')).toBe('21 décembre 2026 à 08 h 31');
+    expect(formaterDateHeure(MATIN, 'fr')).toBe('21 décembre 2026 à 08\u00a0h\u00a031');
     expect(formaterDateHeure(MATIN, 'en')).toBe('December 21, 2026 at 8:31 a.m.');
     // Heure d'été : quatre heures d'écart avec le temps universel, au lieu de cinq.
-    expect(formaterDateHeure('2026-07-01T16:05:00.000Z', 'fr')).toBe('1 juillet 2026 à 12 h 05');
+    expect(formaterDateHeure('2026-07-01T16:05:00.000Z', 'fr')).toBe('1 juillet 2026 à 12\u00a0h\u00a005');
     expect(formaterDateHeure('2026-07-01T16:05:00.000Z', 'en')).toBe('July 1, 2026 at 12:05 p.m.');
     // Le soir à Montréal, le lendemain en temps universel : la date reste celle de Montréal.
     expect(formaterDateHeure('2026-12-22T03:15:00.000Z', 'en')).toBe('December 21, 2026 at 10:15 p.m.');
@@ -2489,20 +2506,22 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
       'Ce plan est effacé de Mon espace. Cette action est définitive.',
       'Supprimer définitivement ce plan',
     ]);
-    expect(Object.values(calendrier)).toEqual([
-      'Calendrier du plan',
-      'Calendrier du plan',
-      'Lundi de la première semaine',
-      'Chaque séance est placée au jour prévu. Si la date choisie n’est pas un lundi, la semaine commence au lundi précédent. Le calendrier ne tient pas compte de vos autres engagements et n’envoie aucun rappel.',
-      'Afficher le calendrier',
-      'Date invalide : indiquez une date complète.',
-      'La semaine 1 commence le {date}.',
-      'Du {debut} au {fin}.',
-      ' : ',
-      // Nouveau depuis la réunion des deux versions : les sorties du jour, à côté de la séance prévue.
-      'au journal : {duree}, {km} km',
-      'Retour au plan',
-    ]);
+    expect(Object.values(calendrier)).toEqual(
+      typographier([
+        'Calendrier du plan',
+        'Calendrier du plan',
+        'Lundi de la première semaine',
+        'Chaque séance est placée au jour prévu. Si la date choisie n’est pas un lundi, la semaine commence au lundi précédent. Le calendrier ne tient pas compte de vos autres engagements et n’envoie aucun rappel.',
+        'Afficher le calendrier',
+        'Date invalide : indiquez une date complète.',
+        'La semaine 1 commence le {date}.',
+        'Du {debut} au {fin}.',
+        ' : ',
+        // Nouveau depuis la réunion des deux versions : les sorties du jour, à côté de la séance prévue.
+        'au journal : {duree}, {km} km',
+        'Retour au plan',
+      ]),
+    );
     expect(Object.values(modifier)).toEqual([
       'Modifier le plan',
       'Modifier le plan',
@@ -2510,35 +2529,39 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
     ]);
     // Le prix, le lien vers les messages et la carte des plans sont nouveaux depuis la réunion des deux versions.
     const { prix, paiementFerme, detailPrix, messages, plansTitre, plansTexte, ...coaching } = textesCoaching.fr;
-    expect([prix, paiementFerme, detailPrix]).toEqual([
-      'Coaching humain : {prix} par mois, avant taxes.',
-      'Le paiement n’est pas encore ouvert.',
-      'Voir le détail du prix',
-    ]);
+    expect([prix, paiementFerme, detailPrix]).toEqual(
+      typographier([
+        'Coaching humain : {prix} par mois, avant taxes.',
+        'Le paiement n’est pas encore ouvert.',
+        'Voir le détail du prix',
+      ]),
+    );
     expect([messages, plansTitre]).toEqual(['Ouvrir les messages', 'Mes plans d’entraînement']);
     expect(variables(plansTexte)).toEqual(['max', 'min']);
-    expect(Object.values(coaching)).toEqual([
-      'Mon coaching',
-      'Mon coaching',
-      'Le coaching est attribué par l’équipe BENEX ATHLETIC. Vous acceptez ou refusez chaque proposition, et vous pouvez mettre fin au suivi à tout moment.',
-      'Mon coaching',
-      'Vous avez aussi le rôle coach : <lien>ouvrir l’espace coach</lien>.',
-      'Propositions',
-      'Aucune proposition en attente.',
-      'Proposée le {date}',
-      'Coach proposé : {pseudo}',
-      'Rien n’est partagé avec ce coach tant que vous n’avez pas accepté.',
-      'J’ai lu cet avertissement et je l’accepte.',
-      'Accepter',
-      'Refuser',
-      'Mon coach',
-      'Aucun coach rattaché pour l’instant.',
-      'Suivi actif',
-      'Mettre fin au suivi',
-      'Programmes publiés',
-      'Aucun programme publié pour l’instant.',
-      'Par {pseudo} · publié le {date}',
-    ]);
+    expect(Object.values(coaching)).toEqual(
+      typographier([
+        'Mon coaching',
+        'Mon coaching',
+        'Le coaching est attribué par l’équipe BENEX ATHLETIC. Vous acceptez ou refusez chaque proposition, et vous pouvez mettre fin au suivi à tout moment.',
+        'Mon coaching',
+        'Vous avez aussi le rôle coach : <lien>ouvrir l’espace coach</lien>.',
+        'Propositions',
+        'Aucune proposition en attente.',
+        'Proposée le {date}',
+        'Coach proposé : {pseudo}',
+        'Rien n’est partagé avec ce coach tant que vous n’avez pas accepté.',
+        'J’ai lu cet avertissement et je l’accepte.',
+        'Accepter',
+        'Refuser',
+        'Mon coach',
+        'Aucun coach rattaché pour l’instant.',
+        'Suivi actif',
+        'Mettre fin au suivi',
+        'Programmes publiés',
+        'Aucun programme publié pour l’instant.',
+        'Par {pseudo} · publié le {date}',
+      ]),
+    );
   });
 
   it('le suivi en direct et les séances à répétitions ont la même forme et les mêmes marques dans chaque langue, sans reste de français', () => {
@@ -2578,8 +2601,8 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
       createElement(PlanAffiche, { plan: genererPlan(PARAMETRES), langue: 'fr', languePage: 'en' }),
     );
     expect(telQuel).toMatch(/^<div class="outil" lang="fr-CA">/);
-    expect(telQuel).toContain('Exemple : à valider par un entraîneur avant usage');
-    expect(telQuel).toMatch(/<strong>Mardi : Seuil<\/strong> · \d+ min/);
+    expect(telQuel).toContain(typographier('Exemple : à valider par un entraîneur avant usage'));
+    expect(telQuel).toMatch(/<strong>Mardi\u00a0: Seuil<\/strong> · \d+\u00a0min/);
     // Mention santé en anglais, dans un bloc français : elle porte la langue de la page et mène à la page anglaise.
     expect(telQuel).toContain('<p class="callout callout--warn" role="note" lang="en-CA">');
     expect(telQuel).toContain(`<strong>${getT('en')('health.short')}</strong>`);
@@ -2603,8 +2626,8 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
       const t = textesCoaching[langue];
       const acceptation = rendu(langue, createElement(AcceptationCoaching, { affectationId: 'affectation-test' }));
       for (const attendu of [
-        `>${textes[langue].titre}</h4>`,
-        `>${textes[langue].texte}</p>`,
+        `>${typographierPour(langue, textes[langue].titre)}</h4>`,
+        `>${typographierPour(langue, textes[langue].texte)}</p>`,
         `>${t.caseAvertissement}</label>`,
         `>${t.accepter}</button>`,
         '<input type="hidden" name="affectationId" value="affectation-test"/>',
@@ -2613,7 +2636,8 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
         expect(acceptation, attendu).toContain(attendu);
       }
       const autre = langue === 'fr' ? 'en' : 'fr';
-      for (const absent of [textes[autre].titre, textes[autre].texte, textesCoaching[autre].caseAvertissement]) {
+      const autres = typographierPour(autre, textes[autre]);
+      for (const absent of [autres.titre, autres.texte, textesCoaching[autre].caseAvertissement]) {
         expect(acceptation, absent).not.toContain(absent);
       }
       expect(acceptation).toMatch(/<input [^>]*name="avertissement"[^>]*>/);
@@ -2705,54 +2729,62 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
       'Les décisions de l’équipe BENEX ATHLETIC sur vos contenus, et la suite donnée à vos signalements.',
       'Modération',
     ]);
-    expect(Object.values(decisions)).toEqual([
-      'Décisions sur vos contenus',
-      'Un contenu masqué n’est plus visible des autres membres, mais il n’est pas supprimé. Sur un profil, l’équipe peut remplacer le pseudo par un pseudo neutre ou retirer la présentation ; vous pouvez en choisir de nouveaux dans <lien>Mon profil</lien>. Vous pouvez contester une décision pendant six mois : une personne de l’équipe la réexamine et vous répond ici. Vous gardez aussi la possibilité de vous adresser aux tribunaux ou, dans l’Union européenne, à un organisme certifié de règlement extrajudiciaire des litiges.',
-      'Aucune décision ne concerne vos contenus.',
-      'Décision du {date}',
-      'Mesure en vigueur sur votre profil',
-      'Contenu masqué',
-      'Mesure levée le {date}',
-      'Contenu rétabli le {date}',
-      'Pseudo « {ancien} » remplacé par « {nouveau} ».',
-      'Pseudo remplacé par « {nouveau} ».',
-      'Présentation retirée du profil ; la voici, gardée le temps de la contestation :',
-      'Présentation retirée du profil.',
-      'Règle appliquée :',
-      'Explication de l’équipe :',
-      'Vous pouvez contester cette décision jusqu’au {date} (heure de Montréal).',
-      'La décision a été levée.',
-      'La décision a été levée : le contenu est de nouveau visible.',
-      'Le contenu a été supprimé : il n’y a plus rien à contester.',
-      'Le délai pour contester cette décision est passé.',
-      'Votre contestation du {date} :',
-      'Ce qui avait été retiré vous a été rendu, sauf si vous l’aviez remplacé entre-temps : votre nouveau choix a été gardé, et votre ancien pseudo peut de nouveau être choisi dans Mon profil.',
-      'Réponse de l’équipe du {date} :',
-    ]);
-    expect(Object.values(signalements)).toEqual([
-      'Vos signalements',
-      'Pour protéger les personnes concernées, vous voyez la suite donnée à vos signalements, sans le nom de l’auteur ni l’explication qui lui est adressée.',
-      'Vous n’avez envoyé aucun signalement.',
-      'Signalements envoyés, du plus récent au plus ancien',
-      'Envoyé le',
-      'Contenu',
-      'Raison',
-      'Suite donnée',
-      '(le {date})',
-    ]);
-    expect(Object.values(formulaire)).toEqual([
-      'Contester cette décision',
-      'Pourquoi contestez-vous cette décision ?',
-      'Une personne de l’équipe BENEX ATHLETIC réexamine le contenu et vous répond sur cette page. Vous ne pouvez contester qu’une fois.',
-      'Envoi…',
-      'Envoyer la contestation',
-    ]);
-    expect(Object.values(contenu)).toEqual([
-      'Votre profil',
-      'Sortie supprimée depuis la décision',
-      'Commentaire supprimé depuis la décision',
-      'Commentaire sur « {titre} »',
-    ]);
+    expect(Object.values(decisions)).toEqual(
+      typographier([
+        'Décisions sur vos contenus',
+        'Un contenu masqué n’est plus visible des autres membres, mais il n’est pas supprimé. Sur un profil, l’équipe peut remplacer le pseudo par un pseudo neutre ou retirer la présentation ; vous pouvez en choisir de nouveaux dans <lien>Mon profil</lien>. Vous pouvez contester une décision pendant six mois : une personne de l’équipe la réexamine et vous répond ici. Vous gardez aussi la possibilité de vous adresser aux tribunaux ou, dans l’Union européenne, à un organisme certifié de règlement extrajudiciaire des litiges.',
+        'Aucune décision ne concerne vos contenus.',
+        'Décision du {date}',
+        'Mesure en vigueur sur votre profil',
+        'Contenu masqué',
+        'Mesure levée le {date}',
+        'Contenu rétabli le {date}',
+        'Pseudo « {ancien} » remplacé par « {nouveau} ».',
+        'Pseudo remplacé par « {nouveau} ».',
+        'Présentation retirée du profil ; la voici, gardée le temps de la contestation :',
+        'Présentation retirée du profil.',
+        'Règle appliquée :',
+        'Explication de l’équipe :',
+        'Vous pouvez contester cette décision jusqu’au {date} (heure de Montréal).',
+        'La décision a été levée.',
+        'La décision a été levée : le contenu est de nouveau visible.',
+        'Le contenu a été supprimé : il n’y a plus rien à contester.',
+        'Le délai pour contester cette décision est passé.',
+        'Votre contestation du {date} :',
+        'Ce qui avait été retiré vous a été rendu, sauf si vous l’aviez remplacé entre-temps : votre nouveau choix a été gardé, et votre ancien pseudo peut de nouveau être choisi dans Mon profil.',
+        'Réponse de l’équipe du {date} :',
+      ]),
+    );
+    expect(Object.values(signalements)).toEqual(
+      typographier([
+        'Vos signalements',
+        'Pour protéger les personnes concernées, vous voyez la suite donnée à vos signalements, sans le nom de l’auteur ni l’explication qui lui est adressée.',
+        'Vous n’avez envoyé aucun signalement.',
+        'Signalements envoyés, du plus récent au plus ancien',
+        'Envoyé le',
+        'Contenu',
+        'Raison',
+        'Suite donnée',
+        '(le {date})',
+      ]),
+    );
+    expect(Object.values(formulaire)).toEqual(
+      typographier([
+        'Contester cette décision',
+        'Pourquoi contestez-vous cette décision ?',
+        'Une personne de l’équipe BENEX ATHLETIC réexamine le contenu et vous répond sur cette page. Vous ne pouvez contester qu’une fois.',
+        'Envoi…',
+        'Envoyer la contestation',
+      ]),
+    );
+    expect(Object.values(contenu)).toEqual(
+      typographier([
+        'Votre profil',
+        'Sortie supprimée depuis la décision',
+        'Commentaire supprimé depuis la décision',
+        'Commentaire sur « {titre} »',
+      ]),
+    );
     expect(Object.values(types)).toEqual(['Une sortie', 'Un commentaire', 'Un profil']);
     // Les recours annoncés sont les mêmes en anglais (règlement européen sur les services numériques, art. 17) ; le délai
     // appliqué est vérifié dans tests/unit/moderation.test.ts.
@@ -2768,13 +2800,15 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
     const { espace, athletes, alertes, suivi, formulaire } = textesEspaceCoach.fr;
     const { publies } = athletes;
     expect(espace).toBe('Espace coach');
-    expect([athletes.metaTitre, athletes.titre, athletes.aucun, athletes.ouvrir, athletes.enAttente]).toEqual([
-      'Espace coach',
-      'Mes athlètes',
-      'Aucun athlète rattaché pour l’instant. L’équipe BENEX ATHLETIC rattache les athlètes à chaque coach.',
-      'Ouvrir le suivi',
-      'En attente de l’accord de l’athlète : vous pourrez rédiger un programme après son accord.',
-    ]);
+    expect([athletes.metaTitre, athletes.titre, athletes.aucun, athletes.ouvrir, athletes.enAttente]).toEqual(
+      typographier([
+        'Espace coach',
+        'Mes athlètes',
+        'Aucun athlète rattaché pour l’instant. L’équipe BENEX ATHLETIC rattache les athlètes à chaque coach.',
+        'Ouvrir le suivi',
+        'En attente de l’accord de l’athlète : vous pourrez rédiger un programme après son accord.',
+      ]),
+    );
     // Ce que le coach voit, et ce qui ne lui est pas montré, est dit en tête de l'espace, dans chaque langue.
     expect(athletes.lead).toMatch(/fréquence cardiaque n’est pas montrée.*un dessin sans coordonnées/);
     expect(textesEspaceCoach.en.athletes.lead).toMatch(/Heart rate is not shown.*a drawing without coordinates/);
@@ -2803,25 +2837,29 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
       '1 published program',
       '2 published programs',
     ]);
-    expect(Object.values(suivi)).toEqual([
-      'Suivi athlète',
-      'Suivi de {pseudo}',
-      'Rédigez un programme, puis publiez-le quand il est prêt. L’athlète ne le voit qu’une fois publié, tant que le suivi est actif.',
-      'Nouveau programme',
-      'Programmes',
-      'Aucun programme pour l’instant.',
-      'modifié le {date}',
-      'dernière publication le {date}',
-      'Modifier ce programme',
-      'Un programme publié se modifie en direct : l’athlète voit tout de suite la nouvelle version.',
-    ]);
-    expect(Object.values(formulaire)).toEqual([
-      'Titre du programme',
-      'Contenu',
-      'Texte libre : séances, consignes, durées. Il ne remplace pas un avis médical.',
-      'Enregistrer les modifications',
-      'Créer le brouillon',
-    ]);
+    expect(Object.values(suivi)).toEqual(
+      typographier([
+        'Suivi athlète',
+        'Suivi de {pseudo}',
+        'Rédigez un programme, puis publiez-le quand il est prêt. L’athlète ne le voit qu’une fois publié, tant que le suivi est actif.',
+        'Nouveau programme',
+        'Programmes',
+        'Aucun programme pour l’instant.',
+        'modifié le {date}',
+        'dernière publication le {date}',
+        'Modifier ce programme',
+        'Un programme publié se modifie en direct : l’athlète voit tout de suite la nouvelle version.',
+      ]),
+    );
+    expect(Object.values(formulaire)).toEqual(
+      typographier([
+        'Titre du programme',
+        'Contenu',
+        'Texte libre : séances, consignes, durées. Il ne remplace pas un avis médical.',
+        'Enregistrer les modifications',
+        'Créer le brouillon',
+      ]),
+    );
   });
 
   it('contester une décision : la question, l’indice et le bouton sont dans la langue de la page', () => {

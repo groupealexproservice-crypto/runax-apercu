@@ -9,6 +9,7 @@ import {
   type CodeAvisCoaching,
   type StatutProgramme,
 } from '@/lib/domain/coaching';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
@@ -28,7 +29,7 @@ import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 import { caseCochee, erreursPar, texteDe, type EtatForm } from './formulaire';
 
 // Administration : pages en français. L'athlète et le coach reçoivent leurs réponses dans la langue de leur page.
-const MESSAGE_EQUIPE = 'Action réservée à l’équipe BENEX ATHLETIC.';
+const MESSAGE_EQUIPE = `Action réservée à l’équipe ${MARQUE}.`;
 
 /** Avis affiché sur la page après un changement de statut de programme. */
 const CODES_STATUT: Record<StatutProgramme, CodeAvisCoaching> = {

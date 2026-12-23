@@ -49,8 +49,8 @@ Le détail et les raisons sont dans `docs/decisions.md`, « Réunion des deux ve
 2. **Règles à aligner** : export complet, durées de conservation, limites de tentatives et décisions motivées sur les
    nouvelles fonctions.
 3. **Anglais des nouvelles pages** : elles sont en français, et signalées « FR » dans l'interface anglaise.
-4. **Logo BENEX ATHLETIC** : aucun fichier n'est fourni. Le nom s'affiche en texte ; les icônes de l'application
-   montrent encore l'ancienne marque.
+4. **Logo BENEX ATHLETIC** : aucun fichier n'est fourni. Le nom s'affiche en texte ; les icônes de l'application,
+   provisoires, portent ses initiales.
 5. **Un seul outil de construction** à partir d'ici : tout ajout fait en parallèle à `main` ou à une demande ouverte
    demanderait une nouvelle réunion.
 

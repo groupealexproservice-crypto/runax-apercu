@@ -11,6 +11,7 @@
  */
 import { normaliserCourriel, normaliserPseudo } from './comptes';
 import { echec, nettoyerTexte, reussi, type ErreurChamp, type Resultat } from './validation';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 
 export const RUBRIQUES_AVIS = [
   'circonstances',
@@ -63,7 +64,7 @@ export const TITRES_RUBRIQUES: Record<LangueAvis, TexteAvis> = {
     periode: 'Date ou période de l’incident',
     renseignements: 'Renseignements touchés',
     consequences: 'Conséquences possibles',
-    mesures: 'Ce que BENEX ATHLETIC a fait ou va faire',
+    mesures: `Ce que ${MARQUE} a fait ou va faire`,
     conseils: 'Ce que vous pouvez faire',
   },
   en: {
@@ -71,7 +72,7 @@ export const TITRES_RUBRIQUES: Record<LangueAvis, TexteAvis> = {
     periode: 'Date or period of the incident',
     renseignements: 'Information involved',
     consequences: 'Possible consequences',
-    mesures: 'What BENEX ATHLETIC has done or will do',
+    mesures: `What ${MARQUE} has done or will do`,
     conseils: 'What you can do',
   },
 };

@@ -9,14 +9,14 @@
  * traduites : « runs » et « log » dans l'interface, « kudos » comme dans la politique de confidentialité, « bio » et
  * « report » comme dans Mon espace. Traduction à relire (docs/a-confirmer.md, point 7).
  */
-import type { Locale } from '@/lib/i18n/locales';
+import { MARQUE } from '@/lib/ecosysteme/marque';
+import { textesParLangue } from '@/lib/i18n/typographie';
 
 const fr = {
   metaTitre: 'Communauté',
-  description:
-    'La communauté BENEX ATHLETIC : des sorties que les membres choisissent de partager, des bravos et des commentaires. Rien n’est partagé sans accord.',
+  description: `La communauté ${MARQUE} : des sorties que les membres choisissent de partager, des bravos et des commentaires. Rien n’est partagé sans accord.`,
   kicker: 'Communauté',
-  titre: 'La communauté BENEX ATHLETIC',
+  titre: `La communauté ${MARQUE}`,
   lead: 'Les sorties que les membres choisissent de partager, avec des bravos et des commentaires.',
   membre: {
     ajouter: 'Ajouter une sortie',
@@ -50,7 +50,7 @@ const fr = {
     liste: [
       'Partage privé par défaut : une sortie n’apparaît dans le fil que si vous la partagez, et vous pouvez la retirer à tout moment.',
       'Aucune position GPS n’est partagée. Seuls le titre, les chiffres et les notes de la sortie sont visibles.',
-      'Vous pouvez bloquer un membre et signaler un contenu. L’équipe BENEX ATHLETIC examine chaque signalement.',
+      `Vous pouvez bloquer un membre et signaler un contenu. L’équipe ${MARQUE} examine chaque signalement.`,
       'Les données importées depuis Strava ne sont jamais affichées à d’autres membres.',
     ],
   },
@@ -64,7 +64,7 @@ const fr = {
     metaTitre: 'Sortie de la communauté',
     /** Marques « {pseudo} » et « {date} ». */
     lead: 'Par {pseudo} · {date}',
-    masquee: 'Cette sortie a été masquée par l’équipe BENEX ATHLETIC. Elle n’est plus visible des autres membres.',
+    masquee: `Cette sortie a été masquée par l’équipe ${MARQUE}. Elle n’est plus visible des autres membres.`,
     contester: 'Lire la décision et la contester',
     distance: 'Distance',
     duree: 'Durée',
@@ -79,7 +79,7 @@ const fr = {
     /** Marque « {n} » : nombre de commentaires. */
     commentaires: 'Commentaires ({n})',
     aucunCommentaire: 'Aucun commentaire pour l’instant.',
-    masque: 'Masqué par BENEX ATHLETIC',
+    masque: `Masqué par ${MARQUE}`,
     lireDecision: 'Lire la décision',
     supprimer: 'Supprimer ce commentaire',
   },
@@ -127,10 +127,9 @@ export type TextesCommunaute = typeof fr;
 
 const en: TextesCommunaute = {
   metaTitre: 'Community',
-  description:
-    'The BENEX ATHLETIC community: runs that members choose to share, with kudos and comments. Nothing is shared without consent.',
+  description: `The ${MARQUE} community: runs that members choose to share, with kudos and comments. Nothing is shared without consent.`,
   kicker: 'Community',
-  titre: 'The BENEX ATHLETIC community',
+  titre: `The ${MARQUE} community`,
   lead: 'The runs that members choose to share, with kudos and comments.',
   membre: {
     ajouter: 'Add a run',
@@ -162,7 +161,7 @@ const en: TextesCommunaute = {
     liste: [
       'Private sharing by default: a run appears in the feed only if you share it, and you can remove it at any time.',
       'No GPS position is shared. Only the title, the figures and the notes of the run are visible.',
-      'You can block a member and report content. The BENEX ATHLETIC team reviews every report.',
+      `You can block a member and report content. The ${MARQUE} team reviews every report.`,
       'Data imported from Strava is never shown to other members.',
     ],
   },
@@ -174,7 +173,7 @@ const en: TextesCommunaute = {
   sortie: {
     metaTitre: 'Community run',
     lead: 'By {pseudo} · {date}',
-    masquee: 'This run was hidden by the BENEX ATHLETIC team. It is no longer visible to other members.',
+    masquee: `This run was hidden by the ${MARQUE} team. It is no longer visible to other members.`,
     contester: 'Read the decision and appeal it',
     distance: 'Distance',
     duree: 'Duration',
@@ -187,7 +186,7 @@ const en: TextesCommunaute = {
     connexion: '<lien>Sign in</lien> to give kudos or comment.',
     commentaires: 'Comments ({n})',
     aucunCommentaire: 'No comments yet.',
-    masque: 'Hidden by BENEX ATHLETIC',
+    masque: `Hidden by ${MARQUE}`,
     lireDecision: 'Read the decision',
     supprimer: 'Delete this comment',
   },
@@ -223,4 +222,4 @@ const en: TextesCommunaute = {
   },
 };
 
-export const textesCommunaute: Readonly<Record<Locale, TextesCommunaute>> = { fr, en };
+export const textesCommunaute = textesParLangue<TextesCommunaute>({ fr, en });

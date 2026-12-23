@@ -1,7 +1,8 @@
 import { config } from '@/lib/config';
 import { lignesConservation } from '@/lib/domain/conservation';
 import { REGLES_COMMUNAUTE, REGLES_COMMUNAUTE_EN } from '@/lib/domain/moderation';
-import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
+import { prixMensuel } from '@/lib/domain/taxes';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import type { ContenuPage } from './types';
 
 /**
@@ -45,10 +46,10 @@ export const legalEn: ContenuPage[] = [
           'If you record activities: the date, type, title, distance, duration, elevation gain and the notes you enter. An activity is private by default.',
           'If you take part in the community: your username, your profile description, whether your profile is public, the activities you share, kudos, your comments and your reports.',
           "If the team hides one of your posts or takes a measure on your profile: the moderation decision (content or measure concerned, rule applied, the team's explanation, dates), then any appeal you make and the team's response. For a measure on a profile, the decision also keeps the removed username, while the decision is in force, so that no one else takes it, and the removed profile description, for the duration of the appeal, so that it can be given back to you.",
-          'GPX, TCX and FIT files imported into the Import a run tool are analyzed in your browser and are never sent to BENEX ATHLETIC. Before the first import, you choose whether their GPS positions may be used for calculations (distance, pace per kilometre, profile, route); without your consent, no position is used in any calculation or display. If you save the run, the following are kept: the date, the figures of the session (distance, duration, elevation gain, cadence, laps, time per kilometre) and a fingerprint of the file, used only to spot a duplicate.',
-          'Health data: the heart rate (average and maximum) from an imported file is kept only with your express consent, given in My space › Privacy and data. Without this consent, it is never sent to BENEX ATHLETIC. You can withdraw your consent at any time: the stored values are then erased.',
+          `GPX, TCX and FIT files imported into the Import a run tool are analyzed in your browser and are never sent to ${MARQUE}. Before the first import, you choose whether their GPS positions may be used for calculations (distance, pace per kilometre, profile, route); without your consent, no position is used in any calculation or display. If you save the run, the following are kept: the date, the figures of the session (distance, duration, elevation gain, cadence, laps, time per kilometre) and a fingerprint of the file, used only to spot a duplicate.`,
+          `Health data: the heart rate (average and maximum) from an imported file is kept only with your express consent, given in My space › Privacy and data. Without this consent, it is never sent to ${MARQUE}. You can withdraw your consent at any time: the stored values are then erased.`,
           'Consents: each specific consent (health data, coaching liability notice) is kept with its date and the version of the text read, even after it is withdrawn, as proof for as long as the account exists.',
-          'GPS positions: no latitude or longitude is sent to BENEX ATHLETIC or saved, whether the run comes from a file or from live tracking. Live tracking asks for your location only after you agree. If you save a run with its positions, your browser turns them into a drawing of the route, without coordinates, without the first and last 200 metres and without your privacy zones; only this drawing is sent and kept. A track of 600 m or less gives no drawing. The shape of the drawing may still let someone who knows the place recognize it: you can delete the drawing alone, without deleting the run.',
+          `GPS positions: no latitude or longitude is sent to ${MARQUE} or saved, whether the run comes from a file or from live tracking. Live tracking asks for your location only after you agree. If you save a run with its positions, your browser turns them into a drawing of the route, without coordinates, without the first and last 200 metres and without your privacy zones; only this drawing is sent and kept. A track of 600 m or less gives no drawing. The shape of the drawing may still let someone who knows the place recognize it: you can delete the drawing alone, without deleting the run.`,
         ],
       },
       {
@@ -56,19 +57,19 @@ export const legalEn: ContenuPage[] = [
         paragraphes: [
           'A session cookie (runax-session) keeps you signed in for 30 days. It is necessary for the account to work; it is used neither for advertising nor for audience measurement. On the server, only a hash of the session is kept.',
           'No audience measurement or advertising tool is installed. The cookie banner lets you refuse non-essential cookies. Your choice is remembered in your browser, with its date, for six months; you are then asked again.',
-          "So that BENEX ATHLETIC can be installed as an app and show a page when there is no connection, your browser keeps a copy of this offline page and of the site's technical files (scripts, styles, fonts). These files are the same for everyone and contain no information about you: no page of your space or of the community is kept on your device. You can erase them by deleting the site's data in your browser.",
-          'At your request, the Import a run tool also keeps your choice about GPS positions and your privacy zones in your browser. None of this is sent to BENEX ATHLETIC; you can erase it at any time from the tool.',
+          `So that ${MARQUE} can be installed as an app and show a page when there is no connection, your browser keeps a copy of this offline page and of the site's technical files (scripts, styles, fonts). These files are the same for everyone and contain no information about you: no page of your space or of the community is kept on your device. You can erase them by deleting the site's data in your browser.`,
+          `At your request, the Import a run tool also keeps your choice about GPS positions and your privacy zones in your browser. None of this is sent to ${MARQUE}; you can erase it at any time from the tool.`,
         ],
       },
       {
         titre: 'Who sees what',
         paragraphes: [
           'A private activity is visible only to you. A shared activity is visible to signed-in members, in the community feed. People who are not signed in see no member activities.',
-          'The BENEX ATHLETIC team views a private activity only when it is the subject of an open report. A reported activity or comment may be hidden by the team. On a reported profile, the team may replace the username with a neutral username or remove the profile description; the rest of the profile and the activities do not change.',
+          `The ${MARQUE} team views a private activity only when it is the subject of an open report. A reported activity or comment may be hidden by the team. On a reported profile, the team may replace the username with a neutral username or remove the profile description; the rest of the profile and the activities do not change.`,
           "When content is hidden or a measure is taken on a profile, the person concerned reads the rule applied and the team's explanation in My space › Moderation, and can appeal. The person who reported is never named to the person concerned, and sees only the outcome of the report, without the explanation addressed to the person concerned.",
           'You can block a member: they no longer see your activities, your comments or your profile, and vice versa.',
-          'The drawing of the route is visible to you, and to your coach while coaching is active. The BENEX ATHLETIC team can open it only for a shared or reported activity, and each viewing is recorded in its log. It is never shown to members.',
-          'Heart rate is visible only to you, even on a shared activity: neither members, nor coaches, nor the BENEX ATHLETIC team can see it.',
+          `The drawing of the route is visible to you, and to your coach while coaching is active. The ${MARQUE} team can open it only for a shared or reported activity, and each viewing is recorded in its log. It is never shown to members.`,
+          `Heart rate is visible only to you, even on a shared activity: neither members, nor coaches, nor the ${MARQUE} team can see it.`,
         ],
       },
       {
@@ -117,12 +118,12 @@ export const legalEn: ContenuPage[] = [
     sections: [
       {
         titre: 'Purpose',
-        paragraphes: ['These terms govern access to the BENEX ATHLETIC site and its content.'],
+        paragraphes: [`These terms govern access to the ${MARQUE} site and its content.`],
       },
       {
         titre: 'Subscription',
         paragraphes: [
-          `The monthly subscription is offered at CA$${PRIX_ABONNEMENT_HT_CENTS / 100} per month, plus taxes (GST and QST in Québec). It is not activated yet. The cancellation terms will be published before payments open.`,
+          `Human coaching is offered by subscription, at ${prixMensuel('en')} per month, plus taxes (GST and QST in Québec). It is not on sale yet. The cancellation terms will be published before payments open.`,
         ],
       },
       {
@@ -143,18 +144,16 @@ export const legalEn: ContenuPage[] = [
       {
         titre: 'Reporting, removal and appeal',
         paragraphes: [
-          'Any signed-in member can report an activity, a comment or a profile from the page concerned. Each report is examined by a person on the BENEX ATHLETIC team: no automated tool decides on a removal.',
+          `Any signed-in member can report an activity, a comment or a profile from the page concerned. Each report is examined by a person on the ${MARQUE} team: no automated tool decides on a removal.`,
           "If content breaks a rule, the team hides it. If a profile breaks a rule through its username or profile description, the team replaces the username with a neutral username, removes the profile description, or both; the removed username cannot be taken by anyone, including the person concerned, while the decision is in force. The person concerned receives a notice by email, without details, and reads the statement of reasons in My space › Moderation: the content or measure concerned, the rule applied and the team's explanation. The name of the person who reported is never disclosed.",
           'The person concerned can appeal the decision once, free of charge, from My space, within six months of the decision. A person on the team re-examines the content or the profile and responds on the same page; if the appeal is upheld, the content is restored, or the original username and profile description are given back, except those the person has replaced in the meantime. If it is rejected, the removed profile description is erased.',
-          'The person who reported follows the status of the report in My space › Moderation: under review, content removed or measure taken on the profile, reviewed without removal, or decision lifted after re-examination. To challenge a decision not to remove content, the person who reported can write to BENEX ATHLETIC from the contact page.',
+          `The person who reported follows the status of the report in My space › Moderation: under review, content removed or measure taken on the profile, reviewed without removal, or decision lifted after re-examination. To challenge a decision not to remove content, the person who reported can write to ${MARQUE} from the contact page.`,
           'These internal procedures do not deprive anyone of other remedies, in particular before the courts or, in the European Union, with a certified out-of-court dispute settlement body.',
         ],
       },
       {
         titre: 'Intellectual property',
-        paragraphes: [
-          'BENEX ATHLETIC content belongs to BENEX ATHLETIC. Third-party elements are listed on the licences page.',
-        ],
+        paragraphes: [`${MARQUE} content belongs to ${MARQUE}. Third-party elements are listed on the licences page.`],
       },
     ],
   },
@@ -198,7 +197,9 @@ export const legalEn: ContenuPage[] = [
     sections: [
       {
         titre: 'Logo',
-        paragraphes: ['The BENEX ATHLETIC logo is a supplied file, used without modification.'],
+        paragraphes: [
+          `No logo file has been provided yet: the ${MARQUE} name is written in the headline font, and the app icon is a placeholder.`,
+        ],
       },
       {
         titre: 'Fonts',
@@ -207,7 +208,7 @@ export const legalEn: ContenuPage[] = [
       {
         titre: 'Images and videos',
         paragraphes: [
-          'No third-party photo or video is used at present. Media placeholders are marked "Photo to be provided" or "BENEX ATHLETIC video to be produced".',
+          `No third-party photo or video is used at present. Media placeholders are marked "Photo to be provided" or "${MARQUE} video to be produced".`,
         ],
       },
     ],

@@ -1,7 +1,7 @@
 /**
  * Vidéothèque en anglais : titre, résumé et mots-clés de chaque entrée du catalogue (lib/contenu/videos.ts), par
  * identifiant. Les autres champs (thème, niveau, durée visée, état, fiche écrite) sont ceux du catalogue français.
- * Traduction à relire par BENEX ATHLETIC avant de publier l'anglais (docs/a-confirmer.md, point 7).
+ * Traduction à relire avant de publier l'anglais (docs/a-confirmer.md, point 7).
  */
 export interface TexteVideo {
   titre: string;

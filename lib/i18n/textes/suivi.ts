@@ -3,7 +3,7 @@
  * oublié ne compile pas, et tests/unit/langues.test.ts vérifie qu'aucun n'est vide. Vocabulaire anglais des pages déjà
  * traduites : « run », « log », « route » et « privacy zones ». Traduction à relire (docs/a-confirmer.md, point 7).
  */
-import type { Locale } from '@/lib/i18n/locales';
+import { textesParLangue } from '@/lib/i18n/typographie';
 
 const fr = {
   metaTitre: 'Chronomètre et suivi',
@@ -85,4 +85,4 @@ const en: TextesSuivi = {
   },
 };
 
-export const textesSuivi: Record<Locale, TextesSuivi> = { fr, en };
+export const textesSuivi = textesParLangue<TextesSuivi>({ fr, en });

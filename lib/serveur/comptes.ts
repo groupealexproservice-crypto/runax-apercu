@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { libelleRegle } from '@/lib/domain/moderation';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { pseudoRetire } from './moderation';
 import { mettreEnFile, reservationsDe } from './securite-compte';
 import { DUREE_SESSION_MS, empreinteJeton, nouveauJeton } from './sessions';
@@ -301,8 +302,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
 
     return {
       exporteLe,
-      portee:
-        'Données de votre compte BENEX ATHLETIC. Le mot de passe, le secret du second facteur, les codes de secours, les jetons de session et les liens envoyés par courriel ne sont jamais inclus.',
+      portee: `Données de votre compte ${MARQUE}. Le mot de passe, le secret du second facteur, les codes de secours, les jetons de session et les liens envoyés par courriel ne sont jamais inclus.`,
       compte: {
         pseudo: usager.pseudo,
         prenom: usager.prenom ?? '',

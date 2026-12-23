@@ -1,20 +1,19 @@
 #!/usr/bin/env node
 /**
  * Vérifications de marque et de contenu, exécutées par `npm run verif` (et par `npm run qualite`).
- * 1. Le logo officiel est identique au fichier fourni (empreinte SHA-256).
+ * 1. L'icône du site (app/icon.svg) est celle que décrit scripts/marque.mjs, sans retouche à la main.
  * 2. Aucun terme interdit par la consigne éditoriale n'apparaît dans le code publié, ni dans les brouillons juridiques
  *    (docs/juridique, en français et en anglais), qui seront publiés après relecture, ni dans les procédures de
  *    l'équipe (docs/procedures).
  * 3. Le prix de l'abonnement reste 35 $ CA HT.
  * 4. public/ ne contient que les fichiers permis (scripts/marque.mjs), et les icônes de l'application installable sont
- *    des PNG aux dimensions attendues (produites par `npm run icones` à partir du logo officiel).
+ *    des PNG aux dimensions attendues (produites par `npm run icones`).
  * Le script ne lit que le dépôt ; il ne contacte aucun service.
  */
-import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EMPREINTE_LOGO, FICHIERS_PUBLICS, ICONES, LOGO, dimensionsPng } from './marque.mjs';
+import { FICHIERS_PUBLICS, ICONES, ICONE_SITE, dimensionsPng, svgIcone } from './marque.mjs';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -56,14 +55,11 @@ function fichiers(dossier) {
   return liste;
 }
 
-// 1. Logo
-const empreinte = createHash('sha256')
-  .update(readFileSync(join(racine, LOGO)))
-  .digest('hex');
-if (empreinte !== EMPREINTE_LOGO) {
-  erreurs.push(`Logo modifié : ${LOGO} (SHA-256 ${empreinte}, attendu ${EMPREINTE_LOGO}).`);
+// 1. Icône du site
+if (readFileSync(join(racine, ICONE_SITE.chemin), 'utf8') !== svgIcone(ICONE_SITE)) {
+  erreurs.push(`Icône du site différente de scripts/marque.mjs : ${ICONE_SITE.chemin} (npm run icones).`);
 } else {
-  console.log('Logo officiel : empreinte conforme.');
+  console.log('Icône du site : conforme.');
 }
 
 // 2. Termes interdits

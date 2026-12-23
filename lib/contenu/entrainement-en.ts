@@ -2,10 +2,11 @@
  * Rubrique « S'entraîner » en anglais : la page de la rubrique et la page Outils (docs/decisions.md, « Outils en
  * anglais »). Même adresse, même structure et mêmes liens que les pages françaises de lib/contenu/rubriques.ts ; le
  * générateur de plan et l'import d'une sortie sont traduits (« Générateur de plan en anglais », « Import en
- * anglais »). Les durées du plan viennent du code. Traduction à relire par BENEX ATHLETIC avant de publier l'anglais
+ * anglais »). Les durées du plan viennent du code. Traduction à relire avant de publier l'anglais
  * (docs/a-confirmer.md, point 7).
  */
 import { LIMITES_PLAN } from '@/lib/domain/plan';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import type { ContenuPage } from './types';
 
 export const entrainementIndexEn: ContenuPage = {
@@ -52,7 +53,7 @@ export const outilsIndexEn: ContenuPage = {
       paragraphes: [
         'The stopwatch and the timer are training aids: they do not replace official timing.',
         'The pace calculator gives an estimate. A prediction is never a promise of performance.',
-        'The import reads a GPX, TCX or FIT file already saved on your device. The file is not sent to BENEX ATHLETIC.',
+        `The import reads a GPX, TCX or FIT file already saved on your device. The file is not sent to ${MARQUE}.`,
       ],
     },
   ],

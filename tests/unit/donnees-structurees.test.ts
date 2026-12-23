@@ -48,6 +48,9 @@ describe('Données structurées de l’accueil', () => {
       provider: { '@id': `${SITE}/#organisation` },
     });
     sansInterdit(donnees);
+    // Lue par des programmes, la description garde des espaces ordinaires, prix compris.
+    expect(DESCRIPTION_SITE).toContain('35 $ CA par mois');
+    expect(JSON.stringify(donnees)).not.toContain('\u00a0');
   });
 
   it('n’annonce le prix que si le paiement est ouvert : un moteur de recherche ne propose pas un achat impossible', () => {

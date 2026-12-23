@@ -8,6 +8,7 @@
 import { randomUUID } from 'node:crypto';
 import { type ActionAudit, type EvenementAudit, type RoleActeur, type TypeCibleAudit } from '@/lib/domain/audit';
 import type { Vue } from '@/lib/domain/communaute';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 
@@ -43,12 +44,12 @@ export async function noterEvenement(
   return evenement;
 }
 
-/** Les décisions les plus récentes. Réservé à l'équipe BENEX ATHLETIC. */
+/** Les décisions les plus récentes. Réservé à l'équipe. */
 export async function journalPourEquipe(
   vue: Vue,
   limite: number = LIMITE_JOURNAL,
   options?: OptionsStockage,
 ): Promise<EvenementAudit[]> {
-  if (!vue.estAdmin) throw new ErreurMetier('Accès réservé à l’équipe BENEX ATHLETIC.');
+  if (!vue.estAdmin) throw new ErreurMetier(`Accès réservé à l’équipe ${MARQUE}.`);
   return stockageDe(options).lire((d) => d.audit.recents(limite));
 }

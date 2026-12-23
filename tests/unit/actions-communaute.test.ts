@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Locale } from '@/lib/i18n/locales';
 import type { MessageKey } from '@/lib/i18n/messages';
+import { typographier } from '@/lib/i18n/typographie';
 
 /**
  * Actions entre membres (page d'une sortie partagée et profil) : bravo, commentaire, signalement, blocage. Chaque réponse
@@ -230,7 +231,7 @@ describe('commenter une sortie dans la langue de la page', () => {
         etat.erreur = ErreurMetier.traduite(cle);
         // Le refus ne vient pas du texte : il s'affiche en haut, sans accuser le champ.
         expect(await commenterSortie({}, commentaire(TEXTE)), langue).toEqual({
-          message: langue === 'fr' ? francais : anglais,
+          message: langue === 'fr' ? typographier(francais) : anglais,
           valeurs: { texte: TEXTE },
         });
       }
@@ -364,7 +365,7 @@ describe('signaler un contenu dans la langue de la page', () => {
         etat.erreur = ErreurMetier.traduite(cle);
         // Le refus ne vient pas de la raison : il s'affiche en haut, sans accuser le champ.
         expect(await signalerContenu({}, signalement(saisie)), langue).toEqual({
-          message: langue === 'fr' ? francais : anglais,
+          message: langue === 'fr' ? typographier(francais) : anglais,
           valeurs: saisie,
         });
       }

@@ -4,7 +4,7 @@ import { nomJour, type PlanGenere } from '@/lib/domain/plan';
 import { defaultLocale, intlLocale, type Locale } from '@/lib/i18n/locales';
 import { remplir } from '@/lib/i18n/remplir';
 import { textesPlans } from '@/lib/i18n/textes/plans';
-import { typographier } from '@/lib/i18n/typographie';
+import { typographierPour } from '@/lib/i18n/typographie';
 
 /**
  * Titre ou séance d'un plan enregistré. Un plan gardé en français, montré tel quel sur une page anglaise parce que le
@@ -13,7 +13,7 @@ import { typographier } from '@/lib/i18n/typographie';
  * espaces insécables du français (« 3 000 m ») ne sont posées qu'ici.
  */
 export function TexteDuPlan({ texte, langue, languePage }: { texte: string; langue: Locale; languePage: Locale }) {
-  const affiche = langue === defaultLocale ? typographier(texte) : texte;
+  const affiche = typographierPour(langue, texte);
   return langue === languePage ? <>{affiche}</> : <span lang={intlLocale[langue]}>{affiche}</span>;
 }
 

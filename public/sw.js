@@ -1,11 +1,11 @@
 /*
- * Service worker de RUNAX (A5). Règles et raisons : docs/application-installable.md.
+ * Service worker du site (A5). Règles et raisons : docs/application-installable.md.
  *
  * - Navigations : toujours par le réseau. Si le réseau manque, la page hors ligne (gardée à l'installation) s'affiche.
  *   Aucune page n'est mise en cache : ni l'espace personnel, ni la communauté, ni aucune autre page du site.
  * - Fichiers construits de Next.js (/_next/static/, noms uniques et contenu immuable : scripts, styles, polices) :
  *   servis depuis le cache s'ils y sont, sinon par le réseau, puis gardés si la réponse le permet.
- * - Page hors ligne, sa feuille de style et le logo : par le réseau d'abord, la copie gardée servant hors ligne.
+ * - Page hors ligne et sa feuille de style : par le réseau d'abord, la copie gardée servant hors ligne.
  * - Tout le reste (données des pages, formulaires, images, autres sites, toute requête autre que GET) : le service
  *   worker n'intervient pas, et rien n'est gardé.
  *
@@ -14,11 +14,11 @@
  */
 'use strict';
 
-const VERSION = '1';
+const VERSION = '2';
 const CACHE = `runax-statique-v${VERSION}`;
 const PREFIXE_CACHES = 'runax-';
 const PAGE_HORS_LIGNE = '/hors-ligne.html';
-const FICHIERS_HORS_LIGNE = [PAGE_HORS_LIGNE, '/hors-ligne.css', '/marque/runax-logo-officiel.svg'];
+const FICHIERS_HORS_LIGNE = [PAGE_HORS_LIGNE, '/hors-ligne.css'];
 const ENTREES_MAX = 150;
 
 function estConstruit(url) {

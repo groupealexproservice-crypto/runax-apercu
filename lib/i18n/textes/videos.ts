@@ -2,8 +2,9 @@
  * Textes de la vidéothèque (/videos), par langue : en-tête de la page, filtres, tri, état de chaque entrée et
  * phrases du résultat. Même type dans les deux langues ; les marques « {nom} » sont remplies par la page (remplir).
  */
-import type { Locale } from '@/lib/i18n/locales';
 import type { ItemVideo, TriVideo } from '@/lib/domain/videotheque';
+import { MARQUE } from '@/lib/ecosysteme/marque';
+import { textesParLangue } from '@/lib/i18n/typographie';
 
 export interface TextesVideos {
   metaTitre: string;
@@ -33,11 +34,10 @@ export interface TextesVideos {
   fiche: string;
 }
 
-export const textesVideos: Readonly<Record<Locale, TextesVideos>> = {
+export const textesVideos = textesParLangue<TextesVideos>({
   fr: {
     metaTitre: 'Vidéothèque',
-    description:
-      "Les vidéos BENEX ATHLETIC prévues, avec leur état réel : à produire, exemple ou publiée. Aucune vidéo n'est publiée à ce jour.",
+    description: `Les vidéos ${MARQUE} prévues, avec leur état réel : à produire, exemple ou publiée. Aucune vidéo n'est publiée à ce jour.`,
     kicker: 'Apprendre · Vidéos',
     titre: 'Vidéothèque',
     lead: "Les vidéos prévues. Aucune n'est encore tournée : chaque fiche indique son état réel et renvoie à un contenu écrit.",
@@ -58,13 +58,12 @@ export const textesVideos: Readonly<Record<Locale, TextesVideos>> = {
     },
     niveaux: { debutant: 'Débutant', intermediaire: 'Intermédiaire', avance: 'Avancé', tous: 'Tous niveaux' },
     statuts: {
-      'video-a-produire': 'Vidéo BENEX ATHLETIC à produire',
+      'video-a-produire': `Vidéo ${MARQUE} à produire`,
       exemple: 'Exemple',
-      'video-runax': 'Vidéo BENEX ATHLETIC',
+      'video-runax': `Vidéo ${MARQUE}`,
     },
     compte: { un: '{n} sur {total} contenu prévu.', plusieurs: '{n} sur {total} contenus prévus.' },
-    aucunePublication:
-      "Aucune vidéo BENEX ATHLETIC n'est publiée pour l'instant : chaque contenu renvoie à sa fiche écrite.",
+    aucunePublication: `Aucune vidéo ${MARQUE} n'est publiée pour l'instant : chaque contenu renvoie à sa fiche écrite.`,
     aucunResultat: 'Aucun contenu ne correspond à ces filtres. Essayez un autre mot, ou retirez un filtre.',
     aucunMedia: 'Aucun média publié',
     meta: 'Durée visée : {duree} min · {theme} · {niveau}',
@@ -72,8 +71,7 @@ export const textesVideos: Readonly<Record<Locale, TextesVideos>> = {
   },
   en: {
     metaTitre: 'Video library',
-    description:
-      'The planned BENEX ATHLETIC videos, with their real status: to be made, sample or published. No video is published to date.',
+    description: `The planned ${MARQUE} videos, with their real status: to be made, sample or published. No video is published to date.`,
     kicker: 'Learn · Videos',
     titre: 'Video library',
     lead: 'The planned videos. None has been filmed yet: each entry shows its real status and leads to a written guide.',
@@ -94,15 +92,15 @@ export const textesVideos: Readonly<Record<Locale, TextesVideos>> = {
     },
     niveaux: { debutant: 'Beginner', intermediaire: 'Intermediate', avance: 'Advanced', tous: 'All levels' },
     statuts: {
-      'video-a-produire': 'BENEX ATHLETIC video to be made',
+      'video-a-produire': `${MARQUE} video to be made`,
       exemple: 'Sample',
-      'video-runax': 'BENEX ATHLETIC video',
+      'video-runax': `${MARQUE} video`,
     },
     compte: { un: '{n} of {total} planned item.', plusieurs: '{n} of {total} planned items.' },
-    aucunePublication: 'No BENEX ATHLETIC video is published for now: each item leads to its written guide.',
+    aucunePublication: `No ${MARQUE} video is published for now: each item leads to its written guide.`,
     aucunResultat: 'No item matches these filters. Try another word, or remove a filter.',
     aucunMedia: 'No media published',
     meta: 'Target length: {duree} min · {theme} · {niveau}',
     fiche: 'Read the written guide',
   },
-};
+});

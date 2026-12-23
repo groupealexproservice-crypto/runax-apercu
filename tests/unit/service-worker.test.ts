@@ -10,8 +10,8 @@ import { describe, expect, it, vi } from 'vitest';
  */
 
 const ORIGINE = 'https://runax.example';
-const CACHE = 'runax-statique-v1';
-const FICHIERS_HORS_LIGNE = ['/hors-ligne.html', '/hors-ligne.css', '/marque/runax-logo-officiel.svg'];
+const CACHE = 'runax-statique-v2';
+const FICHIERS_HORS_LIGNE = ['/hors-ligne.html', '/hors-ligne.css'];
 const SOURCE = readFileSync(join(process.cwd(), 'public', 'sw.js'), 'utf8');
 
 type Gestionnaire = (evenement: unknown) => void;
@@ -177,13 +177,13 @@ function navigation(chemin: string): Navigation {
 }
 
 describe('Service worker : installation et activation', () => {
-  it('garde la page hors ligne, sa feuille de style et le logo, sans témoin ni cache HTTP, puis prend la main', async () => {
+  it('garde la page hors ligne et sa feuille de style, sans témoin ni cache HTTP, puis prend la main', async () => {
     const sw = charger();
     await sw.cycle('install');
 
     expect(sw.statique()?.chemins()).toEqual(FICHIERS_HORS_LIGNE);
     const requetes = sw.reseau.appels.filter((appel): appel is Request => appel instanceof Request);
-    expect(requetes).toHaveLength(3);
+    expect(requetes).toHaveLength(FICHIERS_HORS_LIGNE.length);
     for (const requete of requetes) {
       expect(requete.credentials).toBe('omit');
       expect(requete.cache).toBe('reload');
@@ -263,7 +263,7 @@ describe('Service worker : requêtes ignorées', () => {
       new Request(`${ORIGINE}/mon-espace?_rsc=1a2b3`),
       new Request(`${ORIGINE}/api/sante`),
       new Request(`${ORIGINE}/_next/image?url=%2Fphoto.jpg&w=640&q=75`),
-      new Request(`${ORIGINE}/icones/runax-192.png`),
+      new Request(`${ORIGINE}/icones/icone-192.png`),
       new Request(`${ORIGINE}/manifest.webmanifest`),
       new Request(`${ORIGINE}/hors-ligne.css?v=2`),
     ];
@@ -331,7 +331,7 @@ describe('Service worker : fichiers construits de Next.js', () => {
     }
     const gardes = sw.statique()?.chemins() ?? [];
     expect(gardes.filter((chemin) => chemin.startsWith('/_next/static/'))).toEqual(chemins.slice(5));
-    expect(gardes.slice(0, 3)).toEqual(FICHIERS_HORS_LIGNE);
+    expect(gardes.slice(0, FICHIERS_HORS_LIGNE.length)).toEqual(FICHIERS_HORS_LIGNE);
   });
 });
 

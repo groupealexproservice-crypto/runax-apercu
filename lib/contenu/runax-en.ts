@@ -1,10 +1,11 @@
 import { config } from '@/lib/config';
-import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
+import { prixMensuel } from '@/lib/domain/taxes';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import type { ContenuPage } from './types';
 
 /**
- * Pages de la rubrique BENEX ATHLETIC en anglais, et la sortie de groupe à Montréal de la rubrique Communauté : traduction du
- * texte français en vigueur (lib/contenu/runax.ts), section pour section et paragraphe pour paragraphe (vérifié par
+ * Pages de la rubrique de la marque en anglais, et sortie de groupe à Montréal de la rubrique Communauté : traduction
+ * du texte français en vigueur (lib/contenu/runax.ts), section pour section et paragraphe pour paragraphe (vérifié par
  * tests/unit/langues.test.ts). Une modification du texte français se reporte ici dans le même commit. Vocabulaire des
  * pages légales anglaises (« activities », « My space », « Import a run ») ; le prix vient du code, comme dans les
  * conditions.
@@ -24,11 +25,11 @@ export const faqEn: ContenuPage = {
     {
       titre: 'Is the site free?',
       paragraphes: [
-        `Part of the learning content is available without an account. The subscription, CA$${PRIX_ABONNEMENT_HT_CENTS / 100} per month before taxes, is not activated yet: payment is not in service.`,
+        `Part of the learning content is available without an account. Human coaching, at ${prixMensuel('en')} per month before tax, is not on sale yet: payment is not in service.`,
       ],
     },
     {
-      titre: 'Can I use BENEX ATHLETIC on my phone?',
+      titre: `Can I use ${MARQUE} on my phone?`,
       paragraphes: ["The site works in your phone's browser. No app is published on the App Store or on Google Play."],
     },
     {
@@ -56,7 +57,7 @@ export const contactEn: ContenuPage = {
   href: '/contact',
   locale: 'en',
   kicker: 'Contact',
-  titre: 'Write to BENEX ATHLETIC',
+  titre: `Write to ${MARQUE}`,
   lead: 'The contact form is not open yet. In the meantime, here is the contact address.',
   etiquette: { variante: 'neutral', texte: 'Form coming soon' },
   sections: [

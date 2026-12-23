@@ -1,9 +1,12 @@
 import type { Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 
-/** Description du site dans une langue (messages/*.json), reprise dans les métadonnées et les données structurées. */
+/**
+ * Description du site dans une langue (messages/*.json), reprise dans les métadonnées et les données structurées. Lue
+ * par des programmes, elle garde des espaces ordinaires (lib/i18n/typographie.ts).
+ */
 export function descriptionSite(langue: Locale): string {
-  return getT(langue)('meta.defaultDescription');
+  return getT(langue)('meta.defaultDescription').replaceAll('\u00a0', ' ');
 }
 
 /** Description française du site (manifeste de l'application, données structurées en français). */

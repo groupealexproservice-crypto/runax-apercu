@@ -7,6 +7,7 @@ import { PageHero } from '@/components/ui/PageHero';
 import { CONSERVATION } from '@/lib/domain/conservation';
 import { MOT_CONFIRMATION_AVIS, VALIDITE_BROUILLON_JOURS } from '@/lib/domain/avis-incident';
 import { formaterDateHeure } from '@/lib/domain/validation';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { avisRecents, coordonneesResponsable, type ResumeAvis } from '@/lib/serveur/avis-incident';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
@@ -42,7 +43,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   return (
     <>
       <PageHero
-        kicker="Équipe BENEX ATHLETIC"
+        kicker={`Équipe ${MARQUE}`}
         title="Avis d’incident"
         lead="Aviser les personnes touchées par un incident de confidentialité qui présente un risque de préjudice sérieux."
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Avis d’incident' }]}
@@ -78,7 +79,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
           {coordonneesResponsable() === null ? (
             <p className="callout callout--warn" role="note">
               La personne responsable de la protection des renseignements personnels n’est pas désignée
-              (PRIVACY_OFFICER_EMAIL) : l’avis renverra à l’adresse de contact de BENEX ATHLETIC.
+              (PRIVACY_OFFICER_EMAIL) : l’avis renverra à l’adresse de contact de {MARQUE}.
             </p>
           ) : null}
           <h2 className="carte-titre">Avis récents</h2>

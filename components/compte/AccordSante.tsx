@@ -7,6 +7,7 @@ import { donnerAccordSante, retirerAccordSante } from '@/lib/actions/consentemen
 import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { accorder, remplir } from '@/lib/i18n/remplir';
 import { textesConfidentialite } from '@/lib/i18n/textes/confidentialite';
+import { typographierPour } from '@/lib/i18n/typographie';
 
 /**
  * Accord « sante » (fréquence cardiaque des sorties importées) : texte complet, case à cocher, puis retrait possible à
@@ -29,7 +30,7 @@ export function AccordSante({
   const id = useId();
   const langue = useLangue();
   const t = textesConfidentialite[langue].accordSante;
-  const texte = TEXTES_CONSENTEMENT.sante.textes[langue];
+  const texte = typographierPour(langue, TEXTES_CONSENTEMENT.sante.textes[langue]);
   const [etatAccord, actionAccord, accordEnCours] = useActionState(donnerAccordSante, {});
   const [etatRetrait, actionRetrait, retraitEnCours] = useActionState(retirerAccordSante, {});
   const e = etatAccord.erreurs ?? {};

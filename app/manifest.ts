@@ -1,17 +1,18 @@
 import type { MetadataRoute } from 'next';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { DESCRIPTION_SITE } from '@/lib/seo';
 import { COULEUR_BARRE, THEME_PAR_DEFAUT } from '@/lib/theme';
 
 /**
  * Manifeste de l'application installable (A5), servi à /manifest.webmanifest. Les adresses sont relatives : il ne
- * dépend pas du domaine. Les icônes sont produites à partir du logo officiel (`npm run icones`, scripts/marque.mjs).
+ * dépend pas du domaine. Les icônes, provisoires, sont produites par `npm run icones` (scripts/marque.mjs).
  * Aucune publication dans l'App Store ni dans Google Play : l'installation se fait depuis le navigateur.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'BENEX ATHLETIC',
-    short_name: 'BENEX ATHLETIC',
+    name: MARQUE,
+    short_name: MARQUE,
     description: DESCRIPTION_SITE,
     lang: 'fr-CA',
     dir: 'ltr',
@@ -22,9 +23,9 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: COULEUR_BARRE[THEME_PAR_DEFAUT],
     categories: ['sports', 'health', 'education'],
     icons: [
-      { src: '/icones/runax-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: '/icones/runax-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/icones/runax-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/icones/icone-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icones/icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icones/icone-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   };
 }

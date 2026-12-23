@@ -1,5 +1,5 @@
 /**
- * Coaching humain à 35 $ CA par mois : règles du paiement, sans appel réseau.
+ * Paiement du coaching humain (prix : lib/domain/taxes.ts) : règles, sans appel réseau.
  *
  * Tant que STRIPE_PAYMENTS_ENABLED n'est pas true, rien n'est exigé et aucun paiement n'est proposé.
  * S'il est true, les trois clés sont obligatoires : le serveur refuse de démarrer plutôt que d'afficher

@@ -6,6 +6,7 @@
  * ni précision, ni contenu. Elle indique seulement qui a agi, quand, quelle action, et sur quel objet,
  * par identifiant technique.
  */
+import { MARQUE } from '@/lib/ecosysteme/marque';
 
 export type ActionAudit =
   | 'contenu.masquer'
@@ -76,7 +77,7 @@ export function libelleCible(cible: TypeCibleAudit): string {
 }
 
 export function libelleActeur(role: RoleActeur): string {
-  return role === 'administrateur' ? 'Équipe BENEX ATHLETIC' : 'Membre';
+  return role === 'administrateur' ? `Équipe ${MARQUE}` : 'Membre';
 }
 
 /**

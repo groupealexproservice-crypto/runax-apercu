@@ -5,6 +5,7 @@
  * défaut.
  */
 
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { ageRevolu, nomDuPays, paysChoisi, type ConfigurationAges } from './age';
@@ -45,8 +46,8 @@ export const POLITIQUE_VERSION = '2026-12-13';
  * langue de l'interface (mêmes points, dans le même ordre).
  */
 export const POLITIQUE_CHANGEMENTS: Readonly<Record<Locale, readonly string[]>> = {
-  fr: ['Première version publiée de la politique de confidentialité de BENEX ATHLETIC.'],
-  en: ['First published version of the BENEX ATHLETIC privacy policy.'],
+  fr: [`Première version publiée de la politique de confidentialité de ${MARQUE}.`],
+  en: [`First published version of the ${MARQUE} privacy policy.`],
 };
 /**
  * Mot à écrire pour supprimer son compte, dans la langue de la page : le libellé du champ le donne, et l'action vérifie
@@ -58,11 +59,10 @@ export const MOTS_CONFIRMATION_SUPPRESSION: Readonly<Record<Locale, string>> = {
 export const PSEUDO_REGLE = /^[A-Za-z0-9][A-Za-z0-9_-]{2,23}$/;
 
 /**
- * Pseudos réservés : aucun membre ne doit pouvoir laisser croire qu'il parle au nom de BENEX ATHLETIC ou du coach.
- * Liste à compléter au besoin, en minuscules et sans accents.
+ * Pseudos réservés : aucun membre ne doit pouvoir laisser croire qu'il parle au nom du site ou du coach.
+ * Liste à compléter au besoin, en minuscules, sans accents ni tirets : « ben-amor » et « Ben_Amor » sont refusés aussi.
  */
-export const PSEUDOS_RESERVES: ReadonlySet<string> = new Set([
-  'runax',
+const PSEUDOS_RESERVES: ReadonlySet<string> = new Set([
   'alex',
   'alexandre',
   'admin',
@@ -73,9 +73,16 @@ export const PSEUDOS_RESERVES: ReadonlySet<string> = new Set([
   'equipe',
   'moderation',
   'benamor',
-  'ben-amor',
-  'alexandre-ben-amor',
+  'alexandrebenamor',
 ]);
+
+/** Le nom public et le précédent : un pseudo qui contient l'un d'eux passerait pour un compte officiel. */
+const NOMS_DU_SITE: readonly string[] = [MARQUE.split(' ')[0] ?? MARQUE, 'RUNAX'].map((nom) => nom.toLowerCase());
+
+export function estPseudoReserve(pseudo: string): boolean {
+  const compact = normaliserPseudo(pseudo).replace(/[-_]/g, '');
+  return PSEUDOS_RESERVES.has(compact) || NOMS_DU_SITE.some((nom) => compact.includes(nom));
+}
 
 export function normaliserCourriel(brut: string): string {
   return brut.trim().toLowerCase();
@@ -96,7 +103,7 @@ export function validerPseudo(brut: string, langue: Locale = defaultLocale): Res
   if (!PSEUDO_REGLE.test(pseudo)) {
     return echec([{ champ: 'pseudo', message: t('account.errors.usernameFormat') }]);
   }
-  if (PSEUDOS_RESERVES.has(normaliserPseudo(pseudo))) {
+  if (estPseudoReserve(pseudo)) {
     return echec([{ champ: 'pseudo', message: t('account.errors.usernameReserved') }]);
   }
   return reussi(pseudo);

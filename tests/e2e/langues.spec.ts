@@ -14,6 +14,7 @@ import {
   calculerTaxesQuebec,
   formaterMontant,
   formaterTaux,
+  prixMensuel,
 } from '../../lib/domain/taxes';
 import { localePath } from '../../lib/i18n/locales';
 import { pagesTraduites } from '../../lib/i18n/pages';
@@ -387,7 +388,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await expect(page).toHaveTitle('Frequently asked questions · BENEX ATHLETIC');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Frequently asked questions');
     await expect(
-      page.getByText(`The subscription, CA$${PRIX_ABONNEMENT_HT_CENTS / 100} per month before taxes, is not activated`),
+      page.getByText(`Human coaching, at ${prixMensuel('en')} per month before tax, is not on sale yet`),
     ).toBeVisible();
     await expect(page.getByText('No app is published on the App Store or on Google Play.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'French version' })).toHaveAttribute('href', '/faq');
@@ -1547,7 +1548,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Confidentialité et données');
       await expect(
-        page.getByText(/^Accord donné le \d{1,2} [a-zéû]+ \d{4} à \d{2} h \d{2} \(heure de Montréal\)\.$/),
+        page.getByText(/^Accord donné le \d{1,2} [a-zéû]+ \d{4} à \d{2}\sh\s\d{2} \(heure de Montréal\)\.$/),
       ).toBeVisible();
       await expect(
         page
@@ -1555,7 +1556,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
           .getByRole('row')
           .nth(1)
           .getByRole('cell'),
-      ).toHaveText([sante.textes.fr.titre, sante.version, /^\d{1,2} [a-zéû]+ \d{4} à \d{2} h \d{2}$/, 'En cours']);
+      ).toHaveText([sante.textes.fr.titre, sante.version, /^\d{1,2} [a-zéû]+ \d{4} à \d{2}\sh\s\d{2}$/, 'En cours']);
 
       // 6. Retrait en anglais : la date du retrait, en anglais, remplace « Active » ; la case revient.
       await page.goto('/en/mon-espace/confidentialite');

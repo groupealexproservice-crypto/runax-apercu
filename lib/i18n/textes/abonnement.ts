@@ -2,20 +2,19 @@
  * Textes de la page Abonnement, par langue. La version anglaise a le même type que la version française : un texte
  * oublié ne compile pas, et tests/unit/langues.test.ts vérifie qu'aucun n'est vide et que les listes ont la même
  * longueur. Le prix et les taux viennent de lib/domain/taxes.ts, écrits à la manière de chaque langue ; les montants du
- * tableau sont calculés par la page. Traduction à relire par BENEX ATHLETIC avant de publier l'anglais (docs/a-confirmer.md).
+ * tableau sont calculés par la page. Traduction à relire avant de publier l'anglais (docs/a-confirmer.md).
  */
 import type { StatutAbonnement } from '@/lib/domain/paiement';
-import { PRIX_ABONNEMENT_HT_CENTS, TAUX_TPS, TAUX_TVQ, formaterTaux } from '@/lib/domain/taxes';
-import type { Locale } from '@/lib/i18n/locales';
-
-const prix = PRIX_ABONNEMENT_HT_CENTS / 100;
+import { TAUX_TPS, TAUX_TVQ, formaterTaux, prixMensuel } from '@/lib/domain/taxes';
+import { MARQUE } from '@/lib/ecosysteme/marque';
+import { textesParLangue } from '@/lib/i18n/typographie';
 
 const fr = {
   metaTitre: 'Coaching humain',
-  description: `Coaching humain BENEX ATHLETIC : ${prix} $ CA HT par mois, taxes du Québec en sus. Le paiement n'est pas encore activé.`,
-  kicker: 'BENEX ATHLETIC · Coaching humain',
+  description: `Coaching humain ${MARQUE} : ${prixMensuel('fr')} CA par mois, avant taxes. Le paiement n'est pas encore activé.`,
+  kicker: `${MARQUE} · Coaching humain`,
   titre: 'Coaching humain',
-  lead: `Le coaching humain coûte ${prix} $ CA par mois, avant taxes. Le paiement n'est pas encore en service : le site ne prend aucune commande.`,
+  lead: `Le coaching humain coûte ${prixMensuel('fr')} CA par mois, avant taxes. Le paiement n'est pas encore en service : le site ne prend aucune commande.`,
   badge: 'Paiement non activé',
   prix: {
     titre: 'Prix pour le Québec',
@@ -60,10 +59,10 @@ export type TextesAbonnement = typeof fr;
 
 const en: TextesAbonnement = {
   metaTitre: 'Human coaching',
-  description: `BENEX ATHLETIC human coaching at CA$${prix} per month before taxes, Québec taxes extra. Payment is not activated yet.`,
-  kicker: 'BENEX ATHLETIC · Human coaching',
+  description: `${MARQUE} human coaching at ${prixMensuel('en')} per month, before tax. Payment is not activated yet.`,
+  kicker: `${MARQUE} · Human coaching`,
   titre: 'Human coaching',
-  lead: `Human coaching costs CA$${prix} per month, before tax. Payment is not in service yet: the site takes no orders.`,
+  lead: `Human coaching costs ${prixMensuel('en')} per month, before tax. Payment is not in service yet: the site takes no orders.`,
   badge: 'Payment not activated',
   prix: {
     titre: 'Price for Québec',
@@ -104,4 +103,4 @@ const en: TextesAbonnement = {
   },
 };
 
-export const textesAbonnement: Readonly<Record<Locale, TextesAbonnement>> = { fr, en };
+export const textesAbonnement = textesParLangue<TextesAbonnement>({ fr, en });

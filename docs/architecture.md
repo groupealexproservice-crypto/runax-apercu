@@ -300,11 +300,11 @@ données fictives ; la CI le lance à chaque envoi.
 ## Application installable (A5)
 
 Le site s'installe depuis le navigateur. `app/manifest.ts` sert le manifeste (`/manifest.webmanifest`, adresses
-relatives) ; les icônes viennent du logo officiel (`npm run icones`). En production, `components/layout/ServiceWorker.tsx`
+relatives) ; les icônes, provisoires, viennent de `npm run icones`. En production, `components/layout/ServiceWorker.tsx`
 enregistre `public/sw.js`, sauf si `RUNAX_PWA_DESACTIVEE=true` : il le retire alors, avec ses caches.
 
 Le service worker laisse toutes les navigations au réseau et affiche `public/hors-ligne.html` si le réseau manque. Il
-ne garde que cette page, sa feuille de style, le logo et les fichiers construits (`/_next/static/`, 150 au plus).
+ne garde que cette page, sa feuille de style et les fichiers construits (`/_next/static/`, 150 au plus).
 Aucune page, aucune donnée de compte et aucune réponse d'API n'est gardée. Règles, mises à jour et essais :
 `docs/application-installable.md`.
 

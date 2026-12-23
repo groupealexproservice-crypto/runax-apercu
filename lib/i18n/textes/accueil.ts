@@ -1,17 +1,15 @@
 /**
  * Textes de la page d'accueil, par langue. La version anglaise a le même type que la version française : un texte
  * oublié ne compile pas, et tests/unit/langues.test.ts vérifie qu'aucun n'est vide et que les listes ont la même
- * longueur. Traduction à relire par BENEX ATHLETIC avant de publier l'anglais (docs/a-confirmer.md).
+ * longueur. Traduction à relire avant de publier l'anglais (docs/a-confirmer.md).
  */
-import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
-import type { Locale } from '@/lib/i18n/locales';
-
-/** Prix hors taxes du coaching : 35. Une seule source, lib/domain/taxes.ts. */
-const prix = PRIX_ABONNEMENT_HT_CENTS / 100;
+import { prixMensuel } from '@/lib/domain/taxes';
+import { MARQUE } from '@/lib/ecosysteme/marque';
+import { textesParLangue } from '@/lib/i18n/typographie';
 
 const fr = {
   lead: "Un coaching humain et personnalisé en course à pied, avec des cours, des outils et un journal d'entraînement. Ce qui est prêt est indiqué. Ce qui ne l'est pas aussi.",
-  prix: `Coaching humain : ${prix} $ CA par mois, avant taxes.`,
+  prix: `Coaching humain : ${prixMensuel('fr')} CA par mois, avant taxes.`,
   paiementCoupe: "Le paiement n'est pas encore activé : le site ne prend aucune commande.",
   voirCoaching: 'Voir le coaching',
   commencer: 'Commencer par les cours',
@@ -87,7 +85,7 @@ const fr = {
     ],
     preparation: 'En préparation',
     enPreparation: [
-      "Vidéos BENEX ATHLETIC : à produire, aucune n'est publiée",
+      `Vidéos ${MARQUE} : à produire, aucune n'est publiée`,
       'Comptes membres et profils : en aperçu, pas encore ouverts au public',
       'Partage de sorties et communauté : en aperçu, pas encore ouverts au public',
       'Coaching humain, journal et suivi avec un coach : en aperçu, paiement non activé',
@@ -134,7 +132,7 @@ export type TextesAccueil = typeof fr;
 
 const en: TextesAccueil = {
   lead: "Personal, human running coaching, with lessons, tools and a training log. What's ready is labelled. So is what isn't.",
-  prix: `Human coaching: CA$${prix} per month, before tax.`,
+  prix: `Human coaching: ${prixMensuel('en')} per month, before tax.`,
   paiementCoupe: 'Payment is not enabled yet: the site takes no orders.',
   voirCoaching: 'See the coaching',
   commencer: 'Start with the lessons',
@@ -194,7 +192,7 @@ const en: TextesAccueil = {
     ],
     preparation: 'In preparation',
     enPreparation: [
-      'BENEX ATHLETIC videos: to be produced, none published yet',
+      `${MARQUE} videos: to be produced, none published yet`,
       'Member accounts and profiles: in preview, not yet open to the public',
       'Run sharing and community: in preview, not yet open to the public',
       'Human coaching, training log and follow-up with a coach: in preview, payment not enabled',
@@ -237,4 +235,4 @@ const en: TextesAccueil = {
   },
 };
 
-export const textesAccueil: Record<Locale, TextesAccueil> = { fr, en };
+export const textesAccueil = textesParLangue<TextesAccueil>({ fr, en });

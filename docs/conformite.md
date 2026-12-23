@@ -217,7 +217,7 @@ décider » ou « à construire », et chaque point de droit porte une « Note p
   JavaScript, il reste masqué : le choix ne pourrait pas être gardé, et aucun témoin facultatif n'est installé
   (`docs/decisions.md`, « Bandeau de témoins dès la lecture de la page »).
 - Aucun outil de mesure d'audience ni de publicité n'est installé dans l'application. Tout outil futur ne se chargera qu'après accord de la personne.
-- Application installable (A5) : le service worker garde dans le navigateur la page hors ligne, sa feuille de style, le logo et les fichiers techniques du site (scripts, styles, polices), identiques pour tous et sans identifiant. Aucune page, aucune donnée de compte. Nous les traitons comme strictement nécessaires, sans consentement préalable ; **à confirmer par le juriste** (`docs/a-confirmer.md`). Détails : `docs/application-installable.md`.
+- Application installable (A5) : le service worker garde dans le navigateur la page hors ligne, sa feuille de style et les fichiers techniques du site (scripts, styles, polices), identiques pour tous et sans identifiant. Aucune page, aucune donnée de compte. Nous les traitons comme strictement nécessaires, sans consentement préalable ; **à confirmer par le juriste** (`docs/a-confirmer.md`). Détails : `docs/application-installable.md`.
 
 ## Mots de passe et connexion
 
@@ -280,8 +280,9 @@ décider » ou « à construire », et chaque point de droit porte une « Note p
 
 ## Marque et contenus
 
-- Le logo officiel est vérifié par empreinte SHA-256 (`npm run verif`). Le même script bloque les termes interdits par le brief, par exemple « fondateur » (`scripts/verif-marque.mjs`).
-- `public/` ne contient que des fichiers approuvés : le logo officiel, les icônes de l'application produites à partir de ce logo, la page hors ligne et le service worker. La liste est fermée et vérifiée par `npm run verif` (`scripts/marque.mjs`). Aucune photo de RUNAX, de membre ou de tiers n'est ajoutée.
+- Le nom public et le prix ne sont écrits qu'à un endroit chacun (`lib/ecosysteme/marque.ts`, `lib/domain/taxes.ts`) ; un test refuse toute copie (`tests/unit/nom-et-prix.test.ts`). `npm run verif` bloque les termes interdits par le brief, par exemple « fondateur » (`scripts/verif-marque.mjs`).
+- Aucun membre ne peut prendre un pseudo qui contient le nom du site, l'actuel ou le précédent, ni celui du coach (`lib/domain/comptes.ts`).
+- `public/` ne contient que des fichiers approuvés : les icônes de l'application, la page hors ligne et le service worker. La liste est fermée et vérifiée par `npm run verif` (`scripts/marque.mjs`). Aucune photo de RUNAX, de membre ou de tiers n'est ajoutée.
 - Les crédits et licences sont listés sur `/legal/licences`.
 - Les 9 fiches de la vidéothèque sont au statut « vidéo à produire » (`lib/contenu/videos.ts`) : aucune vidéo RUNAX n'est publiée.
 - Les comptes de test utilisent le domaine réservé `@example.test` et sont identifiables comme tels.

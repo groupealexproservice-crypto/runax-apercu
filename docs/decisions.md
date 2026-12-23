@@ -687,7 +687,7 @@ possible. Les deux sont construits ; la suspension d'un compte reste une décisi
   connectée, les liens de droite sortaient de la marge de 33 à 40 px, même à 1920 px. Garder la navigation visible
   vaut mieux que la cacher plus tôt derrière le bouton du menu.
 - **Remplacé le 22 décembre 2026** : avec le nom BENEX ATHLETIC et les entrées de la version réunie, la barre ne tient
-  plus à ces largeurs. Le menu passe derrière son bouton sous 1240 px en visiteur et jusqu'à 1320 px en étant connecté ;
+  plus à ces largeurs. Le menu passe derrière son bouton sous 1240 px en visiteur et sous 1360 px en étant connecté ;
   l'entrée « Coaching » quitte la barre, où le bouton voisin mène à la même page, et reste dans le menu du téléphone.
   Mesuré à chaque parcours par `tests/e2e/entete.spec.ts` (« Réunion des deux versions »).
 
@@ -2577,7 +2577,8 @@ ni axe, ni Lighthouse.
 - **Limites** : le texte agrandi par le téléphone (réglage du système, 200 %) reste à essayer sur un vrai appareil
   (`docs/liste-controle-manuelle.md`). Les textes courts de l'interface (menus, formulaires, messages) gardent des
   espaces ordinaires : sur 34 pages françaises, deux lignes commencent encore par un signe à 320 et 360 px, aucune à
-  partir de 390 px, et aucun titre.
+  partir de 390 px, et aucun titre. **Corrigé le 23 décembre 2026** : ces textes portent maintenant des espaces
+  insécables (« Nom, prix et icônes à un seul endroit »).
 - **Retour arrière** : annuler le commit suffit. Aucune donnée, aucune migration, aucune dépendance ne change.
 
 ## Deux versions de la plateforme (22 décembre 2026)
@@ -2677,3 +2678,46 @@ ni axe, ni Lighthouse.
 - **Suite** : ce qui reste à aligner est dans `docs/plan-de-fusion.md`, section 4.
 - **Retour arrière** : la version d'avant la réunion reste au commit `b79d1e0`. Une base passée aux migrations 0009 à
   0018 demande la sauvegarde prise avant pour revenir.
+
+## Nom, prix et icônes à un seul endroit (23 décembre 2026)
+
+Suite de la réunion des deux versions : le nom BENEX ATHLETIC était recopié dans 199 textes et le prix dans une dizaine
+de phrases, et l'application installée montrait encore le symbole RUNAX.
+
+### Choix
+
+- **Nom** : il n'est écrit que dans `lib/ecosysteme/marque.ts`. Les textes le lisent là ; les messages d'interface
+  (`messages/*.json`) portent la marque `{marque}`, remplie au chargement. La page hors ligne, fichier statique, le
+  répète : un test compare les deux.
+- **Une constante, pas une variable d'environnement** : les textes d'accord contiennent le nom, et chaque accord
+  enregistré renvoie à une version précise de son texte. Un nom changé par un réglage changerait ce que les personnes
+  ont accepté sans que la version le dise.
+- **Prix** : 35 $ n'est écrit que dans `lib/domain/taxes.ts` ; toutes les phrases passent par `prixMensuel`, qui suit la
+  langue (« 35 $ », “CA$35”). Les pages disent « coaching humain » et non plus « abonnement » pour ce prix.
+- **Icônes provisoires** : aucun logo n'est fourni pour le nouveau nom. Les icônes portent ses initiales, tracées
+  d'après la police des titres (Barlow Condensed, licence SIL OFL), blanches sur graphite, avec le trait orange de la
+  charte. C'est une solution d'attente, pas un logo : la page Licences le dit.
+- **Logo RUNAX** : il n'est plus servi au public ni gardé par le service worker. Le fichier reste dans
+  `docs/archives/runax-logo-officiel.svg` (SHA-256 `b039b1132ffd9dc38e2afbf73b2b5ec1c94ebd87a5f2919ccb18132fbe80e884`).
+  Le composant qui l'affichait n'était utilisé nulle part : il est retiré.
+- **Pseudos réservés** : un membre pouvait s'appeler « benex-athletic ». Aucun pseudo ne peut plus contenir le nom du
+  site, l'actuel ou le précédent, même coupé par des tirets ; « ben_amor » est refusé comme « ben-amor ».
+- **Espaces insécables** : tous les textes français de l'interface en portent maintenant avant les signes doubles
+  (deux-points, point-virgule, interrogation, exclamation) et entre un nombre et son unité, comme les pages de contenu.
+  Une ligne ne commence plus par un signe, même à 320 px.
+- **Inchangé** : les noms techniques (`RUNAX_*`, `runax-*`, `runax:*`, `RUNAXSV1`) et le nom RUNAX dans les décisions
+  passées.
+
+### Corrigé en chemin
+
+- **En-tête** : sur la machine de GitHub, où les lettres sont un peu plus larges, le bouton du menu dépassait la marge
+  de 3 px à 521 px de large, en anglais. La mesure à chaque largeur a montré trois autres passages trop justes, dont 3
+  px de libre à 1280 px en français. Les seuils ont été déplacés (560, 1320, 1360 et 1480 px) et l'écart entre les
+  entrées du menu réduit de 2 px ; il reste au moins 19 px partout, et le parcours en exige 12.
+- La page Licences disait que le logo était « un fichier fourni, utilisé sans modification » : c'était vrai de RUNAX,
+  pas de BENEX ATHLETIC.
+
+### Contrôle
+
+- `tests/unit/nom-et-prix.test.ts` relit tout le code du site : un nom ou un prix recopié fait échouer la série.
+- Le service worker passe en version 2 : à la prochaine visite, l'ancien logo quitte les appareils.

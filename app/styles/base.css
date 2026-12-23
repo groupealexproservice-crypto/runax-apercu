@@ -1,4 +1,4 @@
-/* BENEX ATHLETIC — jetons et base. Une seule source de vérité pour couleurs, typographies, espacements et durées. */
+/* Jetons et base. Une seule source de vérité pour couleurs, typographies, espacements et durées. */
 /*
  * Deux thèmes, mêmes jetons. Le sombre est celui de la maquette validée : ses valeurs sont dans :root. Le clair les
  * remplace avec <html data-theme="clair">. Le thème de départ se règle à un seul endroit : lib/theme.ts. Une feuille de

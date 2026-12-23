@@ -6,6 +6,7 @@ import { ChampCase, MessageForm } from '@/components/ui/Champs';
 import { repondreProposition } from '@/lib/actions/coaching';
 import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { textesCoaching } from '@/lib/i18n/textes/coaching';
+import { typographierPour } from '@/lib/i18n/typographie';
 
 /**
  * Acceptation d'une proposition de coaching : l'avertissement de responsabilité est affiché dans la langue de la page,
@@ -17,7 +18,7 @@ export function AcceptationCoaching({ affectationId }: { affectationId: string }
   const id = useId();
   const langue = useLangue();
   const t = textesCoaching[langue];
-  const avertissement = TEXTES_CONSENTEMENT['avertissement-coaching'].textes[langue];
+  const avertissement = typographierPour(langue, TEXTES_CONSENTEMENT['avertissement-coaching'].textes[langue]);
   const e = etat.erreurs ?? {};
 
   return (

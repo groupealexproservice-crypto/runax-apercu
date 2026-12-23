@@ -304,7 +304,7 @@ test('une sortie se partage avec consentement, la communauté réagit, l’admin
     // Le délai est donné à l'heure près, avec son fuseau : un jour seul pourrait en promettre davantage.
     await expect(
       decision.getByText(
-        /^Vous pouvez contester cette décision jusqu’au \d{1,2} [a-zéû]+ \d{4} à \d{2} h \d{2} \(heure de Montréal\)\.$/,
+        /^Vous pouvez contester cette décision jusqu’au \d{1,2} [a-zéû]+ \d{4} à \d{2}\sh\s\d{2} \(heure de Montréal\)\.$/,
       ),
     ).toBeVisible();
     expect(await membreSession.page.innerText('body')).not.toContain(autre.pseudo);

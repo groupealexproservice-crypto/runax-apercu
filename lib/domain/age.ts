@@ -1,7 +1,7 @@
 /**
  * Âge minimal pour créer un compte, selon le pays ou la région de résidence (conformité, C1).
  *
- * BENEX ATHLETIC ne prévoit pas d'accord parental : une personne plus jeune que l'âge fixé pour son pays ne peut pas créer de
+ * Le site ne prévoit pas d'accord parental : une personne plus jeune que l'âge fixé pour son pays ne peut pas créer de
  * compte. L'inscription demande le pays et la date de naissance sans annoncer l'âge exigé (filtre d'âge neutre) ; la
  * date sert seulement au calcul et n'est jamais conservée : le compte garde le pays et l'âge minimal appliqué. L'article 8 du RGPD laisse chaque État choisir cet âge entre 13 et 16 ans ; la Loi 25 exige l'accord d'un
  * parent avant 14 ans au Québec. Les valeurs ci-dessous sont des valeurs par défaut **à faire confirmer par le

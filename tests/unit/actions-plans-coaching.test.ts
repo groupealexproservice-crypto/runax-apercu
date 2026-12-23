@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ParametresPlan } from '@/lib/domain/plan';
 import type { Locale } from '@/lib/i18n/locales';
+import { typographier } from '@/lib/i18n/typographie';
 
 /**
  * Actions de « Mes plans » et de « Mon coaching » (Mon espace, quatrième partie) : chaque réponse et chaque retour
@@ -290,7 +291,7 @@ describe('séances à répétitions d’un plan et écart d’allure, dans la la
         'Cette séance est introuvable.',
         'Indiquez un temps par répétition, séparés par des virgules.',
         'Chaque temps doit être en m:ss ou h:mm:ss.',
-        'répétition 1 : 4:50 /km, écart -10 s/km · répétition 2 : 5:05 /km, écart +5 s/km',
+        typographier('répétition 1 : 4:50 /km, écart -10 s/km · répétition 2 : 5:05 /km, écart +5 s/km'),
       ],
       [
         'en',

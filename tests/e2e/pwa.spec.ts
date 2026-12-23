@@ -13,8 +13,8 @@ import { refuserTemoins, verifierAccessibilite } from './controles';
 
 const PERMISSIONS_ATTENDUES =
   'camera=(), microphone=(), geolocation=(self), payment=(), usb=(), screen-wake-lock=(self), interest-cohort=()';
-const FICHIERS_HORS_LIGNE = ['/hors-ligne.html', '/hors-ligne.css', '/marque/runax-logo-officiel.svg'];
-const CACHE = 'runax-statique-v1';
+const FICHIERS_HORS_LIGNE = ['/hors-ligne.html', '/hors-ligne.css'];
+const CACHE = 'runax-statique-v2';
 
 interface Session {
   contexte: BrowserContext;

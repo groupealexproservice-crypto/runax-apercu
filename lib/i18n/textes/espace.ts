@@ -6,8 +6,9 @@
  * (profil, connexions, sécurité du compte), confidentialite.ts, mes-plans.ts, coaching.ts, moderation.ts,
  * espace-coach.ts, seances.ts et suivi.ts. Traduction à relire (docs/a-confirmer.md, point 7).
  */
-import type { Locale } from '@/lib/i18n/locales';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import type { Formes } from '@/lib/i18n/remplir';
+import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesEspace {
   menu: {
@@ -200,9 +201,9 @@ const fr: TextesEspace = {
     confirmerSuite: 'pour partager vos sorties et commenter dans la communauté : ouvrez le lien reçu à l’inscription.',
     nouveauLien: 'Recevoir un nouveau lien',
     masques: { un: 'Un de vos contenus est masqué', plusieurs: '{n} de vos contenus sont masqués' },
-    parEquipe: 'par l’équipe BENEX ATHLETIC.',
+    parEquipe: `par l’équipe ${MARQUE}.`,
     mesures: { un: 'Une mesure s’applique à votre profil', plusieurs: '{n} mesures s’appliquent à votre profil' },
-    parDecision: 'par décision de l’équipe BENEX ATHLETIC.',
+    parDecision: `par décision de l’équipe ${MARQUE}.`,
     lireDecisions: { un: 'Lire la décision et la contester', plusieurs: 'Lire les décisions et les contester' },
     sorties: 'Sorties au journal',
     partagees: '{n} partagée(s) avec les membres',
@@ -318,8 +319,7 @@ const fr: TextesEspace = {
       'La fréquence cardiaque est une donnée de santé : elle n’est visible que par vous, même si la sortie est partagée. Elle est gardée selon votre accord, que vous pouvez retirer dans <lien>Confidentialité et données</lien>.',
     ressenti: 'Ressenti',
     notes: 'Notes',
-    masquee:
-      'Cette sortie a été masquée par l’équipe BENEX ATHLETIC et n’est plus visible des autres membres. Elle reste dans votre journal.',
+    masquee: `Cette sortie a été masquée par l’équipe ${MARQUE} et n’est plus visible des autres membres. Elle reste dans votre journal.`,
     lireDecision: 'Lire la décision et la contester',
     partage: 'Partage avec la communauté',
     partageeDepuis: 'Partagée avec les membres connectés depuis le {date}.',
@@ -381,9 +381,9 @@ const en: TextesEspace = {
     confirmerSuite: 'to share your runs and comment in the community: open the link you received when you signed up.',
     nouveauLien: 'Get a new link',
     masques: { un: 'One of your items is hidden', plusieurs: '{n} of your items are hidden' },
-    parEquipe: 'by the BENEX ATHLETIC team.',
+    parEquipe: `by the ${MARQUE} team.`,
     mesures: { un: 'A measure applies to your profile', plusieurs: '{n} measures apply to your profile' },
-    parDecision: 'following a decision by the BENEX ATHLETIC team.',
+    parDecision: `following a decision by the ${MARQUE} team.`,
     lireDecisions: { un: 'Read the decision and appeal it', plusieurs: 'Read the decisions and appeal them' },
     sorties: 'Runs in your log',
     partagees: '{n} shared with members',
@@ -499,8 +499,7 @@ const en: TextesEspace = {
       'Heart rate is health data: only you can see it, even if the run is shared. It is kept according to your consent, which you can withdraw in <lien>Privacy and data</lien>.',
     ressenti: 'How it felt',
     notes: 'Notes',
-    masquee:
-      'This run was hidden by the BENEX ATHLETIC team and is no longer visible to other members. It stays in your log.',
+    masquee: `This run was hidden by the ${MARQUE} team and is no longer visible to other members. It stays in your log.`,
     lireDecision: 'Read the decision and appeal it',
     partage: 'Sharing with the community',
     partageeDepuis: 'Shared with signed-in members since {date}.',
@@ -530,4 +529,4 @@ const en: TextesEspace = {
   },
 };
 
-export const textesEspace: Record<Locale, TextesEspace> = { fr, en };
+export const textesEspace = textesParLangue<TextesEspace>({ fr, en });

@@ -8,6 +8,7 @@ import { signalementsPourEquipe } from '@/lib/serveur/communaute';
 import { actionDeciderSocial } from '@/lib/actions/social';
 import { signalementsSocialOuverts } from '@/lib/serveur/social';
 import { formaterJour } from '@/lib/domain/validation';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -48,7 +49,7 @@ export default async function Page() {
   return (
     <>
       <PageHero
-        kicker="Équipe BENEX ATHLETIC"
+        kicker={`Équipe ${MARQUE}`}
         title="Signalements"
         lead={`${ouverts} signalement${ouverts > 1 ? 's' : ''} ouvert${ouverts > 1 ? 's' : ''}. Lisez le contenu avant de décider.`}
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Signalements' }]}

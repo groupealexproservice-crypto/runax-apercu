@@ -4,6 +4,7 @@
  * SHA-1 et 6 chiffres : c'est ce que lisent les applications d'authentification courantes.
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const PERIODE_S = 30;
@@ -69,8 +70,8 @@ export function totpValide(secret: string, code: string, instant: Date): boolean
 }
 
 export function uriTotp(secret: string, courriel: string): string {
-  const libelle = encodeURIComponent(`BENEX ATHLETIC:${courriel}`);
-  const emetteur = encodeURIComponent('BENEX ATHLETIC');
+  const libelle = encodeURIComponent(`${MARQUE}:${courriel}`);
+  const emetteur = encodeURIComponent(MARQUE);
   return `otpauth://totp/${libelle}?secret=${secret}&issuer=${emetteur}&algorithm=SHA1&digits=6&period=30`;
 }
 

@@ -5,7 +5,7 @@
  * - Écritures atomiques : fichier « .partiel » puis renommage ; droits 0600 ; dossier en 0700.
  * - Rotation, après une sauvegarde réussie seulement : les sauvegardes de plus de 30 jours sont retirées, sauf les
  *   7 plus récentes, gardées quel que soit leur âge (si les sauvegardes s'arrêtent, les dernières ne disparaissent
- *   pas). Seuls les fichiers qui portent un nom de sauvegarde BENEX ATHLETIC sont touchés.
+ *   pas). Seuls les fichiers qui portent un nom de sauvegarde du site sont touchés.
  * - etat.json garde la dernière tentative (réussie ou en échec), pour le contrôle et l'alerte.
  */
 import { randomBytes } from 'node:crypto';

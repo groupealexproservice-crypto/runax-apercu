@@ -41,6 +41,11 @@ export function formaterMontant(cents: number, langue: Locale = 'fr'): string {
   return `${signe}${groupes},${reste} $`;
 }
 
+/** Prix mensuel annoncé dans une phrase, sans les cents s'il est rond : « 35 $ » en français, « CA$35 » en anglais. */
+export function prixMensuel(langue: Locale, cents: number = PRIX_ABONNEMENT_HT_CENTS): string {
+  return formaterMontant(cents, langue).replace(/[,.]00(?=\u00a0|$)/, '');
+}
+
 /** Taux en pourcentage : « 9,975 % » en français (espace insécable, comme les montants), « 9.975% » en anglais. */
 export function formaterTaux(taux: number, langue: Locale = 'fr'): string {
   const pourcent = String(Math.round(taux * 100_000) / 1000);

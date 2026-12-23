@@ -2,11 +2,26 @@
 // (scripts/chargeur-ts.mjs) et parcours navigateur, qui importent des modules du domaine.
 import fr from '@/messages/fr.json' with { type: 'json' };
 import en from '@/messages/en.json' with { type: 'json' };
+import { prixMensuel } from '@/lib/domain/taxes';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import type { Locale } from './locales';
+import { remplir } from './remplir';
+import { typographier } from './typographie';
 
 export type Messages = typeof fr;
 
-const dictionaries: Record<Locale, Messages> = { fr, en: en as Messages };
+/** Remplit partout « {marque} » et « {prix} » : le nom et le prix ne s'écrivent que dans le code qui les définit. */
+function completer<T>(valeur: T, marques: Readonly<Record<string, string>>): T {
+  if (typeof valeur === 'string') return remplir(valeur, marques) as T;
+  return Object.fromEntries(
+    Object.entries(valeur as Record<string, unknown>).map(([cle, element]) => [cle, completer(element, marques)]),
+  ) as T;
+}
+
+const dictionaries: Record<Locale, Messages> = {
+  fr: typographier(completer(fr, { marque: MARQUE, prix: prixMensuel('fr') })),
+  en: completer(en as Messages, { marque: MARQUE, prix: prixMensuel('en') }),
+};
 
 type Join<K, P> = K extends string ? (P extends string ? `${K}.${P}` : never) : never;
 type Paths<T> = T extends string
@@ -30,8 +45,8 @@ function lookup(dict: Messages, key: string): string | undefined {
 export function getT(locale: Locale) {
   const dict = dictionaries[locale];
   return (key: MessageKey, vars?: Record<string, string | number>): string => {
-    const raw = lookup(dict, key) ?? lookup(fr, key) ?? key;
-    return vars ? raw.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? `{${name}}`)) : raw;
+    const raw = lookup(dict, key) ?? lookup(dictionaries.fr, key) ?? key;
+    return vars ? remplir(raw, vars) : raw;
   };
 }
 

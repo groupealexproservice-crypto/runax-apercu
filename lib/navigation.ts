@@ -4,6 +4,7 @@
  */
 // Chemin relatif : ce module est aussi chargé par les tests navigateur (tests/e2e), sans l'alias « @/ ».
 import { defaultLocale, type Locale } from './i18n/locales';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 
 export type SiteSection = 'accueil' | 'apprendre' | 'entrainement' | 'sante' | 'communaute' | 'runax' | 'legal';
 
@@ -27,7 +28,7 @@ export const sectionTitles: Record<SiteSection, string> = {
   entrainement: "S'entraîner",
   sante: 'Santé du coureur',
   communaute: 'Communauté',
-  runax: 'BENEX ATHLETIC',
+  runax: MARQUE,
   legal: 'Légal',
 };
 

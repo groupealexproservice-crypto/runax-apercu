@@ -8,6 +8,7 @@ import { config } from '@/lib/config';
 import { LANGUES_AVIS, VALIDITE_BROUILLON_JOURS, type LangueAvis } from '@/lib/domain/avis-incident';
 import { CONSERVATION } from '@/lib/domain/conservation';
 import { formaterDateHeure } from '@/lib/domain/validation';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { avisPourEquipe, coordonneesResponsable, PSEUDOS_AFFICHES } from '@/lib/serveur/avis-incident';
 import { composerCourriel } from '@/lib/serveur/courriel/gabarits';
 import type { StatutCourriel } from '@/lib/serveur/modele';
@@ -75,7 +76,7 @@ export default async function Page({
   return (
     <>
       <PageHero
-        kicker="Équipe BENEX ATHLETIC"
+        kicker={`Équipe ${MARQUE}`}
         title={envoye ? 'Avis envoyé' : 'Relire l’avis'}
         lead={
           envoye
@@ -157,7 +158,7 @@ export default async function Page({
           {responsable === null ? (
             <p className="callout callout--warn" role="note">
               La personne responsable de la protection des renseignements personnels n’est pas désignée
-              (PRIVACY_OFFICER_EMAIL) : l’avis renvoie à l’adresse de contact de BENEX ATHLETIC.
+              (PRIVACY_OFFICER_EMAIL) : l’avis renvoie à l’adresse de contact de {MARQUE}.
             </p>
           ) : null}
           {apercus.map((apercu) => (

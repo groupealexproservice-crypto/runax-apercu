@@ -53,8 +53,8 @@ async function empreinteSha256(octets: Uint8Array): Promise<string> {
 }
 
 /*
- * Réglages GPS (choix exprès et zones de confidentialité) : gardés dans ce navigateur seulement, jamais envoyés à
- * BENEX ATHLETIC (lib/domain/confidentialite-gps.ts). Même mécanisme que le bandeau de témoins.
+ * Réglages GPS (choix exprès et zones de confidentialité) : gardés dans ce navigateur seulement, jamais envoyés au
+ * site (lib/domain/confidentialite-gps.ts). Même mécanisme que le bandeau de témoins.
  */
 const CHANGEMENT = 'runax:confidentialite-gps';
 /** Réglages valables pour cette page seulement, quand le navigateur refuse d'écrire (navigation privée, blocage). */

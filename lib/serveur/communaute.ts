@@ -30,6 +30,7 @@ import {
   type RegleCommunaute,
 } from '@/lib/domain/moderation';
 import { indicateurs } from '@/lib/domain/sorties';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { noterEvenement } from './audit';
 import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
@@ -399,16 +400,16 @@ function cibleEquipe(contexte: ContexteEquipe, vue: Vue, g: SignalementStocke): 
   return {
     type: 'commentaire',
     disponible: true,
-    titre: `Commentaire sur « ${s.titre} »`,
+    titre: `Commentaire sur «\u00a0${s.titre}\u00a0»`,
     detail: c.texte,
     ...auteurEquipe(contexte, c.auteurId),
     masquee: c.masque,
   };
 }
 
-/** Signalements pour l'équipe BENEX ATHLETIC : les ouverts d'abord, puis les plus récents. */
+/** Signalements pour l'équipe : les ouverts d'abord, puis les plus récents. */
 export async function signalementsPourEquipe(vue: Vue, options?: OptionsStockage): Promise<SignalementEquipe[]> {
-  if (!vue.estAdmin) throw new ErreurMetier('Accès réservé à l’équipe BENEX ATHLETIC.');
+  if (!vue.estAdmin) throw new ErreurMetier(`Accès réservé à l’équipe ${MARQUE}.`);
   return stockageDe(options).lire(async (d) => {
     const signalements = await d.signalements.tous();
     const sortieIds = signalements.flatMap((g) => {
@@ -469,7 +470,7 @@ export async function traiterSignalement(
   motifs: MotifsRetrait = {},
   options?: OptionsStockage,
 ): Promise<void> {
-  if (!vue.estAdmin || vue.usagerId === null) throw new ErreurMetier('Accès réservé à l’équipe BENEX ATHLETIC.');
+  if (!vue.estAdmin || vue.usagerId === null) throw new ErreurMetier(`Accès réservé à l’équipe ${MARQUE}.`);
   const acteurId = vue.usagerId;
   const raisons = decision === 'masquer' ? validerDecision(motifs.regle ?? '', motifs.explication ?? '') : null;
   if (raisons && !raisons.ok) throw new ErreurMetier(raisons.erreurs[0]?.message ?? 'Décision incomplète.');

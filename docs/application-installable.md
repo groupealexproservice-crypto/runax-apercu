@@ -1,6 +1,6 @@
 # Application installable et page hors ligne (A5)
 
-RUNAX peut s'installer depuis le navigateur, comme une application : icône sur l'écran d'accueil, ouverture en plein
+Le site peut s'installer depuis le navigateur, comme une application : icône sur l'écran d'accueil, ouverture en plein
 écran, page hors ligne quand la connexion manque. **Aucune application n'est publiée dans l'App Store ni dans Google
 Play**, et le prototype Capacitor reste à l'arrêt tant qu'il n'est pas autorisé.
 
@@ -10,20 +10,26 @@ en arrière-plan. Hors ligne, on ne peut donc rien consulter : seule la page hor
 
 ## Fichiers
 
-| Fichier                                            | Rôle                                                                                                     |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `app/manifest.ts`                                  | Manifeste servi à `/manifest.webmanifest` : nom RUNAX, adresses relatives (aucun domaine figé), couleurs |
-| `public/icones/runax-192.png`, `runax-512.png`     | Icônes arrondies, symbole du logo officiel sur fond graphite                                             |
-| `public/icones/runax-maskable-512.png`             | Icône adaptable (« maskable ») : fond plein, symbole dans la zone sûre, pour Android                     |
-| `app/apple-icon.png`                               | Icône de l'écran d'accueil sur iPhone et iPad (180 px)                                                   |
-| `public/sw.js`                                     | Service worker : règles de cache ci-dessous                                                              |
-| `public/hors-ligne.html`, `public/hors-ligne.css`  | Page hors ligne statique, en français avec un paragraphe en anglais ; ni script, ni style en ligne       |
-| `components/layout/ServiceWorker.tsx`              | Enregistre le service worker en production, ou le retire si l'interrupteur de secours est activé         |
-| `scripts/marque.mjs`, `scripts/generer-icones.mjs` | Liste des icônes et des fichiers publics permis ; production des icônes (`npm run icones`)               |
+| Fichier                                            | Rôle                                                                                                      |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `app/manifest.ts`                                  | Manifeste servi à `/manifest.webmanifest` : nom public, adresses relatives (aucun domaine figé), couleurs |
+| `app/icon.svg`                                     | Icône du site, dans l'onglet du navigateur                                                                |
+| `public/icones/icone-192.png`, `icone-512.png`     | Icônes arrondies : initiales et trait orange sur fond graphite                                            |
+| `public/icones/icone-maskable-512.png`             | Icône adaptable (« maskable ») : fond plein, symbole dans la zone sûre, pour Android                      |
+| `app/apple-icon.png`                               | Icône de l'écran d'accueil sur iPhone et iPad (180 px)                                                    |
+| `public/sw.js`                                     | Service worker : règles de cache ci-dessous                                                               |
+| `public/hors-ligne.html`, `public/hors-ligne.css`  | Page hors ligne statique, en français avec un paragraphe en anglais ; ni script, ni style en ligne        |
+| `components/layout/ServiceWorker.tsx`              | Enregistre le service worker en production, ou le retire si l'interrupteur de secours est activé          |
+| `scripts/marque.mjs`, `scripts/generer-icones.mjs` | Liste des icônes et des fichiers publics permis ; production des icônes (`npm run icones`)                |
 
-Les icônes sont produites à partir du logo officiel (`public/marque/runax-logo-officiel.svg`), jamais dessinées à la
-main : `npm run icones` vérifie d'abord l'empreinte du logo, puis écrit les quatre fichiers. `npm run verif` refuse
-tout fichier de `public/` absent de la liste permise et toute icône qui n'a pas la taille prévue.
+Les icônes sont **provisoires** : aucun logo n'est encore fourni pour BENEX ATHLETIC. Elles portent les initiales du
+nom, tracées d'après la police des titres du site, et le trait orange de la charte. `npm run icones` écrit les cinq
+fichiers ; `npm run verif` refuse tout fichier de `public/` absent de la liste permise, une icône du site retouchée à la
+main et toute icône qui n'a pas la taille prévue.
+
+**Le jour où le logo est fourni** : décrire son symbole dans la fonction `symbole` de `scripts/marque.mjs` (100 unités
+de large, centré), lancer `npm run icones`, regarder le résultat sur un téléphone, puis augmenter `VERSION` dans
+`public/sw.js` si la page hors ligne change aussi.
 
 ## Règles de cache
 
@@ -31,7 +37,7 @@ tout fichier de `public/` absent de la liste permise et toute icône qui n'a pas
 | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Navigation vers une page (accueil, Mon espace, communauté, administration, toute autre page)   | Réseau seulement ; si le réseau manque, la page hors ligne | **Jamais**                                                                 |
 | Fichiers construits de Next.js (`/_next/static/…` : scripts, styles, polices, noms uniques)    | Cache d'abord, puis réseau                                 | Oui, si la réponse réussit, vient du site et permet le cache ; 150 au plus |
-| Page hors ligne, sa feuille de style, logo officiel                                            | Réseau d'abord, copie gardée si le réseau manque           | Oui, chargés à l'installation sans témoin, identiques pour tous            |
+| Page hors ligne et sa feuille de style                                                         | Réseau d'abord, copie gardée si le réseau manque           | Oui, chargés à l'installation sans témoin, identiques pour tous            |
 | Tout le reste : données des pages (`?_rsc=`), `/api/…`, images, manifeste, icônes, formulaires | Le service worker n'intervient pas                         | **Jamais** (le cache HTTP ordinaire du navigateur s'applique)              |
 | Requêtes vers d'autres sites, et toute requête autre que GET                                   | Le service worker n'intervient pas                         | **Jamais**                                                                 |
 
@@ -48,7 +54,7 @@ Une réponse n'est gardée que si elle réussit (2xx), vient du site lui-même e
   envoi : après inscription, visite de Mon espace et de la communauté, puis déconnexion, les caches ne contiennent que
   la page hors ligne et des fichiers construits, sans le pseudo ni l'adresse du compte.
 
-Le prix de ce choix : hors ligne, aucune page de RUNAX n'est lisible. Offrir des contenus hors ligne (fiches de cours,
+Le prix de ce choix : hors ligne, aucune page du site n'est lisible. Offrir des contenus hors ligne (fiches de cours,
 par exemple) demanderait une liste fermée de pages publiques et non personnalisées. Ce n'est pas construit.
 
 ## Mises à jour
@@ -59,7 +65,7 @@ par exemple) demanderait une liste fermée de pages publiques et non personnalis
 - Les fichiers construits changent de nom à chaque build : rien à vider au déploiement. Les plus anciens sortent du
   cache au-delà de 150.
 - Quand la liste des fichiers hors ligne change, augmenter `VERSION` dans `public/sw.js` : à l'activation, les caches
-  `runax-*` d'une autre version sont supprimés. Les caches qui n'appartiennent pas à RUNAX ne sont jamais touchés.
+  `runax-*` d'une autre version sont supprimés. Les autres caches du navigateur ne sont jamais touchés.
 
 ## Interrupteur de secours
 

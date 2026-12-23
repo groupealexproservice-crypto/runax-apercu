@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Vue } from '@/lib/domain/communaute';
 import { DELAI_CONTESTATION_JOURS, finDelaiContestation } from '@/lib/domain/moderation';
 import type { SortieValidee } from '@/lib/domain/sorties';
+import { typographier } from '@/lib/i18n/typographie';
 import {
   commenter,
   filCommunautaire,
@@ -185,7 +186,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
       expect(vue?.contenu).toEqual({
         type: 'commentaire',
         disponible: true,
-        titre: `Commentaire sur « ${SORTIE.titre} »`,
+        titre: typographier(`Commentaire sur « ${SORTIE.titre} »`),
         extrait: 'Commentaire de test à modérer.',
       });
       expect(vue?.lienSortie).toBeNull();
@@ -507,7 +508,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
       await traiterSignalement(EQUIPE, 'g-reste-ouvert', 'retablir', {}, options());
       expect(await refus(contesterDecision('autrice', levee, CONTESTATION, options()))).toEqual([
         'moderation.errors.alreadyLifted',
-        'Cette décision est déjà levée : le contenu est rétabli.',
+        typographier('Cette décision est déjà levée : le contenu est rétabli.'),
         'This decision has already been lifted: the content is restored.',
       ]);
 
@@ -516,7 +517,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
       await supprimerSortie('autrice', supprimee, options());
       expect(await refus(contesterDecision('autrice', sansContenu, CONTESTATION, options()))).toEqual([
         'moderation.errors.contentGone',
-        'Ce contenu n’existe plus : il n’y a rien à rétablir.',
+        typographier('Ce contenu n’existe plus : il n’y a rien à rétablir.'),
         'This content no longer exists: there is nothing to restore.',
       ]);
     });
@@ -544,7 +545,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
       expect(await lus()).toEqual([
         [
           'commentaire',
-          `Commentaire sur « ${SORTIE.titre} »`,
+          typographier(`Commentaire sur « ${SORTIE.titre} »`),
           'test-anglophone',
           'en',
           'Contenu inapproprié ou offensant',
@@ -570,7 +571,7 @@ export function suiteModeration(fabrique: FabriqueStockage): void {
         x.contestationTexte,
       ]);
       expect(vues.sort()).toEqual([
-        [`Commentaire sur « ${SORTIE.titre} »`, 'test-anglophone', 'en', 'Ni spam ni publicité', texte],
+        [typographier(`Commentaire sur « ${SORTIE.titre} »`), 'test-anglophone', 'en', 'Ni spam ni publicité', texte],
         [SORTIE.titre, 'test-anglophone', 'en', 'Ni spam ni publicité', texte],
       ]);
 

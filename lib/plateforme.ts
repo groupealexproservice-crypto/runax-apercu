@@ -1,6 +1,6 @@
 /**
- * Domaine de la plateforme, lu dans la configuration. Le nom reste BENEX ATHLETIC ; seul le domaine changera, choisi à la mise
- * en ligne (décision du 13 décembre 2026, docs/decisions.md). Aucun contrôle ne fixe donc le domaine en dur.
+ * Domaine de la plateforme, lu dans la configuration : il sera choisi à la mise en ligne (décision du 13 décembre 2026,
+ * docs/decisions.md), et aucun contrôle ne le fixe en dur. Le nom public, lui, est dans lib/ecosysteme/marque.ts.
  *
  * - NEXT_PUBLIC_SITE_URL : adresse publique (lib/config.ts). En production, elle est obligatoire et en https.
  * - RUNAX_DOMAINE_PRINCIPAL : domaine principal, à déclarer seulement si le site n'est servi ni depuis ce domaine, ni

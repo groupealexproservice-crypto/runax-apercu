@@ -2,7 +2,7 @@
  * Rubrique « Santé du coureur » en anglais : la page de la rubrique et ses six pages (docs/decisions.md, « Santé en
  * anglais »). Même adresse, même structure et mêmes liens que les pages françaises de lib/contenu/sante.ts.
  * Information générale, jamais un diagnostic ; les deux fiches marquées « à valider par un kinésithérapeute » gardent
- * cette mention en anglais. Traduction à relire par BENEX ATHLETIC avant de publier l'anglais (docs/a-confirmer.md, point 7).
+ * cette mention en anglais. Traduction à relire avant de publier l'anglais (docs/a-confirmer.md, point 7).
  */
 import type { ContenuPage } from './types';
 

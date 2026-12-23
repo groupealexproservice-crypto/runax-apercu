@@ -102,7 +102,10 @@ ce nom sur la branche de travail ; le coaching coûte 35 $ CA par mois, avant ta
 ## Médias
 
 - Aucune vidéo RUNAX n'est publiée : les 9 fiches de la vidéothèque sont au statut « vidéo à produire ».
-- `public/` ne contient que le logo officiel. Aucune photo de RUNAX, de membre ou de tiers n'est ajoutée.
+- `public/` ne contient aucune photo, ni de RUNAX, ni de membre, ni de tiers : seulement les icônes, la page hors ligne
+  et le service worker.
+- Logo BENEX ATHLETIC : à fournir (fichier vectoriel). En attendant, le nom est écrit dans la police des titres et les
+  icônes portent ses initiales.
 - Les droits des visuels à venir (auteur, licence, autorisation des personnes) doivent être vérifiés avant publication.
 
 ## Connecteurs de montres

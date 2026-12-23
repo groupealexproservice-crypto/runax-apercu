@@ -50,7 +50,7 @@ entreprises).
 7. **Contenus et apparence** : palmarès validé par le coach ; détails de la sortie gratuite de Montréal, s'il faut la
    publier (à reporter dans les deux langues : `lib/contenu/runax.ts` et, si l'anglais est servi,
    `lib/contenu/runax-en.ts`) ; logo BENEX ATHLETIC (fichier vectoriel), sans lequel le nom reste écrit en texte et les
-   icônes de l'application gardent l'ancienne marque ; thème de départ, sombre aujourd'hui (`lib/theme.ts`), que chaque
+   icônes de l'application portent ses initiales ; thème de départ, sombre aujourd'hui (`lib/theme.ts`), que chaque
    personne peut changer ; photo d'accueil facultative, à vous, avec l'accord des personnes visibles.
 8. **Anglais** (D7) : le servir à l'ouverture, ou plus tard. Ce que lisent les visiteurs et les membres est traduit,
    sauf la page Athlète et coach, à traduire une fois son palmarès validé, et les pages venues de l'autre version

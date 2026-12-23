@@ -4,6 +4,7 @@ import fr from '@/messages/fr.json';
 import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
 import { ESPACE_IDS, ESPACES, HUB_HREF, titreDeEspace } from '@/lib/ecosysteme/espaces';
 import { MARQUE, signatureDe } from '@/lib/ecosysteme/marque';
+import { getT } from '@/lib/i18n/messages';
 
 const RESTE_FRANCAIS =
   /[«»]|\s[:;?!]|\b(le|la|les|de|des|du|un|une|au|aux|et|ou|est|sont|sera|vous|votre|vos|sur|pour|dans|avec|sans|pas|ne|que|qui|ce|cette)\b/i;
@@ -24,8 +25,8 @@ describe('écosystème BENEX ATHLETIC', () => {
 
   it('garde le coaching humain à 35 $ CA avant taxes et la signature', () => {
     expect(PRIX_ABONNEMENT_HT_CENTS).toBe(3500);
-    expect(fr.meta.siteName).toBe(MARQUE);
-    expect(en.meta.siteName).toBe(MARQUE);
+    expect(getT('fr')('meta.siteName')).toBe(MARQUE);
+    expect(getT('en')('meta.siteName')).toBe(MARQUE);
     expect(en.meta.tagline).toBe(signatureDe('en'));
     expect(fr.meta.tagline).toBe(signatureDe('fr'));
     expect(JSON.stringify(fr)).not.toMatch(/\bRUNAX\b/);

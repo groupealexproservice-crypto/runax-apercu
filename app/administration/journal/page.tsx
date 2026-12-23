@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { PageHero } from '@/components/ui/PageHero';
 import { libelleAction, libelleActeur, libelleCible } from '@/lib/domain/audit';
 import { formaterDateHeure } from '@/lib/domain/validation';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { journalPourEquipe } from '@/lib/serveur/audit';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
@@ -23,7 +24,7 @@ export default async function Page() {
   return (
     <>
       <PageHero
-        kicker="Équipe BENEX ATHLETIC"
+        kicker={`Équipe ${MARQUE}`}
         title="Journal des décisions"
         lead={`${evenements.length} décision${pluriel} inscrite${pluriel}, les plus récentes d’abord. Les heures sont celles de Montréal. Le journal ne contient aucun texte saisi par les personnes.`}
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Journal des décisions' }]}

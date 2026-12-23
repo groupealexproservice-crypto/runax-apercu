@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { PageHero } from '@/components/ui/PageHero';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { usagerCourant } from '@/lib/serveur/vue';
 
 export const metadata: Metadata = {
@@ -26,7 +27,7 @@ export default async function Page() {
   return (
     <>
       <PageHero
-        kicker="Équipe BENEX ATHLETIC"
+        kicker={`Équipe ${MARQUE}`}
         title="Pilotage"
         lead="Comptes, coaching, abonnements et modération. Réservé à l’équipe."
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Pilotage' }]}

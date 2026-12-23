@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-/** Préfixe des caches de BENEX ATHLETIC (public/sw.js) : seuls ceux-là sont retirés quand l'application est désactivée. */
+/** Préfixe des caches du site (public/sw.js) : seuls ceux-là sont retirés quand l'application est désactivée. */
 const PREFIXE_CACHES = 'runax-';
 
 /**

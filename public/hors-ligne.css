@@ -1,4 +1,4 @@
-/* Page hors ligne de l'application installable (public/hors-ligne.html) : aucune ressource externe, polices du système. */
+/* Page hors ligne de l'application installable (hors-ligne.html) : aucune ressource externe, polices du système. */
 :root {
   color-scheme: dark;
 }
@@ -27,12 +27,14 @@ body {
   padding: 2.5rem 1.25rem;
 }
 
-.hors-ligne__logo {
-  display: block;
-  width: 14rem;
-  max-width: 70%;
-  height: auto;
+.hors-ligne__marque {
   margin-bottom: 2rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 4px solid #ff6038;
+  display: inline-block;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
 }
 
 h1 {

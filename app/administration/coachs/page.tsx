@@ -9,6 +9,7 @@ import { PageHero } from '@/components/ui/PageHero';
 import { retirerRoleCoachAction, terminerAffectationEquipe } from '@/lib/actions/coaching';
 import { affectationOuverte, avisCoaching, libelleStatutAffectation } from '@/lib/domain/coaching';
 import { formaterJour } from '@/lib/domain/validation';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { affectationsPourEquipe, coachsPourEquipe } from '@/lib/serveur/coaching';
 import { usagerCourant, vueDe } from '@/lib/serveur/vue';
 
@@ -31,7 +32,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   return (
     <>
       <PageHero
-        kicker="Équipe BENEX ATHLETIC"
+        kicker={`Équipe ${MARQUE}`}
         title="Coachs et affectations"
         lead="Le rôle coach est accordé par l’équipe, jamais à l’inscription. Une athlète n’est rattachée à un coach qu’après avoir accepté la proposition."
         crumbs={[{ href: '/', label: 'Accueil' }, { label: 'Coachs et affectations' }]}

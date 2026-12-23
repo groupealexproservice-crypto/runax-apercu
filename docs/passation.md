@@ -75,7 +75,7 @@ dans `docs/decisions.md`.
   manifeste et empreintes, rotation (30 jours, 7 au moins), contrôle horaire avec alerte, restauration vérifiée dans une
   base vierge, sauvegarde obligatoire avant une migration en production. Rien n'est planifié chez un hébergeur
   (`docs/sauvegardes.md`).
-- **Application installable** : manifeste, icônes produites depuis le logo officiel, service worker (`public/sw.js`)
+- **Application installable** : manifeste, icônes provisoires (initiales du nom), service worker (`public/sw.js`)
   qui laisse toutes les pages au réseau et n'affiche que la page hors ligne quand la connexion manque. Aucune page,
   aucune donnée de compte n'est gardée sur l'appareil. Interrupteur de secours : `RUNAX_PWA_DESACTIVEE=true`
   (`docs/application-installable.md`).
@@ -887,7 +887,7 @@ npm run e2e                              # parcours sur le fichier JSON
 RUNAX_STOCKAGE=postgres RUNAX_DATABASE_URL='postgresql://…/runax_e2e' npm run e2e
 RUNAX_REPETITION_DATABASE_URL='postgresql://…/postgres' npm run donnees:repetition
 RUNAX_EXERCICE_DATABASE_URL='postgresql://…/postgres' npm run sauvegarde:exercice -- --sorties 50000
-npm run icones                           # seulement si le logo officiel change (icônes de l'application)
+npm run icones                           # seulement si scripts/marque.mjs change (icônes du site et de l'application)
 ```
 
 Les bases de test locales doivent avoir un nom qui finit par `_test` ou `_e2e` : elles sont vidées à chaque série.

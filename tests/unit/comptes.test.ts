@@ -14,6 +14,7 @@ import {
   validerMotDePasse,
   validerPseudo,
 } from '@/lib/domain/comptes';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 
 const AGES = lireConfigurationAges({});
 const AUJOURDHUI = '2026-12-13';
@@ -53,10 +54,27 @@ describe('pseudo', () => {
     expect(validerPseudo('_abc').ok).toBe(false);
   });
 
-  it('refuse les pseudos réservés, quelle que soit la casse', () => {
-    expect(validerPseudo('runax').ok).toBe(false);
-    expect(validerPseudo('Alexandre').ok).toBe(false);
-    expect(validerPseudo('COACH').ok).toBe(false);
+  it('refuse les pseudos réservés, quels que soient la casse et les tirets', () => {
+    for (const pseudo of ['Alexandre', 'COACH', 'ben-amor', 'Ben_Amor', 'alexandre_ben-amor']) {
+      expect(validerPseudo(pseudo).ok, pseudo).toBe(false);
+    }
+    // Un mot réservé à l'intérieur d'un pseudo reste permis : « coach » ou « alex » y sont courants.
+    for (const pseudo of ['coachella', 'alexine', 'test-coureur']) expect(validerPseudo(pseudo).ok, pseudo).toBe(true);
+  });
+
+  it('refuse tout pseudo qui contient le nom du site, l’actuel comme le précédent', () => {
+    for (const pseudo of [
+      MARQUE.replace(' ', '-'),
+      'benex',
+      'Benex_Athletic',
+      'b-e-n-e-x',
+      'benex-support',
+      'le-vrai-benex',
+      'runax',
+      'RUNAX-officiel',
+    ]) {
+      expect(validerPseudo(pseudo).ok, pseudo).toBe(false);
+    }
   });
 });
 

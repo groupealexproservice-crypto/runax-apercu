@@ -1,5 +1,5 @@
 /**
- * Les huit espaces de BENEX ATHLETIC. Un seul compte, une seule base, un seul paiement.
+ * Les huit espaces de la plateforme. Un seul compte, une seule base, un seul paiement.
  * Chaque espace a une page. Le travail déjà construit (journal, coach, administration, cours,
  * communauté) reste derrière `entree` : on ne le réécrit pas.
  */

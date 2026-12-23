@@ -59,7 +59,7 @@ export interface ItemVideo {
   theme: Theme;
   niveau: Niveau | 'tous';
   dureeMin: number;
-  /** Source du média : « exemple » tant que la vidéo BENEX ATHLETIC n'est pas tournée. */
+  /** Source du média : « exemple » tant que la vidéo n'est pas tournée. */
   statut: 'video-runax' | 'video-a-produire' | 'exemple';
   publieLe: string;
   tags: string[];

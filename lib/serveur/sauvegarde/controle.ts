@@ -13,6 +13,7 @@ import path from 'node:path';
 import type { EnvoiCourriel } from '../courriel';
 import { cheminSauvegarde, listerSauvegardes, lireEtat, verifierFichierSauvegarde } from './manifeste';
 import type { Manifeste } from './types';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 
 export const AGE_MAX_HEURES_PAR_DEFAUT = 26;
 const HEURE_MS = 60 * 60 * 1000;
@@ -83,12 +84,12 @@ export async function envoyerAlerte(
   envoi: EnvoiCourriel,
 ): Promise<void> {
   const texte = [
-    'Le contrôle des sauvegardes BENEX ATHLETIC signale un problème :',
+    `Le contrôle des sauvegardes ${MARQUE} signale un problème :`,
     '',
     ...raisons.map((r) => `- ${r}`),
     '',
     'Que faire : vérifier la tâche planifiée de sauvegarde et le dossier des sauvegardes, relancer une sauvegarde',
     '(npm run sauvegarde:creer), puis refaire le contrôle. Procédure complète : docs/sauvegardes.md.',
   ].join('\n');
-  await envoi.envoyer({ a: destinataire, sujet: 'BENEX ATHLETIC : alerte de sauvegarde', texte });
+  await envoi.envoyer({ a: destinataire, sujet: `${MARQUE} : alerte de sauvegarde`, texte });
 }

@@ -88,7 +88,8 @@ export function formaterJour(instant: string, langue: Locale): string {
 
 /**
  * Instant (ISO 8601) lisible dans la langue de la page, à l'heure de Montréal : « 21 décembre 2026 à 08 h 31 »,
- * « December 21, 2026 at 8:31 a.m. ». La langue n'a pas de valeur par défaut : un appel qui l'oublie ne compile pas.
+ * « December 21, 2026 at 8:31 a.m. ». En français, l'heure ne se coupe jamais en fin de ligne (espaces insécables). La
+ * langue n'a pas de valeur par défaut : un appel qui l'oublie ne compile pas.
  */
 export function formaterDateHeure(instant: string, langue: Locale): string {
   const date = new Date(instant);
@@ -97,5 +98,7 @@ export function formaterDateHeure(instant: string, langue: Locale): string {
     dateStyle: 'long',
     timeStyle: 'short',
     timeZone: 'America/Montreal',
-  }).format(date);
+  })
+    .format(date)
+    .replace(' h ', '\u00a0h\u00a0');
 }

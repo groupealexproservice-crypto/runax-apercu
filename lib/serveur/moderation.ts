@@ -35,6 +35,7 @@ import {
   type StatutContestation,
   type TypeCibleDecision,
 } from '@/lib/domain/moderation';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import type { Locale } from '@/lib/i18n/locales';
 import { remplir } from '@/lib/i18n/remplir';
 import { textesModeration } from '@/lib/i18n/textes/moderation';
@@ -321,9 +322,9 @@ export async function contesterDecision(
   });
 }
 
-/** Contestations à examiner, les plus anciennes d'abord, décrites en français. Réservé à l'équipe BENEX ATHLETIC. */
+/** Contestations à examiner, les plus anciennes d'abord, décrites en français. Réservé à l'équipe. */
 export async function contestationsPourEquipe(vue: Vue, options?: OptionsStockage): Promise<ContestationPourEquipe[]> {
-  if (!vue.estAdmin) throw new ErreurMetier('Accès réservé à l’équipe BENEX ATHLETIC.');
+  if (!vue.estAdmin) throw new ErreurMetier(`Accès réservé à l’équipe ${MARQUE}.`);
   return stockageDe(options).lire(async (d) => {
     const decisions = await d.decisions.contestationsOuvertes();
     const sorties = await sortiesDe(d, decisions);
@@ -358,7 +359,7 @@ export async function repondreContestation(
   reponse: string,
   options?: OptionsStockage,
 ): Promise<void> {
-  if (!vue.estAdmin || vue.usagerId === null) throw new ErreurMetier('Accès réservé à l’équipe BENEX ATHLETIC.');
+  if (!vue.estAdmin || vue.usagerId === null) throw new ErreurMetier(`Accès réservé à l’équipe ${MARQUE}.`);
   const acteurId = vue.usagerId;
   const validation = validerReponse(reponse);
   if (!validation.ok) throw new ErreurMetier(validation.erreurs[0]?.message ?? 'Réponse incomplète.');

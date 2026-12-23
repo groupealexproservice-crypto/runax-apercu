@@ -8,8 +8,9 @@
  * ne le traduit pas. « Mon coaching », la page de l'athlète, a ses textes dans coaching.ts. Traduction à relire
  * (docs/a-confirmer.md, point 7).
  */
-import type { Locale } from '@/lib/i18n/locales';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import type { Formes } from '@/lib/i18n/remplir';
+import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesEspaceCoach {
   /** Surtitre et fil d'Ariane des deux pages. */
@@ -69,14 +70,14 @@ interface TextesEspaceCoach {
   formulaire: { titre: string; contenu: string; indice: string; enregistrer: string; creer: string };
 }
 
-export const textesEspaceCoach: Record<Locale, TextesEspaceCoach> = {
+export const textesEspaceCoach = textesParLangue<TextesEspaceCoach>({
   fr: {
     espace: 'Espace coach',
     athletes: {
       metaTitre: 'Espace coach',
       titre: 'Mes athlètes',
       lead: 'La charge, le volume et les bilans que vos athlètes ont saisis, et vos programmes. La fréquence cardiaque n’est pas montrée ; un tracé est un dessin sans coordonnées.',
-      aucun: 'Aucun athlète rattaché pour l’instant. L’équipe BENEX ATHLETIC rattache les athlètes à chaque coach.',
+      aucun: `Aucun athlète rattaché pour l’instant. L’équipe ${MARQUE} rattache les athlètes à chaque coach.`,
       liste: 'Athlètes',
       recherche: 'Pseudo de l’athlète',
       chercher: 'Rechercher',
@@ -132,7 +133,7 @@ export const textesEspaceCoach: Record<Locale, TextesEspaceCoach> = {
       metaTitre: 'Coach area',
       titre: 'My athletes',
       lead: 'The load, volume and check-ins your athletes have entered, and your programs. Heart rate is not shown; a route is a drawing without coordinates.',
-      aucun: 'No athletes assigned yet. The BENEX ATHLETIC team assigns athletes to each coach.',
+      aucun: `No athletes assigned yet. The ${MARQUE} team assigns athletes to each coach.`,
       liste: 'Athletes',
       recherche: 'Athlete username',
       chercher: 'Search',
@@ -182,4 +183,4 @@ export const textesEspaceCoach: Record<Locale, TextesEspaceCoach> = {
       creer: 'Create the draft',
     },
   },
-};
+});

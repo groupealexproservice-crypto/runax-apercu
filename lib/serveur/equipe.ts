@@ -1,5 +1,5 @@
 /**
- * Outils de l'équipe BENEX ATHLETIC sur les comptes, prévus par les procédures (docs/procedures/) :
+ * Outils de l'équipe sur les comptes, prévus par les procédures (docs/procedures/) :
  *
  * - retrouver un compte par son pseudo ou par son adresse exacte, sans jamais lister les adresses ;
  * - supprimer un compte à la place de la personne (enfant sous l'âge minimal, demande dont l'identité a été vérifiée),
@@ -15,6 +15,7 @@
 import { config } from '@/lib/config';
 import type { Vue } from '@/lib/domain/communaute';
 import { normaliserCourriel, normaliserPseudo } from '@/lib/domain/comptes';
+import { MARQUE } from '@/lib/ecosysteme/marque';
 import { noterEvenement } from './audit';
 import { couperAbonnementStripe, retirerCompte, type OptionsSuppressionCompte } from './comptes';
 import { maintenantDe, stockageDe, type OptionsStockage } from './depots';
@@ -22,7 +23,7 @@ import { ErreurMetier } from './erreurs';
 import { ligneSuppression } from './journal-suppressions';
 import type { UsagerStocke } from './modele';
 
-const MESSAGE_EQUIPE = 'Accès réservé à l’équipe BENEX ATHLETIC.';
+const MESSAGE_EQUIPE = `Accès réservé à l’équipe ${MARQUE}.`;
 
 /** Ce que l'équipe voit d'un compte avant de le supprimer : jamais son adresse ni son mot de passe. */
 export interface CompteTrouve {

@@ -5,12 +5,10 @@
  * publier l'anglais (docs/a-confirmer.md).
  */
 import type { Charge } from '@/lib/domain/performance';
-import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
+import { prixMensuel } from '@/lib/domain/taxes';
 import type { EtatEspace } from '@/lib/ecosysteme/espaces';
-import type { Locale } from '@/lib/i18n/locales';
 import type { Formes } from '@/lib/i18n/remplir';
-
-const prix = PRIX_ABONNEMENT_HT_CENTS / 100;
+import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesEspaces {
   introduction: string;
@@ -37,7 +35,7 @@ interface TextesEspaces {
 }
 
 const fr: TextesEspaces = {
-  introduction: `Un seul compte pour tous les espaces. Le coaching humain coûte ${prix} $ CA par mois, avant taxes.`,
+  introduction: `Un seul compte pour tous les espaces. Le coaching humain coûte ${prixMensuel('fr')} CA par mois, avant taxes.`,
   paiementCoupe: "Le paiement n'est pas encore en service.",
   voirCoaching: 'Voir le coaching',
   etats: { apercu: 'En aperçu', moteur: 'Pas encore ouvert' },
@@ -73,7 +71,7 @@ const fr: TextesEspaces = {
 };
 
 const en: TextesEspaces = {
-  introduction: `One account for every space. Human coaching costs CA$${prix} per month, before tax.`,
+  introduction: `One account for every space. Human coaching costs ${prixMensuel('en')} per month, before tax.`,
   paiementCoupe: 'Payment is not in service yet.',
   voirCoaching: 'See the coaching page',
   etats: { apercu: 'Preview', moteur: 'Not open yet' },
@@ -108,4 +106,4 @@ const en: TextesEspaces = {
   },
 };
 
-export const textesEspaces: Readonly<Record<Locale, TextesEspaces>> = { fr, en };
+export const textesEspaces = textesParLangue<TextesEspaces>({ fr, en });

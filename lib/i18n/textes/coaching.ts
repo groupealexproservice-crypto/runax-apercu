@@ -7,7 +7,8 @@
  * coach a ses textes dans espace-coach.ts ; l'administration reste en français. Traduction à relire
  * (docs/a-confirmer.md, point 7).
  */
-import type { Locale } from '@/lib/i18n/locales';
+import { MARQUE } from '@/lib/ecosysteme/marque';
+import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesCoaching {
   metaTitre: string;
@@ -44,11 +45,11 @@ interface TextesCoaching {
   publiePar: string;
 }
 
-export const textesCoaching: Record<Locale, TextesCoaching> = {
+export const textesCoaching = textesParLangue<TextesCoaching>({
   fr: {
     metaTitre: 'Mon coaching',
     titre: 'Mon coaching',
-    lead: 'Le coaching est attribué par l’équipe BENEX ATHLETIC. Vous acceptez ou refusez chaque proposition, et vous pouvez mettre fin au suivi à tout moment.',
+    lead: `Le coaching est attribué par l’équipe ${MARQUE}. Vous acceptez ou refusez chaque proposition, et vous pouvez mettre fin au suivi à tout moment.`,
     fil: 'Mon coaching',
     roleCoach: 'Vous avez aussi le rôle coach : <lien>ouvrir l’espace coach</lien>.',
     prix: 'Coaching humain : {prix} par mois, avant taxes.',
@@ -77,7 +78,7 @@ export const textesCoaching: Record<Locale, TextesCoaching> = {
   en: {
     metaTitre: 'My coaching',
     titre: 'My coaching',
-    lead: 'Coaching is assigned by the BENEX ATHLETIC team. You accept or decline each proposal, and you can end the coaching at any time.',
+    lead: `Coaching is assigned by the ${MARQUE} team. You accept or decline each proposal, and you can end the coaching at any time.`,
     fil: 'My coaching',
     roleCoach: 'You also have the coach role: <lien>open the coach area</lien>.',
     prix: 'Human coaching: {prix} per month, before tax.',
@@ -103,4 +104,4 @@ export const textesCoaching: Record<Locale, TextesCoaching> = {
     aucunProgramme: 'No published program yet.',
     publiePar: 'By {pseudo} · published on {date}',
   },
-};
+});
