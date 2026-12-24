@@ -1,0 +1,65 @@
+# Plan : challenges collectifs et bilan de course
+
+**But :** des challenges collectifs réels (règles versionnées, progression en base, semaines, administration), des clubs complets, un espace partenaires sans concours réel et un bilan mensuel ou annuel partageable.
+
+**Architecture :** modules ajoutés au programme existant. Règles pures dans `lib/domain`, transactions dans `lib/serveur`, accès par les dépôts (JSON et PostgreSQL), pages traduites en français et en anglais, administration en français.
+
+**Référence :** `docs/challenges.md` (état des lieux et décisions).
+
+## Contraintes générales
+
+- Branche `feature/challenges-and-recap` ; aucune fusion, aucune mise en production, aucun service payant, aucun envoi réel.
+- Données d'essai en `@example.test`, pseudos « test- » ; un challenge de démonstration porte l'étiquette « Démonstration ».
+- Chaque règle existe sur les deux stockages, avec la même suite de tests ; chaque table nouvelle est exportée, supprimée avec le compte, sauvegardée et décrite dans les textes juridiques.
+- 1 000 m comptent, 999 m non (réglage par défaut). Aucun chiffre public sous cinq participants.
+- Français et anglais ; 320 à 1 440 px ; clavier ; mouvement réduit ; thèmes clair et sombre.
+
+## Points à surveiller
+
+1. Une sortie à 23 h 30 le dernier jour, déjà le lendemain en UTC, compte pour ce dernier jour.
+2. Deux envois simultanés du même fichier, ou d'un même événement, ne donnent qu'une ligne.
+3. Une personne qui part puis revient retrouve ses sorties, sans double inscription.
+4. Une sortie supprimée après la clôture d'une semaine efface la donnée sans rendre un compteur négatif.
+5. Un challenge publié sans texte anglais, sans date ou sans règle est refusé avec la liste de ce qui manque.
+
+## Étape 1 : socle
+
+- [ ] Tables décrites : `lib/serveur/depots/decrites.ts` (registre), `decrites-json.ts`, `decrites-postgres.ts` ; `DepotTable<T>` = `inserer`, `insererSiNouveau`, `enregistrer`, `parCle`, `liste`, `modifier`, `supprimer`, `compter`, `sommer`, `distincts`. Suite commune `tests/partages/tables-decrites.ts`.
+- [ ] Migration `0021_challenges_collectifs.sql` : champs des sorties (`debut_le`, `fuseau`, `sport`, `terrain`, `source_externe`, `identifiant_externe`, `distincte`) et tables `campagnes`, `campagne_regles`, `campagne_periodes`, `campagne_inscriptions`, `campagne_contributions`, `campagne_compteurs`, `campagne_admissibilites`.
+- [ ] `lib/domain/fuseaux.ts` (jour d'un instant dans un fuseau, début UTC d'un jour), `lib/domain/campagnes.ts` (statuts, phases, semaines, règles, phrases du règlement, contrôle avant publication).
+- [ ] `lib/serveur/campagnes.ts` : catalogue, page, inscription, départ, brouillon, publication, nouvelle version du règlement, archivage.
+- [ ] Pages `/challenges`, `/challenges/[slug]`, `/challenges/[slug]/reglement`, `/administration/challenges` et ses fiches ; carte sur Mon espace ; plan du site, langues, référencement.
+
+## Étape 2 : moteur d'activité
+
+- [ ] `lib/domain/contributions.ts` : évaluation pure de toutes les sorties d'une personne pour une campagne (période, inscription, sport, distance, plafond, vraisemblance, doublon).
+- [ ] `lib/serveur/contributions.ts` : `recalculerContributions(d, usagerId, options)`, appelée par le journal, la modération, l'inscription, le départ et la suppression ; compteurs ; clôture d'une semaine ; contrôle régulier du compteur.
+- [ ] Heure de départ, fuseau, sport et terrain envoyés par l'import et le suivi en direct, et modifiables au journal.
+- [ ] Réception `POST /api/integrations/[fournisseur]/webhook` : signature, boîte de réception, essais bornés, file d'échec, reprise par l'équipe ; connecteur d'essai seulement.
+- [ ] Interfaces de lecture `GET /api/challenges`, `/api/challenges/[slug]`, `…/progression`, `…/moi`.
+
+## Étape 3 : clubs et communauté
+
+- [ ] Migration `0022` : adresse lisible, accès public ou privé, animateurs, invitations qui expirent, publications, événements de club (heure, fuseau, présence), notifications et leurs réglages.
+- [ ] Pages `/clubs/[slug]` (présentation publique), invitation reprise après connexion, avis choisis, signalement des publications.
+
+## Étape 4 : partenaires
+
+- [ ] Migration `0023` : marques, offres, lots, codes, demandes de partenariat, accès d'un partenaire, tirages et gagnants simulés, validations.
+- [ ] Page publique `/partenaires` et formulaire avec consentement ; administration ; espace partenaire en chiffres agrégés (petits nombres cachés).
+- [ ] Tirage simulé rejouable depuis une graine et une liste figée ; exclusions selon le règlement ; tirage réel refusé sans validations.
+
+## Étape 5 : bilan de course
+
+- [ ] `lib/domain/bilan.ts` : bilan d'un mois ou d'une année depuis les sorties sans doublon ; repères de régularité ; comparaison honnête ; état vide.
+- [ ] Page `/mon-espace/bilan` en pages successives ; image verticale 1080 × 1920 faite dans le navigateur, aperçu, choix de ce qui s'affiche, aucun pseudo ni lieu par défaut.
+
+## Étape 6 : qualité et livraison
+
+- [ ] Indicateurs avec définitions (`/administration/indicateurs`), « non mesuré » quand rien ne le mesure.
+- [ ] Textes juridiques, export, conservation, sauvegarde, retour arrière, sécurité, accessibilité, mesures de vitesse, captures.
+- [ ] Liste de contrôle démontrée : chaque critère d'acceptation avec le test qui le prouve.
+
+## Ensuite : Performance Lab
+
+Branche `feature/performance-lab`, à partir de celle-ci. Le socle des sorties (heure, fuseau, sport, terrain, source, doublons) et les tables décrites servent aux deux modules. Le plan détaillé est écrit au début de ce travail, après la lecture des références publiques.
