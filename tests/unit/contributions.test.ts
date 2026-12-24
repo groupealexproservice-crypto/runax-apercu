@@ -7,7 +7,7 @@ import {
   type ContexteEvaluation,
   type SortieEvaluable,
 } from '@/lib/domain/contributions';
-import { doublonsParmi, estDoublon, sontLaMemeSortie } from '@/lib/domain/doublons';
+import { dejaAuJournal, doublonsParmi, sontLaMemeSortie } from '@/lib/domain/doublons';
 
 const PERIODE = { debut: '2026-12-01', fin: '2026-12-31', fuseau: 'America/Montreal' };
 
@@ -193,9 +193,12 @@ describe('même sortie venue de deux sources', () => {
 
   it('laisse importer deux trajets de même longueur le même jour, à des heures différentes', () => {
     const matin = { date: '2026-12-10', distanceM: 5000, dureeS: 1500, debutLe: '2026-12-10T12:00:00.000Z' };
-    expect(estDoublon([matin], { ...matin, debutLe: '2026-12-10T22:00:00.000Z' })).toBe(false);
-    expect(estDoublon([matin], { ...matin, debutLe: '2026-12-10T12:00:30.000Z' })).toBe(true);
-    expect(estDoublon([{ ...matin, debutLe: null }], { ...matin, debutLe: '2026-12-10T22:00:00.000Z' })).toBe(true);
+    const soir = { ...matin, debutLe: '2026-12-10T22:00:00.000Z' };
+    expect(dejaAuJournal([matin], soir)).toBe(false);
+    expect(dejaAuJournal([matin], { ...matin, debutLe: '2026-12-10T12:00:30.000Z' })).toBe(true);
+    // Sans heure, la ressemblance ne suffit pas à refuser ; les totaux, eux, n'en comptent qu'une.
+    expect(dejaAuJournal([{ ...matin, debutLe: null }], soir)).toBe(false);
+    expect(sontLaMemeSortie({ ...matin, debutLe: null }, soir)).toBe(true);
   });
 });
 

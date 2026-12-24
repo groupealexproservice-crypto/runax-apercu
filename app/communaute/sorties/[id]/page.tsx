@@ -7,7 +7,7 @@ import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
 import { basculerBravo, bloquerMembre, supprimerCommentaire } from '@/lib/actions/communaute';
 import { formaterKm } from '@/lib/domain/formats';
-import { libelleType } from '@/lib/domain/sorties';
+import { libelleNature } from '@/lib/domain/sorties';
 import { formaterTemps } from '@/lib/domain/temps';
 import { formaterDateLongue, formaterJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
@@ -39,7 +39,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   return (
     <>
       <PageHero
-        kicker={libelleType(sortie.type, langue)}
+        kicker={libelleNature(sortie, langue)}
         title={sortie.titre}
         lead={remplir(t.lead, { pseudo: sortie.auteur.pseudo, date: formaterDateLongue(sortie.date, langue) })}
         crumbs={[

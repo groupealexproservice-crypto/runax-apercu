@@ -29,7 +29,7 @@ import {
   type MesuresProfil,
   type RegleCommunaute,
 } from '@/lib/domain/moderation';
-import { indicateurs } from '@/lib/domain/sorties';
+import { indicateurs, type SportSortie } from '@/lib/domain/sorties';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import { noterEvenement } from './audit';
 import { masquerSortie } from './contributions';
@@ -54,8 +54,9 @@ export interface Auteur {
 export interface CarteSortie {
   id: string;
   titre: string;
-  /** Identifiant du type (lib/domain/sorties.ts) : la page le nomme dans sa langue (libelleType). */
+  /** Identifiants du type et de l'activité : la page les nomme dans sa langue (libelleNature, lib/domain/sorties.ts). */
   type: string;
+  sport: SportSortie;
   date: string;
   distanceM: number;
   dureeS: number;
@@ -155,6 +156,7 @@ function carteDe(s: SortieStockee, vue: Vue, blocages: Blocage[], pseudoDe: (id:
     id: s.id,
     titre: s.titre,
     type: s.type,
+    sport: s.sport,
     date: s.date,
     distanceM: s.distanceM,
     dureeS: s.dureeS,

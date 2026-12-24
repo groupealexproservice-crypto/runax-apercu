@@ -52,10 +52,10 @@ describe('charge et alertes', () => {
 
   it('signale deux efforts élevés et une hausse de charge', () => {
     const seances = [
-      { date: '2026-12-01', rpe: 5, dureeS: 3600 },
-      { date: '2026-12-02', rpe: 5, dureeS: 1800 },
-      { date: '2026-12-10', rpe: 8, dureeS: 3600 },
-      { date: '2026-12-11', rpe: 9, dureeS: 3600 },
+      { date: '2026-12-01', rpe: 5, dureeS: 3600, doublonDe: null },
+      { date: '2026-12-02', rpe: 5, dureeS: 1800, doublonDe: null },
+      { date: '2026-12-10', rpe: 8, dureeS: 3600, doublonDe: null },
+      { date: '2026-12-11', rpe: 9, dureeS: 3600, doublonDe: null },
     ];
     const alertes = alertesFatigue(seances, '2026-12-12');
     expect(alertes.map((a) => a.code)).toEqual(['rpe-eleve', 'charge-hausse']);
@@ -63,10 +63,10 @@ describe('charge et alertes', () => {
 
   it('écrit une charge de quatre chiffres comme le reste du site, avec son espace', () => {
     const seances = [
-      { date: '2026-12-01', rpe: 5, dureeS: 3600 },
-      { date: '2026-12-02', rpe: 5, dureeS: 3600 },
-      { date: '2026-12-10', rpe: 8, dureeS: 5400 },
-      { date: '2026-12-11', rpe: 7, dureeS: 5400 },
+      { date: '2026-12-01', rpe: 5, dureeS: 3600, doublonDe: null },
+      { date: '2026-12-02', rpe: 5, dureeS: 3600, doublonDe: null },
+      { date: '2026-12-10', rpe: 8, dureeS: 5400, doublonDe: null },
+      { date: '2026-12-11', rpe: 7, dureeS: 5400, doublonDe: null },
     ];
     expect(alertesFatigue(seances, '2026-12-12').map((a) => a.message)).toEqual([
       'Charge des 7 derniers jours (1\u00a0350) au-dessus de la semaine précédente (600).',
@@ -74,7 +74,9 @@ describe('charge et alertes', () => {
   });
 
   it('reste silencieux sans RPE', () => {
-    expect(alertesFatigue([{ date: '2026-12-11', rpe: null, dureeS: 3600 }], '2026-12-12')).toEqual([]);
+    expect(alertesFatigue([{ date: '2026-12-11', rpe: null, dureeS: 3600, doublonDe: null }], '2026-12-12')).toEqual(
+      [],
+    );
   });
 });
 

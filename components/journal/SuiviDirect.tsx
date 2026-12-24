@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLangue } from '@/components/i18n/Langue';
 import { FormulaireSortie, type ValeursSortie } from '@/components/journal/FormulaireSortie';
-import { enregistrerSortie } from '@/lib/actions/journal';
+import { enregistrerSuivi } from '@/lib/actions/journal';
 import { CLE_REGLAGES_GPS, lireReglagesGps, type ReglagesGps } from '@/lib/domain/confidentialite-gps';
 import { formaterKm } from '@/lib/domain/formats';
+import { fuseauDeLAppareil, jourDans } from '@/lib/domain/fuseaux';
+import { departPourJournal } from '@/lib/domain/import-journal';
 import {
   DISTANCE_MIN_SUIVI_M,
   allureSuivi,
@@ -15,7 +17,6 @@ import {
 } from '@/lib/domain/suivi-direct';
 import { formaterTemps } from '@/lib/domain/temps';
 import { ecrireDessin } from '@/lib/domain/trace-stockee';
-import { dateDuJour } from '@/lib/domain/validation';
 import { textesSuivi, type TextesSuivi } from '@/lib/i18n/textes/suivi';
 
 type Phase = 'pret' | 'recherche' | 'course' | 'pause' | 'fini';
@@ -75,6 +76,8 @@ export function SuiviDirect() {
   const [message, setMessage] = useState<keyof TextesSuivi['etats'] | null>(null);
   const [points, setPoints] = useState<PointSuivi[]>([]);
   const [ecoule, setEcoule] = useState(0);
+  /** Instant du premier départ : une pause ne le change pas. */
+  const [departLe, setDepartLe] = useState<string | null>(null);
   const debut = useRef<number | null>(null);
   const accumule = useRef(0);
   const veille = useRef<number | null>(null);
@@ -143,6 +146,7 @@ export function SuiviDirect() {
 
   function lancerChrono() {
     debut.current = Date.now();
+    setDepartLe((premier) => premier ?? new Date().toISOString());
     changerPhase('course');
   }
 
@@ -200,19 +204,25 @@ export function SuiviDirect() {
   const distanceM = distanceSuiviM(utilisables);
   const mesuree = gps === 'accepte' && distanceM >= DISTANCE_MIN_SUIVI_M;
   const valeurs = useMemo((): ValeursSortie | null => {
-    if (phase !== 'fini') return null;
+    if (phase !== 'fini' || departLe === null) return null;
     return {
-      date: dateDuJour(new Date()),
+      date: jourDans(departLe, fuseauDeLAppareil()),
       type: 'autre',
       titre: t.fin.titreSortie,
       distance: mesuree ? (distanceM / 1000).toFixed(2) : '',
       duree: formaterTemps(Math.max(ecoule, 1)),
     };
-  }, [phase, mesuree, distanceM, ecoule, t]);
+  }, [phase, departLe, mesuree, distanceM, ecoule, t]);
   const dessin = useMemo(
     () => (phase === 'fini' && utilisables.length >= 2 ? ecrireDessin(utilisables, reglagesDuNavigateur()) : null),
     [phase, utilisables],
   );
+
+  const champsCaches = {
+    ...departPourJournal(departLe, phase === 'fini' ? fuseauDeLAppareil() : ''),
+    ...(mesuree ? { distanceMesureeM: String(distanceM) } : {}),
+    ...(dessin === null ? {} : { dessin }),
+  };
 
   return (
     <div className="pile">
@@ -286,9 +296,9 @@ export function SuiviDirect() {
             <p className="callout">{mesuree ? t.fin.distancePartielle : t.fin.distanceManquante}</p>
           )}
           <FormulaireSortie
-            action={enregistrerSortie}
+            action={enregistrerSuivi}
             valeurs={valeurs}
-            champsCaches={dessin === null ? {} : { dessin }}
+            champsCaches={champsCaches}
             libelleBouton={t.fin.bouton}
           />
         </section>

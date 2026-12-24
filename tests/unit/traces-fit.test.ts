@@ -114,6 +114,18 @@ function fitDeTest(): Uint8Array {
   return new Uint8Array([...entete, ...corps, 0x00, 0x00]);
 }
 
+/** Fichier FIT sans aucune position : une ou plusieurs sessions (début, distance en cm, durée en ms, sport, sous-type). */
+function sessionsFit(
+  sessions: { debut: number; distance: number; duree: number; sport: number; sousSport: number }[],
+): Uint8Array {
+  const u32 = (n: number) => [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, (n >>> 24) & 0xff];
+  const corps: number[] = [0x40, 0, 0, 18, 0, 5, 2, 4, 0x86, 9, 4, 0x86, 8, 4, 0x86, 5, 1, 0x00, 6, 1, 0x00];
+  for (const s of sessions) {
+    corps.push(0x00, ...u32(s.debut), ...u32(s.distance), ...u32(s.duree), s.sport, s.sousSport);
+  }
+  return new Uint8Array([14, 0x10, 0, 0, ...u32(corps.length), 0x2e, 0x46, 0x49, 0x54, 0, 0, ...corps, 0, 0]);
+}
+
 describe('FIT', () => {
   it('décode les records (position, altitude, fréquence cardiaque, horodatage)', () => {
     const { points } = parserFit(fitDeTest());
@@ -129,6 +141,34 @@ describe('FIT', () => {
   it('lit les totaux de la session (distance, durée, sport)', () => {
     const { session } = parserFit(fitDeTest());
     expect(session).toEqual({ distanceM: 2224, dureeS: 600, sport: 1 });
+  });
+
+  it('garde l’heure de départ et le sous-type de la session : une course sur tapis n’a pas de position', () => {
+    const { points, session } = parserFit(
+      sessionsFit([{ debut: 5000, distance: 800_000, duree: 2_700_000, sport: 1, sousSport: 1 }]),
+    );
+    expect(points).toEqual([]);
+    expect(session).toEqual({
+      distanceM: 8000,
+      dureeS: 2700,
+      sport: 1,
+      sousSport: 1,
+      debut: new Date((Date.UTC(1989, 11, 31) / 1000 + 5000) * 1000).toISOString(),
+    });
+  });
+
+  it('un triathlon additionne ses épreuves et n’est pas une course ; une session écrite deux fois compte une fois', () => {
+    const triathlon = parserFit(
+      sessionsFit([
+        { debut: 5000, distance: 150_000, duree: 1_800_000, sport: 5, sousSport: 0 },
+        { debut: 7000, distance: 4_000_000, duree: 4_200_000, sport: 2, sousSport: 0 },
+        { debut: 12_000, distance: 1_000_000, duree: 2_700_000, sport: 1, sousSport: 0 },
+      ]),
+    ).session;
+    expect(triathlon).toMatchObject({ distanceM: 51_500, dureeS: 8700, plusieursSports: true });
+    expect(triathlon.debut).toBe(new Date((Date.UTC(1989, 11, 31) / 1000 + 5000) * 1000).toISOString());
+    const course = { debut: 5000, distance: 500_000, duree: 1_500_000, sport: 1, sousSport: 0 };
+    expect(parserFit(sessionsFit([course, course])).session).toMatchObject({ distanceM: 5000, dureeS: 1500, sport: 1 });
   });
 
   it("refuse ce qui n'est pas un fichier FIT", () => {

@@ -3,8 +3,15 @@
 import { useId, useMemo, useState, useSyncExternalStore } from 'react';
 import { Lien, useLangue } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
-import { FormulaireSortie, type ValeursSortie } from '@/components/journal/FormulaireSortie';
+import { FormulaireSortie } from '@/components/journal/FormulaireSortie';
 import { enregistrerImport } from '@/lib/actions/journal';
+import {
+  activiteFit,
+  lireActiviteGpx,
+  lireActiviteTcx,
+  type ActiviteFichier,
+  type ActiviteSource,
+} from '@/lib/domain/activite-source';
 import {
   CLE_REGLAGES_GPS,
   MASQUES_DEPART_ARRIVEE_M,
@@ -23,13 +30,14 @@ import {
 } from '@/lib/domain/confidentialite-gps';
 import { frequencesGardables } from '@/lib/domain/consentements';
 import { parserFit } from '@/lib/domain/fit';
-import { TITRE_MAX } from '@/lib/domain/sorties';
+import { fuseauDeLAppareil } from '@/lib/domain/fuseaux';
+import { avisActivite, departPourJournal, valeursPourJournal } from '@/lib/domain/import-journal';
 import { formaterAllure, formaterTemps } from '@/lib/domain/temps';
 import { ErreurTrace, parserGpx, parserTcx, totauxTcx } from '@/lib/domain/traces';
 import { toursTcx, type TourLu } from '@/lib/domain/tours';
 import { passagesDepuisKilometres } from '@/lib/domain/passages';
 import { ecrireDessin } from '@/lib/domain/trace-stockee';
-import { dateDuJour, formaterJour } from '@/lib/domain/validation';
+import { formaterJour } from '@/lib/domain/validation';
 import type { Locale } from '@/lib/i18n/locales';
 import { remplir } from '@/lib/i18n/remplir';
 import { textesImport } from '@/lib/i18n/textes/import';
@@ -44,6 +52,8 @@ interface Fichier extends FichierLu {
   tours: TourLu[];
   /** Empreinte SHA-256 du fichier : elle évite d'enregistrer deux fois la même sortie. */
   empreinte: string;
+  /** Activité et terrain dits par le fichier ; null s'il ne les dit pas. */
+  activite: ActiviteSource;
 }
 
 async function empreinteSha256(octets: Uint8Array): Promise<string> {
@@ -137,30 +147,6 @@ function profilSvg(chiffres: ChiffresImport, langue: Locale): { chemin: string; 
   return { chemin, description: descriptionProfil(distanceMax, { min, max }, chiffres.dPlusM ?? 0, langue) };
 }
 
-/** Date de la sortie d'après le fichier ; date du jour si le fichier n'en contient pas de valable. */
-function dateDuFichier(debut: string | null): string {
-  const date = debut ? new Date(debut) : null;
-  return dateDuJour(date && !Number.isNaN(date.getTime()) ? date : new Date());
-}
-
-/**
- * Valeurs proposées au journal : chiffres et date du fichier, titre tiré du nom du fichier. Rien d'autre (ni position,
- * ni trace) n'est repris. Une valeur que le fichier ne donne pas (la distance sans les positions, par exemple) reste à
- * saisir ; la personne peut tout modifier avant d'enregistrer. La distance s'écrit avec un point, lu dans les deux
- * langues (lireNombre).
- */
-function valeursPourJournal(nom: string, chiffres: ChiffresImport): ValeursSortie {
-  return {
-    date: dateDuFichier(chiffres.debut),
-    type: 'autre',
-    titre: nom.replace(/\.(fit|gpx|tcx)$/i, '').slice(0, TITRE_MAX),
-    distance: chiffres.distanceM !== null && chiffres.distanceM > 0 ? (chiffres.distanceM / 1000).toFixed(3) : '',
-    duree: chiffres.dureeS !== null && chiffres.dureeS > 0 ? formaterTemps(chiffres.dureeS) : '',
-    denivele: chiffres.dPlusM !== null ? String(chiffres.dPlusM) : '',
-    notes: '',
-  };
-}
-
 /**
  * Fréquences à joindre à l'enregistrement : seulement avec l'accord « sante » en cours. Le serveur relit l'accord
  * avant de les garder ; sans accord, elles ne sont même pas envoyées.
@@ -174,16 +160,18 @@ function champsFrequences(chiffres: ChiffresImport, accordSante: string | null):
   };
 }
 
-/** Champs envoyés avec la sortie sans être saisis : chiffres du fichier et dessin sans coordonnées, jamais de position. */
+/** Champs envoyés avec la sortie sans être saisis : heure de départ, chiffres et dessin sans coordonnées ; aucune position. */
 function champsDuFichier(
   fichier: Fichier,
   chiffres: ChiffresImport,
   frequences: Record<string, string>,
   dessin: string | null,
+  fuseau: string,
 ): Record<string, string> {
   const passages = passagesDepuisKilometres(chiffres.kilometres);
   return {
     ...frequences,
+    ...departPourJournal(chiffres.debut, fuseau),
     empreinteFichier: fichier.empreinte,
     ...(chiffres.cadenceMoyenne !== null ? { cadenceMoyenne: String(chiffres.cadenceMoyenne) } : {}),
     ...(fichier.tours.length > 0 ? { tours: JSON.stringify({ v: 1, items: fichier.tours }) } : {}),
@@ -210,6 +198,9 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
   const [lecture, setLecture] = useState(false);
   const [rayon, setRayon] = useState<RayonZone>(RAYON_ZONE_PAR_DEFAUT_M);
   const [annonce, setAnnonce] = useState('');
+  /** Instant de la lecture du fichier : la date proposée quand il n'en contient aucune. */
+  const [luLe, setLuLe] = useState(() => new Date(0));
+  const fuseau = useMemo(() => (pret ? fuseauDeLAppareil() : 'America/Montreal'), [pret]);
 
   const chiffres = useMemo(() => (fichier && choix !== null ? chiffresImport(fichier, choix) : null), [fichier, choix]);
   const masque = useMemo(
@@ -272,6 +263,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
     setErreur(null);
     setFichier(null);
     setAnnonce('');
+    setLuLe(new Date());
     try {
       const nom = source.name.toLowerCase();
       const octets = new Uint8Array(await source.arrayBuffer());
@@ -291,8 +283,12 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
           points,
           distanceTotaleM: session.distanceM ?? null,
           dureeTotaleS: session.dureeS ?? null,
+          debut: session.debut ?? null,
           tours,
           empreinte,
+          activite: session.plusieursSports
+            ? { sport: 'autre', terrain: null }
+            : activiteFit(session.sport, session.sousSport),
         });
       } else if (nom.endsWith('.gpx') || nom.endsWith('.tcx')) {
         let texte: string | null = new TextDecoder().decode(octets);
@@ -301,6 +297,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
         const points = tcx ? parserTcx(texte) : parserGpx(texte);
         const totaux = tcx ? totauxTcx(texte) : { distanceM: null, dureeS: null };
         const tours = tcx ? toursTcx(texte) : [];
+        const { debut, ...activite }: ActiviteFichier = tcx ? lireActiviteTcx(texte) : lireActiviteGpx(texte);
         texte = null;
         if (points.length > POINTS_MAX) throw new Error('trop de points');
         if (points.length < 2 && totaux.distanceM === null && totaux.dureeS === null) {
@@ -311,8 +308,10 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
           points,
           distanceTotaleM: totaux.distanceM,
           dureeTotaleS: totaux.dureeS,
+          debut,
           tours,
           empreinte,
+          activite,
         });
       } else {
         throw new Error('extension non prise en charge');
@@ -325,7 +324,11 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
   };
 
   const profil = chiffres ? profilSvg(chiffres, langue) : null;
-  const valeursJournal = fichier && chiffres ? valeursPourJournal(fichier.nom, chiffres) : null;
+  const valeursJournal =
+    fichier && chiffres
+      ? valeursPourJournal(fichier.nom, chiffres, fichier.activite, { maintenant: luLe, fuseau })
+      : null;
+  const avis = fichier ? avisActivite(fichier.activite) : null;
   const frequences = chiffres ? champsFrequences(chiffres, accordSante) : {};
   const fichierAvecFrequence = chiffres !== null && (chiffres.fcMoyenne !== null || chiffres.fcMax !== null);
   const valeursManquantes = valeursJournal !== null && (valeursJournal.distance === '' || valeursJournal.duree === '');
@@ -674,6 +677,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
             ) : valeursJournal ? (
               <>
                 <p className="outil__etiquette">{dessin === null ? t.journal.gardes : t.journal.gardesAvecDessin}</p>
+                {avis === null ? null : <p className="callout">{t.journal.activite[avis]}</p>}
                 {valeursManquantes ? <p className="callout">{t.journal.manquantes}</p> : null}
                 {fichierAvecFrequence && Object.keys(frequences).length > 0 && accordSante ? (
                   <p className="outil__etiquette">
@@ -696,7 +700,7 @@ export function ImportSortie({ connecte, accordSante }: { connecte: boolean; acc
                   key={`${fichier.nom}-${fichier.points.length}-${String(choix)}`}
                   action={enregistrerImport}
                   valeurs={valeursJournal}
-                  champsCaches={champsDuFichier(fichier, chiffres, frequences, dessin)}
+                  champsCaches={champsDuFichier(fichier, chiffres, frequences, dessin, fuseau)}
                   libelleBouton={t.journal.bouton}
                 />
               </>

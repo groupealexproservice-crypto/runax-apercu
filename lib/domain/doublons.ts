@@ -20,27 +20,34 @@ export function estEmpreinteFichier(valeur: string): boolean {
 }
 
 /**
- * Vrai si deux sorties décrivent sans doute la même course. Même fichier : oui. Deux heures de départ connues : oui si
- * les sorties se chevauchent sur plus de la moitié de la plus courte, car personne ne court deux fois en même temps.
- * Sinon : même jour, 50 m et 60 s d'écart au plus.
+ * Ce qui tranche : le même fichier (oui), ou deux heures de départ connues (oui si les sorties se chevauchent sur plus de
+ * la moitié de la plus courte, car personne ne court deux fois en même temps). Null quand rien ne tranche.
  */
-export function sontLaMemeSortie(a: SortieComparable, b: SortieComparable): boolean {
+function memeSortieCertaine(a: SortieComparable, b: SortieComparable): boolean | null {
   const empreinte = a.empreinteFichier ?? null;
   if (empreinte !== null && estEmpreinteFichier(empreinte) && empreinte === b.empreinteFichier) return true;
-  if (a.debutLe && b.debutLe) {
-    const [debutA, debutB] = [Date.parse(a.debutLe), Date.parse(b.debutLe)];
-    const commun = Math.min(debutA + a.dureeS * 1000, debutB + b.dureeS * 1000) - Math.max(debutA, debutB);
-    return commun > (Math.min(a.dureeS, b.dureeS) * 1000) / 2;
-  }
+  if (!a.debutLe || !b.debutLe) return null;
+  const [debutA, debutB] = [Date.parse(a.debutLe), Date.parse(b.debutLe)];
+  const commun = Math.min(debutA + a.dureeS * 1000, debutB + b.dureeS * 1000) - Math.max(debutA, debutB);
+  return commun > (Math.min(a.dureeS, b.dureeS) * 1000) / 2;
+}
+
+/** Vrai si deux sorties décrivent sans doute la même course : à défaut de certitude, même jour, 50 m et 60 s d'écart. */
+export function sontLaMemeSortie(a: SortieComparable, b: SortieComparable): boolean {
   return (
-    a.date === b.date &&
-    Math.abs(a.distanceM - b.distanceM) <= ECART_DISTANCE_M &&
-    Math.abs(a.dureeS - b.dureeS) <= ECART_DUREE_S
+    memeSortieCertaine(a, b) ??
+    (a.date === b.date &&
+      Math.abs(a.distanceM - b.distanceM) <= ECART_DISTANCE_M &&
+      Math.abs(a.dureeS - b.dureeS) <= ECART_DUREE_S)
   );
 }
 
-export function estDoublon(existantes: readonly SortieComparable[], candidate: SortieComparable): boolean {
-  return existantes.some((sortie) => sontLaMemeSortie(sortie, candidate));
+/**
+ * Vrai si le journal contient déjà cette sortie, à coup sûr : l'import la refuse. Une simple ressemblance avec une sortie
+ * sans heure ne refuse rien : les deux entrent, les totaux n'en comptent qu'une, et la personne peut dire le contraire.
+ */
+export function dejaAuJournal(existantes: readonly SortieComparable[], candidate: SortieComparable): boolean {
+  return existantes.some((sortie) => memeSortieCertaine(sortie, candidate) === true);
 }
 
 export interface SortieDeSource extends SortieComparable {
@@ -60,15 +67,46 @@ function parPreference(a: SortieDeSource, b: SortieDeSource): number {
   );
 }
 
+const UN_JOUR_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Ce que deux sorties semblables ont forcément en commun : leur fichier, leur jour écrit, ou un jour (UTC) où les deux
+ * étaient en cours. Un long journal se compare ainsi par petits groupes, sans rien manquer.
+ */
+function reperes(sortie: SortieDeSource): string[] {
+  const communs = [`jour ${sortie.date}`];
+  if (sortie.empreinteFichier) communs.push(`fichier ${sortie.empreinteFichier}`);
+  if (sortie.debutLe) {
+    const debut = Date.parse(sortie.debutLe);
+    const dernier = Math.floor((debut + sortie.dureeS * 1000) / UN_JOUR_MS);
+    for (let jour = Math.floor(debut / UN_JOUR_MS); jour <= dernier; jour += 1) communs.push(`en cours ${jour}`);
+  }
+  return communs;
+}
+
 /** Sorties qui en répètent une autre : identifiant du doublon -> identifiant de la sortie gardée. */
 export function doublonsParmi(sorties: readonly SortieDeSource[]): Map<string, string> {
-  const gardees: SortieDeSource[] = [];
+  const gardees = new Map<string, { rang: number; sortie: SortieDeSource }[]>();
   const doublons = new Map<string, string>();
-  for (const sortie of [...sorties].sort(parPreference)) {
-    const originale = sortie.distincte ? undefined : gardees.find((gardee) => sontLaMemeSortie(gardee, sortie));
-    if (originale === undefined) gardees.push(sortie);
-    else doublons.set(sortie.id, originale.id);
-  }
+  [...sorties].sort(parPreference).forEach((sortie, rang) => {
+    const communs = reperes(sortie);
+    // La première gardée l'emporte, comme si toutes étaient comparées dans l'ordre.
+    const originale = sortie.distincte
+      ? undefined
+      : communs
+          .flatMap((repere) => gardees.get(repere) ?? [])
+          .sort((a, b) => a.rang - b.rang)
+          .find((gardee) => sontLaMemeSortie(gardee.sortie, sortie));
+    if (originale !== undefined) {
+      doublons.set(sortie.id, originale.sortie.id);
+      return;
+    }
+    for (const repere of communs) {
+      const groupe = gardees.get(repere);
+      if (groupe) groupe.push({ rang, sortie });
+      else gardees.set(repere, [{ rang, sortie }]);
+    }
+  });
   return doublons;
 }
 

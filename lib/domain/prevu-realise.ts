@@ -1,9 +1,10 @@
 /**
- * Comparaison entre une séance prévue et les sorties réellement enregistrées le même jour.
- * Aucune séance n'est inventée : sans sortie ce jour-là, le réalisé reste vide.
+ * Comparaison entre une séance prévue et ce qui a été enregistré le même jour. Une séance de course n'est réalisée que
+ * par une course ; un jour de repos, toute activité se voit. Rien n'est inventé : sans sortie, le réalisé reste vide.
  */
 
 import type { Locale } from '@/lib/i18n/locales';
+import { courses, metresCourus, uneFois, type SortieCourable } from './comptage';
 
 export interface SeancePrevue {
   date: string;
@@ -11,9 +12,8 @@ export interface SeancePrevue {
   dureeMin: number;
 }
 
-export interface SortieRealisee {
+export interface SortieRealisee extends SortieCourable {
   date: string;
-  distanceM: number;
   dureeS: number;
   titre: string;
 }
@@ -23,6 +23,7 @@ export type EtatComparaison = 'a-venir' | 'realisee' | 'non-realisee' | 'repos-r
 export interface ComparaisonSeance {
   etat: EtatComparaison;
   dureeRealiseeS: number | null;
+  /** Mètres courus ; null sans aucune course ce jour-là. */
   distanceRealiseeM: number | null;
   titres: string[];
 }
@@ -32,9 +33,11 @@ export function comparerSeance(
   sorties: readonly SortieRealisee[],
   aujourdhui: string,
 ): ComparaisonSeance {
-  const duJour = sorties.filter((sortie) => sortie.date === seance.date);
+  const activites = uneFois(sorties).filter((sortie) => sortie.date === seance.date);
+  const courues = courses(activites);
+  const duJour = seance.type === 'repos' ? activites : courues;
   const dureeRealiseeS = duJour.length === 0 ? null : duJour.reduce((somme, sortie) => somme + sortie.dureeS, 0);
-  const distanceRealiseeM = duJour.length === 0 ? null : duJour.reduce((somme, sortie) => somme + sortie.distanceM, 0);
+  const distanceRealiseeM = courues.length === 0 ? null : metresCourus(courues);
   const titres = duJour.map((sortie) => sortie.titre);
   if (seance.type === 'repos') {
     return {
@@ -59,7 +62,7 @@ const LIBELLES_COMPARAISON: Record<Locale, Record<EtatComparaison, string>> = {
   fr: {
     'a-venir': 'À venir',
     realisee: 'Réalisée',
-    'non-realisee': 'Aucune sortie enregistrée ce jour',
+    'non-realisee': 'Aucune course enregistrée ce jour',
     'repos-respecte': 'Repos, aucune sortie ce jour',
     'sortie-jour-repos': 'Sortie enregistrée un jour de repos',
   },

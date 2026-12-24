@@ -6,15 +6,16 @@
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { getT, type MessageKey } from '@/lib/i18n/messages';
 import { NOMS_DU_SITE } from './comptes';
+import { sansDoublons, type SortieDeSource } from './doublons';
+import type { SportSortie } from './sorties';
 import { echec, nettoyerTexte, reussi, type Resultat } from './validation';
 
 export const NOM_SOCIAL_MAX = 80;
 export const DESCRIPTION_SOCIALE_MAX = 500;
 
-export interface SortieClassement {
+export interface SortieClassement extends SortieDeSource {
   auteurId: string;
-  date: string;
-  distanceM: number;
+  sport: SportSortie;
   partage: 'prive' | 'membres';
   masquee: boolean;
 }
@@ -75,8 +76,9 @@ export function avisSocial(code: unknown, langue: Locale = defaultLocale): strin
 }
 
 /**
- * Distance partagée par membre, sur la période demandée.
- * Une sortie privée, masquée, ou d'une personne hors de la liste, n'entre jamais dans le classement.
+ * Kilomètres courus et partagés par membre, sur la période demandée. Une marche ou une sortie à vélo ne compte pas, et
+ * une même sortie partagée deux fois compte une fois. Une sortie privée, masquée, ou d'une personne hors de la liste,
+ * n'entre jamais dans le classement.
  */
 export function classementDistance(
   membres: readonly string[],
@@ -85,15 +87,20 @@ export function classementDistance(
   fin: string,
 ): RangDistance[] {
   const autorises = new Set(membres);
-  const totaux = new Map<string, RangDistance>();
+  const parMembre = new Map<string, SortieClassement[]>();
   for (const sortie of sorties) {
-    if (sortie.partage !== 'membres' || sortie.masquee) continue;
+    if (sortie.sport !== 'course' || sortie.partage !== 'membres' || sortie.masquee) continue;
     if (!autorises.has(sortie.auteurId)) continue;
     if (sortie.date < debut || sortie.date > fin) continue;
-    const actuel = totaux.get(sortie.auteurId) ?? { usagerId: sortie.auteurId, distanceM: 0, sorties: 0 };
-    actuel.distanceM += sortie.distanceM;
-    actuel.sorties += 1;
-    totaux.set(sortie.auteurId, actuel);
+    parMembre.set(sortie.auteurId, [...(parMembre.get(sortie.auteurId) ?? []), sortie]);
   }
-  return [...totaux.values()].sort((a, b) => b.distanceM - a.distanceM || a.usagerId.localeCompare(b.usagerId));
+  const totaux = [...parMembre].map(([usagerId, partagees]): RangDistance => {
+    const comptees = sansDoublons(partagees);
+    return {
+      usagerId,
+      distanceM: comptees.reduce((total, sortie) => total + sortie.distanceM, 0),
+      sorties: comptees.length,
+    };
+  });
+  return totaux.sort((a, b) => b.distanceM - a.distanceM || a.usagerId.localeCompare(b.usagerId));
 }

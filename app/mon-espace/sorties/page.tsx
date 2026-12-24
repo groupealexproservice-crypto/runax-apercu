@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { CarteSortie } from '@/components/espace/CarteSortie';
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
-import { libelleType } from '@/lib/domain/sorties';
+import { libelleNature } from '@/lib/domain/sorties';
 import { getT } from '@/lib/i18n/messages';
 import { accorder } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
@@ -59,7 +59,7 @@ export default async function Page() {
                     niveau={2}
                     href={`/mon-espace/sorties/${s.id}`}
                     titre={s.titre}
-                    type={libelleType(s.type, langue)}
+                    type={libelleNature(s, langue)}
                     date={s.date}
                     distanceM={s.distanceM}
                     dureeS={s.dureeS}
@@ -69,7 +69,12 @@ export default async function Page() {
                     deniveleM={s.deniveleM}
                     trace={s.traceGps}
                     traceMasquee={s.traceMasquee}
-                    pied={<span>{s.partage === 'membres' ? t.partagee : t.privee}</span>}
+                    pied={
+                      <>
+                        <p className="carte-sortie__note">{s.partage === 'membres' ? t.partagee : t.privee}</p>
+                        {s.doublonDe === null ? null : <p className="carte-sortie__note">{t.repetee}</p>}
+                      </>
+                    }
                   />
                 </li>
               ))}

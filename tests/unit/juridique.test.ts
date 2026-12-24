@@ -159,6 +159,32 @@ describe('brouillons juridiques', () => {
     }
   });
 
+  it('heure de départ d’une sortie : gardée, dite dans la politique, et vue de la personne seulement', () => {
+    const publiees = {
+      fr: legal.find((page) => page.href === '/legal/confidentialite'),
+      en: legalEn.find((page) => page.href === '/legal/confidentialite'),
+    };
+    const gardee = {
+      fr: "l'heure de départ et le fuseau horaire de votre appareil",
+      en: "the start time and your device's time zone",
+    };
+    const reservee = { fr: "personne d'autre ne", en: 'no one else sees them' };
+    const registre = {
+      fr: "heure de départ et fuseau horaire de l'appareil, que seule la personne voit",
+      en: "start time and the device's time zone, which only the person sees",
+    };
+    const lisible = (texte: string) => texte.replace(/\s+/g, ' ').replaceAll('’', "'");
+    for (const langue of LANGUES) {
+      const page = lisible(JSON.stringify(publiees[langue]?.sections));
+      const brouillon = lisible(lire(BROUILLONS.politique[langue]));
+      for (const texte of [page, brouillon]) {
+        expect(texte).toContain(gardee[langue]);
+        expect(texte).toContain(reservee[langue]);
+      }
+      expect(lisible(lire(BROUILLONS.registre[langue]))).toContain(registre[langue]);
+    }
+  });
+
   it('challenges collectifs : leur règlement s’ajoute aux conditions publiées, et aucune protection des mineurs ne tombe', () => {
     const publiees = {
       fr: legal.find((page) => page.href === '/legal/conditions'),

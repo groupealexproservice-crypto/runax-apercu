@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { validerSortie, type OrigineSortie, type SaisieSortie } from '@/lib/domain/sorties';
+import { departGardable, validerSortie, type OrigineSortie, type SaisieSortie } from '@/lib/domain/sorties';
+import { origineDuSuivi } from '@/lib/domain/suivi-direct';
 import { dateDuJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
@@ -14,6 +15,7 @@ import { estEmpreinteFichier } from '@/lib/domain/doublons';
 import {
   creerSortie,
   definirPartage,
+  definirSortieDistincte,
   modifierSortie,
   supprimerSortie,
   supprimerTrace,
@@ -63,18 +65,28 @@ function entierOuNul(formData: FormData, nom: string): number | null {
   return Number(brut);
 }
 
+/** Distance mesurée par la page de suivi, en mètres entiers, ou null si elle n'a rien mesuré. */
+function distanceMesuree(formData: FormData): number | null {
+  const brut = texteDe(formData, 'distanceMesureeM').trim();
+  return /^\d{1,7}$/.test(brut) ? Number(brut) : null;
+}
+
+/** Ce qui envoie le formulaire : une page où l'on écrit, un fichier de montre, ou le suivi en direct. */
+type Provenance = 'saisie' | 'fichier' | 'suivi';
+
 /**
  * Crée ou modifie une sortie (selon la présence de `sortieId`). Renvoie l'identifiant ou l'état d'erreur. Messages
  * dans la langue de la page qui envoie le formulaire (messages/*.json, « run ») : l'import d'une sortie, la nouvelle
  * sortie et sa modification, dans Mon espace, sont traduits.
  */
-async function enregistrer(formData: FormData, origine: OrigineSortie): Promise<EtatForm | { id: string }> {
+async function enregistrer(formData: FormData, provenance: Provenance): Promise<EtatForm | { id: string }> {
   const langue = await langueDeLaRequete();
   const t = getT(langue);
   const usager = await usagerCourant();
   if (!usager) return { message: t('run.save.signIn') };
   const valeurs = valeursDe(formData, CHAMPS_SORTIE);
-  const validation = validerSortie(saisieDe(formData), dateDuJour(new Date()), langue);
+  const maintenant = new Date();
+  const validation = validerSortie(saisieDe(formData), dateDuJour(maintenant), langue);
   if (!validation.ok) return { erreurs: erreursPar(validation.erreurs), message: t('forms.fixFields'), valeurs };
 
   const sortieId = texteDe(formData, 'sortieId');
@@ -86,6 +98,21 @@ async function enregistrer(formData: FormData, origine: OrigineSortie): Promise<
     if (!(await autoriser(`sortie:${usager.id}`, SORTIES_PAR_HEURE, UNE_HEURE))) {
       return { message: t('run.save.rateLimited'), valeurs };
     }
+    // Heure de départ : donnée par la montre ou par la page de suivi, jamais par une sortie écrite à la main.
+    const depart =
+      provenance === 'saisie'
+        ? undefined
+        : departGardable(texteDe(formData, 'debutLe'), texteDe(formData, 'fuseau'), validation.valeur.date);
+    const origine: OrigineSortie =
+      provenance === 'suivi'
+        ? origineDuSuivi({
+            debutLe: depart?.debutLe ?? null,
+            dureeS: validation.valeur.dureeS,
+            distanceM: validation.valeur.distanceM,
+            distanceMesureeM: distanceMesuree(formData),
+            maintenant,
+          })
+        : provenance;
     // Fréquence cardiaque : seulement pour un fichier importé ; creerSortie la garde seulement avec l'accord « sante ».
     const frequences =
       origine === 'fichier'
@@ -115,7 +142,7 @@ async function enregistrer(formData: FormData, origine: OrigineSortie): Promise<
         usager.id,
         validation.valeur,
         origine,
-        origine === 'fichier' ? { refuserDoublon: true } : undefined,
+        depart === undefined ? undefined : { refuserDoublon: origine === 'fichier', depart },
         frequences,
         dessin,
         origine === 'fichier'
@@ -156,6 +183,34 @@ export async function enregistrerImport(_etat: EtatForm, formData: FormData): Pr
     redirect(await adresseDansLaLangue(`/mon-espace/sorties/${resultat.id}`));
   }
   return resultat;
+}
+
+/**
+ * Enregistre une sortie mesurée par la page de suivi. Elle est dite « enregistrée en direct » si la page a mesuré sa
+ * distance et si son heure est possible (origineDuSuivi) ; sinon elle compte comme écrite à la main.
+ */
+export async function enregistrerSuivi(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const resultat = await enregistrer(formData, 'suivi');
+  if ('id' in resultat) {
+    revalidatePath('/mon-espace/sorties');
+    redirect(await adresseDansLaLangue(`/mon-espace/sorties/${resultat.id}`));
+  }
+  return resultat;
+}
+
+/** « Ce sont deux sorties différentes », ou le retour sur cette réponse. Les challenges collectifs en tiennent compte. */
+export async function direSortieDistincte(formData: FormData): Promise<void> {
+  const sortieId = texteDe(formData, 'sortieId');
+  const page = `/mon-espace/sorties/${encodeURIComponent(sortieId)}`;
+  const usager = await usagerCourant();
+  if (!usager) redirect(await adresseDansLaLangue(`/compte/connexion?suite=${page}`));
+  try {
+    await definirSortieDistincte(usager.id, sortieId, texteDe(formData, 'distincte') === 'oui');
+  } catch (erreur) {
+    if (!(erreur instanceof ErreurMetier)) throw erreur;
+  }
+  revalidatePath(page);
+  revalidatePath('/challenges');
 }
 
 /** Efface le tracé gardé avec une sortie ; la sortie et ses chiffres restent au journal. */

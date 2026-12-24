@@ -12,12 +12,12 @@ import {
   type UsagerStocke,
 } from '@/lib/serveur/modele';
 import { actualiserCompte, alertesDesAthletes, deciderAlerte } from '@/lib/serveur/pilotage';
-import { SAISIE_MAIN } from '../partages/stockages';
+import { COURUE, SAISIE_MAIN } from '../partages/stockages';
 
 const JOUR = '2026-12-18';
 
 function seance(partiel: Partial<SeancePilotage> & Pick<SeancePilotage, 'date'>): SeancePilotage {
-  return { rpe: 5, dureeS: 1800, ressenti: '', notes: '', ...partiel };
+  return { rpe: 5, dureeS: 1800, ressenti: '', notes: '', doublonDe: null, ...partiel };
 }
 
 describe('synthèse hebdo', () => {
@@ -303,7 +303,7 @@ describe('markdown assaini', () => {
 
 describe('lectures de charge', () => {
   it('refuse la monotonie sous 3 jours et le rapport avant 28 jours', () => {
-    const seances = [{ date: JOUR, distanceM: 5000, dureeS: 1800, rpe: 5 }];
+    const seances = [{ ...COURUE, date: JOUR, distanceM: 5000, dureeS: 1800, rpe: 5 }];
     expect(monotonieDe(seances, JOUR).ok).toBe(false);
     expect(acwrDe(seances, JOUR).ok).toBe(false);
     expect(acwrDe(seances, JOUR).message).toMatch(/28 jours/);

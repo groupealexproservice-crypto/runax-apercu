@@ -4,18 +4,20 @@
  * compare à la précédente arrêtée au même jour, sinon chaque début de semaine passerait pour un allègement.
  */
 
-export interface SeanceCharge {
+import { metresCourus, uneFois, type SortieCourable } from './comptage';
+
+export interface SeanceCharge extends SortieCourable {
   date: string;
-  distanceM: number;
   dureeS: number;
 }
 
 export type Charge = 'vide' | 'reprise' | 'hausse' | 'stable' | 'baisse';
 
 export interface SyntheseCharge {
+  /** Toutes les activités, chacune une fois ; les distances qui suivent sont celles de la course à pied. */
   sorties: number;
-  distanceM: number;
   dureeS: number;
+  distanceM: number;
   semaineM: number;
   semainePrecedenteM: number;
   /** Semaine précédente, du lundi au même jour de la semaine qu'aujourd'hui. */
@@ -56,15 +58,16 @@ export function syntheseCharge(seances: readonly SeanceCharge[], aujourdhui: str
   let semaineM = 0;
   let semainePrecedenteM = 0;
   let semainePrecedenteMemeJourM = 0;
-  for (const seance of seances) {
+  for (const seance of uneFois(seances)) {
     if (!lundiDe(seance.date) || seance.distanceM < 0 || seance.dureeS < 0) continue;
+    const metres = metresCourus([seance]);
     sorties += 1;
-    distanceM += seance.distanceM;
+    distanceM += metres;
     dureeS += seance.dureeS;
-    if (lundi && seance.date >= lundi && seance.date <= aujourdhui) semaineM += seance.distanceM;
+    if (lundi && seance.date >= lundi && seance.date <= aujourdhui) semaineM += metres;
     if (debutPrecedent && lundi && seance.date >= debutPrecedent && seance.date < lundi) {
-      semainePrecedenteM += seance.distanceM;
-      if (memeJourPrecedent && seance.date <= memeJourPrecedent) semainePrecedenteMemeJourM += seance.distanceM;
+      semainePrecedenteM += metres;
+      if (memeJourPrecedent && seance.date <= memeJourPrecedent) semainePrecedenteMemeJourM += metres;
     }
   }
   return {

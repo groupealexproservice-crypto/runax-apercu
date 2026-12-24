@@ -3,6 +3,8 @@
  * en UTC ; un challenge collectif compte ses jours dans son propre fuseau. Fonctions pures, sans horloge.
  */
 
+import { intlLocale, type Locale } from '@/lib/i18n/locales';
+
 const formats = new Map<string, Intl.DateTimeFormat>();
 
 function format(fuseau: string): Intl.DateTimeFormat {
@@ -35,6 +37,12 @@ export function jourDans(instant: string | Date, fuseau: string): string {
   return format(fuseau).format(typeof instant === 'string' ? new Date(instant) : instant);
 }
 
+/** Heure d'un instant dans ce fuseau : « 08 h 31 », « 8:31 a.m. ». En français, elle ne se coupe pas en fin de ligne. */
+export function heureDans(instant: string, fuseau: string, langue: Locale): string {
+  const heure = new Intl.DateTimeFormat(intlLocale[langue], { timeStyle: 'short', timeZone: fuseau });
+  return heure.format(new Date(instant)).replace(' h ', '\u00a0h\u00a0');
+}
+
 const QUINZE_HEURES = 15 * 60 * 60 * 1000;
 
 /**
@@ -58,4 +66,10 @@ const LIEUX: Readonly<Record<string, string>> = { 'America/Montreal': 'Montréal
 /** Lieu qui donne son nom au fuseau : « Montréal », « New York ». */
 export function nomDuFuseau(fuseau: string): string {
   return LIEUX[fuseau] ?? (fuseau.split('/').at(-1) ?? fuseau).replaceAll('_', ' ');
+}
+
+/** Fuseau de l'appareil qui affiche la page ; Montréal si le navigateur ne le donne pas. */
+export function fuseauDeLAppareil(): string {
+  const fuseau = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return typeof fuseau === 'string' && estFuseau(fuseau) ? fuseau : 'America/Montreal';
 }

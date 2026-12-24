@@ -516,7 +516,9 @@ export function depotsSurClient(client: Client): Depots {
       distancesPartagees: (auteurIds, debut, fin) =>
         lignes(
           client,
-          `SELECT auteur_id AS "auteurId", date_sortie::text AS date, distance_m AS "distanceM", partage, masquee
+          `SELECT id, auteur_id AS "auteurId", date_sortie::text AS date, debut_le AS "debutLe",
+             distance_m AS "distanceM", duree_s AS "dureeS", sport, origine, distincte,
+             empreinte_fichier AS "empreinteFichier", cree_le AS "creeLe", partage, masquee
            FROM sorties
            WHERE auteur_id = ANY($1) AND date_sortie BETWEEN $2 AND $3
              AND partage = 'membres' AND NOT masquee AND origine <> 'strava'

@@ -1195,11 +1195,21 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
       });
       const distances = (ids: string[]) =>
         stockage.lire((d) => d.sorties.distancesPartagees(ids, '2026-12-01', '2026-12-10'));
-      const commun = { partage: 'membres', masquee: false };
+      // Ce qu'il faut pour écarter un doublon ou une autre activité, et rien de plus : ni titre, ni notes, ni tracé.
+      const commun = {
+        debutLe: null,
+        dureeS: 1500,
+        sport: 'course',
+        distincte: false,
+        empreinteFichier: null,
+        creeLe: T0,
+        partage: 'membres',
+        masquee: false,
+      };
       expect(await distances(['coach', 'athlete'])).toEqual([
-        { auteurId: 'athlete', date: '2026-12-05', distanceM: 5000, ...commun },
-        { auteurId: 'coach', date: '2026-12-01', distanceM: 7000, ...commun },
-        { auteurId: 'athlete', date: '2026-12-10', distanceM: 9000, ...commun },
+        { ...commun, id: 's1', auteurId: 'athlete', date: '2026-12-05', distanceM: 5000, origine: 'saisie' },
+        { ...commun, id: 's2', auteurId: 'coach', date: '2026-12-01', distanceM: 7000, origine: 'saisie' },
+        { ...commun, id: 's3', auteurId: 'athlete', date: '2026-12-10', distanceM: 9000, origine: 'fichier' },
       ]);
       expect(await distances([])).toEqual([]);
     });

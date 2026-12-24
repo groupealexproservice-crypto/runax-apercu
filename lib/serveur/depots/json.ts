@@ -260,7 +260,21 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         return d.sorties
           .filter((s) => s.partage === 'membres' && !s.masquee && s.origine !== 'strava')
           .filter((s) => auteurIds.includes(s.auteurId) && s.date >= debut && s.date <= fin)
-          .map(({ auteurId, date, distanceM, partage, masquee }) => ({ auteurId, date, distanceM, partage, masquee }));
+          .map((s) => ({
+            id: s.id,
+            auteurId: s.auteurId,
+            date: s.date,
+            debutLe: s.debutLe,
+            distanceM: s.distanceM,
+            dureeS: s.dureeS,
+            sport: s.sport,
+            origine: s.origine,
+            distincte: s.distincte,
+            empreinteFichier: s.empreinteFichier ?? null,
+            creeLe: s.creeLe,
+            partage: s.partage,
+            masquee: s.masquee,
+          }));
       },
       async legeresDe(auteurId, debut, fin) {
         return d.sorties

@@ -5,7 +5,7 @@
  * (trace-stockee.ts).
  */
 
-import { XMLParser } from 'fast-xml-parser';
+import { FUSEAU_ECRIT, enfants, lireXml, texte } from './xml';
 
 export interface PointTrace {
   /** Horodatage en millisecondes depuis l'époque Unix, si présent dans le fichier. */
@@ -149,38 +149,6 @@ function round1(n: number): number {
   return Math.round(n * 10) / 10;
 }
 
-type Noeud = { [cle: string]: unknown };
-
-const parseur = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: '@_',
-  removeNSPrefix: true,
-  parseTagValue: false,
-  parseAttributeValue: false,
-  trimValues: true,
-  processEntities: false,
-});
-
-/** Refuse un XML qui déclare une DTD ou une entité, avant toute analyse. */
-export function xmlSansEntite(xml: string): boolean {
-  return !/<!DOCTYPE/i.test(xml) && !/<!ENTITY/i.test(xml);
-}
-
-function enfants(noeud: unknown, cle: string): Noeud[] {
-  if (!noeud || typeof noeud !== 'object') return [];
-  const valeur = (noeud as Noeud)[cle];
-  if (valeur === undefined) return [];
-  return (Array.isArray(valeur) ? valeur : [valeur]).filter((x): x is Noeud => typeof x === 'object' && x !== null);
-}
-
-function texte(noeud: Noeud, cle: string): string | undefined {
-  const valeur = noeud[cle];
-  if (typeof valeur === 'string') return valeur;
-  if (typeof valeur === 'number') return String(valeur);
-  if (valeur && typeof valeur === 'object' && '#text' in valeur) return String((valeur as Noeud)['#text']);
-  return undefined;
-}
-
 function nombre(valeur: string | undefined): number | undefined {
   if (valeur === undefined || valeur.trim() === '') return undefined;
   const n = Number(valeur);
@@ -192,8 +160,6 @@ function horodatage(valeur: string | undefined): number | undefined {
   const t = Date.parse(valeur);
   return Number.isFinite(t) ? t : undefined;
 }
-
-const FUSEAU = /(Z|[+-]\d{2}:\d{2})$/i;
 
 /** Au-delà de cette vitesse, un déplacement n'est pas couru : signal perdu puis retrouvé, ou trajet en voiture. */
 export const VITESSE_MAX_KMH = 100;
@@ -254,8 +220,7 @@ export function nettoyerTrace(points: readonly PointTrace[]): PointTrace[] {
 
 /** Points d'un fichier GPX 1.0 ou 1.1 (trkpt, avec fréquence cardiaque si l'extension TrackPointExtension est présente). */
 export function parserGpx(xml: string): PointTrace[] {
-  if (!xmlSansEntite(xml)) throw new Error('xml refuse');
-  const doc: unknown = parseur.parse(xml);
+  const doc = lireXml(xml);
   const points: PointTrace[] = [];
   let premierSegment = true;
   for (const gpx of enfants(doc, 'gpx')) {
@@ -267,7 +232,7 @@ export function parserGpx(xml: string): PointTrace[] {
           const lon = nombre(pt['@_lon'] as string | undefined);
           if (lat === undefined || lon === undefined || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
           const brut = texte(pt, 'time');
-          if (brut && !FUSEAU.test(brut.trim())) throw new ErreurTrace('fuseau');
+          if (brut && !FUSEAU_ECRIT.test(brut.trim())) throw new ErreurTrace('fuseau');
           const t = horodatage(brut);
           if (brut && t === undefined) throw new ErreurTrace('horodatage');
           let fc: number | undefined;
@@ -302,8 +267,7 @@ export function parserGpx(xml: string): PointTrace[] {
  * Null pour une valeur absente ou nulle.
  */
 export function totauxTcx(xml: string): { distanceM: number | null; dureeS: number | null } {
-  if (!xmlSansEntite(xml)) throw new Error('xml refuse');
-  const doc: unknown = parseur.parse(xml);
+  const doc = lireXml(xml);
   let distanceM = 0;
   let dureeS = 0;
   for (const tcx of enfants(doc, 'TrainingCenterDatabase')) {
@@ -323,8 +287,7 @@ export function totauxTcx(xml: string): { distanceM: number | null; dureeS: numb
 
 /** Points d'un fichier TCX (Garmin Training Center), avec altitude et fréquence cardiaque. */
 export function parserTcx(xml: string): PointTrace[] {
-  if (!xmlSansEntite(xml)) throw new Error('xml refuse');
-  const doc: unknown = parseur.parse(xml);
+  const doc = lireXml(xml);
   const points: PointTrace[] = [];
   for (const tcx of enfants(doc, 'TrainingCenterDatabase')) {
     for (const acts of enfants(tcx, 'Activities')) {

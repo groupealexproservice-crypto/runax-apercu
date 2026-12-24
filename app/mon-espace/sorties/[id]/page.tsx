@@ -5,11 +5,13 @@ import { Lien } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
 import { FormulairePartage } from '@/components/journal/FormulairePartage';
 import { PageHero } from '@/components/ui/PageHero';
-import { supprimerMaSortie, supprimerTraceSortie } from '@/lib/actions/journal';
+import { direSortieDistincte, supprimerMaSortie, supprimerTraceSortie } from '@/lib/actions/journal';
+import { jumelleDe, type Jumelle } from '@/lib/domain/comptage';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
+import { heureDans, nomDuFuseau } from '@/lib/domain/fuseaux';
 import { passagesConcordants } from '@/lib/domain/passages';
 import { recordsDuJournal, recordsParDistance } from '@/lib/domain/records';
-import { libelleType, peutPartager } from '@/lib/domain/sorties';
+import { libelleNature, peutPartager, phraseActivite } from '@/lib/domain/sorties';
 import { formaterAllure, formaterTemps } from '@/lib/domain/temps';
 import { formaterDateLongue, formaterJour } from '@/lib/domain/validation';
 import type { Locale } from '@/lib/i18n/locales';
@@ -17,7 +19,7 @@ import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
-import { journalDe, sortiePourLecteur } from '@/lib/serveur/journal';
+import { journalDe, sortiePourLecteur, type SortieDetail, type SortieJournal } from '@/lib/serveur/journal';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts, chemin dynamique), hors indexation dans chaque langue. */
@@ -26,9 +28,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.metaTitre, robots: { index: false, follow: false } };
 }
 
+const FUSEAU_PAR_DEFAUT = 'America/Montreal';
+
 /** Records que cette sortie détient dans le journal de la personne. Une première sortie, seule, n'en bat aucun. */
-async function recordsDe(usagerId: string, sortieId: string, langue: Locale): Promise<string[]> {
-  const journal = await journalDe(usagerId);
+function recordsDe(journal: readonly SortieJournal[], sortieId: string, langue: Locale): string[] {
   const fiche = journal.find((s) => s.id === sortieId);
   if (!fiche || journal.length < 2) return [];
   const t = textesEspace[langue].sortie.records;
@@ -43,10 +46,56 @@ async function recordsDe(usagerId: string, sortieId: string, langue: Locale): Pr
   ].filter((texte) => texte !== null);
 }
 
+/** Réponse à « deux fois la même sortie ? », envoyée pour celle que les totaux laissent de côté ; elle se reprend. */
+function ReponseJumelle({ sortieId, distincte, libelle }: { sortieId: string; distincte: boolean; libelle: string }) {
+  return (
+    <form action={direSortieDistincte}>
+      <input type="hidden" name="sortieId" value={sortieId} />
+      <input type="hidden" name="distincte" value={distincte ? 'oui' : 'non'} />
+      <button className="btn btn--sm btn--ghost" type="submit">
+        {libelle}
+      </button>
+    </form>
+  );
+}
+
+/** La même sortie venue de deux sources : la personne le voit, et peut répondre que ce sont deux sorties. */
+function MemeSortie({
+  sortie,
+  jumelle,
+  langue,
+}: {
+  sortie: SortieDetail;
+  jumelle: Jumelle<SortieJournal> | null;
+  langue: Locale;
+}) {
+  const t = textesEspace[langue].sortie.jumelle;
+  if (jumelle) {
+    const { autre, laisseeId } = jumelle;
+    return (
+      <div className="callout pile">
+        <p>
+          {texteRiche(laisseeId === sortie.id ? t.repete : t.repetee, {
+            lien: () => <Lien href={`/mon-espace/sorties/${autre.id}`}>{autre.titre}</Lien>,
+          })}
+        </p>
+        <ReponseJumelle sortieId={laisseeId} distincte libelle={t.differentes} />
+      </div>
+    );
+  }
+  if (!sortie.distincte) return null;
+  return (
+    <div className="callout pile">
+      <p>{t.distincte}</p>
+      <ReponseJumelle sortieId={sortie.id} distincte={false} libelle={t.reprendre} />
+    </div>
+  );
+}
+
 /**
  * Une sortie du journal. Sa ou son coach et l'équipe, pour une sortie partagée ou signalée, la lisent aussi
- * (sortiePourLecteur), sans la fréquence cardiaque, le ressenti ni les notes : le serveur les retire. Le partage, la
- * modification et la suppression restent à la personne.
+ * (sortiePourLecteur), sans la fréquence cardiaque, l'heure de départ, le ressenti ni les notes : le serveur les retire.
+ * Le partage, la modification et la suppression restent à la personne.
  */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -61,18 +110,20 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const km = formaterKm(sortie.distanceM, langue);
   const passages = passagesConcordants(sortie.passages, sortie.distanceM, sortie.dureeS);
   const tours = sortie.tours?.items ?? [];
-  const records = proprietaire ? await recordsDe(usager.id, sortie.id, langue) : [];
-  const origine =
-    sortie.origine === 'fichier'
-      ? t.origineFichier
-      : sortie.traceGps || sortie.traceMasquee
-        ? t.origineSuivi
-        : t.origineSaisie;
+  const journal = proprietaire ? await journalDe(usager.id) : [];
+  const records = recordsDe(journal, sortie.id, langue);
+  const fuseau = sortie.fuseau ?? FUSEAU_PAR_DEFAUT;
+  const nature = [
+    phraseActivite(sortie, langue),
+    ...(sortie.debutLe
+      ? [remplir(t.depart, { heure: heureDans(sortie.debutLe, fuseau, langue), lieu: nomDuFuseau(fuseau) })]
+      : []),
+  ].join(' ');
 
   return (
     <>
       <PageHero
-        kicker={libelleType(sortie.type, langue)}
+        kicker={libelleNature(sortie, langue)}
         title={sortie.titre}
         lead={`${formaterDateLongue(sortie.date, langue)} · ${km} km · ${formaterTemps(sortie.dureeS)}`}
         crumbs={[
@@ -84,6 +135,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       />
       <section className="sec">
         <div className="wrap--narrow pile">
+          <p>{nature}</p>
+          {proprietaire ? <MemeSortie sortie={sortie} jumelle={jumelleDe(journal, sortie.id)} langue={langue} /> : null}
           <ul className="resume-grille">
             <li>
               <strong>{km} km</strong>
@@ -206,7 +259,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </div>
           ) : null}
 
-          <p className="small">{origine}</p>
+          <p className="small">{t.origines[sortie.origine]}</p>
           {sortie.fcMoyenne !== null || sortie.fcMax !== null ? (
             <p className="small">
               {texteRiche(t.sante, {

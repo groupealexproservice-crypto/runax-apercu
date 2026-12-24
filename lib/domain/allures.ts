@@ -5,12 +5,12 @@
  */
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { courses, type SortieCourable } from './comptage';
 import { predireRiegel } from './riegel';
 
-export interface SortieReference {
+export interface SortieReference extends SortieCourable {
   titre: string;
   date: string;
-  distanceM: number;
   dureeS: number;
 }
 
@@ -61,11 +61,11 @@ function procheDistance(distanceM: number): boolean {
 }
 
 /**
- * Choisit la sortie de référence : la plus récente parmi celles proches d'une distance standard,
+ * Choisit la course de référence : la plus récente parmi celles proches d'une distance standard,
  * sinon la plus récente d'au moins 1 km. Null si le journal n'en contient aucune.
  */
 export function referenceDuJournal(sorties: readonly SortieReference[]): SortieReference | null {
-  const valides = sorties.filter((sortie) => sortie.distanceM >= DISTANCE_MIN_M && sortie.dureeS > 0);
+  const valides = courses(sorties).filter((sortie) => sortie.distanceM >= DISTANCE_MIN_M && sortie.dureeS > 0);
   const proches = valides.filter((sortie) => procheDistance(sortie.distanceM));
   const candidates = proches.length > 0 ? proches : valides;
   let choisie: SortieReference | null = null;

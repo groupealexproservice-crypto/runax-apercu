@@ -6,6 +6,7 @@
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { accorder, type Formes } from '@/lib/i18n/remplir';
 import { alertesFatigue, chargeSeance, type SeanceCharge } from './charge';
+import { uneFois } from './comptage';
 import { ajouterJoursIso } from './validation';
 
 export const SEANCES_RPE_MIN = 2;
@@ -83,7 +84,7 @@ function dansFenetre(date: string, aujourdhui: string): boolean {
 
 /** Synthèse des 7 derniers jours. Moins de deux efforts notés : rien n'est estimé. */
 export function syntheseHebdo(seances: readonly SeancePilotage[], aujourdhui: string): SyntheseHebdo {
-  const recentes = seances.filter((seance) => dansFenetre(seance.date, aujourdhui) && seance.rpe !== null);
+  const recentes = uneFois(seances).filter((seance) => dansFenetre(seance.date, aujourdhui) && seance.rpe !== null);
   const charge = recentes.reduce((total, seance) => total + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0);
   return {
     fin: aujourdhui,
@@ -115,7 +116,7 @@ export function signauxDeSuivi(
   aujourdhui: string,
   programmePublie: boolean,
 ): SignalPilotage[] {
-  const recentes = seances.filter((seance) => dansFenetre(seance.date, aujourdhui));
+  const recentes = uneFois(seances).filter((seance) => dansFenetre(seance.date, aujourdhui));
   // La hausse compare les 7 jours aux 7 précédents : alertesFatigue a besoin des deux fenêtres.
   const signaux: SignalPilotage[] = alertesFatigue(seances, aujourdhui).map((alerte) => ({
     code: alerte.code,

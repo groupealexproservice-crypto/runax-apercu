@@ -62,3 +62,36 @@ export function pointsUtilisables(points: readonly PointSuivi[]): PointSuivi[] {
   }
   return gardes;
 }
+
+/** Au-delà, une page restée ouverte ne raconte plus un enregistrement en direct. */
+export const DELAI_SUIVI_MS = 48 * 60 * 60 * 1000;
+/** L'horloge d'un téléphone et celle du serveur ne sont pas à la même seconde. */
+const ECART_HORLOGES_MS = 5 * 60 * 1000;
+/** Le formulaire écrit la distance au centième de kilomètre. */
+const ARRONDI_DISTANCE_M = 10;
+
+/**
+ * Une sortie finie sur la page de suivi est « enregistrée en direct » si sa distance est celle que la page a mesurée, et si
+ * son heure est possible. Une distance changée ou jamais mesurée est écrite à la main, et se dit comme telle : un
+ * challenge peut n'accepter que les premières.
+ */
+export function origineDuSuivi({
+  debutLe,
+  dureeS,
+  distanceM,
+  distanceMesureeM,
+  maintenant,
+}: {
+  debutLe: string | null;
+  dureeS: number;
+  distanceM: number;
+  distanceMesureeM: number | null;
+  maintenant: Date;
+}): 'direct' | 'saisie' {
+  if (debutLe === null || distanceMesureeM === null) return 'saisie';
+  if (Math.abs(distanceM - distanceMesureeM) > ARRONDI_DISTANCE_M) return 'saisie';
+  const debut = Date.parse(debutLe);
+  const possible =
+    debut >= maintenant.getTime() - DELAI_SUIVI_MS && debut + dureeS * 1000 <= maintenant.getTime() + ECART_HORLOGES_MS;
+  return possible ? 'direct' : 'saisie';
+}

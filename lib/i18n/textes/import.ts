@@ -123,9 +123,16 @@ const fr = {
     invitation:
       'Pour garder ce résumé dans un journal personnel, <inscription>créez un compte</inscription> ou <connexion>connectez-vous</connexion>. Rien n’est enregistré sans votre accord.',
     gardes:
-      'Seuls la date, les chiffres et le titre sont enregistrés. Aucune position n’est envoyée : la trace GPS n’est pas conservée, et la sortie reste privée jusqu’à ce que vous la partagiez.',
+      'Seuls la date, l’heure de départ, les chiffres et le titre sont enregistrés. Aucune position n’est envoyée : la trace GPS n’est pas conservée, et la sortie reste privée jusqu’à ce que vous la partagiez.',
     gardesAvecDessin:
-      'La date, les chiffres, le titre et un dessin du tracé sont enregistrés. Aucune position n’est envoyée : le dessin est fait ici, sans coordonnées, sans les 200 premiers et derniers mètres et sans vos zones de confidentialité. La sortie reste privée jusqu’à ce que vous la partagiez, et le dessin n’est pas montré aux membres.',
+      'La date, l’heure de départ, les chiffres, le titre et un dessin du tracé sont enregistrés. Aucune position n’est envoyée : le dessin est fait ici, sans coordonnées, sans les 200 premiers et derniers mètres et sans vos zones de confidentialité. La sortie reste privée jusqu’à ce que vous la partagiez, et le dessin n’est pas montré aux membres.',
+    activite: {
+      inconnue: 'Ce fichier ne dit pas de quelle activité il s’agit. Vérifiez l’activité avant d’enregistrer.',
+      marche:
+        'Ce fichier décrit une marche. Elle compte dans votre charge si vous notez l’effort, pas dans vos kilomètres de course.',
+      autre:
+        'Ce fichier ne décrit pas une course à pied. L’activité compte dans votre charge si vous notez l’effort, pas dans vos kilomètres de course.',
+    },
     manquantes: 'Complétez la distance et la durée que le fichier ne donne pas avant d’enregistrer.',
     frequenceGardee:
       'La fréquence cardiaque sera gardée avec la sortie, visible uniquement par vous, selon votre accord du {date}.',
@@ -245,9 +252,16 @@ const en: TextesImport = {
     invitation:
       'To keep this summary in a personal log, <inscription>create an account</inscription> or <connexion>sign in</connexion>. Nothing is saved without your consent.',
     gardes:
-      'Only the date, the figures and the title are saved. No position is sent: the GPS track is not kept, and the run stays private until you share it.',
+      'Only the date, the start time, the figures and the title are saved. No position is sent: the GPS track is not kept, and the run stays private until you share it.',
     gardesAvecDessin:
-      'The date, the figures, the title and a drawing of the route are saved. No position is sent: the drawing is made here, without coordinates, without the first and last 200 metres and without your privacy zones. The run stays private until you share it, and the drawing is not shown to members.',
+      'The date, the start time, the figures, the title and a drawing of the route are saved. No position is sent: the drawing is made here, without coordinates, without the first and last 200 metres and without your privacy zones. The run stays private until you share it, and the drawing is not shown to members.',
+    activite: {
+      inconnue: 'This file does not say what activity it is. Check the activity before saving.',
+      marche:
+        'This file describes a walk. It counts in your load if you rate the effort, not in your running kilometres.',
+      autre:
+        'This file does not describe a run. The activity counts in your load if you rate the effort, not in your running kilometres.',
+    },
     manquantes: 'Before saving, fill in the distance and duration that the file does not give.',
     frequenceGardee: 'Heart rate will be kept with the run, visible only to you, under your consent of {date}.',
     gererAccord: 'Manage my consent',

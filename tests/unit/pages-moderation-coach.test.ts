@@ -694,6 +694,7 @@ describe('espace coach, dans chaque langue', () => {
       vitesseKmh: 10,
       nbBravos: 0,
       nbCommentaires: 0,
+      doublonDe: null,
       ...autres,
     });
     const bilan = (dateBilan: string): BilanRecuperationStocke & { date: string } => ({

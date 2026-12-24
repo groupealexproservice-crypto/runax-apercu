@@ -15,7 +15,8 @@ import {
   preparerTrace,
   type TraceStockee,
 } from '@/lib/domain/trace-stockee';
-import { distanceHaversineM, xmlSansEntite, type PointTrace } from '@/lib/domain/traces';
+import { distanceHaversineM, type PointTrace } from '@/lib/domain/traces';
+import { xmlSansEntite } from '@/lib/domain/xml';
 import {
   formaterDureeSommeil,
   libelleSommeil,

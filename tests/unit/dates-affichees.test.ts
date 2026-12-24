@@ -264,6 +264,8 @@ describe('jour d’un instant, à l’heure de Montréal', () => {
     let formats = 0;
     for (const fichier of [...pages, ...sources('lib')]) {
       for (const [, options = ''] of readFileSync(fichier, 'utf8').matchAll(/DateTimeFormat\(([^;]*)/g)) {
+        // Le fuseau de l'appareil est lu, rien n'est écrit (fuseauDeLAppareil, lib/domain/fuseaux.ts).
+        if (options.startsWith(').resolvedOptions()')) continue;
         formats++;
         // `fuseau` : nommé par l'appelant (lib/domain/fuseaux.ts, le fuseau d'un challenge).
         expect(options, fichier).toMatch(/timeZone: (?:'(?:America\/Montreal|UTC)'|fuseau\b)/);
@@ -607,6 +609,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
       vitesseKmh: 10,
       nbBravos: 0,
       nbCommentaires: 0,
+      doublonDe: null,
     };
     etat.donnees = { sortie: { sortie, proprietaire: true }, journal: [sortie] };
     const html = await rendre(langue, () => Page({ params: Promise.resolve({ id: 'sortie-test' }) }));
@@ -648,6 +651,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
         id: 'sortie-test',
         titre: 'Sortie de test',
         type: 'facile',
+        sport: 'course',
         date: '2026-11-08',
         distanceM: 5000,
         dureeS: 1800,

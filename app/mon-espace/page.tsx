@@ -9,6 +9,7 @@ import { Lien } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
 import { salutation } from '@/lib/domain/comptes';
+import { metresCourus } from '@/lib/domain/comptage';
 import { accordActif, accordEnCours } from '@/lib/domain/consentements';
 import { semainesDe } from '@/lib/domain/fenetres';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
@@ -63,7 +64,7 @@ export default async function Page() {
 
   const masques = enVigueur.filter((x) => x.contenu.type !== 'membre').length;
   const surProfil = enVigueur.length - masques;
-  const distanceTotaleM = sorties.reduce((somme, s) => somme + s.distanceM, 0);
+  const distanceTotaleM = metresCourus(sorties);
   const partagees = sorties.filter((s) => s.partage === 'membres').length;
   const derniere = sorties[0];
   const duJour = sorties.filter((s) => s.date === aujourdhui);
@@ -72,12 +73,9 @@ export default async function Page() {
     enregistre.plan.seancesStructurees?.some((s) => s.status === 'planned' && s.localDay === aujourdhui),
   );
   const montre = planDuJour ? planDansLaLangue(planDuJour, langue) : null;
-  const semaine = semainesDe(
-    sorties.map((s) => ({ date: s.date, distanceM: s.distanceM, dureeS: s.dureeS, rpe: s.rpe })),
-    aujourdhui,
-    1,
-  )[0];
-  const minutes = Math.round((semaine?.dureeS ?? 0) / 60);
+  const metresDuJour = metresCourus(duJour);
+  const semaine = semainesDe(sorties, aujourdhui, 1)[0];
+  const minutes = Math.round((semaine?.dureeCourseS ?? 0) / 60);
   const vise = coureur?.volumeHebdoMin ?? null;
   const bilanDuJour = bilans.find((bilan) => bilan.date === aujourdhui) ?? null;
 
@@ -121,12 +119,9 @@ export default async function Page() {
               <p>
                 <Lien href={`/mon-espace/sorties/${premiereDuJour.id}`}>{premiereDuJour.titre}</Lien>
                 <br />
-                {remplir(t.seance.dejaCourue, {
-                  km: formaterKm(
-                    duJour.reduce((somme, s) => somme + s.distanceM, 0),
-                    langue,
-                  ),
-                })}
+                {metresDuJour > 0
+                  ? remplir(t.seance.dejaCourue, { km: formaterKm(metresDuJour, langue) })
+                  : t.seance.dejaBouge}
               </p>
             ) : null}
             {planDuJour && montre ? (
@@ -190,7 +185,7 @@ export default async function Page() {
               {vise !== null && vise > 0
                 ? remplir(t.volume.avecObjectif, { minutes, vise })
                 : remplir(t.volume.sansObjectif, { minutes })}{' '}
-              {accorder(t.volume.seances, semaine?.seances ?? 0, langue)}{' '}
+              {accorder(t.volume.courses, semaine?.courses ?? 0, langue)}{' '}
               {synthese.suffisant
                 ? remplir(t.volume.synthese, {
                     n: synthese.seancesRpe,

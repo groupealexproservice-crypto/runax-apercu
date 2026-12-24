@@ -1,11 +1,11 @@
-/** Records lus uniquement dans le journal. Aucune valeur n’est estimée. */
+/** Records de course à pied, lus uniquement dans le journal. Aucune valeur n’est estimée. */
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { courses, type SortieCourable } from './comptage';
 
-export interface SortieRecord {
+export interface SortieRecord extends SortieCourable {
   titre: string;
   date: string;
-  distanceM: number;
   dureeS: number;
   allure: string;
 }
@@ -35,7 +35,7 @@ export function recordsDuJournal(sorties: readonly SortieRecord[]): RecordsJourn
   let duree: SortieRecord | null = null;
   let allure: SortieRecord | null = null;
   let meilleurRythme = Number.POSITIVE_INFINITY;
-  for (const sortie of sorties) {
+  for (const sortie of courses(sorties)) {
     if (!distance || sortie.distanceM > distance.distanceM) distance = sortie;
     if (!duree || sortie.dureeS > duree.dureeS) duree = sortie;
     if (sortie.distanceM >= 1000 && sortie.dureeS > 0) {
@@ -54,9 +54,10 @@ export function recordsDuJournal(sorties: readonly SortieRecord[]): RecordsJourn
  * Une sortie plus longue n'est pas découpée pour inventer un temps intermédiaire.
  */
 export function recordsParDistance(sorties: readonly SortieRecord[], langue: Locale = defaultLocale): RecordDistance[] {
+  const courues = courses(sorties);
   return DISTANCES_RECORD.map((cible) => {
     let meilleure: SortieRecord | null = null;
-    for (const sortie of sorties) {
+    for (const sortie of courues) {
       if (sortie.dureeS <= 0) continue;
       if (sortie.distanceM < cible.metres || sortie.distanceM > cible.metres * 1.02) continue;
       if (!meilleure || sortie.dureeS < meilleure.dureeS) meilleure = sortie;

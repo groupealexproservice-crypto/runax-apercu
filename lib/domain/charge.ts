@@ -3,6 +3,7 @@
  * La charge d'une séance est RPE × minutes. Les alertes comparent les 7 derniers jours aux 7 précédents.
  */
 
+import { uneFois, type SortieComptee } from './comptage';
 import { formaterEntier } from './formats';
 import { ajouterJoursIso } from './validation';
 
@@ -13,7 +14,7 @@ export const SEANCES_RPE_ELEVE = 2;
 /** Hausse qui déclenche une alerte quand la semaine précédente a déjà une charge. */
 export const HAUSSE_CHARGE = 1.3;
 
-export interface SeanceCharge {
+export interface SeanceCharge extends SortieComptee {
   date: string;
   rpe: number | null;
   dureeS: number;
@@ -47,8 +48,9 @@ function somme(seances: SeanceCharge[]): number {
 export function alertesFatigue(seances: readonly SeanceCharge[], aujourdhui: string): AlerteFatigue[] {
   const veille = ajouterJoursIso(aujourdhui, -7);
   const quinzaine = ajouterJoursIso(aujourdhui, -14);
-  const recentes = seances.filter((s) => dansFenetre(s.date, veille, aujourdhui));
-  const precedentes = seances.filter((s) => dansFenetre(s.date, quinzaine, veille));
+  const comptees = uneFois(seances);
+  const recentes = comptees.filter((s) => dansFenetre(s.date, veille, aujourdhui));
+  const precedentes = comptees.filter((s) => dansFenetre(s.date, quinzaine, veille));
   const alertes: AlerteFatigue[] = [];
   const elevees = recentes.filter((s) => s.rpe !== null && s.rpe >= RPE_ELEVE).length;
   if (elevees >= SEANCES_RPE_ELEVE) {

@@ -51,7 +51,7 @@ test('un club : adresse confirmée pour le créer, refus sous son champ, puis il
     await nom.fill(club);
     await creer.click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(club);
-    await expect(page.getByText('Aucune sortie partagée par les membres sur cette période.')).toBeVisible();
+    await expect(page.getByText('Aucune course partagée par les membres sur cette période.')).toBeVisible();
     await expect(page.getByRole('note').filter({ hasText: 'Vous êtes le seul membre' })).toBeVisible();
     await verifierAccessibilite(page);
 

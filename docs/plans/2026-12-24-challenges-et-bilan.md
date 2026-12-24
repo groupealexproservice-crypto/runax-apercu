@@ -36,18 +36,23 @@ Le calcul lui-même est venu avec l'étape 1 : sans lui, le total d'une page n'a
 
 - [x] `lib/domain/contributions.ts` : évaluation pure de toutes les sorties d'une personne pour une campagne (période, inscription, sport, distance, plafond, vraisemblance, doublon).
 - [x] `lib/serveur/contributions.ts` : `recalculerContributions(d, usagerId, options)`, appelée par le journal, la modération, l'inscription, le départ et la suppression ; compteurs ; clôture d'une semaine ; contrôle régulier du compteur.
-- [ ] Heure de départ, fuseau, sport et terrain envoyés par l'import et le suivi en direct, et modifiables au journal.
-- [ ] Réception `POST /api/integrations/[fournisseur]/webhook` : signature, boîte de réception, essais bornés, file d'échec, reprise par l'équipe ; connecteur d'essai seulement.
+- [ ] `lib/domain/activite-source.ts` : l'activité, le terrain et l'heure de départ d'un fichier (FIT, GPX, TCX) ramenés aux mots du journal ; une source muette ou un mot inconnu donne null, et la personne choisit.
+- [ ] Import et suivi en direct : heure de départ et fuseau de l'appareil envoyés ; date du jour de cet appareil, non celle de Montréal ; un enregistrement en direct a sa propre origine, vérifiée (heure plausible), sinon il compte comme écrit à la main.
+- [ ] Journal : une même sortie venue de deux sources est dite, avec un geste pour répondre « ce sont deux sorties différentes ».
+- [ ] Kilomètres, records, références de plan et classements : la course seulement. La charge et la durée gardent toutes les activités.
+- [ ] Migration `0022_connecteurs.sql` (tables décrites) : `connexions` (compte, fournisseur, identifiant externe, état) et `receptions` (événement unique, essais, raison, corps effacé une fois traité) ; `sorties.version_source`.
+- [ ] Réception `POST /api/integrations/[fournisseur]/webhook` : signature horodatée, enveloppe contrôlée, une ligne par événement, traitement dans une transaction, cinq essais espacés, puis file d'échec reprise par l'équipe (`/administration/receptions`). Création, correction, suppression, retrait de l'accès ; un message plus ancien que le dernier appliqué est ignoré ; une sortie supprimée au journal ne revient pas.
+- [ ] Un seul connecteur, d'essai (`RUNAX_CONNECTEUR_ESSAI_SECRET`), éteint par défaut et refusé sur un site ouvert à l'indexation ; `npm run connecteur:essai` envoie des événements signés à un serveur local.
 - [ ] Interfaces de lecture `GET /api/challenges`, `/api/challenges/[slug]`, `…/progression`, `…/moi`.
 
 ## Étape 3 : clubs et communauté
 
-- [ ] Migration `0022` : adresse lisible, accès public ou privé, animateurs, invitations qui expirent, publications, événements de club (heure, fuseau, présence), notifications et leurs réglages.
+- [ ] Migration `0023` : adresse lisible, accès public ou privé, animateurs, invitations qui expirent, publications, événements de club (heure, fuseau, présence), notifications et leurs réglages.
 - [ ] Pages `/clubs/[slug]` (présentation publique), invitation reprise après connexion, avis choisis, signalement des publications.
 
 ## Étape 4 : partenaires
 
-- [ ] Migration `0023` : marques, offres, lots, codes, demandes de partenariat, accès d'un partenaire, tirages et gagnants simulés, validations.
+- [ ] Migration `0024` : marques, offres, lots, codes, demandes de partenariat, accès d'un partenaire, tirages et gagnants simulés, validations.
 - [ ] Page publique `/partenaires` et formulaire avec consentement ; administration ; espace partenaire en chiffres agrégés (petits nombres cachés).
 - [ ] Tirage simulé rejouable depuis une graine et une liste figée ; exclusions selon le règlement ; tirage réel refusé sans validations.
 

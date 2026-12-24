@@ -5,6 +5,7 @@
  */
 
 import { randomUUID } from 'node:crypto';
+import { doublonsParmi } from '@/lib/domain/doublons';
 import { validerMessage } from '@/lib/domain/messages-coach';
 import {
   alerteOuverte,
@@ -30,14 +31,17 @@ import { recuperationPermise, versBilan } from './recuperation';
 export const PILOTAGE_INTERVALLE_MS = 60 * 60 * 1000;
 export const PILOTAGE_COMPTES_PAR_TOUR = 200;
 
-function seanceDe(sortie: SortieStockee): SeancePilotage {
-  return {
+/** Séances lues par les alertes. Une sortie venue de deux sources garde sa marque : elle ne compte qu'une fois. */
+function seancesDe(sorties: readonly SortieStockee[]): SeancePilotage[] {
+  const doublons = doublonsParmi(sorties);
+  return sorties.map((sortie) => ({
     date: sortie.date,
     rpe: sortie.rpe,
     dureeS: sortie.dureeS,
     ressenti: sortie.ressenti,
     notes: sortie.notes,
-  };
+    doublonDe: doublons.get(sortie.id) ?? null,
+  }));
 }
 
 /** Les sorties Strava restent dans le journal de l'athlète. Le coach et les alertes ne les lisent pas. */
@@ -73,7 +77,7 @@ export async function actualiserCompte(
 ): Promise<void> {
   if (!(await d.usagers.verrouiller(usagerId))) return;
   const sorties = await d.sorties.deAuteur(usagerId);
-  const pourAlerte = visiblesCoach(sorties).map(seanceDe);
+  const pourAlerte = seancesDe(visiblesCoach(sorties));
   const synthese = syntheseHebdo(pourAlerte, aujourdhui);
   await d.synthesesHebdo.enregistrer({
     usagerId,

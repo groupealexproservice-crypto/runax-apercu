@@ -50,7 +50,7 @@ const fr: TextesEspaces = {
   totaux: {
     titre: 'D’après votre journal',
     sorties: 'Sorties au journal',
-    distance: 'Distance totale',
+    distance: 'Kilomètres courus',
     semaine: 'Cette semaine, depuis lundi',
     memeJour: 'Semaine précédente, au même jour',
     precedente: 'Semaine précédente, en entier',
@@ -61,7 +61,7 @@ const fr: TextesEspaces = {
       stable: 'Au même jour, la semaine en cours est proche de la précédente.',
       baisse: 'Au même jour, la semaine en cours est en dessous de la précédente.',
     },
-    note: 'Ce sont des sommes, du lundi au dimanche. Ce n’est pas une lecture médicale, et cela ne fixe aucune allure.',
+    note: 'Ce sont des sommes, du lundi au dimanche ; les kilomètres sont ceux de la course à pied. Ce n’est pas une lecture médicale, et cela ne fixe aucune allure.',
   },
   aide: {
     titre: 'Ce que l’aide fait',
@@ -86,7 +86,7 @@ const en: TextesEspaces = {
   totaux: {
     titre: 'From your log',
     sorties: 'Runs in the log',
-    distance: 'Total distance',
+    distance: 'Kilometres run',
     semaine: 'This week, since Monday',
     memeJour: 'Previous week, by the same day',
     precedente: 'Previous week, in full',
@@ -97,7 +97,7 @@ const en: TextesEspaces = {
       stable: 'By the same day, the current week is close to the previous one.',
       baisse: 'By the same day, the current week is below the previous one.',
     },
-    note: 'These are sums, from Monday to Sunday. They are not a medical reading and they do not set a pace.',
+    note: 'These are sums, from Monday to Sunday; kilometres come from running only. They are not a medical reading and they do not set a pace.',
   },
   aide: {
     titre: 'What the aid does',

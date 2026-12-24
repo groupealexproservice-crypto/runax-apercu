@@ -95,6 +95,7 @@ const SORTIE: DetailSortie = {
   id: 'sortie-test',
   titre: 'TITRE-1',
   type: 'longue',
+  sport: 'course',
   date: '2026-06-14',
   distanceM: 15250,
   dureeS: 5400,

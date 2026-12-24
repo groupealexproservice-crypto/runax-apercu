@@ -12,7 +12,7 @@ import {
 const AUJOURDHUI = '2026-12-18';
 
 function seance(partiel: Partial<SeanceSuivie> & Pick<SeanceSuivie, 'date'>): SeanceSuivie {
-  return { distanceM: 1000, dureeS: 600, rpe: 5, ...partiel };
+  return { sport: 'course', distanceM: 1000, dureeS: 600, rpe: 5, doublonDe: null, ...partiel };
 }
 
 describe('fenêtres de performance', () => {

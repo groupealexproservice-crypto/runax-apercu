@@ -86,10 +86,14 @@
   background: var(--graphite-2);
 }
 .carte-sortie__meta,
-.carte-sortie__pied {
+.carte-sortie__pied,
+.carte-sortie__note {
   margin: 0;
   color: var(--muted);
   font-size: var(--fs-sm);
+}
+.carte-sortie__note + .carte-sortie__note {
+  margin-top: var(--sp-2);
 }
 .carte-sortie__titre {
   margin: 0;

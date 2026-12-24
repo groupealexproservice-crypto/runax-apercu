@@ -4,7 +4,7 @@
  */
 
 import { XMLParser } from 'fast-xml-parser';
-import { xmlSansEntite } from './traces';
+import { xmlSansEntite } from './xml';
 
 export type PointFusion = [lat: number, lon: number, t: number];
 

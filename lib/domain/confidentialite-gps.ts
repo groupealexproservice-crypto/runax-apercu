@@ -263,6 +263,8 @@ export interface FichierLu {
   points: readonly PointTrace[];
   distanceTotaleM: number | null;
   dureeTotaleS: number | null;
+  /** Heure de départ écrite par la montre (FIT, TCX) : elle sert quand aucun point n'est horodaté. */
+  debut?: string | null;
 }
 
 export interface ChiffresImport {
@@ -305,7 +307,7 @@ export function chiffresImport(fichier: FichierLu, utiliserPositions: boolean): 
       fcMoyenne: r.fcMoyenne,
       fcMax: r.fcMax,
       cadenceMoyenne: cadenceMoyenne(fichier.points),
-      debut: r.debut,
+      debut: r.debut ?? fichier.debut ?? null,
       kilometres: r.kilometres,
       profil: r.profil,
     };
@@ -326,7 +328,7 @@ export function chiffresImport(fichier: FichierLu, utiliserPositions: boolean): 
     fcMoyenne: s.fcMoyenne,
     fcMax: s.fcMax,
     cadenceMoyenne: s.cadenceMoyenne,
-    debut: s.debut,
+    debut: s.debut ?? fichier.debut ?? null,
     kilometres: [],
     profil: [],
   };

@@ -6,6 +6,7 @@
  * (profil, connexions, sécurité du compte), confidentialite.ts, mes-plans.ts, coaching.ts, moderation.ts,
  * espace-coach.ts, seances.ts et suivi.ts. Traduction à relire (docs/a-confirmer.md, point 7).
  */
+import type { OrigineSortie } from '@/lib/domain/sorties';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import type { Formes } from '@/lib/i18n/remplir';
 import { textesParLangue } from '@/lib/i18n/typographie';
@@ -71,8 +72,9 @@ interface TextesEspace {
     };
     seance: {
       titre: string;
-      /** Marque « {km} ». */
+      /** Marque « {km} » : ce qui a été couru aujourd'hui. Sans course, une autre activité se dit sans distance. */
       dejaCourue: string;
+      dejaBouge: string;
       /** Balise « <lien> » : le plan ; son titre remplace la marque « {titre} ». */
       prevue: string;
       aucune: string;
@@ -84,7 +86,7 @@ interface TextesEspace {
       titre: string;
       sansObjectif: string;
       avecObjectif: string;
-      seances: Formes;
+      courses: Formes;
       synthese: string;
       insuffisant: string;
       lien: string;
@@ -119,6 +121,7 @@ interface TextesEspace {
     vide: string;
     partagee: string;
     privee: string;
+    repetee: string;
   };
   nouvelle: { metaTitre: string; titre: string; lead: string; bouton: string };
   sortie: {
@@ -140,9 +143,11 @@ interface TextesEspace {
     records: { distance: string; duree: string; allure: string };
     passages: { legende: string; kilometre: string; temps: string; allure: string; aucun: string };
     tours: { legende: string; tour: string; frequence: string; cadence: string };
-    origineFichier: string;
-    origineSuivi: string;
-    origineSaisie: string;
+    /** Marques « {heure} » et « {lieu} », la ville qui donne son nom au fuseau. */
+    depart: string;
+    /** Balise « <lien> » : l'autre sortie ; son titre remplace la marque « {titre} ». */
+    jumelle: { repete: string; repetee: string; differentes: string; distincte: string; reprendre: string };
+    origines: Record<OrigineSortie, string>;
     sante: string;
     ressenti: string;
     notes: string;
@@ -207,7 +212,7 @@ const fr: TextesEspace = {
     lireDecisions: { un: 'Lire la décision et la contester', plusieurs: 'Lire les décisions et les contester' },
     sorties: 'Sorties au journal',
     partagees: { un: '{n} partagée avec les membres', plusieurs: '{n} partagées avec les membres' },
-    distance: 'Distance totale',
+    distance: 'Kilomètres courus',
     derniere: 'Dernière sortie',
     aucune: 'Aucune sortie pour l’instant.',
     ajouter: 'Ajouter une sortie',
@@ -226,7 +231,8 @@ const fr: TextesEspace = {
     },
     seance: {
       titre: 'Séance du jour',
-      dejaCourue: '{km} km déjà au journal aujourd’hui.',
+      dejaCourue: '{km} km de course déjà au journal aujourd’hui.',
+      dejaBouge: 'Déjà au journal aujourd’hui.',
       prevue: 'Séance à répétitions prévue aujourd’hui dans le plan <lien>{titre}</lien>.',
       aucune: 'Aucune séance datée pour aujourd’hui',
       suivi: 'Les programmes de votre coach apparaissent ici dès qu’ils sont publiés.',
@@ -238,9 +244,9 @@ const fr: TextesEspace = {
     },
     volume: {
       titre: 'Volume des 7 derniers jours',
-      sansObjectif: '{minutes} min au journal. Aucun volume hebdomadaire n’est déclaré.',
-      avecObjectif: '{minutes} min au journal, sur {vise} min déclarées dans votre profil de coureur.',
-      seances: { un: '{n} séance.', plusieurs: '{n} séances.' },
+      sansObjectif: '{minutes} min de course au journal. Aucun volume hebdomadaire n’est déclaré.',
+      avecObjectif: '{minutes} min de course au journal, sur {vise} min déclarées dans votre profil de coureur.',
+      courses: { un: '{n} course.', plusieurs: '{n} courses.' },
       synthese: 'Effort perçu : {n} séances notées, charge {charge}.',
       insuffisant: 'Pas assez de séances notées pour une synthèse de l’effort.',
       lien: 'Ouvrir la synthèse de l’effort',
@@ -276,6 +282,7 @@ const fr: TextesEspace = {
     vide: 'Aucune sortie pour l’instant. Ajoutez votre première sortie ou importez le résumé d’un fichier de montre.',
     partagee: 'Partagée avec les membres',
     privee: 'Privée',
+    repetee: 'Répète une autre sortie : comptée une fois',
   },
   nouvelle: {
     metaTitre: 'Nouvelle sortie',
@@ -312,9 +319,23 @@ const fr: TextesEspace = {
       frequence: 'Fréquence',
       cadence: 'Cadence',
     },
-    origineFichier: 'Origine : fichier de montre importé.',
-    origineSuivi: 'Origine : suivi en direct.',
-    origineSaisie: 'Origine : saisie à la main.',
+    depart: 'Départ à {heure} (heure de {lieu}).',
+    jumelle: {
+      repete:
+        'Cette sortie répète sans doute <lien>{titre}</lien>. Les deux restent au journal ; vos totaux et vos challenges ne comptent que l’autre.',
+      repetee:
+        '<lien>{titre}</lien> répète sans doute cette sortie. Les deux restent au journal ; vos totaux et vos challenges ne comptent que celle-ci.',
+      differentes: 'Ce sont deux sorties différentes',
+      distincte: 'Vous avez dit que cette sortie n’en répète pas une autre : elle compte à part.',
+      reprendre: 'Revenir sur cette réponse',
+    },
+    origines: {
+      saisie: 'Origine : saisie à la main.',
+      fichier: 'Origine : fichier de montre importé.',
+      direct: 'Origine : suivi en direct.',
+      connecteur: 'Origine : service connecté à votre compte.',
+      strava: 'Origine : Strava.',
+    },
     sante:
       'La fréquence cardiaque est une donnée de santé : elle n’est visible que par vous, même si la sortie est partagée. Elle est gardée selon votre accord, que vous pouvez retirer dans <lien>Confidentialité et données</lien>.',
     ressenti: 'Ressenti',
@@ -387,7 +408,7 @@ const en: TextesEspace = {
     lireDecisions: { un: 'Read the decision and appeal it', plusieurs: 'Read the decisions and appeal them' },
     sorties: 'Runs in your log',
     partagees: { un: '{n} shared with members', plusieurs: '{n} shared with members' },
-    distance: 'Total distance',
+    distance: 'Kilometres run',
     derniere: 'Latest run',
     aucune: 'No runs yet.',
     ajouter: 'Add a run',
@@ -406,7 +427,8 @@ const en: TextesEspace = {
     },
     seance: {
       titre: 'Session of the day',
-      dejaCourue: '{km} km already in your log today.',
+      dejaCourue: '{km} km of running already in your log today.',
+      dejaBouge: 'Already in your log today.',
       prevue: 'Interval session planned today in the plan <lien>{titre}</lien>.',
       aucune: 'No session dated for today',
       suivi: 'Your coach programs appear here as soon as they are published.',
@@ -418,9 +440,9 @@ const en: TextesEspace = {
     },
     volume: {
       titre: 'Volume over the last 7 days',
-      sansObjectif: '{minutes} min in your log. No weekly volume is declared.',
-      avecObjectif: '{minutes} min in your log, out of {vise} min declared in your runner profile.',
-      seances: { un: '{n} session.', plusieurs: '{n} sessions.' },
+      sansObjectif: '{minutes} min of running in your log. No weekly volume is declared.',
+      avecObjectif: '{minutes} min of running in your log, out of {vise} min declared in your runner profile.',
+      courses: { un: '{n} run.', plusieurs: '{n} runs.' },
       synthese: 'Perceived effort: {n} rated sessions, load {charge}.',
       insuffisant: 'Not enough rated sessions for an effort summary.',
       lien: 'Open the effort summary',
@@ -456,6 +478,7 @@ const en: TextesEspace = {
     vide: 'No runs yet. Add your first run or import the summary of a watch file.',
     partagee: 'Shared with members',
     privee: 'Private',
+    repetee: 'Repeats another run: counted once',
   },
   nouvelle: {
     metaTitre: 'New run',
@@ -492,9 +515,23 @@ const en: TextesEspace = {
       frequence: 'Heart rate',
       cadence: 'Cadence',
     },
-    origineFichier: 'Source: imported watch file.',
-    origineSuivi: 'Source: live tracking.',
-    origineSaisie: 'Source: entered by hand.',
+    depart: 'Started at {heure} ({lieu} time).',
+    jumelle: {
+      repete:
+        'This run probably repeats <lien>{titre}</lien>. Both stay in your log; your totals and challenges only count the other one.',
+      repetee:
+        '<lien>{titre}</lien> probably repeats this run. Both stay in your log; your totals and challenges only count this one.',
+      differentes: 'These are two different runs',
+      distincte: 'You said this run does not repeat another one: it counts on its own.',
+      reprendre: 'Change this answer',
+    },
+    origines: {
+      saisie: 'Source: entered by hand.',
+      fichier: 'Source: imported watch file.',
+      direct: 'Source: live tracking.',
+      connecteur: 'Source: service connected to your account.',
+      strava: 'Source: Strava.',
+    },
     sante:
       'Heart rate is health data: only you can see it, even if the run is shared. It is kept according to your consent, which you can withdraw in <lien>Privacy and data</lien>.',
     ressenti: 'How it felt',

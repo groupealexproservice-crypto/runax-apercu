@@ -4,6 +4,7 @@ import { classementDistance, validerNomSocial } from '@/lib/domain/social';
 import { DISTANCE_MIN_SUIVI_M, allureSuivi, distanceSuiviM, pointsUtilisables } from '@/lib/domain/suivi-direct';
 import { ecrireDessin, lireDessin } from '@/lib/domain/trace-stockee';
 import { estDateIso } from '@/lib/domain/validation';
+import { COURUE } from '../partages/stockages';
 
 describe('suivi en direct', () => {
   it('additionne une trace courte et ignore un saut trop rapide', () => {
@@ -74,20 +75,30 @@ describe('suivi en direct', () => {
 describe('records et classements', () => {
   it('retient un record sur 1 km seulement dans la marge de 2 %', () => {
     const records = recordsParDistance([
-      { titre: '1 km', date: '2026-12-02', distanceM: 1010, dureeS: 240, allure: '3:58 /km' },
-      { titre: 'trop long', date: '2026-12-03', distanceM: 1100, dureeS: 200, allure: '3:02 /km' },
+      { ...COURUE, titre: '1 km', date: '2026-12-02', distanceM: 1010, dureeS: 240, allure: '3:58 /km' },
+      { ...COURUE, titre: 'trop long', date: '2026-12-03', distanceM: 1100, dureeS: 200, allure: '3:02 /km' },
     ]);
     expect(records.find((record) => record.id === '1km')?.sortie?.titre).toBe('1 km');
   });
 
   it('ignore les sorties privées et les personnes hors du club', () => {
+    const base = {
+      date: '2026-12-10',
+      distanceM: 5000,
+      dureeS: 1800,
+      sport: 'course' as const,
+      origine: 'saisie',
+      creeLe: '2026-12-10T12:00:00.000Z',
+      partage: 'membres' as const,
+      masquee: false,
+    };
     const rangs = classementDistance(
       ['a', 'b'],
       [
-        { auteurId: 'a', date: '2026-12-10', distanceM: 5000, partage: 'membres', masquee: false },
-        { auteurId: 'a', date: '2026-12-11', distanceM: 8000, partage: 'prive', masquee: false },
-        { auteurId: 'b', date: '2026-12-10', distanceM: 3000, partage: 'membres', masquee: true },
-        { auteurId: 'c', date: '2026-12-10', distanceM: 9000, partage: 'membres', masquee: false },
+        { ...base, id: '1', auteurId: 'a' },
+        { ...base, id: '2', auteurId: 'a', date: '2026-12-11', distanceM: 8000, partage: 'prive' },
+        { ...base, id: '3', auteurId: 'b', distanceM: 3000, masquee: true },
+        { ...base, id: '4', auteurId: 'c', distanceM: 9000 },
       ],
       '2026-12-01',
       '2026-12-31',

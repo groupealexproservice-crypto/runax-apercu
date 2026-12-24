@@ -20,9 +20,21 @@ export interface TourFit {
   cadence: number | null;
 }
 
+/** Totaux du fichier. Un triathlon a une session par épreuve : elles s'additionnent, et le fichier n'est pas une course. */
+export interface SessionFit {
+  distanceM?: number;
+  dureeS?: number;
+  sport?: number;
+  sousSport?: number;
+  /** Vrai si les sessions ne sont pas du même sport : `sport` et `sousSport` sont alors absents. */
+  plusieursSports?: true;
+  /** Départ de la première session (instant ISO). Présent même sans aucune position. */
+  debut?: string;
+}
+
 export interface ResultatFit {
   points: PointTrace[];
-  session: { distanceM?: number; dureeS?: number; sport?: number };
+  session: SessionFit;
   tours: TourFit[];
 }
 
@@ -151,7 +163,8 @@ export function parserFit(octets: Uint8Array): ResultatFit {
   const definitions = new Map<number, Definition>();
   const points: PointTrace[] = [];
   const tours: TourFit[] = [];
-  const session: ResultatFit['session'] = {};
+  /** Sessions par heure de départ : une session écrite deux fois compte une fois. */
+  const sessions = new Map<number, Map<number, Valeur>>();
   let dernierTs: number | undefined;
   let pos = tailleEnTete;
 
@@ -184,12 +197,7 @@ export function parserFit(octets: Uint8Array): ResultatFit {
         cadence: cad === undefined || cad < 20 || cad > 300 ? null : cad,
       });
     } else if (def.globale === MESSAGE_SESSION) {
-      const dist = valeurs.get(9);
-      const duree = valeurs.get(8);
-      const sport = valeurs.get(5);
-      if (dist !== undefined) session.distanceM = dist / 100;
-      if (duree !== undefined) session.dureeS = duree / 1000;
-      if (sport !== undefined) session.sport = sport;
+      sessions.set(valeurs.get(2) ?? -1, valeurs);
     }
   };
 
@@ -242,5 +250,31 @@ export function parserFit(octets: Uint8Array): ResultatFit {
       pos = suite;
     }
   }
-  return { points: nettoyerTrace(points), session, tours };
+  return { points: nettoyerTrace(points), session: totauxDesSessions(sessions), tours };
+}
+
+function totauxDesSessions(sessions: ReadonlyMap<number, Map<number, Valeur>>): SessionFit {
+  const total: SessionFit = {};
+  const sports = new Set<number>();
+  for (const valeurs of sessions.values()) {
+    const dist = valeurs.get(9);
+    const duree = valeurs.get(8);
+    const sport = valeurs.get(5);
+    const sousSport = valeurs.get(6);
+    if (dist !== undefined) total.distanceM = (total.distanceM ?? 0) + dist / 100;
+    if (duree !== undefined) total.dureeS = (total.dureeS ?? 0) + duree / 1000;
+    if (sport !== undefined) {
+      sports.add(sport);
+      total.sport = sport;
+    }
+    if (sousSport !== undefined) total.sousSport = sousSport;
+  }
+  const debuts = [...sessions.keys()].filter((debut) => debut >= 0);
+  if (debuts.length > 0) total.debut = new Date((EPOQUE_FIT_S + Math.min(...debuts)) * 1000).toISOString();
+  if (sports.size > 1) {
+    delete total.sport;
+    delete total.sousSport;
+    total.plusieursSports = true;
+  }
+  return total;
 }

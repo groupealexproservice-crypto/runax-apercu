@@ -122,6 +122,30 @@ export function libelleType(id: string, langue: Locale = 'fr'): string {
   return langue === 'en' ? type.libelleEn : type.libelle;
 }
 
+/**
+ * Nature d'une sortie : son type pour une course à pied ; sinon l'activité d'abord. Quarante kilomètres à vélo ne sont
+ * pas une « sortie facile ».
+ */
+export function libelleNature({ type, sport }: { type: string; sport: SportSortie }, langue: Locale): string {
+  if (sport === 'course') return libelleType(type, langue);
+  const activite = libelleSport(sport, langue);
+  return type === 'autre' ? activite : `${activite}, ${enPetitesLettres(libelleType(type, langue))}`;
+}
+
+/** Première lettre en minuscule, pour un libellé placé au milieu d'une phrase. */
+function enPetitesLettres(libelle: string): string {
+  return libelle.charAt(0).toLowerCase() + libelle.slice(1);
+}
+
+/** Activité et terrain d'une sortie, en une phrase : « Course à pied, sentier. » */
+export function phraseActivite(
+  { sport, terrain }: { sport: SportSortie; terrain: TerrainSortie | null },
+  langue: Locale,
+): string {
+  const activite = libelleSport(sport, langue);
+  return terrain === null ? `${activite}.` : `${activite}, ${enPetitesLettres(libelleTerrain(terrain, langue))}.`;
+}
+
 function estType(id: string): id is TypeSortie {
   return TYPES_SORTIE.some((t) => t.id === id);
 }

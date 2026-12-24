@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { alertesFatigue, chargeSeance } from '@/lib/domain/charge';
+import { metresCourus, uneFois } from '@/lib/domain/comptage';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
 import {
   acwrDe,
@@ -12,6 +13,7 @@ import {
   semainesDe,
   tendanceCharge,
   volumeMetres,
+  type SeanceSuivie,
   type SemaineSuivie,
 } from '@/lib/domain/fenetres';
 import { libelleType } from '@/lib/domain/sorties';
@@ -54,26 +56,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const sorties = await journalDe(usager.id);
   const profil = await profilCoureurDe(usager.id);
   const aujourdhui = dateDuJour(new Date());
-  const seances = sorties.map((sortie) => ({
-    date: sortie.date,
-    distanceM: sortie.distanceM,
-    dureeS: sortie.dureeS,
-    rpe: sortie.rpe,
-  }));
-  const semaines = semainesDe(seances, aujourdhui);
-  const bandes = repartitionIntensite(seances, aujourdhui);
+  const semaines = semainesDe(sorties, aujourdhui);
+  const bandes = repartitionIntensite(sorties, aujourdhui);
   const tendance = tendanceCharge(semaines);
   const cleTendance =
     tendance.code === 'insuffisant' && (semaines.at(-1)?.charge ?? 0) > 0 ? 'insuffisant-avant' : tendance.code;
-  const volume = ecartVolume(profil?.volumeHebdoMin ?? null, seances, aujourdhui);
-  const monotonie = monotonieDe(seances, aujourdhui);
-  const acwr = acwrDe(seances, aujourdhui);
-  const metres7 = volumeMetres(seances, aujourdhui, 7);
-  const metres28 = volumeMetres(seances, aujourdhui, 28);
-  const alertes = alertesFatigue(
-    seances.map((seance) => ({ date: seance.date, rpe: seance.rpe, dureeS: seance.dureeS })),
-    aujourdhui,
-  );
+  const volume = ecartVolume(profil?.volumeHebdoMin ?? null, sorties, aujourdhui);
+  const monotonie = monotonieDe(sorties, aujourdhui);
+  const acwr = acwrDe(sorties, aujourdhui);
+  const metres7 = volumeMetres(sorties, aujourdhui, 7);
+  const metres28 = volumeMetres(sorties, aujourdhui, 28);
+  const alertes = alertesFatigue(sorties, aujourdhui);
   const maximum = Math.max(1, ...bandes.map((bande) => bande.seances));
   const horsFenetre = sorties.length > 0 && semaines.every((semaine) => semaine.seances === 0);
   const debutPeriode = semaines[0]?.debutExclus;
@@ -82,18 +75,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
     horsFenetre && debutPeriode !== undefined && sorties.every((sortie) => sortie.date <= debutPeriode);
   const records = recordsDuJournal(sorties);
   const recordsDistance = recordsParDistance(sorties, langue);
-  const sortiesDuJour = sorties.filter((sortie) => sortie.date === aujourdhui);
-  const metresDuJour = sortiesDuJour.reduce((somme, sortie) => somme + sortie.distanceM, 0);
+  const comptees = uneFois(sorties);
+  const sortiesDuJour = comptees.filter((sortie) => sortie.date === aujourdhui);
+  const metresDuJour = metresCourus(sortiesDuJour);
   const dureeDuJour = sortiesDuJour.reduce((somme, sortie) => somme + sortie.dureeS, 0);
   const parType = new Map<string, { seances: number; distanceM: number }>();
-  for (const sortie of sorties) {
+  for (const sortie of comptees) {
     const actuel = parType.get(sortie.type) ?? { seances: 0, distanceM: 0 };
     actuel.seances += 1;
-    actuel.distanceM += sortie.distanceM;
+    actuel.distanceM += metresCourus([sortie]);
     parType.set(sortie.type, actuel);
   }
   const chargeSur = (debutExclus: string, fin: string) =>
-    seances
+    comptees
       .filter((seance) => seance.date > debutExclus && seance.date <= fin)
       .reduce((somme, seance) => somme + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0);
   const ecart =
@@ -356,7 +350,7 @@ function moisCourt(prefixe: string, langue: Locale): string {
 }
 
 function barresKm(
-  sorties: { date: string; distanceM: number }[],
+  sorties: SeanceSuivie[],
   aujourdhui: string,
   periode: 'semaine' | 'mois' | 'annee',
   langue: Locale,
@@ -364,9 +358,7 @@ function barresKm(
   if (periode === 'semaine') {
     return Array.from({ length: 7 }, (_, index) => {
       const date = ajouterJoursIso(aujourdhui, index - 6);
-      const metres = sorties
-        .filter((sortie) => sortie.date === date)
-        .reduce((somme, sortie) => somme + sortie.distanceM, 0);
+      const metres = metresCourus(sorties.filter((sortie) => sortie.date === date));
       return { cle: jourCourt(date, langue), km: metres / 1000 };
     });
   }
@@ -374,9 +366,7 @@ function barresKm(
     return Array.from({ length: 4 }, (_, index) => {
       const fin = ajouterJoursIso(aujourdhui, -7 * (3 - index));
       const debut = ajouterJoursIso(fin, -7);
-      const metres = sorties
-        .filter((sortie) => sortie.date > debut && sortie.date <= fin)
-        .reduce((somme, sortie) => somme + sortie.distanceM, 0);
+      const metres = metresCourus(sorties.filter((sortie) => sortie.date > debut && sortie.date <= fin));
       return { cle: jourCourt(fin, langue), km: metres / 1000 };
     });
   }
@@ -384,9 +374,9 @@ function barresKm(
     const [annee, mois] = aujourdhui.split('-').map(Number);
     const total = (annee ?? 2026) * 12 + ((mois ?? 1) - 1) - (11 - index);
     const prefixe = `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
-    const metres = sorties
-      .filter((sortie) => sortie.date.startsWith(prefixe) && sortie.date <= aujourdhui)
-      .reduce((somme, sortie) => somme + sortie.distanceM, 0);
+    const metres = metresCourus(
+      sorties.filter((sortie) => sortie.date.startsWith(prefixe) && sortie.date <= aujourdhui),
+    );
     return { cle: moisCourt(prefixe, langue), km: metres / 1000 };
   });
 }

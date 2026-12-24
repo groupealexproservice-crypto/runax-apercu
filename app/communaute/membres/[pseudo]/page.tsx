@@ -5,7 +5,7 @@ import { FormulaireSignalement } from '@/components/communaute/FormulaireSignale
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { bloquerMembre } from '@/lib/actions/communaute';
-import { libelleType } from '@/lib/domain/sorties';
+import { libelleNature } from '@/lib/domain/sorties';
 import { formaterJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
@@ -65,7 +65,7 @@ export default async function Page({ params }: { params: Promise<{ pseudo: strin
                     niveau={3}
                     href={`/communaute/sorties/${s.id}`}
                     titre={s.titre}
-                    type={libelleType(s.type, langue)}
+                    type={libelleNature(s, langue)}
                     date={s.date}
                     distanceM={s.distanceM}
                     dureeS={s.dureeS}

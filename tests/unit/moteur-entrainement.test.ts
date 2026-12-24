@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { alluresDepuisReference, referenceDuJournal } from '@/lib/domain/allures';
-import { estDoublon } from '@/lib/domain/doublons';
+import { dejaAuJournal, sontLaMemeSortie } from '@/lib/domain/doublons';
 import { comparerSeance } from '@/lib/domain/prevu-realise';
 import { recordsParDistance } from '@/lib/domain/records';
 import { predireRiegel } from '@/lib/domain/riegel';
 import { cadenceMoyenne, lireTours, toursTcx } from '@/lib/domain/tours';
 import { parserGpx, parserTcx } from '@/lib/domain/traces';
+import { COURUE } from '../partages/stockages';
 
 describe('allures depuis une sortie réelle', () => {
-  const reference = { titre: '10 km', date: '2026-12-01', distanceM: 10000, dureeS: 3000 };
+  const reference = { ...COURUE, titre: '10 km', date: '2026-12-01', distanceM: 10000, dureeS: 3000 };
 
   it('ne choisit aucune référence sans sortie d’au moins 1 km', () => {
-    expect(referenceDuJournal([{ titre: 'court', date: '2026-12-02', distanceM: 800, dureeS: 200 }])).toBeNull();
+    expect(
+      referenceDuJournal([{ ...COURUE, titre: 'court', date: '2026-12-02', distanceM: 800, dureeS: 200 }]),
+    ).toBeNull();
   });
 
   it('calcule les zones avec Riegel, sans inventer de temps', () => {
@@ -39,8 +42,8 @@ describe('prévu et réalisé', () => {
     const comparaison = comparerSeance(
       { date: '2026-12-01', type: 'footing', dureeMin: 40 },
       [
-        { date: '2026-12-01', distanceM: 5000, dureeS: 1800, titre: 'Matin' },
-        { date: '2026-12-02', distanceM: 8000, dureeS: 2400, titre: 'Lendemain' },
+        { ...COURUE, date: '2026-12-01', distanceM: 5000, dureeS: 1800, titre: 'Matin' },
+        { ...COURUE, date: '2026-12-02', distanceM: 8000, dureeS: 2400, titre: 'Lendemain' },
       ],
       '2026-12-10',
     );
@@ -58,7 +61,7 @@ describe('doublons', () => {
 
   it('refuse la même empreinte même si la distance a été modifiée', () => {
     expect(
-      estDoublon([existante], {
+      dejaAuJournal([existante], {
         date: '2026-12-08',
         distanceM: 9000,
         dureeS: 2000,
@@ -67,9 +70,9 @@ describe('doublons', () => {
     ).toBe(true);
   });
 
-  it('refuse la même fenêtre de jour, distance et durée', () => {
-    expect(estDoublon([existante], { date: '2026-12-01', distanceM: 5030, dureeS: 1540 })).toBe(true);
-    expect(estDoublon([existante], { date: '2026-12-01', distanceM: 5200, dureeS: 1500 })).toBe(false);
+  it('reconnaît la même fenêtre de jour, distance et durée', () => {
+    expect(sontLaMemeSortie(existante, { date: '2026-12-01', distanceM: 5030, dureeS: 1540 })).toBe(true);
+    expect(sontLaMemeSortie(existante, { date: '2026-12-01', distanceM: 5200, dureeS: 1500 })).toBe(false);
   });
 });
 
@@ -113,9 +116,9 @@ describe('tours et cadence', () => {
 describe('records par distance', () => {
   it('ne retient qu’une sortie qui atteint la distance sans la dépasser de plus de 2 %', () => {
     const records = recordsParDistance([
-      { titre: 'trop court', date: '2026-12-01', distanceM: 4900, dureeS: 1400, allure: '4:46 /km' },
-      { titre: '5 km', date: '2026-12-02', distanceM: 5050, dureeS: 1500, allure: '4:57 /km' },
-      { titre: '10 km', date: '2026-12-03', distanceM: 10000, dureeS: 2800, allure: '4:40 /km' },
+      { ...COURUE, titre: 'trop court', date: '2026-12-01', distanceM: 4900, dureeS: 1400, allure: '4:46 /km' },
+      { ...COURUE, titre: '5 km', date: '2026-12-02', distanceM: 5050, dureeS: 1500, allure: '4:57 /km' },
+      { ...COURUE, titre: '10 km', date: '2026-12-03', distanceM: 10000, dureeS: 2800, allure: '4:40 /km' },
     ]);
     expect(records.find((record) => record.id === '5km')?.sortie?.titre).toBe('5 km');
     expect(records.find((record) => record.id === 'semi')?.sortie).toBeNull();

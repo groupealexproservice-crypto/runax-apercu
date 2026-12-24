@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/Badge';
 import { PageHero } from '@/components/ui/PageHero';
 import { config } from '@/lib/config';
 import { AVIS_MEMBRE_BLOQUE } from '@/lib/domain/communaute';
-import { libelleType } from '@/lib/domain/sorties';
+import { libelleNature } from '@/lib/domain/sorties';
 import { getT } from '@/lib/i18n/messages';
 import { alternatesDe } from '@/lib/i18n/pages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
@@ -105,7 +105,7 @@ export default async function Page({
                       niveau={2}
                       href={`/communaute/sorties/${c.id}`}
                       titre={c.titre}
-                      type={libelleType(c.type, langue)}
+                      type={libelleNature(c, langue)}
                       date={c.date}
                       distanceM={c.distanceM}
                       dureeS={c.dureeS}

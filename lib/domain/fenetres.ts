@@ -5,13 +5,13 @@
  */
 
 import { chargeSeance, HAUSSE_CHARGE } from './charge';
+import { courses, metresCourus, uneFois, type SortieCourable } from './comptage';
 import { ajouterJoursIso } from './validation';
 
 export const SEMAINES_SUIVI = 8;
 
-export interface SeanceSuivie {
+export interface SeanceSuivie extends SortieCourable {
   date: string;
-  distanceM: number;
   dureeS: number;
   rpe: number | null;
 }
@@ -21,7 +21,11 @@ export interface SemaineSuivie {
   fin: string;
   /** Jour exclu, juste avant les sept jours comptés. */
   debutExclus: string;
+  /** Courses à pied seulement : leur nombre, leur distance et leur durée. */
+  courses: number;
   distanceM: number;
+  dureeCourseS: number;
+  /** Toutes les activités, chacune une fois. */
   dureeS: number;
   charge: number;
   seances: number;
@@ -53,15 +57,19 @@ function dansFenetre(date: string, debutExclus: string, fin: string): boolean {
 /** Fenêtres successives, de la plus ancienne à la plus récente. Le jour frontière appartient à la fenêtre la plus ancienne. */
 export function semainesDe(seances: SeanceSuivie[], aujourdhui: string, nombre = SEMAINES_SUIVI): SemaineSuivie[] {
   const compte = Math.min(Math.max(Math.trunc(nombre), 1), 12);
+  const comptees = uneFois(seances);
   const fenetres: SemaineSuivie[] = [];
   let fin = aujourdhui;
   for (let i = 0; i < compte; i += 1) {
     const debutExclus = ajouterJoursIso(fin, -7);
-    const dans = seances.filter((seance) => dansFenetre(seance.date, debutExclus, fin));
+    const dans = comptees.filter((seance) => dansFenetre(seance.date, debutExclus, fin));
+    const courues = courses(dans);
     fenetres.push({
       fin,
       debutExclus,
-      distanceM: dans.reduce((total, seance) => total + seance.distanceM, 0),
+      courses: courues.length,
+      distanceM: metresCourus(courues),
+      dureeCourseS: courues.reduce((total, seance) => total + seance.dureeS, 0),
       dureeS: dans.reduce((total, seance) => total + seance.dureeS, 0),
       charge: dans.reduce((total, seance) => total + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0),
       seances: dans.length,
@@ -90,7 +98,7 @@ export function repartitionIntensite(
     { id: 'eleve', libelle: 'Très dur (8 à 10)', seances: 0, distanceM: 0 },
     { id: 'sans-rpe', libelle: 'Sans effort noté', seances: 0, distanceM: 0 },
   ];
-  for (const seance of seances) {
+  for (const seance of uneFois(seances)) {
     if (!dansFenetre(seance.date, debutExclus, aujourdhui)) continue;
     const bande =
       seance.rpe === null || seance.rpe < 1 || seance.rpe > 10
@@ -102,7 +110,7 @@ export function repartitionIntensite(
             : bandes[2];
     if (!bande) continue;
     bande.seances += 1;
-    bande.distanceM += seance.distanceM;
+    bande.distanceM += metresCourus([seance]);
   }
   return bandes;
 }
@@ -138,7 +146,7 @@ export function tendanceCharge(semaines: SemaineSuivie[]): TendanceCharge {
 }
 
 function chargeDuJour(seances: readonly SeanceSuivie[], jour: string): number {
-  return seances
+  return uneFois(seances)
     .filter((seance) => seance.date === jour)
     .reduce((total, seance) => total + (chargeSeance(seance.rpe, seance.dureeS) ?? 0), 0);
 }
@@ -242,9 +250,7 @@ export function acwrDe(seances: readonly SeanceSuivie[], aujourdhui: string): Le
 
 export function volumeMetres(seances: readonly SeanceSuivie[], aujourdhui: string, jours: number): number {
   const debut = ajouterJoursIso(aujourdhui, -jours);
-  return seances
-    .filter((seance) => seance.date > debut && seance.date <= aujourdhui)
-    .reduce((total, seance) => total + seance.distanceM, 0);
+  return metresCourus(seances.filter((seance) => seance.date > debut && seance.date <= aujourdhui));
 }
 
 /** Aucun seuil de zones n'est calibré dans le journal. Le libellé reste celui-ci. */
@@ -253,7 +259,7 @@ export const ZONES_NON_CALIBREES = 'Seuils à calibrer';
 /** Compare les minutes réellement courues sur 7 jours au volume déclaré dans le profil. */
 export function ecartVolume(viseMin: number | null, seances: SeanceSuivie[], aujourdhui: string): EcartVolume {
   const faite = semainesDe(seances, aujourdhui, 1)[0];
-  const faitMin = Math.round((faite?.dureeS ?? 0) / 60);
+  const faitMin = Math.round((faite?.dureeCourseS ?? 0) / 60);
   if (viseMin === null) return { viseMin: null, faitMin, ecartMin: null };
   return { viseMin, faitMin, ecartMin: faitMin - viseMin };
 }

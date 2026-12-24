@@ -3,8 +3,7 @@
  * Une valeur absente du fichier reste nulle : elle n'est jamais estimée.
  */
 
-import { XMLParser } from 'fast-xml-parser';
-import { xmlSansEntite } from './traces';
+import { enfants, lireXml, texte } from './xml';
 
 export const TOURS_MAX = 200;
 
@@ -18,33 +17,6 @@ export interface TourLu {
 export interface ToursStockes {
   v: 1;
   items: TourLu[];
-}
-
-type Noeud = { [cle: string]: unknown };
-
-const parseur = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: '@_',
-  removeNSPrefix: true,
-  parseTagValue: false,
-  parseAttributeValue: false,
-  trimValues: true,
-  processEntities: false,
-});
-
-function enfants(noeud: unknown, cle: string): Noeud[] {
-  if (!noeud || typeof noeud !== 'object') return [];
-  const valeur = (noeud as Noeud)[cle];
-  if (valeur === undefined) return [];
-  return (Array.isArray(valeur) ? valeur : [valeur]).filter((x): x is Noeud => typeof x === 'object' && x !== null);
-}
-
-function texte(noeud: Noeud, cle: string): string | undefined {
-  const valeur = noeud[cle];
-  if (typeof valeur === 'string') return valeur;
-  if (typeof valeur === 'number') return String(valeur);
-  if (valeur && typeof valeur === 'object' && '#text' in valeur) return String((valeur as Noeud)['#text']);
-  return undefined;
 }
 
 function nombre(valeur: string | undefined): number | null {
@@ -67,8 +39,7 @@ function fcValide(valeur: number | null): number | null {
 
 /** Tours d'un TCX : distance, durée, fréquence moyenne et cadence du tour, seulement si le fichier les donne. */
 export function toursTcx(xml: string): TourLu[] {
-  if (!xmlSansEntite(xml)) throw new Error('xml refuse');
-  const doc: unknown = parseur.parse(xml);
+  const doc = lireXml(xml);
   const tours: TourLu[] = [];
   for (const tcx of enfants(doc, 'TrainingCenterDatabase')) {
     for (const acts of enfants(tcx, 'Activities')) {

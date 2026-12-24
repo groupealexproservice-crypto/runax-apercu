@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { accordEnCours, frequencesGardables, type Frequences } from '@/lib/domain/consentements';
 import { chargeSeance } from '@/lib/domain/charge';
-import { estDoublon, estEmpreinteFichier } from '@/lib/domain/doublons';
+import { dejaAuJournal, doublonsParmi, estEmpreinteFichier } from '@/lib/domain/doublons';
 import { toursSansFrequence, type ToursStockes } from '@/lib/domain/tours';
 import { passagesConcordants, type PassagesStockes } from '@/lib/domain/passages';
 import {
@@ -30,6 +30,7 @@ import { exigerAdresseConfirmee } from './securite-compte';
 export type Partage = 'prive' | 'membres';
 
 export interface OptionsCreationSortie extends OptionsStockage {
+  /** Refuse une sortie déjà au journal, à coup sûr (dejaAuJournal). */
   refuserDoublon?: boolean;
   /** Heure de départ et fuseau donnés par la source, déjà contrôlés (departGardable). */
   depart?: DepartSortie;
@@ -45,7 +46,7 @@ export interface DetailsImport {
   passages?: PassagesStockes | null;
 }
 
-export interface SortieJournal {
+export interface SortieDetail {
   id: string;
   date: string;
   type: string;
@@ -81,7 +82,12 @@ export interface SortieJournal {
   nbCommentaires: number;
 }
 
-function versJournal(s: SortieStockee): SortieJournal {
+/** Une sortie lue avec tout son journal : elle dit laquelle elle répète, pour que chaque total la compte une fois. */
+export interface SortieJournal extends SortieDetail {
+  doublonDe: string | null;
+}
+
+function versDetail(s: SortieStockee): SortieDetail {
   const ind = indicateurs(s.distanceM, s.dureeS);
   return {
     id: s.id,
@@ -119,6 +125,31 @@ function versJournal(s: SortieStockee): SortieJournal {
   };
 }
 
+/**
+ * Ce qu'un coach ou l'équipe peut lire d'une sortie : ni fréquence cardiaque, ni ressenti, ni notes, ni heure de départ
+ * (elle dirait quand la personne sort de chez elle, et où elle se trouve).
+ */
+function pourAutrui<T extends SortieDetail>(vue: T): T {
+  return {
+    ...vue,
+    fcMoyenne: null,
+    fcMax: null,
+    tours: toursSansFrequence(vue.tours),
+    ressenti: '',
+    notes: '',
+    debutLe: null,
+    fuseau: null,
+  };
+}
+
+/** Le journal d'une personne, du plus récent au plus ancien. Les doublons se cherchent parmi les sorties données. */
+function versJournal(sorties: SortieStockee[]): SortieJournal[] {
+  const doublons = doublonsParmi(sorties);
+  return [...sorties]
+    .sort(parDateDecroissante)
+    .map((sortie) => ({ ...versDetail(sortie), doublonDe: doublons.get(sortie.id) ?? null }));
+}
+
 function parDateDecroissante(a: SortieStockee, b: SortieStockee): number {
   return b.date.localeCompare(a.date) || b.creeLe.localeCompare(a.creeLe);
 }
@@ -131,21 +162,20 @@ async function sortieDeUsager(d: Depots, usagerId: string, sortieId: string): Pr
 }
 
 export async function journalDe(usagerId: string, options?: OptionsStockage): Promise<SortieJournal[]> {
-  const sorties = await stockageDe(options).lire((d) => d.sorties.deAuteur(usagerId));
-  return sorties.sort(parDateDecroissante).map(versJournal);
+  return versJournal(await stockageDe(options).lire((d) => d.sorties.deAuteur(usagerId)));
 }
 
 export async function sortieDeJournal(
   usagerId: string,
   sortieId: string,
   options?: OptionsStockage,
-): Promise<SortieJournal | null> {
+): Promise<SortieDetail | null> {
   const sortie = await stockageDe(options).lire((d) => d.sorties.parId(sortieId));
-  return sortie && sortie.auteurId === usagerId ? versJournal(sortie) : null;
+  return sortie && sortie.auteurId === usagerId ? versDetail(sortie) : null;
 }
 
 export interface SortieLue {
-  sortie: SortieJournal;
+  sortie: SortieDetail;
   proprietaire: boolean;
 }
 
@@ -153,7 +183,7 @@ export interface SortieLue {
  * Lecture d'une sortie et de son dessin. L'athlète propriétaire lit la sienne. Le coach d'une
  * affectation active lit les sorties hors origine Strava. Un administrateur lit une sortie partagée,
  * ou une sortie privée seulement si un signalement ouvert la vise. Chaque lecture d'administrateur
- * est inscrite au journal d'audit. La fréquence cardiaque reste réservée à l'athlète.
+ * est inscrite au journal d'audit. Ce qui reste réservé à l'athlète : pourAutrui.
  */
 export async function sortiePourLecteur(
   lecteur: { id: string; estAdmin: boolean },
@@ -163,7 +193,7 @@ export async function sortiePourLecteur(
   const stockage = stockageDe(options);
   const sortie = await stockage.lire((d) => d.sorties.parId(sortieId));
   if (!sortie) return null;
-  if (sortie.auteurId === lecteur.id) return { sortie: versJournal(sortie), proprietaire: true };
+  if (sortie.auteurId === lecteur.id) return { sortie: versDetail(sortie), proprietaire: true };
   const affecte = await stockage.lire(async (d) =>
     (await d.affectations.deAthlete(sortie.auteurId)).some(
       (affectation) => affectation.coachId === lecteur.id && affectation.statut === 'active',
@@ -171,11 +201,7 @@ export async function sortiePourLecteur(
   );
   if (affecte) {
     if (sortie.origine === 'strava') return null;
-    const vue = versJournal(sortie);
-    return {
-      sortie: { ...vue, fcMoyenne: null, fcMax: null, tours: toursSansFrequence(vue.tours), ressenti: '', notes: '' },
-      proprietaire: false,
-    };
+    return { sortie: pourAutrui(versDetail(sortie)), proprietaire: false };
   }
   if (!lecteur.estAdmin) return null;
   const signalee = await stockage.lire(async (d) =>
@@ -191,14 +217,10 @@ export async function sortiePourLecteur(
       cibleId: sortie.id,
     }),
   );
-  const vue = versJournal(sortie);
-  return {
-    sortie: { ...vue, fcMoyenne: null, fcMax: null, tours: toursSansFrequence(vue.tours), ressenti: '', notes: '' },
-    proprietaire: false,
-  };
+  return { sortie: pourAutrui(versDetail(sortie)), proprietaire: false };
 }
 
-/** Journal d'un athlète, lu par son coach assigné. Sans fréquence cardiaque. */
+/** Journal d'un athlète, lu par son coach assigné, sans ce qui reste réservé à l'athlète (pourAutrui). */
 export async function journalPourCoach(
   coachId: string,
   athleteId: string,
@@ -214,10 +236,7 @@ export async function journalPourCoach(
   const sorties = (await stockage.lire((d) => d.sorties.deAuteur(athleteId))).filter(
     (sortie) => sortie.origine !== 'strava',
   );
-  return sorties.sort(parDateDecroissante).map((sortie) => {
-    const vue = versJournal(sortie);
-    return { ...vue, fcMoyenne: null, fcMax: null, tours: toursSansFrequence(vue.tours), ressenti: '', notes: '' };
-  });
+  return versJournal(sorties).map(pourAutrui);
 }
 
 /**
@@ -250,7 +269,7 @@ export async function creerSortie(
     if (options?.refuserDoublon) {
       const existantes = await d.sorties.deAuteur(usagerId);
       if (
-        estDoublon(existantes, {
+        dejaAuJournal(existantes, {
           date: valeur.date,
           distanceM: valeur.distanceM,
           dureeS: valeur.dureeS,

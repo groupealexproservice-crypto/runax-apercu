@@ -125,10 +125,7 @@ async function BlocCharge({ langue }: { langue: Locale }) {
     );
   }
   const sorties = await journalDe(usager.id);
-  const synthese = syntheseCharge(
-    sorties.map((s) => ({ date: s.date, distanceM: s.distanceM, dureeS: s.dureeS })),
-    dateDuJour(new Date()),
-  );
+  const synthese = syntheseCharge(sorties, dateDuJour(new Date()));
   const chiffres = [
     [new Intl.NumberFormat(intlLocale[langue]).format(synthese.sorties), t.totaux.sorties],
     [`${formaterKm(synthese.distanceM, langue)} km`, t.totaux.distance],
