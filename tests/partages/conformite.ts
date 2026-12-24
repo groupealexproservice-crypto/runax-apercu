@@ -33,7 +33,7 @@ import { accorderConsentement, consentementsDe, retirerConsentement } from '@/li
 import type { Stockage } from '@/lib/serveur/depots';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { creerSortie, definirPartage, journalDe } from '@/lib/serveur/journal';
-import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
+import { COURSE, insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 export const MAINTENANT = new Date('2026-12-13T15:00:00Z');
 const EQUIPE: Vue = { usagerId: 'equipe', estAdmin: true };
@@ -46,6 +46,7 @@ const SANS_FC = { fcMoyenne: null, fcMax: null } as const;
 const SORTIE: SortieValidee = {
   date: '2026-12-10',
   type: 'facile',
+  ...COURSE,
   titre: 'Sortie de test importée',
   distanceM: 10000,
   dureeS: 3000,

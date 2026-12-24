@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  departGardable,
   indicateurs,
   lireNombre,
   peutPartager,
@@ -114,5 +115,44 @@ describe('usage des données d’origine Strava', () => {
   it('autorise le partage des sorties saisies ou importées par la personne', () => {
     expect(peutPartager('saisie')).toBe(true);
     expect(peutPartager('fichier')).toBe(true);
+  });
+});
+
+describe('activité, terrain et heure de départ', () => {
+  it('lit une activité et un terrain connus ; sans réponse, une course sans terrain', () => {
+    expect(validerSortie(saisie(), aujourdhui)).toMatchObject({ valeur: { sport: 'course', terrain: null } });
+    expect(validerSortie(saisie({ sport: 'marche', terrain: 'sentier' }), aujourdhui)).toMatchObject({
+      valeur: { sport: 'marche', terrain: 'sentier' },
+    });
+    expect(validerSortie(saisie({ sport: 'velo', terrain: 'lune' }), aujourdhui)).toMatchObject({
+      ok: false,
+      erreurs: [{ champ: 'sport' }, { champ: 'terrain' }],
+    });
+  });
+
+  it('garde l’heure de départ qui tombe le jour écrit, à l’heure du lieu', () => {
+    // 23 h 30 à Montréal : déjà le lendemain en UTC.
+    const soir = '2026-12-11T04:30:00Z';
+    expect(departGardable(soir, 'America/Montreal', '2026-12-10')).toEqual({
+      debutLe: '2026-12-11T04:30:00.000Z',
+      fuseau: 'America/Montreal',
+    });
+    expect(departGardable('2026-12-10T23:30:00-05:00', 'America/Montreal', '2026-12-10').debutLe).toBe(
+      '2026-12-11T04:30:00.000Z',
+    );
+    // La personne a corrigé la date : l'heure du fichier ne la contredit pas.
+    expect(departGardable(soir, 'America/Montreal', '2026-12-11')).toEqual({ debutLe: null, fuseau: null });
+  });
+
+  it('sans fuseau connu, accepte un jour d’écart ; écarte une heure illisible', () => {
+    const midi = '2026-12-10T12:00:00Z';
+    for (const jour of ['2026-12-09', '2026-12-10', '2026-12-11']) {
+      expect(departGardable(midi, '', jour)).toEqual({ debutLe: '2026-12-10T12:00:00.000Z', fuseau: null });
+    }
+    expect(departGardable(midi, 'Lune/Mer', '2026-12-10').fuseau).toBeNull();
+    for (const brut of ['', 'hier', '2026-12-10', '2026-12-10T12:00:00', '2026-13-40T12:00:00Z']) {
+      expect(departGardable(brut, '', '2026-12-10')).toEqual({ debutLe: null, fuseau: null });
+    }
+    expect(departGardable(midi, '', '2026-12-08')).toEqual({ debutLe: null, fuseau: null });
   });
 });

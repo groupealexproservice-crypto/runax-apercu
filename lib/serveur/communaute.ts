@@ -32,6 +32,7 @@ import {
 import { indicateurs } from '@/lib/domain/sorties';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import { noterEvenement } from './audit';
+import { masquerSortie } from './contributions';
 import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { LangueCourriel, SignalementStocke, SortieStockee, TypeCible, UsagerStocke } from './modele';
@@ -547,6 +548,11 @@ export async function traiterSignalement(
     }
     const cibleType = g.cibleType;
     const disparu = new ErreurMetier('Ce contenu n’existe plus.');
+    if (cibleType === 'sortie') {
+      // Une sortie masquée ou rétablie change les challenges de son auteur : le compte se verrouille avant sa sortie.
+      const visee = await d.sorties.parId(g.cibleId);
+      if (visee) await d.usagers.verrouiller(visee.auteurId, { sansCle: true });
+    }
     const s = await d.sorties.parId(cibleType === 'sortie' ? g.cibleId : (g.sortieId ?? ''), { verrouiller: true });
     if (!s) throw disparu;
     const commentaire = cibleType === 'commentaire' ? s.commentaires.find((x) => x.id === g.cibleId) : undefined;
@@ -556,7 +562,7 @@ export async function traiterSignalement(
     const definirMasque = (masque: boolean) =>
       commentaire
         ? d.sorties.definirCommentaireMasque(s.id, commentaire.id, masque)
-        : d.sorties.definirMasquee(s.id, masque);
+        : masquerSortie(d, s, masque, maintenant);
 
     if (raisons?.ok) {
       if (dejaMasque) throw new ErreurMetier('Ce contenu est déjà masqué : rouvrez la page pour voir son état.');

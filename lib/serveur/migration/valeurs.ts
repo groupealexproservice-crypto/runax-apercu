@@ -1,7 +1,7 @@
 /**
  * Valeurs admises par la base pour le journal d'équipe (contraintes CHECK de db/migrations/0001_schema_initial.sql,
- * élargies par 0004_moderation.sql, 0006_avis_incident.sql, 0007_moderation_profils.sql, 0014_traces_bilans.sql et
- * 0019_protection_donnees.sql).
+ * élargies par 0004_moderation.sql, 0006_avis_incident.sql, 0007_moderation_profils.sql, 0014_traces_bilans.sql,
+ * 0019_protection_donnees.sql et 0021_challenges_collectifs.sql).
  * Le domaine ne les décrit que par des types : le typage ci-dessous vérifie que chaque liste est complète et exacte.
  */
 import type { ActionAudit, RoleActeur, TypeCibleAudit } from '@/lib/domain/audit';
@@ -23,6 +23,10 @@ export const ACTIONS_AUDIT = [
   'trace.lire',
   'fil.lire',
   'fil.ecrire',
+  'campagne.publier',
+  'campagne.regler',
+  'campagne.archiver',
+  'campagne.clore',
 ] as const satisfies readonly ActionAudit[];
 
 export const ROLES_ACTEUR = ['administrateur', 'membre'] as const satisfies readonly RoleActeur[];
@@ -39,6 +43,7 @@ export const TYPES_CIBLE_AUDIT = [
   'challenge',
   'evenement',
   'fil',
+  'campagne',
 ] as const satisfies readonly TypeCibleAudit[];
 
 /** Vrai seulement si la liste couvre toutes les valeurs du type. */

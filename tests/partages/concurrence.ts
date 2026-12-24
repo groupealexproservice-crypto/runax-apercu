@@ -25,7 +25,14 @@ import { traiterFileCourriels } from '@/lib/serveur/file-courriels';
 import { dupliquerPlanDe, enregistrerPlanPour, plansDe } from '@/lib/serveur/plans-enregistres';
 import { demanderReinitialisation, LIMITE_PAR_HEURE } from '@/lib/serveur/securite-compte';
 import { PARAMETRES } from './plans-enregistres';
-import { insererUsagers, QUEBEC, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
+import {
+  SAISIE_MAIN,
+  insererUsagers,
+  QUEBEC,
+  usagerDeTest,
+  type FabriqueStockage,
+  type StockageDeTest,
+} from './stockages';
 
 const MAINTENANT = new Date('2026-12-12T15:00:00Z');
 const EQUIPE: Vue = { usagerId: 'equipe', estAdmin: true };
@@ -58,6 +65,7 @@ function sortiePartagee(id: string, auteurId: string): SortieStockee {
     auteurId,
     date: '2026-12-12',
     type: 'course',
+    ...SAISIE_MAIN,
     titre: `Sortie de test ${id}`,
     distanceM: 5000,
     dureeS: 1500,

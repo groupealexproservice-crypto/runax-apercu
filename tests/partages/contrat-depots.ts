@@ -19,7 +19,7 @@ import type {
   SortieStockee,
   SyntheseHebdoStockee,
 } from '@/lib/serveur/modele';
-import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
+import { SAISIE_MAIN, insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const T0 = '2026-12-12T15:00:00.000Z';
 const T1 = '2026-12-12T16:00:00.000Z';
@@ -30,6 +30,7 @@ function sortie(id: string, auteurId: string, champs: Partial<SortieStockee> = {
     auteurId,
     date: '2026-12-12',
     type: 'course',
+    ...SAISIE_MAIN,
     titre: `Sortie de test ${id}`,
     distanceM: 5000.5,
     dureeS: 1500,
@@ -352,7 +353,11 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
         });
         await d.sorties.modifier('s1', {
           date: '2026-12-11',
+          debutLe: T0,
+          fuseau: 'America/Montreal',
           type: 'trail',
+          sport: 'marche',
+          terrain: 'sentier',
           titre: 'Titre modifié',
           distanceM: 10000,
           dureeS: 3600,
@@ -368,7 +373,11 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
       });
       expect(await stockage.lire((d) => d.sorties.parId('s1'))).toMatchObject({
         date: '2026-12-11',
+        debutLe: T0,
+        fuseau: 'America/Montreal',
         type: 'trail',
+        sport: 'marche',
+        terrain: 'sentier',
         titre: 'Titre modifié',
         deniveleM: 250,
         partage: 'prive',
@@ -1113,6 +1122,61 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
       expect((await stockage.lire((d) => d.social.participantsChallenge('h1'))).map((x) => x.usagerId)).toEqual([
         'coach',
       ]);
+    });
+
+    it('rend pour un calcul les sorties d’une personne entre deux dates comprises, sans texte ni fréquence', async () => {
+      const heures = { debutLe: T0, fuseau: 'America/Montreal', terrain: 'sentier' as const };
+      await stockage.transaction(async (d) => {
+        await d.sorties.inserer(sortie('s1', 'athlete', { date: '2026-12-10', ...heures, origine: 'fichier' }));
+        await d.sorties.inserer(sortie('s2', 'athlete', { date: '2026-12-01', masquee: true, partage: 'prive' }));
+        await d.sorties.inserer(sortie('s3', 'athlete', { date: '2026-12-11' }));
+        await d.sorties.inserer(sortie('s4', 'coach', { date: '2026-12-05' }));
+      });
+      const legeres = await stockage.lire((d) => d.sorties.legeresDe('athlete', '2026-12-01', '2026-12-10'));
+      const commun = { distanceM: 5000.5, dureeS: 1500, sport: 'course', distincte: false, empreinteFichier: null };
+      expect(legeres).toEqual([
+        {
+          id: 's1',
+          date: '2026-12-10',
+          ...commun,
+          ...heures,
+          fuseau: undefined,
+          origine: 'fichier',
+          masquee: false,
+          creeLe: T0,
+        },
+        {
+          id: 's2',
+          date: '2026-12-01',
+          ...commun,
+          debutLe: null,
+          terrain: null,
+          origine: 'saisie',
+          masquee: true,
+          creeLe: T0,
+        },
+      ]);
+      expect(Object.keys(legeres[0] ?? {})).not.toContain('titre');
+    });
+
+    it('marque une sortie comme distincte, et retrouve celle d’un connecteur par son identifiant', async () => {
+      const externe = { origine: 'connecteur' as const, sourceExterne: 'essai', identifiantExterne: 'a-1' };
+      await stockage.transaction(async (d) => {
+        await d.sorties.inserer(sortie('s1', 'athlete', externe));
+        // Un autre compte peut avoir reçu une activité de même identifiant.
+        await d.sorties.inserer(sortie('s2', 'coach', externe));
+        await d.sorties.definirDistincte('s1', true);
+      });
+      const parId = (auteurId: string, source: string, identifiant: string) =>
+        stockage.lire((d) => d.sorties.parIdentifiantExterne(auteurId, source, identifiant));
+      expect(await parId('athlete', 'essai', 'a-1')).toMatchObject({ id: 's1', distincte: true });
+      expect(await parId('coach', 'essai', 'a-1')).toMatchObject({ id: 's2', distincte: false });
+      expect(await parId('athlete', 'essai', 'a-2')).toBeNull();
+      expect(await parId('athlete', 'autre', 'a-1')).toBeNull();
+      const refus = await stockage
+        .transaction((d) => d.sorties.inserer(sortie('s3', 'athlete', externe)))
+        .catch((e: unknown) => e);
+      expect(refus).toMatchObject({ name: 'ErreurConflit', contrainte: 'sorties_source_externe_idx' });
     });
 
     it('rend pour un classement les seules distances partagées de ces personnes sur la période, jamais Strava', async () => {

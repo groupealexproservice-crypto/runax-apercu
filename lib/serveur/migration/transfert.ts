@@ -16,6 +16,7 @@ import path from 'node:path';
 import pg from 'pg';
 import { AGE_COMPTES_ANTERIEURS } from '@/lib/domain/age';
 import { etatBasePostgres } from '../demarrage';
+import { descriptionDe, NOMS_DECRITS, type DepotTable } from '../depots/decrites';
 import { depotsSurDonnees } from '../depots/json';
 import { depotsSurClient, lireToutesLesDonnees } from '../depots/postgres';
 import type { Depots } from '../depots/types';
@@ -36,7 +37,7 @@ export class ErreurMigration extends Error {
 }
 
 /** Tables de l'application : toutes doivent être vides avant un import. */
-export const TABLES = [
+export const TABLES: readonly string[] = [
   'usagers',
   'sessions',
   'sorties',
@@ -54,10 +55,25 @@ export const TABLES = [
   'courriels',
   'consentements',
   'decisions_moderation',
+  'profils_coureur',
+  'abonnements',
+  'evenements_paiement',
+  'messages_coach',
+  'syntheses_hebdo',
+  'alertes_suivi',
+  'preferences_rappels',
+  'rappels_envoyes',
   'bilans_recuperation',
-] as const;
+  'clubs',
+  'club_membres',
+  'challenges',
+  'challenge_participants',
+  'evenements_sportifs',
+  'evenement_participants',
+  ...NOMS_DECRITS.map((nom) => descriptionDe(nom).table),
+];
 
-export type Table = (typeof TABLES)[number];
+export type Table = string;
 
 /** Clé du verrou consultatif : deux migrations lancées en même temps passent l'une après l'autre. */
 const VERROU_MIGRATION = 2_026_121_305;
@@ -123,6 +139,10 @@ export async function importerDonnees(d: Depots, donnees: Donnees): Promise<void
   for (const evenement of donnees.evenementsSportifs ?? []) await d.social.insererEvenement(evenement);
   for (const participant of donnees.evenementParticipants ?? [])
     await d.social.ajouterParticipantEvenement(participant);
+  for (const nom of NOMS_DECRITS) {
+    const depot = d[nom] as unknown as DepotTable<object>;
+    for (const ligne of donnees[nom] ?? []) await depot.inserer(ligne);
+  }
 }
 
 function exigerAnalysePropre(donnees: unknown): { analyse: RapportAnalyse; source: Donnees } {
@@ -287,7 +307,8 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
   }
   // Fichier antérieur à l'A1 (2e partie), à la conformité (C1), à la modération (C2), au changement d'adresse, aux avis
   // d'incident, aux mesures sur un profil, à la langue des accords ou à la version réunie (second facteur, prénom,
-  // effort ressenti, tours, tracé, motif d'une alerte) : mêmes valeurs que l'application (completerDonnees) : adresse non
+  // effort ressenti, tours, tracé, motif d'une alerte) ou au socle des sorties (heure de départ, activité, terrain,
+  // connecteur) : mêmes valeurs que l'application (completerDonnees) : adresse non
   // vérifiée, courriels en français, pays inconnu, âge minimal de 14 ans, aucun changement d'adresse en cours, aucune
   // fréquence cardiaque, signalement fermé à sa date de création, aucun message lié à un avis, décision sans mesure sur
   // un profil, accord donné sur le texte français, second facteur inactif, aucun prénom, effort, tracé ni motif. Une
@@ -363,6 +384,13 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
     if (!('passages' in champs)) champs.passages = null;
     if (!('traceGps' in champs)) champs.traceGps = null;
     if (!('traceMasquee' in champs)) champs.traceMasquee = false;
+    if (!('debutLe' in champs)) champs.debutLe = null;
+    if (!('fuseau' in champs)) champs.fuseau = null;
+    if (!('sport' in champs)) champs.sport = 'course';
+    if (!('terrain' in champs)) champs.terrain = null;
+    if (!('sourceExterne' in champs)) champs.sourceExterne = null;
+    if (!('identifiantExterne' in champs)) champs.identifiantExterne = null;
+    if (!('distincte' in champs)) champs.distincte = false;
   }
   for (const champs of objets('abonnements')) {
     if (!('evenementLe' in champs)) champs.evenementLe = null;

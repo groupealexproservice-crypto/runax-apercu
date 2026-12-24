@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { trierEvenements, type EvenementAudit } from '@/lib/domain/audit';
 import { completerDonnees, STATUTS_COURRIEL, type CourrielStocke, type Donnees, type StatutCourriel } from '../modele';
 import type { Magasin } from '../stockage';
+import { depotsDecritsJson, retirerLignesLiees } from './decrites-json';
 import { ErreurConflit, type DepotLimitation, type Depots, type Stockage } from './types';
 
 /** Au-delà de ce nombre de clés, la mémoire est vidée plutôt que de grossir sans fin (rafale de clés différentes). */
@@ -108,6 +109,10 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
   };
 
   const sortie = (id: string) => d.sorties.find((s) => s.id === id);
+  const sortieExterne = (auteurId: string, source: string, identifiant: string) =>
+    d.sorties.find(
+      (s) => s.auteurId === auteurId && s.sourceExterne === source && s.identifiantExterne === identifiant,
+    );
   const compterParStatut = (liste: readonly CourrielStocke[]): Record<StatutCourriel, number> => {
     const compte = Object.fromEntries(STATUTS_COURRIEL.map((statut) => [statut, 0])) as Record<StatutCourriel, number>;
     for (const c of liste) compte[c.statut]++;
@@ -210,6 +215,7 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
       },
       async supprimer(id) {
         d.usagers = d.usagers.filter((u) => u.id !== id);
+        retirerLignesLiees(d, 'usagers', new Set([id]));
       },
     },
 
@@ -256,6 +262,24 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
           .filter((s) => auteurIds.includes(s.auteurId) && s.date >= debut && s.date <= fin)
           .map(({ auteurId, date, distanceM, partage, masquee }) => ({ auteurId, date, distanceM, partage, masquee }));
       },
+      async legeresDe(auteurId, debut, fin) {
+        return d.sorties
+          .filter((s) => s.auteurId === auteurId && s.date >= debut && s.date <= fin)
+          .map((s) => ({
+            id: s.id,
+            date: s.date,
+            debutLe: s.debutLe,
+            distanceM: s.distanceM,
+            dureeS: s.dureeS,
+            sport: s.sport,
+            terrain: s.terrain,
+            origine: s.origine,
+            masquee: s.masquee,
+            distincte: s.distincte,
+            empreinteFichier: s.empreinteFichier ?? null,
+            creeLe: s.creeLe,
+          }));
+      },
       async commenteesPar(usagerId) {
         return d.sorties.filter((s) => s.commentaires.some((c) => c.auteurId === usagerId)).map(copie);
       },
@@ -270,6 +294,12 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
           )
         ) {
           throw new ErreurConflit('sorties_empreinte_auteur_idx');
+        }
+        if (nouvelle.sourceExterne !== null && nouvelle.identifiantExterne !== null) {
+          const { auteurId, sourceExterne, identifiantExterne } = nouvelle;
+          if (sortieExterne(auteurId, sourceExterne, identifiantExterne)) {
+            throw new ErreurConflit('sorties_source_externe_idx');
+          }
         }
         d.sorties.push(copie(nouvelle));
       },
@@ -296,11 +326,21 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         const s = sortie(id);
         if (s) s.passages = passages ?? null;
       },
+      async definirDistincte(id, distincte) {
+        const s = sortie(id);
+        if (s) s.distincte = distincte;
+      },
+      async parIdentifiantExterne(auteurId, source, identifiant) {
+        return copieOuNull(sortieExterne(auteurId, source, identifiant));
+      },
       async supprimer(id) {
         d.sorties = d.sorties.filter((s) => s.id !== id);
+        retirerLignesLiees(d, 'sorties', new Set([id]));
       },
       async supprimerDeAuteur(auteurId) {
+        const ids = new Set(d.sorties.filter((s) => s.auteurId === auteurId).map((s) => s.id));
         d.sorties = d.sorties.filter((s) => s.auteurId !== auteurId);
+        retirerLignesLiees(d, 'sorties', ids);
       },
       async ajouterBravo(sortieId, usagerId) {
         const s = sortie(sortieId);
@@ -1181,6 +1221,8 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
 
     social: depotSocialJson(d),
 
+    ...depotsDecritsJson(d),
+
     limitation,
   };
 }
@@ -1250,6 +1292,7 @@ function depotSocialJson(d: Donnees): Depots['social'] {
       d.clubMembres = (d.clubMembres ?? []).filter((membre) => membre.clubId !== clubId);
       d.challenges = (d.challenges ?? []).filter((challenge) => !challenges.has(challenge.id));
       d.challengeParticipants = (d.challengeParticipants ?? []).filter((item) => !challenges.has(item.challengeId));
+      retirerLignesLiees(d, 'clubs', new Set([clubId]));
     },
     async modifierClub(clubId, nom, description) {
       const club = (d.clubs ?? []).find((item) => item.id === clubId);
@@ -1270,6 +1313,7 @@ function depotSocialJson(d: Donnees): Depots['social'] {
     async supprimerEvenement(evenementId) {
       d.evenementsSportifs = (d.evenementsSportifs ?? []).filter((item) => item.id !== evenementId);
       d.evenementParticipants = (d.evenementParticipants ?? []).filter((item) => item.evenementId !== evenementId);
+      retirerLignesLiees(d, 'evenementsSportifs', new Set([evenementId]));
     },
     async challenges() {
       return (d.challenges ?? []).map(copie);
@@ -1369,6 +1413,8 @@ function depotSocialJson(d: Donnees): Depots['social'] {
       d.evenementParticipants = (d.evenementParticipants ?? []).filter(
         (item) => item.usagerId !== usagerId && !evenementsCrees.has(item.evenementId),
       );
+      retirerLignesLiees(d, 'clubs', clubsCrees);
+      retirerLignesLiees(d, 'evenementsSportifs', evenementsCrees);
     },
   };
 }

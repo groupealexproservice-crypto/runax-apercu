@@ -21,6 +21,8 @@ import { ErreurMetier } from './erreurs';
 import { calculFictif, hacherMotDePasse, verifierMotDePasse } from './mots-de-passe';
 import type { AvisIncidentStocke, LangueCourriel, SessionStockee, UsagerStocke } from './modele';
 import { quitterClubsAvantSuppression, retirerSocialDe } from './social';
+import { campagnesPourExport } from './campagnes';
+import { recompter, verrouillerChallengesDe } from './contributions';
 
 export interface ProfilComplet {
   id: string;
@@ -372,7 +374,12 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
       }),
       sorties: mesSorties.map((s) => ({
         date: s.date,
+        // Heure de départ et fuseau : seulement si la source les a donnés.
+        debutLe: s.debutLe,
+        fuseau: s.fuseau,
         type: s.type,
+        sport: s.sport,
+        terrain: s.terrain,
         titre: s.titre,
         distanceM: s.distanceM,
         dureeS: s.dureeS,
@@ -384,6 +391,10 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         fcMoyenne: s.fcMoyenne,
         fcMax: s.fcMax,
         origine: s.origine,
+        // Connecteur qui a envoyé la sortie, et son identifiant chez lui ; null pour toute autre sortie.
+        sourceExterne: s.sourceExterne,
+        identifiantExterne: s.identifiantExterne,
+        distincte: s.distincte,
         cadenceMoyenne: s.cadenceMoyenne,
         tours: s.tours,
         passages: s.passages ?? null,
@@ -460,6 +471,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         saisiLe: b.saisiLe,
       })),
       communaute: await socialExporte(d, usagerId),
+      challengesCollectifs: await campagnesPourExport(d, usagerId),
       pilotage: {
         syntheses: (await d.synthesesHebdo.deUsager(usagerId)).map((s) => ({
           fin: s.fin,
@@ -486,13 +498,6 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
   });
 }
 
-/**
- * Retire le compte et ce qui en découle : sorties, commentaires, bravos, blocages, sessions, liens envoyés par
- * courriel, messages en file, historique des consentements et décisions de modération visant ses contenus.
- * Les signalements envoyés par la personne sont retirés ; ceux qui visaient ses contenus sont marqués comme sans objet.
- * N'écrit pas le journal de l'équipe : supprimerCompte l'écrit, la réapplication après restauration aussi
- * (lib/serveur/sauvegarde/suppressions.ts).
- */
 async function profilCoureurExporte(d: Depots, usagerId: string): Promise<Record<string, unknown> | null> {
   const profil = await d.profils.de(usagerId);
   if (!profil) return null;
@@ -610,9 +615,19 @@ export async function couperAbonnementStripe(usagerId: string, options?: Options
   await annulerAbonnementStripe(abonnement.abonnementStripe);
 }
 
-export async function retirerCompte(d: Depots, usagerId: string): Promise<void> {
+/**
+ * Retire le compte et ce qui en découle : sorties, commentaires, bravos, blocages, sessions, liens envoyés par
+ * courriel, messages en file, historique des consentements et décisions de modération visant ses contenus.
+ * Les signalements envoyés par la personne sont retirés ; ceux qui visaient ses contenus sont marqués comme sans objet.
+ * Dans un challenge collectif, ses kilomètres des semaines ouvertes quittent le total ; ceux des semaines closes y
+ * restent, dans une somme qui ne désigne personne.
+ * N'écrit pas le journal de l'équipe : supprimerCompte l'écrit, la réapplication après restauration aussi
+ * (lib/serveur/sauvegarde/suppressions.ts).
+ */
+export async function retirerCompte(d: Depots, usagerId: string, maintenant: Date): Promise<void> {
   // Avant le verrou du compte : ses clubs passent au membre le plus ancien, ou partent avec lui (migration 0019).
   const clubs = await quitterClubsAvantSuppression(d, usagerId);
+  const challengesCollectifs = await verrouillerChallengesDe(d, usagerId);
   await d.usagers.verrouiller(usagerId);
   const sortiesRetirees = (await d.sorties.deAuteur(usagerId)).map((s) => s.id);
   const commentairesRetires = (await d.sorties.commenteesPar(usagerId)).flatMap((s) =>
@@ -648,6 +663,7 @@ export async function retirerCompte(d: Depots, usagerId: string): Promise<void> 
   await d.rappelsEnvoyes.supprimerDe(usagerId);
   await d.bilansRecuperation.supprimerDe(usagerId);
   await d.usagers.supprimer(usagerId);
+  for (const campagneId of challengesCollectifs) await recompter(d, campagneId, maintenant);
 }
 
 export interface OptionsSuppressionCompte extends OptionsStockage {
@@ -664,7 +680,7 @@ export async function supprimerCompte(usagerId: string, options?: OptionsSuppres
   await couperAbonnementStripe(usagerId, options);
   const maintenant = maintenantDe(options);
   const evenement = await stockageDe(options).transaction(async (d) => {
-    await retirerCompte(d, usagerId);
+    await retirerCompte(d, usagerId, maintenant);
     return noterEvenement(
       d,
       {

@@ -38,7 +38,7 @@ import { envoyerMessage, envoyerMessageEquipe, filPour, filPourEquipe } from '@/
 import { purgerDonneesExpirees } from '@/lib/serveur/taches';
 import type { AffectationStockee } from '@/lib/serveur/modele';
 import type { SortieValidee } from '@/lib/domain/sorties';
-import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
+import { COURSE, insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const MAINTENANT = new Date('2026-12-23T15:00:00Z');
 const EQUIPE: Vue = { usagerId: 'equipe', estAdmin: true };
@@ -458,6 +458,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
     const sortie: SortieValidee = {
       date,
       type: 'facile',
+      ...COURSE,
       titre: `Sortie du ${date}`,
       distanceM: 8000,
       dureeS: 2700,

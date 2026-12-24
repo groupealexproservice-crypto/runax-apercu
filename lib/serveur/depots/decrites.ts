@@ -1,0 +1,312 @@
+/**
+ * Registre des tables décrites. Une seule description par table (colonnes, clé, contraintes d'unicité, références) sert à
+ * l'adaptateur JSON (./decrites-json.ts), à l'adaptateur PostgreSQL (./decrites-postgres.ts), à la lecture complète, à
+ * l'outil de migration des données et aux tests, qui la comparent au schéma réel de la base. Le nom d'une colonne se tire
+ * de celui du champ : « campagneId » -> « campagne_id ». Pour ajouter une table : sa ligne (../modele-decrit.ts), sa
+ * migration SQL, sa description ici, un exemple fictif (scripts/donnees-fictives.ts).
+ */
+import {
+  ACCROCHE_CAMPAGNE_MAX,
+  DESCRIPTION_CAMPAGNE_MAX,
+  estSlug,
+  RESUME_REGLES_MAX,
+  STATUTS_CAMPAGNE,
+  TITRE_CAMPAGNE_MAX,
+} from '@/lib/domain/campagnes';
+import { RAISONS_EXCLUSION, STATUTS_CONTRIBUTION } from '@/lib/domain/contributions';
+import { locales } from '@/lib/i18n/locales';
+import type { LignesDecrites, NomDecrit } from '../modele-decrit';
+import {
+  booleen,
+  date,
+  entier,
+  entierOuNul,
+  horodatage,
+  horodatageOuNul,
+  liste,
+  listeOuNulle,
+  objet,
+  texte,
+  texteOuNul,
+  type Nature,
+} from './natures';
+
+/** Ce qu'une ligne peut désigner : un compte, une sortie, un club, un événement, ou une autre table décrite. */
+export type Cible = 'usagers' | 'sorties' | 'clubs' | 'evenementsSportifs' | NomDecrit;
+
+export interface Reference {
+  vers: Cible;
+  /** Quand la cible disparaît : la ligne part avec elle, ou garde une valeur vide. */
+  siSupprime: 'cascade' | 'nul';
+}
+
+export interface DescriptionTable<T extends object> {
+  table: string;
+  champs: { readonly [C in keyof T]-?: Nature };
+  /** Clé primaire. */
+  cle: readonly (keyof T & string)[];
+  /** Autres contraintes d'unicité, sous leur nom en base. `si` : seulement pour les lignes de l'index partiel. */
+  uniques?: readonly { nom: string; champs: readonly (keyof T & string)[]; si?: (ligne: T) => boolean }[];
+  references?: { readonly [C in keyof T]?: Reference };
+  /** Longueur maximale d'un texte (contrainte « table_colonne_check »). */
+  longueurs?: { readonly [C in keyof T]?: number };
+  /** Cohérence d'une ligne, sous le nom de sa contrainte CHECK. */
+  controles?: readonly { nom: string; respecte: (ligne: T) => boolean }[];
+  /**
+   * Export d'un compte : la section où ces lignes figurent, ou pourquoi elles n'y sont pas. Un test l'exige dès que la
+   * table désigne un compte.
+   */
+  export?: { section: string } | { absente: string };
+}
+
+const cascade = (vers: Cible): Reference => ({ vers, siSupprime: 'cascade' });
+const nul = (vers: Cible): Reference => ({ vers, siSupprime: 'nul' });
+
+export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<LignesDecrites[K]> } = {
+  campagnes: {
+    table: 'campagnes',
+    champs: {
+      id: texte,
+      slug: texte,
+      statut: liste(STATUTS_CAMPAGNE),
+      demonstration: booleen,
+      titreFr: texte,
+      titreEn: texte,
+      accrocheFr: texte,
+      accrocheEn: texte,
+      descriptionFr: texte,
+      descriptionEn: texte,
+      debut: date,
+      fin: date,
+      fuseau: texte,
+      objectifM: entierOuNul,
+      creeParId: texteOuNul,
+      creeLe: horodatage,
+      modifieLe: horodatage,
+      publieeLe: horodatageOuNul,
+      archiveeLe: horodatageOuNul,
+    },
+    cle: ['id'],
+    uniques: [{ nom: 'campagnes_slug_key', champs: ['slug'] }],
+    references: { creeParId: nul('usagers') },
+    export: {
+      absente: 'Un challenge de l’équipe appartient au site ; le lien vers sa créatrice part avec son compte.',
+    },
+    longueurs: {
+      titreFr: TITRE_CAMPAGNE_MAX,
+      titreEn: TITRE_CAMPAGNE_MAX,
+      accrocheFr: ACCROCHE_CAMPAGNE_MAX,
+      accrocheEn: ACCROCHE_CAMPAGNE_MAX,
+      descriptionFr: DESCRIPTION_CAMPAGNE_MAX,
+      descriptionEn: DESCRIPTION_CAMPAGNE_MAX,
+      fuseau: 64,
+    },
+    controles: [
+      { nom: 'campagnes_slug_check', respecte: (c) => estSlug(c.slug) },
+      { nom: 'campagnes_dates_check', respecte: (c) => c.fin >= c.debut },
+      { nom: 'campagnes_objectif_m_check', respecte: (c) => c.objectifM === null || c.objectifM > 0 },
+      {
+        nom: 'campagnes_publication_check',
+        respecte: (c) => (c.statut === 'brouillon') === (c.publieeLe === null),
+      },
+      { nom: 'campagnes_archivage_check', respecte: (c) => (c.statut === 'archivee') === (c.archiveeLe !== null) },
+    ],
+  },
+  campagneRegles: {
+    table: 'campagne_regles',
+    champs: {
+      campagneId: texte,
+      version: entier,
+      effetLe: date,
+      contenu: objet,
+      resumeFr: texte,
+      resumeEn: texte,
+      creeLe: horodatage,
+    },
+    cle: ['campagneId', 'version'],
+    references: { campagneId: cascade('campagnes') },
+    longueurs: { resumeFr: RESUME_REGLES_MAX, resumeEn: RESUME_REGLES_MAX },
+    controles: [{ nom: 'campagne_regles_version_check', respecte: (r) => r.version >= 1 }],
+  },
+  campagnePeriodes: {
+    table: 'campagne_periodes',
+    champs: {
+      id: texte,
+      campagneId: texte,
+      numero: entier,
+      debut: date,
+      fin: date,
+      etat: liste(['ouverte', 'close']),
+      closeLe: horodatageOuNul,
+      metres: entierOuNul,
+      activites: entierOuNul,
+      participants: entierOuNul,
+      admissibles: entierOuNul,
+    },
+    cle: ['id'],
+    uniques: [{ nom: 'campagne_periodes_campagne_id_numero_key', champs: ['campagneId', 'numero'] }],
+    references: { campagneId: cascade('campagnes') },
+    controles: [
+      { nom: 'campagne_periodes_dates_check', respecte: (p) => p.fin >= p.debut },
+      {
+        nom: 'campagne_periodes_cloture_check',
+        respecte: (p) =>
+          [p.closeLe, p.metres, p.activites, p.participants, p.admissibles].every(
+            (valeur) => (valeur !== null) === (p.etat === 'close'),
+          ),
+      },
+    ],
+  },
+  campagneInscriptions: {
+    table: 'campagne_inscriptions',
+    champs: {
+      campagneId: texte,
+      usagerId: texte,
+      inscritLe: horodatage,
+      statut: liste(['active', 'quittee']),
+      quitteeLe: horodatageOuNul,
+      versionRegles: entier,
+      langue: liste(locales),
+    },
+    cle: ['campagneId', 'usagerId'],
+    references: { campagneId: cascade('campagnes'), usagerId: cascade('usagers') },
+    export: { section: 'challengesCollectifs' },
+    controles: [
+      {
+        nom: 'campagne_inscriptions_depart_check',
+        respecte: (i) => (i.statut === 'quittee') === (i.quitteeLe !== null),
+      },
+    ],
+  },
+  campagneContributions: {
+    table: 'campagne_contributions',
+    champs: {
+      campagneId: texte,
+      sortieId: texte,
+      usagerId: texte,
+      periodeId: texteOuNul,
+      statut: liste(STATUTS_CONTRIBUTION),
+      raison: listeOuNulle(RAISONS_EXCLUSION),
+      metres: entier,
+      versionRegles: entier,
+      revision: entier,
+      calculeeLe: horodatage,
+    },
+    cle: ['campagneId', 'sortieId'],
+    references: {
+      campagneId: cascade('campagnes'),
+      sortieId: cascade('sorties'),
+      usagerId: cascade('usagers'),
+      periodeId: cascade('campagnePeriodes'),
+    },
+    export: { section: 'challengesCollectifs' },
+    controles: [
+      {
+        nom: 'campagne_contributions_metres_check',
+        respecte: (c) =>
+          c.statut === 'comptee'
+            ? c.metres > 0 && c.raison === null && c.periodeId !== null
+            : c.metres === 0 && c.raison !== null,
+      },
+    ],
+  },
+  campagneCompteurs: {
+    table: 'campagne_compteurs',
+    champs: { campagneId: texte, metres: entier, activites: entier, participants: entier, calculeLe: horodatage },
+    cle: ['campagneId'],
+    references: { campagneId: cascade('campagnes') },
+  },
+  campagneAdmissibilites: {
+    table: 'campagne_admissibilites',
+    champs: {
+      periodeId: texte,
+      usagerId: texte,
+      admissible: booleen,
+      raison: listeOuNulle([...RAISONS_EXCLUSION, 'aucune-sortie']),
+      versionRegles: entier,
+      figeeLe: horodatage,
+    },
+    cle: ['periodeId', 'usagerId'],
+    references: { periodeId: cascade('campagnePeriodes'), usagerId: cascade('usagers') },
+    export: { section: 'challengesCollectifs' },
+    controles: [{ nom: 'campagne_admissibilites_raison_check', respecte: (a) => a.admissible === (a.raison === null) }],
+  },
+};
+
+export const NOMS_DECRITS = Object.keys(TABLES_DECRITES) as NomDecrit[];
+
+/** Nom SQL d'un champ : une majuscule devient « _ » et sa minuscule. */
+export function colonneDe(champ: string): string {
+  return champ.replace(/[A-Z]/g, (lettre) => `_${lettre.toLowerCase()}`);
+}
+
+/** Critères d'un filtre : égalité, une valeur parmi plusieurs, vide (null), ou des bornes comprises. */
+export type Filtre<T> = {
+  [C in keyof T]?: T[C] | readonly NonNullable<T[C]>[] | { min?: NonNullable<T[C]>; max?: NonNullable<T[C]> };
+};
+
+export interface OptionsListe {
+  /** Verrouille les lignes lues jusqu'à la fin de la transaction (PostgreSQL). */
+  verrouiller?: boolean;
+  limite?: number;
+  /** De la dernière écrite à la première. */
+  recentes?: boolean;
+}
+
+/** Dépôt d'une table décrite. Une ligne se lit et s'écrit entière ; les listes suivent l'ordre d'écriture. */
+export interface DepotTable<T> {
+  /** Lève ErreurConflit si la clé, ou une valeur unique, est déjà prise. */
+  inserer(ligne: T): Promise<void>;
+  /** Écrit la ligne, sauf si une contrainte d'unicité s'y oppose : faux alors, sans rien écrire. */
+  insererSiNouveau(ligne: T): Promise<boolean>;
+  /** Écrit la ligne, ou remplace celle de même clé. */
+  enregistrer(ligne: T): Promise<void>;
+  /** Première ligne qui remplit le filtre, ou null. */
+  trouver(filtre: Filtre<T>, options?: Pick<OptionsListe, 'verrouiller'>): Promise<T | null>;
+  liste(filtre?: Filtre<T>, options?: OptionsListe): Promise<T[]>;
+  /** Change ces champs sur les lignes du filtre ; renvoie leur nombre. */
+  modifier(filtre: Filtre<T>, champs: Partial<T>): Promise<number>;
+  /** Retire les lignes du filtre, et ce qui les désigne ; renvoie leur nombre. */
+  supprimer(filtre: Filtre<T>): Promise<number>;
+  compter(filtre?: Filtre<T>): Promise<number>;
+  sommer(champ: keyof T & string, filtre?: Filtre<T>): Promise<number>;
+  /** Nombre de lignes et somme d'un champ par valeur d'un autre, dans l'ordre de ces valeurs. */
+  grouper(
+    par: keyof T & string,
+    champ: keyof T & string,
+    filtre?: Filtre<T>,
+  ): Promise<{ cle: string; lignes: number; somme: number }[]>;
+}
+
+export type DepotsDecrits = { [K in NomDecrit]: DepotTable<LignesDecrites[K]> };
+
+/** Description sans le détail de ses types, pour les adaptateurs et l'outil de migration. */
+export type DescriptionLibre = DescriptionTable<Record<string, unknown>>;
+
+export function descriptionDe(nom: NomDecrit): DescriptionLibre {
+  return TABLES_DECRITES[nom] as unknown as DescriptionLibre;
+}
+
+/**
+ * Nom de la première règle qu'une ligne enfreint (longueur, nombre entier, cohérence), ou null. La base applique les
+ * mêmes par ses contraintes ; le fichier JSON et l'analyse avant import les appliquent ici.
+ */
+export function regleEnfreinte(description: DescriptionLibre, ligne: Record<string, unknown>): string | null {
+  const { table, champs, longueurs = {}, controles = [] } = description;
+  for (const [champ, nature] of Object.entries(champs)) {
+    if (nature.type !== 'nombre' || !nature.entier) continue;
+    if (typeof ligne[champ] === 'number' && !Number.isInteger(ligne[champ])) return `${table}.${colonneDe(champ)}`;
+  }
+  for (const [champ, max] of Object.entries(longueurs)) {
+    const valeur = ligne[champ];
+    if (typeof valeur === 'string' && [...valeur].length > (max ?? 0)) return `${table}_${colonneDe(champ)}_check`;
+  }
+  return controles.find((controle) => !controle.respecte(ligne))?.nom ?? null;
+}
+
+/** Un filtre vide sur une modification ou une suppression toucherait toute la table : c'est toujours un oubli. */
+export function exigerFiltre(filtre: object, geste: string): void {
+  if (Object.values(filtre).every((critere) => critere === undefined)) {
+    throw new Error(`Filtre vide : « ${geste} » toucherait toutes les lignes.`);
+  }
+}

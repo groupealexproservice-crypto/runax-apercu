@@ -115,7 +115,10 @@
       "notes": "Notes (facultatif)",
       "notesHint": "Ressenti, météo, parcours. Ces notes ne sont visibles que si vous partagez la sortie.",
       "saving": "Enregistrement…",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "sport": "Activité",
+      "terrain": "Terrain (facultatif)",
+      "terrainUnknown": "Non précisé"
     },
     "errors": {
       "date": "Indiquez la date de la sortie.",
@@ -127,7 +130,9 @@
       "elevation": "Le dénivelé positif est un nombre entier de mètres, au plus {max}.",
       "notesTooLong": "Les notes ne doivent pas dépasser {max} caractères.",
       "feelingTooLong": "Le ressenti ne doit pas dépasser {max} caractères.",
-      "effort": "L’effort ressenti est un nombre entier de 1 à 10."
+      "effort": "L’effort ressenti est un nombre entier de 1 à 10.",
+      "sport": "Choisissez une activité de la liste.",
+      "terrain": "Choisissez un terrain de la liste."
     },
     "save": {
       "signIn": "Connectez-vous pour enregistrer une sortie.",
@@ -612,5 +617,9 @@
     "signIn": "Connectez-vous pour enregistrer votre profil de coureur.",
     "saved": "Profil de coureur enregistré.",
     "accountMissing": "Compte introuvable."
+  },
+  "campaigns": {
+    "notFound": "Ce challenge n’est pas disponible.",
+    "over": "Ce challenge est terminé : les inscriptions sont closes."
   }
 }

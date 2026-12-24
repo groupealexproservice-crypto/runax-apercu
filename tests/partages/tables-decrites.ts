@@ -1,0 +1,214 @@
+/**
+ * Tables décrites (lib/serveur/depots/decrites.ts), jouées sur chaque adaptateur : pour chaque table, écriture et
+ * relecture exactes, refus d'un doublon sous le même nom de contrainte, filtres, modification, sommes, et ce qui arrive
+ * aux lignes quand ce qu'elles désignent disparaît. Une table ajoutée au registre est essayée ici sans autre code.
+ */
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { exporterDonnees } from '@/lib/serveur/comptes';
+import { ErreurConflit, type DepotTable, type Depots } from '@/lib/serveur/depots';
+import { colonneDe, NOMS_DECRITS, TABLES_DECRITES, type DescriptionTable } from '@/lib/serveur/depots/decrites';
+import { importerDonnees } from '@/lib/serveur/migration/transfert';
+import type { Donnees } from '@/lib/serveur/modele';
+import type { NomDecrit } from '@/lib/serveur/modele-decrit';
+import { genererDonneesFictives } from '../../scripts/donnees-fictives';
+import type { FabriqueStockage, StockageDeTest } from './stockages';
+
+type Ligne = Record<string, unknown>;
+type Generique = DepotTable<Ligne>;
+
+const depot = (d: Depots, nom: string) => (d as unknown as Record<string, Generique>)[nom] as Generique;
+const lignesDe = (donnees: Donnees, nom: string) => (donnees as unknown as Record<string, Ligne[]>)[nom] ?? [];
+const cleDe = (description: DescriptionTable<Ligne>, ligne: Ligne) =>
+  Object.fromEntries(description.cle.map((champ) => [champ, ligne[champ]]));
+
+/** Pour chaque règle de cohérence, des champs qui l'enfreignent sur une ligne par ailleurs juste. */
+const ENTORSES: Record<string, { nom: NomDecrit; champs: Ligne }> = {
+  campagnes_slug_check: { nom: 'campagnes', champs: { slug: 'Adresse Invalide' } },
+  campagnes_dates_check: { nom: 'campagnes', champs: { fin: '2025-01-01' } },
+  campagnes_objectif_m_check: { nom: 'campagnes', champs: { objectifM: 0 } },
+  campagnes_publication_check: { nom: 'campagnes', champs: { statut: 'publiee', publieeLe: null } },
+  campagnes_archivage_check: { nom: 'campagnes', champs: { archiveeLe: '2026-03-02T09:00:00.000Z' } },
+  campagne_regles_version_check: { nom: 'campagneRegles', champs: { version: 0 } },
+  campagne_periodes_dates_check: { nom: 'campagnePeriodes', champs: { fin: '2025-01-01' } },
+  campagne_periodes_cloture_check: { nom: 'campagnePeriodes', champs: { metres: null } },
+  campagne_inscriptions_depart_check: { nom: 'campagneInscriptions', champs: { statut: 'quittee', quitteeLe: null } },
+  campagne_contributions_metres_check: { nom: 'campagneContributions', champs: { statut: 'comptee', metres: 0 } },
+  campagne_admissibilites_raison_check: {
+    nom: 'campagneAdmissibilites',
+    champs: { admissible: true, raison: 'distance' },
+  },
+};
+
+export function suiteTablesDecrites(fabrique: FabriqueStockage): void {
+  let base: StockageDeTest;
+  let donnees: Donnees;
+
+  beforeEach(async () => {
+    base = await fabrique();
+    donnees = genererDonneesFictives(1);
+    await base.stockage.transaction((d) => importerDonnees(d, donnees));
+  });
+  afterEach(() => base.fermer());
+
+  const lire = <T>(action: (d: Depots) => Promise<T>) => base.stockage.lire(action);
+  const ecrire = <T>(action: (d: Depots) => Promise<T>) => base.stockage.transaction(action);
+
+  describe.each(NOMS_DECRITS.map((nom) => ({ nom })))('table $nom', ({ nom }) => {
+    const description = TABLES_DECRITES[nom] as unknown as DescriptionTable<Ligne>;
+
+    it('rend ce qui a été écrit, dans l’ordre d’écriture', async () => {
+      const attendues = lignesDe(donnees, nom);
+      expect(attendues.length).toBeGreaterThan(0);
+      expect(await lire((d) => depot(d, nom).liste())).toEqual(attendues);
+      expect(await lire((d) => depot(d, nom).compter())).toBe(attendues.length);
+      for (const ligne of attendues) {
+        expect(await lire((d) => depot(d, nom).trouver(cleDe(description, ligne)))).toEqual(ligne);
+      }
+    });
+
+    it('refuse une seconde ligne de même clé, ou l’écarte sans erreur si on le demande', async () => {
+      const premiere = lignesDe(donnees, nom)[0] as Ligne;
+      const refus = await ecrire((d) => depot(d, nom).inserer(premiere)).catch((e: unknown) => e);
+      expect(refus).toBeInstanceOf(ErreurConflit);
+      expect((refus as ErreurConflit).contrainte).toBe(`${description.table}_pkey`);
+      expect(await ecrire((d) => depot(d, nom).insererSiNouveau(premiere))).toBe(false);
+      expect(await lire((d) => depot(d, nom).compter())).toBe(lignesDe(donnees, nom).length);
+    });
+
+    it('remplace la ligne de même clé, retire puis remet une ligne', async () => {
+      const derniere = lignesDe(donnees, nom).at(-1) as Ligne;
+      await ecrire((d) => depot(d, nom).enregistrer(derniere));
+      expect(await lire((d) => depot(d, nom).trouver(cleDe(description, derniere)))).toEqual(derniere);
+      expect(await ecrire((d) => depot(d, nom).supprimer(cleDe(description, derniere)))).toBe(1);
+      expect(await lire((d) => depot(d, nom).trouver(cleDe(description, derniere)))).toBeNull();
+      expect(await ecrire((d) => depot(d, nom).insererSiNouveau(derniere))).toBe(true);
+    });
+  });
+
+  it('filtre, borne, limite, modifie, additionne et groupe de la même façon', async () => {
+    await ecrire(async (d) => {
+      const toutes = await d.campagneContributions.liste();
+      const [une] = toutes;
+      if (!une) throw new Error('Aucune contribution fictive.');
+      const { campagneId, usagerId } = une;
+      const siennes = toutes.filter((c) => c.campagneId === campagneId);
+
+      expect(await d.campagneContributions.liste({ campagneId, statut: ['comptee', 'exclue'] })).toEqual(siennes);
+      expect(await d.campagneContributions.liste({ statut: [] })).toEqual([]);
+      expect(await d.campagneContributions.liste({ raison: null })).toEqual(toutes.filter((c) => c.raison === null));
+      expect(await d.campagneContributions.liste({ metres: { min: 1 } })).toEqual(toutes.filter((c) => c.metres >= 1));
+      expect(await d.campagneContributions.liste({ metres: { max: 0 } })).toEqual(toutes.filter((c) => c.metres <= 0));
+      expect(await d.campagneContributions.liste({}, { limite: 1 })).toEqual([toutes[0]]);
+      expect(await d.campagneContributions.liste({}, { limite: 1, recentes: true })).toEqual([toutes.at(-1)]);
+
+      const somme = siennes.reduce((total, c) => total + c.metres, 0);
+      expect(await d.campagneContributions.sommer('metres', { campagneId })).toBe(somme);
+      expect(await d.campagneContributions.sommer('metres', { campagneId: 'absente' })).toBe(0);
+      const groupes = await d.campagneContributions.grouper('usagerId', 'metres', { campagneId });
+      expect(groupes.map((g) => g.cle)).toEqual([...new Set(siennes.map((c) => c.usagerId))].sort());
+      expect(groupes.reduce((total, g) => total + g.somme, 0)).toBe(somme);
+      expect(groupes.reduce((total, g) => total + g.lignes, 0)).toBe(siennes.length);
+
+      expect(await d.campagneContributions.modifier({ campagneId, usagerId }, { revision: 7 })).toBe(
+        siennes.filter((c) => c.usagerId === usagerId).length,
+      );
+      expect((await d.campagneContributions.liste({ campagneId, usagerId })).every((c) => c.revision === 7)).toBe(true);
+    });
+  });
+
+  it('refuse une adresse de challenge déjà prise, à l’écriture comme à la modification', async () => {
+    const [premiere] = await lire((d) => d.campagnes.liste());
+    if (!premiere) throw new Error('Aucun challenge fictif.');
+    const copie = { ...premiere, id: 'campagne-copie' };
+    const refus = await ecrire((d) => d.campagnes.inserer(copie)).catch((e: unknown) => e);
+    expect(refus).toMatchObject({ name: 'ErreurConflit', contrainte: 'campagnes_slug_key' });
+    await ecrire((d) => d.campagnes.inserer({ ...copie, slug: 'autre-adresse' }));
+    const second = await ecrire((d) => d.campagnes.modifier({ id: copie.id }, { slug: premiere.slug })).catch(
+      (e: unknown) => e,
+    );
+    expect(second).toMatchObject({ name: 'ErreurConflit', contrainte: 'campagnes_slug_key' });
+  });
+
+  it('suit ce que chaque ligne désigne quand un compte, une sortie ou une table disparaît', async () => {
+    // Pour chaque référence du registre : la cible retirée, la ligne part avec elle ou garde une valeur vide.
+    for (const nom of NOMS_DECRITS) {
+      const description = TABLES_DECRITES[nom] as unknown as DescriptionTable<Ligne>;
+      for (const [champ, reference] of Object.entries(description.references ?? {})) {
+        if (!reference) continue;
+        const ligne = (await lire((d) => depot(d, nom).liste())).find((l) => l[champ] !== null);
+        if (!ligne) continue;
+        const cle = cleDe(description, ligne);
+        const cible = ligne[champ] as string;
+        const retirer = async (d: Depots) => {
+          if (reference.vers === 'usagers') await d.usagers.supprimer(cible);
+          else if (reference.vers === 'sorties') await d.sorties.supprimer(cible);
+          else await depot(d, reference.vers).supprimer({ id: cible });
+        };
+        // Annulé à la fin : chaque référence est essayée sur les mêmes données.
+        await ecrire(async (d) => {
+          await retirer(d);
+          const apres = await depot(d, nom).trouver(cle);
+          if (reference.siSupprime === 'nul') expect(apres, `${nom}.${champ}`).toMatchObject({ [champ]: null });
+          else expect(apres, `${nom}.${champ}`).toBeNull();
+          throw new Error('annuler');
+        }).catch((erreur: unknown) => {
+          if (!(erreur instanceof Error) || erreur.message !== 'annuler') throw erreur;
+        });
+      }
+    }
+  });
+
+  /** Nom de la contrainte qui a refusé l'écriture : porté par l'erreur de la base, cité par celle du fichier. */
+  async function refusDe(ecriture: Promise<unknown>): Promise<string> {
+    const erreur = await ecriture.then(
+      () => null,
+      (e: unknown) => e as Error & { constraint?: string },
+    );
+    return erreur === null
+      ? 'aucun refus'
+      : (erreur.constraint ?? /« (.+) »/.exec(erreur.message)?.[1] ?? erreur.message);
+  }
+
+  it('refuse une ligne incohérente, sous le nom de la même règle sur les deux stockages', async () => {
+    const regles = NOMS_DECRITS.flatMap((nom) =>
+      (TABLES_DECRITES[nom].controles ?? []).map((controle) => controle.nom),
+    );
+    expect(Object.keys(ENTORSES).sort()).toEqual(regles.sort());
+    for (const [regle, { nom, champs }] of Object.entries(ENTORSES)) {
+      const ligne = lignesDe(donnees, nom)[0] as Ligne;
+      const cle = cleDe(TABLES_DECRITES[nom] as unknown as DescriptionTable<Ligne>, ligne);
+      expect(await refusDe(ecrire((d) => depot(d, nom).modifier(cle, champs))), regle).toBe(regle);
+    }
+  });
+
+  it('compte la longueur d’un texte en caractères, émojis compris, avec la même limite', async () => {
+    for (const nom of NOMS_DECRITS) {
+      const description = TABLES_DECRITES[nom] as unknown as DescriptionTable<Ligne>;
+      const cle = cleDe(description, lignesDe(donnees, nom)[0] as Ligne);
+      for (const [champ, max] of Object.entries(description.longueurs ?? {})) {
+        const texte = (n: number) => '🏃'.repeat(n);
+        const contrainte = `${description.table}_${colonneDe(champ)}_check`;
+        await ecrire((d) => depot(d, nom).modifier(cle, { [champ]: texte(max as number) }));
+        const refus = await refusDe(
+          ecrire((d) => depot(d, nom).modifier(cle, { [champ]: texte((max as number) + 1) })),
+        );
+        expect(refus, contrainte).toBe(contrainte);
+      }
+    }
+  });
+
+  it('met dans l’export d’un compte chaque ligne qui le désigne, ou dit pourquoi elle n’y est pas', async () => {
+    for (const nom of NOMS_DECRITS) {
+      const description = TABLES_DECRITES[nom] as unknown as DescriptionTable<Ligne>;
+      const champs = Object.entries(description.references ?? {}).filter(([, r]) => r?.vers === 'usagers');
+      if (champs.length === 0) continue;
+      const choix = description.export;
+      expect(choix, `${nom} désigne un compte : son export reste à décider`).toBeDefined();
+      if (!choix || 'absente' in choix) continue;
+      const ligne = lignesDe(donnees, nom).find((l) => l[champs[0]?.[0] ?? ''] !== null) as Ligne;
+      const exporte = await exporterDonnees(ligne[champs[0]?.[0] ?? ''] as string, { stockage: base.stockage });
+      expect(exporte[choix.section], `${nom} → ${choix.section}`).not.toEqual([]);
+      expect(exporte[choix.section], `${nom} → ${choix.section}`).toBeDefined();
+    }
+  });
+}

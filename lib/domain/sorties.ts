@@ -7,6 +7,7 @@
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { duration } from './activite-fusion';
+import { estFuseau, jourDans } from './fuseaux';
 import { formaterAllure, vitesseKmh } from './temps';
 import {
   ajouterJoursIso,
@@ -33,10 +34,49 @@ export const TYPES_SORTIE = [
 export type TypeSortie = (typeof TYPES_SORTIE)[number]['id'];
 
 /**
- * D'où vient la sortie. « strava » est prévu pour un futur connecteur : ces données ne doivent jamais
- * être partagées à d'autres membres ni utilisées par l'intelligence artificielle (voir docs/conformite.md).
+ * D'où vient la sortie : écrite à la main, lue dans un fichier, enregistrée en direct sur le site, ou reçue d'un
+ * connecteur. « strava » est prévu pour un futur connecteur : ces données ne doivent jamais être partagées à d'autres
+ * membres ni utilisées par l'intelligence artificielle (voir docs/conformite.md).
  */
-export type OrigineSortie = 'saisie' | 'fichier' | 'strava';
+export const ORIGINES_SORTIE = ['saisie', 'fichier', 'direct', 'connecteur', 'strava'] as const;
+export type OrigineSortie = (typeof ORIGINES_SORTIE)[number];
+
+/**
+ * Activité faite. Le journal est un journal de course : « course » par défaut. Une autre activité lue dans un fichier (le
+ * vélo, par exemple) reste au journal, mais ne compte ni dans un challenge ni dans les records.
+ */
+export const SPORTS_SORTIE = ['course', 'marche', 'autre'] as const;
+export type SportSortie = (typeof SPORTS_SORTIE)[number];
+
+/** Terrain, quand la personne le dit ou que le fichier le donne. */
+export const TERRAINS_SORTIE = ['route', 'sentier', 'piste', 'tapis', 'mixte'] as const;
+export type TerrainSortie = (typeof TERRAINS_SORTIE)[number];
+
+const LIBELLES_SPORT: Record<Locale, Record<SportSortie, string>> = {
+  fr: { course: 'Course à pied', marche: 'Marche', autre: 'Autre activité' },
+  en: { course: 'Running', marche: 'Walking', autre: 'Other activity' },
+};
+
+const LIBELLES_TERRAIN: Record<Locale, Record<TerrainSortie, string>> = {
+  fr: { route: 'Route', sentier: 'Sentier', piste: 'Piste', tapis: 'Tapis de course', mixte: 'Mixte' },
+  en: { route: 'Road', sentier: 'Trail', piste: 'Track', tapis: 'Treadmill', mixte: 'Mixed' },
+};
+
+export function libelleSport(sport: SportSortie, langue: Locale): string {
+  return LIBELLES_SPORT[langue][sport];
+}
+
+export function libelleTerrain(terrain: TerrainSortie, langue: Locale): string {
+  return LIBELLES_TERRAIN[langue][terrain];
+}
+
+export function estSport(valeur: unknown): valeur is SportSortie {
+  return (SPORTS_SORTIE as readonly unknown[]).includes(valeur);
+}
+
+export function estTerrain(valeur: unknown): valeur is TerrainSortie {
+  return (TERRAINS_SORTIE as readonly unknown[]).includes(valeur);
+}
 
 export const DISTANCE_MAX_KM = 300;
 export const DUREE_MAX_S = 72 * 3600;
@@ -57,11 +97,15 @@ export interface SaisieSortie {
   /** Facultatifs : un formulaire ancien ne les envoie pas. */
   ressenti?: string;
   rpe?: string;
+  sport?: string;
+  terrain?: string;
 }
 
 export interface SortieValidee {
   date: string;
   type: TypeSortie;
+  sport: SportSortie;
+  terrain: TerrainSortie | null;
   titre: string;
   distanceM: number;
   dureeS: number;
@@ -161,12 +205,20 @@ export function validerSortie(
     }
   }
 
-  if (erreurs.length > 0 || km === null || dureeS === null || !estType(type)) return echec(erreurs);
+  // Sans indication, une sortie du journal est une course à pied, sur un terrain inconnu.
+  const sport = (saisie.sport ?? '').trim() || 'course';
+  if (!estSport(sport)) erreurs.push({ champ: 'sport', message: t('run.errors.sport') });
+  const terrain = (saisie.terrain ?? '').trim() || null;
+  if (terrain !== null && !estTerrain(terrain)) erreurs.push({ champ: 'terrain', message: t('run.errors.terrain') });
+
+  if (erreurs.length > 0 || km === null || dureeS === null || !estType(type) || !estSport(sport)) return echec(erreurs);
 
   const titreFinal = titre !== '' ? titre : `${libelleType(type, langue)}, ${formaterDateLongue(date, langue)}`;
   return reussi({
     date,
     type,
+    sport,
+    terrain: estTerrain(terrain) ? terrain : null,
     titre: titreFinal,
     distanceM: Math.round(km * 1000),
     dureeS,
@@ -175,6 +227,28 @@ export function validerSortie(
     ressenti,
     rpe,
   });
+}
+
+/** Heure de départ donnée par la source (montre, fichier, suivi en direct), et fuseau de l'appareil. */
+export interface DepartSortie {
+  debutLe: string | null;
+  fuseau: string | null;
+}
+
+/**
+ * Garde l'heure de départ seulement si elle tombe le jour écrit dans le formulaire, à l'heure du fuseau donné (à un jour
+ * près sans fuseau). Une date corrigée à la main l'emporte : l'heure du fichier ne la contredit pas en silence.
+ */
+export function departGardable(debut: string, fuseau: string, date: string): DepartSortie {
+  const aucun: DepartSortie = { debutLe: null, fuseau: null };
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(debut)) return aucun;
+  const instant = Date.parse(debut);
+  if (!Number.isFinite(instant)) return aucun;
+  const debutLe = new Date(instant).toISOString();
+  if (estFuseau(fuseau)) return jourDans(debutLe, fuseau) === date ? { debutLe, fuseau } : aucun;
+  const jour = debutLe.slice(0, 10);
+  const proche = jour >= ajouterJoursIso(date, -1) && jour <= ajouterJoursIso(date, 1);
+  return proche ? { debutLe, fuseau: null } : aucun;
 }
 
 export interface Indicateurs {

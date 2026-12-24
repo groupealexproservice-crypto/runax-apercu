@@ -22,8 +22,8 @@ import {
 } from '@/lib/domain/coaching';
 import { normaliserPseudo } from '@/lib/domain/comptes';
 import type { Vue } from '@/lib/domain/communaute';
-import { MARQUE } from '@/lib/ecosysteme/marque';
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { exigerEquipe } from './acces-equipe';
 import { noterEvenement } from './audit';
 import { accorderDans } from './consentements';
 import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
@@ -103,17 +103,10 @@ export interface AffectationEquipe {
   termineeLe: string | null;
 }
 
-const MESSAGE_EQUIPE = `Accès réservé à l’équipe ${MARQUE}.`;
 const MESSAGE_SANS_PSEUDO = 'Aucun compte ne porte ce pseudo.';
 const MESSAGE_AFFECTATION = 'Cette affectation est introuvable ou déjà terminée.';
 const MESSAGE_DEJA_SUIVIE = 'Cette personne a déjà un coach ou une proposition en attente.';
 const COMPTE_SUPPRIME = 'compte supprimé';
-
-/** Seule l'équipe peut accorder le rôle, proposer une affectation ou la terminer. */
-function exigerEquipe(vue: Vue): string {
-  if (!vue.estAdmin || vue.usagerId === null) throw new ErreurMetier(MESSAGE_EQUIPE);
-  return vue.usagerId;
-}
 
 async function estCoachDans(d: Depots, usagerId: string): Promise<boolean> {
   return (await d.coachs.parUsager(usagerId)) !== null;

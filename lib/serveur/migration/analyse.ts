@@ -14,6 +14,7 @@
 import { AGE_MAX_PERMIS, AGE_MIN_PERMIS, CODE_PAYS } from '@/lib/domain/age';
 import { estContenuAvis } from '@/lib/domain/avis-incident';
 import { FC_MAX, FC_MIN } from '@/lib/domain/consentements';
+import { descriptionDe, NOMS_DECRITS, regleEnfreinte } from '../depots/decrites';
 import {
   CHAMPS_COMMENTAIRE,
   COLLECTIONS,
@@ -346,7 +347,7 @@ class Unicite {
   }
 
   verifier(contexte: Contexte, valeurs: readonly unknown[]) {
-    if (!valeurs.every((v) => typeof v === 'string')) return;
+    if (!valeurs.every((v) => typeof v === 'string' || typeof v === 'number')) return;
     const cle = JSON.stringify(valeurs);
     const premiere = this.vues.get(cle);
     if (premiere === undefined) {
@@ -403,6 +404,8 @@ export function analyserDonnees(donnees: unknown): RapportAnalyse {
   verifierUnicites(analyse, collections);
   verifierReferences(analyse, collections, effectifs);
   verifierContraintesPartielles(analyse, collections);
+  verifierSortiesDeSource(analyse, collections);
+  verifierTablesDecrites(analyse, collections);
 
   return { effectifs, problemes: analyse.problemes, remarques: analyse.listeRemarques() };
 }
@@ -526,6 +529,81 @@ function verifierReferences(
       });
     }
   });
+}
+
+/**
+ * Socle des sorties (migration 0021) : un fuseau accompagne une heure de départ ; un connecteur et son identifiant vont
+ * ensemble, et une activité d'un connecteur n'existe qu'une fois par personne.
+ */
+function verifierSortiesDeSource(analyse: Analyse, collections: Record<NomCollection, Record<string, unknown>[]>) {
+  const externes = new Unicite(
+    analyse,
+    'sourceExterne+identifiantExterne',
+    (premiere) => `Activité du connecteur déjà présente à la position ${premiere} : la base n'en admet qu'une.`,
+  );
+  collections.sorties.forEach((sortie, position) => {
+    const contexte = contexteDe('sorties', position, sortie);
+    if (typeof sortie.fuseau === 'string' && sortie.debutLe === null) {
+      analyse.probleme(contexte, 'sorties', 'fuseau', 'incoherent', 'Un fuseau accompagne une heure de départ.');
+    }
+    if ((typeof sortie.sourceExterne === 'string') !== (typeof sortie.identifiantExterne === 'string')) {
+      analyse.probleme(
+        contexte,
+        'sorties',
+        'identifiantExterne',
+        'incoherent',
+        'Un connecteur et l’identifiant qu’il donne vont ensemble.',
+      );
+    }
+    externes.verifier(contexte, [sortie.auteurId, sortie.sourceExterne, sortie.identifiantExterne]);
+  });
+}
+
+/** Tables décrites : références, unicités partielles et cohérence, d'après leur description. */
+function verifierTablesDecrites(analyse: Analyse, collections: Record<NomCollection, Record<string, unknown>[]>) {
+  const connus = (nom: NomCollection) => new Set(collections[nom].map((ligne) => ligne.id));
+  for (const nom of NOMS_DECRITS) {
+    const description = descriptionDe(nom);
+    for (const [champ, reference] of Object.entries(description.references ?? {})) {
+      // Les comptes absents sont déjà relevés avec ceux des autres collections.
+      if (!reference || reference.vers === 'usagers') continue;
+      const cibles = connus(reference.vers);
+      collections[nom].forEach((ligne, position) => {
+        if (typeof ligne[champ] !== 'string' || cibles.has(ligne[champ])) return;
+        analyse.probleme(
+          contexteDe(nom, position, ligne),
+          nom,
+          champ,
+          'reference-absente',
+          `Désigne une ligne absente de « ${reference.vers} » : la base refuserait cette référence.`,
+        );
+      });
+    }
+    for (const { nom: contrainte, champs, si } of description.uniques ?? []) {
+      if (!si) continue;
+      const unicite = new Unicite(
+        analyse,
+        champs.join('+'),
+        (premiere) => `Déjà présent à la position ${premiere} (contrainte ${contrainte} de la base).`,
+      );
+      collections[nom].forEach((ligne, position) => {
+        if (!si(ligne)) return;
+        unicite.verifier(
+          contexteDe(nom, position, ligne),
+          champs.map((champ) => ligne[champ]),
+        );
+      });
+    }
+    collections[nom].forEach((ligne, position) => {
+      // Un champ absent ou d'un autre type est déjà signalé : la cohérence ne se juge que sur une ligne complète.
+      if (Object.keys(description.champs).some((champ) => ligne[champ] === undefined)) return;
+      const contexte = contexteDe(nom, position, ligne);
+      if (analyse.problemes.some((p) => p.collection === nom && p.position === position)) return;
+      const regle = regleEnfreinte(description, ligne);
+      if (regle === null) return;
+      analyse.probleme(contexte, nom, null, 'incoherent', `La contrainte « ${regle} » de la base refuserait cette ligne.`);
+    });
+  }
 }
 
 function verifierContraintesPartielles(

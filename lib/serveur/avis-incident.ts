@@ -30,7 +30,7 @@ import {
 } from '@/lib/domain/avis-incident';
 import type { Vue } from '@/lib/domain/communaute';
 import { echec, reussi, type ErreurChamp, type Resultat } from '@/lib/domain/validation';
-import { MARQUE } from '@/lib/ecosysteme/marque';
+import { exigerEquipe } from './acces-equipe';
 import { noterEvenement } from './audit';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
@@ -38,7 +38,6 @@ import type { AvisIncidentStocke, StatutCourriel } from './modele';
 import { PEREMPTION_MS } from './securite-compte';
 
 const JOUR_MS = 24 * 60 * 60 * 1000;
-const MESSAGE_EQUIPE = `Accès réservé à l’équipe ${MARQUE}.`;
 
 /** Avis montrés sur la page de l'outil, du plus récent au plus ancien. */
 export const LIMITE_AVIS = 20;
@@ -93,11 +92,6 @@ export interface AvisPourEquipe {
   pseudos: string[];
   /** Avis envoyé : ses messages encore dans la file (30 jours après leur traitement), par statut. */
   bilan: Record<StatutCourriel, number> | null;
-}
-
-function exigerEquipe(vue: Vue): string {
-  if (!vue.estAdmin || vue.usagerId === null) throw new ErreurMetier(MESSAGE_EQUIPE);
-  return vue.usagerId;
 }
 
 /**

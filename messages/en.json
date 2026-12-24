@@ -115,7 +115,10 @@
       "notes": "Notes (optional)",
       "notesHint": "How it felt, weather, route. These notes are visible only if you share the run.",
       "saving": "Saving…",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "sport": "Activity",
+      "terrain": "Surface (optional)",
+      "terrainUnknown": "Not specified"
     },
     "errors": {
       "date": "Enter the date of the run.",
@@ -127,7 +130,9 @@
       "elevation": "Elevation gain is a whole number of metres, at most {max}.",
       "notesTooLong": "Notes must not exceed {max} characters.",
       "feelingTooLong": "The notes on how it felt must not exceed {max} characters.",
-      "effort": "Perceived effort is a whole number from 1 to 10."
+      "effort": "Perceived effort is a whole number from 1 to 10.",
+      "sport": "Choose an activity from the list.",
+      "terrain": "Choose a surface from the list."
     },
     "save": {
       "signIn": "Sign in to save a run.",
@@ -612,5 +617,9 @@
     "signIn": "Sign in to save your runner profile.",
     "saved": "Runner profile saved.",
     "accountMissing": "Account not found."
+  },
+  "campaigns": {
+    "notFound": "This challenge is not available.",
+    "over": "This challenge is over: you can no longer join."
   }
 }

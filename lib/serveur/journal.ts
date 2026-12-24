@@ -9,9 +9,19 @@ import { chargeSeance } from '@/lib/domain/charge';
 import { estDoublon, estEmpreinteFichier } from '@/lib/domain/doublons';
 import { toursSansFrequence, type ToursStockes } from '@/lib/domain/tours';
 import { passagesConcordants, type PassagesStockes } from '@/lib/domain/passages';
-import { indicateurs, libelleType, peutPartager, type OrigineSortie, type SortieValidee } from '@/lib/domain/sorties';
+import {
+  indicateurs,
+  libelleType,
+  peutPartager,
+  type DepartSortie,
+  type OrigineSortie,
+  type SortieValidee,
+  type SportSortie,
+  type TerrainSortie,
+} from '@/lib/domain/sorties';
 import type { DessinSortie } from '@/lib/domain/trace-stockee';
 import { noterEvenement } from './audit';
+import { actualiserContributions } from './contributions';
 import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { SortieStockee } from './modele';
@@ -21,6 +31,10 @@ export type Partage = 'prive' | 'membres';
 
 export interface OptionsCreationSortie extends OptionsStockage {
   refuserDoublon?: boolean;
+  /** Heure de départ et fuseau donnés par la source, déjà contrôlés (departGardable). */
+  depart?: DepartSortie;
+  /** Connecteur et identifiant de l'activité chez lui. */
+  source?: { nom: string; identifiant: string };
 }
 
 /** Chiffres d'un fichier, gardés seulement s'ils étaient dans le fichier. */
@@ -36,6 +50,11 @@ export interface SortieJournal {
   date: string;
   type: string;
   typeLibelle: string;
+  sport: SportSortie;
+  terrain: TerrainSortie | null;
+  debutLe: string | null;
+  fuseau: string | null;
+  distincte: boolean;
   titre: string;
   distanceM: number;
   dureeS: number;
@@ -69,6 +88,11 @@ function versJournal(s: SortieStockee): SortieJournal {
     date: s.date,
     type: s.type,
     typeLibelle: libelleType(s.type),
+    sport: s.sport,
+    terrain: s.terrain,
+    debutLe: s.debutLe,
+    fuseau: s.fuseau,
+    distincte: s.distincte,
     titre: s.titre,
     distanceM: s.distanceM,
     dureeS: s.dureeS,
@@ -212,9 +236,13 @@ export async function creerSortie(
   details?: DetailsImport,
 ): Promise<string> {
   const id = randomUUID();
-  const maintenant = maintenantDe(options).toISOString();
+  const instant = maintenantDe(options);
+  const maintenant = instant.toISOString();
+  const depart = options?.depart ?? { debutLe: null, fuseau: null };
   await stockageDe(options).transaction(async (d) => {
-    if (!(await d.usagers.verrouiller(usagerId))) throw ErreurMetier.traduite('account.errors.accountNotFound');
+    if (!(await d.usagers.verrouiller(usagerId, { sansCle: true }))) {
+      throw ErreurMetier.traduite('account.errors.accountNotFound');
+    }
     const empreinte =
       origine === 'fichier' && details?.empreinteFichier && estEmpreinteFichier(details.empreinteFichier)
         ? details.empreinteFichier
@@ -227,6 +255,7 @@ export async function creerSortie(
           distanceM: valeur.distanceM,
           dureeS: valeur.dureeS,
           empreinteFichier: empreinte,
+          debutLe: depart.debutLe,
         })
       ) {
         throw ErreurMetier.traduite('run.import.duplicate');
@@ -258,7 +287,11 @@ export async function creerSortie(
         id,
         auteurId: usagerId,
         date: valeur.date,
+        debutLe: depart.debutLe,
+        fuseau: depart.fuseau,
         type: valeur.type,
+        sport: valeur.sport,
+        terrain: valeur.terrain,
         titre: valeur.titre,
         distanceM: valeur.distanceM,
         dureeS: valeur.dureeS,
@@ -274,6 +307,9 @@ export async function creerSortie(
         traceGps: dessin?.trace ?? null,
         traceMasquee: dessin !== undefined && dessin.trace === null && dessin.masquee,
         origine,
+        sourceExterne: options?.source?.nom ?? null,
+        identifiantExterne: options?.source?.identifiant ?? null,
+        distincte: false,
         partage: 'prive',
         partageLe: null,
         bravos: [],
@@ -288,6 +324,7 @@ export async function creerSortie(
       }
       throw erreur;
     }
+    await actualiserContributions(d, usagerId, instant);
   });
   return id;
 }
@@ -298,12 +335,19 @@ export async function modifierSortie(
   valeur: SortieValidee,
   options?: OptionsStockage,
 ): Promise<void> {
-  const modifieLe = maintenantDe(options).toISOString();
+  const instant = maintenantDe(options);
   await stockageDe(options).transaction(async (d) => {
+    await d.usagers.verrouiller(usagerId, { sansCle: true });
     const sortie = await sortieDeUsager(d, usagerId, sortieId);
+    // Une date corrigée à la main l'emporte sur l'heure de départ donnée par le fichier.
+    const memeJour = sortie.date === valeur.date;
     await d.sorties.modifier(sortie.id, {
       date: valeur.date,
+      debutLe: memeJour ? sortie.debutLe : null,
+      fuseau: memeJour ? sortie.fuseau : null,
       type: valeur.type,
+      sport: valeur.sport,
+      terrain: valeur.terrain,
       titre: valeur.titre,
       distanceM: valeur.distanceM,
       dureeS: valeur.dureeS,
@@ -311,11 +355,30 @@ export async function modifierSortie(
       notes: valeur.notes,
       ressenti: valeur.ressenti,
       rpe: valeur.rpe,
-      modifieLe,
+      modifieLe: instant.toISOString(),
     });
     if (sortie.distanceM !== valeur.distanceM || sortie.dureeS !== valeur.dureeS) {
       await d.sorties.definirPassages(sortie.id, null);
     }
+    await actualiserContributions(d, usagerId, instant);
+  });
+}
+
+/**
+ * La personne dit que cette sortie n'en répète pas une autre (deux courses de même longueur le même jour), ou revient
+ * sur cette réponse. Les challenges collectifs en tiennent compte aussitôt.
+ */
+export async function definirSortieDistincte(
+  usagerId: string,
+  sortieId: string,
+  distincte: boolean,
+  options?: OptionsStockage,
+): Promise<void> {
+  await stockageDe(options).transaction(async (d) => {
+    await d.usagers.verrouiller(usagerId, { sansCle: true });
+    const sortie = await sortieDeUsager(d, usagerId, sortieId);
+    await d.sorties.definirDistincte(sortie.id, distincte);
+    await actualiserContributions(d, usagerId, maintenantDe(options));
   });
 }
 
@@ -333,12 +396,14 @@ export async function supprimerTrace(usagerId: string, sortieId: string, options
  */
 export async function supprimerSortie(usagerId: string, sortieId: string, options?: OptionsStockage): Promise<void> {
   await stockageDe(options).transaction(async (d) => {
+    await d.usagers.verrouiller(usagerId, { sansCle: true });
     const sortie = await sortieDeUsager(d, usagerId, sortieId);
     await d.sorties.supprimer(sortie.id);
     await d.signalements.marquerCiblesSupprimees({
       sorties: [sortie.id],
       commentaires: sortie.commentaires.map((c) => c.id),
     });
+    await actualiserContributions(d, usagerId, maintenantDe(options));
   });
 }
 

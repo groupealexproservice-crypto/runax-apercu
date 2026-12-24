@@ -1,7 +1,7 @@
 /**
  * Description des données du fichier JSON pour l'outil de migration (A2.5) : pour chaque collection, ses champs et leur
  * nature, ses clés uniques et ses références vers les comptes. Elle sert à l'analyse avant import et au calcul des
- * empreintes. Elle suit lib/serveur/modele.ts et db/migrations (0001 à 0020) ; un test vérifie qu'elle correspond
+ * empreintes. Elle suit lib/serveur/modele.ts et db/migrations (0001 à 0021) ; un test vérifie qu'elle correspond
  * exactement aux champs relus dans PostgreSQL. La migration 0008 (compte des tentatives, limitation_tentatives) n'ajoute
  * rien au fichier : ce compte n'existe qu'en mémoire avec le fichier JSON, et ne se migre pas.
  *
@@ -11,6 +11,9 @@
  * code de pays, retrait après l'accord), la cohérence des dates de fermeture et de contestation, celle des mesures sur
  * un profil, celle d'un changement d'adresse en cours, celle des adresses gardées pour un avis ou un rétablissement et
  * celle des avis d'incident (envoi, comptes choisis, texte, lien des messages) sont vérifiées à part, dans analyse.ts.
+ *
+ * Les tables décrites (../depots/decrites.ts) donnent elles-mêmes leurs champs, leurs clés, leurs références et leurs
+ * contrôles : elles s'ajoutent à la fin de la liste.
  */
 import { ACTIONS_AUDIT, ROLES_ACTEUR, TYPES_CIBLE_AUDIT } from './valeurs';
 import { CIBLES_AVIS, STATUTS_AVIS } from '@/lib/domain/avis-incident';
@@ -20,30 +23,24 @@ import { locales } from '@/lib/i18n/locales';
 import { ETATS_DECISION, IDS_REGLES, STATUTS_CONTESTATION, TYPES_CIBLE_DECISION } from '@/lib/domain/moderation';
 import { STATUTS_ABONNEMENT } from '@/lib/domain/paiement';
 import { CODES_ALERTE, STATUTS_ALERTE } from '@/lib/domain/pilotage';
+import { ORIGINES_SORTIE, SPORTS_SORTIE, TERRAINS_SORTIE } from '@/lib/domain/sorties';
+import { descriptionDe, NOMS_DECRITS } from '../depots/decrites';
+import {
+  booleen,
+  horodatage,
+  horodatageOuNul,
+  liste,
+  listeOuNulle,
+  nombre,
+  nombreOuNul,
+  texte,
+  texteOuNul,
+  type Champs,
+} from '../depots/natures';
 import { LANGUES_COURRIEL, MODELES_COURRIEL, STATUTS_COURRIEL, TYPES_JETON } from '../modele';
+import type { NomDecrit } from '../modele-decrit';
 
-export type Nature =
-  | { type: 'texte'; nul?: true }
-  | { type: 'booleen' }
-  | { type: 'nombre'; nul?: true }
-  | { type: 'horodatage'; nul?: true }
-  | { type: 'date' }
-  | { type: 'liste'; valeurs: readonly string[]; nul?: true }
-  /** Objet JSON (plan enregistré, texte d'un avis d'incident) : colonne json, relue telle quelle. */
-  | { type: 'objet'; nul?: true }
-  | { type: 'identifiants' }
-  | { type: 'commentaires' };
-
-const texte: Nature = { type: 'texte' };
-const texteOuNul: Nature = { type: 'texte', nul: true };
-const booleen: Nature = { type: 'booleen' };
-const nombre: Nature = { type: 'nombre' };
-const nombreOuNul: Nature = { type: 'nombre', nul: true };
-const horodatage: Nature = { type: 'horodatage' };
-const horodatageOuNul: Nature = { type: 'horodatage', nul: true };
-const liste = (valeurs: readonly string[]): Nature => ({ type: 'liste', valeurs });
-
-export type Champs = Readonly<Record<string, Nature>>;
+export type { Champs, Nature } from '../depots/natures';
 
 /** Champs d'un commentaire, rangé dans sa sortie. */
 export const CHAMPS_COMMENTAIRE: Champs = {
@@ -65,6 +62,22 @@ export interface DescriptionCollection {
   /** Absente des fichiers créés avant son ajout : elle est alors lue comme vide. */
   facultative?: true;
 }
+
+const COLLECTIONS_DECRITES = Object.fromEntries(
+  NOMS_DECRITS.map((nom): [NomDecrit, DescriptionCollection] => {
+    const { champs, cle, uniques = [], references = {} } = descriptionDe(nom);
+    return [
+      nom,
+      {
+        champs,
+        uniques: [cle, ...uniques.filter((contrainte) => contrainte.si === undefined).map(({ champs }) => champs)],
+        comptes: Object.keys(references).filter((champ) => references[champ]?.vers === 'usagers'),
+        identifiant: 'id' in champs ? 'id' : null,
+        facultative: true,
+      },
+    ];
+  }),
+) as Record<NomDecrit, DescriptionCollection>;
 
 /** Collections dans l'ordre d'import : chacune ne désigne que des comptes ou des sorties déjà importés. */
 export const COLLECTIONS = {
@@ -123,7 +136,14 @@ export const COLLECTIONS = {
       rpe: nombreOuNul,
       traceGps: { type: 'objet', nul: true },
       traceMasquee: booleen,
-      origine: liste(['saisie', 'fichier', 'strava']),
+      debutLe: horodatageOuNul,
+      fuseau: texteOuNul,
+      sport: liste(SPORTS_SORTIE),
+      terrain: listeOuNulle(TERRAINS_SORTIE),
+      origine: liste(ORIGINES_SORTIE),
+      sourceExterne: texteOuNul,
+      identifiantExterne: texteOuNul,
+      distincte: booleen,
       partage: liste(['prive', 'membres']),
       partageLe: horodatageOuNul,
       bravos: { type: 'identifiants' },
@@ -537,6 +557,7 @@ export const COLLECTIONS = {
     identifiant: 'evenementId',
     facultative: true,
   },
+  ...COLLECTIONS_DECRITES,
 } as const satisfies Record<string, DescriptionCollection>;
 
 export type NomCollection = keyof typeof COLLECTIONS;

@@ -24,7 +24,11 @@ export type ActionAudit =
   | 'profil.moderer'
   | 'trace.lire'
   | 'fil.lire'
-  | 'fil.ecrire';
+  | 'fil.ecrire'
+  | 'campagne.publier'
+  | 'campagne.regler'
+  | 'campagne.archiver'
+  | 'campagne.clore';
 
 export type TypeCibleAudit =
   | 'sortie'
@@ -37,7 +41,8 @@ export type TypeCibleAudit =
   | 'club'
   | 'challenge'
   | 'evenement'
-  | 'fil';
+  | 'fil'
+  | 'campagne';
 
 export type RoleActeur = 'administrateur' | 'membre';
 
@@ -71,6 +76,10 @@ const LIBELLES_ACTION: Record<ActionAudit, string> = {
   'trace.lire': 'Tracé consulté',
   'fil.lire': 'Fil athlète et coach lu par l’équipe',
   'fil.ecrire': 'Message de l’équipe dans un fil athlète et coach',
+  'campagne.publier': 'Challenge collectif publié',
+  'campagne.regler': 'Règlement d’un challenge collectif modifié',
+  'campagne.archiver': 'Challenge collectif archivé',
+  'campagne.clore': 'Semaine d’un challenge collectif close',
 };
 
 const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
@@ -85,6 +94,7 @@ const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
   challenge: 'un challenge',
   evenement: 'un événement',
   fil: 'un fil athlète et coach',
+  campagne: 'un challenge collectif',
 };
 
 export function libelleAction(action: ActionAudit): string {

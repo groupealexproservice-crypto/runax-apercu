@@ -12,6 +12,7 @@ import {
   type UsagerStocke,
 } from '@/lib/serveur/modele';
 import { actualiserCompte, alertesDesAthletes, deciderAlerte } from '@/lib/serveur/pilotage';
+import { SAISIE_MAIN } from '../partages/stockages';
 
 const JOUR = '2026-12-18';
 
@@ -119,6 +120,7 @@ function sortie(id: string, date: string, rpe: number): SortieStockee {
     auteurId: 'athlete',
     date,
     type: 'route',
+    ...SAISIE_MAIN,
     titre: id,
     distanceM: 5000,
     dureeS: 1800,

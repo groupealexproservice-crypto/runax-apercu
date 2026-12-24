@@ -41,10 +41,11 @@ import type {
   EvenementPaiementStocke,
 } from '../modele';
 import { STATUTS_COURRIEL } from '../modele';
+import { depotsDecritsPostgres, lireTablesDecrites } from './decrites-postgres';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0020';
+export const VERSION_SCHEMA = '0021';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -128,7 +129,9 @@ const COLONNES_SESSION = `empreinte, usager_id AS "usagerId", cree_le AS "creeLe
 const COLONNES_SORTIE = `id, auteur_id AS "auteurId", date_sortie AS "date", type_sortie AS "type", titre,
   distance_m AS "distanceM", duree_s AS "dureeS", denivele_m AS "deniveleM", notes, fc_moyenne AS "fcMoyenne",
   fc_max AS "fcMax", cadence_moyenne AS "cadenceMoyenne", empreinte_fichier AS "empreinteFichier",
-  tours_json AS "tours", passages_json AS "passages", ressenti, rpe, trace_gps_json AS "traceGps", trace_masquee AS "traceMasquee", origine, partage, partage_le AS "partageLe", masquee,
+  tours_json AS "tours", passages_json AS "passages", ressenti, rpe, trace_gps_json AS "traceGps", trace_masquee AS "traceMasquee",
+  debut_le AS "debutLe", fuseau, sport, terrain, source_externe AS "sourceExterne",
+  identifiant_externe AS "identifiantExterne", distincte, origine, partage, partage_le AS "partageLe", masquee,
   cree_le AS "creeLe", modifie_le AS "modifieLe"`;
 
 const COLONNES_PROFIL = `usager_id AS "usagerId", discipline, objectif, niveau, volume_hebdo_min AS "volumeHebdoMin",
@@ -298,6 +301,7 @@ export async function lireToutesLesDonnees(client: Client): Promise<Donnees> {
       'evenement_id AS "evenementId", usager_id AS "usagerId", rejoint_le AS "rejointLe"',
       'evenement_participants',
     ),
+    ...(await lireTablesDecrites((texte, valeurs) => requete(client, texte, valeurs))),
   };
 }
 
@@ -362,8 +366,9 @@ export function depotsSurClient(client: Client): Depots {
         ligne<UsagerStocke>(client, `SELECT ${COLONNES_USAGER} FROM usagers WHERE pseudo_normalise = $1`, [
           pseudoNormalise,
         ]),
-      async verrouiller(id) {
-        return (await requete(client, 'SELECT 1 FROM usagers WHERE id = $1 FOR UPDATE', [id])).rowCount === 1;
+      async verrouiller(id, options) {
+        const mode = options?.sansCle ? 'FOR NO KEY UPDATE' : 'FOR UPDATE';
+        return (await requete(client, `SELECT 1 FROM usagers WHERE id = $1 ${mode}`, [id])).rowCount === 1;
       },
       async inserer(u) {
         await requete(
@@ -518,6 +523,14 @@ export function depotsSurClient(client: Client): Depots {
            ORDER BY ordre`,
           [[...auteurIds], debut, fin],
         ),
+      legeresDe: (auteurId, debut, fin) =>
+        lignes(
+          client,
+          `SELECT id, date_sortie::text AS date, debut_le AS "debutLe", distance_m AS "distanceM", duree_s AS "dureeS",
+             sport, terrain, origine, masquee, distincte, empreinte_fichier AS "empreinteFichier", cree_le AS "creeLe"
+           FROM sorties WHERE auteur_id = $1 AND date_sortie BETWEEN $2 AND $3 ORDER BY ordre`,
+          [auteurId, debut, fin],
+        ),
       commenteesPar: (usagerId) =>
         sortiesOu(client, 'id IN (SELECT sortie_id FROM commentaires WHERE auteur_id = $1)', [usagerId]),
       salueesPar: (usagerId) =>
@@ -526,8 +539,11 @@ export function depotsSurClient(client: Client): Depots {
         await requete(
           client,
           `INSERT INTO sorties (id, auteur_id, date_sortie, type_sortie, titre, distance_m, duree_s, denivele_m, notes,
-             fc_moyenne, fc_max, cadence_moyenne, empreinte_fichier, tours_json, passages_json, ressenti, rpe, trace_gps_json, trace_masquee, origine, partage, partage_le, masquee, cree_le, modifie_le)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)`,
+             fc_moyenne, fc_max, cadence_moyenne, empreinte_fichier, tours_json, passages_json, ressenti, rpe,
+             trace_gps_json, trace_masquee, origine, partage, partage_le, masquee, cree_le, modifie_le, debut_le, fuseau,
+             sport, terrain, source_externe, identifiant_externe, distincte)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22,
+             $23, $24, $25, $26, $27, $28, $29, $30, $31, $32)`,
           [
             s.id,
             s.auteurId,
@@ -554,6 +570,13 @@ export function depotsSurClient(client: Client): Depots {
             s.masquee,
             s.creeLe,
             s.modifieLe,
+            s.debutLe,
+            s.fuseau,
+            s.sport,
+            s.terrain,
+            s.sourceExterne,
+            s.identifiantExterne,
+            s.distincte,
           ],
         );
         for (const usagerId of s.bravos) await insererBravo(client, s.id, usagerId);
@@ -563,9 +586,26 @@ export function depotsSurClient(client: Client): Depots {
         await requete(
           client,
           `UPDATE sorties SET date_sortie = $2, type_sortie = $3, titre = $4, distance_m = $5, duree_s = $6,
-             denivele_m = $7, notes = $8, ressenti = $9, rpe = $10, modifie_le = $11
+             denivele_m = $7, notes = $8, ressenti = $9, rpe = $10, modifie_le = $11, debut_le = $12, fuseau = $13,
+             sport = $14, terrain = $15
            WHERE id = $1`,
-          [id, c.date, c.type, c.titre, c.distanceM, c.dureeS, c.deniveleM, c.notes, c.ressenti, c.rpe, c.modifieLe],
+          [
+            id,
+            c.date,
+            c.type,
+            c.titre,
+            c.distanceM,
+            c.dureeS,
+            c.deniveleM,
+            c.notes,
+            c.ressenti,
+            c.rpe,
+            c.modifieLe,
+            c.debutLe,
+            c.fuseau,
+            c.sport,
+            c.terrain,
+          ],
         );
       },
       async definirPartage(id, partage, partageLe) {
@@ -589,6 +629,17 @@ export function depotsSurClient(client: Client): Depots {
       },
       async definirMasquee(id, masquee) {
         await requete(client, 'UPDATE sorties SET masquee = $2 WHERE id = $1', [id, masquee]);
+      },
+      async definirDistincte(id, distincte) {
+        await requete(client, 'UPDATE sorties SET distincte = $2 WHERE id = $1', [id, distincte]);
+      },
+      async parIdentifiantExterne(auteurId, source, identifiant) {
+        const trouvees = await sortiesOu(
+          client,
+          'auteur_id = $1 AND source_externe = $2 AND identifiant_externe = $3',
+          [auteurId, source, identifiant],
+        );
+        return trouvees[0] ?? null;
       },
       async supprimer(id) {
         await requete(client, 'DELETE FROM sorties WHERE id = $1', [id]);
@@ -1636,6 +1687,8 @@ export function depotsSurClient(client: Client): Depots {
     },
 
     social: depotSocialPostgres(client),
+
+    ...depotsDecritsPostgres((texte, valeurs) => requete(client, texte, valeurs)),
 
     limitation: {
       async compter(cle, maximum, depuis, instant) {

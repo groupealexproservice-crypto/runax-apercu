@@ -18,7 +18,7 @@ import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { ligneSuppression, lireSuppressions } from '@/lib/serveur/journal-suppressions';
 import type { SessionStockee, SortieStockee } from '@/lib/serveur/modele';
 import { suppressionsDuJournal } from '@/lib/serveur/sauvegarde/suppressions';
-import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
+import { SAISIE_MAIN, insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const MAINTENANT = new Date('2026-12-13T21:00:00.000Z');
 const EQUIPE: Vue = { usagerId: 'equipe', estAdmin: true };
@@ -31,6 +31,7 @@ function sortie(id: string, auteurId: string): SortieStockee {
     auteurId,
     date: '2026-12-01',
     type: 'course',
+    ...SAISIE_MAIN,
     titre: `Sortie de test ${id}`,
     distanceM: 5000,
     dureeS: 1500,

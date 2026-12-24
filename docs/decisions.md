@@ -3023,3 +3023,59 @@ restées à la version du 13 décembre, ne disaient plus ce que fait le site.
 
 - `tests/unit/juridique.test.ts` : la liste du coach dans les conditions, et les six contenus nommés dans les brouillons
   comme sur la page publiée.
+
+## Socle des challenges collectifs (24 décembre 2026)
+
+Référence du module : `docs/challenges.md`. Cette partie dit comment il est construit.
+
+### Une table, une seule description
+
+- **Choix** : les sept tables de la migration 0021 ont chacune une description (`lib/serveur/depots/decrites.ts`) :
+  colonnes, clé, contraintes d'unicité, références, longueurs, règles de cohérence et place dans l'export d'un compte.
+  Les deux adaptateurs, la lecture complète, l'outil de migration des données et les tests la lisent.
+- **Raison** : jusque-là, une table s'écrivait à la main à huit endroits, et rien ne signalait un oubli.
+- **Contrôle** : une seule suite (`tests/partages/tables-decrites.ts`) essaie chaque table sur le fichier et sur
+  PostgreSQL : écriture, relecture, refus sous le même nom de contrainte, longueurs, suites d'une suppression, export.
+  Un autre test compare la description aux colonnes et aux clés étrangères de la base.
+- **Ajouter une table** : son interface (`lib/serveur/modele-decrit.ts`), sa migration SQL, sa description, une liste
+  vide dans `donneesVides()` et un exemple fictif. Les tests disent ce qui manque.
+- **Retour arrière** : les anciennes tables gardent leur code ; rien n'est converti.
+
+### Le total se recalcule, il ne s'additionne pas
+
+- **Choix** : chaque sortie ajoutée, corrigée, masquée ou supprimée rejuge les sorties de sa personne et récrit le total,
+  dans la même transaction (`lib/serveur/contributions.ts`). Le total vaut les sommes figées des semaines closes, plus
+  les lignes comptées des semaines ouvertes.
+- **Raison** : un total tenu par additions et soustractions dérive au premier incident, et peut devenir négatif.
+- **Deux envois en même temps** : le compteur du challenge se verrouille avant la lecture des lignes. Un essai garde une
+  transaction ouverte pendant qu'une autre calcule ; sans le verrou, le total perdait une sortie.
+- **Ordre des verrous** : le compte, sa sortie, puis les compteurs dans l'ordre des challenges. Le compte se verrouille
+  sans sa clé (`FOR NO KEY UPDATE`) : la clôture d'une semaine peut écrire les lignes qui le désignent.
+
+### Une semaine close est un fait
+
+- **Choix** : trois jours après sa fin, à l'heure du challenge, une semaine fige ses sommes et la liste de qui l'a
+  validée. Une sortie comptée y reste, même déplacée ensuite à une autre date : elle ne compte pas deux fois.
+- **L'équipe aussi attend** : le règlement promet ce délai, donc le bouton de clôture refuse de l'écourter. Arrêter le
+  challenge (l'archiver) clôt en revanche toutes ses semaines ; le règlement le dit avant l'inscription.
+- **Suppression d'un compte** : ses lignes partent. Les sommes des semaines closes restent : elles ne désignent personne.
+
+### S'inscrire demande une adresse confirmée
+
+- **Choix** : comme pour créer un club ou commenter. Une personne qui part puis revient garde sa première date
+  d'inscription, et retrouve ses sorties.
+- **Raison** : sans cela, des comptes jetables pourraient gonfler le total.
+
+### Des tâches planifiées indépendantes
+
+- **Choix** : la file des courriels, la purge, la clôture des semaines et le poste de pilotage s'exécutent l'une après
+  l'autre, et l'échec de l'une n'arrête plus les suivantes (`lib/serveur/taches.ts`). Le journal nomme celle qui a
+  échoué, sans aucune valeur.
+
+### Une sortie dit son activité, son terrain et son heure
+
+- **Choix** : activité (course, marche, autre), terrain facultatif, heure de départ et fuseau quand la source les donne.
+  Les sorties déjà en base deviennent des courses, sans heure ni terrain. Une date corrigée à la main l'emporte sur
+  l'heure du fichier.
+- **Doublons** : une seule règle (`lib/domain/doublons.ts`) pour l'import, les challenges et le bilan. Avec les deux
+  heures de départ, ce sont elles qui décident ; sinon, le même jour, à 50 m et 60 s près.

@@ -16,17 +16,21 @@
  * - Avis d'incident (migration 0006) : un avis envoyé à des comptes choisis, avec ses messages dans la file et sa
  *   trace au journal ; une version préparée pour des comptes choisis, dont un compte supprimé depuis ; une version
  *   préparée pour tous les comptes. Leur texte dit qu'il est fictif.
+ * - Challenges collectifs (migration 0021) : un challenge publié, dont la première semaine est close, et un brouillon.
+ *   Registre, compteur et liste figée sortent du calcul de l'application : ils se tiennent entre eux.
  */
 import { createHash } from 'node:crypto';
 import type { ActionAudit, EvenementAudit, RoleActeur, TypeCibleAudit } from '@/lib/domain/audit';
 import type { ContenuAvis } from '@/lib/domain/avis-incident';
+import { REGLES_PAR_DEFAUT, semainesDeCampagne, type ReglesCampagne } from '@/lib/domain/campagnes';
 import { MOTIFS_SIGNALEMENT } from '@/lib/domain/communaute';
 import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
+import { evaluerSorties, statutsDesSemaines } from '@/lib/domain/contributions';
 import { REGLES_COMMUNAUTE } from '@/lib/domain/moderation';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { genererPlan, type Discipline, type Jour, type Niveau } from '@/lib/domain/plan';
 import { titreDuPlan } from '@/lib/domain/plans-enregistres';
-import { TYPES_SORTIE } from '@/lib/domain/sorties';
+import { TERRAINS_SORTIE, TYPES_SORTIE } from '@/lib/domain/sorties';
 import type {
   AffectationStockee,
   AvisIncidentStocke,
@@ -54,6 +58,7 @@ import type {
   SortieStockee,
   UsagerStocke,
 } from '@/lib/serveur/modele';
+import type { CampagneStockee, CollectionsDecrites, InscriptionCampagneStockee } from '@/lib/serveur/modele-decrit';
 
 /** Valeur de mot de passe qui ne correspond à aucun hachage : aucune connexion n'est possible avec ces comptes. */
 export const MOT_DE_PASSE_INUTILISABLE = 'fictif$aucun-mot-de-passe-utilisable';
@@ -90,6 +95,9 @@ const PAYS_FICTIFS = [
 /** Comptes (par rang) qui ont un accord « sante » actif : seules leurs sorties importées portent une fréquence. */
 const RANGS_ACCORD_SANTE = new Set([3, 5]);
 
+/** Sorties (par rang) enregistrée en direct, et reçue d'un connecteur d'essai. */
+const ORIGINES_PARTICULIERES: Readonly<Record<number, SortieStockee['origine']>> = { 13: 'direct', 19: 'connecteur' };
+
 /** Générateur pseudo-aléatoire déterministe (mulberry32). */
 function aleatoire(graine: number): () => number {
   let etat = graine >>> 0;
@@ -99,6 +107,158 @@ function aleatoire(graine: number): () => number {
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+/** Challenge publié du 2 février au 1er mars 2026, première semaine close, et brouillon encore incomplet. */
+function campagnesFictives(
+  sorties: readonly SortieStockee[],
+  equipeId: string,
+  inscrits: readonly string[],
+  parti: string,
+): Required<CollectionsDecrites> {
+  const calculeLe = '2026-03-02T09:00:00.000Z';
+  const publiee: CampagneStockee = {
+    id: 'campagne-fictive-1',
+    slug: 'challenge-fictif',
+    statut: 'publiee',
+    demonstration: true,
+    titreFr: 'Challenge collectif fictif',
+    titreEn: 'Fictional collective challenge',
+    accrocheFr: 'Accroche fictive : accents éèà et « guillemets ».',
+    accrocheEn: 'Fictional tagline.',
+    descriptionFr: 'Description fictive.\n\nSecond paragraphe.',
+    descriptionEn: 'Fictional description.',
+    debut: '2026-02-02',
+    fin: '2026-03-01',
+    fuseau: 'America/Montreal',
+    objectifM: 2_000_000,
+    creeParId: equipeId,
+    creeLe: '2026-01-20T15:00:00.000Z',
+    modifieLe: '2026-01-26T15:00:00.000Z',
+    publieeLe: '2026-01-26T15:00:00.000Z',
+    archiveeLe: null,
+  };
+  const brouillon: CampagneStockee = {
+    ...publiee,
+    id: 'campagne-fictive-2',
+    slug: 'brouillon-fictif',
+    statut: 'brouillon',
+    demonstration: false,
+    titreFr: 'Brouillon fictif',
+    titreEn: '',
+    accrocheEn: '',
+    descriptionEn: '',
+    fuseau: 'Europe/Paris',
+    objectifM: null,
+    creeParId: null,
+    publieeLe: null,
+  };
+  const { id: campagneId, debut, fin, fuseau } = publiee;
+  const versions: { version: number; effetLe: string; regles: ReglesCampagne }[] = [
+    { version: 1, effetLe: debut, regles: REGLES_PAR_DEFAUT },
+    { version: 2, effetLe: '2026-02-16', regles: { ...REGLES_PAR_DEFAUT, distanceMinM: 2000 } },
+  ];
+  const [premiereVersion, secondeVersion] = versions.map(({ version, effetLe, regles }) => ({
+    campagneId,
+    version,
+    effetLe,
+    contenu: { ...regles },
+  }));
+  if (!premiereVersion || !secondeVersion) throw new Error('Le règlement fictif n’a pas ses deux versions.');
+  const campagneRegles = [
+    { ...premiereVersion, resumeFr: '', resumeEn: '' },
+    {
+      ...secondeVersion,
+      resumeFr: 'Changement fictif : la distance minimale passe à 2 km.',
+      resumeEn: 'Fictional change: the minimum distance becomes 2 km.',
+    },
+    {
+      campagneId: brouillon.id,
+      version: 1,
+      effetLe: brouillon.debut,
+      contenu: { ...REGLES_PAR_DEFAUT, sports: ['course', 'marche'], terrains: ['sentier'], plafondJourM: 30_000 },
+      resumeFr: '',
+      resumeEn: '',
+    },
+  ].map((version) => ({ ...version, creeLe: publiee.creeLe }));
+
+  const campagneInscriptions = [...inscrits, parti].map((usagerId, rang): InscriptionCampagneStockee => ({
+    campagneId,
+    usagerId,
+    inscritLe: `2026-01-27T1${rang}:00:00.000Z`,
+    statut: usagerId === parti ? 'quittee' : 'active',
+    quitteeLe: usagerId === parti ? '2026-02-10T15:00:00.000Z' : null,
+    versionRegles: 1,
+    langue: rang % 2 === 0 ? 'fr' : 'en',
+  }));
+  const semaines = semainesDeCampagne(debut, fin).map((semaine) => ({
+    id: `semaine-fictive-${semaine.numero}`,
+    campagneId,
+    ...semaine,
+  }));
+  const campagneContributions = campagneInscriptions
+    .filter((inscription) => inscription.statut === 'active')
+    .flatMap(({ usagerId, inscritLe }) =>
+      evaluerSorties(
+        sorties
+          .filter((sortie) => sortie.auteurId === usagerId)
+          .map((sortie) => ({ ...sortie, empreinteFichier: sortie.empreinteFichier ?? null })),
+        {
+          periode: { debut, fin, fuseau },
+          semaines: semaines.map((semaine) => ({ ...semaine, close: false })),
+          versions,
+          inscritLe,
+        },
+      ).map((evaluation) => ({ campagneId, usagerId, ...evaluation, revision: 1, calculeeLe: calculeLe })),
+    );
+
+  const [premiere] = semaines;
+  if (!premiere) throw new Error('Le challenge fictif n’a pas de semaine.');
+  const campagneAdmissibilites = campagneInscriptions
+    .filter((inscription) => inscription.statut === 'active')
+    .map(({ usagerId }) => {
+      const siennes = campagneContributions.filter((ligne) => ligne.usagerId === usagerId);
+      const [statut] = statutsDesSemaines(siennes, [premiere]);
+      return {
+        periodeId: premiere.id,
+        usagerId,
+        admissible: statut?.admissible ?? false,
+        raison: statut?.raison ?? null,
+        versionRegles: 1,
+        figeeLe: '2026-02-12T09:00:00.000Z',
+      };
+    });
+  const comptees = campagneContributions.filter((ligne) => ligne.statut === 'comptee');
+  const total = (lignes: typeof comptees) => lignes.reduce((metres, ligne) => metres + ligne.metres, 0);
+  return {
+    campagnes: [publiee, brouillon],
+    campagneRegles,
+    campagnePeriodes: semaines.map((semaine) => {
+      const siennes = comptees.filter((ligne) => ligne.periodeId === semaine.id);
+      const close = semaine === premiere;
+      return {
+        ...semaine,
+        etat: close ? ('close' as const) : ('ouverte' as const),
+        closeLe: close ? '2026-02-12T09:00:00.000Z' : null,
+        metres: close ? total(siennes) : null,
+        activites: close ? siennes.length : null,
+        participants: close ? new Set(siennes.map((ligne) => ligne.usagerId)).size : null,
+        admissibles: close ? campagneAdmissibilites.filter((ligne) => ligne.admissible).length : null,
+      };
+    }),
+    campagneInscriptions,
+    campagneContributions,
+    campagneCompteurs: [
+      {
+        campagneId,
+        metres: total(comptees),
+        activites: comptees.length,
+        participants: inscrits.length,
+        calculeLe,
+      },
+    ],
+    campagneAdmissibilites,
   };
 }
 
@@ -164,7 +324,8 @@ export function genererDonneesFictives(graine = 1): Donnees {
   const durees = [3_600, 5_400.25, 1, 72 * 3_600, 1_234.5, 2_700];
   const sorties: SortieStockee[] = Array.from({ length: 30 }, (_, i) => {
     const auteur = 3 + entier(9);
-    const origine = (['saisie', 'fichier', 'strava'] as const)[i % 3] as SortieStockee['origine'];
+    const origine = (ORIGINES_PARTICULIERES[i] ??
+      (['saisie', 'fichier', 'strava'] as const)[i % 3]) as SortieStockee['origine'];
     // Une sortie importée de Strava n'est jamais partagée avec les membres (docs/conformite.md).
     const partagee = origine !== 'strava' && i % 5 !== 4;
     const creeLe = DEBUT + (30 + i) * JOUR + entier(600) * MINUTE;
@@ -179,10 +340,20 @@ export function genererDonneesFictives(graine = 1): Donnees {
           masque: i === 6 && rang === 0,
         }))
       : [];
+    const date = i === 0 ? '2024-02-29' : new Date(creeLe).toISOString().slice(0, 10);
+    // Un fichier sur deux dit son heure de départ ; un connecteur nomme aussi l'activité chez lui.
+    const heureConnue = origine === 'connecteur' || origine === 'direct' || (origine === 'fichier' && i % 2 === 0);
     return {
       id: identifiant(),
       auteurId: u(auteur),
-      date: i === 0 ? '2024-02-29' : new Date(creeLe).toISOString().slice(0, 10),
+      date,
+      debutLe: heureConnue ? `${date}T17:${10 + i}:00.000Z` : null,
+      fuseau: heureConnue ? 'America/Montreal' : null,
+      sport: i === 4 ? 'marche' : i === 21 ? 'autre' : 'course',
+      terrain: TERRAINS_SORTIE[(i % 6) - 1] ?? null,
+      sourceExterne: origine === 'connecteur' ? 'essai' : null,
+      identifiantExterne: origine === 'connecteur' ? `essai-${i}` : null,
+      distincte: i === 16,
       type: choisir(TYPES_SORTIE).id,
       titre: `Sortie fictive ${i + 1}`,
       distanceM: distances[i % distances.length] as number,
@@ -874,5 +1045,6 @@ export function genererDonneesFictives(graine = 1): Donnees {
       },
     ],
     evenementParticipants: [{ evenementId: 'evenement-fictif-1', usagerId: u(1), rejointLe: instant(3 * JOUR) }],
+    ...campagnesFictives(sorties, u(0), [u(3), u(4), u(6), u(7), u(10)], u(9)),
   };
 }

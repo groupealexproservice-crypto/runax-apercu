@@ -36,6 +36,8 @@ const CHAMPS_SORTIE = [
   'notes',
   'ressenti',
   'rpe',
+  'sport',
+  'terrain',
 ] as const;
 
 function saisieDe(formData: FormData): SaisieSortie {
@@ -49,6 +51,8 @@ function saisieDe(formData: FormData): SaisieSortie {
     notes: texteDe(formData, 'notes'),
     ressenti: texteDe(formData, 'ressenti'),
     rpe: texteDe(formData, 'rpe'),
+    sport: texteDe(formData, 'sport'),
+    terrain: texteDe(formData, 'terrain'),
   };
 }
 

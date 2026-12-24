@@ -22,7 +22,7 @@ import { bloquer, debloquer, supprimerCompte } from '@/lib/serveur/comptes';
 import type { Stockage } from '@/lib/serveur/depots';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { creerSortie, definirPartage } from '@/lib/serveur/journal';
-import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
+import { COURSE, insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const MAINTENANT = new Date('2026-12-13T15:00:00Z');
 const AUTRICE: Vue = { usagerId: 'autrice', estAdmin: false };
@@ -33,6 +33,7 @@ const ANONYME: Vue = { usagerId: null, estAdmin: false };
 const SORTIE: SortieValidee = {
   date: '2026-12-10',
   type: 'facile',
+  ...COURSE,
   titre: 'Sortie de test',
   distanceM: 8000,
   dureeS: 2700,

@@ -37,6 +37,6 @@
 ## Risques suivis
 
 - Compteur public et données personnelles : somme seulement, seuil d'affichage, aucune sortie ni position publique.
-- Fraude et erreurs : vitesse et distance invraisemblables mises « à vérifier », plafond par jour possible, adresse confirmée pour un lot.
+- Fraude et erreurs : vitesse et distance invraisemblables mises « à vérifier », plafond par jour possible, adresse confirmée pour s'inscrire.
 - Santé : aucun point pour les kilomètres extrêmes, une sortie par semaine suffit, aucun plan d'entraînement modifié pour un challenge.
 - Migration automatique d'un aperçu hébergé : `npm run build` applique les migrations si l'hébergeur a fourni une base (voir `docs/mise-en-ligne.md`).

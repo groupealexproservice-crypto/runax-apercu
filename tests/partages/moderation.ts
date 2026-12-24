@@ -32,7 +32,7 @@ import {
   repondreContestation,
   signalementsDe,
 } from '@/lib/serveur/moderation';
-import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
+import { COURSE, insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const MAINTENANT = new Date('2026-12-13T15:00:00Z');
 const PLUS_TARD = new Date('2026-12-13T18:00:00Z');
@@ -51,6 +51,7 @@ const REPONSE = 'Texte de test : réponse de l’équipe après relecture.';
 const SORTIE: SortieValidee = {
   date: '2026-12-10',
   type: 'facile',
+  ...COURSE,
   titre: 'Sortie de test à modérer',
   distanceM: 8000,
   dureeS: 2700,

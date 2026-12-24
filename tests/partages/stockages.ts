@@ -55,6 +55,19 @@ export function usagerDeTest(id: string, pseudo = `test-${id}`, creeLe = '2026-1
   };
 }
 
+/** Une course de test, telle qu'une saisie validée la décrit. */
+export const COURSE = { sport: 'course', terrain: null } as const;
+
+/** Champs d'une sortie écrite à la main : aucune heure, aucune source (migration 0021). */
+export const SAISIE_MAIN = {
+  ...COURSE,
+  debutLe: null,
+  fuseau: null,
+  sourceExterne: null,
+  identifiantExterne: null,
+  distincte: false,
+} as const;
+
 /** Insère des comptes de test dans le stockage, dans une seule transaction. */
 export async function insererUsagers(stockage: Stockage, ...usagers: UsagerStocke[]): Promise<void> {
   await stockage.transaction(async (d) => {

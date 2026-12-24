@@ -102,7 +102,9 @@ describe('données fictives', () => {
     );
     expect(new Set(a.programmes?.map((x) => x.statut))).toEqual(new Set(['brouillon', 'publie', 'archive']));
     expect(new Set(a.signalements.map((x) => x.statut))).toEqual(new Set(['ouvert', 'traite', 'classe']));
-    expect(new Set(a.sorties.map((x) => x.origine))).toEqual(new Set(['saisie', 'fichier', 'strava']));
+    expect(new Set(a.sorties.map((x) => x.origine))).toEqual(
+      new Set(['saisie', 'fichier', 'direct', 'connecteur', 'strava']),
+    );
   });
 });
 

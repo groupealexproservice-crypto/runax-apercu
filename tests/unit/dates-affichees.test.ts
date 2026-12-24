@@ -251,7 +251,8 @@ describe('jour d’un instant, à l’heure de Montréal', () => {
     for (const fichier of [...pages, ...sources('lib')]) {
       for (const [, options = ''] of readFileSync(fichier, 'utf8').matchAll(/DateTimeFormat\(([^;]*)/g)) {
         formats++;
-        expect(options, fichier).toMatch(/timeZone: '(?:America\/Montreal|UTC)'/);
+        // `fuseau` : nommé par l'appelant (lib/domain/fuseaux.ts, le fuseau d'un challenge).
+        expect(options, fichier).toMatch(/timeZone: (?:'(?:America\/Montreal|UTC)'|fuseau\b)/);
       }
     }
     expect(formats).toBeGreaterThan(5);
@@ -564,6 +565,11 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
       date: '2026-11-08',
       type: 'facile',
       typeLibelle: 'Course facile',
+      sport: 'course',
+      terrain: null,
+      debutLe: null,
+      fuseau: null,
+      distincte: false,
       titre: 'Sortie de test',
       distanceM: 5000,
       dureeS: 1800,

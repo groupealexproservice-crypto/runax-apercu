@@ -4,7 +4,18 @@ import { useActionState, useId } from 'react';
 import { Lien, useLangue, useT } from '@/components/i18n/Langue';
 import { ChampChoix, ChampTexte, ChampZone, MessageForm } from '@/components/ui/Champs';
 import type { EtatForm } from '@/lib/actions/formulaire';
-import { NOTES_MAX, RESSENTI_MAX, TITRE_MAX, TYPES_SORTIE, libelleType, type SaisieSortie } from '@/lib/domain/sorties';
+import {
+  NOTES_MAX,
+  RESSENTI_MAX,
+  SPORTS_SORTIE,
+  TERRAINS_SORTIE,
+  TITRE_MAX,
+  TYPES_SORTIE,
+  libelleSport,
+  libelleTerrain,
+  libelleType,
+  type SaisieSortie,
+} from '@/lib/domain/sorties';
 
 export interface ValeursSortie extends Partial<SaisieSortie> {
   sortieId?: string;
@@ -61,6 +72,25 @@ export function FormulaireSortie({
         defaut={v.type ?? 'facile'}
         erreur={e.type}
         options={TYPES_SORTIE.map((type) => ({ valeur: type.id, libelle: libelleType(type.id, langue) }))}
+      />
+      <ChampChoix
+        id={`${id}-sport`}
+        nom="sport"
+        label={t('run.form.sport')}
+        defaut={v.sport ?? 'course'}
+        erreur={e.sport}
+        options={SPORTS_SORTIE.map((sport) => ({ valeur: sport, libelle: libelleSport(sport, langue) }))}
+      />
+      <ChampChoix
+        id={`${id}-terrain`}
+        nom="terrain"
+        label={t('run.form.terrain')}
+        defaut={v.terrain ?? ''}
+        erreur={e.terrain}
+        options={[
+          { valeur: '', libelle: t('run.form.terrainUnknown') },
+          ...TERRAINS_SORTIE.map((terrain) => ({ valeur: terrain, libelle: libelleTerrain(terrain, langue) })),
+        ]}
       />
       <ChampTexte
         id={`${id}-titre`}

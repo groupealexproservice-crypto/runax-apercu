@@ -12,6 +12,8 @@ import type { EtatDecision, RegleCommunaute, StatutContestation, TypeCibleDecisi
 import type { Locale } from '@/lib/i18n/locales';
 import { AGE_COMPTES_ANTERIEURS } from '@/lib/domain/age';
 import { CODES_ALERTE_SANTE, type CodeAlerte, type StatutAlerte } from '@/lib/domain/pilotage';
+import type { OrigineSortie, SportSortie, TerrainSortie } from '@/lib/domain/sorties';
+import type { CollectionsDecrites } from './modele-decrit';
 
 /** Plan enregistré dans Mon espace, rattaché à sa propriétaire. */
 export interface PlanStocke extends PlanEnregistre {
@@ -230,7 +232,18 @@ export interface SortieStockee {
   traceGps?: import('@/lib/domain/trace-stockee').TraceStockee | null;
   /** Vrai seulement si un import a été rogné et qu’aucun dessin publiable n’est resté. */
   traceMasquee?: boolean;
-  origine: 'saisie' | 'fichier' | 'strava';
+  /** Instant du départ (ISO 8601, UTC), quand la source le donne ; null pour une sortie écrite à la main. */
+  debutLe: string | null;
+  /** Fuseau IANA du lieu, quand la source le donne avec l'instant du départ. */
+  fuseau: string | null;
+  sport: SportSortie;
+  terrain: TerrainSortie | null;
+  origine: OrigineSortie;
+  /** Connecteur et identifiant qu'il donne à l'activité : le même envoi, reçu deux fois, ne crée qu'une sortie. */
+  sourceExterne: string | null;
+  identifiantExterne: string | null;
+  /** La personne a dit que cette sortie n'en répète pas une autre du même jour. */
+  distincte: boolean;
   partage: 'prive' | 'membres';
   partageLe: string | null;
   bravos: string[];
@@ -440,7 +453,7 @@ export interface RappelEnvoyeStocke {
   motif: string;
 }
 
-export interface Donnees {
+export interface Donnees extends CollectionsDecrites {
   version: 1;
   usagers: UsagerStocke[];
   sessions: SessionStockee[];
@@ -715,6 +728,14 @@ export function completerDonnees(d: Donnees): Donnees {
     brut.empreinteFichier ??= null;
     brut.tours ??= null;
     brut.passages ??= null;
+    // Socle des sorties (migration 0021) : journal de course, sans heure de départ ni terrain connus.
+    brut.debutLe ??= null;
+    brut.fuseau ??= null;
+    brut.sport ??= 'course';
+    brut.terrain ??= null;
+    brut.sourceExterne ??= null;
+    brut.identifiantExterne ??= null;
+    brut.distincte ??= false;
   }
   for (const alerte of d.alertesSuivi ?? []) {
     const brut = alerte as Partial<AlerteSuiviStockee> & AlerteSuiviStockee;
@@ -785,5 +806,12 @@ export function donneesVides(): Donnees {
     challengeParticipants: [],
     evenementsSportifs: [],
     evenementParticipants: [],
+    campagnes: [],
+    campagneRegles: [],
+    campagnePeriodes: [],
+    campagneInscriptions: [],
+    campagneContributions: [],
+    campagneCompteurs: [],
+    campagneAdmissibilites: [],
   };
 }

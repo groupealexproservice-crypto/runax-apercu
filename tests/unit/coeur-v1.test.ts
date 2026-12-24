@@ -10,6 +10,7 @@ import { depotsSurDonnees } from '@/lib/serveur/depots/json';
 import type { Stockage } from '@/lib/serveur/depots';
 import { donneesVides, type AffectationStockee, type SortieStockee, type UsagerStocke } from '@/lib/serveur/modele';
 import { envoyerMessage, filPour } from '@/lib/serveur/suivi';
+import { SAISIE_MAIN } from '../partages/stockages';
 
 function stockageMemoire(): Stockage {
   const donnees = donneesVides();
@@ -287,6 +288,7 @@ describe('export du compte', () => {
       auteurId: 'athlete',
       date: '2026-12-18',
       type: 'facile',
+      ...SAISIE_MAIN,
       titre: 'Endurance',
       distanceM: 8000,
       dureeS: 2700,

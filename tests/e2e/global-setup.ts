@@ -37,6 +37,13 @@ const TABLES = [
   'challenge_participants',
   'evenements_sportifs',
   'evenement_participants',
+  'campagnes',
+  'campagne_regles',
+  'campagne_periodes',
+  'campagne_inscriptions',
+  'campagne_contributions',
+  'campagne_compteurs',
+  'campagne_admissibilites',
 ];
 
 /**

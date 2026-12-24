@@ -40,7 +40,7 @@ import {
 import { empreinteJeton } from '@/lib/serveur/sessions';
 import type { Locale } from '@/lib/i18n/locales';
 import { creerMagasin, NOM_FICHIER } from '@/lib/serveur/stockage';
-import { QUEBEC } from '../partages/stockages';
+import { COURSE, QUEBEC } from '../partages/stockages';
 import { intervalleTaches, purgerDonneesExpirees, tourDeTaches } from '@/lib/serveur/taches';
 
 // lib/serveur/vue.ts (droits de l'équipe) lit la langue de la requête : module réservé au serveur, simulé ici.
@@ -1101,6 +1101,7 @@ describe('communauté réservée aux adresses confirmées', () => {
   const sortie = {
     date: '2026-12-12',
     type: 'facile' as const,
+    ...COURSE,
     titre: 'Sortie de test',
     distanceM: 5000,
     dureeS: 1800,

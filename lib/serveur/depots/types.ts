@@ -14,6 +14,7 @@
 
 import type { EvenementAudit } from '@/lib/domain/audit';
 import type { TypeConsentement } from '@/lib/domain/consentements';
+import type { SortieEvaluable } from '@/lib/domain/contributions';
 import type { TypeCibleDecision } from '@/lib/domain/moderation';
 import type { SortieClassement } from '@/lib/domain/social';
 import type {
@@ -45,6 +46,7 @@ import type {
   TypeJeton,
   UsagerStocke,
 } from '../modele';
+import type { DepotsDecrits } from './decrites';
 
 export interface OptionsLecture {
   /** Verrouille la ligne lue jusqu'à la fin de la transaction (sans effet hors transaction et en JSON). */
@@ -57,7 +59,20 @@ export type ChampsProfil = Pick<UsagerStocke, 'pseudo' | 'pseudoNormalise' | 'bi
 };
 export type ChampsSortie = Pick<
   SortieStockee,
-  'date' | 'type' | 'titre' | 'distanceM' | 'dureeS' | 'deniveleM' | 'notes' | 'ressenti' | 'rpe' | 'modifieLe'
+  | 'date'
+  | 'debutLe'
+  | 'fuseau'
+  | 'type'
+  | 'sport'
+  | 'terrain'
+  | 'titre'
+  | 'distanceM'
+  | 'dureeS'
+  | 'deniveleM'
+  | 'notes'
+  | 'ressenti'
+  | 'rpe'
+  | 'modifieLe'
 >;
 export type ChampsAffectation = Partial<Pick<AffectationStockee, 'statut' | 'repondueLe' | 'termineeLe'>>;
 export type ChampsProgrammeStocke = Partial<
@@ -92,8 +107,12 @@ export interface DepotUsagers {
   parIds(ids: readonly string[]): Promise<UsagerStocke[]>;
   parCourriel(courriel: string): Promise<UsagerStocke | null>;
   parPseudoNormalise(pseudoNormalise: string): Promise<UsagerStocke | null>;
-  /** Faux si le compte n'existe pas. */
-  verrouiller(id: string): Promise<boolean>;
+  /**
+   * Faux si le compte n'existe pas. `sansCle` : écarte les autres verrous du compte, mais laisse écrire une ligne qui le
+   * désigne (FOR NO KEY UPDATE). À prendre avant le compteur d'un challenge : la clôture d'une semaine tient ce compteur
+   * pendant qu'elle écrit des lignes qui désignent les comptes.
+   */
+  verrouiller(id: string, options?: { sansCle?: boolean }): Promise<boolean>;
   /** Lève ErreurConflit si le courriel ou le pseudo est déjà pris (course entre deux inscriptions). */
   inserer(usager: UsagerStocke): Promise<void>;
   /** Lève ErreurConflit si le pseudo est déjà pris. */
@@ -240,6 +259,11 @@ export interface DepotSorties {
    * Jamais une sortie Strava, ni un titre, ni des notes : le classement n'a pas à lire les journaux.
    */
   distancesPartagees(auteurIds: readonly string[], debut: string, fin: string): Promise<SortieClassement[]>;
+  /**
+   * Pour un calcul (challenge collectif, bilan de course) : les sorties d'une personne entre deux dates comprises, sans
+   * titre, notes, tracé ni fréquence cardiaque.
+   */
+  legeresDe(auteurId: string, debut: string, fin: string): Promise<SortieEvaluable[]>;
   /** Sorties qui portent au moins un commentaire de cette personne, quel que soit leur auteur. */
   commenteesPar(usagerId: string): Promise<SortieStockee[]>;
   /** Sorties saluées par cette personne. */
@@ -250,6 +274,10 @@ export interface DepotSorties {
   definirMasquee(id: string, masquee: boolean): Promise<void>;
   definirTrace(id: string, trace: SortieStockee['traceGps']): Promise<void>;
   definirPassages(id: string, passages: SortieStockee['passages']): Promise<void>;
+  /** La personne dit que cette sortie n'en répète pas une autre (lib/domain/doublons.ts), ou le retire. */
+  definirDistincte(id: string, distincte: boolean): Promise<void>;
+  /** Sortie reçue d'un connecteur, par l'identifiant que ce service lui donne. */
+  parIdentifiantExterne(auteurId: string, source: string, identifiant: string): Promise<SortieStockee | null>;
   supprimer(id: string): Promise<void>;
   supprimerDeAuteur(auteurId: string): Promise<void>;
   ajouterBravo(sortieId: string, usagerId: string): Promise<void>;
@@ -558,7 +586,8 @@ export interface DepotRappels {
   supprimerDe(usagerId: string): Promise<void>;
 }
 
-export interface Depots {
+/** Les tables décrites (./decrites.ts) ont chacune un dépôt du même modèle, sous leur nom. */
+export interface Depots extends DepotsDecrits {
   usagers: DepotUsagers;
   sessions: DepotSessions;
   sorties: DepotSorties;
@@ -603,13 +632,4 @@ export interface OptionsStockage {
   maintenant?: Date;
 }
 
-/** Conflit d'unicité détecté par la base (deux écritures simultanées). Les règles métier le traduisent. */
-export class ErreurConflit extends Error {
-  readonly contrainte: string;
-
-  constructor(contrainte: string) {
-    super(`Conflit d'unicité (${contrainte}).`);
-    this.name = 'ErreurConflit';
-    this.contrainte = contrainte;
-  }
-}
+export { ErreurConflit } from './conflit';

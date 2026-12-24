@@ -12,6 +12,7 @@ import { creerPoolPostgres, creerStockagePostgres } from './postgres';
 import type { Depots, OptionsStockage, Stockage } from './types';
 
 export type { Depots, OptionsLecture, OptionsStockage, Stockage } from './types';
+export type { DepotTable, Filtre } from './decrites';
 export { ErreurConflit } from './types';
 
 let instance: Stockage | undefined;

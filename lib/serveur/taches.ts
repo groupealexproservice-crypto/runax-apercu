@@ -1,6 +1,6 @@
 /**
- * Tâches planifiées du serveur : envoi de la file des courriels et purge des données arrivées au terme de leur
- * conservation. Elles tournent dans le processus Node de l'application (instrumentation.ts), à intervalle régulier,
+ * Tâches planifiées du serveur : envoi de la file des courriels, purge des données arrivées au terme de leur
+ * conservation, clôture des semaines des challenges collectifs, rappels et alertes du poste de pilotage. Elles tournent dans le processus Node de l'application (instrumentation.ts), à intervalle régulier,
  * sans service externe. Plusieurs instances peuvent tourner ensemble : la file verrouille chaque message
  * (FOR UPDATE SKIP LOCKED) et les purges sont sans effet quand il n'y a rien à retirer.
  *
@@ -9,6 +9,7 @@
  */
 import { VALIDITE_BROUILLON_JOURS } from '@/lib/domain/avis-incident';
 import { CONSERVATION, limiteConservation } from '@/lib/domain/conservation';
+import { cloreSemainesEchues } from './contributions';
 import { stockageDe, type OptionsStockage } from './depots';
 import { traiterFileCourriels, type OptionsFile } from './file-courriels';
 import { FENETRE_MAX_MS } from './limitation';
@@ -99,19 +100,25 @@ export interface OptionsTaches extends OptionsFile {
   journal?: Pick<Console, 'info' | 'warn' | 'error'>;
 }
 
-/** Un tour complet : file des courriels, purge, puis rappels et alertes du poste de pilotage. */
+/** Un tour complet. Chaque tâche est indépendante : l'échec de l'une n'empêche pas les suivantes. */
 export async function tourDeTaches(options: OptionsTaches = {}): Promise<void> {
   const journal = options.journal ?? console;
-  try {
-    await traiterFileCourriels(options);
-    await purgerDonneesExpirees({ stockage: options.stockage });
-    await actualiserPilotage({ stockage: options.stockage });
-  } catch (erreur) {
-    // Le message d'une erreur de base peut citer des valeurs : seuls son nom et son code sont journalisés.
-    const { name, code } = (erreur ?? {}) as { name?: unknown; code?: unknown };
-    journal.error(
-      `[tâches] tour interrompu (${typeof name === 'string' ? name : 'erreur'}${typeof code === 'string' ? ` ${code}` : ''}) ; nouvel essai au prochain tour.`,
-    );
+  const commun = { stockage: options.stockage, maintenant: options.horloge?.() };
+  const taches: readonly [nom: string, action: () => Promise<unknown>][] = [
+    ['file des courriels', () => traiterFileCourriels(options)],
+    ['purge', () => purgerDonneesExpirees(commun)],
+    ['challenges collectifs', () => cloreSemainesEchues(commun)],
+    ['poste de pilotage', () => actualiserPilotage(commun)],
+  ];
+  for (const [nom, action] of taches) {
+    try {
+      await action();
+    } catch (erreur) {
+      // Le message d'une erreur de base peut citer des valeurs : seuls son nom et son code sont journalisés.
+      const { name, code } = (erreur ?? {}) as { name?: unknown; code?: unknown };
+      const nature = `${typeof name === 'string' ? name : 'erreur'}${typeof code === 'string' ? ` ${code}` : ''}`;
+      journal.error(`[tâches] ${nom} : échec (${nature}) ; nouvel essai au prochain tour.`);
+    }
   }
 }
 

@@ -23,7 +23,7 @@ import {
   suppressionsDuJournal,
 } from '@/lib/serveur/sauvegarde/suppressions';
 import { purgerDonneesExpirees } from '@/lib/serveur/taches';
-import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
+import { SAISIE_MAIN, insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
 const MAINTENANT = new Date('2026-12-13T15:00:00.000Z');
 
@@ -113,6 +113,7 @@ function sortie(id: string, auteurId: string): SortieStockee {
     auteurId,
     date: '2026-12-01',
     type: 'course',
+    ...SAISIE_MAIN,
     titre: `Sortie de test ${id}`,
     distanceM: 5000,
     dureeS: 1500,

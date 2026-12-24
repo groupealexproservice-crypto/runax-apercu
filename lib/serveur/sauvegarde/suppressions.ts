@@ -40,7 +40,7 @@ export async function suppressionsDuJournal(stockage: Stockage): Promise<Suppres
 }
 
 async function reappliquerUne(d: Depots, s: SuppressionCompte): Promise<void> {
-  await retirerCompte(d, s.compteId);
+  await retirerCompte(d, s.compteId, new Date(s.supprimeLe));
   await d.audit.inserer({
     id: s.evenementId,
     creeLe: s.supprimeLe,

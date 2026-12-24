@@ -40,6 +40,7 @@ import type { Locale } from '@/lib/i18n/locales';
 import { remplir } from '@/lib/i18n/remplir';
 import { textesModeration } from '@/lib/i18n/textes/moderation';
 import { noterEvenement } from './audit';
+import { masquerSortie } from './contributions';
 import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { ChampsDecision } from './depots/types';
@@ -404,8 +405,10 @@ export async function repondreContestation(
         await definirSocialMasque(d, decision.cibleType, decision.cibleId, false);
       }
     } else if (accepte) {
+      // Une sortie rétablie revient dans les challenges de son auteur : le compte se verrouille avant sa sortie.
+      if (decision.cibleType === 'sortie') await d.usagers.verrouiller(decision.auteurId, { sansCle: true });
       const s = await contenuPresent(d, decision);
-      if (s && decision.cibleType === 'sortie') await d.sorties.definirMasquee(s.id, false);
+      if (s && decision.cibleType === 'sortie') await masquerSortie(d, s, false, maintenant);
       if (s && decision.cibleType === 'commentaire')
         await d.sorties.definirCommentaireMasque(s.id, decision.cibleId, false);
     }

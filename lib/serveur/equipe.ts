@@ -15,15 +15,13 @@
 import { config } from '@/lib/config';
 import type { Vue } from '@/lib/domain/communaute';
 import { normaliserCourriel, normaliserPseudo } from '@/lib/domain/comptes';
-import { MARQUE } from '@/lib/ecosysteme/marque';
+import { exigerEquipe } from './acces-equipe';
 import { noterEvenement } from './audit';
 import { couperAbonnementStripe, retirerCompte, type OptionsSuppressionCompte } from './comptes';
 import { maintenantDe, stockageDe, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import { ligneSuppression } from './journal-suppressions';
 import type { UsagerStocke } from './modele';
-
-const MESSAGE_EQUIPE = `Accès réservé à l’équipe ${MARQUE}.`;
 
 /** Ce que l'équipe voit d'un compte avant de le supprimer : jamais son adresse ni son mot de passe. */
 export interface CompteTrouve {
@@ -42,11 +40,6 @@ export interface CompteTrouve {
 export interface OptionsEquipe extends OptionsSuppressionCompte {
   /** Adresses de l'équipe ; par défaut RUNAX_ADMIN_EMAILS. */
   administrateurs?: readonly string[];
-}
-
-function exigerEquipe(vue: Vue): string {
-  if (!vue.estAdmin || vue.usagerId === null) throw new ErreurMetier(MESSAGE_EQUIPE);
-  return vue.usagerId;
 }
 
 /** Même règle que les droits d'administration (lib/serveur/vue.ts) : adresse de l'équipe, et confirmée. */
@@ -122,7 +115,7 @@ export async function supprimerCompteParEquipe(
     if (normaliserPseudo(confirmationPseudo) !== usager.pseudoNormalise) {
       throw new ErreurMetier('Le pseudo retapé ne correspond pas à celui du compte : rien n’a été supprimé.');
     }
-    await retirerCompte(d, compteId);
+    await retirerCompte(d, compteId, maintenant);
     const trace = await noterEvenement(
       d,
       {
