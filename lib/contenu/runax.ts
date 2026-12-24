@@ -257,6 +257,12 @@ export const legal: ContenuPage[] = [
         ],
       },
       {
+        titre: 'Challenges collectifs',
+        paragraphes: [
+          `Un challenge collectif est proposé par l'équipe ${MARQUE}. Son règlement, daté et numéroté, est publié sur sa page et s'ajoute à ces conditions ; une nouvelle version ne vaut que pour les sorties à venir. Participer est gratuit, et chaque personne reste juge de son effort.`,
+        ],
+      },
+      {
         titre: 'Règles de la communauté',
         paragraphes: [
           'Les sorties partagées, les commentaires, les profils, les clubs, les challenges et les événements respectent ces règles. Une décision de retrait cite toujours l’une d’elles.',

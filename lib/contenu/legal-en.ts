@@ -145,6 +145,12 @@ export const legalEn: ContenuPage[] = [
         ],
       },
       {
+        titre: 'Group challenges',
+        paragraphes: [
+          `A group challenge is run by the ${MARQUE} team. Its rules, dated and numbered, are published on its page and add to these terms; a new version applies only to activities still to come. Taking part is free, and everyone remains the judge of their own effort.`,
+        ],
+      },
+      {
         titre: 'Community rules',
         paragraphes: [
           'Shared activities, comments, profiles, clubs, challenges and events follow these rules. A removal decision always cites one of them.',

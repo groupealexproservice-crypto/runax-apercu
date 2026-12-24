@@ -159,6 +159,39 @@ describe('brouillons juridiques', () => {
     }
   });
 
+  it('challenges collectifs : leur règlement s’ajoute aux conditions publiées, et aucune protection des mineurs ne tombe', () => {
+    const publiees = {
+      fr: legal.find((page) => page.href === '/legal/conditions'),
+      en: legalEn.find((page) => page.href === '/legal/conditions'),
+    };
+    const phrases = {
+      fr: [
+        "Un challenge collectif est proposé par l'équipe BENEX ATHLETIC.",
+        "Son règlement, daté et numéroté, est publié sur sa page et s'ajoute à ces conditions ; une nouvelle version ne vaut que pour les sorties à venir.",
+        'Participer est gratuit, et chaque personne reste juge de son effort.',
+      ],
+      en: [
+        'A group challenge is run by the BENEX ATHLETIC team.',
+        'Its rules, dated and numbered, are published on its page and add to these terms; a new version applies only to activities still to come.',
+        'Taking part is free, and everyone remains the judge of their own effort.',
+      ],
+    };
+    const mineurs = {
+      fr: 'un challenge collectif ne montre jamais qui participe, ne classe personne',
+      en: 'a group challenge never shows who takes part, ranks no one',
+    };
+    const lisible = (texte: string) => texte.replace(/\s+/g, ' ').replaceAll('’', "'");
+    for (const langue of LANGUES) {
+      const page = lisible(JSON.stringify(publiees[langue]?.sections));
+      const brouillon = lisible(lire(BROUILLONS.conditions[langue]));
+      for (const phrase of phrases[langue]) {
+        expect(page).toContain(phrase);
+        expect(brouillon).toContain(phrase);
+      }
+      expect(lisible(lire(BROUILLONS.mineurs[langue]))).toContain(mineurs[langue]);
+    }
+  });
+
   it('challenges collectifs : ce qui est gardé et ce qui se voit, au seuil du code, sur le site comme dans les brouillons', () => {
     const pages = {
       fr: legal.find((page) => page.href === '/legal/confidentialite'),

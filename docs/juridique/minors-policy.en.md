@@ -97,6 +97,8 @@ the most protective for everyone:
   neither photos nor videos;
 - any member can be blocked; every activity, comment, profile, club, challenge and event can be reported; moderation is
   done by people;
+- a group challenge never shows who takes part, ranks no one and asks no one for a distance: the page only gives a sum, from
+  5 participants;
 - no advertising, no audience measurement, no advertising profiling, no automatic recommendation. Load and recovery
   alerts are calculated automatically: they are guides, with no automated decision;
 - heart rate and recovery check-ins are only kept with an express consent for each; heart rate and the details of the
