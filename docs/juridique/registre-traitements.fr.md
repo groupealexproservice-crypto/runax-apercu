@@ -44,6 +44,7 @@
 | T20 | Clubs, challenges et événements                | Contrat                                             | Non                         |
 | T21 | Second facteur                                 | Contrat ; obligation de sécurité (art. 32)          | Non                         |
 | T22 | Profil de coureur et Académie                  | Contrat                                             | Non                         |
+| T23 | Challenges collectifs                          | Contrat                                             | Non                         |
 
 ## 3. Fiches
 
@@ -273,6 +274,18 @@
 | Destinataires | La personne seulement : le coach ne voit pas le profil                         |
 | Durée         | Tant que le compte existe                                                      |
 | Code          | `lib/domain/onboarding.ts`, `lib/domain/academie.ts`                           |
+
+### T23 — Challenges collectifs
+
+| Rubrique             | Contenu                                                                                                                                                                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Finalité             | Additionner les distances des personnes inscrites pour atteindre un objectif commun, et dire à chacune si sa semaine est validée                                                                                                                                                     |
+| Données              | Inscription et départ (dates, version et langue du règlement lu) ; pour chaque sortie de la période : distance comptée ou raison de l'exclusion ; semaines validées, figées à leur clôture. Les sorties privées comptent dans la somme, sans nom ni tracé ; celles de Strava, jamais |
+| Destinataires        | La personne, pour ses propres lignes. Public : des sommes seulement, à partir de 5 participants. Équipe : les mêmes sommes sans ce seuil, le nombre de départs et le nombre de sorties écartées par raison, sans aucun nom                                                           |
+| Limites              | Adresse confirmée pour s'inscrire ; 60 gestes par heure ; ni classement, ni lot, ni tirage                                                                                                                                                                                           |
+| Décision automatisée | Une sortie est comptée ou écartée par les règles publiées ; la raison est montrée à la personne, qui peut corriger sa sortie. Aucun effet hors du challenge                                                                                                                          |
+| Durée                | Tant que le compte existe. Au départ ou à la suppression du compte, les kilomètres des semaines ouvertes quittent le total ; ceux des semaines closes restent dans une somme qui ne désigne personne                                                                                 |
+| Code                 | `lib/domain/campagnes.ts`, `lib/domain/contributions.ts`, `lib/serveur/campagnes.ts`, `lib/serveur/contributions.ts` ; tests : `tests/partages/campagnes-serveur.ts`                                                                                                                 |
 
 ## 4. Traitements faits sur l'appareil, sans donnée reçue par BENEX ATHLETIC
 

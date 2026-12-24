@@ -130,7 +130,8 @@ version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.t
   par personne et par contenu, un accord actif par personne et par type (`consentements`, migration 0003), une décision
   de modération en vigueur par sortie ou par commentaire (`decisions_moderation`, migration 0004 ; un profil peut en
   porter plusieurs depuis la migration 0007). La migration 0019 étend les signalements et les décisions aux clubs, aux
-  challenges et aux événements ; la 0020 efface les bilans et les alertes de santé gardés sans accord. Les bornes
+  challenges et aux événements ; la 0020 efface les bilans et les alertes de santé gardés sans accord ; la 0021 ajoute
+  les challenges collectifs et les champs d'une sortie dont ils ont besoin (heure, fuseau, activité, terrain, source). Les bornes
   de conformité aussi : pays, âge minimal de 13 à 16 ans, fréquence cardiaque de 25 à 250 bpm, retrait après l'accord. `scripts/db-migrer.mjs` applique chaque migration une seule fois, dans une transaction,
   sous verrou consultatif, et refuse une migration modifiée après son application. Il ne sert qu'en local et dans
   l'intégration continue : aucune base hébergée n'existe.
@@ -160,6 +161,11 @@ version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.t
   signalement la suivent tous. Un classement ne lit que des distances partagées (`distancesPartagees`), jamais un
   journal. Un club se verrouille avant ses challenges et avant un compte, toujours dans cet ordre. Quand la personne qui
   le tient part, il passe au membre le plus ancien ; sans autre membre, il est supprimé.
+- **Challenges collectifs** (`lib/domain/campagnes.ts`, `lib/domain/contributions.ts`, `lib/serveur/campagnes.ts`,
+  `lib/serveur/contributions.ts`, `components/campagnes/`) : chaque sortie ajoutée, corrigée, masquée ou supprimée rejuge
+  les sorties de sa personne et recalcule le total dans la même transaction. Les pages ne lisent que des sommes, publiées
+  à partir de cinq participants. Leurs tables ont une description unique (`lib/serveur/depots/decrites.ts`). Référence :
+  `docs/challenges.md`.
 - **Suivi, alertes et messages** (`lib/serveur/suivi.ts`, `lib/serveur/pilotage.ts`, `lib/serveur/recuperation.ts`) : un
   bilan et une alerte de santé demandent l'accord « recuperation » à la version actuelle de son texte, vérifié dans la
   transaction qui écrit. Le coach ne lit que la durée du sommeil (`bilansPourCoach`). Un fil n'existe qu'une fois le
@@ -360,6 +366,10 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 | `moderation.ts`               | Règles de la communauté, décision motivée, délai de contestation                                   |
 | `conservation.ts`             | Durées de conservation : purge, politique et registre (C3)                                         |
 | `social.ts`                   | Clubs, challenges et événements : saisie validée, nom du site réservé, classement                  |
+| `campagnes.ts`                | Challenges collectifs : saisie, semaines, règlement versionné et ses phrases, contrôle à publier   |
+| `contributions.ts`            | Une sortie compte-t-elle, pour combien, dans quelle semaine, sinon pourquoi                        |
+| `doublons.ts`                 | Deux sources, une même sortie                                                                      |
+| `fuseaux.ts`                  | Jour d'un instant dans un fuseau, début d'un jour en UTC                                           |
 | `recuperation.ts`             | Bilan du jour, durée moyenne du sommeil, signaux tirés des bilans                                  |
 | `pilotage.ts`                 | Alertes de suivi, lesquelles touchent la santé, synthèse de la semaine, rappels                    |
 | `messages-coach.ts`           | Texte d'un message, son auteur, messages automatiques dans chaque langue                           |

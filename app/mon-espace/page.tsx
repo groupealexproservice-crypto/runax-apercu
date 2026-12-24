@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { CarteChallengeEspace } from '@/components/campagnes/CarteChallengeEspace';
 import { TexteMarkdown } from '@/components/contenu/TexteMarkdown';
 import { TexteDuPlan } from '@/components/entrainement/PlanAffiche';
 import { BandeauSemaine } from '@/components/espace/BandeauSemaine';
@@ -199,6 +200,8 @@ export default async function Page() {
               <Lien href="/mon-espace/pilotage">{t.volume.lien}</Lien>
             </p>
           </article>
+
+          <CarteChallengeEspace usagerId={usager.id} langue={langue} />
 
           <article className="seance-jour pile">
             <h2>{t.bilan.titre}</h2>

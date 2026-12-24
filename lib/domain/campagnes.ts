@@ -10,9 +10,9 @@ import { debutDuJour, estFuseau, jourDans, nomDuFuseau } from './fuseaux';
 import { estSport, estTerrain, libelleSport, libelleTerrain, type SportSortie, type TerrainSortie } from './sorties';
 import {
   ajouterJoursIso,
+  bornesSansRedite,
   echec,
   estDateIso,
-  formaterDateLongue,
   nettoyerTexte,
   reussi,
   type ErreurChamp,
@@ -203,8 +203,7 @@ export function phrasesDuReglement(regles: ReglesCampagne, periode: PeriodeCampa
   const delai = regles.delaiCorrectionJours;
   return [
     remplir(t.periode, {
-      debut: formaterDateLongue(periode.debut, langue),
-      fin: formaterDateLongue(periode.fin, langue),
+      ...bornesSansRedite(periode.debut, periode.fin, langue),
       lieu: nomDuFuseau(periode.fuseau),
     }),
     remplir(t.distance, { km: formaterKm(regles.distanceMinM, langue) }),
@@ -236,6 +235,91 @@ export function phrasesDuReglement(regles: ReglesCampagne, periode: PeriodeCampa
   ];
 }
 
+/** Règlement tel que l'équipe l'écrit : distances en kilomètres, à la française. */
+export interface SaisieReglement {
+  distanceMinKm: string;
+  sports: readonly string[];
+  terrains: readonly string[];
+  saisieManuelle: boolean;
+  depuis: string;
+  plafondJourKm: string;
+  delaiCorrectionJours: string;
+}
+
+const kilometresSaisis = (metres: number) => String(metres / 1000).replace('.', ',');
+
+export function saisieDuReglement(regles: ReglesCampagne): SaisieReglement {
+  return {
+    distanceMinKm: kilometresSaisis(regles.distanceMinM),
+    sports: regles.sports,
+    terrains: regles.terrains,
+    saisieManuelle: regles.saisieManuelle,
+    depuis: regles.depuis,
+    plafondJourKm: regles.plafondJourM === null ? '' : kilometresSaisis(regles.plafondJourM),
+    delaiCorrectionJours: String(regles.delaiCorrectionJours),
+  };
+}
+
+/** Relit un règlement écrit par l'équipe, avec un message par champ à corriger. */
+export function validerReglement(saisie: SaisieReglement): Resultat<ReglesCampagne> {
+  const erreurs: ErreurChamp[] = [];
+  const refuser = (champ: keyof SaisieReglement, message: string) => erreurs.push({ champ, message });
+
+  const distanceMinM = lireKilometres(saisie.distanceMinKm);
+  const distanceJuste = entierEntre(distanceMinM, 1, 100_000);
+  if (!distanceJuste) refuser('distanceMinKm', 'Écrivez une distance en kilomètres, jusqu’à 100.');
+  const sports = saisie.sports.filter(estSport);
+  if (sports.length === 0) refuser('sports', 'Choisissez au moins une activité.');
+  const terrains = saisie.terrains.filter(estTerrain);
+  if (terrains.length !== saisie.terrains.length) refuser('terrains', 'Choisissez des terrains de la liste.');
+  const { depuis } = saisie;
+  if (depuis !== 'inscription' && depuis !== 'debut') refuser('depuis', 'Choisissez à partir de quand compter.');
+  let plafondJourM: number | null = null;
+  if (saisie.plafondJourKm.trim() !== '') {
+    plafondJourM = lireKilometres(saisie.plafondJourKm);
+    if (!entierEntre(plafondJourM, distanceJuste ? distanceMinM : 1, 1_000_000)) {
+      refuser('plafondJourKm', 'Écrivez au moins la distance minimale, 1 000 km au plus, ou laissez vide.');
+    }
+  }
+  const delai = saisie.delaiCorrectionJours.trim();
+  if (!/^\d{1,2}$/.test(delai) || Number(delai) > 14) {
+    refuser('delaiCorrectionJours', 'Écrivez un nombre de jours, de 0 à 14.');
+  }
+
+  const regles = lireRegles({
+    distanceMinM,
+    sports,
+    terrains,
+    saisieManuelle: saisie.saisieManuelle,
+    depuis,
+    plafondJourM,
+    delaiCorrectionJours: Number(delai),
+  });
+  return erreurs.length > 0 || regles === null ? echec(erreurs) : reussi(regles);
+}
+
+/** Titre, accroche et description d'un challenge, dans la langue de la page. */
+export function textesDuChallenge(
+  c: { titreFr: string; titreEn: string; accrocheFr: string; accrocheEn: string } & Partial<
+    Record<'descriptionFr' | 'descriptionEn', string>
+  >,
+  langue: Locale,
+): { titre: string; accroche: string; description: string } {
+  return langue === 'en'
+    ? { titre: c.titreEn, accroche: c.accrocheEn, description: c.descriptionEn ?? '' }
+    : { titre: c.titreFr, accroche: c.accrocheFr, description: c.descriptionFr ?? '' };
+}
+
+/** Part de l'objectif atteinte, de 0 à 1 : la piste s'arrête à la ligne d'arrivée. Null sans objectif. */
+export function partAtteinte(metres: number, objectifM: number | null): number | null {
+  return objectifM === null ? null : Math.min(1, metres / objectifM);
+}
+
+/** Bornes de la piste, en mètres : le départ, chaque quart, l'arrivée. */
+export function bornesDeLaPiste(objectifM: number): number[] {
+  return [0, 1, 2, 3, 4].map((quart) => (objectifM * quart) / 4);
+}
+
 /** Ce que l'équipe écrit dans le formulaire d'un challenge collectif. */
 export interface SaisieCampagne {
   slug: string;
@@ -249,6 +333,23 @@ export interface SaisieCampagne {
   fin: string;
   fuseau: string;
   objectifKm: string;
+}
+
+/** Un challenge gardé, tel que son formulaire le montre. */
+export function saisieDeCampagne({ objectifM, ...c }: CampagneValidee): SaisieCampagne {
+  return {
+    slug: c.slug,
+    titreFr: c.titreFr,
+    titreEn: c.titreEn,
+    accrocheFr: c.accrocheFr,
+    accrocheEn: c.accrocheEn,
+    descriptionFr: c.descriptionFr,
+    descriptionEn: c.descriptionEn,
+    debut: c.debut,
+    fin: c.fin,
+    fuseau: c.fuseau,
+    objectifKm: objectifM === null ? '' : kilometresSaisis(objectifM),
+  };
 }
 
 export interface CampagneValidee {

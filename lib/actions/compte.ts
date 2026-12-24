@@ -76,7 +76,7 @@ export async function inscrire(_etat: EtatForm, formData: FormData): Promise<Eta
     if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue), valeurs };
     throw erreur;
   }
-  redirect(await adresseDansLaLangue('/mon-espace'));
+  redirect(await adresseDansLaLangue(suiteSure(texteDe(formData, 'suite'))));
 }
 
 export async function seConnecter(_etat: EtatForm, formData: FormData): Promise<EtatForm> {

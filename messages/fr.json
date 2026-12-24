@@ -54,6 +54,7 @@
       "plan": "Créer un plan (exemple)",
       "tools": "Outils",
       "import": "Importer une sortie",
+      "challenges": "Challenges collectifs",
       "coach": "Athlète et coach",
       "montreal": "Sortie gratuite à Montréal",
       "faq": "Questions fréquentes",
@@ -620,6 +621,9 @@
   },
   "campaigns": {
     "notFound": "Ce challenge n’est pas disponible.",
-    "over": "Ce challenge est terminé : les inscriptions sont closes."
+    "over": "Ce challenge est terminé : les inscriptions sont closes.",
+    "joined": "C’est fait : vous participez au challenge.",
+    "already": "Vous participez déjà à ce challenge.",
+    "left": "C’est fait : vous ne participez plus au challenge."
   }
 }

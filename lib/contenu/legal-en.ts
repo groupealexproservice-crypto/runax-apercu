@@ -1,3 +1,4 @@
+import { SEUIL_PUBLIC } from '@/lib/domain/campagnes';
 import { config } from '@/lib/config';
 import { lignesConservation } from '@/lib/domain/conservation';
 import { REGLES_COMMUNAUTE, REGLES_COMMUNAUTE_EN } from '@/lib/domain/moderation';
@@ -55,6 +56,7 @@ export const legalEn: ContenuPage[] = [
           'Training load: the weekly load, alerts (rising load, repeated high effort, no session in 7 days) and reminders, if you ask for them, are calculated automatically from the sessions you log. They are guides, not medical advice; no decision is made without a person.',
           'Runner profile: your discipline, goal, level and availability are used to suggest Academy modules. This profile stays private: your coach does not see it.',
           'Clubs, challenges and events: what you create (name, description, dates, place), your memberships and sign-ups. A confirmed email address is needed to create one. Rankings count only shared activities, never activities imported from Strava.',
+          'Group challenges, run by the team: the date you joined or left, the version and the language of the rules you read, then, for each activity in the period, whether it counts and why. A confirmed email address is needed to take part; you can leave at any time. Activities imported from Strava never count.',
           'Second factor, if you turn it on: your authenticator app secret, kept on the server, and your backup codes, kept as a hash. They are never shown to the team.',
         ],
       },
@@ -75,6 +77,7 @@ export const legalEn: ContenuPage[] = [
           `The ${MARQUE} team views a private activity only when it is the subject of an open report. A reported activity or comment may be hidden by the team. On a reported profile, the team may replace the username with a neutral username or remove the profile description; the rest of the profile and the activities do not change.`,
           "When content is hidden or a measure is taken on a profile, the person concerned reads the rule applied and the team's explanation in My space › Moderation, and can appeal. The person who reported is never named to the person concerned, and sees only the outcome of the report, without the explanation addressed to the person concerned.",
           'You can block a member: they no longer see your activities, your comments or your profile, and vice versa.',
+          `The total of a group challenge adds up distances, including those of your private activities, without names or routes. The sums are published only from ${SEUIL_PUBLIC} participants. No page shows who takes part, and the team sees only numbers.`,
           `The drawing of the route is visible to you, and to your coach while coaching is active. The ${MARQUE} team can open it only for a shared or reported activity, and each viewing is recorded in its log. It is never shown to members.`,
           'A coach who follows you sees your username, their programmes, your logged sessions (title, date, distance, duration, pace, elevation, effort), your saved plans, your training alerts (rising load, repeated high effort, no session in 7 days), your messages and the route drawing; your average sleep duration and your health alerts only with the “recovery” consent. They see neither your email, heart rate, notes, check-in details, runner profile nor your activities imported from Strava. What they will see is shown to you before you accept the coaching.',
           `The ${MARQUE} team can read or write in an athlete–coach thread when needed; each read and each write is recorded in its log, and its messages show as coming from the team.`,
@@ -84,8 +87,8 @@ export const legalEn: ContenuPage[] = [
       {
         titre: 'Export and deletion',
         paragraphes: [
-          'From My space, you can download your data as a JSON file, including the history of your consents, the stored heart rate, your recovery check-ins, your messages, the clubs, challenges and events you created or joined, your reports with their outcome, and the moderation decisions concerning your content or your profile, with the removed username and profile description while they are kept. The export contains neither your password nor the hash of your sessions, nor the names of the people who reported your content.',
-          'You can edit your profile and your activities at any time. Deleting your account removes your sessions, your activities, their comments and kudos, your check-ins, your alerts, your messages with a coach, the challenges and events you created, your blocks, your own reports, the moderation decisions concerning your content or your profile, the history of your consents, and pending links and emails. A club you are responsible for passes to its longest-standing member; with no other member, it is deleted.',
+          'From My space, you can download your data as a JSON file, including the history of your consents, the stored heart rate, your recovery check-ins, your messages, the clubs, challenges and events you created or joined, your part in group challenges, your reports with their outcome, and the moderation decisions concerning your content or your profile, with the removed username and profile description while they are kept. The export contains neither your password nor the hash of your sessions, nor the names of the people who reported your content.',
+          'You can edit your profile and your activities at any time. Deleting your account removes your sessions, your activities, their comments and kudos, your check-ins, your alerts, your messages with a coach, the challenges and events you created, your blocks, your own reports, the moderation decisions concerning your content or your profile, the history of your consents, and pending links and emails. A club you are responsible for passes to its longest-standing member; with no other member, it is deleted. In a group challenge, your kilometres from weeks still open leave the total; those of closed weeks stay in a sum that points to no one.',
         ],
       },
       {

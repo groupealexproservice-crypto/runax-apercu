@@ -1,0 +1,232 @@
+/**
+ * Données de démonstration : des comptes en example.test, leurs sorties et des challenges collectifs étiquetés
+ * « Démonstration » sur chaque page. Les sorties passent par les mêmes fonctions que celles d'un membre : les totaux, les
+ * semaines closes et les raisons affichées sont calculés, pas écrits. Les dates suivent le jour du chargement.
+ *
+ * Un stockage qui contient déjà un compte est refusé : la démonstration ne se mêle jamais à de vraies personnes.
+ */
+import { randomBytes, randomUUID } from 'node:crypto';
+import { REGLES_PAR_DEFAUT, type SaisieCampagne } from '@/lib/domain/campagnes';
+import { POLITIQUE_VERSION } from '@/lib/domain/comptes';
+import { debutDuJour, jourDans } from '@/lib/domain/fuseaux';
+import type { SportSortie } from '@/lib/domain/sorties';
+import { ajouterJoursIso } from '@/lib/domain/validation';
+import { creerCampagne, definirRegles, publierCampagne, rejoindreCampagne } from '@/lib/serveur/campagnes';
+import { cloreSemainesEchues } from '@/lib/serveur/contributions';
+import { maintenantDe, stockageDe, type OptionsStockage } from '@/lib/serveur/depots';
+import { creerSortie } from '@/lib/serveur/journal';
+import type { UsagerStocke } from '@/lib/serveur/modele';
+import { hacherMotDePasse } from '@/lib/serveur/mots-de-passe';
+
+const FUSEAU = 'America/Montreal';
+const HEURE = 60 * 60 * 1000;
+
+/** Le premier prénom sert d'exemple : ses sorties montrent aussi ce qui ne compte pas. */
+const MEMBRES = ['ana', 'bo', 'cam', 'dan', 'eli', 'flo', 'gil', 'hana'] as const;
+const EQUIPE = 'equipe';
+
+type Textes = Omit<SaisieCampagne, 'debut' | 'fin' | 'fuseau'>;
+
+const EN_COURS: Textes = {
+  slug: 'six-semaines-ensemble',
+  titreFr: 'Six semaines ensemble',
+  titreEn: 'Six weeks together',
+  accrocheFr: 'Un même total à atteindre en six semaines, une sortie à la fois.',
+  accrocheEn: 'One shared total to reach in six weeks, one run at a time.',
+  descriptionFr:
+    'Chaque sortie d’au moins un kilomètre s’ajoute au total du groupe.\n\nCourez à votre allure : une seule sortie valide votre semaine, et les jours de repos font partie de l’entraînement.',
+  descriptionEn:
+    'Every run of at least one kilometre adds to the group’s total.\n\nRun at your own pace: a single run completes your week, and rest days are part of training.',
+  objectifKm: '400',
+};
+const A_VENIR: Textes = {
+  slug: 'reprise-en-douceur',
+  titreFr: 'Reprise en douceur',
+  titreEn: 'Easing back in',
+  accrocheFr: 'Quatre semaines pour reprendre l’habitude de courir, sans pression.',
+  accrocheEn: 'Four weeks to get back into the habit of running, without pressure.',
+  descriptionFr: 'Une sortie par semaine suffit pour participer. Marchez quand il le faut, et reposez-vous.',
+  descriptionEn: 'One run a week is enough to take part. Walk when you need to, and rest.',
+  objectifKm: '2000',
+};
+const TERMINE: Textes = {
+  slug: 'premier-relais',
+  titreFr: 'Premier relais',
+  titreEn: 'First relay',
+  accrocheFr: 'Quatre semaines pour se passer le relais jusqu’à 200 km.',
+  accrocheEn: 'Four weeks of passing the baton, up to 200 km.',
+  descriptionFr: 'Les sorties de chacun se sont ajoutées, semaine après semaine.',
+  descriptionEn: 'Everyone’s runs added up, week after week.',
+  objectifKm: '200',
+};
+const BROUILLON: Textes = {
+  ...A_VENIR,
+  slug: 'brouillon-de-demonstration',
+  titreFr: 'Brouillon de démonstration',
+  titreEn: '',
+  accrocheEn: '',
+  descriptionEn: '',
+  objectifKm: '',
+};
+
+interface Course {
+  membre: number;
+  jour: string;
+  km: number;
+  secondesParKm: number;
+  sport?: SportSortie;
+  origine?: 'saisie' | 'fichier';
+}
+
+/** Deux sorties par semaine et par personne, de 4 à 9 km, jamais le même jour pour tous. */
+function semainesOrdinaires(debut: string, semaines: number, membres: readonly number[]): Course[] {
+  return Array.from({ length: semaines }, (_, semaine) =>
+    membres.flatMap((membre) =>
+      [membre % 3, 3 + (membre % 4)].map((jour, rang) => ({
+        membre,
+        jour: ajouterJoursIso(debut, 7 * semaine + jour),
+        km: 4 + ((membre + 2 * semaine + 3 * rang) % 6),
+        secondesParKm: 330 + 12 * ((membre + rang) % 7),
+        origine: membre % 2 === 0 ? ('fichier' as const) : ('saisie' as const),
+      })),
+    ),
+  ).flat();
+}
+
+export interface Demonstration {
+  /** Adresses des comptes, la première est celle de l'exemple, la dernière celle de l'équipe. */
+  comptes: string[];
+  /** Mot de passe commun, tiré au hasard à chaque chargement. */
+  motDePasse: string;
+  adresses: string[];
+}
+
+export async function chargerDemonstration(options?: OptionsStockage): Promise<Demonstration> {
+  const stockage = stockageDe(options);
+  const maintenant = maintenantDe(options);
+  if ((await stockage.lire((d) => d.usagers.compter())) > 0) {
+    throw new Error('Ce stockage contient déjà des comptes : la démonstration demande un stockage vide.');
+  }
+
+  const aujourdhui = jourDans(maintenant, FUSEAU);
+  const lundi = ajouterJoursIso(aujourdhui, -((new Date(`${aujourdhui}T00:00:00Z`).getUTCDay() + 6) % 7));
+  /** Un jour du challenge, à une heure de Montréal. */
+  const instant = (jour: string, heure: number) => new Date(Date.parse(debutDuJour(jour, FUSEAU)) + heure * HEURE);
+
+  const motDePasse = randomBytes(15).toString('base64url');
+  const hache = await hacherMotDePasse(motDePasse);
+  const creeLe = instant(ajouterJoursIso(lundi, -60), 9).toISOString();
+  const comptes = [...MEMBRES, EQUIPE].map((prenom): UsagerStocke => ({
+    id: randomUUID(),
+    pseudo: `demo-${prenom}`,
+    pseudoNormalise: `demo-${prenom}`,
+    prenom: '',
+    courriel: `demo-${prenom}@example.test`,
+    motDePasse: hache,
+    profilPublic: false,
+    biographie: 'Compte de démonstration.',
+    creeLe,
+    politiqueVersion: POLITIQUE_VERSION,
+    consentementLe: creeLe,
+    courrielVerifieLe: creeLe,
+    langue: 'fr',
+    pays: 'CA-QC',
+    ageMinimum: 14,
+    courrielEnAttente: null,
+    courrielEnAttenteLe: null,
+    secondFacteurSecret: null,
+    secondFacteurCodes: null,
+    secondFacteurActiveLe: null,
+    secondFacteurDernierPas: null,
+  }));
+  await stockage.transaction(async (d) => {
+    for (const compte of comptes) await d.usagers.inserer(compte);
+  });
+  const idDe = (rang: number) => comptes[rang]?.id ?? '';
+  const equipe = { usagerId: idDe(MEMBRES.length), estAdmin: true };
+
+  async function creer(textes: Textes, debut: string, jours: number, publier = true): Promise<string> {
+    const le = { stockage, maintenant: instant(ajouterJoursIso(debut < lundi ? debut : lundi, -3), 9) };
+    const saisie = { ...textes, debut, fin: ajouterJoursIso(debut, jours - 1), fuseau: FUSEAU };
+    const id = await creerCampagne(equipe, saisie, le);
+    await stockage.transaction((d) => d.campagnes.modifier({ id }, { demonstration: true }));
+    if (publier) await publierCampagne(equipe, id, le);
+    return id;
+  }
+
+  async function courir({ membre, jour, km, secondesParKm, sport = 'course', origine = 'saisie' }: Course) {
+    if (jour > aujourdhui) return;
+    const fait = instant(jour, 18);
+    const depart = instant(jour, 17).toISOString();
+    await creerSortie(
+      idDe(membre),
+      {
+        date: jour,
+        type: 'facile',
+        sport,
+        terrain: null,
+        titre: sport === 'marche' ? 'Marche de démonstration' : 'Sortie de démonstration',
+        distanceM: Math.round(km * 1000),
+        dureeS: Math.round(km * secondesParKm),
+        deniveleM: null,
+        notes: '',
+        ressenti: '',
+        rpe: null,
+      },
+      origine,
+      {
+        stockage,
+        // Une sortie du jour s'enregistre au plus tard maintenant.
+        maintenant: fait < maintenant ? fait : maintenant,
+        ...(origine === 'fichier' ? { depart: { debutLe: depart, fuseau: FUSEAU } } : {}),
+      },
+    );
+  }
+
+  const debutTermine = ajouterJoursIso(lundi, -49);
+  const debutEnCours = ajouterJoursIso(lundi, -14);
+  const termine = await creer(TERMINE, debutTermine, 28);
+  const enCours = await creer(EN_COURS, debutEnCours, 42);
+  await creer(A_VENIR, ajouterJoursIso(lundi, 14), 28);
+  await creer(BROUILLON, ajouterJoursIso(lundi, 28), 28, false);
+
+  await definirRegles(
+    equipe,
+    enCours,
+    { ...REGLES_PAR_DEFAUT, plafondJourM: 30_000 },
+    {
+      effetLe: ajouterJoursIso(debutEnCours, 7),
+      resumeFr: 'Au plus 30 km par jour et par personne entrent dans le total.',
+      resumeEn: 'At most 30 km per day and per person go into the total.',
+    },
+    { stockage, maintenant: instant(ajouterJoursIso(debutEnCours, 4), 9) },
+  );
+
+  const tous = MEMBRES.map((_, rang) => rang);
+  for (const membre of tous) {
+    await rejoindreCampagne(idDe(membre), termine, 'fr', { stockage, maintenant: instant(debutTermine, 8) });
+    await rejoindreCampagne(idDe(membre), enCours, 'fr', { stockage, maintenant: instant(debutEnCours, 8) });
+  }
+
+  const autres = tous.slice(1);
+  const jour = (rang: number) => ajouterJoursIso(debutEnCours, rang);
+  const courses: Course[] = [
+    ...semainesOrdinaires(debutTermine, 4, tous),
+    ...semainesOrdinaires(debutEnCours, 3, autres),
+    // L'exemple : deux semaines validées, trois sorties écartées, la semaine en cours encore à valider.
+    { membre: 0, jour: jour(1), km: 7.4, secondesParKm: 352, origine: 'fichier' },
+    { membre: 0, jour: jour(1), km: 7.4, secondesParKm: 352 },
+    { membre: 0, jour: jour(3), km: 3.2, secondesParKm: 690, sport: 'marche', origine: 'fichier' },
+    { membre: 0, jour: jour(5), km: 5.1, secondesParKm: 361, origine: 'fichier' },
+    { membre: 0, jour: jour(8), km: 0.8, secondesParKm: 380 },
+    { membre: 0, jour: jour(10), km: 6, secondesParKm: 347, origine: 'fichier' },
+  ];
+  for (const course of courses.sort((a, b) => a.jour.localeCompare(b.jour))) await courir(course);
+  await cloreSemainesEchues({ stockage, maintenant });
+
+  return {
+    comptes: comptes.map((compte) => compte.courriel),
+    motDePasse,
+    adresses: [EN_COURS, A_VENIR, TERMINE].map(({ slug }) => `/challenges/${slug}`),
+  };
+}

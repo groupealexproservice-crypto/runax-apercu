@@ -3079,3 +3079,43 @@ Référence du module : `docs/challenges.md`. Cette partie dit comment il est co
   l'heure du fichier.
 - **Doublons** : une seule règle (`lib/domain/doublons.ts`) pour l'import, les challenges et le bilan. Avec les deux
   heures de départ, ce sont elles qui décident ; sinon, le même jour, à 50 m et 60 s près.
+
+## Pages des challenges collectifs (24 décembre 2026)
+
+### Un seul bouton, et jamais un bouton qui échoue
+
+- **Choix** : la page propose le geste possible à ce moment : créer un compte, accepter la politique, confirmer son
+  adresse, rejoindre, ou ajouter une sortie. Après l'inscription, la personne revient à la page d'où elle venait
+  (`?suite=`, adresses internes seulement).
+- **Raison** : une personne qui crée un compte pour un challenge ne doit pas le chercher ensuite.
+
+### Des nombres, à partir de cinq participants
+
+- **Choix** : sous cinq participants, la page dit pourquoi le total ne s'affiche pas. L'équipe voit les sommes sans ce
+  seuil, le nombre de départs et les sorties écartées par raison. Personne, équipe comprise, ne voit une liste.
+- **Où c'est écrit** : politique de confidentialité, conditions, registre (T23) et EFVP ; un test compare le seuil publié
+  à celui du code (`SEUIL_PUBLIC`).
+
+### Le règlement se lit, il ne s'invente pas
+
+- **Choix** : l'équipe règle des paramètres ; les phrases du règlement, sa version anglaise et la réponse « Pourquoi une
+  sortie ne compte-t-elle pas ? » en sont tirées. Une version n'est jamais récrite : la suivante dit ce qui change.
+
+### Publier ou archiver rouvre la fiche
+
+- **Choix** : après un geste qui change l'état du challenge, la fiche de l'équipe se rouvre avec un avis en haut. Clore
+  une semaine ou vérifier le total répond sur place.
+- **Raison** : le bouton utilisé disparaît avec l'ancien état, et sa réponse avec lui.
+
+### Une image de partage sans chiffre
+
+- **Choix** : l'image montrée dans une messagerie porte le titre, l'accroche et les dates, dans la langue de la page. Le
+  serveur la dessine avec les polices et les couleurs du site (`lib/serveur/image-partage.tsx`), sans rien demander à
+  l'extérieur ; un caractère absent de la police est retiré.
+- **Raison** : elle reste des semaines dans une conversation, et un total y serait vite faux.
+
+### Une politique, une date
+
+- **Choix** : la version `2026-12-24` de la politique couvre aussi les challenges collectifs. Cette version n'a jamais
+  été mise en ligne : aucune personne réelle ne l'a acceptée avant ce changement.
+- **Si c'était faux** : les comptes d'essai d'un aperçu ne reverraient pas la demande d'accord.

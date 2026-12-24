@@ -4,6 +4,7 @@ import { FormulaireInscription } from '@/components/compte/FormulaireInscription
 import { Lien } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
+import { suiteSure, versAvecSuite } from '@/lib/domain/comptes';
 import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
 import { paysProposes } from '@/lib/serveur/ages';
@@ -19,8 +20,11 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function Page() {
-  if (await usagerConnecte()) redirect(await adresseDansLaLangue('/mon-espace'));
+/** `suite` : page interne d'où vient la personne (un challenge à rejoindre), rouverte une fois le compte créé. */
+export default async function Page({ searchParams }: { searchParams: Promise<{ suite?: string | string[] }> }) {
+  const { suite } = await searchParams;
+  const destination = suiteSure(typeof suite === 'string' ? suite : '');
+  if (await usagerConnecte()) redirect(await adresseDansLaLangue(destination));
   const langue = await langueDeLaRequete();
   const t = getT(langue);
   return (
@@ -37,10 +41,10 @@ export default async function Page() {
       />
       <section className="sec">
         <div className="wrap--narrow pile">
-          <FormulaireInscription pays={paysProposes(langue)} />
+          <FormulaireInscription pays={paysProposes(langue)} suite={destination} />
           <p className="small">
             {texteRiche(t('account.signUp.alreadyMember'), {
-              signIn: (texte) => <Lien href="/compte/connexion">{texte}</Lien>,
+              signIn: (texte) => <Lien href={versAvecSuite('/compte/connexion', destination)}>{texte}</Lien>,
             })}
           </p>
           <p className="fine">

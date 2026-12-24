@@ -109,6 +109,9 @@ No payment is requested today, and no card is stored.
   consent.
 - A club, a challenge or an event is created by a member, not by BENEX ATHLETIC. The person who proposes an event is
   responsible for its place, its running, its safety and the permits it needs. No entry fee is collected on the site.
+- A group challenge is run by the BENEX ATHLETIC team. Its rules, dated and numbered, are published on its page and add to
+  these terms; a new version applies only to activities still to come. Taking part is free, and everyone remains the
+  judge of their own effort.
 - When the person who runs a club leaves it or deletes their account, the club passes to the longest-standing member; with
   no other member, it is deleted. Challenges and events go with the account of the person who created them.
 

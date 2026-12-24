@@ -38,6 +38,10 @@ vi.mock('next/navigation', async (importOriginal) => ({
   },
 }));
 
+// Challenges collectifs publiés, dont une démonstration.
+const campagnes = vi.hoisted(() => ({ liste: [] as { slug: string; demonstration: boolean }[] }));
+vi.mock('@/lib/serveur/campagnes', () => ({ catalogueCampagnes: async () => campagnes.liste }));
+
 const { langueDeLaRequete, adresseDansLaLangue } = await import('@/lib/i18n/serveur');
 const { default: sitemap } = await import('@/app/sitemap');
 const { default: robots } = await import('@/app/robots');
@@ -52,6 +56,7 @@ beforeEach(() => {
   etat.entetes.clear();
   etat.config.langues = ['fr'];
   etat.config.indexable = true;
+  campagnes.liste = [];
 });
 
 describe('langue de la requête', () => {
@@ -134,8 +139,8 @@ describe('langue de la requête', () => {
 });
 
 describe('plan du site et robots.txt', () => {
-  it('français seul : aucune adresse anglaise, aucune version liée', () => {
-    const entrees = sitemap();
+  it('français seul : aucune adresse anglaise, aucune version liée', async () => {
+    const entrees = await sitemap();
     // « /entrainement » commence aussi par « /en » : seul le préfixe entier compte.
     expect(entrees.some((e) => e.url === `${URL_SITE}/en` || e.url.startsWith(`${URL_SITE}/en/`))).toBe(false);
     expect(entrees.every((e) => e.alternates === undefined)).toBe(true);
@@ -143,9 +148,9 @@ describe('plan du site et robots.txt', () => {
     expect(robots().rules).toEqual([{ userAgent: '*', allow: '/', disallow: [...CHEMINS_HORS_INDEX] }]);
   });
 
-  it('anglais publié : la page traduite figure dans les deux langues, liées entre elles', () => {
+  it('anglais publié : la page traduite figure dans les deux langues, liées entre elles', async () => {
     etat.config.langues = ['fr', 'en'];
-    const entrees = sitemap();
+    const entrees = await sitemap();
     const versions = { languages: { 'fr-CA': `${URL_SITE}/`, 'en-CA': `${URL_SITE}/en` } };
     expect(entrees.find((e) => e.url === `${URL_SITE}/`)?.alternates).toEqual(versions);
     expect(entrees.find((e) => e.url === `${URL_SITE}/en`)?.alternates).toEqual(versions);
@@ -207,6 +212,7 @@ describe('plan du site et robots.txt', () => {
       '/sante/renforcement',
       '/communaute',
       '/communaute/sortie-montreal',
+      '/challenges',
       '/espaces',
       '/espaces/athlete',
       '/espaces/pro',
@@ -232,7 +238,7 @@ describe('plan du site et robots.txt', () => {
     expect(entrees.find((e) => e.url === `${URL_SITE}/athlete-et-coach`)?.alternates).toBeUndefined();
     expect(entrees.some((e) => e.url === `${URL_SITE}/en/athlete-et-coach`)).toBe(false);
     etat.config.langues = ['fr'];
-    expect(entrees.length).toBe(sitemap().length + traduitesIndexables.length);
+    expect(entrees.length).toBe((await sitemap()).length + traduitesIndexables.length);
     etat.config.langues = ['fr', 'en'];
     const regle = robots().rules;
     const interdits = Array.isArray(regle) ? regle[0]?.disallow : regle.disallow;
@@ -243,10 +249,31 @@ describe('plan du site et robots.txt', () => {
     expect(interdits).toContain('/en/mon-espace');
   });
 
-  it('rien n’est ouvert à l’indexation tant que l’aperçu n’est pas validé', () => {
+  it('un challenge collectif publié y entre avec ses deux langues ; une démonstration, jamais', async () => {
+    etat.config.langues = ['fr', 'en'];
+    campagnes.liste = [
+      { slug: 'decembre-ensemble', demonstration: false },
+      { slug: 'essai', demonstration: true },
+    ];
+    const entrees = await sitemap();
+    const versions = {
+      languages: {
+        'fr-CA': `${URL_SITE}/challenges/decembre-ensemble`,
+        'en-CA': `${URL_SITE}/en/challenges/decembre-ensemble`,
+      },
+    };
+    for (const adresse of Object.values(versions.languages)) {
+      expect(entrees.find((e) => e.url === adresse)?.alternates).toEqual(versions);
+    }
+    expect(entrees.some((e) => e.url.includes('essai'))).toBe(false);
+    expect(estHorsIndex('/challenges/decembre-ensemble')).toBe(false);
+  });
+
+  it('rien n’est ouvert à l’indexation tant que l’aperçu n’est pas validé', async () => {
     etat.config.langues = ['fr', 'en'];
     etat.config.indexable = false;
-    expect(sitemap()).toEqual([]);
+    campagnes.liste = [{ slug: 'decembre-ensemble', demonstration: false }];
+    expect(await sitemap()).toEqual([]);
     expect(robots().rules).toEqual([{ userAgent: '*', disallow: '/' }]);
   });
 });

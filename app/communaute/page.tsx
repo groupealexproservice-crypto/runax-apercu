@@ -70,6 +70,9 @@ export default async function Page({
               <Lien className="btn btn--ghost" href="/communaute/clubs">
                 {t.membre.clubs}
               </Lien>
+              <Lien className="btn btn--ghost" href="/challenges">
+                {t.membre.collectifs}
+              </Lien>
               <Lien className="btn btn--ghost" href="/communaute/challenges">
                 {t.membre.challenges}
               </Lien>
@@ -136,6 +139,18 @@ export default async function Page({
           ) : null}
         </div>
       </section>
+
+      {usager ? null : (
+        <section className="sec sec--tight" aria-labelledby="collectifs-titre">
+          <div className="wrap pile">
+            <h2 id="collectifs-titre">{t.collectifs.titre}</h2>
+            <p>{t.collectifs.texte}</p>
+            <p>
+              <Lien href="/challenges">{t.collectifs.lien}</Lien>
+            </p>
+          </div>
+        </section>
+      )}
 
       <section className="sec sec--tight" aria-labelledby="regles-titre">
         <div className="wrap pile">

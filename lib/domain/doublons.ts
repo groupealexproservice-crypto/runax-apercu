@@ -29,8 +29,7 @@ export function sontLaMemeSortie(a: SortieComparable, b: SortieComparable): bool
   if (empreinte !== null && estEmpreinteFichier(empreinte) && empreinte === b.empreinteFichier) return true;
   if (a.debutLe && b.debutLe) {
     const [debutA, debutB] = [Date.parse(a.debutLe), Date.parse(b.debutLe)];
-    const commun =
-      Math.min(debutA + a.dureeS * 1000, debutB + b.dureeS * 1000) - Math.max(debutA, debutB);
+    const commun = Math.min(debutA + a.dureeS * 1000, debutB + b.dureeS * 1000) - Math.max(debutA, debutB);
     return commun > (Math.min(a.dureeS, b.dureeS) * 1000) / 2;
   }
   return (

@@ -55,6 +55,8 @@ interface TextesSocial {
   challenges: {
     metaTitre: string;
     titre: string;
+    /** Balise « <lien> » : /challenges. */
+    collectifs: string;
     lead: string;
     aucun: string;
     creer: string;
@@ -131,8 +133,9 @@ export const textesSocial = textesParLangue<TextesSocial>({
         'La suppression est définitive : les membres, les challenges du club et leurs inscriptions partent avec.',
     },
     challenges: {
-      metaTitre: 'Challenges',
-      titre: 'Challenges',
+      metaTitre: 'Challenges entre membres',
+      titre: 'Challenges entre membres',
+      collectifs: 'L’équipe propose aussi <lien>les challenges collectifs</lien> : un total commun, sans classement.',
       lead: 'Le classement d’un challenge ne compte que les sorties partagées, datées dans la période.',
       aucun: 'Aucun challenge pour l’instant.',
       creer: 'Créer un challenge',
@@ -202,8 +205,9 @@ export const textesSocial = textesParLangue<TextesSocial>({
       supprimerAvertissement: 'Deleting is final: the members, the club’s challenges and their sign-ups go with it.',
     },
     challenges: {
-      metaTitre: 'Challenges',
-      titre: 'Challenges',
+      metaTitre: 'Member challenges',
+      titre: 'Member challenges',
+      collectifs: 'The team also runs <lien>group challenges</lien>: a shared total, with no ranking.',
       lead: 'A challenge’s ranking only counts shared runs dated within the period.',
       aucun: 'No challenge yet.',
       creer: 'Create a challenge',

@@ -24,16 +24,18 @@
 
 ## Étape 1 : socle
 
-- [ ] Tables décrites : `lib/serveur/depots/decrites.ts` (registre), `decrites-json.ts`, `decrites-postgres.ts` ; `DepotTable<T>` = `inserer`, `insererSiNouveau`, `enregistrer`, `parCle`, `liste`, `modifier`, `supprimer`, `compter`, `sommer`, `distincts`. Suite commune `tests/partages/tables-decrites.ts`.
-- [ ] Migration `0021_challenges_collectifs.sql` : champs des sorties (`debut_le`, `fuseau`, `sport`, `terrain`, `source_externe`, `identifiant_externe`, `distincte`) et tables `campagnes`, `campagne_regles`, `campagne_periodes`, `campagne_inscriptions`, `campagne_contributions`, `campagne_compteurs`, `campagne_admissibilites`.
-- [ ] `lib/domain/fuseaux.ts` (jour d'un instant dans un fuseau, début UTC d'un jour), `lib/domain/campagnes.ts` (statuts, phases, semaines, règles, phrases du règlement, contrôle avant publication).
-- [ ] `lib/serveur/campagnes.ts` : catalogue, page, inscription, départ, brouillon, publication, nouvelle version du règlement, archivage.
-- [ ] Pages `/challenges`, `/challenges/[slug]`, `/challenges/[slug]/reglement`, `/administration/challenges` et ses fiches ; carte sur Mon espace ; plan du site, langues, référencement.
+- [x] Tables décrites : `lib/serveur/depots/decrites.ts` (registre), `decrites-json.ts`, `decrites-postgres.ts` ; `DepotTable<T>` = `inserer`, `insererSiNouveau`, `enregistrer`, `parCle`, `liste`, `modifier`, `supprimer`, `compter`, `sommer`, `distincts`. Suite commune `tests/partages/tables-decrites.ts`.
+- [x] Migration `0021_challenges_collectifs.sql` : champs des sorties (`debut_le`, `fuseau`, `sport`, `terrain`, `source_externe`, `identifiant_externe`, `distincte`) et tables `campagnes`, `campagne_regles`, `campagne_periodes`, `campagne_inscriptions`, `campagne_contributions`, `campagne_compteurs`, `campagne_admissibilites`.
+- [x] `lib/domain/fuseaux.ts` (jour d'un instant dans un fuseau, début UTC d'un jour), `lib/domain/campagnes.ts` (statuts, phases, semaines, règles, phrases du règlement, contrôle avant publication).
+- [x] `lib/serveur/campagnes.ts` : catalogue, page, inscription, départ, brouillon, publication, nouvelle version du règlement, archivage.
+- [x] Pages `/challenges`, `/challenges/[slug]`, `/challenges/[slug]/reglement`, `/administration/challenges` et ses fiches ; carte sur Mon espace ; liens depuis la communauté et le pied de page ; plan du site, langues, référencement, image de partage.
 
 ## Étape 2 : moteur d'activité
 
-- [ ] `lib/domain/contributions.ts` : évaluation pure de toutes les sorties d'une personne pour une campagne (période, inscription, sport, distance, plafond, vraisemblance, doublon).
-- [ ] `lib/serveur/contributions.ts` : `recalculerContributions(d, usagerId, options)`, appelée par le journal, la modération, l'inscription, le départ et la suppression ; compteurs ; clôture d'une semaine ; contrôle régulier du compteur.
+Le calcul lui-même est venu avec l'étape 1 : sans lui, le total d'une page n'aurait rien affiché de vrai.
+
+- [x] `lib/domain/contributions.ts` : évaluation pure de toutes les sorties d'une personne pour une campagne (période, inscription, sport, distance, plafond, vraisemblance, doublon).
+- [x] `lib/serveur/contributions.ts` : `recalculerContributions(d, usagerId, options)`, appelée par le journal, la modération, l'inscription, le départ et la suppression ; compteurs ; clôture d'une semaine ; contrôle régulier du compteur.
 - [ ] Heure de départ, fuseau, sport et terrain envoyés par l'import et le suivi en direct, et modifiables au journal.
 - [ ] Réception `POST /api/integrations/[fournisseur]/webhook` : signature, boîte de réception, essais bornés, file d'échec, reprise par l'équipe ; connecteur d'essai seulement.
 - [ ] Interfaces de lecture `GET /api/challenges`, `/api/challenges/[slug]`, `…/progression`, `…/moi`.

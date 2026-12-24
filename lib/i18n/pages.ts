@@ -143,6 +143,11 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     '/communaute/challenges/[id]',
     '/communaute/evenements',
     '/communaute/evenements/[id]',
+    // Challenges collectifs de l'équipe : textes dans lib/i18n/textes/campagnes.ts ; titre, accroche et description
+    // écrits dans chaque langue par l'équipe, règlement tiré de ses paramètres (lib/domain/campagnes.ts).
+    '/challenges',
+    '/challenges/[slug]',
+    '/challenges/[slug]/reglement',
     '/espaces',
     '/espaces/athlete',
     '/espaces/pro',

@@ -49,6 +49,7 @@ We only collect what serves a feature you use. The table says why, and on what l
 | Read your training load         | Weekly summaries, training alerts (rising load, repeated high effort, no session in 7 days) and logging reminders, calculated from logged sessions when you open My space and, at most once an hour, for accounts followed by a coach or that asked for a reminder                                                                                    | Performance of the contract                                                                                       |
 | Set up your Academy             | Runner profile (discipline, goal, level, volume, availability, history) and modules read. The profile stays private: the coach does not see it                                                                                                                                                                                                        | Performance of the contract                                                                                       |
 | Clubs, challenges and events    | Clubs, challenges and events you create (name, description, dates, place), your memberships and sign-ups; rankings calculated from shared activities, without activities imported from Strava                                                                                                                                                         | Performance of the contract (features you choose to use)                                                          |
+| Group challenges                | Date you joined or left, the version and the language of the rules you read; then, for each activity in the period, whether it counts and why, and the weeks you completed. Activities imported from Strava never count                                                                                                                               | Performance of the contract (feature you choose to use)                                                           |
 | Protect your account            | Second factor, if you turn it on: authenticator app secret (kept on the server, never shown after activation), backup codes kept as a hash, activation date                                                                                                                                                                                           | Performance of the contract; security obligation (Art. 32)                                                        |
 | Prove your consents             | For each specific consent: type, version of the text read, date given, date withdrawn                                                                                                                                                                                                                                                                 | Legal obligation to demonstrate consent (Art. 7(1))                                                               |
 | Protect the service             | Hash (SHA-256) of the IP address, of the email entered or of the account identifier, and time of each attempt, kept for one hour at most to limit attempts (sign-in, sign-up, links, reports, comments, messages, clubs, challenges, events, sign-ups); never in backups                                                                              | Legitimate interest: account security (Art. 6(1)(f); Art. 32)                                                     |
@@ -133,6 +134,11 @@ non-essential tool will only load after your consent.
 
 An activity is private by default, and so is your profile. Sharing an activity requires an action on your part, and
 your address must be confirmed to share or comment. Community pages are not offered to search engines.
+
+The total of a group challenge, run by the team, adds up distances, including those of your private activities, without
+names or routes. The sums are published only from 5 participants. No page shows who takes part, and the team sees only
+numbers. If you leave or delete your account, your kilometres from weeks still open leave the total; those of closed
+weeks stay in a sum that points to no one.
 
 When the team hides one of your contents or takes a measure on your profile (username replaced with a neutral one,
 description removed), you read in My space › Moderation the rule applied and the explanation, and you can appeal. The
@@ -269,6 +275,7 @@ These facts can be checked in the repository:
 - retention periods (list in section 9, reused word for word): `lib/domain/conservation.ts`, purge in
   `lib/serveur/taches.ts`;
 - who sees what: `lib/domain/communaute.ts`, `lib/serveur/coaching.ts`;
+- group challenges: `lib/domain/campagnes.ts`, `lib/domain/contributions.ts`, `lib/serveur/campagnes.ts`;
 - moderation: `lib/domain/moderation.ts`, `lib/serveur/moderation.ts`;
 - import and GPS positions: `lib/domain/confidentialite-gps.ts`, `components/outils/ImportSortie.tsx`;
 - cookies: `lib/domain/temoins.ts`, `lib/serveur/cookie-session.ts`; installable app: `public/sw.js`;

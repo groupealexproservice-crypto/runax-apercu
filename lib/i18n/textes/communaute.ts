@@ -22,8 +22,14 @@ const fr = {
     ajouter: 'Ajouter une sortie',
     journal: 'Mon journal',
     clubs: 'Clubs',
-    challenges: 'Challenges',
+    collectifs: 'Challenges collectifs',
+    challenges: 'Challenges entre membres',
     evenements: 'Événements',
+  },
+  collectifs: {
+    titre: 'Challenges collectifs',
+    texte: 'Un total commun à atteindre ensemble : une sortie par semaine suffit pour participer, sans classement.',
+    lien: 'Voir les challenges collectifs',
   },
   invitation: {
     texte:
@@ -142,8 +148,14 @@ const en: TextesCommunaute = {
     ajouter: 'Add a run',
     journal: 'My log',
     clubs: 'Clubs',
-    challenges: 'Challenges',
+    collectifs: 'Group challenges',
+    challenges: 'Member challenges',
     evenements: 'Events',
+  },
+  collectifs: {
+    titre: 'Group challenges',
+    texte: 'A shared total to reach together: one run a week is enough to take part, with no ranking.',
+    lien: 'See the group challenges',
   },
   invitation: {
     texte:

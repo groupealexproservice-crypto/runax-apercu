@@ -5,6 +5,7 @@
  */
 
 import type { ContenuPage } from '@/lib/contenu/types';
+import { bornesUtc, textesDuChallenge } from '@/lib/domain/campagnes';
 import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
 import { intlLocale, localePath, type Locale } from '@/lib/i18n/locales';
 import { MARQUE } from '@/lib/ecosysteme/marque';
@@ -69,6 +70,34 @@ export function coursJsonLd(page: ContenuPage, siteUrl: string, langue: Locale =
     inLanguage: intlLocale[langue],
     isAccessibleForFree: true,
     provider: { '@type': 'Organization', name: NOM, url: siteUrl },
+  };
+}
+
+/**
+ * Un challenge collectif publié : un événement en ligne et gratuit, entre son premier et son dernier instant, à l'heure
+ * de son fuseau. Ni lot, ni note, ni nombre de places : la page n'en montre pas.
+ */
+export function challengeJsonLd(
+  challenge: Parameters<typeof textesDuChallenge>[0] & { slug: string; debut: string; fin: string; fuseau: string },
+  siteUrl: string,
+  langue: Locale,
+): Record<string, unknown> {
+  const { titre, accroche } = textesDuChallenge(challenge, langue);
+  const { ouverture, fermeture } = bornesUtc(challenge);
+  const url = `${siteUrl}${localePath(langue, `/challenges/${challenge.slug}`)}`;
+  return {
+    '@context': CONTEXTE,
+    '@type': 'Event',
+    name: espacesOrdinaires(titre),
+    description: espacesOrdinaires(accroche),
+    url,
+    inLanguage: intlLocale[langue],
+    startDate: ouverture,
+    endDate: fermeture,
+    isAccessibleForFree: true,
+    eventAttendanceMode: `${CONTEXTE}/OnlineEventAttendanceMode`,
+    location: { '@type': 'VirtualLocation', url },
+    organizer: { '@type': 'Organization', name: NOM, url: siteUrl },
   };
 }
 

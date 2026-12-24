@@ -10,9 +10,16 @@ import { MOT_DE_PASSE_MIN } from '@/lib/domain/comptes';
 /**
  * Inscription. L'âge minimal dépend du pays ou de la région de résidence (13 à 16 ans) : la page demande le pays et la
  * date de naissance sans annoncer l'âge exigé (filtre d'âge neutre). La date sert seulement à la vérification, côté
- * serveur, et n'est jamais conservée. Les pays arrivent nommés dans la langue de la page.
+ * serveur, et n'est jamais conservée. Les pays arrivent nommés dans la langue de la page. `suite` : la page ouverte une
+ * fois le compte créé.
  */
-export function FormulaireInscription({ pays }: { pays: readonly { code: string; nom: string }[] }) {
+export function FormulaireInscription({
+  pays,
+  suite,
+}: {
+  pays: readonly { code: string; nom: string }[];
+  suite: string;
+}) {
   const [etat, action, enCours] = useActionState(inscrire, {});
   const t = useT();
   const id = useId();
@@ -21,6 +28,7 @@ export function FormulaireInscription({ pays }: { pays: readonly { code: string;
 
   return (
     <form action={action} className="form" noValidate>
+      <input type="hidden" name="suite" value={suite} />
       <MessageForm etat={etat} id={`${id}-message`} />
       <ChampTexte
         id={`${id}-pseudo`}

@@ -160,7 +160,7 @@ vi.mock('react', async (importOriginal) => {
 });
 
 const { FournisseurLangue } = await import('@/components/i18n/Langue');
-const { ajouterJoursIso, formaterDateHeure, formaterDateLongue, formaterJour, premierDuMois } =
+const { ajouterJoursIso, bornesSansRedite, formaterDateHeure, formaterDateLongue, formaterJour, premierDuMois } =
   await import('@/lib/domain/validation');
 
 /** Un soir à Montréal, ce jour-là : 20 h 30 en hiver, 21 h 30 en été. En UTC, c'est déjà le lendemain. */
@@ -204,6 +204,20 @@ describe('premier jour d’un mois', () => {
     expect(premierDuMois('vendredi 1 janvier', 'fr')).toBe('vendredi 1er janvier');
     expect(premierDuMois('1 déc.', 'fr')).toBe('1er déc.');
     expect(premierDuMois('Friday, January 1', 'en')).toBe('Friday, January 1');
+  });
+
+  it('une période ne répète ni son mois ni son année', () => {
+    const du = (debut: string, fin: string, langue: Locale) => {
+      const bornes = bornesSansRedite(debut, fin, langue);
+      return langue === 'fr' ? `Du ${bornes.debut} au ${bornes.fin}` : `From ${bornes.debut} to ${bornes.fin}`;
+    };
+    expect(du('2026-12-07', '2026-12-13', 'fr')).toBe('Du 7 au 13 décembre 2026');
+    expect(du('2026-12-07', '2026-12-13', 'en')).toBe('From December 7 to 13, 2026');
+    expect(du('2026-12-01', '2026-12-31', 'fr')).toBe('Du 1er au 31 décembre 2026');
+    expect(du('2026-09-28', '2026-10-01', 'fr')).toBe('Du 28 septembre au 1er octobre 2026');
+    expect(du('2026-09-28', '2026-10-01', 'en')).toBe('From September 28 to October 1, 2026');
+    expect(du('2026-12-28', '2027-01-03', 'fr')).toBe('Du 28 décembre 2026 au 3 janvier 2027');
+    expect(du('2026-12-28', '2027-01-03', 'en')).toBe('From December 28, 2026 to January 3, 2027');
   });
 });
 

@@ -4,7 +4,7 @@ import { FormulaireConnexion } from '@/components/compte/FormulaireConnexion';
 import { Lien } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
-import { suiteSure } from '@/lib/domain/comptes';
+import { suiteSure, versAvecSuite } from '@/lib/domain/comptes';
 import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
 import { usagerConnecte } from '@/lib/serveur/vue';
@@ -54,7 +54,7 @@ export default async function Page({
           </p>
           <p className="small">
             {texteRiche(t('account.signIn.noAccount'), {
-              signUp: (texte) => <Lien href="/compte/inscription">{texte}</Lien>,
+              signUp: (texte) => <Lien href={versAvecSuite('/compte/inscription', destination)}>{texte}</Lien>,
             })}
           </p>
         </div>

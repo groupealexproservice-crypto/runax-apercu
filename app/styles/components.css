@@ -509,6 +509,9 @@ fieldset {
   margin: 0;
   min-width: 0;
 }
+legend {
+  padding: 0;
+}
 .form-status {
   padding: 14px 16px;
   border-radius: 12px;
@@ -597,6 +600,10 @@ fieldset {
 @media (max-width: 640px) {
   .facts {
     grid-template-columns: repeat(min(var(--cols, 3), 2), minmax(0, 1fr));
+  }
+  /* Un nombre impair de faits : le dernier prend la ligne, sans case vide. */
+  .facts > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 
@@ -695,7 +702,10 @@ fieldset {
 /* Détails (FAQ, sources) */
 .accordion details {
   border-bottom: 1px solid var(--line);
-  padding: 4px 0;
+  padding-bottom: 4px;
+}
+.accordion details + details {
+  margin-top: 8px;
 }
 .accordion summary {
   cursor: pointer;
@@ -704,7 +714,7 @@ fieldset {
   justify-content: space-between;
   gap: 16px;
   align-items: center;
-  padding: 16px 0;
+  padding: 12px 0 16px;
   font-weight: 600;
   font-size: 1.0625rem;
 }

@@ -116,6 +116,9 @@ Aucun paiement n'est demandé aujourd'hui, et aucune carte n'est enregistrée.
 - Un club, un challenge ou un événement est créé par un membre, pas par BENEX ATHLETIC. La personne qui propose un
   événement répond de son lieu, de son déroulement, de sa sécurité et des autorisations nécessaires. Aucun droit d'entrée
   n'est encaissé sur le site.
+- Un challenge collectif est proposé par l'équipe BENEX ATHLETIC. Son règlement, daté et numéroté, est publié sur sa page
+  et s'ajoute à ces conditions ; une nouvelle version ne vaut que pour les sorties à venir. Participer est gratuit, et
+  chaque personne reste juge de son effort.
 - Quand la personne qui tient un club le quitte ou supprime son compte, le club passe au membre le plus ancien ; sans
   autre membre, il est supprimé. Les challenges et les événements partent avec le compte de la personne qui les a créés.
 

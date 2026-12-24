@@ -22,6 +22,7 @@ const colonnes: { titre: MessageKey; liens: { href: string; cle: MessageKey }[] 
       { href: '/entrainement/plans', cle: 'footer.links.plan' },
       { href: '/outils', cle: 'footer.links.tools' },
       { href: '/outils/import', cle: 'footer.links.import' },
+      { href: '/challenges', cle: 'footer.links.challenges' },
     ],
   },
   {

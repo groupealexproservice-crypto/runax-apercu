@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
   // Les fichiers SQL sont lus sur disque par le moteur de migrations, embarqué dans le serveur.
   outputFileTracingIncludes: {
     '*': ['./db/migrations/**/*'],
+    // Police des images à partager, lue sur disque (lib/serveur/image-partage.tsx).
+    '/challenges/[slug]/partage.png': ['./app/fonts/*.woff'],
   },
   reactStrictMode: true,
   images: {

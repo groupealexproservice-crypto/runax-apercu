@@ -13,7 +13,7 @@ de base de données et envoi des courriels : pas encore choisis. Aucun paiement 
 
 ## 2. Renseignements et personnes concernées
 
-Le détail de chaque traitement est dans le registre (`registre-traitements.fr.md`, fiches T1 à T22). Les points qui
+Le détail de chaque traitement est dans le registre (`registre-traitements.fr.md`, fiches T1 à T23). Les points qui
 demandent le plus d'attention :
 
 | Renseignement                                    | Pourquoi il est sensible                                                  | Mesure en place                                                                                                    |
@@ -27,15 +27,16 @@ demandent le plus d'attention :
 
 ## 3. Risques et mesures
 
-| Risque                                             | Mesure en place                                                                                          | Reste à faire                                                     |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Un coach voit plus que nécessaire                  | Liste fermée de ce que le coach voit, dite à l'athlète avant d'accepter ; pas de courriel ni de profil   | Faire relire la liste                                             |
-| Une alerte de santé est prise pour un avis médical | L'alerte est un signal pour le coach ; rien n'est présenté comme un diagnostic                           | Relire les textes des alertes                                     |
-| Un membre de l'équipe lit des messages sans raison | Journal des lectures et écritures (`fil.lire`, `fil.ecrire`), conservé 2 ans                             | Écrire la règle d'accès de l'équipe                               |
-| Vol d'un compte                                    | Mots de passe en empreinte, second facteur facultatif, limitation des tentatives                         | Chiffrer le secret du second facteur                              |
-| Abus dans la communauté (harcèlement, faux clubs)  | Signalement unique, décision motivée, contestation ; limites de fréquence ; adresse confirmée pour créer | —                                                                 |
-| Conservation trop longue                           | Durées de l'annexe A du registre, purge automatique                                                      | Décider les durées du coaching terminé et des comptes inactifs    |
-| Communication hors du Québec                       | Aucune aujourd'hui                                                                                       | Évaluer l'hébergeur et le fournisseur de courriels avant le choix |
+| Risque                                              | Mesure en place                                                                                                               | Reste à faire                                                     |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Un coach voit plus que nécessaire                   | Liste fermée de ce que le coach voit, dite à l'athlète avant d'accepter ; pas de courriel ni de profil                        | Faire relire la liste                                             |
+| Une alerte de santé est prise pour un avis médical  | L'alerte est un signal pour le coach ; rien n'est présenté comme un diagnostic                                                | Relire les textes des alertes                                     |
+| Un membre de l'équipe lit des messages sans raison  | Journal des lectures et écritures (`fil.lire`, `fil.ecrire`), conservé 2 ans                                                  | Écrire la règle d'accès de l'équipe                               |
+| Vol d'un compte                                     | Mots de passe en empreinte, second facteur facultatif, limitation des tentatives                                              | Chiffrer le secret du second facteur                              |
+| Abus dans la communauté (harcèlement, faux clubs)   | Signalement unique, décision motivée, contestation ; limites de fréquence ; adresse confirmée pour créer                      | —                                                                 |
+| Une somme laisse deviner les sorties d'une personne | Sommes d'un challenge collectif publiées à partir de 5 participants, sans nom ni liste ; sorties écartées comptées par raison | Confirmer le seuil de 5                                           |
+| Conservation trop longue                            | Durées de l'annexe A du registre, purge automatique                                                                           | Décider les durées du coaching terminé et des comptes inactifs    |
+| Communication hors du Québec                        | Aucune aujourd'hui                                                                                                            | Évaluer l'hébergeur et le fournisseur de courriels avant le choix |
 
 ## 4. Conclusion provisoire
 

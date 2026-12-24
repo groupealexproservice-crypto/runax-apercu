@@ -32,6 +32,8 @@
   --accent-ink: #ff6038;
   --accent-soft: rgba(255, 96, 56, 0.14);
   --accent-line: rgba(255, 96, 56, 0.5);
+  /* Lignes blanches des couloirs, sur la piste d'un challenge */
+  --ligne-piste: rgba(255, 255, 255, 0.5);
   /* États */
   --warn: #f2c14e;
   --warn-soft: rgba(242, 193, 78, 0.08);
@@ -117,6 +119,7 @@ html[data-theme='clair'] {
   --accent-ink: #9a3412;
   --accent-soft: rgba(255, 96, 56, 0.12);
   --accent-line: rgba(194, 65, 12, 0.55);
+  --ligne-piste: rgba(255, 255, 255, 0.85);
   --warn: #92400e;
   --warn-soft: rgba(180, 83, 9, 0.08);
   --warn-line: rgba(180, 83, 9, 0.35);
@@ -178,6 +181,8 @@ a {
 }
 p a,
 li a,
+td a,
+th a,
 .prose a,
 dd a {
   text-decoration: underline;
@@ -186,6 +191,8 @@ dd a {
 }
 p a:hover,
 li a:hover,
+td a:hover,
+th a:hover,
 .prose a:hover {
   text-decoration-color: var(--accent);
 }

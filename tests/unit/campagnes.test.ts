@@ -1,16 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bornesDeLaPiste,
   controlerPublication,
   lireRegles,
+  partAtteinte,
   phaseCampagne,
   phrasesDuReglement,
   REGLES_PAR_DEFAUT,
+  saisieDuReglement,
   semainesDeCampagne,
   slugDepuis,
+  textesDuChallenge,
   validerCampagne,
+  validerReglement,
   versionEnVigueur,
   type ReglesCampagne,
   type SaisieCampagne,
+  type SaisieReglement,
 } from '@/lib/domain/campagnes';
 
 const PERIODE = { debut: '2026-12-01', fin: '2026-12-31', fuseau: 'America/Montreal' };
@@ -83,7 +89,7 @@ describe('challenge collectif : règlement', () => {
       plafondJourM: 42_000,
     };
     const fr = phrasesDuReglement(regles, PERIODE, 'fr').join('\n');
-    expect(fr).toContain('Du 1er décembre 2026 au 31 décembre 2026, à l’heure de Montréal');
+    expect(fr).toContain('Du 1er au 31 décembre 2026, à l’heure de Montréal');
     expect(fr).toContain('à partir de 1 km, cette distance comprise');
     expect(fr).toContain('course à pied et marche');
     expect(fr).toContain('route et sentier');
@@ -169,5 +175,65 @@ describe('challenge collectif : saisie de l’équipe', () => {
     ).toEqual(['titreEn', 'descriptionEn']);
     expect(controlerPublication(complet, null, maintenant)).toEqual(['regles']);
     expect(controlerPublication(complet, REGLES_PAR_DEFAUT, new Date('2027-01-02T12:00:00.000Z'))).toEqual(['fin']);
+  });
+});
+
+describe('challenge collectif : règlement saisi par l’équipe', () => {
+  const saisie = (champs: Partial<SaisieReglement> = {}): SaisieReglement => ({
+    ...saisieDuReglement(REGLES_PAR_DEFAUT),
+    ...champs,
+  });
+  const erreurs = (champs: Partial<SaisieReglement>) => {
+    const lu = validerReglement(saisie(champs));
+    return lu.ok ? [] : lu.erreurs.map((e) => e.champ);
+  };
+
+  it('relit ce qu’il affiche, sans rien changer', () => {
+    const complet: ReglesCampagne = {
+      distanceMinM: 1500,
+      sports: ['course', 'marche'],
+      terrains: ['sentier'],
+      saisieManuelle: false,
+      depuis: 'debut',
+      plafondJourM: 42_195,
+      delaiCorrectionJours: 0,
+    };
+    for (const regles of [REGLES_PAR_DEFAUT, complet]) {
+      expect(validerReglement(saisieDuReglement(regles))).toEqual({ ok: true, valeur: regles });
+    }
+    expect(saisieDuReglement(complet)).toMatchObject({ distanceMinKm: '1,5', plafondJourKm: '42,195' });
+    expect(saisieDuReglement(REGLES_PAR_DEFAUT).plafondJourKm).toBe('');
+  });
+
+  it('nomme le champ à corriger', () => {
+    expect(erreurs({ distanceMinKm: '' })).toEqual(['distanceMinKm']);
+    expect(erreurs({ distanceMinKm: '0' })).toEqual(['distanceMinKm']);
+    expect(erreurs({ distanceMinKm: '101' })).toEqual(['distanceMinKm']);
+    expect(erreurs({ sports: [] })).toEqual(['sports']);
+    expect(erreurs({ sports: ['velo'] })).toEqual(['sports']);
+    expect(erreurs({ terrains: ['lune'] })).toEqual(['terrains']);
+    expect(erreurs({ depuis: '' })).toEqual(['depuis']);
+    expect(erreurs({ plafondJourKm: '0,5' })).toEqual(['plafondJourKm']);
+    expect(erreurs({ plafondJourKm: 'x' })).toEqual(['plafondJourKm']);
+    expect(erreurs({ delaiCorrectionJours: '15' })).toEqual(['delaiCorrectionJours']);
+    expect(erreurs({ delaiCorrectionJours: '1,5' })).toEqual(['delaiCorrectionJours']);
+  });
+});
+
+describe('challenge collectif : ce que montre la page', () => {
+  it('choisit les textes de la langue', () => {
+    expect(textesDuChallenge(SAISIE, 'fr')).toEqual({
+      titre: SAISIE.titreFr,
+      accroche: SAISIE.accrocheFr,
+      description: SAISIE.descriptionFr,
+    });
+    expect(textesDuChallenge(SAISIE, 'en').titre).toBe(SAISIE.titreEn);
+  });
+
+  it('avance jusqu’à la ligne d’arrivée, jamais au-delà ; sans objectif, pas de piste', () => {
+    expect(partAtteinte(500_000, 2_000_000)).toBe(0.25);
+    expect(partAtteinte(3_000_000, 2_000_000)).toBe(1);
+    expect(partAtteinte(500_000, null)).toBeNull();
+    expect(bornesDeLaPiste(2_000_000)).toEqual([0, 500_000, 1_000_000, 1_500_000, 2_000_000]);
   });
 });

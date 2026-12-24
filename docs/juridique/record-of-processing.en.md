@@ -44,6 +44,7 @@
 | T20 | Clubs, challenges and events        | Contract                                            | No                            |
 | T21 | Second factor                       | Contract; security obligation (Art. 32)             | No                            |
 | T22 | Runner profile and Academy          | Contract                                            | No                            |
+| T23 | Group challenges                    | Contract                                            | No                            |
 
 ## 3. Records
 
@@ -273,6 +274,18 @@
 | Recipients | The person only: the coach does not see the profile                  |
 | Retention  | As long as the account exists                                        |
 | Code       | `lib/domain/onboarding.ts`, `lib/domain/academie.ts`                 |
+
+### T23 — Group challenges
+
+| Heading            | Content                                                                                                                                                                                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose            | Add up the distances of the people taking part to reach a shared goal, and tell each of them whether their week is complete                                                                                                                                                           |
+| Data               | Joining and leaving (dates, version and language of the rules read); for each activity in the period: distance counted or reason for exclusion; completed weeks, fixed when the week closes. Private activities count in the sum, without names or routes; those from Strava never do |
+| Recipients         | The person, for their own lines. Public: sums only, from 5 participants. Team: the same sums without this threshold, the number of people who left and the number of activities set aside by reason, without any name                                                                 |
+| Limits             | Confirmed address to join; 60 actions per hour; no ranking, no prize, no draw                                                                                                                                                                                                         |
+| Automated decision | An activity is counted or set aside by the published rules; the reason is shown to the person, who can correct the activity. No effect outside the challenge                                                                                                                          |
+| Retention          | As long as the account exists. When the person leaves or deletes the account, the kilometres of open weeks leave the total; those of closed weeks stay in a sum that points to no one                                                                                                 |
+| Code               | `lib/domain/campagnes.ts`, `lib/domain/contributions.ts`, `lib/serveur/campagnes.ts`, `lib/serveur/contributions.ts`; tests: `tests/partages/campagnes-serveur.ts`                                                                                                                    |
 
 ## 4. Processing done on the device, with no data received by BENEX ATHLETIC
 

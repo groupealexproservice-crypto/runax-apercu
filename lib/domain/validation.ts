@@ -78,6 +78,22 @@ export function premierDuMois(date: string, langue: Locale): string {
 }
 
 /**
+ * Les deux bornes d'une période, sans redire le mois ni l'année qu'elles partagent : « 7 » et « 13 décembre 2026 » dans
+ * « Du 7 au 13 décembre 2026 », « December 7 » et « 13, 2026 » dans « From December 7 to 13, 2026 ».
+ */
+export function bornesSansRedite(debut: string, fin: string, langue: Locale): { debut: string; fin: string } {
+  const entieres = { debut: formaterDateLongue(debut, langue), fin: formaterDateLongue(fin, langue) };
+  if (!estDateIso(debut) || !estDateIso(fin) || debut.slice(0, 4) !== fin.slice(0, 4)) return entieres;
+  const format = new Intl.DateTimeFormat(intlLocale[langue], { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const jourEtMois = premierDuMois(format.format(new Date(`${debut}T00:00:00Z`)), langue);
+  if (debut.slice(0, 7) !== fin.slice(0, 7)) return { ...entieres, debut: jourEtMois };
+  // En français, le mois est après le jour : il quitte la première borne. En anglais, il est avant : il quitte la seconde.
+  return langue === 'fr'
+    ? { ...entieres, debut: jourEtMois.split(' ')[0] ?? jourEtMois }
+    : { debut: jourEtMois, fin: `${Number(fin.slice(8))}, ${fin.slice(0, 4)}` };
+}
+
+/**
  * Jour d'un instant (ISO 8601), à l'heure de Montréal, dans la langue de la page : « 21 décembre 2026 »,
  * « December 21, 2026 ». Les instants sont gardés en UTC : le soir, à Montréal, leurs dix premiers caractères donnent
  * déjà le lendemain. La langue n'a pas de valeur par défaut : un appel qui l'oublie ne compile pas.

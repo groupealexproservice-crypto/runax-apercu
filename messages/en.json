@@ -54,6 +54,7 @@
       "plan": "Create a plan (sample)",
       "tools": "Tools",
       "import": "Import a run",
+      "challenges": "Group challenges",
       "coach": "Athlete and coach",
       "montreal": "Free group run in Montréal",
       "faq": "Frequently asked questions",
@@ -620,6 +621,9 @@
   },
   "campaigns": {
     "notFound": "This challenge is not available.",
-    "over": "This challenge is over: you can no longer join."
+    "over": "This challenge is over: you can no longer join.",
+    "joined": "Done: you are taking part in the challenge.",
+    "already": "You are already taking part in this challenge.",
+    "left": "Done: you are no longer taking part in the challenge."
   }
 }

@@ -9,6 +9,7 @@ import './styles/pages.css';
 import './styles/espace.css';
 import './styles/flagship.css';
 import './styles/produit.css';
+import './styles/challenges.css';
 import { AvisPolitique } from '@/components/compte/AvisPolitique';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { ThemeInitial } from '@/components/layout/ThemeInitial';
@@ -23,7 +24,7 @@ import { intlLocale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { MARQUE } from '@/lib/ecosysteme/marque';
-import { descriptionSite } from '@/lib/seo';
+import { apercuDePartage, descriptionSite } from '@/lib/seo';
 import { usagerConnecte } from '@/lib/serveur/vue';
 import { COULEUR_BARRE, THEME_PAR_DEFAUT } from '@/lib/theme';
 
@@ -55,11 +56,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: descriptionSite(langue),
     applicationName: MARQUE,
     robots: config.indexable ? { index: true, follow: true } : { index: false, follow: false, nocache: true },
-    openGraph: {
-      siteName: MARQUE,
-      locale: intlLocale[langue].replace('-', '_'),
-      type: 'website',
-    },
+    openGraph: apercuDePartage(langue),
   };
 }
 

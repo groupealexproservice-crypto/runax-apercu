@@ -25,6 +25,8 @@ export interface UsagerConnecte {
   estAdmin: boolean;
   /** Faux tant que le compte n'a pas accepté la version en vigueur de la politique de confidentialité. */
   politiqueAJour: boolean;
+  /** Vrai une fois le lien de confirmation ouvert : certains gestes l'exigent (lib/serveur/securite-compte.ts). */
+  adresseConfirmee: boolean;
 }
 
 /**
@@ -61,6 +63,7 @@ export async function usagerConnecte(): Promise<UsagerConnecte | null> {
     courriel: usager.courriel,
     estAdmin: estAdministrateur(usager.courriel, usager.courrielVerifieLe),
     politiqueAJour: !politiqueAAccepter(usager.politiqueVersion),
+    adresseConfirmee: usager.courrielVerifieLe !== null,
   };
 }
 

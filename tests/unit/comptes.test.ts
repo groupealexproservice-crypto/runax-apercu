@@ -13,6 +13,7 @@ import {
   validerInscription,
   validerMotDePasse,
   validerPseudo,
+  versAvecSuite,
 } from '@/lib/domain/comptes';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 
@@ -208,6 +209,13 @@ describe('suite après connexion', () => {
     expect(suiteSure('//exemple.test')).toBe('/mon-espace');
     expect(suiteSure('/\\exemple.test')).toBe('/mon-espace');
     expect(suiteSure('')).toBe('/mon-espace');
+  });
+
+  it('la connexion et l’inscription se renvoient l’une à l’autre sans perdre la page à rouvrir', () => {
+    expect(versAvecSuite('/compte/inscription', '/challenges/hiver')).toBe(
+      '/compte/inscription?suite=%2Fchallenges%2Fhiver',
+    );
+    expect(versAvecSuite('/compte/connexion', suiteSure(''))).toBe('/compte/connexion');
   });
 });
 

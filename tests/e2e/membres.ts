@@ -20,6 +20,8 @@ export async function ouvrirMembre(
   testInfo: TestInfo,
   usage: string,
   options: BrowserContextOptions = {},
+  /** Adresse à employer à la place de « <pseudo>@example.test » : celle d'un membre de l'équipe, par exemple. */
+  courriel?: string,
 ): Promise<{ contexte: BrowserContext; page: Page; pseudo: string }> {
   const contexte = await browser.newContext({
     ...testInfo.project.use,
@@ -27,23 +29,46 @@ export async function ouvrirMembre(
     ...options,
   });
   const page = await contexte.newPage();
-  const pseudo = `test-${usage}-${randomBytes(3).toString('hex')}`;
+  const pseudo = pseudoDeTest(usage);
   await page.goto('/compte/inscription');
   await refuserTemoins(page);
+  await remplirInscription(page, pseudo, courriel);
+  await expect(page).toHaveURL(/\/mon-espace$/);
+  return { contexte, page, pseudo };
+}
+
+/**
+ * « test-<usage>-<hasard> ». Le champ coupe au-delà de 24 caractères : un usage trop long perdrait le hasard, et deux
+ * parcours lancés ensemble se disputeraient le même pseudo.
+ */
+export function pseudoDeTest(usage: string): string {
+  const pseudo = `test-${usage}-${randomBytes(3).toString('hex')}`;
+  if (pseudo.length > 24) throw new Error(`Pseudo de test trop long (24 caractères au plus) : ${pseudo}`);
+  return pseudo;
+}
+
+/** Remplit et envoie le formulaire d'inscription affiché. La page qui suit dépend de celle d'où venait la personne. */
+export async function remplirInscription(
+  page: Page,
+  pseudo: string,
+  courriel = `${pseudo}@example.test`,
+): Promise<void> {
   await page.getByLabel('Pseudo public').fill(pseudo);
-  await page.getByLabel('Courriel').fill(`${pseudo}@example.test`);
+  await page.getByLabel('Courriel').fill(courriel);
   await page.getByLabel('Mot de passe').fill(randomBytes(18).toString('base64url'));
   await page.getByLabel('Pays ou région de résidence').selectOption('CA-QC');
   await page.getByLabel('Date de naissance').fill('1990-05-20');
   await page.getByLabel(/politique de confidentialité/).check();
   await page.getByRole('button', { name: 'Créer mon compte' }).click();
-  await expect(page).toHaveURL(/\/mon-espace$/);
-  return { contexte, page, pseudo };
 }
 
 /** Confirme l'adresse d'un membre ouvert par ouvrirMembre : le lien reçu à l'inscription (capteur SMTP local). */
-export async function confirmerAdresseMembre(page: Page, pseudo: string): Promise<void> {
-  const message = await attendreCourriel(`${pseudo}@example.test`, '/compte/verifier#jeton=');
+export async function confirmerAdresseMembre(
+  page: Page,
+  pseudo: string,
+  courriel = `${pseudo}@example.test`,
+): Promise<void> {
+  const message = await attendreCourriel(courriel, '/compte/verifier#jeton=');
   await page.goto(lienDe(message, '/compte/verifier'));
   await page.getByRole('button', { name: 'Confirmer mon adresse' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Adresse confirmée' })).toBeVisible();

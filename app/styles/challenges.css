@@ -1,0 +1,304 @@
+/*
+ * Challenges collectifs. Le total du groupe est une ligne droite de piste : le tartan déjà couru, le reste du revêtement
+ * en plus pâle, la ligne d'arrivée au bout. Tout le reste reprend le système existant.
+ */
+
+/* Piste */
+.piste {
+  --couloirs: 6;
+}
+.piste__couloirs {
+  position: relative;
+  height: clamp(84px, 12vw, 132px);
+  background: var(--accent-soft);
+  border-right: 6px double var(--ink);
+  overflow: hidden;
+}
+/* Lignes des couloirs, au-dessus du tartan. */
+.piste__couloirs::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--ligne-piste) 0 1px,
+    transparent 1px calc((100% - 1px) / var(--couloirs))
+  );
+}
+.piste__faite {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--part) * 100%);
+  /* Quelques kilomètres sur un grand objectif se voient quand même. */
+  min-width: 3px;
+  background: var(--accent);
+  border-right: 3px solid var(--ink);
+}
+.piste__bornes {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: var(--sp-2) 0 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.piste--petite {
+  --couloirs: 3;
+}
+.piste--petite .piste__couloirs {
+  height: 30px;
+  border-right-width: 4px;
+}
+@media (max-width: 520px) {
+  /* Départ, moitié, arrivée : cinq nombres ne tiennent pas. */
+  .piste__bornes li:nth-child(even) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .piste:not(.piste--petite) .piste__faite {
+    animation: piste-avance 900ms var(--ease) both;
+  }
+  @keyframes piste-avance {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+}
+
+/* Page d'un challenge : ses titres de partie se repèrent d'un coup d'œil */
+.sec-challenge h2 {
+  font-size: var(--display-sm);
+}
+.sec-challenge h3 {
+  font-size: var(--fs-xl);
+}
+
+/* Total du groupe */
+.total-groupe {
+  display: grid;
+  gap: var(--sp-4);
+}
+.total-groupe p {
+  margin: 0;
+}
+.total-groupe__nombre {
+  font-size: var(--fs-xl);
+  font-variant-numeric: tabular-nums;
+}
+.total-groupe__km {
+  font-family: var(--font-display);
+  font-size: var(--display-md);
+  font-weight: 800;
+  line-height: 0.95;
+}
+.total-groupe__part {
+  font-weight: 600;
+}
+
+/* Faits du challenge, sous son accroche */
+.faits-challenge {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: start;
+  gap: var(--sp-4) var(--sp-7);
+  margin: 0;
+}
+.faits-challenge dt {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.faits-challenge dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .faits-challenge {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-4);
+  }
+}
+.participe {
+  font-weight: 600;
+}
+
+/* Catalogue */
+.liste-challenges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: var(--sp-5);
+  padding: 0;
+  list-style: none;
+}
+/* Un filtre est un lien, pas un bouton : son texte se centre lui-même. */
+nav.chips .chip {
+  display: inline-flex;
+  align-items: center;
+}
+.carte-challenge {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  height: 100%;
+}
+.carte-challenge > * {
+  margin: 0;
+}
+.carte-challenge__etat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.carte-challenge h2 {
+  font-size: var(--display-sm);
+}
+.carte-challenge h2 a {
+  text-decoration: none;
+}
+.carte-challenge__dates {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.carte-challenge__total {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: auto;
+  padding-top: var(--sp-3);
+}
+.carte-challenge__total p {
+  margin: 0;
+}
+
+/* Semaines : une ligne par semaine, la même colonne pour le même fait */
+.semaines {
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.semaines > li {
+  display: grid;
+  grid-template-columns: minmax(230px, 1.6fr) minmax(170px, 1fr) minmax(150px, 1fr);
+  align-items: baseline;
+  gap: var(--sp-2) var(--sp-5);
+  padding: var(--sp-4) 0 var(--sp-4) var(--sp-4);
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid transparent;
+}
+.semaines--miennes > li {
+  grid-template-columns: minmax(230px, 1.4fr) minmax(170px, 1fr) minmax(150px, 0.9fr) minmax(230px, 1.5fr);
+}
+.semaines > li[aria-current] {
+  border-left-color: var(--accent);
+}
+.semaines h3 + p,
+.semaines__moi > p + p {
+  margin-top: var(--sp-2);
+}
+.semaines__etat {
+  color: var(--muted);
+}
+.semaines__moi > p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-3);
+}
+.semaines__moi--validee strong,
+.etat-semaine--validee {
+  color: var(--ok);
+}
+.semaines__moi--manquee strong,
+.etat-semaine--manquee {
+  color: var(--muted);
+}
+@media (max-width: 860px) {
+  .semaines > li,
+  .semaines--miennes > li {
+    grid-template-columns: auto 1fr;
+    justify-content: start;
+  }
+  .semaines > li > div {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Sorties d'une personne inscrite, et pourquoi l'une ne compte pas */
+.sorties-jugees {
+  padding: 0;
+  list-style: none;
+}
+.sorties-jugees li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+.sorties-jugees a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+.sorties-jugees__oui {
+  color: var(--ok);
+}
+.sorties-jugees__non {
+  color: var(--muted);
+}
+
+/* Étapes : l'ordre compte, il se lit */
+.etapes-challenge {
+  padding: 0;
+  list-style: none;
+  counter-reset: etape;
+}
+.etapes-challenge > li {
+  counter-increment: etape;
+  padding-top: var(--sp-3);
+  border-top: 3px solid var(--line-2);
+}
+.etapes-challenge h3::before {
+  content: counter(etape) '. ';
+}
+.etapes-challenge h3 + p {
+  margin-top: var(--sp-2);
+}
+.texte-challenge {
+  max-width: 65ch;
+  margin-top: var(--sp-4);
+}
+.sec-challenge .pile > * + h3 {
+  margin-top: var(--sp-6);
+}
+
+/* Équipe : un formulaire garde une largeur de lecture à côté de tableaux larges */
+.fiche-equipe .form {
+  max-width: 720px;
+}
+.fiche-equipe h2,
+.fiche-equipe h3 {
+  margin-bottom: var(--sp-3);
+}
+.fiche-equipe section > * + .form,
+.fiche-equipe section > * + .table-wrap,
+.fiche-equipe section > .form + * {
+  margin-top: var(--sp-4);
+}
+.fiche-equipe section > * + h3 {
+  margin-top: var(--sp-6);
+}
+.table--dates .form-status {
+  min-width: 240px;
+  white-space: normal;
+}
+.groupe-cases legend {
+  margin-bottom: var(--sp-2);
+}

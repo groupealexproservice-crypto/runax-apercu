@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Lien } from '@/components/i18n/Langue';
+import { texteRiche } from '@/components/i18n/riche';
 import { FormulaireChallenge } from '@/components/social/Formulaires';
 import { MessageForm } from '@/components/ui/Champs';
 import { PageHero } from '@/components/ui/PageHero';
@@ -42,6 +43,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
       <section className="sec">
         <div className="wrap--narrow pile">
           {avis ? <MessageForm etat={{ reussi: true, message: avis }} id="avis-social" /> : null}
+          <p>{texteRiche(t.collectifs, { lien: (contenu) => <Lien href="/challenges">{contenu}</Lien> })}</p>
           {challenges.length === 0 ? (
             <p className="callout">{t.aucun}</p>
           ) : (

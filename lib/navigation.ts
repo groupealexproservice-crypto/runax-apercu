@@ -222,6 +222,13 @@ export const sitePages: SitePage[] = [
     keywords: 'communauté profil partager sortie',
   },
   {
+    href: '/challenges',
+    title: 'Challenges collectifs',
+    titleEn: 'Group challenges',
+    section: 'communaute',
+    keywords: 'challenge collectif défi groupe kilomètres semaine total',
+  },
+  {
     href: '/communaute/sortie-montreal',
     title: 'Sortie gratuite à Montréal',
     titleEn: 'Free group run in Montréal',

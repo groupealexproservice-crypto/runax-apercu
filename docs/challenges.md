@@ -2,6 +2,35 @@
 
 État des lieux, écarts et décisions du module « Challenges » et « Bilan de course » (Run Recap). Le plan de travail, étape par étape, est dans `docs/plans/2026-12-24-challenges-et-bilan.md`. Aucune mise en production, aucun paiement et aucun concours réel ne font partie de ce travail.
 
+## Où en est le module
+
+Étape 1 terminée (24 décembre 2026), sur `feature/challenges-and-recap`. Rien n'est en ligne.
+
+| Page                           | Pour qui             | Ce qu'elle fait                                                                                                    |
+| ------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `/challenges`                  | Tout le monde        | Catalogue : en cours, à venir, terminés                                                                            |
+| `/challenges/[slug]`           | Tout le monde        | Total du groupe, semaines, règles, questions, inscription ; pour une personne inscrite, ses sorties et ses raisons |
+| `/challenges/[slug]/reglement` | Tout le monde        | Toutes les versions du règlement, avec leur date d'effet                                                           |
+| `/administration/challenges`   | L'équipe             | Brouillon, règlement, publication, suivi en nombres, clôture, vérification du total, archivage                     |
+| `/mon-espace` (carte)          | La personne inscrite | Où en est sa semaine ; sinon, le challenge ouvert                                                                  |
+
+### L'essayer
+
+1. `npm run demonstration` remplit un stockage **vide** : quatre challenges étiquetés « Démonstration », dont un brouillon, et neuf comptes
+   fictifs en `@example.test`. La commande refuse de tourner dès qu'un compte existe, ou sur un site ouvert à
+   l'indexation. Elle affiche un mot de passe tiré au hasard, une seule fois.
+2. Ajouter `demo-equipe@example.test` à `RUNAX_ADMIN_EMAILS`, puis lancer le site.
+3. Se connecter avec `demo-ana@example.test` pour voir une participation, avec `demo-equipe@example.test` pour
+   l'administration.
+
+### Lancer un vrai challenge
+
+1. Dans l'administration, « Préparer le pilote de Montréal » crée un brouillon : quatre semaines, 2 000 km, sans lot.
+   Les 2 000 km sont une cible proposée (100 personnes, quatre sorties de 5 km), pas une prévision.
+2. Relire les textes dans les deux langues, les dates et le règlement. La fiche dit ce qui manque avant de publier.
+3. Une fois publié, l'adresse, les dates et le fuseau ne changent plus ; le règlement change par une nouvelle version, à
+   partir du lendemain au plus tôt.
+
 ## État des lieux (24 décembre 2026)
 
 - **Dépôt et point de départ** : branche `claude/runax-audit-dev-8k40nr`, commit `e1f8cf9`. Travail isolé sur `feature/challenges-and-recap`. L'instantané d'avant est ce commit ; la sauvegarde et la restauration de la base sont essayées à chaque passage de l'intégration continue (`npm run sauvegarde:exercice`).

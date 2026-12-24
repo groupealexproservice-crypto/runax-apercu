@@ -13,7 +13,7 @@ chosen yet. No active payment.
 
 ## 2. Information and people concerned
 
-Each processing activity is detailed in the record (`record-of-processing.en.md`, entries T1 to T22). The points that
+Each processing activity is detailed in the record (`record-of-processing.en.md`, entries T1 to T23). The points that
 need the most care:
 
 | Information                                | Why it is sensitive                                                       | Measure in place                                                                                   |
@@ -27,15 +27,16 @@ need the most care:
 
 ## 3. Risks and measures
 
-| Risk                                        | Measure in place                                                                              | Still to do                                               |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| A coach sees more than needed               | Closed list of what the coach sees, told to the athlete before accepting; no email or profile | Have the list reviewed                                    |
-| A health alert is taken as medical advice   | The alert is a signal for the coach; nothing is presented as a diagnosis                      | Review the alert texts                                    |
-| A team member reads messages without reason | Log of reads and writes (`fil.lire`, `fil.ecrire`), kept 2 years                              | Write the team's access rule                              |
-| Account theft                               | Hashed passwords, optional second factor, attempt limits                                      | Encrypt the second factor secret                          |
-| Community abuse (harassment, fake clubs)    | Single report flow, reasoned decision, appeal; rate limits; confirmed address to create       | —                                                         |
-| Keeping data too long                       | Retention periods in appendix A of the record, automatic purge                                | Decide retention for ended coaching and inactive accounts |
-| Communication outside Quebec                | None today                                                                                    | Assess the host and email provider before choosing        |
+| Risk                                           | Measure in place                                                                                                    | Still to do                                               |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| A coach sees more than needed                  | Closed list of what the coach sees, told to the athlete before accepting; no email or profile                       | Have the list reviewed                                    |
+| A health alert is taken as medical advice      | The alert is a signal for the coach; nothing is presented as a diagnosis                                            | Review the alert texts                                    |
+| A team member reads messages without reason    | Log of reads and writes (`fil.lire`, `fil.ecrire`), kept 2 years                                                    | Write the team's access rule                              |
+| Account theft                                  | Hashed passwords, optional second factor, attempt limits                                                            | Encrypt the second factor secret                          |
+| Community abuse (harassment, fake clubs)       | Single report flow, reasoned decision, appeal; rate limits; confirmed address to create                             | —                                                         |
+| A sum lets someone guess a person's activities | Group challenge sums published from 5 participants, without names or a list; activities set aside counted by reason | Confirm the threshold of 5                                |
+| Keeping data too long                          | Retention periods in appendix A of the record, automatic purge                                                      | Decide retention for ended coaching and inactive accounts |
+| Communication outside Quebec                   | None today                                                                                                          | Assess the host and email provider before choosing        |
 
 ## 4. Provisional conclusion
 

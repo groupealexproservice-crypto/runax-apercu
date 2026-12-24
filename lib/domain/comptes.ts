@@ -51,6 +51,7 @@ export const POLITIQUE_CHANGEMENTS: Readonly<Record<Locale, readonly string[]>> 
     'Bilans de récupération et alertes de santé : seulement avec un nouvel accord exprès ; votre coach ne voit que la durée moyenne de votre sommeil et ces alertes.',
     'Liste complète de ce qu’un coach voit, alertes d’entraînement comprises, et de ce qu’il ne voit pas.',
     'Clubs, challenges et événements, profil de coureur et second facteur ajoutés.',
+    'Challenges collectifs ajoutés : le total additionne aussi les sorties privées, sans nom.',
     'Thème clair ou sombre gardé dans votre navigateur.',
   ],
   en: [
@@ -58,6 +59,7 @@ export const POLITIQUE_CHANGEMENTS: Readonly<Record<Locale, readonly string[]>> 
     'Recovery check-ins and health alerts: only with a new express consent; your coach only sees your average sleep duration and these alerts.',
     'Full list of what a coach sees, training alerts included, and what they do not see.',
     'Clubs, challenges and events, runner profile and second factor added.',
+    'Group challenges added: the total also adds up private activities, without names.',
     'Light or dark theme kept in your browser.',
   ],
 };
@@ -247,6 +249,11 @@ export function suiteSure(brut: string, defaut = '/mon-espace'): string {
   if (chemin.length === 0 || chemin.length > 200) return defaut;
   if (!chemin.startsWith('/') || chemin.startsWith('//') || chemin.includes('\\')) return defaut;
   return chemin;
+}
+
+/** Lien entre la connexion et l'inscription, qui garde la page à rouvrir ensuite ; rien à garder pour Mon espace. */
+export function versAvecSuite(page: '/compte/connexion' | '/compte/inscription', suite: string): string {
+  return suite === suiteSure('') ? page : `${page}?suite=${encodeURIComponent(suite)}`;
 }
 
 /** Vrai si le compte a accepté une autre version que celle en vigueur : son nouvel accord est demandé. */

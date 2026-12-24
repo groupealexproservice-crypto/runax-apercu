@@ -50,6 +50,7 @@ juridique.
 | Lire votre charge d'entraînement     | Synthèses de la semaine, alertes d'entraînement (charge en hausse, effort élevé plusieurs fois, aucune séance en 7 jours) et rappels de saisie, calculés sur les séances notées quand vous ouvrez Mon espace et, au plus une fois par heure, pour les comptes suivis par un coach ou qui ont demandé un rappel                                                   | Exécution du contrat                                                                                                         |
 | Régler votre Académie                | Profil de coureur (discipline, objectif, niveau, volume, disponibilités, historique) et modules lus. Le profil reste privé : le coach ne le voit pas                                                                                                                                                                                                             | Exécution du contrat                                                                                                         |
 | Clubs, challenges et événements      | Clubs, challenges et événements que vous créez (nom, description, dates, lieu), vos adhésions et inscriptions ; classements calculés sur les sorties partagées, sans les sorties importées de Strava                                                                                                                                                             | Exécution du contrat (fonctions que vous choisissez d'utiliser)                                                              |
+| Challenges collectifs                | Date de votre inscription ou de votre départ, la version et la langue du règlement que vous avez lu ; puis, pour chaque sortie de la période, si elle compte et pourquoi, et vos semaines validées. Les sorties importées de Strava n'y comptent jamais                                                                                                          | Exécution du contrat (fonction que vous choisissez d'utiliser)                                                               |
 | Protéger votre compte                | Second facteur, si vous l'activez : secret de l'application d'authentification (gardé sur le serveur, jamais montré après l'activation), codes de secours gardés sous forme d'empreinte, date d'activation                                                                                                                                                       | Exécution du contrat ; obligation de sécurité (art. 32)                                                                      |
 | Prouver vos accords                  | Pour chaque accord particulier : type, version du texte lu, date d'accord, date de retrait                                                                                                                                                                                                                                                                       | Obligation légale de prouver le consentement (art. 7.1)                                                                      |
 | Protéger le service                  | Empreinte (SHA-256) de l'adresse IP, du courriel saisi ou de l'identifiant du compte, et heure de chaque tentative, gardées une heure au plus pour limiter les tentatives (connexion, inscription, liens, signalements, commentaires, messages, clubs, challenges, événements, inscriptions) ; jamais dans les sauvegardes                                       | Intérêt légitime : la sécurité des comptes (art. 6.1.f ; art. 32)                                                            |
@@ -137,6 +138,11 @@ tout outil futur non essentiel ne se chargera qu'après votre accord.
 Une sortie est privée par défaut, et votre profil aussi. Partager une sortie demande une action de votre part, et
 votre adresse doit être confirmée pour partager ou commenter. Les pages de la communauté ne sont pas proposées aux
 moteurs de recherche.
+
+Le total d'un challenge collectif, proposé par l'équipe, additionne les distances, y compris celles de vos sorties
+privées, sans nom ni tracé. Les sommes ne sont publiées qu'à partir de 5 participants. Aucune page ne montre qui
+participe, et l'équipe ne voit que des nombres. Si vous partez ou supprimez votre compte, vos kilomètres des semaines
+encore ouvertes quittent le total ; ceux des semaines closes restent dans une somme qui ne désigne personne.
 
 Quand l'équipe masque un de vos contenus ou prend une mesure sur votre profil (pseudo remplacé par un pseudo neutre,
 présentation retirée), vous lisez dans Mon espace › Modération la règle appliquée et l'explication, et vous pouvez
@@ -276,6 +282,7 @@ Ces faits sont vérifiables dans le dépôt :
 - durées de conservation (liste de la section 9, reprise mot pour mot) : `lib/domain/conservation.ts`, purge dans
   `lib/serveur/taches.ts` ;
 - qui voit quoi : `lib/domain/communaute.ts`, `lib/serveur/coaching.ts` ;
+- challenges collectifs : `lib/domain/campagnes.ts`, `lib/domain/contributions.ts`, `lib/serveur/campagnes.ts` ;
 - modération : `lib/domain/moderation.ts`, `lib/serveur/moderation.ts` ;
 - import et positions GPS : `lib/domain/confidentialite-gps.ts`, `components/outils/ImportSortie.tsx` ;
 - témoins : `lib/domain/temoins.ts`, `lib/serveur/cookie-session.ts` ; application installable : `public/sw.js` ;

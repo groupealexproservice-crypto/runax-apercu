@@ -601,7 +601,13 @@ function verifierTablesDecrites(analyse: Analyse, collections: Record<NomCollect
       if (analyse.problemes.some((p) => p.collection === nom && p.position === position)) return;
       const regle = regleEnfreinte(description, ligne);
       if (regle === null) return;
-      analyse.probleme(contexte, nom, null, 'incoherent', `La contrainte « ${regle} » de la base refuserait cette ligne.`);
+      analyse.probleme(
+        contexte,
+        nom,
+        null,
+        'incoherent',
+        `La contrainte « ${regle} » de la base refuserait cette ligne.`,
+      );
     });
   }
 }

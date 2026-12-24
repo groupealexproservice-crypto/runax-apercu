@@ -7,7 +7,7 @@ const PORT = 3100;
 const DOSSIER_DONNEES_TEST = '.donnees-e2e';
 // Administrateurs de test : un par gabarit, par essai (la CI relance un essai au plus) et par série (comptes,
 // coaching, coaching en anglais, modération en anglais, suppression d'un compte par l'équipe, avis d'incident, mesures
-// sur un profil : chaque série crée son propre compte, un même courriel ne peut pas servir deux fois). Domaine .test
+// sur un profil, challenges collectifs : chaque série crée son propre compte, un même courriel ne peut pas servir deux fois). Domaine .test
 // réservé.
 const ADMINISTRATEURS_TEST = ['chromium', 'mobile'].flatMap((gabarit) =>
   [0, 1, 2].flatMap((essai) => [
@@ -18,6 +18,7 @@ const ADMINISTRATEURS_TEST = ['chromium', 'mobile'].flatMap((gabarit) =>
     `admin-comptes-${gabarit}-r${essai}@example.test`,
     `admin-avis-${gabarit}-r${essai}@example.test`,
     `admin-profils-${gabarit}-r${essai}@example.test`,
+    `admin-challenges-${gabarit}-r${essai}@example.test`,
   ]),
 );
 

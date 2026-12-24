@@ -100,6 +100,7 @@ import { phrasesDeLaSignature, positionnementDe, signatureDe } from '@/lib/ecosy
 import { typographier, typographierPour } from '@/lib/i18n/typographie';
 import { textesAbonnement } from '@/lib/i18n/textes/abonnement';
 import { textesAccueil } from '@/lib/i18n/textes/accueil';
+import { textesCampagnes } from '@/lib/i18n/textes/campagnes';
 import { textesCoaching } from '@/lib/i18n/textes/coaching';
 import { textesCommunaute } from '@/lib/i18n/textes/communaute';
 import { textesConfidentialite } from '@/lib/i18n/textes/confidentialite';
@@ -290,7 +291,10 @@ describe('adresses par langue', () => {
       // Une route à elle (app/<page>/page.tsx) ou une page de contenu traduite, rendue par la route catch-all.
       const route = existsSync(path.join(process.cwd(), 'app', page, 'page.tsx'));
       expect(route || trouverContenu(page, 'en') !== undefined, page).toBe(true);
-      expect(cartes.has(page) || estHorsIndex(page), page).toBe(true);
+      // L'adresse d'un challenge collectif vient des données : le plan du site l'ajoute (langues-serveur.test.ts), et
+      // la carte du site mène à sa liste.
+      const liste = page.split('/[')[0] ?? page;
+      expect(cartes.has(liste) || estHorsIndex(page), page).toBe(true);
       expect(pageTraduite('en', page)).toBe(true);
     }
   });
@@ -701,6 +705,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
         '/entrainement/plans': textesPlans[langue].metaTitre,
         '/videos': textesVideos[langue].metaTitre,
         '/communaute': textesCommunaute[langue].metaTitre,
+        '/challenges': textesCampagnes[langue].catalogue.metaTitre,
       };
       return textes[href] ?? titreDeEspace(href, langue) ?? trouverContenu(href, langue)?.titre;
     };
@@ -708,7 +713,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
     // titre français est celui de la page française (« Chronomètre »), un autre sinon (« Outils » et « Outils pour le
     // coureur »). L'accueil, dont le titre est le nom du site, et les pages des comptes, hors carte, n'y entrent pas.
     const comparees = pagesTraduites('en').filter((href) => href !== '/' && sitePages.some((p) => p.href === href));
-    expect(comparees.length).toBeGreaterThanOrEqual(31);
+    expect(comparees.length).toBeGreaterThanOrEqual(32);
     for (const href of comparees) {
       const page = sitePages.find((p) => p.href === href);
       const francais = titreAffiche(href, 'fr');
@@ -924,10 +929,9 @@ describe('communauté en anglais (fil, page d’une sortie, profil, carte d’un
       expect(balisesDe(texte), cle).toEqual(balisesDe(francais.get(cle) ?? ''));
       expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
     }
-    // Quatre mots seulement s'écrivent pareil dans les deux langues.
+    // Trois mots seulement s'écrivent pareil dans les deux langues.
     expect([...anglais].filter(([cle, texte]) => francais.get(cle) === texte)).toEqual([
       ['membre.clubs', 'Clubs'],
-      ['membre.challenges', 'Challenges'],
       ['sortie.distance', 'Distance'],
       ['sortie.notes', 'Notes'],
     ]);
@@ -2653,6 +2657,16 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
       [textesPilotage, []],
       [textesCoureur, ['profil.discipline']],
       [
+        textesCampagnes,
+        [
+          'faits.dates',
+          'total.participants.un',
+          'total.participants.plusieurs',
+          'total.detail',
+          'reglement.versionTitre',
+        ],
+      ],
+      [
         textesSocial,
         [
           'champs.date',
@@ -2660,8 +2674,6 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
           'clubs.metaTitre',
           'clubs.titre',
           'clubs.kicker',
-          'challenges.metaTitre',
-          'challenges.titre',
           'challenges.kicker',
           'challenges.participants.un',
           'challenges.participants.plusieurs',

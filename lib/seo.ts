@@ -1,4 +1,5 @@
-import type { Locale } from '@/lib/i18n/locales';
+import { MARQUE } from '@/lib/ecosysteme/marque';
+import { intlLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 
 /**
@@ -11,6 +12,14 @@ export function descriptionSite(langue: Locale): string {
 
 /** Description française du site (manifeste de l'application, données structurées en français). */
 export const DESCRIPTION_SITE = descriptionSite('fr');
+
+/**
+ * Aperçu d'une page partagée dans une messagerie ou un réseau (Open Graph). Une page qui donne le sien repart de ces
+ * champs : Next.js remplace l'objet entier de la disposition, sans le compléter.
+ */
+export function apercuDePartage(langue: Locale) {
+  return { siteName: MARQUE, locale: intlLocale[langue].replace('-', '_'), type: 'website' as const };
+}
 
 /**
  * Chemins hors indexation : outils et formulaires, espace personnel, administration, profils et sorties

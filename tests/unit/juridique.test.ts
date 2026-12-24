@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { choixDePays, CODE_PAYS, lireConfigurationAges } from '@/lib/domain/age';
+import { SEUIL_PUBLIC } from '@/lib/domain/campagnes';
 import { lignesConservation } from '@/lib/domain/conservation';
 import { TEXTES_CONSENTEMENT, TYPES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { REGLES_COMMUNAUTE, REGLES_COMMUNAUTE_EN } from '@/lib/domain/moderation';
@@ -155,6 +156,41 @@ describe('brouillons juridiques', () => {
         expect(texte).toContain(cibles[langue]);
         expect(texte).toContain(soumis[langue]);
       }
+    }
+  });
+
+  it('challenges collectifs : ce qui est gardé et ce qui se voit, au seuil du code, sur le site comme dans les brouillons', () => {
+    const pages = {
+      fr: legal.find((page) => page.href === '/legal/confidentialite'),
+      en: legalEn.find((page) => page.href === '/legal/confidentialite'),
+    };
+    const phrases = {
+      fr: [
+        'la version et la langue du règlement que vous avez lu',
+        'pour chaque sortie de la période, si elle compte et pourquoi',
+        'additionne les distances, y compris celles de vos sorties privées, sans nom ni tracé',
+        `Les sommes ne sont publiées qu'à partir de ${SEUIL_PUBLIC} participants.`,
+        "Aucune page ne montre qui participe, et l'équipe ne voit que des nombres.",
+        'ceux des semaines closes restent dans une somme qui ne désigne personne',
+      ],
+      en: [
+        'the version and the language of the rules you read',
+        'for each activity in the period, whether it counts and why',
+        'adds up distances, including those of your private activities, without names or routes',
+        `The sums are published only from ${SEUIL_PUBLIC} participants.`,
+        'No page shows who takes part, and the team sees only numbers.',
+        'those of closed weeks stay in a sum that points to no one',
+      ],
+    };
+    const lisible = (texte: string) => texte.replace(/\s+/g, ' ').replaceAll('’', "'");
+    for (const langue of LANGUES) {
+      const brouillon = lisible(lire(BROUILLONS.politique[langue]));
+      const page = lisible(JSON.stringify(pages[langue]?.sections));
+      for (const phrase of phrases[langue]) {
+        expect(page, langue).toContain(phrase);
+        expect(brouillon, langue).toContain(phrase);
+      }
+      expect(lire(BROUILLONS.registre[langue])).toMatch(/^### T23 — /m);
     }
   });
 
