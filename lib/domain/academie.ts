@@ -4,6 +4,7 @@
  */
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { typographierPour } from '@/lib/i18n/typographie';
 import { echec, reussi, type Resultat } from './validation';
 
 export type DisciplineAcademie = 'toutes' | 'route' | 'piste' | 'trail' | 'cross';
@@ -190,7 +191,7 @@ const MODULES_EN: Readonly<Record<string, Pick<ModuleAcademie, 'titre' | 'resume
 /** Le module dans la langue de la page : le catalogue français, ou sa traduction anglaise. */
 export function moduleDansLaLangue(module: ModuleAcademie, langue: Locale = defaultLocale): ModuleAcademie {
   const traduit = langue === 'en' ? MODULES_EN[module.id] : undefined;
-  return traduit ? { ...module, ...traduit } : module;
+  return typographierPour(langue, traduit ? { ...module, ...traduit } : module);
 }
 
 export function idsTermines(brut: string): string[] {

@@ -61,6 +61,21 @@ async function ouvrir(browser: Browser, testInfo: TestInfo, baseURL: string): Pr
 
 const enPostgres = () => process.env.RUNAX_STOCKAGE?.trim() === 'postgres';
 
+/** Libellés sous chaque graphique de la page : assez grands pour se lire, et aucun ne touche le suivant. */
+function libellesDesGraphiques(page: Page): Promise<{ lisibles: boolean; separes: boolean }[]> {
+  return page.locator('main svg .axe').evaluateAll((axes) =>
+    axes.map((axe) => {
+      const cadres = [...axe.querySelectorAll('text')]
+        .filter((texte) => getComputedStyle(texte).display !== 'none')
+        .map((texte) => texte.getBoundingClientRect());
+      return {
+        lisibles: cadres.length > 0 && cadres.every((cadre) => cadre.height >= 10),
+        separes: cadres.slice(1).every((cadre, rang) => cadre.left > cadres[rang]!.right),
+      };
+    }),
+  );
+}
+
 async function inscrire(page: Page, pseudo: string, courriel = `${pseudo}@example.test`): Promise<void> {
   await page.goto('/compte/inscription');
   await refuserTemoins(page);
@@ -1545,7 +1560,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('Confidentialité et données');
       await expect(
-        page.getByText(/^Accord donné le \d{1,2} [a-zéû]+ \d{4} à \d{2}\sh\s\d{2} \(heure de Montréal\)\.$/),
+        page.getByText(/^Accord donné le \d{1,2}(?:er)? [a-zéû]+ \d{4} à \d{2}\sh\s\d{2} \(heure de Montréal\)\.$/),
       ).toBeVisible();
       await expect(
         page
@@ -1553,7 +1568,12 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
           .getByRole('row')
           .nth(1)
           .getByRole('cell'),
-      ).toHaveText([sante.textes.fr.titre, sante.version, /^\d{1,2} [a-zéû]+ \d{4} à \d{2}\sh\s\d{2}$/, 'En cours']);
+      ).toHaveText([
+        sante.textes.fr.titre,
+        sante.version,
+        /^\d{1,2}(?:er)? [a-zéû]+ \d{4} à \d{2}\sh\s\d{2}$/,
+        'En cours',
+      ]);
 
       // 6. Retrait en anglais : la date du retrait, en anglais, remplace « Active » ; la case revient.
       await page.goto('/en/mon-espace/confidentialite');
@@ -2527,7 +2547,34 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(athlete.locator('html')).toHaveAttribute('lang', 'fr-CA');
       await expect(principal.getByText(new RegExp(`^Par ${pseudos.coach} · publié le \\d`))).toBeVisible();
 
-      // 7. L'athlète met fin au suivi en anglais : le programme n'est plus visible.
+      // 7. Le fil : l'athlète écrit, le coach lit. La page est en anglais, le message tel qu'il est écrit, avec ses lignes.
+      const question = `Question de test ${suffixe}.\nSeconde ligne.`;
+      const heure = /^You · [A-Z][a-z]+ \d{1,2}, \d{4} at \d{1,2}:\d{2} [ap]\.m\.$/;
+      await athlete.goto('/en/mon-espace/messages');
+      await expect(athlete).toHaveTitle('Messages · BENEX ATHLETIC');
+      await verifierAccessibilite(athlete);
+      await principal.getByRole('link', { name: pseudos.coach, exact: true }).click();
+      await expect(athlete).toHaveURL(/\/en\/mon-espace\/messages\/[0-9a-f-]{36}$/);
+      await expect(athlete.getByRole('heading', { level: 1 })).toHaveText(`Thread with ${pseudos.coach}`);
+      await expect(principal.getByText('No message yet.', { exact: true })).toBeVisible();
+      const envoyer = athlete.getByRole('button', { name: 'Send', exact: true });
+      await envoyer.click();
+      await expect(athlete.getByRole('alert').filter({ hasText: 'Write a message.' })).toBeVisible();
+      await athlete.getByLabel('Message', { exact: true }).fill(question);
+      await envoyer.click();
+      await expect(athlete.getByRole('status').filter({ hasText: 'Message sent.' })).toBeVisible();
+      await expect(athlete.getByLabel('Message', { exact: true })).toHaveValue('');
+      const recu = principal.getByRole('article');
+      await expect(recu.locator('.carte-sortie__meta')).toHaveText(heure);
+      expect(await recu.locator('.texte-libre').evaluate((p) => (p as HTMLElement).innerText)).toBe(question);
+      await verifierAccessibilite(athlete);
+      await coach.goto('/en/mon-espace/messages');
+      await pageCoach.getByRole('link', { name: pseudos.athlete, exact: true }).click();
+      await expect(coach.getByRole('heading', { level: 1 })).toHaveText(`Thread with ${pseudos.athlete}`);
+      await expect(pageCoach.getByRole('article').locator('.carte-sortie__meta')).toHaveText(/^Athlete · [A-Z]/);
+      await verifierAccessibilite(coach);
+
+      // 8. L'athlète met fin au suivi en anglais : le programme n'est plus visible.
       await athlete.goto('/en/mon-espace/coaching');
       await athlete.getByRole('button', { name: 'End the coaching', exact: true }).click();
       await expect(athlete).toHaveURL(/\/en\/mon-espace\/coaching\?avis=suivi-termine$/);
@@ -2539,7 +2586,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(principal.getByRole('heading', { name: titre })).toHaveCount(0);
       await expect(principal.getByText('No coach assigned yet.', { exact: true })).toBeVisible();
 
-      // 8. Une nouvelle proposition, refusée en anglais, sans cocher la case : le coach ne voit rien.
+      // 9. Une nouvelle proposition, refusée en anglais, sans cocher la case : le coach ne voit rien.
       await proposer();
       await athlete.goto('/en/mon-espace/coaching');
       await athlete.getByRole('button', { name: 'Decline', exact: true }).click();
@@ -2557,6 +2604,264 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       }
     } finally {
       for (const page of [equipe, coach, athlete]) await page.context().close();
+    }
+  });
+
+  test('Mon espace en anglais, sixième partie : poste de pilotage, profil de coureur, académie, performance et messages', async ({
+    browser,
+  }, testInfo) => {
+    testInfo.setTimeout(150_000);
+    const suffixe = randomBytes(3).toString('hex');
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const principal = page.getByRole('main');
+    /** Page de Mon espace en anglais : langue, titre de l'onglet, hors indexation, puis accessibilité et lecture. */
+    const ouvrirPage = async (adresse: string, onglet: string) => {
+      await page.goto(`/en/mon-espace/${adresse}`);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(page).toHaveTitle(`${onglet} · BENEX ATHLETIC`);
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+      await verifierAccessibilite(page);
+    };
+    try {
+      await inscrireEnAnglais(page, `test-langue-${suffixe}`);
+
+      // 1. Poste de pilotage sans séance. Un délai refusé se lit sous son champ, et la saisie reste.
+      await ouvrirPage('pilotage', 'Training dashboard');
+      await expect(principal.getByText('0 sessions with a perceived effort.')).toBeVisible();
+      const actif = page.getByLabel('Remind me if I have not logged a session');
+      const delai = page.getByLabel('Delay in days');
+      const garder = page.getByRole('button', { name: 'Save the reminder' });
+      await actif.check();
+      await delai.fill('20');
+      await garder.click();
+      await expect(page.getByRole('alert').filter({ hasText: 'Correct the fields shown.' })).toBeVisible();
+      await expect(delai).toHaveAccessibleDescription(/must be a number of days between 1 and 14\.$/);
+      await expect(delai).toHaveValue('20');
+      await expect(actif).toBeChecked();
+      await verifierAccessibilite(page);
+
+      // Le rappel gardé donne aussitôt un premier rappel : aucune séance au journal. Une fois lu, il sort de la liste.
+      await delai.fill('1');
+      await garder.click();
+      await expect(page.getByRole('status').filter({ hasText: 'Reminder saved.' })).toBeVisible();
+      await expect(delai).toHaveValue('1');
+      await expect(actif).toBeChecked();
+      await expect(principal.getByText('No session logged for 1 day.', { exact: true })).toBeVisible();
+      await verifierAccessibilite(page);
+      await page.getByRole('button', { name: 'Mark as read' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Reminder marked as read.' })).toBeVisible();
+      await expect(principal.getByText('No pending reminder.', { exact: true })).toBeVisible();
+
+      // 2. Profil de coureur : refus champ par champ, saisie gardée, puis enregistrement.
+      await ouvrirPage('onboarding', 'Runner profile');
+      const objectif = `Objectif de test ${suffixe}`;
+      await page.getByLabel('Goal', { exact: true }).fill(objectif);
+      await page.getByLabel('Weekly volume (minutes)').fill('5000');
+      await page.getByRole('button', { name: 'Save the profile' }).click();
+      await expect(page.getByLabel('Weekly volume (minutes)')).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByLabel('Goal', { exact: true })).toHaveValue(objectif);
+      await verifierAccessibilite(page);
+      await page.getByLabel('Weekly volume (minutes)').fill('150');
+      await page.getByRole('button', { name: 'Save the profile' }).click();
+      await expect(page.getByRole('status').filter({ hasText: 'Runner profile saved.' })).toBeVisible();
+
+      // 3. Académie : un module dit la séance qui lui manque ; un module lu le dit, à la place de son bouton, et la page
+      // le garde.
+      await ouvrirPage('academie', 'Academy');
+      const lecon = (nom: string) => principal.getByRole('article').filter({ hasText: nom });
+      await expect(lecon('Reading perceived effort').getByRole('link', { name: 'Log a session' })).toBeVisible();
+      const volume = lecon('Keeping the volume you declared');
+      await volume.getByRole('button', { name: 'Mark as read' }).click();
+      await expect(volume.getByRole('status')).toHaveText('Module marked as read.');
+      await expect(volume.getByRole('button', { name: 'Mark as read' })).toHaveCount(0);
+      await expect(principal.getByText(/Modules read: 1 of \d+ offered\./)).toBeVisible();
+      await verifierAccessibilite(page);
+      await page.reload();
+      await expect(volume.getByText('Done.', { exact: true })).toBeVisible();
+
+      // 4. Performance, sans séance puis avec une séance du jour : nombres, dates et tableau à l'anglaise.
+      await ouvrirPage('performance', 'Performance');
+      await expect(principal.getByText(/^No data yet\./)).toBeVisible();
+      await page.goto('/en/mon-espace/sorties/nouvelle');
+      const titre = `Sortie de test ${suffixe}`;
+      await page.getByLabel('Title (optional)').fill(titre);
+      await page.getByLabel('Distance (km)').fill('10.2');
+      await page.getByLabel('Duration', { exact: true }).fill('52:30');
+      await page.getByLabel('Perceived effort, from 1 to 10 (optional)').fill('6');
+      await page.getByRole('button', { name: 'Save the run' }).click();
+      await expect(page).toHaveURL(/\/en\/mon-espace\/sorties\/[0-9a-f-]{36}$/);
+      await ouvrirPage('performance', 'Performance');
+      await expect(principal.getByText(`Longest distance: 10.2 km, ${titre}`, { exact: true })).toBeVisible();
+      await expect(principal.getByText(/^10 km: 52:30 \(/)).toBeVisible();
+      await expect(principal.getByText('Half marathon: no run between the distance and 2% more')).toBeVisible();
+      const tableau = page.getByRole('region', { name: 'Table of 7-day windows' });
+      await tableau.focus();
+      await expect(tableau).toBeFocused();
+      await expect(tableau.getByRole('columnheader')).toHaveText([
+        'Window end',
+        'Sessions',
+        'Distance',
+        'Duration',
+        'Load',
+        'No effort rating',
+      ]);
+      await expect(tableau.getByRole('row').last().getByRole('cell')).toHaveText([
+        '1',
+        '10.2 km',
+        '53 min',
+        '315',
+        '0',
+      ]);
+      await expect(tableau.getByRole('row').last().getByRole('rowheader')).toHaveText(/^[A-Z][a-z]+ \d{1,2}, \d{4}$/);
+      // Sa légende, au-dessus, se lit en entier : elle ne défile pas avec un tableau plus large que l'écran.
+      const legende = principal.getByText(/^Each row is a 7-day window\./);
+      await legende.scrollIntoViewIfNeeded();
+      await expect(legende).toBeInViewport({ ratio: 1 });
+      // Une intensité et son nombre de séances se lisent côte à côte, avec leur barre.
+      expect(
+        await principal.locator('.bande-intensite').evaluateAll((bandes) =>
+          bandes.map((bande) => {
+            const [nom, , nombre] = [...bande.children].map((element) => element.getBoundingClientRect().top);
+            return Math.abs(nom! - nombre!) < 4;
+          }),
+        ),
+      ).toEqual([true, true, true, true]);
+      // Chaque période : son bouton se distingue des autres ; les libellés des graphiques se lisent, au téléphone aussi.
+      const periodes = principal.getByRole('navigation', { name: 'Period' });
+      for (const [periode, texte, graphiques] of [
+        ['Day', 'Today: 1 run, 10.2 km, 53 min. These totals come only from the log.', 2],
+        ['Month', 'Kilometres per week', 3],
+        ['Year', 'Kilometres per month', 3],
+      ] as const) {
+        await periodes.getByRole('link', { name: periode }).click();
+        await expect(principal.getByText(texte, { exact: true })).toBeVisible();
+        await expect(periodes.getByRole('link', { name: periode })).toHaveAttribute('aria-current', 'page');
+        // Le fond change en transition : on attend qu'un seul bouton soit rempli, celui de la période.
+        await expect
+          .poll(() =>
+            periodes
+              .getByRole('link')
+              .evaluateAll((liens) =>
+                liens
+                  .filter((lien) => getComputedStyle(lien).backgroundColor !== 'rgba(0, 0, 0, 0)')
+                  .map((lien) => lien.textContent),
+              ),
+          )
+          .toEqual([periode]);
+        expect(await libellesDesGraphiques(page)).toEqual(Array(graphiques).fill({ lisibles: true, separes: true }));
+        await verifierAccessibilite(page);
+      }
+
+      // Une séance facile de plus : deux intensités à une séance chacune donnent deux barres de même longueur.
+      await page.goto('/en/mon-espace/sorties/nouvelle');
+      await page.getByLabel('Distance (km)').fill('21.35');
+      await page.getByLabel('Duration', { exact: true }).fill('2:20:00');
+      await page.getByLabel('Perceived effort, from 1 to 10 (optional)').fill('3');
+      await page.getByRole('button', { name: 'Save the run' }).click();
+      await expect(page).toHaveURL(/\/en\/mon-espace\/sorties\/[0-9a-f-]{36}$/);
+      await page.goto('/en/mon-espace/performance');
+      const [facile, soutenu] = await principal
+        .locator('.bande-intensite__plein')
+        .evaluateAll((barres) => barres.map((barre) => Math.round(barre.getBoundingClientRect().width)));
+      expect(facile).toBeGreaterThan(0);
+      expect(soutenu).toBe(facile);
+      // Le tableau défile, ses lignes ne se coupent pas : « 31.55 km » reste d'un seul tenant, au téléphone aussi.
+      await expect(tableau.getByRole('cell', { name: '31.55 km' })).toHaveCount(1);
+      const hauteurs = await tableau
+        .locator('tbody tr')
+        .evaluateAll((lignes) => lignes.map((ligne) => ligne.getBoundingClientRect().height));
+      expect(Math.max(...hauteurs) - Math.min(...hauteurs)).toBeLessThanOrEqual(1);
+
+      // 5. Messages, sans suivi : la page dit quand un fil s'ouvre.
+      await ouvrirPage('messages', 'Messages');
+      await expect(principal.getByText(/^No thread yet\. A thread opens when a coaching/)).toBeVisible();
+    } finally {
+      await page.context().close();
+    }
+  });
+
+  test('Clubs, challenges et événements en anglais : création, refus, modification, départ et suppression sans quitter la langue', async ({
+    browser,
+  }, testInfo) => {
+    test.skip(
+      !enPostgres(),
+      'Parcours joué sur PostgreSQL seulement : créer un club demande une adresse confirmée, et le second serveur ne ' +
+        'traite pas la file des courriels ; avec PostgreSQL, la file est commune et le premier serveur l’envoie.',
+    );
+    testInfo.setTimeout(150_000);
+    const suffixe = randomBytes(3).toString('hex');
+    const pseudo = `test-langue-${suffixe}`;
+    const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
+    const titre = page.getByLabel('Title', { exact: true });
+    const avis = (texte: string) => page.getByRole('status').filter({ hasText: texte });
+    const supprimer = async (volet: string) => {
+      await page.getByText(volet, { exact: true }).click();
+      await page.getByRole('button', { name: 'Delete permanently' }).click();
+    };
+    try {
+      await inscrireEnAnglais(page, pseudo);
+
+      // 1. Sans adresse confirmée, le refus est en anglais ; puis le club s'ouvre sur sa page anglaise.
+      await page.goto('/en/communaute/clubs');
+      await page.getByLabel('Name', { exact: true }).fill(`Club de test ${suffixe}`);
+      await page.getByRole('button', { name: 'Create the club' }).click();
+      await expect(page.getByRole('alert').filter({ hasText: 'Confirm your email address before' })).toBeVisible();
+      const message = await attendreCourriel(`${pseudo}@example.test`, '/compte/verifier#jeton=');
+      await page.goto(`/en${lienDe(message, '/compte/verifier')}`);
+      await page.getByRole('button', { name: 'Confirm my address' }).click();
+      await expect(avis('Address confirmed')).toBeVisible();
+      await page.goto('/en/communaute/clubs');
+      await page.getByLabel('Name', { exact: true }).fill(`Club de test ${suffixe}`);
+      await page.getByRole('button', { name: 'Create the club' }).click();
+      await expect(page).toHaveURL(/\/en\/communaute\/clubs\/[0-9a-f-]{36}$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
+      await expect(page.getByRole('note').filter({ hasText: 'You are the only member' })).toBeVisible();
+      await verifierAccessibilite(page);
+
+      // 2. Un challenge du club : période refusée sous sa date, puis page anglaise, dates écrites à l'anglaise.
+      await page.goto('/en/communaute/challenges');
+      await titre.fill(`Challenge de test ${suffixe}`);
+      await page.getByLabel('Start').fill('2027-03-10');
+      await page.getByLabel('End').fill('2027-03-01');
+      await page.getByLabel('Club').selectOption({ label: `Club de test ${suffixe}` });
+      await page.getByRole('button', { name: 'Create the challenge' }).click();
+      await expect(page.getByLabel('End')).toHaveAccessibleDescription(/the end comes after the start\.$/);
+      await expect(page.getByLabel('Club').locator('option:checked')).toHaveText(`Club de test ${suffixe}`);
+      await verifierAccessibilite(page);
+      await page.getByLabel('End').fill('2027-03-31');
+      await page.getByRole('button', { name: 'Create the challenge' }).click();
+      await expect(page).toHaveURL(/\/en\/communaute\/challenges\/[0-9a-f-]{36}$/);
+      const challenge = page.url();
+      await expect(page.getByText('From March 10, 2027 to March 31, 2027.')).toBeVisible();
+      await verifierAccessibilite(page);
+
+      // 3. Un événement : modifié, puis supprimé en deux gestes. La liste, en anglais, le dit.
+      await page.goto('/en/communaute/evenements');
+      await titre.fill(`Sortie de test ${suffixe}`);
+      await page.getByLabel('Place').fill('Parc de test');
+      await page.getByLabel('Date').fill('2027-04-18');
+      await page.getByRole('button', { name: 'Publish the event' }).click();
+      await expect(page.getByText('Parc de test · April 18, 2027.')).toBeVisible();
+      await verifierAccessibilite(page);
+      await page.getByLabel('Place').fill('Stade de test');
+      await page.getByRole('button', { name: 'Save the changes' }).click();
+      await expect(avis('Changes saved.')).toBeVisible();
+      await expect(page.getByText('Stade de test · April 18, 2027.')).toBeVisible();
+      await supprimer('Delete the event');
+      await expect(page).toHaveURL(/\/en\/communaute\/evenements\?avis=supprime$/);
+      await expect(avis('It has been deleted.')).toBeVisible();
+      await verifierAccessibilite(page);
+
+      // 4. Le seul membre quitte son club : la liste anglaise dit qu'il est supprimé, et son challenge l'est aussi.
+      await page.goto('/en/communaute/clubs');
+      await page.getByRole('link', { name: `Club de test ${suffixe}` }).click();
+      await page.getByRole('button', { name: 'Leave the club' }).click();
+      await expect(page).toHaveURL(/\/en\/communaute\/clubs\?avis=club-supprime$/);
+      await expect(avis('You were its only member, so it is deleted, along with its challenges.')).toBeVisible();
+      await verifierAccessibilite(page);
+      expect((await page.goto(challenge))?.status()).toBe(404);
+    } finally {
+      await page.context().close();
     }
   });
 
@@ -2623,7 +2928,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await page.goto('/mon-espace/moderation');
       await expect(page.locator('html')).toHaveAttribute('lang', 'fr-CA');
       await expect(page.getByRole('table').getByRole('row').nth(1).getByRole('cell')).toHaveText([
-        /^\d{1,2} [a-zéû]+ \d{4}$/,
+        /^\d{1,2}(?:er)? [a-zéû]+ \d{4}$/,
         'Un profil',
         'Harcèlement ou menace',
         'En cours d’examen',

@@ -594,6 +594,7 @@
     "eventNotIn": "Vous n’êtes pas inscrit à cet événement.",
     "joined": "C’est fait, vous êtes inscrit.",
     "left": "C’est fait, vous n’êtes plus inscrit.",
+    "clubLeftDeleted": "Vous avez quitté le club. Vous en étiez le seul membre : il est supprimé, avec ses challenges.",
     "notCreator": "Seule la personne qui l’a créé peut le modifier ou le supprimer.",
     "saved": "Modifications enregistrées.",
     "deleted": "C’est supprimé."

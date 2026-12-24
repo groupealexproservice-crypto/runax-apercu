@@ -328,6 +328,17 @@ describe('adresses par langue', () => {
 });
 
 describe('dictionnaires', () => {
+  it('aucun pluriel entre parenthèses : un nombre s’accorde (accorder, lib/i18n/remplir.ts)', () => {
+    const textes = readdirSync('lib/i18n/textes').map((nom) => `lib/i18n/textes/${nom}`);
+    const fautes = [...textes, 'messages/fr.json', 'messages/en.json'].flatMap((fichier) =>
+      readFileSync(fichier, 'utf8')
+        .split('\n')
+        .filter((ligne) => /\p{L}\((?:s|e|es|x)\)/u.test(ligne))
+        .map((ligne) => `${fichier} : ${ligne.trim()}`),
+    );
+    expect(fautes).toEqual([]);
+  });
+
   it('l’anglais a exactement les clés du français, sans texte vide, avec les mêmes variables', () => {
     const francais = feuilles(fr);
     const anglais = feuilles(en);
@@ -1773,8 +1784,9 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       'Lire la décision et la contester',
       'Lire les décisions et les contester',
     ]);
-    expect(remplir(t.partagees, { n: 0 })).toBe('0 shared with members');
-    expect(remplir(f.partagees, { n: 2 })).toBe('2 partagée(s) avec les membres');
+    expect(accorder(t.partagees, 0, 'en')).toBe('0 shared with members');
+    expect(accorder(f.partagees, 1, 'fr')).toBe('1 partagée avec les membres');
+    expect(accorder(f.partagees, 2, 'fr')).toBe('2 partagées avec les membres');
     // Le prénom est facultatif : sans lui, la page salue sans nom, jamais par le pseudo public.
     expect([salutation('Camille', 'en'), salutation('', 'en'), salutation(undefined, 'en')]).toEqual([
       'Hello, Camille',
@@ -2423,7 +2435,7 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
     expect(formaterDateHeure(MATIN, 'fr')).toBe('21 décembre 2026 à 08\u00a0h\u00a031');
     expect(formaterDateHeure(MATIN, 'en')).toBe('December 21, 2026 at 8:31 a.m.');
     // Heure d'été : quatre heures d'écart avec le temps universel, au lieu de cinq.
-    expect(formaterDateHeure('2026-07-01T16:05:00.000Z', 'fr')).toBe('1 juillet 2026 à 12\u00a0h\u00a005');
+    expect(formaterDateHeure('2026-07-01T16:05:00.000Z', 'fr')).toBe('1er juillet 2026 à 12\u00a0h\u00a005');
     expect(formaterDateHeure('2026-07-01T16:05:00.000Z', 'en')).toBe('July 1, 2026 at 12:05 p.m.');
     // Le soir à Montréal, le lendemain en temps universel : la date reste celle de Montréal.
     expect(formaterDateHeure('2026-12-22T03:15:00.000Z', 'en')).toBe('December 21, 2026 at 10:15 p.m.');
@@ -2495,7 +2507,7 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
       "Des plans d'exemple que vous avez gardés. Aucun n'est validé par un entraîneur.",
       'Aucun plan enregistré pour l’instant.',
       'Enregistré le {date} · exemple, non validé par un entraîneur',
-      '{n} plan(s) sur {max} possibles.',
+      { un: '{n} plan sur {max} possibles.', plusieurs: '{n} plans sur {max} possibles.' },
       'Créer un plan d’exemple',
       'Retour à Mon espace',
     ]);
@@ -2675,6 +2687,9 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
     expect(textesPerformance.fr.reperes).toMatch(/ne remplacent pas un avis médical/);
     expect(textesPerformance.en.reperes).toMatch(/do not replace medical advice/);
     expect(JSON.stringify(textesPerformance.fr)).not.toMatch(/Rien n.est estimé/);
+    // La page s'adresse aussi à une personne sans coach.
+    expect(textesPerformance.fr.reperes).not.toMatch(/Votre coach/);
+    expect(textesPerformance.en.reperes).not.toMatch(/Your coach/);
   });
 
   it('un plan montré tel quel, en français, est marqué comme français sur la page anglaise ; la mention santé suit la page', () => {

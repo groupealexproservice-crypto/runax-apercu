@@ -594,6 +594,7 @@
     "eventNotIn": "You are not signed up for this event.",
     "joined": "Done, you are signed up.",
     "left": "Done, you are no longer signed up.",
+    "clubLeftDeleted": "You left the club. You were its only member, so it is deleted, along with its challenges.",
     "notCreator": "Only the person who created it can edit or delete it.",
     "saved": "Changes saved.",
     "deleted": "It has been deleted."

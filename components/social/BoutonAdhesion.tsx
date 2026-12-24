@@ -6,7 +6,8 @@ import type { EtatForm } from '@/lib/actions/formulaire';
 
 /**
  * Rejoindre ou quitter un club, un challenge ou un événement. Un refus (limite atteinte, contenu plus disponible…)
- * s'affiche sous le bouton, dans la langue de la page : rien n'échoue en silence.
+ * s'affiche sous le bouton, dans la langue de la page : rien n'échoue en silence. L'orange invite à rejoindre ; partir
+ * garde un bouton simple.
  */
 export function BoutonAdhesion({
   action,
@@ -29,7 +30,7 @@ export function BoutonAdhesion({
     <form action={envoyer}>
       <input type="hidden" name={champ} value={id} />
       <button
-        className="btn btn--primary"
+        className={`btn ${inscrit ? 'btn--ghost' : 'btn--primary'}`}
         type="submit"
         name="geste"
         value={inscrit ? 'quitter' : 'rejoindre'}

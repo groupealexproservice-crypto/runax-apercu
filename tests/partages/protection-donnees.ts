@@ -171,7 +171,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
       const clubId = await creerClub('createur', 'Club de test', '', options());
       await rejoindreClub('membre', clubId, options());
       await rejoindreClub('temoin', clubId, options());
-      await quitterClub('createur', clubId, options());
+      expect(await quitterClub('createur', clubId, options())).toBe('ouverte');
       const club = await stockage.lire((d) => d.social.club(clubId));
       expect(club?.createurId).toBe('membre');
       expect((await stockage.lire((d) => d.social.membre(clubId, 'membre')))?.role).toBe('admin');
@@ -187,8 +187,8 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
         { titre: 'Challenge test', description: '', debut: '2026-12-20', fin: '2026-12-31', clubId },
         options(),
       );
-      await quitterClub('membre', clubId, options());
-      await quitterClub('createur', clubId, options());
+      expect(await quitterClub('membre', clubId, options())).toBe('ouverte');
+      expect(await quitterClub('createur', clubId, options())).toBe('supprimee');
       expect(await stockage.lire((d) => d.social.club(clubId))).toBeNull();
       expect(await stockage.lire((d) => d.social.challenges())).toEqual([]);
       const [signalement] = await stockage.lire((d) => d.signalements.tous());
@@ -277,9 +277,9 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
       expect(await pageChallenge('membre', challengeId, options())).toMatchObject({ participe: true });
       expect(await pageEvenement('membre', evenementId, options())).toMatchObject({ participe: true });
 
-      await quitterClub('membre', clubId, options());
-      await quitterChallenge('membre', challengeId, options());
-      await quitterEvenement('membre', evenementId, options());
+      expect(await quitterClub('membre', clubId, options())).toBe('fermee');
+      expect(await quitterChallenge('membre', challengeId, options())).toBe('fermee');
+      expect(await quitterEvenement('membre', evenementId, options())).toBe('fermee');
       expect(await pageClub('membre', clubId, options())).toBeNull();
       expect(await pageChallenge('membre', challengeId, options())).toBeNull();
       expect(await pageEvenement('membre', evenementId, options())).toBeNull();

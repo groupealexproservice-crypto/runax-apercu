@@ -76,7 +76,7 @@ export default async function Page() {
               const suite = suiteDuModule(lecon, vu, avecRpe);
               return (
                 <li key={lecon.id}>
-                  <article className="carte-verre">
+                  <article className="carte-verre pile">
                     <h2>{lecon.titre}</h2>
                     <p>{lecon.resume}</p>
                     <ol>
@@ -84,8 +84,7 @@ export default async function Page() {
                         <li key={etape}>{etape}</li>
                       ))}
                     </ol>
-                    {fait ? <p>{t.termine}</p> : null}
-                    {!fait && suite.pret ? <FormulaireModule moduleId={lecon.id} /> : null}
+                    {fait || suite.pret ? <FormulaireModule moduleId={lecon.id} fait={fait} /> : null}
                     {!fait && !suite.pret && suite.manque ? (
                       <p>
                         {t.manque[suite.manque]} <Lien href={suite.href}>{t.liens[suite.manque]}</Lien>

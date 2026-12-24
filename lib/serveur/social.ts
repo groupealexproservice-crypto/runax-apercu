@@ -125,13 +125,29 @@ export async function rejoindreClub(usagerId: string, clubId: string, options?: 
   });
 }
 
-export async function quitterClub(usagerId: string, clubId: string, options?: OptionsStockage): Promise<void> {
-  await stockageDe(options).transaction(async (d) => {
+/**
+ * La page d'un contenu, pour la personne qui vient de le quitter : encore ouverte, fermée pour elle (son créateur la
+ * bloque, ou elle le bloque), ou disparue avec le club dont elle était le seul membre.
+ */
+export type PageApresDepart = 'ouverte' | 'fermee' | 'supprimee';
+
+async function pageApresDepart(d: Depots, usagerId: string, type: TypeSocial, id: string): Promise<PageApresDepart> {
+  return (await contenuSocialVisible(d, usagerId, type, id)) ? 'ouverte' : 'fermee';
+}
+
+export async function quitterClub(
+  usagerId: string,
+  clubId: string,
+  options?: OptionsStockage,
+): Promise<PageApresDepart> {
+  return stockageDe(options).transaction(async (d) => {
     await d.social.club(clubId, { verrouiller: true });
     const membre = await d.social.membre(clubId, usagerId);
     if (!membre) throw ErreurMetier.traduite('social.clubNotMember');
     const supprime = await partirDuClub(d, clubId, usagerId);
-    if (supprime) await d.signalements.marquerCiblesSupprimees(supprime);
+    if (supprime === null) return pageApresDepart(d, usagerId, 'club', clubId);
+    await d.signalements.marquerCiblesSupprimees(supprime);
+    return 'supprimee';
   });
 }
 
@@ -316,11 +332,12 @@ export async function quitterChallenge(
   usagerId: string,
   challengeId: string,
   options?: OptionsStockage,
-): Promise<void> {
-  await stockageDe(options).transaction(async (d) => {
+): Promise<PageApresDepart> {
+  return stockageDe(options).transaction(async (d) => {
     const participants = await d.social.participantsChallenge(challengeId);
     if (!participants.some((p) => p.usagerId === usagerId)) throw ErreurMetier.traduite('social.challengeNotIn');
     await d.social.retirerParticipantChallenge(challengeId, usagerId);
+    return pageApresDepart(d, usagerId, 'challenge', challengeId);
   });
 }
 
@@ -393,11 +410,12 @@ export async function quitterEvenement(
   usagerId: string,
   evenementId: string,
   options?: OptionsStockage,
-): Promise<void> {
-  await stockageDe(options).transaction(async (d) => {
+): Promise<PageApresDepart> {
+  return stockageDe(options).transaction(async (d) => {
     const participants = await d.social.participantsEvenement(evenementId);
     if (!participants.some((p) => p.usagerId === usagerId)) throw ErreurMetier.traduite('social.eventNotIn');
     await d.social.retirerParticipantEvenement(evenementId, usagerId);
+    return pageApresDepart(d, usagerId, 'evenement', evenementId);
   });
 }
 

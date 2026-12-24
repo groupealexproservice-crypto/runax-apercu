@@ -9,7 +9,7 @@ import { formaterKm } from '@/lib/domain/formats';
 import { planDansLaLangue } from '@/lib/domain/plans-enregistres';
 import { comparerSeance, libelleComparaison } from '@/lib/domain/prevu-realise';
 import { formaterTemps } from '@/lib/domain/temps';
-import { dateDuJour } from '@/lib/domain/validation';
+import { dateDuJour, premierDuMois } from '@/lib/domain/validation';
 import { intlLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
@@ -29,12 +29,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Date au format AAAA-MM-JJ, affichée en UTC : le fuseau du serveur ne décale pas le jour. */
 function jourLisible(texte: string, langue: Locale): string {
-  return new Intl.DateTimeFormat(intlLocale[langue], {
+  const format = new Intl.DateTimeFormat(intlLocale[langue], {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     timeZone: 'UTC',
-  }).format(new Date(`${texte}T00:00:00Z`));
+  });
+  return premierDuMois(format.format(new Date(`${texte}T00:00:00Z`)), langue);
 }
 
 interface Props {

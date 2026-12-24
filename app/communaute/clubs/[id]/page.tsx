@@ -2,12 +2,11 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { FormulaireSignalement } from '@/components/communaute/FormulaireSignalement';
 import { BoutonAdhesion } from '@/components/social/BoutonAdhesion';
-import { BoutonSuppression, FormulaireCreation } from '@/components/social/FormulaireCreation';
-import { ChampTexte, ChampZone } from '@/components/ui/Champs';
+import { BoutonSuppression } from '@/components/social/BoutonSuppression';
+import { FormulaireClub } from '@/components/social/Formulaires';
 import { PageHero } from '@/components/ui/PageHero';
-import { actionClub, actionModifierClub, actionSupprimerClub } from '@/lib/actions/social';
+import { actionClub, actionSupprimerClub } from '@/lib/actions/social';
 import { formaterKm } from '@/lib/domain/formats';
-import { DESCRIPTION_SOCIALE_MAX, NOM_SOCIAL_MAX } from '@/lib/domain/social';
 import { ajouterJoursIso, dateDuJour } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
@@ -48,7 +47,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <PageHero
         kicker={t.kicker}
         title={club.nom}
-        lead={club.description || textes.aucuneDescription}
+        lead={<p className="texte-libre">{club.description || textes.aucuneDescription}</p>}
         crumbs={[
           { href: '/', label: getT(langue)('nav.home') },
           { href: '/communaute/clubs', label: t.titre },
@@ -91,31 +90,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           {vue.estCreateur ? (
             <section aria-labelledby="club-modifier">
               <h2 id="club-modifier">{textes.modifierTitre}</h2>
-              <FormulaireCreation action={actionModifierClub} libelle={textes.enregistrer}>
-                <input type="hidden" name="clubId" value={club.id} />
-                <ChampTexte
-                  id="club-nom"
-                  nom="nom"
-                  label={textes.champs.nom}
-                  defaut={club.nom}
-                  requis
-                  maxLength={NOM_SOCIAL_MAX}
-                  indice={remplir(textes.champs.nomIndice, { max: NOM_SOCIAL_MAX })}
-                />
-                <ChampZone
-                  id="club-description"
-                  nom="description"
-                  label={textes.champs.description}
-                  defaut={club.description}
-                  maxLength={DESCRIPTION_SOCIALE_MAX}
-                  rows={3}
-                />
-              </FormulaireCreation>
+              <FormulaireClub club={{ id: club.id, nom: club.nom, description: club.description }} />
               <BoutonSuppression
                 action={actionSupprimerClub}
                 champ="clubId"
                 id={club.id}
-                libelle={textes.supprimer}
+                titre={t.supprimer}
                 avertissement={t.supprimerAvertissement}
               />
             </section>

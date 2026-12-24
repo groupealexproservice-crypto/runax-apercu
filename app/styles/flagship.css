@@ -12,7 +12,9 @@
 }
 
 .courbe-charge {
+  display: block;
   width: 100%;
+  max-width: 720px;
   height: auto;
   background: var(--graphite-1);
   border: 1px solid var(--line);
@@ -25,31 +27,6 @@
   stroke-width: 2.5;
   stroke-linejoin: round;
   stroke-linecap: round;
-}
-
-.table-charge {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--fs-sm);
-}
-
-.table-charge th,
-.table-charge td {
-  text-align: left;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--line);
-  white-space: nowrap;
-}
-
-.table-charge caption {
-  caption-side: bottom;
-  text-align: left;
-  color: var(--muted);
-  padding-top: 10px;
-}
-
-.table-scroll {
-  overflow-x: auto;
 }
 
 .liste-modules {
@@ -75,7 +52,8 @@
 
 .bande-intensite {
   display: grid;
-  grid-template-columns: minmax(8rem, 14rem) 1fr auto;
+  /* Troisième colonne fixe : deux bandes au même nombre de séances ont la même longueur. */
+  grid-template-columns: minmax(8rem, 14rem) 1fr 12rem;
   gap: 12px;
   align-items: center;
 }
@@ -93,13 +71,20 @@
   background: var(--accent);
 }
 
+/* Au téléphone, le nom et le nombre de séances se lisent sur une ligne, leur barre dessous. */
 @media (max-width: 720px) {
+  .bandes-intensite {
+    gap: var(--sp-5);
+  }
+
   .bande-intensite {
     grid-template-columns: 1fr auto;
+    gap: 8px 12px;
   }
 
   .bande-intensite__piste {
     grid-column: 1 / -1;
+    order: 1;
   }
 }
 

@@ -3,6 +3,7 @@
  * La charge d'une séance est RPE × minutes. Les alertes comparent les 7 derniers jours aux 7 précédents.
  */
 
+import { formaterEntier } from './formats';
 import { ajouterJoursIso } from './validation';
 
 export const RPE_MIN = 1;
@@ -63,7 +64,7 @@ export function alertesFatigue(seances: readonly SeanceCharge[], aujourdhui: str
   if (seancesNoteesAvant >= 2 && chargePrecedente > 0 && chargeRecente > chargePrecedente * HAUSSE_CHARGE) {
     alertes.push({
       code: 'charge-hausse',
-      message: `Charge des 7 derniers jours (${chargeRecente}) au-dessus de la semaine précédente (${chargePrecedente}).`,
+      message: `Charge des 7 derniers jours (${formaterEntier(chargeRecente)}) au-dessus de la semaine précédente (${formaterEntier(chargePrecedente)}).`,
       valeurs: { recente: chargeRecente, precedente: chargePrecedente },
     });
   }

@@ -49,7 +49,7 @@ interface TextesEspace {
     parDecision: string;
     lireDecisions: Formes;
     sorties: string;
-    partagees: string;
+    partagees: Formes;
     distance: string;
     derniere: string;
     aucune: string;
@@ -206,7 +206,7 @@ const fr: TextesEspace = {
     parDecision: `par décision de l’équipe ${MARQUE}.`,
     lireDecisions: { un: 'Lire la décision et la contester', plusieurs: 'Lire les décisions et les contester' },
     sorties: 'Sorties au journal',
-    partagees: '{n} partagée(s) avec les membres',
+    partagees: { un: '{n} partagée avec les membres', plusieurs: '{n} partagées avec les membres' },
     distance: 'Distance totale',
     derniere: 'Dernière sortie',
     aucune: 'Aucune sortie pour l’instant.',
@@ -386,7 +386,7 @@ const en: TextesEspace = {
     parDecision: `following a decision by the ${MARQUE} team.`,
     lireDecisions: { un: 'Read the decision and appeal it', plusieurs: 'Read the decisions and appeal them' },
     sorties: 'Runs in your log',
-    partagees: '{n} shared with members',
+    partagees: { un: '{n} shared with members', plusieurs: '{n} shared with members' },
     distance: 'Total distance',
     derniere: 'Latest run',
     aucune: 'No runs yet.',

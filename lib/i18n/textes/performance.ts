@@ -4,6 +4,7 @@
  * de français. Les nombres et les dates sont mis en forme par la page, dans la langue de la page. Repères
  * d'entraînement : rien n'est présenté comme un avis médical. Traduction à relire (docs/a-confirmer.md, point 7).
  */
+import type { Formes } from '@/lib/i18n/remplir';
 import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesPerformance {
@@ -24,7 +25,7 @@ interface TextesPerformance {
   periode: string;
   periodes: { jour: string; semaine: string; mois: string; annee: string };
   /** Marques « {n} », « {km} » et « {min} ». */
-  aujourdhui: string;
+  aujourdhui: Formes;
   kmParJour: string;
   kmParSemaine: string;
   kmParMois: string;
@@ -69,7 +70,7 @@ interface TextesPerformance {
   chargeRpeAria: string;
   repartitionType: string;
   /** Marques « {type} », « {n} » et « {km} ». */
-  ligneType: string;
+  ligneType: Formes;
   recordsJournal: string;
   /** Marques « {km} » et « {titre} ». */
   plusLongueDistance: string;
@@ -90,7 +91,7 @@ interface TextesPerformance {
   intensite: string;
   bandes: { facile: string; modere: string; eleve: string; 'sans-rpe': string };
   /** Marques « {n} » et « {km} ». */
-  ligneBande: string;
+  ligneBande: Formes;
   /** Marque « {max} ». */
   histogrammeAria: string;
   /** Équivalent texte d'un graphique : marques « {cle} » et « {km} ». */
@@ -117,14 +118,17 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     chronometre: 'Chronomètre et suivi',
     periode: 'Période',
     periodes: { jour: 'Jour', semaine: 'Semaine', mois: 'Mois', annee: 'Année' },
-    aujourdhui: 'Aujourd’hui : {n} sortie(s), {km} km, {min} min. Ces totaux viennent uniquement du journal.',
+    aujourdhui: {
+      un: 'Aujourd’hui : {n} sortie, {km} km, {min} min. Ces totaux viennent uniquement du journal.',
+      plusieurs: 'Aujourd’hui : {n} sorties, {km} km, {min} min. Ces totaux viennent uniquement du journal.',
+    },
     kmParJour: 'Kilomètres par jour',
     kmParSemaine: 'Kilomètres par semaine',
     kmParMois: 'Kilomètres par mois',
     chargeJauge: 'Charge des 7 derniers jours : {charge}. Semaine précédente : {precedente}.',
     chargeJaugeAria: 'Charge {charge} sur {plafond}',
     reperes:
-      'Repères indicatifs d’entraînement, qui ne remplacent pas un avis médical. Votre coach valide tout ajustement.',
+      'Repères indicatifs d’entraînement, qui ne remplacent pas un avis médical. Ils ne changent rien à votre plan.',
     chargeASurveiller: 'Charge à surveiller',
     alertes: {
       'rpe-eleve': '{seances} séances à effort ressenti {rpe} ou plus sur 7 jours.',
@@ -166,7 +170,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     chargeRpe: 'Charge RPE',
     chargeRpeAria: 'Courbe de la charge par fenêtre de sept jours',
     repartitionType: 'Répartition par type',
-    ligneType: '{type} · {n} séance(s) · {km} km',
+    ligneType: { un: '{type} · {n} séance · {km} km', plusieurs: '{type} · {n} séances · {km} km' },
     recordsJournal: 'Records du journal',
     plusLongueDistance: 'Plus longue distance : {km} km, {titre}',
     plusLongueDuree: 'Plus longue durée : {temps}, {titre}',
@@ -194,7 +198,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       eleve: 'Très dur (8 à 10)',
       'sans-rpe': 'Sans effort noté',
     },
-    ligneBande: '{n} séance(s) · {km} km',
+    ligneBande: { un: '{n} séance · {km} km', plusieurs: '{n} séances · {km} km' },
     histogrammeAria: 'Histogramme des kilomètres. Maximum {max} km.',
     barreTexte: '{cle} : {km} km',
     pointCourbe: '{fin} : charge {charge}',
@@ -216,13 +220,16 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     chronometre: 'Stopwatch and tracking',
     periode: 'Period',
     periodes: { jour: 'Day', semaine: 'Week', mois: 'Month', annee: 'Year' },
-    aujourdhui: 'Today: {n} run(s), {km} km, {min} min. These totals come only from the log.',
+    aujourdhui: {
+      un: 'Today: {n} run, {km} km, {min} min. These totals come only from the log.',
+      plusieurs: 'Today: {n} runs, {km} km, {min} min. These totals come only from the log.',
+    },
     kmParJour: 'Kilometres per day',
     kmParSemaine: 'Kilometres per week',
     kmParMois: 'Kilometres per month',
     chargeJauge: 'Load over the last 7 days: {charge}. Previous week: {precedente}.',
     chargeJaugeAria: 'Load {charge} out of {plafond}',
-    reperes: 'Indicative training markers, which do not replace medical advice. Your coach approves any adjustment.',
+    reperes: 'Indicative training markers, which do not replace medical advice. They change nothing in your plan.',
     chargeASurveiller: 'Load to watch',
     alertes: {
       'rpe-eleve': '{seances} sessions at perceived effort {rpe} or higher over 7 days.',
@@ -262,7 +269,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
     chargeRpe: 'RPE load',
     chargeRpeAria: 'Line chart of the load per seven-day window',
     repartitionType: 'By type',
-    ligneType: '{type} · {n} session(s) · {km} km',
+    ligneType: { un: '{type} · {n} session · {km} km', plusieurs: '{type} · {n} sessions · {km} km' },
     recordsJournal: 'Log records',
     plusLongueDistance: 'Longest distance: {km} km, {titre}',
     plusLongueDuree: 'Longest duration: {temps}, {titre}',
@@ -290,7 +297,7 @@ export const textesPerformance = textesParLangue<TextesPerformance>({
       eleve: 'Very hard (8 to 10)',
       'sans-rpe': 'No effort rating',
     },
-    ligneBande: '{n} session(s) · {km} km',
+    ligneBande: { un: '{n} session · {km} km', plusieurs: '{n} sessions · {km} km' },
     histogrammeAria: 'Bar chart of kilometres. Maximum {max} km.',
     barreTexte: '{cle}: {km} km',
     pointCourbe: '{fin}: load {charge}',

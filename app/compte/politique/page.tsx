@@ -6,7 +6,7 @@ import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
 import { seDeconnecter } from '@/lib/actions/compte';
 import { POLITIQUE_CHANGEMENTS, POLITIQUE_VERSION, suiteSure } from '@/lib/domain/comptes';
-import { intlLocale } from '@/lib/i18n/locales';
+import { formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
 import { usagerConnecte } from '@/lib/serveur/vue';
@@ -35,9 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
   const langue = await langueDeLaRequete();
   const t = getT(langue);
   // La version est la date de son texte (AAAA-MM-JJ), écrite dans la langue de la page.
-  const dateVersion = new Intl.DateTimeFormat(intlLocale[langue], { dateStyle: 'long', timeZone: 'UTC' }).format(
-    new Date(`${POLITIQUE_VERSION}T00:00:00Z`),
-  );
+  const dateVersion = formaterDateLongue(POLITIQUE_VERSION, langue);
   return (
     <>
       <PageHero

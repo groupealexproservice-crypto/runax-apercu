@@ -60,6 +60,18 @@ describe('charge et alertes', () => {
     expect(alertes.map((a) => a.code)).toEqual(['rpe-eleve', 'charge-hausse']);
   });
 
+  it('écrit une charge de quatre chiffres comme le reste du site, avec son espace', () => {
+    const seances = [
+      { date: '2026-12-01', rpe: 5, dureeS: 3600 },
+      { date: '2026-12-02', rpe: 5, dureeS: 3600 },
+      { date: '2026-12-10', rpe: 8, dureeS: 5400 },
+      { date: '2026-12-11', rpe: 7, dureeS: 5400 },
+    ];
+    expect(alertesFatigue(seances, '2026-12-12').map((a) => a.message)).toEqual([
+      'Charge des 7 derniers jours (1\u00a0350) au-dessus de la semaine précédente (600).',
+    ]);
+  });
+
   it('reste silencieux sans RPE', () => {
     expect(alertesFatigue([{ date: '2026-12-11', rpe: null, dureeS: 3600 }], '2026-12-12')).toEqual([]);
   });

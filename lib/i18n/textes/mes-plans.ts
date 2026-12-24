@@ -7,6 +7,7 @@
  * séances à répétitions et les écarts d'allure de seances.ts ; les réponses des actions sont dans messages/*.json
  * (« plan »). Traduction à relire (docs/a-confirmer.md, point 7).
  */
+import type { Formes } from '@/lib/i18n/remplir';
 import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesMesPlans {
@@ -19,7 +20,7 @@ interface TextesMesPlans {
     /** Marque « {date} » : date de l'enregistrement. */
     enregistre: string;
     /** Marques « {n} » (plans enregistrés) et « {max} » (limite par compte). */
-    compte: string;
+    compte: Formes;
     creer: string;
     retour: string;
   };
@@ -80,7 +81,7 @@ export const textesMesPlans = textesParLangue<TextesMesPlans>({
       lead: "Des plans d'exemple que vous avez gardés. Aucun n'est validé par un entraîneur.",
       aucun: 'Aucun plan enregistré pour l’instant.',
       enregistre: 'Enregistré le {date} · exemple, non validé par un entraîneur',
-      compte: '{n} plan(s) sur {max} possibles.',
+      compte: { un: '{n} plan sur {max} possibles.', plusieurs: '{n} plans sur {max} possibles.' },
       creer: 'Créer un plan d’exemple',
       retour: 'Retour à Mon espace',
     },
@@ -136,7 +137,7 @@ export const textesMesPlans = textesParLangue<TextesMesPlans>({
       lead: 'Sample plans you have kept. None of them is approved by a coach.',
       aucun: 'No saved plan yet.',
       enregistre: 'Saved on {date} · sample, not approved by a coach',
-      compte: 'Saved plans: {n} of {max}.',
+      compte: { un: 'Saved plans: {n} of {max}.', plusieurs: 'Saved plans: {n} of {max}.' },
       creer: 'Create a sample plan',
       retour: 'Back to My space',
     },

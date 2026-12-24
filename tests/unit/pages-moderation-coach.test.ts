@@ -212,9 +212,9 @@ describe('« Modération », dans chaque langue', () => {
       },
       {
         fr: {
-          avant: ['Décision du 1 juin 2026 · Contenu masqué', 'Commentaire sur « TITRE-1 »', 'EXTRAIT-1'],
+          avant: ['Décision du 1er juin 2026 · Contenu masqué', 'Commentaire sur « TITRE-1 »', 'EXTRAIT-1'],
           apres: [
-            'Vous pouvez contester cette décision jusqu’au 1 décembre 2026 à 10 h 00 (heure de Montréal).',
+            'Vous pouvez contester cette décision jusqu’au 1er décembre 2026 à 10 h 00 (heure de Montréal).',
             'Contester cette décision',
             'Pourquoi contestez-vous cette décision ?',
             'Une personne de l’équipe BENEX ATHLETIC réexamine le contenu et vous répond sur cette page. Vous ne pouvez contester qu’une fois.',
@@ -240,7 +240,7 @@ describe('« Modération », dans chaque langue', () => {
       { fr: { lienSortie: '/mon-espace/sorties/abc' }, en: { lienSortie: '/mon-espace/sorties/abc' } },
       {
         fr: {
-          avant: ['Décision du 1 juin 2026 · Contenu masqué', 'TITRE-1'],
+          avant: ['Décision du 1er juin 2026 · Contenu masqué', 'TITRE-1'],
           apres: ['Le délai pour contester cette décision est passé.'],
           liens: ['/mon-espace/sorties/abc'],
         },
@@ -259,7 +259,7 @@ describe('« Modération », dans chaque langue', () => {
       },
       {
         fr: {
-          avant: ['Décision du 1 juin 2026 · Contenu masqué', 'TITRE-1'],
+          avant: ['Décision du 1er juin 2026 · Contenu masqué', 'TITRE-1'],
           apres: ['Le contenu a été supprimé : il n’y a plus rien à contester.'],
           liens: [],
         },
@@ -275,7 +275,7 @@ describe('« Modération », dans chaque langue', () => {
       { fr: levee, en: levee },
       {
         fr: {
-          avant: ['Décision du 1 juin 2026 · Contenu rétabli le 20 juin 2026', 'TITRE-1'],
+          avant: ['Décision du 1er juin 2026 · Contenu rétabli le 20 juin 2026', 'TITRE-1'],
           apres: ['La décision a été levée : le contenu est de nouveau visible.'],
           liens: [],
         },
@@ -291,7 +291,7 @@ describe('« Modération », dans chaque langue', () => {
       { fr: { contestation: 'ouverte', ...contestee }, en: { contestation: 'ouverte', ...contestee } },
       {
         fr: {
-          avant: ['Décision du 1 juin 2026 · Contenu masqué', 'TITRE-1'],
+          avant: ['Décision du 1er juin 2026 · Contenu masqué', 'TITRE-1'],
           apres: ['Votre contestation du 5 juin 2026 :', CONTESTATION, 'Contestation en cours d’examen'],
           liens: [],
         },
@@ -310,7 +310,7 @@ describe('« Modération », dans chaque langue', () => {
       },
       {
         fr: {
-          avant: ['Décision du 1 juin 2026 · Contenu masqué', 'TITRE-1'],
+          avant: ['Décision du 1er juin 2026 · Contenu masqué', 'TITRE-1'],
           apres: [
             'Votre contestation du 5 juin 2026 :',
             CONTESTATION,
@@ -358,7 +358,7 @@ describe('« Modération », dans chaque langue', () => {
       {
         fr: {
           avant: [
-            'Décision du 1 juin 2026 · Mesure en vigueur sur votre profil',
+            'Décision du 1er juin 2026 · Mesure en vigueur sur votre profil',
             'Votre profil',
             `Pseudo « test-ancien » remplacé par « ${NEUTRE} ».`,
             'Présentation retirée du profil ; la voici, gardée le temps de la contestation :',
@@ -395,7 +395,7 @@ describe('« Modération », dans chaque langue', () => {
       {
         fr: {
           avant: [
-            'Décision du 1 juin 2026 · Mesure levée le 20 juin 2026',
+            'Décision du 1er juin 2026 · Mesure levée le 20 juin 2026',
             'Votre profil',
             `Pseudo remplacé par « ${NEUTRE} ».`,
           ],
@@ -434,7 +434,7 @@ describe('« Modération », dans chaque langue', () => {
       {
         fr: {
           avant: [
-            'Décision du 1 juin 2026 · Mesure levée le 20 juin 2026',
+            'Décision du 1er juin 2026 · Mesure levée le 20 juin 2026',
             'Votre profil',
             'Présentation retirée du profil.',
           ],
@@ -874,12 +874,12 @@ describe('espace coach, dans chaque langue', () => {
         [
           ['Brouillon · modifié le 2 juin 2026', 'Publier', 'Archiver'],
           [
-            'Publié · modifié le 2 juin 2026 · dernière publication le 1 juin 2026',
+            'Publié · modifié le 2 juin 2026 · dernière publication le 1er juin 2026',
             'Repasser en brouillon',
             'Archiver',
           ],
           [
-            'Archivé · modifié le 2 juin 2026 · dernière publication le 1 juin 2026',
+            'Archivé · modifié le 2 juin 2026 · dernière publication le 1er juin 2026',
             'Repasser en brouillon',
             'Publier',
           ],

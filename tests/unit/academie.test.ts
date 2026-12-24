@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   deciderProgression,
+  moduleDansLaLangue,
+  MODULES,
   modulesProposes,
   nombreModulesLus,
   suiteDuModule,
@@ -58,6 +60,13 @@ describe('modules proposés', () => {
     const piste = modulesProposes({ discipline: 'piste', niveau: 'confirme' }).map((module) => module.id);
     expect(piste).toContain('seance-piste');
     expect(piste).not.toContain('seance-trail');
+  });
+
+  it('se lit avec la typographie de sa langue : « 30 % » ne se coupe pas en fin de ligne', () => {
+    const texte = (langue: 'fr' | 'en') => JSON.stringify(MODULES.map((module) => moduleDansLaLangue(module, langue)));
+    expect(texte('fr')).toContain('30\u00a0%');
+    expect(texte('fr')).not.toMatch(/ [:;?!»%]/);
+    expect(texte('en')).not.toContain('\u00a0');
   });
 
   it('ne compte un module lu que s’il est encore proposé au profil', () => {

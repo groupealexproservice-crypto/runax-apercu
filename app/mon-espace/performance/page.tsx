@@ -16,11 +16,11 @@ import {
 } from '@/lib/domain/fenetres';
 import { libelleType } from '@/lib/domain/sorties';
 import { formaterTemps } from '@/lib/domain/temps';
-import { ajouterJoursIso, dateDuJour, formaterDateLongue } from '@/lib/domain/validation';
+import { ajouterJoursIso, dateDuJour, formaterDateLongue, premierDuMois } from '@/lib/domain/validation';
 import { recordsDuJournal, recordsParDistance } from '@/lib/domain/records';
 import { intlLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
-import { remplir } from '@/lib/i18n/remplir';
+import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesPerformance } from '@/lib/i18n/textes/performance';
@@ -146,8 +146,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
               </nav>
               {periode === 'jour' ? (
                 <p>
-                  {remplir(t.aujourdhui, {
-                    n: sortiesDuJour.length,
+                  {remplir(accorder(t.aujourdhui, sortiesDuJour.length, langue), {
                     km: km(metresDuJour),
                     min: entier(Math.round(dureeDuJour / 60)),
                   })}
@@ -229,9 +228,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
               <ul>
                 {[...parType.entries()].map(([type, total]) => (
                   <li key={type}>
-                    {remplir(t.ligneType, {
+                    {remplir(accorder(t.ligneType, total.seances, langue), {
                       type: libelleType(type, langue),
-                      n: total.seances,
                       km: km(total.distanceM),
                     })}
                   </li>
@@ -254,7 +252,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
                   </li>
                   <li>
                     {records.allure
-                      ? remplir(t.allureRapide, { allure: records.allure.allure, titre: records.allure.titre })
+                      ? remplir(t.allureRapide, {
+                          allure: surSaLigne(records.allure.allure),
+                          titre: records.allure.titre,
+                        })
                       : t.aucuneAllure}
                   </li>
                 </ul>
@@ -269,17 +270,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
                       ? remplir(t.recordDistance, {
                           distance: record.label,
                           temps: formaterTemps(record.sortie.dureeS),
-                          allure: record.sortie.allure,
+                          allure: surSaLigne(record.sortie.allure),
                           titre: record.sortie.titre,
                         })
                       : remplir(t.recordAbsent, { distance: record.label })}
                   </li>
                 ))}
               </ul>
+              <h2 id="tableau-titre">{t.tableauLibelle}</h2>
+              <p className="small">{t.tableauLegende}</p>
               {/* Région atteignable au clavier : un tableau plus large que l'écran se fait défiler avec les flèches. */}
-              <div className="table-scroll" tabIndex={0} role="region" aria-label={t.tableauLibelle}>
-                <table className="table-charge">
-                  <caption>{t.tableauLegende}</caption>
+              <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="tableau-titre">
+                <table className="table table--dates" aria-labelledby="tableau-titre">
                   <thead>
                     <tr>
                       <th scope="col">{t.colonnes.fin}</th>
@@ -304,10 +306,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
                   </tbody>
                 </table>
               </div>
-              <h2 className="h1-page" style={{ marginTop: 'var(--sp-7)', fontSize: 'var(--display-sm)' }}>
-                {t.intensite}
-              </h2>
-              <div className="bandes-intensite" style={{ marginTop: 'var(--sp-5)' }}>
+              <h2>{t.intensite}</h2>
+              <div className="bandes-intensite">
                 {bandes.map((bande) => (
                   <div className="bande-intensite" key={bande.id}>
                     <span>{t.bandes[bande.id]}</span>
@@ -317,7 +317,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
                         style={{ width: `${Math.round((bande.seances / maximum) * 100)}%` }}
                       />
                     </span>
-                    <span>{remplir(t.ligneBande, { n: bande.seances, km: km(bande.distanceM) })}</span>
+                    <span>{remplir(accorder(t.ligneBande, bande.seances, langue), { km: km(bande.distanceM) })}</span>
                   </div>
                 ))}
               </div>
@@ -342,10 +342,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
 
 /** « 23 déc. », « Dec 23 » ; « déc. 26 », « Dec 26 » pour un mois. */
 function jourCourt(date: string, langue: Locale): string {
-  return new Intl.DateTimeFormat(intlLocale[langue], { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
-    new Date(`${date}T00:00:00Z`),
-  );
+  const format = new Intl.DateTimeFormat(intlLocale[langue], { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return premierDuMois(format.format(new Date(`${date}T00:00:00Z`)), langue);
 }
+
+/** Une allure « 4:49 /km » ne se coupe pas en fin de ligne. */
+const surSaLigne = (allure: string) => allure.replaceAll(' ', '\u00a0');
 
 function moisCourt(prefixe: string, langue: Locale): string {
   return new Intl.DateTimeFormat(intlLocale[langue], { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(
@@ -403,12 +405,29 @@ function DonneesDuGraphique({ t, lignes }: { t: Textes; lignes: string[] }) {
   );
 }
 
+/**
+ * Libellés sous un graphique. Au téléphone, le dessin rétrécit : ils s'écrivent plus grands, et un sur deux s'ils sont
+ * plus de sept (app/styles/produit.css).
+ */
+function Axe({ libelles, y }: { libelles: { x: number; texte: string; ancre?: 'middle' | 'end' }[]; y: number }) {
+  return (
+    <g className={libelles.length > 7 ? 'axe axe--dense' : 'axe'}>
+      {libelles.map(({ x, texte, ancre }) => (
+        <text key={x} x={x} y={y} textAnchor={ancre}>
+          {texte}
+        </text>
+      ))}
+    </g>
+  );
+}
+
 function HistogrammeKm({ barres, t, langue }: { barres: { cle: string; km: number }[]; t: Textes; langue: Locale }) {
   const largeur = 720;
   const hauteur = 220;
   const marge = 28;
   const maximum = Math.max(1, ...barres.map((barre) => barre.km));
   const largeurBarre = (largeur - marge * 2) / Math.max(barres.length, 1) - 8;
+  const abscisse = (index: number) => marge + index * ((largeur - marge * 2) / barres.length);
   return (
     <>
       <svg
@@ -421,17 +440,12 @@ function HistogrammeKm({ barres, t, langue }: { barres: { cle: string; km: numbe
       >
         {barres.map((barre, index) => {
           const hauteurBarre = barre.km <= 0 ? 0 : Math.max(2, (barre.km / maximum) * (hauteur - marge * 2));
-          const x = marge + index * ((largeur - marge * 2) / barres.length);
           const y = hauteur - marge - hauteurBarre;
           return (
-            <g key={barre.cle}>
-              <rect x={x} y={y} width={Math.max(largeurBarre, 4)} height={hauteurBarre} />
-              <text x={x} y={hauteur - 8}>
-                {barre.cle}
-              </text>
-            </g>
+            <rect key={barre.cle} x={abscisse(index)} y={y} width={Math.max(largeurBarre, 4)} height={hauteurBarre} />
           );
         })}
+        <Axe libelles={barres.map((barre, index) => ({ x: abscisse(index), texte: barre.cle }))} y={hauteur - 8} />
       </svg>
       <DonneesDuGraphique
         t={t}
@@ -457,7 +471,7 @@ function JaugeCharge({
   const plafond = Math.max(charge, precedente, 1);
   const entier = (valeur: number) => formaterEntier(valeur, langue);
   return (
-    <div>
+    <div className="pile">
       <p>{remplir(t.chargeJauge, { charge: entier(charge), precedente: entier(precedente) })}</p>
       <div
         className="volume-piste"
@@ -476,6 +490,7 @@ function Histogramme({ semaines, t, langue }: { semaines: SemaineSuivie[]; t: Te
   const marge = 28;
   const maximum = Math.max(1, ...semaines.map((semaine) => semaine.distanceM));
   const largeurBarre = (largeur - marge * 2) / Math.max(semaines.length, 1) - 8;
+  const abscisse = (index: number) => marge + index * ((largeur - marge * 2) / semaines.length);
   return (
     <>
       <svg
@@ -486,10 +501,15 @@ function Histogramme({ semaines, t, langue }: { semaines: SemaineSuivie[]; t: Te
       >
         {semaines.map((semaine, index) => {
           const hauteurBarre = (semaine.distanceM / maximum) * (hauteur - marge * 2);
-          const x = marge + index * ((largeur - marge * 2) / semaines.length);
           const y = hauteur - marge - hauteurBarre;
-          return <rect key={semaine.fin} x={x} y={y} width={Math.max(largeurBarre, 4)} height={hauteurBarre} />;
+          return (
+            <rect key={semaine.fin} x={abscisse(index)} y={y} width={Math.max(largeurBarre, 4)} height={hauteurBarre} />
+          );
         })}
+        <Axe
+          libelles={semaines.map((semaine, index) => ({ x: abscisse(index), texte: jourCourt(semaine.fin, langue) }))}
+          y={hauteur - 8}
+        />
       </svg>
       <DonneesDuGraphique
         t={t}
@@ -522,6 +542,14 @@ function Courbe({ semaines, t, langue }: { semaines: SemaineSuivie[]; t: Textes;
         {points.map((point) => (
           <circle key={point.fin} cx={point.x} cy={point.y} r="3.5" fill="var(--accent)" />
         ))}
+        <Axe
+          libelles={points.map((point, index) => ({
+            x: point.x,
+            texte: jourCourt(point.fin, langue),
+            ancre: index === 0 ? undefined : index === points.length - 1 ? 'end' : 'middle',
+          }))}
+          y={hauteur - 8}
+        />
       </svg>
       <DonneesDuGraphique
         t={t}

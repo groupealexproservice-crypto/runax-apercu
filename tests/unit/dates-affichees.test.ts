@@ -160,7 +160,8 @@ vi.mock('react', async (importOriginal) => {
 });
 
 const { FournisseurLangue } = await import('@/components/i18n/Langue');
-const { ajouterJoursIso, formaterDateLongue, formaterJour } = await import('@/lib/domain/validation');
+const { ajouterJoursIso, formaterDateHeure, formaterDateLongue, formaterJour, premierDuMois } =
+  await import('@/lib/domain/validation');
 
 /** Un soir à Montréal, ce jour-là : 20 h 30 en hiver, 21 h 30 en été. En UTC, c'est déjà le lendemain. */
 const soirDu = (jour: string) => `${ajouterJoursIso(jour, 1)}T01:30:00.000Z`;
@@ -192,6 +193,20 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('premier jour d’un mois', () => {
+  it('s’écrit « 1er » en français, avec ou sans l’heure ; les autres jours et l’anglais ne changent pas', () => {
+    expect(formaterDateLongue('2027-03-01', 'fr')).toBe('1er mars 2027');
+    expect(formaterDateLongue('2027-03-01', 'en')).toBe('March 1, 2027');
+    for (const jour of ['11', '21', '31']) expect(formaterDateLongue(`2027-03-${jour}`)).toBe(`${jour} mars 2027`);
+    expect(formaterJour('2026-08-01T12:00:00.000Z', 'fr')).toBe('1er août 2026');
+    expect(formaterDateHeure('2026-07-01T16:05:00.000Z', 'fr')).toBe('1er juillet 2026 à 12\u00a0h\u00a005');
+    expect(formaterDateHeure('2026-07-02T05:05:00.000Z', 'fr')).toBe('2 juillet 2026 à 01\u00a0h\u00a005');
+    expect(premierDuMois('vendredi 1 janvier', 'fr')).toBe('vendredi 1er janvier');
+    expect(premierDuMois('1 déc.', 'fr')).toBe('1er déc.');
+    expect(premierDuMois('Friday, January 1', 'en')).toBe('Friday, January 1');
+  });
+});
+
 describe('jour d’un instant, à l’heure de Montréal', () => {
   it('le soir à Montréal reste ce jour-là, en hiver comme en été ; minuit ouvre le jour suivant', () => {
     // Hiver : cinq heures de moins qu'en UTC. 21 décembre à 23 h 59, puis minuit.
@@ -201,7 +216,7 @@ describe('jour d’un instant, à l’heure de Montréal', () => {
     expect(formaterJour('2026-12-22T05:00:00.000Z', 'en')).toBe('December 22, 2026');
     // Été : quatre heures de moins. 30 juin à 23 h 59, puis minuit.
     expect(formaterJour('2026-07-01T03:59:59.999Z', 'fr')).toBe('30 juin 2026');
-    expect(formaterJour('2026-07-01T04:00:00.000Z', 'fr')).toBe('1 juillet 2026');
+    expect(formaterJour('2026-07-01T04:00:00.000Z', 'fr')).toBe('1er juillet 2026');
     expect(formaterJour('2026-07-01T03:59:59.999Z', 'en')).toBe('June 30, 2026');
     // L'année aussi suit Montréal.
     expect(formaterJour('2027-01-01T02:00:00.000Z', 'en')).toBe('December 31, 2026');
@@ -267,7 +282,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
   it.each([
     [
       'fr',
-      'Vous pouvez contester cette décision jusqu’au 1 décembre 2026 à 20 h 30 (heure de Montréal).',
+      'Vous pouvez contester cette décision jusqu’au 1er décembre 2026 à 20 h 30 (heure de Montréal).',
       '2 décembre 2026',
     ],
     ['en', 'You can appeal this decision until December 1, 2026 at 8:30 p.m. (Montréal time).', 'December 2, 2026'],
@@ -442,8 +457,8 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
     };
     etat.donnees = { avisRecents: [prepare, envoye] };
     const liste = await rendre('fr', () => Liste({ searchParams: Promise.resolve({}) }));
-    expect(liste).toContain('Préparé le 1 décembre 2026 à 20 h 30');
-    expect(liste).toContain('Préparé le 1 juillet 2026 à 21 h 30');
+    expect(liste).toContain('Préparé le 1er décembre 2026 à 20 h 30');
+    expect(liste).toContain('Préparé le 1er juillet 2026 à 21 h 30');
     expect(liste).toContain('Envoyé le 3 juillet 2026 à 21 h 30 · 2 messages');
     expect(liste).toContain('Les heures sont celles de Montréal ; le registre des incidents les note en heure UTC.');
 
@@ -464,7 +479,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
     const page = () => Avis({ params: Promise.resolve({ id: 'avis' }), searchParams: Promise.resolve({}) });
     etat.donnees = { avis: relu };
     const relecture = await rendre('fr', page);
-    expect(relecture).toContain('Préparé le 1 décembre 2026 à 20 h 30 (heure de Montréal)');
+    expect(relecture).toContain('Préparé le 1er décembre 2026 à 20 h 30 (heure de Montréal)');
     expect(relecture).toContain('À envoyer avant le 8 décembre 2026 à 20 h 30 (heure de Montréal)');
     etat.donnees = {
       avis: {

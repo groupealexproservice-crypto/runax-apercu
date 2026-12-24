@@ -4,6 +4,7 @@
  */
 
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { accorder, type Formes } from '@/lib/i18n/remplir';
 import { alertesFatigue, chargeSeance, type SeanceCharge } from './charge';
 import { ajouterJoursIso } from './validation';
 
@@ -192,6 +193,25 @@ export const MOTIFS_IGNORE: readonly string[] = Object.keys(MOTIFS_IGNORE_EN);
 
 export function libelleMotifIgnore(motif: string, langue: Locale): string {
   return langue === defaultLocale ? motif : (MOTIFS_IGNORE_EN[motif] ?? motif);
+}
+
+/** Délai d'un rappel de saisie, en jours. */
+export const LIMITES_RAPPEL = { min: 1, max: 14 } as const;
+
+const MOTIF_RAPPEL: Readonly<Record<Locale, Formes>> = {
+  fr: { un: 'Aucune séance notée depuis {n} jour.', plusieurs: 'Aucune séance notée depuis {n} jours.' },
+  en: { un: 'No session logged for {n} day.', plusieurs: 'No session logged for {n} days.' },
+};
+
+/** Motif d'un rappel de saisie. Il est gardé en français avec le rappel. */
+export function motifRappel(jours: number, langue: Locale = defaultLocale): string {
+  return accorder(MOTIF_RAPPEL[langue], jours, langue);
+}
+
+/** Motif gardé d'un rappel, redit dans la langue de la page. */
+export function libelleRappel(motif: string, langue: Locale): string {
+  const jours = /^Aucune séance notée depuis (\d+) jours?\.$/.exec(motif)?.[1];
+  return jours === undefined ? motif : motifRappel(Number(jours), langue);
 }
 
 export function alerteOuverte(statut: StatutAlerte): boolean {

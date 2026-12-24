@@ -3,9 +3,10 @@ import { TexteDuPlan } from '@/components/entrainement/PlanAffiche';
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { LIMITE_PLANS_PAR_COMPTE, planDansLaLangue } from '@/lib/domain/plans-enregistres';
+import { premierDuMois } from '@/lib/domain/validation';
 import { intlLocale, type Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
-import { remplir } from '@/lib/i18n/remplir';
+import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
@@ -20,9 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /** Jour de l'enregistrement, à l'heure de Montréal : « 21 déc. 2026 », « Dec 21, 2026 ». */
 function jourDe(instant: string, langue: Locale): string {
-  return new Intl.DateTimeFormat(intlLocale[langue], { dateStyle: 'medium', timeZone: 'America/Montreal' }).format(
-    new Date(instant),
-  );
+  const format = new Intl.DateTimeFormat(intlLocale[langue], { dateStyle: 'medium', timeZone: 'America/Montreal' });
+  return premierDuMois(format.format(new Date(instant)), langue);
 }
 
 export default async function Page() {
@@ -68,7 +68,9 @@ export default async function Page() {
               })}
             </ul>
           )}
-          <p className="small">{remplir(t.liste.compte, { n: plans.length, max: LIMITE_PLANS_PAR_COMPTE })}</p>
+          <p className="small">
+            {remplir(accorder(t.liste.compte, plans.length, langue), { max: LIMITE_PLANS_PAR_COMPTE })}
+          </p>
           <div className="btn-row">
             <Lien className="btn btn--primary" href="/entrainement/plans">
               {t.liste.creer}

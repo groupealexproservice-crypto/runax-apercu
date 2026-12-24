@@ -30,7 +30,7 @@ interface TextesSocial {
   rang: Formes;
   modifierTitre: string;
   enregistrer: string;
-  supprimer: string;
+  supprimerBouton: string;
   /** Avertissement avant une suppression. */
   supprimerAvertissement: string;
   clubs: {
@@ -49,6 +49,7 @@ interface TextesSocial {
     quitter: string;
     departSeul: string;
     departCreateur: string;
+    supprimer: string;
     supprimerAvertissement: string;
   };
   challenges: {
@@ -66,6 +67,7 @@ interface TextesSocial {
     aucuneSortie: string;
     rejoindre: string;
     quitter: string;
+    supprimer: string;
   };
   evenements: {
     metaTitre: string;
@@ -82,6 +84,7 @@ interface TextesSocial {
     gratuit: string;
     rejoindre: string;
     quitter: string;
+    supprimer: string;
   };
 }
 
@@ -106,7 +109,7 @@ export const textesSocial = textesParLangue<TextesSocial>({
     rang: { un: '{pseudo} · {km} km · {n} sortie', plusieurs: '{pseudo} · {km} km · {n} sorties' },
     modifierTitre: 'Modifier ou supprimer',
     enregistrer: 'Enregistrer les modifications',
-    supprimer: 'Supprimer',
+    supprimerBouton: 'Supprimer définitivement',
     supprimerAvertissement: 'La suppression est définitive : les inscriptions partent avec.',
     clubs: {
       metaTitre: 'Clubs',
@@ -123,6 +126,7 @@ export const textesSocial = textesParLangue<TextesSocial>({
       quitter: 'Quitter le club',
       departSeul: 'Vous êtes le seul membre : en partant, le club et ses challenges sont supprimés.',
       departCreateur: 'En partant, le club passe au membre le plus ancien, qui en devient responsable.',
+      supprimer: 'Supprimer le club',
       supprimerAvertissement:
         'La suppression est définitive : les membres, les challenges du club et leurs inscriptions partent avec.',
     },
@@ -139,6 +143,7 @@ export const textesSocial = textesParLangue<TextesSocial>({
       aucuneSortie: 'Aucune sortie partagée par les participants sur cette période.',
       rejoindre: 'Rejoindre le challenge',
       quitter: 'Quitter le challenge',
+      supprimer: 'Supprimer le challenge',
     },
     evenements: {
       metaTitre: 'Événements',
@@ -153,6 +158,7 @@ export const textesSocial = textesParLangue<TextesSocial>({
       gratuit: 'Aucun paiement n’est demandé.',
       rejoindre: 'M’inscrire',
       quitter: 'Annuler mon inscription',
+      supprimer: 'Supprimer l’événement',
     },
   },
   en: {
@@ -175,7 +181,7 @@ export const textesSocial = textesParLangue<TextesSocial>({
     rang: { un: '{pseudo} · {km} km · {n} run', plusieurs: '{pseudo} · {km} km · {n} runs' },
     modifierTitre: 'Edit or delete',
     enregistrer: 'Save the changes',
-    supprimer: 'Delete',
+    supprimerBouton: 'Delete permanently',
     supprimerAvertissement: 'Deleting is final: the sign-ups go with it.',
     clubs: {
       metaTitre: 'Clubs',
@@ -192,6 +198,7 @@ export const textesSocial = textesParLangue<TextesSocial>({
       quitter: 'Leave the club',
       departSeul: 'You are the only member: if you leave, the club and its challenges are deleted.',
       departCreateur: 'If you leave, the club passes to the longest-standing member, who becomes responsible for it.',
+      supprimer: 'Delete the club',
       supprimerAvertissement: 'Deleting is final: the members, the club’s challenges and their sign-ups go with it.',
     },
     challenges: {
@@ -207,6 +214,7 @@ export const textesSocial = textesParLangue<TextesSocial>({
       aucuneSortie: 'No run shared by participants over this period.',
       rejoindre: 'Join the challenge',
       quitter: 'Leave the challenge',
+      supprimer: 'Delete the challenge',
     },
     evenements: {
       metaTitre: 'Events',
@@ -221,6 +229,7 @@ export const textesSocial = textesParLangue<TextesSocial>({
       gratuit: 'No payment is requested.',
       rejoindre: 'Sign me up',
       quitter: 'Cancel my sign-up',
+      supprimer: 'Delete the event',
     },
   },
 });

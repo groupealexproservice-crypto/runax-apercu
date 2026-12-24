@@ -7,22 +7,24 @@ import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { deciderAlerte, definirPreferenceRappel, lireDecision, marquerRappelLu } from '@/lib/serveur/pilotage';
 import { exigerUsager, usagerCourant } from '@/lib/serveur/vue';
-import { texteDe, type EtatForm } from './formulaire';
+import { caseCochee, texteDe, valeursDe, type EtatForm } from './formulaire';
 
-function nombre(valeur: FormDataEntryValue | null): number {
-  const texte = typeof valeur === 'string' ? valeur : '';
-  return Number(texte);
-}
-
-/** Rappel de saisie : la réponse, ou le refus, s'affiche sous le formulaire, dans la langue de la page. */
+/**
+ * Rappel de saisie : la réponse s'affiche sous le formulaire, dans la langue de la page. Un délai refusé se lit sous son
+ * champ, et la saisie est rendue.
+ */
 export async function enregistrerPreference(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const usager = await exigerUsager('/mon-espace/pilotage');
+  const valeurs = valeursDe(formData, ['actif', 'delai']);
   try {
-    await definirPreferenceRappel(usager.id, formData.get('actif') === 'on', nombre(formData.get('delai')));
+    await definirPreferenceRappel(usager.id, caseCochee(formData, 'actif'), Number(valeurs.delai));
   } catch (erreur) {
-    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
-    throw erreur;
+    if (!(erreur instanceof ErreurMetier)) throw erreur;
+    const message = erreur.dans(langue);
+    return erreur.cle === 'coaching.reminder.delay'
+      ? { message: getT(langue)('forms.fixFields'), erreurs: { delai: message }, valeurs }
+      : { message, valeurs };
   }
   revalidatePath('/mon-espace/pilotage');
   return { reussi: true, message: getT(langue)('coaching.reminder.saved') };
@@ -31,9 +33,8 @@ export async function enregistrerPreference(_etat: EtatForm, formData: FormData)
 export async function voirRappel(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
   const langue = await langueDeLaRequete();
   const usager = await exigerUsager('/mon-espace/pilotage');
-  const id = typeof formData.get('rappelId') === 'string' ? String(formData.get('rappelId')) : '';
   try {
-    await marquerRappelLu(usager.id, id);
+    await marquerRappelLu(usager.id, texteDe(formData, 'rappelId'));
   } catch (erreur) {
     if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
     throw erreur;

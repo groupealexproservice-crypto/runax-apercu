@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { FormulaireMessage } from '@/components/espace/FormulaireMessage';
 import { PageHero } from '@/components/ui/PageHero';
-import { formaterJour } from '@/lib/domain/validation';
+import { formaterDateHeure } from '@/lib/domain/validation';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import { filPourEquipe, filsRecents } from '@/lib/serveur/suivi';
 import { usagerCourant } from '@/lib/serveur/vue';
@@ -53,7 +53,7 @@ export default async function Page({
                   >
                     Fil de {message.athlete} avec {message.coach}
                   </Link>{' '}
-                  · {formaterJour(message.creeLe, 'fr')}
+                  · {formaterDateHeure(message.creeLe, 'fr')}
                   {message.auteur === 'equipe' ? ' · message de l’équipe' : ''}
                 </p>
               </li>
@@ -70,9 +70,9 @@ export default async function Page({
                     <article className="carte-sortie">
                       <p className="carte-sortie__meta">
                         {message.auteur === 'coach' ? 'Coach' : message.auteur === 'athlete' ? 'Athlète' : 'Équipe'}
-                        {message.alerteCode ? ' · Message automatique' : ''} · {formaterJour(message.creeLe, 'fr')}
+                        {message.alerteCode ? ' · Message automatique' : ''} · {formaterDateHeure(message.creeLe, 'fr')}
                       </p>
-                      <p>{message.texte}</p>
+                      <p className="texte-libre">{message.texte}</p>
                     </article>
                   </li>
                 ))}

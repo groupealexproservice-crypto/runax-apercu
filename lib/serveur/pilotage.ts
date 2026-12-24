@@ -10,7 +10,9 @@ import {
   alerteOuverte,
   CODES_ALERTE_SANTE,
   decisionCoach,
+  LIMITES_RAPPEL,
   MOTIFS_IGNORE,
+  motifRappel,
   signauxDeSuivi,
   statutInitial,
   syntheseHebdo,
@@ -27,9 +29,6 @@ import { recuperationPermise, versBilan } from './recuperation';
 /** Au plus une actualisation par heure et par compte, et au plus ce nombre de comptes par tour de la tâche planifiée. */
 export const PILOTAGE_INTERVALLE_MS = 60 * 60 * 1000;
 export const PILOTAGE_COMPTES_PAR_TOUR = 200;
-
-const DELAI_MIN = 1;
-const DELAI_MAX = 14;
 
 function seanceDe(sortie: SortieStockee): SeancePilotage {
   return {
@@ -128,7 +127,7 @@ export async function actualiserCompte(
     usagerId,
     creeLe: maintenant,
     luLe: null,
-    motif: `Aucune séance notée depuis ${preference.delaiJours} jours.`,
+    motif: motifRappel(preference.delaiJours),
   });
 }
 
@@ -189,7 +188,7 @@ export async function definirPreferenceRappel(
   delaiJours: number,
   options?: OptionsStockage,
 ): Promise<void> {
-  if (!Number.isInteger(delaiJours) || delaiJours < DELAI_MIN || delaiJours > DELAI_MAX) {
+  if (!Number.isInteger(delaiJours) || delaiJours < LIMITES_RAPPEL.min || delaiJours > LIMITES_RAPPEL.max) {
     throw ErreurMetier.traduite('coaching.reminder.delay');
   }
   const maintenant = maintenantDe(options).toISOString();

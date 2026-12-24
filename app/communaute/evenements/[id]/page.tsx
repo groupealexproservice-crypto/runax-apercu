@@ -2,11 +2,10 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { FormulaireSignalement } from '@/components/communaute/FormulaireSignalement';
 import { BoutonAdhesion } from '@/components/social/BoutonAdhesion';
-import { BoutonSuppression, FormulaireCreation } from '@/components/social/FormulaireCreation';
-import { ChampTexte, ChampZone } from '@/components/ui/Champs';
+import { BoutonSuppression } from '@/components/social/BoutonSuppression';
+import { FormulaireEvenement } from '@/components/social/Formulaires';
 import { PageHero } from '@/components/ui/PageHero';
-import { actionEvenement, actionModifierEvenement, actionSupprimerEvenement } from '@/lib/actions/social';
-import { DESCRIPTION_SOCIALE_MAX, NOM_SOCIAL_MAX } from '@/lib/domain/social';
+import { actionEvenement, actionSupprimerEvenement } from '@/lib/actions/social';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
@@ -38,7 +37,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <PageHero
         kicker={t.kicker}
         title={evenement.titre}
-        lead={`${ligne}. ${evenement.description || textes.aucuneDescription}`}
+        lead={
+          <>
+            <p>{ligne}.</p>
+            <p className="texte-libre">{evenement.description || textes.aucuneDescription}</p>
+          </>
+        }
         crumbs={[
           { href: '/', label: getT(langue)('nav.home') },
           { href: '/communaute/evenements', label: t.metaTitre },
@@ -61,47 +65,20 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           {vue.estCreateur ? (
             <section aria-labelledby="evenement-modifier">
               <h2 id="evenement-modifier">{textes.modifierTitre}</h2>
-              <FormulaireCreation action={actionModifierEvenement} libelle={textes.enregistrer}>
-                <input type="hidden" name="evenementId" value={evenement.id} />
-                <ChampTexte
-                  id="evenement-titre"
-                  nom="titre"
-                  label={textes.champs.titre}
-                  defaut={evenement.titre}
-                  requis
-                  maxLength={NOM_SOCIAL_MAX}
-                  indice={remplir(textes.champs.nomIndice, { max: NOM_SOCIAL_MAX })}
-                />
-                <ChampTexte
-                  id="evenement-lieu"
-                  nom="lieu"
-                  label={textes.champs.lieu}
-                  defaut={evenement.lieu}
-                  requis
-                  maxLength={NOM_SOCIAL_MAX}
-                />
-                <ChampTexte
-                  id="evenement-date"
-                  nom="debutLe"
-                  type="date"
-                  label={textes.champs.date}
-                  defaut={evenement.debutLe}
-                  requis
-                />
-                <ChampZone
-                  id="evenement-description"
-                  nom="description"
-                  label={textes.champs.description}
-                  defaut={evenement.description}
-                  maxLength={DESCRIPTION_SOCIALE_MAX}
-                  rows={3}
-                />
-              </FormulaireCreation>
+              <FormulaireEvenement
+                evenement={{
+                  id: evenement.id,
+                  titre: evenement.titre,
+                  lieu: evenement.lieu,
+                  debutLe: evenement.debutLe,
+                  description: evenement.description,
+                }}
+              />
               <BoutonSuppression
                 action={actionSupprimerEvenement}
                 champ="evenementId"
                 id={evenement.id}
-                libelle={textes.supprimer}
+                titre={t.supprimer}
                 avertissement={textes.supprimerAvertissement}
               />
             </section>

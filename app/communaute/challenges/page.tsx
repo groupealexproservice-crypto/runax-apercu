@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 import { Lien } from '@/components/i18n/Langue';
-import { FormulaireCreation } from '@/components/social/FormulaireCreation';
-import { ChampChoix, ChampTexte, ChampZone } from '@/components/ui/Champs';
+import { FormulaireChallenge } from '@/components/social/Formulaires';
+import { MessageForm } from '@/components/ui/Champs';
 import { PageHero } from '@/components/ui/PageHero';
-import { actionCreerChallenge } from '@/lib/actions/social';
-import { DESCRIPTION_SOCIALE_MAX, NOM_SOCIAL_MAX } from '@/lib/domain/social';
+import { avisSocial } from '@/lib/domain/social';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
@@ -21,9 +20,10 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ avis?: string | string[] }> }) {
   const usager = await exigerUsager('/communaute/challenges');
   const langue = await langueDeLaRequete();
+  const avis = avisSocial((await searchParams).avis, langue);
   const textes = textesSocial[langue];
   const t = textes.challenges;
   const [challenges, clubs] = await Promise.all([challengesVisibles(usager.id), clubsVisibles(usager.id)]);
@@ -41,6 +41,7 @@ export default async function Page() {
       />
       <section className="sec">
         <div className="wrap--narrow pile">
+          {avis ? <MessageForm etat={{ reussi: true, message: avis }} id="avis-social" /> : null}
           {challenges.length === 0 ? (
             <p className="callout">{t.aucun}</p>
           ) : (
@@ -57,35 +58,7 @@ export default async function Page() {
             </ul>
           )}
           <h2>{t.creer}</h2>
-          <FormulaireCreation action={actionCreerChallenge} libelle={t.bouton}>
-            <ChampTexte
-              id="challenge-titre"
-              nom="titre"
-              label={textes.champs.titre}
-              requis
-              maxLength={NOM_SOCIAL_MAX}
-              indice={remplir(textes.champs.nomIndice, { max: NOM_SOCIAL_MAX })}
-            />
-            <ChampZone
-              id="challenge-description"
-              nom="description"
-              label={textes.champs.description}
-              maxLength={DESCRIPTION_SOCIALE_MAX}
-              rows={3}
-            />
-            <ChampTexte id="challenge-debut" nom="debut" type="date" label={textes.champs.debut} requis />
-            <ChampTexte id="challenge-fin" nom="fin" type="date" label={textes.champs.fin} requis />
-            <ChampChoix
-              id="challenge-club"
-              nom="clubId"
-              label={textes.champs.club}
-              defaut=""
-              options={[
-                { valeur: '', libelle: textes.champs.sansClub },
-                ...clubs.map((club) => ({ valeur: club.id, libelle: club.nom })),
-              ]}
-            />
-          </FormulaireCreation>
+          <FormulaireChallenge clubs={clubs.map((club) => ({ id: club.id, nom: club.nom }))} />
         </div>
       </section>
     </>

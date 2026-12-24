@@ -3,6 +3,8 @@
  * Aucun membre ni aucun rang n'est inventé.
  */
 
+import { defaultLocale, type Locale } from '@/lib/i18n/locales';
+import { getT, type MessageKey } from '@/lib/i18n/messages';
 import { NOMS_DU_SITE } from './comptes';
 import { echec, nettoyerTexte, reussi, type Resultat } from './validation';
 
@@ -48,11 +50,28 @@ export function validerNomSocial(brut: string, champ: string): Resultat<string> 
 }
 
 export function validerDescriptionSociale(brut: string): Resultat<string> {
-  const description = nettoyerTexte(brut);
+  const description = nettoyerTexte(brut, true);
   if (description.length > DESCRIPTION_SOCIALE_MAX) {
     return echec([{ champ: 'description', message: `La description tient en ${DESCRIPTION_SOCIALE_MAX} caractères.` }]);
   }
   return reussi(description);
+}
+
+/**
+ * Avis montré au-dessus d'une liste quand la page d'où vient la personne n'existe plus pour elle. L'adresse n'en porte
+ * que le code (« ?avis=parti »).
+ */
+const AVIS_SOCIAL = {
+  supprime: 'social.deleted',
+  parti: 'social.left',
+  'club-supprime': 'social.clubLeftDeleted',
+} as const satisfies Record<string, MessageKey>;
+export type CodeAvisSocial = keyof typeof AVIS_SOCIAL;
+
+/** Texte de l'avis dans la langue demandée, ou null si le code est absent, inconnu ou répété. */
+export function avisSocial(code: unknown, langue: Locale = defaultLocale): string | null {
+  if (typeof code !== 'string' || !Object.hasOwn(AVIS_SOCIAL, code)) return null;
+  return getT(langue)(AVIS_SOCIAL[code as CodeAvisSocial]);
 }
 
 /**

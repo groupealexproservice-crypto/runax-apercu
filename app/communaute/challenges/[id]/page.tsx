@@ -2,12 +2,11 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { FormulaireSignalement } from '@/components/communaute/FormulaireSignalement';
 import { BoutonAdhesion } from '@/components/social/BoutonAdhesion';
-import { BoutonSuppression, FormulaireCreation } from '@/components/social/FormulaireCreation';
-import { ChampTexte, ChampZone } from '@/components/ui/Champs';
+import { BoutonSuppression } from '@/components/social/BoutonSuppression';
+import { FormulaireChallenge } from '@/components/social/Formulaires';
 import { PageHero } from '@/components/ui/PageHero';
-import { actionChallenge, actionModifierChallenge, actionSupprimerChallenge } from '@/lib/actions/social';
+import { actionChallenge, actionSupprimerChallenge } from '@/lib/actions/social';
 import { formaterKm } from '@/lib/domain/formats';
-import { DESCRIPTION_SOCIALE_MAX, NOM_SOCIAL_MAX } from '@/lib/domain/social';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
@@ -44,7 +43,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <PageHero
         kicker={t.kicker}
         title={challenge.titre}
-        lead={`${periode}. ${challenge.description || textes.aucuneDescription}`}
+        lead={
+          <>
+            <p>{periode}.</p>
+            <p className="texte-libre">{challenge.description || textes.aucuneDescription}</p>
+          </>
+        }
         crumbs={[
           { href: '/', label: getT(langue)('nav.home') },
           { href: '/communaute/challenges', label: t.titre },
@@ -80,47 +84,20 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           {vue.estCreateur ? (
             <section aria-labelledby="challenge-modifier">
               <h2 id="challenge-modifier">{textes.modifierTitre}</h2>
-              <FormulaireCreation action={actionModifierChallenge} libelle={textes.enregistrer}>
-                <input type="hidden" name="challengeId" value={challenge.id} />
-                <ChampTexte
-                  id="challenge-titre"
-                  nom="titre"
-                  label={textes.champs.titre}
-                  defaut={challenge.titre}
-                  requis
-                  maxLength={NOM_SOCIAL_MAX}
-                  indice={remplir(textes.champs.nomIndice, { max: NOM_SOCIAL_MAX })}
-                />
-                <ChampZone
-                  id="challenge-description"
-                  nom="description"
-                  label={textes.champs.description}
-                  defaut={challenge.description}
-                  maxLength={DESCRIPTION_SOCIALE_MAX}
-                  rows={3}
-                />
-                <ChampTexte
-                  id="challenge-debut"
-                  nom="debut"
-                  type="date"
-                  label={textes.champs.debut}
-                  defaut={challenge.debut}
-                  requis
-                />
-                <ChampTexte
-                  id="challenge-fin"
-                  nom="fin"
-                  type="date"
-                  label={textes.champs.fin}
-                  defaut={challenge.fin}
-                  requis
-                />
-              </FormulaireCreation>
+              <FormulaireChallenge
+                challenge={{
+                  id: challenge.id,
+                  titre: challenge.titre,
+                  description: challenge.description,
+                  debut: challenge.debut,
+                  fin: challenge.fin,
+                }}
+              />
               <BoutonSuppression
                 action={actionSupprimerChallenge}
                 champ="challengeId"
                 id={challenge.id}
-                libelle={textes.supprimer}
+                titre={t.supprimer}
                 avertissement={textes.supprimerAvertissement}
               />
             </section>

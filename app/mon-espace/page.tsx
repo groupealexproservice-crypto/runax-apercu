@@ -234,7 +234,7 @@ export default async function Page() {
             <article className="card">
               <h2 className="carte-titre">{t.sorties}</h2>
               <p className="num">{sorties.length}</p>
-              <p className="small">{remplir(t.partagees, { n: partagees })}</p>
+              <p className="small">{accorder(t.partagees, partagees, langue)}</p>
             </article>
             <article className="card">
               <h2 className="carte-titre">{t.distance}</h2>

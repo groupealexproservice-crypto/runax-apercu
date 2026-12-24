@@ -123,8 +123,7 @@
 
 .chiffre,
 .num,
-.carte-sortie__chiffres dd,
-.table-charge td {
+.carte-sortie__chiffres dd {
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum';
 }
@@ -192,9 +191,19 @@
 .histo rect {
   fill: var(--accent);
 }
-.histo text {
+.axe text {
   fill: var(--muted);
   font-size: 11px;
+}
+/* Au téléphone, un graphique de 720 unités s'affiche à moitié : ses libellés doublent, et un sur deux reste s'ils sont
+   nombreux. */
+@media (max-width: 640px) {
+  .axe text {
+    font-size: 22px;
+  }
+  .axe--dense text:nth-of-type(even) {
+    display: none;
+  }
 }
 
 .pastille-statut {

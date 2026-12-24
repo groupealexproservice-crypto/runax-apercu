@@ -2205,7 +2205,7 @@ pages françaises comme les pages anglaises.
   lendemain. Le pied de page aurait changé d'année le 31 décembre à 19 h.
 - **Délai de contestation** : c'est le cas qui comptait le plus. Le délai de 183 jours finit à une heure précise, et la
   page Modération donnait le jour UTC de cette heure : pour une décision prise un soir, elle promettait un jour de plus
-  que ce que le serveur accepte. Elle donne maintenant la date et l'heure de fin (« jusqu'au 1 décembre 2026 à 20 h 30
+  que ce que le serveur accepte. Elle donne maintenant la date et l'heure de fin (« jusqu'au 1er décembre 2026 à 20 h 30
   (heure de Montréal) »). La durée du délai ne change pas.
 - **Choix** : `formaterJour` (`lib/domain/validation.ts`) écrit le jour d'un instant à l'heure de Montréal, dans la
   langue de la page ; la langue n'a pas de valeur par défaut. `formaterDateLongue` reste pour les dates du calendrier,
@@ -2935,3 +2935,65 @@ section « Protection des données » restent les mêmes ; ceci règle ce qu'ell
 - Parcours navigateur : l'accord, le bilan puis le retrait ; un fil entre une athlète, son coach et l'équipe, jusqu'à la
   fin du suivi. Le premier a montré que la confirmation de l'accord disparaissait aussitôt sur Mon espace : elle reste
   maintenant au-dessus du bilan.
+
+## Pages refaites : corrections après relecture (23 décembre 2026)
+
+Les pages de #141 et #137 ont été relues, puis parcourues dans un navigateur, en français et en anglais. Chaque
+correction part d'un test qui échouait.
+
+### Arriver sur une page qui existe, dans sa langue
+
+- **Choix** : après une création, un départ ou une suppression, l'adresse suit la langue de la page
+  (`adresseDansLaLangue`). Quand la page d'où vient la personne n'existe plus pour elle (club supprimé avec son dernier
+  membre, contenu d'une personne bloquée), elle revient à la liste, qui dit ce qui s'est passé. L'adresse ne porte qu'un
+  code (`?avis=club-supprime`, `avisSocial` dans `lib/domain/social.ts`) ; un code inconnu n'affiche rien.
+- **Raison** : une personne en anglais arrivait sur la page française, et le dernier membre d'un club, sur une page 404.
+
+### Un refus ne fait rien perdre
+
+- **Choix** : créer et modifier un club, un challenge ou un événement partagent le même formulaire
+  (`components/social/Formulaires.tsx`). Un refus se lit sous le champ qu'il vise, et tout ce qui était écrit reste. Le
+  rappel du poste de pilotage suit la même règle, avec les champs du site.
+- **Raison** : le refus s'affichait, mais la saisie était effacée.
+
+### Une réponse reste à l'écran
+
+- **Choix** : « Module marqué comme lu. » et « Rappel marqué comme lu. » restent affichés, même quand le bouton du module
+  ou le rappel lu disparaissent.
+
+### Supprimer en deux gestes
+
+- **Choix** : un volet s'ouvre sur l'avertissement, puis « Supprimer définitivement », comme pour une sortie ou un plan.
+- **Raison** : un seul clic effaçait un club et les inscriptions des autres membres.
+
+### Textes lus tels qu'ils sont écrits
+
+- **Choix** : une description garde ses retours à la ligne, et un message du fil aussi. Un long mot ne sort plus de
+  l'écran (classe `texte-libre`). Chaque message porte son jour et son heure.
+- **Raison** : les retours à la ligne d'une description étaient retirés sans espace, et les mots se collaient.
+- **Accords** : un nombre s'accorde (`accorder`) ; plus de « 1 séance(s) » ni de « depuis 1 jours ». Un test refuse un
+  pluriel entre parenthèses dans les textes traduits.
+- **Dates et nombres** : le premier jour d'un mois s'écrit « 1er mars » partout (`premierDuMois`, `Intl` donne
+  « 1 mars »). « 1 132 » garde son espace dans une alerte, et « 30 % » ou « 4:49 /km » ne se coupent plus en fin de
+  ligne.
+
+### La page Performance se lit aussi au téléphone
+
+- **Graphiques** : au téléphone, leurs libellés s'écrivent deux fois plus grands, et un sur deux reste s'ils sont plus de
+  sept (`.axe`, `app/styles/produit.css`). Chaque graphique a maintenant ses dates sous ses barres ou sa courbe.
+- **Tableau** : un titre et sa légende au-dessus, qui ne défilent plus avec lui ; ses lignes ne se coupent pas.
+- **Période choisie** : son bouton est rempli. Avant, seul un lecteur d'écran la connaissait (`aria-current`).
+- **Intensités** : deux barres au même nombre de séances ont la même longueur, et au téléphone le nombre se lit à côté du
+  nom.
+- **Texte juste** : « Votre coach valide tout ajustement » s'affichait aussi sans coach. La page dit maintenant que ces
+  repères ne changent rien au plan.
+- **Partir d'un club, d'un challenge ou d'un événement** garde un bouton simple : l'orange invite à rejoindre.
+
+### Contrôle
+
+- `tests/unit/actions-social.test.ts`, `pages-pilotage.test.ts`, `pages-textes-libres.test.ts` et
+  `dates-affichees.test.ts`.
+- Parcours navigateur : un club à deux personnes jusqu'à sa suppression, un challenge et un événement créés, corrigés et
+  supprimés (`tests/e2e/social-suivi.spec.ts`) ; en anglais, le poste de pilotage, le profil de coureur, l'Académie, la
+  page Performance, le fil avec le coach, et les clubs, challenges et événements (`tests/e2e/langues.spec.ts`). Jusque-là,
+  aucun parcours n’ouvrait ces pages en anglais avec un compte.

@@ -4,7 +4,7 @@ import { FormulaireMessage } from '@/components/espace/FormulaireMessage';
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { nomEquipe, texteMessageAutomatique } from '@/lib/domain/messages-coach';
-import { formaterJour } from '@/lib/domain/validation';
+import { formaterDateHeure } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
@@ -52,31 +52,34 @@ export default async function Page({
       />
       <section className="sec">
         <div className="wrap--narrow pile">
-          {fil.messages.length === 0 ? <p className="callout">{t.aucunMessage}</p> : null}
-          <ol className="liste-sorties">
-            {fil.messages.map((message) => (
-              <li key={message.id}>
-                <article className="carte-sortie">
-                  <p className="carte-sortie__meta">
-                    {message.auteurId === usager.id
-                      ? t.vous
-                      : message.auteur === 'coach'
-                        ? t.coach
-                        : message.auteur === 'athlete'
-                          ? t.athlete
-                          : nomEquipe(langue)}
-                    {message.alerteCode ? ` · ${t.automatique}` : ''} · {formaterJour(message.creeLe, langue)}
-                  </p>
-                  {/* Un message écrit est montré tel quel ; un message automatique, dans la langue de la page. */}
-                  <p>
-                    {message.alerteCode
-                      ? texteMessageAutomatique(message.alerteCode, message.texte, langue)
-                      : message.texte}
-                  </p>
-                </article>
-              </li>
-            ))}
-          </ol>
+          {fil.messages.length === 0 ? (
+            <p className="callout">{t.aucunMessage}</p>
+          ) : (
+            <ol className="liste-sorties">
+              {fil.messages.map((message) => (
+                <li key={message.id}>
+                  <article className="carte-sortie">
+                    <p className="carte-sortie__meta">
+                      {message.auteurId === usager.id
+                        ? t.vous
+                        : message.auteur === 'coach'
+                          ? t.coach
+                          : message.auteur === 'athlete'
+                            ? t.athlete
+                            : nomEquipe(langue)}
+                      {message.alerteCode ? ` · ${t.automatique}` : ''} · {formaterDateHeure(message.creeLe, langue)}
+                    </p>
+                    {/* Un message écrit est montré tel quel ; un message automatique, dans la langue de la page. */}
+                    <p className="texte-libre">
+                      {message.alerteCode
+                        ? texteMessageAutomatique(message.alerteCode, message.texte, langue)
+                        : message.texte}
+                    </p>
+                  </article>
+                </li>
+              ))}
+            </ol>
+          )}
           {brouillon === '1' ? (
             <p className="callout" role="status">
               {t.brouillon}{' '}

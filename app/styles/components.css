@@ -64,6 +64,11 @@
 .btn--ghost:hover {
   border-color: var(--chalk);
 }
+/* Choix en cours dans une rangée de boutons, par exemple la période d'un graphique. */
+.btn--ghost[aria-current] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
 .btn--light {
   background: var(--inverse);
   color: var(--inverse-text);
@@ -628,6 +633,19 @@ fieldset {
   font-weight: 600;
 }
 .table tr:last-child td {
+  border-bottom: 0;
+}
+/* Une date en tête de ligne se lit comme une donnée ; le tableau défile, ses lignes ne se coupent pas. */
+.table--dates {
+  white-space: nowrap;
+}
+.table--dates th[scope='row'] {
+  color: var(--chalk);
+  font-size: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.table--dates tr:last-child th[scope='row'] {
   border-bottom: 0;
 }
 .table td.r,

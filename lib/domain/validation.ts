@@ -68,9 +68,13 @@ export function dateDuJour(maintenant: Date): string {
  */
 export function formaterDateLongue(date: string, langue: Locale = 'fr'): string {
   if (!estDateIso(date)) return date;
-  return new Intl.DateTimeFormat(intlLocale[langue], { dateStyle: 'long', timeZone: 'UTC' }).format(
-    new Date(`${date}T00:00:00Z`),
-  );
+  const format = new Intl.DateTimeFormat(intlLocale[langue], { dateStyle: 'long', timeZone: 'UTC' });
+  return premierDuMois(format.format(new Date(`${date}T00:00:00Z`)), langue);
+}
+
+/** En français, le premier jour d'un mois s'écrit « 1er mars » ; Intl donne « 1 mars ». */
+export function premierDuMois(date: string, langue: Locale): string {
+  return langue === 'fr' ? date.replace(/(?<!\d)1(?= \p{L})/u, '1er') : date;
 }
 
 /**
@@ -83,7 +87,8 @@ export function formaterJour(instant: string, langue: Locale): string {
   if (estDateIso(instant)) return formaterDateLongue(instant, langue);
   const date = new Date(instant);
   if (Number.isNaN(date.getTime())) return instant;
-  return new Intl.DateTimeFormat(intlLocale[langue], { dateStyle: 'long', timeZone: 'America/Montreal' }).format(date);
+  const format = new Intl.DateTimeFormat(intlLocale[langue], { dateStyle: 'long', timeZone: 'America/Montreal' });
+  return premierDuMois(format.format(date), langue);
 }
 
 /**
@@ -94,11 +99,10 @@ export function formaterJour(instant: string, langue: Locale): string {
 export function formaterDateHeure(instant: string, langue: Locale): string {
   const date = new Date(instant);
   if (Number.isNaN(date.getTime())) return instant;
-  return new Intl.DateTimeFormat(intlLocale[langue], {
+  const format = new Intl.DateTimeFormat(intlLocale[langue], {
     dateStyle: 'long',
     timeStyle: 'short',
     timeZone: 'America/Montreal',
-  })
-    .format(date)
-    .replace(' h ', '\u00a0h\u00a0');
+  });
+  return premierDuMois(format.format(date).replace(' h ', '\u00a0h\u00a0'), langue);
 }

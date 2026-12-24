@@ -4,6 +4,7 @@
  * (libelleAlerte, lib/domain/pilotage.ts) ; les réponses des formulaires sont dans messages/*.json
  * (« coaching.reminder »). Repères d'entraînement, jamais un diagnostic.
  */
+import type { Formes } from '@/lib/i18n/remplir';
 import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesPilotage {
@@ -17,7 +18,7 @@ interface TextesPilotage {
   synthese: string;
   insuffisant: string;
   /** Marque « {n} ». */
-  insuffisantTexte: string;
+  insuffisantTexte: Formes;
   completerRpe: string;
   alertesTitre: string;
   aucuneAlerte: string;
@@ -27,11 +28,11 @@ interface TextesPilotage {
   rappelsTitre: string;
   rappelActif: string;
   delai: string;
+  /** Marques « {min} » et « {max} ». */
+  delaiIndice: string;
   enregistrer: string;
   aucunRappel: string;
   marquerLu: string;
-  /** Marque « {n} » : nombre de jours. */
-  motifRappel: string;
 }
 
 export const textesPilotage = textesParLangue<TextesPilotage>({
@@ -42,9 +43,12 @@ export const textesPilotage = textesParLangue<TextesPilotage>({
     lead: 'Synthèse, alertes et rappels sont calculés sur les séances notées. Aucun modèle externe n’est appelé. Aucun programme n’est modifié tout seul.',
     fil: 'Poste de pilotage',
     syntheseTitre: 'Synthèse des 7 derniers jours',
-    synthese: '{n} séance(s) avec un effort ressenti. Charge : {charge} points.',
+    synthese: '{n} séances avec un effort ressenti. Charge : {charge} points.',
     insuffisant: 'Données insuffisantes.',
-    insuffisantTexte: '{n} séance(s) avec un effort ressenti. Il en faut deux pour calculer une synthèse.',
+    insuffisantTexte: {
+      un: '{n} séance avec un effort ressenti. Il en faut deux pour calculer une synthèse.',
+      plusieurs: '{n} séances avec un effort ressenti. Il en faut deux pour calculer une synthèse.',
+    },
     completerRpe: 'Compléter l’effort ressenti',
     alertesTitre: 'Alertes',
     aucuneAlerte: 'Aucune alerte ouverte sur cette fenêtre.',
@@ -54,10 +58,10 @@ export const textesPilotage = textesParLangue<TextesPilotage>({
     rappelsTitre: 'Rappels',
     rappelActif: 'Me rappeler si je n’ai pas noté de séance',
     delai: 'Délai en jours',
+    delaiIndice: 'De {min} à {max} jours.',
     enregistrer: 'Enregistrer le rappel',
     aucunRappel: 'Aucun rappel en attente.',
     marquerLu: 'Marquer comme lu',
-    motifRappel: 'Aucune séance notée depuis {n} jours.',
   },
   en: {
     metaTitre: 'Training dashboard',
@@ -66,9 +70,12 @@ export const textesPilotage = textesParLangue<TextesPilotage>({
     lead: 'Summary, alerts and reminders are calculated from the logged sessions. No external model is called. No program changes on its own.',
     fil: 'Training dashboard',
     syntheseTitre: 'Summary of the last 7 days',
-    synthese: '{n} session(s) with a perceived effort. Load: {charge} points.',
+    synthese: '{n} sessions with a perceived effort. Load: {charge} points.',
     insuffisant: 'Not enough data.',
-    insuffisantTexte: '{n} session(s) with a perceived effort. Two are needed to calculate a summary.',
+    insuffisantTexte: {
+      un: '{n} session with a perceived effort. Two are needed to calculate a summary.',
+      plusieurs: '{n} sessions with a perceived effort. Two are needed to calculate a summary.',
+    },
     completerRpe: 'Add the perceived effort',
     alertesTitre: 'Alerts',
     aucuneAlerte: 'No open alert in this window.',
@@ -78,9 +85,9 @@ export const textesPilotage = textesParLangue<TextesPilotage>({
     rappelsTitre: 'Reminders',
     rappelActif: 'Remind me if I have not logged a session',
     delai: 'Delay in days',
+    delaiIndice: 'From {min} to {max} days.',
     enregistrer: 'Save the reminder',
     aucunRappel: 'No pending reminder.',
     marquerLu: 'Mark as read',
-    motifRappel: 'No session logged for {n} days.',
   },
 });
