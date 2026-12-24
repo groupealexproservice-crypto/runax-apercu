@@ -1314,7 +1314,9 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
         page.getByText('No watch or app is connected automatically for now. File import works.'),
       ).toBeVisible();
       const cartes = page.getByRole('main').getByRole('article');
+      // Le connecteur d'essai n'apparaît que sur un serveur de test : son secret vient de playwright.config.ts.
       await expect(cartes.getByRole('heading', { level: 2 })).toHaveText([
+        'Test connector',
         'FIT, GPX or TCX file',
         'Strava',
         'Garmin Connect',
@@ -1327,6 +1329,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       ]);
       const ferme = 'Not connected: partner access required';
       await expect(cartes.locator('.badge')).toHaveText([
+        'Not connected',
         'Available',
         ...[ferme, ferme, ferme, ferme, ferme],
         ...['Not planned', 'Not planned', ferme],
@@ -1744,7 +1747,9 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(
         page.getByText(/^Positions not used: this file does not give the distance without them\./),
       ).toBeVisible();
-      await expect(page.getByText(/^Only the date, the figures and the title are saved\./)).toBeVisible();
+      await expect(
+        page.getByText(/^Only the date, the start time, the figures and the title are saved\./),
+      ).toBeVisible();
       await expect(
         page.getByText('Before saving, fill in the distance and duration that the file does not give.'),
       ).toBeVisible();
