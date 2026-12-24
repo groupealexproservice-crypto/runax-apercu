@@ -58,11 +58,17 @@ async function contrastesDansLAutreTheme(page: Page): Promise<string[]> {
 
 /** Change les couleurs sans passer par le bouton : le choix de la personne, gardé par le navigateur, ne bouge pas. */
 async function poserTheme(page: Page, theme: Theme): Promise<void> {
-  await page.evaluate(async (theme) => {
+  await page.evaluate((theme) => {
+    // Une couleur en transition n'est pas encore celle du thème : il se pose sans transition. Attendre leur fin ne suffit
+    // pas : Chromium laisse parfois la promesse « finished » d'une transition terminée sans réponse, et le parcours se
+    // bloquait jusqu'à sa limite de temps.
+    const sansTransition = new CSSStyleSheet();
+    sansTransition.replaceSync('*, ::before, ::after { transition: none !important; }');
+    document.adoptedStyleSheets.push(sansTransition);
     document.documentElement.dataset.theme = theme;
-    // Une couleur en transition n'est pas encore celle du thème : on attend la fin.
-    const transitions = document.getAnimations().filter((animation) => animation instanceof CSSTransition);
-    await Promise.all(transitions.map(({ finished }) => finished.catch(() => undefined)));
+    // Lire une mesure applique les nouvelles couleurs à toute la page, avant de rendre leurs transitions aux éléments.
+    void document.body.offsetHeight;
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((feuille) => feuille !== sansTransition);
   }, theme);
 }
 
