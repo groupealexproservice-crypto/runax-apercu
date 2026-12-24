@@ -1,7 +1,7 @@
 # Politique de confidentialité de BENEX ATHLETIC — brouillon
 
 > **Brouillon à faire relire par un juriste. Ne pas publier tel quel.**
-> Version de travail du 13 décembre 2026, écrite à partir de ce que fait le code (voir « Sources dans le code » à la
+> Version de travail du 23 décembre 2026, écrite à partir de ce que fait le code (voir « Sources dans le code » à la
 > fin). Les passages `[À COMPLÉTER : …]` sont à remplir par BENEX ATHLETIC ; les notes « Note pour le juriste » signalent un
 > choix à trancher. La page publiée sur le site (`/legal/confidentialite`) reste la version courte actuelle jusqu'à
 > l'adoption de ce texte. Version anglaise : `privacy-policy.en.md`.

@@ -1,10 +1,10 @@
 # BENEX ATHLETIC Terms of Use — draft
 
 > **Draft for review by a lawyer. Do not publish as is.**
-> Working version of December 13, 2026, written from what the code does. Passages marked `[TO BE COMPLETED: …]` are
+> Working version of December 23, 2026, written from what the code does. Passages marked `[TO BE COMPLETED: …]` are
 > for BENEX ATHLETIC to fill in; "Note for the lawyer" flags a choice to be made. The page published on the site
-> (`/legal/conditions`, French only) remains the current short version until this text is adopted. French version:
-> `conditions-utilisation.fr.md`, which prevails. Screen names are translated; the site is currently in French only.
+> (`/legal/conditions`, and `/en/legal/conditions` once English is published) remains the current short version until this
+> text is adopted. French version: `conditions-utilisation.fr.md`, which prevails.
 
 ## 1. Purpose
 
@@ -27,7 +27,9 @@ to 14).
 ## 3. Your account
 
 - Choose a password of at least 12 characters that you do not use elsewhere, and keep it secret.
-- Confirm your email address: without confirmation, you can neither share an activity nor comment.
+- Confirm your email address: without confirmation, you can neither share an activity, nor comment, nor create a club, a
+  challenge or an event.
+- You can turn on a second factor: a code from your authentication app is then requested at each sign-in.
 - Your username is visible to signed-in members. It must not reuse another person's name or break the community
   rules.
 - You can download your data and delete your account at any time, from My space › Privacy and data. Deletion is
@@ -38,14 +40,17 @@ to 14).
 - **Learn**: courses, methods, injury prevention and a video library. Video entries are marked "to be produced" as
   long as no video is published.
 - **Tools**: pace calculator, intervals, stopwatch and import of watch files (GPX, TCX, FIT), read in your browser.
-- **Log**: your activities, private by default, and example plans you save.
-- **Community**: sharing activities with signed-in members, kudos ("bravos"), comments, profiles, blocking and
-  reporting.
-- **Coaching**: a coach appointed by the BENEX ATHLETIC team may propose to follow you; it only starts after your agreement and
-  your acceptance of the coaching liability notice (section 6).
+- **Log**: your activities, private by default, entered, imported or tracked live on your device, and example plans you
+  save.
+- **Training follow-up**: weekly load, alerts and reminders calculated from your sessions, runner profile, Academy modules
+  and, with your express consent, recovery check-ins.
+- **Community**: sharing activities with signed-in members, kudos ("bravos"), comments, profiles, clubs, challenges and
+  events created by members, blocking and reporting.
+- **Coaching**: the BENEX ATHLETIC team may propose a coach; the coaching, and the message thread that comes with it, only
+  start after your agreement and your acceptance of the coaching liability notice (section 6).
 
 **Not** offered today: payment and subscription, automatic connection of a watch or an app (Strava, Garmin or
-other), live tracking and location sharing, an app on the App Store or Google Play. A feature announced as "coming
+other), sharing your live location with other people, an app on the App Store or Google Play. A feature announced as "coming
 soon" or "to be confirmed" is not a commitment.
 
 ## 5. Subscription and prices
@@ -74,26 +79,47 @@ No payment is requested today, and no card is stored.
   says in particular that coaching is sports guidance, that it replaces neither medical advice, nor a diagnosis, nor a
   treatment, and that the paces and plans proposed are benchmarks to be validated with your coach. Your acceptance is
   kept with its date and the version of the text.
-- A coach sees your username and the programmes they write for you. They see neither your profile, nor your
-  activities, nor your email, nor your heart rate. You can end the coaching at any time.
+- Alerts and training load are automatic calculations on what you log. They are markers, not medical advice, and nobody
+  monitors them continuously.
+- A coach who follows you sees your username, the programmes they write for you and, while the coaching is active, what
+  you read before accepting it:
+  - Your runs: title, date, distance, duration, pace, elevation, logged effort and the route drawing (without GPS positions), without heart rate or your personal notes. Runs imported from Strava are not included.
+  - Your saved plans.
+  - Your training alerts: rising load, repeated high effort, no session in 7 days.
+  - Your average sleep duration and your health alerts, only if you gave the “recovery” consent. A health alert comes from your check-ins, or from a French word such as “douleur” (pain) in the notes of a run: they read the alert, not your text.
+  - The messages you exchange with them.
+
+  They do not see your email address, your positions or the details of your check-ins. You can end the follow-up at any time.
+
+- The BENEX ATHLETIC team can read a thread between an athlete and a coach, or write in it, when needed. Each access is
+  recorded in its log, and its messages are shown as coming from the team.
 
 > **Note for the lawyer**: check the scope of the notice regarding a coach's liability for a fault in their
 > instructions, and what BENEX ATHLETIC must require from coaches (qualifications, insurance).
 
 ## 7. Your content
 
-- You keep all your rights to what you publish: activities, titles, notes, comments, bio.
-- By sharing an activity or commenting, you allow BENEX ATHLETIC to host that content and show it to signed-in members, free
+- You keep all your rights to what you publish: activities, titles, notes, comments, bio, clubs, challenges and events.
+- By sharing an activity, commenting or creating a club, a challenge or an event, you allow BENEX ATHLETIC to host that content and show it to signed-in members, free
   of charge, for as long as it is shared. This permission is non-exclusive and allows no other use (no advertising, no
   resale, no training of artificial intelligence).
 - You can remove an activity from the feed, delete your comments or delete your account: the content is then no
   longer shown. Backup copies follow the privacy policy.
 - You only publish what you have the right to publish, and no personal information about another person without their
   consent.
+- A club, a challenge or an event is created by a member, not by BENEX ATHLETIC. The person who proposes an event is
+  responsible for its place, its running, its safety and the permits it needs. No entry fee is collected on the site.
+- When the person who runs a club leaves it or deletes their account, the club passes to the longest-standing member; with
+  no other member, it is deleted. Challenges and events go with the account of the person who created them.
+
+> **Note for the lawyer**: an event brings people together in person, and a member may be 13 or 14. The site does not keep
+> the date of birth, so it cannot reserve events for adults. Clarify BENEX ATHLETIC's liability for an event proposed by a
+> member, and say whether a minor can propose one or sign up (`minors-policy.en.md`).
 
 ## 8. Community rules
 
-Shared activities, comments and profiles follow these rules. A removal decision always cites one of them.
+Shared activities, comments, profiles, clubs, challenges and events follow these rules. A removal decision always cites
+one of them. The name of a club, a challenge or an event does not use the site's name.
 
 - Respect for people: no insults, hateful or discriminatory remarks, and no sexual or violent content.
 - No harassment or threats: no harassment, intimidation or threats towards anyone, member or not.
@@ -102,12 +128,13 @@ Shared activities, comments and profiles follow these rules. A removal decision 
 - Health and safety: no encouragement of doping or of practices that endanger health or safety.
 - Illegal content: no content contrary to the law, for example counterfeiting or incitement to commit an offence.
 
-You can block a member: they no longer see your activities, your comments or your profile, and vice versa.
+You can block a member: they no longer see your activities, your comments, your profile, or the clubs, challenges and
+events you created, and vice versa. A person already signed up for one of them keeps the page, so that they can leave.
 
 ## 9. Reporting, removal and appeal
 
-- Any signed-in member can report an activity, a comment or a profile from the page concerned. For illegal content,
-  anyone can also write to `[TO BE COMPLETED: contact address]` stating the content, the reason and their contact
+- Any signed-in member can report an activity, a comment, a profile, a club, a challenge or an event from the page
+  concerned. For illegal content, anyone can also write to `[TO BE COMPLETED: contact address]` stating the content, the reason and their contact
   details.
 - Each report is reviewed by a person on the BENEX ATHLETIC team: no automated tool detects or removes content.
 - If content breaks a rule, the team hides it. If a profile breaks a rule through its username or its description,
@@ -192,6 +219,7 @@ These terms are written in French and translated into English. In case of differ
 - subscription price: `lib/domain/taxes.ts`, page `app/abonnement/page.tsx`;
 - community rules (list in section 8, translated from the French list): `lib/domain/moderation.ts`;
 - reporting, removal, appeal: `lib/serveur/moderation.ts`, `docs/conformite.md`;
-- visibility: `lib/domain/communaute.ts`;
+- visibility: `lib/domain/communaute.ts`, `lib/serveur/social.ts`;
+- what a coach sees (list in section 6, word for word): `lib/i18n/textes/coaching.ts`;
 - coaching liability notice: `lib/domain/consentements.ts`, `lib/serveur/coaching.ts`;
 - health warning: page `/legal/avertissement-sante` (`lib/contenu/runax.ts`).

@@ -1,10 +1,9 @@
 # Rules for minors — draft
 
 > **Draft for review by a lawyer. Do not publish as is.**
-> Working version of December 13, 2026, written from what the code does. Passages marked `[TO BE COMPLETED: …]` or
+> Working version of December 23, 2026, written from what the code does. Passages marked `[TO BE COMPLETED: …]` or
 > `[TO BE DECIDED: …]` are for BENEX ATHLETIC to settle; "Note for the lawyer" flags a point to check. French version:
-> `regles-mineurs.fr.md`, which prevails. Screen names and messages are translated; the site is currently in French
-> only.
+> `regles-mineurs.fr.md`, which prevails.
 
 ## 1. Principle
 
@@ -116,6 +115,9 @@ minors?]` Without this information, a rule reserved for minors cannot be applied
 - **Paid offers**: before payments open, decide whether a minor may subscribe or buy an offer, and on what terms.
 - **Group runs** (for example the free run in Montreal, still "to be confirmed"): `[TO BE DECIDED: minimum age,
 presence or agreement of a parent, waiver.]`
+- **Events and clubs created by members**: `[TO BE DECIDED: may a minor propose an event, or sign up for one? With a
+parent's agreement?]` Today, any member with a confirmed address can propose an event, and any member can sign up: adults and
+  minors who do not know each other may therefore meet in the same place.
 - **Accounts created before December 13, 2026**: they declared they were 14 by ticking a box, without a country. No
   real account exists: to be decided only if accounts are migrated.
 

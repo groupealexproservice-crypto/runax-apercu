@@ -1,7 +1,7 @@
 # Conditions d'utilisation de BENEX ATHLETIC — brouillon
 
 > **Brouillon à faire relire par un juriste. Ne pas publier tel quel.**
-> Version de travail du 13 décembre 2026, écrite à partir de ce que fait le code. Les passages `[À COMPLÉTER : …]`
+> Version de travail du 23 décembre 2026, écrite à partir de ce que fait le code. Les passages `[À COMPLÉTER : …]`
 > sont à remplir par BENEX ATHLETIC ; les notes « Note pour le juriste » signalent un choix à trancher. La page publiée sur le
 > site (`/legal/conditions`) reste la version courte actuelle jusqu'à l'adoption de ce texte. Version anglaise :
 > `terms-of-use.en.md`.
@@ -27,7 +27,10 @@ concernent (sections 5, 9 et 11 à 14).
 ## 3. Votre compte
 
 - Choisissez un mot de passe d'au moins 12 caractères que vous n'utilisez pas ailleurs, et gardez-le secret.
-- Confirmez votre adresse courriel : sans confirmation, vous ne pouvez ni partager une sortie ni commenter.
+- Confirmez votre adresse courriel : sans confirmation, vous ne pouvez ni partager une sortie, ni commenter, ni créer un
+  club, un challenge ou un événement.
+- Vous pouvez activer un second facteur : un code de votre application d'authentification est alors demandé à chaque
+  connexion.
 - Votre pseudo est public auprès des membres connectés. Il ne doit pas reprendre le nom d'une autre personne ni
   enfreindre les règles de la communauté.
 - Vous pouvez télécharger vos données et supprimer votre compte à tout moment, depuis Mon espace › Confidentialité et
@@ -39,15 +42,18 @@ concernent (sections 5, 9 et 11 à 14).
   qu'aucune vidéo n'est publiée.
 - **Outils** : calcul d'allure, intervalles, chronomètre et import de fichiers de montre (GPX, TCX, FIT), lus dans
   votre navigateur.
-- **Journal** : vos sorties, privées par défaut, et des plans d'exemple que vous enregistrez.
-- **Communauté** : partage de sorties avec les membres connectés, bravos, commentaires, profils, blocage et
-  signalement.
-- **Coaching** : un coach désigné par l'équipe BENEX ATHLETIC peut vous proposer un suivi ; il ne commence qu'après votre
-  accord et l'acceptation de l'avertissement de responsabilité (section 6).
+- **Journal** : vos sorties, privées par défaut, saisies, importées ou suivies en direct sur votre appareil, et des plans
+  d'exemple que vous enregistrez.
+- **Suivi de l'entraînement** : charge de la semaine, alertes et rappels calculés à partir de vos séances, profil de
+  coureur, modules de l'Académie et, avec votre accord exprès, bilans de récupération.
+- **Communauté** : partage de sorties avec les membres connectés, bravos, commentaires, profils, clubs, challenges et
+  événements créés par les membres, blocage et signalement.
+- **Coaching** : l'équipe BENEX ATHLETIC peut vous proposer un coach ; le suivi, et le fil de messages qui va avec, ne
+  commencent qu'après votre accord et l'acceptation de l'avertissement de responsabilité (section 6).
 
 Ne sont **pas** offerts aujourd'hui : le paiement et l'abonnement, la connexion automatique d'une montre ou d'une
-application (Strava, Garmin ou autre), le suivi en direct et le partage de position, une application dans l'App Store
-ou Google Play. Une fonction annoncée « bientôt » ou « à confirmer » n'est pas un engagement.
+application (Strava, Garmin ou autre), le partage de votre position en direct avec d'autres personnes, une application
+dans l'App Store ou Google Play. Une fonction annoncée « bientôt » ou « à confirmer » n'est pas un engagement.
 
 ## 5. Abonnement et prix
 
@@ -78,27 +84,51 @@ Aucun paiement n'est demandé aujourd'hui, et aucune carte n'est enregistrée.
   texte en vigueur (version 2026-12-22) dit notamment que le coaching est un accompagnement sportif, qu'il ne remplace
   ni un avis médical, ni un diagnostic, ni un traitement, et que les allures et les plans proposés sont des repères à
   valider avec votre coach. Votre acceptation est gardée avec sa date et la version du texte.
-- Un coach voit votre pseudo et les programmes qu'il rédige pour vous. Il ne voit ni votre profil, ni vos sorties, ni
-  votre courriel, ni votre fréquence cardiaque. Vous pouvez mettre fin au suivi à tout moment.
+- Les alertes et la charge d'entraînement sont des calculs automatiques sur ce que vous notez. Ce sont des repères, pas un
+  avis médical, et personne ne les surveille en continu.
+- Un coach qui vous suit voit votre pseudo, les programmes qu'il rédige pour vous et, tant que le suivi est actif, ce que
+  vous lisez avant de l'accepter :
+  - Vos sorties : titre, date, distance, durée, allure, dénivelé, effort noté et dessin du tracé (sans positions GPS), sans la fréquence cardiaque ni vos notes personnelles. Les sorties importées de Strava n’y figurent pas.
+  - Vos plans enregistrés.
+  - Vos alertes d’entraînement : charge en hausse, effort élevé plusieurs fois, aucune séance en 7 jours.
+  - La durée moyenne de votre sommeil et vos alertes de santé, seulement si vous avez donné l’accord « récupération ». Une alerte de santé vient de vos bilans, ou d’un mot comme « douleur » dans le ressenti ou les notes d’une sortie : il lit l’alerte, pas votre texte.
+  - Les messages que vous échangez avec lui.
+
+  Il ne voit ni votre adresse courriel, ni vos positions, ni le détail de vos bilans. Vous pouvez arrêter le suivi quand vous voulez.
+
+- L'équipe BENEX ATHLETIC peut lire un fil entre athlète et coach, ou y écrire, en cas de besoin. Chaque accès est inscrit
+  dans son journal, et ses messages s'affichent comme venant de l'équipe.
 
 > **Note pour le juriste** : vérifier la portée de l'avertissement face à la responsabilité d'un coach pour une faute
 > dans ses consignes, et ce que BENEX ATHLETIC doit exiger des coachs (qualification, assurance).
 
 ## 7. Vos contenus
 
-- Vous gardez tous vos droits sur ce que vous publiez : sorties, titres, notes, commentaires, présentation.
-- En partageant une sortie ou en commentant, vous autorisez BENEX ATHLETIC à héberger ce contenu et à le montrer aux membres
+- Vous gardez tous vos droits sur ce que vous publiez : sorties, titres, notes, commentaires, présentation, clubs,
+  challenges et événements.
+- En partageant une sortie, en commentant ou en créant un club, un challenge ou un événement, vous autorisez BENEX ATHLETIC à héberger ce contenu et à le montrer aux membres
   connectés, gratuitement, pour toute la durée du partage. Cette autorisation n'est pas exclusive et ne permet aucun
   autre usage (aucune publicité, aucune revente, aucun entraînement d'intelligence artificielle).
 - Vous pouvez retirer une sortie du fil, supprimer vos commentaires ou supprimer votre compte : le contenu n'est alors
   plus montré. Les copies de sauvegarde suivent la politique de confidentialité.
 - Vous publiez seulement ce que vous avez le droit de publier, et aucun renseignement personnel d'une autre personne
   sans son accord.
+- Un club, un challenge ou un événement est créé par un membre, pas par BENEX ATHLETIC. La personne qui propose un
+  événement répond de son lieu, de son déroulement, de sa sécurité et des autorisations nécessaires. Aucun droit d'entrée
+  n'est encaissé sur le site.
+- Quand la personne qui tient un club le quitte ou supprime son compte, le club passe au membre le plus ancien ; sans
+  autre membre, il est supprimé. Les challenges et les événements partent avec le compte de la personne qui les a créés.
+
+> **Note pour le juriste** : un événement réunit des personnes en vrai, et un membre peut avoir 13 ou 14 ans. Le site ne
+> garde pas la date de naissance : il ne peut pas réserver les événements aux adultes. Préciser la responsabilité de
+> BENEX ATHLETIC pour un événement proposé par un membre, et dire si un mineur peut en proposer un ou s'y inscrire
+> (`regles-mineurs.fr.md`).
 
 ## 8. Règles de la communauté
 
-Les sorties partagées, les commentaires et les profils respectent ces règles. Une décision de retrait cite toujours
-l'une d'elles.
+Les sorties partagées, les commentaires, les profils, les clubs, les challenges et les événements respectent ces règles.
+Une décision de retrait cite toujours l'une d'elles. Un nom de club, de challenge ou d'événement ne reprend pas le nom du
+site.
 
 - Respect des personnes : Pas d’insulte, de propos haineux ou discriminatoires, ni de contenu sexuel ou violent.
 - Ni harcèlement ni menace : Pas de harcèlement, d’intimidation ni de menace envers une personne, membre ou non.
@@ -107,12 +137,14 @@ l'une d'elles.
 - Santé et sécurité : Pas d’incitation au dopage ni à une pratique qui met en danger la santé ou la sécurité.
 - Contenu illégal : Pas de contenu contraire à la loi, par exemple une contrefaçon ou une incitation à une infraction.
 
-Vous pouvez bloquer un membre : il ne voit plus vos sorties, vos commentaires ni votre profil, et réciproquement.
+Vous pouvez bloquer un membre : il ne voit plus vos sorties, vos commentaires, votre profil, ni les clubs, challenges et
+événements que vous avez créés, et réciproquement. Une personne déjà inscrite à l'un d'eux garde la page, pour pouvoir en
+partir.
 
 ## 9. Signalement, retrait et contestation
 
-- Tout membre connecté peut signaler une sortie, un commentaire ou un profil depuis la page concernée. Pour un
-  contenu illégal, toute personne peut aussi écrire à `[À COMPLÉTER : adresse de contact]` en indiquant le contenu, la
+- Tout membre connecté peut signaler une sortie, un commentaire, un profil, un club, un challenge ou un événement depuis
+  la page concernée. Pour un contenu illégal, toute personne peut aussi écrire à `[À COMPLÉTER : adresse de contact]` en indiquant le contenu, la
   raison et ses coordonnées.
 - Chaque signalement est examiné par une personne de l'équipe BENEX ATHLETIC : aucun outil automatisé ne détecte ni ne retire
   de contenu.
@@ -202,6 +234,7 @@ prévaut.
 - prix de l'abonnement : `lib/domain/taxes.ts`, page `app/abonnement/page.tsx` ;
 - règles de la communauté (liste de la section 8, reprise mot pour mot) : `lib/domain/moderation.ts` ;
 - signalement, retrait, contestation : `lib/serveur/moderation.ts`, `docs/conformite.md` ;
-- visibilité : `lib/domain/communaute.ts` ;
+- visibilité : `lib/domain/communaute.ts`, `lib/serveur/social.ts` ;
+- ce que voit un coach (liste de la section 6, reprise mot pour mot) : `lib/i18n/textes/coaching.ts` ;
 - avertissement de responsabilité du coaching : `lib/domain/consentements.ts`, `lib/serveur/coaching.ts` ;
 - avertissement santé : page `/legal/avertissement-sante` (`lib/contenu/runax.ts`).

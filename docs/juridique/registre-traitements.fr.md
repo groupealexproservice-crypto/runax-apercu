@@ -1,7 +1,7 @@
 # Registre des traitements de BENEX ATHLETIC — brouillon
 
 > **Brouillon à faire relire par un juriste. Ne pas publier tel quel.**
-> Version de travail du 13 décembre 2026, écrite à partir de ce que fait le code. Il suit l'article 30 du RGPD et sert
+> Version de travail du 23 décembre 2026, écrite à partir de ce que fait le code. Il suit l'article 30 du RGPD et sert
 > aussi d'inventaire pour la Loi 25 (politiques et pratiques, art. 3.2). Les passages `[À COMPLÉTER : …]` sont à
 > remplir par BENEX ATHLETIC. Version anglaise : `record-of-processing.en.md`.
 >

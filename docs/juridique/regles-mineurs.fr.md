@@ -1,7 +1,7 @@
 # Règles pour les mineurs — brouillon
 
 > **Brouillon à faire relire par un juriste. Ne pas publier tel quel.**
-> Version de travail du 13 décembre 2026, écrite à partir de ce que fait le code. Les passages `[À COMPLÉTER : …]` ou
+> Version de travail du 23 décembre 2026, écrite à partir de ce que fait le code. Les passages `[À COMPLÉTER : …]` ou
 > `[À DÉCIDER : …]` sont à trancher par BENEX ATHLETIC ; les notes « Note pour le juriste » signalent un point à vérifier.
 > Version anglaise : `minors-policy.en.md`.
 
@@ -118,6 +118,9 @@ appliquer des règles propres aux mineurs ?]` Sans cette information, une règle
   à quelles conditions.
 - **Sorties en groupe** (par exemple la sortie gratuite à Montréal, encore « à confirmer ») : `[À DÉCIDER : âge
 minimal, présence ou accord d'un parent, décharge.]`
+- **Événements et clubs créés par des membres** : `[À DÉCIDER : un mineur peut-il proposer un événement, ou s'y inscrire ?
+Avec l'accord d'un parent ?]` Aujourd'hui, tout membre dont l'adresse est confirmée peut proposer un événement, et tout
+  membre peut s'y inscrire : des adultes et des mineurs qui ne se connaissent pas peuvent donc se retrouver au même endroit.
 - **Comptes créés avant le 13 décembre 2026** : ils ont déclaré 14 ans par une case à cocher, sans pays. Aucun compte
   réel n'existe : à décider seulement si des comptes sont migrés.
 

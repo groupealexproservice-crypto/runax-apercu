@@ -144,7 +144,7 @@ export const legalEn: ContenuPage[] = [
       {
         titre: 'Community rules',
         paragraphes: [
-          'Shared activities, comments and profiles follow these rules. A removal decision always cites one of them.',
+          'Shared activities, comments, profiles, clubs, challenges and events follow these rules. A removal decision always cites one of them.',
         ],
         liste: REGLES_COMMUNAUTE.map(
           (r) => `${REGLES_COMMUNAUTE_EN[r.id].libelle}: ${REGLES_COMMUNAUTE_EN[r.id].description}`,
@@ -153,7 +153,7 @@ export const legalEn: ContenuPage[] = [
       {
         titre: 'Reporting, removal and appeal',
         paragraphes: [
-          `Any signed-in member can report an activity, a comment or a profile from the page concerned. Each report is examined by a person on the ${MARQUE} team: no automated tool decides on a removal.`,
+          `Any signed-in member can report an activity, a comment, a profile, a club, a challenge or an event from the page concerned. Each report is examined by a person on the ${MARQUE} team: no automated tool decides on a removal.`,
           "If content breaks a rule, the team hides it. If a profile breaks a rule through its username or profile description, the team replaces the username with a neutral username, removes the profile description, or both; the removed username cannot be taken by anyone, including the person concerned, while the decision is in force. The person concerned receives a notice by email, without details, and reads the statement of reasons in My space › Moderation: the content or measure concerned, the rule applied and the team's explanation. The name of the person who reported is never disclosed.",
           'The person concerned can appeal the decision once, free of charge, from My space, within six months of the decision. A person on the team re-examines the content or the profile and responds on the same page; if the appeal is upheld, the content is restored, or the original username and profile description are given back, except those the person has replaced in the meantime. If it is rejected, the removed profile description is erased.',
           `The person who reported follows the status of the report in My space › Moderation: under review, content removed or measure taken on the profile, reviewed without removal, or decision lifted after re-examination. To challenge a decision not to remove content, the person who reported can write to ${MARQUE} from the contact page.`,

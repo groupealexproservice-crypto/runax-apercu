@@ -1,11 +1,11 @@
 # BENEX ATHLETIC Privacy Policy — draft
 
 > **Draft for review by a lawyer. Do not publish as is.**
-> Working version of December 13, 2026, written from what the code does (see "Sources in the code" at the end).
+> Working version of December 23, 2026, written from what the code does (see "Sources in the code" at the end).
 > Passages marked `[TO BE COMPLETED: …]` are for BENEX ATHLETIC to fill in; "Note for the lawyer" flags a choice to be made.
-> The page published on the site (`/legal/confidentialite`, French only) remains the current short version until this
-> text is adopted. French version: `politique-confidentialite.fr.md`, which prevails. Screen names are translated; the
-> site is currently in French only.
+> The page published on the site (`/legal/confidentialite`, and `/en/legal/confidentialite` once English is published)
+> remains the current short version until this text is adopted. French version: `politique-confidentialite.fr.md`, which
+> prevails.
 
 ## 1. Who is responsible for your data
 

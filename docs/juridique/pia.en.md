@@ -2,7 +2,7 @@
 
 **Draft for review by a lawyer. Do not publish as is.**
 
-Version française : `efvp.fr.md`. This draft describes what the code does as of December 24, 2026. It does not
+Version française : `efvp.fr.md`. This draft describes what the code does as of December 23, 2026. It does not
 replace the assessment that the person in charge of the protection of personal information must sign (Law 25, s. 3.3).
 
 ## 1. Project assessed

@@ -12,6 +12,9 @@ import { lignesConservation } from '@/lib/domain/conservation';
 import { TEXTES_CONSENTEMENT, TYPES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { REGLES_COMMUNAUTE, REGLES_COMMUNAUTE_EN } from '@/lib/domain/moderation';
 import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
+import { legal } from '@/lib/contenu/runax';
+import { legalEn } from '@/lib/contenu/legal-en';
+import { textesCoaching } from '@/lib/i18n/textes/coaching';
 
 const RACINE = fileURLToPath(new URL('../../', import.meta.url));
 const DOSSIER = join(RACINE, 'docs', 'juridique');
@@ -68,6 +71,9 @@ function citationApres(texte: string, titre: string): string {
   return suite.join(' ');
 }
 
+/** Les brouillons gardent des espaces ordinaires ; la typographie se pose à l'affichage (lib/i18n/typographie.ts). */
+const espacesOrdinaires = (texte: string) => texte.replaceAll('\u00a0', ' ');
+
 /** Texte compris entre deux titres de section. */
 function section(texte: string, debut: string, fin: string): string {
   const i = texte.indexOf(debut);
@@ -118,6 +124,38 @@ describe('brouillons juridiques', () => {
     }
     const reglesEn = section(lire(BROUILLONS.conditions.en), '## 8. Community rules', '## 9.');
     expect(lignes(reglesEn).filter((l) => l.startsWith('- '))).toHaveLength(REGLES_COMMUNAUTE.length);
+  });
+
+  it('ce que voit un coach, dans les conditions, est la liste lue avant d’accepter un suivi, mot pour mot', () => {
+    for (const langue of LANGUES) {
+      const { ceQueVoit, ceQueNeVoitPas } = textesCoaching[langue];
+      const texte = lignes(lire(BROUILLONS.conditions[langue]));
+      for (const ligne of ceQueVoit) expect(texte).toContain(`  - ${espacesOrdinaires(ligne)}`);
+      expect(texte.map((ligne) => ligne.trim())).toContain(espacesOrdinaires(ceQueNeVoitPas));
+    }
+  });
+
+  it('les conditions, sur le site comme dans les brouillons, nomment tout ce qui se signale', () => {
+    const publiees = {
+      fr: legal.find((page) => page.href === '/legal/conditions'),
+      en: legalEn.find((page) => page.href === '/legal/conditions'),
+    };
+    const cibles = {
+      fr: 'une sortie, un commentaire, un profil, un club, un challenge ou un événement',
+      en: 'an activity, a comment, a profile, a club, a challenge or an event',
+    };
+    const soumis = {
+      fr: 'Les sorties partagées, les commentaires, les profils, les clubs, les challenges et les événements respectent ces règles.',
+      en: 'Shared activities, comments, profiles, clubs, challenges and events follow these rules.',
+    };
+    for (const langue of LANGUES) {
+      const brouillon = lire(BROUILLONS.conditions[langue]).replace(/\s+/g, ' ');
+      const page = JSON.stringify(publiees[langue]?.sections);
+      for (const texte of [brouillon, page]) {
+        expect(texte).toContain(cibles[langue]);
+        expect(texte).toContain(soumis[langue]);
+      }
+    }
   });
 
   it('les textes des accords et leur version sont ceux du code, dans chaque langue', () => {

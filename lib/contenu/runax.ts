@@ -256,14 +256,14 @@ export const legal: ContenuPage[] = [
       {
         titre: 'Règles de la communauté',
         paragraphes: [
-          'Les sorties partagées, les commentaires et les profils respectent ces règles. Une décision de retrait cite toujours l’une d’elles.',
+          'Les sorties partagées, les commentaires, les profils, les clubs, les challenges et les événements respectent ces règles. Une décision de retrait cite toujours l’une d’elles.',
         ],
         liste: REGLES_COMMUNAUTE.map((r) => `${r.libelle} : ${r.description}`),
       },
       {
         titre: 'Signalement, retrait et contestation',
         paragraphes: [
-          `Tout membre connecté peut signaler une sortie, un commentaire ou un profil depuis la page concernée. Chaque signalement est examiné par une personne de l’équipe ${MARQUE} : aucun outil automatisé ne décide d’un retrait.`,
+          `Tout membre connecté peut signaler une sortie, un commentaire, un profil, un club, un challenge ou un événement depuis la page concernée. Chaque signalement est examiné par une personne de l’équipe ${MARQUE} : aucun outil automatisé ne décide d’un retrait.`,
           'Si un contenu enfreint une règle, l’équipe le masque. Si un profil enfreint une règle par son pseudo ou sa présentation, l’équipe remplace le pseudo par un pseudo neutre, retire la présentation, ou les deux ; le pseudo retiré ne peut être repris par personne, y compris la personne visée, tant que la décision est en vigueur. La personne visée reçoit un courriel d’avis, sans détail, et lit dans Mon espace › Modération l’exposé des motifs : le contenu ou la mesure visés, la règle appliquée et l’explication de l’équipe. Le nom de la personne qui a signalé n’est jamais communiqué.',
           'La personne visée peut contester la décision une fois, gratuitement, depuis Mon espace, pendant six mois après la décision. Une personne de l’équipe réexamine le contenu ou le profil et répond sur la même page ; si la contestation est acceptée, le contenu est rétabli, ou le pseudo et la présentation d’origine sont rendus, sauf ceux que la personne a remplacés entre-temps. Si elle est rejetée, la présentation retirée est effacée.',
           `La personne qui a signalé suit l’état de son signalement dans Mon espace › Modération : en cours d’examen, contenu retiré ou mesure prise sur le profil, examiné sans retrait, ou décision levée après réexamen. Pour contester une décision de ne pas retirer un contenu, elle peut écrire à ${MARQUE} depuis la page de contact.`,

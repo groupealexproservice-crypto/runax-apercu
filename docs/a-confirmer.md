@@ -82,6 +82,11 @@ ce nom sur la branche de travail ; le coaching coûte 35 $ CA par mois, avant ta
   chaque compte, devraient être activées par la personne.
 - **Clubs** : quand la personne qui tient un club part, il passe au membre le plus ancien, sans lui demander. La règle est
   annoncée avant le départ. À confirmer par RUNAX.
+- **Événements créés par des membres** : tout membre dont l'adresse est confirmée peut en proposer un, et tout membre peut
+  s'y inscrire, dès 13 ou 14 ans selon son pays. Le site ne garde pas la date de naissance : il ne peut pas réserver un
+  événement aux adultes. À trancher par RUNAX, avec le juriste, avant l'ouverture : réserver la création d'événements à
+  l'équipe et aux coachs, demander « 18 ans ou plus ? », ou exiger l'accord d'un parent. À dire aussi : la responsabilité
+  de RUNAX pour un événement proposé par un membre.
 - **Équipe administratrice** : liste des adresses de `RUNAX_ADMIN_EMAILS` et règles de modération (délais, personnes autorisées). Les procédures sont rédigées en brouillon (`docs/procedures/`) : la modération ne doit pas être ouverte avant leur validation et la désignation des personnes.
 - **Modération motivée (C2)** : à relire par le juriste : le libellé des six règles de la communauté
   (`lib/domain/moderation.ts`) ; l'application des articles 16, 17 et 20 du DSA et la dispense de l'article 19 pour une

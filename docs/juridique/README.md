@@ -1,7 +1,7 @@
 # Brouillons juridiques
 
 **Brouillons à faire relire par un juriste avant toute publication.** Ils sont écrits en français et en anglais, à
-partir de ce que fait le code au 13 décembre 2026 : ils ne promettent rien que la plateforme ne fasse pas, et ils
+partir de ce que fait le code au 23 décembre 2026 : ils ne promettent rien que la plateforme ne fasse pas, et ils
 signalent ce qui manque.
 
 | Document                     | Français                          | Anglais                      | Sur le site aujourd'hui                  |
@@ -10,6 +10,7 @@ signalent ce qui manque.
 | Conditions d'utilisation     | `conditions-utilisation.fr.md`    | `terms-of-use.en.md`         | `/legal/conditions`, version courte      |
 | Règles pour les mineurs      | `regles-mineurs.fr.md`            | `minors-policy.en.md`        | Aucune page                              |
 | Registre des traitements     | `registre-traitements.fr.md`      | `record-of-processing.en.md` | Document interne, non publié             |
+| Évaluation vie privée (EFVP) | `efvp.fr.md`                      | `pia.en.md`                  | Document interne, à compléter et signer  |
 
 Les pages publiées ont une traduction anglaise de leur version courte (`lib/contenu/legal-en.ts`), servie sous
 `/en/legal/…` seulement si l'anglais est servi (`RUNAX_LANGUES`) ; elle est à faire relire avec le reste.
@@ -25,7 +26,7 @@ Les pages publiées ont une traduction anglaise de leur version courte (`lib/con
 
 ## Ce qui reste cohérent avec le code
 
-Quatre éléments viennent d'une seule source dans le code et sont repris **mot pour mot** dans les brouillons. Le test
+Cinq éléments viennent d'une seule source dans le code et sont repris **mot pour mot** dans les brouillons. Le test
 `tests/unit/juridique.test.ts` échoue si l'un d'eux change d'un côté seulement :
 
 | Élément                            | Source                                                | Repris dans                                                     |
@@ -33,6 +34,7 @@ Quatre éléments viennent d'une seule source dans le code et sont repris **mot 
 | Durées de conservation (fr et en)  | `lib/domain/conservation.ts` (`lignesConservation`)   | Politiques (section 9) et registres (annexe A)                  |
 | Âge minimal par pays               | `lib/domain/age.ts` (table par défaut)                | Règles pour les mineurs (section 2), dans les deux langues      |
 | Règles de la communauté            | `lib/domain/moderation.ts` (`REGLES_COMMUNAUTE`)      | Conditions d'utilisation (section 8) ; même nombre en anglais   |
+| Ce que voit un coach               | `lib/i18n/textes/coaching.ts` (`ceQueVoit`)           | Conditions d'utilisation (section 6), dans les deux langues     |
 | Textes des accords et leur version | `lib/domain/consentements.ts` (`TEXTES_CONSENTEMENT`) | Registres français et anglais (annexe B), chacun dans sa langue |
 
 Le même test vérifie aussi que chaque brouillon porte la mention de brouillon, que le prix de l'abonnement reste

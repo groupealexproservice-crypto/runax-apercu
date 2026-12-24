@@ -44,8 +44,8 @@ entreprises).
 4. **Équipe** : les adresses de `RUNAX_ADMIN_EMAILS` ; qui modère, qui traite les demandes de droits, qui gère un
    incident et qui le remplace. Les trois procédures (`docs/procedures/`) attendent ces noms.
 5. **Choix soulevés par les brouillons juridiques** : comptes inactifs (purge ou non, délai, préavis) ; suspension d'un
-   compte ; mineurs (« 18 ans ou plus ? » à l'inscription, coaching, offres payantes, sorties en groupe) ; durées de
-   conservation proposées. `docs/a-confirmer.md`, points 6 et « Comptes et communauté ».
+   compte ; mineurs (« 18 ans ou plus ? » à l'inscription, coaching, offres payantes, sorties en groupe, événements et
+   clubs créés par des membres) ; durées de conservation proposées. `docs/a-confirmer.md`, points 6 et « Comptes et communauté ».
 6. **Fournisseurs** : l'hébergeur de l'application, le fournisseur PostgreSQL à Montréal (D4, choisi après l'EFVP du
    point 2.1) et le stockage externe des copies chiffrées, à Montréal.
 7. **Contenus et apparence** : palmarès validé par le coach ; détails de la sortie gratuite de Montréal, s'il faut la

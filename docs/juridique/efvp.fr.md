@@ -2,7 +2,7 @@
 
 **Brouillon à faire relire par un juriste. Ne pas publier tel quel.**
 
-English version: `pia.en.md`. Ce brouillon décrit ce que fait le code au 24 décembre 2026. Il ne remplace pas
+English version: `pia.en.md`. Ce brouillon décrit ce que fait le code au 23 décembre 2026. Il ne remplace pas
 l'évaluation que la personne responsable de la protection des renseignements personnels doit signer (Loi 25, art. 3.3).
 
 ## 1. Projet évalué

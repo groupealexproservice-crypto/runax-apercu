@@ -1,7 +1,7 @@
 # BENEX ATHLETIC Record of Processing Activities — draft
 
 > **Draft for review by a lawyer. Do not publish as is.**
-> Working version of December 13, 2026, written from what the code does. It follows Article 30 of the GDPR and also
+> Working version of December 23, 2026, written from what the code does. It follows Article 30 of the GDPR and also
 > serves as an inventory for Quebec's Law 25 (policies and practices, s. 3.2). Passages marked `[TO BE COMPLETED: …]`
 > are for BENEX ATHLETIC to fill in. French version: `registre-traitements.fr.md`, which prevails.
 >

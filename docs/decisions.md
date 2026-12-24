@@ -2997,3 +2997,29 @@ correction part d'un test qui échouait.
   supprimés (`tests/e2e/social-suivi.spec.ts`) ; en anglais, le poste de pilotage, le profil de coureur, l'Académie, la
   page Performance, le fil avec le coach, et les clubs, challenges et événements (`tests/e2e/langues.spec.ts`). Jusque-là,
   aucun parcours n’ouvrait ces pages en anglais avec un compte.
+
+## Textes juridiques : corrections après relecture (23 décembre 2026)
+
+La politique, le registre et l'EFVP ont été corrigés avec la protection des données. Les conditions d'utilisation,
+restées à la version du 13 décembre, ne disaient plus ce que fait le site.
+
+### Dire ce que le site fait
+
+- **Choix** : les brouillons des conditions, en français et en anglais, disent ce qu'un coach voit avec la liste lue avant
+  d'accepter un suivi, mot pour mot (`ceQueVoit`, `lib/i18n/textes/coaching.ts`). Ils nomment les clubs, les challenges,
+  les événements, les bilans, les alertes, le fil avec le coach, le second facteur et le suivi en direct sur l'appareil.
+- **Raison** : ils disaient qu'un coach ne voit pas les sorties, et que le suivi en direct n'existe pas. Les deux étaient
+  faux, et une personne aurait accepté un suivi sur une fausse promesse.
+- **Page publiée** : `/legal/conditions` et sa traduction disent que les six contenus se signalent et suivent les règles,
+  au lieu de trois.
+
+### Événements et mineurs
+
+- **Question ouverte** : tout membre dont l'adresse est confirmée peut proposer un événement, et tout membre peut s'y
+  inscrire. Le site ne garde pas la date de naissance : il ne peut donc rien réserver aux adultes. Les règles pour les
+  mineurs et `docs/a-confirmer.md` posent la question ; rien n'est changé dans le code avant la réponse.
+
+### Contrôle
+
+- `tests/unit/juridique.test.ts` : la liste du coach dans les conditions, et les six contenus nommés dans les brouillons
+  comme sur la page publiée.
