@@ -9,7 +9,8 @@
  * - des âges minimaux invalides (hors de 13 à 16 ans, pays inconnu) l'arrêtent aussi : l'inscription ne doit jamais
  *   appliquer un âge non permis (lib/domain/age.ts) ;
  * - une langue inconnue dans RUNAX_LANGUES l'arrête aussi (lib/i18n/locales.ts) : une faute de frappe ne doit pas
- *   laisser croire qu'une langue est publiée.
+ *   laisser croire qu'une langue est publiée ;
+ * - le connecteur d'essai n'a pas sa place en production ni sur un site ouvert à l'indexation (lib/domain/connecteurs.ts).
  *
  * Aucune variable ne permet de sauter ces contrôles. Next.js 16.5.1 n'appelle pas register() pendant `next build`
  * (vérifié le 12 décembre 2026) : la compilation n'est donc pas concernée.
@@ -18,6 +19,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import pg from 'pg';
 import { ErreurConfigurationAge, lireConfigurationAges } from '@/lib/domain/age';
+import { refusConnecteurEssai } from '@/lib/domain/connecteurs';
 import { clesPaiementManquantes } from '@/lib/domain/paiement';
 import { ErreurConfigurationLangues, lireConfigurationLangues } from '@/lib/i18n/locales';
 import { ErreurConfigurationPlateforme, lireIdentitePlateforme } from '@/lib/plateforme';
@@ -86,6 +88,11 @@ export function verifierDemarrage(
     journal.error(
       `[démarrage] Paiement refusé : ${clesPaiement.join(', ')} manquent alors que STRIPE_PAYMENTS_ENABLED=true.`,
     );
+    refuse = true;
+  }
+  const connecteur = refusConnecteurEssai(env);
+  if (connecteur !== null) {
+    journal.error(`[démarrage] Connecteur d’essai refusé : ${connecteur}`);
     refuse = true;
   }
   if (refuse) arreter(1);

@@ -137,7 +137,7 @@ commentaires : `.env.example`.
 | Langues                    | `RUNAX_LANGUES` vide (français seulement) tant que l'anglais n'est pas décidé et relu (points 1.8 et 2.5) ; `fr,en` pour le servir                                                                                                               |
 | Sauvegardes                | `RUNAX_SAUVEGARDE_DOSSIER` (hors du répertoire de l'application) ; `RUNAX_SAUVEGARDE_CLE` ; `RUNAX_SAUVEGARDE_ALERTE_COURRIEL` ; `RUNAX_SAUVEGARDE_PG_BIN` si `pg_dump` n'est pas de la version du serveur                                       |
 | Tâches planifiées          | `RUNAX_TACHES_INTERVALLE_S` vide (60 s) ; au moins une instance doit les garder actives                                                                                                                                                          |
-| Laissés à `false` ou vides | `ALEX_ENABLED`, `STRIPE_PAYMENTS_ENABLED`, `GPS_FEATURE_ENABLED` (sans effet aujourd'hui), `RUNAX_PWA_DESACTIVEE` ; clés Supabase, Stripe et vidéo                                                                                               |
+| Laissés à `false` ou vides | `ALEX_ENABLED`, `STRIPE_PAYMENTS_ENABLED`, `GPS_FEATURE_ENABLED` (sans effet aujourd'hui), `RUNAX_PWA_DESACTIVEE` ; clés Supabase, Stripe et vidéo ; `RUNAX_CONNECTEUR_ESSAI_SECRET` (rempli, il empêche le serveur de démarrer en production)   |
 
 ### 4.3 Base et tâches
 

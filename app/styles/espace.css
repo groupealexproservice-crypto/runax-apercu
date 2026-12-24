@@ -169,7 +169,7 @@
   color: var(--chalk);
 }
 
-/* Signalement replié sous chaque contenu */
+/* Geste replié (signaler, retirer, abandonner…) : le chevron dit qu'il s'ouvre */
 .signalement {
   margin-top: var(--sp-2);
 }
@@ -178,8 +178,21 @@
   align-items: center;
   min-height: 44px;
   cursor: pointer;
+  gap: 10px;
   color: var(--muted);
   font-size: var(--fs-sm);
+}
+.signalement > summary::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.signalement[open] > summary::after {
+  transform: translateY(2px) rotate(-135deg);
 }
 .signalement > summary:hover,
 .signalement[open] > summary {

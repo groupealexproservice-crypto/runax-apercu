@@ -70,6 +70,7 @@ test('l’équipe publie un challenge ; une personne le rejoint depuis sa page, 
     // 3. Un brouillon n'existe pas pour le public, ni son image.
     expect((await membre.goto(adresse))?.status()).toBe(404);
     expect((await membre.request.get(`${adresse}/partage.png`)).status()).toBe(404);
+    expect((await admin.request.get(`/api${adresse}`)).status()).toBe(404);
 
     // 4. Textes anglais, règlement changé, puis publication en deux gestes.
     await admin.getByLabel('Titre en anglais').fill(`Test challenge ${suffixe}`);
@@ -134,6 +135,13 @@ test('l’équipe publie un challenge ; une personne le rejoint depuis sa page, 
     const carte = membre.getByRole('article').filter({ hasText: titre });
     await expect(carte).toContainText('Vous avez ajouté 10,2 km.');
     await verifierAccessibilite(membre);
+    // L'API de lecture dit la même chose : sa participation à la personne seule, et aucun total sous le seuil public.
+    const participationDe = async (page: Page) => (await page.request.get(`/api${adresse}/moi`)).json();
+    expect(await participationDe(membre)).toMatchObject({ participation: { metres: 10_200, comptees: 1 } });
+    expect(await participationDe(admin)).toEqual({ participation: null });
+    const api = await membre.request.get(`/api${adresse}`);
+    expect(await api.json()).toMatchObject({ titre: { fr: titre }, total: null });
+    expect(api.headers()).toMatchObject({ 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' });
 
     // 8. Corrigée sous la distance minimale, elle sort du total et la page dit pourquoi.
     await membre.goto(`${sortie}/modifier`);

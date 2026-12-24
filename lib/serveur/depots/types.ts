@@ -72,6 +72,8 @@ export type ChampsSortie = Pick<
   | 'notes'
   | 'ressenti'
   | 'rpe'
+  | 'versionSource'
+  | 'chiffresCorriges'
   | 'modifieLe'
 >;
 export type ChampsAffectation = Partial<Pick<AffectationStockee, 'statut' | 'repondueLe' | 'termineeLe'>>;

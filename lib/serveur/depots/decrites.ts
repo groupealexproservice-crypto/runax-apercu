@@ -13,6 +13,13 @@ import {
   STATUTS_CAMPAGNE,
   TITRE_CAMPAGNE_MAX,
 } from '@/lib/domain/campagnes';
+import {
+  FOURNISSEURS_CONNECTEURS,
+  GESTES_SOURCE,
+  IDENTIFIANT_MAX,
+  RAISONS_RECEPTION,
+  STATUTS_RECEPTION,
+} from '@/lib/domain/connecteurs';
 import { RAISONS_EXCLUSION, STATUTS_CONTRIBUTION } from '@/lib/domain/contributions';
 import { locales } from '@/lib/i18n/locales';
 import type { LignesDecrites, NomDecrit } from '../modele-decrit';
@@ -26,6 +33,7 @@ import {
   liste,
   listeOuNulle,
   objet,
+  objetOuNul,
   texte,
   texteOuNul,
   type Nature,
@@ -230,6 +238,89 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
     references: { periodeId: cascade('campagnePeriodes'), usagerId: cascade('usagers') },
     export: { section: 'challengesCollectifs' },
     controles: [{ nom: 'campagne_admissibilites_raison_check', respecte: (a) => a.admissible === (a.raison === null) }],
+  },
+  connexions: {
+    table: 'connexions',
+    champs: {
+      usagerId: texte,
+      fournisseur: liste(FOURNISSEURS_CONNECTEURS),
+      compteExterne: texte,
+      statut: liste(['active', 'retiree']),
+      ouverteLe: horodatage,
+      retireeLe: horodatageOuNul,
+      retireePar: listeOuNulle(['personne', 'source']),
+      dernierMessageLe: horodatageOuNul,
+    },
+    cle: ['usagerId', 'fournisseur'],
+    uniques: [
+      {
+        nom: 'connexions_compte_idx',
+        champs: ['fournisseur', 'compteExterne'],
+        si: (connexion) => connexion.statut === 'active',
+      },
+    ],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'connexions' },
+    longueurs: { compteExterne: IDENTIFIANT_MAX },
+    controles: [
+      {
+        nom: 'connexions_retrait_check',
+        respecte: (c) => [c.retireeLe, c.retireePar].every((valeur) => (valeur !== null) === (c.statut === 'retiree')),
+      },
+    ],
+  },
+  receptions: {
+    table: 'receptions',
+    champs: {
+      id: texte,
+      fournisseur: liste(FOURNISSEURS_CONNECTEURS),
+      evenementId: texte,
+      usagerId: texteOuNul,
+      geste: liste(GESTES_SOURCE),
+      emisLe: horodatage,
+      contenu: objetOuNul,
+      statut: liste(STATUTS_RECEPTION),
+      raison: listeOuNulle(RAISONS_RECEPTION),
+      essais: entier,
+      prochainEssaiLe: horodatageOuNul,
+      recueLe: horodatage,
+      traiteeLe: horodatageOuNul,
+    },
+    cle: ['id'],
+    uniques: [{ nom: 'receptions_evenement_key', champs: ['fournisseur', 'evenementId'] }],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'connexions' },
+    longueurs: { evenementId: IDENTIFIANT_MAX },
+    controles: [
+      {
+        nom: 'receptions_etat_check',
+        respecte: (r) =>
+          (r.prochainEssaiLe !== null) === (r.statut === 'attente') &&
+          (r.traiteeLe === null) === (r.statut === 'attente'),
+      },
+      {
+        nom: 'receptions_contenu_check',
+        respecte: (r) => r.contenu === null || r.statut === 'attente' || r.statut === 'echec',
+      },
+      {
+        nom: 'receptions_motif_check',
+        respecte: (r) => r.statut === 'attente' || (r.raison === null) === (r.statut === 'appliquee'),
+      },
+    ],
+  },
+  sortiesEcartees: {
+    table: 'sorties_ecartees',
+    champs: {
+      usagerId: texte,
+      fournisseur: liste(FOURNISSEURS_CONNECTEURS),
+      identifiant: texte,
+      par: liste(['personne', 'source']),
+      ecarteeLe: horodatage,
+    },
+    cle: ['usagerId', 'fournisseur', 'identifiant'],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'connexions' },
+    longueurs: { identifiant: IDENTIFIANT_MAX },
   },
 };
 

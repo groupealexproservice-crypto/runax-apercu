@@ -17,6 +17,7 @@ import { supprimerCompte } from '@/lib/serveur/comptes';
 import type { Stockage } from '@/lib/serveur/depots';
 import { ligneSuppression, lireSuppressions } from '@/lib/serveur/journal-suppressions';
 import type { DecisionStockee, SignalementStocke, SortieStockee } from '@/lib/serveur/modele';
+import type { ReceptionStockee } from '@/lib/serveur/modele-decrit';
 import {
   fusionnerSuppressions,
   reappliquerSuppressions,
@@ -103,6 +104,25 @@ function evenement(id: string, creeLe: string): EvenementAudit {
     cibleType: 'sortie',
     cibleId: 'sortie-test',
     signalementId: null,
+  };
+}
+
+function reception(id: string, recueLe: string, champs: Partial<ReceptionStockee> = {}): ReceptionStockee {
+  return {
+    id,
+    fournisseur: 'essai',
+    evenementId: `evenement-${id}`,
+    usagerId: 'membre',
+    geste: 'activite',
+    emisLe: recueLe,
+    contenu: null,
+    statut: 'appliquee',
+    raison: null,
+    essais: 1,
+    prochainEssaiLe: null,
+    recueLe,
+    traiteeLe: recueLe,
+    ...champs,
   };
 }
 
@@ -227,6 +247,16 @@ export function suiteConservation(fabrique: FabriqueStockage): void {
         await d.audit.inserer(evenement('e-expire', ilYa(jours.journal, -1)));
         await d.audit.inserer(evenement('e-limite', ilYa(jours.journal)));
         await d.audit.inserer(evenement('e-recent', ilYa(1)));
+        // Un message de connecteur part au terme de sa durée, traité ou resté en échec avec son contenu.
+        await d.receptions.inserer(reception('r-expiree', ilYa(CONSERVATION.receptions.jours, -1)));
+        await d.receptions.inserer(
+          reception('r-echec', ilYa(CONSERVATION.receptions.jours, -1), {
+            statut: 'echec',
+            raison: 'erreur',
+            contenu: { id: 'activite-test' },
+          }),
+        );
+        await d.receptions.inserer(reception('r-limite', ilYa(CONSERVATION.receptions.jours)));
       });
 
       expect(await purgerDonneesExpirees({ stockage, maintenant: MAINTENANT })).toEqual({
@@ -244,6 +274,7 @@ export function suiteConservation(fabrique: FabriqueStockage): void {
         rappels: 0,
         alertes: 0,
         paiements: 0,
+        receptions: 2,
       });
       expect(ids(await stockage.lire((d) => d.signalements.tous()))).toEqual(['g-ouvert', 'g-limite', 'g-recent']);
       const restantes = await stockage.lire((d) => d.decisions.deAuteur('autrice'));
@@ -264,6 +295,7 @@ export function suiteConservation(fabrique: FabriqueStockage): void {
       expect(textes['p-contestee']).toEqual([true, 'Présentation de test retirée (p-contestee).', '']);
       expect(textes['p-pseudo']).toEqual([false, '', 'test-pseudo-retire']);
       expect(ids(await stockage.lire((d) => d.audit.recents(10)))).toEqual(['e-recent', 'e-limite']);
+      expect(ids(await stockage.lire((d) => d.receptions.liste()))).toEqual(['r-limite']);
       const demandes = await stockage.lire((d) => d.usagers.parIds(['demande-ancienne', 'demande-limite']));
       expect(demandes.map((u) => u.courrielEnAttente)).toEqual([null, 'demande-limite-nouvelle@example.test']);
 

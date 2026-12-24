@@ -143,6 +143,8 @@ export const COLLECTIONS = {
       origine: liste(ORIGINES_SORTIE),
       sourceExterne: texteOuNul,
       identifiantExterne: texteOuNul,
+      versionSource: horodatageOuNul,
+      chiffresCorriges: booleen,
       distincte: booleen,
       partage: liste(['prive', 'membres']),
       partageLe: horodatageOuNul,

@@ -29,6 +29,7 @@ vi.mock('@/lib/serveur/vue', () => ({
 vi.mock('@/lib/serveur/limitation', () => ({ autoriser: async () => true }));
 vi.mock('@/lib/serveur/journal', () => ({
   journalDe: async () => etat.journal,
+  sortieDeJournal: async (_usagerId: string, id: string) => etat.journal.find((s) => s.id === id) ?? null,
   sortiePourLecteur: async (_lecteur: unknown, id: string) => {
     const sortie = etat.journal.find((s) => s.id === id);
     return sortie ? { sortie, proprietaire: etat.proprietaire } : null;
@@ -43,6 +44,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
 const { FournisseurLangue } = await import('@/components/i18n/Langue');
 const fiche = await import('@/app/mon-espace/sorties/[id]/page');
 const liste = await import('@/app/mon-espace/sorties/page');
+const modifier = await import('@/app/mon-espace/sorties/[id]/modifier/page');
 const performance = await import('@/app/mon-espace/performance/page');
 
 async function rendre(langue: Locale, page: () => Promise<ReactNode>): Promise<string> {
@@ -122,6 +124,14 @@ describe('nature d’une sortie', () => {
   it('sans fuseau connu, l’heure est donnée à Montréal, et le dit', async () => {
     etat.journal = [sortie('s1', { debutLe: '2026-12-24T12:00:00.000Z' })];
     expect(textes(await rendre('fr', ouvrir('s1')))).toContain('Course à pied. Départ à 07 h 00 (heure de Montréal).');
+  });
+
+  it('corriger une marche garde son activité et son terrain : la page ne la change pas en course', async () => {
+    etat.journal = [sortie('s1', { sport: 'marche', terrain: 'sentier' })];
+    const html = await rendre('fr', () => modifier.default({ params: Promise.resolve({ id: 's1' }) }));
+    const choix = (nom: string) =>
+      new RegExp(`<select[^>]*name="${nom}".*?</select>`, 's').exec(html)?.[0].match(/value="([^"]*)" selected/)?.[1];
+    expect([choix('sport'), choix('terrain')]).toEqual(['marche', 'sentier']);
   });
 
   it('une marche ou un vélo ne passe pas pour une course, sur la fiche comme sur la carte', async () => {

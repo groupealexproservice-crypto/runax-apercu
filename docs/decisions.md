@@ -3119,3 +3119,61 @@ Référence du module : `docs/challenges.md`. Cette partie dit comment il est co
 - **Choix** : la version `2026-12-24` de la politique couvre aussi les challenges collectifs. Cette version n'a jamais
   été mise en ligne : aucune personne réelle ne l'a acceptée avant ce changement.
 - **Si c'était faux** : les comptes d'essai d'un aperçu ne reverraient pas la demande d'accord.
+
+## Moteur d'activité et services connectés (24 décembre 2026)
+
+### Un kilomètre couru est un kilomètre de course
+
+- **Choix** : kilomètres, allures, records et classements ne prennent que les courses à pied, chacune une fois. La charge
+  et le temps d'entraînement prennent toute activité, une fois. Une séance prévue n'est réalisée que par une course. La
+  règle est à un seul endroit (`lib/domain/comptage.ts`).
+- **Raison** : une sortie à vélo gonflait les kilomètres courus, et la même course écrite à la main puis importée
+  comptait deux fois.
+
+### L'heure de départ n'appartient qu'à la personne
+
+- **Choix** : l'heure et le fuseau d'une sortie sont retirés par le serveur de tout ce que lisent un coach, l'équipe ou un
+  autre membre.
+- **Raison** : l'heure habituelle d'un départ dit quand quelqu'un n'est pas chez lui.
+
+### Garder le message, puis l'appliquer
+
+- **Choix** : un message d'un service est d'abord inscrit, avec une contrainte d'unicité, puis appliqué aussitôt dans une
+  autre transaction. Un échec garde le message et se reprend cinq fois au plus, à délais croissants.
+- **Raison** : le service reçoit sa réponse tout de suite, un renvoi ne crée rien, et une panne d'un instant ne perd pas
+  une sortie. Aucune file extérieure n'est nécessaire : la tâche planifiée suffit.
+
+### L'instant du service décide, la personne a le dernier mot
+
+- **Choix** : les messages se rangent selon leur date chez le service. Une correction ou une suppression faite au journal
+  l'emporte toujours. Les chiffres suivent le service ; le titre, le type, les notes et le ressenti, jamais.
+- **Une suppression chez le service** se suit même après une correction de la personne : elle a supprimé l'original.
+- **Une mise à jour illisible** (sans distance, hors limites) laisse la sortie existante telle quelle : une panne du
+  service n'efface pas un souvenir.
+- **Un retrait annoncé par le service** ne vaut que s'il date d'après la connexion en cours.
+
+### Se souvenir de ce qui ne doit pas revenir
+
+- **Choix** : l'identifiant d'une activité supprimée est gardé tant que le compte existe. Rien d'autre d'elle ne reste.
+- **Raison** : sans lui, le prochain message du service la remettrait au journal.
+- **Exception** : retirer l'accès « avec les sorties » n'en garde pas, pour qu'une nouvelle connexion puisse tout
+  retrouver.
+
+### Un connecteur d'essai, pas une fausse intégration
+
+- **Choix** : aucun service réel n'est annoncé. Le connecteur d'essai prouve le chemin complet avec des données
+  fictives ; il s'ouvre avec un secret, et le serveur refuse de démarrer s'il est ouvert en production ou sur un site
+  indexé.
+- **Dans l'interface** : sa carte dit ce qu'il est, et n'apparaît que là où il est ouvert, ou s'il a déjà servi.
+
+### Lire par une API, écrire par le site
+
+- **Choix** : quatre adresses de lecture pour les challenges, qui ne disent rien de plus que les pages. Aucune écriture.
+- **Raison** : les formulaires du site vérifient déjà la session, l'origine et les limites. Une API d'écriture demandera
+  des jetons propres à une application, à décider avec elle.
+- **Cache** : aucun. Un total de quelques secondes suffit à paraître faux à qui vient d'ajouter sa sortie.
+
+### Un test n'écrit jamais dans les données locales
+
+- **Choix** : chaque passage de tests reçoit son propre dossier de données temporaire (`vitest.config.ts`).
+- **Raison** : un test mal réglé avait écrit des comptes d'essai dans `.donnees`.

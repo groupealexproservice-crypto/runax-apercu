@@ -4,8 +4,9 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { accordEnCours, frequencesGardables, type Frequences } from '@/lib/domain/consentements';
 import { chargeSeance } from '@/lib/domain/charge';
+import { estConnecteur } from '@/lib/domain/connecteurs';
+import { accordEnCours, frequencesGardables, type Frequences } from '@/lib/domain/consentements';
 import { dejaAuJournal, doublonsParmi, estEmpreinteFichier } from '@/lib/domain/doublons';
 import { toursSansFrequence, type ToursStockes } from '@/lib/domain/tours';
 import { passagesConcordants, type PassagesStockes } from '@/lib/domain/passages';
@@ -34,8 +35,6 @@ export interface OptionsCreationSortie extends OptionsStockage {
   refuserDoublon?: boolean;
   /** Heure de départ et fuseau donnés par la source, déjà contrôlés (departGardable). */
   depart?: DepartSortie;
-  /** Connecteur et identifiant de l'activité chez lui. */
-  source?: { nom: string; identifiant: string };
 }
 
 /** Chiffres d'un fichier, gardés seulement s'ils étaient dans le fichier. */
@@ -239,6 +238,44 @@ export async function journalPourCoach(
   return versJournal(sorties).map(pourAutrui);
 }
 
+/** Une sortie privée qui n'a que ce que dit sa saisie : rien de ce qu'un fichier ou un connecteur peut ajouter. */
+export function sortieNeuve(
+  auteurId: string,
+  valeur: SortieValidee,
+  origine: OrigineSortie,
+  instant: Date,
+): SortieStockee {
+  const maintenant = instant.toISOString();
+  return {
+    id: randomUUID(),
+    auteurId,
+    ...valeur,
+    debutLe: null,
+    fuseau: null,
+    fcMoyenne: null,
+    fcMax: null,
+    cadenceMoyenne: null,
+    empreinteFichier: null,
+    tours: null,
+    passages: null,
+    traceGps: null,
+    traceMasquee: false,
+    origine,
+    sourceExterne: null,
+    identifiantExterne: null,
+    versionSource: null,
+    chiffresCorriges: false,
+    distincte: false,
+    partage: 'prive',
+    partageLe: null,
+    bravos: [],
+    commentaires: [],
+    masquee: false,
+    creeLe: maintenant,
+    modifieLe: maintenant,
+  };
+}
+
 /**
  * Crée une sortie privée. La fréquence cardiaque d'un fichier importé n'est gardée qu'avec l'accord « sante » en
  * cours, relu dans la transaction après le verrou du compte : sans accord, elle est ignorée sans message (le
@@ -254,9 +291,8 @@ export async function creerSortie(
   dessin?: DessinSortie,
   details?: DetailsImport,
 ): Promise<string> {
-  const id = randomUUID();
   const instant = maintenantDe(options);
-  const maintenant = instant.toISOString();
+  const neuve = sortieNeuve(usagerId, valeur, origine, instant);
   const depart = options?.depart ?? { debutLe: null, fuseau: null };
   await stockageDe(options).transaction(async (d) => {
     if (!(await d.usagers.verrouiller(usagerId, { sansCle: true }))) {
@@ -303,21 +339,8 @@ export async function creerSortie(
       origine === 'fichier' ? passagesConcordants(details?.passages ?? null, valeur.distanceM, valeur.dureeS) : null;
     try {
       await d.sorties.inserer({
-        id,
-        auteurId: usagerId,
-        date: valeur.date,
-        debutLe: depart.debutLe,
-        fuseau: depart.fuseau,
-        type: valeur.type,
-        sport: valeur.sport,
-        terrain: valeur.terrain,
-        titre: valeur.titre,
-        distanceM: valeur.distanceM,
-        dureeS: valeur.dureeS,
-        deniveleM: valeur.deniveleM,
-        notes: valeur.notes,
-        ressenti: valeur.ressenti,
-        rpe: valeur.rpe,
+        ...neuve,
+        ...depart,
         ...fc,
         cadenceMoyenne: cadence,
         empreinteFichier: empreinte,
@@ -325,17 +348,6 @@ export async function creerSortie(
         passages,
         traceGps: dessin?.trace ?? null,
         traceMasquee: dessin !== undefined && dessin.trace === null && dessin.masquee,
-        origine,
-        sourceExterne: options?.source?.nom ?? null,
-        identifiantExterne: options?.source?.identifiant ?? null,
-        distincte: false,
-        partage: 'prive',
-        partageLe: null,
-        bravos: [],
-        commentaires: [],
-        masquee: false,
-        creeLe: maintenant,
-        modifieLe: maintenant,
       });
     } catch (erreur) {
       if (erreur instanceof ErreurConflit && options?.refuserDoublon) {
@@ -345,8 +357,11 @@ export async function creerSortie(
     }
     await actualiserContributions(d, usagerId, instant);
   });
-  return id;
+  return neuve.id;
 }
+
+/** Ce qu'un connecteur mesure ou sait d'une sortie. Le reste (titre, type de séance, notes…) est à la personne. */
+const CHIFFRES_SOURCE = ['date', 'sport', 'terrain', 'distanceM', 'dureeS', 'deniveleM'] as const;
 
 export async function modifierSortie(
   usagerId: string,
@@ -374,6 +389,11 @@ export async function modifierSortie(
       notes: valeur.notes,
       ressenti: valeur.ressenti,
       rpe: valeur.rpe,
+      versionSource: sortie.versionSource,
+      // Corrigés par la personne, ces chiffres ne changent plus quand le connecteur en envoie d'autres.
+      chiffresCorriges:
+        sortie.chiffresCorriges ||
+        (sortie.sourceExterne !== null && CHIFFRES_SOURCE.some((champ) => sortie[champ] !== valeur[champ])),
       modifieLe: instant.toISOString(),
     });
     if (sortie.distanceM !== valeur.distanceM || sortie.dureeS !== valeur.dureeS) {
@@ -410,19 +430,34 @@ export async function supprimerTrace(usagerId: string, sortieId: string, options
 }
 
 /**
- * Supprime la sortie et ses réactions. Les signalements qui la visaient, ou visaient un de ses commentaires,
- * sont marqués comme sans objet : l'équipe ne voit plus le contenu.
+ * Retire une sortie et ses réactions. Les signalements qui la visaient, ou visaient un de ses commentaires, sont marqués
+ * comme sans objet : l'équipe ne voit plus le contenu. L'appelant remet ensuite les challenges à jour.
  */
+export async function retirerSortie(d: Depots, sortie: SortieStockee): Promise<void> {
+  await d.sorties.supprimer(sortie.id);
+  await d.signalements.marquerCiblesSupprimees({
+    sorties: [sortie.id],
+    commentaires: sortie.commentaires.map((c) => c.id),
+  });
+}
+
+/** Supprime une sortie à la demande de la personne. Venue d'un connecteur, elle ne reviendra pas. */
 export async function supprimerSortie(usagerId: string, sortieId: string, options?: OptionsStockage): Promise<void> {
+  const instant = maintenantDe(options);
   await stockageDe(options).transaction(async (d) => {
     await d.usagers.verrouiller(usagerId, { sansCle: true });
     const sortie = await sortieDeUsager(d, usagerId, sortieId);
-    await d.sorties.supprimer(sortie.id);
-    await d.signalements.marquerCiblesSupprimees({
-      sorties: [sortie.id],
-      commentaires: sortie.commentaires.map((c) => c.id),
-    });
-    await actualiserContributions(d, usagerId, maintenantDe(options));
+    await retirerSortie(d, sortie);
+    if (estConnecteur(sortie.sourceExterne) && sortie.identifiantExterne !== null) {
+      await d.sortiesEcartees.enregistrer({
+        usagerId,
+        fournisseur: sortie.sourceExterne,
+        identifiant: sortie.identifiantExterne,
+        par: 'personne',
+        ecarteeLe: instant.toISOString(),
+      });
+    }
+    await actualiserContributions(d, usagerId, instant);
   });
 }
 

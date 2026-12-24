@@ -47,6 +47,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
               sortieId: sortie.id,
               date: sortie.date,
               type: sortie.type,
+              sport: sortie.sport,
+              terrain: sortie.terrain ?? '',
               titre: sortie.titre,
               distance: String(sortie.distanceM / 1000),
               duree: formaterTemps(sortie.dureeS),

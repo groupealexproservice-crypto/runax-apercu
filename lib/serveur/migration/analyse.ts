@@ -532,8 +532,8 @@ function verifierReferences(
 }
 
 /**
- * Socle des sorties (migration 0021) : un fuseau accompagne une heure de départ ; un connecteur et son identifiant vont
- * ensemble, et une activité d'un connecteur n'existe qu'une fois par personne.
+ * Socle des sorties (migrations 0021 et 0022) : un fuseau accompagne une heure de départ ; un connecteur, son
+ * identifiant et sa version vont ensemble, et une activité d'un connecteur n'existe qu'une fois par personne.
  */
 function verifierSortiesDeSource(analyse: Analyse, collections: Record<NomCollection, Record<string, unknown>[]>) {
   const externes = new Unicite(
@@ -554,6 +554,9 @@ function verifierSortiesDeSource(analyse: Analyse, collections: Record<NomCollec
         'incoherent',
         'Un connecteur et l’identifiant qu’il donne vont ensemble.',
       );
+    }
+    if (typeof sortie.versionSource === 'string' && sortie.sourceExterne === null) {
+      analyse.probleme(contexte, 'sorties', 'versionSource', 'incoherent', 'Une version vient d’un connecteur.');
     }
     externes.verifier(contexte, [sortie.auteurId, sortie.sourceExterne, sortie.identifiantExterne]);
   });

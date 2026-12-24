@@ -4,7 +4,7 @@
 
 ## Où en est le module
 
-Étape 1 terminée (24 décembre 2026), sur `feature/challenges-and-recap`. Rien n'est en ligne.
+Étapes 1 et 2 terminées (24 décembre 2026), sur `feature/challenges-and-recap`. Rien n'est en ligne.
 
 | Page                           | Pour qui             | Ce qu'elle fait                                                                                                    |
 | ------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -13,6 +13,10 @@
 | `/challenges/[slug]/reglement` | Tout le monde        | Toutes les versions du règlement, avec leur date d'effet                                                           |
 | `/administration/challenges`   | L'équipe             | Brouillon, règlement, publication, suivi en nombres, clôture, vérification du total, archivage                     |
 | `/mon-espace` (carte)          | La personne inscrite | Où en est sa semaine ; sinon, le challenge ouvert                                                                  |
+| `/mon-espace/connexions`       | La personne          | Le connecteur d'essai, là où il est ouvert : relier, suivre ce qui arrive, retirer l'accès                         |
+| `/administration/receptions`   | L'équipe             | Messages des services connectés, en nombres ; relancer ou abandonner ceux qui ont échoué                           |
+
+Références : `docs/connecteurs.md` (messages d'un service, connecteur d'essai) et `docs/api.md` (lecture des challenges).
 
 ### L'essayer
 

@@ -111,12 +111,94 @@ function aleatoire(graine: number): () => number {
 }
 
 /** Challenge publié du 2 février au 1er mars 2026, première semaine close, et brouillon encore incomplet. */
+/** Connexion active, connexion retirée, un message de chaque état et deux activités écartées. */
+function connecteursFictifs(
+  actif: string,
+  parti: string,
+): Pick<Required<CollectionsDecrites>, 'connexions' | 'receptions' | 'sortiesEcartees'> {
+  const [debut, milieu, fin] = ['2026-02-10T09:00:00.000Z', '2026-02-20T09:00:00.000Z', '2026-03-01T09:00:00.000Z'];
+  const connexion = { fournisseur: 'essai', ouverteLe: debut, dernierMessageLe: milieu } as const;
+  const message = { fournisseur: 'essai', geste: 'activite', emisLe: milieu, recueLe: milieu } as const;
+  const activite = {
+    id: 'activite-fictive-3',
+    nom: 'Activité fictive',
+    sport: 'running',
+    debut: milieu,
+    fuseau: 'America/Montreal',
+    dureeS: 1800,
+    distanceM: 5000,
+    deniveleM: null,
+  };
+  return {
+    connexions: [
+      {
+        ...connexion,
+        usagerId: actif,
+        compteExterne: 'compte-fictif-1',
+        statut: 'active',
+        retireeLe: null,
+        retireePar: null,
+      },
+      {
+        ...connexion,
+        usagerId: parti,
+        compteExterne: 'compte-fictif-2',
+        statut: 'retiree',
+        retireeLe: fin,
+        retireePar: 'source',
+      },
+    ],
+    receptions: [
+      {
+        ...message,
+        id: 'reception-fictive-1',
+        evenementId: 'evenement-fictif-1',
+        usagerId: actif,
+        contenu: activite,
+        statut: 'attente',
+        raison: 'erreur',
+        essais: 1,
+        prochainEssaiLe: fin,
+        traiteeLe: null,
+      },
+      {
+        ...message,
+        id: 'reception-fictive-2',
+        evenementId: 'evenement-fictif-2',
+        usagerId: actif,
+        contenu: null,
+        statut: 'appliquee',
+        raison: null,
+        essais: 1,
+        prochainEssaiLe: null,
+        traiteeLe: milieu,
+      },
+      {
+        ...message,
+        id: 'reception-fictive-3',
+        evenementId: 'evenement-fictif-3',
+        usagerId: null,
+        contenu: null,
+        statut: 'ignoree',
+        raison: 'compte-inconnu',
+        essais: 0,
+        prochainEssaiLe: null,
+        traiteeLe: milieu,
+      },
+    ],
+    sortiesEcartees: [
+      { usagerId: actif, fournisseur: 'essai', identifiant: 'activite-fictive-1', par: 'personne', ecarteeLe: milieu },
+      { usagerId: actif, fournisseur: 'essai', identifiant: 'activite-fictive-2', par: 'source', ecarteeLe: milieu },
+    ],
+  };
+}
+
 function campagnesFictives(
   sorties: readonly SortieStockee[],
   equipeId: string,
   inscrits: readonly string[],
   parti: string,
-): Required<CollectionsDecrites> {
+): Omit<Required<CollectionsDecrites>, 'connexions' | 'receptions' | 'sortiesEcartees'> {
   const calculeLe = '2026-03-02T09:00:00.000Z';
   const publiee: CampagneStockee = {
     id: 'campagne-fictive-1',
@@ -353,6 +435,8 @@ export function genererDonneesFictives(graine = 1): Donnees {
       terrain: TERRAINS_SORTIE[(i % 6) - 1] ?? null,
       sourceExterne: origine === 'connecteur' ? 'essai' : null,
       identifiantExterne: origine === 'connecteur' ? `essai-${i}` : null,
+      versionSource: origine === 'connecteur' ? new Date(creeLe).toISOString() : null,
+      chiffresCorriges: origine === 'connecteur' && i % 2 === 0,
       distincte: i === 16,
       type: choisir(TYPES_SORTIE).id,
       titre: `Sortie fictive ${i + 1}`,
@@ -1046,5 +1130,6 @@ export function genererDonneesFictives(graine = 1): Donnees {
     ],
     evenementParticipants: [{ evenementId: 'evenement-fictif-1', usagerId: u(1), rejointLe: instant(3 * JOUR) }],
     ...campagnesFictives(sorties, u(0), [u(3), u(4), u(6), u(7), u(10)], u(9)),
+    ...connecteursFictifs(u(3), u(4)),
   };
 }

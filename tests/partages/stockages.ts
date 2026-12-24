@@ -68,6 +68,8 @@ export const SAISIE_MAIN = {
   fuseau: null,
   sourceExterne: null,
   identifiantExterne: null,
+  versionSource: null,
+  chiffresCorriges: false,
   distincte: false,
 } as const;
 

@@ -70,6 +70,8 @@ avis d'incident, journal des décisions).
 | `npm run sauvegarde:suppressions` | Après une restauration, supprime à nouveau les comptes supprimés depuis la sauvegarde          |
 | `npm run sauvegarde:exercice`     | Exercice de restauration chronométré, données fictives, bases jetables                         |
 | `npm run sessions:revoquer`       | Avec `-- --toutes`, ferme toutes les sessions (`docs/procedures/incidents-confidentialite.md`) |
+| `npm run demonstration`           | Remplit un stockage vide de comptes et de challenges d'exemple (`docs/challenges.md`)          |
+| `npm run connecteur:essai`        | Envoie un message signé au connecteur d'essai d'un serveur local (`docs/connecteurs.md`)       |
 | `npm run icones`                  | Produit les icônes du site et de l'application (`docs/application-installable.md`)             |
 | `npm run qualite`                 | Lint, typecheck, tests, vérification de marque et build                                        |
 
@@ -144,6 +146,7 @@ migrée.
 - [Migration des données](docs/migration-donnees.md)
 - [Sauvegardes et restauration](docs/sauvegardes.md)
 - [Application installable et page hors ligne](docs/application-installable.md)
+- [Challenges collectifs](docs/challenges.md), [services connectés](docs/connecteurs.md) et [API de lecture](docs/api.md)
 - [Conformité (Loi 25, santé, données)](docs/conformite.md)
 - [Brouillons juridiques en français et en anglais, à faire relire](docs/juridique/README.md)
 - Procédures de l'équipe, en brouillon : [demandes de droits](docs/procedures/demandes-droits.md), [incidents de confidentialité](docs/procedures/incidents-confidentialite.md), [modération](docs/procedures/moderation.md)

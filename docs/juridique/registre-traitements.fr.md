@@ -45,6 +45,7 @@
 | T21 | Second facteur                                 | Contrat ; obligation de sécurité (art. 32)          | Non                         |
 | T22 | Profil de coureur et Académie                  | Contrat                                             | Non                         |
 | T23 | Challenges collectifs                          | Contrat                                             | Non                         |
+| T24 | Services connectés (essai seulement)           | Contrat                                             | Non                         |
 
 ## 3. Fiches
 
@@ -287,6 +288,18 @@
 | Durée                | Tant que le compte existe. Au départ ou à la suppression du compte, les kilomètres des semaines ouvertes quittent le total ; ceux des semaines closes restent dans une somme qui ne désigne personne                                                                                 |
 | Code                 | `lib/domain/campagnes.ts`, `lib/domain/contributions.ts`, `lib/serveur/campagnes.ts`, `lib/serveur/contributions.ts` ; tests : `tests/partages/campagnes-serveur.ts`                                                                                                                 |
 
+### T24 — Services connectés
+
+| Rubrique                      | Contenu                                                                                                                                                                                                                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Finalité                      | Recevoir au journal les sorties d'un service que la personne relie à son compte. Aujourd'hui, un seul connecteur existe, celui d'essai : il est fermé en production et ne reçoit que des données fictives                                                                            |
+| Données                       | Compte chez le service, dates d'ouverture et de retrait de l'accès ; pour chaque activité : identifiant, titre, sport, heure de départ, fuseau, durée, distance, dénivelé. Ni position, ni fréquence cardiaque                                                                       |
+| Destinataires                 | La personne. Équipe : des nombres de messages et, pour ceux en échec, leur nature et leurs dates, sans savoir de qui ils viennent ni ce qu'ils décrivent                                                                                                                             |
+| Limites                       | Messages signés, 64 Ko au plus, gardés une seule fois ; 30 changements de connexion par heure ; ce que la personne a corrigé ou supprimé l'emporte                                                                                                                                   |
+| Durée                         | La connexion et les sorties reçues : tant que le compte existe, ou jusqu'à ce que la personne les supprime. Le contenu d'un message : jusqu'à son traitement ; sa trace : 30 jours. L'identifiant d'une activité supprimée : tant que le compte existe, pour qu'elle ne revienne pas |
+| À faire avant un vrai service | Son approbation et ses conditions, jetons chiffrés, évaluation des facteurs relatifs à la vie privée, information de la personne avant la liaison                                                                                                                                    |
+| Code                          | `lib/domain/connecteurs.ts`, `lib/serveur/connexions.ts`, `lib/serveur/receptions.ts` ; tests : `tests/partages/connecteurs-serveur.ts` ; contrat : `docs/connecteurs.md`                                                                                                            |
+
 ## 4. Traitements faits sur l'appareil, sans donnée reçue par BENEX ATHLETIC
 
 Ces opérations se font dans le navigateur de la personne. BENEX ATHLETIC ne reçoit rien ; elles sont listées pour la
@@ -343,6 +356,7 @@ Aucun contrat n'est signé et aucun compte n'est créé à ce jour.
 - Rappels de séance créés à votre demande : 90 jours après leur création.
 - Alertes de suivi (charge, récupération) et décision du coach : 1 an après leur détection.
 - Événements de paiement reçus de Stripe (type et date, sans montant ni carte) : 90 jours après leur réception.
+- Messages reçus d’un service connecté à votre compte (aucun n’est ouvert aujourd’hui) : 30 jours après leur réception ; l’activité décrite s’efface dès que le message est traité.
 - Choix des témoins, dans votre navigateur : 6 mois, puis redemandé.
 - Copies de sauvegarde chiffrées : 30 jours, puis retirées par rotation ; les 7 plus récentes sont toujours gardées.
 

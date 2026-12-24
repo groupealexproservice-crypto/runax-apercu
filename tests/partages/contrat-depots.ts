@@ -365,6 +365,8 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
           notes: 'Notes de test',
           ressenti: 'Jambes lourdes',
           rpe: 7,
+          versionSource: null,
+          chiffresCorriges: false,
           modifieLe: T1,
         });
         await d.sorties.definirPartage('s1', 'prive', null);
@@ -1177,6 +1179,16 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
         .transaction((d) => d.sorties.inserer(sortie('s3', 'athlete', externe)))
         .catch((e: unknown) => e);
       expect(refus).toMatchObject({ name: 'ErreurConflit', contrainte: 'sorties_source_externe_idx' });
+    });
+
+    it('garde la version d’une sortie de connecteur, et si la personne en a corrigé les chiffres', async () => {
+      const externe = { origine: 'connecteur' as const, sourceExterne: 'essai', identifiantExterne: 'a-1' };
+      const lue = () => stockage.lire((d) => d.sorties.parId('s1'));
+      await stockage.transaction((d) => d.sorties.inserer(sortie('s1', 'athlete', { ...externe, versionSource: T0 })));
+      expect(await lue()).toMatchObject({ versionSource: T0, chiffresCorriges: false });
+      const champs = sortie('s1', 'athlete', { ...externe, versionSource: T1, chiffresCorriges: true });
+      await stockage.transaction((d) => d.sorties.modifier('s1', champs));
+      expect(await lue()).toMatchObject({ versionSource: T1, chiffresCorriges: true });
     });
 
     it('rend pour un classement les seules distances partagées de ces personnes sur la période, jamais Strava', async () => {

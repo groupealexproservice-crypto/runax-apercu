@@ -36,14 +36,14 @@ Le calcul lui-même est venu avec l'étape 1 : sans lui, le total d'une page n'a
 
 - [x] `lib/domain/contributions.ts` : évaluation pure de toutes les sorties d'une personne pour une campagne (période, inscription, sport, distance, plafond, vraisemblance, doublon).
 - [x] `lib/serveur/contributions.ts` : `recalculerContributions(d, usagerId, options)`, appelée par le journal, la modération, l'inscription, le départ et la suppression ; compteurs ; clôture d'une semaine ; contrôle régulier du compteur.
-- [ ] `lib/domain/activite-source.ts` : l'activité, le terrain et l'heure de départ d'un fichier (FIT, GPX, TCX) ramenés aux mots du journal ; une source muette ou un mot inconnu donne null, et la personne choisit.
-- [ ] Import et suivi en direct : heure de départ et fuseau de l'appareil envoyés ; date du jour de cet appareil, non celle de Montréal ; un enregistrement en direct a sa propre origine, vérifiée (heure plausible), sinon il compte comme écrit à la main.
-- [ ] Journal : une même sortie venue de deux sources est dite, avec un geste pour répondre « ce sont deux sorties différentes ».
-- [ ] Kilomètres, records, références de plan et classements : la course seulement. La charge et la durée gardent toutes les activités.
-- [ ] Migration `0022_connecteurs.sql` (tables décrites) : `connexions` (compte, fournisseur, identifiant externe, état) et `receptions` (événement unique, essais, raison, corps effacé une fois traité) ; `sorties.version_source`.
-- [ ] Réception `POST /api/integrations/[fournisseur]/webhook` : signature horodatée, enveloppe contrôlée, une ligne par événement, traitement dans une transaction, cinq essais espacés, puis file d'échec reprise par l'équipe (`/administration/receptions`). Création, correction, suppression, retrait de l'accès ; un message plus ancien que le dernier appliqué est ignoré ; une sortie supprimée au journal ne revient pas.
-- [ ] Un seul connecteur, d'essai (`RUNAX_CONNECTEUR_ESSAI_SECRET`), éteint par défaut et refusé sur un site ouvert à l'indexation ; `npm run connecteur:essai` envoie des événements signés à un serveur local.
-- [ ] Interfaces de lecture `GET /api/challenges`, `/api/challenges/[slug]`, `…/progression`, `…/moi`.
+- [x] `lib/domain/activite-source.ts` : l'activité, le terrain et l'heure de départ d'un fichier (FIT, GPX, TCX) ramenés aux mots du journal ; une source muette ou un mot inconnu donne null, et la personne choisit.
+- [x] Import et suivi en direct : heure de départ et fuseau de l'appareil envoyés ; date du jour de cet appareil, non celle de Montréal ; un enregistrement en direct a sa propre origine, vérifiée (heure plausible), sinon il compte comme écrit à la main.
+- [x] Journal : une même sortie venue de deux sources est dite, avec un geste pour répondre « ce sont deux sorties différentes ».
+- [x] Kilomètres, records, références de plan et classements : la course seulement. La charge et la durée gardent toutes les activités.
+- [x] Migration `0022_connecteurs.sql` (tables décrites) : `connexions` (compte, fournisseur, identifiant externe, état) et `receptions` (événement unique, essais, raison, corps effacé une fois traité) ; `sorties.version_source`.
+- [x] Réception `POST /api/integrations/[fournisseur]/webhook` : signature horodatée, enveloppe contrôlée, une ligne par événement, traitement dans une transaction, cinq essais espacés, puis file d'échec reprise par l'équipe (`/administration/receptions`). Création, correction, suppression, retrait de l'accès ; un message plus ancien que le dernier appliqué est ignoré ; une sortie supprimée au journal ne revient pas.
+- [x] Un seul connecteur, d'essai (`RUNAX_CONNECTEUR_ESSAI_SECRET`), éteint par défaut et refusé sur un site ouvert à l'indexation ; `npm run connecteur:essai` envoie des événements signés à un serveur local.
+- [x] Interfaces de lecture `GET /api/challenges`, `/api/challenges/[slug]`, `…/progression`, `…/moi`.
 
 ## Étape 3 : clubs et communauté
 

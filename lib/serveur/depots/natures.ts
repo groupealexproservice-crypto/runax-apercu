@@ -27,6 +27,7 @@ export const horodatageOuNul: Nature = { type: 'horodatage', nul: true };
 export const date: Nature = { type: 'date' };
 export const dateOuNulle: Nature = { type: 'date', nul: true };
 export const objet: Nature = { type: 'objet' };
+export const objetOuNul: Nature = { type: 'objet', nul: true };
 export const liste = (valeurs: readonly string[]): Nature => ({ type: 'liste', valeurs });
 export const listeOuNulle = (valeurs: readonly string[]): Nature => ({ type: 'liste', valeurs, nul: true });
 

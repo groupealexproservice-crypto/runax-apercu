@@ -45,6 +45,7 @@
 | T21 | Second factor                       | Contract; security obligation (Art. 32)             | No                            |
 | T22 | Runner profile and Academy          | Contract                                            | No                            |
 | T23 | Group challenges                    | Contract                                            | No                            |
+| T24 | Connected services (test only)      | Contract                                            | No                            |
 
 ## 3. Records
 
@@ -287,6 +288,18 @@
 | Retention          | As long as the account exists. When the person leaves or deletes the account, the kilometres of open weeks leave the total; those of closed weeks stay in a sum that points to no one                                                                                                 |
 | Code               | `lib/domain/campagnes.ts`, `lib/domain/contributions.ts`, `lib/serveur/campagnes.ts`, `lib/serveur/contributions.ts`; tests: `tests/partages/campagnes-serveur.ts`                                                                                                                    |
 
+### T24 — Connected services
+
+| Heading               | Content                                                                                                                                                                                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Purpose               | Receive in the training log the activities of a service the person links to their account. Today only one connector exists, for testing: it is closed in production and only receives made-up data                                                                                   |
+| Data                  | Account with the service, dates when access was opened and removed; for each activity: identifier, title, sport, start time, time zone, duration, distance, elevation gain. No position and no heart rate                                                                            |
+| Recipients            | The person. Team: numbers of messages and, for those that failed, their kind and dates, without knowing who they come from or what they describe                                                                                                                                     |
+| Limits                | Signed messages, 64 KB at most, kept only once; 30 connection changes per hour; what the person corrected or deleted always wins                                                                                                                                                     |
+| Retention             | The connection and the activities received: as long as the account exists, or until the person deletes them. The content of a message: until it is processed; its trace: 30 days. The identifier of a deleted activity: as long as the account exists, so that it does not come back |
+| Before a real service | Its approval and terms, encrypted tokens, privacy impact assessment, informing the person before linking                                                                                                                                                                             |
+| Code                  | `lib/domain/connecteurs.ts`, `lib/serveur/connexions.ts`, `lib/serveur/receptions.ts`; tests: `tests/partages/connecteurs-serveur.ts`; contract: `docs/connecteurs.md`                                                                                                               |
+
 ## 4. Processing done on the device, with no data received by BENEX ATHLETIC
 
 These operations take place in the person's browser. BENEX ATHLETIC receives nothing; they are listed for transparency and for
@@ -343,6 +356,7 @@ No contract is signed and no account has been created to date.
 - Session reminders created at your request: 90 days after they are created.
 - Follow-up alerts (load, recovery) and the coach’s decision: 1 year after they are detected.
 - Payment events received from Stripe (type and date, without amount or card): 90 days after they are received.
+- Messages received from a service connected to your account (none is open today): 30 days after they are received; the activity they describe is erased as soon as the message is processed.
 - Cookie choice, in your browser: 6 months, then asked again.
 - Encrypted backup copies: 30 days, then removed by rotation; the 7 most recent are always kept.
 

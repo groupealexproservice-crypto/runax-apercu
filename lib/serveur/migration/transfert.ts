@@ -390,6 +390,8 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
     if (!('terrain' in champs)) champs.terrain = null;
     if (!('sourceExterne' in champs)) champs.sourceExterne = null;
     if (!('identifiantExterne' in champs)) champs.identifiantExterne = null;
+    if (!('versionSource' in champs)) champs.versionSource = null;
+    if (!('chiffresCorriges' in champs)) champs.chiffresCorriges = false;
     if (!('distincte' in champs)) champs.distincte = false;
   }
   for (const champs of objets('abonnements')) {

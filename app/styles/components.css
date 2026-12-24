@@ -607,6 +607,29 @@ legend {
   }
 }
 
+/* Faits courts sur une ligne : un nom discret, sa valeur dessous */
+.faits {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: start;
+  gap: var(--sp-4) var(--sp-7);
+  margin: 0;
+}
+.faits dt {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.faits dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+@media (max-width: 900px) {
+  .faits {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-4);
+  }
+}
+
 /* Tableaux */
 .table-wrap {
   overflow-x: auto;

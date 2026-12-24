@@ -183,6 +183,17 @@ export const CONSERVATION = {
     jours: 90,
     application: 'purge-planifiee',
   },
+  receptions: {
+    donnees: 'Messages reçus d’un service connecté à votre compte (aucun n’est ouvert aujourd’hui)',
+    duree: '30 jours après leur réception ; l’activité décrite s’efface dès que le message est traité',
+    en: {
+      donnees: 'Messages received from a service connected to your account (none is open today)',
+      duree:
+        '30 days after they are received; the activity they describe is erased as soon as the message is processed',
+    },
+    jours: 30,
+    application: 'purge-planifiee',
+  },
   temoins: {
     donnees: 'Choix des témoins, dans votre navigateur',
     duree: '6 mois, puis redemandé',

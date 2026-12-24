@@ -625,5 +625,14 @@
     "joined": "Done: you are taking part in the challenge.",
     "already": "You are already taking part in this challenge.",
     "left": "Done: you are no longer taking part in the challenge."
+  },
+  "connections": {
+    "taken": "This account is already linked to another profile. Remove access from that profile, then try again.",
+    "notFound": "There is no access to remove for this service.",
+    "opened": "Connection open.",
+    "removed": "Access removed.",
+    "removedWithRuns": "Access removed, and runs deleted from your journal.",
+    "closed": "This connection is not open.",
+    "rateLimited": "Too many changes in a short time. Try again in an hour."
   }
 }

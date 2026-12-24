@@ -183,6 +183,7 @@ long as its author's account exists, to allow an appeal and an answer to an acce
 - Session reminders created at your request: 90 days after they are created.
 - Follow-up alerts (load, recovery) and the coach’s decision: 1 year after they are detected.
 - Payment events received from Stripe (type and date, without amount or card): 90 days after they are received.
+- Messages received from a service connected to your account (none is open today): 30 days after they are received; the activity they describe is erased as soon as the message is processed.
 - Cookie choice, in your browser: 6 months, then asked again.
 - Encrypted backup copies: 30 days, then removed by rotation; the 7 most recent are always kept.
 

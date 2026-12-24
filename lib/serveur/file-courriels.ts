@@ -18,6 +18,7 @@
  */
 import { config } from '@/lib/config';
 import type { TexteAvis } from '@/lib/domain/avis-incident';
+import { delaiAvantEssai } from '@/lib/domain/essais';
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { cibleDuLien } from '@/lib/i18n/pages';
 import { coordonneesResponsable } from './avis-incident';
@@ -28,13 +29,8 @@ import type { CourrielStocke, LangueCourriel, ModeleCourriel, TypeJeton, UsagerS
 import { DUREE_JETON_MS } from './securite-compte';
 import { empreinteJeton, nouveauJeton } from './sessions';
 
-const MINUTE = 60_000;
-
-/** Nombre d'essais avant l'abandon, et délai avant chaque nouvel essai. */
-export const ESSAIS_MAX = 5;
-export const DELAIS_ESSAIS_MS = [1, 5, 15, 60].map((minutes) => minutes * MINUTE);
 /** Un essai « en-cours » depuis plus longtemps est considéré comme interrompu. */
-export const REPRISE_MS = 10 * MINUTE;
+export const REPRISE_MS = 10 * 60_000;
 
 export interface OptionsFile extends Omit<OptionsStockage, 'maintenant'> {
   envoi?: EnvoiCourriel;
@@ -228,14 +224,13 @@ async function traiterUnMessage(options: OptionsFile): Promise<Issue | null> {
   } catch (erreur) {
     // 3a. Échec : nouvel essai plus tard, ou abandon. Le jeton de cet essai ne sert plus.
     const { code, definitif } = codeErreur(erreur);
-    const abandon = definitif || tentatives >= ESSAIS_MAX;
-    const delai = DELAIS_ESSAIS_MS[Math.min(tentatives - 1, DELAIS_ESSAIS_MS.length - 1)] ?? MINUTE;
+    const delai = definitif ? null : delaiAvantEssai(tentatives);
     const fin = horloge();
     await stockage.transaction(async (d) => {
       if (jeton !== null) await d.jetons.supprimer(empreinteJeton(jeton));
       await d.courriels.modifier(
         courriel.id,
-        abandon
+        delai === null
           ? { statut: 'echec', traiteLe: fin.toISOString(), verrouilleLe: null, erreur: code, destinataire: null }
           : {
               statut: 'en-attente',
@@ -247,9 +242,9 @@ async function traiterUnMessage(options: OptionsFile): Promise<Issue | null> {
     });
     journal.warn(
       `[courriels] envoi impossible (${code}), message ${courriel.modele} : ` +
-        (abandon ? `abandon après ${tentatives} essai(s).` : `nouvel essai dans ${delai / MINUTE} min.`),
+        (delai === null ? `abandon après ${tentatives} essai(s).` : `nouvel essai dans ${delai / 60_000} min.`),
     );
-    return abandon ? 'echecs' : 'reportes';
+    return delai === null ? 'echecs' : 'reportes';
   }
 
   // 3b. Envoyé.

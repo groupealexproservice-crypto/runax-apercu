@@ -10,6 +10,7 @@
  * - Un résultat est réutilisé pendant 5 s : des appels répétés ne font qu'une lecture par période.
  */
 import { stockageDe, type OptionsStockage, type Stockage } from './depots';
+import { codeDe } from './erreurs';
 
 export type EtatSante = 'ok' | 'indisponible';
 
@@ -63,6 +64,6 @@ async function verifier(stockage: Stockage, delaiMs: number, journal: Pick<Conso
 /** Nom et code de l'erreur seulement : ni message ni pile. */
 function resumer(erreur: unknown): string {
   if (!(erreur instanceof Error)) return 'erreur inconnue';
-  const code = (erreur as { code?: unknown }).code;
-  return typeof code === 'string' && /^[\w-]{1,32}$/.test(code) ? `${erreur.name} (${code})` : erreur.name;
+  const code = codeDe(erreur);
+  return code === null ? erreur.name : `${erreur.name} (${code})`;
 }

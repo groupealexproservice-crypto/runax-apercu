@@ -8,15 +8,18 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { REGLES_PAR_DEFAUT, type SaisieCampagne } from '@/lib/domain/campagnes';
 import { POLITIQUE_VERSION } from '@/lib/domain/comptes';
+import { ESSAIS_MAX } from '@/lib/domain/essais';
 import { debutDuJour, jourDans } from '@/lib/domain/fuseaux';
 import type { SportSortie } from '@/lib/domain/sorties';
 import { ajouterJoursIso } from '@/lib/domain/validation';
 import { creerCampagne, definirRegles, publierCampagne, rejoindreCampagne } from '@/lib/serveur/campagnes';
+import { connecterCompte } from '@/lib/serveur/connexions';
 import { cloreSemainesEchues } from '@/lib/serveur/contributions';
 import { maintenantDe, stockageDe, type OptionsStockage } from '@/lib/serveur/depots';
 import { creerSortie } from '@/lib/serveur/journal';
 import type { UsagerStocke } from '@/lib/serveur/modele';
 import { hacherMotDePasse } from '@/lib/serveur/mots-de-passe';
+import { recevoirEvenement } from '@/lib/serveur/receptions';
 
 const FUSEAU = 'America/Montreal';
 const HEURE = 60 * 60 * 1000;
@@ -222,6 +225,45 @@ export async function chargerDemonstration(options?: OptionsStockage): Promise<D
     { membre: 0, jour: jour(10), km: 6, secondesParKm: 347, origine: 'fichier' },
   ];
   for (const course of courses.sort((a, b) => a.jour.localeCompare(b.jour))) await courir(course);
+  // Connecteur d'essai de l'exemple : une sortie reçue avant la clôture de sa semaine, et un message en échec que
+  // l'équipe peut relancer.
+  const compte = 'essai-demonstration';
+  const recu = (rang: number) => {
+    const debut = instant(jour(11 + rang), 7);
+    const fini = new Date(debut.getTime() + HEURE);
+    const activite = {
+      id: `demonstration-${rang}`,
+      nom: 'Sortie de démonstration',
+      sport: 'running',
+      debut: debut.toISOString(),
+      fuseau: FUSEAU,
+      dureeS: 1980,
+      distanceM: 5400 + 300 * rang,
+      deniveleM: null,
+    };
+    return { fini, evenement: { id: `demonstration-${rang}`, compte, emisLe: fini.toISOString(), activite } };
+  };
+  await connecterCompte(idDe(0), 'essai', compte, { stockage, maintenant: instant(jour(9), 9) });
+  const [premier, second] = [recu(0), recu(1)];
+  await recevoirEvenement('essai', { ...premier.evenement, geste: 'activite' }, { stockage, maintenant: premier.fini });
+  await stockage.transaction((d) =>
+    d.receptions.inserer({
+      id: randomUUID(),
+      fournisseur: 'essai',
+      evenementId: second.evenement.id,
+      usagerId: idDe(0),
+      geste: 'activite',
+      emisLe: second.evenement.emisLe,
+      contenu: second.evenement.activite,
+      statut: 'echec',
+      raison: 'erreur',
+      essais: ESSAIS_MAX,
+      prochainEssaiLe: null,
+      recueLe: second.fini.toISOString(),
+      traiteeLe: new Date(second.fini.getTime() + 2 * HEURE).toISOString(),
+    }),
+  );
+
   await cloreSemainesEchues({ stockage, maintenant });
 
   return {

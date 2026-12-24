@@ -189,6 +189,7 @@ d'accès.
 - Rappels de séance créés à votre demande : 90 jours après leur création.
 - Alertes de suivi (charge, récupération) et décision du coach : 1 an après leur détection.
 - Événements de paiement reçus de Stripe (type et date, sans montant ni carte) : 90 jours après leur réception.
+- Messages reçus d’un service connecté à votre compte (aucun n’est ouvert aujourd’hui) : 30 jours après leur réception ; l’activité décrite s’efface dès que le message est traité.
 - Choix des témoins, dans votre navigateur : 6 mois, puis redemandé.
 - Copies de sauvegarde chiffrées : 30 jours, puis retirées par rotation ; les 7 plus récentes sont toujours gardées.
 

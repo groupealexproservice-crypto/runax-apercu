@@ -44,6 +44,9 @@ const TABLES = [
   'campagne_contributions',
   'campagne_compteurs',
   'campagne_admissibilites',
+  'connexions',
+  'receptions',
+  'sorties_ecartees',
 ];
 
 /**

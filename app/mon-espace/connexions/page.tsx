@@ -1,11 +1,14 @@
 import type { Metadata } from 'next';
+import { ConnecteurEssai } from '@/components/connexions/ConnecteurEssai';
 import { Lien } from '@/components/i18n/Langue';
 import { PageHero } from '@/components/ui/PageHero';
 import { FOURNISSEURS } from '@/lib/connexions/fournisseurs';
+import { connecteurOuvert } from '@/lib/domain/connecteurs';
 import { getT } from '@/lib/i18n/messages';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { textesReglages } from '@/lib/i18n/textes/reglages';
+import { etatConnexions } from '@/lib/serveur/connexions';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
@@ -15,9 +18,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  await exigerUsager('/mon-espace/connexions');
+  const usager = await exigerUsager('/mon-espace/connexions');
   const langue = await langueDeLaRequete();
   const t = textesReglages[langue].connexions;
+  const connexion = (await etatConnexions(usager.id)).find((c) => c.fournisseur === 'essai') ?? null;
+  const ouvert = connecteurOuvert('essai', process.env);
   return (
     <>
       <PageHero
@@ -32,6 +37,7 @@ export default async function Page() {
       />
       <section className="sec">
         <div className="wrap pile">
+          {ouvert || connexion ? <ConnecteurEssai connexion={connexion} ouvert={ouvert} langue={langue} /> : null}
           <div className="grid grid--2">
             {FOURNISSEURS.map((f) => (
               <article className="card" key={f.id}>

@@ -10,7 +10,9 @@ import {
   mesCampagnes,
   reconcilierCampagne,
 } from '@/lib/serveur/campagnes';
+import { etatConnexions } from '@/lib/serveur/connexions';
 import type { Stockage } from '@/lib/serveur/depots';
+import { receptionsPourEquipe, relancerReception } from '@/lib/serveur/receptions';
 import { chargerDemonstration } from '../../scripts/donnees-demonstration';
 import { insererUsagers, usagerDeTest, type FabriqueStockage, type StockageDeTest } from './stockages';
 
@@ -66,6 +68,13 @@ export function suiteDemonstration(fabrique: FabriqueStockage): void {
           );
           expect(page?.reglement).toHaveLength(2);
           expect(await mesCampagnes(vue.usagerId, options)).toHaveLength(1);
+
+          // Sa connexion d'essai : une sortie reçue, un message en échec que l'équipe relance avec succès.
+          const connexion = { statut: 'active', enAttente: 0, sorties: 1, enEchec: 1 };
+          expect(await etatConnexions(vue.usagerId, options)).toMatchObject([connexion]);
+          const { echecs } = await receptionsPourEquipe(EQUIPE, options);
+          expect(await relancerReception(EQUIPE, echecs[0]?.id ?? '', options)).toBe('appliquee');
+          expect(await etatConnexions(vue.usagerId, options)).toMatchObject([{ ...connexion, sorties: 2, enEchec: 0 }]);
         } finally {
           await essai.fermer();
         }

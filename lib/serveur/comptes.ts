@@ -15,6 +15,7 @@ import { noterEvenement } from './audit';
 import { ligneSuppression } from './journal-suppressions';
 import { retirerPlansDe } from './plans-enregistres';
 import { coachingPourExport, retirerCoachingDe } from './coaching';
+import { connexionsPourExport } from './connexions';
 import { annulerAbonnementStripe } from './stripe-http';
 import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
@@ -394,6 +395,8 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         // Connecteur qui a envoyé la sortie, et son identifiant chez lui ; null pour toute autre sortie.
         sourceExterne: s.sourceExterne,
         identifiantExterne: s.identifiantExterne,
+        versionSource: s.versionSource,
+        chiffresCorriges: s.chiffresCorriges,
         distincte: s.distincte,
         cadenceMoyenne: s.cadenceMoyenne,
         tours: s.tours,
@@ -472,6 +475,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
       })),
       communaute: await socialExporte(d, usagerId),
       challengesCollectifs: await campagnesPourExport(d, usagerId),
+      connexions: await connexionsPourExport(d, usagerId),
       pilotage: {
         syntheses: (await d.synthesesHebdo.deUsager(usagerId)).map((s) => ({
           fin: s.fin,

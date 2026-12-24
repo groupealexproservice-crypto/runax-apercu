@@ -1,7 +1,7 @@
 import { paiementPret } from '@/lib/domain/paiement';
 import { appliquerEvenementPaiement } from '@/lib/serveur/abonnement';
 import { config } from '@/lib/config';
-import { signatureStripeValide } from '@/lib/serveur/signature-stripe';
+import { signatureValide } from '@/lib/serveur/signature';
 
 export const runtime = 'nodejs';
 
@@ -11,7 +11,7 @@ export async function POST(requete: Request): Promise<Response> {
   const secret = config.stripe.webhookSecret;
   const corps = await requete.text();
   const entete = requete.headers.get('stripe-signature') ?? '';
-  if (secret === undefined || !signatureStripeValide(secret, entete, corps, Date.now())) {
+  if (secret === undefined || !signatureValide(secret, entete, corps, Date.now())) {
     return new Response('Signature refusée', { status: 400 });
   }
   let brut: unknown;

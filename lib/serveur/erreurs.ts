@@ -3,6 +3,18 @@ import { getT, type MessageKey } from '@/lib/i18n/messages';
 
 type Variables = Record<string, string | number>;
 
+/** Code d'une erreur s'il en a la forme, null sinon : un journal ne recopie jamais une valeur inattendue. */
+export function codeDe(erreur: unknown): string | null {
+  const { code } = (erreur ?? {}) as { code?: unknown };
+  return typeof code === 'string' && /^[\w-]{1,32}$/.test(code) ? code : null;
+}
+
+/** Nom et code d'une erreur, pour les journaux : son message peut citer des valeurs de la base, il n'y figure jamais. */
+export function natureDe(erreur: unknown): string {
+  const { name } = (erreur ?? {}) as { name?: unknown };
+  return [typeof name === 'string' ? name : 'erreur', codeDe(erreur)].filter(Boolean).join(' ');
+}
+
 /**
  * Erreur attendue (règle métier violée) : son message peut être montré à la personne. `message` est en français
  * (journaux, tests) ; une erreur créée avec traduite() porte aussi la clé de son texte (messages/*.json), que

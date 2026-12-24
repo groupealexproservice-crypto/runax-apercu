@@ -242,6 +242,10 @@ export interface SortieStockee {
   /** Connecteur et identifiant qu'il donne à l'activité : le même envoi, reçu deux fois, ne crée qu'une sortie. */
   sourceExterne: string | null;
   identifiantExterne: string | null;
+  /** Instant, chez le fournisseur, du dernier changement appliqué ; null pour toute autre sortie. */
+  versionSource: string | null;
+  /** La personne a corrigé les chiffres d'une sortie venue d'un connecteur : il ne les change plus. */
+  chiffresCorriges: boolean;
   /** La personne a dit que cette sortie n'en répète pas une autre du même jour. */
   distincte: boolean;
   partage: 'prive' | 'membres';
@@ -735,6 +739,9 @@ export function completerDonnees(d: Donnees): Donnees {
     brut.terrain ??= null;
     brut.sourceExterne ??= null;
     brut.identifiantExterne ??= null;
+    // Connecteurs (migration 0022).
+    brut.versionSource ??= null;
+    brut.chiffresCorriges ??= false;
     brut.distincte ??= false;
   }
   for (const alerte of d.alertesSuivi ?? []) {
@@ -813,5 +820,8 @@ export function donneesVides(): Donnees {
     campagneContributions: [],
     campagneCompteurs: [],
     campagneAdmissibilites: [],
+    connexions: [],
+    receptions: [],
+    sortiesEcartees: [],
   };
 }

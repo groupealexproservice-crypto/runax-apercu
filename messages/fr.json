@@ -625,5 +625,14 @@
     "joined": "C’est fait : vous participez au challenge.",
     "already": "Vous participez déjà à ce challenge.",
     "left": "C’est fait : vous ne participez plus au challenge."
+  },
+  "connections": {
+    "taken": "Ce compte est déjà relié à un autre profil. Retirez l’accès depuis ce profil, puis réessayez.",
+    "notFound": "Aucun accès à retirer pour ce service.",
+    "opened": "Connexion ouverte.",
+    "removed": "Accès retiré.",
+    "removedWithRuns": "Accès retiré, et sorties supprimées de votre journal.",
+    "closed": "Cette connexion n’est pas ouverte.",
+    "rateLimited": "Trop de changements en peu de temps. Réessayez dans une heure."
   }
 }

@@ -7,6 +7,7 @@
  * lib/connexions/fournisseurs.ts. Traduction à relire (docs/a-confirmer.md, point 7).
  */
 import type { EtatConnexion, TexteFournisseur } from '@/lib/connexions/fournisseurs';
+import type { Formes } from '@/lib/i18n/remplir';
 import { textesParLangue } from '@/lib/i18n/typographie';
 
 interface TextesReglages {
@@ -41,6 +42,28 @@ interface TextesReglages {
     descriptions: Record<TexteFournisseur, string>;
     importer: string;
     note: string;
+    /** Connecteur d'essai (docs/connecteurs.md) : montré seulement là où il est ouvert, ou s'il a déjà servi. */
+    essai: {
+      titre: string;
+      description: string;
+      etats: Record<'absente' | 'active' | 'retiree', string>;
+      compte: string;
+      depuis: string;
+      dernier: string;
+      jamais: string;
+      sorties: string;
+      enAttente: Formes;
+      enEchec: Formes;
+      retireePar: Record<'personne' | 'source', string>;
+      restent: Formes;
+      connecter: string;
+      reconnecter: string;
+      retirer: string;
+      retirerTexte: string;
+      avecSorties: Formes;
+      supprimer: Formes;
+      supprimerTexte: string;
+    };
   };
   securite: {
     metaTitre: string;
@@ -118,7 +141,7 @@ const fr: TextesReglages = {
     etats: { disponible: 'Disponible', non_connecte: 'Non connecté : accès partenaire requis', non_prevu: 'Non prévu' },
     descriptions: {
       fichier:
-        'Importez le résumé d’une sortie exportée depuis votre montre ou votre téléphone. Le fichier est lu dans votre navigateur. Si vous enregistrez la sortie, seuls la date, les chiffres, le titre et, avec les positions, un dessin du tracé sans coordonnées sont gardés.',
+        'Importez le résumé d’une sortie exportée depuis votre montre ou votre téléphone. Le fichier est lu dans votre navigateur. Si vous enregistrez la sortie, seuls la date, l’heure de départ, les chiffres, le titre et, avec les positions, un dessin du tracé sans coordonnées sont gardés.',
       strava:
         'Aucune connexion n’est ouverte. Les données Strava ne seront jamais partagées avec d’autres membres ni utilisées par l’intelligence artificielle.',
       partenaire:
@@ -128,6 +151,44 @@ const fr: TextesReglages = {
     },
     importer: 'Importer un fichier',
     note: 'Un fournisseur n’est connecté qu’après son approbation. Aucune clé ni identifiant d’application n’est demandé ni enregistré tant que la connexion n’est pas ouverte.',
+    essai: {
+      titre: 'Connecteur d’essai',
+      description:
+        'Il sert à vérifier la réception des sorties avant d’ouvrir un vrai service. Il n’envoie que des données fictives.',
+      etats: { absente: 'Non connecté', active: 'Connecté', retiree: 'Accès retiré' },
+      compte: 'Compte d’essai',
+      depuis: 'Connecté le',
+      dernier: 'Dernier message',
+      jamais: 'Aucun',
+      sorties: 'Sorties reçues',
+      enAttente: {
+        un: '1 message n’a pas encore pu être traité. Un nouvel essai aura lieu de lui-même.',
+        plusieurs: '{n} messages n’ont pas encore pu être traités. Un nouvel essai aura lieu de lui-même.',
+      },
+      enEchec: {
+        un: '1 message reste en échec après plusieurs essais. L’équipe peut le relancer.',
+        plusieurs: '{n} messages restent en échec après plusieurs essais. L’équipe peut les relancer.',
+      },
+      retireePar: {
+        personne: 'Vous avez retiré l’accès le {date}. Plus aucune sortie n’est reçue.',
+        source: 'Le service a retiré l’accès le {date}. Plus aucune sortie n’est reçue.',
+      },
+      restent: {
+        un: 'La sortie déjà reçue reste dans votre journal.',
+        plusieurs: 'Les {n} sorties déjà reçues restent dans votre journal.',
+      },
+      connecter: 'Connecter',
+      reconnecter: 'Connecter de nouveau',
+      retirer: 'Retirer l’accès',
+      retirerTexte: 'Le service ne pourra plus rien envoyer, et ce qui attend encore sera effacé.',
+      avecSorties: {
+        un: 'Supprimer aussi de mon journal la sortie reçue de ce service',
+        plusieurs: 'Supprimer aussi de mon journal les {n} sorties reçues de ce service',
+      },
+      supprimer: { un: 'Supprimer la sortie reçue', plusieurs: 'Supprimer les {n} sorties reçues' },
+      supprimerTexte:
+        'Vos notes et les réactions partent avec. Si vous vous connectez de nouveau, le service pourra renvoyer ses sorties.',
+    },
   },
   securite: {
     metaTitre: 'Sécurité du compte',
@@ -207,7 +268,7 @@ const en: TextesReglages = {
     },
     descriptions: {
       fichier:
-        'Import the summary of a run exported from your watch or phone. The file is read in your browser. If you save the run, only the date, the numbers, the title and, with the positions, a drawing of the route without coordinates are kept.',
+        'Import the summary of a run exported from your watch or phone. The file is read in your browser. If you save the run, only the date, the start time, the numbers, the title and, with the positions, a drawing of the route without coordinates are kept.',
       strava:
         'No connection is open. Strava data will never be shared with other members or used by artificial intelligence.',
       partenaire: 'No connection is open. Access depends on approval by the provider; no data is read until then.',
@@ -216,6 +277,44 @@ const en: TextesReglages = {
     },
     importer: 'Import a file',
     note: 'A provider is connected only after it has given its approval. No key or app identifier is requested or stored until the connection is open.',
+    essai: {
+      titre: 'Test connector',
+      description: 'It checks that runs are received properly before a real service opens. It only sends made-up data.',
+      etats: { absente: 'Not connected', active: 'Connected', retiree: 'Access removed' },
+      compte: 'Test account',
+      depuis: 'Connected on',
+      dernier: 'Last message',
+      jamais: 'None',
+      sorties: 'Runs received',
+      enAttente: {
+        un: '1 message could not be processed yet. It will be tried again automatically.',
+        plusieurs: '{n} messages could not be processed yet. They will be tried again automatically.',
+      },
+      enEchec: {
+        un: '1 message still fails after several attempts. The team can try it again.',
+        plusieurs: '{n} messages still fail after several attempts. The team can try them again.',
+      },
+      retireePar: {
+        personne: 'You removed access on {date}. No more runs are received.',
+        source: 'The service removed access on {date}. No more runs are received.',
+      },
+      restent: {
+        un: 'The run already received stays in your journal.',
+        plusieurs: 'The {n} runs already received stay in your journal.',
+      },
+      connecter: 'Connect',
+      reconnecter: 'Connect again',
+      retirer: 'Remove access',
+      retirerTexte:
+        'The service will not be able to send anything any more, and whatever is still waiting will be erased.',
+      avecSorties: {
+        un: 'Also delete from my journal the run received from this service',
+        plusieurs: 'Also delete from my journal the {n} runs received from this service',
+      },
+      supprimer: { un: 'Delete the run received', plusieurs: 'Delete the {n} runs received' },
+      supprimerTexte:
+        'Your notes and the reactions go with them. If you connect again, the service will be able to send its runs again.',
+    },
   },
   securite: {
     metaTitre: 'Account security',

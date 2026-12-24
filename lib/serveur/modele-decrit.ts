@@ -3,6 +3,7 @@
  * table ajoutée ici sans description ne compile pas.
  */
 import type { StatutCampagne } from '@/lib/domain/campagnes';
+import type { FournisseurConnecteur, GesteSource, RaisonReception, StatutReception } from '@/lib/domain/connecteurs';
 import type { RaisonExclusion, StatutContribution } from '@/lib/domain/contributions';
 import type { Locale } from '@/lib/i18n/locales';
 
@@ -110,6 +111,51 @@ export interface AdmissibiliteStockee {
   figeeLe: string;
 }
 
+/** Autorisation donnée à un fournisseur d'envoyer les activités d'une personne : une ligne par personne et fournisseur. */
+export interface ConnexionStockee {
+  usagerId: string;
+  fournisseur: FournisseurConnecteur;
+  /** Compte de la personne chez le fournisseur ; relié à une seule personne à la fois. */
+  compteExterne: string;
+  statut: 'active' | 'retiree';
+  ouverteLe: string;
+  retireeLe: string | null;
+  /** Retirée ici par la personne, ou chez le fournisseur. */
+  retireePar: 'personne' | 'source' | null;
+  /** Dernier message traité ; null si aucun n'est arrivé. */
+  dernierMessageLe: string | null;
+}
+
+/** Message reçu d'un connecteur : une ligne par événement, quel que soit le nombre d'envois. */
+export interface ReceptionStockee {
+  id: string;
+  fournisseur: FournisseurConnecteur;
+  evenementId: string;
+  /** Null quand le compte n'est relié à personne. */
+  usagerId: string | null;
+  geste: GesteSource;
+  /** Instant du changement chez le fournisseur. */
+  emisLe: string;
+  /** Activité décrite par le message, effacée dès qu'il est traité. */
+  contenu: object | null;
+  statut: StatutReception;
+  raison: RaisonReception | null;
+  essais: number;
+  prochainEssaiLe: string | null;
+  recueLe: string;
+  traiteeLe: string | null;
+}
+
+/** Activité d'un connecteur à ne pas remettre au journal. */
+export interface SortieEcarteeStockee {
+  usagerId: string;
+  fournisseur: FournisseurConnecteur;
+  identifiant: string;
+  /** Supprimée ici par la personne : définitif. Par la source : seulement pour les messages d'avant. */
+  par: 'personne' | 'source';
+  ecarteeLe: string;
+}
+
 /** Toutes les tables décrites, dans l'ordre d'import : une table ne désigne que des tables d'avant elle. */
 export interface LignesDecrites {
   campagnes: CampagneStockee;
@@ -119,6 +165,9 @@ export interface LignesDecrites {
   campagneContributions: ContributionStockee;
   campagneCompteurs: CompteurCampagneStocke;
   campagneAdmissibilites: AdmissibiliteStockee;
+  connexions: ConnexionStockee;
+  receptions: ReceptionStockee;
+  sortiesEcartees: SortieEcarteeStockee;
 }
 
 export type NomDecrit = keyof LignesDecrites;

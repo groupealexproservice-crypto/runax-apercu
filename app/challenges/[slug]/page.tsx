@@ -107,7 +107,7 @@ export default async function Page({ params }: Parametres) {
             <Badge variant="example">{t.demonstration.etiquette}</Badge> {t.demonstration.texte}
           </p>
         ) : null}
-        <dl className="faits-challenge">
+        <dl className="faits">
           <div>
             <dt>{t.faits.dates}</dt>
             <dd>{periodeEnClair(challenge, langue)}</dd>

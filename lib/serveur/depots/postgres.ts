@@ -45,7 +45,7 @@ import { depotsDecritsPostgres, lireTablesDecrites } from './decrites-postgres';
 import { ErreurConflit, type Depots, type OptionsLecture, type Stockage } from './types';
 
 /** Dernière migration attendue par ce code (db/migrations). Un test vérifie qu'elle suit le dossier. */
-export const VERSION_SCHEMA = '0021';
+export const VERSION_SCHEMA = '0022';
 
 /** Premier entier des verrous consultatifs de la limitation des tentatives (le second vient de la clé). */
 const CLASSE_VERROU_LIMITATION = 726_120_261;
@@ -131,7 +131,8 @@ const COLONNES_SORTIE = `id, auteur_id AS "auteurId", date_sortie AS "date", typ
   fc_max AS "fcMax", cadence_moyenne AS "cadenceMoyenne", empreinte_fichier AS "empreinteFichier",
   tours_json AS "tours", passages_json AS "passages", ressenti, rpe, trace_gps_json AS "traceGps", trace_masquee AS "traceMasquee",
   debut_le AS "debutLe", fuseau, sport, terrain, source_externe AS "sourceExterne",
-  identifiant_externe AS "identifiantExterne", distincte, origine, partage, partage_le AS "partageLe", masquee,
+  identifiant_externe AS "identifiantExterne", version_source AS "versionSource",
+  chiffres_corriges AS "chiffresCorriges", distincte, origine, partage, partage_le AS "partageLe", masquee,
   cree_le AS "creeLe", modifie_le AS "modifieLe"`;
 
 const COLONNES_PROFIL = `usager_id AS "usagerId", discipline, objectif, niveau, volume_hebdo_min AS "volumeHebdoMin",
@@ -543,9 +544,9 @@ export function depotsSurClient(client: Client): Depots {
           `INSERT INTO sorties (id, auteur_id, date_sortie, type_sortie, titre, distance_m, duree_s, denivele_m, notes,
              fc_moyenne, fc_max, cadence_moyenne, empreinte_fichier, tours_json, passages_json, ressenti, rpe,
              trace_gps_json, trace_masquee, origine, partage, partage_le, masquee, cree_le, modifie_le, debut_le, fuseau,
-             sport, terrain, source_externe, identifiant_externe, distincte)
+             sport, terrain, source_externe, identifiant_externe, distincte, version_source, chiffres_corriges)
            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22,
-             $23, $24, $25, $26, $27, $28, $29, $30, $31, $32)`,
+             $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34)`,
           [
             s.id,
             s.auteurId,
@@ -579,6 +580,8 @@ export function depotsSurClient(client: Client): Depots {
             s.sourceExterne,
             s.identifiantExterne,
             s.distincte,
+            s.versionSource,
+            s.chiffresCorriges,
           ],
         );
         for (const usagerId of s.bravos) await insererBravo(client, s.id, usagerId);
@@ -589,7 +592,7 @@ export function depotsSurClient(client: Client): Depots {
           client,
           `UPDATE sorties SET date_sortie = $2, type_sortie = $3, titre = $4, distance_m = $5, duree_s = $6,
              denivele_m = $7, notes = $8, ressenti = $9, rpe = $10, modifie_le = $11, debut_le = $12, fuseau = $13,
-             sport = $14, terrain = $15
+             sport = $14, terrain = $15, version_source = $16, chiffres_corriges = $17
            WHERE id = $1`,
           [
             id,
@@ -607,6 +610,8 @@ export function depotsSurClient(client: Client): Depots {
             c.fuseau,
             c.sport,
             c.terrain,
+            c.versionSource,
+            c.chiffresCorriges,
           ],
         );
       },

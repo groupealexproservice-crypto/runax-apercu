@@ -35,6 +35,7 @@ Cette page distingue ce qui est construit en aperçu, ce qui reste à faire avan
 - Protection des données des fonctions venues de l'autre version : accord exprès pour les bilans de récupération et les alertes de santé, un seul circuit de signalement et de décision (sorties, commentaires, profils, clubs, challenges, événements), clubs jamais laissés sans responsable, fils ouverts par l'équipe inscrits au journal, export complet, durées de conservation et limites de fréquence. Toutes ces pages existent maintenant dans les deux langues.
 
 - Challenges collectifs, étape 1 : catalogue et page publique, inscription avec retour après la création du compte, total du groupe à partir de cinq participants, semaines, règlement versionné tiré des paramètres, administration, image de partage, carte dans Mon espace, données de démonstration étiquetées. Français et anglais ; sur la branche `feature/challenges-and-recap`, rien en ligne.
+- Challenges collectifs, étape 2 : activité, terrain et heure de départ lus dans les fichiers de montre ; une même sortie venue de deux sources comptée une fois ; kilomètres et records réservés à la course ; réception signée des messages d'un service (correction, suppression, retrait de l'accès, reprises, file d'échec), prouvée avec un connecteur d'essai fermé en production ; API de lecture des challenges (`docs/connecteurs.md`, `docs/api.md`).
 
 ## Avant toute ouverture au public
 

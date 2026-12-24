@@ -1,6 +1,7 @@
 /**
  * Tâches planifiées du serveur : envoi de la file des courriels, purge des données arrivées au terme de leur
- * conservation, clôture des semaines des challenges collectifs, rappels et alertes du poste de pilotage. Elles tournent dans le processus Node de l'application (instrumentation.ts), à intervalle régulier,
+ * conservation, messages des connecteurs à reprendre, clôture des semaines des challenges collectifs, rappels et alertes
+ * du poste de pilotage. Elles tournent dans le processus Node de l'application (instrumentation.ts), à intervalle régulier,
  * sans service externe. Plusieurs instances peuvent tourner ensemble : la file verrouille chaque message
  * (FOR UPDATE SKIP LOCKED) et les purges sont sans effet quand il n'y a rien à retirer.
  *
@@ -11,9 +12,11 @@ import { VALIDITE_BROUILLON_JOURS } from '@/lib/domain/avis-incident';
 import { CONSERVATION, limiteConservation } from '@/lib/domain/conservation';
 import { cloreSemainesEchues } from './contributions';
 import { stockageDe, type OptionsStockage } from './depots';
+import { natureDe } from './erreurs';
 import { traiterFileCourriels, type OptionsFile } from './file-courriels';
 import { FENETRE_MAX_MS } from './limitation';
 import { actualiserPilotage } from './pilotage';
+import { traiterReceptionsDues } from './receptions';
 
 export const INTERVALLE_PAR_DEFAUT_S = 60;
 const INTERVALLE_MAX_S = 3600;
@@ -43,6 +46,7 @@ export interface BilanPurge {
   rappels: number;
   alertes: number;
   paiements: number;
+  receptions: number;
 }
 
 /**
@@ -51,7 +55,8 @@ export interface BilanPurge {
  * d'un profil dont la décision n'a pas été contestée dans le délai, entrées anciennes du journal de l'équipe, avis
  * d'incident (versions jamais envoyées après 7 jours, avis envoyés après 60 jours, avec leurs messages), tentatives
  * comptées par la limitation après une heure (lib/serveur/limitation.ts, FENETRE_MAX_MS), synthèses et rappels du poste de
- * pilotage après 90 jours, alertes après un an, événements de paiement après 90 jours.
+ * pilotage après 90 jours, alertes après un an, événements de paiement après 90 jours, messages des connecteurs après
+ * 30 jours, traités ou non.
  */
 export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<BilanPurge> {
   const maintenant = options?.maintenant ?? new Date();
@@ -77,6 +82,10 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
     const rappels = await d.rappelsEnvoyes.purgerAvant(limite(CONSERVATION.rappels.jours));
     const alertes = await d.alertesSuivi.purgerAvant(limite(CONSERVATION.alertes.jours));
     const paiements = await d.evenementsPaiement.purgerAvant(limite(CONSERVATION.paiements.jours));
+    const receptions = await d.receptions.supprimer({
+      // Une borne comprise : une milliseconde avant la limite, comme les autres purges.
+      recueLe: { max: new Date(limite(CONSERVATION.receptions.jours).getTime() - 1).toISOString() },
+    });
     return {
       sessions: 'faite',
       jetons,
@@ -92,6 +101,7 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
       rappels,
       alertes,
       paiements,
+      receptions,
     };
   });
 }
@@ -107,6 +117,8 @@ export async function tourDeTaches(options: OptionsTaches = {}): Promise<void> {
   const taches: readonly [nom: string, action: () => Promise<unknown>][] = [
     ['file des courriels', () => traiterFileCourriels(options)],
     ['purge', () => purgerDonneesExpirees(commun)],
+    // Avant la clôture des semaines : une correction en attente compte encore.
+    ['connecteurs', () => traiterReceptionsDues({ ...commun, journal })],
     ['challenges collectifs', () => cloreSemainesEchues(commun)],
     ['poste de pilotage', () => actualiserPilotage(commun)],
   ];
@@ -114,10 +126,7 @@ export async function tourDeTaches(options: OptionsTaches = {}): Promise<void> {
     try {
       await action();
     } catch (erreur) {
-      // Le message d'une erreur de base peut citer des valeurs : seuls son nom et son code sont journalisés.
-      const { name, code } = (erreur ?? {}) as { name?: unknown; code?: unknown };
-      const nature = `${typeof name === 'string' ? name : 'erreur'}${typeof code === 'string' ? ` ${code}` : ''}`;
-      journal.error(`[tâches] ${nom} : échec (${nature}) ; nouvel essai au prochain tour.`);
+      journal.error(`[tâches] ${nom} : échec (${natureDe(erreur)}) ; nouvel essai au prochain tour.`);
     }
   }
 }

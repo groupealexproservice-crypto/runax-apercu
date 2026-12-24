@@ -131,7 +131,8 @@ version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.t
   de modération en vigueur par sortie ou par commentaire (`decisions_moderation`, migration 0004 ; un profil peut en
   porter plusieurs depuis la migration 0007). La migration 0019 étend les signalements et les décisions aux clubs, aux
   challenges et aux événements ; la 0020 efface les bilans et les alertes de santé gardés sans accord ; la 0021 ajoute
-  les challenges collectifs et les champs d'une sortie dont ils ont besoin (heure, fuseau, activité, terrain, source). Les bornes
+  les challenges collectifs et les champs d'une sortie dont ils ont besoin (heure, fuseau, activité, terrain, source) ; la
+  0022 ajoute les services connectés, leurs messages et les activités écartées. Les bornes
   de conformité aussi : pays, âge minimal de 13 à 16 ans, fréquence cardiaque de 25 à 250 bpm, retrait après l'accord. `scripts/db-migrer.mjs` applique chaque migration une seule fois, dans une transaction,
   sous verrou consultatif, et refuse une migration modifiée après son application. Il ne sert qu'en local et dans
   l'intégration continue : aucune base hébergée n'existe.
@@ -165,7 +166,13 @@ version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.t
   `lib/serveur/contributions.ts`, `components/campagnes/`) : chaque sortie ajoutée, corrigée, masquée ou supprimée rejuge
   les sorties de sa personne et recalcule le total dans la même transaction. Les pages ne lisent que des sommes, publiées
   à partir de cinq participants. Leurs tables ont une description unique (`lib/serveur/depots/decrites.ts`). Référence :
-  `docs/challenges.md`.
+  `docs/challenges.md`. Une API de lecture (`app/api/challenges/`, `lib/serveur/api-challenges.ts`) dit la même chose que
+  les pages publiques, et sa participation à la personne connectée : `docs/api.md`.
+- **Services connectés** (`lib/domain/connecteurs.ts`, `lib/serveur/connexions.ts`, `lib/serveur/receptions.ts`,
+  `app/api/integrations/[fournisseur]/webhook/`) : un message signé est gardé une fois, puis appliqué dans une transaction
+  sous le verrou du compte ; un échec se reprend après 1, 5, 15 et 60 minutes, puis attend l'équipe
+  (`/administration/receptions`). L'instant du changement chez le service décide, jamais l'ordre d'arrivée ; ce que la
+  personne a corrigé ou supprimé l'emporte. Un seul connecteur, d'essai, fermé en production : `docs/connecteurs.md`.
 - **Suivi, alertes et messages** (`lib/serveur/suivi.ts`, `lib/serveur/pilotage.ts`, `lib/serveur/recuperation.ts`) : un
   bilan et une alerte de santé demandent l'accord « recuperation » à la version actuelle de son texte, vérifié dans la
   transaction qui écrit. Le coach ne lit que la durée du sommeil (`bilansPourCoach`). Un fil n'existe qu'une fois le
@@ -369,6 +376,10 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 | `campagnes.ts`                | Challenges collectifs : saisie, semaines, règlement versionné et ses phrases, contrôle à publier   |
 | `contributions.ts`            | Une sortie compte-t-elle, pour combien, dans quelle semaine, sinon pourquoi                        |
 | `doublons.ts`                 | Deux sources, une même sortie                                                                      |
+| `comptage.ts`                 | Ce qui compte dans les kilomètres, les records et la charge : une règle pour tout le site          |
+| `activite-source.ts`          | Activité, terrain et heure de départ d'un fichier ou d'un service, dans les mots du journal        |
+| `connecteurs.ts`              | Message d'un service connecté : lecture, bornes, sortie du journal, ouverture du connecteur        |
+| `essais.ts`                   | Délais entre deux essais, pour les courriels et les messages reçus                                 |
 | `fuseaux.ts`                  | Jour d'un instant dans un fuseau, début d'un jour en UTC                                           |
 | `recuperation.ts`             | Bilan du jour, durée moyenne du sommeil, signaux tirés des bilans                                  |
 | `pilotage.ts`                 | Alertes de suivi, lesquelles touchent la santé, synthèse de la semaine, rappels                    |

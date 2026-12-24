@@ -37,6 +37,22 @@ const ENTORSES: Record<string, { nom: NomDecrit; champs: Ligne }> = {
     nom: 'campagneAdmissibilites',
     champs: { admissible: true, raison: 'distance' },
   },
+  connexions_retrait_check: { nom: 'connexions', champs: { statut: 'retiree', retireeLe: null } },
+  receptions_etat_check: { nom: 'receptions', champs: { prochainEssaiLe: null } },
+  receptions_contenu_check: {
+    nom: 'receptions',
+    champs: { statut: 'appliquee', raison: null, prochainEssaiLe: null, traiteeLe: '2026-03-02T09:00:00.000Z' },
+  },
+  receptions_motif_check: {
+    nom: 'receptions',
+    champs: {
+      statut: 'ignoree',
+      raison: null,
+      contenu: null,
+      prochainEssaiLe: null,
+      traiteeLe: '2026-03-02T09:00:00.000Z',
+    },
+  },
 };
 
 export function suiteTablesDecrites(fabrique: FabriqueStockage): void {
@@ -184,11 +200,14 @@ export function suiteTablesDecrites(fabrique: FabriqueStockage): void {
   it('compte la longueur d’un texte en caractères, émojis compris, avec la même limite', async () => {
     for (const nom of NOMS_DECRITS) {
       const description = TABLES_DECRITES[nom] as unknown as DescriptionTable<Ligne>;
-      const cle = cleDe(description, lignesDe(donnees, nom)[0] as Ligne);
+      let cle = cleDe(description, lignesDe(donnees, nom)[0] as Ligne);
       for (const [champ, max] of Object.entries(description.longueurs ?? {})) {
         const texte = (n: number) => '🏃'.repeat(n);
         const contrainte = `${description.table}_${colonneDe(champ)}_check`;
-        await ecrire((d) => depot(d, nom).modifier(cle, { [champ]: texte(max as number) }));
+        const plein = texte(max as number);
+        expect(await ecrire((d) => depot(d, nom).modifier(cle, { [champ]: plein }))).toBe(1);
+        // Un champ de la clé a changé avec elle.
+        if (champ in cle) cle = { ...cle, [champ]: plein };
         const refus = await refusDe(
           ecrire((d) => depot(d, nom).modifier(cle, { [champ]: texte((max as number) + 1) })),
         );

@@ -28,7 +28,9 @@ export type ActionAudit =
   | 'campagne.publier'
   | 'campagne.regler'
   | 'campagne.archiver'
-  | 'campagne.clore';
+  | 'campagne.clore'
+  | 'reception.relancer'
+  | 'reception.abandonner';
 
 export type TypeCibleAudit =
   | 'sortie'
@@ -42,7 +44,8 @@ export type TypeCibleAudit =
   | 'challenge'
   | 'evenement'
   | 'fil'
-  | 'campagne';
+  | 'campagne'
+  | 'reception';
 
 export type RoleActeur = 'administrateur' | 'membre';
 
@@ -80,6 +83,8 @@ const LIBELLES_ACTION: Record<ActionAudit, string> = {
   'campagne.regler': 'Règlement d’un challenge collectif modifié',
   'campagne.archiver': 'Challenge collectif archivé',
   'campagne.clore': 'Semaine d’un challenge collectif close',
+  'reception.relancer': 'Message d’un connecteur relancé',
+  'reception.abandonner': 'Message d’un connecteur abandonné',
 };
 
 const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
@@ -95,6 +100,7 @@ const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
   evenement: 'un événement',
   fil: 'un fil athlète et coach',
   campagne: 'un challenge collectif',
+  reception: 'un message d’un connecteur',
 };
 
 export function libelleAction(action: ActionAudit): string {

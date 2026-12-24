@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { clesPaiementManquantes, paiementPret, statutDepuisStripe } from '@/lib/domain/paiement';
 import { verifierDemarrage } from '@/lib/serveur/demarrage';
-import { signatureStripeValide } from '@/lib/serveur/signature-stripe';
+import { signatureValide } from '@/lib/serveur/signature';
 
 const SECRET = 'whsec_fictif';
 
@@ -51,11 +51,11 @@ describe('signature Stripe', () => {
   const temps = 1_700_000_000;
 
   it('accepte la signature du corps brut et refuse une autre', () => {
-    expect(signatureStripeValide(SECRET, entete(corps, temps), corps, temps * 1000)).toBe(true);
-    expect(signatureStripeValide(SECRET, entete(corps, temps), corps + ' ', temps * 1000)).toBe(false);
-    expect(signatureStripeValide('autre', entete(corps, temps), corps, temps * 1000)).toBe(false);
-    expect(signatureStripeValide(SECRET, entete(corps, temps - 10_000), corps, temps * 1000)).toBe(false);
-    expect(signatureStripeValide(SECRET, 'v1=abc', corps, temps * 1000)).toBe(false);
+    expect(signatureValide(SECRET, entete(corps, temps), corps, temps * 1000)).toBe(true);
+    expect(signatureValide(SECRET, entete(corps, temps), corps + ' ', temps * 1000)).toBe(false);
+    expect(signatureValide('autre', entete(corps, temps), corps, temps * 1000)).toBe(false);
+    expect(signatureValide(SECRET, entete(corps, temps - 10_000), corps, temps * 1000)).toBe(false);
+    expect(signatureValide(SECRET, 'v1=abc', corps, temps * 1000)).toBe(false);
   });
 });
 
