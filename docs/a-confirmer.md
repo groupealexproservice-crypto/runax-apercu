@@ -9,12 +9,14 @@ ce nom sur la branche de travail ; le coaching coûte 35 $ CA par mois, avant ta
 (`docs/decisions.md`, « Réunion des deux versions »). Restent à choisir le nom de domaine et l'adresse des courriels
 (`docs/mise-en-ligne.md`, point 1.1).
 
-**Encore ouvert pour Alexandre (mis à jour le 23 décembre 2026)** :
+**Encore ouvert pour Alexandre (mis à jour le 24 décembre 2026)** :
 
 - [ ] Logo BENEX ATHLETIC (fichier vectoriel) : à fournir.
 - [ ] Thème de départ : sombre aujourd'hui (`lib/theme.ts`), chaque personne peut basculer ; garder sombre ou passer en
       clair.
-- [ ] Palmarès à valider, pour publier la page Athlète et coach en anglais.
+- [ ] Palmarès à valider, pour publier la page Athlète et coach en anglais. Les 12 titres de champion de Tunisie sont
+      confirmés ; reste la formule des championnats de France (« Coach et palmarès » ci-dessous).
+- [ ] Événements et clubs créés par des membres : ouverts aux mineurs ou non (« Comptes et communauté » ci-dessous).
 - [ ] Taxes : garder le calcul du site (Québec seulement) ou les demander à Stripe Checkout pour toutes les provinces.
 - [ ] Délai maximal sur les appels à Stripe : à fixer avant d'activer le paiement.
 - [ ] Durée de conservation des messages et programmes d'un suivi de coaching terminé.
@@ -31,7 +33,8 @@ ce nom sur la branche de travail ; le coaching coûte 35 $ CA par mois, avant ta
 ## Coach et palmarès
 
 - Le palmarès publié sur le site (`lib/contenu/runax.ts`, page « Athlète et coach ») est : 5 fois champion de France ; 12 fois champion de Tunisie ; deux participations aux championnats du monde, dont une finale ; finaliste aux championnats d'Afrique ; meilleure performance 8:33.23 au 3 000 m steeple (Montbéliard, 1er juin 2016). **À valider par le coach.**
-- Deux versions du brief ne donnent pas les mêmes chiffres. La section 2.2 du prompt final donne 12 titres de champion de Tunisie, comme le site. Une autre version du brief donne 20 titres de champion de Tunisie et un titre de champion de la Méditerranée, que le site ne reprend pas. Le coach doit confirmer le nombre de titres et dire si le titre de champion de la Méditerranée est établi.
+- **Répondu par Alexandre en décembre 2026** : 12 titres de champion de Tunisie, et non 20 comme dans une version du brief. Le titre de champion de la Méditerranée, cité par la même version, n'est pas repris : runax.ca dit maintenant « médaille d'argent aux Méditerranéens espoirs ».
+- **Reste à choisir, pour dire la même chose partout** : ce site écrit « 5 fois champion de France » ; runax.ca écrit, depuis décembre 2026, « 5× vainqueur aux championnats de France ».
 - Le titre affiché est « athlète et coach ». Le mot « fondateur » ne doit pas apparaître.
 - **Plan d'exemple** (`lib/domain/plan.ts`) : deux séances dures (séance clé, sortie longue) ne se suivent jamais dans
   une même semaine, mais le passage d'une semaine à l'autre n'est pas regardé. Avec une sortie longue le dimanche, la

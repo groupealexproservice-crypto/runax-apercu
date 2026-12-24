@@ -307,8 +307,8 @@ décider » ou « à construire », et chaque point de droit porte une « Note p
 - Écrans étroits et texte agrandi dans le navigateur (WCAG 2.2, critère 1.4.10, que axe ne vérifie pas) : la même
   fonction refuse tout texte, champ ou bouton coupé, jusqu'à 320 px de large, soit un écran d'ordinateur agrandi à
   400 %.
-- Lighthouse, joué en local sur quatorze pages publiques le 22 décembre 2026 : accessibilité 100
-  (`docs/feuille-de-route.md`, « Techniques »).
+- Lighthouse, joué en local sur vingt pages publiques le 24 décembre 2026 : accessibilité 100
+  (`docs/mise-en-ligne.md`, point 5.6).
 - Une cible tactile trop petite (lien dans un petit texte, 17 px de haut) a été relevée puis corrigée.
 - Ces mesures sont **automatiques seulement**. Un test manuel au clavier et avec lecteur d'écran reste à faire, ainsi qu'un test sur téléphone réel pour les cibles tactiles.
 

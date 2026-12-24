@@ -1,6 +1,6 @@
 # Mise en ligne : liste de contrôle
 
-_Mise à jour : 23 décembre 2026. D'après ce dépôt, rien de cette liste n'est encore fait. Chaque étape qui achète un
+_Mise à jour : 24 décembre 2026. D'après ce dépôt, rien de cette liste n'est encore fait. Chaque étape qui achète un
 service, crée un compte chez un fournisseur, touche au DNS, migre des données réelles, met en production ou fusionne
 dans `main` demande l'accord écrit de RUNAX : elle est marquée **(accord écrit)**._
 
@@ -180,10 +180,14 @@ identifiables (pseudo en `test-`), créés avec l'accord écrit puisque le site 
    qui répond : le compte des tentatives est partagé dans la base (PostgreSQL seulement).
 5. **En-têtes de sécurité** : la politique de sécurité du contenu, avec son nonce, et les autres en-têtes de
    `next.config.ts` et `proxy.ts` doivent arriver jusqu'au navigateur, sans être retirés par l'hébergeur.
-6. **Lighthouse** sur les pages publiques, bureau et mobile. Mesure locale du 22 décembre 2026 sur le build de
-   production, quatorze pages : performance de 100 sur ordinateur et de 95 à 99 sur téléphone simulé, accessibilité et
-   bonnes pratiques à 100 (`docs/feuille-de-route.md`). Le score SEO ne sera significatif qu'une fois l'indexation
-   ouverte.
+6. **Lighthouse** sur les pages publiques, bureau et mobile. Mesure locale du 24 décembre 2026 (Lighthouse 13.8, build de
+   production du commit `8ad2aca`, une page à la fois) sur vingt pages : performance de 100 sur ordinateur et de 98 à 100
+   sur téléphone simulé ; accessibilité et bonnes pratiques à 100 partout ; plus grand élément affiché en 0,8 à 0,9 s sur
+   téléphone et 0,2 à 0,3 s sur ordinateur ; aucun décalage de mise en page. Le score SEO (66, et 63 pour la connexion)
+   ne sera significatif qu'une fois l'indexation ouverte : c'est le seul audit en échec, et il est voulu. Pages
+   mesurées : accueil, espaces, espace athlète, académie, un cours, méthodes du monde, vidéos, entraînement, plans,
+   outils, allure, santé, un article de prévention, communauté, sortie de Montréal, athlète et coach, abonnement,
+   contact, connexion et confidentialité.
 7. **Vérifications manuelles** : clavier, lecteur d'écran et vrais téléphones Android et iPhone, installation de
    l'application, page hors ligne, import d'un fichier GPS sur le téléphone (`docs/liste-controle-manuelle.md`) ; suivi
    en direct d'une sortie, dehors, sur un parcours dont la distance est connue, avec une pause, puis avec l'écran
@@ -246,4 +250,3 @@ Aucun de ces points n'empêche d'ouvrir un aperçu non indexé ; chacun doit êt
 | Secret du second facteur gardé tel quel dans la base : le chiffrer avec une clé gardée hors de la base (`lib/serveur/second-facteur.ts`)                      | l'ouverture des comptes                             |
 | Appels à Stripe sans délai maximal (`lib/serveur/stripe-http.ts`) ; taxes calculées par le site pour le Québec seulement, à confier ou non à Stripe Checkout  | l'activation du paiement                            |
 | Durée de conservation des messages et programmes d'un suivi terminé                                                                                           | la décision du point 1.5                            |
-| Mesure Lighthouse de la version réunie (le navigateur n'a pas pu être installé le 23 décembre)                                                                | l'ouverture, puis sur l'hébergement (point 5.6)     |
