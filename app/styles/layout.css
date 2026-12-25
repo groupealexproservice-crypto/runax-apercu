@@ -510,6 +510,19 @@ body:has(input:focus, select:focus, textarea:focus) .assistant-fab {
   padding: 20px;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
 }
+/* Bandeau ouvert : l'élément atteint au clavier reste au-dessus de lui, et le bas de la page se lit jusqu'au bout. */
+html:has(.cookie:not([hidden])) {
+  scroll-padding-bottom: min(324px, 55vh);
+}
+body:has(.cookie:not([hidden])) {
+  padding-bottom: 324px;
+}
+/* Sur un écran étroit, le bandeau recouvrirait le bouton de l'assistant : il attend que le bandeau soit refermé. */
+@media (max-width: 700px) {
+  body:has(.cookie:not([hidden])) .assistant-fab {
+    display: none;
+  }
+}
 .cookie h2 {
   font-size: 1.5rem;
   margin-bottom: 8px;

@@ -154,7 +154,9 @@ html[data-theme='clair'] {
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Ce que l'écran garde fixé ne recouvre pas l'élément qu'on atteint : l'en-tête en haut, l'assistant en bas. */
   scroll-padding-top: calc(var(--header-h) + 16px);
+  scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom));
   background: var(--graphite-0);
 }
 html,
