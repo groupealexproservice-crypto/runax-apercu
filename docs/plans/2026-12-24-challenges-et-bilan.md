@@ -67,8 +67,8 @@ Nommé « récap » : « bilan » est déjà le bilan de récupération, une don
 ## Étape 6 : qualité et livraison
 
 - [x] Indicateurs avec définitions (`/administration/indicateurs`), « non mesuré » quand rien ne le mesure.
-- [ ] Textes juridiques, export, conservation, sauvegarde, retour arrière, sécurité, accessibilité, mesures de vitesse, captures.
-- [ ] Liste de contrôle démontrée : chaque critère d'acceptation avec le test qui le prouve.
+- [x] Textes juridiques, export, conservation, sauvegarde, retour arrière, sécurité, accessibilité, mesures de vitesse, captures.
+- [x] Liste de contrôle démontrée : chaque critère d'acceptation avec le test qui le prouve (`docs/challenges-verification.md`), et la page de livraison (`docs/livraison-challenges.md`).
 
 ## Ensuite : Performance Lab
 

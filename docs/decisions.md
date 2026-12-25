@@ -955,7 +955,7 @@ limitation des tentatives était gardée dans la mémoire de chaque processus. A
 
 Publier l'anglais au lancement est une décision de RUNAX (D7, `docs/directive-internationale.md` : « Décider selon le
 marché visé »). Ce lot construit le mécanisme et traduit la mise en page commune (en-tête, pied de page, bandeau de
-témoins, Alex, avis de politique, page introuvable) et l'accueil. L'anglais reste éteint par défaut : rien n'est servi
+témoins, assistant, avis de politique, page introuvable) et l'accueil. L'anglais reste éteint par défaut : rien n'est servi
 en anglais tant que RUNAX ne l'a pas décidé et que les textes n'ont pas été relus.
 
 ### L'anglais ne s'allume que par la configuration
@@ -1278,7 +1278,7 @@ servi ; les textes français ne changent pas, sauf l'espace avant « % » (plus 
   l'anglais est servi, et le sitemap ne le donne dans aucune langue. Le plan du site, les questions fréquentes et
   l'abonnement y figurent dans les deux langues, liés par `hreflang`, une fois l'indexation ouverte.
 
-### Recherche d'Alex
+### Recherche de l'assistant
 
 - **Choix** : la recherche de pages lit les titres des deux langues et les mots-clés ; elle affiche le titre et
   l'adresse dans la langue de la page. Elle reste une recherche de pages, sans intelligence artificielle ni conseil.
@@ -1438,7 +1438,7 @@ offrir de lien, en ont maintenant un, dans les deux langues (plus bas).
 
 - **Choix** : les tests qui prenaient la rubrique Apprendre comme exemple de page restée en français (aiguillage des
   adresses, page introuvable sous `/en/…`, lien signalé « FR » depuis l'accueil anglais) prennent maintenant la rubrique
-  Santé (`/sante`, `/en/sante`). Sur une page anglaise, la recherche d'Alex mène, pour « massage », à la fiche française
+  Santé (`/sante`, `/en/sante`). Sur une page anglaise, la recherche de l'assistant mène, pour « massage », à la fiche française
   « Recovery and self-massage », signalée, et pour « fractionné », à la fiche anglaise « Track intervals », sans la
   marque.
 
@@ -1494,7 +1494,7 @@ Montréal et la page Athlète et coach.
 
 ### Liens vers la rubrique depuis les pages anglaises
 
-- Le lien « Health » de l'en-tête, la carte « Runner health » de l'accueil anglais, les résultats d'Alex et le lien
+- Le lien « Health » de l'en-tête, la carte « Runner health » de l'accueil anglais, les résultats de l'assistant et le lien
   « Read the written guide » des cartes de la vidéothèque mènent maintenant aux pages anglaises, sans la marque « FR ».
   Chaque fiche vers laquelle renvoie la vidéothèque existe désormais en anglais ; un test le vérifie.
 
@@ -1502,7 +1502,7 @@ Montréal et la page Athlète et coach.
 
 - **Choix** : les tests qui prenaient la rubrique Santé comme exemple de page restée en français (aiguillage des
   adresses, page introuvable sous `/en/…`, lien signalé « FR » depuis l'en-tête et l'accueil anglais, plan du site)
-  prennent maintenant la rubrique Communauté (`/communaute`, `/en/communaute`). La recherche d'Alex « free group » mène
+  prennent maintenant la rubrique Communauté (`/communaute`, `/en/communaute`). La recherche de l'assistant « free group » mène
   à la page française « Free group run in Montréal », signalée. La page Athlète et coach reste l'autre exemple (palmarès
   à valider).
 
@@ -1585,7 +1585,7 @@ page Athlète et coach. Restent aussi en français, hors de la carte du site : l
 
 - **Choix** : les tests qui prenaient la rubrique Communauté comme exemple de page restée en français prennent
   maintenant la page Athlète et coach : `/en/athlete-et-coach` répond 404 avec un lien vers la version française, et le
-  lien du pied de page anglais est signalé « FR ». Pour Alex, la recherche « garmin » mène à la page française « Import
+  lien du pied de page anglais est signalé « FR ». Pour l'assistant, la recherche « garmin » mène à la page française « Import
   a run (GPX, TCX, FIT) », signalée ; la recherche « free group » mène maintenant à la page anglaise de la sortie de
   Montréal.
 
@@ -1671,7 +1671,7 @@ membre.
 ### Exemple de page restée en français, dans les tests
 
 - **Choix** : les tests qui prenaient l'import d'une sortie comme exemple de lien signalé « FR » prennent maintenant le
-  générateur de plan : pour Alex, la recherche « questionnaire » mène à la page française « Create a plan (sample) »,
+  générateur de plan : pour l'assistant, la recherche « questionnaire » mène à la page française « Create a plan (sample) »,
   signalée ; la recherche « garmin » mène maintenant à la page anglaise de l'import. Le plan du site anglais et la page
   des outils lient l'import anglais, sans marque.
 
@@ -1747,7 +1747,7 @@ membre.
 ### Exemple de page restée en français, dans les tests
 
 - **Choix** : les tests qui prenaient le générateur comme exemple de lien signalé « FR » prennent maintenant la page
-  Athlète et coach : pour Alex, la recherche « palmarès » mène à la page française « Athlete and coach », signalée ; la
+  Athlète et coach : pour l'assistant, la recherche « palmarès » mène à la page française « Athlete and coach », signalée ; la
   recherche « questionnaire » mène maintenant à la page anglaise du générateur. Le plan du site anglais et la rubrique
   S'entraîner lient le générateur anglais, sans marque. Dans `/sitemap.xml`, une fois l'indexation ouverte, le
   générateur figure dans les deux langues, liées entre elles.
@@ -3330,3 +3330,48 @@ Référence du module : `docs/challenges.md`. Cette partie dit comment il est co
 - **Choix** : la requête écarte ses sorties ; aucun calcul ne les voit.
 - **Raison** : sa politique du 1er juin 2026 interdit toute statistique, même anonyme, et tout mélange avec d'autres données
   (`docs/connecteurs.md`).
+
+## Notifications d'un challenge (25 décembre 2026)
+
+### Le rappel d'une semaine est décoché au départ
+
+- **Choix** : le départ et la semaine validée arrivent dans Mon espace par défaut ; le rappel, qui invite à courir, attend
+  que la personne le demande. Il part les deux derniers jours, entre 9 h et 21 h à l'heure du challenge.
+- **Raison** : un challenge ne passe ni avant le repos, ni avant le plan du coach. Un rappel non demandé pousserait à courir
+  une personne fatiguée ou blessée.
+
+### Une semaine manquée se tait
+
+- **Choix** : la clôture prévient les personnes qui ont validé, et elles seules. La page du challenge montre le reste.
+- **Raison** : un reproche hebdomadaire ferait partir les gens qui ont besoin de souffler.
+
+### Un nouveau règlement est toujours dit
+
+- **Choix** : aucun réglage ne le coupe, comme un changement de rôle dans un club.
+- **Raison** : il change ce à quoi la personne a dit oui.
+
+## Vérification et livraison des challenges (25 décembre 2026)
+
+### Les gardes se relisent à chaque essai
+
+- **Choix** : un test lit le code. Il refuse un geste, une page ou une adresse d'API qui n'aurait pas sa garde, et toute
+  valeur nouvelle dans une ligne du journal du serveur (`tests/unit/gardes.test.ts`).
+- **Raison** : une relecture vaut pour un jour. Un oubli arrive plus tard, dans un geste ajouté vite.
+
+### Clavier et mouvement réduit, sur chaque écran des parcours
+
+- **Choix** : le contrôle d'accessibilité vérifie aussi que rien ne bouge quand la personne demande moins de mouvement. Les
+  parcours des challenges, des clubs et du récap font un geste entier au clavier, avec un contour visible à chaque arrêt.
+- **Raison** : axe ne voit ni l'un ni l'autre.
+
+### Un retour en arrière passe par la copie d'avant
+
+- **Choix** : aucune migration ne se défait. La procédure restaure la copie faite juste avant ; elle a été répétée entre
+  l'ancienne version et celle-ci (`docs/sauvegardes.md`).
+- **Raison** : une migration inverse effacerait des données sans le dire. Une copie se vérifie, table par table.
+
+## L'aide automatique s'appelle « Assistant » (25 décembre 2026)
+
+- **Choix** (demande d'Alexandre) : le bouton, le panneau et leurs textes disent « Assistant », sans prénom. Le réglage
+  `RUNAX_ASSISTANT` remplace l'ancien ; il reste éteint. Un membre ne peut pas prendre « assistant » comme pseudo.
+- **Raison** : l'ancien nom était le diminutif de celui du coach. Une personne pouvait croire que le coach lui répondait.

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { autreTheme, type Theme } from '../../lib/theme';
 
 /** Écart minimal, en pixels, entre deux blocs posés l'un sous l'autre. */
@@ -22,7 +22,8 @@ export async function refuserTemoins(page: Page, bouton = 'Tout refuser'): Promi
  * Accessibilité et lisibilité de l'écran affiché, à vérifier dans chacun de ses états : aucune violation WCAG 2.2 AA ni
  * des bonnes pratiques d'axe (titres sans niveau sauté, zones de la page nommées une seule fois…), un contraste
  * suffisant dans le thème sombre comme dans le clair, aucun bloc collé au précédent, aucune valeur décalée de son
- * libellé, aucun texte ni bouton coupé, aucun texte écrit sur un autre, même sur un écran de 320 px.
+ * libellé, aucun texte ni bouton coupé, aucun texte écrit sur un autre, même sur un écran de 320 px, et rien qui bouge
+ * quand l'appareil demande moins d'animations.
  */
 export async function verifierAccessibilite(page: Page): Promise<void> {
   // Après une navigation côté client (action de formulaire), on attend le titre de la page avant l'analyse.
@@ -36,6 +37,65 @@ export async function verifierAccessibilite(page: Page): Promise<void> {
   expect(await contrastesDansLAutreTheme(page)).toEqual([]);
   expect(await defautsEspacement(page)).toEqual([]);
   expect(await defautsDeLecture(page)).toEqual([]);
+  expect(await defautsDeMouvement(page)).toEqual([]);
+}
+
+/**
+ * Va jusqu'à un élément avec la seule touche Tab, comme une personne qui n'a pas de souris. À chaque arrêt, l'élément se
+ * voit, son cadre aussi, et ni l'en-tête ni la barre du bas ne le recouvrent (WCAG 2.2, 2.4.7 et 2.4.11).
+ */
+export async function allerAuClavier(page: Page, cible: Locator): Promise<void> {
+  for (let arret = 1; arret <= 120; arret++) {
+    await page.keyboard.press('Tab');
+    expect(await defautDeLArret(page), `arrêt ${arret}`).toBe('');
+    if (await cible.evaluate((element) => element === document.activeElement)) return;
+  }
+  throw new Error('Cent vingt touches Tab sans arriver à l’élément attendu.');
+}
+
+function defautDeLArret(page: Page): Promise<string> {
+  return page.evaluate(async () => {
+    const image = () => new Promise((suite) => requestAnimationFrame(suite));
+    // Le défilement qui amène l'élément à l'écran peut être animé : on attend qu'il s'arrête.
+    for (let place = Number.NaN; place !== scrollY; await image(), await image()) place = scrollY;
+    const element = document.activeElement;
+    if (!(element instanceof HTMLElement) || element === document.body) return 'le clavier a quitté la page';
+    const texte = element.getAttribute('aria-label') ?? element.innerText;
+    const nom = `${element.tagName.toLowerCase()} « ${texte.trim().slice(0, 40)} »`;
+    const { outlineStyle, outlineWidth } = getComputedStyle(element);
+    if (outlineStyle === 'none' || parseFloat(outlineWidth) < 2) return `${nom} : aucun cadre`;
+    const { left, top, width, height } = element.getBoundingClientRect();
+    const seVoit = [0.5, 0.1, 0.9].some((x) =>
+      [0.5, 0.1, 0.9].some((y) => {
+        const dessus = document.elementFromPoint(left + width * x, top + height * y);
+        return dessus !== null && (element.contains(dessus) || dessus.contains(element));
+      }),
+    );
+    return seVoit ? '' : `${nom} : caché ou recouvert`;
+  });
+}
+
+/** Avec le réglage « moins d'animations » de l'appareil : aucune animation, transition ni défilement animé. */
+async function defautsDeMouvement(page: Page): Promise<string[]> {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const defauts = await page.evaluate(() => {
+    const UNE_MILLISECONDE = 0.001;
+    const dure = (valeur: string) => valeur.split(',').some((duree) => parseFloat(duree) > UNE_MILLISECONDE);
+    const trouves = new Set<string>();
+    for (const element of document.querySelectorAll('*')) {
+      for (const partie of ['', '::before', '::after']) {
+        const style = getComputedStyle(element, partie || null);
+        const anime = style.animationName !== 'none' && dure(style.animationDuration);
+        if (anime || dure(style.transitionDuration)) {
+          trouves.add(`${element.tagName.toLowerCase()}.${element.getAttribute('class') ?? ''}${partie}`);
+        }
+      }
+    }
+    if (getComputedStyle(document.documentElement).scrollBehavior !== 'auto') trouves.add('défilement animé');
+    return [...trouves];
+  });
+  await page.emulateMedia({ reducedMotion: null });
+  return defauts.map((defaut) => `bouge encore : ${defaut}`);
 }
 
 function lireViolations(violations: { id: string; nodes: { target: unknown[] }[] }[]): string[] {
@@ -166,7 +226,7 @@ function lireContenusCoupes(page: Page, largeur: number): Promise<string[]> {
 
 /**
  * Textes écrits l'un sur l'autre : un nom plus large que sa colonne déborde sur son voisin sans être coupé. Un bloc fixe
- * (en-tête, onglets du bas, Alex) passe au-dessus de la page qui défile : seuls les textes d'une même couche se
+ * (en-tête, onglets du bas, assistant) passe au-dessus de la page qui défile : seuls les textes d'une même couche se
  * comparent. Deux lignes serrées d'un titre peuvent se toucher : il faut plus de la moitié de la hauteur d'une ligne.
  */
 function lireChevauchements(page: Page, largeur: number): Promise<string[]> {

@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { dateDuJour, ajouterJoursIso } from '../../lib/domain/validation';
-import { verifierAccessibilite } from './controles';
+import { allerAuClavier, verifierAccessibilite } from './controles';
 import { ouvrirMembre } from './membres';
 import { PORT_LANGUES_E2E } from './serveurs';
 
@@ -67,8 +67,14 @@ test('le récap suit le journal, se lit page par page, et son image se garde san
     };
     const depart = await bordDroit();
     for (const titre of ['Vos jours', 'Semaine par semaine', /^À côté de/, 'Votre image']) {
-      if (titre !== 'Vos jours') expect(await bordDroit()).toBe(depart);
-      await suivant.click();
+      // La première fois sans souris.
+      if (titre === 'Vos jours') {
+        await allerAuClavier(page, suivant);
+        await page.keyboard.press('Enter');
+      } else {
+        expect(await bordDroit()).toBe(depart);
+        await suivant.click();
+      }
       await expect(page.getByRole('heading', { level: 2, name: titre })).toBeVisible();
       const cadre = await page.locator('.recap__page').boundingBox();
       expect(cadre && cadre.x + cadre.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);

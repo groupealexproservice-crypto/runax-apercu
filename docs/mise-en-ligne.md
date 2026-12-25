@@ -101,6 +101,9 @@ entreprises).
 | 3.5 Stockage externe des copies  | À Montréal, garde de 30 jours qui empêche la suppression avant terme, écriture réservée à la tâche de sauvegarde                                                                                                 | `docs/sauvegardes.md`                        |
 | 3.6 Coffre pour la clé           | Deux personnes ont accès à la clé des sauvegardes, hors de l'hébergeur                                                                                                                                           | `docs/sauvegardes.md`                        |
 
+Coût estimé avec les tarifs publics : 41 $ CA par mois pour ouvrir, 186 $ CA avec un serveur de secours
+(`docs/cout-hebergement.md`).
+
 Ne pas acheter pour l'ouverture : Supabase (non utilisé), Stripe (paiements non activés), un fournisseur de vidéo
 (aucune vidéo publiée), les accès aux montres connectées, une application dans un magasin d'applications.
 
@@ -112,7 +115,8 @@ Ne pas acheter pour l'ouverture : Supabase (non utilisé), Stripe (paiements non
    section 6). Vérifier d'abord, chez chaque hébergeur relié au dépôt, que `main` n'est pas déployée automatiquement :
    la fusion vaudrait mise en production.
 2. Ne déployer qu'un commit de `main` dont la CI est verte, et noter son empreinte : c'est elle qui permet de revenir en
-   arrière.
+   arrière. Si la nouvelle version change le schéma, le retour demande aussi la copie d'avant la migration
+   (`docs/sauvegardes.md`, « Revenir à la version précédente »).
 
 ### 4.1 DNS (accord écrit)
 
@@ -129,17 +133,17 @@ Ne pas acheter pour l'ouverture : Supabase (non utilisé), Stripe (paiements non
 Toutes les valeurs se saisissent dans le tableau de bord de l'hébergeur, jamais dans le dépôt. Liste complète et
 commentaires : `.env.example`.
 
-| Groupe                     | Variables et valeurs                                                                                                                                                                                                                                                               |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Environnement et domaine   | `RUNAX_ENVIRONNEMENT=production` ; `NEXT_PUBLIC_SITE_URL=https://www.<domaine>` ; `RUNAX_DOMAINE_PRINCIPAL` seulement si le site n'est ni sur le domaine principal ni sur `www` ; `NEXT_PUBLIC_INDEXABLE=false`                                                                    |
-| Stockage                   | `RUNAX_STOCKAGE=postgres` ; `RUNAX_DATABASE_URL` avec `sslmode=verify-full`                                                                                                                                                                                                        |
-| Courriels                  | `RUNAX_COURRIEL_MODE=smtp` ; `RUNAX_COURRIEL_EXPEDITEUR` sur le sous-domaine d'envoi ; `RUNAX_SMTP_HOTE=email-smtp.ca-central-1.amazonaws.com` ; `RUNAX_SMTP_UTILISATEUR` ; `RUNAX_SMTP_MOT_DE_PASSE` ; `RUNAX_COURRIEL_DOMAINES_AUTORISES` vide                                   |
-| Équipe et contacts         | `RUNAX_ADMIN_EMAILS` ; `PRIVACY_OFFICER_NAME` ; `PRIVACY_OFFICER_EMAIL` ; `CONTACT_EMAIL`                                                                                                                                                                                          |
-| Âge minimal                | `RUNAX_AGE_MINIMUM_PAR_PAYS` et `RUNAX_AGE_MINIMUM_AUTRES` vides (table du dépôt) ou réglés selon l'avis du juriste                                                                                                                                                                |
-| Langues                    | `RUNAX_LANGUES` vide (français seulement) tant que l'anglais n'est pas décidé et relu (points 1.8 et 2.5) ; `fr,en` pour le servir                                                                                                                                                 |
-| Sauvegardes                | `RUNAX_SAUVEGARDE_DOSSIER` (hors du répertoire de l'application) ; `RUNAX_SAUVEGARDE_CLE` ; `RUNAX_SAUVEGARDE_ALERTE_COURRIEL` ; `RUNAX_SAUVEGARDE_PG_BIN` si `pg_dump` n'est pas de la version du serveur                                                                         |
-| Tâches planifiées          | `RUNAX_TACHES_INTERVALLE_S` vide (60 s) ; au moins une instance doit les garder actives                                                                                                                                                                                            |
-| Laissés à `false` ou vides | `ALEX_ENABLED`, `STRIPE_PAYMENTS_ENABLED`, `GPS_FEATURE_ENABLED` (sans effet aujourd'hui), `RUNAX_PWA_DESACTIVEE`, `RUNAX_CONCOURS_REELS` (point 1.9) ; clés Supabase, Stripe et vidéo ; `RUNAX_CONNECTEUR_ESSAI_SECRET` (rempli, il empêche le serveur de démarrer en production) |
+| Groupe                     | Variables et valeurs                                                                                                                                                                                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Environnement et domaine   | `RUNAX_ENVIRONNEMENT=production` ; `NEXT_PUBLIC_SITE_URL=https://www.<domaine>` ; `RUNAX_DOMAINE_PRINCIPAL` seulement si le site n'est ni sur le domaine principal ni sur `www` ; `NEXT_PUBLIC_INDEXABLE=false`                                                                       |
+| Stockage                   | `RUNAX_STOCKAGE=postgres` ; `RUNAX_DATABASE_URL` avec `sslmode=verify-full`                                                                                                                                                                                                           |
+| Courriels                  | `RUNAX_COURRIEL_MODE=smtp` ; `RUNAX_COURRIEL_EXPEDITEUR` sur le sous-domaine d'envoi ; `RUNAX_SMTP_HOTE=email-smtp.ca-central-1.amazonaws.com` ; `RUNAX_SMTP_UTILISATEUR` ; `RUNAX_SMTP_MOT_DE_PASSE` ; `RUNAX_COURRIEL_DOMAINES_AUTORISES` vide                                      |
+| Équipe et contacts         | `RUNAX_ADMIN_EMAILS` ; `PRIVACY_OFFICER_NAME` ; `PRIVACY_OFFICER_EMAIL` ; `CONTACT_EMAIL`                                                                                                                                                                                             |
+| Âge minimal                | `RUNAX_AGE_MINIMUM_PAR_PAYS` et `RUNAX_AGE_MINIMUM_AUTRES` vides (table du dépôt) ou réglés selon l'avis du juriste                                                                                                                                                                   |
+| Langues                    | `RUNAX_LANGUES` vide (français seulement) tant que l'anglais n'est pas décidé et relu (points 1.8 et 2.5) ; `fr,en` pour le servir                                                                                                                                                    |
+| Sauvegardes                | `RUNAX_SAUVEGARDE_DOSSIER` (hors du répertoire de l'application) ; `RUNAX_SAUVEGARDE_CLE` ; `RUNAX_SAUVEGARDE_ALERTE_COURRIEL` ; `RUNAX_SAUVEGARDE_PG_BIN` si `pg_dump` n'est pas de la version du serveur                                                                            |
+| Tâches planifiées          | `RUNAX_TACHES_INTERVALLE_S` vide (60 s) ; au moins une instance doit les garder actives                                                                                                                                                                                               |
+| Laissés à `false` ou vides | `RUNAX_ASSISTANT`, `STRIPE_PAYMENTS_ENABLED`, `GPS_FEATURE_ENABLED` (sans effet aujourd'hui), `RUNAX_PWA_DESACTIVEE`, `RUNAX_CONCOURS_REELS` (point 1.9) ; clés Supabase, Stripe et vidéo ; `RUNAX_CONNECTEUR_ESSAI_SECRET` (rempli, il empêche le serveur de démarrer en production) |
 
 ### 4.3 Base et tâches
 

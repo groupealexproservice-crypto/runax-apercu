@@ -10,7 +10,8 @@ il permet de reprendre le travail sans l'historique des conversations. Il est mi
 >
 > **Module Challenges et récapitulatif** (demandé le 24 décembre) : il se construit à part, sur la branche
 > `feature/challenges-and-recap`, partie de celle-ci. Les migrations à partir de la 0021 lui sont réservées tant que cette
-> branche n'est pas réunie : ne pas en écrire une autre ici.
+> branche n'est pas réunie : ne pas en écrire une autre ici. Ses étapes 0 à 6 sont faites (25 décembre) : bilan dans
+> `docs/livraison-challenges.md`, sur cette branche.
 
 Le nom public est **BENEX ATHLETIC** (décision du 22 décembre 2026, qui remplace celle du 13 décembre). Les variables
 gardent le préfixe `RUNAX_`, et le dépôt son adresse. Le domaine reste à choisir ; il se règle par
@@ -259,7 +260,7 @@ prix écrit en dur, taux de la TPS écrit à la française dans la page anglaise
 taux français sans espace insécable, adresse de contact écrite en dur, réponse française laissée telle quelle, rubrique
 du plan du site laissée en français ; titres français sur le plan du site anglais, montants écrits à la française,
 adresse canonique française, liens du plan du site qui ne suivent pas la langue, titres français dans la recherche
-d'Alex, recherche d'Alex sans les titres anglais, légende du tableau des prix en français, titre du document en
+de l'assistant, recherche de l'assistant sans les titres anglais, légende du tableau des prix en français, titre du document en
 français.
 
 Pour les outils en anglais, vingt-trois erreurs volontaires (treize dans les tests unitaires, dix dans des versions
@@ -299,7 +300,7 @@ une autre rubrique, deux sections au même titre, mot français laissé, espace 
 plan du site, adresse anglaise mal écrite, langue absente d'une fiche, Communauté servie en anglais sans traduction,
 fiche de la vidéothèque non traduite ; mention « physio », marque des cartes et marque de la page absentes des pages
 traduites, lien de la mention santé vers l'avertissement français, fiche listée sans traduction (404 au lieu de 200),
-Communauté servie en anglais (200 au lieu de 404), lien « Health » de l'en-tête, résultat d'Alex et lien de la
+Communauté servie en anglais (200 au lieu de 404), lien « Health » de l'en-tête, résultat de l'assistant et lien de la
 vidéothèque restés en français. En préparant le lot, les tests qui prenaient la rubrique Santé comme exemple de page
 restée en français prennent maintenant la rubrique Communauté.
 
@@ -316,7 +317,7 @@ et description de la page en français, adresse canonique française, lien vers 
 annoncé en français, lien vers Mon espace non signalé, carte du fil sans la langue de la page, bravos comptés en
 français, type nommé en français, lien « Community » de l'en-tête resté en français. En préparant le lot, les tests qui
 prenaient la rubrique Communauté comme exemple de page restée en français prennent maintenant la page Athlète et coach
-et, pour Alex, l'import d'une sortie.
+et, pour l'assistant, l'import d'une sortie.
 
 Pour l'import d'une sortie en anglais, trente-sept erreurs volontaires (vingt-trois dans les tests unitaires, quatorze
 dans des versions construites, parcours navigateur) font chacune échouer au moins un test : import retiré des pages
@@ -328,7 +329,7 @@ français, bouton Annuler non signalé, nombre maximal oublié dans un indice, l
 la carte du site, import retiré des chemins hors indexation, texte anglais oublié ; titre de la page en français,
 consigne `noindex, follow` retirée, adresse canonique française, textes ou chiffres du composant en français, lien de
 connexion ou vers l'accord santé qui ignore la langue, messages de l'action en français, validation appelée sans la
-langue de la page, sortie ouverte sous `/en`, import retiré des pages traduites (Alex propose la page française), bilan
+langue de la page, sortie ouverte sous `/en`, import retiré des pages traduites (l'assistant propose la page française), bilan
 ou date d'une zone en français, texte français changé. En préparant le lot, les tests qui prenaient l'import d'une
 sortie comme exemple de lien signalé « FR » prennent maintenant le générateur de plan.
 
@@ -343,7 +344,7 @@ titre égal à celui de la carte du site, refus de la limite de plans écrit en 
 français, adresse canonique française, fil d'Ariane en français, lien de connexion ou « View my plans » qui ignore la
 langue, jours à cocher en français, vérification, génération ou affichage du plan sans la langue de la page, messages de
 l'action en français, champs vérifiés par l'action sans la langue de la page, refus de la limite affiché en français,
-générateur retiré des pages traduites (Alex propose la page française). En préparant le lot, les tests qui prenaient le
+générateur retiré des pages traduites (l'assistant propose la page française). En préparant le lot, les tests qui prenaient le
 générateur de plan comme exemple de lien signalé « FR » prennent maintenant la page Athlète et coach.
 
 Pour la première partie de Mon espace en anglais, trente-six erreurs volontaires (vingt-quatre dans les tests unitaires,
@@ -765,7 +766,7 @@ Fait depuis la mise à jour précédente :
 - **Interface en anglais, 7e partie : santé** (éteinte par défaut) : la rubrique Santé du coureur et ses quatre fiches
   répondent sous `/en/…`, en information générale, jamais un diagnostic. Les deux fiches marquées « À valider par un
   kinésithérapeute » gardent cette marque et la mention santé complète en anglais ; la relecture du kinésithérapeute
-  vaudra pour les deux langues. Le lien « Health » de l'en-tête, l'accueil, Alex et la vidéothèque mènent maintenant aux
+  vaudra pour les deux langues. Le lien « Health » de l'en-tête, l'accueil, l'assistant et la vidéothèque mènent maintenant aux
   pages anglaises ; 28 des 33 pages de la carte du site existent en anglais. Choix et raisons : `docs/decisions.md`,
   « Santé en anglais ».
 - **Interface en anglais, 6e partie : cours et vidéothèque** (éteinte par défaut) : la rubrique Apprendre, ses six
@@ -785,7 +786,7 @@ Fait depuis la mise à jour précédente :
   anglais ».
 - **Interface en anglais, 4e partie : rubrique RUNAX** (éteinte par défaut) : le plan du site, les questions fréquentes,
   le contact et l'abonnement répondent sous `/en/…`. Chaque page de la carte du site a un titre anglais
-  (`lib/navigation.ts`), affiché par le plan du site et la recherche d'Alex ; le lien d'une page non traduite mène à la
+  (`lib/navigation.ts`), affiché par le plan du site et la recherche de l'assistant ; le lien d'une page non traduite mène à la
   page française, signalée « FR ». Les montants et les taux de l'abonnement sont calculés par le code et écrits à la
   manière de chaque langue (« CA$40.24 », « GST (5%) ») ; le prix des questions fréquentes vient du code, l'adresse de
   contact de la configuration. Le contact reste hors indexation dans les deux langues. La page Athlète et coach reste en
@@ -812,7 +813,7 @@ Fait depuis la mise à jour précédente :
 - **Interface en anglais, 1re partie** (éteinte par défaut) : `RUNAX_LANGUES` choisit les langues servies (français
   toujours ; une valeur inconnue empêche le démarrage). Avec `fr,en`, l'anglais vit sous `/en/…` : le proxy réécrit
   une page traduite vers la même route et pose la langue dans un en-tête qu'il écrase toujours. Traduits : la mise en
-  page commune (en-tête, pied de page, bandeau de témoins, Alex, avis de politique, page introuvable) et l'accueil, sans
+  page commune (en-tête, pied de page, bandeau de témoins, assistant, avis de politique, page introuvable) et l'accueil, sans
   relecture. Une page non traduite répond 404 sous `/en/…` avec un lien vers la version française ; depuis une page
   anglaise, un lien vers elle mène à la page française, signalée « FR », chargée en entier. Liens `hreflang`, plan du
   site et `robots.txt` dans les deux langues seulement si l'anglais est servi. Un second serveur de parcours tourne

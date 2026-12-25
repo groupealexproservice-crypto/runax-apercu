@@ -4,7 +4,7 @@
 
 ## Où en est le module
 
-Étapes 1 à 5 terminées (25 décembre 2026), sur `feature/challenges-and-recap`. Rien n'est en ligne. Les clubs (étape 3), les partenaires (étape 4) et le récap (étape 5) ont leur propre page : `docs/clubs.md`, `docs/partenaires.md` et `docs/recap.md`.
+Les étapes 0 à 6 sont terminées (25 décembre 2026), sur `feature/challenges-and-recap`. Rien n'est en ligne. Ce qui est livré, ce qui reste bloqué et ce qu'il faut pour ouvrir : `docs/livraison-challenges.md`. Chaque critère d'acceptation et l'essai qui le démontre : `docs/challenges-verification.md`. Les clubs (étape 3), les partenaires (étape 4) et le récap (étape 5) ont leur propre page : `docs/clubs.md`, `docs/partenaires.md` et `docs/recap.md`.
 
 | Page                                                 | Pour qui                    | Ce qu'elle fait                                                                                                    |
 | ---------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -23,6 +23,17 @@
 | `/mon-espace/recap` et `/mon-espace/recap/[periode]` | La personne                 | Ses mois et ses années de course, en pages, et l'image à garder ou à partager                                      |
 
 Références : `docs/clubs.md` (clubs et leurs sorties), `docs/connecteurs.md` (messages d'un service, connecteur d'essai) et `docs/api.md` (lecture des challenges et des clubs publics).
+
+### Notifications
+
+| Notification      | Quand                                                                       | Réglage                                    |
+| ----------------- | --------------------------------------------------------------------------- | ------------------------------------------ |
+| Départ            | Le premier jour, à qui s'est inscrit avant                                  | Coché                                      |
+| Semaine validée   | À la clôture de la semaine                                                  | Le même                                    |
+| Nouveau règlement | Quand l'équipe l'annonce                                                    | Toujours dite                              |
+| Rappel            | Les deux derniers jours d'une semaine pas encore validée, entre 9 h et 21 h | Décoché : la personne le demande elle-même |
+
+Une semaine manquée ne se dit pas. Chaque annonce part une fois ; elle ne garde aucun texte, s'efface après 90 jours et part avec le challenge quitté. Un courriel ne double que le rappel et le règlement, sur demande, sans nommer le challenge. Règles : `lib/domain/avis.ts` ; envoi : `lib/serveur/avis-challenges.ts`, à la tâche planifiée.
 
 ### L'essayer
 

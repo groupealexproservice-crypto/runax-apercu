@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { ajouterJoursIso, dateDuJour } from '../../lib/domain/validation';
-import { refuserTemoins, verifierAccessibilite } from './controles';
+import { allerAuClavier, refuserTemoins, verifierAccessibilite } from './controles';
 import { attendreCourriel } from './courriels';
 import { confirmerAdresseMembre, ouvrirMembre, pseudoDeTest, remplirInscription } from './membres';
 
@@ -152,7 +152,8 @@ test('un club de bout en bout : ce que lit un visiteur, une invitation, une sort
     // 8. Elle répond, et demande le courriel en plus.
     await invite.getByRole('link', { name: 'Ouvrir le club' }).click();
     await invite.getByRole('link', { name: SORTIE }).click();
-    await invite.getByRole('button', { name: 'Peut-être' }).click();
+    await allerAuClavier(invite, invite.getByRole('button', { name: 'Peut-être' }));
+    await invite.keyboard.press('Enter');
     await expect(statut(invite, 'Réponse enregistrée.')).toBeVisible();
     await expect(invite.getByRole('button', { name: 'Peut-être' })).toHaveAttribute('aria-pressed', 'true');
     await expect(invite.getByRole('heading', { name: '1 personne y va peut-être' })).toBeVisible();

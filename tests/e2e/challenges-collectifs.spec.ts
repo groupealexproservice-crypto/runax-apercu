@@ -1,13 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { ajouterJoursIso, dateDuJour } from '../../lib/domain/validation';
-import { refuserTemoins, verifierAccessibilite } from './controles';
+import { allerAuClavier, refuserTemoins, verifierAccessibilite } from './controles';
 import { confirmerAdresseMembre, ouvrirMembre, pseudoDeTest, remplirInscription } from './membres';
 import { PORT_LANGUES_E2E } from './serveurs';
 
 /**
  * Challenges collectifs (docs/challenges.md) de bout en bout : l'équipe prépare et publie, une personne arrive par la page
- * du challenge, crée son compte, participe, ajoute une sortie, la corrige, puis part. Sur ordinateur et sur téléphone.
+ * du challenge, crée son compte, participe, ajoute une sortie, la corrige, lit un nouveau règlement, puis part. Sur
+ * ordinateur et sur téléphone.
  */
 
 /** Sortie saisie à la main, datée d'aujourd'hui. Renvoie l'adresse de sa page. */
@@ -162,15 +163,54 @@ test('l’équipe publie un challenge ; une personne le rejoint depuis sa page, 
     await admin.getByRole('button', { name: 'Vérifier le total' }).click();
     await expect(statut(admin, 'Total vérifié : 0 km, rien à corriger.')).toBeVisible();
 
-    // 10. Départ en deux gestes, puis retour possible.
-    await participation.getByText('Quitter le challenge', { exact: true }).click();
+    // 10. Un nouveau règlement se dit dans Mon espace, sans courriel ; la personne règle ce qu'elle reçoit.
+    await admin.goto(fiche);
+    await admin.getByLabel('Distance minimale d’une sortie, en kilomètres').fill('2');
+    await admin.getByLabel('Date d’effet').fill(ajouterJoursIso(aujourdhui, 1));
+    await admin.getByLabel('Ce qui change, en français').fill('Deux kilomètres au moins.');
+    await admin.getByLabel('Ce qui change, en anglais').fill('Two kilometres at least.');
+    await admin.getByRole('button', { name: 'Publier cette version' }).click();
+    await expect(statut(admin, 'Règlement enregistré.')).toBeVisible();
+    await membre.goto('/mon-espace');
+    await expect(membre.getByText('1 notification non lue')).toBeVisible();
     await verifierAccessibilite(membre);
-    await participation.getByRole('button', { name: 'Confirmer mon départ' }).click();
+    await membre.getByRole('link', { name: 'Lire mes notifications' }).click();
+    const liste = membre.getByRole('main').getByRole('list').filter({ hasText: 'Nouveau règlement pour' });
+    await expect(liste.getByRole('listitem')).toHaveText([/^Nouveau règlement pour .+\s: ce qui change, et quand\./]);
+    await expect(liste.getByRole('link', { name: titre })).toBeVisible();
+    const rappel = membre.getByLabel('Un rappel avant la fin d’une semaine pas encore validée');
+    await expect(rappel).not.toBeChecked();
+    // Sans souris : jusqu'à la case, puis jusqu'au bouton.
+    await allerAuClavier(membre, rappel);
+    await membre.keyboard.press('Space');
+    await allerAuClavier(membre, membre.getByRole('button', { name: 'Enregistrer mes choix' }));
+    await membre.keyboard.press('Enter');
+    await expect(statut(membre, 'Réglages enregistrés.')).toBeVisible();
+    await verifierAccessibilite(membre);
+    await membre.reload();
+    await expect(rappel).toBeChecked();
+    await liste.getByRole('link', { name: 'ce qui change, et quand' }).click();
+    await expect(membre.getByText('Deux kilomètres au moins.')).toBeVisible();
+    await verifierAccessibilite(membre);
+    await membre.goto(adresse);
+    await participation.getByRole('link', { name: 'choisissez ce que vous recevez' }).click();
+    await expect(membre).toHaveURL(/\/mon-espace\/notifications$/);
+    await membre.goto(adresse);
+
+    // 11. Départ en deux gestes, au clavier, puis retour possible. Ce que le challenge disait part avec lui.
+    await allerAuClavier(membre, participation.locator('summary', { hasText: 'Quitter le challenge' }));
+    await membre.keyboard.press('Enter');
+    await verifierAccessibilite(membre);
+    await allerAuClavier(membre, participation.getByRole('button', { name: 'Confirmer mon départ' }));
+    await membre.keyboard.press('Enter');
     await expect(membre.getByText(/^Vous avez quitté ce challenge\./)).toBeVisible();
     await expect(membre.getByRole('button', { name: 'Revenir dans le challenge' })).toBeVisible();
     await verifierAccessibilite(membre);
+    await membre.goto('/mon-espace/notifications');
+    await expect(membre.getByText(/^Aucune notification pour l’instant\./)).toBeVisible();
+    await verifierAccessibilite(membre);
 
-    // 11. En anglais, sur le second serveur, qui le publie : même règlement, titre anglais, image de partage en anglais.
+    // 12. En anglais, sur le second serveur, qui le publie : même règlement, titre anglais, image de partage en anglais.
     // Avec le stockage JSON, ce serveur a ses propres données : le challenge n'y est pas.
     if (process.env.RUNAX_STOCKAGE?.trim() === 'postgres') {
       const anglais = `http://localhost:${PORT_LANGUES_E2E}`;
@@ -185,10 +225,11 @@ test('l’équipe publie un challenge ; une personne le rejoint depuis sa page, 
       expect(reponse.headers()['content-type']).toBe('image/png');
       await membre.goto(`${anglais}/en${adresse}/reglement`);
       await expect(membre.getByRole('heading', { name: 'Version 1' })).toBeVisible();
+      await expect(membre.getByText('Two kilometres at least.')).toBeVisible();
       await verifierAccessibilite(membre);
     }
 
-    // 12. Archivé, il reste lisible mais ferme ses inscriptions.
+    // 13. Archivé, il reste lisible mais ferme ses inscriptions.
     await admin.goto(fiche);
     await admin.getByText('Archiver le challenge', { exact: true }).click();
     await admin.getByRole('button', { name: 'Archiver maintenant' }).click();

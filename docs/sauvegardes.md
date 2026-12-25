@@ -187,6 +187,28 @@ retaper le nom (`--base`), désignée par `RUNAX_RESTAURATION_DATABASE_URL`. Dan
 Pour le stockage fichier : `--vers-dossier` restaure `donnees.json` dans un dossier qui n'en contient pas. On fait
 ensuite pointer `RUNAX_DATA_DIR` vers ce dossier, puis on redémarre.
 
+### Revenir à la version précédente
+
+Une migration ne se défait pas, et l'ancienne version refuse une base plus récente qu'elle. Après une mise en ligne qui a
+changé le schéma, revenir en arrière demande la copie faite juste avant la migration (raison `avant-migration`) :
+
+1. Arrêter l'application. Garder la base migrée, sans y toucher.
+2. Restaurer cette copie dans une base vierge (étapes 3 et 4 ci-dessus).
+3. Réappliquer les suppressions de comptes faites depuis (étape 6).
+4. Redéployer l'ancien commit, faire pointer `RUNAX_DATABASE_URL` vers la base restaurée et redémarrer.
+
+**Ce qui a été écrit depuis la migration n'est pas dans la copie.** La base migrée le garde, pour l'examiner. Plus on
+attend, plus on perd : décider dans l'heure. Si le schéma n'a pas changé, redéployer l'ancien commit suffit.
+
+Répétition du 25 décembre 2026, en local, sur des données fictives : de la version d'avant les challenges (commit
+`e1f8cf9`, migration 0020) à celle d'aujourd'hui (0025), puis retour. 33 tables et 20 219 lignes au départ.
+
+| Étape                                            | Résultat                                                                 |
+| ------------------------------------------------ | ------------------------------------------------------------------------ |
+| Sauvegarde chiffrée, puis migrations 0021 à 0025 | 0,94 s ; les lignes et les colonnes d'avant sont identiques              |
+| Ancienne version lancée sur la base migrée       | Refus : la base contient une migration qu'elle ne connaît pas            |
+| Copie restaurée par l'ancienne version           | 0,92 s ; base identique à celle d'avant, acceptée par l'ancienne version |
+
 ### Journaux du serveur : durée de garde
 
 L'étape 6 dépend des journaux du serveur quand l'ancienne base est perdue, ce qui est le cas le plus courant. Ils
@@ -202,10 +224,11 @@ une date ; la durée de garde de l'hébergeur figure dans le registre des traite
 cible non vide, mauvaise clé, et fichier altéré dont le manifeste a été recalculé (refusé par l'authentification GCM,
 la base visée reste vide). Il supprime ensuite les seules bases qu'il a créées.
 
-| Date et lieu                                             | Lignes  | Fichier chiffré | Sauvegarde | Restauration vérifiée |
-| -------------------------------------------------------- | ------- | --------------- | ---------- | --------------------- |
-| 13 déc. 2026, PostgreSQL 16.15 local, `--sorties 200000` | 200 173 | 4,6 Mo          | 1,45 s     | 1,99 s                |
-| 13 déc. 2026, PostgreSQL 16.15 local, `--sorties 50000`  | 50 173  | 1,2 Mo          | 0,50 s     | 0,71 s                |
+| Date et lieu                                                       | Lignes  | Fichier chiffré | Sauvegarde | Restauration vérifiée |
+| ------------------------------------------------------------------ | ------- | --------------- | ---------- | --------------------- |
+| 25 déc. 2026, PostgreSQL 16.16 local, `--sorties 50000`, 59 tables | 50 321  | 1,4 Mo          | 0,69 s     | 1,12 s                |
+| 13 déc. 2026, PostgreSQL 16.15 local, `--sorties 200000`           | 200 173 | 4,6 Mo          | 1,45 s     | 1,99 s                |
+| 13 déc. 2026, PostgreSQL 16.15 local, `--sorties 50000`            | 50 173  | 1,2 Mo          | 0,50 s     | 0,71 s                |
 
 La CI refait l'exercice à chaque envoi (`--sorties 50000`, PostgreSQL 16 jetable) ; la durée figure dans le journal du
 job `postgres`. Ces durées ne couvrent que la sauvegarde et la restauration, pas la création d'une base chez un

@@ -93,9 +93,12 @@ test('suivi avec une position simulée : distance mesurée, pause, puis sortie e
     await expect(page.getByRole('img', { name: 'Tracé de Sortie chronométrée, sans fond de carte' })).toBeVisible();
     await expect(page.getByText('Privée : seulement dans votre journal.')).toBeVisible();
 
-    // Le dessin est parti, jamais une latitude ni une longitude.
+    // Le dessin est parti, jamais une latitude ni une longitude. L'heure de départ est mise à part : ses secondes
+    // peuvent s'écrire « 45.551 ».
     expect(envois.some((envoi) => envoi.includes('name="dessin"') || envoi.includes('_dessin'))).toBe(true);
-    for (const envoi of envois) expect(envoi).not.toMatch(/45\.5|73\.6/);
+    for (const envoi of envois) {
+      expect(envoi.replace(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g, '')).not.toMatch(/45\.5|73\.6/);
+    }
   } finally {
     await contexte.close();
   }
