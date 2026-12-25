@@ -1,6 +1,6 @@
 /**
  * Carte du site : source unique pour l'en-tête, le pied de page, le plan du site, le sitemap
- * et la recherche d'Alex. Une page n'entre ici qu'une fois construite : aucun lien mort.
+ * et la recherche de l'assistant. Une page n'entre ici qu'une fois construite : aucun lien mort.
  */
 // Chemin relatif : ce module est aussi chargé par les tests navigateur (tests/e2e), sans l'alias « @/ ».
 import { defaultLocale, type Locale } from './i18n/locales';
@@ -12,13 +12,13 @@ export interface SitePage {
   href: string;
   title: string;
   /**
-   * Titre anglais, affiché sur les pages anglaises (plan du site, recherche d'Alex) même si la page n'est pas
+   * Titre anglais, affiché sur les pages anglaises (plan du site, recherche de l'assistant) même si la page n'est pas
    * traduite : son lien mène alors à la page française et le signale (components/i18n/Langue.tsx). Obligatoire, pour
    * qu'aucune page n'entre dans la carte sans lui. Traduction à relire (docs/a-confirmer.md, point 7).
    */
   titleEn: string;
   section: SiteSection;
-  /** Mots utiles à la recherche d'Alex (sans intelligence artificielle). */
+  /** Mots utiles à la recherche de l'assistant (sans intelligence artificielle). */
   keywords?: string;
 }
 

@@ -40,7 +40,7 @@ const fr = {
   filVide:
     'Aucune sortie partagée pour l’instant. Les sorties apparaissent ici lorsqu’un membre choisit de les partager.',
   carte: {
-    /** Précède le pseudo de l'auteur, lien vers son profil : « par alex ». */
+    /** Précède le pseudo de l'auteur, lien vers son profil : « par lea ». */
     par: 'par',
     bravos: { un: '{n} bravo', plusieurs: '{n} bravos' },
     commentaires: { un: '{n} commentaire', plusieurs: '{n} commentaires' },

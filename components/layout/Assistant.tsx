@@ -10,11 +10,11 @@ function normaliser(texte: string): string {
 }
 
 /**
- * Alex, assistant automatique du site. Il n'est jamais un coach ni un professionnel de santé.
- * Désactivé par défaut (ALEX_ENABLED=false) : sans activation, il ne fait qu'une recherche de pages,
+ * Assistant automatique du site. Il n'est jamais un coach ni un professionnel de santé, et ne porte aucun prénom.
+ * Désactivé par défaut (RUNAX_ASSISTANT=false) : sans activation, il ne fait qu'une recherche de pages,
  * sans intelligence artificielle et sans conseil.
  */
-export function AlexPanel({ enabled }: { enabled: boolean }) {
+export function Assistant({ actif }: { actif: boolean }) {
   const [ouvert, setOuvert] = useState(false);
   const [requete, setRequete] = useState('');
   const t = useT();
@@ -36,50 +36,50 @@ export function AlexPanel({ enabled }: { enabled: boolean }) {
     <>
       <button
         type="button"
-        className="alex-fab"
+        className="assistant-fab"
         aria-expanded={ouvert}
-        aria-controls="alex-panel"
+        aria-controls="assistant-panel"
         onClick={() => setOuvert((o) => !o)}
       >
-        <span className="alex-fab__dot" aria-hidden="true" />
-        {t('alex.fab')}
-        {enabled ? <small>{t('alex.subtitle')}</small> : null}
+        <span className="assistant-fab__dot" aria-hidden="true" />
+        {t('assistant.fab')}
+        {actif ? <small>{t('assistant.subtitle')}</small> : null}
       </button>
 
       {ouvert ? (
-        <section id="alex-panel" className="alex-panel" aria-labelledby="alex-titre">
-          <div className="alex-panel__h">
-            <strong id="alex-titre">{t('alex.title')}</strong>
-            <span>{t('alex.subtitle')}</span>
+        <section id="assistant-panel" className="assistant-panel" aria-labelledby="assistant-titre">
+          <div className="assistant-panel__h">
+            <strong id="assistant-titre">{t('assistant.title')}</strong>
+            <span>{t('assistant.subtitle')}</span>
             <button
               type="button"
-              className="alex-panel__x"
-              aria-label={t('alex.close')}
+              className="assistant-panel__x"
+              aria-label={t('assistant.close')}
               onClick={() => setOuvert(false)}
             >
               ×
             </button>
           </div>
-          <p className="alex-panel__note">{t('alex.disclaimer')}</p>
-          {enabled ? null : <p className="alex-panel__note">{t('alex.disabled')}</p>}
+          <p className="assistant-panel__note">{t('assistant.disclaimer')}</p>
+          {actif ? null : <p className="assistant-panel__note">{t('assistant.disabled')}</p>}
           <label className="field">
-            <span>{t('alex.searchLabel')}</span>
+            <span>{t('assistant.searchLabel')}</span>
             <input
               className="input"
               type="search"
               value={requete}
               onChange={(e) => setRequete(e.target.value)}
-              placeholder={t('alex.searchPlaceholder')}
+              placeholder={t('assistant.searchPlaceholder')}
               autoComplete="off"
             />
           </label>
           {requete.trim() !== '' && resultats.length === 0 ? (
-            <p className="alex-panel__note" role="status">
-              {t('alex.noResult')}
+            <p className="assistant-panel__note" role="status">
+              {t('assistant.noResult')}
             </p>
           ) : null}
           {resultats.length > 0 ? (
-            <ul className="alex-results">
+            <ul className="assistant-results">
               {resultats.map((p) => (
                 <li key={p.href}>
                   <Lien href={p.href} onClick={() => setOuvert(false)}>

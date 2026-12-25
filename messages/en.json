@@ -219,18 +219,16 @@
       "outdated": "This suggestion no longer matches the version of the plan."
     }
   },
-  "alex": {
-    "fab": "Alex",
-    "title": "Alex",
-    "subtitle": "automated assistant",
-    "soon": "coming soon",
-    "disclaimer": "Alex is an automated assistant from {marque}. It does not replace a coach or a health professional.",
-    "disabled": "Alex is not enabled yet. This search only finds a page of the site, without artificial intelligence and without advice.",
+  "assistant": {
+    "fab": "Assistant",
+    "title": "Assistant",
+    "subtitle": "automated",
+    "disclaimer": "The {marque} assistant is automated. It does not replace a coach or a health professional.",
+    "disabled": "The assistant is not enabled yet. This search only finds a page of the site, without artificial intelligence and without advice.",
     "searchLabel": "What are you looking for?",
     "searchPlaceholder": "E.g. fractionné, steeple, mollets",
-    "close": "Close Alex",
-    "noResult": "No page matches. Try another word, or open the site map.",
-    "quick": "Shortcuts"
+    "close": "Close the assistant",
+    "noResult": "No page matches. Try another word, or open the site map."
   },
   "cookies": {
     "title": "Cookies",

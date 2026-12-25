@@ -18,7 +18,7 @@ import { AvisPolitique } from '@/components/compte/AvisPolitique';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { ThemeInitial } from '@/components/layout/ThemeInitial';
 import { SiteFooter } from '@/components/layout/SiteFooter';
-import { AlexPanel } from '@/components/layout/AlexPanel';
+import { Assistant } from '@/components/layout/Assistant';
 import { CookieBanner } from '@/components/layout/CookieBanner';
 import { ScriptTemoins } from '@/components/layout/ScriptTemoins';
 import { ServiceWorker } from '@/components/layout/ServiceWorker';
@@ -102,7 +102,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             {children}
           </main>
           <SiteFooter langue={langue} />
-          <AlexPanel enabled={config.alexEnabled} />
+          <Assistant actif={config.assistantActif} />
           <GardienLangue />
           {/* Application installable (A5) : en production seulement ; jamais en développement, où les fichiers changent. */}
           <ServiceWorker actif={process.env.NODE_ENV === 'production' && !config.pwaDesactivee} />

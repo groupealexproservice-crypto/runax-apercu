@@ -25,7 +25,8 @@ export const config = {
    */
   langues: languesServies(process.env.RUNAX_LANGUES),
   paymentsEnabled: flag('STRIPE_PAYMENTS_ENABLED'),
-  alexEnabled: flag('ALEX_ENABLED'),
+  /** Assistant automatique du site : éteint, il ne cherche que des pages, sans intelligence artificielle. */
+  assistantActif: flag('RUNAX_ASSISTANT'),
   gpsEnabled: flag('GPS_FEATURE_ENABLED'),
   /** Concours réels des challenges : éteint, seul un essai de tirage se lance (docs/partenaires.md). */
   concoursReels: flag('RUNAX_CONCOURS_REELS'),

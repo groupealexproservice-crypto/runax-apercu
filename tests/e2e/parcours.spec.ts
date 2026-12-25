@@ -25,12 +25,12 @@ test('le bandeau de témoins disparaît après un refus et reste fermé au recha
   await expect(page.locator('section.cookie')).toHaveCount(0);
 });
 
-test('Alex est désactivé par défaut et ne propose que la recherche de pages', async ({ page }) => {
+test('l’assistant est désactivé par défaut et ne propose que la recherche de pages', async ({ page }) => {
   await page.goto('/');
-  // Le bandeau de témoins recouvre le bouton Alex sur téléphone : on le refuse d'abord.
+  // Le bandeau de témoins recouvre le bouton de l’assistant sur téléphone : on le refuse d'abord.
   await refuserTemoins(page);
-  await page.getByRole('button', { name: /^Alex/ }).click();
-  await expect(page.getByText(/^Alex n'est pas encore activé\./)).toBeVisible();
+  await page.getByRole('button', { name: /^Assistant/ }).click();
+  await expect(page.getByText(/^L'assistant n'est pas encore activé\./)).toBeVisible();
   await expect(page.getByRole('searchbox')).toBeVisible();
 });
 

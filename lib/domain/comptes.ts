@@ -89,6 +89,8 @@ const PSEUDOS_RESERVES: ReadonlySet<string> = new Set([
   'support',
   'coach',
   'equipe',
+  'assistant',
+  'assistante',
   'moderation',
   'benamor',
   'alexandrebenamor',

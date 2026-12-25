@@ -256,11 +256,11 @@
   body:has(.espace) {
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
-  /* Alex reste en bas à droite, au-dessus des onglets fixés au bord de l'écran. */
-  body:has(.espace) .alex-fab {
+  /* L’assistant reste en bas à droite, au-dessus des onglets fixés au bord de l'écran. */
+  body:has(.espace) .assistant-fab {
     bottom: calc(84px + env(safe-area-inset-bottom));
   }
-  body:has(.espace) .alex-panel {
+  body:has(.espace) .assistant-panel {
     bottom: calc(144px + env(safe-area-inset-bottom));
     max-height: min(620px, calc(100vh - 190px));
   }

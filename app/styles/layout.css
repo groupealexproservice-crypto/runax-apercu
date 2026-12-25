@@ -1,4 +1,4 @@
-/* En-tête, menu mobile, pied de page, Alex, bandeau de témoins */
+/* En-tête, menu mobile, pied de page, assistant, bandeau de témoins */
 
 .hdr {
   position: sticky;
@@ -378,8 +378,8 @@
   }
 }
 
-/* Alex, assistant automatique */
-.alex-fab {
+/* Assistant automatique */
+.assistant-fab {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
   bottom: max(16px, env(safe-area-inset-bottom));
@@ -397,26 +397,26 @@
   font-size: 0.875rem;
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
 }
-.alex-fab__dot {
+.assistant-fab__dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background: var(--accent);
 }
-.alex-fab small {
+.assistant-fab small {
   font-weight: 500;
   color: inherit;
 }
 @media (max-width: 520px) {
-  .alex-fab small {
+  .assistant-fab small {
     display: none;
   }
 }
-/* Pendant la saisie, le bouton Alex se retire : il ne doit pas masquer le champ qui a le focus. */
-body:has(input:focus, select:focus, textarea:focus) .alex-fab {
+/* Pendant la saisie, le bouton de l’assistant se retire : il ne doit pas masquer le champ qui a le focus. */
+body:has(input:focus, select:focus, textarea:focus) .assistant-fab {
   display: none;
 }
-.alex-panel {
+.assistant-panel {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
   bottom: calc(76px + env(safe-area-inset-bottom));
@@ -432,22 +432,22 @@ body:has(input:focus, select:focus, textarea:focus) .alex-fab {
   padding: 18px;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
 }
-.alex-panel__h {
+.assistant-panel__h {
   display: flex;
   align-items: center;
   gap: 10px;
   margin-bottom: 10px;
 }
-.alex-panel__h strong {
+.assistant-panel__h strong {
   font-family: var(--font-display);
   font-size: 1.5rem;
   text-transform: uppercase;
 }
-.alex-panel__h span {
+.assistant-panel__h span {
   color: var(--muted);
   font-size: 0.75rem;
 }
-.alex-panel__x {
+.assistant-panel__x {
   margin-left: auto;
   width: 40px;
   height: 40px;
@@ -457,7 +457,7 @@ body:has(input:focus, select:focus, textarea:focus) .alex-fab {
   font-size: 1.25rem;
   line-height: 1;
 }
-.alex-panel__note {
+.assistant-panel__note {
   font-size: 0.8125rem;
   color: var(--muted);
   margin-bottom: 12px;
@@ -470,24 +470,24 @@ body:has(input:focus, select:focus, textarea:focus) .alex-fab {
   border: 1px solid var(--accent-line);
   margin: 10px 0;
 }
-.alex-results {
+.assistant-results {
   list-style: none;
   padding: 0;
   margin: 10px 0 0;
   display: grid;
   gap: 6px;
 }
-.alex-results a {
+.assistant-results a {
   display: block;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
   font-size: 0.875rem;
 }
-.alex-results a:hover {
+.assistant-results a:hover {
   border-color: var(--accent);
 }
-.alex-results small {
+.assistant-results small {
   display: block;
   color: var(--muted-2);
   font-size: 0.6875rem;

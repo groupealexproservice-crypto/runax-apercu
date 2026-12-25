@@ -230,7 +230,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await expect(page.getByRole('link', { name: 'Read the French version' })).toHaveCount(0);
   });
 
-  test('le bandeau de témoins et Alex sont en anglais', async ({ page }) => {
+  test('le bandeau de témoins et l’assistant sont en anglais', async ({ page }) => {
     await page.goto('/en');
     await expect(page.locator('section.cookie').getByRole('heading')).toHaveText('Cookies');
     await page.getByText('Customize', { exact: true }).click();
@@ -238,45 +238,45 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     await expect(page.getByText('Hide details', { exact: true })).toBeVisible();
     await verifierAccessibilite(page);
     await refuserTemoins(page, 'Reject all');
-    await page.getByRole('button', { name: /^Alex/ }).click();
-    await expect(page.getByText(/Alex is not enabled yet/)).toBeVisible();
+    await page.getByRole('button', { name: /^Assistant/ }).click();
+    await expect(page.getByText(/The assistant is not enabled yet/)).toBeVisible();
     await page.getByRole('searchbox').fill('massage');
-    const resultat = page.locator('.alex-results a').first();
+    const resultat = page.locator('.assistant-results a').first();
     await expect(resultat).toHaveAttribute('href', '/en/sante/recuperation-et-auto-massage');
     await expect(resultat).toContainText('Recovery and self-massage');
     await expect(resultat).not.toHaveAttribute('hreflang');
     await page.getByRole('searchbox').fill('free group');
-    const sortie = page.locator('.alex-results a').first();
+    const sortie = page.locator('.assistant-results a').first();
     await expect(sortie).toHaveAttribute('href', '/en/communaute/sortie-montreal');
     await expect(sortie).toContainText('Free group run in Montréal');
     await expect(sortie).not.toHaveAttribute('hreflang');
     // Titre anglais de la carte du site, même si la page elle-même reste en français ; le lien mène à elle, signalé.
     await page.getByRole('searchbox').fill('palmarès');
-    const coach = page.locator('.alex-results a').first();
+    const coach = page.locator('.assistant-results a').first();
     await expect(coach).toHaveAttribute('href', '/athlete-et-coach');
     await expect(coach).toHaveAttribute('hreflang', 'fr-CA');
     await expect(coach).toContainText('Athlete and coach');
     // Le générateur de plan est traduit (« Générateur de plan en anglais ») : le lien mène à sa page anglaise.
     await page.getByRole('searchbox').fill('questionnaire');
-    const generateur = page.locator('.alex-results a').first();
+    const generateur = page.locator('.assistant-results a').first();
     await expect(generateur).toHaveAttribute('href', '/en/entrainement/plans');
     await expect(generateur).not.toHaveAttribute('hreflang');
     await expect(generateur).toContainText('Create a plan (sample)');
     // L'import d'une sortie est traduit (« Import en anglais ») : le lien mène à sa page anglaise.
     await page.getByRole('searchbox').fill('garmin');
-    const importer = page.locator('.alex-results a').first();
+    const importer = page.locator('.assistant-results a').first();
     await expect(importer).toHaveAttribute('href', '/en/outils/import');
     await expect(importer).not.toHaveAttribute('hreflang');
     await expect(importer).toContainText('Import a run (GPX, TCX, FIT)');
     // Un mot français trouve aussi la page ; traduite, elle mène à sa version anglaise.
     await page.getByRole('searchbox').fill('fractionné');
-    const cours = page.locator('.alex-results a').first();
+    const cours = page.locator('.assistant-results a').first();
     await expect(cours).toHaveAttribute('href', '/en/apprendre/cours/fractionne-sur-piste');
     await expect(cours).toContainText('Track intervals');
     await expect(cours).not.toHaveAttribute('hreflang');
     // La recherche lit aussi les titres anglais ; une page traduite mène à sa version anglaise.
     await page.getByRole('searchbox').fill('subscription');
-    const abonnement = page.locator('.alex-results a').first();
+    const abonnement = page.locator('.assistant-results a').first();
     await expect(abonnement).toHaveAttribute('href', '/en/abonnement');
     await expect(abonnement).toContainText('Human coaching');
     await expect(abonnement).not.toHaveAttribute('hreflang');

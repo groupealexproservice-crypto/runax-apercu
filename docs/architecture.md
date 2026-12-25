@@ -58,7 +58,7 @@ rubrique Apprendre, les cours, la page Méthodes du monde, la rubrique Santé, s
 des pages de contenu (`lib/contenu/legal-en.ts`, `lib/contenu/runax-en.ts`, `lib/contenu/entrainement-en.ts`,
 `lib/contenu/apprendre-en.ts`, `lib/contenu/sante-en.ts`) : la route des contenus les trouve avec
 `trouverContenu(adresse, langue)`, sans repli sur la page française. Chaque page de la carte du site a un titre anglais
-(`titleEn`, `titreDeLaPage` dans `lib/navigation.ts`), affiché par le plan du site et la recherche d'Alex sur une page
+(`titleEn`, `titreDeLaPage` dans `lib/navigation.ts`), affiché par le plan du site et la recherche de l'assistant sur une page
 anglaise. Montants et taux : `formaterMontant` et `formaterTaux` (`lib/domain/taxes.ts`), dans la langue de la page ; de
 même pour les centièmes du chronomètre (`formaterChrono`), les vitesses (`formaterVitesse`), les distances
 (`libelleDistance`) et les messages du minuteur (`validerIntervalles`). La vidéothèque prend son catalogue dans la
@@ -134,7 +134,7 @@ version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.t
   les challenges collectifs et les champs d'une sortie dont ils ont besoin (heure, fuseau, activité, terrain, source) ; la
   0022 ajoute les services connectés, leurs messages et les activités écartées ; la 0023 donne aux clubs une adresse, un
   accès, des invitations, des publications, des sorties à heure dite et des notifications ; la 0024 ajoute les partenaires,
-  leurs lots et leurs codes, les tirages et les demandes reçues. Les bornes
+  leurs lots et leurs codes, les tirages et les demandes reçues ; la 0025 étend les notifications aux challenges. Les bornes
   de conformité aussi : pays, âge minimal de 13 à 16 ans, fréquence cardiaque de 25 à 250 bpm, retrait après l'accord. `scripts/db-migrer.mjs` applique chaque migration une seule fois, dans une transaction,
   sous verrou consultatif, et refuse une migration modifiée après son application. Il ne sert qu'en local et dans
   l'intégration continue : aucune base hébergée n'existe.
@@ -390,7 +390,7 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 | `conservation.ts`             | Durées de conservation : purge, politique et registre (C3)                                         |
 | `social.ts`                   | Clubs, challenges et événements : saisie validée, nom du site réservé, classement                  |
 | `clubs.ts`                    | Accès, rangs, invitations, publications, sorties à heure dite, régularité                          |
-| `avis.ts`                     | Notifications des clubs : lesquelles, pour qui, et quand un courriel les double                    |
+| `avis.ts`                     | Notifications des clubs et des challenges : lesquelles, pour qui, quand                            |
 | `campagnes.ts`                | Challenges collectifs : saisie, semaines, règlement versionné et ses phrases, contrôle à publier   |
 | `contributions.ts`            | Une sortie compte-t-elle, pour combien, dans quelle semaine, sinon pourquoi                        |
 | `doublons.ts`                 | Deux sources, une même sortie                                                                      |
@@ -416,7 +416,7 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
   ordinaires : `typographier` (`lib/i18n/typographie.ts`) pose les espaces insécables à l'affichage (ponctuation,
   guillemets, nombres et unités), jamais dans une donnée enregistrée.
 - `lib/navigation.ts` : carte du site utilisée par l'en-tête, le pied, le plan du site, le sitemap et la recherche
-  d'Alex, avec le titre anglais de chaque page.
+  de l'assistant, avec le titre anglais de chaque page.
 - `lib/seo.ts` : chemins hors indexation (espace personnel, administration, profils et sorties des membres, challenges
   entre membres, événements, invitations à un club), utilisés par `robots.txt` et le plan du site. La liste des clubs
   publics est indexable ; la page d'un club se retire elle-même (`noindex`).

@@ -55,7 +55,7 @@ serveur de démarrer.
   partagée, le profil d'un membre, la sortie de Montréal, l'import d'une sortie, le générateur de plan et tout Mon
   espace (tableau de bord, menu, journal, nouvelle sortie, page d'une sortie et sa modification ; profil, connexions et
   sécurité du compte ; confidentialité et données ; plans enregistrés, leur calendrier, leur modification et coaching ;
-  modération et espace coach), avec la mise en page commune (en-tête, pied de page, bandeau de témoins, Alex, avis de
+  modération et espace coach), avec la mise en page commune (en-tête, pied de page, bandeau de témoins, assistant, avis de
   politique, page introuvable). Les autres répondent 404 sous `/en/…`, avec un lien vers la version française ; depuis
   une page anglaise, un lien vers elles mène à la page française, signalée « FR ».
 - Les liens d'un courriel mènent aux pages dans la langue du compte si cette langue est servie, sinon aux pages

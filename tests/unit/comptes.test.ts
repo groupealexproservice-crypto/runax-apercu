@@ -56,7 +56,7 @@ describe('pseudo', () => {
   });
 
   it('refuse les pseudos réservés, quels que soient la casse et les tirets', () => {
-    for (const pseudo of ['Alexandre', 'COACH', 'ben-amor', 'Ben_Amor', 'alexandre_ben-amor']) {
+    for (const pseudo of ['Alexandre', 'COACH', 'ben-amor', 'Ben_Amor', 'alexandre_ben-amor', 'Assistant']) {
       expect(validerPseudo(pseudo).ok, pseudo).toBe(false);
     }
     // Un mot réservé à l'intérieur d'un pseudo reste permis : « coach » ou « alex » y sont courants.
