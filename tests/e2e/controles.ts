@@ -42,9 +42,11 @@ export async function verifierAccessibilite(page: Page): Promise<void> {
 
 /**
  * Va jusqu'à un élément avec la seule touche Tab, comme une personne qui n'a pas de souris. À chaque arrêt, l'élément se
- * voit, son cadre aussi, et ni l'en-tête ni la barre du bas ne le recouvrent (WCAG 2.2, 2.4.7 et 2.4.11).
+ * voit, son cadre aussi, et ni l'en-tête ni la barre du bas ne le recouvrent (WCAG 2.2, 2.4.7 et 2.4.11). Après un lien,
+ * on attend d'abord la page qui porte l'élément : une touche partie sur l'ancienne se perdrait avec elle.
  */
 export async function allerAuClavier(page: Page, cible: Locator): Promise<void> {
+  await expect(cible).toBeVisible();
   for (let arret = 1; arret <= 120; arret++) {
     await page.keyboard.press('Tab');
     expect(await defautDeLArret(page), `arrêt ${arret}`).toBe('');
