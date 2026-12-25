@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
 import { ClotureSemaine, FormulaireChallenge, FormulaireReglement, GesteChallenge } from './FormulairesEquipe';
 import { jourDuChallenge, periodeEnClair } from './libelles';
+import { Tableau } from '@/components/ui/Tableau';
 import { saisieDeCampagne, saisieDuReglement, SEUIL_PUBLIC } from '@/lib/domain/campagnes';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
 import { formaterDateHeure, formaterDateLongue } from '@/lib/domain/validation';
@@ -12,37 +12,6 @@ import { nomsDesManques, type FicheCampagne } from '@/lib/serveur/campagnes';
 /** Parties de la fiche d'un challenge, pour l'équipe (app/administration/challenges/[id]). En français seulement. */
 
 type Fiche = { challenge: FicheCampagne };
-
-/** Tableau de l'équipe : il défile dans son cadre sur un téléphone, au doigt comme au clavier. */
-export function Tableau({
-  id,
-  legende,
-  colonnes,
-  children,
-}: {
-  id: string;
-  legende: string;
-  colonnes: readonly string[];
-  children: ReactNode;
-}) {
-  return (
-    <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={id}>
-      <table className="table table--dates table--noms">
-        <caption id={id}>{legende}</caption>
-        <thead>
-          <tr>
-            {colonnes.map((colonne) => (
-              <th key={colonne} scope="col">
-                {colonne}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>{children}</tbody>
-      </table>
-    </div>
-  );
-}
 
 export function PublicationChallenge({ challenge }: Fiche) {
   return (

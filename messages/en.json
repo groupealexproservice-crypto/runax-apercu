@@ -54,6 +54,7 @@
       "plan": "Create a plan (sample)",
       "tools": "Tools",
       "import": "Import a run",
+      "lab": "Performance Lab",
       "challenges": "Group challenges",
       "partners": "Partners",
       "coach": "Athlete and coach",
@@ -479,6 +480,10 @@
     "recovery": {
       "given": "Consent saved. Your recovery check-ins will be kept and health alerts may open.",
       "withdrawn": "Consent withdrawn. Your check-ins, the health alerts and the automatic messages that mentioned them have been erased."
+    },
+    "lab": {
+      "given": "Consent recorded. You can add your measurements.",
+      "withdrawn": "Consent withdrawn. Your measurements and the reports that included them have been erased."
     }
   },
   "coaching": {
@@ -693,5 +698,38 @@
     "rateLimited": "Too many changes in a short time. Try again in an hour.",
     "requestLimited": "Too many requests came from this connection. Try again in an hour.",
     "requestSent": "Your request has been saved. The team will read it and reply to the address you gave."
+  },
+  "lab": {
+    "errors": {
+      "indicator": "Choose what you are measuring.",
+      "source": "Choose where this value comes from.",
+      "value": "Enter a value between {min} and {max}.",
+      "date": "Enter a past date, from 2000 onwards.",
+      "by": "Enter the laboratory or the person who took the measurement.",
+      "tooLong": "This text must not exceed {max} characters.",
+      "blockDate": "Choose a past day.",
+      "blockWeeks": "Choose 1 to {max} weeks.",
+      "blockOverlap": "The two periods overlap: choose them further apart, or shorter.",
+      "temperature": "Enter a whole temperature, from {min} to {max}."
+    },
+    "save": {
+      "consent": "Tick the Performance Lab consent before recording a measurement.",
+      "duplicate": "A measurement from this source already exists for that day. Correct it rather than adding another.",
+      "notFound": "This item cannot be found.",
+      "tooMany": "You already have {max}. Delete some before adding more.",
+      "runNotFound": "Choose two runs from your log.",
+      "sameRun": "Choose two different runs."
+    },
+    "rateLimited": "Too many changes in a short time. Try again in an hour.",
+    "done": {
+      "measureAdded": "Measurement added.",
+      "measureCorrected": "Correction saved. The earlier value stays in the history.",
+      "measureWithdrawn": "Measurement withdrawn.",
+      "measureErased": "Measurement erased.",
+      "conditionsSaved": "Conditions saved.",
+      "comparisonKept": "Comparison kept.",
+      "comparisonRemoved": "Comparison removed.",
+      "reportDeleted": "Report deleted."
+    }
   }
 }

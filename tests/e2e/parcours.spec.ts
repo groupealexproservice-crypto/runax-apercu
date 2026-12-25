@@ -60,6 +60,15 @@ test('le calculateur d’allure donne une allure et des estimations', async ({ p
   await page.getByLabel('Temps réalisé').fill('25:00');
   await expect(page.locator('.outil__resultat').first()).toHaveText('5:00 /km');
   await expect(page.getByRole('table')).toContainText('Marathon');
+  // La formule promet trop au marathon : la page le dit, et mène à la fourchette et à sa source.
+  const avertissement = page.getByText('Au marathon, ce calcul est trop rapide pour la plupart des gens.');
+  await expect(avertissement).toBeVisible();
+  await page.getByLabel('Distance réalisée').selectOption('marathon');
+  await expect(avertissement).toHaveCount(0);
+  await page.getByLabel('Distance réalisée').selectOption('10km');
+  await avertissement.getByRole('link', { name: 'Performance Lab' }).click();
+  await expect(page).toHaveURL(/\/performance-lab#methodes$/);
+  await expect(page.locator('#methodes')).toBeVisible();
 });
 
 test('le générateur de plan affiche la mention « Exemple » et le plan', async ({ page }) => {

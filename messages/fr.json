@@ -54,6 +54,7 @@
       "plan": "Créer un plan (exemple)",
       "tools": "Outils",
       "import": "Importer une sortie",
+      "lab": "Performance Lab",
       "challenges": "Challenges collectifs",
       "partners": "Partenaires",
       "coach": "Athlète et coach",
@@ -479,6 +480,10 @@
     "recovery": {
       "given": "Accord enregistré. Vos bilans de récupération seront gardés et des alertes de santé pourront s’ouvrir.",
       "withdrawn": "Accord retiré. Vos bilans, les alertes de santé et les messages automatiques qui les citaient ont été effacés."
+    },
+    "lab": {
+      "given": "Accord enregistré. Vous pouvez ajouter vos mesures.",
+      "withdrawn": "Accord retiré. Vos mesures et les rapports qui en reprenaient ont été effacés."
     }
   },
   "coaching": {
@@ -693,5 +698,38 @@
     "rateLimited": "Trop de changements en peu de temps. Réessayez dans une heure.",
     "requestLimited": "Trop de demandes sont parties de cette connexion. Réessayez dans une heure.",
     "requestSent": "Votre demande est enregistrée. L’équipe la lira et vous répondra à l’adresse indiquée."
+  },
+  "lab": {
+    "errors": {
+      "indicator": "Choisissez ce que vous mesurez.",
+      "source": "Choisissez d’où vient cette valeur.",
+      "value": "Indiquez une valeur entre {min} et {max}.",
+      "date": "Indiquez une date passée, à partir de 2000.",
+      "by": "Indiquez le laboratoire ou la personne qui a fait la mesure.",
+      "tooLong": "Ce texte ne doit pas dépasser {max} caractères.",
+      "blockDate": "Choisissez un jour passé.",
+      "blockWeeks": "Choisissez de 1 à {max} semaines.",
+      "blockOverlap": "Les deux périodes se chevauchent : choisissez-les plus éloignées, ou plus courtes.",
+      "temperature": "Indiquez une température entière, de {min} à {max}."
+    },
+    "save": {
+      "consent": "Cochez l’accord du Performance Lab avant d’enregistrer une mesure.",
+      "duplicate": "Une mesure de cette source existe déjà pour ce jour. Corrigez-la plutôt que d’en ajouter une.",
+      "notFound": "Cet élément est introuvable.",
+      "tooMany": "Vous en avez déjà {max}. Effacez-en avant d’en ajouter.",
+      "runNotFound": "Choisissez deux sorties de votre journal.",
+      "sameRun": "Choisissez deux sorties différentes."
+    },
+    "rateLimited": "Trop de changements en peu de temps. Réessayez dans une heure.",
+    "done": {
+      "measureAdded": "Mesure ajoutée.",
+      "measureCorrected": "Correction enregistrée. L’ancienne valeur reste dans l’historique.",
+      "measureWithdrawn": "Mesure retirée.",
+      "measureErased": "Mesure effacée.",
+      "conditionsSaved": "Conditions enregistrées.",
+      "comparisonKept": "Comparaison gardée.",
+      "comparisonRemoved": "Comparaison retirée.",
+      "reportDeleted": "Rapport supprimé."
+    }
   }
 }

@@ -16,10 +16,10 @@ export interface RecordsJournal {
   allure: SortieRecord | null;
 }
 
-export interface RecordDistance {
+export interface RecordDistance<T extends SortieRecord = SortieRecord> {
   id: DistanceRecord;
   label: string;
-  sortie: SortieRecord | null;
+  sortie: T | null;
 }
 
 export const DISTANCES_RECORD = [
@@ -60,10 +60,13 @@ export function recordsDuJournal(sorties: readonly SortieRecord[]): RecordsJourn
  * Meilleur temps sur une distance standard : la sortie doit atteindre la distance et ne pas la dépasser de plus de 2 %.
  * Une sortie plus longue n'est pas découpée pour inventer un temps intermédiaire.
  */
-export function recordsParDistance(sorties: readonly SortieRecord[], langue: Locale = defaultLocale): RecordDistance[] {
+export function recordsParDistance<T extends SortieRecord>(
+  sorties: readonly T[],
+  langue: Locale = defaultLocale,
+): RecordDistance<T>[] {
   const courues = courses(sorties);
   return DISTANCES_RECORD.map((cible) => {
-    let meilleure: SortieRecord | null = null;
+    let meilleure: T | null = null;
     for (const sortie of courues) {
       if (sortie.dureeS <= 0) continue;
       if (sortie.distanceM < cible.metres || sortie.distanceM > cible.metres * 1.02) continue;

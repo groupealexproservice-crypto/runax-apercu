@@ -687,6 +687,7 @@ describe('espace coach, dans chaque langue', () => {
       traceMasquee: true,
       charge: 240,
       origine: 'fichier',
+      natureChiffres: 'mesuree',
       partage: 'prive',
       partageLe: null,
       masquee: false,

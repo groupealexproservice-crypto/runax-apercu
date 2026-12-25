@@ -93,6 +93,30 @@ export function bornesSansRedite(debut: string, fin: string, langue: Locale): { 
     : { debut: jourEtMois, fin: `${Number(fin.slice(8))}, ${fin.slice(0, 4)}` };
 }
 
+/** Jour en bref, pour le repère d'un axe : « 2 oct. », « Oct 2 » ; avec l'année si elle est utile. */
+export function formaterJourBref(date: string, langue: Locale, avecAnnee = false): string {
+  const annee = avecAnnee ? ({ year: 'numeric' } as const) : {};
+  const format = new Intl.DateTimeFormat(intlLocale[langue], {
+    day: 'numeric',
+    month: 'short',
+    ...annee,
+    timeZone: 'UTC',
+  });
+  return estDateIso(date) ? premierDuMois(format.format(new Date(`${date}T00:00:00Z`)), langue) : date;
+}
+
+/** Période en bref, pour une tête de colonne : « 26 oct. – 22 nov. 2026 », « Oct 26–Nov 22, 2026 ». */
+export function formaterPeriodeBreve(debut: string, fin: string, langue: Locale): string {
+  if (!estDateIso(debut) || !estDateIso(fin)) return `${debut} – ${fin}`;
+  const format = new Intl.DateTimeFormat(intlLocale[langue], {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  return format.formatRange(new Date(`${debut}T00:00:00Z`), new Date(`${fin}T00:00:00Z`));
+}
+
 /**
  * Jour d'un instant (ISO 8601), à l'heure de Montréal, dans la langue de la page : « 21 décembre 2026 »,
  * « December 21, 2026 ». Les instants sont gardés en UTC : le soir, à Montréal, leurs dix premiers caractères donnent

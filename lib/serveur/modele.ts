@@ -925,5 +925,9 @@ export function donneesVides(): Donnees {
     concoursValidations: [],
     tirages: [],
     gagnants: [],
+    mesures: [],
+    conditionsSorties: [],
+    comparaisons: [],
+    rapports: [],
   };
 }

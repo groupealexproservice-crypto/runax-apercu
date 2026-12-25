@@ -1,7 +1,8 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
-import { useLangue } from '@/components/i18n/Langue';
+import { Lien, useLangue } from '@/components/i18n/Langue';
+import { texteRiche } from '@/components/i18n/riche';
 import { DISTANCES_CALCUL, libelleDistance, predireRiegel } from '@/lib/domain/riegel';
 import {
   allureDepuisTemps,
@@ -113,6 +114,11 @@ export function CalculAllure() {
         </div>
       ) : null}
 
+      {predictions.some(({ d }) => d.id === 'marathon') ? (
+        <p className="outil__etiquette">
+          {texteRiche(t.marathon, { lien: (contenu) => <Lien href="/performance-lab#methodes">{contenu}</Lien> })}
+        </p>
+      ) : null}
       <p className="outil__etiquette">{t.note}</p>
     </div>
   );

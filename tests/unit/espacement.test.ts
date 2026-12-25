@@ -22,7 +22,10 @@ describe('rythme vertical des écrans (app/styles/espace.css, « pile »)', () =
     );
     expect(pages.length).toBeGreaterThanOrEqual(35);
     for (const page of pages) {
-      const conteneurs = readFileSync(page, 'utf8').match(/className="wrap[^"]*"/g) ?? [];
+      const source = readFileSync(page, 'utf8');
+      // Les pages du Performance Lab prennent leur cadre d'un composant commun.
+      const cadre = source.includes('<PageLab') ? readFileSync('components/lab/PageLab.tsx', 'utf8') : '';
+      const conteneurs = `${source}${cadre}`.match(/className="wrap[^"]*"/g) ?? [];
       expect(conteneurs, page).not.toEqual([]);
       expect(
         conteneurs.filter((conteneur) => !/[ "]pile[ "]/.test(conteneur)),

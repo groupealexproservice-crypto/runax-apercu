@@ -13,14 +13,14 @@ describe('registre des tables décrites', () => {
     expect(colonneDe('id')).toBe('id');
   });
 
-  it('range chaque table après celles qu’elle désigne', () => {
+  it('range chaque table après celles qu’elle désigne, ou elle-même', () => {
     NOMS_DECRITS.forEach((nom, rang) => {
       const vues = new Set<string>([
         'usagers',
         'sorties',
         'clubs',
         'evenementsSportifs',
-        ...NOMS_DECRITS.slice(0, rang),
+        ...NOMS_DECRITS.slice(0, rang + 1),
       ]);
       for (const reference of Object.values(TABLES_DECRITES[nom].references ?? {})) {
         if (reference) expect(vues.has(reference.vers), `${nom} -> ${reference.vers}`).toBe(true);

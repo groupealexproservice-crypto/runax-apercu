@@ -141,6 +141,16 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     // accord de la demande dans lib/domain/partenaires.ts, réponses des actions dans messages/*.json (« partners »).
     '/partenaires',
     '/mon-espace/partenaire',
+    // Performance Lab : la page publique et ses méthodes, puis les pages du Lab dans Mon espace ; textes dans
+    // lib/i18n/textes/lab.ts, refus dans messages/*.json (« lab », « consents »). Un rapport est gardé en nombres : ses
+    // phrases se composent dans la langue de la page. Notes et méthodes montrées telles qu'écrites.
+    '/performance-lab',
+    '/mon-espace/lab',
+    '/mon-espace/lab/mesures',
+    '/mon-espace/lab/comparer',
+    '/mon-espace/lab/blocs',
+    '/mon-espace/lab/rapports',
+    '/mon-espace/lab/rapports/[id]',
     // Récap de course : textes dans lib/i18n/textes/recap.ts, l'image comprise.
     '/mon-espace/recap',
     '/mon-espace/recap/[periode]',

@@ -14,6 +14,7 @@ import {
   totpValide,
 } from '@/lib/domain/second-facteur';
 import { connecter, creerCompte, exporterDonnees, ouvrirSession } from '@/lib/serveur/comptes';
+import { estJeton } from '@/lib/serveur/coffre';
 import type { Stockage } from '@/lib/serveur/depots';
 import { creerStockageJson } from '@/lib/serveur/depots/json';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
@@ -107,6 +108,28 @@ describe('second facteur sur un compte', () => {
     expect(exporte).not.toContain(enrolement.secret);
     expect(exporte).not.toContain(enrolement.codes[0]);
     expect(exporte).toContain('"secondFacteurActif":true');
+  });
+
+  it('ne garde le secret que chiffré, et lit encore celui d’une version précédente', async () => {
+    const usagerId = await compte();
+    const garde = async () => (await stockage.lire((d) => d.usagers.parId(usagerId)))?.secondFacteurSecret ?? '';
+    const enrolement = await preparerSecondFacteur(usagerId, MOT_DE_PASSE, options());
+    expect(estJeton(await garde())).toBe(true);
+    expect(await garde()).not.toContain(enrolement.secret);
+    await activerSecondFacteur(usagerId, codeCourant(enrolement.secret, MAINTENANT), options());
+    expect(estJeton(await garde())).toBe(true);
+
+    // Une version précédente l'écrivait tel quel : le prochain code juste le chiffre.
+    await stockage.transaction((d) =>
+      d.usagers.definirSecondFacteur(usagerId, SECRET_RFC, '[]', MAINTENANT.toISOString(), null),
+    );
+    const defi = await commencerConnexion({ courriel: 'second@example.test', motDePasse: MOT_DE_PASSE }, plusTard());
+    if (defi?.etape !== 'second-facteur') throw new Error('défi attendu');
+    expect(await confirmerDefi(defi.defi, codeCourant(SECRET_RFC, PLUS_TARD), plusTard())).toMatchObject({ usagerId });
+    expect(estJeton(await garde())).toBe(true);
+    const suivant = { stockage, maintenant: new Date(PLUS_TARD.getTime() + 30_000) };
+    await retirerSecondFacteur(usagerId, MOT_DE_PASSE, codeCourant(SECRET_RFC, suivant.maintenant), suivant);
+    expect(await etatSecondFacteur(usagerId, suivant)).toBe('inactif');
   });
 
   it('ouvre une session avec le code TOTP, puis une fois avec un code de secours, puis plus', async () => {

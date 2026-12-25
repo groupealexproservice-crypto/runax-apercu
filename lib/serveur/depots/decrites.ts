@@ -15,6 +15,7 @@ import {
   TITRE_CAMPAGNE_MAX,
 } from '@/lib/domain/campagnes';
 import { DUREES_INVITATION, PLACES_INVITATION_MAX, PUBLICATION_MAX } from '@/lib/domain/clubs';
+import { TEMPERATURE_MAX, TEMPERATURE_MIN, VENTS } from '@/lib/domain/comparateur';
 import { COURRIEL_MAX } from '@/lib/domain/comptes';
 import {
   NATURES_TIRAGE,
@@ -32,6 +33,7 @@ import {
 } from '@/lib/domain/connecteurs';
 import { RAISONS_EXCLUSION, STATUTS_CONTRIBUTION } from '@/lib/domain/contributions';
 import { estEmpreinteFichier } from '@/lib/domain/doublons';
+import { INDICATEURS, NATURES_MESURE, SOURCES_MESURE } from '@/lib/domain/mesures';
 import {
   ACCES_AVANTAGE,
   BRIEF_MAX,
@@ -52,6 +54,7 @@ import {
   VALEUR_LOT_MAX_CENTS,
 } from '@/lib/domain/partenaires';
 import { locales } from '@/lib/i18n/locales';
+import { estJeton } from '../coffre';
 import type { LignesDecrites, NomDecrit } from '../modele-decrit';
 import {
   booleen,
@@ -711,6 +714,88 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
     controles: [
       { nom: 'gagnants_rang_check', respecte: (g) => g.rang >= 1 },
       { nom: 'gagnants_ecart_check', respecte: (g) => (g.statut === 'ecarte') === (g.raison !== null) },
+    ],
+  },
+  mesures: {
+    table: 'mesures',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      indicateur: liste(INDICATEURS),
+      nature: liste(NATURES_MESURE),
+      source: liste(SOURCES_MESURE),
+      mesureLe: date,
+      contenu: texte,
+      remplaceId: texteOuNul,
+      retireeLe: horodatageOuNul,
+      motifRetrait: listeOuNulle(['corrigee', 'erreur']),
+      creeLe: horodatage,
+    },
+    cle: ['id'],
+    uniques: [
+      {
+        nom: 'mesures_en_vigueur_idx',
+        champs: ['usagerId', 'indicateur', 'mesureLe', 'source'],
+        si: (m) => m.retireeLe === null,
+      },
+    ],
+    references: { usagerId: cascade('usagers'), remplaceId: nul('mesures') },
+    export: { section: 'performanceLab' },
+    controles: [
+      { nom: 'mesures_chiffre_check', respecte: (m) => estJeton(m.contenu, 4000) },
+      { nom: 'mesures_retrait_check', respecte: (m) => (m.retireeLe === null) === (m.motifRetrait === null) },
+    ],
+  },
+  conditionsSorties: {
+    table: 'conditions_sorties',
+    champs: {
+      sortieId: texte,
+      usagerId: texte,
+      temperatureC: entierOuNul,
+      vent: listeOuNulle(VENTS),
+      modifieLe: horodatage,
+    },
+    cle: ['sortieId'],
+    references: { sortieId: cascade('sorties'), usagerId: cascade('usagers') },
+    export: { section: 'performanceLab' },
+    controles: [
+      {
+        nom: 'conditions_sorties_temperature_check',
+        respecte: (c) =>
+          c.temperatureC === null || (c.temperatureC >= TEMPERATURE_MIN && c.temperatureC <= TEMPERATURE_MAX),
+      },
+      { nom: 'conditions_sorties_vide_check', respecte: (c) => c.temperatureC !== null || c.vent !== null },
+    ],
+  },
+  comparaisons: {
+    table: 'comparaisons',
+    champs: { id: texte, usagerId: texte, sortieAId: texte, sortieBId: texte, note: texte, creeLe: horodatage },
+    cle: ['id'],
+    uniques: [{ nom: 'comparaisons_sorties_key', champs: ['sortieAId', 'sortieBId'] }],
+    references: { usagerId: cascade('usagers'), sortieAId: cascade('sorties'), sortieBId: cascade('sorties') },
+    export: { section: 'performanceLab' },
+    controles: [
+      { nom: 'comparaisons_ordre_check', respecte: (c) => c.sortieAId < c.sortieBId },
+      { nom: 'comparaisons_chiffre_check', respecte: (c) => estJeton(c.note, 4000) },
+    ],
+  },
+  rapports: {
+    table: 'rapports',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      debut: date,
+      fin: date,
+      sante: booleen,
+      contenu: texte,
+      creeLe: horodatage,
+    },
+    cle: ['id'],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'performanceLab' },
+    controles: [
+      { nom: 'rapports_dates_check', respecte: (r) => r.fin >= r.debut },
+      { nom: 'rapports_chiffre_check', respecte: (r) => estJeton(r.contenu, 60_000) },
     ],
   },
 };

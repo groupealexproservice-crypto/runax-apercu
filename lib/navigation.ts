@@ -163,6 +163,13 @@ export const sitePages: SitePage[] = [
     section: 'entrainement',
     keywords: 'gpx tcx fit montre garmin coros polar suunto import',
   },
+  {
+    href: '/performance-lab',
+    title: 'Performance Lab',
+    titleEn: 'Performance Lab',
+    section: 'entrainement',
+    keywords: 'mesure test vo2 max vma seuil fréquence cardiaque comparer progression rapport temps estimé marathon',
+  },
 
   {
     href: '/sante',

@@ -8,6 +8,7 @@ import { chargeSeance } from '@/lib/domain/charge';
 import { estConnecteur } from '@/lib/domain/connecteurs';
 import { accordEnCours, frequencesGardables, type Frequences } from '@/lib/domain/consentements';
 import { dejaAuJournal, doublonsParmi, estEmpreinteFichier } from '@/lib/domain/doublons';
+import { natureDeSortie, type NatureMesure } from '@/lib/domain/mesures';
 import { toursSansFrequence, type ToursStockes } from '@/lib/domain/tours';
 import { passagesConcordants, type PassagesStockes } from '@/lib/domain/passages';
 import {
@@ -72,6 +73,8 @@ export interface SortieDetail {
   traceMasquee: boolean;
   charge: number | null;
   origine: OrigineSortie;
+  /** Distance, durée et dénivelé : lus par un appareil, ou écrits par la personne. */
+  natureChiffres: NatureMesure;
   partage: Partage;
   partageLe: string | null;
   masquee: boolean;
@@ -114,6 +117,7 @@ function versDetail(s: SortieStockee): SortieDetail {
     traceMasquee: s.traceMasquee === true,
     charge: chargeSeance(s.rpe, s.dureeS),
     origine: s.origine,
+    natureChiffres: natureDeSortie(s),
     partage: s.partage,
     partageLe: s.partageLe,
     masquee: s.masquee,
@@ -362,6 +366,8 @@ export async function creerSortie(
 
 /** Ce qu'un connecteur mesure ou sait d'une sortie. Le reste (titre, type de séance, notes…) est à la personne. */
 const CHIFFRES_SOURCE = ['date', 'sport', 'terrain', 'distanceM', 'dureeS', 'deniveleM'] as const;
+/** Ce qu'un appareil lit dans un fichier, ou pendant le suivi en direct. */
+const CHIFFRES_LUS = ['distanceM', 'dureeS', 'deniveleM'] as const;
 
 export async function modifierSortie(
   usagerId: string,
@@ -390,10 +396,14 @@ export async function modifierSortie(
       ressenti: valeur.ressenti,
       rpe: valeur.rpe,
       versionSource: sortie.versionSource,
-      // Corrigés par la personne, ces chiffres ne changent plus quand le connecteur en envoie d'autres.
+      // Corrigés par la personne, ces chiffres ne changent plus quand le connecteur en envoie d'autres, et ne passent
+      // plus pour lus par un appareil (natureDeSortie).
       chiffresCorriges:
         sortie.chiffresCorriges ||
-        (sortie.sourceExterne !== null && CHIFFRES_SOURCE.some((champ) => sortie[champ] !== valeur[champ])),
+        (sortie.origine !== 'saisie' &&
+          (sortie.sourceExterne === null ? CHIFFRES_LUS : CHIFFRES_SOURCE).some(
+            (champ) => sortie[champ] !== valeur[champ],
+          )),
       modifieLe: instant.toISOString(),
     });
     if (sortie.distanceM !== valeur.distanceM || sortie.dureeS !== valeur.dureeS) {

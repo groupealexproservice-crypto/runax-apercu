@@ -74,6 +74,31 @@ sauvegarde valide. Un fichier `.partiel` de plus d'un jour est retiré par la ro
 - Les outils n'affichent jamais une clé. Les messages ne donnent que son identifiant, dérivé par SHA-256, qui ne permet
   pas de la retrouver. Une clé mal formée est refusée sans être recopiée dans le message.
 
+## Clé des données de santé
+
+Une seconde clé, `RUNAX_CLE_DONNEES`, chiffre certaines valeurs avant qu'elles atteignent la base : les mesures, les notes et
+les rapports du Performance Lab, et le secret du second facteur (`lib/serveur/coffre.ts`). La base et ses copies n'en ont que
+la version chiffrée. Une copie volée, même avec la clé des sauvegardes, ne les rend pas lisibles.
+
+- **La créer** comme la clé des sauvegardes, avec `openssl rand -base64 32`, et ne jamais reprendre la même valeur : le
+  serveur refuse de démarrer si les deux sont égales.
+- **La garder** dans les secrets de l'hébergeur **et** dans un coffre séparé, accessible à deux personnes. **Perdue, elle rend
+  ces valeurs illisibles pour toujours.**
+- **Au démarrage**, le serveur s'arrête en production si elle manque, et partout si la base garde des valeurs écrites avec une
+  clé qu'il n'a pas. Le message donne l'identifiant de la clé absente, jamais la clé.
+- **La changer** :
+  1. mettre la nouvelle clé dans `RUNAX_CLE_DONNEES` et l'ancienne dans `RUNAX_CLE_DONNEES_ANCIENNES`, puis redémarrer ;
+  2. lancer `npm run donnees:rechiffrer` avec les mêmes variables : tout est réécrit avec la nouvelle clé, un compte à la
+     fois. Interrompue, la commande se relance ; terminée, elle annonce zéro valeur à réécrire ;
+  3. retirer l'ancienne clé des variables, et redémarrer ;
+  4. la garder dans le coffre tant qu'il existe une sauvegarde faite avant le changement (30 jours, plus une marge).
+- **Si elle est vraiment perdue** (aucune copie, dans aucun coffre) :
+  `npm run donnees:rechiffrer -- --cle-perdue <identifiant>`, avec l'identifiant donné par le refus de démarrer. Les
+  mesures, comparaisons et rapports qu'elle seule lisait sont effacés, et les seconds facteurs qu'elle gardait sont retirés :
+  prévenir ces personnes. La commande refuse une clé encore présente dans les variables.
+- **Après une restauration**, si le serveur s'arrête en citant une clé, remettre cette clé dans `RUNAX_CLE_DONNEES_ANCIENNES`
+  et reprendre à l'étape 2.
+
 ## Variables
 
 | Variable                            | Rôle                                                                                                           |

@@ -69,6 +69,8 @@ const fr = {
     tempsSaisi: 'Temps saisi',
     legende: "Estimations sur d'autres distances (méthode de Riegel)",
     colonnes: { distance: 'Distance', temps: 'Temps estimé', allure: 'Allure estimée' },
+    marathon:
+      'Au marathon, ce calcul est trop rapide pour la plupart des gens. Le <lien>Performance Lab</lien> donne une fourchette, et dit d’où elle vient.',
     note: "Ces valeurs sont des estimations. Elles supposent une forme, un terrain et des conditions comparables. Une prédiction n'est jamais une promesse de performance.",
   },
 };
@@ -135,6 +137,8 @@ const en: TextesOutils = {
     tempsSaisi: 'Time entered',
     legende: 'Estimates for other distances (Riegel method)',
     colonnes: { distance: 'Distance', temps: 'Estimated time', allure: 'Estimated pace' },
+    marathon:
+      'For the marathon, this calculation is too fast for most people. The <lien>Performance Lab</lien> gives a range, and says where it comes from.',
     note: 'These values are estimates. They assume comparable fitness, terrain and conditions. A prediction is never a promise of performance.',
   },
 };

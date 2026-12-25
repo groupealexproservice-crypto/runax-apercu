@@ -34,6 +34,7 @@ cours, vidéothèque, plans d'exemple, outils de calcul, repères santé, journa
 | Abonnements entre membres, clubs, challenges, événements                      | Classements sur les sorties partagées seulement ; signalés et modérés comme une sortie ; hors indexation. **Aperçu, non ouverts**                                                                                                                                                                                                 |
 | Challenges collectifs, partenaires et tirages                                 | Total du groupe, semaines, règlement versionné ; marques à l'accord signé, codes et tirages d'essai. **Aucun partenaire, aucun concours réel**                                                                                                                                                                                    |
 | Récap de course                                                               | Un mois ou une année du journal, en pages ; image verticale dessinée dans le navigateur, sans pseudo ni lieu au départ                                                                                                                                                                                                            |
+| Performance Lab                                                               | Temps estimés en fourchette, mesures chiffrées **avec un accord exprès**, deux sorties ou deux périodes côte à côte, rapport figé. Chaque nombre dit s'il est mesuré, déclaré ou estimé. Tests, coach et courses : à venir                                                                                                        |
 | Application installable depuis le navigateur                                  | Manifeste, icônes, page hors ligne ; **aucune page gardée sur l'appareil**. Essais sur téléphone à faire                                                                                                                                                                                                                          |
 
 ## Démarrer
@@ -50,32 +51,33 @@ avis d'incident, journal des décisions).
 
 ## Commandes
 
-| Commande                          | Rôle                                                                                           |
-| --------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `npm run dev`                     | Serveur de développement                                                                       |
-| `npm run build` / `npm start`     | Build de production et serveur                                                                 |
-| `npm run lint`                    | ESLint (règles Next.js, `no-explicit-any` en erreur)                                           |
-| `npm run typecheck`               | TypeScript en mode strict                                                                      |
-| `npm run format:check`            | Prettier                                                                                       |
-| `npm test`                        | Tests unitaires : domaine, règles de compte et de communauté, stockage, carte du site          |
-| `npm run verif`                   | Termes interdits, prix, fichiers publics permis, icônes                                        |
-| `npm run e2e`                     | Tests de bout en bout sur bureau et mobile, après `npm run build` (voir ci-dessous)            |
-| `npm run verif:demarrage`         | Refus de démarrer si l'adresse, les courriels (production) ou le stockage sont mal réglés      |
-| `npm run test:postgres`           | Tests PostgreSQL (schéma, dépôts, démarrage) sur la base de `RUNAX_TEST_DATABASE_URL`          |
-| `npm run db:migrer`               | Applique les migrations de `db/migrations/` à la base de `RUNAX_DATABASE_URL`                  |
-| `npm run donnees:migrer`          | Migration fichier ↔ PostgreSQL, données fictives seulement (`docs/migration-donnees.md`)       |
-| `npm run donnees:repetition`      | Répétition de cette migration, deux fois, dans des bases jetables                              |
-| `npm run sauvegarde:creer`        | Sauvegarde chiffrée (PostgreSQL ou fichier) et rotation (`docs/sauvegardes.md`)                |
-| `npm run sauvegarde:controler`    | Alerte si la dernière sauvegarde est absente, trop vieille ou abîmée                           |
-| `npm run sauvegarde:restaurer`    | Restauration vérifiée dans une base vierge (ou un dossier vide)                                |
-| `npm run sauvegarde:lister`       | Sauvegardes présentes dans `RUNAX_SAUVEGARDE_DOSSIER`                                          |
-| `npm run sauvegarde:suppressions` | Après une restauration, supprime à nouveau les comptes supprimés depuis la sauvegarde          |
-| `npm run sauvegarde:exercice`     | Exercice de restauration chronométré, données fictives, bases jetables                         |
-| `npm run sessions:revoquer`       | Avec `-- --toutes`, ferme toutes les sessions (`docs/procedures/incidents-confidentialite.md`) |
-| `npm run demonstration`           | Remplit un stockage vide de comptes et de challenges d'exemple (`docs/challenges.md`)          |
-| `npm run connecteur:essai`        | Envoie un message signé au connecteur d'essai d'un serveur local (`docs/connecteurs.md`)       |
-| `npm run icones`                  | Produit les icônes du site et de l'application (`docs/application-installable.md`)             |
-| `npm run qualite`                 | Lint, typecheck, tests, vérification de marque et build                                        |
+| Commande                          | Rôle                                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                     | Serveur de développement                                                                                      |
+| `npm run build` / `npm start`     | Build de production et serveur                                                                                |
+| `npm run lint`                    | ESLint (règles Next.js, `no-explicit-any` en erreur)                                                          |
+| `npm run typecheck`               | TypeScript en mode strict                                                                                     |
+| `npm run format:check`            | Prettier                                                                                                      |
+| `npm test`                        | Tests unitaires : domaine, règles de compte et de communauté, stockage, carte du site                         |
+| `npm run verif`                   | Termes interdits, prix, fichiers publics permis, icônes                                                       |
+| `npm run e2e`                     | Tests de bout en bout sur bureau et mobile, après `npm run build` (voir ci-dessous)                           |
+| `npm run verif:demarrage`         | Refus de démarrer si l'adresse, les courriels (production) ou le stockage sont mal réglés                     |
+| `npm run test:postgres`           | Tests PostgreSQL (schéma, dépôts, démarrage) sur la base de `RUNAX_TEST_DATABASE_URL`                         |
+| `npm run db:migrer`               | Applique les migrations de `db/migrations/` à la base de `RUNAX_DATABASE_URL`                                 |
+| `npm run donnees:migrer`          | Migration fichier ↔ PostgreSQL, données fictives seulement (`docs/migration-donnees.md`)                      |
+| `npm run donnees:repetition`      | Répétition de cette migration, deux fois, dans des bases jetables                                             |
+| `npm run sauvegarde:creer`        | Sauvegarde chiffrée (PostgreSQL ou fichier) et rotation (`docs/sauvegardes.md`)                               |
+| `npm run sauvegarde:controler`    | Alerte si la dernière sauvegarde est absente, trop vieille ou abîmée                                          |
+| `npm run sauvegarde:restaurer`    | Restauration vérifiée dans une base vierge (ou un dossier vide)                                               |
+| `npm run sauvegarde:lister`       | Sauvegardes présentes dans `RUNAX_SAUVEGARDE_DOSSIER`                                                         |
+| `npm run sauvegarde:suppressions` | Après une restauration, supprime à nouveau les comptes supprimés depuis la sauvegarde                         |
+| `npm run sauvegarde:exercice`     | Exercice de restauration chronométré, données fictives, bases jetables                                        |
+| `npm run sessions:revoquer`       | Avec `-- --toutes`, ferme toutes les sessions (`docs/procedures/incidents-confidentialite.md`)                |
+| `npm run donnees:rechiffrer`      | Réécrit les données chiffrées avec la nouvelle clé, ou efface celles d'une clé perdue (`docs/sauvegardes.md`) |
+| `npm run demonstration`           | Remplit un stockage vide de comptes et de challenges d'exemple (`docs/challenges.md`)                         |
+| `npm run connecteur:essai`        | Envoie un message signé au connecteur d'essai d'un serveur local (`docs/connecteurs.md`)                      |
+| `npm run icones`                  | Produit les icônes du site et de l'application (`docs/application-installable.md`)                            |
+| `npm run qualite`                 | Lint, typecheck, tests, vérification de marque et build                                                       |
 
 `npm run e2e` démarre le serveur construit sur le port 3100, avec des données de test dans `.donnees-e2e/` (vidées à
 chaque série). Les comptes de test ont des courriels sur le domaine `.test` et des pseudos préfixés par `test-`.
@@ -150,6 +152,7 @@ migrée.
 - [Application installable et page hors ligne](docs/application-installable.md)
 - [Challenges collectifs](docs/challenges.md), [clubs](docs/clubs.md), [partenaires et tirages](docs/partenaires.md), [récap de course](docs/recap.md), [services connectés](docs/connecteurs.md), [indicateurs de l'équipe](docs/indicateurs.md) et [API de lecture](docs/api.md)
 - [Livraison des challenges](docs/livraison-challenges.md) et [ce qui est démontré, essai par essai](docs/challenges-verification.md)
+- [Performance Lab : méthodes, sources et décisions](docs/performance-lab.md)
 - [Coût d'hébergement estimé](docs/cout-hebergement.md)
 - [Conformité (Loi 25, santé, données)](docs/conformite.md)
 - [Brouillons juridiques en français et en anglais, à faire relire](docs/juridique/README.md)

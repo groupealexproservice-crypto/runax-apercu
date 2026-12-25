@@ -175,6 +175,20 @@ Repères suivis, à relire par un juriste : RGPD, article 9 (données de santé,
   personnes qui n'ont pas d'accord actif. Un fichier JSON suit la même règle à chaque lecture. D'après ce dépôt, aucune
   donnée réelle n'est concernée.
 
+## Performance Lab (25 décembre 2026)
+
+- **Accord « performance-lab »** : distinct des deux autres. Il couvre les mesures physiologiques et l'usage de la fréquence
+  cardiaque des sorties dans le Lab. Sans lui, aucune mesure n'est gardée, et le Lab ne lit pas cette fréquence. Son retrait
+  efface aussitôt les mesures, et les rapports qui en reprennent.
+- **Chiffrement** : valeur, méthode, note et nom de qui a mesuré sont chiffrés avant d'atteindre la base ; les notes des
+  comparaisons et les rapports aussi. Restent lisibles la grandeur, sa source, sa nature et ses dates.
+- **Nature de chaque nombre** : mesurée, déclarée ou estimée, écrite à côté. Une estimation a une fourchette et une source.
+- **Aucun diagnostic**, aucune note globale, aucun classement entre personnes. Le poids n'est jamais gardé.
+- **Personne d'autre ne lit le Lab** à ce jour : ni un coach, ni l'équipe, ni un partenaire. Un accès du coach demandera une
+  nouvelle version du texte de l'accord.
+- **Export et suppression** : les mesures, la météo des sorties, les comparaisons et les rapports sont dans la copie des
+  données, en clair pour la personne, et partent avec le compte.
+
 ## Positions GPS à l'import (C4, 13 décembre 2026)
 
 Repères suivis, à relire par un juriste : RGPD, articles 5.1.c (minimisation) et 25 (protection des données dès la

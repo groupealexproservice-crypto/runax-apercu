@@ -51,6 +51,18 @@ export const CONSERVATION = {
     jours: null,
     application: 'avec-le-compte',
   },
+  lab: {
+    donnees: 'Performance Lab : mesures, météo notée sur une sortie, comparaisons et rapports',
+    duree:
+      'tant que le compte existe ; les mesures et les rapports qui en reprennent s’effacent dès le retrait de votre accord',
+    en: {
+      donnees: 'Performance Lab: measurements, weather noted on an activity, comparisons and reports',
+      duree:
+        'as long as the account exists; measurements and the reports that include them are erased as soon as you withdraw your consent',
+    },
+    jours: null,
+    application: 'avec-le-compte',
+  },
   sessions: {
     donnees: 'Sessions de connexion (empreinte seulement)',
     duree: '30 jours au plus',

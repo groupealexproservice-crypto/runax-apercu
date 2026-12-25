@@ -86,6 +86,7 @@ function sortie(id: string, champs: Partial<SortieJournal> = {}): SortieJournal 
     traceMasquee: false,
     charge: null,
     origine: 'saisie',
+    natureChiffres: 'declaree',
     partage: 'prive',
     partageLe: null,
     masquee: false,
@@ -110,6 +111,7 @@ describe('nature d’une sortie', () => {
       sortie('s1', {
         terrain: 'sentier',
         origine: 'fichier',
+        natureChiffres: 'mesuree',
         debutLe: '2026-12-24T07:31:00.000Z',
         fuseau: 'Europe/Paris',
       }),

@@ -361,6 +361,17 @@ domaine arrête le serveur au démarrage. Toutes les pages, y compris `robots.tx
 demande : l'adresse n'est jamais figée au build. Détails et marche à suivre : `docs/deploiement.md`, section
 « Domaine ».
 
+## Performance Lab
+
+Pages sous `/mon-espace/lab`, page publique `/performance-lab`. Méthodes, sources et décisions : `docs/performance-lab.md`.
+
+- **Transactions** (`lib/serveur/lab.ts`) : mesures, météo d'une sortie, comparaisons gardées, rapports. Le profil se
+  calcule à la lecture ; seul un rapport garde une copie. Les sorties venues de Strava n'y entrent pas.
+- **Coffre** (`lib/serveur/coffre.ts`) : AES-256-GCM, avec `RUNAX_CLE_DONNEES`. Chaque jeton est lié à sa ligne. Une table
+  dont une colonne se nomme `…_chiffre` dans ses contraintes entre dans `COLONNES_CHIFFREES`
+  (`lib/serveur/rechiffrement.ts`) ; un test refuse un oubli. Le secret du second facteur passe par le même coffre.
+- **Démarrage** : le serveur s'arrête en production sans clé, et quand la base garde des valeurs d'une clé qu'il n'a pas.
+
 ## Domaine pur
 
 `lib/domain/` ne dépend ni du DOM ni de l'horloge : les horodatages sont fournis par l'appelant. Les fonctions sont testées
@@ -405,6 +416,12 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 | `recuperation.ts`             | Bilan du jour, durée moyenne du sommeil, signaux tirés des bilans                                  |
 | `pilotage.ts`                 | Alertes de suivi, lesquelles touchent la santé, synthèse de la semaine, rappels                    |
 | `messages-coach.ts`           | Texte d'un message, son auteur, messages automatiques dans chaque langue                           |
+| `mesures.ts`                  | Indicateurs physiologiques : bornes, nature d'une valeur, ce qui se compare                        |
+| `estimations.ts`              | Temps estimé avec sa fourchette, d'après un vrai effort récent                                     |
+| `comparateur.ts`, `blocs.ts`  | Deux sorties, deux périodes : comparables ou non, et pourquoi                                      |
+| `qualite-donnees.ts`          | Sorties à vérifier, informations qui manquent au journal                                           |
+| `rapports.ts`, `lab-csv.ts`   | Rapport figé et fichiers à télécharger                                                             |
+| `graphe.ts`                   | Axes, points et lignes d'un graphique, sans affichage                                              |
 
 ## Contenu
 

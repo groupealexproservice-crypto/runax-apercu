@@ -7,6 +7,7 @@
  * - Retirer l'accord « sante » efface, dans la même transaction, la fréquence cardiaque de toutes les sorties.
  * - Retirer l'accord « recuperation » efface les bilans, les alertes de santé et les messages automatiques qui les
  *   citent (migration 0019).
+ * - Retirer l'accord « performance-lab » efface les mesures, et les rapports qui en reprennent (migration 0026).
  * La ligne du compte est verrouillée d'abord : deux demandes simultanées passent l'une après l'autre.
  */
 
@@ -79,6 +80,10 @@ export async function retirerConsentement(
       await d.bilansRecuperation.supprimerDe(usagerId);
       await d.alertesSuivi.supprimerCodes(usagerId, CODES_ALERTE_SANTE);
       await d.messagesCoach.supprimerAutomatiques(usagerId, CODES_ALERTE_SANTE);
+    }
+    if (type === 'performance-lab') {
+      await d.mesures.supprimer({ usagerId });
+      await d.rapports.supprimer({ usagerId, sante: true });
     }
     return retires > 0;
   });

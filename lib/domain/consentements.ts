@@ -10,6 +10,9 @@
  *   comme la fréquence cardiaque : sans cet accord, aucun bilan n'est gardé et aucune de ces alertes n'est calculée ; au
  *   retrait, les bilans, ces alertes et les messages automatiques qui les citent sont effacés. Le coach ne voit que la
  *   durée moyenne du sommeil et les alertes.
+ * - « performance-lab » (migration 0026) : garder des mesures physiologiques, et lire la fréquence cardiaque des sorties
+ *   pour les comparer. Donnée de santé : sans cet accord, aucune mesure n'est gardée et aucune comparaison ne lit la
+ *   fréquence cardiaque ; au retrait, les mesures et les rapports qui en reprennent sont effacés.
  *
  * Chaque accord est horodaté et lié à la version du texte lu, et à sa langue. Un nouveau texte (nouvelle version)
  * demande un nouvel accord. Fonctions pures.
@@ -24,7 +27,7 @@
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import type { Locale } from '@/lib/i18n/locales';
 
-export const TYPES_CONSENTEMENT = ['sante', 'avertissement-coaching', 'recuperation'] as const;
+export const TYPES_CONSENTEMENT = ['sante', 'avertissement-coaching', 'recuperation', 'performance-lab'] as const;
 export type TypeConsentement = (typeof TYPES_CONSENTEMENT)[number];
 
 export interface TexteLu {
@@ -76,6 +79,19 @@ export const TEXTES_CONSENTEMENT: Readonly<Record<TypeConsentement, TexteConsent
       en: {
         titre: 'Recovery check-ins and health alerts',
         texte: `I agree that ${MARQUE} keeps my recovery check-ins (fatigue, sleep duration and quality, note) and derives health alerts from them, together with my sessions and with French words such as “douleur” (pain) or “blessure” (injury) in the “How it felt” or “Notes” fields of my runs. This is health data. If a coach follows me, all they see of it is my average sleep duration and these alerts, never my answers or my notes. When they confirm an alert, an automatic message quotes it in our conversation, which the team can also open. Neither other members nor the assistant see them, and they serve no other purpose. These alerts are not a diagnosis. I can withdraw this consent at any time: my check-ins, these alerts and the automatic messages that mention them are then erased.`,
+      },
+    },
+  },
+  'performance-lab': {
+    version: '2026-12-25',
+    textes: {
+      fr: {
+        titre: 'Mesures physiologiques du Performance Lab',
+        texte: `J’accepte que ${MARQUE} garde les mesures physiologiques que j’enregistre (fréquences cardiaques, seuils, VO₂ max, vitesse, sudation) et lise la fréquence cardiaque gardée avec mes sorties, pour les montrer dans mon Performance Lab, les comparer dans le temps et les reprendre dans mes rapports. Ce sont des données de santé : elles ne sont visibles que par moi. Leur valeur et mes notes sont chiffrées dans la base. Ni les autres membres, ni les coachs, ni les marques partenaires, ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Elles ne sont pas un diagnostic. Je peux retirer cet accord à tout moment : mes mesures, et les rapports qui en reprennent, sont alors effacés.`,
+      },
+      en: {
+        titre: 'Physiological measurements in the Performance Lab',
+        texte: `I agree that ${MARQUE} keeps the physiological measurements I record (heart rates, thresholds, VO₂ max, speed, sweating) and reads the heart rate kept with my activities, to show them in my Performance Lab, compare them over time and include them in my reports. This is health data: it is visible only to me. Their value and my notes are encrypted in the database. Neither other members, nor coaches, nor partner brands, nor the assistant see them, and they serve no other purpose. They are not a diagnosis. I can withdraw this consent at any time: my measurements, and the reports that include them, are then erased.`,
       },
     },
   },

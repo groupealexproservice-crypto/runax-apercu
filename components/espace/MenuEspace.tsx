@@ -29,9 +29,9 @@ const ONGLETS: {
     icone: <path d="M4 16l5-6 4 4 7-8" />,
   },
   {
-    href: '/mon-espace/performance',
+    href: '/mon-espace/lab',
     cle: 'performance',
-    sections: ['/mon-espace/performance', '/mon-espace/pilotage', '/mon-espace/recap'],
+    sections: ['/mon-espace/lab', '/mon-espace/performance', '/mon-espace/pilotage', '/mon-espace/recap'],
     icone: <path d="M5 19V9M12 19V5M19 19v-7" />,
   },
   {

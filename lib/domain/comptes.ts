@@ -54,6 +54,7 @@ export const POLITIQUE_CHANGEMENTS: Readonly<Record<Locale, readonly string[]>> 
     'Dans un club, vos nouvelles, vos réponses aux sorties et vos semaines avec une course partagée se montrent à ses membres ; ses notifications arrivent dans Mon espace, par courriel seulement si vous le demandez.',
     'Challenges collectifs ajoutés : le total additionne aussi les sorties privées, sans nom.',
     'Partenaires d’un challenge ajoutés : une marque ne lit que des totaux ; codes lus, tirages au sort et demandes de partenariat.',
+    'Performance Lab ajouté : des mesures physiologiques seulement avec un nouvel accord exprès, chiffrées et visibles par vous seulement.',
     'Thème clair ou sombre gardé dans votre navigateur.',
   ],
   en: [
@@ -64,6 +65,7 @@ export const POLITIQUE_CHANGEMENTS: Readonly<Record<Locale, readonly string[]>> 
     'In a club, your posts, your replies to runs and your weeks with a shared run are shown to its members; its notifications arrive in My space, by email only if you ask for it.',
     'Group challenges added: the total also adds up private activities, without names.',
     'Partners of a challenge added: a brand only reads totals; codes read, draws and partnership requests.',
+    'Performance Lab added: physiological measurements only with a new express consent, encrypted and visible only to you.',
     'Light or dark theme kept in your browser.',
   ],
 };

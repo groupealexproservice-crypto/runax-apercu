@@ -69,7 +69,10 @@ Choisir les mesures selon le cas ; noter chacune avec son heure.
   - Amazon SES : nouveaux identifiants SMTP, puis `RUNAX_SMTP_UTILISATEUR` et `RUNAX_SMTP_MOT_DE_PASSE` ;
   - clé des sauvegardes : nouvelle clé dans `RUNAX_SAUVEGARDE_CLE`, l'ancienne dans
     `RUNAX_SAUVEGARDE_CLES_PRECEDENTES` tant que des sauvegardes faites avec elle existent (`docs/sauvegardes.md`,
-    « Clé de chiffrement ») ; une clé volée rend lisibles les copies volées avec elle : les compter dans l'évaluation.
+    « Clé de chiffrement ») ; une clé volée rend lisibles les copies volées avec elle : les compter dans l'évaluation ;
+  - clé des données de santé : la changer et réécrire les valeurs avec `npm run donnees:rechiffrer` (`docs/sauvegardes.md`,
+    « Clé des données de santé »). Volée avec une copie de la base, elle rend lisibles des mesures de santé et les secrets
+    des seconds facteurs : le compter dans l'évaluation, et demander à ces personnes de refaire leur second facteur.
 - **Compte d'administration compromis** : retirer son adresse de `RUNAX_ADMIN_EMAILS` et redémarrer ; réinitialiser
   son mot de passe ; relire le journal de l'équipe (`/administration/journal`) pour voir ce qui a été fait.
 - **Erreur du code qui montre des données à tort** : arrêter la fonction en cause (retour à la version précédente du

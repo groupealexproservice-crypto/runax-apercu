@@ -1,7 +1,7 @@
 /**
- * Ce que partagent les actions des clubs, des sorties de club, des challenges, des événements entre membres et des
- * partenaires. Ce module n'est pas une action serveur. Chaque refus se lit dans la langue de la page, sous le champ qu'il vise s'il en vise un,
- * et le texte écrit revient avec lui.
+ * Ce que partagent les actions des clubs, des sorties de club, des challenges, des événements entre membres, des
+ * partenaires et du Performance Lab. Ce module n'est pas une action serveur. Chaque refus se lit dans la langue de la
+ * page, sous le champ qu'il vise s'il en vise un, et le texte écrit revient avec lui.
  */
 import { redirect } from 'next/navigation';
 import { versAvecSuite } from '@/lib/domain/comptes';
@@ -21,6 +21,7 @@ const LIMITES = {
   'club-nouvelle': { max: 10, refus: 'clubs.rateLimited' },
   'club-geste': { max: 120, refus: 'clubs.rateLimited' },
   'partenaire-geste': { max: 60, refus: 'partners.rateLimited' },
+  'lab-geste': { max: 120, refus: 'lab.rateLimited' },
 } as const satisfies Record<string, { max: number; refus: MessageKey }>;
 
 /** Vrai tant que la personne reste sous la limite de ce geste. */

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { Tableau } from '@/components/campagnes/FicheEquipe';
+import { Tableau } from '@/components/ui/Tableau';
 import { Demandes, FormulaireMarque } from '@/components/partenaires/FormulairesMarque';
 import { ETAT_MARQUE } from '@/components/partenaires/libelles';
 import { PageHero } from '@/components/ui/PageHero';

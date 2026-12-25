@@ -10,6 +10,8 @@
  *   appliquer un âge non permis (lib/domain/age.ts) ;
  * - une langue inconnue dans RUNAX_LANGUES l'arrête aussi (lib/i18n/locales.ts) : une faute de frappe ne doit pas
  *   laisser croire qu'une langue est publiée ;
+ * - la clé des données de santé (coffre.ts) : obligatoire en production, et une base qui garde des valeurs écrites avec une
+ *   clé absente l'arrête aussi, plutôt que d'échouer page par page ;
  * - le connecteur d'essai n'a pas sa place en production ni sur un site ouvert à l'indexation (lib/domain/connecteurs.ts).
  *
  * Aucune variable ne permet de sauter ces contrôles. Next.js 16.5.1 n'appelle pas register() pendant `next build`
@@ -23,9 +25,11 @@ import { refusConnecteurEssai } from '@/lib/domain/connecteurs';
 import { clesPaiementManquantes } from '@/lib/domain/paiement';
 import { ErreurConfigurationLangues, lireConfigurationLangues } from '@/lib/i18n/locales';
 import { ErreurConfigurationPlateforme, lireIdentitePlateforme } from '@/lib/plateforme';
+import { clesInconnues, ErreurCoffre, lireClesDonnees, type ClesDonnees } from './coffre';
 import { ErreurConfigurationCourriel, lireConfigurationCourriel, lireEnvironnement } from './courriel/configuration';
 import { ErreurConfigurationStockage, lireConfigurationStockage } from './depots/configuration';
 import { VERSION_SCHEMA } from './depots/postgres';
+import { REQUETE_CLES_ECRITES } from './rechiffrement';
 import { choixMigrationApercu } from '../../scripts/choix-base-apercu.mjs';
 import { appliquerMigrations } from '../../scripts/moteur-migrations.mjs';
 
@@ -83,6 +87,17 @@ export function verifierDemarrage(
     journal.error(`[démarrage] Langues refusées : ${erreur.message}`);
     refuse = true;
   }
+  try {
+    if (lireClesDonnees(env).developpement && env.NODE_ENV === 'production') {
+      journal.warn(
+        '[démarrage] Données de santé chiffrées avec la clé publique du développement : aucune protection (environnement hors production).',
+      );
+    }
+  } catch (erreur) {
+    if (!(erreur instanceof ErreurCoffre)) throw erreur;
+    journal.error(`[démarrage] Clé des données refusée : ${erreur.message}`);
+    refuse = true;
+  }
   const clesPaiement = clesPaiementManquantes(env);
   if (clesPaiement.length > 0) {
     journal.error(
@@ -115,6 +130,20 @@ export async function etatBasePostgres(client: pg.ClientBase): Promise<string | 
     return `schéma en version ${version}, plus récent que ce code (${VERSION_SCHEMA}) : déployez la version correspondante.`;
   }
   return null;
+}
+
+/** Raison pour laquelle des valeurs chiffrées ne se liraient pas avec les clés de cet environnement, ou null. */
+export async function etatCoffrePostgres(client: pg.ClientBase, cles: ClesDonnees): Promise<string | null> {
+  const { rows } = await client.query<{ cle: string }>(REQUETE_CLES_ECRITES);
+  const manquantes = clesInconnues(
+    rows.map(({ cle }) => cle),
+    cles,
+  );
+  if (manquantes.length === 0) return null;
+  return (
+    `des données sont chiffrées avec une clé absente de cet environnement (${manquantes.join(', ')}) : ` +
+    'remettez-la dans RUNAX_CLE_DONNEES_ANCIENNES (docs/sauvegardes.md).'
+  );
 }
 
 /**
@@ -165,15 +194,17 @@ export async function migrerBaseHebergee(
   }
 }
 
-/** Avec RUNAX_STOCKAGE=postgres : la base répond et son schéma est à jour. Sans effet avec le fichier JSON. */
+/** Avec RUNAX_STOCKAGE=postgres : la base répond, son schéma est à jour, ses valeurs chiffrées se lisent. Sans effet en JSON. */
 export async function verifierBaseAuDemarrage(
   env: Env = process.env,
   arreter: (code: number) => void = (code) => process.exit(code),
   journal: Journal = console,
 ): Promise<void> {
   let configuration;
+  let cles: ClesDonnees;
   try {
     configuration = lireConfigurationStockage(env);
+    cles = lireClesDonnees(env);
   } catch {
     return; // déjà signalé par verifierDemarrage
   }
@@ -186,7 +217,7 @@ export async function verifierBaseAuDemarrage(
   let raison: string | null;
   try {
     await client.connect();
-    raison = await etatBasePostgres(client);
+    raison = (await etatBasePostgres(client)) ?? (await etatCoffrePostgres(client, cles));
   } catch (erreur) {
     // Les messages de pg ne contiennent pas la chaîne de connexion ; elle n'est jamais affichée.
     raison = `connexion impossible : ${erreur instanceof Error ? erreur.message : String(erreur)}`;

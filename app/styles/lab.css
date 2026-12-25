@@ -1,0 +1,535 @@
+/*
+ * Performance Lab. Un nombre dit d'où il vient : disque plein pour une mesure, anneau pour une déclaration, anneau en
+ * pointillé pour une estimation. La même marque sert dans les textes, les tableaux et les graphiques.
+ */
+.lab {
+  --serie: var(--accent-ink);
+}
+.lab > * {
+  max-width: 62rem;
+}
+.lab .lab__formulaire > .form {
+  max-width: 38rem;
+}
+
+/* Pages du Lab */
+.pile > .nav-lab + * {
+  margin-top: var(--sp-6);
+}
+.nav-lab ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-5);
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.nav-lab a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  text-decoration: none;
+}
+.nav-lab a:hover {
+  color: var(--chalk);
+}
+.nav-lab a[aria-current] {
+  border-bottom-color: var(--accent-ink);
+  color: var(--chalk);
+}
+
+/* Marques */
+.point-nature {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--serie);
+  border-radius: 50%;
+}
+.point-nature--mesuree {
+  background: var(--serie);
+}
+.point-nature--estimee {
+  border-style: dashed;
+}
+.nature,
+.nombre-lab {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: baseline;
+}
+.legende-natures {
+  display: grid;
+  gap: var(--sp-2);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.legende-natures > div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: var(--sp-3);
+}
+.legende-natures dt {
+  color: var(--chalk);
+}
+.legende-natures dd {
+  margin: 0;
+}
+.legende-natures--grande {
+  gap: var(--sp-4);
+  font-size: var(--fs-lg);
+}
+
+/* Graphiques : le dessin suit la largeur, les textes gardent leur taille */
+.graphe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-3);
+  margin-inline: 0;
+}
+.graphe figcaption {
+  color: var(--chalk);
+  font-weight: 600;
+}
+.graphe__legende {
+  display: grid;
+  gap: var(--sp-1);
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.graphe__legende li {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: baseline;
+}
+.graphe__legende li::before {
+  content: '';
+  flex: none;
+  width: 18px;
+  height: 3px;
+  margin-bottom: 4px;
+  background: var(--serie);
+}
+/* De deux sorties, la plus récente prend l'accent ; celle d'avant reste neutre. */
+.graphe--deux [data-serie='0'] {
+  --serie: var(--muted);
+}
+/* Titre de l'accord : même taille, que la page en fasse un titre de section ou un sous-titre. */
+.accord-lab__titre {
+  font-size: 1.17em;
+}
+.graphe__dessin {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  grid-template-rows: auto clamp(210px, 34vw, 320px) 1.75rem;
+  /* La dernière date se centre sous son point : sa moitié dépasse le dessin. */
+  padding-right: 1.75rem;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+.graphe__unite {
+  grid-column: 1 / -1;
+  margin: 0 0 var(--sp-2);
+}
+.graphe__y,
+.graphe__x {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.graphe__y li {
+  position: absolute;
+  right: var(--sp-2);
+  transform: translateY(-50%);
+}
+.graphe__x {
+  grid-column: 2;
+  margin-top: var(--sp-2);
+}
+.graphe__x li {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.graphe__zone {
+  position: relative;
+  border-bottom: 1px solid var(--line-2);
+  cursor: crosshair;
+  /* Un doigt qui descend fait défiler la page ; de côté, il passe d'un point à l'autre. */
+  touch-action: pan-y;
+}
+.graphe__zone svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.graphe__repere {
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.graphe__zone polyline {
+  fill: none;
+  stroke: var(--serie);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.graphe__zone .point-nature {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  /* Un anneau de fond sépare un point de la ligne et du point voisin. */
+  box-shadow: 0 0 0 2px var(--graphite-0);
+}
+.graphe__zone .point-nature:not(.point-nature--mesuree) {
+  background: var(--graphite-0);
+}
+.graphe--serre .graphe__zone .point-nature {
+  width: 8px;
+  height: 8px;
+}
+.graphe__zone [data-choisi] .point-nature {
+  outline: 2px solid var(--chalk);
+  outline-offset: 3px;
+}
+.graphe__fourchette {
+  position: absolute;
+  width: 10px;
+  border-block: 2px solid var(--serie);
+  transform: translateX(-50%);
+}
+.graphe__fourchette::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: calc(50% - 1px);
+  border-left: 2px dashed var(--serie);
+}
+.graphe__curseur {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--line-2);
+}
+/* Deux lignes tiennent toujours : la page ne bouge pas quand la phrase change. */
+.graphe__lu {
+  min-height: 3.2em;
+  color: var(--texte-doux);
+}
+.graphe summary {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.graphe details ul {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+
+/* Tableaux à deux colonnes de valeurs */
+@media (max-width: 760px) {
+  /* Les colonnes à comparer se voient ensemble, sans défiler. */
+  .table--compare {
+    font-size: var(--fs-sm);
+  }
+  .table--compare caption,
+  .table--compare th,
+  .table--compare td {
+    padding-inline: 8px;
+  }
+  .table--compare thead th {
+    letter-spacing: 0.04em;
+    text-transform: none;
+    font-size: var(--fs-xs);
+    vertical-align: bottom;
+  }
+}
+.table--compare tbody th {
+  color: var(--chalk);
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.table--compare tr:last-child th {
+  border-bottom: 0;
+}
+.barre-lab {
+  display: block;
+  width: 100%;
+  min-width: 6rem;
+  margin-top: var(--sp-1);
+}
+.barre-lab > span {
+  display: block;
+  height: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--serie);
+}
+
+/* Valeurs connues, une ligne par indicateur */
+.etats-lab,
+.definitions-lab {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+.etats-lab > div,
+.definitions-lab > div {
+  display: grid;
+  grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+  gap: var(--sp-1) var(--sp-5);
+  padding: var(--sp-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+.etats-lab dd,
+.definitions-lab dd {
+  grid-column: 2;
+  margin: 0;
+}
+.etats-lab dt {
+  grid-row: 1 / span 3;
+  color: var(--muted);
+}
+.etats-lab dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  align-items: baseline;
+}
+.etats-lab strong {
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+}
+.definitions-lab dt {
+  font-weight: 600;
+}
+.definitions-lab dd > * + * {
+  margin-top: var(--sp-3);
+}
+@media (max-width: 700px) {
+  .etats-lab > div,
+  .definitions-lab > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .etats-lab dd,
+  .definitions-lab dd {
+    grid-column: 1;
+  }
+  .etats-lab dt {
+    grid-row: auto;
+  }
+}
+
+/* Mesures */
+.liste-mesures {
+  display: grid;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.liste-mesures > li {
+  display: grid;
+  grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-5);
+  padding: var(--sp-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+.mesure__valeur {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mesure__texte {
+  display: grid;
+  gap: var(--sp-2);
+}
+.mesure__details {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.mesure__details > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-2);
+}
+.mesure__details dd {
+  margin: 0;
+  color: var(--chalk);
+}
+.liste-mesures--anciennes {
+  margin-top: var(--sp-4);
+}
+.liste-mesures--anciennes .mesure__valeur {
+  color: var(--muted);
+  font-size: var(--fs-lg);
+}
+@media (max-width: 700px) {
+  .liste-mesures > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Comparaison : ce qu'elle permet de dire, avant les chiffres */
+.verdict {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+}
+.verdict--non {
+  background: var(--graphite-3);
+}
+.verdict__niveau {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+}
+.verdict ul,
+.reserves,
+.liste-verifier {
+  display: grid;
+  gap: var(--sp-2);
+  padding-left: 1.25em;
+}
+.reserves {
+  padding-left: calc(1.25em + var(--sp-4));
+}
+.liste-lab {
+  display: grid;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.liste-lab > li {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+.liste-lab:empty {
+  display: none;
+}
+.liens-lab {
+  display: grid;
+  gap: var(--sp-3);
+  padding: 0;
+  list-style: none;
+}
+
+/* Choix côte à côte sur un grand écran */
+.form--rangee {
+  max-width: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+}
+.form--rangee .btn-row {
+  grid-column: 1 / -1;
+}
+
+/* Temps passé à chaque effort */
+.efforts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  margin-inline: 0;
+}
+.efforts figcaption {
+  font-weight: 600;
+}
+.efforts [data-effort='facile'] {
+  --effort: color-mix(in srgb, var(--accent-ink) 50%, var(--graphite-0));
+}
+.efforts [data-effort='soutenu'] {
+  --effort: color-mix(in srgb, var(--accent-ink) 75%, var(--graphite-0));
+}
+.efforts [data-effort='dur'] {
+  --effort: var(--accent-ink);
+}
+.efforts [data-effort='inconnu'] {
+  --effort: color-mix(in srgb, var(--muted) 62%, var(--graphite-0));
+}
+.efforts__legende,
+.efforts__minutes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-5);
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.efforts__legende li {
+  display: inline-flex;
+  gap: var(--sp-2);
+  align-items: center;
+}
+.efforts__legende li::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--effort);
+}
+.efforts__periode {
+  display: grid;
+  gap: var(--sp-2);
+}
+.efforts__barre {
+  display: flex;
+  gap: 2px;
+  height: 18px;
+}
+.efforts__barre span {
+  background: var(--effort);
+}
+.efforts__barre span:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+/* Un rapport s'imprime seul, en noir sur blanc */
+@media print {
+  html:has(.lab),
+  html[data-theme]:has(.lab) {
+    color-scheme: light;
+    --graphite-0: #ffffff;
+    --graphite-2: #ffffff;
+    --graphite-3: #ffffff;
+    --chalk: #000000;
+    --ink: #000000;
+    --texte-doux: #000000;
+    --muted: #444444;
+    --muted-2: #444444;
+    --accent-ink: #9a3412;
+    --accent-soft: #ffffff;
+    --line: #bbbbbb;
+    --line-2: #888888;
+  }
+  body:has(.lab) :is(.hdr, .ftr, .espace__menu, .espace-plus-mobile, .assistant-fab, .cookie, nav:has(.crumbs)),
+  .nav-lab,
+  .lab__ecran {
+    display: none;
+  }
+  .lab .table-wrap {
+    overflow: visible;
+    border: 0;
+  }
+  .lab :is(tr, .etats-lab > div, figure) {
+    break-inside: avoid;
+  }
+  .lab h2 {
+    break-after: avoid;
+  }
+}

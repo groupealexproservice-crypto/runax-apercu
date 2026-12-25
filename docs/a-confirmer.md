@@ -136,6 +136,18 @@ ce nom sur la branche de travail ; le coaching coûte 35 $ CA par mois, avant ta
 - Application installable, à faire confirmer par le juriste : le service worker garde des fichiers techniques publics (page hors ligne, scripts, styles), sans donnée personnelle ni identifiant, et sans consentement préalable, comme stockage strictement nécessaire (Loi 25, RGPD, directive ePrivacy). Si un consentement est exigé, il ne sera enregistré qu'après accord ou une fois l'application installée (`docs/application-installable.md`).
 - Compte des tentatives (14 décembre 2026), à faire confirmer par le juriste : empreinte SHA-256 de l'adresse IP, du courriel saisi ou de l'identifiant du compte, sans clé secrète, gardée une heure au plus et exclue des sauvegardes. Une empreinte avec clé secrète (HMAC) est possible si elle est attendue (`docs/decisions.md`, « Limitation des tentatives partagée »).
 
+## Performance Lab
+
+- **Accord et politique**, à faire relire par le juriste : le texte de l'accord « performance-lab »
+  (`lib/domain/consentements.ts`), la fiche T29 du registre et les lignes ajoutées à la politique et à l'EFVP
+  (`docs/juridique/`).
+- **Mineurs** : un compte de 13 ou 14 ans peut noter des mesures physiologiques. Faut-il l'accord d'un parent, ou fermer cette
+  page avant un âge à fixer ? Question pour le juriste.
+- **Explications et bornes des mesures** (`lib/domain/mesures.ts`), à faire relire par un professionnel de la physiologie de
+  l'effort.
+- **Clé des données** (`RUNAX_CLE_DONNEES`) : qui la crée, et quelles deux personnes en gardent une copie hors du serveur.
+  Perdue, elle emporte les mesures, les rapports et les seconds facteurs (`docs/sauvegardes.md`).
+
 ## Abonnement
 
 - Contenu inclus dans le forfait de 35 $ CA HT par mois : à définir.

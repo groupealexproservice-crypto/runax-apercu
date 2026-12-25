@@ -37,8 +37,10 @@ const TABLES = [
   'coachs',
   'codes_remis',
   'commentaires',
+  'comparaisons',
   'concours',
   'concours_validations',
+  'conditions_sorties',
   'connexions',
   'consentements',
   'courriels',
@@ -55,6 +57,7 @@ const TABLES = [
   'marque_acces',
   'marques',
   'messages_coach',
+  'mesures',
   'partenariats',
   'plans_enregistres',
   'preferences_avis',
@@ -62,6 +65,7 @@ const TABLES = [
   'profils_coureur',
   'programmes',
   'rappels_envoyes',
+  'rapports',
   'receptions',
   'schema_migrations',
   'sessions',
@@ -99,6 +103,7 @@ const MIGRATIONS_DU_DEPOT = [
   '0023_clubs.sql',
   '0024_partenaires.sql',
   '0025_avis_challenges.sql',
+  '0026_performance_lab.sql',
 ];
 const VERSIONS_DU_DEPOT = MIGRATIONS_DU_DEPOT.map((nom) => ({ version: nom.slice(0, 4) }));
 /** Numéros libres après les migrations du dépôt : les essais ajoutent leurs fichiers à la suite. */

@@ -99,3 +99,44 @@ export async function retirerAccordRecuperation(_etat: EtatForm, _formData: Form
   rafraichirRecuperation();
   return { reussi: true, message: t('consents.recovery.withdrawn') };
 }
+
+function rafraichirLab(): void {
+  revalidatePath('/mon-espace/confidentialite');
+  revalidatePath('/mon-espace/lab', 'layout');
+}
+
+/** Accord « performance-lab » (migration 0026) : mesures physiologiques et fréquence des sorties, par un geste exprès. */
+export async function donnerAccordLab(_etat: EtatForm, formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
+  const usager = await usagerConnecte();
+  if (!usager) return { message: t('consents.signIn') };
+  if (!usager.politiqueAJour) return { message: t('consents.policyFirst') };
+  if (!caseCochee(formData, 'accord')) {
+    return { erreurs: { accord: t('consents.tickBox') }, message: t('consents.tickBox') };
+  }
+  try {
+    await accorderConsentement(usager.id, 'performance-lab', langue);
+  } catch (erreur) {
+    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+    throw erreur;
+  }
+  rafraichirLab();
+  return { reussi: true, message: t('consents.lab.given') };
+}
+
+/** Retrait de l'accord « performance-lab » : mesures et rapports qui en reprennent effacés dans la même opération. */
+export async function retirerAccordLab(_etat: EtatForm, _formData: FormData): Promise<EtatForm> {
+  const langue = await langueDeLaRequete();
+  const t = getT(langue);
+  const usager = await usagerConnecte();
+  if (!usager) return { message: t('consents.signIn') };
+  try {
+    await retirerConsentement(usager.id, 'performance-lab');
+  } catch (erreur) {
+    if (erreur instanceof ErreurMetier) return { message: erreur.dans(langue) };
+    throw erreur;
+  }
+  rafraichirLab();
+  return { reussi: true, message: t('consents.lab.withdrawn') };
+}

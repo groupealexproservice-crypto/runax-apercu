@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { chiffrer, lireClesDonnees } from '@/lib/serveur/coffre';
 import { etatBasePostgres, verifierBaseAuDemarrage } from '@/lib/serveur/demarrage';
-import { VERSION_SCHEMA } from '@/lib/serveur/depots/postgres';
+import { creerStockagePostgres, VERSION_SCHEMA } from '@/lib/serveur/depots/postgres';
+import { usagerDeTest } from '../partages/stockages';
 import { creerSchemaDeTest, decrireSiPostgres, URL_TEST, type SchemaDeTest } from './aide';
 
 /**
@@ -72,6 +74,38 @@ decrireSiPostgres('contrôle de la base au démarrage', () => {
     await verifierBaseAuDemarrage(env, arreter, journal);
     expect(journal.error).not.toHaveBeenCalled();
     expect(arreter).not.toHaveBeenCalled();
+  });
+
+  it('arrête le serveur quand une clé manque pour lire ce que la base garde chiffré', async () => {
+    const base = await creerSchemaDeTest();
+    try {
+      const cle = (octet: number) => Buffer.alloc(32, octet).toString('base64');
+      const cles = lireClesDonnees({ RUNAX_CLE_DONNEES: cle(1) });
+      const usager = usagerDeTest('ana');
+      const secret = chiffrer('GEZDGNBVGY3TQOJQ', 'usagers:ana', cles);
+      await creerStockagePostgres(base.pool).transaction((d) =>
+        d.usagers.inserer({ ...usager, secondFacteurSecret: secret, secondFacteurCodes: '[]' }),
+      );
+      const demarrer = async (env: Record<string, string>) => {
+        const arreter = vi.fn();
+        const journal = { error: vi.fn(), warn: vi.fn() };
+        const base_ = { RUNAX_STOCKAGE: 'postgres', RUNAX_DATABASE_URL: urlSurSchema(base.schema) };
+        await verifierBaseAuDemarrage({ ...base_, ...env }, arreter, journal);
+        return { arrete: arreter.mock.calls.length > 0, message: String(journal.error.mock.calls[0]?.[0] ?? '') };
+      };
+      const refus = await demarrer({ RUNAX_CLE_DONNEES: cle(2) });
+      expect(refus.arrete).toBe(true);
+      expect(refus.message).toContain(cles.courante.id);
+      expect(refus.message).toContain('RUNAX_CLE_DONNEES_ANCIENNES');
+      const avecAncienne = { RUNAX_CLE_DONNEES: cle(2), RUNAX_CLE_DONNEES_ANCIENNES: cle(1) };
+      expect(await demarrer(avecAncienne)).toEqual({ arrete: false, message: '' });
+      expect((await demarrer({ RUNAX_CLE_DONNEES: cle(1) })).arrete).toBe(false);
+      // Un secret d'avant le coffre n'a pas de clé : il n'empêche pas de démarrer.
+      await base.pool.query("UPDATE usagers SET second_facteur_secret = 'GEZDGNBVGY3TQOJQ'");
+      expect((await demarrer({ RUNAX_CLE_DONNEES: cle(2) })).arrete).toBe(false);
+    } finally {
+      await base.fermer();
+    }
   });
 
   it('arrête le serveur sur une base sans migration', async () => {

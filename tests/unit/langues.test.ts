@@ -113,6 +113,7 @@ import { textesMesPlans } from '@/lib/i18n/textes/mes-plans';
 import { textesModeration } from '@/lib/i18n/textes/moderation';
 import { textesOutils } from '@/lib/i18n/textes/outils';
 import { textesPartenaires } from '@/lib/i18n/textes/partenaires';
+import { textesLab } from '@/lib/i18n/textes/lab';
 import { textesRecap } from '@/lib/i18n/textes/recap';
 import { textesPlanDuSite } from '@/lib/i18n/textes/plan-du-site';
 import { textesPlans } from '@/lib/i18n/textes/plans';
@@ -691,8 +692,9 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
       expect(titreDeLaPage(page, 'fr'), page.href).toBe(page.title);
       expect(titreDeLaPage(page, 'en'), page.href).toBe(page.titleEn);
     }
-    // Un titre identique dans les deux langues n'est permis que pour un mot commun : un oubli s'y verrait.
-    expect(sitePages.filter((p) => p.titleEn === p.title).map((p) => p.href)).toEqual(['/contact']);
+    // Un titre identique dans les deux langues n'est permis que pour un nom propre ou un mot commun : un oubli s'y
+    // verrait.
+    expect(sitePages.filter((p) => p.titleEn === p.title).map((p) => p.href)).toEqual(['/performance-lab', '/contact']);
     const rubriques = Object.keys(textesPlanDuSite.fr.rubriques) as SiteSection[];
     expect(rubriques.filter((s) => textesPlanDuSite.en.rubriques[s] === textesPlanDuSite.fr.rubriques[s])).toEqual([
       'runax',
@@ -712,6 +714,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
         '/challenges': textesCampagnes[langue].catalogue.metaTitre,
         '/clubs': textesClubs[langue].catalogue.metaTitre,
         '/partenaires': textesPartenaires[langue].page.metaTitre,
+        '/performance-lab': textesLab[langue].nom,
       };
       return textes[href] ?? titreDeEspace(href, langue) ?? trouverContenu(href, langue)?.titre;
     };
@@ -1663,10 +1666,12 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     const liste = new Set(pagesTraduites('en'));
     const couvertes = routes.filter((route) => pageTraduite('en', route));
     for (const route of couvertes) expect(liste.has(route), route).toBe(true);
-    // L'export des données est une route de téléchargement, la même dans les deux langues : c'est la seule page de Mon
-    // espace hors de la liste depuis #141.
+    // Trois routes de téléchargement, les mêmes dans les deux langues, sont hors de la liste : l'export des données, et
+    // deux fichiers du Performance Lab, dont l'adresse porte la langue.
     expect(routes.filter((route) => /^\/mon-espace(\/|$)/.test(route) && !couvertes.includes(route)).sort()).toEqual([
       '/mon-espace/export',
+      '/mon-espace/lab/mesures/export',
+      '/mon-espace/lab/rapports/[id]/export',
     ]);
     expect(couvertes.filter((route) => route.startsWith('/mon-espace')).sort()).toEqual([
       '/mon-espace',
@@ -1676,6 +1681,12 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/coaching',
       '/mon-espace/confidentialite',
       '/mon-espace/connexions',
+      '/mon-espace/lab',
+      '/mon-espace/lab/blocs',
+      '/mon-espace/lab/comparer',
+      '/mon-espace/lab/mesures',
+      '/mon-espace/lab/rapports',
+      '/mon-espace/lab/rapports/[id]',
       '/mon-espace/messages',
       '/mon-espace/messages/[correspondant]',
       '/mon-espace/moderation',
@@ -1825,7 +1836,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       // Les cinq onglets.
       { href: '/en/mon-espace', hrefLang: null, courant: null, texte: 'Today' },
       { href: '/en/mon-espace/sorties', hrefLang: null, courant: 'page', texte: 'Log' },
-      { href: '/en/mon-espace/performance', hrefLang: null, courant: null, texte: 'Performance' },
+      { href: '/en/mon-espace/lab', hrefLang: null, courant: null, texte: 'Performance' },
       { href: '/en/mon-espace/coaching', hrefLang: null, courant: null, texte: 'Plan' },
       { href: '/en/mon-espace/messages', hrefLang: null, courant: null, texte: 'Coach' },
       // Les autres pages, dans le volet.
@@ -1873,6 +1884,8 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       ['/en/mon-espace/sorties/abc', 'Log'],
       ['/en/mon-espace/plans/abc/calendrier', 'Plan'],
       ['/en/mon-espace/coach/athletes/abc', 'Coach'],
+      ['/en/mon-espace/lab/rapports/abc', 'Performance'],
+      ['/mon-espace/performance', 'Performance'],
       ['/mon-espace/pilotage', 'Performance'],
       ['/en/mon-espace/recap/2026-12', 'Performance'],
       ['/mon-espace/messages/abc', 'Coach'],
@@ -1892,7 +1905,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
     expect(liensDe(francais).map((l) => [l.href, l.courant, l.texte])).toEqual([
       ['/mon-espace', null, 'Aujourd’hui'],
       ['/mon-espace/sorties', null, 'Journal'],
-      ['/mon-espace/performance', null, 'Performance'],
+      ['/mon-espace/lab', null, 'Performance'],
       ['/mon-espace/coaching', null, 'Plan'],
       ['/mon-espace/messages', null, 'Coach'],
       ['/mon-espace/sorties/nouvelle', null, 'Nouvelle sortie'],
@@ -2299,11 +2312,11 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
     // Ce que voient les autres membres : jamais la position GPS ni la fréquence cardiaque, dans les deux langues.
     expect(textesConfidentialite.en.page.visibilite.slice(2)).toEqual([
       'No GPS position and no drawing of the route: only the summary of the run.',
-      'No health data: not your heart rate, your recovery check-ins or your alerts.',
+      'No health data: not your heart rate, your measurements, your recovery check-ins or your alerts.',
       'In the ranking of a club or a challenge you join: your username and the total of the runs you share.',
     ]);
     expect(textesConfidentialite.en.page.suppressionTexte).toBe(
-      'Deletion is permanent. It erases your account, your runs, your comments, your kudos, your blocks, your check-ins, your messages with a coach, the challenges and events you created, and the history of your consents. The reports you sent are removed. A club you are responsible for passes to its longest-standing member; with no other member, it is deleted.',
+      'Deletion is permanent. It erases your account, your runs, your Performance Lab measurements and reports, your comments, your kudos, your blocks, your check-ins, your messages with a coach, the challenges and events you created, and the history of your consents. The reports you sent are removed. A club you are responsible for passes to its longest-standing member; with no other member, it is deleted.',
     );
   });
 
@@ -2319,7 +2332,7 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
     ]);
     expect(t.lead).toBe('Vous pouvez consulter vos données, les emporter ou supprimer votre compte.');
     expect(t.exportTexte).toBe(
-      'Un fichier JSON contient votre compte, vos sorties, vos commentaires, vos bravos, vos blocages et l’historique de vos accords. Le mot de passe et les jetons de session n’y figurent jamais.',
+      'Un fichier JSON contient votre compte, vos sorties, vos mesures et vos rapports du Performance Lab, vos commentaires, vos bravos, vos blocages et l’historique de vos accords. Le mot de passe et les jetons de session n’y figurent jamais.',
     );
     expect(t.santeTexte).toBe(
       'Les fichiers de montre contiennent souvent la fréquence cardiaque. BENEX ATHLETIC ne la garde qu’avec votre accord exprès, et elle n’est visible que par vous.',
@@ -2342,14 +2355,14 @@ describe('Mon espace en anglais, troisième partie (confidentialité et données
         'Vos sorties : seulement celles que vous partagez, avec leur titre, leurs chiffres et leurs notes.',
         'Votre profil : seulement s’il est public.',
         'Aucune position GPS et aucun dessin du tracé : seulement le résumé de la sortie.',
-        'Aucune donnée de santé : ni votre fréquence cardiaque, ni vos bilans de récupération, ni vos alertes.',
+        'Aucune donnée de santé : ni votre fréquence cardiaque, ni vos mesures, ni vos bilans de récupération, ni vos alertes.',
         'Dans le classement d’un club ou d’un challenge que vous rejoignez : votre pseudo et le total de vos sorties partagées.',
       ]),
     );
     expect([t.suppressionTitre, t.suppressionTexte, t.politique]).toEqual(
       typographier([
         'Supprimer mon compte',
-        'La suppression est définitive. Elle efface votre compte, vos sorties, vos commentaires, vos bravos, vos blocages, vos bilans, vos messages avec un coach, les challenges et les événements que vous avez créés, et l’historique de vos accords. Les signalements que vous avez envoyés sont retirés. Un club dont vous êtes responsable passe au membre le plus ancien ; sans autre membre, il est supprimé.',
+        'La suppression est définitive. Elle efface votre compte, vos sorties, vos mesures et vos rapports du Performance Lab, vos commentaires, vos bravos, vos blocages, vos bilans, vos messages avec un coach, les challenges et les événements que vous avez créés, et l’historique de vos accords. Les signalements que vous avez envoyés sont retirés. Un club dont vous êtes responsable passe au membre le plus ancien ; sans autre membre, il est supprimé.',
         'Lire la politique de confidentialité',
       ]),
     );
@@ -2720,6 +2733,43 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
     // La page s'adresse aussi à une personne sans coach.
     expect(textesPerformance.fr.reperes).not.toMatch(/Votre coach/);
     expect(textesPerformance.en.reperes).not.toMatch(/Your coach/);
+  });
+
+  it('Performance Lab : même forme dans les deux langues, et « diagnostic » n’y sert qu’à dire que le Lab n’en pose pas', () => {
+    const francais = feuilles(textesLab.fr);
+    const anglais = feuilles(textesLab.en);
+    expect([...anglais.keys()].sort()).toEqual([...francais.keys()].sort());
+    for (const [cle, texte] of anglais) {
+      expect(texte.trim() === '' ? cle : '').toBe('');
+      expect(variables(texte), cle).toEqual(variables(francais.get(cle) ?? ''));
+      expect(balisesDe(texte), cle).toEqual(balisesDe(francais.get(cle) ?? ''));
+      expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
+    }
+    // Des mots communs aux deux langues, le nom du Lab et l'adresse des études ; tout autre serait un oubli.
+    const communs = [...anglais].filter(([cle, texte]) => francais.get(cle) === texte).map(([cle]) => cle);
+    expect(communs.filter((cle) => !cle.endsWith('.adresse'))).toEqual([
+      'nom',
+      'indicateurs.vo2max.nom',
+      'profil.temps.colonnes.distance',
+      'comparer.lignes.distance',
+      'conditions.titre',
+      'rapport.colonnes.distance',
+      'rapport.note',
+      'csv.mesures.source',
+      'csv.mesures.date',
+      'csv.mesures.note',
+      'csv.duree',
+      'public.methodes.4.sources.0.nom',
+    ]);
+    const citent = (textes: Map<string, string>) => [...textes].filter(([, texte]) => /diagnos/i.test(texte));
+    expect(citent(francais).map(([cle]) => cle)).toEqual(citent(anglais).map(([cle]) => cle));
+    for (const [cle, texte] of citent(francais))
+      expect(texte, cle).toMatch(/ne pose pas de diagnostic|ni un diagnostic/);
+    for (const [cle, texte] of citent(anglais)) expect(texte, cle).toMatch(/makes no diagnosis|neither a diagnosis/);
+    const tout = [...anglais.values(), ...francais.values()].join('\n').toLowerCase();
+    for (const interdit of ['olympi', 'founder', 'fondateur', 'guarantee', 'garanti', 'prédiction', 'prediction']) {
+      expect(tout).not.toContain(interdit);
+    }
   });
 
   it('un plan montré tel quel, en français, est marqué comme français sur la page anglaise ; la mention santé suit la page', () => {

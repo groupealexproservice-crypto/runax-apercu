@@ -77,6 +77,14 @@ const ENTORSES: Record<string, { nom: NomDecrit; champs: Ligne }> = {
   tirages_preuve_check: { nom: 'tirages', champs: { graine: 'graine-lisible' } },
   gagnants_rang_check: { nom: 'gagnants', champs: { rang: 0 } },
   gagnants_ecart_check: { nom: 'gagnants', champs: { raison: 'refus' } },
+  mesures_chiffre_check: { nom: 'mesures', champs: { contenu: '{"valeur":188}' } },
+  mesures_retrait_check: { nom: 'mesures', champs: { motifRetrait: null } },
+  conditions_sorties_temperature_check: { nom: 'conditionsSorties', champs: { temperatureC: 51 } },
+  conditions_sorties_vide_check: { nom: 'conditionsSorties', champs: { temperatureC: null, vent: null } },
+  comparaisons_ordre_check: { nom: 'comparaisons', champs: { sortieAId: 'zz' } },
+  comparaisons_chiffre_check: { nom: 'comparaisons', champs: { note: 'Une note en clair' } },
+  rapports_dates_check: { nom: 'rapports', champs: { fin: '2025-01-01' } },
+  rapports_chiffre_check: { nom: 'rapports', champs: { contenu: '{"v":1}' } },
 };
 
 export function suiteTablesDecrites(fabrique: FabriqueStockage): void {

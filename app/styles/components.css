@@ -640,6 +640,8 @@ legend {
 
 /* Tableaux */
 .table-wrap {
+  /* Les textes lus par un lecteur d'écran seulement restent dans le cadre qui défile : ils n'élargissent pas la page. */
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: var(--r-md);

@@ -39,3 +39,34 @@ export const fil = (html: string) => textes(/<ol class="crumbs">[\s\S]*?<\/ol>/.
 export function verifierAnglais(html: string): void {
   for (const texte of textes(html)) expect(texte).not.toMatch(RESTE_FRANCAIS);
 }
+
+/** Texte de l'élément qui porte cet identifiant. */
+function texteDe(html: string, id: string): string {
+  const cle = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const contenu = new RegExp(`<(\\w+)\\b[^>]*\\bid="${cle}"[^>]*>([\\s\\S]*?)</\\1>`).exec(html)?.[2] ?? '';
+  return textes(contenu).join(' ');
+}
+
+/**
+ * Ce qu'un lecteur d'écran suit pour se déplacer : deux zones de même rôle n'ont pas le même nom, et les titres ne sautent
+ * aucun niveau. Le navigateur le vérifie aussi (axe) ; ici, la réponse arrive tout de suite, pour chaque page rendue.
+ */
+export function defautsDeStructure(html: string): string[] {
+  const defauts: string[] = [];
+  const vus = new Set<string>();
+  for (const [, balise = '', attributs = ''] of html.matchAll(/<(section|nav|aside|div)\b([^>]*)>/g)) {
+    if (balise === 'div' && !attributs.includes('role="region"')) continue;
+    const id = /aria-labelledby="([^"]*)"/.exec(attributs)?.[1];
+    const nom = id === undefined ? (/aria-label="([^"]*)"/.exec(attributs)?.[1] ?? '') : texteDe(html, id);
+    if (nom === '') continue;
+    const repere = `${balise === 'nav' || balise === 'aside' ? balise : 'region'} « ${nom} »`;
+    if (vus.has(repere)) defauts.push(`${repere} : deux fois`);
+    vus.add(repere);
+  }
+  const niveaux = [...html.matchAll(/<h([1-6])\b/g)].map(([, niveau]) => Number(niveau));
+  niveaux.forEach((niveau, rang) => {
+    const precedent = niveaux[rang - 1];
+    if (precedent !== undefined && niveau > precedent + 1) defauts.push(`h${precedent} puis h${niveau}`);
+  });
+  return defauts;
+}

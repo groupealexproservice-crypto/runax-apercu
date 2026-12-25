@@ -139,7 +139,7 @@ describe('schéma de migration', () => {
     expect(new Set(d.usagers.map((u) => u.ageMinimum))).toEqual(new Set([13, 14, 15, 16]));
     const consentements = d.consentements ?? [];
     expect(new Set(consentements.map((c) => c.type))).toEqual(
-      new Set(['sante', 'avertissement-coaching', 'recuperation']),
+      new Set(['sante', 'avertissement-coaching', 'recuperation', 'performance-lab']),
     );
     expect(consentements.some((c) => c.retireLe !== null)).toBe(true);
     const avecFc = d.sorties.filter((s) => s.fcMoyenne !== null);

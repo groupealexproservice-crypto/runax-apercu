@@ -23,6 +23,8 @@
  *   une personne retirée, une publication masquée, des avis lus et non lus.
  * - Partenaires (migration 0024) : une marque à l'accord signé, une autre à l'étude, leurs lots et un code, deux demandes
  *   reçues, un tirage simulé et ses deux suites.
+ * - Performance Lab (migration 0026) : une mesure corrigée et sa correction, une mesure retirée, la météo de deux sorties,
+ *   une comparaison gardée et un rapport ; chaque jeton est refait à l'identique d'une fois à l'autre.
  */
 import { createHash } from 'node:crypto';
 import type { ActionAudit, EvenementAudit, RoleActeur, TypeCibleAudit } from '@/lib/domain/audit';
@@ -35,6 +37,8 @@ import { evaluerSorties, statutsDesSemaines } from '@/lib/domain/contributions';
 import { REGLES_COMMUNAUTE } from '@/lib/domain/moderation';
 import { cleAvis, REGLAGES_PAR_DEFAUT, type TypeAvisChallenge, type TypeAvisClub } from '@/lib/domain/avis';
 import { ACCORD_DEMANDE } from '@/lib/domain/partenaires';
+import { composerRapport } from '@/lib/domain/rapports';
+import { chiffrerAvec } from '@/lib/serveur/coffre';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { genererPlan, type Discipline, type Jour, type Niveau } from '@/lib/domain/plan';
 import { titreDuPlan } from '@/lib/domain/plans-enregistres';
@@ -71,6 +75,7 @@ import type {
   CampagneStockee,
   CollectionsDecrites,
   InscriptionCampagneStockee,
+  MesureStockee,
 } from '@/lib/serveur/modele-decrit';
 
 /** Valeur de mot de passe qui ne correspond à aucun hachage : aucune connexion n'est possible avec ces comptes. */
@@ -391,6 +396,92 @@ function partenairesFictifs(
         raison: 'non-admissible',
         repondreAvant: null,
         modifieLe: fin,
+      },
+    ],
+  };
+}
+
+/** Mesure corrigée et sa correction, mesure retirée, météo d'une sortie, comparaison gardée et rapport. */
+function labFictif(
+  usagerId: string,
+  sorties: readonly SortieStockee[],
+): Pick<Required<CollectionsDecrites>, 'mesures' | 'conditionsSorties' | 'comparaisons' | 'rapports'> {
+  const [debut, fin] = ['2026-02-10T09:00:00.000Z', '2026-02-20T09:00:00.000Z'];
+  const [un, deux] = sorties
+    .filter((sortie) => sortie.auteurId === usagerId)
+    .map((sortie) => sortie.id)
+    .sort((a, b) => (a < b ? -1 : 1));
+  if (un === undefined || deux === undefined) throw new Error('Deux sorties fictives attendues.');
+  const jeton = (clair: string, contexte: string) =>
+    chiffrerAvec(createHash('sha256').update(contexte).digest().subarray(0, 12), clair, contexte);
+  const mesure = (id: string, valeur: number): Pick<MesureStockee, 'id' | 'usagerId' | 'contenu' | 'mesureLe'> => ({
+    id,
+    usagerId,
+    mesureLe: '2026-02-09',
+    contenu: jeton(JSON.stringify({ valeur, methode: 'Méthode fictive', realisePar: '', note: '' }), `mesures:${id}`),
+  });
+  const contenu = composerRapport(
+    { titre: 'Rapport fictif', note: '', debut: '2026-01-12', semaines: 4 },
+    [],
+    [],
+    '2026-02-20',
+  );
+  return {
+    mesures: [
+      {
+        ...mesure('mesure-fictive-1', 218),
+        indicateur: 'fc-max',
+        nature: 'mesuree',
+        source: 'capteur',
+        remplaceId: null,
+        retireeLe: fin,
+        motifRetrait: 'corrigee',
+        creeLe: debut,
+      },
+      {
+        ...mesure('mesure-fictive-2', 188),
+        indicateur: 'fc-max',
+        nature: 'mesuree',
+        source: 'capteur',
+        remplaceId: 'mesure-fictive-1',
+        retireeLe: null,
+        motifRetrait: null,
+        creeLe: fin,
+      },
+      {
+        ...mesure('mesure-fictive-3', 52.5),
+        indicateur: 'vo2max',
+        nature: 'estimee',
+        source: 'montre',
+        remplaceId: null,
+        retireeLe: fin,
+        motifRetrait: 'erreur',
+        creeLe: debut,
+      },
+    ],
+    conditionsSorties: [
+      { sortieId: un, usagerId, temperatureC: -12, vent: 'fort', modifieLe: fin },
+      { sortieId: deux, usagerId, temperatureC: null, vent: 'nul', modifieLe: fin },
+    ],
+    comparaisons: [
+      {
+        id: 'comparaison-fictive-1',
+        usagerId,
+        sortieAId: un,
+        sortieBId: deux,
+        note: jeton('Note fictive.', 'comparaisons:comparaison-fictive-1'),
+        creeLe: fin,
+      },
+    ],
+    rapports: [
+      {
+        id: 'rapport-fictif-1',
+        usagerId,
+        debut: contenu.blocs.apres.debut,
+        fin: contenu.blocs.apres.fin,
+        sante: false,
+        contenu: jeton(JSON.stringify(contenu), 'rapports:rapport-fictif-1'),
+        creeLe: fin,
       },
     ],
   };
@@ -1130,6 +1221,7 @@ export function genererDonneesFictives(graine = 1): Donnees {
     consentement(4, 'sante', 27, 28),
     consentement(5, 'sante', 26, 40),
     consentement(5, 'sante', 41, null, 'en'),
+    consentement(3, 'performance-lab', 23, null),
   ];
 
   // Décisions de modération (C2) : une par contenu masqué, avec chaque état de contestation ; une décision levée après
@@ -1457,5 +1549,6 @@ export function genererDonneesFictives(graine = 1): Donnees {
     avis: [...club.avis, ...avisDeChallengeFictifs(u(3), challenges)],
     ...connecteursFictifs(u(3), u(4)),
     ...partenairesFictifs('campagne-fictive-1', u(0), [u(2), u(3), u(4)]),
+    ...labFictif(u(3), sorties),
   };
 }

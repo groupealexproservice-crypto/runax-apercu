@@ -24,6 +24,7 @@ const PRODUCTION_VALIDE: Record<string, string | undefined> = {
   RUNAX_SMTP_MOT_DE_PASSE: 'valeur-fictive',
   NEXT_PUBLIC_SITE_URL: 'https://www.runax.example',
   RUNAX_COURRIEL_EXPEDITEUR: 'BENEX ATHLETIC <ne-pas-repondre@courriel.runax.example>',
+  RUNAX_CLE_DONNEES: Buffer.alloc(32, 7).toString('base64'),
 };
 
 const MESSAGE = { a: 'personne@example.test', sujet: 'Essai', texte: 'Bonjour' };
@@ -361,6 +362,6 @@ describe('contrôle au démarrage du serveur', () => {
     const { arreter, journal } = sondes();
     verifierDemarrage({ NODE_ENV: 'production' }, arreter, journal);
     expect(arreter).not.toHaveBeenCalled();
-    expect(journal.warn).toHaveBeenCalledTimes(1);
+    expect(journal.warn.mock.calls.map((appel) => String(appel[0])).join()).toMatch(/aucun message ne part/);
   });
 });

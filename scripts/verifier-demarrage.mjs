@@ -53,6 +53,9 @@ const NEUTRES = Object.fromEntries(
     'RUNAX_DATABASE_URL',
     'RUNAX_AGE_MINIMUM_PAR_PAYS',
     'RUNAX_AGE_MINIMUM_AUTRES',
+    'RUNAX_CLE_DONNEES',
+    'RUNAX_CLE_DONNEES_ANCIENNES',
+    'RUNAX_SAUVEGARDE_CLE',
   ].map((nom) => [nom, '']),
 );
 // Tâches planifiées arrêtées (file des courriels, purges) : aucun cas n'écrit dans la base ni n'envoie de message.
@@ -66,6 +69,7 @@ const PRODUCTION_COMPLETE = {
   RUNAX_SMTP_HOTE: 'email-smtp.ca-central-1.amazonaws.com',
   RUNAX_SMTP_UTILISATEUR: 'identifiant-fictif',
   RUNAX_SMTP_MOT_DE_PASSE: MOT_DE_PASSE_FICTIF,
+  RUNAX_CLE_DONNEES: Buffer.alloc(32, 7).toString('base64'),
 };
 
 const REFUS_IDENTITE = 'Identité de la plateforme refusée';
@@ -74,7 +78,8 @@ const REFUS_STOCKAGE = 'Configuration du stockage refusée';
 const REFUS_BASE = 'Base PostgreSQL refusée';
 const REFUS_AGES = 'Âges minimaux refusés';
 const REFUS_LANGUES = 'Langues refusées';
-const REFUS = [REFUS_IDENTITE, REFUS_COURRIEL, REFUS_STOCKAGE, REFUS_BASE, REFUS_AGES, REFUS_LANGUES];
+const REFUS_COFFRE = 'Clé des données refusée';
+const REFUS = [REFUS_IDENTITE, REFUS_COURRIEL, REFUS_STOCKAGE, REFUS_BASE, REFUS_AGES, REFUS_LANGUES, REFUS_COFFRE];
 
 const URL_VERIF = process.env.RUNAX_VERIF_DATABASE_URL?.trim() || null;
 if (URL_VERIF === null && process.env.RUNAX_EXIGER_POSTGRES === '1') {
@@ -120,6 +125,18 @@ const CAS = [
     env: { ...PRODUCTION_COMPLETE, NEXT_PUBLIC_SITE_URL: 'http://www.runax.example' },
     attendu: 'refus',
     refus: REFUS_IDENTITE,
+  },
+  {
+    nom: 'production sans clé des données de santé',
+    env: { ...PRODUCTION_COMPLETE, RUNAX_CLE_DONNEES: '' },
+    attendu: 'refus',
+    refus: REFUS_COFFRE,
+  },
+  {
+    nom: 'clé des données de santé mal écrite',
+    env: { RUNAX_CLE_DONNEES: MOT_DE_PASSE_FICTIF },
+    attendu: 'refus',
+    refus: REFUS_COFFRE,
   },
   {
     nom: 'essai en mode smtp sans liste blanche',

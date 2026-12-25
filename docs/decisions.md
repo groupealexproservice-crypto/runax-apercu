@@ -3375,3 +3375,41 @@ Référence du module : `docs/challenges.md`. Cette partie dit comment il est co
 - **Choix** (demande d'Alexandre) : le bouton, le panneau et leurs textes disent « Assistant », sans prénom. Le réglage
   `RUNAX_ASSISTANT` remplace l'ancien ; il reste éteint. Un membre ne peut pas prendre « assistant » comme pseudo.
 - **Raison** : l'ancien nom était le diminutif de celui du coach. Une personne pouvait croire que le coach lui répondait.
+
+## Performance Lab : mesures, comparaisons et rapports (25 décembre 2026)
+
+Décisions propres au module, avec leurs sources : `docs/performance-lab.md`.
+
+### Les données de santé sont chiffrées par le serveur
+
+- **Choix** : les mesures, les notes et les rapports du Lab, et le secret du second facteur, sont chiffrés (AES-256-GCM) avant
+  d'atteindre la base. La clé, `RUNAX_CLE_DONNEES`, vit dans l'environnement du serveur. Chaque valeur est liée à sa ligne :
+  copiée ailleurs, elle ne se lit plus.
+- **Raison** : la base, ses copies et les personnes qui y ont accès ne doivent pas suffire pour lire une donnée de santé. Une
+  clé dans la base ne protégerait rien.
+- **Conséquence** : une clé perdue rend ces valeurs illisibles. Le serveur refuse de démarrer sans elle en production, et quand
+  la base garde des valeurs écrites avec une clé absente. Changer de clé, ou en perdre une, a sa procédure
+  (`docs/sauvegardes.md`).
+
+### Restent lisibles : la grandeur, sa source et ses dates
+
+- **Choix** : la base sait qu'une personne a une mesure de fréquence maximale, prise tel jour, par un capteur. Elle n'en sait ni
+  la valeur, ni la méthode, ni la note.
+- **Raison** : ces colonnes empêchent un double envoi et permettent d'effacer sans déchiffrer.
+
+### Un accord de plus, pour un usage de plus
+
+- **Choix** : l'accord « données de santé » permet d'afficher la fréquence cardiaque d'une sortie. Le Lab, qui la compare,
+  demande le sien. Sans lui, il compare l'allure et l'effort noté.
+- **Raison** : le premier texte promet que ces valeurs « ne servent à aucune autre fin ».
+
+### L'estimation du marathon tient compte de ses erreurs publiées
+
+- **Choix** : la fourchette part des écarts mesurés auprès de 2 303 coureurs amateurs. Le calculateur public, qui garde la
+  formule simple, prévient qu'elle est trop rapide au marathon et renvoie au Lab.
+- **Raison** : une personne qui part sur l'allure de la formule paie son erreur au 30e kilomètre.
+
+### La page Performance devient la page Charge du Lab
+
+- **Choix** : l'onglet Performance ouvre la vue d'ensemble du Lab ; l'ancienne page garde son adresse, dans le même menu.
+- **Raison** : deux endroits pour suivre sa progression obligeraient à choisir. Les favoris et les liens restent bons.

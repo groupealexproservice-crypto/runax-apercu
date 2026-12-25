@@ -6,7 +6,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { choixDePays, CODE_PAYS, lireConfigurationAges } from '@/lib/domain/age';
 import { SEUIL_PUBLIC } from '@/lib/domain/campagnes';
 import { lignesConservation } from '@/lib/domain/conservation';
@@ -18,6 +18,9 @@ import { PRIX_ABONNEMENT_HT_CENTS } from '@/lib/domain/taxes';
 import { legal } from '@/lib/contenu/runax';
 import { legalEn } from '@/lib/contenu/legal-en';
 import { textesCoaching } from '@/lib/i18n/textes/coaching';
+import { COMPARAISONS_MAX, MESURES_MAX, RAPPORTS_MAX } from '@/lib/serveur/lab';
+
+vi.mock('server-only', () => ({}));
 
 const RACINE = fileURLToPath(new URL('../../', import.meta.url));
 const DOSSIER = join(RACINE, 'docs', 'juridique');
@@ -379,8 +382,8 @@ describe('brouillons juridiques', () => {
           : `${VALIDATIONS_CONCOURS.length} written validations`,
       );
     }
-    expect(lire('efvp.fr.md')).toContain('fiches T1 à T28');
-    expect(lire('pia.en.md')).toContain('entries T1 to T28');
+    expect(lire('efvp.fr.md')).toContain('fiches T1 à T29');
+    expect(lire('pia.en.md')).toContain('entries T1 to T29');
   });
 
   it('indicateurs de l’équipe : la même phrase sur le site et dans les brouillons, et une fiche au registre', () => {
@@ -432,6 +435,69 @@ describe('brouillons juridiques', () => {
       }
       // Rien n'est gardé : le récap est un usage du journal (T5), pas un traitement de plus.
       expect(lire(BROUILLONS.registre[langue])).toMatch(/`lib\/serveur\/journal\.ts`.*`lib\/serveur\/recap\.ts`/);
+    }
+  });
+
+  it('Performance Lab : ce qui est gardé, qui le voit et ce que le retrait efface, sur le site comme dans les brouillons', () => {
+    const phrases = {
+      fr: [
+        'des temps estimés et des comparaisons de sorties, calculés à partir de votre journal',
+        "Un temps estimé s'affiche toujours comme tel, avec sa marge",
+        "Les sorties importées de Strava n'y entrent jamais",
+        "elles ne sont gardées qu'avec votre accord exprès « Performance Lab »",
+        'La valeur de chaque mesure, vos notes et vos rapports sont chiffrés dans la base, avec une clé gardée ailleurs',
+        "Au retrait de l'accord, vos mesures et les rapports qui en reprennent sont effacés",
+      ],
+      en: [
+        'estimated times and comparisons between runs, calculated from your log',
+        'An estimated time is always shown as such, with its margin',
+        'Activities imported from Strava never enter it',
+        'they are kept only with your express “Performance Lab” consent',
+        'The value of each measurement, your notes and your reports are encrypted in the database, with a key kept elsewhere',
+        'When you withdraw your consent, your measurements and the reports that include them are erased',
+      ],
+    };
+    const vue = {
+      fr: "Ni les membres, ni les coachs, ni les marques, ni l'équipe BENEX ATHLETIC ne le voient.",
+      en: 'Neither members, nor coaches, nor brands, nor the BENEX ATHLETIC team can see it.',
+    };
+    const personne = {
+      fr: 'votre Performance Lab (mesures, météo notée, comparaisons et rapports)',
+      en: 'your Performance Lab (measurements, noted weather, comparisons and reports)',
+    };
+    const lisible = (texte: string) => texte.replace(/\s+/g, ' ').replaceAll('’', "'");
+    const pages = { fr: legal, en: legalEn };
+    for (const langue of LANGUES) {
+      const page = lisible(
+        JSON.stringify(pages[langue].find(({ href }) => href === '/legal/confidentialite')?.sections),
+      );
+      const politique = lisible(lire(BROUILLONS.politique[langue]));
+      for (const phrase of phrases[langue]) {
+        expect(page, langue).toContain(phrase);
+        expect(politique, BROUILLONS.politique[langue]).toContain(phrase);
+      }
+      expect(page, langue).toContain(vue[langue]);
+      // Rendu à la personne dans son export, et cité dans la ligne « personne, sauf vous » du brouillon.
+      expect(page, langue).toContain(personne[langue]);
+      expect(politique, BROUILLONS.politique[langue]).toContain(personne[langue]);
+      const registre = lire(BROUILLONS.registre[langue]);
+      expect(registre).toMatch(/^### T29 — Performance Lab .*[\s\S]*`lib\/serveur\/lab\.ts`/m);
+      // Les nombres du registre sont ceux du code.
+      for (const max of [MESURES_MAX, COMPARAISONS_MAX, RAPPORTS_MAX]) {
+        expect(section(registre, '### T29', '## 4.')).toMatch(new RegExp(`\\b${max} `));
+      }
+    }
+  });
+
+  it('second facteur : son secret est dit chiffré partout, comme le code le garde', () => {
+    const lisible = (texte: string) => texte.replace(/\s+/g, ' ');
+    for (const langue of LANGUES) {
+      const registre = section(lire(BROUILLONS.registre[langue]), '### T21', '### T22');
+      expect(registre).toContain('AES-256-GCM');
+      expect(registre).toContain('`lib/serveur/coffre.ts`');
+      const mot = langue === 'fr' ? 'gardé chiffré sur le serveur' : 'kept encrypted on the server';
+      expect(lisible(lire(BROUILLONS.politique[langue]))).toContain(mot);
+      expect(JSON.stringify(langue === 'fr' ? legal : legalEn)).toContain(mot);
     }
   });
 

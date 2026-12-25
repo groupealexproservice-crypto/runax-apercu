@@ -602,6 +602,7 @@ describe('pages qui donnent le jour d’un instant : un soir à Montréal, jamai
       traceMasquee: false,
       charge: null,
       origine: 'saisie',
+      natureChiffres: 'declaree',
       partage: 'membres',
       partageLe: soirDu('2026-11-14'),
       masquee: false,

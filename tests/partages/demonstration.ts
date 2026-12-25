@@ -14,6 +14,7 @@ import { avisDe } from '@/lib/serveur/avis';
 import { concoursPourEquipe, verifierTirage } from '@/lib/serveur/concours';
 import { catalogueClubs, gestionClub, pageClub } from '@/lib/serveur/clubs';
 import { etatConnexions } from '@/lib/serveur/connexions';
+import { comparaisonsDe, mesuresDe, profilPerformance, rapportsDe } from '@/lib/serveur/lab';
 import {
   espacePartenaire,
   lireCode,
@@ -118,6 +119,26 @@ export function suiteDemonstration(fabrique: FabriqueStockage): void {
       expect(gestion?.membres.map((m) => m.role)).toEqual(['admin', 'animateur', 'membre']);
       expect(gestion?.invitations.map((i) => [i.etat, i.utilisees])).toEqual([['valable', 3]]);
       expect(gestion?.exclus).toHaveLength(1);
+    });
+
+    it('le Performance Lab de l’exemple : mesures notées comme inventées, temps estimés, comparaison et rapport', async () => {
+      const ana = await compte('ana');
+      const mesures = await mesuresDe(ana, options);
+      expect(mesures.length).toBeGreaterThanOrEqual(10);
+      expect(new Set(mesures.map((m) => m.note))).toEqual(new Set(['Valeur inventée pour la démonstration.']));
+      expect(new Set(mesures.map((m) => m.nature))).toEqual(new Set(['mesuree', 'declaree', 'estimee']));
+
+      const profil = await profilPerformance(ana, options);
+      expect(profil.accord).toBe(true);
+      expect(profil.estimation?.performance.distanceM).toBe(10_000);
+      expect(profil.ecarts).toEqual([]);
+
+      const [paire] = await comparaisonsDe(ana, options);
+      expect(paire?.comparaison).toMatchObject({ niveau: 'comparables', refus: [], reserves: [] });
+      const [rapport] = await rapportsDe(ana, options);
+      expect(rapport?.contenu.titre).toBe('Bilan de démonstration');
+      // Personne d'autre n'a de mesure : le Lab de l'exemple ne déborde pas.
+      expect(await mesuresDe(await compte('bo'), options)).toEqual([]);
     });
 
     it('une marque inventée soutient le challenge en cours : lots, codes, espace à elle et un tirage d’essai', async () => {

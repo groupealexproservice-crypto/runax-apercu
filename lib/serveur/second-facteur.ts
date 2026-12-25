@@ -1,6 +1,7 @@
 /**
  * Second facteur du compte : préparation, confirmation, retrait, et défi de connexion.
- * Le secret et les codes en clair ne sortent de ces fonctions que le temps de les montrer une fois, à l'activation.
+ * Le secret et les codes en clair ne sortent de ces fonctions que le temps de les montrer une fois, à l'activation. La base
+ * garde le secret chiffré (coffre.ts) et les empreintes des codes.
  */
 import {
   codeTotp,
@@ -12,12 +13,13 @@ import {
   serialiserCodes,
   uriTotp,
 } from '@/lib/domain/second-facteur';
+import { chiffrer, dechiffrer, estJeton } from './coffre';
 import { authentifier, ouvrirSession } from './comptes';
 import { maintenantDe, stockageDe, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import { autoriser } from './limitation';
 import { verifierMotDePasse } from './mots-de-passe';
-import type { JetonStocke } from './modele';
+import type { JetonStocke, UsagerStocke } from './modele';
 import { DUREE_JETON_MS } from './securite-compte';
 import { DUREE_SESSION_MS, empreinteJeton, nouveauJeton } from './sessions';
 
@@ -34,6 +36,19 @@ export interface Enrolement {
   secret: string;
   uri: string;
   codes: string[];
+}
+
+const contexteSecret = (usagerId: string) => `usagers:${usagerId}`;
+
+export function chiffrerSecret(usagerId: string, secret: string): string {
+  return chiffrer(secret, contexteSecret(usagerId));
+}
+
+/** Secret en clair, ou null. Une version précédente le gardait tel quel : il est chiffré au prochain code juste. */
+export function secretDuCompte(usager: Pick<UsagerStocke, 'id' | 'secondFacteurSecret'>): string | null {
+  const garde = usager.secondFacteurSecret;
+  if (!garde) return null;
+  return estJeton(garde) ? dechiffrer(garde, contexteSecret(usager.id)) : garde;
 }
 
 /** Mot de passe juste, puis session ou défi selon que le second facteur est actif. */
@@ -73,12 +88,13 @@ export async function confirmerDefi(defi: string, code: string, options?: Option
     const usager = await d.usagers.parId(ouvert.usagerId, { verrouiller: true });
     const jeton = await d.jetons.parEmpreinte(empreinte, { verrouiller: true });
     if (!defiOuvert(jeton, maintenant)) return null;
-    if (!usager?.secondFacteurSecret || usager.secondFacteurActiveLe === null) return null;
-    const pas = pasTotpValide(usager.secondFacteurSecret, code.trim(), maintenant, usager.secondFacteurDernierPas);
+    const secret = usager && secretDuCompte(usager);
+    if (!secret || usager.secondFacteurActiveLe === null) return null;
+    const pas = pasTotpValide(secret, code.trim(), maintenant, usager.secondFacteurDernierPas);
     if (pas !== null) {
       await d.usagers.definirSecondFacteur(
         usager.id,
-        usager.secondFacteurSecret,
+        chiffrerSecret(usager.id, secret),
         usager.secondFacteurCodes,
         usager.secondFacteurActiveLe,
         pas,
@@ -90,7 +106,7 @@ export async function confirmerDefi(defi: string, code: string, options?: Option
       if (reste.length === haches.length) return null;
       await d.usagers.definirSecondFacteur(
         usager.id,
-        usager.secondFacteurSecret,
+        chiffrerSecret(usager.id, secret),
         serialiserCodes(reste),
         usager.secondFacteurActiveLe,
         usager.secondFacteurDernierPas,
@@ -125,7 +141,8 @@ export async function preparerSecondFacteur(
     if (!(await verifierMotDePasse(motDePasse, usager.motDePasse))) {
       throw ErreurMetier.traduite('account.errors.currentPasswordWrong');
     }
-    await d.usagers.definirSecondFacteur(usagerId, secret, serialiserCodes(secours.haches), null, null);
+    const codes = serialiserCodes(secours.haches);
+    await d.usagers.definirSecondFacteur(usagerId, chiffrerSecret(usagerId, secret), codes, null, null);
     return usager.courriel;
   });
   return { secret, uri: uriTotp(secret, courriel), codes: secours.clairs };
@@ -141,12 +158,13 @@ export async function activerSecondFacteur(usagerId: string, code: string, optio
   const jeton = nouveauJeton();
   const ok = await stockageDe(options).transaction(async (d) => {
     const usager = await d.usagers.parId(usagerId, { verrouiller: true });
-    if (!usager?.secondFacteurSecret || usager.secondFacteurActiveLe !== null) return false;
-    const pas = pasTotpValide(usager.secondFacteurSecret, code.trim(), maintenant, usager.secondFacteurDernierPas);
+    const secret = usager && secretDuCompte(usager);
+    if (!secret || usager.secondFacteurActiveLe !== null) return false;
+    const pas = pasTotpValide(secret, code.trim(), maintenant, usager.secondFacteurDernierPas);
     if (pas === null) return false;
     await d.usagers.definirSecondFacteur(
       usagerId,
-      usager.secondFacteurSecret,
+      chiffrerSecret(usagerId, secret),
       usager.secondFacteurCodes,
       maintenant.toISOString(),
       pas,
@@ -175,13 +193,14 @@ export async function retirerSecondFacteur(
   await stockageDe(options).transaction(async (d) => {
     const usager = await d.usagers.parId(usagerId, { verrouiller: true });
     if (!usager) throw ErreurMetier.traduite('account.errors.accountNotFound');
-    if (usager.secondFacteurActiveLe === null || !usager.secondFacteurSecret) {
+    const secret = secretDuCompte(usager);
+    if (usager.secondFacteurActiveLe === null || !secret) {
       throw ErreurMetier.traduite('account.errors.secondFactorCode');
     }
     if (!(await verifierMotDePasse(motDePasse, usager.motDePasse))) {
       throw ErreurMetier.traduite('account.errors.currentPasswordWrong');
     }
-    const pas = pasTotpValide(usager.secondFacteurSecret, code.trim(), maintenant, usager.secondFacteurDernierPas);
+    const pas = pasTotpValide(secret, code.trim(), maintenant, usager.secondFacteurDernierPas);
     const haches = lireCodes(usager.secondFacteurCodes);
     const empreinteCode = empreinteCodeSecours(code);
     if (pas === null && !haches.includes(empreinteCode)) throw ErreurMetier.traduite('account.errors.secondFactorCode');

@@ -1,6 +1,7 @@
 /**
  * Données de démonstration : des comptes en example.test, leurs sorties, des challenges collectifs étiquetés
- * « Démonstration » sur chaque page, une marque inventée qui en soutient un, et deux clubs dont le nom le dit. Tout passe
+ * « Démonstration » sur chaque page, une marque inventée qui en soutient un, deux clubs dont le nom le dit, et un
+ * Performance Lab dont chaque mesure est notée comme inventée (donnees-demonstration-lab.ts). Tout passe
  * par les mêmes fonctions que les gestes d'un membre ou de l'équipe : les totaux, les semaines closes, le tirage d'essai et
  * les notifications sont calculés, pas écrits. Les dates suivent le jour du chargement.
  *
@@ -45,6 +46,7 @@ import {
 } from '@/lib/serveur/partenaires';
 import { recevoirEvenement } from '@/lib/serveur/receptions';
 import { annulerSortie, proposerSortie, repondreSortie } from '@/lib/serveur/sorties-club';
+import { chargerLabDemonstration } from './donnees-demonstration-lab';
 
 const FUSEAU = 'America/Montreal';
 const HEURE = 60 * 60 * 1000;
@@ -136,6 +138,8 @@ interface Course {
   secondesParKm: number;
   sport?: SportSortie;
   origine?: 'saisie' | 'fichier';
+  /** Effort noté de 1 à 10, et la route comme terrain ; sinon, ni l'un ni l'autre. */
+  rpe?: number;
 }
 
 /** Deux sorties par semaine et par personne, de 4 à 9 km, jamais le même jour pour tous. */
@@ -148,6 +152,8 @@ function semainesOrdinaires(debut: string, semaines: number, membres: readonly n
         km: 4 + ((membre + 2 * semaine + 3 * rang) % 6),
         secondesParKm: 330 + 12 * ((membre + rang) % 7),
         origine: membre % 2 === 0 ? ('fichier' as const) : ('saisie' as const),
+        // L'exemple note son effort : son Lab en tire une charge.
+        ...(membre === ANA ? { rpe: 3 + 2 * rang + (semaine % 2) } : {}),
       })),
     ),
   ).flat();
@@ -215,7 +221,7 @@ export async function chargerDemonstration(options?: OptionsStockage): Promise<D
     return id;
   }
 
-  async function courir({ membre, jour, km, secondesParKm, sport = 'course', origine = 'saisie' }: Course) {
+  async function courir({ membre, jour, km, secondesParKm, sport = 'course', origine = 'saisie', rpe }: Course) {
     if (jour > aujourdhui) return;
     const fait = instant(jour, 18);
     const depart = instant(jour, 17).toISOString();
@@ -227,14 +233,14 @@ export async function chargerDemonstration(options?: OptionsStockage): Promise<D
         date: jour,
         type: 'facile',
         sport,
-        terrain: null,
+        terrain: rpe === undefined ? null : 'route',
         titre: sport === 'marche' ? 'Marche de démonstration' : 'Sortie de démonstration',
         distanceM: Math.round(km * 1000),
         dureeS: Math.round(km * secondesParKm),
         deniveleM: null,
         notes: '',
         ressenti: '',
-        rpe: null,
+        rpe: rpe ?? null,
       },
       origine,
       { ...le, ...(origine === 'fichier' ? { depart: { debutLe: depart, fuseau: FUSEAU } } : {}) },
@@ -276,10 +282,10 @@ export async function chargerDemonstration(options?: OptionsStockage): Promise<D
     ...semainesOrdinaires(debutTermine, 4, tous),
     ...semainesOrdinaires(debutEnCours, 3, autres),
     // L'exemple : deux semaines validées, trois sorties écartées, la semaine en cours encore à valider.
-    { membre: 0, jour: jour(1), km: 7.4, secondesParKm: 352, origine: 'fichier' },
+    { membre: 0, jour: jour(1), km: 7.4, secondesParKm: 352, origine: 'fichier', rpe: 4 },
     { membre: 0, jour: jour(1), km: 7.4, secondesParKm: 352 },
-    { membre: 0, jour: jour(3), km: 3.2, secondesParKm: 690, sport: 'marche', origine: 'fichier' },
-    { membre: 0, jour: jour(5), km: 5.1, secondesParKm: 361, origine: 'fichier' },
+    { membre: 0, jour: jour(3), km: 3.2, secondesParKm: 690, sport: 'marche', origine: 'fichier', rpe: 2 },
+    { membre: 0, jour: jour(5), km: 5.1, secondesParKm: 361, origine: 'fichier', rpe: 8 },
     { membre: 0, jour: jour(8), km: 0.8, secondesParKm: 380 },
     { membre: 0, jour: jour(10), km: 6, secondesParKm: 347, origine: 'fichier' },
   ];
@@ -459,6 +465,8 @@ export async function chargerDemonstration(options?: OptionsStockage): Promise<D
   for (const membre of [GIL, HANA, DAN]) await accepterInvitation(idDe(membre), invitation.jeton, alors());
   await changerRole(idDe(ANA), piste.id, idDe(GIL), 'animateur', alors());
   await retirerMembreDuClub(idDe(ANA), piste.id, idDe(DAN), alors());
+
+  await chargerLabDemonstration(idDe(ANA), { lundi, aujourdhui, fuseau: FUSEAU }, { stockage, maintenant });
 
   return {
     comptes: comptes.map((compte) => compte.courriel),

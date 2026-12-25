@@ -3,6 +3,7 @@ import { AccordRecuperation } from '@/components/compte/AccordRecuperation';
 import { AccordSante } from '@/components/compte/AccordSante';
 import { FormulaireSuppression } from '@/components/compte/FormulaireSuppression';
 import { Lien } from '@/components/i18n/Langue';
+import { AccordLab } from '@/components/lab/AccordLab';
 import { PageHero } from '@/components/ui/PageHero';
 import { accordActif, accordEnCours, TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { formaterDateHeure } from '@/lib/domain/validation';
@@ -12,6 +13,7 @@ import { textesConfidentialite } from '@/lib/i18n/textes/confidentialite';
 import { textesEspace } from '@/lib/i18n/textes/espace';
 import { consentementsDe } from '@/lib/serveur/consentements';
 import { journalDe } from '@/lib/serveur/journal';
+import { mesuresDe } from '@/lib/serveur/lab';
 import { bilansDe } from '@/lib/serveur/recuperation';
 import { exigerUsager } from '@/lib/serveur/vue';
 
@@ -26,13 +28,15 @@ export default async function Page() {
   const usager = await exigerUsager('/mon-espace/confidentialite', { memeSansAccord: true });
   const langue = await langueDeLaRequete();
   const t = textesConfidentialite[langue].page;
-  const [historique, journal, bilans] = await Promise.all([
+  const [historique, journal, bilans, mesures] = await Promise.all([
     consentementsDe(usager.id),
     journalDe(usager.id),
     bilansDe(usager.id),
+    mesuresDe(usager.id),
   ]);
   const actif = accordActif(historique, 'sante');
   const recuperation = accordActif(historique, 'recuperation');
+  const lab = accordActif(historique, 'performance-lab');
   const sortiesAvecFrequence = journal.filter((s) => s.fcMoyenne !== null || s.fcMax !== null).length;
   return (
     <>
@@ -76,6 +80,16 @@ export default async function Page() {
               accordeLe={recuperation ? formaterDateHeure(recuperation.accordeLe, langue) : null}
               aJour={accordEnCours(historique, 'recuperation') !== null}
               bilansGardes={bilans.length}
+            />
+          </section>
+
+          <section aria-labelledby="lab-titre">
+            <h2 id="lab-titre">{t.labTitre}</h2>
+            <p>{t.labTexte}</p>
+            <AccordLab
+              accordeLe={lab ? formaterDateHeure(lab.accordeLe, langue) : null}
+              aJour={accordEnCours(historique, 'performance-lab') !== null}
+              mesuresGardees={mesures.length}
             />
           </section>
 

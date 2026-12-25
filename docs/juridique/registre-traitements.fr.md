@@ -50,6 +50,7 @@
 | T26 | Tirages au sort                                | Intérêt légitime (essais) ; contrat (concours)                                                 | Non                         |
 | T27 | Demandes de partenariat                        | Consentement                                                                                   | Non                         |
 | T28 | Indicateurs de l'équipe                        | Intérêt légitime (6.1.f)                                                                       | Non                         |
+| T29 | Performance Lab                                | Contrat ; consentement explicite pour les mesures (9.2.a)                                      | **Oui : donnée de santé**   |
 
 ## 3. Fiches
 
@@ -116,14 +117,14 @@
 
 ### T7 — Fréquence cardiaque (donnée de santé)
 
-| Rubrique       | Contenu                                                                                                                             |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Finalité       | Afficher à la personne la fréquence cardiaque de ses sorties importées                                                              |
-| Base juridique | Consentement explicite (RGPD, art. 9.2.a) ; consentement exprès pour un renseignement sensible (Loi 25, art. 12). Texte en annexe B |
-| Données        | Fréquence moyenne et maximale d'un fichier importé (25 à 250 bpm). Jamais pour une saisie à la main                                 |
-| Destinataires  | **La personne seulement** : ni les membres, ni les coachs, ni l'équipe, ni l'assistant                                              |
-| Durée          | Tant que l'accord est en cours et que le compte existe ; effacée tout de suite au retrait de l'accord                               |
-| Code           | `lib/domain/consentements.ts`, `lib/serveur/journal.ts` ; tests : `tests/partages/conformite.ts`                                    |
+| Rubrique       | Contenu                                                                                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité       | Afficher à la personne la fréquence cardiaque de ses sorties importées                                                                                            |
+| Base juridique | Consentement explicite (RGPD, art. 9.2.a) ; consentement exprès pour un renseignement sensible (Loi 25, art. 12). Texte en annexe B                               |
+| Données        | Fréquence moyenne et maximale d'un fichier importé (25 à 250 bpm). Jamais pour une saisie à la main. Le Performance Lab ne la lit qu'avec un accord de plus (T29) |
+| Destinataires  | **La personne seulement** : ni les membres, ni les coachs, ni l'équipe, ni l'assistant                                                                            |
+| Durée          | Tant que l'accord est en cours et que le compte existe ; effacée tout de suite au retrait de l'accord                                                             |
+| Code           | `lib/domain/consentements.ts`, `lib/serveur/journal.ts` ; tests : `tests/partages/conformite.ts`                                                                  |
 
 ### T8 — Registre des accords
 
@@ -262,13 +263,13 @@
 
 ### T21 — Second facteur
 
-| Rubrique      | Contenu                                                                                                                                                                                                                          |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Finalité      | Protéger la connexion par un code à usage unique, si la personne l'active                                                                                                                                                        |
-| Données       | Secret de l'application d'authentification, gardé tel quel dans la base `[À RÉGLER : le chiffrer avec une clé gardée hors de la base]` ; codes de secours sous forme d'empreinte, chacun ne sert qu'une fois ; date d'activation |
-| Destinataires | Personne : ces données ne sont jamais affichées à l'équipe ; l'export dit seulement si le second facteur est actif                                                                                                               |
-| Durée         | Jusqu'à la désactivation ou la suppression du compte                                                                                                                                                                             |
-| Code          | `lib/serveur/comptes.ts`                                                                                                                                                                                                         |
+| Rubrique      | Contenu                                                                                                                                                                                                                            |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Protéger la connexion par un code à usage unique, si la personne l'active                                                                                                                                                          |
+| Données       | Secret de l'application d'authentification, chiffré par le serveur (AES-256-GCM) avant d'atteindre la base, avec une clé gardée ailleurs ; codes de secours sous forme d'empreinte, chacun ne sert qu'une fois ; date d'activation |
+| Destinataires | Personne : ces données ne sont jamais affichées à l'équipe ; l'export dit seulement si le second facteur est actif                                                                                                                 |
+| Durée         | Jusqu'à la désactivation ou la suppression du compte                                                                                                                                                                               |
+| Code          | `lib/serveur/second-facteur.ts`, `lib/serveur/coffre.ts`                                                                                                                                                                           |
 
 ### T22 — Profil de coureur et Académie
 
@@ -352,6 +353,19 @@
 | Durée         | Aucune : le calcul se refait à chaque ouverture                                                                                                                                                                                                                                                                              |
 | Code          | `lib/domain/indicateurs.ts`, `lib/serveur/indicateurs.ts`                                                                                                                                                                                                                                                                    |
 
+### T29 — Performance Lab (donnée de santé)
+
+| Rubrique       | Contenu                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité       | Montrer à la personne ses volumes, ses meilleurs temps et des temps estimés avec leur marge ; comparer deux sorties ou deux périodes ; garder ses mesures physiologiques et ses rapports                                                                                                                                                                                         |
+| Base juridique | Contrat pour ce qui vient du journal ; consentement explicite pour les mesures et pour la lecture de la fréquence cardiaque des sorties (RGPD, art. 9.2.a ; Loi 25, art. 12). Texte en annexe B                                                                                                                                                                                  |
+| Données        | Avec l'accord : fréquences cardiaques, seuils, VO₂ max, vitesse, économie de course et sudation, avec leur source, leur date, la méthode, la personne qui a mesuré et une note. Sans accord particulier : température et vent notés sur une sortie, comparaisons et leur note, rapports sans mesure. Le poids n'est pas demandé. Les activités importées de Strava sont écartées |
+| Protection     | Valeurs, notes et rapports chiffrés par le serveur (AES-256-GCM) avant d'atteindre la base, avec une clé gardée hors de la base, différente de celle des sauvegardes. Restent lisibles dans la base : la grandeur mesurée, sa nature, sa source et ses dates                                                                                                                     |
+| Destinataires  | **La personne seulement** : ni les membres, ni les coachs, ni les marques, ni l'équipe, ni l'assistant                                                                                                                                                                                                                                                                           |
+| Limites        | 500 mesures, 200 comparaisons et 100 rapports au plus ; une mesure corrigée garde l'ancienne valeur et sa raison, jusqu'à ce que la personne l'efface ; aucun diagnostic, aucune décision automatique                                                                                                                                                                            |
+| Durée          | Tant que le compte existe. Au retrait de l'accord : mesures, et rapports qui en reprennent, effacés tout de suite. Avec une sortie supprimée partent sa météo et ses comparaisons                                                                                                                                                                                                |
+| Code           | `lib/domain/mesures.ts`, `lib/domain/estimations.ts`, `lib/serveur/lab.ts`, `lib/serveur/coffre.ts` ; tests : `tests/partages/lab-serveur.ts`                                                                                                                                                                                                                                    |
+
 ## 4. Traitements faits sur l'appareil, sans donnée reçue par BENEX ATHLETIC
 
 Ces opérations se font dans le navigateur de la personne. BENEX ATHLETIC ne reçoit rien ; elles sont listées pour la
@@ -385,7 +399,7 @@ Aucun contrat n'est signé et aucun compte n'est créé à ce jour.
 - Procédure d'incident de confidentialité et registre des incidents (Loi 25, art. 3.5 à 3.8 ; RGPD, art. 33 et 34).
 - Comptes inactifs : aucune purge aujourd'hui ; décider s'il en faut une, avec quel délai et quel préavis.
 - Coaching : durée des affectations terminées, des programmes archivés et des messages d'un suivi terminé.
-- Second facteur : chiffrer le secret de l'application d'authentification avec une clé gardée hors de la base.
+- Clé des données de santé (T21, T29) : qui la crée, et où sont ses deux copies (`docs/sauvegardes.md`).
 - Partenaires : durée de la fiche d'une marque après la fin de son accord, et clause de confidentialité dans cet accord.
 - Tirages réels : durée, information des personnes et recours, à décider avant le premier concours (T26).
 - EFVP : un brouillon existe (`efvp.fr.md`, `pia.en.md`) ; à compléter et faire relire avant l'ouverture.
@@ -396,6 +410,7 @@ Aucun contrat n'est signé et aucun compte n'est créé à ce jour.
 ## Annexe A — Durées de conservation (source unique : `lib/domain/conservation.ts`)
 
 - Compte, profil, sorties, plans, accords et leur historique, décisions de modération qui visent vos contenus ou votre profil : tant que le compte existe ; supprimés avec lui.
+- Performance Lab : mesures, météo notée sur une sortie, comparaisons et rapports : tant que le compte existe ; les mesures et les rapports qui en reprennent s’effacent dès le retrait de votre accord.
 - Sessions de connexion (empreinte seulement) : 30 jours au plus.
 - Liens envoyés par courriel (empreinte seulement) : 60 minutes pour choisir un mot de passe, 48 heures pour confirmer l’adresse, 24 heures pour confirmer une nouvelle adresse, 7 jours pour rétablir l’ancienne, puis retirés.
 - Nouvelle adresse courriel demandée, pas encore confirmée : 2 jours au plus, puis retirée ; l’adresse du compte ne change qu’à la confirmation.
@@ -436,6 +451,10 @@ anglais n'est présenté que si l'anglais est servi ; il reste à relire par le 
 **Bilans de récupération et alertes de santé** (type `recuperation`, version 2026-12-24)
 
 > J’accepte que BENEX ATHLETIC garde mes bilans de récupération (fatigue, durée et qualité du sommeil, note) et en tire des alertes de santé, avec mes séances et avec des mots comme « douleur » ou « blessure » dans le ressenti ou les notes de mes sorties. Ce sont des données de santé. Si un coach me suit, il en voit seulement la durée moyenne de mon sommeil et ces alertes, jamais mes réponses ni mes notes. Quand il confirme une alerte, un message automatique la cite dans notre conversation, que l’équipe peut aussi ouvrir. Ni les autres membres ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Ces alertes ne sont pas un diagnostic. Je peux retirer cet accord à tout moment : mes bilans, ces alertes et les messages automatiques qui les citent sont alors effacés.
+
+**Mesures physiologiques du Performance Lab** (type `performance-lab`, version 2026-12-25)
+
+> J’accepte que BENEX ATHLETIC garde les mesures physiologiques que j’enregistre (fréquences cardiaques, seuils, VO₂ max, vitesse, sudation) et lise la fréquence cardiaque gardée avec mes sorties, pour les montrer dans mon Performance Lab, les comparer dans le temps et les reprendre dans mes rapports. Ce sont des données de santé : elles ne sont visibles que par moi. Leur valeur et mes notes sont chiffrées dans la base. Ni les autres membres, ni les coachs, ni les marques partenaires, ni l’assistant ne les voient, et elles ne servent à aucune autre fin. Elles ne sont pas un diagnostic. Je peux retirer cet accord à tout moment : mes mesures, et les rapports qui en reprennent, sont alors effacés.
 
 **Demande de partenariat** (version 2026-12-24)
 

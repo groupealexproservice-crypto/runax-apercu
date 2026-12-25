@@ -213,6 +213,7 @@ describe('plan du site et robots.txt', () => {
       '/communaute',
       '/communaute/sortie-montreal',
       '/partenaires',
+      '/performance-lab',
       '/clubs',
       '/challenges',
       '/espaces',

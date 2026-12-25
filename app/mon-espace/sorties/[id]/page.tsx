@@ -4,6 +4,7 @@ import { TraceSvg } from '@/components/espace/TraceSvg';
 import { Lien } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
 import { FormulairePartage } from '@/components/journal/FormulairePartage';
+import { FormulaireConditions } from '@/components/lab/FormulaireConditions';
 import { PageHero } from '@/components/ui/PageHero';
 import { direSortieDistincte, supprimerMaSortie, supprimerTraceSortie } from '@/lib/actions/journal';
 import { jumelleDe, type Jumelle } from '@/lib/domain/comptage';
@@ -19,7 +20,9 @@ import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesEspace } from '@/lib/i18n/textes/espace';
+import { textesLab } from '@/lib/i18n/textes/lab';
 import { journalDe, sortiePourLecteur, type SortieDetail, type SortieJournal } from '@/lib/serveur/journal';
+import { conditionsDe } from '@/lib/serveur/lab';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts, chemin dynamique), hors indexation dans chaque langue. */
@@ -112,6 +115,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const tours = sortie.tours?.items ?? [];
   const journal = proprietaire ? await journalDe(usager.id) : [];
   const records = recordsDe(journal, sortie.id, langue);
+  const conditions = proprietaire && peutPartager(sortie.origine) ? await conditionsDe(usager.id, sortie.id) : null;
   const fuseau = sortie.fuseau ?? FUSEAU_PAR_DEFAUT;
   const nature = [
     phraseActivite(sortie, langue),
@@ -207,7 +211,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
           {passages && passages.secondes.length > 0 ? (
             <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="passages-legende">
-              <table className="table">
+              <table className="table table--dates">
                 <caption id="passages-legende">{t.passages.legende}</caption>
                 <thead>
                   <tr>
@@ -233,7 +237,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
           {tours.length > 0 ? (
             <div className="table-wrap" tabIndex={0} role="region" aria-labelledby="tours-legende">
-              <table className="table">
+              <table className="table table--dates">
                 <caption id="tours-legende">{t.tours.legende}</caption>
                 <thead>
                   <tr>
@@ -287,6 +291,17 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <p className="callout callout--warn">
               {t.masquee} <Lien href="/mon-espace/moderation">{t.lireDecision}</Lien>
             </p>
+          ) : null}
+
+          {conditions ? (
+            <section aria-labelledby="conditions-titre">
+              <h2 id="conditions-titre">{textesLab[langue].conditions.titre}</h2>
+              <FormulaireConditions
+                sortieId={sortie.id}
+                temperatureC={conditions.temperatureC}
+                vent={conditions.vent}
+              />
+            </section>
           ) : null}
 
           {proprietaire ? (

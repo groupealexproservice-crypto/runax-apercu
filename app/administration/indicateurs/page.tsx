@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { Tableau } from '@/components/campagnes/FicheEquipe';
+import { Tableau } from '@/components/ui/Tableau';
 import { periodeEnClair } from '@/components/campagnes/libelles';
 import { titreDePeriode } from '@/components/recap/libelles';
 import { PageHero } from '@/components/ui/PageHero';

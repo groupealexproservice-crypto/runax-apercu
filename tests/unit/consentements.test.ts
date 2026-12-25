@@ -42,6 +42,11 @@ describe('consentements', () => {
     expect(TEXTES_CONSENTEMENT.recuperation.textes.fr.texte).toContain('durée moyenne de mon sommeil');
     expect(TEXTES_CONSENTEMENT.recuperation.textes.fr.texte).toContain('ne sont pas un diagnostic');
     expect(TEXTES_CONSENTEMENT.recuperation.textes.en.texte).toContain('withdraw this consent at any time');
+    // L'accord « performance-lab » dit que la fréquence des sorties y sert aussi, et ce que le retrait efface.
+    expect(TEXTES_CONSENTEMENT['performance-lab'].textes.fr.texte).toContain('lise la fréquence cardiaque');
+    expect(TEXTES_CONSENTEMENT['performance-lab'].textes.fr.texte).toMatch(
+      /rapports qui en reprennent, sont alors effacés/,
+    );
   });
 
   it('un texte déjà présenté ne change pas sans nouvelle version, dans aucune langue', () => {
@@ -65,6 +70,8 @@ describe('consentements', () => {
       'avertissement-coaching 2026-12-22 en': '362937efc8a23ac02cc710307b1dc9b416823f6b8b3c3539658ae3e0db715a98',
       'recuperation 2026-12-24 fr': '0cb94e9e4aeed3f5ed42fd6f6eda91cc1607dd2bf11e442c6fecba87b011082a',
       'recuperation 2026-12-24 en': '5db4cb5bdb6f7fdd7795b3a74cbff0efa78d04080f5d32fbe76d51b24db713cb',
+      'performance-lab 2026-12-25 fr': '8c8d3c7bbf859b8fa1b89a08a8be0691e99ac6730813f634b6ea7298aeaa3b22',
+      'performance-lab 2026-12-25 en': 'f32f3df809b78821f156a71fdd2bc4c4d01172006b6ea595ae91e64b7be586e3',
     });
   });
 

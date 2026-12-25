@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Lien } from '@/components/i18n/Langue';
+import { NavigationLab } from '@/components/lab/NavigationLab';
 import { PageHero } from '@/components/ui/PageHero';
 import { alertesFatigue, chargeSeance } from '@/lib/domain/charge';
 import { metresCourus, uneFois } from '@/lib/domain/comptage';
@@ -107,6 +108,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
       />
       <section className="sec">
         <div className="wrap pile">
+          <NavigationLab />
           {sorties.length === 0 ? (
             <>
               <p>{t.vide}</p>

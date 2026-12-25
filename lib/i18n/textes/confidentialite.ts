@@ -24,6 +24,9 @@ interface TextesConfidentialite {
     /** Bilans de récupération (accord « recuperation », migration 0019). */
     recuperationTitre: string;
     recuperationTexte: string;
+    /** Mesures du Performance Lab (accord « performance-lab », migration 0026). */
+    labTitre: string;
+    labTexte: string;
     historiqueTitre: string;
     historiqueAucun: string;
     historiqueLegende: string;
@@ -33,7 +36,7 @@ interface TextesConfidentialite {
     colonneRetire: string;
     enCours: string;
     visibiliteTitre: string;
-    /** Ce que voient les autres membres : quatre points, dans le même ordre. */
+    /** Ce que voient les autres membres : cinq points, dans le même ordre. */
     visibilite: readonly [string, string, string, string, string];
     suppressionTitre: string;
     suppressionTexte: string;
@@ -84,13 +87,16 @@ const fr: TextesConfidentialite = {
     fil: 'Confidentialité',
     exportTitre: 'Exporter mes données',
     exportTexte:
-      'Un fichier JSON contient votre compte, vos sorties, vos commentaires, vos bravos, vos blocages et l’historique de vos accords. Le mot de passe et les jetons de session n’y figurent jamais.',
+      'Un fichier JSON contient votre compte, vos sorties, vos mesures et vos rapports du Performance Lab, vos commentaires, vos bravos, vos blocages et l’historique de vos accords. Le mot de passe et les jetons de session n’y figurent jamais.',
     exportBouton: 'Télécharger mes données (JSON)',
     santeTitre: 'Données de santé',
     santeTexte: `Les fichiers de montre contiennent souvent la fréquence cardiaque. ${MARQUE} ne la garde qu’avec votre accord exprès, et elle n’est visible que par vous.`,
     recuperationTitre: 'Bilans de récupération',
     recuperationTexte:
       'Le bilan du jour (fatigue, sommeil, note) est facultatif. Il demande votre accord exprès, que vous pouvez retirer à tout moment.',
+    labTitre: 'Mesures du Performance Lab',
+    labTexte:
+      'Fréquences cardiaques, seuils, VO₂ max, sudation : les enregistrer est facultatif. Le Lab demande votre accord exprès, que vous pouvez retirer à tout moment.',
     historiqueTitre: 'Historique de mes accords',
     historiqueAucun: 'Aucun accord particulier pour l’instant.',
     historiqueLegende: 'Accords donnés, avec la version du texte lu (dates à l’heure de Montréal)',
@@ -104,12 +110,12 @@ const fr: TextesConfidentialite = {
       'Vos sorties : seulement celles que vous partagez, avec leur titre, leurs chiffres et leurs notes.',
       'Votre profil : seulement s’il est public.',
       'Aucune position GPS et aucun dessin du tracé : seulement le résumé de la sortie.',
-      'Aucune donnée de santé : ni votre fréquence cardiaque, ni vos bilans de récupération, ni vos alertes.',
+      'Aucune donnée de santé : ni votre fréquence cardiaque, ni vos mesures, ni vos bilans de récupération, ni vos alertes.',
       'Dans le classement d’un club ou d’un challenge que vous rejoignez : votre pseudo et le total de vos sorties partagées.',
     ],
     suppressionTitre: 'Supprimer mon compte',
     suppressionTexte:
-      'La suppression est définitive. Elle efface votre compte, vos sorties, vos commentaires, vos bravos, vos blocages, vos bilans, vos messages avec un coach, les challenges et les événements que vous avez créés, et l’historique de vos accords. Les signalements que vous avez envoyés sont retirés. Un club dont vous êtes responsable passe au membre le plus ancien ; sans autre membre, il est supprimé.',
+      'La suppression est définitive. Elle efface votre compte, vos sorties, vos mesures et vos rapports du Performance Lab, vos commentaires, vos bravos, vos blocages, vos bilans, vos messages avec un coach, les challenges et les événements que vous avez créés, et l’historique de vos accords. Les signalements que vous avez envoyés sont retirés. Un club dont vous êtes responsable passe au membre le plus ancien ; sans autre membre, il est supprimé.',
     politique: 'Lire la politique de confidentialité',
   },
   accordRecuperation: {
@@ -159,13 +165,16 @@ const en: TextesConfidentialite = {
     fil: 'Privacy',
     exportTitre: 'Export my data',
     exportTexte:
-      'A JSON file contains your account, your runs, your comments, your kudos, your blocks and the history of your consents. The password and session tokens are never included.',
+      'A JSON file contains your account, your runs, your Performance Lab measurements and reports, your comments, your kudos, your blocks and the history of your consents. The password and session tokens are never included.',
     exportBouton: 'Download my data (JSON)',
     santeTitre: 'Health data',
     santeTexte: `Watch files often contain heart rate. ${MARQUE} keeps it only with your express consent, and it is visible only to you.`,
     recuperationTitre: 'Recovery check-ins',
     recuperationTexte:
       'The daily check-in (fatigue, sleep, note) is optional. It requires your express consent, which you can withdraw at any time.',
+    labTitre: 'Performance Lab measurements',
+    labTexte:
+      'Heart rates, thresholds, VO₂ max, sweating: recording them is optional. The Lab requires your express consent, which you can withdraw at any time.',
     historiqueTitre: 'History of my consents',
     historiqueAucun: 'No specific consent yet.',
     historiqueLegende: 'Consents given, with the version of the text read (dates in Montréal time)',
@@ -179,12 +188,12 @@ const en: TextesConfidentialite = {
       'Your runs: only those you share, with their title, figures and notes.',
       'Your profile: only if it is public.',
       'No GPS position and no drawing of the route: only the summary of the run.',
-      'No health data: not your heart rate, your recovery check-ins or your alerts.',
+      'No health data: not your heart rate, your measurements, your recovery check-ins or your alerts.',
       'In the ranking of a club or a challenge you join: your username and the total of the runs you share.',
     ],
     suppressionTitre: 'Delete my account',
     suppressionTexte:
-      'Deletion is permanent. It erases your account, your runs, your comments, your kudos, your blocks, your check-ins, your messages with a coach, the challenges and events you created, and the history of your consents. The reports you sent are removed. A club you are responsible for passes to its longest-standing member; with no other member, it is deleted.',
+      'Deletion is permanent. It erases your account, your runs, your Performance Lab measurements and reports, your comments, your kudos, your blocks, your check-ins, your messages with a coach, the challenges and events you created, and the history of your consents. The reports you sent are removed. A club you are responsible for passes to its longest-standing member; with no other member, it is deleted.',
     politique: 'Read the privacy policy',
   },
   accordRecuperation: {

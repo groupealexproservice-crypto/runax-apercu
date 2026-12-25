@@ -115,7 +115,13 @@ export function ChampChoix({
   requis,
   defaut,
   options,
-}: ChampBase & { defaut?: string; options: readonly { valeur: string; libelle: string }[] }) {
+  quandChange,
+}: ChampBase & {
+  defaut?: string;
+  options: readonly { valeur: string; libelle: string }[];
+  /** Le reste du formulaire dépend de ce choix. */
+  quandChange?: (valeur: string) => void;
+}) {
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
@@ -134,6 +140,7 @@ export function ChampChoix({
         className="select"
         defaultValue={defaut}
         required={requis}
+        onChange={quandChange && ((evenement) => quandChange(evenement.target.value))}
         aria-invalid={erreur ? true : undefined}
         aria-describedby={decrire(id, erreur, indice)}
       >

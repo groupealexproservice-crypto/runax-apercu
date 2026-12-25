@@ -1,5 +1,5 @@
 import { periodeEnClair } from '@/components/campagnes/libelles';
-import { Tableau } from '@/components/campagnes/FicheEquipe';
+import { Tableau } from '@/components/ui/Tableau';
 import { Lien } from '@/components/i18n/Langue';
 import { Badge } from '@/components/ui/Badge';
 import { Confirmation, Utilisations } from './GestesDeMarque';

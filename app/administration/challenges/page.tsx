@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { Tableau } from '@/components/campagnes/FicheEquipe';
+import { Tableau } from '@/components/ui/Tableau';
 import { BoutonPilote } from '@/components/campagnes/FormulairesEquipe';
 import { etatPourEquipe, periodeEnClair } from '@/components/campagnes/libelles';
 import { MessageForm } from '@/components/ui/Champs';

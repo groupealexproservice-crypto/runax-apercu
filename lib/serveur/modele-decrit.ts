@@ -7,6 +7,8 @@ import type { StatutCampagne } from '@/lib/domain/campagnes';
 import type { FournisseurConnecteur, GesteSource, RaisonReception, StatutReception } from '@/lib/domain/connecteurs';
 import type { NatureTirage, RaisonEcart, StatutGagnant, ValidationConcours } from '@/lib/domain/concours';
 import type { RaisonExclusion, StatutContribution } from '@/lib/domain/contributions';
+import type { Vent } from '@/lib/domain/comparateur';
+import type { Indicateur, Mesure, NatureMesure, SourceMesure } from '@/lib/domain/mesures';
 import type { AccesAvantage, StatutMarque, StatutPartenariat } from '@/lib/domain/partenaires';
 import type { Locale } from '@/lib/i18n/locales';
 
@@ -373,6 +375,54 @@ export interface GagnantStocke {
   modifieLe: string;
 }
 
+/** Mesure du Performance Lab. Elle ne se modifie pas : la corriger en crée une autre et retire celle-ci. */
+export interface MesureStockee {
+  id: string;
+  usagerId: string;
+  indicateur: Indicateur;
+  nature: NatureMesure;
+  source: SourceMesure;
+  mesureLe: string;
+  /** Valeur, méthode, auteur de la mesure et note, dans un seul jeton du coffre (./coffre.ts). */
+  contenu: string;
+  remplaceId: string | null;
+  retireeLe: string | null;
+  motifRetrait: Mesure['motifRetrait'];
+  creeLe: string;
+}
+
+/** Météo d'une sortie, notée par la personne ; au moins une des deux valeurs. */
+export interface ConditionsSortieStockees {
+  sortieId: string;
+  usagerId: string;
+  temperatureC: number | null;
+  vent: Vent | null;
+  modifieLe: string;
+}
+
+/** Paire de sorties gardée. Son identifiant le plus petit vient en premier : une paire n'a qu'une écriture. */
+export interface ComparaisonStockee {
+  id: string;
+  usagerId: string;
+  sortieAId: string;
+  sortieBId: string;
+  /** Jeton du coffre. */
+  note: string;
+  creeLe: string;
+}
+
+/** Rapport figé. `sante` : il reprend une mesure, et part donc avec l'accord. */
+export interface RapportStocke {
+  id: string;
+  usagerId: string;
+  debut: string;
+  fin: string;
+  sante: boolean;
+  /** Jeton du coffre : ContenuRapport (lib/domain/rapports.ts). */
+  contenu: string;
+  creeLe: string;
+}
+
 /** Toutes les tables décrites, dans l'ordre d'import : une table ne désigne que des tables d'avant elle. */
 export interface LignesDecrites {
   campagnes: CampagneStockee;
@@ -401,6 +451,10 @@ export interface LignesDecrites {
   concoursValidations: ValidationConcoursStockee;
   tirages: TirageStocke;
   gagnants: GagnantStocke;
+  mesures: MesureStockee;
+  conditionsSorties: ConditionsSortieStockees;
+  comparaisons: ComparaisonStockee;
+  rapports: RapportStocke;
 }
 
 export type NomDecrit = keyof LignesDecrites;

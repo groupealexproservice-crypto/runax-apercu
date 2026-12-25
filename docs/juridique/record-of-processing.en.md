@@ -50,6 +50,7 @@
 | T26 | Draws                                   | Legitimate interest (trials); contract (contests)                                  | No                            |
 | T27 | Partnership requests                    | Consent                                                                            | No                            |
 | T28 | Team indicators                         | Legitimate interest (6.1.f)                                                        | No                            |
+| T29 | Performance Lab                         | Contract; explicit consent for measurements (9(2)(a))                              | **Yes: health data**          |
 
 ## 3. Records
 
@@ -116,14 +117,14 @@
 
 ### T7 — Heart rate (health data)
 
-| Heading     | Content                                                                                                           |
-| ----------- | ----------------------------------------------------------------------------------------------------------------- |
-| Purpose     | Show the person the heart rate of their imported activities                                                       |
-| Legal basis | Explicit consent (GDPR, Art. 9(2)(a)); express consent for sensitive information (Law 25, s. 12). Text in annex B |
-| Data        | Average and maximum heart rate from an imported file (25 to 250 bpm). Never for a typed entry                     |
-| Recipients  | **The person only**: not members, coaches, the team or the assistant                                              |
-| Retention   | As long as consent is active and the account exists; erased immediately when consent is withdrawn                 |
-| Code        | `lib/domain/consentements.ts`, `lib/serveur/journal.ts`; tests: `tests/partages/conformite.ts`                    |
+| Heading     | Content                                                                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Purpose     | Show the person the heart rate of their imported activities                                                                                                  |
+| Legal basis | Explicit consent (GDPR, Art. 9(2)(a)); express consent for sensitive information (Law 25, s. 12). Text in annex B                                            |
+| Data        | Average and maximum heart rate from an imported file (25 to 250 bpm). Never for a typed entry. The Performance Lab reads it only with one more consent (T29) |
+| Recipients  | **The person only**: not members, coaches, the team or the assistant                                                                                         |
+| Retention   | As long as consent is active and the account exists; erased immediately when consent is withdrawn                                                            |
+| Code        | `lib/domain/consentements.ts`, `lib/serveur/journal.ts`; tests: `tests/partages/conformite.ts`                                                               |
 
 ### T8 — Record of consents
 
@@ -262,13 +263,13 @@
 
 ### T21 — Second factor
 
-| Heading    | Content                                                                                                                                                                                |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose    | Protect sign-in with a one-time code, if the person turns it on                                                                                                                        |
-| Data       | Authenticator app secret, kept as is in the database `[TO BE SETTLED: encrypt it with a key kept outside the database]`; backup codes as a hash, each works only once; activation date |
-| Recipients | Nobody: this data is never shown to the team; the export only says whether the second factor is on                                                                                     |
-| Retention  | Until it is turned off or the account is deleted                                                                                                                                       |
-| Code       | `lib/serveur/comptes.ts`                                                                                                                                                               |
+| Heading    | Content                                                                                                                                                                                  |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Protect sign-in with a one-time code, if the person turns it on                                                                                                                          |
+| Data       | Authenticator app secret, encrypted by the server (AES-256-GCM) before it reaches the database, with a key kept elsewhere; backup codes as a hash, each works only once; activation date |
+| Recipients | Nobody: this data is never shown to the team; the export only says whether the second factor is on                                                                                       |
+| Retention  | Until it is turned off or the account is deleted                                                                                                                                         |
+| Code       | `lib/serveur/second-facteur.ts`, `lib/serveur/coffre.ts`                                                                                                                                 |
 
 ### T22 — Runner profile and Academy
 
@@ -352,6 +353,19 @@
 | Retention  | None: the calculation is done again each time                                                                                                                                                                                                                                                           |
 | Code       | `lib/domain/indicateurs.ts`, `lib/serveur/indicateurs.ts`                                                                                                                                                                                                                                               |
 
+### T29 — Performance Lab (health data)
+
+| Heading     | Content                                                                                                                                                                                                                                                                                                                                                                    |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose     | Show the person their volumes, their best times and estimated times with their margin; compare two activities or two periods; keep their physiological measurements and their reports                                                                                                                                                                                      |
+| Legal basis | Contract for what comes from the log; explicit consent for measurements and for reading the heart rate of activities (GDPR, Art. 9(2)(a); Law 25, s. 12). Text in annex B                                                                                                                                                                                                  |
+| Data        | With consent: heart rates, thresholds, VO₂ max, speed, running economy and sweating, with their source, their date, the method, the person who measured and a note. Without a specific consent: temperature and wind noted on an activity, comparisons and their note, reports without measurements. Weight is not asked for. Activities imported from Strava are left out |
+| Protection  | Values, notes and reports encrypted by the server (AES-256-GCM) before they reach the database, with a key kept outside the database, different from the backup key. Still readable in the database: the quantity measured, its kind, its source and its dates                                                                                                             |
+| Recipients  | **The person only**: not members, coaches, brands, the team or the assistant                                                                                                                                                                                                                                                                                               |
+| Limits      | 500 measurements, 200 comparisons and 100 reports at most; a corrected measurement keeps the previous value and the reason, until the person erases it; no diagnosis, no automated decision                                                                                                                                                                                |
+| Retention   | As long as the account exists. When consent is withdrawn: measurements, and the reports that include them, erased immediately. A deleted activity takes its weather and its comparisons with it                                                                                                                                                                            |
+| Code        | `lib/domain/mesures.ts`, `lib/domain/estimations.ts`, `lib/serveur/lab.ts`, `lib/serveur/coffre.ts`; tests: `tests/partages/lab-serveur.ts`                                                                                                                                                                                                                                |
+
 ## 4. Processing done on the device, with no data received by BENEX ATHLETIC
 
 These operations take place in the person's browser. BENEX ATHLETIC receives nothing; they are listed for transparency and for
@@ -385,7 +399,7 @@ No contract is signed and no account has been created to date.
 - Confidentiality incident procedure and incident register (Law 25, ss. 3.5 to 3.8; GDPR, Arts. 33 and 34).
 - Inactive accounts: no purge today; decide whether one is needed, with what delay and notice.
 - Coaching: retention of ended assignments, archived programmes and messages from ended coaching.
-- Second factor: encrypt the authenticator app secret with a key kept outside the database.
+- Key for health data (T21, T29): who creates it, and where its two copies are kept (`docs/sauvegardes.md`).
 - Partners: how long a brand's file is kept after its agreement ends, and a confidentiality clause in that agreement.
 - Real draws: retention, information given to people and recourse, to be decided before the first contest (T26).
 - PIA: a draft exists (`pia.en.md`, `efvp.fr.md`); to be completed and reviewed before opening.
@@ -396,6 +410,7 @@ No contract is signed and no account has been created to date.
 ## Annex A — Retention periods (single source: `lib/domain/conservation.ts`)
 
 - Account, profile, activities, plans, consents and their history, moderation decisions about your content or your profile: as long as the account exists; deleted with it.
+- Performance Lab: measurements, weather noted on an activity, comparisons and reports: as long as the account exists; measurements and the reports that include them are erased as soon as you withdraw your consent.
 - Sign-in sessions (hash only): 30 days at most.
 - Links sent by email (hash only): 60 minutes to choose a password, 48 hours to confirm the address, 24 hours to confirm a new address, 7 days to restore the previous one, then removed.
 - New email address requested, not yet confirmed: 2 days at most, then removed; the account address changes only once it is confirmed.
@@ -441,6 +456,10 @@ English text is shown only if English is served; it remains to be reviewed by th
 **Recovery check-ins and health alerts** (type `recuperation`, version 2026-12-24)
 
 > I agree that BENEX ATHLETIC keeps my recovery check-ins (fatigue, sleep duration and quality, note) and derives health alerts from them, together with my sessions and with French words such as “douleur” (pain) or “blessure” (injury) in the “How it felt” or “Notes” fields of my runs. This is health data. If a coach follows me, all they see of it is my average sleep duration and these alerts, never my answers or my notes. When they confirm an alert, an automatic message quotes it in our conversation, which the team can also open. Neither other members nor the assistant see them, and they serve no other purpose. These alerts are not a diagnosis. I can withdraw this consent at any time: my check-ins, these alerts and the automatic messages that mention them are then erased.
+
+**Physiological measurements in the Performance Lab** (type `performance-lab`, version 2026-12-25)
+
+> I agree that BENEX ATHLETIC keeps the physiological measurements I record (heart rates, thresholds, VO₂ max, speed, sweating) and reads the heart rate kept with my activities, to show them in my Performance Lab, compare them over time and include them in my reports. This is health data: it is visible only to me. Their value and my notes are encrypted in the database. Neither other members, nor coaches, nor partner brands, nor the assistant see them, and they serve no other purpose. They are not a diagnosis. I can withdraw this consent at any time: my measurements, and the reports that include them, are then erased.
 
 **Partnership request** (version 2026-12-24)
 

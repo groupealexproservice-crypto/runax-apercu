@@ -63,6 +63,10 @@ const TABLES = [
   'concours_validations',
   'tirages',
   'gagnants',
+  'mesures',
+  'conditions_sorties',
+  'comparaisons',
+  'rapports',
 ];
 
 /**

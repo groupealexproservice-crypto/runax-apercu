@@ -535,8 +535,9 @@ dédié, jamais depuis le domaine principal.
   23 décembre, deux sessions ont écrit l'étape #140 chacune de son côté : une seule à la fois sur cette branche.
 - **Fonctions venues de l'autre version** (messages, bilans, clubs, challenges, événements, rappels, second facteur) :
   les accords, l'export, les durées de conservation, les limites, la modération et les brouillons juridiques les
-  couvrent depuis #140 et #138. Restent à régler avant d'ouvrir les comptes : les événements et les clubs ouverts aux
-  mineurs (`docs/a-confirmer.md`) et le secret du second facteur, gardé tel quel (`docs/mise-en-ligne.md`, section 8).
+  couvrent depuis #140 et #138. Le secret du second facteur est chiffré depuis le Performance Lab
+  (`lib/serveur/coffre.ts`). Reste à régler avant d'ouvrir les comptes : les événements et les clubs ouverts aux mineurs
+  (`docs/a-confirmer.md`).
   Une alerte de santé repère des mots français seulement (« douleur ») dans les notes d'une sortie.
 - **Migration 0020** : elle efface les données de santé gardées sans accord. Sur une base déjà utilisée, vérifier d'abord
   la sauvegarde. Un aperçu hébergé qui a sa base l'appliquerait seul, à la fin de `npm run build`
@@ -609,7 +610,7 @@ ouvrir) ; chaque achat, compte chez un fournisseur, changement de DNS, migration
 `main` et la mise en production demandent un accord écrit.
 
 **Côté code**, les manques connus sont listés dans `docs/mise-en-ligne.md`, section 8, avec leur échéance. Aucun n'attend
-le code seul, sauf le chiffrement du secret du second facteur. Les autres suivent une décision : page Athlète et coach en
+le code seul : chacun suit une décision. Page Athlète et coach en
 anglais (palmarès), suspension d'un compte, événements et mineurs, durée de garde d'un suivi terminé. Les choix de design
 en attente sont dans `docs/directive-internationale.md`, section 9 bis.
 
