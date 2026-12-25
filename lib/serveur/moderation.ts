@@ -46,7 +46,7 @@ import { ErreurMetier } from './erreurs';
 import type { ChampsDecision } from './depots/types';
 import type { DecisionStockee, LangueCourriel, SortieStockee } from './modele';
 import { mettreEnFile } from './securite-compte';
-import { contenuSocial, definirSocialMasque, type ContenuSocial, type TypeSocial } from './social';
+import { contenuSocial, definirSocialMasque, estTypeSocial, type ContenuSocial } from './social';
 
 export interface ContenuDecision {
   type: TypeCibleDecision;
@@ -124,7 +124,7 @@ export interface SignalementPourSignaleur {
 function contenuDe(decision: DecisionStockee, sources: Sources, langue: Locale, titreProfil?: string): ContenuDecision {
   const { sorties, sociaux } = sources;
   const t = textesModeration[langue].contenu;
-  if (estSocialDecision(decision.cibleType)) {
+  if (estTypeSocial(decision.cibleType)) {
     const contenu = sociaux.get(`${decision.cibleType}:${decision.cibleId}`);
     return contenu
       ? {
@@ -172,15 +172,11 @@ interface Sources {
   sociaux: Map<string, ContenuSocial>;
 }
 
-function estSocialDecision(type: TypeCibleDecision): type is TypeSocial {
-  return type === 'club' || type === 'challenge' || type === 'evenement';
-}
-
 async function sourcesDe(d: Depots, decisions: readonly DecisionStockee[]): Promise<Sources> {
   const ids = decisions.flatMap((x) => (x.sortieId === null ? [] : [x.sortieId]));
   const sociaux = new Map<string, ContenuSocial>();
   for (const x of decisions) {
-    if (!estSocialDecision(x.cibleType)) continue;
+    if (!estTypeSocial(x.cibleType)) continue;
     const contenu = await contenuSocial(d, x.cibleType, x.cibleId);
     if (contenu) sociaux.set(`${x.cibleType}:${x.cibleId}`, contenu);
   }
@@ -275,8 +271,7 @@ async function contenuPresent(d: Depots, decision: DecisionStockee): Promise<Sor
 /** Ce que vise la décision existe encore : un profil tant que son compte existe, sinon la sortie ou le commentaire. */
 async function contenuExiste(d: Depots, decision: DecisionStockee): Promise<boolean> {
   if (decision.cibleType === 'membre') return (await d.usagers.parId(decision.cibleId)) !== null;
-  if (estSocialDecision(decision.cibleType))
-    return (await contenuSocial(d, decision.cibleType, decision.cibleId)) !== null;
+  if (estTypeSocial(decision.cibleType)) return (await contenuSocial(d, decision.cibleType, decision.cibleId)) !== null;
   return (await contenuPresent(d, decision)) !== null;
 }
 
@@ -400,7 +395,7 @@ export async function repondreContestation(
     }
     if (accepte && decision.cibleType === 'membre') {
       await rendreProfil(d, decision);
-    } else if (accepte && estSocialDecision(decision.cibleType)) {
+    } else if (accepte && estTypeSocial(decision.cibleType)) {
       if (await contenuSocial(d, decision.cibleType, decision.cibleId)) {
         await definirSocialMasque(d, decision.cibleType, decision.cibleId, false);
       }

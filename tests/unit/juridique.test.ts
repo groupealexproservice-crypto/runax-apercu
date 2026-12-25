@@ -142,12 +142,12 @@ describe('brouillons juridiques', () => {
       en: legalEn.find((page) => page.href === '/legal/conditions'),
     };
     const cibles = {
-      fr: 'une sortie, un commentaire, un profil, un club, un challenge ou un événement',
-      en: 'an activity, a comment, a profile, a club, a challenge or an event',
+      fr: 'une sortie, un commentaire, un profil, un club, une nouvelle de club, un challenge ou un événement',
+      en: 'an activity, a comment, a profile, a club, a club post, a challenge or an event',
     };
     const soumis = {
-      fr: 'Les sorties partagées, les commentaires, les profils, les clubs, les challenges et les événements respectent ces règles.',
-      en: 'Shared activities, comments, profiles, clubs, challenges and events follow these rules.',
+      fr: 'Les sorties partagées, les commentaires, les profils, les clubs et leurs nouvelles, les challenges et les événements respectent ces règles.',
+      en: 'Shared activities, comments, profiles, clubs and their posts, challenges and events follow these rules.',
     };
     for (const langue of LANGUES) {
       const brouillon = lire(BROUILLONS.conditions[langue]).replace(/\s+/g, ' ');
@@ -250,6 +250,68 @@ describe('brouillons juridiques', () => {
         expect(brouillon, langue).toContain(phrase);
       }
       expect(lire(BROUILLONS.registre[langue])).toMatch(/^### T23 — /m);
+    }
+  });
+
+  it('clubs : ce qui est gardé, qui le voit et ce que devient un club, sur le site comme dans les brouillons', () => {
+    const phrases = {
+      confidentialite: {
+        fr: [
+          'vos réponses aux sorties (oui, peut-être ou non)',
+          'les invitations que vous créez, dont seule une empreinte du lien est gardée',
+          'Un courriel ne les double que si vous le demandez, et ne donne aucun détail.',
+          `le titre et le jour de ses prochaines sorties, et le nombre de ses membres à partir de ${SEUIL_PUBLIC}`,
+          "Les membres du club voient en plus le lieu et l'heure des sorties",
+          'Une invitation montre le nom et la présentation du club à toute personne qui a le lien.',
+          'La liste des clubs publics est proposée aux moteurs de recherche ; les pages des clubs ne le sont pas.',
+          'passe au membre du plus haut rôle, puis au plus ancien',
+          'Les sorties que vous avez proposées à un club lui restent, sans lien avec vous.',
+        ],
+        en: [
+          'your replies to runs (yes, maybe or no)',
+          'the invitations you create, of which only a hash of the link is kept',
+          'An email repeats them only if you ask for it, and gives no detail.',
+          `the title and day of its upcoming runs, and the number of its members from ${SEUIL_PUBLIC}`,
+          'Club members also see the place and time of the runs',
+          "An invitation shows the club's name and description to anyone who has the link.",
+          "The list of public clubs is offered to search engines; the clubs' own pages are not.",
+          'passes to the member with the highest role, then to the longest-standing one',
+          'The runs you proposed to a club stay with it, with no link to you.',
+        ],
+      },
+      conditions: {
+        fr: [
+          'La personne qui propose une sortie de club ou un événement répond de son lieu, de son déroulement, de sa sécurité et des autorisations nécessaires.',
+          "La personne retirée en est prévenue ; elle ne peut pas revenir tant que ce retrait n'est pas levé.",
+          'le club passe au membre du plus haut rôle, puis au plus ancien ; sans autre membre, il est supprimé.',
+        ],
+        en: [
+          'The person who proposes a club run or an event is responsible for its place, its running, its safety and the permits it needs.',
+          'The person removed is told about it and cannot come back until the removal is lifted.',
+          'the club passes to the member with the highest role, then to the longest-standing one; with no other member, it is deleted.',
+        ],
+      },
+    };
+    const brouillons = { confidentialite: BROUILLONS.politique, conditions: BROUILLONS.conditions };
+    const lisible = (texte: string) => texte.replace(/\s+/g, ' ').replaceAll('’', "'");
+    for (const sujet of ['confidentialite', 'conditions'] as const) {
+      const pages = { fr: legal, en: legalEn };
+      for (const langue of LANGUES) {
+        const page = pages[langue].find(({ href }) => href === `/legal/${sujet}`);
+        const publiee = lisible(JSON.stringify(page?.sections));
+        const brouillon = lisible(lire(brouillons[sujet][langue]));
+        for (const phrase of phrases[sujet][langue]) {
+          expect(publiee, `${sujet}, ${langue}`).toContain(phrase);
+          expect(brouillon, brouillons[sujet][langue]).toContain(phrase);
+        }
+      }
+    }
+    // Les deux registres disent la même durée, et les deux séries de règles pour les mineurs ce qu'un visiteur voit d'un club.
+    for (const langue of LANGUES) {
+      expect(lisible(lire(BROUILLONS.registre[langue]))).toContain(phrases.confidentialite[langue][7]);
+      expect(lisible(lire(BROUILLONS.mineurs[langue]))).toContain(
+        langue === 'fr' ? 'jamais un pseudo, un lieu ni une heure' : 'never a username, a place or a time',
+      );
     }
   });
 

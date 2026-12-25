@@ -74,10 +74,11 @@ interface TextesModeration {
     club: string;
     challenge: string;
     evenement: string;
+    publication: string;
     socialSupprime: string;
   };
   /** Nature du contenu signalé. */
-  types: { sortie: string; commentaire: string; membre: string; club: string; challenge: string; evenement: string };
+  types: Record<'sortie' | 'commentaire' | 'membre' | 'club' | 'challenge' | 'evenement' | 'publication', string>;
 }
 
 export const textesModeration = textesParLangue<TextesModeration>({
@@ -139,6 +140,7 @@ export const textesModeration = textesParLangue<TextesModeration>({
       club: 'Club « {titre} »',
       challenge: 'Challenge « {titre} »',
       evenement: 'Événement « {titre} »',
+      publication: 'Nouvelle publiée dans « {titre} »',
       socialSupprime: 'Contenu supprimé depuis la décision',
     },
     types: {
@@ -148,6 +150,7 @@ export const textesModeration = textesParLangue<TextesModeration>({
       club: 'Un club',
       challenge: 'Un challenge',
       evenement: 'Un événement',
+      publication: 'Une nouvelle publiée dans un club',
     },
   },
   en: {
@@ -208,6 +211,7 @@ export const textesModeration = textesParLangue<TextesModeration>({
       club: 'Club “{titre}”',
       challenge: 'Challenge “{titre}”',
       evenement: 'Event “{titre}”',
+      publication: 'Post in “{titre}”',
       socialSupprime: 'Content deleted since the decision',
     },
     types: {
@@ -217,6 +221,7 @@ export const textesModeration = textesParLangue<TextesModeration>({
       club: 'A club',
       challenge: 'A challenge',
       evenement: 'An event',
+      publication: 'A post in a club',
     },
   },
 });

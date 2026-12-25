@@ -114,7 +114,7 @@ export default async function Page({ params }: Parametres) {
           </div>
           <div>
             <dt>{t.faits.heure}</dt>
-            <dd>{nomDuFuseau(challenge.fuseau)}</dd>
+            <dd>{nomDuFuseau(challenge.fuseau, langue)}</dd>
           </div>
           <div>
             <dt>{t.faits.objectif}</dt>

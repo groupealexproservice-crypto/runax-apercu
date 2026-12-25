@@ -21,6 +21,7 @@ const etat = vi.hoisted(() => ({
   usager: null as { id: string; estAdmin: boolean } | null,
   sortie: null as unknown,
   profil: null as unknown,
+  fil: [] as unknown[],
   /** État laissé par l'envoi précédent d'un formulaire (useActionState). */
   formulaire: {} as EtatForm,
   appels: [] as unknown[][],
@@ -48,7 +49,7 @@ vi.mock('@/lib/serveur/vue', () => ({
 vi.mock('@/lib/serveur/communaute', () => ({
   sortieCommunautaire: serveur('sortie', () => etat.sortie),
   profilPublic: serveur('profil', () => etat.profil),
-  filCommunautaire: serveur('fil', () => ({ elements: [], page: 1, pages: 1 })),
+  filCommunautaire: serveur('fil', () => ({ elements: etat.fil, page: 1, pages: 1 })),
 }));
 vi.mock('@/lib/actions/communaute', () => ({
   basculerBravo: async () => undefined,
@@ -100,7 +101,7 @@ const SORTIE: DetailSortie = {
   distanceM: 15250,
   dureeS: 5400,
   allure: '5:54 /km',
-  auteur: { id: 'membre-test', pseudo: 'test-membre' },
+  auteur: { id: 'membre-test', pseudo: 'test-membre', profilOuvert: false },
   nbBravos: 0,
   nbCommentaires: 0,
   aBravo: false,
@@ -117,7 +118,7 @@ const commentaire = (autres: Partial<CommentaireAffiche> = {}): CommentaireAffic
   id: 'commentaire-test',
   texte: COMMENTAIRE,
   creeLe: '2026-06-15T15:00:00.000Z',
-  auteur: { id: 'tiers-test', pseudo: 'test-tiers' },
+  auteur: { id: 'tiers-test', pseudo: 'test-tiers', profilOuvert: false },
   masque: false,
   estMoi: false,
   peutSupprimer: false,
@@ -170,6 +171,7 @@ beforeEach(() => {
   etat.usager = { id: 'compte-test', estAdmin: false };
   etat.sortie = SORTIE;
   etat.profil = null;
+  etat.fil = [];
   etat.formulaire = {};
   etat.appels.length = 0;
 });
@@ -314,7 +316,8 @@ describe('page d’une sortie partagée, dans chaque langue', () => {
   });
 
   it('son propre commentaire se supprime ; masqué par l’équipe, il mène à la décision', async () => {
-    const mien = { auteur: { id: 'compte-test', pseudo: 'test-coureur' }, estMoi: true, peutSupprimer: true };
+    const auteur = { id: 'compte-test', pseudo: 'test-coureur', profilOuvert: true };
+    const mien = { auteur, estMoi: true, peutSupprimer: true };
     for (const [langue, supprimer, badge, lire, jour, moderation] of [
       [
         'fr',
@@ -482,6 +485,21 @@ describe('profil d’un membre, dans chaque langue', () => {
     etat.profil = null;
     await expect(ouvrirProfil('Test%20membre')).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
     expect(etat.appels).toEqual([['profil', { usagerId: 'compte-test', estAdmin: false }, 'Test membre']]);
+  });
+});
+
+describe('fil : nom de l’auteur d’une sortie', () => {
+  it('mène à son profil s’il est ouvert ; fermé, il se lit sans lien', async () => {
+    etat.fil = [
+      { ...SORTIE, id: 'une', auteur: { id: 'a', pseudo: 'test-ouvert', profilOuvert: true } },
+      { ...SORTIE, id: 'deux', auteur: { id: 'b', pseudo: 'test-ferme', profilOuvert: false } },
+    ];
+    const html = await rendre('en', () => pageFil.default({ searchParams: Promise.resolve({}) }));
+    const [ouvert = '', ferme = ''] = cartes(html);
+    expect(textes(ouvert)).toContain('test-ouvert');
+    expect(liens(ouvert)).toEqual(['/en/communaute/sorties/une', '/en/communaute/membres/test-ouvert']);
+    expect(textes(ferme)).toContain('test-ferme');
+    expect(liens(ferme)).toEqual(['/en/communaute/sorties/deux']);
   });
 });
 

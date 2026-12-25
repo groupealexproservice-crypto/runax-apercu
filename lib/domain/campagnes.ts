@@ -204,7 +204,7 @@ export function phrasesDuReglement(regles: ReglesCampagne, periode: PeriodeCampa
   return [
     remplir(t.periode, {
       ...bornesSansRedite(periode.debut, periode.fin, langue),
-      lieu: nomDuFuseau(periode.fuseau),
+      lieu: nomDuFuseau(periode.fuseau, langue),
     }),
     remplir(t.distance, { km: formaterKm(regles.distanceMinM, langue) }),
     remplir(t.sports, {

@@ -1077,15 +1077,18 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
   });
 
   describe('contrat des dépôts : clubs, challenges et événements', () => {
+    const REGLAGES = { acces: 'membres', publication: 'equipe', fuseau: 'America/Montreal' } as const;
+    const HORS_CLUB = { clubId: null, heure: null, fuseau: 'America/Montreal', annuleLe: null, rappeleLe: null };
+
     /** Le club k1 et son challenge réservé h1, un challenge libre h2 et un événement e1, créés par le coach. */
     async function remplir(): Promise<void> {
       const contenu = { description: '', createurId: 'coach', creeLe: T0, masque: false };
       const periode = { debut: '2026-12-01', fin: '2026-12-31' };
       await stockage.transaction(async (d) => {
-        await d.social.insererClub({ id: 'k1', nom: 'Club de test', ...contenu });
+        await d.social.insererClub({ id: 'k1', nom: 'Club de test', ...contenu, ...REGLAGES, slug: 'club-de-test' });
         // Un challenge réservé ne garde que des membres du club : le fichier JSON l'applique à chaque lecture.
-        await d.social.ajouterMembre({ clubId: 'k1', usagerId: 'coach', role: 'admin', rejointLe: T0 });
-        await d.social.ajouterMembre({ clubId: 'k1', usagerId: 'athlete', role: 'membre', rejointLe: T0 });
+        await d.social.ajouterMembre({ clubId: 'k1', usagerId: 'coach', role: 'admin', rejointLe: T0, avis: true });
+        await d.social.ajouterMembre({ clubId: 'k1', usagerId: 'athlete', role: 'membre', rejointLe: T0, avis: true });
         await d.social.insererChallenge({ id: 'h1', clubId: 'k1', titre: 'Challenge du club', ...periode, ...contenu });
         await d.social.insererChallenge({ id: 'h2', clubId: null, titre: 'Challenge libre', ...periode, ...contenu });
         await d.social.insererEvenement({
@@ -1094,6 +1097,7 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
           lieu: 'Lieu de test',
           debutLe: '2026-12-31',
           ...contenu,
+          ...HORS_CLUB,
         });
         for (const [challengeId, usagerId] of [
           ['h1', 'coach'],
@@ -1102,9 +1106,106 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
         ] as const) {
           await d.social.ajouterParticipantChallenge({ challengeId, usagerId, rejointLe: T1 });
         }
-        await d.social.ajouterParticipantEvenement({ evenementId: 'e1', usagerId: 'athlete', rejointLe: T1 });
+        const inscription = { evenementId: 'e1', usagerId: 'athlete', rejointLe: T1, reponse: 'oui' as const };
+        await d.social.ajouterParticipantEvenement(inscription);
       });
     }
+
+    /** Sortie du club k1, proposée par le coach ; le coach y va, l'athlète hésite. */
+    async function sortieDuClub(id: string, debutLe: string): Promise<void> {
+      await stockage.transaction(async (d) => {
+        await d.social.insererEvenement({
+          ...HORS_CLUB,
+          id,
+          titre: 'Sortie de test',
+          lieu: 'Lieu de test',
+          debutLe,
+          description: '',
+          createurId: 'coach',
+          creeLe: T0,
+          masque: false,
+          clubId: 'k1',
+          heure: '09:00',
+        });
+        for (const [usagerId, reponse] of [
+          ['coach', 'oui'],
+          ['athlete', 'peut-etre'],
+        ] as const) {
+          await d.social.ajouterParticipantEvenement({ evenementId: id, usagerId, rejointLe: T1, reponse });
+        }
+      });
+    }
+
+    it('un club se lit par son adresse, unique ; ses réglages et ses membres se modifient un à un', async () => {
+      await remplir();
+      const double = {
+        ...{ id: 'k2', nom: 'Autre club', description: '', createurId: 'coach', creeLe: T0, masque: false },
+        ...REGLAGES,
+        slug: 'club-de-test',
+      };
+      await expect(stockage.transaction((d) => d.social.insererClub(double))).rejects.toMatchObject({
+        contrainte: 'clubs_slug_key',
+      });
+      const reglages = { nom: 'Club réglé', description: 'Texte.', acces: 'prive', publication: 'membres' } as const;
+      await stockage.transaction(async (d) => {
+        await d.social.modifierClub('k1', { ...reglages, fuseau: 'Europe/Paris' });
+        await d.social.modifierMembre('k1', 'athlete', { avis: false });
+        await d.social.modifierMembre('k1', 'athlete', { role: 'animateur' });
+      });
+      await stockage.lire(async (d) => {
+        const club = { id: 'k1', slug: 'club-de-test', ...reglages, fuseau: 'Europe/Paris' };
+        expect(await d.social.clubParSlug('club-de-test')).toMatchObject(club);
+        expect(await d.social.clubParSlug('inconnu')).toBeNull();
+        expect(await d.social.membre('k1', 'athlete')).toMatchObject({ role: 'animateur', avis: false });
+        expect(await d.social.membre('k1', 'coach')).toMatchObject({ role: 'admin', avis: true });
+        expect([...(await d.social.effectifs())]).toEqual([['k1', 2]]);
+      });
+    });
+
+    it('une sortie de club garde son heure ; ses rappels, ses réponses et leur échéance se retrouvent', async () => {
+      await remplir();
+      await sortieDuClub('e2', '2026-12-20');
+      await sortieDuClub('e3', '2026-12-22');
+      const ids = (liste: { id: string }[]) => liste.map((x) => x.id);
+      await stockage.lire(async (d) => {
+        expect(ids(await d.social.evenementsDuClub('k1'))).toEqual(['e2', 'e3']);
+        // Bornes comprises, et jamais un événement ouvert.
+        expect(ids(await d.social.sortiesARappeler('2026-12-20', '2026-12-31'))).toEqual(['e2', 'e3']);
+        expect(ids(await d.social.sortiesARappeler('2026-12-21', '2026-12-22'))).toEqual(['e3']);
+      });
+      await stockage.transaction(async (d) => {
+        await d.social.modifierEvenement('e2', { rappeleLe: T1 });
+        await d.social.modifierEvenement('e3', { annuleLe: T1, heure: '10:30' });
+        expect(await d.social.modifierReponse('e2', 'athlete', 'non')).toBe(true);
+        expect(await d.social.modifierReponse('e2', 'autre', 'non')).toBe(false);
+      });
+      await stockage.lire(async (d) => {
+        expect(await d.social.sortiesARappeler('2026-12-01', '2026-12-31')).toEqual([]);
+        expect(await d.social.evenement('e2')).toMatchObject({ rappeleLe: T1, annuleLe: null, heure: '09:00' });
+        expect(await d.social.evenement('e3')).toMatchObject({ rappeleLe: null, annuleLe: T1, heure: '10:30' });
+        expect((await d.social.participantsEvenement('e2')).map((x) => x.reponse)).toEqual(['oui', 'non']);
+      });
+      // Une valeur vide s'écrit : une nouvelle heure mérite un nouveau rappel.
+      await stockage.transaction((d) => d.social.modifierEvenement('e2', { rappeleLe: null }));
+      expect(ids(await stockage.lire((d) => d.social.sortiesARappeler('2026-12-20', '2026-12-20')))).toEqual(['e2']);
+      // Les réponses partent, jamais celles d'un événement ouvert, ni celles du jour donné.
+      expect(await stockage.transaction((d) => d.social.purgerReponsesAvant('2026-12-22'))).toBe(2);
+      expect(await stockage.transaction((d) => d.social.purgerReponsesAvant('2027-12-31'))).toBe(2);
+      expect(await stockage.lire((d) => d.social.participantsEvenement('e1'))).toHaveLength(1);
+    });
+
+    it('un départ retire les réponses aux sorties du club ; un club supprimé emporte ses sorties', async () => {
+      await remplir();
+      await sortieDuClub('e2', '2026-12-20');
+      await stockage.transaction((d) => d.social.retirerParticipationsDuClub('k1', 'athlete'));
+      expect((await stockage.lire((d) => d.social.participantsEvenement('e2'))).map((x) => x.usagerId)).toEqual([
+        'coach',
+      ]);
+      expect(await stockage.lire((d) => d.social.participantsEvenement('e1'))).toHaveLength(1);
+      await stockage.transaction((d) => d.social.supprimerClub('k1'));
+      expect((await stockage.lire((d) => d.social.evenements())).map((x) => x.id)).toEqual(['e1']);
+      expect(await stockage.lire((d) => d.social.participantsEvenement('e2'))).toEqual([]);
+    });
 
     it('rend les participations d’une personne, et retire celles des challenges d’un seul club', async () => {
       await remplir();
@@ -1114,7 +1215,7 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
           { challengeId: 'h2', usagerId: 'athlete', rejointLe: T1 },
         ]);
         expect(await d.social.participationsEvenementsDe('athlete')).toEqual([
-          { evenementId: 'e1', usagerId: 'athlete', rejointLe: T1 },
+          { evenementId: 'e1', usagerId: 'athlete', rejointLe: T1, reponse: 'oui' },
         ]);
         expect(await d.social.participationsEvenementsDe('autre')).toEqual([]);
       });

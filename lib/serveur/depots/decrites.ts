@@ -5,6 +5,7 @@
  * de celui du champ : « campagneId » -> « campagne_id ». Pour ajouter une table : sa ligne (../modele-decrit.ts), sa
  * migration SQL, sa description ici, un exemple fictif (scripts/donnees-fictives.ts).
  */
+import { TYPES_AVIS } from '@/lib/domain/avis';
 import {
   ACCROCHE_CAMPAGNE_MAX,
   DESCRIPTION_CAMPAGNE_MAX,
@@ -13,6 +14,7 @@ import {
   STATUTS_CAMPAGNE,
   TITRE_CAMPAGNE_MAX,
 } from '@/lib/domain/campagnes';
+import { DUREES_INVITATION, PLACES_INVITATION_MAX, PUBLICATION_MAX } from '@/lib/domain/clubs';
 import {
   FOURNISSEURS_CONNECTEURS,
   GESTES_SOURCE,
@@ -21,6 +23,7 @@ import {
   STATUTS_RECEPTION,
 } from '@/lib/domain/connecteurs';
 import { RAISONS_EXCLUSION, STATUTS_CONTRIBUTION } from '@/lib/domain/contributions';
+import { estEmpreinteFichier } from '@/lib/domain/doublons';
 import { locales } from '@/lib/i18n/locales';
 import type { LignesDecrites, NomDecrit } from '../modele-decrit';
 import {
@@ -69,6 +72,8 @@ export interface DescriptionTable<T extends object> {
 
 const cascade = (vers: Cible): Reference => ({ vers, siSupprime: 'cascade' });
 const nul = (vers: Cible): Reference => ({ vers, siSupprime: 'nul' });
+
+const INVITATION_MAX_MS = Math.max(...DUREES_INVITATION) * 24 * 60 * 60 * 1000;
 
 export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<LignesDecrites[K]> } = {
   campagnes: {
@@ -321,6 +326,94 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
     references: { usagerId: cascade('usagers') },
     export: { section: 'connexions' },
     longueurs: { identifiant: IDENTIFIANT_MAX },
+  },
+  clubInvitations: {
+    table: 'club_invitations',
+    champs: {
+      id: texte,
+      clubId: texte,
+      creeParId: texte,
+      empreinte: texte,
+      creeLe: horodatage,
+      expireLe: horodatage,
+      places: entier,
+      utilisees: entier,
+    },
+    cle: ['id'],
+    uniques: [{ nom: 'club_invitations_empreinte_key', champs: ['empreinte'] }],
+    references: { clubId: cascade('clubs'), creeParId: cascade('usagers') },
+    export: { section: 'vieDesClubs' },
+    controles: [
+      { nom: 'club_invitations_empreinte_check', respecte: (i) => estEmpreinteFichier(i.empreinte) },
+      {
+        nom: 'club_invitations_echeance_check',
+        respecte: (i) => {
+          const duree = Date.parse(i.expireLe) - Date.parse(i.creeLe);
+          return duree > 0 && duree <= INVITATION_MAX_MS;
+        },
+      },
+      {
+        nom: 'club_invitations_places_check',
+        respecte: (i) =>
+          i.places >= 1 && i.places <= PLACES_INVITATION_MAX && i.utilisees >= 0 && i.utilisees <= i.places,
+      },
+    ],
+  },
+  clubExclusions: {
+    table: 'club_exclusions',
+    champs: { clubId: texte, usagerId: texte, excluLe: horodatage },
+    cle: ['clubId', 'usagerId'],
+    references: { clubId: cascade('clubs'), usagerId: cascade('usagers') },
+    export: { section: 'vieDesClubs' },
+  },
+  clubPublications: {
+    table: 'club_publications',
+    champs: { id: texte, clubId: texte, auteurId: texte, texte, creeLe: horodatage, masque: booleen },
+    cle: ['id'],
+    references: { clubId: cascade('clubs'), auteurId: cascade('usagers') },
+    export: { section: 'vieDesClubs' },
+    longueurs: { texte: PUBLICATION_MAX },
+    controles: [{ nom: 'club_publications_vide_check', respecte: (p) => p.texte.length > 0 }],
+  },
+  avis: {
+    table: 'avis',
+    champs: {
+      id: texte,
+      usagerId: texte,
+      type: liste(TYPES_AVIS),
+      clubId: texte,
+      evenementId: texteOuNul,
+      cle: texte,
+      creeLe: horodatage,
+      luLe: horodatageOuNul,
+    },
+    cle: ['id'],
+    uniques: [{ nom: 'avis_non_lu_idx', champs: ['usagerId', 'cle'], si: (a) => a.luLe === null }],
+    references: {
+      usagerId: cascade('usagers'),
+      clubId: cascade('clubs'),
+      evenementId: cascade('evenementsSportifs'),
+    },
+    export: { section: 'vieDesClubs' },
+    longueurs: { cle: 200 },
+    controles: [
+      { nom: 'avis_sortie_check', respecte: (a) => a.type.startsWith('sortie-') === (a.evenementId !== null) },
+    ],
+  },
+  preferencesAvis: {
+    table: 'preferences_avis',
+    champs: {
+      usagerId: texte,
+      nouvellesSorties: booleen,
+      changements: booleen,
+      rappels: booleen,
+      publications: booleen,
+      courriel: booleen,
+      modifieLe: horodatage,
+    },
+    cle: ['usagerId'],
+    references: { usagerId: cascade('usagers') },
+    export: { section: 'vieDesClubs' },
   },
 };
 

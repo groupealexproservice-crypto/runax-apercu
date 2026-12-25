@@ -2,7 +2,7 @@
 
 **Draft for review by a lawyer. Do not publish as is.**
 
-Version française : `efvp.fr.md`. This draft describes what the code does as of December 23, 2026. It does not
+Version française : `efvp.fr.md`. This draft describes what the code does as of December 24, 2026. It does not
 replace the assessment that the person in charge of the protection of personal information must sign (Law 25, s. 3.3).
 
 ## 1. Project assessed
@@ -13,30 +13,32 @@ chosen yet. No active payment.
 
 ## 2. Information and people concerned
 
-Each processing activity is detailed in the record (`record-of-processing.en.md`, entries T1 to T23). The points that
+Each processing activity is detailed in the record (`record-of-processing.en.md`, entries T1 to T24). The points that
 need the most care:
 
-| Information                                | Why it is sensitive                                                       | Measure in place                                                                                   |
-| ------------------------------------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Heart rate (T7)                            | Health data                                                               | Express “health” consent; visible to the person only; erased on withdrawal                         |
-| Recovery check-ins and health alerts (T18) | Health data (fatigue, sleep, words such as “douleur”, pain, in the notes) | Express “recovery” consent; the coach only sees average sleep and alerts; all erased on withdrawal |
-| GPS tracks (T5)                            | Home location, habits                                                     | The track is drawn in the browser; no latitude or longitude leaves the device                      |
-| Messages (T17)                             | Private exchanges                                                         | Thread limited to athlete and coach; every team access is logged                                   |
-| Minors (T2)                                | Vulnerable people                                                         | Minimum age per country checked at sign-up; date of birth not kept                                 |
-| Activities imported from Strava            | Strava API terms                                                          | Never shared with members, left out of rankings, kept out of any artificial intelligence use       |
+| Information                                | Why it is sensitive                                                       | Measure in place                                                                                                                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Heart rate (T7)                            | Health data                                                               | Express “health” consent; visible to the person only; erased on withdrawal                                                                                                      |
+| Recovery check-ins and health alerts (T18) | Health data (fatigue, sleep, words such as “douleur”, pain, in the notes) | Express “recovery” consent; the coach only sees average sleep and alerts; all erased on withdrawal                                                                              |
+| GPS tracks (T5)                            | Home location, habits                                                     | The track is drawn in the browser; no latitude or longitude leaves the device                                                                                                   |
+| Messages (T17)                             | Private exchanges                                                         | Thread limited to athlete and coach; every team access is logged                                                                                                                |
+| Place and time of a club run (T20)         | People who do not know each other meet there                              | Shown only to the club's members, whose address is confirmed; a visitor reads only the title and the day; removing a person, blocking and reporting; a safety note on every run |
+| Minors (T2)                                | Vulnerable people                                                         | Minimum age per country checked at sign-up; date of birth not kept                                                                                                              |
+| Activities imported from Strava            | Strava API terms                                                          | Never shared with members, left out of rankings, kept out of any artificial intelligence use                                                                                    |
 
 ## 3. Risks and measures
 
-| Risk                                           | Measure in place                                                                                                    | Still to do                                               |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| A coach sees more than needed                  | Closed list of what the coach sees, told to the athlete before accepting; no email or profile                       | Have the list reviewed                                    |
-| A health alert is taken as medical advice      | The alert is a signal for the coach; nothing is presented as a diagnosis                                            | Review the alert texts                                    |
-| A team member reads messages without reason    | Log of reads and writes (`fil.lire`, `fil.ecrire`), kept 2 years                                                    | Write the team's access rule                              |
-| Account theft                                  | Hashed passwords, optional second factor, attempt limits                                                            | Encrypt the second factor secret                          |
-| Community abuse (harassment, fake clubs)       | Single report flow, reasoned decision, appeal; rate limits; confirmed address to create                             | —                                                         |
-| A sum lets someone guess a person's activities | Group challenge sums published from 5 participants, without names or a list; activities set aside counted by reason | Confirm the threshold of 5                                |
-| Keeping data too long                          | Retention periods in appendix A of the record, automatic purge                                                      | Decide retention for ended coaching and inactive accounts |
-| Communication outside Quebec                   | None today                                                                                                          | Assess the host and email provider before choosing        |
+| Risk                                           | Measure in place                                                                                                                                                                                      | Still to do                                               |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| A coach sees more than needed                  | Closed list of what the coach sees, told to the athlete before accepting; no email or profile                                                                                                         | Have the list reviewed                                    |
+| A health alert is taken as medical advice      | The alert is a signal for the coach; nothing is presented as a diagnosis                                                                                                                              | Review the alert texts                                    |
+| A team member reads messages without reason    | Log of reads and writes (`fil.lire`, `fil.ecrire`), kept 2 years                                                                                                                                      | Write the team's access rule                              |
+| Account theft                                  | Hashed passwords, optional second factor, attempt limits                                                                                                                                              | Encrypt the second factor secret                          |
+| Community abuse (harassment, fake clubs)       | Single report flow, reasoned decision, appeal; rate limits; confirmed address to create and to join a club; removal by the club's administration                                                      | —                                                         |
+| An invitation link travels outside the club    | Limited duration and number of places, hash only, can be removed; opening it signs nobody up and shows only the club's name and description; a person who was removed cannot come back through a link | —                                                         |
+| A sum lets someone guess a person's activities | Group challenge sums published from 5 participants, without names or a list; activities set aside counted by reason                                                                                   | Confirm the threshold of 5                                |
+| Keeping data too long                          | Retention periods in appendix A of the record, automatic purge                                                                                                                                        | Decide retention for ended coaching and inactive accounts |
+| Communication outside Quebec                   | None today                                                                                                                                                                                            | Assess the host and email provider before choosing        |
 
 ## 4. Provisional conclusion
 

@@ -471,6 +471,7 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
         const clubs = new Set(cibles.clubs ?? []);
         const challenges = new Set(cibles.challenges ?? []);
         const evenements = new Set(cibles.evenements ?? []);
+        const publications = new Set(cibles.publications ?? []);
         for (const g of d.signalements) {
           const disparu =
             (g.cibleType === 'membre' && membres.has(g.cibleId)) ||
@@ -478,7 +479,8 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
             (g.cibleType === 'commentaire' && commentaires.has(g.cibleId)) ||
             (g.cibleType === 'club' && clubs.has(g.cibleId)) ||
             (g.cibleType === 'challenge' && challenges.has(g.cibleId)) ||
-            (g.cibleType === 'evenement' && evenements.has(g.cibleId));
+            (g.cibleType === 'evenement' && evenements.has(g.cibleId)) ||
+            (g.cibleType === 'publication' && publications.has(g.cibleId));
           if (disparu) g.cibleSupprimee = true;
         }
       },
@@ -1245,6 +1247,14 @@ function depotSocialJson(d: Donnees): Depots['social'] {
   const conflit = (contrainte: string) => {
     throw new ErreurConflit(contrainte);
   };
+  const evenementsDuClub = (clubId: string) =>
+    new Set((d.evenementsSportifs ?? []).filter((item) => item.clubId === clubId).map((item) => item.id));
+  /** Retire ces événements, leurs réponses et ce qui les désigne. */
+  const retirerEvenements = (ids: ReadonlySet<string>) => {
+    d.evenementsSportifs = (d.evenementsSportifs ?? []).filter((item) => !ids.has(item.id));
+    d.evenementParticipants = (d.evenementParticipants ?? []).filter((item) => !ids.has(item.evenementId));
+    retirerLignesLiees(d, 'evenementsSportifs', ids);
+  };
   return {
     async clubs() {
       return (d.clubs ?? []).map(copie);
@@ -1252,9 +1262,18 @@ function depotSocialJson(d: Donnees): Depots['social'] {
     async club(id) {
       return copieOuNull((d.clubs ?? []).find((club) => club.id === id));
     },
+    async clubParSlug(slug) {
+      return copieOuNull((d.clubs ?? []).find((club) => club.slug === slug));
+    },
+    async effectifs() {
+      const nombres = new Map<string, number>();
+      for (const { clubId } of d.clubMembres ?? []) nombres.set(clubId, (nombres.get(clubId) ?? 0) + 1);
+      return nombres;
+    },
     async insererClub(club) {
       const liste = d.clubs ?? [];
       if (liste.some((item) => item.id === club.id)) conflit('clubs_pkey');
+      if (liste.some((item) => item.slug === club.slug)) conflit('clubs_slug_key');
       liste.push(copie(club));
       d.clubs = liste;
     },
@@ -1288,6 +1307,10 @@ function depotSocialJson(d: Donnees): Depots['social'] {
       d.challengeParticipants = (d.challengeParticipants ?? []).filter(
         (item) => !(item.usagerId === usagerId && duClub.has(item.challengeId)),
       );
+      const sorties = evenementsDuClub(clubId);
+      d.evenementParticipants = (d.evenementParticipants ?? []).filter(
+        (item) => !(item.usagerId === usagerId && sorties.has(item.evenementId)),
+      );
     },
     async clubsDuMembre(usagerId) {
       return (d.clubMembres ?? []).filter((membre) => membre.usagerId === usagerId).map(copie);
@@ -1306,11 +1329,16 @@ function depotSocialJson(d: Donnees): Depots['social'] {
       d.clubMembres = (d.clubMembres ?? []).filter((membre) => membre.clubId !== clubId);
       d.challenges = (d.challenges ?? []).filter((challenge) => !challenges.has(challenge.id));
       d.challengeParticipants = (d.challengeParticipants ?? []).filter((item) => !challenges.has(item.challengeId));
+      retirerEvenements(evenementsDuClub(clubId));
       retirerLignesLiees(d, 'clubs', new Set([clubId]));
     },
-    async modifierClub(clubId, nom, description) {
+    async modifierClub(clubId, champs) {
       const club = (d.clubs ?? []).find((item) => item.id === clubId);
-      if (club) Object.assign(club, { nom, description });
+      if (club) Object.assign(club, champs);
+    },
+    async modifierMembre(clubId, usagerId, champs) {
+      const membre = (d.clubMembres ?? []).find((item) => item.clubId === clubId && item.usagerId === usagerId);
+      if (membre) Object.assign(membre, champs);
     },
     async modifierChallenge(challengeId, champs) {
       const challenge = (d.challenges ?? []).find((item) => item.id === challengeId);
@@ -1325,9 +1353,7 @@ function depotSocialJson(d: Donnees): Depots['social'] {
       if (evenement) Object.assign(evenement, champs);
     },
     async supprimerEvenement(evenementId) {
-      d.evenementsSportifs = (d.evenementsSportifs ?? []).filter((item) => item.id !== evenementId);
-      d.evenementParticipants = (d.evenementParticipants ?? []).filter((item) => item.evenementId !== evenementId);
-      retirerLignesLiees(d, 'evenementsSportifs', new Set([evenementId]));
+      retirerEvenements(new Set([evenementId]));
     },
     async challenges() {
       return (d.challenges ?? []).map(copie);
@@ -1372,6 +1398,15 @@ function depotSocialJson(d: Donnees): Depots['social'] {
     async evenement(id) {
       return copieOuNull((d.evenementsSportifs ?? []).find((item) => item.id === id));
     },
+    async evenementsDuClub(clubId) {
+      return (d.evenementsSportifs ?? []).filter((item) => item.clubId === clubId).map(copie);
+    },
+    async sortiesARappeler(du, au) {
+      return (d.evenementsSportifs ?? [])
+        .filter((item) => item.clubId !== null && item.debutLe >= du && item.debutLe <= au)
+        .filter((item) => item.rappeleLe === null && item.annuleLe === null && !item.masque)
+        .map(copie);
+    },
     async insererEvenement(evenement) {
       const liste = d.evenementsSportifs ?? [];
       if (liste.some((item) => item.id === evenement.id)) conflit('evenements_sportifs_pkey');
@@ -1398,6 +1433,21 @@ function depotSocialJson(d: Donnees): Depots['social'] {
       liste.push(copie(participant));
       d.evenementParticipants = liste;
     },
+    async modifierReponse(evenementId, usagerId, reponse) {
+      const participant = (d.evenementParticipants ?? []).find(
+        (item) => item.evenementId === evenementId && item.usagerId === usagerId,
+      );
+      if (participant) participant.reponse = reponse;
+      return participant !== undefined;
+    },
+    async purgerReponsesAvant(jour) {
+      const passees = new Set(
+        (d.evenementsSportifs ?? []).filter((item) => item.clubId !== null && item.debutLe < jour).map((x) => x.id),
+      );
+      const avant = d.evenementParticipants ?? [];
+      d.evenementParticipants = avant.filter((item) => !passees.has(item.evenementId));
+      return avant.length - d.evenementParticipants.length;
+    },
     async retirerParticipantEvenement(evenementId, usagerId) {
       d.evenementParticipants = (d.evenementParticipants ?? []).filter(
         (item) => !(item.evenementId === evenementId && item.usagerId === usagerId),
@@ -1420,15 +1470,12 @@ function depotSocialJson(d: Donnees): Depots['social'] {
       d.challengeParticipants = (d.challengeParticipants ?? []).filter(
         (item) => item.usagerId !== usagerId && !challengesCrees.has(item.challengeId),
       );
-      const evenementsCrees = new Set(
-        (d.evenementsSportifs ?? []).filter((item) => item.createurId === usagerId).map((item) => item.id),
+      const retires = (d.evenementsSportifs ?? []).filter(
+        (item) => item.createurId === usagerId || (item.clubId !== null && clubsCrees.has(item.clubId)),
       );
-      d.evenementsSportifs = (d.evenementsSportifs ?? []).filter((item) => item.createurId !== usagerId);
-      d.evenementParticipants = (d.evenementParticipants ?? []).filter(
-        (item) => item.usagerId !== usagerId && !evenementsCrees.has(item.evenementId),
-      );
+      retirerEvenements(new Set(retires.map((item) => item.id)));
+      d.evenementParticipants = (d.evenementParticipants ?? []).filter((item) => item.usagerId !== usagerId);
       retirerLignesLiees(d, 'clubs', clubsCrees);
-      retirerLignesLiees(d, 'evenementsSportifs', evenementsCrees);
     },
   };
 }

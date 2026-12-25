@@ -1,0 +1,84 @@
+import type { Metadata } from 'next';
+import type { ReactNode } from 'react';
+import { ReglagesDesAvis, ToutMarquerCommeLu } from '@/components/clubs/Notifications';
+import { Lien } from '@/components/i18n/Langue';
+import { texteRiche } from '@/components/i18n/riche';
+import { Badge } from '@/components/ui/Badge';
+import { PageHero } from '@/components/ui/PageHero';
+import { departEnClair } from '@/lib/domain/clubs';
+import { formaterDateHeure } from '@/lib/domain/validation';
+import type { Locale } from '@/lib/i18n/locales';
+import { getT } from '@/lib/i18n/messages';
+import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesAvis } from '@/lib/i18n/textes/avis';
+import { textesEspace } from '@/lib/i18n/textes/espace';
+import { avisDe, reglagesDe, type AvisAffiche } from '@/lib/serveur/avis';
+import { exigerUsager } from '@/lib/serveur/vue';
+
+/** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: textesAvis[await langueDeLaRequete()].metaTitre, robots: { index: false, follow: false } };
+}
+
+/** La phrase d'un avis. Le nom du club et le titre de la sortie sont rendus à part : ils viennent d'une personne. */
+function phraseDe(avis: AvisAffiche, langue: Locale): ReactNode {
+  const { club, sortie } = avis;
+  const texte = textesAvis[langue].phrases[avis.type];
+  return texteRiche(sortie ? texte.replace('{depart}', departEnClair(sortie, langue)) : texte, {
+    club: () => (club.slug ? <Lien href={`/clubs/${club.slug}`}>{club.nom}</Lien> : <strong>{club.nom}</strong>),
+    sortie: () => (sortie ? <Lien href={`/communaute/evenements/${sortie.id}`}>{sortie.titre}</Lien> : null),
+  });
+}
+
+export default async function Page() {
+  const usager = await exigerUsager('/mon-espace/notifications');
+  const langue = await langueDeLaRequete();
+  const t = textesAvis[langue];
+  const avis = await avisDe(usager.id);
+  const reglages = await reglagesDe(usager.id);
+  return (
+    <>
+      <PageHero
+        kicker={textesEspace[langue].fil.espace}
+        title={t.metaTitre}
+        lead={t.lead}
+        crumbs={[
+          { href: '/', label: getT(langue)('nav.home') },
+          { href: '/mon-espace', label: textesEspace[langue].fil.espace },
+          { label: t.metaTitre },
+        ]}
+      />
+      <section className="sec">
+        <div className="wrap--narrow pile">
+          <ToutMarquerCommeLu nonLus={avis.some((a) => !a.lu)} />
+          {avis.length === 0 ? (
+            <div className="callout">
+              <p>{t.aucun}</p>
+              <div className="btn-row">
+                <Lien className="btn btn--ghost" href="/clubs">
+                  {t.aucunLien}
+                </Lien>
+              </div>
+            </div>
+          ) : (
+            <ul className="liste-avis">
+              {avis.map((a) => (
+                <li key={a.id} className={a.lu ? undefined : 'est-nouveau'}>
+                  <p>{phraseDe(a, langue)}</p>
+                  <p className="liste-avis__quand">
+                    {a.lu ? null : <Badge variant="example">{t.nouveau}</Badge>} {formaterDateHeure(a.creeLe, langue)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <section aria-labelledby="reglages">
+            <h2 id="reglages">{t.reglages.titre}</h2>
+            <p>{t.reglages.lead}</p>
+            <ReglagesDesAvis reglages={reglages} />
+          </section>
+        </div>
+      </section>
+    </>
+  );
+}

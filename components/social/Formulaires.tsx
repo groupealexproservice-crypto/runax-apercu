@@ -6,10 +6,8 @@ import { ChampChoix, ChampTexte, ChampZone, MessageForm } from '@/components/ui/
 import type { EtatForm } from '@/lib/actions/formulaire';
 import {
   actionCreerChallenge,
-  actionCreerClub,
   actionCreerEvenement,
   actionModifierChallenge,
-  actionModifierClub,
   actionModifierEvenement,
 } from '@/lib/actions/social';
 import { DESCRIPTION_SOCIALE_MAX, NOM_SOCIAL_MAX } from '@/lib/domain/social';
@@ -17,19 +15,20 @@ import { remplir } from '@/lib/i18n/remplir';
 import { textesSocial } from '@/lib/i18n/textes/social';
 
 /**
- * Formulaires d'un club, d'un challenge et d'un événement : sans contenu, ils le créent ; avec, ils le modifient. Un
- * refus s'affiche sous le champ qu'il vise, et ce qui était écrit reste en place.
+ * Formulaires d'un challenge et d'un événement entre membres : sans contenu, ils le créent ; avec, ils le modifient. Un
+ * refus s'affiche sous le champ qu'il vise, et ce qui était écrit reste en place. Ceux d'un club reprennent le même cadre
+ * (components/clubs/FormulairesClub.tsx).
  */
 type Action = (etat: EtatForm, formData: FormData) => Promise<EtatForm>;
 
-function useFormulaire<T extends Record<string, string>>(action: Action, valeurs: T) {
+export function useFormulaire<T extends Record<string, string>>(action: Action, valeurs: T) {
   const [etat, envoyer, enCours] = useActionState(action, {});
   const id = useId();
   const v: T = { ...valeurs, ...etat.valeurs };
   return { cadre: { etat, envoyer, enCours, id }, id, v, e: etat.erreurs ?? {} };
 }
 
-function Cadre({
+export function Cadre({
   cadre: { etat, envoyer, enCours, id },
   libelle,
   children,
@@ -42,9 +41,11 @@ function Cadre({
     <form action={envoyer} className="form" noValidate>
       {children}
       <MessageForm etat={etat} id={`${id}-message`} />
-      <button className="btn btn--primary" type="submit" disabled={enCours}>
-        {libelle}
-      </button>
+      <div className="btn-row">
+        <button className="btn btn--primary" type="submit" disabled={enCours}>
+          {libelle}
+        </button>
+      </div>
     </form>
   );
 }
@@ -62,30 +63,6 @@ function Description({ id, defaut, erreur }: { id: string; defaut: string; erreu
       rows={3}
       indice={remplir(champs.descriptionIndice, { max: DESCRIPTION_SOCIALE_MAX })}
     />
-  );
-}
-
-export function FormulaireClub({ club }: { club?: { id: string; nom: string; description: string } }) {
-  const { cadre, id, v, e } = useFormulaire(club ? actionModifierClub : actionCreerClub, {
-    nom: club?.nom ?? '',
-    description: club?.description ?? '',
-  });
-  const t = textesSocial[useLangue()];
-  return (
-    <Cadre cadre={cadre} libelle={club ? t.enregistrer : t.clubs.bouton}>
-      {club ? <input type="hidden" name="clubId" value={club.id} /> : null}
-      <ChampTexte
-        id={`${id}-nom`}
-        nom="nom"
-        label={t.champs.nom}
-        defaut={v.nom}
-        erreur={e.nom}
-        requis
-        maxLength={NOM_SOCIAL_MAX}
-        indice={remplir(t.champs.nomIndice, { max: NOM_SOCIAL_MAX })}
-      />
-      <Description id={id} defaut={v.description} erreur={e.description} />
-    </Cadre>
   );
 }
 

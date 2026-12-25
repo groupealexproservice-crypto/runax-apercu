@@ -47,6 +47,11 @@ const TABLES = [
   'connexions',
   'receptions',
   'sorties_ecartees',
+  'club_invitations',
+  'club_exclusions',
+  'club_publications',
+  'avis',
+  'preferences_avis',
 ];
 
 /**

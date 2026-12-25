@@ -4,10 +4,12 @@
  *
  * - Un club, un challenge ou un événement se signale, se masque et se conteste comme une sortie : un seul circuit.
  * - Un challenge réservé aux membres d'un club ne se signale pas de l'extérieur, et un contenu masqué non plus.
- * - Un club garde toujours un responsable : il passe au membre le plus ancien, ou part avec son dernier membre.
+ * - Un club garde toujours un responsable : il passe au plus haut rang, à rang égal au membre le plus ancien, ou part
+ *   avec son dernier membre. Les autres règles des clubs sont dans clubs-serveur.ts.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Vue } from '@/lib/domain/communaute';
+import { creerClub, pageClub, quitterClub, rejoindreClub, supprimerClubCree } from '@/lib/serveur/clubs';
 import { signaler, signalementsPourEquipe, traiterSignalement } from '@/lib/serveur/communaute';
 import { bloquer, exporterDonnees, supprimerCompte } from '@/lib/serveur/comptes';
 import type { Stockage } from '@/lib/serveur/depots';
@@ -16,20 +18,14 @@ import { creerSortie } from '@/lib/serveur/journal';
 import { contesterDecision, decisionsPourAuteur, repondreContestation, signalementsDe } from '@/lib/serveur/moderation';
 import {
   creerChallenge,
-  creerClub,
   creerEvenement,
-  modifierClub,
   pageChallenge,
-  pageClub,
   pageEvenement,
   partirDuClub,
   quitterChallenge,
-  quitterClub,
   quitterEvenement,
   rejoindreChallenge,
-  rejoindreClub,
   rejoindreEvenement,
-  supprimerClubCree,
 } from '@/lib/serveur/social';
 import { accorderConsentement, retirerConsentement } from '@/lib/serveur/consentements';
 import { actualiserPilotage, deciderAlerte, definirPreferenceRappel, posteDe } from '@/lib/serveur/pilotage';
@@ -80,7 +76,11 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
 
   describe('un seul circuit de signalement', () => {
     it('un club signalé est masqué avec une décision motivée, contesté par son créateur, puis rétabli', async () => {
-      const clubId = await creerClub('createur', 'Club de test', 'Description de test.', options());
+      const { id: clubId } = await creerClub(
+        'createur',
+        { nom: 'Club de test', description: 'Description de test.' },
+        options(),
+      );
       expect(await signaler(MEMBRE, { type: 'club', id: clubId, sortieId: null }, 'spam', '', options())).toBe(
         'envoye',
       );
@@ -150,7 +150,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
     });
 
     it('un challenge de club ne se signale que par ses membres ; son propre contenu jamais', async () => {
-      const clubId = await creerClub('createur', 'Club de test', '', options());
+      const { id: clubId } = await creerClub('createur', { nom: 'Club de test', description: '' }, options());
       const id = await creerChallenge(
         'createur',
         { titre: 'Challenge test', description: '', debut: '2026-12-20', fin: '2026-12-31', clubId },
@@ -168,7 +168,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
 
   describe('départs d’un club', () => {
     it('le créateur part : le club passe au membre le plus ancien, qui en devient administrateur', async () => {
-      const clubId = await creerClub('createur', 'Club de test', '', options());
+      const { id: clubId } = await creerClub('createur', { nom: 'Club de test', description: '' }, options());
       await rejoindreClub('membre', clubId, options());
       await rejoindreClub('temoin', clubId, options());
       expect(await quitterClub('createur', clubId, options())).toBe('ouverte');
@@ -179,7 +179,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
     });
 
     it('le dernier membre part : le club et ses challenges sont retirés, et leurs signalements le disent', async () => {
-      const clubId = await creerClub('createur', 'Club de test', '', options());
+      const { id: clubId } = await creerClub('createur', { nom: 'Club de test', description: '' }, options());
       await rejoindreClub('membre', clubId, options());
       await signaler(MEMBRE, { type: 'club', id: clubId, sortieId: null }, 'spam', '', options());
       await creerChallenge(
@@ -196,8 +196,8 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
     });
 
     it('la suppression du compte du créateur confie le club au membre le plus ancien', async () => {
-      const clubId = await creerClub('createur', 'Club de test', '', options());
-      const seul = await creerClub('createur', 'Club sans membre', '', options());
+      const { id: clubId } = await creerClub('createur', { nom: 'Club de test', description: '' }, options());
+      const { id: seul } = await creerClub('createur', { nom: 'Club sans membre', description: '' }, options());
       await rejoindreClub('temoin', clubId, options());
       await rejoindreClub('membre', clubId, options());
       await supprimerCompte('createur', { ...options(), journal: { info: () => undefined } });
@@ -206,7 +206,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
     });
 
     it('la suppression du compte emporte un club masqué par l’équipe : il n’est transmis à personne', async () => {
-      const clubId = await creerClub('createur', 'Club de test', '', options());
+      const { id: clubId } = await creerClub('createur', { nom: 'Club de test', description: '' }, options());
       await rejoindreClub('membre', clubId, options());
       await signaler(MEMBRE, { type: 'club', id: clubId, sortieId: null }, 'spam', '', options());
       const [signalement] = await signalementsPourEquipe(EQUIPE, options());
@@ -216,7 +216,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
     });
 
     it('partir d’un club retire de ses challenges réservés, pas des autres', async () => {
-      const clubId = await creerClub('createur', 'Club de test', '', options());
+      const { id: clubId } = await creerClub('createur', { nom: 'Club de test', description: '' }, options());
       await rejoindreClub('membre', clubId, options());
       const [duClub, ouvert] = [await challenge(clubId), await challenge('')];
       await rejoindreChallenge('membre', duClub, options());
@@ -228,7 +228,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
 
     it('deux départs simultanés ne laissent jamais un club sans personne', async () => {
       for (let tour = 0; tour < 5; tour += 1) {
-        const clubId = await creerClub('createur', 'Club de test', '', options());
+        const { id: clubId } = await creerClub('createur', { nom: 'Club de test', description: '' }, options());
         await rejoindreClub('membre', clubId, options());
         await Promise.all([quitterClub('createur', clubId, options()), quitterClub('membre', clubId, options())]);
         expect(await stockage.lire((d) => d.social.club(clubId))).toBeNull();
@@ -236,7 +236,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
     });
 
     it('un départ en cours l’emporte sur une inscription à l’un des challenges du club', async () => {
-      const clubId = await creerClub('createur', 'Club de test', '', options());
+      const { id: clubId } = await creerClub('createur', { nom: 'Club de test', description: '' }, options());
       await rejoindreClub('membre', clubId, options());
       const duClub = await challenge(clubId);
       let inscription: Promise<unknown> = Promise.resolve();
@@ -257,7 +257,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
 
   describe('blocages', () => {
     it('après un blocage, la personne déjà inscrite voit encore le contenu et peut partir ; une autre ne le voit pas', async () => {
-      const clubId = await creerClub('createur', 'Club de test', '', options());
+      const { id: clubId, slug } = await creerClub('createur', { nom: 'Club de test', description: '' }, options());
       const challengeId = await challenge('');
       const evenementId = await creerEvenement(
         'createur',
@@ -270,17 +270,17 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
       await bloquer('createur', 'membre', options());
       await bloquer('temoin', 'createur', options());
 
-      expect(await pageClub('temoin', clubId, options())).toBeNull();
+      expect(await pageClub('temoin', slug, options())).toBeNull();
       expect(await pageChallenge('temoin', challengeId, options())).toBeNull();
       expect(await pageEvenement('temoin', evenementId, options())).toBeNull();
-      expect(await pageClub('membre', clubId, options())).toMatchObject({ estMembre: true });
+      expect(await pageClub('membre', slug, options())).toMatchObject({ estMembre: true });
       expect(await pageChallenge('membre', challengeId, options())).toMatchObject({ participe: true });
       expect(await pageEvenement('membre', evenementId, options())).toMatchObject({ participe: true });
 
       expect(await quitterClub('membre', clubId, options())).toBe('fermee');
       expect(await quitterChallenge('membre', challengeId, options())).toBe('fermee');
       expect(await quitterEvenement('membre', evenementId, options())).toBe('fermee');
-      expect(await pageClub('membre', clubId, options())).toBeNull();
+      expect(await pageClub('membre', slug, options())).toBeNull();
       expect(await pageChallenge('membre', challengeId, options())).toBeNull();
       expect(await pageEvenement('membre', evenementId, options())).toBeNull();
       expect(await refus(rejoindreClub('membre', clubId, options()))).toBe('social.clubUnavailable');
@@ -622,7 +622,9 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
 
   describe('créations et adhésions', () => {
     it('une adresse non confirmée ne crée ni club, ni challenge, ni événement', async () => {
-      expect(await refus(creerClub('nouveau', 'Club neuf', '', options()))).toBe('social.emailUnconfirmed');
+      expect(await refus(creerClub('nouveau', { nom: 'Club neuf', description: '' }, options()))).toBe(
+        'social.emailUnconfirmed',
+      );
       expect(
         await refus(
           creerChallenge(
@@ -646,7 +648,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
 
     it('le nom du site est refusé, même déguisé ; un lieu peut le contenir', async () => {
       for (const nom of ['Club BENEX', 'B.E.N.E.X Montréal', 'Les Rünax', 'runax-team']) {
-        expect(await refus(creerClub('createur', nom, '', options()))).toBe('social.nameReserved');
+        expect(await refus(creerClub('createur', { nom, description: '' }, options()))).toBe('social.nameReserved');
       }
       expect(
         await refus(
@@ -657,7 +659,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
           ),
         ),
       ).toBe('social.nameReserved');
-      expect(await refus(creerClub('createur', 'ab', '', options()))).toBe('social.nameLength');
+      expect(await refus(creerClub('createur', { nom: 'ab', description: '' }, options()))).toBe('social.nameLength');
     });
 
     it('quitter ce qu’on n’a pas rejoint est refusé, avec un message', async () => {
@@ -675,7 +677,11 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
       expect(await refus(quitterEvenement('membre', evenementId, options()))).toBe('social.eventNotIn');
     });
     it('l’export donne les clubs, challenges et événements de la personne, sans les autres membres', async () => {
-      const clubId = await creerClub('createur', 'Club partagé', 'Texte du créateur.', options());
+      const { id: clubId } = await creerClub(
+        'createur',
+        { nom: 'Club partagé', description: 'Texte du créateur.' },
+        options(),
+      );
       await rejoindreClub('membre', clubId, options());
       await creerEvenement(
         'membre',
@@ -687,7 +693,7 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
         bilansRecuperation: unknown[];
       };
       expect(exporte.communaute.clubs).toEqual([
-        { nom: 'Club partagé', role: 'membre', rejointLe: expect.any(String), createur: false },
+        { nom: 'Club partagé', role: 'membre', rejointLe: expect.any(String), avis: true, createur: false },
       ]);
       expect(exporte.communaute.evenements).toEqual([
         expect.objectContaining({ titre: 'Sortie du membre', createur: true, description: 'Mon texte.' }),
@@ -695,15 +701,10 @@ export function suiteProtectionDonnees(fabrique: FabriqueStockage): void {
       expect(JSON.stringify(exporte)).not.toContain('createur@');
       expect(exporte.bilansRecuperation).toEqual([]);
     });
-    it('seul le créateur modifie ou supprime un club ; les signalements du club supprimé le disent', async () => {
-      const clubId = await creerClub('createur', 'Club à modifier', '', options());
+    it('seul le créateur supprime un club ; les signalements du club supprimé le disent', async () => {
+      const { id: clubId } = await creerClub('createur', { nom: 'Club à supprimer', description: '' }, options());
       await rejoindreClub('membre', clubId, options());
-      expect(await refus(modifierClub('membre', clubId, { nom: 'Club pris', description: '' }, options()))).toBe(
-        'social.notCreator',
-      );
       expect(await refus(supprimerClubCree('membre', clubId, options()))).toBe('social.notCreator');
-      await modifierClub('createur', clubId, { nom: 'Club modifié', description: 'Nouveau texte.' }, options());
-      expect((await stockage.lire((d) => d.social.club(clubId)))?.nom).toBe('Club modifié');
       await signaler(TEMOIN, { type: 'club', id: clubId, sortieId: null }, 'spam', '', options());
       await supprimerClubCree('createur', clubId, options());
       expect(await stockage.lire((d) => d.social.club(clubId))).toBeNull();

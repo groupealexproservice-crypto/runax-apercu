@@ -1,7 +1,8 @@
 /**
- * Données de démonstration : des comptes en example.test, leurs sorties et des challenges collectifs étiquetés
- * « Démonstration » sur chaque page. Les sorties passent par les mêmes fonctions que celles d'un membre : les totaux, les
- * semaines closes et les raisons affichées sont calculés, pas écrits. Les dates suivent le jour du chargement.
+ * Données de démonstration : des comptes en example.test, leurs sorties, des challenges collectifs étiquetés
+ * « Démonstration » sur chaque page, et deux clubs dont le nom le dit. Tout passe par les mêmes fonctions que les gestes
+ * d'un membre : les totaux, les semaines closes, les raisons affichées et les notifications sont calculés, pas écrits. Les
+ * dates suivent le jour du chargement.
  *
  * Un stockage qui contient déjà un compte est refusé : la démonstration ne se mêle jamais à de vraies personnes.
  */
@@ -13,13 +14,23 @@ import { debutDuJour, jourDans } from '@/lib/domain/fuseaux';
 import type { SportSortie } from '@/lib/domain/sorties';
 import { ajouterJoursIso } from '@/lib/domain/validation';
 import { creerCampagne, definirRegles, publierCampagne, rejoindreCampagne } from '@/lib/serveur/campagnes';
+import {
+  accepterInvitation,
+  changerRole,
+  creerClub,
+  creerInvitation,
+  publier as publierNouvelle,
+  rejoindreClub,
+  retirerMembreDuClub,
+} from '@/lib/serveur/clubs';
 import { connecterCompte } from '@/lib/serveur/connexions';
 import { cloreSemainesEchues } from '@/lib/serveur/contributions';
 import { maintenantDe, stockageDe, type OptionsStockage } from '@/lib/serveur/depots';
-import { creerSortie } from '@/lib/serveur/journal';
+import { creerSortie, definirPartage } from '@/lib/serveur/journal';
 import type { UsagerStocke } from '@/lib/serveur/modele';
 import { hacherMotDePasse } from '@/lib/serveur/mots-de-passe';
 import { recevoirEvenement } from '@/lib/serveur/receptions';
+import { annulerSortie, proposerSortie, repondreSortie } from '@/lib/serveur/sorties-club';
 
 const FUSEAU = 'America/Montreal';
 const HEURE = 60 * 60 * 1000;
@@ -27,6 +38,7 @@ const HEURE = 60 * 60 * 1000;
 /** Le premier prénom sert d'exemple : ses sorties montrent aussi ce qui ne compte pas. */
 const MEMBRES = ['ana', 'bo', 'cam', 'dan', 'eli', 'flo', 'gil', 'hana'] as const;
 const EQUIPE = 'equipe';
+const [ANA, BO, CAM, DAN, ELI, FLO, GIL, HANA] = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
 type Textes = Omit<SaisieCampagne, 'debut' | 'fin' | 'fuseau'>;
 
@@ -70,6 +82,19 @@ const BROUILLON: Textes = {
   accrocheEn: '',
   descriptionEn: '',
   objectifKm: '',
+};
+
+/** Clubs de démonstration ; leur nom le dit, puisqu'un club n'a pas d'étiquette. */
+const FOULEES = {
+  saisie: {
+    nom: 'Foulées de démonstration',
+    description: 'Un club inventé pour montrer la page : ses membres, ses lieux et ses sorties sont fictifs.',
+  },
+  membres: [ANA, BO, CAM, DAN, ELI, FLO] as readonly number[],
+};
+const PISTE = {
+  nom: 'Piste de démonstration',
+  description: 'Un petit groupe sur invitation, inventé lui aussi.',
 };
 
 interface Course {
@@ -161,7 +186,9 @@ export async function chargerDemonstration(options?: OptionsStockage): Promise<D
     if (jour > aujourdhui) return;
     const fait = instant(jour, 18);
     const depart = instant(jour, 17).toISOString();
-    await creerSortie(
+    // Une sortie du jour s'enregistre au plus tard maintenant.
+    const le = { stockage, maintenant: fait < maintenant ? fait : maintenant };
+    const id = await creerSortie(
       idDe(membre),
       {
         date: jour,
@@ -177,13 +204,12 @@ export async function chargerDemonstration(options?: OptionsStockage): Promise<D
         rpe: null,
       },
       origine,
-      {
-        stockage,
-        // Une sortie du jour s'enregistre au plus tard maintenant.
-        maintenant: fait < maintenant ? fait : maintenant,
-        ...(origine === 'fichier' ? { depart: { debutLe: depart, fuseau: FUSEAU } } : {}),
-      },
+      { ...le, ...(origine === 'fichier' ? { depart: { debutLe: depart, fuseau: FUSEAU } } : {}) },
     );
+    // Les membres du club ouvert partagent leurs courses : elles nourrissent sa régularité et le fil de la communauté.
+    if (sport === 'course' && FOULEES.membres.includes(membre)) {
+      await definirPartage(idDe(membre), id, 'membres', true, le);
+    }
   }
 
   const debutTermine = ajouterJoursIso(lundi, -49);
@@ -266,9 +292,80 @@ export async function chargerDemonstration(options?: OptionsStockage): Promise<D
 
   await cloreSemainesEchues({ stockage, maintenant });
 
+  // Il y a cinq jours, puis une minute de plus à chaque geste : l'ordre des arrivées et des nouvelles est le leur.
+  let minute = 0;
+  const alors = () => ({
+    stockage,
+    maintenant: new Date(maintenant.getTime() - 5 * 24 * HEURE + minute++ * 60_000),
+  });
+  const dans = (jours: number) => ajouterJoursIso(aujourdhui, jours);
+
+  // Club ouvert à tous, tenu par une autre personne : l'exemple y est un membre comme les autres.
+  const foulees = await creerClub(idDe(BO), { ...FOULEES.saisie, acces: 'public', publication: 'equipe' }, alors());
+  for (const membre of FOULEES.membres) if (membre !== BO) await rejoindreClub(idDe(membre), foulees.id, alors());
+  await changerRole(idDe(BO), foulees.id, idDe(CAM), 'animateur', alors());
+  const footing = await proposerSortie(
+    idDe(BO),
+    foulees.id,
+    {
+      titre: 'Footing en groupe',
+      lieu: 'Entrée nord du parc (lieu fictif)',
+      debutLe: dans(2),
+      heure: '09:00',
+      description: 'Six kilomètres à allure facile.\nOn part ensemble, on rentre ensemble.',
+    },
+    alors(),
+  );
+  await proposerSortie(
+    idDe(CAM),
+    foulees.id,
+    {
+      titre: 'Séance de côtes',
+      lieu: 'Bas de la côte (lieu fictif)',
+      debutLe: dans(5),
+      heure: '18:30',
+      description: '',
+    },
+    alors(),
+  );
+  const longue = await proposerSortie(
+    idDe(BO),
+    foulees.id,
+    {
+      titre: 'Sortie longue',
+      lieu: 'Station de métro (lieu fictif)',
+      debutLe: dans(9),
+      heure: '08:30',
+      description: '',
+    },
+    alors(),
+  );
+  for (const [membre, sortie, reponse] of [
+    [ANA, footing, 'oui'],
+    [CAM, footing, 'oui'],
+    [DAN, footing, 'peut-etre'],
+    [ELI, footing, 'non'],
+    [ANA, longue, 'oui'],
+  ] as const) {
+    await repondreSortie(idDe(membre), sortie, reponse, alors());
+  }
+  await publierNouvelle(idDe(BO), foulees.id, 'Bienvenue ! Présentez-vous à votre première sortie.', alors());
+  await publierNouvelle(idDe(CAM), foulees.id, 'Pour les côtes, pensez à une lampe : nous finirons de nuit.', alors());
+  await annulerSortie(idDe(BO), longue, alors());
+
+  // Club sur invitation, tenu par l'exemple : sa page de gestion montre rôles, invitation en cours et retrait.
+  const piste = await creerClub(idDe(ANA), { ...PISTE, acces: 'prive', publication: 'membres' }, alors());
+  const invitation = await creerInvitation(idDe(ANA), piste.id, { jours: '30', places: '10' }, alors());
+  for (const membre of [GIL, HANA, DAN]) await accepterInvitation(idDe(membre), invitation.jeton, alors());
+  await changerRole(idDe(ANA), piste.id, idDe(GIL), 'animateur', alors());
+  await retirerMembreDuClub(idDe(ANA), piste.id, idDe(DAN), alors());
+
   return {
     comptes: comptes.map((compte) => compte.courriel),
     motDePasse,
-    adresses: [EN_COURS, A_VENIR, TERMINE].map(({ slug }) => `/challenges/${slug}`),
+    adresses: [
+      ...[EN_COURS, A_VENIR, TERMINE].map(({ slug }) => `/challenges/${slug}`),
+      ...[foulees, piste].map(({ slug }) => `/clubs/${slug}`),
+    ],
   };
 }

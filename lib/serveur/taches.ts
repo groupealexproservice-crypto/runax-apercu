@@ -1,7 +1,7 @@
 /**
  * Tâches planifiées du serveur : envoi de la file des courriels, purge des données arrivées au terme de leur
- * conservation, messages des connecteurs à reprendre, clôture des semaines des challenges collectifs, rappels et alertes
- * du poste de pilotage. Elles tournent dans le processus Node de l'application (instrumentation.ts), à intervalle régulier,
+ * conservation, messages des connecteurs à reprendre, clôture des semaines des challenges collectifs, rappels des sorties
+ * de club, rappels et alertes du poste de pilotage. Elles tournent dans le processus Node de l'application (instrumentation.ts), à intervalle régulier,
  * sans service externe. Plusieurs instances peuvent tourner ensemble : la file verrouille chaque message
  * (FOR UPDATE SKIP LOCKED) et les purges sont sans effet quand il n'y a rien à retirer.
  *
@@ -10,6 +10,7 @@
  */
 import { VALIDITE_BROUILLON_JOURS } from '@/lib/domain/avis-incident';
 import { CONSERVATION, limiteConservation } from '@/lib/domain/conservation';
+import { dateDuJour } from '@/lib/domain/validation';
 import { cloreSemainesEchues } from './contributions';
 import { stockageDe, type OptionsStockage } from './depots';
 import { natureDe } from './erreurs';
@@ -17,6 +18,7 @@ import { traiterFileCourriels, type OptionsFile } from './file-courriels';
 import { FENETRE_MAX_MS } from './limitation';
 import { actualiserPilotage } from './pilotage';
 import { traiterReceptionsDues } from './receptions';
+import { rappelerSorties } from './sorties-club';
 
 export const INTERVALLE_PAR_DEFAUT_S = 60;
 const INTERVALLE_MAX_S = 3600;
@@ -47,6 +49,9 @@ export interface BilanPurge {
   alertes: number;
   paiements: number;
   receptions: number;
+  avis: number;
+  reponsesClub: number;
+  invitations: number;
 }
 
 /**
@@ -56,7 +61,8 @@ export interface BilanPurge {
  * d'incident (versions jamais envoyées après 7 jours, avis envoyés après 60 jours, avec leurs messages), tentatives
  * comptées par la limitation après une heure (lib/serveur/limitation.ts, FENETRE_MAX_MS), synthèses et rappels du poste de
  * pilotage après 90 jours, alertes après un an, événements de paiement après 90 jours, messages des connecteurs après
- * 30 jours, traités ou non.
+ * 30 jours, traités ou non, avis des clubs après 90 jours, réponses à une sortie de club 90 jours après elle,
+ * invitations à leur échéance.
  */
 export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<BilanPurge> {
   const maintenant = options?.maintenant ?? new Date();
@@ -82,10 +88,12 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
     const rappels = await d.rappelsEnvoyes.purgerAvant(limite(CONSERVATION.rappels.jours));
     const alertes = await d.alertesSuivi.purgerAvant(limite(CONSERVATION.alertes.jours));
     const paiements = await d.evenementsPaiement.purgerAvant(limite(CONSERVATION.paiements.jours));
-    const receptions = await d.receptions.supprimer({
-      // Une borne comprise : une milliseconde avant la limite, comme les autres purges.
-      recueLe: { max: new Date(limite(CONSERVATION.receptions.jours).getTime() - 1).toISOString() },
-    });
+    // Une borne comprise : une milliseconde avant la limite, comme les autres purges.
+    const avant = (jours: number) => ({ max: new Date(limite(jours).getTime() - 1).toISOString() });
+    const receptions = await d.receptions.supprimer({ recueLe: avant(CONSERVATION.receptions.jours) });
+    const avis = await d.avis.supprimer({ creeLe: avant(CONSERVATION.avis.jours) });
+    const reponsesClub = await d.social.purgerReponsesAvant(dateDuJour(limite(CONSERVATION.reponsesClub.jours)));
+    const invitations = await d.clubInvitations.supprimer({ expireLe: { max: maintenant.toISOString() } });
     return {
       sessions: 'faite',
       jetons,
@@ -102,6 +110,9 @@ export async function purgerDonneesExpirees(options?: OptionsStockage): Promise<
       alertes,
       paiements,
       receptions,
+      avis,
+      reponsesClub,
+      invitations,
     };
   });
 }
@@ -120,6 +131,7 @@ export async function tourDeTaches(options: OptionsTaches = {}): Promise<void> {
     // Avant la clôture des semaines : une correction en attente compte encore.
     ['connecteurs', () => traiterReceptionsDues({ ...commun, journal })],
     ['challenges collectifs', () => cloreSemainesEchues(commun)],
+    ['rappels des clubs', () => rappelerSorties(commun)],
     ['poste de pilotage', () => actualiserPilotage(commun)],
   ];
   for (const [nom, action] of taches) {

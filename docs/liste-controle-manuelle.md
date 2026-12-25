@@ -14,22 +14,23 @@ pas : ils ne voient ni l'ordre de lecture, ni les annonces d'un lecteur d'écran
 
 ## Pages à parcourir
 
-| Page                                         | Pourquoi                                                                      |
-| -------------------------------------------- | ----------------------------------------------------------------------------- |
-| `/`                                          | Accueil, état du site, rubriques                                              |
-| `/apprendre/cours/foulee-et-cadence`         | Fiche de cours : titres, ordre de lecture                                     |
-| `/outils/allure`                             | Formulaire avec calcul : messages d'erreur annoncés                           |
-| `/entrainement/plans`                        | Générateur en trois étapes : liste d'étapes, cases, boutons                   |
-| `/compte/connexion` et `/compte/inscription` | Formulaires d'accès, erreurs de saisie                                        |
-| `/mon-espace/plans` (après connexion)        | Liste et état vide                                                            |
-| `/mon-espace/plans/[id]`                     | Actions du plan, suppression sous un bloc replié                              |
-| `/mon-espace/plans/[id]/modifier`            | Modification : mêmes champs que le générateur                                 |
-| `/mon-espace/plans/[id]/calendrier`          | Date saisie, liste des séances                                                |
-| `/mon-espace/performance`                    | Choix de la période, graphiques et leurs données en texte, tableau qui défile |
-| `/communaute/clubs` et la page d'un club     | Créer, modifier, partir, supprimer : refus sous le champ, avis au retour      |
-| `/mon-espace/messages/[correspondant]`       | Fil avec le coach : ordre des messages, auteur, envoi                         |
-| `/contact`                                   | Formulaire et messages                                                        |
-| `/plan-du-site`                              | Liens et hiérarchie des titres                                                |
+| Page                                         | Pourquoi                                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `/`                                          | Accueil, état du site, rubriques                                                            |
+| `/apprendre/cours/foulee-et-cadence`         | Fiche de cours : titres, ordre de lecture                                                   |
+| `/outils/allure`                             | Formulaire avec calcul : messages d'erreur annoncés                                         |
+| `/entrainement/plans`                        | Générateur en trois étapes : liste d'étapes, cases, boutons                                 |
+| `/compte/connexion` et `/compte/inscription` | Formulaires d'accès, erreurs de saisie                                                      |
+| `/mon-espace/plans` (après connexion)        | Liste et état vide                                                                          |
+| `/mon-espace/plans/[id]`                     | Actions du plan, suppression sous un bloc replié                                            |
+| `/mon-espace/plans/[id]/modifier`            | Modification : mêmes champs que le générateur                                               |
+| `/mon-espace/plans/[id]/calendrier`          | Date saisie, liste des séances                                                              |
+| `/mon-espace/performance`                    | Choix de la période, graphiques et leurs données en texte, tableau qui défile               |
+| `/clubs`, la page d'un club et sa gestion    | Créer, régler, inviter, répondre à une sortie, partir : refus sous le champ, avis au retour |
+| `/mon-espace/notifications`                  | Nombre de notifications non lues, réglages en cases, « Tout marquer comme lu »              |
+| `/mon-espace/messages/[correspondant]`       | Fil avec le coach : ordre des messages, auteur, envoi                                       |
+| `/contact`                                   | Formulaire et messages                                                                      |
+| `/plan-du-site`                              | Liens et hiérarchie des titres                                                              |
 
 ## 1. Clavier (ordinateur, sans souris)
 

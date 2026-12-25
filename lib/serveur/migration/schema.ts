@@ -1,7 +1,7 @@
 /**
  * Description des données du fichier JSON pour l'outil de migration (A2.5) : pour chaque collection, ses champs et leur
  * nature, ses clés uniques et ses références vers les comptes. Elle sert à l'analyse avant import et au calcul des
- * empreintes. Elle suit lib/serveur/modele.ts et db/migrations (0001 à 0021) ; un test vérifie qu'elle correspond
+ * empreintes. Elle suit lib/serveur/modele.ts et db/migrations (0001 à 0023) ; un test vérifie qu'elle correspond
  * exactement aux champs relus dans PostgreSQL. La migration 0008 (compte des tentatives, limitation_tentatives) n'ajoute
  * rien au fichier : ce compte n'existe qu'en mémoire avec le fichier JSON, et ne se migre pas.
  *
@@ -17,6 +17,7 @@
  */
 import { ACTIONS_AUDIT, ROLES_ACTEUR, TYPES_CIBLE_AUDIT } from './valeurs';
 import { CIBLES_AVIS, STATUTS_AVIS } from '@/lib/domain/avis-incident';
+import { ACCES_CLUB, PUBLICATION_CLUB, REPONSES_SORTIE, ROLES_CLUB } from '@/lib/domain/clubs';
 import { STATUTS_AFFECTATION, STATUTS_PROGRAMME } from '@/lib/domain/coaching';
 import { TYPES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { locales } from '@/lib/i18n/locales';
@@ -168,7 +169,7 @@ export const COLLECTIONS = {
     champs: {
       id: texte,
       signaleParId: texteOuNul,
-      cibleType: liste(['sortie', 'commentaire', 'membre', 'club', 'challenge', 'evenement']),
+      cibleType: liste(TYPES_CIBLE_DECISION),
       cibleId: texte,
       sortieId: texteOuNul,
       motif: texte,
@@ -486,8 +487,12 @@ export const COLLECTIONS = {
       createurId: texte,
       creeLe: horodatage,
       masque: booleen,
+      slug: texte,
+      acces: liste(ACCES_CLUB),
+      publication: liste(PUBLICATION_CLUB),
+      fuseau: texte,
     },
-    uniques: [['id']],
+    uniques: [['id'], ['slug']],
     comptes: ['createurId'],
     identifiant: 'id',
     facultative: true,
@@ -496,8 +501,9 @@ export const COLLECTIONS = {
     champs: {
       clubId: texte,
       usagerId: texte,
-      role: liste(['admin', 'membre']),
+      role: liste(ROLES_CLUB),
       rejointLe: horodatage,
+      avis: booleen,
     },
     uniques: [['clubId', 'usagerId']],
     comptes: ['usagerId'],
@@ -542,6 +548,11 @@ export const COLLECTIONS = {
       createurId: texte,
       creeLe: horodatage,
       masque: booleen,
+      clubId: texteOuNul,
+      heure: texteOuNul,
+      fuseau: texte,
+      annuleLe: horodatageOuNul,
+      rappeleLe: horodatageOuNul,
     },
     uniques: [['id']],
     comptes: ['createurId'],
@@ -553,6 +564,7 @@ export const COLLECTIONS = {
       evenementId: texte,
       usagerId: texte,
       rejointLe: horodatage,
+      reponse: liste(REPONSES_SORTIE),
     },
     uniques: [['evenementId', 'usagerId']],
     comptes: ['usagerId'],

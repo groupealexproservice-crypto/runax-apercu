@@ -30,12 +30,11 @@ vi.mock('@/lib/serveur/vue', () => ({
   vueDe: () => ({ usagerId: 'u1', estAdmin: false }),
 }));
 vi.mock('@/lib/serveur/communaute', () => ({ filCommunautaire: async () => ({ elements: [], page: 1, pages: 1 }) }));
-vi.mock('@/lib/serveur/social', () => ({ challengesVisibles: async () => [], clubsVisibles: async () => [] }));
+vi.mock('@/lib/serveur/social', () => ({ challengesVisibles: async () => [] }));
+vi.mock('@/lib/serveur/clubs', () => ({ mesClubs: async () => [] }));
 vi.mock('@/lib/actions/social', () => ({
   actionCreerChallenge: async () => ({}),
   actionModifierChallenge: async () => ({}),
-  actionCreerClub: async () => ({}),
-  actionModifierClub: async () => ({}),
   actionCreerEvenement: async () => ({}),
   actionModifierEvenement: async () => ({}),
 }));

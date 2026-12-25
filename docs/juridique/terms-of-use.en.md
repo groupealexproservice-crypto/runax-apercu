@@ -1,7 +1,7 @@
 # BENEX ATHLETIC Terms of Use — draft
 
 > **Draft for review by a lawyer. Do not publish as is.**
-> Working version of December 23, 2026, written from what the code does. Passages marked `[TO BE COMPLETED: …]` are
+> Working version of December 24, 2026, written from what the code does. Passages marked `[TO BE COMPLETED: …]` are
 > for BENEX ATHLETIC to fill in; "Note for the lawyer" flags a choice to be made. The page published on the site
 > (`/legal/conditions`, and `/en/legal/conditions` once English is published) remains the current short version until this
 > text is adopted. French version: `conditions-utilisation.fr.md`, which prevails.
@@ -27,8 +27,8 @@ to 14).
 ## 3. Your account
 
 - Choose a password of at least 12 characters that you do not use elsewhere, and keep it secret.
-- Confirm your email address: without confirmation, you can neither share an activity, nor comment, nor create a club, a
-  challenge or an event.
+- Confirm your email address: without confirmation, you can neither share an activity, nor comment, nor join a club, nor
+  create a club, a challenge or an event.
 - You can turn on a second factor: a code from your authentication app is then requested at each sign-in.
 - Your username is visible to signed-in members. It must not reuse another person's name or break the community
   rules.
@@ -99,29 +99,36 @@ No payment is requested today, and no card is stored.
 
 ## 7. Your content
 
-- You keep all your rights to what you publish: activities, titles, notes, comments, bio, clubs, challenges and events.
+- You keep all your rights to what you publish: activities, titles, notes, comments, bio, clubs and their posts, challenges
+  and events.
 - By sharing an activity, commenting or creating a club, a challenge or an event, you allow BENEX ATHLETIC to host that content and show it to signed-in members, free
-  of charge, for as long as it is shared. This permission is non-exclusive and allows no other use (no advertising, no
+  of charge, for as long as it is shared. A club you make public can also be read without an account: its name, its
+  description, the title and day of its runs. This permission is non-exclusive and allows no other use (no advertising, no
   resale, no training of artificial intelligence).
 - You can remove an activity from the feed, delete your comments or delete your account: the content is then no
   longer shown. Backup copies follow the privacy policy.
 - You only publish what you have the right to publish, and no personal information about another person without their
   consent.
-- A club, a challenge or an event is created by a member, not by BENEX ATHLETIC. The person who proposes an event is
-  responsible for its place, its running, its safety and the permits it needs. No entry fee is collected on the site.
+- A club, a challenge between members or an event is created by a member, not by the BENEX ATHLETIC team. The person who
+  proposes a club run or an event is responsible for its place, its running, its safety and the permits it needs. No entry
+  fee is collected on the site.
+- A club's leaders and administration can remove a post; its administration gives roles and can remove a person from the
+  club. The person removed is told about it and cannot come back until the removal is lifted.
 - A group challenge is run by the BENEX ATHLETIC team. Its rules, dated and numbered, are published on its page and add to
   these terms; a new version applies only to activities still to come. Taking part is free, and everyone remains the
   judge of their own effort.
-- When the person who runs a club leaves it or deletes their account, the club passes to the longest-standing member; with
-  no other member, it is deleted. Challenges and events go with the account of the person who created them.
+- When the person responsible leaves or deletes their account, the club passes to the member with the highest role, then to
+  the longest-standing one; with no other member, it is deleted. The runs a person proposed to a club stay with it; their
+  posts, invitations and replies leave with them. Challenges and events open to everyone go with the account of the person who
+  created them.
 
 > **Note for the lawyer**: an event brings people together in person, and a member may be 13 or 14. The site does not keep
-> the date of birth, so it cannot reserve events for adults. Clarify BENEX ATHLETIC's liability for an event proposed by a
-> member, and say whether a minor can propose one or sign up (`minors-policy.en.md`).
+> the date of birth, so it cannot reserve events for adults. Clarify BENEX ATHLETIC's liability for an event or a club run
+> proposed by a member, and say whether a minor can propose one or sign up (`minors-policy.en.md`).
 
 ## 8. Community rules
 
-Shared activities, comments, profiles, clubs, challenges and events follow these rules. A removal decision always cites
+Shared activities, comments, profiles, clubs and their posts, challenges and events follow these rules. A removal decision always cites
 one of them. The name of a club, a challenge or an event does not use the site's name.
 
 - Respect for people: no insults, hateful or discriminatory remarks, and no sexual or violent content.
@@ -136,8 +143,8 @@ events you created, and vice versa. A person already signed up for one of them k
 
 ## 9. Reporting, removal and appeal
 
-- Any signed-in member can report an activity, a comment, a profile, a club, a challenge or an event from the page
-  concerned. For illegal content, anyone can also write to `[TO BE COMPLETED: contact address]` stating the content, the reason and their contact
+- Any signed-in member can report an activity, a comment, a profile, a club, a club post, a challenge or an event from the
+  page concerned. For illegal content, anyone can also write to `[TO BE COMPLETED: contact address]` stating the content, the reason and their contact
   details.
 - Each report is reviewed by a person on the BENEX ATHLETIC team: no automated tool detects or removes content.
 - If content breaks a rule, the team hides it. If a profile breaks a rule through its username or its description,

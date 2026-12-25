@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
+import { SortieDuClub } from '@/components/clubs/SortieDuClub';
 import { FormulaireSignalement } from '@/components/communaute/FormulaireSignalement';
 import { BoutonAdhesion } from '@/components/social/BoutonAdhesion';
 import { BoutonSuppression } from '@/components/social/BoutonSuppression';
@@ -10,22 +12,37 @@ import { formaterDateLongue } from '@/lib/domain/validation';
 import { getT } from '@/lib/i18n/messages';
 import { accorder, remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
+import { textesClubs } from '@/lib/i18n/textes/clubs';
 import { textesSocial } from '@/lib/i18n/textes/social';
 import { pageEvenement } from '@/lib/serveur/social';
-import { exigerUsager } from '@/lib/serveur/vue';
+import { pageSortieClub } from '@/lib/serveur/sorties-club';
+import { exigerUsager, usagerCourant } from '@/lib/serveur/vue';
+
+type Parametres = { params: Promise<{ id: string }> };
+
+/** Sortie de club, si la personne en est membre ; lue une fois par requête, pour les métadonnées et pour la page. */
+const lireSortie = cache(async (id: string) => {
+  const usager = await usagerCourant();
+  return usager && pageSortieClub(usager.id, id);
+});
 
 /** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({ params }: Parametres): Promise<Metadata> {
+  const langue = await langueDeLaRequete();
+  const sortie = await lireSortie((await params).id);
   return {
-    title: textesSocial[await langueDeLaRequete()].evenements.kicker,
+    title: sortie ? textesClubs[langue].sortie.kicker : textesSocial[langue].evenements.kicker,
     robots: { index: false, follow: false },
   };
 }
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+/** Un événement ouvert à tous les membres du site, ou la sortie d'un club, réservée aux siens. */
+export default async function Page({ params }: Parametres) {
   const { id } = await params;
   const usager = await exigerUsager(`/communaute/evenements/${id}`);
   const langue = await langueDeLaRequete();
+  const sortie = await lireSortie(id);
+  if (sortie) return <SortieDuClub vue={sortie} langue={langue} />;
   const textes = textesSocial[langue];
   const t = textes.evenements;
   const vue = await pageEvenement(usager.id, id);

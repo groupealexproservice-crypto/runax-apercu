@@ -1,7 +1,7 @@
 # BENEX ATHLETIC Record of Processing Activities — draft
 
 > **Draft for review by a lawyer. Do not publish as is.**
-> Working version of December 23, 2026, written from what the code does. It follows Article 30 of the GDPR and also
+> Working version of December 24, 2026, written from what the code does. It follows Article 30 of the GDPR and also
 > serves as an inventory for Quebec's Law 25 (policies and practices, s. 3.2). Passages marked `[TO BE COMPLETED: …]`
 > are for BENEX ATHLETIC to fill in. French version: `registre-traitements.fr.md`, which prevails.
 >
@@ -20,32 +20,32 @@
 
 ## 2. Overview
 
-| No. | Processing activity                 | Main legal basis (GDPR)                             | Sensitive data                |
-| --- | ----------------------------------- | --------------------------------------------------- | ----------------------------- |
-| T1  | Accounts and sign-in                | Contract (6(1)(b))                                  | No                            |
-| T2  | Minimum age check                   | Legal obligation (6(1)(c); Art. 8)                  | No (date not kept)            |
-| T3  | Sign-in sessions                    | Contract                                            | No                            |
-| T4  | Account emails                      | Contract; legal obligation (moderation notice)      | No                            |
-| T5  | Training log                        | Contract                                            | No                            |
-| T6  | Saved plans                         | Contract                                            | No                            |
-| T7  | Heart rate                          | Explicit consent (9(2)(a))                          | **Yes: health data**          |
-| T8  | Record of consents                  | Legal obligation (7(1))                             | No                            |
-| T9  | Community                           | Contract                                            | No                            |
-| T10 | Reports and moderation              | Legal obligation; legitimate interest (6(1)(f))     | No                            |
-| T11 | Team log and deletion log           | Legal obligation (5(2): accountability)             | No                            |
-| T12 | Coaching                            | Contract                                            | No                            |
-| T13 | Attempt limits                      | Legitimate interest (security, Art. 32)             | No                            |
-| T14 | Backups and restore                 | Legitimate interest; security obligation (Art. 32)  | Depending on database content |
-| T15 | Requests received (contact, rights) | Legitimate interest; legal obligation               | Depending on the request      |
-| T16 | Privacy incident notices            | Legal obligation (6(1)(c); Art. 34)                 | No                            |
-| T17 | Athlete–coach messages              | Contract; legitimate interest for the log (6(1)(f)) | No                            |
-| T18 | Recovery check-ins and alerts       | Explicit consent (9(2)(a))                          | **Yes: health data**          |
-| T19 | Training load and reminders         | Contract                                            | No                            |
-| T20 | Clubs, challenges and events        | Contract                                            | No                            |
-| T21 | Second factor                       | Contract; security obligation (Art. 32)             | No                            |
-| T22 | Runner profile and Academy          | Contract                                            | No                            |
-| T23 | Group challenges                    | Contract                                            | No                            |
-| T24 | Connected services (test only)      | Contract                                            | No                            |
+| No. | Processing activity                 | Main legal basis (GDPR)                                               | Sensitive data                |
+| --- | ----------------------------------- | --------------------------------------------------------------------- | ----------------------------- |
+| T1  | Accounts and sign-in                | Contract (6(1)(b))                                                    | No                            |
+| T2  | Minimum age check                   | Legal obligation (6(1)(c); Art. 8)                                    | No (date not kept)            |
+| T3  | Sign-in sessions                    | Contract                                                              | No                            |
+| T4  | Account emails                      | Contract; legal obligation (moderation notice); consent (club notice) | No                            |
+| T5  | Training log                        | Contract                                                              | No                            |
+| T6  | Saved plans                         | Contract                                                              | No                            |
+| T7  | Heart rate                          | Explicit consent (9(2)(a))                                            | **Yes: health data**          |
+| T8  | Record of consents                  | Legal obligation (7(1))                                               | No                            |
+| T9  | Community                           | Contract                                                              | No                            |
+| T10 | Reports and moderation              | Legal obligation; legitimate interest (6(1)(f))                       | No                            |
+| T11 | Team log and deletion log           | Legal obligation (5(2): accountability)                               | No                            |
+| T12 | Coaching                            | Contract                                                              | No                            |
+| T13 | Attempt limits                      | Legitimate interest (security, Art. 32)                               | No                            |
+| T14 | Backups and restore                 | Legitimate interest; security obligation (Art. 32)                    | Depending on database content |
+| T15 | Requests received (contact, rights) | Legitimate interest; legal obligation                                 | Depending on the request      |
+| T16 | Privacy incident notices            | Legal obligation (6(1)(c); Art. 34)                                   | No                            |
+| T17 | Athlete–coach messages              | Contract; legitimate interest for the log (6(1)(f))                   | No                            |
+| T18 | Recovery check-ins and alerts       | Explicit consent (9(2)(a))                                            | **Yes: health data**          |
+| T19 | Training load and reminders         | Contract                                                              | No                            |
+| T20 | Clubs, challenges and events        | Contract                                                              | No                            |
+| T21 | Second factor                       | Contract; security obligation (Art. 32)                               | No                            |
+| T22 | Runner profile and Academy          | Contract                                                              | No                            |
+| T23 | Group challenges                    | Contract                                                              | No                            |
+| T24 | Connected services (test only)      | Contract                                                              | No                            |
 
 ## 3. Records
 
@@ -85,7 +85,7 @@
 
 | Heading   | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose   | Confirm the address, allow choosing a new password, warn of a password change, confirm a new address and warn the previous one, let the previous one restore itself (“This wasn’t me”) and warn the replaced address, notify a moderation decision                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Purpose   | Confirm the address, allow choosing a new password, warn of a password change, confirm a new address and warn the previous one, let the previous one restore itself (“This wasn’t me”) and warn the replaced address, notify a moderation decision. If the person asked for it in their settings, also tell them about a change, a cancellation or a reminder of a run in their clubs, without naming the club or the run: one message per hour at most, stopped as soon as the box is unticked                                                                                                                                                                                          |
 | Data      | Sending queue: template, account identifier, dates, status, number of attempts, error code; **neither the text, nor the token, nor the address**, except for the notice sent to the previous address after a change and the one sent to the address replaced by a restoration, which keep it until they are sent. At sending time, the task reads the account's address (or the new address awaiting confirmation) and language. Links: token hash, type, expiry and use dates; the restoration link also keeps the address it restores, and that address stays reserved for the account while the link is valid. Account: requested new address and request date, until it is confirmed |
 | Processor | Amazon SES, Canada (Central) region, Montreal — **planned, not enabled**: no real email is sent until sending is authorised                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Retention | Links: 60 minutes (password), 48 hours (address), 24 hours (new address) or 7 days (restore the previous one), then removed. Unconfirmed new address: 2 days at most. Address the account left: until its notice is sent, then 7 days after a change. Record of processed emails: 30 days                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -247,14 +247,14 @@
 
 ### T20 — Clubs, challenges and events
 
-| Heading    | Content                                                                                                                                                                                                        |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose    | Let members group together, challenge each other and announce runs                                                                                                                                             |
-| Data       | Name, description, dates and place entered by the creator; memberships and sign-ups; rankings calculated from shared activities, without activities imported from Strava. Confirmed address required to create |
-| Recipients | Signed-in members, except content hidden by moderation and blocks; a club challenge is for club members only                                                                                                   |
-| Limits     | 10 creations and 60 joins per hour; names that reuse the site's name are refused                                                                                                                               |
-| Retention  | As long as the creator keeps the content; when the creator or last administrator leaves, the club passes to the longest-standing member; a club with no other member leaves with the account                   |
-| Code       | `lib/domain/social.ts`, `lib/serveur/social.ts`                                                                                                                                                                |
+| Heading    | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Let members group together, challenge each other, announce runs and be told what changes in them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Data       | Name, description, dates, place and time entered by the creator; memberships, roles and sign-ups. In a club: posts; replies to runs (yes, maybe or no); invitations (hash of the link, expiry, number of places, author); removals from the club (person and date); notifications (type, date, run or club concerned, without text) and their settings. Rankings and consistency calculated from shared activities, without activities imported from Strava. Who actually came to a run is never recorded. Confirmed address required to create, and to join a club                                  |
+| Recipients | Public club: anyone, even without an account, reads its name, its description, the title and day of its upcoming runs, and the number of its members from 5. Club members: also the place and time of the runs, usernames, roles, posts, “yes” and “maybe” replies, and the number of weeks with a shared run, over the last four. The club's administration: also removals and invitations. Holder of an invitation link: the club's name and description. Open challenges and events: signed-in members, except content hidden by moderation and blocks; a club challenge is for club members only |
+| Limits     | Per hour: 10 creations (club, challenge, event or club run), 60 joins or sign-ups, 10 posts and 120 other club actions. 500 members per club and 20 open invitations at most; names that reuse the site's name are refused                                                                                                                                                                                                                                                                                                                                                                           |
+| Retention  | As long as the creator keeps the content. When the person responsible leaves, the club passes to the member with the highest role, then to the longest-standing one; with no other member, it leaves with the account. The runs proposed to a club stay with it, with no link to the person who left; their posts, invitations and replies leave with them. Notifications: 90 days; replies: 90 days after the run; invitations: until they expire, 30 days at most                                                                                                                                  |
+| Code       | `lib/domain/social.ts`, `lib/domain/clubs.ts`, `lib/domain/avis.ts`, `lib/serveur/social.ts`, `lib/serveur/clubs.ts`, `lib/serveur/sorties-club.ts`, `lib/serveur/avis.ts`                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 ### T21 — Second factor
 
@@ -357,6 +357,9 @@ No contract is signed and no account has been created to date.
 - Follow-up alerts (load, recovery) and the coach’s decision: 1 year after they are detected.
 - Payment events received from Stripe (type and date, without amount or card): 90 days after they are received.
 - Messages received from a service connected to your account (none is open today): 30 days after they are received; the activity they describe is erased as soon as the message is processed.
+- Notifications from your clubs (type and date, without text): 90 days after they are created.
+- Answers to a club’s runs (yes, maybe or no): 90 days after the run.
+- Club invitations (hash of the link only): until they expire, 30 days at most.
 - Cookie choice, in your browser: 6 months, then asked again.
 - Encrypted backup copies: 30 days, then removed by rotation; the 7 most recent are always kept.
 

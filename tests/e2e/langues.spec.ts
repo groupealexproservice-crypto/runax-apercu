@@ -16,6 +16,7 @@ import {
   formaterTaux,
   prixMensuel,
 } from '../../lib/domain/taxes';
+import { ajouterJoursIso, dateDuJour } from '../../lib/domain/validation';
 import { localePath } from '../../lib/i18n/locales';
 import { pagesTraduites } from '../../lib/i18n/pages';
 import { sitePages } from '../../lib/navigation';
@@ -823,8 +824,14 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await expect(carte.locator('dd')).toHaveText(['10.2 km', '52:30', '5:09 /km']);
       await expect(carte.locator('.carte-sortie__pied')).toContainText(`by ${pseudo}`);
       await expect(carte.locator('.carte-sortie__pied')).toContainText('· 0 kudos · 0 comments');
-      // La page de la sortie et le profil de l'auteur suivent la langue.
+      // Profil fermé : le pseudo ne mène nulle part. Ouvert, il mène à la page du profil, dans la langue.
       const profil = carte.locator('.carte-sortie__pied a');
+      await expect(profil).toHaveCount(0);
+      await auteur.goto('/en/mon-espace/profil');
+      await auteur.getByLabel('Make my profile visible to signed-in members').check();
+      await auteur.getByRole('button', { name: 'Save the profile' }).click();
+      await expect(auteur.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
+      await lecteur.reload();
       await expect(profil).toHaveAttribute('href', `/en/communaute/membres/${pseudo}`);
       await expect(profil).not.toHaveAttribute('hreflang');
       const lien = carte.getByRole('link', { name: titre, exact: true });
@@ -2793,7 +2800,7 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       'Parcours joué sur PostgreSQL seulement : créer un club demande une adresse confirmée, et le second serveur ne ' +
         'traite pas la file des courriels ; avec PostgreSQL, la file est commune et le premier serveur l’envoie.',
     );
-    testInfo.setTimeout(150_000);
+    testInfo.setTimeout(240_000);
     const suffixe = randomBytes(3).toString('hex');
     const pseudo = `test-langue-${suffixe}`;
     const page = await ouvrir(browser, testInfo, SERVEUR_ANGLAIS);
@@ -2806,21 +2813,58 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
     try {
       await inscrireEnAnglais(page, pseudo);
 
-      // 1. Sans adresse confirmée, le refus est en anglais ; puis le club s'ouvre sur sa page anglaise.
+      // 1. Sans adresse confirmée, la page dit quoi faire, en anglais ; puis le club s'ouvre sur sa page anglaise.
       await page.goto('/en/communaute/clubs');
-      await page.getByLabel('Name', { exact: true }).fill(`Club de test ${suffixe}`);
-      await page.getByRole('button', { name: 'Create the club' }).click();
-      await expect(page.getByRole('alert').filter({ hasText: 'Confirm your email address before' })).toBeVisible();
+      await expect(page).toHaveURL(/\/en\/clubs$/);
+      await expect(
+        page.getByRole('note').filter({ hasText: 'first open the link we sent you by email' }),
+      ).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Create the club' })).toHaveCount(0);
+      await verifierAccessibilite(page);
       const message = await attendreCourriel(`${pseudo}@example.test`, '/compte/verifier#jeton=');
       await page.goto(`/en${lienDe(message, '/compte/verifier')}`);
       await page.getByRole('button', { name: 'Confirm my address' }).click();
       await expect(avis('Address confirmed')).toBeVisible();
-      await page.goto('/en/communaute/clubs');
-      await page.getByLabel('Name', { exact: true }).fill(`Club de test ${suffixe}`);
+      await page.goto('/en/clubs');
+      await page.getByLabel('Club name').fill(`Club de test ${suffixe}`);
       await page.getByRole('button', { name: 'Create the club' }).click();
-      await expect(page).toHaveURL(/\/en\/communaute\/clubs\/[0-9a-f-]{36}$/);
+      const club = `/en/clubs/club-de-test-${suffixe}`;
+      await expect(page).toHaveURL(new RegExp(`${club}$`));
       await expect(page.locator('html')).toHaveAttribute('lang', 'en-CA');
-      await expect(page.getByRole('note').filter({ hasText: 'You are the only member' })).toBeVisible();
+      await expect(page.getByText('No run shared by members over these four weeks.')).toBeVisible();
+      await verifierAccessibilite(page);
+
+      // Une sortie, une invitation et une annulation : pages, refus et réponses en anglais.
+      await page.getByRole('link', { name: 'Propose a run' }).click();
+      await page.getByLabel('Title', { exact: true }).fill(`Run de test ${suffixe}`);
+      await page.getByLabel('Meeting place').fill('Parc de test');
+      await page.getByLabel('Day', { exact: true }).fill('2020-01-01');
+      await page.getByLabel('Start time').fill('18:30');
+      await page.getByRole('button', { name: 'Propose the run' }).click();
+      await expect(page.getByLabel('Day', { exact: true })).toHaveAccessibleDescription(/must be in the future\.$/);
+      await page.getByRole('button', { name: 'Create the link' }).click();
+      const lien = page.getByLabel('Invitation link', { exact: true });
+      await expect(lien).toHaveValue(/\/en\/clubs\/invitation\/[\w-]{43}$/);
+      await verifierAccessibilite(page);
+      const invitation = new URL(await lien.inputValue()).pathname;
+      await page.getByLabel('Day', { exact: true }).fill(ajouterJoursIso(dateDuJour(new Date()), 3));
+      await page.getByRole('button', { name: 'Propose the run' }).click();
+      await expect(page).toHaveURL(/\/en\/communaute\/evenements\/[0-9a-f-]{36}$/);
+      await expect(page.getByText(/at 6:30 p\.m\./)).toBeVisible();
+      await page.getByRole('button', { name: 'Maybe' }).click();
+      await expect(avis('Answer saved.')).toBeVisible();
+      await page.locator('summary', { hasText: 'Cancel the run' }).click();
+      await page.locator('details[open]').getByRole('button', { name: 'Cancel the run' }).click();
+      await expect(page.getByRole('note').filter({ hasText: 'This run is cancelled.' })).toBeVisible();
+      await verifierAccessibilite(page);
+      await page.goto(invitation);
+      await expect(page.getByText('You are already a member of this club.')).toBeVisible();
+      await verifierAccessibilite(page);
+      await page.goto('/en/mon-espace/notifications');
+      await expect(page.getByText(/^No notification yet\./)).toBeVisible();
+      await page.getByLabel(/^An extra email/).check();
+      await page.getByRole('button', { name: 'Save my choices' }).click();
+      await expect(avis('Settings saved.')).toBeVisible();
       await verifierAccessibilite(page);
 
       // 2. Un challenge du club : période refusée sous sa date, puis page anglaise, dates écrites à l'anglaise.
@@ -2858,10 +2902,11 @@ test.describe('Anglais publié (RUNAX_LANGUES=fr,en)', () => {
       await verifierAccessibilite(page);
 
       // 4. Le seul membre quitte son club : la liste anglaise dit qu'il est supprimé, et son challenge l'est aussi.
-      await page.goto('/en/communaute/clubs');
+      await page.goto('/en/clubs');
       await page.getByRole('link', { name: `Club de test ${suffixe}` }).click();
-      await page.getByRole('button', { name: 'Leave the club' }).click();
-      await expect(page).toHaveURL(/\/en\/communaute\/clubs\?avis=club-supprime$/);
+      await page.locator('summary', { hasText: 'Leave the club' }).click();
+      await page.locator('details[open]').getByRole('button', { name: 'Leave the club' }).click();
+      await expect(page).toHaveURL(/\/en\/clubs\?avis=club-supprime$/);
       await expect(avis('You were its only member, so it is deleted, along with its challenges.')).toBeVisible();
       await verifierAccessibilite(page);
       expect((await page.goto(challenge))?.status()).toBe(404);

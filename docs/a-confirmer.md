@@ -83,10 +83,11 @@ ce nom sur la branche de travail ; le coaching coûte 35 $ CA par mois, avant ta
   avec l'accord, la santé d'une personne. Sont-elles un profilage au sens de l'article 8.1 de la loi québécoise sur le
   secteur privé et de l'article 4, point 4, du RGPD ? Si oui, les alertes d'entraînement, calculées aujourd'hui pour
   chaque compte, devraient être activées par la personne.
-- **Clubs** : quand la personne qui tient un club part, il passe au membre le plus ancien, sans lui demander. La règle est
-  annoncée avant le départ. À confirmer par RUNAX.
-- **Événements créés par des membres** : tout membre dont l'adresse est confirmée peut en proposer un, et tout membre peut
-  s'y inscrire, dès 13 ou 14 ans selon son pays. Le site ne garde pas la date de naissance : il ne peut pas réserver un
+- **Clubs** : quand la personne responsable part, le club passe au membre du plus haut rôle, puis au plus ancien, sans lui
+  demander. La règle est annoncée avant le départ. À confirmer par RUNAX.
+- **Événements et sorties de club créés par des membres** : tout membre dont l'adresse est confirmée peut en proposer, entrer
+  dans un club ouvert et y lire les lieux de rendez-vous, et tout membre peut s'inscrire à un événement, dès 13 ou 14 ans
+  selon son pays. Le site ne garde pas la date de naissance : il ne peut pas réserver un
   événement aux adultes. À trancher par RUNAX, avec le juriste, avant l'ouverture : réserver la création d'événements à
   l'équipe et aux coachs, demander « 18 ans ou plus ? », ou exiger l'accord d'un parent. À dire aussi : la responsabilité
   de RUNAX pour un événement proposé par un membre.

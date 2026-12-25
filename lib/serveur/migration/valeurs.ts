@@ -44,6 +44,7 @@ export const TYPES_CIBLE_AUDIT = [
   'club',
   'challenge',
   'evenement',
+  'publication',
   'fil',
   'campagne',
   'reception',

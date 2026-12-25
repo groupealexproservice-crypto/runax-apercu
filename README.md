@@ -146,7 +146,7 @@ migrée.
 - [Migration des données](docs/migration-donnees.md)
 - [Sauvegardes et restauration](docs/sauvegardes.md)
 - [Application installable et page hors ligne](docs/application-installable.md)
-- [Challenges collectifs](docs/challenges.md), [services connectés](docs/connecteurs.md) et [API de lecture](docs/api.md)
+- [Challenges collectifs](docs/challenges.md), [clubs](docs/clubs.md), [services connectés](docs/connecteurs.md) et [API de lecture](docs/api.md)
 - [Conformité (Loi 25, santé, données)](docs/conformite.md)
 - [Brouillons juridiques en français et en anglais, à faire relire](docs/juridique/README.md)
 - Procédures de l'équipe, en brouillon : [demandes de droits](docs/procedures/demandes-droits.md), [incidents de confidentialité](docs/procedures/incidents-confidentialite.md), [modération](docs/procedures/moderation.md)

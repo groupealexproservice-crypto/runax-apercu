@@ -18,7 +18,7 @@ async function principal(): Promise<void> {
   try {
     const { comptes, motDePasse, adresses } = await chargerDemonstration({ stockage });
     console.log(`Démonstration chargée (stockage ${stockage.type}).`);
-    console.log(`Pages : /challenges, ${adresses.join(', ')}`);
+    console.log(`Pages : /challenges, /clubs, ${adresses.join(', ')}`);
     console.log(`Compte d’exemple : ${comptes[0]} (${comptes.length} comptes au total)`);
     console.log(`Équipe : ${comptes.at(-1)}, à ajouter à RUNAX_ADMIN_EMAILS pour ouvrir /administration/challenges`);
     console.log(`Mot de passe commun, affiché cette seule fois : ${motDePasse}`);

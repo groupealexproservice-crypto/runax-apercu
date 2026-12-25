@@ -1,7 +1,7 @@
 # Règles pour les mineurs — brouillon
 
 > **Brouillon à faire relire par un juriste. Ne pas publier tel quel.**
-> Version de travail du 23 décembre 2026, écrite à partir de ce que fait le code. Les passages `[À COMPLÉTER : …]` ou
+> Version de travail du 24 décembre 2026, écrite à partir de ce que fait le code. Les passages `[À COMPLÉTER : …]` ou
 > `[À DÉCIDER : …]` sont à trancher par BENEX ATHLETIC ; les notes « Note pour le juriste » signalent un point à vérifier.
 > Version anglaise : `minors-policy.en.md`.
 
@@ -89,14 +89,17 @@ BENEX ATHLETIC ne garde pas la date de naissance : il ne sait donc pas quels mem
 les plus protecteurs pour tous :
 
 - profil privé et sorties privées par défaut ; partager demande une action expresse et une adresse confirmée ;
-- rien n'est visible sans être connecté, et les pages de la communauté ne sont pas proposées aux moteurs de recherche ;
+- aucune sortie, aucun profil, aucun commentaire n'est visible sans être connecté, et les pages où des membres se montrent
+  ne sont pas proposées aux moteurs de recherche ;
+- d'un club public, une personne sans compte lit le nom, la présentation, le titre et le jour des prochaines sorties, et le
+  nombre de membres à partir de 5 : jamais un pseudo, un lieu ni une heure ;
 - aucune position partagée, en direct ou après coup : le suivi en direct et les fichiers de montre sont lus dans le
   navigateur, et seul un dessin du tracé sans latitude ni longitude, sans les 200 premiers et derniers mètres, peut être
   gardé ;
-- pas de messagerie entre membres de la communauté : les échanges visibles se limitent aux commentaires sur les
-  sorties partagées. Un fil de suivi n'existe qu'entre un athlète et le coach qui lui est assigné ; l'équipe autorisée
+- pas de messagerie privée entre membres de la communauté : les échanges se limitent aux commentaires sur les sorties
+  partagées et aux nouvelles d'un club, que tous ses membres lisent et peuvent signaler. Un fil de suivi n'existe qu'entre un athlète et le coach qui lui est assigné ; l'équipe autorisée
   peut le lire. Ce fil n'accepte ni photo ni vidéo ;
-- blocage de chaque membre ; signalement de chaque sortie, commentaire, profil, club, challenge et événement ;
+- blocage de chaque membre ; signalement de chaque sortie, commentaire, profil, club, nouvelle de club, challenge et événement ;
   modération faite par des personnes ;
 - un challenge collectif ne montre jamais qui participe, ne classe personne et ne demande aucune distance par personne : la
   page ne donne qu'une somme, à partir de 5 participants ;
@@ -120,9 +123,10 @@ appliquer des règles propres aux mineurs ?]` Sans cette information, une règle
   à quelles conditions.
 - **Sorties en groupe** (par exemple la sortie gratuite à Montréal, encore « à confirmer ») : `[À DÉCIDER : âge
 minimal, présence ou accord d'un parent, décharge.]`
-- **Événements et clubs créés par des membres** : `[À DÉCIDER : un mineur peut-il proposer un événement, ou s'y inscrire ?
-Avec l'accord d'un parent ?]` Aujourd'hui, tout membre dont l'adresse est confirmée peut proposer un événement, et tout
-  membre peut s'y inscrire : des adultes et des mineurs qui ne se connaissent pas peuvent donc se retrouver au même endroit.
+- **Événements et clubs créés par des membres** : `[À DÉCIDER : un mineur peut-il proposer un événement ou une sortie de club,
+s'y inscrire, ou entrer dans un club ? Avec l'accord d'un parent ?]` Aujourd'hui, tout membre dont l'adresse est confirmée
+  peut proposer un événement, créer un club ou entrer dans un club ouvert, et y lire les lieux de rendez-vous ; tout membre peut
+  s'inscrire à un événement. Des adultes et des mineurs qui ne se connaissent pas peuvent donc se retrouver au même endroit.
 - **Comptes créés avant le 13 décembre 2026** : ils ont déclaré 14 ans par une case à cocher, sans pays. Aucun compte
   réel n'existe : à décider seulement si des comptes sont migrés.
 

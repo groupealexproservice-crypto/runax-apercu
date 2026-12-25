@@ -10,6 +10,8 @@ import {
   mesCampagnes,
   reconcilierCampagne,
 } from '@/lib/serveur/campagnes';
+import { avisDe } from '@/lib/serveur/avis';
+import { catalogueClubs, gestionClub, pageClub } from '@/lib/serveur/clubs';
 import { etatConnexions } from '@/lib/serveur/connexions';
 import type { Stockage } from '@/lib/serveur/depots';
 import { receptionsPourEquipe, relancerReception } from '@/lib/serveur/receptions';
@@ -75,6 +77,45 @@ export function suiteDemonstration(fabrique: FabriqueStockage): void {
           const { echecs } = await receptionsPourEquipe(EQUIPE, options);
           expect(await relancerReception(EQUIPE, echecs[0]?.id ?? '', options)).toBe('appliquee');
           expect(await etatConnexions(vue.usagerId, options)).toMatchObject([{ ...connexion, sorties: 2, enEchec: 0 }]);
+        } finally {
+          await essai.fermer();
+        }
+      }
+    });
+
+    it('deux clubs, dont le nom dit qu’ils sont inventés : l’exemple est membre de l’un et tient l’autre', async () => {
+      for (const maintenant of JOURS) {
+        const essai = await fabrique();
+        const options = { stockage: essai.stockage, maintenant };
+        try {
+          const { comptes, adresses } = await chargerDemonstration(options);
+          const ana = (await essai.stockage.lire((d) => d.usagers.parCourriel(comptes[0] ?? '')))?.id ?? '';
+          const clubs = await catalogueClubs(ana, options);
+          expect(clubs.map((c) => [c.nom, c.acces, c.role, c.estCreateur, c.effectif])).toEqual([
+            ['Foulées de démonstration', 'public', 'membre', false, 6],
+            ['Piste de démonstration', 'prive', 'admin', true, 3],
+          ]);
+          for (const { slug } of clubs) expect(adresses).toContain(`/clubs/${slug}`);
+
+          // Le club ouvert : ce qu'un visiteur en lit, puis ce qu'un membre y trouve.
+          const [ouvert, prive] = clubs.map((c) => c.slug);
+          const visiteur = await pageClub(null, ouvert ?? '', options);
+          expect(visiteur?.effectif).toBe(6);
+          expect(JSON.stringify(visiteur)).not.toMatch(/fictif\)|demo-/);
+          const vue = await pageClub(ana, ouvert ?? '', options);
+          expect(vue?.sorties.map((s) => [s.titre, s.maReponse, s.annulee])).toEqual([
+            ['Footing en groupe', 'oui', false],
+            ['Séance de côtes', null, false],
+            ['Sortie longue', 'oui', true],
+          ]);
+          expect(vue?.publications).toHaveLength(2);
+          expect(vue?.regularite.length).toBeGreaterThanOrEqual(5);
+          expect((await avisDe(ana, options)).map((x) => [x.type, x.lu])).toContainEqual(['sortie-annulee', false]);
+
+          const gestion = await gestionClub(ana, prive ?? '', options);
+          expect(gestion?.membres.map((m) => m.role)).toEqual(['admin', 'animateur', 'membre']);
+          expect(gestion?.invitations.map((i) => [i.etat, i.utilisees])).toEqual([['valable', 3]]);
+          expect(gestion?.exclus).toHaveLength(1);
         } finally {
           await essai.fermer();
         }

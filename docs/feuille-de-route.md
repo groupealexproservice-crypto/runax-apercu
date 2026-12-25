@@ -36,6 +36,7 @@ Cette page distingue ce qui est construit en aperçu, ce qui reste à faire avan
 
 - Challenges collectifs, étape 1 : catalogue et page publique, inscription avec retour après la création du compte, total du groupe à partir de cinq participants, semaines, règlement versionné tiré des paramètres, administration, image de partage, carte dans Mon espace, données de démonstration étiquetées. Français et anglais ; sur la branche `feature/challenges-and-recap`, rien en ligne.
 - Challenges collectifs, étape 2 : activité, terrain et heure de départ lus dans les fichiers de montre ; une même sortie venue de deux sources comptée une fois ; kilomètres et records réservés à la course ; réception signée des messages d'un service (correction, suppression, retrait de l'accès, reprises, file d'échec), prouvée avec un connecteur d'essai fermé en production ; API de lecture des challenges (`docs/connecteurs.md`, `docs/api.md`).
+- Clubs, étape 3 du même module : adresse propre, accès public, réservé ou privé, rôles, invitations à lien limité, sorties à heure dite avec réponse et rappel, nouvelles, notifications réglables, régularité à la place du classement (`docs/clubs.md`). Les noms des membres ne mènent plus à un profil fermé.
 
 ## Avant toute ouverture au public
 
@@ -50,7 +51,7 @@ Cette page distingue ce qui est construit en aperçu, ce qui reste à faire avan
 
 ## En construction
 
-- **Challenges collectifs et bilan de course** (branche `feature/challenges-and-recap`) : campagnes publiques de l'équipe, règlement versionné, registre des contributions, semaines, clubs avec invitations et présence, partenaires sans concours réel, bilan mensuel et annuel partageable. État des lieux et décisions : `docs/challenges.md` ; plan : `docs/plans/2026-12-24-challenges-et-bilan.md`.
+- **Challenges collectifs et bilan de course** (branche `feature/challenges-and-recap`) : campagnes publiques de l'équipe, règlement versionné, registre des contributions, semaines et clubs (faits) ; partenaires sans concours réel et bilan mensuel et annuel partageable (à venir). État des lieux et décisions : `docs/challenges.md` ; plan : `docs/plans/2026-12-24-challenges-et-bilan.md`.
 - **Performance Lab** (branche `feature/performance-lab`, après le module précédent) : profil de performance évolutif, tests sportifs encadrés, comparaison des séances, mesures distinguées en mesurées, déclarées et estimées, Race Lab et espace d'analyse des entraîneurs. Aucun score inventé, aucun diagnostic ; toute proposition passe par une validation.
 
 ## Étape suivante : connexions et mobile
@@ -62,5 +63,5 @@ Cette page distingue ce qui est construit en aperçu, ce qui reste à faire avan
 
 ## Étape d'après : espace coach et communauté
 
-- Groupes d'athlètes et consignes communes dans l'espace coach, fil d'activité enrichi. Le suivi d'une personne, les clubs, les challenges et les événements existent déjà en aperçu.
+- Groupes d'athlètes et consignes communes dans l'espace coach, fil d'activité enrichi. Le suivi d'une personne, les clubs et leurs sorties, les challenges et les événements existent déjà.
 - Chaque nouvelle fonction sociale demande une EFVP et des tests de confidentialité avant ouverture.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { debutDuJour, estFuseau, jourDans, nomDuFuseau } from '@/lib/domain/fuseaux';
+import { debutDuJour, estFuseau, FUSEAUX_PROPOSES, jourDans, nomDuFuseau } from '@/lib/domain/fuseaux';
 
 const MONTREAL = 'America/Montreal';
 
@@ -35,9 +35,20 @@ describe('jour d’un instant dans un fuseau', () => {
     expect(estFuseau('x'.repeat(200))).toBe(false);
   });
 
-  it('nomme le lieu d’un fuseau', () => {
-    expect(nomDuFuseau(MONTREAL)).toBe('Montréal');
-    expect(nomDuFuseau('America/New_York')).toBe('New York');
-    expect(nomDuFuseau('America/Argentina/Buenos_Aires')).toBe('Buenos Aires');
+  it('nomme le lieu d’un fuseau, dans la langue de la page', () => {
+    expect(nomDuFuseau(MONTREAL, 'fr')).toBe('Montréal');
+    expect(nomDuFuseau('America/New_York', 'en')).toBe('New York');
+    expect(nomDuFuseau('America/Argentina/Buenos_Aires', 'fr')).toBe('Buenos Aires');
+    expect([nomDuFuseau('Europe/London', 'fr'), nomDuFuseau('Europe/London', 'en')]).toEqual(['Londres', 'London']);
+  });
+
+  it('ne propose que des fuseaux connus, chacun une fois et sous un nom différent', () => {
+    expect(FUSEAUX_PROPOSES.filter((fuseau) => !estFuseau(fuseau))).toEqual([]);
+    for (const langue of ['fr', 'en'] as const) {
+      const noms = FUSEAUX_PROPOSES.map((fuseau) => nomDuFuseau(fuseau, langue));
+      expect(new Set(noms).size).toBe(FUSEAUX_PROPOSES.length);
+      expect(noms.filter((nom) => /[_/]/.test(nom))).toEqual([]);
+    }
+    expect(FUSEAUX_PROPOSES).toContain(MONTREAL);
   });
 });

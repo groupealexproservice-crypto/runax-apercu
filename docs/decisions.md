@@ -3177,3 +3177,55 @@ Référence du module : `docs/challenges.md`. Cette partie dit comment il est co
 
 - **Choix** : chaque passage de tests reçoit son propre dossier de données temporaire (`vitest.config.ts`).
 - **Raison** : un test mal réglé avait écrit des comptes d'essai dans `.donnees`.
+
+## Clubs et communauté (24 décembre 2026)
+
+### Le lieu, l'heure et les noms restent aux membres
+
+- **Choix** : un club choisit qui le voit (tout le monde, les membres du site, ses seuls membres). Une personne qui n'en est
+  pas membre lit son nom, sa présentation, le titre et le jour de ses sorties, et le nombre de ses membres à partir de 5.
+  Le reste ne quitte pas le serveur. Il faut une adresse confirmée pour entrer.
+- **Raison** : un lieu avec une heure dit où trouver quelqu'un.
+- **Clubs déjà créés** : ils restent réservés aux membres du site, comme avant.
+
+### Une seule adresse, et les anciennes y mènent
+
+- **Choix** : `/clubs/<adresse>`, tirée du nom à la création, puis fixe. Les anciennes pages `/communaute/clubs` redirigent
+  pour toujours. La liste des clubs publics est indexable ; la page d'un club, écrite par des membres, ne l'est pas.
+
+### Personne n'agit sur un rang égal au sien
+
+- **Choix** : créateur, administration, animation, membre. Chacun agit seulement en dessous de son rang, et ne donne pas un
+  rang égal au sien. Une personne retirée ne revient pas, même par un lien, tant que le retrait n'est pas levé.
+- **Départ de la personne responsable** : le club passe au plus haut rang, puis au plus ancien. Avant, seule l'ancienneté
+  comptait : un membre silencieux pouvait hériter d'un club que d'autres faisaient vivre.
+
+### Une invitation n'inscrit personne
+
+- **Choix** : un lien à durée et à places limitées, montré une fois, dont le serveur ne garde que l'empreinte. L'ouvrir montre
+  le club ; entrer demande un geste. La connexion ou la création du compte ramène à l'invitation.
+- **Raison** : un lien se transfère. Il ne doit ni révéler les membres, ni engager la personne qui l'ouvre.
+
+### Aucune présence relevée
+
+- **Choix** : on répond oui, peut-être ou non. Personne ne coche qui est venu.
+- **Raison** : ce serait garder où une personne se trouvait, à quelle heure et avec qui, sans que le club en ait besoin.
+
+### La régularité remplace le classement
+
+- **Choix** : le club compte les semaines courues, sur les quatre dernières, et non les kilomètres. Une course par semaine
+  suffit.
+- **Raison** : un classement au kilomètre pousse à courir trop. Les challenges entre membres gardent le leur.
+
+### Prévenir sans raconter
+
+- **Choix** : une notification garde sa nature et ce dont elle parle, jamais un texte. Elle se tait si le club ou la sortie se
+  sont fermés à la personne. Tout se règle, et une sortie où l'on a répondu reste suivie même si le club est coupé.
+- **Courriel** : sur demande seulement, un par heure au plus, sans nommer le club ni la sortie. L'envoi relit les réglages au
+  dernier moment : décocher la case arrête aussi le message qui attendait.
+- **Ouvrir la page ne marque rien comme lu** : c'est un bouton.
+
+### Le nom d'un membre ne mène qu'à un profil ouvert
+
+- **Choix** : dans les clubs et dans le fil, un pseudo n'est un lien que si la personne a ouvert son profil.
+- **Raison** : il menait sinon à une page introuvable.

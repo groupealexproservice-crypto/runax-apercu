@@ -53,6 +53,11 @@ const ENTORSES: Record<string, { nom: NomDecrit; champs: Ligne }> = {
       traiteeLe: '2026-03-02T09:00:00.000Z',
     },
   },
+  club_invitations_empreinte_check: { nom: 'clubInvitations', champs: { empreinte: 'le-lien-en-clair' } },
+  club_invitations_echeance_check: { nom: 'clubInvitations', champs: { expireLe: '2026-03-08T09:00:00.000Z' } },
+  club_invitations_places_check: { nom: 'clubInvitations', champs: { utilisees: 6 } },
+  club_publications_vide_check: { nom: 'clubPublications', champs: { texte: '' } },
+  avis_sortie_check: { nom: 'avis', champs: { evenementId: null } },
 };
 
 export function suiteTablesDecrites(fabrique: FabriqueStockage): void {
@@ -158,6 +163,8 @@ export function suiteTablesDecrites(fabrique: FabriqueStockage): void {
         const retirer = async (d: Depots) => {
           if (reference.vers === 'usagers') await d.usagers.supprimer(cible);
           else if (reference.vers === 'sorties') await d.sorties.supprimer(cible);
+          else if (reference.vers === 'clubs') await d.social.supprimerClub(cible);
+          else if (reference.vers === 'evenementsSportifs') await d.social.supprimerEvenement(cible);
           else await depot(d, reference.vers).supprimer({ id: cible });
         };
         // Annulé à la fin : chaque référence est essayée sur les mêmes données.

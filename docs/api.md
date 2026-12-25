@@ -1,18 +1,20 @@
-# API de lecture des challenges collectifs
+# API de lecture : challenges collectifs et clubs publics
 
-Quatre adresses, en lecture seule, servies par le site. Elles ne disent rien de plus que les pages : ni nom, ni sortie d'une autre personne, ni brouillon, et un total seulement à partir de cinq participants (`SEUIL_PUBLIC`).
+Cinq adresses, en lecture seule, servies par le site. Elles ne disent rien de plus que les pages : ni nom, ni sortie d'une autre personne, ni brouillon, et un total seulement à partir de cinq participants (`SEUIL_PUBLIC`).
 
-| Adresse                                  | Pour qui              | Réponse                                                                                |
-| ---------------------------------------- | --------------------- | -------------------------------------------------------------------------------------- |
-| `GET /api/challenges`                    | Tout le monde         | `{ challenges: […] }`, avec `?phase=en-cours`, `a-venir` ou `terminee`                 |
-| `GET /api/challenges/[slug]`             | Tout le monde         | Le challenge, sa description, ses semaines et chaque version de son règlement          |
-| `GET /api/challenges/[slug]/progression` | Tout le monde         | Le total et chaque semaine                                                             |
-| `GET /api/challenges/[slug]/moi`         | La personne connectée | `{ participation }` : ses sorties, ses semaines, ses raisons ; `null` sans inscription |
+| Adresse                                  | Pour qui              | Réponse                                                                                              |
+| ---------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `GET /api/challenges`                    | Tout le monde         | `{ challenges: […] }`, avec `?phase=en-cours`, `a-venir` ou `terminee`                               |
+| `GET /api/challenges/[slug]`             | Tout le monde         | Le challenge, sa description, ses semaines et chaque version de son règlement                        |
+| `GET /api/challenges/[slug]/progression` | Tout le monde         | Le total et chaque semaine                                                                           |
+| `GET /api/challenges/[slug]/moi`         | La personne connectée | `{ participation }` : ses sorties, ses semaines, ses raisons ; `null` sans inscription               |
+| `GET /api/clubs/[slug]/evenements`       | Tout le monde         | `{ club, fuseau, evenements: [{ id, titre, jour, annule }] }` : les sorties à venir d'un club public |
 
 - **Textes** : par langue, `{ "fr": …, "en": … }`. L'anglais n'y est que si le site le sert (`RUNAX_LANGUES`).
 - **Unités** : mètres. Les jours sont ceux du fuseau du challenge ; les instants sont en UTC.
 - **`total`** : `null` sous cinq participants, `calculeLe` dit quand il a été recalculé.
 - **`demonstration`** : `true` pour un challenge d'exemple. Une page qui l'affiche doit le dire.
+- **Clubs** : ni lieu, ni heure, ni nom. Un club réservé aux membres du site, ou privé, répond 404, même à ses membres (`docs/clubs.md`).
 - **Erreurs** : `{ "erreur": "introuvable" }` (404), `"connexion"` (401), `"phase"` (400). Un brouillon répond 404, même à l'équipe.
 - **Cache et référencement** : `no-store` et `noindex`, comme toute l'API.
 

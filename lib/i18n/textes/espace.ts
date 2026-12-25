@@ -30,6 +30,7 @@ interface TextesEspace {
     plans: string;
     academie: string;
     clubs: string;
+    notifications: string;
     communaute: string;
     profil: string;
     coureur: string;
@@ -191,6 +192,7 @@ const fr: TextesEspace = {
     plans: 'Plans enregistrés',
     academie: 'Académie',
     clubs: 'Clubs',
+    notifications: 'Notifications',
     communaute: 'Communauté',
     profil: 'Mon profil',
     coureur: 'Profil de coureur',
@@ -387,6 +389,7 @@ const en: TextesEspace = {
     plans: 'Saved plans',
     academie: 'Academy',
     clubs: 'Clubs',
+    notifications: 'Notifications',
     communaute: 'Community',
     profil: 'My profile',
     coureur: 'Runner profile',

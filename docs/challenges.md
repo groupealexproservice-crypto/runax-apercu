@@ -4,7 +4,7 @@
 
 ## Où en est le module
 
-Étapes 1 et 2 terminées (24 décembre 2026), sur `feature/challenges-and-recap`. Rien n'est en ligne.
+Étapes 1 à 3 terminées (24 décembre 2026), sur `feature/challenges-and-recap`. Rien n'est en ligne. L'étape 3, les clubs, a sa propre page : `docs/clubs.md`.
 
 | Page                           | Pour qui             | Ce qu'elle fait                                                                                                    |
 | ------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------ |
@@ -16,7 +16,7 @@
 | `/mon-espace/connexions`       | La personne          | Le connecteur d'essai, là où il est ouvert : relier, suivre ce qui arrive, retirer l'accès                         |
 | `/administration/receptions`   | L'équipe             | Messages des services connectés, en nombres ; relancer ou abandonner ceux qui ont échoué                           |
 
-Références : `docs/connecteurs.md` (messages d'un service, connecteur d'essai) et `docs/api.md` (lecture des challenges).
+Références : `docs/clubs.md` (clubs et leurs sorties), `docs/connecteurs.md` (messages d'un service, connecteur d'essai) et `docs/api.md` (lecture des challenges et des clubs publics).
 
 ### L'essayer
 
@@ -50,7 +50,7 @@ Références : `docs/connecteurs.md` (messages d'un service, connecteur d'essai)
 | Progression réelle                                                     | Classement des sorties partagées, calculé à la lecture | Registre des contributions, compteur recalculé depuis ce registre, semaine admissible ou non et pourquoi                         |
 | Activité normalisée (début UTC, fuseau, sport, source, identifiant)    | Date civile, distance, durée, origine                  | Champs ajoutés aux sorties (migration 0021), doublons entre sources avec confirmation                                            |
 | Connecteurs et webhooks                                                | Aucun                                                  | Réception signée, file d'échec et reprise ; un seul connecteur, d'essai, éteint par défaut. Aucun fournisseur réel n'est annoncé |
-| Crews : accès, rôles, invitations, événements, présence, notifications | Clubs ouverts à tous les membres, événements sans club | Clubs publics ou privés, invitations qui expirent, animateurs, sorties de club, présence, avis choisis                           |
+| Crews : accès, rôles, invitations, événements, présence, notifications | Clubs ouverts à tous les membres, événements sans club | Clubs publics ou privés, invitations qui expirent, animateurs, sorties de club, réponses, notifications choisies                 |
 | Partenaires, lots, codes, tirage                                       | Aucun                                                  | Marques, offres, lots, tirage **simulé** et rejouable ; un tirage réel est bloqué tant que les validations manquent              |
 | Bilan mensuel et annuel partageable                                    | Performance sur 7 et 28 jours                          | Bilan en pages, comparaison seulement si elle a un sens, image verticale faite dans le navigateur                                |
 

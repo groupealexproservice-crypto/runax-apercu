@@ -10,7 +10,8 @@ import { getT } from '@/lib/i18n/messages';
 import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesSocial } from '@/lib/i18n/textes/social';
-import { challengesVisibles, clubsVisibles } from '@/lib/serveur/social';
+import { mesClubs } from '@/lib/serveur/clubs';
+import { challengesVisibles } from '@/lib/serveur/social';
 import { exigerUsager } from '@/lib/serveur/vue';
 
 /** Page traduite (lib/i18n/pages.ts), hors indexation dans chaque langue. */
@@ -27,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   const avis = avisSocial((await searchParams).avis, langue);
   const textes = textesSocial[langue];
   const t = textes.challenges;
-  const [challenges, clubs] = await Promise.all([challengesVisibles(usager.id), clubsVisibles(usager.id)]);
+  const [challenges, clubs] = await Promise.all([challengesVisibles(usager.id), mesClubs(usager.id)]);
   return (
     <>
       <PageHero
@@ -60,7 +61,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
             </ul>
           )}
           <h2>{t.creer}</h2>
-          <FormulaireChallenge clubs={clubs.map((club) => ({ id: club.id, nom: club.nom }))} />
+          <FormulaireChallenge clubs={clubs} />
         </div>
       </section>
     </>

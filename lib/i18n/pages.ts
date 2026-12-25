@@ -135,10 +135,17 @@ const PAGES_TRADUITES: Record<AutreLangue, readonly string[]> = {
     // Académie et profil de coureur : textes dans lib/i18n/textes/coureur.ts, modules dans lib/domain/academie.ts.
     '/mon-espace/academie',
     '/mon-espace/onboarding',
-    // Clubs, challenges et événements : textes dans lib/i18n/textes/social.ts, refus dans messages/*.json (« social ») ;
-    // noms, lieux et descriptions montrés tels que leur créateur les a écrits.
-    '/communaute/clubs',
-    '/communaute/clubs/[id]',
+    // Notifications : textes dans lib/i18n/textes/avis.ts.
+    '/mon-espace/notifications',
+    // Clubs : textes dans lib/i18n/textes/clubs.ts, refus dans messages/*.json (« clubs », « social »). Le catalogue est
+    // public ; la page d'un club, sa gestion et une invitation restent hors indexation. Noms, présentations, sorties et
+    // nouvelles montrés tels que leur auteur les a écrits.
+    '/clubs',
+    '/clubs/[slug]',
+    '/clubs/[slug]/gestion',
+    '/clubs/invitation/[jeton]',
+    // Challenges et événements entre membres : textes dans lib/i18n/textes/social.ts, refus dans messages/*.json
+    // (« social ») ; noms, lieux et descriptions montrés tels que leur créateur les a écrits.
     '/communaute/challenges',
     '/communaute/challenges/[id]',
     '/communaute/evenements',

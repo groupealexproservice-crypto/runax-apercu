@@ -43,7 +43,7 @@ l'abonnement, la rubrique S'entraîner, la page des outils, trois outils (chrono
 calculateur d'allure), la rubrique Apprendre, ses six cours, la page Méthodes du monde, la vidéothèque, la rubrique
 Santé et ses quatre fiches, la page de la communauté, la page d'une sortie partagée, le profil d'un membre, les clubs, les
 challenges et les événements, la sortie de Montréal, l'import d'une sortie, le générateur de plan et tout Mon espace
-(menu, tableau de bord, journal, nouvelle sortie, page d'une sortie et sa modification, performance, poste de pilotage,
+(menu, tableau de bord, notifications, journal, nouvelle sortie, page d'une sortie et sa modification, performance, poste de pilotage,
 académie, profil de coureur, profil, connexions, sécurité du compte, confidentialité et données, plans enregistrés avec
 leur calendrier et leur modification, coaching, messages, modération, espace coach ; une entrée de la liste peut avoir un
 segment variable, « /mon-espace/sorties/[id] », qui vaut pour un seul segment non vide). Leurs textes, ceux des
@@ -132,7 +132,8 @@ version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.t
   porter plusieurs depuis la migration 0007). La migration 0019 étend les signalements et les décisions aux clubs, aux
   challenges et aux événements ; la 0020 efface les bilans et les alertes de santé gardés sans accord ; la 0021 ajoute
   les challenges collectifs et les champs d'une sortie dont ils ont besoin (heure, fuseau, activité, terrain, source) ; la
-  0022 ajoute les services connectés, leurs messages et les activités écartées. Les bornes
+  0022 ajoute les services connectés, leurs messages et les activités écartées ; la 0023 donne aux clubs une adresse, un
+  accès, des invitations, des publications, des sorties à heure dite et des notifications. Les bornes
   de conformité aussi : pays, âge minimal de 13 à 16 ans, fréquence cardiaque de 25 à 250 bpm, retrait après l'accord. `scripts/db-migrer.mjs` applique chaque migration une seule fois, dans une transaction,
   sous verrou consultatif, et refuse une migration modifiée après son application. Il ne sert qu'en local et dans
   l'intégration continue : aucune base hébergée n'existe.
@@ -160,8 +161,13 @@ version ; chaque accord garde la langue du texte lu (`lib/domain/consentements.t
 - **Clubs, challenges et événements** (`lib/domain/social.ts`, `lib/serveur/social.ts`, `lib/actions/social.ts`,
   `components/social/`) : une seule règle dit qui voit quoi (`estOuvert`), et la page, la liste, l'inscription et le
   signalement la suivent tous. Un classement ne lit que des distances partagées (`distancesPartagees`), jamais un
-  journal. Un club se verrouille avant ses challenges et avant un compte, toujours dans cet ordre. Quand la personne qui
-  le tient part, il passe au membre le plus ancien ; sans autre membre, il est supprimé.
+  journal. Un club se verrouille avant ses challenges, avant ses sorties et avant un compte, toujours dans cet ordre. Quand
+  la personne responsable part, il passe au membre du plus haut rôle, puis au plus ancien ; sans autre membre, il est supprimé.
+- **Vie des clubs** (`lib/domain/clubs.ts`, `lib/domain/avis.ts`, `lib/serveur/clubs.ts`, `lib/serveur/sorties-club.ts`,
+  `lib/serveur/avis.ts`, `components/clubs/`) : la page se compose selon ce que la personne peut lire, jamais selon ce que
+  l'écran cache ; le lieu, l'heure et les noms ne quittent pas le serveur pour une personne qui n'est pas membre. Une
+  notification s'écrit dans la transaction du geste qui la motive et ne garde aucun texte. Les rappels partent de la tâche
+  planifiée. Référence : `docs/clubs.md`.
 - **Challenges collectifs** (`lib/domain/campagnes.ts`, `lib/domain/contributions.ts`, `lib/serveur/campagnes.ts`,
   `lib/serveur/contributions.ts`, `components/campagnes/`) : chaque sortie ajoutée, corrigée, masquée ou supprimée rejuge
   les sorties de sa personne et recalcule le total dans la même transaction. Les pages ne lisent que des sommes, publiées
@@ -373,6 +379,8 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 | `moderation.ts`               | Règles de la communauté, décision motivée, délai de contestation                                   |
 | `conservation.ts`             | Durées de conservation : purge, politique et registre (C3)                                         |
 | `social.ts`                   | Clubs, challenges et événements : saisie validée, nom du site réservé, classement                  |
+| `clubs.ts`                    | Accès, rangs, invitations, publications, sorties à heure dite, régularité                          |
+| `avis.ts`                     | Notifications des clubs : lesquelles, pour qui, et quand un courriel les double                    |
 | `campagnes.ts`                | Challenges collectifs : saisie, semaines, règlement versionné et ses phrases, contrôle à publier   |
 | `contributions.ts`            | Une sortie compte-t-elle, pour combien, dans quelle semaine, sinon pourquoi                        |
 | `doublons.ts`                 | Deux sources, une même sortie                                                                      |
@@ -380,7 +388,7 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
 | `activite-source.ts`          | Activité, terrain et heure de départ d'un fichier ou d'un service, dans les mots du journal        |
 | `connecteurs.ts`              | Message d'un service connecté : lecture, bornes, sortie du journal, ouverture du connecteur        |
 | `essais.ts`                   | Délais entre deux essais, pour les courriels et les messages reçus                                 |
-| `fuseaux.ts`                  | Jour d'un instant dans un fuseau, début d'un jour en UTC                                           |
+| `fuseaux.ts`                  | Jour et heure d'un instant dans un fuseau, instant d'une heure locale, début d'un jour en UTC      |
 | `recuperation.ts`             | Bilan du jour, durée moyenne du sommeil, signaux tirés des bilans                                  |
 | `pilotage.ts`                 | Alertes de suivi, lesquelles touchent la santé, synthèse de la semaine, rappels                    |
 | `messages-coach.ts`           | Texte d'un message, son auteur, messages automatiques dans chaque langue                           |
@@ -396,8 +404,9 @@ dans `tests/unit/`. Les interfaces (`components/`) n'y ajoutent que l'affichage.
   guillemets, nombres et unités), jamais dans une donnée enregistrée.
 - `lib/navigation.ts` : carte du site utilisée par l'en-tête, le pied, le plan du site, le sitemap et la recherche
   d'Alex, avec le titre anglais de chaque page.
-- `lib/seo.ts` : chemins hors indexation (espace personnel, administration, profils et sorties des membres, clubs,
-  challenges et événements), utilisés par `robots.txt` et le plan du site.
+- `lib/seo.ts` : chemins hors indexation (espace personnel, administration, profils et sorties des membres, challenges
+  entre membres, événements, invitations à un club), utilisés par `robots.txt` et le plan du site. La liste des clubs
+  publics est indexable ; la page d'un club se retire elle-même (`noindex`).
 - `messages/fr.json` et `messages/en.json` : libellés de la mise en page et textes des comptes, avec les mêmes clés, les
   mêmes variables et les mêmes balises (vérifiées par un test).
   Textes des pages traduites : `lib/i18n/textes/`. L'anglais n'est pas servi par défaut (section « Langues »).

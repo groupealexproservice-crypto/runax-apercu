@@ -116,7 +116,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const nature = [
     phraseActivite(sortie, langue),
     ...(sortie.debutLe
-      ? [remplir(t.depart, { heure: heureDans(sortie.debutLe, fuseau, langue), lieu: nomDuFuseau(fuseau) })]
+      ? [remplir(t.depart, { heure: heureDans(sortie.debutLe, fuseau, langue), lieu: nomDuFuseau(fuseau, langue) })]
       : []),
   ].join(' ');
 

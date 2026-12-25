@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { AVIS_MEMBRE_BLOQUE, validerCommentaire, validerSignalement } from '@/lib/domain/communaute';
 import { suiteSure } from '@/lib/domain/comptes';
+import { TYPES_CIBLE_DECISION } from '@/lib/domain/moderation';
 import { getT } from '@/lib/i18n/messages';
 import { adresseDansLaLangue, langueDeLaRequete } from '@/lib/i18n/serveur';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
@@ -25,7 +26,7 @@ import { erreursPar, texteDe, valeursDe, type EtatForm } from './formulaire';
  * limite atteinte ou une session fermée, la réponse rend la saisie : rien n'est à réécrire.
  */
 const UNE_HEURE = 60 * 60 * 1000;
-const TYPES_CIBLE: readonly TypeCible[] = ['sortie', 'commentaire', 'membre', 'club', 'challenge', 'evenement'];
+const TYPES_CIBLE: readonly TypeCible[] = TYPES_CIBLE_DECISION;
 
 /** Page d'une sortie partagée (chemin français, le même pour toutes les langues). */
 function urlSortie(sortieId: string): string {

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Locale } from '@/lib/i18n/locales';
 
 /**
- * Formulaires des clubs, challenges et événements : après une création, un départ ou une suppression, la personne arrive
+ * Formulaires des challenges et événements entre membres : après une création, un départ ou une suppression, la personne arrive
  * sur une page qui existe pour elle, dans sa langue, avec un avis ; un refus se lit sous son champ et rend le texte écrit.
  * Le compte, la langue, la limite et le serveur sont simulés ; ses règles sont dans tests/partages/protection-donnees.ts.
  */
@@ -42,19 +42,14 @@ vi.mock('@/lib/serveur/social', () => {
   const cree = repondre(() => 'contenu-test');
   const parti = repondre(() => etat.apresDepart);
   return {
-    creerClub: cree,
     creerChallenge: cree,
     creerEvenement: cree,
-    rejoindreClub: rien,
     rejoindreChallenge: rien,
     rejoindreEvenement: rien,
-    quitterClub: parti,
     quitterChallenge: parti,
     quitterEvenement: parti,
-    modifierClub: rien,
     modifierChallenge: rien,
     modifierEvenement: rien,
-    supprimerClubCree: rien,
     supprimerChallengeCree: rien,
     supprimerEvenementCree: rien,
   };
@@ -62,7 +57,7 @@ vi.mock('@/lib/serveur/social', () => {
 
 const actions = await import('@/lib/actions/social');
 const { ErreurMetier } = await import('@/lib/serveur/erreurs');
-type Action = typeof actions.actionClub;
+type Action = typeof actions.actionChallenge;
 
 function formulaire(champs: Record<string, string>): FormData {
   const donnees = new FormData();
@@ -81,7 +76,6 @@ async function destination(action: Action, champs: Record<string, string>): Prom
   }
 }
 
-const CLUB = { nom: 'Club de test', description: 'Description de test.' };
 const CHALLENGE = {
   titre: 'Challenge test',
   description: 'Détail.',
@@ -101,15 +95,16 @@ beforeEach(() => {
 
 describe('où mène un formulaire de la communauté', () => {
   it('une création ouvre la page créée, dans la langue de la personne', async () => {
-    expect(await destination(actions.actionCreerClub, CLUB)).toBe('/communaute/clubs/contenu-test');
+    expect(await destination(actions.actionCreerChallenge, CHALLENGE)).toBe('/communaute/challenges/contenu-test');
     etat.langue = 'en';
-    expect(await destination(actions.actionCreerClub, CLUB)).toBe('/en/communaute/clubs/contenu-test');
     expect(await destination(actions.actionCreerChallenge, CHALLENGE)).toBe('/en/communaute/challenges/contenu-test');
     expect(await destination(actions.actionCreerEvenement, EVENEMENT)).toBe('/en/communaute/evenements/contenu-test');
   });
 
   it('une suppression ramène à la liste, qui le confirme', async () => {
-    expect(await destination(actions.actionSupprimerClub, { clubId: 'c1' })).toBe('/communaute/clubs?avis=supprime');
+    expect(await destination(actions.actionSupprimerChallenge, { challengeId: 'h1' })).toBe(
+      '/communaute/challenges?avis=supprime',
+    );
     etat.langue = 'en';
     expect(await destination(actions.actionSupprimerChallenge, { challengeId: 'h1' })).toBe(
       '/en/communaute/challenges?avis=supprime',
@@ -120,32 +115,27 @@ describe('où mène un formulaire de la communauté', () => {
   });
 
   it('un départ laisse sur la page si elle reste ouverte ; sinon la liste dit ce qui s’est passé', async () => {
-    const quitter = { clubId: 'c1', geste: 'quitter' };
-    expect(await actions.actionClub({}, formulaire(quitter))).toEqual({
+    const quitter = { challengeId: 'h1', geste: 'quitter' };
+    expect(await actions.actionChallenge({}, formulaire(quitter))).toEqual({
       reussi: true,
       message: 'C’est fait, vous n’êtes plus inscrit.',
     });
     etat.apresDepart = 'fermee';
-    expect(await destination(actions.actionClub, quitter)).toBe('/communaute/clubs?avis=parti');
-    expect(await destination(actions.actionChallenge, { challengeId: 'h1', geste: 'quitter' })).toBe(
-      '/communaute/challenges?avis=parti',
-    );
+    expect(await destination(actions.actionChallenge, quitter)).toBe('/communaute/challenges?avis=parti');
     etat.langue = 'en';
     expect(await destination(actions.actionEvenement, { evenementId: 'e1', geste: 'quitter' })).toBe(
       '/en/communaute/evenements?avis=parti',
     );
-    etat.apresDepart = 'supprimee';
-    expect(await destination(actions.actionClub, quitter)).toBe('/en/communaute/clubs?avis=club-supprime');
   });
 
   it('sans compte, la connexion ramène à la page d’où vient le formulaire', async () => {
     etat.usager = null;
     expect(await destination(actions.actionCreerEvenement, EVENEMENT)).toBe(
-      '/compte/connexion?suite=/communaute/evenements',
+      '/compte/connexion?suite=%2Fcommunaute%2Fevenements',
     );
     etat.langue = 'en';
     expect(await destination(actions.actionChallenge, { challengeId: 'h1', geste: 'rejoindre' })).toBe(
-      '/en/compte/connexion?suite=/communaute/challenges',
+      '/en/compte/connexion?suite=%2Fcommunaute%2Fchallenges',
     );
   });
 });
@@ -153,10 +143,10 @@ describe('où mène un formulaire de la communauté', () => {
 describe('refus d’une création ou d’une modification', () => {
   it('le refus se lit sous son champ, et tout ce qui était écrit revient', async () => {
     etat.erreur = ErreurMetier.traduite('social.nameReserved');
-    expect(await actions.actionCreerClub({}, formulaire(CLUB))).toEqual({
+    expect(await actions.actionCreerChallenge({}, formulaire(CHALLENGE))).toEqual({
       message: 'Corrigez les champs indiqués.',
-      erreurs: { nom: 'Ce nom reprend le nom du site, qui lui est réservé. Choisissez-en un autre.' },
-      valeurs: CLUB,
+      erreurs: { titre: 'Ce nom reprend le nom du site, qui lui est réservé. Choisissez-en un autre.' },
+      valeurs: CHALLENGE,
     });
     etat.langue = 'en';
     etat.erreur = ErreurMetier.traduite('social.periodInvalid');
@@ -171,20 +161,20 @@ describe('refus d’une création ou d’une modification', () => {
 
   it('un refus qui ne tient pas à un champ garde le texte aussi, comme la limite de créations', async () => {
     etat.erreur = ErreurMetier.traduite('social.emailUnconfirmed');
-    expect(await actions.actionCreerClub({}, formulaire(CLUB))).toEqual({
+    expect(await actions.actionCreerEvenement({}, formulaire(EVENEMENT))).toEqual({
       message: 'Confirmez votre adresse courriel avant de créer un club, un challenge ou un événement.',
-      valeurs: CLUB,
+      valeurs: EVENEMENT,
     });
     etat.erreur = null;
     etat.autorise = false;
-    expect(await actions.actionCreerClub({}, formulaire(CLUB))).toEqual({
+    expect(await actions.actionCreerEvenement({}, formulaire(EVENEMENT))).toEqual({
       message: 'Vous avez créé beaucoup de contenus en peu de temps. Réessayez dans une heure.',
-      valeurs: CLUB,
+      valeurs: EVENEMENT,
     });
   });
 
   it('une erreur inattendue n’est pas cachée', async () => {
     etat.erreur = new Error('panne simulée');
-    await expect(actions.actionCreerClub({}, formulaire(CLUB))).rejects.toThrow('panne simulée');
+    await expect(actions.actionCreerEvenement({}, formulaire(EVENEMENT))).rejects.toThrow('panne simulée');
   });
 });

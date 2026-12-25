@@ -1,7 +1,7 @@
 # Conditions d'utilisation de BENEX ATHLETIC — brouillon
 
 > **Brouillon à faire relire par un juriste. Ne pas publier tel quel.**
-> Version de travail du 23 décembre 2026, écrite à partir de ce que fait le code. Les passages `[À COMPLÉTER : …]`
+> Version de travail du 24 décembre 2026, écrite à partir de ce que fait le code. Les passages `[À COMPLÉTER : …]`
 > sont à remplir par BENEX ATHLETIC ; les notes « Note pour le juriste » signalent un choix à trancher. La page publiée sur le
 > site (`/legal/conditions`) reste la version courte actuelle jusqu'à l'adoption de ce texte. Version anglaise :
 > `terms-of-use.en.md`.
@@ -27,8 +27,8 @@ concernent (sections 5, 9 et 11 à 14).
 ## 3. Votre compte
 
 - Choisissez un mot de passe d'au moins 12 caractères que vous n'utilisez pas ailleurs, et gardez-le secret.
-- Confirmez votre adresse courriel : sans confirmation, vous ne pouvez ni partager une sortie, ni commenter, ni créer un
-  club, un challenge ou un événement.
+- Confirmez votre adresse courriel : sans confirmation, vous ne pouvez ni partager une sortie, ni commenter, ni entrer dans
+  un club, ni créer un club, un challenge ou un événement.
 - Vous pouvez activer un second facteur : un code de votre application d'authentification est alors demandé à chaque
   connexion.
 - Votre pseudo est public auprès des membres connectés. Il ne doit pas reprendre le nom d'une autre personne ni
@@ -104,32 +104,37 @@ Aucun paiement n'est demandé aujourd'hui, et aucune carte n'est enregistrée.
 
 ## 7. Vos contenus
 
-- Vous gardez tous vos droits sur ce que vous publiez : sorties, titres, notes, commentaires, présentation, clubs,
-  challenges et événements.
+- Vous gardez tous vos droits sur ce que vous publiez : sorties, titres, notes, commentaires, présentation, clubs et leurs
+  nouvelles, challenges et événements.
 - En partageant une sortie, en commentant ou en créant un club, un challenge ou un événement, vous autorisez BENEX ATHLETIC à héberger ce contenu et à le montrer aux membres
-  connectés, gratuitement, pour toute la durée du partage. Cette autorisation n'est pas exclusive et ne permet aucun
+  connectés, gratuitement, pour toute la durée du partage. Un club que vous rendez public se lit aussi sans compte : son nom,
+  sa présentation, le titre et le jour de ses sorties. Cette autorisation n'est pas exclusive et ne permet aucun
   autre usage (aucune publicité, aucune revente, aucun entraînement d'intelligence artificielle).
 - Vous pouvez retirer une sortie du fil, supprimer vos commentaires ou supprimer votre compte : le contenu n'est alors
   plus montré. Les copies de sauvegarde suivent la politique de confidentialité.
 - Vous publiez seulement ce que vous avez le droit de publier, et aucun renseignement personnel d'une autre personne
   sans son accord.
-- Un club, un challenge ou un événement est créé par un membre, pas par BENEX ATHLETIC. La personne qui propose un
-  événement répond de son lieu, de son déroulement, de sa sécurité et des autorisations nécessaires. Aucun droit d'entrée
-  n'est encaissé sur le site.
+- Un club, un challenge entre membres ou un événement est créé par un membre, pas par l'équipe BENEX ATHLETIC. La personne qui
+  propose une sortie de club ou un événement répond de son lieu, de son déroulement, de sa sécurité et des autorisations
+  nécessaires. Aucun droit d'entrée n'est encaissé sur le site.
+- L'encadrement d'un club peut retirer une nouvelle ; son administration donne les rôles et peut retirer une personne du
+  club. La personne retirée en est prévenue ; elle ne peut pas revenir tant que ce retrait n'est pas levé.
 - Un challenge collectif est proposé par l'équipe BENEX ATHLETIC. Son règlement, daté et numéroté, est publié sur sa page
   et s'ajoute à ces conditions ; une nouvelle version ne vaut que pour les sorties à venir. Participer est gratuit, et
   chaque personne reste juge de son effort.
-- Quand la personne qui tient un club le quitte ou supprime son compte, le club passe au membre le plus ancien ; sans
-  autre membre, il est supprimé. Les challenges et les événements partent avec le compte de la personne qui les a créés.
+- Quand la personne responsable part ou supprime son compte, le club passe au membre du plus haut rôle, puis au plus
+  ancien ; sans autre membre, il est supprimé. Les sorties qu'une personne a proposées à un club lui restent ; ses nouvelles,
+  ses invitations et ses réponses partent avec elle. Les challenges et les événements ouverts à tous partent avec le compte
+  de la personne qui les a créés.
 
 > **Note pour le juriste** : un événement réunit des personnes en vrai, et un membre peut avoir 13 ou 14 ans. Le site ne
 > garde pas la date de naissance : il ne peut pas réserver les événements aux adultes. Préciser la responsabilité de
-> BENEX ATHLETIC pour un événement proposé par un membre, et dire si un mineur peut en proposer un ou s'y inscrire
+> BENEX ATHLETIC pour un événement ou une sortie de club proposés par un membre, et dire si un mineur peut en proposer un ou s'y inscrire
 > (`regles-mineurs.fr.md`).
 
 ## 8. Règles de la communauté
 
-Les sorties partagées, les commentaires, les profils, les clubs, les challenges et les événements respectent ces règles.
+Les sorties partagées, les commentaires, les profils, les clubs et leurs nouvelles, les challenges et les événements respectent ces règles.
 Une décision de retrait cite toujours l'une d'elles. Un nom de club, de challenge ou d'événement ne reprend pas le nom du
 site.
 
@@ -146,8 +151,8 @@ partir.
 
 ## 9. Signalement, retrait et contestation
 
-- Tout membre connecté peut signaler une sortie, un commentaire, un profil, un club, un challenge ou un événement depuis
-  la page concernée. Pour un contenu illégal, toute personne peut aussi écrire à `[À COMPLÉTER : adresse de contact]` en indiquant le contenu, la
+- Tout membre connecté peut signaler une sortie, un commentaire, un profil, un club, une nouvelle de club, un challenge ou un
+  événement depuis la page concernée. Pour un contenu illégal, toute personne peut aussi écrire à `[À COMPLÉTER : adresse de contact]` en indiquant le contenu, la
   raison et ses coordonnées.
 - Chaque signalement est examiné par une personne de l'équipe BENEX ATHLETIC : aucun outil automatisé ne détecte ni ne retire
   de contenu.

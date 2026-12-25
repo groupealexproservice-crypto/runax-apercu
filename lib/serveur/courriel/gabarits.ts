@@ -5,6 +5,7 @@
  * Règles : un lien à usage unique n'apparaît que dans le courriel qui le porte ; aucun courriel ne contient de mot de
  * passe ; chaque courriel dit ce qu'il faut faire si la personne n'est pas à l'origine de la demande. L'avis de
  * modération (C2) ne dit ni quel contenu, ni pourquoi : il renvoie à Mon espace, où la personne connectée lit tout.
+ * L'avis d'un club, envoyé seulement sur demande, fait de même et dit comment l'arrêter.
  * L'avis envoyé à l'ancienne adresse après un changement ne cite pas la nouvelle : il porte un lien qui rétablit
  * l'ancienne adresse (« Ce n'était pas moi »), puisque le lien « mot de passe oublié » partirait désormais vers la
  * nouvelle. L'avis envoyé à l'adresse remplacée par un rétablissement ne porte aucun lien : il renvoie au contact.
@@ -29,7 +30,7 @@ export interface VariablesGabarit {
   pseudo: string;
   /**
    * Lien à usage unique (vérification de l'adresse, réinitialisation du mot de passe, nouvelle adresse, rétablissement
-   * de l'ancienne adresse), ou page de Mon espace pour l'avis de modération.
+   * de l'ancienne adresse), ou page de Mon espace pour l'avis de modération et l'avis d'un club.
    */
   lien?: string;
   /** Page « mot de passe oublié », proposée dans la notification de changement. */
@@ -320,6 +321,32 @@ export function composerCourriel(
               `The ${MARQUE} team made a moderation decision about one of your posts, or answered your appeal.`,
               `To read the decision, its reasons and how to appeal it, sign in and open this page:\n${lien}`,
               'To protect your privacy, this message does not say which post it is about.',
+              SIGNATURE.en,
+            ].join('\n\n'),
+          };
+    }
+    case 'avis-club': {
+      const lien = exiger(variables.lien, 'lien');
+      return langue === 'fr'
+        ? {
+            sujet: `Une sortie de votre club ${MARQUE} change ou approche`,
+            texte: [
+              `Bonjour ${pseudo},`,
+              'Une sortie à laquelle vous avez répondu a changé, est annulée ou commence bientôt.',
+              `Pour lire l’avis, connectez-vous puis ouvrez cette page :\n${lien}`,
+              'Pour protéger votre vie privée, ce message ne dit ni quel club, ni quelle sortie.',
+              'Vous recevez ce message parce que vous l’avez demandé. Pour l’arrêter, décochez le courriel dans les réglages de cette même page.',
+              SIGNATURE.fr,
+            ].join('\n\n'),
+          }
+        : {
+            sujet: `A run in your ${MARQUE} club has changed or is coming up`,
+            texte: [
+              `Hello ${pseudo},`,
+              'A run you replied to has changed, has been cancelled or starts soon.',
+              `To read the notice, sign in and open this page:\n${lien}`,
+              'To protect your privacy, this message does not say which club or which run it is about.',
+              'You receive this message because you asked for it. To stop it, untick the email in the settings on that same page.',
               SIGNATURE.en,
             ].join('\n\n'),
           };

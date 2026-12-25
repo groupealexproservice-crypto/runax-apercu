@@ -30,7 +30,7 @@ export function ChampTexte({
   defaut,
   ...attributs
 }: ChampBase & {
-  type?: 'text' | 'email' | 'password' | 'date';
+  type?: 'text' | 'email' | 'password' | 'date' | 'time';
   defaut?: string;
   autoComplete?: string;
   inputMode?: 'text' | 'numeric' | 'decimal';

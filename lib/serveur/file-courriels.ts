@@ -21,6 +21,7 @@ import type { TexteAvis } from '@/lib/domain/avis-incident';
 import { delaiAvantEssai } from '@/lib/domain/essais';
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { cibleDuLien } from '@/lib/i18n/pages';
+import { courrielDeClubAttendu } from './avis';
 import { coordonneesResponsable } from './avis-incident';
 import { composerCourriel } from './courriel/gabarits';
 import { envoiCourriel, ErreurEnvoiCourriel, type EnvoiCourriel } from './courriel';
@@ -77,8 +78,11 @@ interface Reservation {
   avis: TexteAvis | null;
 }
 
-/** Avis de modération : la page de Mon espace qui donne la décision, ses motifs et la façon de la contester. */
-const PAGE_MODERATION = '/mon-espace/moderation';
+/** Avis sans détail : la page de Mon espace qui dit tout à la personne connectée. */
+const PAGE_DU_MODELE: Partial<Record<ModeleCourriel, string>> = {
+  moderation: '/mon-espace/moderation',
+  'avis-club': '/mon-espace/notifications',
+};
 
 const PAGES_JETON: Record<TypeJeton, string> = {
   reinitialisation: '/compte/reinitialiser',
@@ -159,6 +163,7 @@ async function traiterUnMessage(options: OptionsFile): Promise<Issue | null> {
     }
     const sansObjet =
       (courriel.modele === 'verification' && usager?.courrielVerifieLe !== null) ||
+      (courriel.modele === 'avis-club' && !(await courrielDeClubAttendu(d, courriel.usagerId))) ||
       (courriel.modele === 'avis-incident' && avis === null);
     const destinataire = usager ? destinataireDe(courriel, usager) : null;
     if (!usager || sansObjet || destinataire === null || Date.parse(courriel.perimeLe) <= maintenant.getTime()) {
@@ -203,9 +208,10 @@ async function traiterUnMessage(options: OptionsFile): Promise<Issue | null> {
     : defaultLocale;
   const adresseDe = (page: string) => `${adresseSite}${cibleDuLien(langueDesLiens, page).href}`;
   const typeJeton = typeJetonDe(courriel.modele);
+  const page = PAGE_DU_MODELE[courriel.modele];
   const lien =
-    courriel.modele === 'moderation'
-      ? adresseDe(PAGE_MODERATION)
+    page !== undefined
+      ? adresseDe(page)
       : jeton !== null && typeJeton !== null
         ? `${adresseDe(PAGES_JETON[typeJeton])}#jeton=${jeton}`
         : undefined;

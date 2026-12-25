@@ -13,6 +13,7 @@ const ROUTES_DEDIEES = new Set([
   '/outils/import',
   '/abonnement',
   '/communaute',
+  '/clubs',
   '/challenges',
   '/plan-du-site',
   '/espaces',

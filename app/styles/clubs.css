@@ -1,0 +1,265 @@
+/*
+ * Clubs. Une sortie se cherche d'abord par son jour : son repère, en grand, tient lieu de dossard. Celui de la prochaine
+ * prend la couleur de la piste ; les suivants attendent sur un fond neutre.
+ */
+
+/* Catalogue */
+.liste-clubs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.liste-clubs > li {
+  display: grid;
+}
+.carte-club h3 {
+  overflow-wrap: anywhere;
+}
+.creer-club .form {
+  max-width: 720px;
+}
+
+/* Page d'un club : ce qui vient à gauche, le groupe à droite ; l'un sous l'autre sur un petit écran */
+.club {
+  display: grid;
+  gap: var(--sp-7) var(--sp-8);
+}
+@media (min-width: 980px) {
+  .club {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.club h2 {
+  font-size: var(--display-sm);
+}
+.club > .pile + .pile h2 {
+  font-size: var(--fs-xl);
+}
+.club > .pile + .pile > section + section {
+  margin-top: var(--sp-6);
+}
+
+/* Repère d'un jour */
+.repere-jour {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  width: 84px;
+  min-height: 96px;
+  padding: var(--sp-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--graphite-1);
+  color: var(--chalk);
+  font-size: var(--fs-sm);
+  line-height: 1.1;
+}
+.repere-jour strong {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+.sorties-club > li:first-child:not(.sortie-club--annulee) .repere-jour {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Sorties */
+.sorties-club {
+  display: grid;
+  gap: var(--sp-5);
+  padding: 0;
+  list-style: none;
+}
+.sortie-club {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-4);
+  align-items: start;
+}
+.sortie-club__texte {
+  display: grid;
+  gap: var(--sp-2);
+  overflow-wrap: anywhere;
+}
+.sortie-club__texte h3 {
+  font-size: var(--fs-xl);
+}
+.sortie-club__texte h3 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+.sortie-club__club {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.sortie-club__etat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-4);
+}
+.sortie-club--annulee h3 {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+/* Réponse à une sortie : trois choix côte à côte, celui en cours reste enfoncé */
+.reponses {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+  max-width: 480px;
+}
+.reponses__choix {
+  min-height: 56px;
+  padding: var(--sp-2);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--chalk);
+  font-weight: 600;
+}
+.reponses__choix:hover {
+  border-color: var(--chalk);
+}
+.reponses__choix[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--sur-accent);
+}
+.noms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-4);
+  margin-top: var(--sp-2);
+  padding: 0;
+  list-style: none;
+}
+.noms a,
+.liste-club a,
+.regularite a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+/* Le groupe : un nom, puis ce qu'on en dit */
+.liste-club,
+.regularite {
+  padding: 0;
+  list-style: none;
+}
+.liste-club > li,
+.regularite > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-4);
+  padding: var(--sp-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+/* Le nom garde la même taille, qu'il mène à un profil ou non. */
+.liste-club > li > :first-child,
+.regularite > li > :first-child {
+  overflow-wrap: anywhere;
+}
+.liste-club > li > :not(:first-child),
+.regularite > li > :not(:first-child) {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+/* Quatre semaines, quatre couloirs : ceux où la personne a couru sont pleins. */
+.regularite__semaines {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: auto;
+}
+.regularite__semaines i {
+  width: 18px;
+  height: 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+}
+.regularite__semaines .est-courue {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* Gestion : une ligne par personne ou par invitation, ses gestes à droite */
+.liste-gestion {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+.liste-gestion > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.liste-gestion p + p {
+  margin-top: var(--sp-2);
+}
+.liste-gestion__role {
+  margin-left: var(--sp-3);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.liste-gestion .signalement {
+  margin-top: 0;
+}
+.liste-gestion .signalement[open] {
+  flex-basis: 100%;
+}
+.liste-gestion .signalement .form + .form {
+  margin-top: var(--sp-5);
+}
+.champs-cote-a-cote {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+/* Une réponse de liste ne prend de place que quand elle dit quelque chose. */
+.reponse-de-liste:empty {
+  display: none;
+}
+
+/* Notifications */
+.liste-avis {
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.liste-avis > li {
+  display: grid;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid transparent;
+  overflow-wrap: anywhere;
+}
+.liste-avis > .est-nouveau {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+.liste-avis__quand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}

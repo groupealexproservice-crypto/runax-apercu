@@ -33,7 +33,7 @@ import { indicateurs, type SportSortie } from '@/lib/domain/sorties';
 import { MARQUE } from '@/lib/ecosysteme/marque';
 import { noterEvenement } from './audit';
 import { masquerSortie } from './contributions';
-import { ErreurConflit, maintenantDe, pseudosDe, stockageDe, type Depots, type OptionsStockage } from './depots';
+import { ErreurConflit, maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import { ErreurMetier } from './erreurs';
 import type { LangueCourriel, SignalementStocke, SortieStockee, TypeCible, UsagerStocke } from './modele';
 import { pseudoNeutreLibre } from './moderation';
@@ -42,13 +42,15 @@ import {
   contenuSocial,
   contenuSocialVisible,
   definirSocialMasque,
+  estTypeSocial,
+  nomsVus,
   type ContenuSocial,
+  type NomVu,
   type TypeSocial,
 } from './social';
 
-export interface Auteur {
+export interface Auteur extends NomVu {
   id: string;
-  pseudo: string;
 }
 
 export interface CarteSortie {
@@ -150,7 +152,18 @@ function visibiliteDe(s: SortieStockee, signalees: Set<string>): SortieVisibilit
   return { auteurId: s.auteurId, partage: s.partage, masquee: s.masquee, signalee: signalees.has(s.id) };
 }
 
-function carteDe(s: SortieStockee, vue: Vue, blocages: Blocage[], pseudoDe: (id: string) => string): CarteSortie {
+/** Auteurs cités sur une page, par identifiant ; un compte absent garde une mention à sa place. */
+async function auteursDe(
+  d: Depots,
+  vue: Vue,
+  ids: Iterable<string>,
+  blocages: Blocage[],
+): Promise<(id: string) => Auteur> {
+  const noms = await nomsVus(d, vue, ids, blocages);
+  return (id) => ({ id, ...(noms.get(id) ?? { pseudo: COMPTE_SUPPRIME, profilOuvert: false }) });
+}
+
+function carteDe(s: SortieStockee, vue: Vue, blocages: Blocage[], auteurDe: (id: string) => Auteur): CarteSortie {
   const ind = indicateurs(s.distanceM, s.dureeS);
   return {
     id: s.id,
@@ -161,7 +174,7 @@ function carteDe(s: SortieStockee, vue: Vue, blocages: Blocage[], pseudoDe: (id:
     distanceM: s.distanceM,
     dureeS: s.dureeS,
     allure: ind.allure,
-    auteur: { id: s.auteurId, pseudo: pseudoDe(s.auteurId) },
+    auteur: auteurDe(s.auteurId),
     nbBravos: s.bravos.length,
     nbCommentaires: s.commentaires.filter((c) => commentaireVisible(c, vue, blocages)).length,
     aBravo: vue.usagerId !== null && s.bravos.includes(vue.usagerId),
@@ -180,12 +193,9 @@ export async function filCommunautaire(vue: Vue, page: number, options?: Options
     const signalees = await d.signalements.sortiesSignalees(candidates.map((s) => s.id));
     const visibles = plusRecentes(candidates.filter((s) => estDansLeFil(visibiliteDe(s, signalees), vue, blocages)));
     const decoupe = paginer(visibles, page);
-    const pseudoDe = await pseudosDe(
-      d,
-      decoupe.elements.map((s) => s.auteurId),
-      COMPTE_SUPPRIME,
-    );
-    return { ...decoupe, elements: decoupe.elements.map((s) => carteDe(s, vue, blocages, pseudoDe)) };
+    const auteurIds = decoupe.elements.map((s) => s.auteurId);
+    const auteurDe = await auteursDe(d, vue, auteurIds, blocages);
+    return { ...decoupe, elements: decoupe.elements.map((s) => carteDe(s, vue, blocages, auteurDe)) };
   });
 }
 
@@ -200,20 +210,20 @@ export async function sortieCommunautaire(
     const blocages = await blocagesVus(d, vue);
     const visibilite = visibiliteDe(s, await d.signalements.sortiesSignalees([s.id]));
     if (!sortieVisible(visibilite, vue, blocages)) return null;
-    const pseudoDe = await pseudosDe(d, [s.auteurId, ...s.commentaires.map((c) => c.auteurId)], COMPTE_SUPPRIME);
+    const auteurDe = await auteursDe(d, vue, [s.auteurId, ...s.commentaires.map((c) => c.auteurId)], blocages);
     const commentaires: CommentaireAffiche[] = s.commentaires
       .filter((c) => commentaireVisible(c, vue, blocages))
       .map((c) => ({
         id: c.id,
         texte: c.texte,
         creeLe: c.creeLe,
-        auteur: { id: c.auteurId, pseudo: pseudoDe(c.auteurId) },
+        auteur: auteurDe(c.auteurId),
         masque: c.masque,
         estMoi: vue.usagerId === c.auteurId,
         peutSupprimer: peutSupprimerCommentaire(vue, c),
       }));
     return {
-      ...carteDe(s, vue, blocages, pseudoDe),
+      ...carteDe(s, vue, blocages, auteurDe),
       notes: s.notes,
       deniveleM: s.deniveleM,
       masquee: s.masquee,
@@ -277,15 +287,10 @@ export async function supprimerCommentaire(
   });
 }
 
-/** Vrai pour un club, un challenge ou un événement : ces cibles n'ont pas de sortie. */
-export function estSocial(type: TypeCible): type is TypeSocial {
-  return type === 'club' || type === 'challenge' || type === 'evenement';
-}
-
 /** Auteur du contenu signalé, après vérification que la personne peut le voir. */
 async function auteurDeLaCible(d: Depots, vue: Vue, cible: CibleDemandee, blocages: Blocage[]): Promise<string> {
   const introuvable = ErreurMetier.traduite('community.report.notFound');
-  if (estSocial(cible.type)) {
+  if (estTypeSocial(cible.type)) {
     const contenu = vue.usagerId === null ? null : await contenuSocialVisible(d, vue.usagerId, cible.type, cible.id);
     if (!contenu) throw introuvable;
     return contenu.createurId;
@@ -327,7 +332,7 @@ export async function signaler(
       signaleParId: idUsager,
       cibleType: cible.type,
       cibleId: cible.id,
-      sortieId: estSocial(cible.type) || cible.type === 'membre' ? null : cible.sortieId,
+      sortieId: estTypeSocial(cible.type) || cible.type === 'membre' ? null : cible.sortieId,
       motif: motifValide,
       precision: detail,
       creeLe,
@@ -348,14 +353,14 @@ export async function profilPublic(vue: Vue, pseudo: string, options?: OptionsSt
     const sortiesAuteur = await d.sorties.deAuteur(u.id);
     const signalees = await d.signalements.sortiesSignalees(sortiesAuteur.map((s) => s.id));
     const sorties = plusRecentes(sortiesAuteur.filter((s) => estDansLeFil(visibiliteDe(s, signalees), vue, blocages)));
-    const pseudoDe = (id: string) => (id === u.id ? u.pseudo : COMPTE_SUPPRIME);
+    const auteur: Auteur = { id: u.id, pseudo: u.pseudo, profilOuvert: true };
     return {
       id: u.id,
       pseudo: u.pseudo,
       biographie: u.biographie,
       creeLe: u.creeLe,
       estMoi: vue.usagerId === u.id,
-      sorties: sorties.map((s) => carteDe(s, vue, blocages, pseudoDe)),
+      sorties: sorties.map((s) => carteDe(s, vue, blocages, () => auteur)),
     };
   });
 }
@@ -369,7 +374,12 @@ interface ContexteEquipe {
   sociaux: Map<string, ContenuSocial>;
 }
 
-const LIBELLES_SOCIAL: Record<TypeSocial, string> = { club: 'Club', challenge: 'Challenge', evenement: 'Événement' };
+const LIBELLES_SOCIAL: Record<TypeSocial, string> = {
+  club: 'Club',
+  challenge: 'Challenge',
+  evenement: 'Événement',
+  publication: 'Nouvelle publiée dans',
+};
 
 /** Auteur d'un contenu signalé, vu par l'équipe : son pseudo et la langue de ses courriels. */
 function auteurEquipe(contexte: ContexteEquipe, id: string): Pick<CibleEquipe, 'auteur' | 'langueAuteur'> {
@@ -388,7 +398,7 @@ function cibleEquipe(contexte: ContexteEquipe, vue: Vue, g: SignalementStocke): 
     masquee: false,
   };
   if (g.cibleSupprimee) return indisponible;
-  if (estSocial(g.cibleType)) {
+  if (estTypeSocial(g.cibleType)) {
     const contenu = contexte.sociaux.get(`${g.cibleType}:${g.cibleId}`);
     if (!contenu) return indisponible;
     return {
@@ -455,7 +465,7 @@ export async function signalementsPourEquipe(vue: Vue, options?: OptionsStockage
     const sorties = new Map((await d.sorties.parIds(sortieIds)).map((s) => [s.id, s]));
     const sociaux = new Map<string, ContenuSocial>();
     for (const g of signalements) {
-      if (!estSocial(g.cibleType) || sociaux.has(`${g.cibleType}:${g.cibleId}`)) continue;
+      if (!estTypeSocial(g.cibleType) || sociaux.has(`${g.cibleType}:${g.cibleId}`)) continue;
       const contenu = await contenuSocial(d, g.cibleType, g.cibleId);
       if (contenu) sociaux.set(`${g.cibleType}:${g.cibleId}`, contenu);
     }
@@ -539,7 +549,7 @@ export async function traiterSignalement(
       await noterEvenement(d, { ...trace, action: 'profil.moderer', acteurRole: 'administrateur' }, maintenant);
       return;
     }
-    if (estSocial(g.cibleType)) {
+    if (estTypeSocial(g.cibleType)) {
       await deciderSurSocial(d, g, g.cibleType, raisons?.ok ? raisons.valeur : null, maintenant);
       await noterEvenement(
         d,

@@ -2,6 +2,7 @@
  * Lignes des tables décrites (./depots/decrites.ts) : une interface par table, et la liste de toutes les tables. Une
  * table ajoutée ici sans description ne compile pas.
  */
+import type { ReglagesAvis, TypeAvis } from '@/lib/domain/avis';
 import type { StatutCampagne } from '@/lib/domain/campagnes';
 import type { FournisseurConnecteur, GesteSource, RaisonReception, StatutReception } from '@/lib/domain/connecteurs';
 import type { RaisonExclusion, StatutContribution } from '@/lib/domain/contributions';
@@ -156,6 +157,56 @@ export interface SortieEcarteeStockee {
   ecarteeLe: string;
 }
 
+/** Lien d'invitation à un club. Seule son empreinte est gardée : le lien se lit une fois, à sa création. */
+export interface InvitationClubStockee {
+  id: string;
+  clubId: string;
+  /** Membre de l'encadrement ; l'invitation part avec son rôle, son départ ou son compte. */
+  creeParId: string;
+  empreinte: string;
+  creeLe: string;
+  expireLe: string;
+  /** Nombre de personnes qui peuvent entrer par ce lien. */
+  places: number;
+  utilisees: number;
+}
+
+/** Personne retirée d'un club par son administration : elle n'y revient pas tant que la ligne existe. */
+export interface ExclusionClubStockee {
+  clubId: string;
+  usagerId: string;
+  excluLe: string;
+}
+
+/** Message publié dans un club, lu par ses membres. */
+export interface PublicationClubStockee {
+  id: string;
+  clubId: string;
+  auteurId: string;
+  texte: string;
+  creeLe: string;
+  /** Masquée par l'équipe du site, après un signalement. */
+  masque: boolean;
+}
+
+/** Avis de Mon espace, sans texte : sa nature, et ce dont il parle. */
+export interface AvisStocke {
+  id: string;
+  usagerId: string;
+  type: TypeAvis;
+  clubId: string;
+  evenementId: string | null;
+  cle: string;
+  creeLe: string;
+  luLe: string | null;
+}
+
+/** Réglages des avis d'une personne ; sans ligne, les réglages par défaut (lib/domain/avis.ts). */
+export interface PreferencesAvisStockees extends ReglagesAvis {
+  usagerId: string;
+  modifieLe: string;
+}
+
 /** Toutes les tables décrites, dans l'ordre d'import : une table ne désigne que des tables d'avant elle. */
 export interface LignesDecrites {
   campagnes: CampagneStockee;
@@ -168,6 +219,11 @@ export interface LignesDecrites {
   connexions: ConnexionStockee;
   receptions: ReceptionStockee;
   sortiesEcartees: SortieEcarteeStockee;
+  clubInvitations: InvitationClubStockee;
+  clubExclusions: ExclusionClubStockee;
+  clubPublications: PublicationClubStockee;
+  avis: AvisStocke;
+  preferencesAvis: PreferencesAvisStockees;
 }
 
 export type NomDecrit = keyof LignesDecrites;

@@ -100,7 +100,9 @@ import { phrasesDeLaSignature, positionnementDe, signatureDe } from '@/lib/ecosy
 import { typographier, typographierPour } from '@/lib/i18n/typographie';
 import { textesAbonnement } from '@/lib/i18n/textes/abonnement';
 import { textesAccueil } from '@/lib/i18n/textes/accueil';
+import { textesAvis } from '@/lib/i18n/textes/avis';
 import { textesCampagnes } from '@/lib/i18n/textes/campagnes';
+import { textesClubs } from '@/lib/i18n/textes/clubs';
 import { textesCoaching } from '@/lib/i18n/textes/coaching';
 import { textesCommunaute } from '@/lib/i18n/textes/communaute';
 import { textesConfidentialite } from '@/lib/i18n/textes/confidentialite';
@@ -706,6 +708,7 @@ describe('plan du site, abonnement et titres anglais de la carte du site', () =>
         '/videos': textesVideos[langue].metaTitre,
         '/communaute': textesCommunaute[langue].metaTitre,
         '/challenges': textesCampagnes[langue].catalogue.metaTitre,
+        '/clubs': textesClubs[langue].catalogue.metaTitre,
       };
       return textes[href] ?? titreDeEspace(href, langue) ?? trouverContenu(href, langue)?.titre;
     };
@@ -1673,6 +1676,7 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       '/mon-espace/messages',
       '/mon-espace/messages/[correspondant]',
       '/mon-espace/moderation',
+      '/mon-espace/notifications',
       '/mon-espace/onboarding',
       '/mon-espace/performance',
       '/mon-espace/pilotage',
@@ -1700,13 +1704,14 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       expect(balisesDe(texte), cle).toEqual(balisesDe(francais.get(cle) ?? ''));
       expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
     }
-    // Mots communs aux deux langues : « Performance », « Plan », « Coach », « Clubs », « Distance », « Cadence »,
-    // « Note(s) », et l'initiale du samedi (« samedi », “Saturday”).
+    // Mots communs aux deux langues : « Performance », « Plan », « Coach », « Clubs », « Notifications », « Distance »,
+    // « Cadence », « Note(s) », et l'initiale du samedi (« samedi », “Saturday”).
     expect([...anglais].filter(([cle, texte]) => francais.get(cle) === texte).map(([cle]) => cle)).toEqual([
       'menu.performance',
       'menu.plan',
       'menu.coach',
       'menu.clubs',
+      'menu.notifications',
       'tableau.semaine.jours.5',
       'tableau.bilan.note',
       'sortie.distance',
@@ -1823,7 +1828,8 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       { href: '/en/mon-espace/pilotage', hrefLang: null, courant: null, texte: 'Training dashboard' },
       { href: '/en/mon-espace/plans', hrefLang: null, courant: null, texte: 'Saved plans' },
       { href: '/en/mon-espace/academie', hrefLang: null, courant: null, texte: 'Academy' },
-      { href: '/en/communaute/clubs', hrefLang: null, courant: null, texte: 'Clubs' },
+      { href: '/en/clubs', hrefLang: null, courant: null, texte: 'Clubs' },
+      { href: '/en/mon-espace/notifications', hrefLang: null, courant: null, texte: 'Notifications' },
       { href: '/en/communaute', hrefLang: null, courant: null, texte: 'Community' },
       { href: '/en/mon-espace/profil', hrefLang: null, courant: null, texte: 'My profile' },
       { href: '/en/mon-espace/onboarding', hrefLang: null, courant: null, texte: 'Runner profile' },
@@ -1886,7 +1892,8 @@ describe('Mon espace en anglais (menu, tableau de bord, journal, page d’une so
       ['/mon-espace/pilotage', null, 'Poste de pilotage'],
       ['/mon-espace/plans', null, 'Plans enregistrés'],
       ['/mon-espace/academie', null, 'Académie'],
-      ['/communaute/clubs', null, 'Clubs'],
+      ['/clubs', null, 'Clubs'],
+      ['/mon-espace/notifications', null, 'Notifications'],
       ['/communaute', null, 'Communauté'],
       ['/mon-espace/profil', 'page', 'Mon profil'],
       ['/mon-espace/onboarding', null, 'Profil de coureur'],
@@ -2671,15 +2678,14 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
         [
           'champs.date',
           'champs.club',
-          'clubs.metaTitre',
-          'clubs.titre',
-          'clubs.kicker',
           'challenges.kicker',
           'challenges.participants.un',
           'challenges.participants.plusieurs',
           'evenements.ligne',
         ],
       ],
+      [textesClubs, ['acces.public', 'roles.admin']],
+      [textesAvis, ['metaTitre']],
     ] as const) {
       const francais = feuilles(textes.fr);
       const anglais = feuilles(textes.en);
@@ -2687,6 +2693,7 @@ describe('Mon espace en anglais, quatrième partie (« Mes plans » et « Mon co
       for (const [cle, texte] of anglais) {
         expect(texte.trim(), cle).not.toBe('');
         expect(variables(texte), cle).toEqual(variables(francais.get(cle) ?? ''));
+        expect(balisesDe(texte), cle).toEqual(balisesDe(francais.get(cle) ?? ''));
         expect(texte, cle).not.toMatch(RESTE_FRANCAIS);
       }
       expect([...anglais].filter(([cle, texte]) => francais.get(cle) === texte).map(([cle]) => cle)).toEqual(communs);
@@ -2892,10 +2899,11 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
         'Sortie supprimée depuis la décision',
         'Commentaire supprimé depuis la décision',
         'Commentaire sur « {titre} »',
-        // Clubs, challenges et événements (migration 0019) : ajoutés après la traduction.
+        // Clubs, challenges et événements (migration 0019), nouvelles des clubs (0023) : ajoutés après la traduction.
         'Club « {titre} »',
         'Challenge « {titre} »',
         'Événement « {titre} »',
+        'Nouvelle publiée dans « {titre} »',
         'Contenu supprimé depuis la décision',
       ]),
     );
@@ -2906,6 +2914,7 @@ describe('Mon espace en anglais, cinquième partie (« Modération » et espace 
       'Un club',
       'Un challenge',
       'Un événement',
+      'Une nouvelle publiée dans un club',
     ]);
     // Les recours annoncés sont les mêmes en anglais (règlement européen sur les services numériques, art. 17) ; le délai
     // appliqué est vérifié dans tests/unit/moderation.test.ts.

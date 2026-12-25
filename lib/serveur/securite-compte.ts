@@ -61,6 +61,8 @@ export const PEREMPTION_MS: Record<ModeleCourriel, number> = {
   // Avis d'incident de confidentialité : un message qui n'a pas pu partir en un mois doit être repris autrement
   // (docs/procedures/incidents-confidentialite.md) plutôt qu'envoyé en retard sans que l'équipe le sache.
   'avis-incident': 30 * JOUR,
+  // Changement ou rappel d'une sortie de club : passé un jour, il ne sert plus.
+  'avis-club': JOUR,
 };
 
 /** Messages permis par compte et par heure ; au-delà, la demande est ignorée sans le dire. */
@@ -70,6 +72,8 @@ export const LIMITE_PAR_HEURE: Partial<Record<ModeleCourriel, number>> = {
   // Un seul avis de modération par heure : son texte ne détaille rien et renvoie à Mon espace, qui montre tout.
   moderation: 1,
   'changement-adresse': 3,
+  // Même règle : le message ne dit rien de précis, et la page des avis montre tout.
+  'avis-club': 1,
 };
 
 export const MESSAGE_LIEN_INVALIDE = getT('fr')('account.errors.invalidLink');

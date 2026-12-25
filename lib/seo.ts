@@ -34,10 +34,11 @@ export const CHEMINS_HORS_INDEX = [
   '/api',
   '/communaute/sorties',
   '/communaute/membres',
-  // Clubs, challenges et événements : pages réservées aux membres (#141).
-  '/communaute/clubs',
+  // Challenges et événements entre membres : pages réservées aux comptes (#141).
   '/communaute/challenges',
   '/communaute/evenements',
+  // Lien d'invitation : une clé. La page d'un club, elle, se met elle-même hors indexation (app/clubs/[slug]/page.tsx).
+  '/clubs/invitation',
 ] as const;
 
 export function estHorsIndex(chemin: string): boolean {

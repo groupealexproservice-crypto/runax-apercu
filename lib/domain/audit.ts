@@ -43,6 +43,7 @@ export type TypeCibleAudit =
   | 'club'
   | 'challenge'
   | 'evenement'
+  | 'publication'
   | 'fil'
   | 'campagne'
   | 'reception';
@@ -98,6 +99,7 @@ const LIBELLES_CIBLE: Record<TypeCibleAudit, string> = {
   club: 'un club',
   challenge: 'un challenge',
   evenement: 'un événement',
+  publication: 'une publication dans un club',
   fil: 'un fil athlète et coach',
   campagne: 'un challenge collectif',
   reception: 'un message d’un connecteur',

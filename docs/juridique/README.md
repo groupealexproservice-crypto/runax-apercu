@@ -1,7 +1,7 @@
 # Brouillons juridiques
 
 **Brouillons à faire relire par un juriste avant toute publication.** Ils sont écrits en français et en anglais, à
-partir de ce que fait le code au 23 décembre 2026 : ils ne promettent rien que la plateforme ne fasse pas, et ils
+partir de ce que fait le code au 24 décembre 2026 : ils ne promettent rien que la plateforme ne fasse pas, et ils
 signalent ce qui manque.
 
 | Document                     | Français                          | Anglais                      | Sur le site aujourd'hui                  |

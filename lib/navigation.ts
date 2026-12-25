@@ -229,6 +229,13 @@ export const sitePages: SitePage[] = [
     keywords: 'challenge collectif défi groupe kilomètres semaine total',
   },
   {
+    href: '/clubs',
+    title: 'Clubs de course',
+    titleEn: 'Running clubs',
+    section: 'communaute',
+    keywords: 'club crew groupe courir ensemble sortie rejoindre',
+  },
+  {
     href: '/communaute/sortie-montreal',
     title: 'Sortie gratuite à Montréal',
     titleEn: 'Free group run in Montréal',

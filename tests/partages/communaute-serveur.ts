@@ -18,7 +18,7 @@ import {
   sortieCommunautaire,
   type CibleDemandee,
 } from '@/lib/serveur/communaute';
-import { bloquer, debloquer, supprimerCompte } from '@/lib/serveur/comptes';
+import { bloquer, debloquer, modifierProfil, supprimerCompte } from '@/lib/serveur/comptes';
 import type { Stockage } from '@/lib/serveur/depots';
 import { ErreurMetier } from '@/lib/serveur/erreurs';
 import { creerSortie, definirPartage } from '@/lib/serveur/journal';
@@ -188,6 +188,25 @@ export function suiteCommunauteServeur(fabrique: FabriqueStockage): void {
       expect(await sortieCommunautaire(TEMOIN, duMembre, options())).not.toBeNull();
       await debloquer('membre', 'autrice', options());
       expect(await vues()).toEqual([true, true, true, true, true, true]);
+    });
+  });
+
+  describe('nom de l’auteur', () => {
+    it('ne mène à son profil que si la personne l’a ouvert : fermé, le lien n’irait nulle part', async () => {
+      const sortie = await sortieDe('temoin');
+      await commentaireDe(MEMBRE, sortie);
+      const auteurs = async (vue: Vue) => {
+        const carte = (await filCommunautaire(vue, 1, options())).elements[0];
+        const page = await sortieCommunautaire(vue, sortie, options());
+        return [carte?.auteur.profilOuvert, page?.auteur.profilOuvert, page?.commentaires[0]?.auteur.profilOuvert];
+      };
+      expect(await auteurs(AUTRICE)).toEqual([false, false, true]);
+      expect(await profilPublic(AUTRICE, 'test-temoin', options())).toBeNull();
+      // Le sien s'ouvre toujours : c'est sa page.
+      expect(await auteurs(TEMOIN)).toEqual([true, true, true]);
+      await modifierProfil('temoin', { pseudo: 'test-temoin', biographie: '', profilPublic: true }, options());
+      expect(await auteurs(AUTRICE)).toEqual([true, true, true]);
+      expect(await profilPublic(AUTRICE, 'test-temoin', options())).not.toBeNull();
     });
   });
 

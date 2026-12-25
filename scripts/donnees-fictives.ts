@@ -18,6 +18,8 @@
  *   préparée pour tous les comptes. Leur texte dit qu'il est fictif.
  * - Challenges collectifs (migration 0021) : un challenge publié, dont la première semaine est close, et un brouillon.
  *   Registre, compteur et liste figée sortent du calcul de l'application : ils se tiennent entre eux.
+ * - Clubs (migration 0023) : un club privé avec un animateur, une sortie et ses trois réponses, une invitation entamée,
+ *   une personne retirée, une publication masquée, des avis lus et non lus.
  */
 import { createHash } from 'node:crypto';
 import type { ActionAudit, EvenementAudit, RoleActeur, TypeCibleAudit } from '@/lib/domain/audit';
@@ -27,6 +29,7 @@ import { MOTIFS_SIGNALEMENT } from '@/lib/domain/communaute';
 import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { evaluerSorties, statutsDesSemaines } from '@/lib/domain/contributions';
 import { REGLES_COMMUNAUTE } from '@/lib/domain/moderation';
+import { cleAvis, type TypeAvis } from '@/lib/domain/avis';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { genererPlan, type Discipline, type Jour, type Niveau } from '@/lib/domain/plan';
 import { titreDuPlan } from '@/lib/domain/plans-enregistres';
@@ -112,6 +115,70 @@ function aleatoire(graine: number): () => number {
 
 /** Challenge publié du 2 février au 1er mars 2026, première semaine close, et brouillon encore incomplet. */
 /** Connexion active, connexion retirée, un message de chaque état et deux activités écartées. */
+/** Ce qui se passe dans le club fictif : invitation, retrait, publications, avis et réglages. */
+function vieDeClubFictive(
+  clubId: string,
+  sortieId: string,
+  [createur, animateur, membre, retire]: readonly [string, string, string, string],
+): Pick<
+  Required<CollectionsDecrites>,
+  'clubInvitations' | 'clubExclusions' | 'clubPublications' | 'avis' | 'preferencesAvis'
+> {
+  const [debut, milieu, fin] = ['2026-01-08T09:00:00.000Z', '2026-01-10T09:00:00.000Z', '2026-01-15T09:00:00.000Z'];
+  const avis = (id: string, usagerId: string, type: TypeAvis, luLe: string | null) => {
+    const cible = { clubId, evenementId: type.startsWith('sortie-') ? sortieId : null };
+    return { id, usagerId, type, ...cible, cle: cleAvis(type, cible), creeLe: milieu, luLe };
+  };
+  const publication = { clubId, creeLe: milieu, masque: false };
+  return {
+    clubInvitations: [
+      {
+        id: 'invitation-fictive-1',
+        clubId,
+        creeParId: animateur,
+        empreinte: createHash('sha256').update('invitation-fictive-1').digest('hex'),
+        creeLe: debut,
+        expireLe: fin,
+        places: 5,
+        utilisees: 1,
+      },
+    ],
+    clubExclusions: [{ clubId, usagerId: retire, excluLe: milieu }],
+    clubPublications: [
+      {
+        ...publication,
+        id: 'publication-fictive-1',
+        auteurId: animateur,
+        texte: 'Publication fictive.\nSur deux lignes.',
+      },
+      {
+        ...publication,
+        id: 'publication-fictive-2',
+        auteurId: membre,
+        texte: 'Publication fictive masquée.',
+        masque: true,
+      },
+    ],
+    avis: [
+      avis('avis-fictif-1', membre, 'sortie-nouvelle', fin),
+      avis('avis-fictif-2', membre, 'sortie-modifiee', null),
+      avis('avis-fictif-3', createur, 'publication', null),
+      avis('avis-fictif-4', retire, 'club-retrait', null),
+    ],
+    preferencesAvis: [
+      {
+        usagerId: membre,
+        nouvellesSorties: true,
+        changements: true,
+        rappels: false,
+        publications: false,
+        courriel: true,
+        modifieLe: milieu,
+      },
+    ],
+  };
+}
+
 function connecteursFictifs(
   actif: string,
   parti: string,
@@ -198,7 +265,7 @@ function campagnesFictives(
   equipeId: string,
   inscrits: readonly string[],
   parti: string,
-): Omit<Required<CollectionsDecrites>, 'connexions' | 'receptions' | 'sortiesEcartees'> {
+): Pick<Required<CollectionsDecrites>, Extract<keyof CollectionsDecrites, `campagne${string}`>> {
   const calculeLe = '2026-03-02T09:00:00.000Z';
   const publiee: CampagneStockee = {
     id: 'campagne-fictive-1',
@@ -1099,9 +1166,17 @@ export function genererDonneesFictives(graine = 1): Donnees {
         createurId: u(0),
         creeLe: instant(2 * JOUR),
         masque: false,
+        slug: 'club-fictif',
+        acces: 'prive',
+        publication: 'membres',
+        fuseau: 'Europe/Paris',
       },
     ],
-    clubMembres: [{ clubId: 'club-fictif-1', usagerId: u(0), role: 'admin', rejointLe: instant(2 * JOUR) }],
+    clubMembres: [
+      { clubId: 'club-fictif-1', usagerId: u(0), role: 'admin', rejointLe: instant(2 * JOUR), avis: true },
+      { clubId: 'club-fictif-1', usagerId: u(3), role: 'animateur', rejointLe: instant(3 * JOUR), avis: true },
+      { clubId: 'club-fictif-1', usagerId: u(4), role: 'membre', rejointLe: instant(3 * JOUR), avis: false },
+    ],
     challenges: [
       {
         id: 'challenge-fictif-1',
@@ -1126,9 +1201,35 @@ export function genererDonneesFictives(graine = 1): Donnees {
         createurId: u(1),
         creeLe: instant(3 * JOUR),
         masque: false,
+        clubId: null,
+        heure: null,
+        fuseau: 'America/Montreal',
+        annuleLe: null,
+        rappeleLe: null,
+      },
+      {
+        id: 'sortie-club-fictive-1',
+        titre: 'Sortie de club fictive',
+        lieu: 'Lieu fictif',
+        debutLe: '2026-01-18',
+        description: '',
+        createurId: u(3),
+        creeLe: instant(4 * JOUR),
+        masque: false,
+        clubId: 'club-fictif-1',
+        heure: '08:30',
+        fuseau: 'Europe/Paris',
+        annuleLe: instant(9 * JOUR),
+        rappeleLe: null,
       },
     ],
-    evenementParticipants: [{ evenementId: 'evenement-fictif-1', usagerId: u(1), rejointLe: instant(3 * JOUR) }],
+    evenementParticipants: [
+      { evenementId: 'evenement-fictif-1', usagerId: u(1), rejointLe: instant(3 * JOUR), reponse: 'oui' },
+      { evenementId: 'sortie-club-fictive-1', usagerId: u(3), rejointLe: instant(4 * JOUR), reponse: 'oui' },
+      { evenementId: 'sortie-club-fictive-1', usagerId: u(0), rejointLe: instant(5 * JOUR), reponse: 'peut-etre' },
+      { evenementId: 'sortie-club-fictive-1', usagerId: u(4), rejointLe: instant(5 * JOUR), reponse: 'non' },
+    ],
+    ...vieDeClubFictive('club-fictif-1', 'sortie-club-fictive-1', [u(0), u(3), u(4), u(6)]),
     ...campagnesFictives(sorties, u(0), [u(3), u(4), u(6), u(7), u(10)], u(9)),
     ...connecteursFictifs(u(3), u(4)),
   };

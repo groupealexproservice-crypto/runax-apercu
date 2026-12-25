@@ -47,8 +47,8 @@ Le calcul lui-même est venu avec l'étape 1 : sans lui, le total d'une page n'a
 
 ## Étape 3 : clubs et communauté
 
-- [ ] Migration `0023` : adresse lisible, accès public ou privé, animateurs, invitations qui expirent, publications, événements de club (heure, fuseau, présence), notifications et leurs réglages.
-- [ ] Pages `/clubs/[slug]` (présentation publique), invitation reprise après connexion, avis choisis, signalement des publications.
+- [x] Migration `0023` : adresse lisible, accès public ou privé, animateurs, invitations qui expirent, publications, événements de club (heure, fuseau, présence), notifications et leurs réglages.
+- [x] Pages `/clubs/[slug]` (présentation publique), invitation reprise après connexion, avis choisis, signalement des publications.
 
 ## Étape 4 : partenaires
 

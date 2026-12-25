@@ -3,6 +3,7 @@
  * Ces objets ne sortent jamais tels quels vers une page : le mot de passe et les jetons restent sur le serveur.
  */
 
+import { createHash } from 'node:crypto';
 import type { CibleAvis, ContenuAvis, StatutAvis } from '@/lib/domain/avis-incident';
 import type { StatutAffectation, StatutProgramme } from '@/lib/domain/coaching';
 import type { EvenementAudit } from '@/lib/domain/audit';
@@ -11,6 +12,14 @@ import type { TypeConsentement } from '@/lib/domain/consentements';
 import type { EtatDecision, RegleCommunaute, StatutContestation, TypeCibleDecision } from '@/lib/domain/moderation';
 import type { Locale } from '@/lib/i18n/locales';
 import { AGE_COMPTES_ANTERIEURS } from '@/lib/domain/age';
+import {
+  ACCES_PAR_DEFAUT,
+  FUSEAU_CLUB_PAR_DEFAUT,
+  type AccesClub,
+  type PublicationClub,
+  type ReponseSortie,
+  type RoleClub,
+} from '@/lib/domain/clubs';
 import { CODES_ALERTE_SANTE, type CodeAlerte, type StatutAlerte } from '@/lib/domain/pilotage';
 import type { OrigineSortie, SportSortie, TerrainSortie } from '@/lib/domain/sorties';
 import type { CollectionsDecrites } from './modele-decrit';
@@ -130,6 +139,7 @@ export const MODELES_COURRIEL = [
   'adresse-modifiee',
   'adresse-retablie',
   'avis-incident',
+  'avis-club',
 ] as const;
 export type ModeleCourriel = (typeof MODELES_COURRIEL)[number];
 export const STATUTS_COURRIEL = ['en-attente', 'en-cours', 'envoye', 'echec', 'annule'] as const;
@@ -263,8 +273,11 @@ export interface BlocageStocke {
   creeLe: string;
 }
 
-/** Ce qu'on peut signaler : une sortie, un commentaire, un profil, un club, un challenge ou un événement (0019). */
-export type TypeCible = 'sortie' | 'commentaire' | 'membre' | 'club' | 'challenge' | 'evenement';
+/**
+ * Ce qu'on peut signaler : une sortie, un commentaire, un profil, un club, un challenge ou un événement (0019), une
+ * publication de club (0023).
+ */
+export type TypeCible = 'sortie' | 'commentaire' | 'membre' | 'club' | 'challenge' | 'evenement' | 'publication';
 
 export interface SignalementStocke {
   id: string;
@@ -509,13 +522,21 @@ export interface ClubStocke {
   createurId: string;
   creeLe: string;
   masque: boolean;
+  /** Adresse lisible : /clubs/[slug]. Elle ne change plus après la création. */
+  slug: string;
+  acces: AccesClub;
+  publication: PublicationClub;
+  /** Fuseau de ses prochaines sorties ; chaque sortie garde le sien. */
+  fuseau: string;
 }
 
 export interface MembreClubStocke {
   clubId: string;
   usagerId: string;
-  role: 'admin' | 'membre';
+  role: RoleClub;
   rejointLe: string;
+  /** Faux : la personne a coupé les avis de ce club. */
+  avis: boolean;
 }
 
 export interface ChallengeStocke {
@@ -536,21 +557,32 @@ export interface ParticipantChallengeStocke {
   rejointLe: string;
 }
 
+/** Événement ouvert à tous les membres du site, ou sortie de club (clubId), réservée aux membres du club. */
 export interface EvenementSportifStocke {
   id: string;
   titre: string;
   lieu: string;
+  /** Jour civil, dans son fuseau. */
   debutLe: string;
   description: string;
   createurId: string;
   creeLe: string;
   masque: boolean;
+  clubId: string | null;
+  /** « HH:MM » dans son fuseau ; toujours présente pour une sortie de club. */
+  heure: string | null;
+  fuseau: string;
+  annuleLe: string | null;
+  /** Instant où les rappels de la veille sont partis ; null tant qu'ils restent à faire. */
+  rappeleLe: string | null;
 }
 
 export interface ParticipantEvenementStocke {
   evenementId: string;
   usagerId: string;
   rejointLe: string;
+  /** Présence annoncée. Un événement ouvert à tous n'a que des « oui » : s'inscrire, ou partir. */
+  reponse: ReponseSortie;
 }
 
 /**
@@ -581,7 +613,7 @@ function entrees(brut: Enregistrement, cle: string): Enregistrement[] {
 }
 
 /**
- * Fait à un fichier JSON ce que les migrations 0019 et 0020 font à la base. L'application (completerDonnees) et l'outil
+ * Fait à un fichier JSON ce que les migrations 0019, 0020 et 0023 font à la base. L'application (completerDonnees) et l'outil
  * de migration (lireFichierDonnees) l'appellent sur ce qu'ils viennent de lire ; sans effet sur un fichier à jour.
  */
 export function reprendreAncienFichier(brut: Enregistrement): void {
@@ -589,6 +621,41 @@ export function reprendreAncienFichier(brut: Enregistrement): void {
   marquerMessagesAutomatiques(brut);
   retirerDonneesSansAccord(brut);
   retirerInscriptionsHorsClub(brut);
+  completerClubs(brut);
+}
+
+/** Adresse neutre d'un club créé avant la migration 0023, la même que celle qu'elle calcule. */
+function adresseClubAncien(id: string): string {
+  return `club-${createHash('sha256').update(id, 'utf8').digest('hex').slice(0, 10)}`;
+}
+
+/**
+ * Champs que la migration 0023 ajoute aux clubs et aux événements, avec ses valeurs : adresse neutre, club visible des
+ * seuls membres du site comme avant, événement ouvert et sans heure, inscription qui vaut « oui ».
+ */
+function completerClubs(brut: Enregistrement): void {
+  const completer = (cle: string, valeurs: (entree: Enregistrement) => Enregistrement) => {
+    for (const entree of entrees(brut, cle)) {
+      for (const [champ, valeur] of Object.entries(valeurs(entree))) {
+        if (!(champ in entree)) entree[champ] = valeur;
+      }
+    }
+  };
+  completer('clubs', ({ id }) => ({
+    slug: adresseClubAncien(String(id)),
+    acces: ACCES_PAR_DEFAUT,
+    publication: 'equipe',
+    fuseau: FUSEAU_CLUB_PAR_DEFAUT,
+  }));
+  completer('clubMembres', () => ({ avis: true }));
+  completer('evenementsSportifs', () => ({
+    clubId: null,
+    heure: null,
+    fuseau: FUSEAU_CLUB_PAR_DEFAUT,
+    annuleLe: null,
+    rappeleLe: null,
+  }));
+  completer('evenementParticipants', () => ({ reponse: 'oui' }));
 }
 
 /**
@@ -823,5 +890,10 @@ export function donneesVides(): Donnees {
     connexions: [],
     receptions: [],
     sortiesEcartees: [],
+    clubInvitations: [],
+    clubExclusions: [],
+    clubPublications: [],
+    avis: [],
+    preferencesAvis: [],
   };
 }

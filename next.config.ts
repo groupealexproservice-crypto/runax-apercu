@@ -23,6 +23,13 @@ const nextConfig: NextConfig = {
     '/challenges/[slug]/partage.png': ['./app/fonts/*.woff'],
   },
   reactStrictMode: true,
+  // Les clubs avaient leur page sous « Communauté », avec leur identifiant ; app/clubs/[slug] y reconnaît l'ancien lien.
+  async redirects() {
+    return ['', '/en'].flatMap((langue) => [
+      { source: `${langue}/communaute/clubs`, destination: `${langue}/clubs`, permanent: true },
+      { source: `${langue}/communaute/clubs/:id`, destination: `${langue}/clubs/:id`, permanent: true },
+    ]);
+  },
   images: {
     formats: ['image/avif', 'image/webp'],
     deviceSizes: [360, 480, 640, 828, 1080, 1280, 1600, 1920],
@@ -32,6 +39,8 @@ const nextConfig: NextConfig = {
       { key: 'Cache-Control', value: 'private, no-store' },
       { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
     ];
+    // Un lien d'invitation est une clé : l'adresse n'est transmise à aucun autre site.
+    const invitation = [...prive, { key: 'Referrer-Policy', value: 'no-referrer' }];
     const api = [
       { key: 'Cache-Control', value: 'no-store' },
       { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
@@ -45,6 +54,8 @@ const nextConfig: NextConfig = {
       { source: '/en/mon-espace/:path*', headers: prive },
       { source: '/en/administration/:path*', headers: prive },
       { source: '/en/compte/:path*', headers: prive },
+      { source: '/clubs/invitation/:path*', headers: invitation },
+      { source: '/en/clubs/invitation/:path*', headers: invitation },
     ];
   },
 };

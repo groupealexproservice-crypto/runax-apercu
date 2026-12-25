@@ -474,6 +474,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
         saisiLe: b.saisiLe,
       })),
       communaute: await socialExporte(d, usagerId),
+      vieDesClubs: await vieDesClubsExportee(d, usagerId),
       challengesCollectifs: await campagnesPourExport(d, usagerId),
       connexions: await connexionsPourExport(d, usagerId),
       pilotage: {
@@ -550,10 +551,15 @@ async function socialExporte(d: Depots, usagerId: string): Promise<Record<string
       titre: evenement.titre,
       lieu: evenement.lieu,
       debutLe: evenement.debutLe,
+      heure: evenement.heure,
+      fuseau: evenement.fuseau,
+      club: evenement.clubId === null ? null : (nomClub.get(evenement.clubId) ?? null),
+      annuleLe: evenement.annuleLe,
       createur: evenement.createurId === usagerId,
       ...(evenement.createurId === usagerId ? { description: evenement.description, creeLe: evenement.creeLe } : {}),
       masque: evenement.masque,
       inscritLe: participation?.rejointLe ?? null,
+      reponse: participation?.reponse ?? null,
     });
   }
   return {
@@ -564,12 +570,53 @@ async function socialExporte(d: Depots, usagerId: string): Promise<Record<string
         nom: club?.nom ?? null,
         role: a.role,
         rejointLe: a.rejointLe,
+        avis: a.avis,
         createur,
         ...(createur && club ? { description: club.description, creeLe: club.creeLe, masque: club.masque } : {}),
       };
     }),
     challenges,
     evenements,
+  };
+}
+
+/** Ce que la personne écrit, choisit et reçoit dans les clubs. Un avis ne garde aucun texte. */
+async function vieDesClubsExportee(d: Depots, usagerId: string): Promise<Record<string, unknown>> {
+  const noms = new Map((await d.social.clubs()).map((club) => [club.id, club.nom]));
+  const duClub = (clubId: string) => noms.get(clubId) ?? null;
+  const reglages = await d.preferencesAvis.trouver({ usagerId });
+  return {
+    publications: (await d.clubPublications.liste({ auteurId: usagerId })).map((p) => ({
+      club: duClub(p.clubId),
+      texte: p.texte,
+      creeLe: p.creeLe,
+      masque: p.masque,
+    })),
+    invitations: (await d.clubInvitations.liste({ creeParId: usagerId })).map((i) => ({
+      club: duClub(i.clubId),
+      creeLe: i.creeLe,
+      expireLe: i.expireLe,
+      places: i.places,
+      utilisees: i.utilisees,
+    })),
+    retraits: (await d.clubExclusions.liste({ usagerId })).map((x) => ({
+      club: duClub(x.clubId),
+      excluLe: x.excluLe,
+    })),
+    avis: (await d.avis.liste({ usagerId })).map((x) => ({
+      type: x.type,
+      club: duClub(x.clubId),
+      creeLe: x.creeLe,
+      luLe: x.luLe,
+    })),
+    reglages: reglages && {
+      nouvellesSorties: reglages.nouvellesSorties,
+      changements: reglages.changements,
+      rappels: reglages.rappels,
+      publications: reglages.publications,
+      courriel: reglages.courriel,
+      modifieLe: reglages.modifieLe,
+    },
   };
 }
 
@@ -629,7 +676,7 @@ export async function couperAbonnementStripe(usagerId: string, options?: Options
  * (lib/serveur/sauvegarde/suppressions.ts).
  */
 export async function retirerCompte(d: Depots, usagerId: string, maintenant: Date): Promise<void> {
-  // Avant le verrou du compte : ses clubs passent au membre le plus ancien, ou partent avec lui (migration 0019).
+  // Avant le verrou du compte : ses clubs passent à un autre responsable, ou partent avec lui (social.ts, partirDuClub).
   const clubs = await quitterClubsAvantSuppression(d, usagerId);
   const challengesCollectifs = await verrouillerChallengesDe(d, usagerId);
   await d.usagers.verrouiller(usagerId);
@@ -646,7 +693,8 @@ export async function retirerCompte(d: Depots, usagerId: string, maintenant: Dat
     commentaires: commentairesRetires,
     clubs: clubs.clubs,
     challenges: [...clubs.challenges, ...sociaux.challenges],
-    evenements: sociaux.evenements,
+    evenements: [...clubs.evenements, ...sociaux.evenements],
+    publications: clubs.publications,
   });
   await d.sorties.supprimerDeAuteur(usagerId);
   await d.sorties.retirerReactionsDe(usagerId);

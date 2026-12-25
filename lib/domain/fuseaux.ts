@@ -61,12 +61,78 @@ export function debutDuJour(jour: string, fuseau: string): string {
   return new Date(apres).toISOString();
 }
 
-const LIEUX: Readonly<Record<string, string>> = { 'America/Montreal': 'Montréal', 'America/Toronto': 'Toronto' };
+const JOUR_MS = 24 * 60 * 60 * 1000;
+const horloges = new Map<string, Intl.DateTimeFormat>();
 
-/** Lieu qui donne son nom au fuseau : « Montréal », « New York ». */
-export function nomDuFuseau(fuseau: string): string {
-  return LIEUX[fuseau] ?? (fuseau.split('/').at(-1) ?? fuseau).replaceAll('_', ' ');
+/** Écart, en millisecondes, entre l'heure lue dans ce fuseau et l'heure UTC, à cet instant. */
+function decalage(instantMs: number, fuseau: string): number {
+  let horloge = horloges.get(fuseau);
+  if (horloge === undefined) {
+    horloge = new Intl.DateTimeFormat('en-CA', {
+      timeZone: fuseau,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+    horloges.set(fuseau, horloge);
+  }
+  const lu = Object.fromEntries(horloge.formatToParts(new Date(instantMs)).map(({ type, value }) => [type, value]));
+  return Date.parse(`${lu.year}-${lu.month}-${lu.day}T${lu.hour}:${lu.minute}:${lu.second}.000Z`) - instantMs;
 }
+
+/**
+ * Instant (ISO 8601, UTC) d'une heure lue à l'horloge de ce fuseau : « 2027-01-10 », « 09:00 ». Une heure que le passage à
+ * l'heure d'été fait sauter donne la suivante (2 h 30 devient 3 h 30) ; une heure qui revient deux fois, la première.
+ */
+export function instantDe(jour: string, heure: string, fuseau: string): string {
+  const ecrit = Date.parse(`${jour}T${heure}:00.000Z`);
+  const laVeille = ecrit - decalage(ecrit - JOUR_MS, fuseau);
+  const leLendemain = ecrit - decalage(ecrit + JOUR_MS, fuseau);
+  const justes = [laVeille, leLendemain].filter((instant) => instant + decalage(instant, fuseau) === ecrit);
+  return new Date(justes.length > 0 ? Math.min(...justes) : laVeille).toISOString();
+}
+
+/** Lieux dont le nom ne se lit pas dans l'identifiant du fuseau, ou change avec la langue. */
+const LIEUX: Readonly<Record<string, Readonly<Record<Locale, string>>>> = {
+  'America/Montreal': { fr: 'Montréal', en: 'Montréal' },
+  'America/St_Johns': { fr: 'Saint-Jean (Terre-Neuve)', en: 'St. John’s' },
+  'Europe/Brussels': { fr: 'Bruxelles', en: 'Brussels' },
+  'Europe/London': { fr: 'Londres', en: 'London' },
+  'Africa/Algiers': { fr: 'Alger', en: 'Algiers' },
+};
+
+/** Lieu qui donne son nom au fuseau : « Montréal », « New York », « Londres » ou « London ». */
+export function nomDuFuseau(fuseau: string, langue: Locale): string {
+  return LIEUX[fuseau]?.[langue] ?? (fuseau.split('/').at(-1) ?? fuseau).replaceAll('_', ' ');
+}
+
+/** Fuseaux proposés dans un formulaire, d'ouest en est : le Canada, les États-Unis, l'Europe et l'Afrique francophones. */
+export const FUSEAUX_PROPOSES: readonly string[] = [
+  'America/Vancouver',
+  'America/Los_Angeles',
+  'America/Edmonton',
+  'America/Winnipeg',
+  'America/Chicago',
+  'America/Montreal',
+  'America/Toronto',
+  'America/New_York',
+  'America/Halifax',
+  'America/St_Johns',
+  'Africa/Dakar',
+  'Africa/Abidjan',
+  'Africa/Casablanca',
+  'Africa/Algiers',
+  'Africa/Tunis',
+  'Europe/London',
+  'Europe/Paris',
+  'Europe/Brussels',
+  'Europe/Luxembourg',
+  'Europe/Zurich',
+];
 
 /** Fuseau de l'appareil qui affiche la page ; Montréal si le navigateur ne le donne pas. */
 export function fuseauDeLAppareil(): string {

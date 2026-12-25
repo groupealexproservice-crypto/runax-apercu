@@ -102,6 +102,7 @@ export interface CiblesSupprimees {
   clubs?: readonly string[];
   challenges?: readonly string[];
   evenements?: readonly string[];
+  publications?: readonly string[];
 }
 
 export interface DepotUsagers {
@@ -529,13 +530,16 @@ export interface DepotBilans {
 export interface DepotSocial {
   clubs(): Promise<import('../modele').ClubStocke[]>;
   club(id: string, options?: OptionsLecture): Promise<import('../modele').ClubStocke | null>;
+  clubParSlug(slug: string): Promise<import('../modele').ClubStocke | null>;
+  /** Nombre de membres de chaque club. */
+  effectifs(): Promise<Map<string, number>>;
   insererClub(club: import('../modele').ClubStocke): Promise<void>;
   masquerClub(id: string, masque: boolean): Promise<void>;
   membres(clubId: string): Promise<import('../modele').MembreClubStocke[]>;
   membre(clubId: string, usagerId: string): Promise<import('../modele').MembreClubStocke | null>;
   ajouterMembre(membre: import('../modele').MembreClubStocke): Promise<void>;
   retirerMembre(clubId: string, usagerId: string): Promise<void>;
-  /** Retire cette personne des challenges réservés à ce club. */
+  /** Retire cette personne des challenges réservés à ce club, et ses réponses aux sorties du club. */
   retirerParticipationsDuClub(clubId: string, usagerId: string): Promise<void>;
   /** Adhésions de cette personne, dans l'ordre d'ajout. */
   clubsDuMembre(usagerId: string): Promise<import('../modele').MembreClubStocke[]>;
@@ -543,8 +547,17 @@ export interface DepotSocial {
   confierClub(clubId: string, usagerId: string): Promise<void>;
   /** Retire le club, ses membres, ses challenges et leurs participants. */
   supprimerClub(clubId: string): Promise<void>;
-  /** Nom et description, changés par le créateur. */
-  modifierClub(clubId: string, nom: string, description: string): Promise<void>;
+  /** Réglages du club ; son adresse ne change pas. */
+  modifierClub(
+    clubId: string,
+    champs: Pick<import('../modele').ClubStocke, 'nom' | 'description' | 'acces' | 'publication' | 'fuseau'>,
+  ): Promise<void>;
+  /** Rôle, ou avis du club, d'un de ses membres. */
+  modifierMembre(
+    clubId: string,
+    usagerId: string,
+    champs: Partial<Pick<import('../modele').MembreClubStocke, 'role' | 'avis'>>,
+  ): Promise<void>;
   modifierChallenge(
     challengeId: string,
     champs: { titre: string; description: string; debut: string; fin: string },
@@ -553,7 +566,7 @@ export interface DepotSocial {
   supprimerChallenge(challengeId: string): Promise<void>;
   modifierEvenement(
     evenementId: string,
-    champs: { titre: string; lieu: string; debutLe: string; description: string },
+    champs: Partial<Omit<import('../modele').EvenementSportifStocke, 'id' | 'clubId' | 'creeLe' | 'masque'>>,
   ): Promise<void>;
   /** Retire l'événement et ses inscriptions. */
   supprimerEvenement(evenementId: string): Promise<void>;
@@ -568,12 +581,24 @@ export interface DepotSocial {
   retirerParticipantChallenge(challengeId: string, usagerId: string): Promise<void>;
   evenements(): Promise<import('../modele').EvenementSportifStocke[]>;
   evenement(id: string, options?: OptionsLecture): Promise<import('../modele').EvenementSportifStocke | null>;
+  /** Sorties d'un club, dans l'ordre d'ajout. */
+  evenementsDuClub(clubId: string): Promise<import('../modele').EvenementSportifStocke[]>;
+  /** Sorties de club de ces jours civils dont les rappels restent à faire : ni annulées, ni masquées. */
+  sortiesARappeler(du: string, au: string): Promise<import('../modele').EvenementSportifStocke[]>;
   insererEvenement(evenement: import('../modele').EvenementSportifStocke): Promise<void>;
   masquerEvenement(id: string, masque: boolean): Promise<void>;
   participantsEvenement(evenementId: string): Promise<import('../modele').ParticipantEvenementStocke[]>;
   /** Inscriptions de cette personne, dans l'ordre d'ajout. */
   participationsEvenementsDe(usagerId: string): Promise<import('../modele').ParticipantEvenementStocke[]>;
   ajouterParticipantEvenement(participant: import('../modele').ParticipantEvenementStocke): Promise<void>;
+  /** Change la réponse d'une personne déjà inscrite ; faux si elle ne l'est pas. */
+  modifierReponse(
+    evenementId: string,
+    usagerId: string,
+    reponse: import('../modele').ParticipantEvenementStocke['reponse'],
+  ): Promise<boolean>;
+  /** Retire les réponses aux sorties de club d'avant ce jour (durée de conservation). Renvoie leur nombre. */
+  purgerReponsesAvant(jour: string): Promise<number>;
   retirerParticipantEvenement(evenementId: string, usagerId: string): Promise<void>;
   supprimerDe(usagerId: string): Promise<void>;
 }

@@ -1,7 +1,7 @@
 # Rules for minors — draft
 
 > **Draft for review by a lawyer. Do not publish as is.**
-> Working version of December 23, 2026, written from what the code does. Passages marked `[TO BE COMPLETED: …]` or
+> Working version of December 24, 2026, written from what the code does. Passages marked `[TO BE COMPLETED: …]` or
 > `[TO BE DECIDED: …]` are for BENEX ATHLETIC to settle; "Note for the lawyer" flags a point to check. French version:
 > `regles-mineurs.fr.md`, which prevails.
 
@@ -89,13 +89,17 @@ BENEX ATHLETIC does not keep the date of birth: it therefore does not know which
 the most protective for everyone:
 
 - profile and activities private by default; sharing requires an express action and a confirmed address;
-- nothing is visible without signing in, and community pages are not offered to search engines;
+- no activity, no profile and no comment is visible without signing in, and pages where members show themselves are not
+  offered to search engines;
+- of a public club, a person without an account reads the name, the description, the title and day of the upcoming runs, and
+  the number of members from 5: never a username, a place or a time;
 - no position is shared, live or afterwards: live tracking and watch files are read in the browser, and only a drawing
   of the route, with no latitude or longitude and without the first and last 200 metres, may be kept;
-- no messaging between community members: visible exchanges are limited to comments on shared activities. A coaching
+- no private messaging between community members: exchanges are limited to comments on shared activities and to a club's
+  posts, which all its members read and can report. A coaching
   thread exists only between an athlete and their assigned coach; the authorized team can read it. The thread takes
   neither photos nor videos;
-- any member can be blocked; every activity, comment, profile, club, challenge and event can be reported; moderation is
+- any member can be blocked; every activity, comment, profile, club, club post, challenge and event can be reported; moderation is
   done by people;
 - a group challenge never shows who takes part, ranks no one and asks no one for a distance: the page only gives a sum, from
   5 participants;
@@ -117,9 +121,10 @@ minors?]` Without this information, a rule reserved for minors cannot be applied
 - **Paid offers**: before payments open, decide whether a minor may subscribe or buy an offer, and on what terms.
 - **Group runs** (for example the free run in Montreal, still "to be confirmed"): `[TO BE DECIDED: minimum age,
 presence or agreement of a parent, waiver.]`
-- **Events and clubs created by members**: `[TO BE DECIDED: may a minor propose an event, or sign up for one? With a
-parent's agreement?]` Today, any member with a confirmed address can propose an event, and any member can sign up: adults and
-  minors who do not know each other may therefore meet in the same place.
+- **Events and clubs created by members**: `[TO BE DECIDED: may a minor propose an event or a club run, sign up for one, or
+join a club? With a parent's agreement?]` Today, any member with a confirmed address can propose an event, create a club or
+  join an open club, and read its meeting places; any member can sign up for an event. Adults and minors who do not know each
+  other may therefore meet in the same place.
 - **Accounts created before December 13, 2026**: they declared they were 14 by ticking a box, without a country. No
   real account exists: to be decided only if accounts are migrated.
 

@@ -59,13 +59,15 @@ export function validerDescriptionSociale(brut: string): Resultat<string> {
 }
 
 /**
- * Avis montré au-dessus d'une liste quand la page d'où vient la personne n'existe plus pour elle. L'adresse n'en porte
- * que le code (« ?avis=parti »).
+ * Avis montré en haut de la page où la personne arrive, quand celle d'où elle vient n'existe plus pour elle. L'adresse
+ * n'en porte que le code (« ?avis=parti »).
  */
 const AVIS_SOCIAL = {
   supprime: 'social.deleted',
   parti: 'social.left',
   'club-supprime': 'social.clubLeftDeleted',
+  bienvenue: 'clubs.joined',
+  'club-quitte': 'clubs.left',
 } as const satisfies Record<string, MessageKey>;
 export type CodeAvisSocial = keyof typeof AVIS_SOCIAL;
 

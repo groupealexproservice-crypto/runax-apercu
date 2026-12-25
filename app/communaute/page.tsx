@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { NomDeMembre } from '@/components/communaute/NomDeMembre';
 import { CarteSortie } from '@/components/espace/CarteSortie';
 import { Lien } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
@@ -67,7 +68,7 @@ export default async function Page({
               <Lien className="btn btn--ghost" href="/mon-espace/sorties">
                 {t.membre.journal}
               </Lien>
-              <Lien className="btn btn--ghost" href="/communaute/clubs">
+              <Lien className="btn btn--ghost" href="/clubs">
                 {t.membre.clubs}
               </Lien>
               <Lien className="btn btn--ghost" href="/challenges">
@@ -113,11 +114,8 @@ export default async function Page({
                       langue={langue}
                       pied={
                         <span>
-                          {t.carte.par}{' '}
-                          <Lien href={`/communaute/membres/${encodeURIComponent(c.auteur.pseudo)}`}>
-                            {c.auteur.pseudo}
-                          </Lien>{' '}
-                          · {accorder(t.carte.bravos, c.nbBravos, langue)} ·{' '}
+                          {t.carte.par} <NomDeMembre pseudo={c.auteur.pseudo} profilOuvert={c.auteur.profilOuvert} /> ·{' '}
+                          {accorder(t.carte.bravos, c.nbBravos, langue)} ·{' '}
                           {accorder(t.carte.commentaires, c.nbCommentaires, langue)}
                         </span>
                       }

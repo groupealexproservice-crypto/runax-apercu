@@ -332,7 +332,7 @@ export async function lireFichierDonnees(dossier: string): Promise<unknown> {
       ? liste.filter((e): e is Record<string, unknown> => e !== null && typeof e === 'object' && !Array.isArray(e))
       : [];
   };
-  // Fichier d'avant les migrations 0019 et 0020 : ce qu'elles font à la base, comme l'application le fait au fichier.
+  // Fichier d'avant les migrations 0019, 0020 et 0023 : ce qu'elles font à la base, comme l'application le fait au fichier.
   if (brut !== null && typeof brut === 'object' && !Array.isArray(brut)) {
     reprendreAncienFichier(brut as Record<string, unknown>);
   }

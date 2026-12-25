@@ -1,5 +1,5 @@
 /**
- * Textes des clubs, challenges et événements (#141), par langue. Même type dans les deux langues ;
+ * Textes des challenges et événements entre membres (#141), par langue ; ceux des clubs sont dans ./clubs.ts. Même type dans les deux langues ;
  * tests/unit/langues.test.ts vérifie la même forme et les mêmes marques. Noms, titres, lieux et descriptions sont
  * montrés tels que leur créateur les a écrits ; les refus sont dans messages/*.json (« social »). Aucun membre, aucun
  * rang et aucun événement n'est inventé. Traduction à relire (docs/a-confirmer.md, point 7).
@@ -33,25 +33,6 @@ interface TextesSocial {
   supprimerBouton: string;
   /** Avertissement avant une suppression. */
   supprimerAvertissement: string;
-  clubs: {
-    metaTitre: string;
-    titre: string;
-    lead: string;
-    aucun: string;
-    creer: string;
-    bouton: string;
-    kicker: string;
-    /** Marque « {n} ». */
-    membres: Formes;
-    classementLead: string;
-    aucuneSortie: string;
-    rejoindre: string;
-    quitter: string;
-    departSeul: string;
-    departCreateur: string;
-    supprimer: string;
-    supprimerAvertissement: string;
-  };
   challenges: {
     metaTitre: string;
     titre: string;
@@ -113,26 +94,6 @@ export const textesSocial = textesParLangue<TextesSocial>({
     enregistrer: 'Enregistrer les modifications',
     supprimerBouton: 'Supprimer définitivement',
     supprimerAvertissement: 'La suppression est définitive : les inscriptions partent avec.',
-    clubs: {
-      metaTitre: 'Clubs',
-      titre: 'Clubs',
-      lead: 'Un club ne compte que les sorties que chaque membre a choisi de partager. Aucun classement n’est inventé.',
-      aucun: 'Aucun club pour l’instant. Le premier club apparaîtra quand un membre le créera.',
-      creer: 'Créer un club',
-      bouton: 'Créer le club',
-      kicker: 'Club',
-      membres: { un: '{n} membre.', plusieurs: '{n} membres.' },
-      classementLead:
-        'Le classement des 28 derniers jours ne compte que les courses à pied partagées avec les membres, chacune une fois.',
-      aucuneSortie: 'Aucune course partagée par les membres sur cette période.',
-      rejoindre: 'Rejoindre le club',
-      quitter: 'Quitter le club',
-      departSeul: 'Vous êtes le seul membre : en partant, le club et ses challenges sont supprimés.',
-      departCreateur: 'En partant, le club passe au membre le plus ancien, qui en devient responsable.',
-      supprimer: 'Supprimer le club',
-      supprimerAvertissement:
-        'La suppression est définitive : les membres, les challenges du club et leurs inscriptions partent avec.',
-    },
     challenges: {
       metaTitre: 'Challenges entre membres',
       titre: 'Challenges entre membres',
@@ -187,24 +148,6 @@ export const textesSocial = textesParLangue<TextesSocial>({
     enregistrer: 'Save the changes',
     supprimerBouton: 'Delete permanently',
     supprimerAvertissement: 'Deleting is final: the sign-ups go with it.',
-    clubs: {
-      metaTitre: 'Clubs',
-      titre: 'Clubs',
-      lead: 'A club only counts the runs each member chose to share. No ranking is made up.',
-      aucun: 'No club yet. The first club will appear when a member creates it.',
-      creer: 'Create a club',
-      bouton: 'Create the club',
-      kicker: 'Club',
-      membres: { un: '{n} member.', plusieurs: '{n} members.' },
-      classementLead: 'The ranking for the last 28 days only counts runs shared with members, each one once.',
-      aucuneSortie: 'No run shared by members over this period.',
-      rejoindre: 'Join the club',
-      quitter: 'Leave the club',
-      departSeul: 'You are the only member: if you leave, the club and its challenges are deleted.',
-      departCreateur: 'If you leave, the club passes to the longest-standing member, who becomes responsible for it.',
-      supprimer: 'Delete the club',
-      supprimerAvertissement: 'Deleting is final: the members, the club’s challenges and their sign-ups go with it.',
-    },
     challenges: {
       metaTitre: 'Member challenges',
       titre: 'Member challenges',

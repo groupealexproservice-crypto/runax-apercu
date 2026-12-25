@@ -194,6 +194,30 @@ export const CONSERVATION = {
     jours: 30,
     application: 'purge-planifiee',
   },
+  avis: {
+    donnees: 'Notifications de vos clubs (nature et date, sans texte)',
+    duree: '90 jours après leur création',
+    en: {
+      donnees: 'Notifications from your clubs (type and date, without text)',
+      duree: '90 days after they are created',
+    },
+    jours: 90,
+    application: 'purge-planifiee',
+  },
+  reponsesClub: {
+    donnees: 'Réponses aux sorties d’un club (oui, peut-être ou non)',
+    duree: '90 jours après la sortie',
+    en: { donnees: 'Answers to a club’s runs (yes, maybe or no)', duree: '90 days after the run' },
+    jours: 90,
+    application: 'purge-planifiee',
+  },
+  invitations: {
+    donnees: 'Invitations à un club (empreinte du lien seulement)',
+    duree: 'jusqu’à leur échéance, 30 jours au plus',
+    en: { donnees: 'Club invitations (hash of the link only)', duree: 'until they expire, 30 days at most' },
+    jours: 30,
+    application: 'purge-planifiee',
+  },
   temoins: {
     donnees: 'Choix des témoins, dans votre navigateur',
     duree: '6 mois, puis redemandé',
