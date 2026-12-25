@@ -1326,6 +1326,47 @@ export function suiteContratDepots(fabrique: FabriqueStockage): void {
       ]);
       expect(await distances([])).toEqual([]);
     });
+
+    it('rend pour un indicateur les jours actifs, la plus longue course de chacun, jamais Strava', async () => {
+      await stockage.transaction(async (d) => {
+        const jour = { date: '2026-12-05' };
+        await d.sorties.inserer(sortie('s1', 'athlete', { ...jour, distanceM: 5000 }));
+        await d.sorties.inserer(
+          sortie('s2', 'athlete', { ...jour, distanceM: 900, partage: 'prive', partageLe: null }),
+        );
+        await d.sorties.inserer(sortie('s3', 'athlete', { ...jour, distanceM: 40_000, sport: 'autre' }));
+        await d.sorties.inserer(sortie('s4', 'coach', { ...jour, distanceM: 6000, sport: 'marche' }));
+        // Bornes comprises, puis un jour de trop de chaque côté, et une sortie de Strava.
+        await d.sorties.inserer(sortie('s5', 'coach', { date: '2026-12-01', distanceM: 2000 }));
+        await d.sorties.inserer(sortie('s6', 'coach', { date: '2026-12-10', distanceM: 3000 }));
+        await d.sorties.inserer(sortie('s7', 'coach', { date: '2026-11-30' }));
+        await d.sorties.inserer(sortie('s8', 'coach', { date: '2026-12-11' }));
+        await d.sorties.inserer(sortie('s9', 'autre', { ...jour, origine: 'strava' }));
+      });
+      const jours = await stockage.lire((d) => d.sorties.joursActifs('2026-12-01', '2026-12-10'));
+      expect(jours).toHaveLength(4);
+      expect(jours).toEqual(
+        expect.arrayContaining([
+          { auteurId: 'athlete', date: '2026-12-05', courseM: 5000 },
+          { auteurId: 'coach', date: '2026-12-01', courseM: 2000 },
+          { auteurId: 'coach', date: '2026-12-05', courseM: 0 },
+          { auteurId: 'coach', date: '2026-12-10', courseM: 3000 },
+        ]),
+      );
+    });
+
+    it('rend les comptes créés depuis un instant, sans adresse ni pseudo', async () => {
+      await insererUsagers(
+        stockage,
+        usagerDeTest('avant', 'test-avant', '2026-12-19T23:59:59.999Z'),
+        usagerDeTest('pile', 'test-pile', '2026-12-20T00:00:00.000Z'),
+        { ...usagerDeTest('apres', 'test-apres', '2026-12-21T00:00:00.000Z'), courrielVerifieLe: null },
+      );
+      expect(await stockage.lire((d) => d.usagers.inscritsDepuis(new Date('2026-12-20T00:00:00Z')))).toEqual([
+        { id: 'pile', creeLe: '2026-12-20T00:00:00.000Z', confirme: true },
+        { id: 'apres', creeLe: '2026-12-21T00:00:00.000Z', confirme: false },
+      ]);
+    });
   });
 
   describe('contrat des dépôts : poste de pilotage', () => {

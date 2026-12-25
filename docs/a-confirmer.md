@@ -155,7 +155,8 @@ ce nom sur la branche de travail ; le coaching coûte 35 $ CA par mois, avant ta
 ## Connecteurs de montres
 
 - Garmin, COROS, Polar, Suunto : conditions d'accès et programmes développeurs à vérifier. Aucune clé n'a été demandée.
-- Strava : les restrictions d'affichage et d'usage IA sont décrites dans `docs/conformite.md`. Les respecter strictement.
+- Strava : faut-il s'y brancher ? Sa politique interdit de garder ses données plus de sept jours et d'en tirer la moindre statistique (articles et effets dans `docs/connecteurs.md`). Recommandation : non, et commencer par un autre service. Les restrictions d'affichage et d'usage IA sont décrites dans `docs/conformite.md`.
+- Indicateurs de l'équipe (`docs/indicateurs.md`) : à valider par le juriste, l'intérêt légitime comme base, y compris pour les activités privées, dont seuls le jour et la distance sont lus.
 
 ## Technique
 

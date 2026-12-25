@@ -49,6 +49,7 @@
 | T25 | Partners of a challenge and their codes | Contract; legitimate interest for the totals                          | No                            |
 | T26 | Draws                                   | Legitimate interest (trials); contract (contests)                     | No                            |
 | T27 | Partnership requests                    | Consent                                                               | No                            |
+| T28 | Team indicators                         | Legitimate interest (6.1.f)                                           | No                            |
 
 ## 3. Records
 
@@ -338,6 +339,18 @@
 | Limits     | Express agreement, box unticked at first (annex B); 5 requests per hour and per IP address, 40 per hour in all (T13) |
 | Retention  | 12 months after it is received, or less if the person asks for deletion                                              |
 | Code       | `lib/serveur/partenaires.ts`, `lib/actions/partenaires.ts`, `components/partenaires/FormulaireDemande.tsx`           |
+
+### T28 — Team indicators
+
+| Heading    | Content                                                                                                                                                                                                                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Purpose    | Know whether the service helps: do new accounts use it, do they come back, are the challenges alive                                                                                                                                                                                                     |
+| People     | Everyone who has an account                                                                                                                                                                                                                                                                             |
+| Data       | Read, never copied: account creation date, address confirmed or not; day of the log's activities, even private ones, and distance of the longest run of the day; completed weeks; number of codes read. No title, notes, username or address. Activities imported from Strava are left out when reading |
+| Recipients | The team only, as numbers (`/administration/indicateurs`)                                                                                                                                                                                                                                               |
+| Limits     | A proportion is shown only from five accounts up; no file to download; definitions in `docs/indicateurs.md` (in French)                                                                                                                                                                                 |
+| Retention  | None: the calculation is done again each time                                                                                                                                                                                                                                                           |
+| Code       | `lib/domain/indicateurs.ts`, `lib/serveur/indicateurs.ts`                                                                                                                                                                                                                                               |
 
 ## 4. Processing done on the device, with no data received by BENEX ATHLETIC
 

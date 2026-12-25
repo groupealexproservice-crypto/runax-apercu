@@ -379,8 +379,34 @@ describe('brouillons juridiques', () => {
           : `${VALIDATIONS_CONCOURS.length} written validations`,
       );
     }
-    expect(lire('efvp.fr.md')).toContain('fiches T1 à T27');
-    expect(lire('pia.en.md')).toContain('entries T1 to T27');
+    expect(lire('efvp.fr.md')).toContain('fiches T1 à T28');
+    expect(lire('pia.en.md')).toContain('entries T1 to T28');
+  });
+
+  it('indicateurs de l’équipe : la même phrase sur le site et dans les brouillons, et une fiche au registre', () => {
+    const phrases = {
+      fr: [
+        "calculés à chaque ouverture à partir des dates d'inscription, du journal, des semaines validées et des codes lus",
+        "Une proportion ne s'affiche qu'à partir de cinq comptes, aucun nombre ne dit de qui il s'agit, et rien n'en est gardé",
+        "Les activités importées de Strava n'y comptent jamais",
+      ],
+      en: [
+        'calculated each time they are opened from sign-up dates, the log, completed weeks and codes read',
+        'A proportion is shown only from five accounts up, no number says who it is about, and none is kept',
+        'Activities imported from Strava never count in them',
+      ],
+    };
+    expect(SEUIL_PUBLIC).toBe(5);
+    const lisible = (texte: string) => texte.replace(/\s+/g, ' ').replaceAll('’', "'");
+    const pages = { fr: legal, en: legalEn };
+    for (const langue of LANGUES) {
+      const page = pages[langue].find(({ href }) => href === '/legal/confidentialite');
+      for (const phrase of phrases[langue]) {
+        expect(lisible(JSON.stringify(page?.sections)), langue).toContain(phrase);
+        expect(lisible(lire(BROUILLONS.politique[langue])), BROUILLONS.politique[langue]).toContain(phrase);
+      }
+      expect(lire(BROUILLONS.registre[langue])).toMatch(/^### T28 — .*[\s\S]*`lib\/serveur\/indicateurs\.ts`/m);
+    }
   });
 
   it('récap de course : calculé sans copie, image faite chez la personne ; la même phrase sur le site et dans les brouillons', () => {

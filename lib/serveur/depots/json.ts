@@ -9,6 +9,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { trierEvenements, type EvenementAudit } from '@/lib/domain/audit';
+import type { JourActif } from '@/lib/domain/indicateurs';
 import { completerDonnees, STATUTS_COURRIEL, type CourrielStocke, type Donnees, type StatutCourriel } from '../modele';
 import type { Magasin } from '../stockage';
 import { depotsDecritsJson, retirerLignesLiees } from './decrites-json';
@@ -198,6 +199,11 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
       async identifiants() {
         return d.usagers.map((usager) => usager.id);
       },
+      async inscritsDepuis(depuis) {
+        return d.usagers
+          .filter((usager) => new Date(usager.creeLe) >= depuis)
+          .map(({ id, creeLe, courrielVerifieLe }) => ({ id, creeLe, confirme: courrielVerifieLe !== null }));
+      },
       async accepterPolitique(id, version, instant) {
         const usager = d.usagers.find((u) => u.id === id);
         if (usager) {
@@ -293,6 +299,17 @@ export function depotsSurDonnees(d: Donnees, limitation: DepotLimitation = limit
             empreinteFichier: s.empreinteFichier ?? null,
             creeLe: s.creeLe,
           }));
+      },
+      async joursActifs(debut, fin) {
+        const jours = new Map<string, JourActif>();
+        for (const { auteurId, date, sport, distanceM, origine } of d.sorties) {
+          if (origine === 'strava' || date < debut || date > fin) continue;
+          const cle = `${date} ${auteurId}`;
+          const jour = jours.get(cle) ?? { auteurId, date, courseM: 0 };
+          if (sport === 'course') jour.courseM = Math.max(jour.courseM, distanceM);
+          jours.set(cle, jour);
+        }
+        return [...jours.values()];
       },
       async commenteesPar(usagerId) {
         return d.sorties.filter((s) => s.commentaires.some((c) => c.auteurId === usagerId)).map(copie);

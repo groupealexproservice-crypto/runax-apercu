@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 const LIENS = [
+  { href: '/administration/indicateurs', label: 'Indicateurs' },
   { href: '/administration/abonnements', label: 'Abonnements' },
   { href: '/administration/messages', label: 'Messages Athlète ↔ Coach' },
   { href: '/administration/coachs', label: 'Coachs et affectations' },

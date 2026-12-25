@@ -13,7 +13,7 @@ de base de données et envoi des courriels : pas encore choisis. Aucun paiement 
 
 ## 2. Renseignements et personnes concernées
 
-Le détail de chaque traitement est dans le registre (`registre-traitements.fr.md`, fiches T1 à T27). Les points qui
+Le détail de chaque traitement est dans le registre (`registre-traitements.fr.md`, fiches T1 à T28). Les points qui
 demandent le plus d'attention :
 
 | Renseignement                                                  | Pourquoi il est sensible                                                                     | Mesure en place                                                                                                                                                                                       |

@@ -460,6 +460,13 @@ export function depotsSurClient(client: Client): Depots {
         const rangs = await lignes<{ id: string }>(client, 'SELECT id FROM usagers ORDER BY ordre');
         return rangs.map((rang) => rang.id);
       },
+      inscritsDepuis: (depuis) =>
+        lignes(
+          client,
+          `SELECT id, cree_le AS "creeLe", courriel_verifie_le IS NOT NULL AS confirme
+           FROM usagers WHERE cree_le >= $1 ORDER BY ordre`,
+          [depuis],
+        ),
       async accepterPolitique(id, version, instant) {
         await requete(client, 'UPDATE usagers SET politique_version = $2, consentement_le = $3 WHERE id = $1', [
           id,
@@ -536,6 +543,15 @@ export function depotsSurClient(client: Client): Depots {
              sport, terrain, origine, masquee, distincte, empreinte_fichier AS "empreinteFichier", cree_le AS "creeLe"
            FROM sorties WHERE auteur_id = $1 AND date_sortie BETWEEN $2 AND $3 ORDER BY ordre`,
           [auteurId, debut, fin],
+        ),
+      joursActifs: (debut, fin) =>
+        lignes(
+          client,
+          `SELECT auteur_id AS "auteurId", date_sortie::text AS date,
+             coalesce(max(distance_m) FILTER (WHERE sport = 'course'), 0) AS "courseM"
+           FROM sorties WHERE date_sortie BETWEEN $1 AND $2 AND origine <> 'strava'
+           GROUP BY auteur_id, date_sortie`,
+          [debut, fin],
         ),
       commenteesPar: (usagerId) =>
         sortiesOu(client, 'id IN (SELECT sortie_id FROM commentaires WHERE auteur_id = $1)', [usagerId]),

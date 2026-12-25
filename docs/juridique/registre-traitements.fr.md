@@ -49,6 +49,7 @@
 | T25 | Partenaires d'un challenge et leurs codes      | Contrat ; intérêt légitime pour les totaux                                     | Non                         |
 | T26 | Tirages au sort                                | Intérêt légitime (essais) ; contrat (concours)                                 | Non                         |
 | T27 | Demandes de partenariat                        | Consentement                                                                   | Non                         |
+| T28 | Indicateurs de l'équipe                        | Intérêt légitime (6.1.f)                                                       | Non                         |
 
 ## 3. Fiches
 
@@ -338,6 +339,18 @@
 | Limites       | Accord exprès, case décochée au départ (annexe B) ; 5 demandes par heure et par adresse IP, 40 par heure en tout (T13) |
 | Durée         | 12 mois après la réception, ou moins si la personne demande la suppression                                             |
 | Code          | `lib/serveur/partenaires.ts`, `lib/actions/partenaires.ts`, `components/partenaires/FormulaireDemande.tsx`             |
+
+### T28 — Indicateurs de l'équipe
+
+| Rubrique      | Contenu                                                                                                                                                                                                                                                                                                                      |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalité      | Savoir si le service est utile : les nouveaux comptes s'en servent-ils, reviennent-ils, les challenges vivent-ils                                                                                                                                                                                                            |
+| Personnes     | Toutes les personnes qui ont un compte                                                                                                                                                                                                                                                                                       |
+| Données       | Lues, jamais copiées : date de création du compte, adresse confirmée ou non ; jour des activités du journal, même privées, et distance de la plus longue course du jour ; semaines validées ; nombre de codes lus. Ni titre, ni notes, ni pseudo, ni adresse. Les activités importées de Strava sont écartées dès la lecture |
+| Destinataires | L'équipe seulement, sous forme de nombres (`/administration/indicateurs`)                                                                                                                                                                                                                                                    |
+| Limites       | Une proportion ne s'affiche qu'à partir de cinq comptes ; aucun fichier à télécharger ; définitions dans `docs/indicateurs.md`                                                                                                                                                                                               |
+| Durée         | Aucune : le calcul se refait à chaque ouverture                                                                                                                                                                                                                                                                              |
+| Code          | `lib/domain/indicateurs.ts`, `lib/serveur/indicateurs.ts`                                                                                                                                                                                                                                                                    |
 
 ## 4. Traitements faits sur l'appareil, sans donnée reçue par BENEX ATHLETIC
 

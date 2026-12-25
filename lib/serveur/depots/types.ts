@@ -15,6 +15,7 @@
 import type { EvenementAudit } from '@/lib/domain/audit';
 import type { TypeConsentement } from '@/lib/domain/consentements';
 import type { SortieEvaluable } from '@/lib/domain/contributions';
+import type { JourActif } from '@/lib/domain/indicateurs';
 import type { TypeCibleDecision } from '@/lib/domain/moderation';
 import type { SortieClassement } from '@/lib/domain/social';
 import type {
@@ -139,6 +140,8 @@ export interface DepotUsagers {
   compter(): Promise<number>;
   /** Identifiants de tous les comptes, pour la tâche de pilotage. */
   identifiants(): Promise<string[]>;
+  /** Pour un indicateur : comptes créés à partir de cet instant, sans pseudo ni adresse. */
+  inscritsDepuis(depuis: Date): Promise<{ id: string; creeLe: string; confirme: boolean }[]>;
   /** Nouvel accord à la politique de confidentialité : cette version et cet instant remplacent les précédents. */
   accepterPolitique(id: string, version: string, instant: string): Promise<void>;
   /**
@@ -267,6 +270,11 @@ export interface DepotSorties {
    * titre, notes, tracé ni fréquence cardiaque.
    */
   legeresDe(auteurId: string, debut: string, fin: string): Promise<SortieEvaluable[]>;
+  /**
+   * Pour un indicateur : les jours où une personne a noté une activité, entre deux dates comprises, dans un ordre
+   * quelconque. Jamais une sortie de Strava, dont la politique interdit toute statistique (docs/connecteurs.md).
+   */
+  joursActifs(debut: string, fin: string): Promise<JourActif[]>;
   /** Sorties qui portent au moins un commentaire de cette personne, quel que soit leur auteur. */
   commenteesPar(usagerId: string): Promise<SortieStockee[]>;
   /** Sorties saluées par cette personne. */

@@ -108,10 +108,26 @@ Vider la variable ferme le connecteur : son adresse répond 404, et la carte res
 
 Rien de ce qui suit n'est commencé. Chaque point demande l'accord d'Alexandre et du service.
 
-1. **L'approbation du service** et la lecture de ses conditions : affichage de sa marque, durée de garde, usages interdits, quotas. Les données de Strava restent hors des challenges, des bilans partagés et de toute intelligence artificielle.
+1. **L'approbation du service** et la lecture de ses conditions : affichage de sa marque, durée de garde, usages interdits, quotas. Pour Strava, voir plus bas.
 2. **Une vraie liaison de compte** : page d'autorisation du service au lieu du compte tiré au sort, jetons chiffrés dans la base avec une clé gardée ailleurs, et renouvelés.
 3. **Une traduction** de ses messages vers `EvenementRecu` (`lib/domain/connecteurs.ts`) et de sa signature. Le reste (unicité, ordre, reprises, suppressions, compteurs) est déjà commun à tous.
 4. **Le retrait dans l'autre sens** : prévenir le service quand la personne retire son accès ici.
 5. **Les textes** : politique, registre (T24), évaluation des facteurs relatifs à la vie privée, surtout si les données viennent de l'extérieur du Québec.
+
+### Strava : ce que permet sa politique
+
+[Politique de l'API](https://www.strava.com/legal/api_policy) en vigueur depuis le 1er juin 2026, lue le 25 décembre 2026. Elle peut changer : la relire avant toute décision, avec un conseil.
+
+| Article    | Ce qu'il dit                                                           | Ce que cela change ici                                                              |
+| ---------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 6.2 et 6.4 | aucune donnée gardée plus de sept jours                                | un journal, un record ou un récap ne peuvent pas reposer sur elle                   |
+| 5.4        | aucune statistique, même anonyme ; aucun mélange avec d'autres données | dehors des challenges, des classements, des indicateurs, de la charge et des bilans |
+| 2.3        | chaque donnée visible par la personne seule                            | invisible pour le coach, le club et les membres                                     |
+| 5.3        | aucun usage d'intelligence artificielle                                | jamais transmise à l'assistant                                                      |
+| 5.8        | aucun frais pour ce que Strava fournit déjà                            | à examiner avec l'abonnement                                                        |
+| 5.2        | aucun usage concurrent de Strava                                       | à examiner : le site a une communauté et des challenges                             |
+| 6.6        | la personne peut toujours exporter elle-même ses données               | ses fichiers s'importent ici, sans passer par l'API                                 |
+
+Un branchement à Strava apporterait donc peu et engagerait beaucoup. L'import d'un fichier, ou un autre service, sert mieux un journal qui dure.
 
 Apple Santé et Health Connect ne sont pas des services en ligne : leurs données restent dans le téléphone. Seule une application installée depuis la boutique d'Apple ou de Google, avec l'accord donné dans le téléphone, peut les lire. Le site ne le peut pas.

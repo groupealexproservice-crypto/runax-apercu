@@ -175,6 +175,7 @@ export const legal: ContenuPage[] = [
           'Partenaires d’un challenge collectif : quand vous demandez un code offert par une marque, le site garde lequel et à quelle date. Si l’équipe ouvre à votre compte l’espace d’une marque, elle garde cet accès et sa date.',
           'Tirages au sort, pour un essai de l’équipe ou un concours : la liste des personnes qui ont validé la semaine est calculée, puis oubliée ; le site n’en garde que le nombre et une empreinte. Pour chaque personne tirée, il garde le lot et l’étape : à vérifier, vérifiée, lot accepté, lot remis, ou écartée avec la raison.',
           'Demande d’une marque, par la page Partenaires : l’entreprise, votre nom, votre adresse courriel, votre message, la langue et la version de l’accord que vous avez lu. Seule l’équipe la lit.',
+          'Indicateurs de l’équipe : quelques nombres d’ensemble, calculés à chaque ouverture à partir des dates d’inscription, du journal, des semaines validées et des codes lus. Ils disent combien de comptes courent dès la première semaine, reviennent ou valident une semaine. Une proportion ne s’affiche qu’à partir de cinq comptes, aucun nombre ne dit de qui il s’agit, et rien n’en est gardé. Les activités importées de Strava n’y comptent jamais.',
           'Second facteur, si vous l’activez : le secret de votre application d’authentification, gardé sur le serveur, et vos codes de secours, gardés sous forme d’empreinte. Ils ne sont jamais montrés à l’équipe.',
         ],
       },

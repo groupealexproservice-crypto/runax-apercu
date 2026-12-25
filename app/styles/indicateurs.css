@@ -1,0 +1,42 @@
+/* Indicateurs de l'équipe : à gauche le nom et sa valeur, à droite ce qu'elle compte, un tableau dessous s'il y en a un. */
+.indicateur {
+  display: grid;
+  grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  column-gap: var(--sp-6);
+  row-gap: var(--sp-3);
+  padding-block: var(--sp-5);
+  border-top: 1px solid var(--line);
+}
+.indicateur > h3 {
+  font-size: var(--fs-xl);
+}
+.indicateur > * {
+  margin: 0;
+}
+.indicateur-valeur {
+  grid-column: 1;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+.indicateur-valeur.muted {
+  font-weight: 400;
+}
+.indicateur-texte {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  max-width: 62ch;
+}
+.indicateur > .table-wrap {
+  grid-column: 1 / -1;
+}
+@media (max-width: 760px) {
+  .indicateur {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .indicateur-texte {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}

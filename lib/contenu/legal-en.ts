@@ -62,6 +62,7 @@ export const legalEn: ContenuPage[] = [
           'Partners of a group challenge: when you ask for a code offered by a brand, the site keeps which one and when. If the team opens a brand’s space to your account, it keeps that access and its date.',
           'Draws, for a trial by the team or a contest: the list of people who completed the week is calculated, then forgotten; the site keeps only their number and a hash of the list. For each person drawn, it keeps the prize and the step: to check, checked, prize accepted, prize received, or set aside with the reason.',
           'A brand’s request, from the Partners page: the company, your name, your email address, your message, the language and the version of the agreement you read. Only the team reads it.',
+          'Team indicators: a few overall numbers, calculated each time they are opened from sign-up dates, the log, completed weeks and codes read. They tell how many accounts run in their first week, come back or complete a week. A proportion is shown only from five accounts up, no number says who it is about, and none is kept. Activities imported from Strava never count in them.',
           'Second factor, if you turn it on: your authenticator app secret, kept on the server, and your backup codes, kept as a hash. They are never shown to the team.',
         ],
       },

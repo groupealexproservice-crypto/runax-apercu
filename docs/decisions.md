@@ -3310,3 +3310,23 @@ Référence du module : `docs/challenges.md`. Cette partie dit comment il est co
 - **Raison** : un partage ne se reprend pas. Il part donc de ce qui en dit le moins, et l'aperçu est l'image elle-même.
 - **À savoir** : le dessin n'attend que les polices du site. La police de secours, prise sur l'appareil, manque sur
   beaucoup de téléphones ; l'attendre empêchait l'image de se faire.
+
+## Indicateurs de l'équipe (25 décembre 2026)
+
+### Dire ce qui n'est pas mesuré
+
+- **Choix** : les visiteurs, les partages d'un récap et le coût par membre s'affichent « Non mesuré », avec la raison.
+- **Raison** : un zéro se lirait comme un échec, et une estimation comme un fait. Le site n'a ni mesure d'audience ni signal de
+  partage, et la politique le promet.
+
+### Aucune proportion sous cinq comptes, aucun pourcentage sous vingt
+
+- **Choix** : sous cinq comptes, la page écrit « Moins de 5 comptes » ; sous vingt, les deux nombres seulement.
+- **Raison** : « 1 sur 1 » dirait à l'équipe ce qu'une personne a fait dans son journal privé, et une seule personne ferait
+  bondir un pourcentage.
+
+### Strava dehors, dès la lecture
+
+- **Choix** : la requête écarte ses sorties ; aucun calcul ne les voit.
+- **Raison** : sa politique du 1er juin 2026 interdit toute statistique, même anonyme, et tout mélange avec d'autres données
+  (`docs/connecteurs.md`).

@@ -19,6 +19,7 @@
 | `/mon-espace/partenaire`                             | Une marque à l'accord signé | Totaux de ses challenges, lots et codes à confirmer                                                                |
 | `/administration/partenaires`                        | L'équipe                    | Marques, accords, accès, textes, lots et codes ; demandes reçues                                                   |
 | `/administration/challenges/[id]/concours`           | L'équipe                    | Règles du tirage, validations, essais, tirages réels s'ils sont permis                                             |
+| `/administration/indicateurs`                        | L'équipe                    | Nouveaux comptes, retour, semaines validées, codes : chaque nombre avec ce qu'il compte (`docs/indicateurs.md`)    |
 | `/mon-espace/recap` et `/mon-espace/recap/[periode]` | La personne                 | Ses mois et ses années de course, en pages, et l'image à garder ou à partager                                      |
 
 Références : `docs/clubs.md` (clubs et leurs sorties), `docs/connecteurs.md` (messages d'un service, connecteur d'essai) et `docs/api.md` (lecture des challenges et des clubs publics).

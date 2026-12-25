@@ -13,7 +13,7 @@ chosen yet. No active payment.
 
 ## 2. Information and people concerned
 
-Each processing activity is detailed in the record (`record-of-processing.en.md`, entries T1 to T27). The points that
+Each processing activity is detailed in the record (`record-of-processing.en.md`, entries T1 to T28). The points that
 need the most care:
 
 | Information                                                | Why it is sensitive                                                                       | Measure in place                                                                                                                                                                |
