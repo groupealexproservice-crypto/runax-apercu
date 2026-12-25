@@ -58,6 +58,8 @@ const ENTORSES: Record<string, { nom: NomDecrit; champs: Ligne }> = {
   club_invitations_places_check: { nom: 'clubInvitations', champs: { utilisees: 6 } },
   club_publications_vide_check: { nom: 'clubPublications', champs: { texte: '' } },
   avis_sortie_check: { nom: 'avis', champs: { evenementId: null } },
+  avis_sujet_check: { nom: 'avis', champs: { campagneId: 'campagne-fictive-1' } },
+  avis_semaine_check: { nom: 'avis', champs: { periodeId: 'semaine-fictive-1' } },
   marques_site_check: { nom: 'marques', champs: { site: 'http://exemple.test' } },
   marques_accord_check: { nom: 'marques', champs: { accordLe: null } },
   marques_fin_check: { nom: 'marques', champs: { termineeLe: '2026-03-02T09:00:00.000Z' } },

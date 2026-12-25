@@ -677,6 +677,23 @@ legend {
 .table--dates {
   white-space: nowrap;
 }
+/* Le titre d'une colonne, lui, peut passer à la ligne : sur téléphone, davantage de colonnes tiennent sans défiler. */
+.table--dates thead th {
+  vertical-align: bottom;
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .table--dates caption,
+  .table--dates th,
+  .table--dates td {
+    padding-inline: 8px;
+  }
+  /* Un nom en tête de ligne passe à la ligne : l'état et les nombres qui le suivent se voient sans défiler. */
+  .table--noms th[scope='row'] {
+    min-width: 6rem;
+    white-space: normal;
+  }
+}
 .table--dates th[scope='row'] {
   color: var(--chalk);
   font-size: inherit;

@@ -21,7 +21,7 @@ import type { TexteAvis } from '@/lib/domain/avis-incident';
 import { delaiAvantEssai } from '@/lib/domain/essais';
 import { defaultLocale, type Locale } from '@/lib/i18n/locales';
 import { cibleDuLien } from '@/lib/i18n/pages';
-import { courrielDeClubAttendu } from './avis';
+import { courrielDAvisAttendu } from './avis';
 import { coordonneesResponsable } from './avis-incident';
 import { composerCourriel } from './courriel/gabarits';
 import { envoiCourriel, ErreurEnvoiCourriel, type EnvoiCourriel } from './courriel';
@@ -163,7 +163,7 @@ async function traiterUnMessage(options: OptionsFile): Promise<Issue | null> {
     }
     const sansObjet =
       (courriel.modele === 'verification' && usager?.courrielVerifieLe !== null) ||
-      (courriel.modele === 'avis-club' && !(await courrielDeClubAttendu(d, courriel.usagerId))) ||
+      (courriel.modele === 'avis-club' && !(await courrielDAvisAttendu(d, courriel.usagerId))) ||
       (courriel.modele === 'avis-incident' && avis === null);
     const destinataire = usager ? destinataireDe(courriel, usager) : null;
     if (!usager || sansObjet || destinataire === null || Date.parse(courriel.perimeLe) <= maintenant.getTime()) {

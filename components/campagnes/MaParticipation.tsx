@@ -1,6 +1,7 @@
 import { FormulaireDepart } from '@/components/campagnes/FormulaireParticipation';
 import { jourDuChallenge } from '@/components/campagnes/libelles';
 import { Lien } from '@/components/i18n/Langue';
+import { texteRiche } from '@/components/i18n/riche';
 import { formaterEntier, formaterKm } from '@/lib/domain/formats';
 import { formaterDateLongue } from '@/lib/domain/validation';
 import type { Locale } from '@/lib/i18n/locales';
@@ -81,6 +82,11 @@ export function MaParticipation({
           ) : null}
         </>
       )}
+      {active && challenge.phase !== 'terminee' ? (
+        <p className="small">
+          {texteRiche(t.notifications, { lien: (contenu) => <Lien href="/mon-espace/notifications">{contenu}</Lien> })}
+        </p>
+      ) : null}
       <FormulaireDepart campagneId={challenge.id} slug={challenge.slug} inscrit={active} />
     </>
   );

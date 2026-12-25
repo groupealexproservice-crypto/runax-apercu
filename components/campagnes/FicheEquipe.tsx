@@ -27,7 +27,7 @@ export function Tableau({
 }) {
   return (
     <div className="table-wrap" tabIndex={0} role="region" aria-labelledby={id}>
-      <table className="table table--dates">
+      <table className="table table--dates table--noms">
         <caption id={id}>{legende}</caption>
         <thead>
           <tr>

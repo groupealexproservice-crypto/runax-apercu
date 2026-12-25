@@ -8,6 +8,7 @@ import { TexteDuPlan } from '@/components/entrainement/PlanAffiche';
 import { BandeauSemaine } from '@/components/espace/BandeauSemaine';
 import { AccordRecuperation } from '@/components/compte/AccordRecuperation';
 import { FormulaireBilan } from '@/components/espace/FormulaireBilan';
+import { NotificationsNonLues } from '@/components/espace/NotificationsNonLues';
 import { Lien } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
 import { PageHero } from '@/components/ui/PageHero';
@@ -114,6 +115,7 @@ export default async function Page() {
             </p>
           ) : null}
 
+          <NotificationsNonLues usagerId={usager.id} langue={langue} />
           <BandeauSemaine aujourdhui={aujourdhui} datesCourues={sorties.map((s) => s.date)} langue={langue} />
 
           <article className="seance-jour pile">

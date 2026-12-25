@@ -2,7 +2,7 @@ import { createElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EtatForm } from '@/lib/actions/formulaire';
-import { REGLAGES_PAR_DEFAUT, TYPES_AVIS, type ReglagesAvis } from '@/lib/domain/avis';
+import { AVIS_DE_SEMAINE, REGLAGES_PAR_DEFAUT, TYPES_AVIS, type ReglagesAvis } from '@/lib/domain/avis';
 import { MOTIFS_SIGNALEMENT, libelleMotif } from '@/lib/domain/communaute';
 import type { Locale } from '@/lib/i18n/locales';
 import type { AvisAffiche } from '@/lib/serveur/avis';
@@ -133,6 +133,7 @@ vi.mock('next/navigation', async (importOriginal) => ({
 
 const { FournisseurLangue } = await import('@/components/i18n/Langue');
 const { CarteClubsEspace } = await import('@/components/clubs/CarteClubsEspace');
+const { NotificationsNonLues } = await import('@/components/espace/NotificationsNonLues');
 const pageCatalogue = await import('@/app/clubs/page');
 const pageDuClub = await import('@/app/clubs/[slug]/page');
 const pageGestion = await import('@/app/clubs/[slug]/gestion/page');
@@ -1162,14 +1163,23 @@ describe('page d’une sortie de club', () => {
 });
 
 describe('notifications', () => {
+  const SEMAINE = { debut: '2026-12-07', fin: '2026-12-13' };
   const avis = (type: AvisAffiche['type'], autres: Partial<AvisAffiche> = {}): AvisAffiche => ({
     id: `avis-${type}`,
     type,
     creeLe: '2026-12-20T15:00:00.000Z',
     lu: true,
-    club: { nom: 'NOM-CLUB', slug: 'foulees' },
+    club: type.startsWith('challenge-') ? null : { nom: 'NOM-CLUB', slug: 'foulees' },
     sortie: type.startsWith('sortie-')
       ? { id: 'sortie-test', titre: 'TITRE-1', debutLe: '2026-12-27', heure: '09:00' }
+      : null,
+    challenge: type.startsWith('challenge-')
+      ? {
+          slug: 'essai',
+          titreFr: 'TITRE-FR',
+          titreEn: 'TITLE-EN',
+          semaine: AVIS_DE_SEMAINE.includes(type) ? SEMAINE : null,
+        }
       : null,
     ...autres,
   });
@@ -1177,7 +1187,7 @@ describe('notifications', () => {
   const phrases = (html: string) =>
     [...html.matchAll(/<li[^>]*><p>([\s\S]*?)<\/p>/g)].map(([, phrase = '']) => phrase.replace(/<[^>]*>/g, ''));
 
-  it('chaque sorte de notification fait une phrase entière, avec le club et la sortie à ouvrir', async () => {
+  it('chaque sorte de notification fait une phrase entière, avec ce dont elle parle à ouvrir', async () => {
     etat.avis = TYPES_AVIS.map((type) =>
       avis(type, type === 'club-retrait' ? { club: { nom: 'NOM-CLUB', slug: null } } : {}),
     );
@@ -1191,6 +1201,10 @@ describe('notifications', () => {
       'Du nouveau dans NOM-CLUB.',
       'Votre rôle a changé dans NOM-CLUB.',
       'Un responsable vous a retiré du club NOM-CLUB.',
+      'C’est parti : TITRE-FR a commencé.',
+      'Du 7 au 13 décembre 2026 : semaine validée dans TITRE-FR.',
+      'Nouveau règlement pour TITRE-FR : ce qui change, et quand.',
+      'Du 7 au 13 décembre 2026 : la semaine se termine bientôt dans TITRE-FR. C’est le rappel que vous avez demandé.',
     ]);
     const anglais = await rendre('en', pageNotifications.default);
     const day = 'Sunday, December 27, 2026 at 9:00 a.m.';
@@ -1202,12 +1216,18 @@ describe('notifications', () => {
       'News from NOM-CLUB.',
       'Your role has changed in NOM-CLUB.',
       'Someone running the club NOM-CLUB removed you from it.',
+      'It’s on: TITLE-EN has started.',
+      'From December 7 to 13, 2026: week completed in TITLE-EN.',
+      'New rules for TITLE-EN: what changes, and when.',
+      'From December 7 to 13, 2026: the week ends soon in TITLE-EN. This is the reminder you asked for.',
     ]);
     verifierAnglais(anglais);
     // Un club quitté n'a plus de lien : sa page ne s'ouvrirait pas.
     const liensDesAvis = liens(francais.slice(francais.indexOf('<ul class="liste-avis">')));
     expect(liensDesAvis.filter((href) => href === '/clubs/foulees')).toHaveLength(6);
     expect(liensDesAvis.filter((href) => href === '/communaute/evenements/sortie-test')).toHaveLength(4);
+    expect(liensDesAvis.filter((href) => href === '/challenges/essai')).toHaveLength(4);
+    expect(liensDesAvis.filter((href) => href === '/challenges/essai/reglement')).toHaveLength(1);
   });
 
   it('les nouvelles sont signalées par un mot ; le bouton « lu » n’existe que s’il en reste', async () => {
@@ -1231,14 +1251,19 @@ describe('notifications', () => {
     etat.reglages = { ...REGLAGES_PAR_DEFAUT, publications: false };
     const html = await rendre('fr', pageNotifications.default);
     expect(textes(corps(html))[0]).toMatch(/^Aucune notification pour l’instant/);
-    expect(liens(corps(html))).toEqual(['/clubs']);
+    expect(liens(corps(html))).toEqual(['/clubs', '/challenges']);
     expect([...html.matchAll(/type="checkbox"([^>]*)name="(\w+)"|name="(\w+)" type="checkbox"([^>]*)/g)]).toHaveLength(
-      5,
+      7,
     );
+    expect([...html.matchAll(/<legend[^>]*>([^<]*)</g)].map(([, legende]) => legende)).toEqual([
+      'Mes clubs',
+      'Mes challenges',
+      'Par courriel',
+    ]);
     const coches = [...html.matchAll(/<input[^>]*type="checkbox"[^>]*>/g)]
       .filter(([balise]) => balise.includes('checked'))
       .map(([balise]) => /name="(\w+)"/.exec(balise)?.[1]);
-    expect(coches).toEqual(['nouvellesSorties', 'changements', 'rappels']);
+    expect(coches).toEqual(['nouvellesSorties', 'changements', 'rappels', 'challenges']);
     const anglais = await rendre('en', pageNotifications.default);
     verifierAnglais(anglais);
     expect(await pageNotifications.generateMetadata()).toEqual({
@@ -1248,11 +1273,34 @@ describe('notifications', () => {
   });
 });
 
+describe('notifications non lues, en tête de Mon espace', () => {
+  it('compte celles des clubs et des challenges ensemble ; tout lu, elle ne montre rien', async () => {
+    const non = (type: AvisAffiche['type'], lu: boolean): AvisAffiche => ({
+      ...{ id: `${type}-${lu}`, type, creeLe: '2026-12-20T15:00:00.000Z', lu, club: null, sortie: null },
+      challenge: null,
+    });
+    const ligne = () => NotificationsNonLues({ usagerId: 'compte-test', langue: etat.langue });
+    etat.avis = [non('publication', false), non('challenge-semaine', false), non('publication', true)];
+    for (const [langue, dits, adresse] of [
+      ['fr', ['2 notifications non lues', 'Lire mes notifications'], '/mon-espace/notifications'],
+      ['en', ['2 unread notifications', 'Read my notifications'], '/en/mon-espace/notifications'],
+    ] as const) {
+      const html = await rendre(langue, ligne);
+      expect(textes(html)).toEqual(dits);
+      expect(liens(html)).toEqual([adresse]);
+    }
+    etat.avis = [non('publication', false)];
+    expect(textes(await rendre('fr', ligne))[0]).toBe('1 notification non lue');
+    etat.avis = [non('publication', true)];
+    expect(await rendre('fr', ligne)).toBe('');
+  });
+});
+
 describe('« Mes clubs », dans Mon espace', () => {
   const carte = () => CarteClubsEspace({ usagerId: 'compte-test', langue: etat.langue });
   const club = { id: 'club-test', slug: 'foulees', nom: 'NOM-CLUB' };
 
-  it('montre les trois prochaines sorties, chacune avec son club, et les notifications non lues', async () => {
+  it('montre les trois prochaines sorties, chacune avec son club', async () => {
     etat.mesClubs = [club];
     etat.prochaines = [1, 2, 3, 4].map((n) => ({
       ...SORTIE_DE_MEMBRE,
@@ -1260,24 +1308,14 @@ describe('« Mes clubs », dans Mon espace', () => {
       titre: `TITRE-${n}`,
       club: 'NOM-CLUB',
     }));
-    etat.avis = [false, false, true].map((lu, i) => ({
-      id: `avis-${i}`,
-      type: 'publication',
-      creeLe: '2026-12-20T15:00:00.000Z',
-      lu,
-      club: { nom: 'NOM-CLUB', slug: 'foulees' },
-      sortie: null,
-    }));
-    for (const [langue, nonLus, prefixe] of [
-      ['fr', '2 notifications non lues', ''],
-      ['en', '2 unread notifications', '/en'],
+    for (const [langue, prefixe] of [
+      ['fr', ''],
+      ['en', '/en'],
     ] as const) {
       const html = await rendre(langue, carte);
-      expect(textes(html)).toContain(nonLus);
       expect(liens(html)).toEqual([
         ...[1, 2, 3].map((n) => `${prefixe}/communaute/evenements/sortie-${n}`),
         `${prefixe}/clubs/foulees`,
-        `${prefixe}/mon-espace/notifications`,
       ]);
       expect(textes(html).filter((t) => t === 'NOM-CLUB')).toHaveLength(4);
       if (langue === 'en') verifierAnglais(html);

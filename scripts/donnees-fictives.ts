@@ -17,7 +17,8 @@
  *   trace au journal ; une version préparée pour des comptes choisis, dont un compte supprimé depuis ; une version
  *   préparée pour tous les comptes. Leur texte dit qu'il est fictif.
  * - Challenges collectifs (migration 0021) : un challenge publié, dont la première semaine est close, et un brouillon.
- *   Registre, compteur et liste figée sortent du calcul de l'application : ils se tiennent entre eux.
+ *   Registre, compteur et liste figée sortent du calcul de l'application : ils se tiennent entre eux. Avis de chaque
+ *   nature (migration 0025), lus et non lus.
  * - Clubs (migration 0023) : un club privé avec un animateur, une sortie et ses trois réponses, une invitation entamée,
  *   une personne retirée, une publication masquée, des avis lus et non lus.
  * - Partenaires (migration 0024) : une marque à l'accord signé, une autre à l'étude, leurs lots et un code, deux demandes
@@ -32,7 +33,7 @@ import { REGLES_CONCOURS_PAR_DEFAUT } from '@/lib/domain/concours';
 import { TEXTES_CONSENTEMENT } from '@/lib/domain/consentements';
 import { evaluerSorties, statutsDesSemaines } from '@/lib/domain/contributions';
 import { REGLES_COMMUNAUTE } from '@/lib/domain/moderation';
-import { cleAvis, type TypeAvis } from '@/lib/domain/avis';
+import { cleAvis, REGLAGES_PAR_DEFAUT, type TypeAvisChallenge, type TypeAvisClub } from '@/lib/domain/avis';
 import { ACCORD_DEMANDE } from '@/lib/domain/partenaires';
 import { normaliserPseudo, POLITIQUE_VERSION } from '@/lib/domain/comptes';
 import { genererPlan, type Discipline, type Jour, type Niveau } from '@/lib/domain/plan';
@@ -65,7 +66,12 @@ import type {
   SortieStockee,
   UsagerStocke,
 } from '@/lib/serveur/modele';
-import type { CampagneStockee, CollectionsDecrites, InscriptionCampagneStockee } from '@/lib/serveur/modele-decrit';
+import type {
+  AvisStocke,
+  CampagneStockee,
+  CollectionsDecrites,
+  InscriptionCampagneStockee,
+} from '@/lib/serveur/modele-decrit';
 
 /** Valeur de mot de passe qui ne correspond à aucun hachage : aucune connexion n'est possible avec ces comptes. */
 export const MOT_DE_PASSE_INUTILISABLE = 'fictif$aucun-mot-de-passe-utilisable';
@@ -117,6 +123,30 @@ function aleatoire(graine: number): () => number {
   };
 }
 
+/** Les quatre notifications d'un challenge : son départ, une semaine validée, un nouveau règlement, un rappel. */
+function avisDeChallengeFictifs(
+  usagerId: string,
+  { campagnes, campagnePeriodes }: Pick<Required<CollectionsDecrites>, 'campagnes' | 'campagnePeriodes'>,
+): AvisStocke[] {
+  const [challenge] = campagnes;
+  const [semaine] = campagnePeriodes;
+  if (!challenge || !semaine) throw new Error('Il manque un challenge fictif, ou sa première semaine.');
+  const types: readonly TypeAvisChallenge[] = [
+    'challenge-depart',
+    'challenge-semaine',
+    'challenge-reglement',
+    'challenge-rappel',
+  ];
+  return types.map((type, i) => {
+    const periodeId = type === 'challenge-semaine' || type === 'challenge-rappel' ? semaine.id : null;
+    const sujet = { type, campagneId: challenge.id, periodeId };
+    const luLe = i === 0 ? '2026-02-03T09:00:00.000Z' : null;
+    const creeLe = '2026-02-02T09:00:00.000Z';
+    const id = `avis-de-challenge-fictif-${i + 1}`;
+    return { id, usagerId, ...sujet, clubId: null, evenementId: null, cle: cleAvis(sujet), creeLe, luLe };
+  });
+}
+
 /** Ce qui se passe dans le club fictif : invitation, retrait, publications, avis et réglages. */
 function vieDeClubFictive(
   clubId: string,
@@ -127,9 +157,9 @@ function vieDeClubFictive(
   'clubInvitations' | 'clubExclusions' | 'clubPublications' | 'avis' | 'preferencesAvis'
 > {
   const [debut, milieu, fin] = ['2026-01-08T09:00:00.000Z', '2026-01-10T09:00:00.000Z', '2026-01-15T09:00:00.000Z'];
-  const avis = (id: string, usagerId: string, type: TypeAvis, luLe: string | null) => {
-    const cible = { clubId, evenementId: type.startsWith('sortie-') ? sortieId : null };
-    return { id, usagerId, type, ...cible, cle: cleAvis(type, cible), creeLe: milieu, luLe };
+  const avis = (id: string, usagerId: string, type: TypeAvisClub, luLe: string | null) => {
+    const sujet = { type, clubId, evenementId: type.startsWith('sortie-') ? sortieId : null };
+    return { id, usagerId, ...sujet, campagneId: null, periodeId: null, cle: cleAvis(sujet), creeLe: milieu, luLe };
   };
   const publication = { clubId, creeLe: milieu, masque: false };
   return {
@@ -169,11 +199,11 @@ function vieDeClubFictive(
     ],
     preferencesAvis: [
       {
+        ...REGLAGES_PAR_DEFAUT,
         usagerId: membre,
-        nouvellesSorties: true,
-        changements: true,
         rappels: false,
         publications: false,
+        rappelsChallenge: true,
         courriel: true,
         modifieLe: milieu,
       },
@@ -475,6 +505,7 @@ function campagnesFictives(
     modifieLe: '2026-01-26T15:00:00.000Z',
     publieeLe: '2026-01-26T15:00:00.000Z',
     archiveeLe: null,
+    departAnnonceLe: '2026-02-02T05:05:00.000Z',
   };
   const brouillon: CampagneStockee = {
     ...publiee,
@@ -490,6 +521,7 @@ function campagnesFictives(
     objectifM: null,
     creeParId: null,
     publieeLe: null,
+    departAnnonceLe: null,
   };
   const { id: campagneId, debut, fin, fuseau } = publiee;
   const versions: { version: number; effetLe: string; regles: ReglesCampagne }[] = [
@@ -578,6 +610,7 @@ function campagnesFictives(
         ...semaine,
         etat: close ? ('close' as const) : ('ouverte' as const),
         closeLe: close ? '2026-02-12T09:00:00.000Z' : null,
+        rappeleeLe: close ? '2026-02-07T14:05:00.000Z' : null,
         metres: close ? total(siennes) : null,
         activites: close ? siennes.length : null,
         participants: close ? new Set(siennes.map((ligne) => ligne.usagerId)).size : null,
@@ -1294,6 +1327,8 @@ export function genererDonneesFictives(graine = 1): Donnees {
     },
   ];
 
+  const club = vieDeClubFictive('club-fictif-1', 'sortie-club-fictive-1', [u(0), u(3), u(4), u(6)]);
+  const challenges = campagnesFictives(sorties, u(0), [u(3), u(4), u(6), u(7), u(10)], u(9));
   return {
     version: 1,
     usagers,
@@ -1417,8 +1452,9 @@ export function genererDonneesFictives(graine = 1): Donnees {
       { evenementId: 'sortie-club-fictive-1', usagerId: u(0), rejointLe: instant(5 * JOUR), reponse: 'peut-etre' },
       { evenementId: 'sortie-club-fictive-1', usagerId: u(4), rejointLe: instant(5 * JOUR), reponse: 'non' },
     ],
-    ...vieDeClubFictive('club-fictif-1', 'sortie-club-fictive-1', [u(0), u(3), u(4), u(6)]),
-    ...campagnesFictives(sorties, u(0), [u(3), u(4), u(6), u(7), u(10)], u(9)),
+    ...club,
+    ...challenges,
+    avis: [...club.avis, ...avisDeChallengeFictifs(u(3), challenges)],
     ...connecteursFictifs(u(3), u(4)),
     ...partenairesFictifs('campagne-fictive-1', u(0), [u(2), u(3), u(4)]),
   };

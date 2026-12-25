@@ -476,6 +476,7 @@ export async function exporterDonnees(usagerId: string, options?: OptionsStockag
       })),
       communaute: await socialExporte(d, usagerId),
       vieDesClubs: await vieDesClubsExportee(d, usagerId),
+      notifications: await notificationsExportees(d, usagerId),
       challengesCollectifs: await campagnesPourExport(d, usagerId),
       partenaires: await partenairesPourExport(d, usagerId),
       connexions: await connexionsPourExport(d, usagerId),
@@ -582,11 +583,10 @@ async function socialExporte(d: Depots, usagerId: string): Promise<Record<string
   };
 }
 
-/** Ce que la personne écrit, choisit et reçoit dans les clubs. Un avis ne garde aucun texte. */
+/** Ce que la personne écrit et propose dans les clubs, et ceux dont elle a été retirée. */
 async function vieDesClubsExportee(d: Depots, usagerId: string): Promise<Record<string, unknown>> {
   const noms = new Map((await d.social.clubs()).map((club) => [club.id, club.nom]));
   const duClub = (clubId: string) => noms.get(clubId) ?? null;
-  const reglages = await d.preferencesAvis.trouver({ usagerId });
   return {
     publications: (await d.clubPublications.liste({ auteurId: usagerId })).map((p) => ({
       club: duClub(p.clubId),
@@ -605,9 +605,24 @@ async function vieDesClubsExportee(d: Depots, usagerId: string): Promise<Record<
       club: duClub(x.clubId),
       excluLe: x.excluLe,
     })),
-    avis: (await d.avis.liste({ usagerId })).map((x) => ({
+  };
+}
+
+/** Notifications reçues, avec ce dont elles parlent, et choix de la personne. Un avis ne garde aucun texte. */
+async function notificationsExportees(d: Depots, usagerId: string): Promise<Record<string, unknown>> {
+  const recues = await d.avis.liste({ usagerId });
+  const clubs = new Map((await d.social.clubs()).map((club) => [club.id, club.nom]));
+  const cites = await d.campagnes.liste({ id: recues.flatMap((x) => x.campagneId ?? []) });
+  const challenges = new Map(cites.map((challenge) => [challenge.id, challenge.titreFr]));
+  const citees = await d.campagnePeriodes.liste({ id: recues.flatMap((x) => x.periodeId ?? []) });
+  const semaines = new Map(citees.map(({ id, debut, fin }) => [id, { debut, fin }]));
+  const reglages = await d.preferencesAvis.trouver({ usagerId });
+  return {
+    recues: recues.map((x) => ({
       type: x.type,
-      club: duClub(x.clubId),
+      club: clubs.get(x.clubId ?? '') ?? null,
+      challenge: challenges.get(x.campagneId ?? '') ?? null,
+      semaine: semaines.get(x.periodeId ?? '') ?? null,
       creeLe: x.creeLe,
       luLe: x.luLe,
     })),
@@ -616,6 +631,8 @@ async function vieDesClubsExportee(d: Depots, usagerId: string): Promise<Record<
       changements: reglages.changements,
       rappels: reglages.rappels,
       publications: reglages.publications,
+      challenges: reglages.challenges,
+      rappelsChallenge: reglages.rappelsChallenge,
       courriel: reglages.courriel,
       modifieLe: reglages.modifieLe,
     },

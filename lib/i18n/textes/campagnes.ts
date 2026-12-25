@@ -93,6 +93,8 @@ interface TextesCampagnes {
     sortie: string;
     deplacee: string;
     autres: Formes;
+    /** « <lien> » entoure le lien vers les réglages. */
+    notifications: string;
     quitterTitre: string;
     quitterTexte: string;
     quitterBouton: string;
@@ -242,6 +244,7 @@ export const textesCampagnes = textesParLangue<TextesCampagnes>({
       sortie: '{km} km, le {date}',
       deplacee: 'Sortie déplacée hors des dates du challenge',
       autres: { un: 'Voir {n} autre sortie', plusieurs: 'Voir {n} autres sorties' },
+      notifications: 'Départ, semaine validée, rappel : <lien>choisissez ce que vous recevez</lien>.',
       quitterTitre: 'Quitter le challenge',
       quitterTexte:
         'Vos kilomètres des semaines encore ouvertes sortiront du total. Vous pourrez revenir tant que le challenge n’est pas terminé.',
@@ -429,6 +432,7 @@ export const textesCampagnes = textesParLangue<TextesCampagnes>({
       sortie: '{km} km, {date}',
       deplacee: 'Run moved outside the challenge dates',
       autres: { un: 'See {n} more run', plusieurs: 'See {n} more runs' },
+      notifications: 'Start, completed week, reminder: <lien>choose what you receive</lien>.',
       quitterTitre: 'Leave the challenge',
       quitterTexte:
         'Your kilometres from weeks that are still open will be taken out of the total. You can come back as long as the challenge is not over.',

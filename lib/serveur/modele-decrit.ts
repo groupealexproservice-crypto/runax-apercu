@@ -35,6 +35,8 @@ export interface CampagneStockee {
   modifieLe: string;
   publieeLe: string | null;
   archiveeLe: string | null;
+  /** Départ dit aux personnes inscrites : une fois (lib/serveur/avis-challenges.ts). */
+  departAnnonceLe: string | null;
 }
 
 /** Version du règlement. Elle s'applique aux sorties faites à partir de `effetLe`. */
@@ -63,6 +65,8 @@ export interface PeriodeCampagneStockee {
   activites: number | null;
   participants: number | null;
   admissibles: number | null;
+  /** Rappel envoyé à qui l'a demandé : une fois par semaine. */
+  rappeleeLe: string | null;
 }
 
 /** Inscription : une ligne par personne et par challenge, gardée après un départ pour ne pas s'inscrire deux fois. */
@@ -191,13 +195,15 @@ export interface PublicationClubStockee {
   masque: boolean;
 }
 
-/** Avis de Mon espace, sans texte : sa nature, et ce dont il parle. */
+/** Avis de Mon espace, sans texte : sa nature, et ce dont il parle, un club ou un challenge collectif. */
 export interface AvisStocke {
   id: string;
   usagerId: string;
   type: TypeAvis;
-  clubId: string;
+  clubId: string | null;
   evenementId: string | null;
+  campagneId: string | null;
+  periodeId: string | null;
   cle: string;
   creeLe: string;
   luLe: string | null;

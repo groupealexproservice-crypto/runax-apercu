@@ -10,9 +10,10 @@
  * calcul.
  */
 import { jourDeCloture, lireRegles, versionEnVigueur, type ReglesCampagne } from '@/lib/domain/campagnes';
-import { evaluerSorties, statutsDesSemaines, type Evaluation } from '@/lib/domain/contributions';
+import { evaluerSorties, statutsDesSemaines, type Evaluation, type StatutSemaine } from '@/lib/domain/contributions';
 import { jourDans } from '@/lib/domain/fuseaux';
 import { ajouterJoursIso } from '@/lib/domain/validation';
+import { prevenir } from './avis';
 import { maintenantDe, stockageDe, type Depots, type OptionsStockage } from './depots';
 import type { SortieStockee } from './modele';
 import type {
@@ -180,6 +181,22 @@ export async function masquerSortie(
   await actualiserContributions(d, sortie.auteurId, maintenant);
 }
 
+/** Où en est chaque personne inscrite dans cette semaine, d'après les contributions qu'elle contient. */
+export async function semaineDesInscrits(
+  d: Depots,
+  semaine: Pick<PeriodeCampagneStockee, 'id' | 'campagneId'>,
+  lignes: readonly ContributionStockee[],
+): Promise<{ usagerId: string; admissible: boolean; raison: StatutSemaine['raison'] }[]> {
+  const parPersonne = new Map<string, ContributionStockee[]>();
+  for (const ligne of lignes) parPersonne.set(ligne.usagerId, [...(parPersonne.get(ligne.usagerId) ?? []), ligne]);
+  const inscrits = await d.campagneInscriptions.liste({ campagneId: semaine.campagneId, statut: 'active' });
+  return inscrits.map(({ usagerId }) => {
+    const [statut] = statutsDesSemaines(parPersonne.get(usagerId) ?? [], [semaine]);
+    const admissible = statut?.admissible ?? false;
+    return { usagerId, admissible, raison: admissible ? null : (statut?.raison ?? 'aucune-sortie') };
+  });
+}
+
 /**
  * Clôt une semaine : fige ses totaux et la liste de qui l'a validée. Ensuite, ni une correction, ni un départ, ni une
  * suppression ne changent ces sommes, qui ne désignent personne. À appeler sous le verrou du compteur (ouvrirCalcul).
@@ -192,15 +209,9 @@ export async function figerSemaine(
 ): Promise<void> {
   const figeeLe = maintenant.toISOString();
   const lignes = await d.campagneContributions.liste({ campagneId: campagne.id, periodeId: semaine.id });
-  const parPersonne = new Map<string, ContributionStockee[]>();
-  for (const ligne of lignes) parPersonne.set(ligne.usagerId, [...(parPersonne.get(ligne.usagerId) ?? []), ligne]);
-
   const versionRegles = versionEnVigueur(versions, semaine.fin)?.version ?? 1;
-  let admissibles = 0;
-  for (const { usagerId } of await d.campagneInscriptions.liste({ campagneId: campagne.id, statut: 'active' })) {
-    const [statut] = statutsDesSemaines(parPersonne.get(usagerId) ?? [], [semaine]);
-    const admissible = statut?.admissible ?? false;
-    const raison = admissible ? null : (statut?.raison ?? 'aucune-sortie');
+  const validee: string[] = [];
+  for (const { usagerId, admissible, raison } of await semaineDesInscrits(d, semaine, lignes)) {
     await d.campagneAdmissibilites.inserer({
       periodeId: semaine.id,
       usagerId,
@@ -209,7 +220,7 @@ export async function figerSemaine(
       versionRegles,
       figeeLe,
     });
-    if (admissible) admissibles += 1;
+    if (admissible) validee.push(usagerId);
   }
   const comptees = lignes.filter((ligne) => ligne.statut === 'comptee');
   await d.campagnePeriodes.modifier(
@@ -220,9 +231,12 @@ export async function figerSemaine(
       metres: somme(comptees.map((ligne) => ligne.metres)),
       activites: comptees.length,
       participants: new Set(comptees.map((ligne) => ligne.usagerId)).size,
-      admissibles,
+      admissibles: validee.length,
     },
   );
+  // Une semaine manquée ne se dit pas : la page du challenge la montre à qui la cherche.
+  const sujet = { type: 'challenge-semaine', campagneId: campagne.id, periodeId: semaine.id } as const;
+  await prevenir(d, sujet, validee, maintenant);
 }
 
 /**

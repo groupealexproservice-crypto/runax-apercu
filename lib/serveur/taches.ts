@@ -11,6 +11,7 @@
 import { VALIDITE_BROUILLON_JOURS } from '@/lib/domain/avis-incident';
 import { CONSERVATION, limiteConservation } from '@/lib/domain/conservation';
 import { dateDuJour } from '@/lib/domain/validation';
+import { avertirDesChallenges } from './avis-challenges';
 import { cloreSemainesEchues } from './contributions';
 import { stockageDe, type OptionsStockage } from './depots';
 import { natureDe } from './erreurs';
@@ -143,6 +144,8 @@ export async function tourDeTaches(options: OptionsTaches = {}): Promise<void> {
     // Avant la clôture des semaines : une correction en attente compte encore.
     ['connecteurs', () => traiterReceptionsDues({ ...commun, journal })],
     ['challenges collectifs', () => cloreSemainesEchues(commun)],
+    // Après la réception des sorties : une semaine tout juste validée n'a plus à être rappelée.
+    ['avis des challenges', () => avertirDesChallenges(commun)],
     ['rappels des clubs', () => rappelerSorties(commun)],
     ['poste de pilotage', () => actualiserPilotage(commun)],
   ];

@@ -12,6 +12,7 @@ import type { TypeConsentement } from '@/lib/domain/consentements';
 import type { EtatDecision, RegleCommunaute, StatutContestation, TypeCibleDecision } from '@/lib/domain/moderation';
 import type { Locale } from '@/lib/i18n/locales';
 import { AGE_COMPTES_ANTERIEURS } from '@/lib/domain/age';
+import { REGLAGES_PAR_DEFAUT } from '@/lib/domain/avis';
 import {
   ACCES_PAR_DEFAUT,
   FUSEAU_CLUB_PAR_DEFAUT,
@@ -622,6 +623,7 @@ export function reprendreAncienFichier(brut: Enregistrement): void {
   retirerDonneesSansAccord(brut);
   retirerInscriptionsHorsClub(brut);
   completerClubs(brut);
+  completerAvis(brut);
 }
 
 /** Adresse neutre d'un club créé avant la migration 0023, la même que celle qu'elle calcule. */
@@ -629,18 +631,23 @@ function adresseClubAncien(id: string): string {
   return `club-${createHash('sha256').update(id, 'utf8').digest('hex').slice(0, 10)}`;
 }
 
-/**
- * Champs que la migration 0023 ajoute aux clubs et aux événements, avec ses valeurs : adresse neutre, club visible des
- * seuls membres du site comme avant, événement ouvert et sans heure, inscription qui vaut « oui ».
- */
-function completerClubs(brut: Enregistrement): void {
-  const completer = (cle: string, valeurs: (entree: Enregistrement) => Enregistrement) => {
+/** Donne à chaque entrée d'une collection les champs qui lui manquent, sans toucher à ceux qu'elle a. */
+function remplisseurDe(brut: Enregistrement) {
+  return (cle: string, valeurs: (entree: Enregistrement) => Enregistrement): void => {
     for (const entree of entrees(brut, cle)) {
       for (const [champ, valeur] of Object.entries(valeurs(entree))) {
         if (!(champ in entree)) entree[champ] = valeur;
       }
     }
   };
+}
+
+/**
+ * Champs que la migration 0023 ajoute aux clubs et aux événements, avec ses valeurs : adresse neutre, club visible des
+ * seuls membres du site comme avant, événement ouvert et sans heure, inscription qui vaut « oui ».
+ */
+function completerClubs(brut: Enregistrement): void {
+  const completer = remplisseurDe(brut);
   completer('clubs', ({ id }) => ({
     slug: adresseClubAncien(String(id)),
     acces: ACCES_PAR_DEFAUT,
@@ -656,6 +663,18 @@ function completerClubs(brut: Enregistrement): void {
     rappeleLe: null,
   }));
   completer('evenementParticipants', () => ({ reponse: 'oui' }));
+}
+
+/** Notifications des challenges (migration 0025) : un avis d'avant parlait d'un club ; le rappel attend qu'on le demande. */
+function completerAvis(brut: Enregistrement): void {
+  const completer = remplisseurDe(brut);
+  completer('avis', () => ({ campagneId: null, periodeId: null }));
+  completer('preferencesAvis', () => ({
+    challenges: REGLAGES_PAR_DEFAUT.challenges,
+    rappelsChallenge: REGLAGES_PAR_DEFAUT.rappelsChallenge,
+  }));
+  completer('campagnes', () => ({ departAnnonceLe: null }));
+  completer('campagnePeriodes', () => ({ rappeleeLe: null }));
 }
 
 /**

@@ -215,9 +215,6 @@ interface TextesClubs {
     aucune: string;
     invitation: string;
     voir: string;
-    /** Marque « {n} ». */
-    avis: Formes;
-    lireAvis: string;
   };
 }
 
@@ -425,8 +422,6 @@ export const textesClubs = textesParLangue<TextesClubs>({
       aucune: 'Aucune sortie prévue dans vos clubs.',
       invitation: 'Courir à plusieurs, à heure dite : rejoignez un club, ou créez le vôtre.',
       voir: 'Voir les clubs',
-      avis: { un: '{n} notification non lue', plusieurs: '{n} notifications non lues' },
-      lireAvis: 'Lire mes notifications',
     },
   },
   en: {
@@ -632,8 +627,6 @@ export const textesClubs = textesParLangue<TextesClubs>({
       aucune: 'No run planned in your clubs.',
       invitation: 'Run together, at a set time: join a club, or create your own.',
       voir: 'See the clubs',
-      avis: { un: '{n} unread notification', plusieurs: '{n} unread notifications' },
-      lireAvis: 'Read my notifications',
     },
   },
 });

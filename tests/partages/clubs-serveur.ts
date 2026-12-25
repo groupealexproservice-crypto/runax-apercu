@@ -721,6 +721,8 @@ export function suiteClubsServeur(fabrique: FabriqueStockage): void {
         changements: true,
         rappels: true,
         publications: true,
+        challenges: true,
+        rappelsChallenge: false,
         courriel: false,
       };
       await enregistrerReglages('ana', reglages, options());
@@ -835,6 +837,7 @@ export function suiteClubsServeur(fabrique: FabriqueStockage): void {
       const exporte = (await exporterDonnees('ana', options())) as {
         communaute: Record<'clubs' | 'evenements', Record<string, unknown>[]>;
         vieDesClubs: Record<string, unknown>;
+        notifications: Record<string, unknown>;
       };
       expect(exporte.communaute.clubs[0]).toMatchObject({ nom: 'Les Foulées du matin', role: 'animateur', avis: true });
       expect(exporte.communaute.evenements[0]).toMatchObject({
@@ -845,8 +848,11 @@ export function suiteClubsServeur(fabrique: FabriqueStockage): void {
       expect(exporte.vieDesClubs).toMatchObject({
         publications: [{ club: 'Les Foulées du matin', texte: 'Mon mot.', masque: false }],
         invitations: [{ club: 'Les Foulées du matin', places: 3, utilisees: 0 }],
-        reglages: { rappels: false },
         retraits: [],
+      });
+      expect(exporte.notifications).toMatchObject({
+        recues: [{ type: 'club-role', club: 'Les Foulées du matin', challenge: null }],
+        reglages: { rappels: false },
       });
       expect(JSON.stringify(exporte)).not.toMatch(/test-boris|test-createur|empreinte/);
 

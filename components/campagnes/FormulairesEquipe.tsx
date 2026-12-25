@@ -268,6 +268,7 @@ export function FormulaireReglement({
             rows={2}
             requis
           />
+          <p className="field__hint">Les personnes inscrites sont prévenues dans Mon espace dès la publication.</p>
         </>
       ) : null}
       <MessageForm etat={etat} id={`${id}-message`} />

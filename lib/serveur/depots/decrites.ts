@@ -5,7 +5,7 @@
  * de celui du champ : « campagneId » -> « campagne_id ». Pour ajouter une table : sa ligne (../modele-decrit.ts), sa
  * migration SQL, sa description ici, un exemple fictif (scripts/donnees-fictives.ts).
  */
-import { TYPES_AVIS } from '@/lib/domain/avis';
+import { AVIS_DE_SEMAINE, TYPES_AVIS } from '@/lib/domain/avis';
 import {
   ACCROCHE_CAMPAGNE_MAX,
   DESCRIPTION_CAMPAGNE_MAX,
@@ -126,6 +126,7 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
       modifieLe: horodatage,
       publieeLe: horodatageOuNul,
       archiveeLe: horodatageOuNul,
+      departAnnonceLe: horodatageOuNul,
     },
     cle: ['id'],
     uniques: [{ nom: 'campagnes_slug_key', champs: ['slug'] }],
@@ -183,6 +184,7 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
       activites: entierOuNul,
       participants: entierOuNul,
       admissibles: entierOuNul,
+      rappeleeLe: horodatageOuNul,
     },
     cle: ['id'],
     uniques: [{ nom: 'campagne_periodes_campagne_id_numero_key', champs: ['campagneId', 'numero'] }],
@@ -409,8 +411,10 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
       id: texte,
       usagerId: texte,
       type: liste(TYPES_AVIS),
-      clubId: texte,
+      clubId: texteOuNul,
       evenementId: texteOuNul,
+      campagneId: texteOuNul,
+      periodeId: texteOuNul,
       cle: texte,
       creeLe: horodatage,
       luLe: horodatageOuNul,
@@ -421,11 +425,21 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
       usagerId: cascade('usagers'),
       clubId: cascade('clubs'),
       evenementId: cascade('evenementsSportifs'),
+      campagneId: cascade('campagnes'),
+      periodeId: cascade('campagnePeriodes'),
     },
-    export: { section: 'vieDesClubs' },
+    export: { section: 'notifications' },
     longueurs: { cle: 200 },
     controles: [
       { nom: 'avis_sortie_check', respecte: (a) => a.type.startsWith('sortie-') === (a.evenementId !== null) },
+      {
+        nom: 'avis_sujet_check',
+        respecte: (a) => {
+          const duChallenge = a.type.startsWith('challenge-');
+          return duChallenge === (a.campagneId !== null) && duChallenge === (a.clubId === null);
+        },
+      },
+      { nom: 'avis_semaine_check', respecte: (a) => AVIS_DE_SEMAINE.includes(a.type) === (a.periodeId !== null) },
     ],
   },
   preferencesAvis: {
@@ -436,12 +450,14 @@ export const TABLES_DECRITES: { readonly [K in NomDecrit]: DescriptionTable<Lign
       changements: booleen,
       rappels: booleen,
       publications: booleen,
+      challenges: booleen,
+      rappelsChallenge: booleen,
       courriel: booleen,
       modifieLe: horodatage,
     },
     cle: ['usagerId'],
     references: { usagerId: cascade('usagers') },
-    export: { section: 'vieDesClubs' },
+    export: { section: 'notifications' },
   },
   marques: {
     table: 'marques',

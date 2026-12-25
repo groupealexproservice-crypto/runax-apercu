@@ -91,6 +91,7 @@ const semaine = (
   activites: null,
   participants: null,
   admissibles: null,
+  rappeleeLe: null,
   clotureLe: '2026-12-17',
   cloturable: false,
   ...plus,
@@ -117,6 +118,7 @@ const FICHE: FicheCampagne = {
   modifieLe: '2026-11-21T15:00:00.000Z',
   publieeLe: '2026-11-22T15:00:00.000Z',
   archiveeLe: null,
+  departAnnonceLe: null,
   manque: [],
   versions: [
     {

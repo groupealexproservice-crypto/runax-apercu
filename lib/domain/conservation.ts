@@ -195,10 +195,10 @@ export const CONSERVATION = {
     application: 'purge-planifiee',
   },
   avis: {
-    donnees: 'Notifications de vos clubs (nature et date, sans texte)',
+    donnees: 'Notifications de vos clubs et de vos challenges (nature et date, sans texte)',
     duree: '90 jours après leur création',
     en: {
-      donnees: 'Notifications from your clubs (type and date, without text)',
+      donnees: 'Notifications from your clubs and your challenges (type and date, without text)',
       duree: '90 days after they are created',
     },
     jours: 90,

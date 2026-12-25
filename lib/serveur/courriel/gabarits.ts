@@ -329,23 +329,23 @@ export function composerCourriel(
       const lien = exiger(variables.lien, 'lien');
       return langue === 'fr'
         ? {
-            sujet: `Une sortie de votre club ${MARQUE} change ou approche`,
+            sujet: `Une notification vous attend sur ${MARQUE}`,
             texte: [
               `Bonjour ${pseudo},`,
-              'Une sortie à laquelle vous avez répondu a changé, est annulée ou commence bientôt.',
-              `Pour lire l’avis, connectez-vous puis ouvrez cette page :\n${lien}`,
-              'Pour protéger votre vie privée, ce message ne dit ni quel club, ni quelle sortie.',
+              'Une sortie ou un challenge que vous suivez a du nouveau : un changement, une annulation, un rappel ou un nouveau règlement.',
+              `Pour le lire, connectez-vous puis ouvrez cette page :\n${lien}`,
+              'Pour protéger votre vie privée, ce message ne dit ni quelle sortie, ni quel challenge.',
               'Vous recevez ce message parce que vous l’avez demandé. Pour l’arrêter, décochez le courriel dans les réglages de cette même page.',
               SIGNATURE.fr,
             ].join('\n\n'),
           }
         : {
-            sujet: `A run in your ${MARQUE} club has changed or is coming up`,
+            sujet: `A notification is waiting for you on ${MARQUE}`,
             texte: [
               `Hello ${pseudo},`,
-              'A run you replied to has changed, has been cancelled or starts soon.',
-              `To read the notice, sign in and open this page:\n${lien}`,
-              'To protect your privacy, this message does not say which club or which run it is about.',
+              'A run or a challenge you follow has news: a change, a cancellation, a reminder or new rules.',
+              `To read it, sign in and open this page:\n${lien}`,
+              'To protect your privacy, this message does not say which run or which challenge it is about.',
               'You receive this message because you asked for it. To stop it, untick the email in the settings on that same page.',
               SIGNATURE.en,
             ].join('\n\n'),

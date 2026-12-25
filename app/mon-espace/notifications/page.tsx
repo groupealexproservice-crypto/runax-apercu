@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { periodeEnClair } from '@/components/campagnes/libelles';
 import { ReglagesDesAvis, ToutMarquerCommeLu } from '@/components/clubs/Notifications';
 import { Lien } from '@/components/i18n/Langue';
 import { texteRiche } from '@/components/i18n/riche';
@@ -9,6 +10,7 @@ import { departEnClair } from '@/lib/domain/clubs';
 import { formaterDateHeure } from '@/lib/domain/validation';
 import type { Locale } from '@/lib/i18n/locales';
 import { getT } from '@/lib/i18n/messages';
+import { remplir } from '@/lib/i18n/remplir';
 import { langueDeLaRequete } from '@/lib/i18n/serveur';
 import { textesAvis } from '@/lib/i18n/textes/avis';
 import { textesEspace } from '@/lib/i18n/textes/espace';
@@ -20,13 +22,20 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: textesAvis[await langueDeLaRequete()].metaTitre, robots: { index: false, follow: false } };
 }
 
-/** La phrase d'un avis. Le nom du club et le titre de la sortie sont rendus à part : ils viennent d'une personne. */
-function phraseDe(avis: AvisAffiche, langue: Locale): ReactNode {
-  const { club, sortie } = avis;
-  const texte = textesAvis[langue].phrases[avis.type];
-  return texteRiche(sortie ? texte.replace('{depart}', departEnClair(sortie, langue)) : texte, {
-    club: () => (club.slug ? <Lien href={`/clubs/${club.slug}`}>{club.nom}</Lien> : <strong>{club.nom}</strong>),
+/** La phrase d'un avis. Noms et titres sont rendus à part : ils viennent d'une personne ou de l'équipe. */
+function phraseDe({ type, club, sortie, challenge }: AvisAffiche, langue: Locale): ReactNode {
+  const semaine = challenge?.semaine;
+  const texte = remplir(textesAvis[langue].phrases[type], {
+    ...(sortie ? { depart: departEnClair(sortie, langue) } : {}),
+    ...(semaine ? { semaine: periodeEnClair(semaine, langue) } : {}),
+  });
+  const page = `/challenges/${challenge?.slug}`;
+  return texteRiche(texte, {
+    club: () => (club?.slug ? <Lien href={`/clubs/${club.slug}`}>{club.nom}</Lien> : <strong>{club?.nom}</strong>),
     sortie: () => (sortie ? <Lien href={`/communaute/evenements/${sortie.id}`}>{sortie.titre}</Lien> : null),
+    challenge: () =>
+      challenge ? <Lien href={page}>{langue === 'en' ? challenge.titreEn : challenge.titreFr}</Lien> : null,
+    reglement: (contenu) => <Lien href={`${page}/reglement`}>{contenu}</Lien>,
   });
 }
 
@@ -56,7 +65,10 @@ export default async function Page() {
               <p>{t.aucun}</p>
               <div className="btn-row">
                 <Lien className="btn btn--ghost" href="/clubs">
-                  {t.aucunLien}
+                  {t.aucunClubs}
+                </Lien>
+                <Lien className="btn btn--ghost" href="/challenges">
+                  {t.aucunChallenges}
                 </Lien>
               </div>
             </div>

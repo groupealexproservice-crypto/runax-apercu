@@ -40,9 +40,9 @@ Une sortie de club est un événement réservé à ses membres, avec une heure d
 
 ## Notifications
 
-Elles arrivent dans Mon espace. La personne choisit lesquelles (nouvelles sorties, changements, rappels, publications) et peut couper un club ; une sortie où elle a répondu reste suivie. Une notification ne garde aucun texte : la page le compose, et la tait si le club ou la sortie se sont fermés à elle.
+Elles arrivent dans Mon espace, avec celles des challenges (`docs/challenges.md`). La personne choisit lesquelles (nouvelles sorties, changements, rappels, publications) et peut couper un club ; une sortie où elle a répondu reste suivie. Une notification ne garde aucun texte : la page le compose, et la tait si le club ou la sortie se sont fermés à elle.
 
-Un courriel ne les double que sur demande, pour un changement, une annulation ou un rappel, un par heure au plus. Il ne nomme ni le club, ni la sortie. S'il attend encore quand la personne décoche la case, lit la notification ou quitte le club, il ne part pas. Aucune notification sur le téléphone n'existe.
+Un courriel ne les double que sur demande, pour un changement, une annulation ou un rappel, un par heure au plus, clubs et challenges confondus. Il ne nomme rien. S'il attend encore quand la personne décoche la case, lit la notification ou quitte le club, il ne part pas. Aucune notification sur le téléphone n'existe.
 
 ## Régularité, pas de classement
 

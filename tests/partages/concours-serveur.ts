@@ -263,12 +263,14 @@ export function suiteConcoursServeur(fabrique: FabriqueStockage): void {
     it('chaque graine sort du hasard du serveur, et un essai ne prévient personne', async () => {
       await lot();
       await courir([['ana', 'bo']]);
+      // Les semaines closes se disent à qui les a validées ; un tirage n'y ajoute rien.
+      const avant = await stockage.lire((d) => d.avis.compter());
       await essai(1);
       await essai(1);
       const graines = (await stockage.lire((d) => d.tirages.liste())).map((t) => t.graine);
       expect(new Set(graines).size).toBe(2);
       expect(graines.every((graine) => /^[0-9a-f]{64}$/.test(graine))).toBe(true);
-      expect(await stockage.lire((d) => d.avis.compter())).toBe(0);
+      expect(await stockage.lire((d) => d.avis.compter())).toBe(avant);
       for (const id of ['ana', 'bo']) expect(await stockage.lire((d) => d.courriels.de(id))).toEqual([]);
       const trace = await stockage.lire((d) => d.audit.recents(2));
       expect(trace.map((e) => e.action)).toEqual(['tirage.simuler', 'tirage.simuler']);

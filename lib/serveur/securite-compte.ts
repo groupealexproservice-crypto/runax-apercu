@@ -61,7 +61,7 @@ export const PEREMPTION_MS: Record<ModeleCourriel, number> = {
   // Avis d'incident de confidentialité : un message qui n'a pas pu partir en un mois doit être repris autrement
   // (docs/procedures/incidents-confidentialite.md) plutôt qu'envoyé en retard sans que l'équipe le sache.
   'avis-incident': 30 * JOUR,
-  // Changement ou rappel d'une sortie de club : passé un jour, il ne sert plus.
+  // Changement ou rappel, dans un club ou un challenge : passé un jour, il ne sert plus.
   'avis-club': JOUR,
 };
 

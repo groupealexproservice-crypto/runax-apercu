@@ -29,6 +29,8 @@ export async function actionReglagesAvis(_etat: EtatForm, formData: FormData): P
     changements: caseCochee(formData, 'changements'),
     rappels: caseCochee(formData, 'rappels'),
     publications: caseCochee(formData, 'publications'),
+    challenges: caseCochee(formData, 'challenges'),
+    rappelsChallenge: caseCochee(formData, 'rappelsChallenge'),
     courriel: caseCochee(formData, 'courriel'),
   };
   await enregistrerReglages(usager.id, reglages);

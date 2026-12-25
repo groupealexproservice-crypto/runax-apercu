@@ -245,7 +245,7 @@ describe('ce que répond un formulaire de club', () => {
       [sorties.actionAnnulerSortie, { evenementId: 's1' }, 'Sortie annulée. Les personnes attendues sont prévenues.'],
       [sorties.actionRepondreSortie, { evenementId: 's1', reponse: 'peut-etre' }, 'Réponse enregistrée.'],
       [avis.actionMarquerAvisLus, {}, 'Tout est lu.'],
-      [avis.actionReglagesAvis, { rappels: 'on' }, 'Réglages enregistrés.'],
+      [avis.actionReglagesAvis, { rappelsChallenge: 'on' }, 'Réglages enregistrés.'],
     ];
     for (const [action, champs, message] of reponses) {
       const reponse = await envoyer(action, champs);
@@ -263,8 +263,10 @@ describe('ce que répond un formulaire de club', () => {
     expect(etat.appels.find(([nom]) => nom === 'enregistrerReglages')?.[2]).toEqual({
       nouvellesSorties: false,
       changements: false,
-      rappels: true,
+      rappels: false,
       publications: false,
+      challenges: false,
+      rappelsChallenge: true,
       courriel: false,
     });
   });

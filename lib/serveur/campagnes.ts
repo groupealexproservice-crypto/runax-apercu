@@ -32,6 +32,7 @@ import { ajouterJoursIso, estDateIso, formaterDateLongue, nettoyerTexte } from '
 import type { Locale } from '@/lib/i18n/locales';
 import { exigerEquipe } from './acces-equipe';
 import { noterEvenement } from './audit';
+import { prevenir } from './avis';
 import {
   actualiserContributions,
   figerSemaine,
@@ -168,6 +169,7 @@ async function semainesDe(d: Depots, campagne: CampagneStockee): Promise<Periode
     activites: null,
     participants: null,
     admissibles: null,
+    rappeleeLe: null,
   }));
 }
 
@@ -416,7 +418,10 @@ export async function quitterCampagne(usagerId: string, campagneId: string, opti
       { campagneId, usagerId, statut: 'active' },
       { statut: 'quittee', quitteeLe: maintenant.toISOString() },
     );
-    if (parti > 0) await actualiserContributions(d, usagerId, maintenant, campagneId);
+    if (parti === 0) return;
+    await actualiserContributions(d, usagerId, maintenant, campagneId);
+    // Comme pour un club : ce qu'il disait part avec lui, et un courriel en attente n'a plus d'objet.
+    await d.avis.supprimer({ usagerId, campagneId });
   });
 }
 
@@ -536,6 +541,7 @@ async function insererBrouillon(
       modifieLe: instant,
       publieeLe: null,
       archiveeLe: null,
+      departAnnonceLe: null,
     }),
   );
   await d.campagneRegles.inserer({
@@ -691,6 +697,14 @@ export async function definirRegles(
       resumeEn,
       creeLe: maintenant.toISOString(),
     });
+    const inscrits = await d.campagneInscriptions.liste({ campagneId, statut: 'active' });
+    const sujet = { type: 'challenge-reglement', campagneId, periodeId: null } as const;
+    await prevenir(
+      d,
+      sujet,
+      inscrits.map((inscription) => inscription.usagerId),
+      maintenant,
+    );
     await tracer(d, 'campagne.regler', acteurId, campagneId, maintenant);
   });
 }
@@ -730,6 +744,7 @@ export async function publierCampagne(vue: Vue, campagneId: string, options?: Op
         activites: null,
         participants: null,
         admissibles: null,
+        rappeleeLe: null,
       });
     }
     await d.campagneCompteurs.inserer({ campagneId, metres: 0, activites: 0, participants: 0, calculeLe: instant });
